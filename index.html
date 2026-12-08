@@ -195,6 +195,8 @@
   @keyframes mic-pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--bad) 22%, transparent); } }
   .voice-heard { color: var(--muted); font-size: 15px; min-height: 0; margin-top: 8px; }
   .voice-heard:empty { display: none; }
+  .type-instead { align-self: center; margin-top: 12px; font: inherit; font-size: 15px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  body:not(.voice) .type-instead { display: none; }
   body:not(.voice) #keySpeak, body.voice #keyEnter, body.voice #keyTab { display: none; }
   .touch-row { display: none; gap: 10px; margin-top: 16px; order: 10; }
   .touch-row button { font: inherit; font-size: 17px; font-weight: 600; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line);
@@ -246,6 +248,7 @@
     <div class="sub" id="sub"></div>
     <button type="button" class="voice-tap" id="voiceTap" hidden></button>
     <div class="voice-heard" id="voiceHeard"></div>
+    <button type="button" class="type-instead" id="typeInstead">⌨ Type instead</button>
 
     <div class="answer-area" id="answerArea">
       <div class="umlauts" id="umlauts">
@@ -267,7 +270,7 @@
       </div>
       <div class="notes" id="notes"></div>
     </div>
-    <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button></div>
+    <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode">🎤</button></div>
   </section>
   <div class="pool" id="pool"></div>
 </main>

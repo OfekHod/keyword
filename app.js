@@ -1454,6 +1454,9 @@
     next();
   }
   $('voiceTap').addEventListener('click', voiceTap);
+  $('typeInstead').addEventListener('click', function () { setVoiceMode(false); });
+  $('voiceInstead').addEventListener('click', function () { setVoiceMode(true); });
+  $('voiceInstead').hidden = !SR;
   $('toggleVoice').addEventListener('click', function () { setVoiceMode(!voiceOn()); });
   $('voiceMode').addEventListener('change', function () { setVoiceMode($('voiceMode').checked); });
 
