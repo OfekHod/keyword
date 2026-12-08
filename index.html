@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyWord</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1f2328; --muted: #6b7280; --line: #e3e1da;
+    --accent: #3b5bdb; --good: #2f9e44; --good-bg: #ebfbee; --warn: #e8890c; --warn-bg: #fff4e0;
+    --bad: #e03131; --bad-bg: #fff0f0; --note: #1971c2; --new: #7950f2; --new-bg: #f3f0ff; --weak: #d6336c; --weak-bg: #fff0f6; --gold: #a87900; --gold-bg: #fff8e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --card: #1e2125; --ink: #e9ecef; --muted: #9aa1ab; --line: #30343a;
+      --accent: #748ffc; --good: #51cf66; --good-bg: #17291c; --warn: #ffa94d; --warn-bg: #2e2414;
+      --bad: #ff6b6b; --bad-bg: #2e1a1a; --note: #74c0fc; --new: #b197fc; --new-bg: #231d38; --weak: #f783ac; --weak-bg: #2e1a24; --gold: #f2c94c; --gold-bg: #2c2610;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    overflow-x: clip;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header, main, footer { width: min(640px, calc(100% - 32px)); }
+  header { display: flex; align-items: baseline; justify-content: space-between; padding: 28px 0 10px; }
+  .brand { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+  .brand span { color: var(--accent); }
+  .stats { color: var(--muted); font-size: 14px; text-align: right; }
+  .stats b { color: var(--ink); font-weight: 600; }
+  .stats .refresh { color: var(--warn); }
+  .stats .pending, .notes .pending { color: var(--note); }
+  .bar { width: min(640px, calc(100% - 32px)); height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
+  /* The card is anchored from the top, so it grows downward after a guess and the word stays put. */
+  main { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(24px, 12vh, 130px) 0 24px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line);
+    border-radius: 14px; padding: 32px 32px 28px; min-height: 330px;
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+  .card { display: flex; flex-direction: column; position: relative; }
+  /* Picture of the word, shown once its answer is on screen. */
+  .word-icon { position: absolute; top: 26px; right: 28px; width: 96px; height: 96px; animation: icon-pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .word-icon[hidden] { display: none; }
+  .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub { padding-right: 112px; }
+  @keyframes icon-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (max-width: 520px) { .word-icon { width: 64px; height: 64px; right: 16px; top: 16px; } .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub { padding-right: 76px; } }
+  @media (prefers-reduced-motion: reduce) { .word-icon { animation: none; } }
+  .card.copying .answer-area { order: 9; margin-top: 18px; }
+  .copy-msg { color: var(--warn); font-size: 13px; margin-top: 6px; min-height: 0; }
+  .card.is-new { border-color: var(--new); background: var(--new-bg); }
+  .card.is-new .label { color: var(--new); }
+  /* A new word whose meaning was guessed right: purple running into green. */
+  .card.is-new.is-known-new { border-color: var(--good); border-left-color: var(--new); background: linear-gradient(120deg, var(--new-bg) 0%, var(--new-bg) 30%, var(--good-bg) 75%); }
+  .card.is-known-new .label .knew { color: var(--good); font-weight: 700; }
+  .card.is-weak { border-color: var(--weak); background: var(--weak-bg); }
+  .card.is-known { border-color: var(--gold); background: var(--gold-bg); }
+  .card.is-known .label { color: var(--gold); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 1px 9px 1px 3px; border-radius: 999px;
+    background: var(--weak); color: #fff; font-size: 11px; letter-spacing: .04em; vertical-align: 1px; }
+  .badge i { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%;
+    background: #fff; color: var(--weak); font-style: normal; font-weight: 800; font-size: 11px; }
+  .dot.weak { background: var(--weak); }
+  .card.is-correct { border-color: var(--good); background: var(--good-bg); }
+  .card.is-almost { border-color: var(--warn); background: var(--warn-bg); }
+  .card.is-wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .label { height: 20px; line-height: 20px; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .prompt.listening { font-size: 56px; line-height: 1; user-select: none; cursor: pointer; width: fit-content; transition: transform .12s ease; }
+  .prompt.listening:hover { transform: scale(1.08); }
+  .prompt.listening:active { transform: scale(.94); }
+  .prompt { font-size: 40px; font-weight: 650; line-height: 1.2; margin: 10px 0 4px; overflow-wrap: anywhere; }
+  .sub { color: var(--muted); min-height: 30px; }
+  .answer-area { margin-top: 22px; position: relative; }
+  .morph { position: absolute; pointer-events: none; font-size: 24px; color: var(--accent); font-weight: 700; animation: morph .5s ease-out forwards; }
+  @keyframes morph {
+    0% { opacity: 0; transform: translateY(-10px) scale(1.9); }
+    45% { opacity: 1; transform: translateY(0) scale(1.2); }
+    100% { opacity: 0; transform: translateY(0) scale(1); }
+  }
+  .umlaut button { transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .25s ease; }
+  .umlaut button.pulse { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.12); }
+  .umlauts { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+  .umlauts .caption { color: var(--muted); font-size: 12px; margin-right: 4px; padding-bottom: 9px; }
+  .umlaut { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .umlaut small { color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+  .umlaut button {
+    width: 42px; height: 38px; font: inherit; font-size: 18px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  .umlaut button:hover { border-color: var(--accent); }
+  input.answer {
+    width: 100%; font: inherit; font-size: 24px; padding: 12px 14px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  input.answer:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .verdict { font-weight: 700; font-size: 18px; margin-top: 18px; }
+  .is-correct .verdict { color: var(--good); }
+  .is-almost .verdict { color: var(--warn); }
+  .is-wrong .verdict { color: var(--bad); }
+  .rows { margin-top: 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; row-gap: 6px; align-items: baseline; }
+  .rows .k { color: var(--muted); font-size: 13px; }
+  .rows .v { font-size: 26px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
+  .v .bad { color: var(--bad); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .v .extra { color: var(--bad); text-decoration: line-through; }
+  .v .fix { color: var(--good); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .v .note { color: var(--note); font-weight: 700; }
+  .v .none { color: var(--muted); font-family: inherit; font-size: 18px; }
+  .notes { margin-top: 12px; color: var(--muted); font-size: 14px; }
+  .notes div + div { margin-top: 2px; }
+  .notes b { color: var(--ink); font-weight: 600; }
+  .pool { color: var(--muted); font-size: 13px; margin-top: 14px; text-align: center; min-height: 20px; }
+  .pool .flash { color: var(--accent); font-weight: 600; }
+  footer { color: var(--muted); font-size: 13px; padding: 0 0 24px; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  kbd {
+    font: 12px ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--ink);
+  }
+  footer button { font: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+  footer button:hover { color: var(--ink); }
+  footer button.on { color: var(--accent); font-weight: 600; }
+  .brand[data-mode]::after { content: attr(data-mode); margin-left: 10px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .04em; vertical-align: 3px; }
+  footer button[data-armed] { color: var(--bad); font-weight: 600; }
+  [hidden] { display: none !important; }
+
+  dialog {
+    width: min(560px, calc(100% - 32px)); max-height: calc(100% - 48px); color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .45); }
+  dialog h2 { margin: 0 0 4px; font-size: 20px; }
+  dialog h3 { margin: 22px 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  dialog p { margin: 0; color: var(--muted); font-size: 14px; }
+  .field { display: grid; grid-template-columns: 1fr 96px; gap: 4px 16px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+  .field label { font-size: 15px; }
+  .field .hint { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; margin-top: -2px; }
+  .field input[type=number], dialog select {
+    font: inherit; width: 100%; padding: 5px 8px; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 7px;
+  }
+  .field .unit { position: relative; }
+  .field .unit span { position: absolute; right: 26px; top: 6px; color: var(--muted); font-size: 13px; pointer-events: none; }
+  .voice-row { display: flex; gap: 10px; align-items: center; }
+  .voice-row select { flex: 1; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 15px; }
+  .actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .actions .spacer { flex: 1; }
+  dialog button {
+    font: inherit; font-size: 14px; padding: 7px 14px; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  dialog button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  dialog button.danger { color: var(--bad); }
+  .stats button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-bottom: 1px dotted var(--muted); }
+  .stats button:hover { color: var(--ink); }
+  .tabs { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+  .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  dialog textarea {
+    width: 100%; font: 14px/1.5 ui-monospace, Consolas, monospace; margin-top: 8px; padding: 8px 10px; resize: vertical;
+    color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .wordlist { margin-top: 12px; max-height: 46vh; overflow-y: auto; border-top: 1px solid var(--line); }
+  .wordlist .row { display: grid; grid-template-columns: 14px 1fr 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .wordlist .row .en { color: var(--muted); }
+  .wordlist .row .conf { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .wordlist .row button { padding: 0 7px; font-size: 13px; color: var(--muted); }
+  .wordlist .empty { color: var(--muted); padding: 14px 2px; font-size: 14px; }
+  .review { max-height: 30vh; overflow-y: auto; margin-top: 8px; }
+  .review-row { display: flex; gap: 10px; align-items: center; padding: 5px 2px; border-bottom: 1px solid var(--line); font-size: 15px; cursor: pointer; }
+  .review-row .en { color: var(--muted); }
+  .review-row input[type=text] { flex: 1; min-width: 120px; font: inherit; font-size: 14px; padding: 3px 8px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; }
+  .tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.new { border-color: var(--good); color: var(--good); }
+  .tag.unknown { border-color: var(--warn); color: var(--warn); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--good); }
+  .legend { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .legend .dot.off { margin-left: 10px; }
+  .sub.retry { color: var(--warn); font-weight: 600; }
+  .sub.gold { color: var(--gold); font-weight: 600; font-size: 20px; }
+  .v.right { color: var(--good); }
+  .notes .gold, .notes b.gold { color: var(--gold); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Key<span>Word</span></div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="bar" title="Progress to A1"><div id="barFill"></div></div>
+
+<main>
+  <section class="card" id="card">
+    <img class="word-icon" id="wordIcon" alt="" hidden>
+    <div class="label" id="label"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="sub" id="sub"></div>
+
+    <div class="answer-area" id="answerArea">
+      <div class="umlauts" id="umlauts">
+        <span class="caption">click, or type</span>
+        <div class="umlaut"><small>ae</small><button type="button" data-char="ä" tabindex="-1">ä</button></div>
+        <div class="umlaut"><small>oe</small><button type="button" data-char="ö" tabindex="-1">ö</button></div>
+        <div class="umlaut"><small>ue</small><button type="button" data-char="ü" tabindex="-1">ü</button></div>
+        <div class="umlaut"><small>ss</small><button type="button" data-char="ß" tabindex="-1">ß</button></div>
+      </div>
+      <input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer">
+      <div class="copy-msg" id="copyMsg"></div>
+    </div>
+
+    <div id="feedback" hidden>
+      <div class="verdict" id="verdict"></div>
+      <div class="rows">
+        <span class="k" id="typedKey">You typed</span><span class="v" id="typedRow"></span>
+        <span class="k">Correct</span><span class="v right" id="correctRow"></span>
+      </div>
+      <div class="notes" id="notes"></div>
+    </div>
+  </section>
+  <div class="pool" id="pool"></div>
+</main>
+
+<footer>
+  <span id="keyEnter"><kbd>Enter</kbd> check</span>
+  <span id="keyTab"><kbd>Space</kbd> hear it again</span>
+  <span><kbd>Esc</kbd> <button type="button" id="openSettings">settings</button></span>
+  <span><kbd>F2</kbd> <button type="button" id="openClass">class words</button></span>
+  <span><kbd>F4</kbd> <button type="button" id="toggleClassMode">mode: A1</button></span>
+  <span><button type="button" id="startOver">start over</button></span>
+</footer>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <p>Changes apply from the next question and are saved on this computer.</p>
+
+  <h3>Voice</h3>
+  <div class="voice-row">
+    <select id="voice" aria-label="German voice"></select>
+    <button type="button" id="testVoice">Test</button>
+  </div>
+  <p id="voiceNote" style="margin-top:6px"></p>
+  <p style="margin-top:6px">Words are played from recordings, so they start at once. This voice is only used for a word without a recording, such as one you pasted yourself.</p>
+  <label class="check"><input type="checkbox" id="muted"> Mute the voice</label>
+  <label class="check"><input type="checkbox" id="sound"> Play a sound on a correct answer</label>
+
+  <h3>Algorithm</h3>
+  <div id="fields"></div>
+
+  <div class="actions">
+    <button type="button" id="defaults">Restore defaults</button>
+    <button type="button" id="reset" class="danger">Reset progress</button>
+    <span class="spacer"></span>
+    <button type="button" id="close" class="primary">Done</button>
+  </div>
+</dialog>
+
+<dialog id="words">
+  <h2>Words</h2>
+  <div class="tabs" id="tabs">
+    <button type="button" data-tab="mastered"></button>
+    <button type="button" data-tab="weak"></button>
+    <button type="button" data-tab="class"></button>
+    <button type="button" data-tab="play"></button>
+  </div>
+  <div id="pasteBox">
+    <p>Paste words from class, one per line, as <b>German - English</b>. Free text works too. You get a list to approve before anything is added. Class words come up more often, and earlier.</p>
+    <textarea id="classText" rows="5" spellcheck="false" placeholder="das Fahrrad - bicycle&#10;wichtig&#10;einkaufen - to shop"></textarea>
+    <div class="actions" style="margin-top:8px">
+      <button type="button" id="addClass" class="primary">Find words</button>
+    </div>
+    <div class="review" id="classReview"></div>
+    <div class="actions" id="reviewActions" style="margin-top:8px" hidden>
+      <button type="button" id="confirmClass" class="primary">Add the ticked words</button>
+      <button type="button" id="cancelClass">Cancel</button>
+    </div>
+    <p id="classResult" style="margin-top:8px"></p>
+  </div>
+  <div class="wordlist" id="wordList"></div>
+  <div class="actions">
+    <span class="legend"><i class="dot on"></i> mastered <i class="dot off"></i> not yet <i class="dot weak" style="margin-left:10px"></i> weak</span>
+    <span class="spacer"></span>
+    <button type="button" id="closeWords" class="primary">Done</button>
+  </div>
+</dialog>
+
+<script src="words.js"></script>
+<script src="a1.js"></script>
+<script src="a2.js"></script>
+<script src="icons.js"></script>
+<script src="audio.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

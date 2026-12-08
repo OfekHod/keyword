@@ -1,0 +1,657 @@
+// KeyWord engine: answer grading and the confidence-based scheduler.
+// Pure logic with no DOM access, so it runs in the browser and in Node tests.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Engine = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DEFAULTS = {
+    initialWords: 3,           // words in the first pool
+    wordsPerExpansion: 3,      // words added each time the pool grows
+    initialConfidence: 0.05,   // confidence of a brand-new card
+    expansionThreshold: 0.70,  // average confidence of the newest words that triggers growth
+    expansionWindow: 10,       // how many of the newest words that average covers
+    maxLearning: 8,            // no new words while this many words in play are not mastered (0 = no limit)
+    masteredAt: 0.85,          // confidence at which a card counts as known
+    curveExponent: 2,          // weight = (1 - confidence) ^ exponent
+    minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
+    gain: 0.35,                // share of the remaining gap closed by a correct answer
+    almostFactor: 0.5,         // share of the regular gain given for an "almost"
+    wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
+    knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
+    fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
+    fastBonus: 1.5,            // and its gain is multiplied by this
+    listenShare: 0.5,          // share of German -> English reviews of mastered words that are heard, not shown (0 = never)
+    listenWrongFactor: 0.9,    // confidence kept after missing a word by ear
+    unheardBoost: 1.5,         // review chance of a mastered word not yet understood by ear, against one that was
+    burstCount: 3,             // this many right answers to one card within the window below...
+    burstWindow: 5,            // ...minutes, and the card stays away for as long (0 right answers = no such rule)
+    quickWindow: 1,            // minutes: a right answer this soon after the word was last asked earns less
+    quickFactor: 0.5,          // share of the regular gain it earns
+    masterGap: 5,              // minutes a word must rest before a right answer can master it (0 = no such rule)
+    halfLifeStart: 1,          // days until an untouched card loses half its confidence (0 = no fading)
+    halfLifeGrowth: 2,         // a right answer after a break multiplies that time, a wrong one divides it
+    halfLifeMax: 60,           // longest half-life, in days
+    gapShare: 0.5,             // share of the half-life that counts as "after a break"
+    autoNext: 5,               // seconds after a guess before the next card comes by itself (0 = wait for Enter)
+    articleFactor: 0.9,        // and by this when only the article was wrong or missing
+    cooldown: 3,               // questions before the same word may come back
+    directionRun: 5,           // questions in a row in one direction before switching (0 = mixed)
+    reviewShare: 0.20,         // share of questions reserved for known cards
+    maxGroupSize: 10,          // most words taken from one topic before another topic is rolled
+    continuationWeight: 2,     // roll weight of a topic that was started but not finished
+    priorityIntroBoost: 3,     // roll weight multiplier of a topic that holds priority words
+    priorityQuestionBoost: 1.5,// question weight multiplier of a priority word still being learned
+    similarTogether: 2,        // lookalike words pulled in with each new word (0 switches it off)
+    weakBelow: 0.30,           // a card is weak when its confidence is below this ...
+    weakMisses: 2,             // ... and it was missed at least this many times in a row
+    weakBoost: 3,              // question weight multiplier of a weak card
+    balanceBoost: 1.5,         // multiplier per question a card is behind its word's other direction (up to 3)
+    a1Total: 0                 // base of the A1 percentage; 0 means every A1 word in the game
+  };
+
+  const DIRS = ['d2e', 'e2d']; // d2e: German shown, English typed. e2d: the reverse.
+  const UMLAUT_BASE = { 'ä': 'a', 'ö': 'o', 'ü': 'u' };
+  const DIGRAPH = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
+
+  // ---------------------------------------------------------------- grading
+
+  // Aligns what was typed against the target and returns the number of real
+  // letter mistakes plus the edit steps, used to mark the mistakes on screen.
+  // Free of charge: capitalization, ae/oe/ue/ss, and a plain vowel for an umlaut.
+  function align(target, typed) {
+    const T = Array.from(target), Y = Array.from(typed);
+    const tl = T.map(function (c) { return c.toLowerCase(); });
+    const yl = Y.map(function (c) { return c.toLowerCase(); });
+    const n = T.length, m = Y.length;
+    const cost = [], back = [];
+    for (let i = 0; i <= n; i++) {
+      cost.push(new Array(m + 1).fill(Infinity));
+      back.push(new Array(m + 1).fill(null));
+    }
+    cost[0][0] = 0;
+    for (let i = 0; i <= n; i++) {
+      for (let j = 0; j <= m; j++) {
+        if (i === 0 && j === 0) continue;
+        let best = Infinity, code = null;
+        const consider = function (c, k) { if (c < best) { best = c; code = k; } };
+        if (i > 0 && j > 0) {
+          const same = tl[i - 1] === yl[j - 1];
+          const plain = UMLAUT_BASE[tl[i - 1]] === yl[j - 1];
+          const kind = same ? (T[i - 1] === Y[j - 1] ? 'ok' : 'case') : (plain ? 'plain' : 'sub');
+          consider(cost[i - 1][j - 1] + (same || plain ? 0 : 1), kind);
+        }
+        if (i > 0 && j > 1 && DIGRAPH[tl[i - 1]] === yl[j - 2] + yl[j - 1]) {
+          consider(cost[i - 1][j - 2], 'digraph');
+        }
+        if (i > 1 && j > 0 && yl[j - 1] === 'ß' && tl[i - 2] === 's' && tl[i - 1] === 's') {
+          consider(cost[i - 2][j - 1], 'eszett');
+        }
+        if (i > 1 && j > 1 && tl[i - 1] === yl[j - 2] && tl[i - 2] === yl[j - 1] && tl[i - 1] !== tl[i - 2]) {
+          consider(cost[i - 2][j - 2] + 1, 'swap');
+        }
+        if (i > 0) consider(cost[i - 1][j] + 1, 'miss');
+        if (j > 0) consider(cost[i][j - 1] + 1, 'extra');
+        cost[i][j] = best;
+        back[i][j] = code;
+      }
+    }
+    const ops = [];
+    let i = n, j = m;
+    while (i > 0 || j > 0) {
+      const k = back[i][j];
+      let di = 1, dj = 1;
+      if (k === 'digraph') dj = 2;
+      else if (k === 'eszett' || k === 'miss') { di = k === 'miss' ? 1 : 2; dj = k === 'miss' ? 0 : 1; }
+      else if (k === 'swap') { di = 2; dj = 2; }
+      else if (k === 'extra') di = 0;
+      ops.push({ kind: k, t: T.slice(i - di, i).join(''), y: Y.slice(j - dj, j).join('') });
+      i -= di; j -= dj;
+    }
+    ops.reverse();
+    return { cost: cost[n][m], ops: ops };
+  }
+
+  // Letter mistakes allowed for an "almost". Umlauts count as two letters, so
+  // "süß" is measured like "suess".
+  function tolerance(target) {
+    let len = 0;
+    Array.from(target.toLowerCase()).forEach(function (c) {
+      if (c === ' ') return;
+      len += DIGRAPH[c] ? 2 : 1;
+    });
+    if (len <= 3) return 0;
+    if (len <= 7) return 1;
+    return 2;
+  }
+
+  function tidy(s) { return String(s).trim().replace(/\s+/g, ' '); }
+
+  // English answers: hints in parentheses, a leading "to"/"the"/"a" and
+  // punctuation do not matter.
+  function normEn(s) {
+    let out = String(s).toLowerCase().replace(/\([^)]*\)/g, ' ');
+    out = out.replace(/[^a-z' -]/g, ' ').replace(/-/g, ' ');
+    out = tidy(out).replace(/^(to|the|an|a) (?=\S)/, '');
+    return out;
+  }
+
+  function germanAnswers(word) { return [word.de].concat(word.deAlt || []); }
+  function englishAnswers(word) { return word.en.map(normEn).filter(Boolean); }
+
+  function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
+
+  // Grades one typed answer. dir is the direction of the question.
+  // Returns { grade: 'correct' | 'almost' | 'wrong', ops, target, ... }.
+  function grade(word, dir, typedRaw, allWords) {
+    const german = dir === 'e2d';
+    let typed = tidy(typedRaw);
+    const result = {
+      grade: 'wrong', ops: [], cost: Infinity, target: german ? word.de : englishAnswers(word)[0],
+      typed: typed, empty: typed === '', typedArticle: '', articleWrong: false, confusedWith: null
+    };
+    if (result.empty) return result;
+
+    let candidates;
+    if (german) {
+      if (word.art) {
+        const m = /^(der|die|das)\s+(.+)$/i.exec(typed);
+        if (m) { result.typedArticle = m[1]; typed = m[2]; }
+      }
+      candidates = germanAnswers(word);
+    } else {
+      typed = normEn(typed);
+      if (typed === '') return result;
+      candidates = englishAnswers(word);
+    }
+    result.typed = typed;
+
+    let best = null;
+    candidates.forEach(function (c) {
+      const a = align(c, typed);
+      if (!best || a.cost < best.cost) best = { cost: a.cost, ops: a.ops, target: c };
+    });
+    result.cost = best.cost;
+    result.ops = best.ops;
+    result.target = best.target;
+
+    if (best.cost === 0) result.grade = 'correct';
+    else if (best.cost <= tolerance(best.target)) result.grade = 'almost';
+
+    // A slip that lands exactly on another word of the vocabulary is a
+    // confusion between two words, not a typo.
+    if (result.grade === 'almost' && allWords) {
+      for (let k = 0; k < allWords.length; k++) {
+        const other = allWords[k];
+        if (other.id === word.id) continue;
+        const theirs = german ? germanAnswers(other) : englishAnswers(other);
+        const hit = theirs.some(function (c) {
+          return Math.abs(c.length - typed.length) <= 2 && align(c, typed).cost === 0;
+        });
+        if (hit) { result.grade = 'wrong'; result.confusedWith = other; break; }
+      }
+    }
+
+    // Another German word with the same English meaning is not a mistake:
+    // the player is asked to try again for the word that is wanted.
+    if (german && result.grade !== 'correct' && allWords) {
+      const mine = englishAnswers(word);
+      for (let k = 0; k < allWords.length; k++) {
+        const other = allWords[k];
+        if (other.id === word.id || align(other.de, typed).cost !== 0) continue;
+        if (englishAnswers(other).some(function (e) { return mine.indexOf(e) !== -1; })) {
+          result.grade = 'retry'; result.synonym = other; result.confusedWith = null;
+          return result;
+        }
+      }
+    }
+
+    if (german && result.typedArticle && result.typedArticle.toLowerCase() !== word.art) {
+      result.articleWrong = true;
+      if (result.grade === 'correct') result.grade = 'almost';
+    }
+    // A German answer with the right letters but wrong capitals, or a noun
+    // without its article, is an "almost". Capitals give half the regular gain;
+    // an article slip costs a little confidence (see answer, grade 'article').
+    if (german && result.grade === 'correct') {
+      if (result.ops.some(function (op) { return op.kind === 'case'; })) result.caseWrong = true;
+      if (word.art && !result.typedArticle) result.articleMissing = true;
+      if (result.caseWrong || result.articleMissing) result.grade = 'almost';
+    }
+    return result;
+  }
+
+  // -------------------------------------------------------------- scheduler
+
+  function newState() {
+    return { v: 1, q: 0, introduced: [], shown: {}, cards: {}, recent: [], group: null, lastTopic: '', proof: {}, ever: {} };
+  }
+
+  function cardKey(wordId, dir) { return wordId + '|' + dir; }
+
+  function card(state, wordId, dir) { return state.cards[cardKey(wordId, dir)]; }
+
+  // ---- fading with time
+  // A card stores its confidence as it was at its last answer (c), the time
+  // of that answer (t) and its half-life in days (h). What it is worth now
+  // is worked out when it is read, so nothing has to run in the background.
+  const DAY = 864e5;
+  let clock = function () { return Date.now(); };
+  function setClock(fn) { clock = fn || function () { return Date.now(); }; }
+  function halfLife(c, params) { return Math.max(0.01, c.h || params.halfLifeStart); }
+  function daysSince(c) { return c.t ? Math.max(0, (clock() - c.t) / DAY) : 0; }
+  function conf(c, params) {
+    if (!c) return 0;
+    if (!(params.halfLifeStart > 0) || !c.t) return c.c;
+    return c.c * Math.pow(0.5, daysSince(c) / halfLife(c, params));
+  }
+
+  // Brings a saved game up to date: answered cards without a time start
+  // their clock now, and mastered words are noted as mastered once.
+  function upgrade(state, params) {
+    state.ever = state.ever || {};
+    // A game from before the rest rule keeps what it had mastered.
+    if (!state.proof) {
+      state.proof = {};
+      state.introduced.forEach(function (id) { if (state.ever[id] || thresholdMet(state, id, params)) state.proof[id] = true; });
+    }
+    Object.keys(state.cards).forEach(function (k) {
+      const c = state.cards[k];
+      if (!c.t && (c.right || c.wrong)) c.t = clock();
+    });
+    state.introduced.forEach(function (id) { if (isMastered(state, id, params)) state.ever[id] = true; });
+    return state;
+  }
+
+  // Drops anything in a saved state that no longer exists in the word list.
+  function reconcile(state, words) {
+    const ids = {};
+    words.forEach(function (w) { ids[w.id] = true; });
+    state.introduced = state.introduced.filter(function (id) { return ids[id]; });
+    state.recent = (state.recent || []).filter(function (id) { return ids[id]; });
+    return state;
+  }
+
+  function topicOf(word) { return word.topic || 'General'; }
+
+  // Rolls the topic that new words come from next. Every topic that still has
+  // words has one ticket; a topic that was started but not finished has more,
+  // and the topic just used sits the roll out when there is another choice.
+  function rollGroup(state, remaining, started, params, rng) {
+    let topics = Object.keys(remaining);
+    if (!topics.length) return null;
+    if (topics.length > 1) topics = topics.filter(function (t) { return t !== state.lastTopic; });
+    const weights = topics.map(function (t) {
+      const base = started[t] ? Math.max(0, params.continuationWeight) : 1;
+      const boosted = remaining[t].some(function (w) { return w.priority; });
+      return base * (boosted ? Math.max(0, params.priorityIntroBoost) : 1);
+    });
+    let total = weights.reduce(function (a, b) { return a + b; }, 0);
+    if (total <= 0) { weights.fill(1); total = weights.length; }
+    let r = rng() * total, topic = topics[topics.length - 1];
+    for (let k = 0; k < topics.length; k++) {
+      r -= weights[k];
+      if (r < 0) { topic = topics[k]; break; }
+    }
+    // A big topic is cut into even parts no larger than the maximum (12 -> 6 + 6).
+    const max = Math.max(1, Math.round(params.maxGroupSize));
+    const left = remaining[topic].length;
+    return { topic: topic, left: Math.ceil(left / Math.ceil(left / max)) };
+  }
+
+  // Two German words that are easy to mix up: one letter apart (two for long
+  // words), such as Lied/Leid, nach/noch or schon/schön.
+  function lookalike(a, b) {
+    const short = Math.min(a.de.length, b.de.length);
+    if (short < 3 || Math.abs(a.de.length - b.de.length) > 1) return false;
+    // Very short words differ by a letter all the time (in/an, er/es), so
+    // three-letter words must also start alike (von/vor).
+    if (short === 3 && a.de[0].toLowerCase() !== b.de[0].toLowerCase()) return false;
+    return align(a.de, b.de).cost <= (short >= 9 ? 2 : 1);
+  }
+
+  // Adds new words topic by topic: the current group is finished first, then
+  // another group is rolled, so small groups can share one batch. Priority
+  // words lead their topic, and lookalikes of a new word join it from any topic.
+  function introduce(state, words, count, params, rng) {
+    rng = rng || Math.random;
+    const have = {};
+    state.introduced.forEach(function (id) { have[id] = true; });
+    const remaining = {}, started = {};
+    words.forEach(function (w) {
+      const t = topicOf(w);
+      if (have[w.id]) { started[t] = true; return; }
+      (remaining[t] = remaining[t] || []).push(w);
+    });
+    Object.keys(remaining).forEach(function (t) {
+      const first = remaining[t].filter(function (w) { return w.priority; });
+      const rest = remaining[t].filter(function (w) { return !w.priority; });
+      remaining[t] = first.concat(rest);
+    });
+    const added = [];
+    function add(w) {
+      const t = topicOf(w);
+      remaining[t].splice(remaining[t].indexOf(w), 1);
+      if (!remaining[t].length) delete remaining[t];
+      started[t] = true;
+      state.introduced.push(w.id);
+      DIRS.forEach(function (d) {
+        state.cards[cardKey(w.id, d)] = { c: params.initialConfidence, last: 0, right: 0, wrong: 0 };
+      });
+      added.push(w.id);
+    }
+    while (added.length < count) {
+      if (!state.group || state.group.left <= 0 || !remaining[state.group.topic]) {
+        state.group = rollGroup(state, remaining, started, params, rng);
+        if (!state.group) break;
+        state.lastTopic = state.group.topic;
+      }
+      const w = remaining[state.group.topic][0];
+      add(w);
+      state.group.left--;
+      const twins = [];
+      const limit = Math.max(0, Math.round(params.similarTogether));
+      Object.keys(remaining).forEach(function (t) {
+        remaining[t].forEach(function (x) { if (twins.length < limit && lookalike(w, x)) twins.push(x); });
+      });
+      twins.forEach(add);
+    }
+    return added;
+  }
+
+  // Average confidence of the newest words, both directions.
+  // The words in play, or only those named in `only` (class-words mode).
+  function inPlay(state, only) {
+    return only ? state.introduced.filter(function (id) { return only[id]; }) : state.introduced;
+  }
+
+  function windowAverage(state, params, only) {
+    const ids = inPlay(state, only).slice(-Math.max(1, Math.round(params.expansionWindow)));
+    if (!ids.length) return 0;
+    let sum = 0, count = 0;
+    ids.forEach(function (id) {
+      DIRS.forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
+    });
+    return sum / count;
+  }
+
+  // Starts the pool, or grows it when the newest words are known well enough.
+  // Returns the ids of the words that were added.
+  // With `only`, both the measuring and the new words are limited to that set.
+  function expandIfReady(state, words, params, rng, only) {
+    const source = only ? words.filter(function (w) { return only[w.id]; }) : words;
+    if (!inPlay(state, only).length) return introduce(state, source, Math.round(params.initialWords), params, rng);
+    if (params.maxLearning > 0 && unfinished(state, params, only) >= params.maxLearning) return [];
+    if (windowAverage(state, params, only) >= params.expansionThreshold) {
+      return introduce(state, source, Math.round(params.wordsPerExpansion), params, rng);
+    }
+    return [];
+  }
+
+  function remember(state, wordId, params) {
+    state.recent.push(wordId);
+    const keep = Math.max(0, Math.round(params.cooldown));
+    if (state.recent.length > keep) state.recent = state.recent.slice(state.recent.length - keep);
+  }
+
+  // Chooses what to show next: a first look at a new word, or a question.
+  function pick(state, params, rng, priority, only) {
+    rng = rng || Math.random;
+    priority = priority || {};
+    const pool = inPlay(state, only);
+    if (!pool.length) return null;
+    // A small pool cannot honour the full cooldown: with 3 words only the
+    // last one is held back, so there is still a choice.
+    const blocked = {};
+    const hold = Math.min(state.recent.length, Math.max(0, pool.length - 2));
+    state.recent.slice(state.recent.length - hold).forEach(function (id) { blocked[id] = true; });
+    let ids = pool.filter(function (id) { return !blocked[id]; });
+    if (!ids.length) ids = pool.slice();
+
+    // Questions come in runs of one direction: German to English first, then
+    // English to German, and so on. A direction with nothing left to learn is
+    // usually skipped while the other one still has work.
+    const run = Math.max(0, Math.round(params.directionRun));
+    let only1 = null;
+    if (run > 0) {
+      if (!state.run || state.run.left <= 0 || DIRS.indexOf(state.run.dir) === -1) {
+        const toLearn = function (d) {
+          return pool.some(function (id) { return conf(card(state, id, d), params) < params.masteredAt; });
+        };
+        let dir = state.run && state.run.dir === 'd2e' ? 'e2d' : 'd2e';
+        const other = dir === 'd2e' ? 'e2d' : 'd2e';
+        if (!toLearn(dir) && toLearn(other) && rng() >= params.reviewShare) dir = other;
+        state.run = { dir: dir, left: run, done: [] };
+      }
+      only1 = state.run.dir;
+    }
+
+    // A card answered correctly does not come back in the same run, unless
+    // that would leave nothing to ask (a very small pool).
+    const done = {};
+    if (only1 && state.run.done) state.run.done.forEach(function (id) { done[id] = true; });
+
+    // A word that has the confidence and only lacks its right answer after a
+    // rest: once it has rested it is asked first, and until then it is left
+    // alone, because asking it early would start the rest over.
+    const due = ids.filter(function (id) { return !done[id] && isDue(state, id, params); });
+    if (due.length) {
+      const id = due[Math.floor(rng() * due.length)];
+      return { type: state.shown[id] ? 'question' : 'intro', wordId: id, dir: only1 || DIRS[Math.floor(rng() * 2)] };
+    }
+    const resting = {};
+    ids.forEach(function (id) { if (isPending(state, id, params)) resting[id] = true; });
+    let learning = [], known = [];
+    function collect(skipDone) {
+      learning = []; known = [];
+      ids.forEach(function (id) {
+        if (skipDone && (done[id] || resting[id])) return;
+        DIRS.forEach(function (d) {
+          if (only1 && d !== only1) return;
+          const c = card(state, id, d), v = conf(c, params);
+          if (skipDone && c.block > clock()) return; // answered right several times just now
+          (v >= params.masteredAt ? known : learning).push({ wordId: id, dir: d, card: c, v: v });
+        });
+      });
+    }
+    collect(true);
+    if (!learning.length && !known.length) collect(false);
+
+    let chosen;
+    // Review never takes a bigger share of questions than the mastered cards'
+    // share of the pool, so two mastered cards are not asked over and over.
+    const share = Math.min(params.reviewShare, known.length / (known.length + learning.length));
+    if (known.length && (!learning.length || rng() < share)) {
+      // Review: the known card that has gone unseen for longest.
+      let oldest = Infinity;
+      known.forEach(function (k) { if (k.card.last < oldest) oldest = k.card.last; });
+      const stale = known.filter(function (k) { return k.card.last === oldest; });
+      chosen = stale[Math.floor(rng() * stale.length)];
+      // A word never yet understood by ear gets a somewhat better chance: the
+      // few longest-unseen cards are drawn from, with its card weighing more.
+      if (params.unheardBoost > 1 && params.listenShare > 0) {
+        const few = known.slice().sort(function (a, b) { return a.card.last - b.card.last; }).slice(0, 4);
+        const ws = few.map(function (k, i) {
+          const fresh = k.dir === 'd2e' && !(state.heard && state.heard[k.wordId]);
+          return (i === 0 ? 1 : 0.5) * (fresh ? params.unheardBoost : 1);
+        });
+        let r = rng() * ws.reduce(function (a, b) { return a + b; }, 0);
+        chosen = few[few.length - 1];
+        for (let k = 0; k < few.length; k++) { r -= ws[k]; if (r < 0) { chosen = few[k]; break; } }
+      }
+    } else {
+      const weights = learning.map(function (k) {
+        const boost = priority[k.wordId] ? Math.max(0, params.priorityQuestionBoost) : 1;
+        let w = Math.max(Math.pow(1 - k.v, params.curveExponent), Math.max(0, params.minWeight));
+        // Weak cards come up more, on top of what their low confidence gives.
+        if (isWeak(state, k.wordId, k.dir, params)) w *= Math.max(1, params.weakBoost);
+        // So does the direction of a word that has been asked less often than
+        // the other one, whatever its confidence, to keep the two in step.
+        const twin = card(state, k.wordId, k.dir === 'd2e' ? 'e2d' : 'd2e');
+        const behind = (twin.right + twin.wrong) - (k.card.right + k.card.wrong);
+        if (behind > 0) w *= Math.pow(Math.max(1, params.balanceBoost), Math.min(behind, 3));
+        return Math.max(w * boost, 1e-6);
+      });
+      const total = weights.reduce(function (a, b) { return a + b; }, 0);
+      let r = rng() * total;
+      chosen = learning[learning.length - 1];
+      for (let k = 0; k < learning.length; k++) {
+        r -= weights[k];
+        if (r < 0) { chosen = learning[k]; break; }
+      }
+    }
+
+    if (!state.shown[chosen.wordId]) return { type: 'intro', wordId: chosen.wordId };
+    // A mastered word asked German -> English may come as a listening card:
+    // always until it was understood by ear once, then for a share of the time.
+    let listen = false;
+    if (chosen.dir === 'd2e' && params.listenShare > 0 && isMastered(state, chosen.wordId, params)) {
+      listen = !(state.heard && state.heard[chosen.wordId]) || rng() < params.listenShare;
+    }
+    return { type: 'question', wordId: chosen.wordId, dir: chosen.dir, listen: listen };
+  }
+
+  // Records that a new word was shown with its translation.
+  function markShown(state, wordId, params) {
+    state.shown[wordId] = true;
+    state.q++;
+    remember(state, wordId, params);
+  }
+
+  // Applies an answer to the card's confidence, starting from what the card
+  // is worth now, after fading. A right answer after a break shows the word
+  // was not forgotten: the fading is undone before the gain, and the card
+  // fades more slowly from then on. A wrong answer makes it fade faster.
+  // `listen` marks a listening card: a right answer notes the word as
+  // understood by ear, and a miss costs little, because not catching a word
+  // by ear is not the same as having forgotten it.
+  // `boost` multiplies the gain of a right answer (a fast one earns more).
+  function answer(state, wordId, dir, gradeName, params, listen, boost) {
+    const c = card(state, wordId, dir);
+    if (listen && gradeName === 'correct') { state.heard = state.heard || {}; state.heard[wordId] = true; }
+    if (listen && gradeName === 'wrong') gradeName = 'heardWrong';
+    const fading = params.halfLifeStart > 0;
+    const before = conf(c, params), stored = c.c, h = halfLife(c, params);
+    // Right after a rest of the whole word: the proof that mastering needs.
+    // A wrong answer takes it away again.
+    const rested = lastAnswered(state, wordId);
+    state.proof = state.proof || {};
+    if (gradeName === 'correct' && rested && clock() - rested >= Math.max(0, params.masterGap) * 60000) state.proof[wordId] = true;
+    if (gradeName === 'wrong') delete state.proof[wordId];
+    const gapped = fading && !!c.t && daysSince(c) >= Math.max(0, params.gapShare) * h;
+    // Asked again within moments, the answer is still fresh in mind: a smaller gain.
+    const quick = params.quickWindow > 0 && !!rested && clock() - rested < params.quickWindow * 60000;
+    const gain = Math.min(1, params.gain * (quick ? Math.min(1, Math.max(0, params.quickFactor)) : 1) * (boost > 0 ? boost : 1));
+    let refunded = false;
+    if (gradeName === 'correct') {
+      const base = gapped ? Math.max(before, stored) : before;
+      refunded = base - before > 0.005;
+      c.c = base + gain * (1 - base);
+      if (gapped) c.h = Math.min(Math.max(params.halfLifeStart, params.halfLifeMax), h * Math.max(1, params.halfLifeGrowth));
+    } else if (gradeName === 'almost') c.c = before + gain * params.almostFactor * (1 - before);
+    else if (gradeName === 'article') c.c = before * Math.min(1, Math.max(0, params.articleFactor));
+    else if (gradeName === 'heardWrong') c.c = before * Math.min(1, Math.max(0, params.listenWrongFactor));
+    else {
+      c.c = before * params.wrongFactor;
+      if (fading) c.h = Math.max(params.halfLifeStart, h / Math.max(1, params.halfLifeGrowth));
+    }
+    c.c = Math.min(1, Math.max(0, c.c));
+    // Several right answers to this card in a short time: it steps aside for
+    // a while, whatever its confidence, so other words get their turn.
+    const burst = Math.round(params.burstCount), span = params.burstWindow * 60000;
+    if (gradeName === 'correct' && burst > 0 && span > 0) {
+      c.ok = (c.ok || []).filter(function (t) { return clock() - t < span; });
+      c.ok.push(clock());
+      if (c.ok.length >= burst) { c.block = clock() + span; c.ok = []; }
+    }
+    c.t = clock();
+    if (fading && !c.h) c.h = params.halfLifeStart;
+    if (gradeName === 'wrong') c.wrong++; else c.right++;
+    c.miss = gradeName === 'wrong' ? (c.miss || 0) + 1 : 0; // misses in a row
+    state.q++;
+    c.last = state.q;
+    if (state.run && state.run.dir === dir) {
+      state.run.left--;
+      if (gradeName === 'correct') (state.run.done = state.run.done || []).push(wordId);
+    }
+    remember(state, wordId, params);
+    state.ever = state.ever || {};
+    if (isMastered(state, wordId, params)) state.ever[wordId] = true;
+    return { before: before, after: c.c, blocked: c.block > clock(), refunded: refunded, quick: quick && (gradeName === 'correct' || gradeName === 'almost'), halfLife: fading ? halfLife(c, params) : 0 };
+  }
+
+  // A weak card: low confidence and missed several times running.
+  function isWeak(state, wordId, dir, params) {
+    const c = card(state, wordId, dir);
+    return !!c && conf(c, params) < params.weakBelow && (c.miss || 0) >= Math.max(1, Math.round(params.weakMisses));
+  }
+
+  // Both directions at the mastered confidence.
+  function thresholdMet(state, wordId, params) {
+    return DIRS.every(function (d) {
+      const c = card(state, wordId, d);
+      return c && conf(c, params) >= params.masteredAt;
+    });
+  }
+  // When the word was last answered, in either direction.
+  function lastAnswered(state, wordId) {
+    let t = 0;
+    DIRS.forEach(function (d) { const c = card(state, wordId, d); if (c && c.t > t) t = c.t; });
+    return t;
+  }
+  // Mastered: the confidence, plus one right answer given after a rest.
+  function isMastered(state, wordId, params) {
+    return thresholdMet(state, wordId, params) && (!(params.masterGap > 0) || !!(state.proof && state.proof[wordId]));
+  }
+  // The confidence is there and only the right answer after a rest is missing.
+  function isPending(state, wordId, params) {
+    return params.masterGap > 0 && thresholdMet(state, wordId, params) && !(state.proof && state.proof[wordId]);
+  }
+  function isDue(state, wordId, params) {
+    return isPending(state, wordId, params) && clock() - lastAnswered(state, wordId) >= params.masterGap * 60000;
+  }
+
+  // Words in play that still need work. A word that only waits for its rest
+  // is not counted, so it does not hold new words back.
+  function unfinished(state, params, only) {
+    return inPlay(state, only).filter(function (id) { return !thresholdMet(state, id, params); }).length;
+  }
+
+  function stats(state, words, params, only) {
+    const byId = {};
+    words.forEach(function (w) { byId[w.id] = w; });
+    let mastered = 0, a1 = 0;
+    const a1Total = params.a1Total > 0 ? params.a1Total :
+      words.filter(function (w) { return w.lvl === 'A1'; }).length;
+    let refresh = 0, pending = 0;
+    state.introduced.forEach(function (id) { if (isPending(state, id, params)) pending++; });
+    state.introduced.forEach(function (id) {
+      if (!isMastered(state, id, params)) { if (state.ever && state.ever[id]) refresh++; return; }
+      mastered++;
+      if (byId[id] && byId[id].lvl === 'A1') a1++;
+    });
+    return {
+      mastered: mastered,
+      refresh: refresh,           // mastered once, faded since
+      pending: pending,           // confidence reached, waiting for the right answer after a rest
+      a1Mastered: a1,
+      a1Total: a1Total,
+      a1Percent: a1Total > 0 ? Math.min(100, (100 * a1) / a1Total) : 0,
+      pool: inPlay(state, only).length,
+      remaining: (only ? words.filter(function (w) { return only[w.id]; }).length : words.length) - inPlay(state, only).length,
+      windowAverage: windowAverage(state, params, only),
+      unfinished: unfinished(state, params, only),
+      answered: state.q
+    };
+  }
+
+  return {
+    DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
+    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
+    newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
+    pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
+    conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
+  };
+});

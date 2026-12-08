@@ -1,0 +1,475 @@
+// Run with: node test.js
+const E = require('./engine.js');
+const WORDS = require('./a1.js');
+WORDS.forEach(function (w) { w.priority = !!w.mine; });
+const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
+let NOW = 1e12;                      // a fixed clock, moved by hand in the fading tests
+E.setClock(function () { return NOW; });
+const byId = {};
+WORDS.forEach(function (w) { byId[w.id] = w; });
+
+let failed = 0;
+function check(name, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) failed++;
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : '  got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)));
+}
+function g(id, dir, typed) { return E.grade(byId[id], dir, typed, WORDS).grade; }
+
+// word list sanity
+const ids = WORDS.map(function (w) { return w.id; });
+check('unique word ids', new Set(ids).size, ids.length);
+
+// German answers
+check('müde exact', g('müde', 'e2d', 'müde'), 'correct');
+check('muede digraph', g('müde', 'e2d', 'muede'), 'correct');
+check('mude plain vowel', g('müde', 'e2d', 'mude'), 'correct');
+check('mde one letter missing', g('müde', 'e2d', 'mde'), 'almost');
+check('noun without article is almost', g('Wetter', 'e2d', 'Wetter'), 'almost');
+check('noun in lower case is almost', g('Wetter', 'e2d', 'das wetter'), 'almost');
+check('adjective needs no article', g('wichtig', 'e2d', 'wichtig'), 'correct');
+check('capitalised adjective is almost', g('wichtig', 'e2d', 'Wichtig'), 'almost');
+check('English answers ignore capitals', g('Wetter', 'd2e', 'Weather'), 'correct');
+check('weter', g('Wetter', 'e2d', 'weter'), 'almost');
+check('das Wetter with article', g('Wetter', 'e2d', 'das Wetter'), 'correct');
+check('der Wetter wrong article', g('Wetter', 'e2d', 'der Wetter'), 'almost');
+check('Gewiter', g('Gewitter', 'e2d', 'Gewiter'), 'almost');
+check('two mistakes in a normal word', g('Wetter', 'e2d', 'wetr'), 'wrong');
+check('two mistakes in a long word', g('Jahrhundert', 'e2d', 'jarhundet'), 'almost');
+check('suess', g('süß', 'e2d', 'suess'), 'correct');
+check('sus single s', g('süß', 'e2d', 'sus'), 'almost');
+check('Leid for Lied is another word', g('Lied', 'e2d', 'Leid'), 'wrong');
+check('noch for nach is another word', g('nach', 'e2d', 'noch'), 'wrong');
+check('manchen for machen', g('machen', 'e2d', 'manche'), 'wrong');
+check('vor for von, short word', g('von', 'e2d', 'vor'), 'wrong');
+check('swapped letters', g('Wolke', 'e2d', 'Wokle'), 'almost');
+check('empty answer', g('Wolke', 'e2d', '   '), 'wrong');
+check('alternative German answer', g('tun', 'e2d', 'machen'), 'correct');
+
+// English answers
+check('to think', g('denken', 'd2e', 'to think'), 'correct');
+check('think without to', g('denken', 'd2e', 'Think'), 'correct');
+check('second meaning', g('nach', 'd2e', 'to'), 'correct');
+check('hint in parentheses not needed', g('ihr', 'd2e', 'you'), 'correct');
+check('recieve', g('bekommen', 'd2e', 'recieve'), 'almost');
+check('unrelated English', g('bekommen', 'd2e', 'banana'), 'wrong');
+check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
+
+// confidence maths
+(function () {
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, P);
+  check('initial pool size', s.introduced.length >= 3 && s.introduced.length <= 5, true);
+  const id = s.introduced[0];
+  const seen = [];
+  for (let i = 0; i < 5; i++) seen.push(Math.round(E.answer(s, id, 'd2e', 'correct', P).after * 100));
+  check('five correct answers', seen, [38, 60, 74, 83, 89]);
+  check('one direction is not mastery', E.isMastered(s, id, P), false);
+  check('wrong answer halves', Math.round(E.answer(s, id, 'd2e', 'wrong', P).after * 100), 44);
+  const w2 = s.introduced[1];
+  E.answer(s, w2, 'd2e', 'wrong', P);
+  check('one miss is not weak', E.isWeak(s, w2, 'd2e', P), false);
+  E.answer(s, w2, 'd2e', 'wrong', P);
+  check('two misses in a row is weak', E.isWeak(s, w2, 'd2e', P), true);
+  check('weakness is per direction', E.isWeak(s, w2, 'e2d', P), false);
+  E.answer(s, w2, 'd2e', 'correct', P);
+  check('a correct answer clears it', E.isWeak(s, w2, 'd2e', P), false);
+  check('almost gives half gain', Math.round(E.answer(s, id, 'e2d', 'almost', P).after * 1000), 216);
+})();
+
+// a simulated learner who knows a word after a few exposures
+(function () {
+  let seed = 12345;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState();
+  const exposures = {};
+  let last = null, immediateRepeats = 0, cooldownBreaks = 0, questions = 0, intros = 0, review = 0;
+  const history = [];
+  for (let step = 0; step < 40000; step++) {
+    E.expandIfReady(s, WORDS, P);
+    const next = E.pick(s, P, rng);
+    const hold = Math.min(P.cooldown, Math.max(0, s.introduced.length - 2));
+    if (hold && history.slice(-hold).indexOf(next.wordId) !== -1) cooldownBreaks++;
+    if (next.wordId === last) immediateRepeats++;
+    last = next.wordId;
+    history.push(next.wordId);
+    if (next.type === 'intro') { intros++; E.markShown(s, next.wordId, P); continue; }
+    questions++;
+    const key = next.wordId + next.dir;
+    exposures[key] = (exposures[key] || 0) + 1;
+    if (E.card(s, next.wordId, next.dir).c >= P.masteredAt) review++;
+    const knows = exposures[key] > 2 && rng() < 0.9;
+    E.answer(s, next.wordId, next.dir, knows ? 'correct' : 'wrong', P);
+  }
+  const st = E.stats(s, WORDS, P);
+  console.log('simulation:', JSON.stringify({
+    questions: questions, intros: intros, pool: st.pool, mastered: st.mastered,
+    a1Percent: Math.round(st.a1Percent * 10) / 10, reviewShare: Math.round((100 * review) / questions) + '%'
+  }));
+  check('no word twice in a row', immediateRepeats, 0);
+  check('cooldown respected', cooldownBreaks, 0);
+  check('every introduced word was shown first', intros, st.pool);
+  check('pool reached the whole list', st.pool, WORDS.length);
+  check('pool never exceeds the word list', st.pool <= WORDS.length, true);
+})();
+
+// topics
+(function () {
+  check('words from the notes', WORDS.filter(function (w) { return w.mine; }).length, 171);
+  console.log('total words:', WORDS.length, '| A1:', WORDS.filter(function (w) { return w.lvl === 'A1'; }).length,
+    '| topics:', new Set(WORDS.map(function (w) { return w.topic; })).size, '| skipped duplicates:', WORDS.skipped.join(', ') || 'none');
+  check('every word has a topic', WORDS.filter(function (w) { return !w.topic || w.topic === 'General'; }).length, 0);
+  let seed = 7;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState();
+  let longestRun = 0, run = 0, prev = '';
+  const batches = [];
+  for (let b = 0; b < 400; b++) {
+    const ids = b === 0 ? E.expandIfReady(s, WORDS, P, rng) : (function () {
+      s.introduced.slice(-P.expansionWindow).forEach(function (id) { E.DIRS.forEach(function (d) { E.card(s, id, d).c = 0.9; }); });
+      return E.expandIfReady(s, WORDS, P, rng);
+    })();
+    if (!ids.length) break;
+    batches.push(ids.map(function (id) { return byId[id].topic; }));
+    ids.forEach(function (id) {
+      const t = byId[id].topic;
+      if (t === prev) run++; else { run = 1; prev = t; }
+      if (run > longestRun) longestRun = run;
+    });
+  }
+  console.log('first batches:', batches.slice(0, 6).map(function (b) {
+    const c = {}; b.forEach(function (t) { c[t] = (c[t] || 0) + 1; });
+    return Object.keys(c).map(function (t) { return t + ' x' + c[t]; }).join(', ');
+  }).join(' | '));
+  check('all words introduced through topics', s.introduced.length, WORDS.length);
+  check('never more than 10 words of one topic in a row', longestRun <= 10, true);
+  const pos = {};
+  s.introduced.forEach(function (id, i) { pos[id] = i; });
+  const notes = WORDS.filter(function (w) { return w.mine; }).map(function (w) { return pos[w.id]; }).sort(function (a, b) { return a - b; });
+  console.log('notes words: median position', notes[85], 'of', WORDS.length, '(unboosted would be about', Math.round(WORDS.length / 2) + ')');
+  check('words from the notes arrive earlier than average', notes[85] < WORDS.length / 3, true);
+  const gaps = [['Lied', 'Leid'], ['schon', 'schön'], ['kaufen', 'laufen']].map(function (p) { return Math.abs(pos[p[0]] - pos[p[1]]); });
+  // "nach" has several lookalikes and only two come along, so any of them counts.
+  gaps.push(Math.min.apply(null, WORDS.filter(function (w) { return w.id !== 'nach' && E.lookalike(byId['nach'], w); })
+    .map(function (w) { return Math.abs(pos['nach'] - pos[w.id]); })));
+  console.log('lookalike gaps (Lied/Leid, schon/schön, kaufen/laufen, nach/nearest lookalike):', gaps.join(', '));
+  check('lookalikes arrive together', gaps.every(function (g) { return g <= 3; }), true);
+  check('synonym asks for a retry', E.grade(byId['leben'], 'e2d', 'wohnen', WORDS).grade, 'retry');
+  check('begin: anfangen for beginnen is a retry', E.grade(byId['beginnen'], 'e2d', 'anfangen', WORDS).grade, 'retry');
+})();
+
+// class mode: only class words are asked and added, on the shared state
+(function () {
+  let seed = 99;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const only = {};
+  WORDS.forEach(function (w) { if (w.mine) only[w.id] = true; });
+  const s = E.newState();
+  for (let i = 0; i < 40; i++) {            // some regular play first
+    E.expandIfReady(s, WORDS, P, rng);
+    const n = E.pick(s, P, rng);
+    if (n.type === 'intro') E.markShown(s, n.wordId, P); else E.answer(s, n.wordId, n.dir, 'correct', P);
+  }
+  const regularPool = s.introduced.length;
+  let outside = 0, asked = 0;
+  for (let i = 0; i < 600; i++) {           // then class mode
+    E.expandIfReady(s, WORDS, P, rng, only);
+    const n = E.pick(s, P, rng, only, only);
+    if (!only[n.wordId]) outside++;
+    if (n.type === 'intro') E.markShown(s, n.wordId, P); else { asked++; E.answer(s, n.wordId, n.dir, 'correct', P); }
+  }
+  const added = s.introduced.slice(regularPool);
+  check('class mode asks only class words', outside, 0);
+  check('class mode adds only class words', added.filter(function (id) { return !only[id]; }).length, 0);
+  check('class mode grows the shared pool', added.length > 10, true);
+  const st = E.stats(s, WORDS, P, only), all = E.stats(s, WORDS, P);
+  console.log('class mode: pool', regularPool, '->', s.introduced.length, '| class words in play', st.pool, 'of', st.pool + st.remaining, '| mastered overall', all.mastered);
+  check('regular mode sees the words added in class mode', all.pool, s.introduced.length);
+})();
+
+// direction runs: five questions one way, then five the other
+(function () {
+  let seed = 5;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState(), dirs = [];
+  for (let i = 0; i < 700; i++) {
+    E.expandIfReady(s, WORDS, P, rng);
+    const n = E.pick(s, P, rng);
+    if (n.type === 'intro') { E.markShown(s, n.wordId, P); continue; }
+    dirs.push(n.dir);
+    E.answer(s, n.wordId, n.dir, rng() < (n.dir === 'd2e' ? 0.9 : 0.6) ? 'correct' : 'wrong', P);
+  }
+  const runs = [];
+  dirs.forEach(function (d, i) { if (i && d === dirs[i - 1]) runs[runs.length - 1]++; else runs.push(1); });
+  runs.pop(); // the last run may be cut off
+  console.log('direction runs: first', dirs.slice(0, 12).join(' '), '| run lengths', Array.from(new Set(runs)).sort(function (a, b) { return a - b; }).join(','),
+    '| to English', dirs.filter(function (d) { return d === 'd2e'; }).length, 'to German', dirs.filter(function (d) { return d === 'e2d'; }).length);
+  check('starts with German to English', dirs[0], 'd2e');
+  check('every run is a multiple of five', runs.every(function (r) { return r % 5 === 0; }), true);
+  const mixed = Object.assign({}, P, { directionRun: 0 }), s2 = E.newState(), d2 = [];
+  for (let i = 0; i < 200; i++) {
+    E.expandIfReady(s2, WORDS, mixed, rng);
+    const n = E.pick(s2, mixed, rng);
+    if (n.type === 'intro') { E.markShown(s2, n.wordId, mixed); continue; }
+    d2.push(n.dir); E.answer(s2, n.wordId, n.dir, 'correct', mixed);
+  }
+  let switches = 0; d2.forEach(function (d, i) { if (i && d !== d2[i - 1]) switches++; });
+  check('0 mixes the directions', switches > 40, true);
+})();
+
+// weak cards and the lagging direction are asked more often
+(function () {
+  let seed = 31;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const Q = Object.assign({}, P, { directionRun: 0, cooldown: 0, initialWords: 8, similarTogether: 0 });
+  function counts(prepare) {
+    const s = E.newState();
+    E.expandIfReady(s, WORDS, Q, rng);
+    s.introduced.forEach(function (id) { s.shown[id] = true; E.DIRS.forEach(function (d) { E.card(s, id, d).c = 0.2; }); });
+    prepare(s);
+    const n = {};
+    for (let i = 0; i < 20000; i++) { const p = E.pick(s, Q, rng); const k = p.wordId + '|' + p.dir; n[k] = (n[k] || 0) + 1; }
+    return { n: n, ids: s.introduced };
+  }
+  let r = counts(function (s) { E.card(s, s.introduced[0], 'd2e').miss = 2; });
+  let ratio = r.n[r.ids[0] + '|d2e'] / r.n[r.ids[1] + '|d2e'];
+  console.log('weak card vs an equal card that is not weak:', ratio.toFixed(2) + 'x');
+  check('a weak card is asked about 3 times more', ratio > 2.5 && ratio < 3.5, true);
+  r = counts(function (s) { E.card(s, s.introduced[0], 'd2e').right = 2; });
+  ratio = r.n[r.ids[0] + '|e2d'] / r.n[r.ids[1] + '|e2d'];
+  console.log('direction that is 2 questions behind vs a balanced card:', ratio.toFixed(2) + 'x');
+  check('the lagging direction is asked about 2.25 times more', ratio > 1.9 && ratio < 2.6, true);
+})();
+
+// A2 mode: the A2 list loads on top, its new words stay out of the normal
+// pool, and A2 mode asks and adds only A2 words.
+(function () {
+  const ALL = require('./a2.js');           // the same list, now with the A2 words
+  const ids = {};
+  let dup = 0;
+  ALL.forEach(function (w) { if (ids[w.id]) dup++; ids[w.id] = true; });
+  const a2 = {}, a1 = {};
+  ALL.forEach(function (w) { if (w.a2) a2[w.id] = true; if (!w.a2new) a1[w.id] = true; });
+  const nA2 = Object.keys(a2).length, nNew = ALL.filter(function (w) { return w.a2new; }).length;
+  console.log('with A2: total', ALL.length, '| A1', ALL.filter(function (w) { return w.lvl === 'A1'; }).length,
+    '| A2 words', nA2, '| new A2 words', nNew);
+  check('no duplicate ids', dup, 0);
+  check('every word has a meaning and a topic', ALL.every(function (w) { return w.en.length && w.en.every(function (e) { return e.trim(); }) && w.topic; }), true);
+  check('A2 has several hundred words', nA2 > 500, true);
+  check('new A2 words are level A2', ALL.every(function (w) { return !w.a2new || (w.lvl === 'A2' && w.a2 && !w.mine); }), true);
+  check('reflexive verb accepts the bare verb', E.grade(ALL.find(function (w) { return w.id === 'sich freuen'; }), 'e2d', 'freuen', ALL).grade !== 'wrong', true);
+  let seed = 5;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  function run(only, n) {
+    const s = E.newState();
+    let outside = 0;
+    for (let i = 0; i < n; i++) {
+      E.expandIfReady(s, ALL, P, rng, only);
+      const k = E.pick(s, P, rng, null, only);
+      if (!only[k.wordId]) outside++;
+      if (k.type === 'intro') E.markShown(s, k.wordId, P); else E.answer(s, k.wordId, k.dir, 'correct', P);
+    }
+    return { outside: outside, pool: s.introduced.length, stats: E.stats(s, ALL, P, only) };
+  }
+  const n = run(a1, 1500), m = run(a2, 1500);
+  console.log('normal mode pool', n.pool, '| A2 mode pool', m.pool, 'remaining', m.stats.remaining);
+  check('normal mode never brings in a new A2 word', n.outside, 0);
+  check('A2 mode asks only A2 words', m.outside, 0);
+  check('A2 mode grows', m.pool > 30, true);
+  check('A2 remaining counts A2 words only', m.stats.remaining, nA2 - m.pool);
+})();
+
+(function () {
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, P, Math.random);
+  const id = s.introduced[0];
+  E.card(s, id, 'e2d').c = 0.5;
+  const r = E.answer(s, id, 'e2d', 'article', P);
+  check('article slip loses a little', Math.abs(r.after - 0.45) < 1e-9, true);
+  check('article slip is not counted as a miss', E.card(s, id, 'e2d').miss, 0);
+})();
+
+// fading with time, the refund after a break, and no repeat within a run
+(function () {
+  const DAY = 864e5;
+  const s = E.newState();
+  let seed = 3;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  E.expandIfReady(s, WORDS, P, rng);
+  const id = s.introduced[0], c = E.card(s, id, 'd2e');
+  c.c = 0.9; c.t = NOW; c.h = 1;
+  NOW += DAY;
+  check('one half-life halves the confidence', Math.abs(E.conf(c, P) - 0.45) < 1e-9, true);
+  NOW += DAY;
+  check('two half-lives leave a quarter', Math.abs(E.conf(c, P) - 0.225) < 1e-9, true);
+  NOW -= DAY;
+  let r = E.answer(s, id, 'd2e', 'correct', P);
+  check('right after a break: fading undone, then the gain', Math.abs(r.after - (0.9 + 0.35 * 0.1)) < 1e-9 && r.refunded, true);
+  check('and the half-life doubles', c.h, 2);
+  NOW += 2 * DAY;
+  check('the longer half-life fades more slowly', Math.abs(E.conf(c, P) - r.after / 2) < 1e-9, true);
+  r = E.answer(s, id, 'd2e', 'wrong', P);
+  check('wrong after a break: no refund, halved from the faded value', Math.abs(r.after - r.before / 2) < 1e-9 && !r.refunded, true);
+  check('and the half-life shrinks again', c.h, 1);
+  c.c = 0.5; c.t = NOW; c.h = 4;
+  NOW += 0.5 * DAY;                         // well short of half of 4 days
+  r = E.answer(s, id, 'd2e', 'correct', P);
+  check('right without a real break: no refund, half-life kept', !r.refunded && c.h === 4, true);
+  const off = Object.assign({}, P, { halfLifeStart: 0 });
+  c.c = 0.8; c.t = NOW; NOW += 30 * DAY;
+  check('fading can be switched off', E.conf(c, off), 0.8);
+  // mastered once, faded since
+  const s2 = E.newState();
+  E.expandIfReady(s2, WORDS, P, rng);
+  const w = s2.introduced[0];
+  E.DIRS.forEach(function (d) { const k = E.card(s2, w, d); k.c = 0.95; k.t = NOW; k.h = 1; });
+  E.upgrade(s2, P);
+  check('upgrade notes mastered words', E.stats(s2, WORDS, P).mastered, 1);
+  NOW += 3 * DAY;
+  const st = E.stats(s2, WORDS, P);
+  check('a faded word leaves the mastered count and waits for a refresh', st.mastered === 0 && st.refresh === 1, true);
+  // no repeat of a correctly answered card within one run
+  const s3 = E.newState();
+  let repeats = 0, asked = 0;
+  for (let i = 0; i < 3000; i++) {
+    E.expandIfReady(s3, WORDS, P, rng);
+    const before = s3.run && s3.run.left > 0 ? (s3.run.done || []).slice() : [];
+    const k = E.pick(s3, P, rng);
+    if (k.type === 'intro') { E.markShown(s3, k.wordId, P); continue; }
+    if (s3.introduced.length >= 8) { asked++; if (before.indexOf(k.wordId) !== -1) repeats++; }
+    E.answer(s3, k.wordId, k.dir, rng() < 0.8 ? 'correct' : 'wrong', P);
+  }
+  console.log('repeats of a correctly answered card inside a run:', repeats, 'of', asked, 'questions');
+  check('a correct card is not asked again in the same run', repeats, 0);
+})();
+
+// mastering needs a right answer after a rest, and a rested word is asked first
+(function () {
+  const G = Object.assign({}, E.DEFAULTS, { quickWindow: 0, burstCount: 0 }), MIN = 60000;
+  let seed = 11;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, G, rng);
+  s.introduced.forEach(function (id) { s.shown[id] = true; });
+  const id = s.introduced[0];
+  for (let i = 0; i < 8; i++) { E.answer(s, id, 'd2e', 'correct', G); E.answer(s, id, 'e2d', 'correct', G); NOW += 1000; }
+  check('confidence alone does not master a word', E.isMastered(s, id, G), false);
+  check('it is pending instead', E.isPending(s, id, G) && E.stats(s, WORDS, G).pending === 1, true);
+  check('and not yet due', E.isDue(s, id, G), false);
+  let early = 0;
+  s.recent = [];
+  for (let i = 0; i < 200; i++) { s.run = null; if (E.pick(s, G, rng).wordId === id) early++; }
+  check('a resting word is left alone', early, 0);
+  NOW += 5 * MIN;
+  check('after 5 minutes it is due', E.isDue(s, id, G), true);
+  let first = 0;
+  for (let i = 0; i < 200; i++) { s.run = null; if (E.pick(s, G, rng).wordId === id) first++; }
+  check('a rested word is asked first', first, 200);
+  E.answer(s, id, 'd2e', 'correct', G);
+  check('a right answer after the rest masters it', E.isMastered(s, id, G), true);
+  E.answer(s, id, 'd2e', 'wrong', G);
+  check('a wrong answer takes the proof away', !!s.proof[id], false);
+  const old = E.newState();
+  E.expandIfReady(old, WORDS, G, rng);
+  delete old.proof;
+  E.DIRS.forEach(function (d) { E.card(old, old.introduced[0], d).c = 0.95; });
+  E.upgrade(old, G);
+  check('a saved game keeps its mastered words', E.isMastered(old, old.introduced[0], G), true);
+})();
+
+// a right answer within a minute of the word's last answer earns half
+(function () {
+  const Q = Object.assign({}, E.DEFAULTS);
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, Q, Math.random);
+  const id = s.introduced[0];
+  let r = E.answer(s, id, 'd2e', 'correct', Q);
+  check('first answer: full gain', Math.abs(r.after - (0.05 + 0.35 * 0.95)) < 1e-9 && !r.quick, true);
+  NOW += 30000;
+  r = E.answer(s, id, 'e2d', 'correct', Q);
+  check('other direction 30 s later: half gain', Math.abs(r.after - (0.05 + 0.175 * 0.95)) < 1e-6 && r.quick, true);
+  NOW += 61000;
+  const b = E.conf(E.card(s, id, 'd2e'), Q);
+  r = E.answer(s, id, 'd2e', 'correct', Q);
+  check('after more than a minute: full gain again', Math.abs(r.after - (b + 0.35 * (1 - b))) < 1e-9 && !r.quick, true);
+})();
+
+// three right answers to one card within 5 minutes: it stays away for 5 minutes
+(function () {
+  const B = Object.assign({}, E.DEFAULTS, { masterGap: 0, cooldown: 0, directionRun: 0, initialWords: 6 }), MIN = 60000;
+  let seed = 21;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, B, rng);
+  s.introduced.forEach(function (id) { s.shown[id] = true; });
+  const id = s.introduced[0];
+  function seen(n) { let k = 0; for (let i = 0; i < n; i++) { const p = E.pick(s, B, rng); if (p.wordId === id && p.dir === 'd2e') k++; } return k; }
+  E.answer(s, id, 'd2e', 'wrong', B); NOW += 20000;
+  E.answer(s, id, 'd2e', 'correct', B); NOW += 20000;
+  E.answer(s, id, 'd2e', 'wrong', B); NOW += 20000;
+  let r = E.answer(s, id, 'd2e', 'correct', B); NOW += 20000;
+  check('two right answers (and any number of wrong ones) do not block', !r.blocked && seen(600) > 0, true);
+  r = E.answer(s, id, 'd2e', 'correct', B);
+  check('the third right answer within 5 minutes blocks the card', r.blocked && seen(600), 0);
+  let other = 0;
+  for (let i = 0; i < 600; i++) { const p = E.pick(s, B, rng); if (p.wordId === id && p.dir === 'e2d') other++; }
+  check('the other direction of the word is still asked', other > 0, true);
+  NOW += 5 * MIN + 1000;
+  check('after 5 minutes it is back', seen(600) > 0, true);
+  const s2 = E.newState();
+  E.expandIfReady(s2, WORDS, B, rng);
+  const w = s2.introduced[0];
+  E.answer(s2, w, 'd2e', 'correct', B); NOW += 3 * MIN;
+  E.answer(s2, w, 'd2e', 'correct', B); NOW += 3 * MIN;
+  check('three right answers spread over more than 5 minutes do not block', E.answer(s2, w, 'd2e', 'correct', B).blocked, false);
+})();
+
+// listening cards: only mastered words, German -> English, gentle on a miss
+(function () {
+  const L = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, cooldown: 0, initialWords: 8, maxLearning: 0, expansionThreshold: 2 });
+  let seed = 77;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, L, rng);
+  s.introduced.forEach(function (id, i) {
+    s.shown[id] = true;
+    E.DIRS.forEach(function (d) { E.card(s, id, d).c = i < 6 ? 0.95 : 0.3; });    // six mastered, two not
+  });
+  const heard = s.introduced.slice(0, 3);
+  s.heard = {}; heard.forEach(function (id) { s.heard[id] = true; });
+  let bad = 0, listenHeard = 0, askedHeard = 0, listenNew = 0, askedNew = 0;
+  const n = {};
+  for (let i = 0; i < 40000; i++) {
+    const p = E.pick(s, L, rng);
+    E.card(s, p.wordId, p.dir).last = ++s.q;
+    if (s.run) s.run.left--;
+    const mastered = s.introduced.indexOf(p.wordId) < 6;
+    if (p.listen && (!mastered || p.dir !== 'd2e')) bad++;
+    if (mastered && p.dir === 'd2e') {
+      n[p.wordId] = (n[p.wordId] || 0) + 1;
+      if (s.heard[p.wordId]) { askedHeard++; if (p.listen) listenHeard++; } else { askedNew++; if (p.listen) listenNew++; }
+    }
+  }
+  console.log('listening: heard words', listenHeard, 'of', askedHeard, '| not yet heard', listenNew, 'of', askedNew, '| asked ratio unheard/heard', (askedNew / askedHeard).toFixed(2));
+  check('listening only for mastered words, German to English', bad, 0);
+  check('a word not yet heard always comes as a listening card', listenNew, askedNew);
+  check('a heard word comes as one about half the time', Math.abs(listenHeard / askedHeard - 0.5) < 0.05, true);
+  check('a word not yet heard is asked somewhat more often', askedNew / askedHeard > 1.1 && askedNew / askedHeard < 1.6, true);
+  const id = s.introduced[3], c = E.card(s, id, 'd2e');
+  c.c = 0.9; c.t = 0;
+  let r = E.answer(s, id, 'd2e', 'wrong', L, true);
+  check('a miss by ear costs a tenth', Math.abs(r.after - 0.81) < 1e-9, true);
+  check('and does not mark the word as heard', !!s.heard[id], false);
+  E.answer(s, id, 'd2e', 'correct', L, true);
+  check('a right answer by ear marks it as heard', s.heard[id], true);
+})();
+
+(function () {
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, P, Math.random);
+  const r = E.answer(s, s.introduced[0], 'd2e', 'correct', P, false, 1.5);
+  check('a fast answer earns one and a half times the gain', Math.abs(r.after - (0.05 + 0.525 * 0.95)) < 1e-9, true);
+})();
+
+console.log(failed ? failed + ' FAILED' : 'all passed');
+process.exit(failed ? 1 : 0);
