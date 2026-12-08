@@ -21,5 +21,6 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `engine.js` — grading and the choice of the next card; `node test.js` runs its tests.
 - `words.js`, `a1.js`, `a2.js` — the vocabulary.
 - `audio/` — recorded pronunciations (mp3).
+- `sentences.js` — about 6,100 short practice sentences made of the class words, written and reviewed by machine.
 - `audio-en/` — recorded English meanings and the spoken phrases of voice mode (mp3).
 - `icons/` — pictures: Microsoft Fluent Emoji, MIT licence (see `icons/LICENSE.txt`), plus drawn number and calendar tiles.

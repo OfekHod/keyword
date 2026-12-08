@@ -66,6 +66,10 @@
     { key: 'fastSeconds', label: 'Seconds that make a right answer a fast one', min: 0, max: 30, step: 0.5,
       hint: 'Counted from the moment the question appears to Enter, first try only. A fast answer gets a racing car and a bigger gain. 0 switches it off.' },
     { key: 'fastBonus', label: 'Gain of a fast answer, against a regular one', min: 1, max: 3, step: 0.1 },
+    { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
+      hint: 'Short sentences made only of words you have mastered, to translate. Practice only. 0 switches them off.' },
+    { key: 'sentenceCap', label: 'Answers without sentences before a round is due', min: 0, max: 1000, step: 10, hint: '0 leaves it to chance alone.' },
+    { key: 'sentenceCount', label: 'Sentences in one round', min: 1, max: 10, step: 1 },
     { key: 'adventureChance', label: 'Chance of an adventure after each answer', pct: true, min: 0, max: 100, step: 0.5,
       hint: 'An adventure shows random German words from outside your words in play. One you guess right joins the game; the others are left for later. 0 switches adventures off.' },
     { key: 'adventureCap', label: 'Answers without an adventure before one is forced', min: 0, max: 1000, step: 10, hint: '0 leaves it to chance alone.' },
@@ -118,7 +122,8 @@
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
     const out = { pv: 3, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
-      adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' } };
+      adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
+      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' } };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -140,6 +145,11 @@
       out.muted = !!saved.muted;
       out.sound = saved.sound !== false;
       if (typeof saved.voiceMode === 'boolean') out.voiceMode = saved.voiceMode;
+      if (saved.sent && Array.isArray(saved.sent.recent)) {
+        out.sent.since = +saved.sent.since || 0;
+        out.sent.recent = saved.sent.recent.map(String);
+        out.sent.flagged = Array.isArray(saved.sent.flagged) ? saved.sent.flagged.map(String) : [];
+      }
       if (saved.adv && Array.isArray(saved.adv.queue)) {
         out.adv = { since: +saved.adv.since || 0, pending: !!saved.adv.pending, queue: saved.adv.queue.map(String), total: +saved.adv.total || 0,
           won: +saved.adv.won || 0, retry: saved.adv.retry && saved.adv.retry.id ? { id: String(saved.adv.retry.id), tries: +saved.adv.retry.tries || 1 } : null, summary: '' };
@@ -584,7 +594,7 @@
   }
 
   function days(n) { n = Math.round(n * 10) / 10; return n + (n === 1 ? ' day' : ' days'); }
-  function setCard(cls) { $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening'); }
+  function setCard(cls) { $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -644,6 +654,17 @@
       setCard('');
       $('feedback').hidden = true;
       showAdventure(quest.word, quest.tries);
+      renderStats();
+      return;
+    }
+    const line = sentenceCard();
+    if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
+    if (line) {
+      save();
+      slideCard();
+      setCard('');
+      $('feedback').hidden = true;
+      showSentence(line);
       renderStats();
       return;
     }
@@ -788,6 +809,7 @@
 
   function submit(heard) {
     if (current.adv) { submitAdventure(heard); return; }
+    if (current.sent) { submitSentence(); return; }
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
     const voice = voiceOn();
     let r = heard || E.grade(word, dir, $('answer').value, WORDS);
@@ -834,6 +856,7 @@
     let conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     if (!current.practice) {
       adventureTick();
+      sentenceTick();
       const wasMastered = E.isMastered(data.state, word.id, data.params);
       const wasEver = !!(data.state.ever && data.state.ever[word.id]);
       // Right word but der/die/das wrong or left out: a small loss instead of a gain.
@@ -919,6 +942,222 @@
       autoNext(data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
+  }
+
+  // -------------------------------------------------------- sentence rounds
+  // Now and then: three short sentences made only of mastered words, to
+  // translate. Practice only: a sentence got right refreshes its words, a
+  // miss changes nothing. Sentences are spoken by the device's own voice.
+
+  const SENTENCES = window.SENTENCES || [];
+  const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak' };
+
+  function sentenceTick() {
+    const s = data.sent, p = data.params;
+    s.since++;
+    if (s.pending || s.queue.length || !(p.sentenceChance > 0) || !SENTENCES.length) return;
+    if (Math.random() < p.sentenceChance || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;
+  }
+  // Sentences whose words are all mastered, the longest unseen first.
+  function eligibleSentences() {
+    const known = {}, flagged = {}, at = {};
+    data.state.introduced.forEach(function (id) { if (E.isMastered(data.state, id, data.params)) known[id] = true; });
+    data.sent.flagged.forEach(function (k) { flagged[k] = true; });
+    data.sent.recent.forEach(function (k, i) { at[k] = i + 1; });
+    const out = [];
+    SENTENCES.forEach(function (t, i) {
+      if (flagged[t[0]] || !t[2].every(function (id) { return known[id]; })) return;
+      out.push({ i: i, seen: at[t[0]] || 0, r: Math.random() });
+    });
+    out.sort(function (a, b) { return a.seen - b.seen || a.r - b.r; });
+    return out;
+  }
+  function sentenceKind() {
+    const r = Math.random();
+    if (voiceOn()) return r < 0.5 ? 'read' : 'speak';
+    const canHear = !data.muted && !!currentVoice();
+    return r < 0.4 ? 'read' : r < 0.7 || !canHear ? 'write' : 'listen';
+  }
+  // The sentence card that is due now, if any.
+  function sentenceCard() {
+    const s = data.sent;
+    if (!s.queue.length && s.pending) {
+      s.pending = false;
+      const size = Math.max(1, Math.round(data.params.sentenceCount));
+      const list = eligibleSentences();
+      // Too few sentences fit the mastered words: no round, and the count starts again.
+      s.since = 0;
+      if (list.length < size) return null;
+      s.queue = list.slice(0, size).map(function (x) { return { i: x.i, kind: sentenceKind() }; });
+      s.total = s.queue.length;
+      s.right = 0;
+    }
+    while (s.queue.length && !SENTENCES[s.queue[0].i]) s.queue.shift();
+    return s.queue.length ? s.queue[0] : null;
+  }
+  function sayText(text, lang) {
+    if (data.muted && !voiceOn()) return Promise.resolve(false);
+    return speakAsync(text, lang);
+  }
+  function showSentence(item) {
+    const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
+    const toGerman = kind === 'write' || kind === 'speak';
+    mode = 'question';
+    current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
+    setCard('is-sent');
+    $('label').textContent = 'Sentences · ' + (s.total - s.queue.length + 1) + '/' + s.total + ' · ' + KIND_NAME[kind];
+    $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
+    $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
+    $('prompt').title = kind === 'listen' ? 'Play it again' : '';
+    goLabel('check');
+    $('keyTab').hidden = toGerman;
+    if (voiceOn()) { voiceSentence(); return; }
+    setSub(kind === 'listen' ? 'Listen and type the sentence in English · Space plays it again' :
+      toGerman ? 'Type this sentence in German' : 'Type this sentence in English');
+    showAnswerBox(toGerman, '');
+    if (!toGerman) sayText(t[0], 'de');
+  }
+  function sentenceReplay() {
+    const c = current.sent;
+    if (mode === 'feedback' || c.kind === 'read' || c.kind === 'listen') sayText(c.de, 'de');
+  }
+
+  // Sentences are compared word by word, without punctuation and capitals.
+  function plainTokens(text, german) {
+    let s = text.toLowerCase().replace(/[’`]/g, "'");
+    if (german) s = s.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+    else s = s.replace(/\b(i)'m\b/g, 'i am').replace(/\b(\w+)'re\b/g, '$1 are').replace(/\b(he|she|it|that|there|who|what)'s\b/g, '$1 is')
+      .replace(/\bcan't\b/g, 'can not').replace(/\bcannot\b/g, 'can not').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not');
+    return s.replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
+  }
+  function editDistance(a, b) {
+    const m = a.length, n = b.length;
+    let prev = [], cur = [];
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+      cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  // English is compared loosely: small words and endings do not matter.
+  const EN_SKIP = { the: 1, a: 1, an: 1, is: 1, are: 1, am: 1, 'do': 1, does: 1, to: 1 };
+  function enStem(w) { return w.length > 4 ? w.replace(/(ing|es|ed|s)$/, '').replace(/e$/, '') : w.replace(/s$/, ''); }
+  function sameWord(a, b) { return a === b || (Math.max(a.length, b.length) >= 4 && editDistance(a, b) <= 1); }
+  function gradeEnglish(target, typed) {
+    const want = plainTokens(target, false).filter(function (w) { return !EN_SKIP[w]; }).map(enStem);
+    const got = plainTokens(typed, false).filter(function (w) { return !EN_SKIP[w]; }).map(enStem);
+    const left = got.slice();
+    let hit = 0;
+    want.forEach(function (w) {
+      const k = left.findIndex(function (g) { return sameWord(w, g); });
+      if (k >= 0) { hit++; left.splice(k, 1); }
+    });
+    const share = want.length ? hit / want.length : 0;
+    return share === 1 && left.length <= 1 ? 'correct' : share >= 0.75 && left.length <= 2 ? 'almost' : 'wrong';
+  }
+  // German: the words in their order; a typo or two is forgiven.
+  function gradeGerman(target, typed, loose) {
+    const want = plainTokens(target, true), got = plainTokens(typed, true);
+    if (!got.length) return 'wrong';
+    if (loose) {   // spoken: most of the words, in order
+      let k = 0, hit = 0;
+      want.forEach(function (w) {
+        for (let j = k; j < got.length; j++) if (sameWord(w, got[j])) { hit++; k = j + 1; break; }
+      });
+      const share = hit / want.length;
+      return share >= 0.8 ? 'correct' : share >= 0.6 ? 'almost' : 'wrong';
+    }
+    const d = editDistance(want.join(' '), got.join(' '));
+    return d === 0 ? 'correct' : d <= Math.max(2, Math.round(want.join(' ').length * 0.08)) ? 'almost' : 'wrong';
+  }
+  function gradeSentence(c, texts) {
+    const toGerman = c.kind === 'write' || c.kind === 'speak', rank = { correct: 2, almost: 1, wrong: 0 };
+    let best = 'wrong', said = texts[0] || '';
+    texts.forEach(function (x) {
+      const g = toGerman ? gradeGerman(c.de, x, c.kind === 'speak') : gradeEnglish(c.en, x);
+      if (rank[g] > rank[best]) { best = g; said = x; }
+    });
+    return { grade: best, said: said };
+  }
+
+  function submitSentence(heardTexts) {
+    const s = data.sent, c = current.sent, voice = voiceOn();
+    const toGerman = c.kind === 'write' || c.kind === 'speak';
+    const texts = heardTexts || [$('answer').value];
+    const r = gradeSentence(c, texts), empty = !r.said.trim();
+    const right = r.grade !== 'wrong';
+    s.queue.shift();
+    s.recent = s.recent.filter(function (k) { return k !== c.de; });
+    s.recent.push(c.de);
+    if (s.recent.length > 600) s.recent = s.recent.slice(-600);
+    if (right) { s.right++; E.refresh(data.state, c.ids); }
+    const over = !s.queue.length;
+    if (over) s.summary = 'Sentences done · ' + s.right + ' of ' + s.total + ' right.';
+    save();
+
+    mode = 'feedback';
+    setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
+    $('prompt').classList.add('sentence');
+    $('prompt').textContent = c.de;
+    setSub(c.en);
+    $('sub').className = 'sub gold';
+    if (right) chime(); else buzz();
+    $('answerArea').hidden = true;
+    $('feedback').hidden = false;
+    $('verdict').textContent = r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite';
+    $('typedKey').textContent = voice ? 'You said' : 'You typed';
+    $('typedKey').hidden = false;
+    const row = $('typedRow');
+    row.hidden = false;
+    row.textContent = '';
+    row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : r.said));
+    $('correctRow').textContent = toGerman ? c.de : c.en;
+    const notes = $('notes');
+    notes.textContent = '';
+    notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · nothing changes'));
+    if (over) notes.appendChild(el('div', '', s.summary));
+    const flag = el('button', 'flag', 'Report this sentence');
+    flag.type = 'button';
+    flag.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (s.flagged.indexOf(c.de) < 0) s.flagged.push(c.de);
+      save();
+      flag.disabled = true;
+      flag.textContent = 'Reported · it will not be shown again here';
+      showFlagged();
+    });
+    notes.appendChild(flag);
+    goLabel('next');
+    $('keyTab').hidden = false;
+    renderStats();
+    if (!right && !empty) shake($('card'));
+    if (voice) {
+      const cur = current;
+      heardLine('');
+      vs.skip = true;
+      setPhase('busy');
+      lastVoiceDir = '';
+      chain([function () { return wait(600); }, function () { return speakAsync(c.de, 'de'); }, function () { return wait(250); },
+        function () { return speakAsync(c.en, 'en'); }, function () { return wait(700); }]).then(function (ok) { if (ok && current === cur) next(); });
+    } else {
+      sayText(c.de, 'de');
+      autoNext(data.params.autoNext * 2000);
+    }
+  }
+  // By voice: the sentence is said, then a tap starts the answer.
+  function voiceSentence() {
+    const cur = current, c = cur.sent, toGerman = c.kind === 'speak';
+    const model = function () { return toGerman ? speakAsync(c.en, 'en') : speakAsync(c.de, 'de'); };
+    setSub(toGerman ? 'Say this sentence in German' : 'Say this sentence in English');
+    ask(toGerman ? 'de' : 'en', [function () { return phrase(toGerman ? 'now-in-german' : 'now-in-english'); }, function () { return wait(150); }, model], model,
+      function (alts) { if (current === cur) submitSentence(alts.length ? alts : ['']); });
+  }
+  function showFlagged() {
+    const n = data.sent.flagged.length;
+    $('flaggedRow').hidden = !n;
+    $('flaggedNote').textContent = n + (n === 1 ? ' sentence reported on this device.' : ' sentences reported on this device.');
   }
 
   // ------------------------------------------------------------- adventure
@@ -1487,7 +1726,10 @@
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
   }
   $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
-  $('touchHear').addEventListener('click', function () { if (current && mode !== 'idle' && germanVisible()) say(current.word); });
+  $('touchHear').addEventListener('click', function () {
+    if (current && current.sent) { if (mode !== 'idle') sentenceReplay(); return; }
+    if (current && mode !== 'idle' && germanVisible()) say(current.word);
+  });
 
   document.addEventListener('keydown', function (e) {
     // F2 opens the class words, and closes them again.
@@ -1511,7 +1753,8 @@
     // be part of an answer being typed; Tab always does.
     if (e.key === 'Tab' || (e.key === ' ' && (!typing() || input.value === ''))) {
       e.preventDefault();
-      if (current && germanVisible()) say(current.word);
+      if (current && current.sent) sentenceReplay();
+      else if (current && germanVisible()) say(current.word);
       return;
     }
     if (e.key === 'Enter') {
@@ -1526,7 +1769,8 @@
 
   // The speaker of a listening card plays the word again.
   $('prompt').addEventListener('click', function () {
-    if (mode === 'question' && current && current.listen) say(current.word);
+    if (mode === 'question' && current && current.sent) sentenceReplay();
+    else if (mode === 'question' && current && current.listen) say(current.word);
   });
   document.addEventListener('click', focusAnswer);
   window.addEventListener('focus', focusAnswer);
@@ -1853,7 +2097,7 @@
           removeClassWord(w.id);
           renderWords();
           renderStats();
-          if (current && !byId[current.word.id]) next();
+          if (current && current.word && !byId[current.word.id]) next();
         });
         row.appendChild(x);
       } else {
@@ -1952,6 +2196,7 @@
   function startOver() {
     data.state = E.newState();
     data.adv = { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' };
+    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     save();
     next();
   }
@@ -1985,6 +2230,11 @@
   // ----------------------------------------------------------------- start
 
   $('toggleClassMode').addEventListener('click', toggleClassMode);
+  $('copyFlagged').addEventListener('click', function () {
+    const text = data.sent.flagged.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { $('copyFlagged').textContent = 'Copied'; }, function () {});
+  });
+  showFlagged();
   showClassMode();
   showVoiceMode();
   buildFields();

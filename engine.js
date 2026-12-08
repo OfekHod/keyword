@@ -27,6 +27,9 @@
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
     fastBonus: 1.5,            // and its gain is multiplied by this
+    sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
+    sentenceCap: 60,           // answers without such a round after which one is due (0 = no cap)
+    sentenceCount: 3,          // sentences in one round
     adventureChance: 0.02,     // chance after each answer that an adventure starts (0 = never)
     adventureCap: 100,         // answers without an adventure after which one is forced (0 = no cap)
     adventureWords: 10,        // words in one adventure
@@ -659,6 +662,14 @@
     return true;
   }
 
+  // A sentence got right counts as having seen its words: their fading
+  // starts again from now. Nothing else about the cards changes.
+  function refresh(state, ids) {
+    ids.forEach(function (id) {
+      DIRS.forEach(function (d) { const c = card(state, id, d); if (c) c.t = clock(); });
+    });
+  }
+
   function markShown(state, wordId, params) {
     state.shown[wordId] = true;
     state.q++;
@@ -798,7 +809,7 @@
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
-    adventureWords: adventureWords, adopt: adopt, waveInfo: waveInfo,
+    adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

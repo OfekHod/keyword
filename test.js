@@ -620,5 +620,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('and answering in it works', E.answer(old, old.introduced[0], 'd2e', 'correct', W).after > 0.2, true);
 })();
 
+(function () {
+  const F = Object.assign({}, E.DEFAULTS, { wave1: 0 });
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, F, Math.random);
+  const id = s.introduced[0], c = E.card(s, id, 'd2e');
+  c.c = 0.8; c.t = NOW - 2 * 864e5; c.h = 2;
+  check('a word untouched for one half-life is worth half', Math.abs(E.conf(c, F) - 0.4) < 1e-9, true);
+  E.refresh(s, [id, 'no-such-word']);
+  check('a sentence got right starts its fading again', Math.abs(E.conf(c, F) - 0.8) < 1e-9, true);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
