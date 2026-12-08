@@ -60,6 +60,10 @@
     { key: 'fastSeconds', label: 'Seconds that make a right answer a fast one', min: 0, max: 30, step: 0.5,
       hint: 'Counted from the moment the question appears to Enter, first try only. A fast answer gets a racing car and a bigger gain. 0 switches it off.' },
     { key: 'fastBonus', label: 'Gain of a fast answer, against a regular one', min: 1, max: 3, step: 0.1 },
+    { key: 'adventureChance', label: 'Chance of an adventure after each answer', pct: true, min: 0, max: 100, step: 0.5,
+      hint: 'An adventure shows random German words from outside your words in play. One you guess right joins the game; the others are left for later. 0 switches adventures off.' },
+    { key: 'adventureCap', label: 'Answers without an adventure before one is forced', min: 0, max: 1000, step: 10, hint: '0 leaves it to chance alone.' },
+    { key: 'adventureWords', label: 'Words in one adventure', min: 1, max: 50, step: 1 },
     { key: 'voiceWrongFactor', label: 'Confidence kept after a wrong answer in voice mode', pct: true, min: 0, max: 100, step: 5,
       hint: 'Higher than when typing, because the microphone sometimes mishears a right answer.' },
     { key: 'voiceSilence', label: 'Seconds of silence that mean “I don’t know” in voice mode', min: 2, max: 30, step: 1 },
@@ -107,7 +111,8 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 2, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {} };
+    const out = { pv: 2, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+      adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' } };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -129,6 +134,10 @@
       out.muted = !!saved.muted;
       out.sound = saved.sound !== false;
       if (typeof saved.voiceMode === 'boolean') out.voiceMode = saved.voiceMode;
+      if (saved.adv && Array.isArray(saved.adv.queue)) {
+        out.adv = { since: +saved.adv.since || 0, pending: !!saved.adv.pending, queue: saved.adv.queue.map(String), total: +saved.adv.total || 0,
+          won: +saved.adv.won || 0, retry: saved.adv.retry && saved.adv.retry.id ? { id: String(saved.adv.retry.id), tries: +saved.adv.retry.tries || 1 } : null, summary: '' };
+      }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
     }
     return out;
@@ -614,7 +623,17 @@
     vs.skip = false;
     const added = E.expandIfReady(data.state, WORDS, data.params, null, modeOnly());
     flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
+    const quest = adventureCard();
+    if (data.adv.summary) { flash = data.adv.summary; data.adv.summary = ''; }
     save();
+    if (quest) {
+      slideCard();
+      setCard('');
+      $('feedback').hidden = true;
+      showAdventure(quest.word, quest.tries);
+      renderStats();
+      return;
+    }
     const n = E.pick(data.state, data.params, null, prio, modeOnly());
     slideCard();
     setCard('');
@@ -755,6 +774,7 @@
   }
 
   function submit(heard) {
+    if (current.adv) { submitAdventure(heard); return; }
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
     const voice = voiceOn();
     let r = heard || E.grade(word, dir, $('answer').value, WORDS);
@@ -800,6 +820,7 @@
     // after a missed German word do not.
     let conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     if (!current.practice) {
+      adventureTick();
       const wasMastered = E.isMastered(data.state, word.id, data.params);
       const wasEver = !!(data.state.ever && data.state.ever[word.id]);
       // Right word but der/die/das wrong or left out: a small loss instead of a gain.
@@ -885,6 +906,127 @@
       autoNext(data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
+  }
+
+  // ------------------------------------------------------------- adventure
+  // Now and then: a run of random German words from outside the words in
+  // play, in the pool of the current mode. One guess each. A word guessed
+  // right joins the game; any other one is practised up to twice and then
+  // left as if it had never been seen.
+
+  function adventureTick() {
+    const a = data.adv, p = data.params;
+    a.since++;
+    if (a.pending || a.queue.length || a.retry || !(p.adventureChance > 0)) return;
+    if (Math.random() < p.adventureChance || (p.adventureCap > 0 && a.since >= p.adventureCap)) a.pending = true;
+  }
+  // The adventure card that is due now, if any.
+  function adventureCard() {
+    const a = data.adv, inPlay = {};
+    if (a.retry) {
+      const again = byId[a.retry.id];
+      if (again) return { word: again, tries: a.retry.tries };
+      a.retry = null;
+    }
+    if (!a.queue.length && a.pending) {
+      a.pending = false;
+      a.since = 0;
+      a.queue = E.adventureWords(data.state, WORDS, modeOnly(), Math.max(1, Math.round(data.params.adventureWords)));
+      a.total = a.queue.length;
+      a.won = 0;
+    }
+    data.state.introduced.forEach(function (id) { inPlay[id] = true; });
+    while (a.queue.length && (!byId[a.queue[0]] || inPlay[a.queue[0]])) a.queue.shift();
+    return a.queue.length ? { word: byId[a.queue[0]], tries: 0 } : null;
+  }
+  function adventureLabel(tries) {
+    const a = data.adv, at = Math.min(a.total, a.total - a.queue.length + (tries ? 0 : 1));
+    return 'Adventure · ' + at + '/' + a.total + (tries ? ' · practice ' + tries + '/2' : '');
+  }
+  function showAdventure(word, tries) {
+    mode = 'question';
+    current = { word: word, dir: 'd2e', adv: true, tries: tries || 0 };
+    setCard('is-adv');
+    $('label').textContent = adventureLabel(tries);
+    $('prompt').textContent = E.display(word);
+    $('prompt').title = '';
+    const first = !tries && data.adv.queue.length === data.adv.total;
+    setSub(tries ? 'Once more from memory: type the English meaning' : 'A word from outside your list. Guess the English meaning: right, and it joins your words');
+    showAnswerBox(false, tries ? '' : 'Your guess');
+    goLabel('check');
+    $('keyTab').hidden = false;
+    if (voiceOn()) voiceAdventure(first); else say(word);
+  }
+  function submitAdventure(heard) {
+    const a = data.adv, word = current.word, tries = current.tries, voice = voiceOn();
+    const r = heard || E.grade(word, 'd2e', $('answer').value, WORDS);
+    if (r.grade === 'almost') r.grade = 'correct';   // an English spelling slip
+    if (r.grade !== 'correct') r.grade = 'wrong';
+    const right = r.grade === 'correct';
+    const label = adventureLabel(tries);
+    a.retry = null;
+    if (!tries) {
+      a.queue.shift();
+      if (right && E.adopt(data.state, word.id, data.params.knownConfidence)) a.won++;
+    }
+    if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
+    const over = !a.retry && !a.queue.length;
+    if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.');
+    save();
+
+    mode = 'feedback';
+    setCard('is-' + r.grade + ' was-adv');
+    $('label').textContent = label;
+    showIcon(word);
+    if (right) chime(); else buzz();
+    $('answerArea').hidden = true;
+    $('feedback').hidden = false;
+    $('verdict').textContent = right ? (tries ? 'Correct' : 'Correct · the word joins your words') : (r.empty ? 'Here it is' : 'Not quite');
+    $('typedKey').textContent = voice ? 'You said' : 'You typed';
+    const showMarks = !r.empty && (right || r.cost <= Math.ceil(Array.from(r.target).length / 2));
+    typedRow(r, showMarks);
+    const identical = right && r.ops.every(function (op) { return op.kind === 'ok'; });
+    $('typedKey').hidden = identical;
+    $('typedRow').hidden = identical;
+    correctRow(r, word, false, showMarks);
+    const notes = $('notes');
+    notes.textContent = '';
+    const pair = el('div');
+    pair.appendChild(el('b', '', E.display(word)));
+    pair.appendChild(document.createTextNode(' — '));
+    pair.appendChild(el('span', 'gold', meanings(word)));
+    notes.appendChild(pair);
+    notes.appendChild(el('div', '', !tries && right ? 'Added to your words in play · starts at ' + pct(data.params.knownConfidence) :
+      a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.'));
+    if (over) notes.appendChild(el('div', '', a.summary));
+    $('prompt').textContent = E.display(word);
+    setSub('');
+    goLabel('next');
+    $('keyTab').hidden = false;
+    renderStats();
+    if (!right && !r.empty) shake($('card'));
+    if (voice) {
+      const cur = current;
+      heardLine('');
+      vs.skip = true;
+      setPhase('busy');
+      lastVoiceDir = '';
+      chain([function () { return wait(600); }, function () { return sayDe(word); }, function () { return wait(200); }, function () { return sayEn(word); },
+        function () { return wait(600); }]).then(function (ok) { if (ok && current === cur) next(); });
+    } else {
+      autoNext(data.params.autoNext * 1000);
+    }
+  }
+  function voiceAdventure(first) {
+    const cur = current, word = cur.word;
+    const model = function () { return sayDe(word); };
+    setSub(cur.tries ? 'Once more from memory: say the English meaning' : 'Adventure word. Say the English meaning');
+    ask('en', first ? [function () { return phrase('adventure'); }, function () { return wait(150); }, model] : [model], model, function (alts) {
+      if (current !== cur) return;
+      const r = voiceGrade(word, 'd2e', alts);
+      $('answer').value = r.empty ? '' : r.heard;
+      submitAdventure(r);
+    });
   }
 
   // After a German answer that was not fully correct: a box opens under the
@@ -1016,7 +1158,7 @@
     if (!f) return speakAsync(text, 'en');
     return playUrl('audio-en/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
   }
-  const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.' };
+  const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.', 'adventure': 'Adventure!' };
   function phrase(name) {
     return playUrl('audio-en/_' + name + '.mp3').then(function (ok) { return ok === false ? speakAsync(PHRASES[name], 'en') : ok; });
   }
@@ -1793,6 +1935,7 @@
   // and the voice are kept.
   function startOver() {
     data.state = E.newState();
+    data.adv = { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' };
     save();
     next();
   }

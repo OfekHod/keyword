@@ -23,6 +23,9 @@
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
     fastBonus: 1.5,            // and its gain is multiplied by this
+    adventureChance: 0.02,     // chance after each answer that an adventure starts (0 = never)
+    adventureCap: 100,         // answers without an adventure after which one is forced (0 = no cap)
+    adventureWords: 10,        // words in one adventure
     voiceWrongFactor: 0.75,    // confidence kept after a wrong answer given by voice
     voiceSilence: 6,           // seconds of silence after the tap that mean "I don't know"
     listenShare: 0.5,          // share of German -> English reviews of mastered words that are heard, not shown (0 = never)
@@ -516,6 +519,28 @@
   }
 
   // Records that a new word was shown with its translation.
+  // ---- adventures
+  // Random German words from outside the words in play. A word guessed right
+  // joins the game at once; any other one is left as if it was never seen.
+  function adventureWords(state, words, only, count, rng) {
+    rng = rng || Math.random;
+    const have = {};
+    state.introduced.forEach(function (id) { have[id] = true; });
+    const pool = words.filter(function (w) { return !have[w.id] && (!only || only[w.id]); });
+    const out = [];
+    while (out.length < count && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0].id);
+    return out;
+  }
+  function adopt(state, wordId, confidence) {
+    if (state.introduced.indexOf(wordId) >= 0) return false;
+    state.introduced.push(wordId);
+    DIRS.forEach(function (d) {
+      state.cards[cardKey(wordId, d)] = { c: confidence, last: state.q, right: 0, wrong: 0, t: clock() };
+    });
+    state.shown[wordId] = true;
+    return true;
+  }
+
   function markShown(state, wordId, params) {
     state.shown[wordId] = true;
     state.q++;
@@ -654,6 +679,7 @@
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
+    adventureWords: adventureWords, adopt: adopt,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

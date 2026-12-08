@@ -471,5 +471,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('a fast answer earns one and a half times the gain', Math.abs(r.after - (0.05 + 0.525 * 0.95)) < 1e-9, true);
 })();
 
+(function () {
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, P, Math.random);
+  const only = {};
+  WORDS.slice(0, 40).forEach(function (w) { only[w.id] = true; });
+  const ids = E.adventureWords(s, WORDS, only, 10, Math.random);
+  check('an adventure has ten words', ids.length, 10);
+  check('all different', Object.keys(ids.reduce(function (m, id) { m[id] = 1; return m; }, {})).length, 10);
+  check('from the pool of the mode, and not in play', ids.every(function (id) { return only[id] && s.introduced.indexOf(id) < 0; }), true);
+  const n = s.introduced.length;
+  check('a word guessed right joins the game', E.adopt(s, ids[0], 0.7), true);
+  check('with the starting confidence', E.conf(E.card(s, ids[0], 'd2e'), P), 0.7);
+  check('once only', E.adopt(s, ids[0], 0.7), false);
+  check('the others stay out', s.introduced.length, n + 1);
+  check('and it is not offered again', E.adventureWords(s, WORDS, only, 100, Math.random).indexOf(ids[0]), -1);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
