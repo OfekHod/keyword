@@ -111,7 +111,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 2, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 3, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' } };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
@@ -125,7 +125,7 @@
       E.upgrade(out.state, out.params); // cards from before fading start their clock now
       // Version 2 starts smaller (3 words, then 3 at a time). A game that had
       // barely begun under the old sizes restarts with the new ones.
-      if (saved.pv !== 2) {
+      if (saved.pv !== 2 && saved.pv !== 3) {
         out.params.initialWords = E.DEFAULTS.initialWords;
         out.params.wordsPerExpansion = E.DEFAULTS.wordsPerExpansion;
         if ((out.state.q || 0) < 40) out.state = E.newState();
@@ -139,6 +139,11 @@
           won: +saved.adv.won || 0, retry: saved.adv.retry && saved.adv.retry.id ? { id: String(saved.adv.retry.id), tries: +saved.adv.retry.tries || 1 } : null, summary: '' };
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
+      // Version 3: class mode is the default and a pool starts with 5 words.
+      if (saved.pv !== 3) {
+        out.mode = 'class';
+        if (out.params.initialWords < E.DEFAULTS.initialWords) out.params.initialWords = E.DEFAULTS.initialWords;
+      }
     }
     return out;
   }

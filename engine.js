@@ -8,7 +8,7 @@
   'use strict';
 
   const DEFAULTS = {
-    initialWords: 3,           // words in the first pool
+    initialWords: 5,           // words in the first pool
     wordsPerExpansion: 3,      // words added each time the pool grows
     initialConfidence: 0.05,   // confidence of a brand-new card
     expansionThreshold: 0.70,  // average confidence of the newest words that triggers growth
@@ -387,7 +387,10 @@
   // With `only`, both the measuring and the new words are limited to that set.
   function expandIfReady(state, words, params, rng, only) {
     const source = only ? words.filter(function (w) { return only[w.id]; }) : words;
-    if (!inPlay(state, only).length) return introduce(state, source, Math.round(params.initialWords), params, rng);
+    // A pool below the starting size is filled up to it: a fresh game, or a
+    // mode that has only a few of its words in play yet.
+    const short = Math.round(params.initialWords) - inPlay(state, only).length;
+    if (short > 0) return introduce(state, source, short, params, rng);
     if (params.maxLearning > 0 && unfinished(state, params, only) >= params.maxLearning) return [];
     if (windowAverage(state, params, only) >= params.expansionThreshold) {
       return introduce(state, source, Math.round(params.wordsPerExpansion), params, rng);
