@@ -3,6 +3,8 @@
   'use strict';
   const E = window.Engine, BASE = window.WORDS;
   const STORE = 'keyword.v1';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);   // a phone or tablet
   const $ = function (id) { return document.getElementById(id); };
   let WORDS = BASE, byId = {}, prio = {}, a1Pool = {}, a2Pool = {}, literal = null;
 
@@ -58,6 +60,9 @@
     { key: 'fastSeconds', label: 'Seconds that make a right answer a fast one', min: 0, max: 30, step: 0.5,
       hint: 'Counted from the moment the question appears to Enter, first try only. A fast answer gets a racing car and a bigger gain. 0 switches it off.' },
     { key: 'fastBonus', label: 'Gain of a fast answer, against a regular one', min: 1, max: 3, step: 0.1 },
+    { key: 'voiceWrongFactor', label: 'Confidence kept after a wrong answer in voice mode', pct: true, min: 0, max: 100, step: 5,
+      hint: 'Higher than when typing, because the microphone sometimes mishears a right answer.' },
+    { key: 'voiceSilence', label: 'Seconds of silence that mean “I don’t know” in voice mode', min: 2, max: 30, step: 1 },
     { key: 'listenShare', label: 'Listening cards among German → English reviews of mastered words', pct: true, min: 0, max: 100, step: 5,
       hint: 'The word is only heard, not shown. A mastered word comes this way every time until you got it right by ear once, then this often. 0 switches listening off.' },
     { key: 'listenWrongFactor', label: 'Confidence kept after missing a word by ear', pct: true, min: 0, max: 100, step: 1 },
@@ -102,7 +107,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 2, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'a1', custom: [], classIds: {} };
+    const out = { pv: 2, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {} };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -123,6 +128,7 @@
       out.voiceURI = saved.voiceURI || '';
       out.muted = !!saved.muted;
       out.sound = saved.sound !== false;
+      if (typeof saved.voiceMode === 'boolean') out.voiceMode = saved.voiceMode;
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
     }
     return out;
@@ -218,6 +224,11 @@
   }
   function say(word) {
     if (data.muted) return;
+    // On a phone every clip goes through the one player a touch has started.
+    if (COARSE && AUDIO[word.id]) {
+      playUrl('audio/' + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(E.display(word)); });
+      return;
+    }
     const a = clip(word), text = E.display(word);
     if (!a) { speak(text); return; }
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
@@ -252,6 +263,31 @@
         gain.connect(audio.destination);
         osc.start(t);
         osc.stop(t + 0.34);
+      });
+    } catch (e) { /* no sound available */ }
+  }
+
+  // A soft, low two-note tone for a wrong answer.
+  function buzz() {
+    if (!data.sound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime;
+      [[311.1, 0], [233.1, 0.14]].forEach(function (note) {   // E flat 4, then B flat 3
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = note[0];
+        const t = now + note[1];
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(t);
+        osc.stop(t + 0.32);
       });
     } catch (e) { /* no sound available */ }
   }
@@ -574,6 +610,8 @@
 
   function next() {
     endHold();
+    if (voiceOn()) { stopVoice(); heardLine(''); }
+    vs.skip = false;
     const added = E.expandIfReady(data.state, WORDS, data.params, null, modeOnly());
     flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
     save();
@@ -587,17 +625,19 @@
       $('prompt').textContent = 'No words to practise';
       setSub('');
       $('answerArea').hidden = true;
+      setPhase('off');
       renderStats();
       return;
     }
     const word = byId[n.wordId];
     // A listening card needs sound: not while the voice is muted, and not for a word nothing can say.
     const canHear = !data.muted && (!!AUDIO[word.id] || !!currentVoice());
-    if (n.type === 'intro') showIntro(word); else showQuestion(word, n.dir, n.listen && canHear);
+    if (n.type === 'intro') showIntro(word); else showQuestion(word, n.dir, n.listen && canHear && !voiceOn());
     renderStats();
   }
 
   function showAnswerBox(german, placeholder) {
+    if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
     $('umlauts').hidden = !german;
     const input = $('answer');
@@ -619,9 +659,9 @@
     $('prompt').textContent = E.display(word);
     setSub('Do you know it already? Type the English meaning, or press Enter to see it');
     showAnswerBox(false, 'Your guess');
-    $('keyEnter').lastChild.textContent = ' check';
+    goLabel('check');
     $('keyTab').hidden = false;
-    say(word);
+    if (voiceOn()) voiceIntro(); else say(word);
   }
 
   // A right guess means the word is probably known from before, so both of
@@ -646,12 +686,12 @@
     setSub(meanings(word));
     $('sub').className = 'sub gold'; // the translation is always shown in gold
     showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
-    $('keyEnter').lastChild.textContent = ' continue';
+    goLabel('continue');
   }
 
-  function showQuestion(word, dir, listen) {
+  function showQuestion(word, dir, listen, practice) {
     mode = 'question';
-    current = { word: word, dir: dir, listen: !!listen, since: performance.now() };
+    current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     const toGerman = dir === 'e2d';
     $('label').textContent = listen ? 'Listening · German → English' : toGerman ? 'English → German' : 'German → English';
     // Position inside the current run of one direction, such as "2/5".
@@ -678,9 +718,10 @@
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' :
       toGerman ? 'Type the German word' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the English meaning');
     showAnswerBox(toGerman, '');
-    $('keyEnter').lastChild.textContent = ' check';
+    goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
-    if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
+    if (voiceOn()) voiceQuestion();
+    else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
 
   // The typed answer with wrong, extra and missing letters marked.
@@ -713,9 +754,10 @@
     });
   }
 
-  function submit() {
+  function submit(heard) {
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
-    let r = E.grade(word, dir, $('answer').value, WORDS);
+    const voice = voiceOn();
+    let r = heard || E.grade(word, dir, $('answer').value, WORDS);
     // By ear, a word that sounds the same counts too (sie and Sie).
     if (current.listen && r.grade === 'wrong' && !r.empty) {
       const sound = E.display(word).toLowerCase();
@@ -732,8 +774,15 @@
     }
     // A wrong answer gets one more try before it counts. An empty box means
     // "I don't know" and goes straight to the answer.
-    if (r.grade === 'wrong' && !r.empty && !current.second) {
+    if (r.grade === 'wrong' && !r.empty && !current.second && !(voice && current.practice)) {
       current.second = true;
+      buzz();
+      if (voice) {
+        setSub('Not quite. One more try.', true);
+        shake($('voiceTap'));
+        voiceAgain();
+        return;
+      }
       setSub('Not quite. One more try, or press Enter on an empty box to see the answer.', true);
       $('answer').select();
       shake($('answer'));
@@ -741,7 +790,7 @@
     }
     const secondTry = !!current.second && r.grade === 'correct';
     // Right at the first try within a couple of seconds: a fast answer.
-    const fast = data.params.fastSeconds > 0 && !current.second && !current.practice && current.since &&
+    const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.practice && current.since &&
       performance.now() - current.since < data.params.fastSeconds * 1000;
     // A near miss in the English spelling is not what is being learned here:
     // it counts as correct, with the slip still marked on screen.
@@ -756,7 +805,9 @@
       // Right word but der/die/das wrong or left out: a small loss instead of a gain.
       const articleSlip = r.grade !== 'wrong' && (r.articleWrong || r.articleMissing);
       // Right only on the second try: the gain of an "almost".
-      const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : secondTry ? 'almost' : r.grade, data.params, current.listen,
+      // A wrong answer by voice costs less: the microphone may have misheard.
+      const rules = voice ? Object.assign({}, data.params, { wrongFactor: data.params.voiceWrongFactor }) : data.params;
+      const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : secondTry ? 'almost' : r.grade, rules, current.listen,
         fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1);
       const nowMastered = E.isMastered(data.state, word.id, data.params);
       save();
@@ -773,10 +824,12 @@
     }
 
     mode = 'feedback';
-    if (toGerman) say(word); // first thing, so the voice starts with the key press
+    if (toGerman && !voice) say(word); // first thing, so the voice starts with the key press
     setCard('is-' + r.grade);
     showIcon(word);
     if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) chime();
+    if (r.grade === 'wrong') buzz();
+    $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     $('verdict').textContent = secondTry ? 'Correct on the second try' : englishSlip ? 'Correct · English spelling slip, full credit' : r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Almost' : (r.empty ? 'Here it is' : 'Not quite');
@@ -817,20 +870,21 @@
 
     $('prompt').textContent = toGerman ? meanings(word) : E.display(word);
     setSub('');
-    $('keyEnter').lastChild.textContent = ' next';
+    goLabel('next');
     $('keyTab').hidden = false;
     renderStats();
-    if (toGerman && r.grade !== 'correct') startCopy();
+    if (!voice && toGerman && r.grade !== 'correct') startCopy();
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
     if (wasFast) raceCar(); // last, once the card has its final height
     if (justMastered) {
       $('verdict').textContent += ' · word mastered!';
-      celebrate();
-    } else {
+      if (voice) { fanfare(); confetti(); } else celebrate();
+    } else if (!voice) {
       autoNext(data.params.autoNext * 1000);
     }
+    if (voice) voiceFeedback(r, justMastered);
   }
 
   // After a German answer that was not fully correct: a box opens under the
@@ -839,7 +893,7 @@
     mode = 'copy';
     $('card').classList.add('copying');
     showAnswerBox(true, 'Type the green word to practise, or press Enter');
-    $('keyEnter').lastChild.textContent = ' try the card again';
+    goLabel('try the card again');
   }
 
   // A copy of a word that is on screen: article, capitals and umlauts all right.
@@ -883,13 +937,399 @@
     slideCard();
     setCard('');
     $('feedback').hidden = true;
-    showQuestion(word, 'e2d');
-    current.practice = true;
+    showQuestion(word, 'e2d', false, true);
     $('label').firstChild.textContent = 'English → German · practice';
-    setSub('Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : ''));
+    if (!voiceOn()) setSub('Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : ''));
   }
 
+  // ------------------------------------------------------------ voice mode
+  // Every card is spoken and answered by speaking. One tap (or Space) starts
+  // the microphone; what was heard is graded and submitted by itself. Cards,
+  // confidences and rules are the same as when typing.
+
+  const AUDIO_EN = window.AUDIO_EN || {};
+  const player = new Audio();     // one element for all clips: a phone lets it play again once a tap has started it
+  player.preload = 'auto';
+  const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+  let playFin = null, vTok = 0, unlocked = false, rec = null, recCancel = null, lastVoiceDir = '', practiceTries = 0;
+  const vs = { phase: 'off', lang: 'en', first: null, replay: null, onHeard: null, skip: false };
+
+  function voiceOn() { return !!data.voiceMode && !!SR; }
+
+  // Plays one file to its end. Resolves true when done, false when it could
+  // not play, and 'stop' when something else took over.
+  function playUrl(url) {
+    return new Promise(function (resolve) {
+      if (playFin) playFin('stop');
+      let done = false;
+      function fin(v) {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        if (playFin === fin) { playFin = null; player.onended = player.onerror = null; }
+        resolve(v);
+      }
+      playFin = fin;
+      const t = setTimeout(function () { fin(true); }, 9000);
+      if (synth && (synth.speaking || synth.pending)) synth.cancel();
+      if (playing) playing.pause();
+      player.onended = function () { fin(true); };
+      player.onerror = function () { fin(false); };
+      player.src = url;
+      const p = player.play();
+      if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
+    });
+  }
+  // The browser's own voice, for a word without a recording.
+  function speakAsync(text, lang) {
+    return new Promise(function (resolve) {
+      if (!synth) { resolve(false); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      if (lang === 'de') {
+        const v = currentVoice();
+        if (!v) { resolve(false); return; }
+        u.voice = v; u.lang = v.lang; u.rate = 0.9;
+      } else u.lang = 'en-US';
+      let done = false;
+      const fin = function () { if (!done) { done = true; resolve(true); } };
+      setTimeout(fin, 7000);
+      u.onend = u.onerror = fin;
+      synth.cancel();
+      synth.speak(u);
+    });
+  }
+  function spokenEnglish(word) {
+    const parts = [];
+    word.en.forEach(function (m) {
+      const c = m.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+      if (c && parts.length < 2 && parts.indexOf(c) < 0) parts.push(c);
+    });
+    return parts.join(', or ');
+  }
+  function sayDe(word) {
+    const f = AUDIO[word.id], text = E.display(word);
+    if (!f) return speakAsync(text, 'de');
+    return playUrl('audio/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+  }
+  function sayEn(word) {
+    const f = AUDIO_EN[word.id], text = spokenEnglish(word);
+    if (!f) return speakAsync(text, 'en');
+    return playUrl('audio-en/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
+  }
+  const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.' };
+  function phrase(name) {
+    return playUrl('audio-en/_' + name + '.mp3').then(function (ok) { return ok === false ? speakAsync(PHRASES[name], 'en') : ok; });
+  }
+  function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  // Runs steps one after another. A newer chain, a tap or a new card stops it;
+  // the promise tells whether it ran to its end.
+  function chain(steps) {
+    const t = ++vTok;
+    let p = Promise.resolve();
+    steps.forEach(function (s) { p = p.then(function () { return t === vTok ? s() : null; }); });
+    return p.then(function () { return t === vTok; });
+  }
+  function stopListening() { if (recCancel) recCancel(); }
+  function stopVoice() {
+    vTok++;
+    if (playFin) playFin('stop');
+    player.pause();
+    if (synth && (synth.speaking || synth.pending)) synth.cancel();
+    stopListening();
+  }
+
+  // A phone only plays sound that a touch has started.
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) { audio = audio || new Ctx(); if (audio.state === 'suspended') audio.resume(); }
+    } catch (e) { /* no sound available */ }
+    if (COARSE || voiceOn()) {
+      try { player.src = SILENCE; const p = player.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }
+    }
+  }
+  document.addEventListener('pointerdown', unlock, true);
+  document.addEventListener('keydown', unlock, true);
+
+  function setPhase(p) {
+    vs.phase = p;
+    const b = $('voiceTap'), key = COARSE ? 'Tap' : 'Press Space';
+    b.hidden = !voiceOn() || p === 'off';
+    b.className = 'voice-tap ' + p;
+    b.textContent = p === 'start' ? '▶ ' + key + ' to start' : p === 'listening' ? '● Listening…' :
+      p === 'busy' ? (vs.skip ? key + ' for the next card' : '…') : '🎤 ' + key + (COARSE ? ' to answer' : ', then speak');
+  }
+  function heardLine(text) { $('voiceHeard').textContent = text ? 'Heard: “' + text + '”' : ''; }
+
+  // Says something, then waits for the tap that starts the microphone.
+  function ask(lang, first, replay, onHeard) {
+    vs.lang = lang; vs.first = first; vs.replay = replay; vs.onHeard = onHeard; vs.skip = false;
+    if (!unlocked) { setPhase('start'); return; }
+    setPhase('ready');
+    chain(first);
+  }
+  function voiceTap() {
+    if (!voiceOn() || anyDialogOpen()) return;
+    if (vs.phase === 'start') { setPhase('ready'); chain(vs.first); }
+    else if (vs.phase === 'ready') startListening();
+    else if (vs.phase === 'busy' && vs.skip) { stopVoice(); next(); }
+  }
+
+  const MIC_TEXT = {
+    'not-allowed': 'The microphone is blocked. Allow it for this page, then try again.',
+    'service-not-allowed': 'Speech recognition is switched off on this device. On an iPhone, turn on Siri or Dictation in Settings, then try again.',
+    'audio-capture': 'No microphone was found.',
+    'network': 'Speech recognition needs an internet connection. Try again.',
+    'language-not-supported': 'This browser cannot recognise this language.'
+  };
+  function startListening() {
+    stopVoice();
+    const t = vTok, heard = vs.onHeard, r = new SR();
+    let alts = [], done = false, quiet = null, error = '';
+    setPhase('listening');
+    heardLine('');
+    r.lang = vs.lang === 'de' ? 'de-DE' : 'en-US';
+    r.maxAlternatives = 5;
+    r.interimResults = true;   // some phones never mark a result as final
+    r.continuous = false;
+    function close() {
+      done = true;
+      clearTimeout(quiet); clearTimeout(limit);
+      r.onresult = r.onerror = r.onend = null;
+      try { r.abort(); } catch (e) { /* already stopped */ }
+      if (rec === r) { rec = null; recCancel = null; }
+    }
+    function finish() {
+      if (done) return;
+      close();
+      if (t !== vTok) return;
+      if (!alts.length && MIC_TEXT[error]) { setPhase('ready'); setSub(MIC_TEXT[error], true); return; }
+      heard(alts);
+    }
+    // Nothing said within the waiting time counts as "I don't know".
+    const limit = setTimeout(finish, Math.max(2, data.params.voiceSilence) * 1000);
+    r.onresult = function (e) {
+      const list = [], top = [];
+      let final = false;
+      for (let i = 0; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) final = true;
+        if (res.length) top.push(res[0].transcript.trim());
+        for (let k = 0; k < res.length; k++) list.push(res[k].transcript.trim());
+      }
+      if (top.length > 1) list.unshift(top.join(' '));
+      alts = list.filter(function (x, i) { return x && list.indexOf(x) === i; });
+      if (alts.length) heardLine(alts[0]);
+      clearTimeout(limit); clearTimeout(quiet);
+      if (final) finish(); else quiet = setTimeout(finish, 1300);
+    };
+    r.onerror = function (e) { error = (e && e.error) || 'error'; };
+    r.onend = finish;
+    rec = r; recCancel = close;
+    try { r.start(); } catch (e) { error = 'not-allowed'; finish(); }
+  }
+
+  // Words the microphone cannot tell apart, and numbers it writes as digits.
+  const SOUND_ALIKE = [
+    ['there', 'their', "they're"], ['to', 'two', 'too'], ['for', 'four'], ['by', 'buy', 'bye'], ['no', 'know'], ['right', 'write'],
+    ['see', 'sea'], ['here', 'hear'], ['one', 'won'], ['son', 'sun'], ['meat', 'meet'], ['week', 'weak'], ['hour', 'our'], ['eight', 'ate'],
+    ['new', 'knew'], ['whole', 'hole'], ['mail', 'male'], ['flour', 'flower'], ['pair', 'pear'], ['red', 'read'], ['blue', 'blew'],
+    ['wear', 'where'], ['which', 'witch'], ['piece', 'peace'], ['sale', 'sail'], ['road', 'rode'], ['wait', 'weight'], ['plane', 'plain'],
+    ['break', 'brake'], ['would', 'wood'], ['hi', 'high'], ['i', 'eye'], ['be', 'bee'], ['your', "you're"], ['its', "it's"], ['not', 'knot'],
+    ['night', 'knight'], ['dear', 'deer'], ['sweet', 'suite'], ['aunt', "aren't", 'ant'], ['bored', 'board'], ['whether', 'weather'],
+    ['than', 'then'], ['of', 'off'], ['quiet', 'quite'], ['through', 'threw'], ['fair', 'fare'], ['steal', 'steel'], ['tail', 'tale'],
+    ['das', 'dass'], ['mehr', 'meer'], ['seit', 'seid'], ['ist', 'isst'], ['man', 'mann'], ['wieder', 'wider'], ['viel', 'fiel'],
+    ['war', 'wahr'], ['wird', 'wirt'], ['den', 'denn'], ['in', 'ihn'], ['im', 'ihm'], ['stadt', 'statt']
+  ];
+  const NUM_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen',
+    'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  const NUM_DE = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn',
+    'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig'];
+  const TENS_EN = { 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety', 100: 'hundred', 1000: 'thousand' };
+  const TENS_DE = { 30: 'dreißig', 40: 'vierzig', 50: 'fünfzig', 60: 'sechzig', 70: 'siebzig', 80: 'achtzig', 90: 'neunzig', 100: 'hundert', 1000: 'tausend' };
+  function cap(w) { return w ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
+  function spoken(text, german) {
+    const base = text.trim().replace(/[.!?,;:]+$/, ''), out = [base];
+    const ws = base.split(/\s+/);
+    const nums = german ? NUM_DE : NUM_EN, tens = german ? TENS_DE : TENS_EN;
+    out.push(ws.map(function (w) { return /^\d+$/.test(w) ? (nums[+w] || tens[+w] || w) : w; }).join(' '));
+    ws.forEach(function (w, i) {
+      SOUND_ALIKE.forEach(function (g) {
+        if (g.indexOf(w.toLowerCase()) < 0) return;
+        g.forEach(function (o) { if (o !== w.toLowerCase()) out.push(ws.slice(0, i).concat([o], ws.slice(i + 1)).join(' ')); });
+      });
+    });
+    if (german) {
+      // Spelling and capitals are not what is tested by voice.
+      out.slice().forEach(function (o) {
+        const l = o.toLowerCase().split(/\s+/);
+        out.push(l.join(' '));
+        out.push(l.slice(0, -1).concat([cap(l[l.length - 1])]).join(' '));
+      });
+    }
+    return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
+  }
+  // The best reading of what was heard: any of the recogniser's guesses counts.
+  function voiceGrade(word, dir, alts) {
+    const german = dir === 'e2d';
+    let best = null, bestScore = -1;
+    function consider(target, a, v) {
+      const r = E.grade(target, dir, v, WORDS);
+      if (r.empty) return;
+      let s = r.grade === 'correct' ? 4 : r.grade === 'almost' ? 3 : r.grade === 'retry' ? 1 : 0;
+      if (s >= 3 && (r.articleWrong || r.articleMissing)) s = 2;
+      if (s > bestScore) { bestScore = s; best = r; best.heard = a; }
+    }
+    alts.forEach(function (a) { spoken(a, german).forEach(function (v) { consider(word, a, v); }); });
+    // A German word that sounds the same as another one (sie and Sie): either meaning.
+    if (!german && best && bestScore < 3) {
+      const sound = E.display(word).toLowerCase();
+      WORDS.forEach(function (w) {
+        if (w.id === word.id || E.display(w).toLowerCase() !== sound) return;
+        alts.forEach(function (a) { spoken(a, false).forEach(function (v) { consider(w, a, v); }); });
+      });
+    }
+    if (!best) return E.grade(word, dir, '', WORDS);
+    best.caseWrong = false;
+    if (best.grade === 'retry') best.grade = 'wrong';
+    if (best.grade === 'almost' && !best.articleWrong && !best.articleMissing) best.grade = 'correct';
+    return best;
+  }
+
+  // A question: the prompt is spoken (with the language to answer in, when
+  // that changes), then a tap starts the answer.
+  function voiceQuestion() {
+    const cur = current, word = cur.word, dir = cur.dir, toGerman = dir === 'e2d';
+    const prompt = function () { return toGerman ? sayEn(word) : sayDe(word); };
+    const first = [];
+    if (dir !== lastVoiceDir) first.push(function () { return phrase(toGerman ? 'now-in-german' : 'now-in-english'); }, function () { return wait(150); });
+    lastVoiceDir = dir;
+    first.push(prompt);
+    setSub(cur.practice ? 'From memory: say the German word' + (word.art ? ' with its article' : '') :
+      toGerman ? 'Say the German word' + (word.art ? ' with its article (der, die, das)' : '') : 'Say the English meaning');
+    ask(toGerman ? 'de' : 'en', first, prompt, function (alts) {
+      if (current !== cur) return;
+      const r = voiceGrade(word, dir, alts);
+      $('answer').value = r.empty ? '' : r.heard;
+      submit(r);
+    });
+  }
+  // First wrong answer: the prompt once more, then the second try.
+  function voiceAgain() {
+    const cur = current;
+    setPhase('ready');
+    chain([function () { return wait(550); }, function () { return current === cur && vs.replay ? vs.replay() : null; }]);
+  }
+  // After the answer: the German word, and the English meaning after an
+  // English answer. Then the next card, or the practice loop after a miss.
+  function voiceFeedback(r, party) {
+    const cur = current, word = cur.word, toGerman = cur.dir === 'e2d', right = r.grade === 'correct';
+    heardLine('');
+    vs.skip = !(toGerman && !right);
+    setPhase('busy');
+    const steps = [function () { return wait(party ? 1700 : 600); }, function () { return sayDe(word); }];
+    if (!toGerman) steps.push(function () { return wait(200); }, function () { return sayEn(word); });
+    steps.push(function () { return wait(600); });
+    chain(steps).then(function (ok) {
+      if (!ok || current !== cur) return;
+      if (!toGerman || right) { next(); return; }
+      if (!cur.practice) { practiceTries = 0; voiceRepeat(word, startRecall); }
+      else if (++practiceTries < 3) startRecall();
+      else next();
+    });
+  }
+  // "Repeat after me": the word is said, said back and checked, with one more
+  // try after a mismatch. A tap without a word moves on.
+  function voiceRepeat(word, then) {
+    const cur = current;
+    let tries = 0;
+    const model = function () { return sayDe(word); };
+    function go(ms, also) {
+      vs.skip = false;
+      setPhase('busy');
+      chain([function () { return wait(ms); }].concat(also || [])).then(function (ok) { if (ok && current === cur) then(); });
+    }
+    function heard(alts) {
+      if (current !== cur) return;
+      const r = voiceGrade(word, 'e2d', alts);
+      if (r.empty) { go(0); return; }
+      heardLine(r.heard);
+      if (r.grade !== 'wrong') { chime(); go(700); return; }
+      buzz();
+      shake($('voiceTap'));
+      if (++tries >= 2) { go(550, [model, function () { return wait(400); }]); return; }
+      setSub('Not quite. Listen and say it once more.', true);
+      ask('de', [function () { return wait(550); }, model], model, heard);
+    }
+    setSub('Repeat after me: say the German word');
+    ask('de', [function () { return phrase('repeat-after-me'); }, function () { return wait(150); }, model], model, heard);
+  }
+  // A new word: it is said, the meaning is guessed, the meaning is said, and
+  // then it is repeated.
+  function voiceIntro() {
+    const cur = current, word = cur.word;
+    const model = function () { return sayDe(word); };
+    lastVoiceDir = '';
+    setSub('New word. Say what you think it means in English, or stay silent to hear it');
+    ask('en', [model], model, function (alts) {
+      if (current !== cur) return;
+      const r = voiceGrade(word, 'd2e', alts);
+      const known = !r.empty && r.grade === 'correct';
+      revealIntro(known);
+      heardLine(r.empty ? '' : r.heard);
+      vs.skip = false;
+      setPhase('busy');
+      chain([function () { return wait(known ? 700 : 300); }, function () { return sayEn(word); }, function () { return wait(250); }, model,
+        function () { return wait(450); }]).then(function (ok) {
+        if (!ok || current !== cur) return;
+        voiceRepeat(word, function () { E.markShown(data.state, word.id, data.params); next(); });
+        $('sub').className = 'sub gold';
+        $('sub').textContent = meanings(word);
+      });
+    });
+  }
+  function showVoiceMode() {
+    const on = voiceOn();
+    document.body.classList.toggle('voice', on);
+    $('toggleVoice').textContent = 'voice: ' + (on ? 'on' : 'off');
+    $('toggleVoice').className = on ? 'on' : '';
+    $('toggleVoice').title = SR ? 'Hear every card and answer by speaking' : 'This browser has no speech recognition';
+    $('voiceMode').checked = on;
+    $('voiceMode').disabled = !SR;
+    $('voiceModeNote').textContent = SR ? 'Needs a microphone and an internet connection. On a computer it works in Chrome and Edge.' :
+      'This browser has no speech recognition, so voice mode is not available here. Chrome, Edge and Safari have it.';
+    if (!on) setPhase('off');
+  }
+  function setVoiceMode(on) {
+    stopVoice();
+    data.voiceMode = !!on && !!SR;
+    save();
+    lastVoiceDir = '';
+    showVoiceMode();
+    next();
+  }
+  $('voiceTap').addEventListener('click', voiceTap);
+  $('toggleVoice').addEventListener('click', function () { setVoiceMode(!voiceOn()); });
+  $('voiceMode').addEventListener('change', function () { setVoiceMode($('voiceMode').checked); });
+
   // -------------------------------------------------------------- keyboard
+
+  function enterAction() {
+    if (mode === 'question') submit();
+    else if (mode === 'copy') submitCopy();
+    else if (mode === 'intro') submitIntro();
+    else if (mode === 'feedback') next();
+  }
+  // The label of the Enter key, which a phone shows as a button.
+  function goLabel(text) {
+    $('keyEnter').lastChild.textContent = ' ' + text;
+    $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
+  $('touchHear').addEventListener('click', function () { if (current && mode !== 'idle' && germanVisible()) say(current.word); });
 
   document.addEventListener('keydown', function (e) {
     // F2 opens the class words, and closes them again.
@@ -902,6 +1342,12 @@
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
     if (e.key === 'Escape') { e.preventDefault(); openSettings(); return; }
+    // Voice mode: Space or Enter is the tap that starts the answer, Tab says the prompt again.
+    if (voiceOn()) {
+      if (e.key === 'Tab') { e.preventDefault(); if (vs.phase === 'ready' && vs.replay) chain([vs.replay]); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) voiceTap(); }
+      return;
+    }
     const input = $('answer');
     // Space replays the German word whenever it is on screen and would not
     // be part of an answer being typed; Tab always does.
@@ -913,10 +1359,7 @@
     if (e.key === 'Enter') {
       if (e.repeat) return;
       e.preventDefault();
-      if (mode === 'question') submit();
-      else if (mode === 'copy') submitCopy();
-      else if (mode === 'intro') submitIntro();
-      else if (mode === 'feedback') next();
+      enterAction();
       return;
     }
     // Any other key goes to the answer box, wherever the focus was.
@@ -1384,6 +1827,7 @@
 
   $('toggleClassMode').addEventListener('click', toggleClassMode);
   showClassMode();
+  showVoiceMode();
   buildFields();
   loadVoices();
   if (synth) synth.addEventListener('voiceschanged', loadVoices);

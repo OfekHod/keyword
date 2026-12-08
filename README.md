@@ -7,6 +7,7 @@ A small browser game for learning German vocabulary by typing.
 - A1 and A2 word lists, plus a mode for words from your own class.
 - Recorded pronunciation and a picture for every word.
 - Progress is saved in the browser, on the device you play on.
+- Voice mode: every card is spoken and you answer by speaking. One tap (or Space) starts the microphone. It is on by default on phones and needs a browser with speech recognition (Chrome, Edge, Safari), a microphone and an internet connection.
 
 ## Play
 
@@ -20,4 +21,5 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `engine.js` — grading and the choice of the next card; `node test.js` runs its tests.
 - `words.js`, `a1.js`, `a2.js` — the vocabulary.
 - `audio/` — recorded pronunciations (mp3).
+- `audio-en/` — recorded English meanings and the spoken phrases of voice mode (mp3).
 - `icons/` — pictures: Microsoft Fluent Emoji, MIT licence (see `icons/LICENSE.txt`), plus drawn number and calendar tiles.

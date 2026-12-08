@@ -23,6 +23,8 @@
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
     fastBonus: 1.5,            // and its gain is multiplied by this
+    voiceWrongFactor: 0.75,    // confidence kept after a wrong answer given by voice
+    voiceSilence: 6,           // seconds of silence after the tap that mean "I don't know"
     listenShare: 0.5,          // share of German -> English reviews of mastered words that are heard, not shown (0 = never)
     listenWrongFactor: 0.9,    // confidence kept after missing a word by ear
     unheardBoost: 1.5,         // review chance of a mastered word not yet understood by ear, against one that was
