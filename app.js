@@ -11,7 +11,13 @@
   // Settings shown in the panel. pct: stored as 0..1, edited as a percentage.
   const FIELDS = [
     { key: 'initialWords', label: 'Words in the first pool', min: 2, max: 50, step: 1,
-      hint: 'Used when progress starts from zero.' },
+      hint: 'Only used when waves are off (first wave set to 0). Then a pool starts with this many words at once.' },
+    { key: 'wave1', label: 'First wave: words a mode starts with', min: 0, max: 30, step: 1,
+      hint: 'The starting words of a mode are chosen together and arrive in three waves. This many are shown at once. 0 switches waves off.' },
+    { key: 'wave2', label: 'Second wave: words that join next', min: 0, max: 30, step: 1 },
+    { key: 'wave3', label: 'Third wave: words that join last', min: 0, max: 30, step: 1 },
+    { key: 'waveThreshold', label: 'Average confidence that opens the next wave', pct: true, min: 1, max: 100, step: 1,
+      hint: 'Measured over the newest wave alone, in both directions. Until the last wave is in, no other new words are added.' },
     { key: 'wordsPerExpansion', label: 'New words per expansion', min: 1, max: 30, step: 1 },
     { key: 'initialConfidence', label: 'Confidence of a new word', pct: true, min: 0, max: 50, step: 1 },
     { key: 'knownConfidence', label: 'Confidence of a new word you guessed right', pct: true, min: 0, max: 100, step: 1,
@@ -486,7 +492,7 @@
   function focusAnswer() { if (typing() && !anyDialogOpen()) $('answer').focus(); }
 
   function renderStats() {
-    const s = E.stats(data.state, WORDS, data.params, modeOnly());
+    const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode);
     const a1 = s.a1Percent >= 10 ? Math.round(s.a1Percent) : Math.round(s.a1Percent * 10) / 10;
     const box = $('stats');
     box.textContent = '';
@@ -533,7 +539,9 @@
     if (flash) { pool.appendChild(el('span', 'flash', flash + ' ')); }
     let line = data.mode === 'class' ? 'Class mode · ' + s.pool + ' class words in play' : data.mode === 'a2' ? 'A2 mode · ' + s.pool + ' A2 words in play' : s.pool + ' words in play';
     const limit = Math.round(data.params.maxLearning);
-    if (s.remaining > 0 && limit > 0 && s.unfinished >= limit) {
+    if (s.wave) {
+      line += ' · newest wave at ' + pct(s.wave.average) + ', ' + s.wave.next + ' more join at ' + pct(s.wave.threshold);
+    } else if (s.remaining > 0 && limit > 0 && s.unfinished >= limit) {
       line += ' · ' + s.unfinished + ' not mastered yet, new words wait until fewer than ' + limit;
     } else if (s.remaining > 0) {
       line += ' · newest words at ' + pct(s.windowAverage) + ', ' + Math.round(data.params.wordsPerExpansion) +
@@ -626,7 +634,7 @@
     endHold();
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
-    const added = E.expandIfReady(data.state, WORDS, data.params, null, modeOnly());
+    const added = E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode);
     flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
     const quest = adventureCard();
     if (data.adv.summary) { flash = data.adv.summary; data.adv.summary = ''; }

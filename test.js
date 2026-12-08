@@ -2,7 +2,7 @@
 const E = require('./engine.js');
 const WORDS = require('./a1.js');
 WORDS.forEach(function (w) { w.priority = !!w.mine; });
-const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
+const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
 let NOW = 1e12;                      // a fixed clock, moved by hand in the fading tests
 E.setClock(function () { return NOW; });
 const byId = {};
@@ -59,7 +59,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 (function () {
   const s = E.newState();
   E.expandIfReady(s, WORDS, P);
-  check('initial pool size', s.introduced.length >= 3 && s.introduced.length <= 5, true);
+  check('initial pool size', s.introduced.length >= 5 && s.introduced.length <= 7, true);
   const id = s.introduced[0];
   const seen = [];
   for (let i = 0; i < 5; i++) seen.push(Math.round(E.answer(s, id, 'd2e', 'correct', P).after * 100));
@@ -345,7 +345,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // mastering needs a right answer after a rest, and a rested word is asked first
 (function () {
-  const G = Object.assign({}, E.DEFAULTS, { quickWindow: 0, burstCount: 0 }), MIN = 60000;
+  const G = Object.assign({}, E.DEFAULTS, { quickWindow: 0, burstCount: 0, wave1: 0 }), MIN = 60000;
   let seed = 11;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   const s = E.newState();
@@ -379,7 +379,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // a right answer within a minute of the word's last answer earns half
 (function () {
-  const Q = Object.assign({}, E.DEFAULTS);
+  const Q = Object.assign({}, E.DEFAULTS, { wave1: 0 });
   const s = E.newState();
   E.expandIfReady(s, WORDS, Q, Math.random);
   const id = s.introduced[0];
@@ -396,7 +396,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // three right answers to one card within 5 minutes: it stays away for 5 minutes
 (function () {
-  const B = Object.assign({}, E.DEFAULTS, { masterGap: 0, cooldown: 0, directionRun: 0, initialWords: 6 }), MIN = 60000;
+  const B = Object.assign({}, E.DEFAULTS, { masterGap: 0, cooldown: 0, directionRun: 0, initialWords: 6, wave1: 0 }), MIN = 60000;
   let seed = 21;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   const s = E.newState();
@@ -426,7 +426,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // listening cards: only mastered words, German -> English, gentle on a miss
 (function () {
-  const L = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, cooldown: 0, initialWords: 8, maxLearning: 0, expansionThreshold: 2 });
+  const L = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, cooldown: 0, initialWords: 8, maxLearning: 0, expansionThreshold: 2, wave1: 0 });
   let seed = 77;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   const s = E.newState();
@@ -486,6 +486,138 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('once only', E.adopt(s, ids[0], 0.7), false);
   check('the others stay out', s.introduced.length, n + 1);
   check('and it is not offered again', E.adventureWords(s, WORDS, only, 100, Math.random).indexOf(ids[0]), -1);
+})();
+
+// starting waves: a mode's first ten words are chosen together and arrive 4, 3, 3
+(function () {
+  const W = Object.assign({}, E.DEFAULTS, { masterGap: 0, burstCount: 0, listenShare: 0 }); // waves as shipped
+  let seed = 41;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  function setAll(s, list, v) { list.forEach(function (id) { E.DIRS.forEach(function (d) { E.card(s, id, d).c = v; }); }); }
+  function uniq(list) { return new Set(list).size; }
+  // the whole set of a record: what was shown plus what still waits
+  function chosen(s, key, shown) { return shown.concat.apply(shown, s.waves[key].pending); }
+
+  // a fresh start
+  const s = E.newState();
+  let added = E.expandIfReady(s, WORDS, W, rng);
+  const set = chosen(s, 'all', added);
+  check('fresh start: ten words are chosen', [set.length, uniq(set)], [10, 10]);
+  check('and four of them are shown', [added.length, s.introduced.length], [4, 4]);
+  check('the first wave is the first four chosen', s.introduced, set.slice(0, 4));
+  check('the other six wait in waves of 3 and 3', s.waves.all.pending, [set.slice(4, 7), set.slice(7, 10)]);
+  check('waiting words have no cards yet', set.slice(4).some(function (id) { return E.card(s, id, 'd2e'); }), false);
+  let info = E.stats(s, WORDS, W).wave;
+  check('stats tell about the pending waves', [Math.round(info.average * 100), info.next, info.waiting, info.threshold], [5, 3, 6, 0.5]);
+
+  setAll(s, set.slice(0, 4), 0.49);
+  check('below 50% the next wave stays closed', [E.expandIfReady(s, WORDS, W, rng).length, s.introduced.length], [0, 4]);
+  // one direction far ahead does not help while the average is short
+  set.slice(0, 4).forEach(function (id) { E.card(s, id, 'd2e').c = 0.9; E.card(s, id, 'e2d').c = 0.09; });
+  check('the average covers both directions', E.expandIfReady(s, WORDS, W, rng).length, 0);
+  setAll(s, set.slice(0, 4), 0.5);
+  added = E.expandIfReady(s, WORDS, W, rng);
+  check('at 50% the second wave opens: three words', [added, s.introduced.length], [set.slice(4, 7), 7]);
+
+  // only the newest wave counts
+  setAll(s, set.slice(0, 4), 1);
+  check('strong earlier words do not open the third wave', [E.expandIfReady(s, WORDS, W, rng).length, s.introduced.length], [0, 7]);
+  setAll(s, set.slice(4, 7), 0.45);
+  check('nor does a newest wave at 45%', E.expandIfReady(s, WORDS, W, rng).length, 0);
+  // the regular rule waits: the newest words are at 76% on average, above its 70%, and nothing is added
+  const loose = Object.assign({}, W, { maxLearning: 0, waveThreshold: 0.99 });
+  setAll(s, set.slice(4, 7), 0.9);
+  check('the regular rule adds nothing while waves are pending', [E.windowAverage(s, loose) >= loose.expansionThreshold, E.expandIfReady(s, WORDS, loose, rng).length], [true, 0]);
+  // faded confidence is what counts
+  setAll(s, set.slice(4, 7), 0.9);
+  set.slice(4, 7).forEach(function (id) { E.DIRS.forEach(function (d) { const c = E.card(s, id, d); c.t = NOW - 864e5; c.h = 1; }); });
+  check('a wave that faded to 45% does not open the next', E.expandIfReady(s, WORDS, W, rng).length, 0);
+  set.slice(4, 7).forEach(function (id) { E.DIRS.forEach(function (d) { const c = E.card(s, id, d); delete c.t; delete c.h; }); });
+  // maxLearning (8) does not hold a wave back
+  setAll(s, set.slice(0, 4), 0.3);
+  setAll(s, set.slice(4, 7), 0.6);
+  const tight = Object.assign({}, W, { maxLearning: 2 });
+  added = E.expandIfReady(s, WORDS, tight, rng);
+  check('the third wave opens whatever maxLearning says', [added, s.introduced], [set.slice(7, 10), set]);
+  check('the record is dropped with the last wave', [s.waves.all, E.stats(s, WORDS, W).wave], [undefined, null]);
+
+  // after the last wave the regular rule is back
+  setAll(s, set, 0.4);
+  check('regular rule: nothing below its threshold', E.expandIfReady(s, WORDS, W, rng).length, 0);
+  setAll(s, set, 0.9);                         // all ten at the mastered confidence, so maxLearning does not block
+  added = E.expandIfReady(s, WORDS, W, rng);
+  check('regular rule: three more words at its threshold', [added.length >= 3, s.introduced.length], [true, 10 + added.length]);
+  check('the pool is not below the start, so no new set', [E.expandIfReady(s, WORDS, W, rng).length, s.waves.all], [0, undefined]);
+  setAll(s, s.introduced, 0.2);
+  const many = s.introduced.length;
+  check('maxLearning blocks the regular rule as before', [E.expandIfReady(s, WORDS, W, rng).length, s.introduced.length], [0, many]);
+
+  // top-up: some words of the mode are in play already; each mode has its own record
+  const only = {};
+  WORDS.filter(function (w) { return w.mine; }).forEach(function (w) { only[w.id] = true; });
+  const t = E.newState();
+  const mineIds = Object.keys(only);
+  mineIds.slice(0, 4).forEach(function (id) { E.adopt(t, id, 0.7); });
+  added = E.expandIfReady(t, WORDS, W, rng, only, 'class');
+  const top = chosen(t, 'class', added);
+  check('top-up chooses only the shortfall, from the mode', [top.length, top.every(function (id) { return only[id]; })], [6, true]);
+  check('cut the same way: four now, two later', [added, t.waves.class.pending], [top.slice(0, 4), [top.slice(4, 6)]]);
+  check('kept under the key of the mode', Object.keys(t.waves), ['class']);
+  check('stats need the key', [E.stats(t, WORDS, W, only).wave, E.stats(t, WORDS, W, only, 'class').wave.next], [null, 2]);
+  setAll(t, mineIds.slice(0, 4), 1);
+  check('words in play before the set do not open its wave', E.expandIfReady(t, WORDS, W, rng, only, 'class').length, 0);
+  setAll(t, top.slice(0, 4), 0.5);
+  check('the wave of two opens at 50%', E.expandIfReady(t, WORDS, W, rng, only, 'class'), top.slice(4, 6));
+  const short3 = E.newState();
+  WORDS.slice(0, 7).forEach(function (w) { E.adopt(short3, w.id, 0.7); });
+  E.expandIfReady(short3, WORDS, W, rng);
+  check('three short: one wave of three, shown at once', [short3.introduced.length, short3.waves.all], [10, undefined]);
+
+  // an id that came into play another way before its wave is skipped
+  const a = E.newState();
+  const as = chosen(a, 'all', E.expandIfReady(a, WORDS, W, rng));
+  E.adopt(a, as[4], 0.7);                      // an adventure took a word of the second wave
+  setAll(a, as.slice(0, 4), 0.6);
+  added = E.expandIfReady(a, WORDS, W, rng);
+  check('a word adopted meanwhile is skipped', [added, a.introduced.length, uniq(a.introduced)], [as.slice(5, 7), 7, 7]);
+  check('and keeps the confidence it was adopted with', E.card(a, as[4], 'd2e').c, 0.7);
+  check('it does not count toward the wave average', Math.round(E.stats(a, WORDS, W).wave.average * 100), 5);
+  as.slice(7, 10).forEach(function (id) { E.adopt(a, id, 0.7); }); // the whole third wave
+  setAll(a, as.slice(5, 7), 0.5);
+  check('a wave with nothing left opens nothing', [E.expandIfReady(a, WORDS, W, rng).length, a.introduced.length], [0, 10]);
+  check('and an empty last wave closes the set', a.waves.all, undefined);
+  const gone = E.newState();
+  const gs = chosen(gone, 'all', E.expandIfReady(gone, WORDS, W, rng));
+  setAll(gone, gs.slice(0, 4), 0.6);
+  added = E.expandIfReady(gone, WORDS.filter(function (w) { return w.id !== gs[5]; }), W, rng);
+  check('a word that no longer exists is skipped', added, [gs[4], gs[6]]);
+  const rc = E.newState();
+  const rs = chosen(rc, 'all', E.expandIfReady(rc, WORDS, W, rng));
+  E.reconcile(rc, WORDS.filter(function (w) { return w.id !== rs[8]; }));
+  check('reconcile drops it from the record', rc.waves.all.pending, [rs.slice(4, 7), [rs[7], rs[9]]]);
+
+  // wave1 = 0: no waves, the old start
+  const off = Object.assign({}, W, { wave1: 0, similarTogether: 0 });
+  const z = E.newState();
+  added = E.expandIfReady(z, WORDS, off, rng);
+  check('wave1 = 0: initialWords at once, nothing held back', [added.length, z.introduced.length, z.waves], [5, 5, undefined]);
+  check('and no wave in the stats', E.stats(z, WORDS, off).wave, null);
+  setAll(z, z.introduced, 0.9);
+  check('then three at a time by the regular rule', E.expandIfReady(z, WORDS, off, rng).length, 3);
+  const sw = E.newState();
+  E.expandIfReady(sw, WORDS, W, rng);
+  check('switching waves off drops a pending set and fills up the old way', [E.expandIfReady(sw, WORDS, off, rng).length, sw.introduced.length, sw.waves.all], [1, 5, undefined]);
+
+  // a saved game from before waves has no record
+  const old = E.newState();
+  E.expandIfReady(old, WORDS, off, rng);
+  for (let i = 0; i < 4; i++) { setAll(old, old.introduced, 0.9); E.expandIfReady(old, WORDS, off, rng); }
+  delete old.waves;
+  E.reconcile(old, WORDS);
+  setAll(old, old.introduced, 0.2);
+  const n = old.introduced.length;
+  check('an old game with a full pool gets no waves', [n >= 10, E.expandIfReady(old, WORDS, W, rng).length, old.introduced.length, E.stats(old, WORDS, W).wave], [true, 0, n, null]);
+  check('and answering in it works', E.answer(old, old.introduced[0], 'd2e', 'correct', W).after > 0.2, true);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

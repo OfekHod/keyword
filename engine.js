@@ -8,7 +8,11 @@
   'use strict';
 
   const DEFAULTS = {
-    initialWords: 5,           // words in the first pool
+    initialWords: 5,           // words in the first pool (only used when waves are off: wave1 = 0)
+    wave1: 4,                  // a mode starts in waves: words shown at once (0 = no waves, initialWords is used)
+    wave2: 3,                  // words of the second wave
+    wave3: 3,                  // words of the third wave
+    waveThreshold: 0.50,       // average confidence of the newest wave alone that opens the next one
     wordsPerExpansion: 3,      // words added each time the pool grows
     initialConfidence: 0.05,   // confidence of a brand-new card
     expansionThreshold: 0.70,  // average confidence of the newest words that triggers growth
@@ -276,6 +280,15 @@
     words.forEach(function (w) { ids[w.id] = true; });
     state.introduced = state.introduced.filter(function (id) { return ids[id]; });
     state.recent = (state.recent || []).filter(function (id) { return ids[id]; });
+    if (state.waves && typeof state.waves === 'object') {
+      const keep = function (list) { return (Array.isArray(list) ? list : []).filter(function (id) { return ids[id]; }); };
+      Object.keys(state.waves).forEach(function (k) {
+        const rec = state.waves[k];
+        if (!rec || typeof rec !== 'object') { delete state.waves[k]; return; }
+        rec.cur = keep(rec.cur);
+        rec.pending = (Array.isArray(rec.pending) ? rec.pending : []).map(keep).filter(function (w) { return w.length; });
+      });
+    } else delete state.waves;
     return state;
   }
 
@@ -317,6 +330,14 @@
     return align(a.de, b.de).cost <= (short >= 9 ? 2 : 1);
   }
 
+  // Puts one word into play with two brand-new cards.
+  function bring(state, wordId, params) {
+    state.introduced.push(wordId);
+    DIRS.forEach(function (d) {
+      state.cards[cardKey(wordId, d)] = { c: params.initialConfidence, last: 0, right: 0, wrong: 0 };
+    });
+  }
+
   // Adds new words topic by topic: the current group is finished first, then
   // another group is rolled, so small groups can share one batch. Priority
   // words lead their topic, and lookalikes of a new word join it from any topic.
@@ -341,10 +362,7 @@
       remaining[t].splice(remaining[t].indexOf(w), 1);
       if (!remaining[t].length) delete remaining[t];
       started[t] = true;
-      state.introduced.push(w.id);
-      DIRS.forEach(function (d) {
-        state.cards[cardKey(w.id, d)] = { c: params.initialConfidence, last: 0, right: 0, wrong: 0 };
-      });
+      bring(state, w.id, params);
       added.push(w.id);
     }
     while (added.length < count) {
@@ -382,15 +400,112 @@
     return sum / count;
   }
 
+  // ---- starting waves
+  // A mode starts with a set of words chosen together and shown in waves
+  // (4, then 3, then 3). state.waves[key] is the record of one mode's set:
+  //   pending  the waves not shown yet, in order (not in state.introduced)
+  //   cur      the words of the newest wave that was shown
+  // The record is dropped as soon as its last wave is shown.
+  const WAVE_KEY = 'all';
+  function waveSizes(params) {
+    if (!(Math.round(params.wave1) > 0)) return null; // waves are off
+    return [params.wave1, params.wave2, params.wave3].map(function (n) { return Math.max(0, Math.round(n) || 0); });
+  }
+  function waveRecord(state, key) {
+    const rec = state.waves && state.waves[key || WAVE_KEY];
+    return rec && Array.isArray(rec.pending) && Array.isArray(rec.cur) ? rec : null;
+  }
+  // Average confidence of the given words alone, both directions, after
+  // fading. Words that are not in play are left out; null when none is left.
+  function waveAverage(state, ids, params) {
+    let sum = 0, count = 0;
+    ids.forEach(function (id) {
+      if (state.introduced.indexOf(id) === -1) return;
+      DIRS.forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
+    });
+    return count ? sum / count : null;
+  }
+  // An empty wave has nothing left to wait for.
+  function waveReached(state, ids, params) {
+    const avg = waveAverage(state, ids, params);
+    return avg === null || avg >= params.waveThreshold;
+  }
+  // Chooses `count` new words the usual topic-aware way without putting them
+  // into play. Only the topic bookkeeping of the real state moves on.
+  function choose(state, words, count, params, rng) {
+    const scratch = {
+      introduced: state.introduced.slice(), cards: {},
+      group: state.group ? { topic: state.group.topic, left: state.group.left } : null, lastTopic: state.lastTopic
+    };
+    // Lookalikes can push the batch past the count; those extras are left for later.
+    const chosen = introduce(scratch, words, count, params, rng).slice(0, count);
+    state.group = scratch.group;
+    state.lastTopic = scratch.lastTopic;
+    return chosen;
+  }
+  // What the pool line shows while waves are pending: null, or the average of
+  // the newest wave, the size of the next one and the threshold.
+  function waveInfo(state, params, key) {
+    const rec = waveSizes(params) && waveRecord(state, key);
+    if (!rec || !rec.pending.length) return null;
+    const fresh = function (w) { return w.filter(function (id) { return state.introduced.indexOf(id) === -1; }).length; };
+    return {
+      average: waveAverage(state, rec.cur, params) || 0,
+      next: fresh(rec.pending[0]),
+      waiting: rec.pending.reduce(function (n, w) { return n + fresh(w); }, 0),
+      threshold: params.waveThreshold
+    };
+  }
+
   // Starts the pool, or grows it when the newest words are known well enough.
   // Returns the ids of the words that were added.
   // With `only`, both the measuring and the new words are limited to that set.
-  function expandIfReady(state, words, params, rng, only) {
+  // `key` names the mode, so each mode keeps its own starting waves.
+  function expandIfReady(state, words, params, rng, only, key) {
     const source = only ? words.filter(function (w) { return only[w.id]; }) : words;
-    // A pool below the starting size is filled up to it: a fresh game, or a
-    // mode that has only a few of its words in play yet.
-    const short = Math.round(params.initialWords) - inPlay(state, only).length;
-    if (short > 0) return introduce(state, source, short, params, rng);
+    const sizes = waveSizes(params);
+    key = key || WAVE_KEY;
+    if (!sizes) {
+      if (state.waves) delete state.waves[key]; // waves were switched off: nothing is held back
+      // A pool below the starting size is filled up to it: a fresh game, or a
+      // mode that has only a few of its words in play yet.
+      const short = Math.round(params.initialWords) - inPlay(state, only).length;
+      if (short > 0) return introduce(state, source, short, params, rng);
+    } else {
+      if (!state.waves || typeof state.waves !== 'object') state.waves = {};
+      let rec = waveRecord(state, key);
+      if (!rec) {
+        delete state.waves[key];
+        // A pool below the starting size: the whole shortfall is chosen at
+        // once, so the words belong together, and cut into waves.
+        const short = sizes.reduce(function (a, b) { return a + b; }, 0) - inPlay(state, only).length;
+        const chosen = short > 0 ? choose(state, source, short, params, rng) : [];
+        if (chosen.length) {
+          rec = { pending: [], cur: [] };
+          let at = 0;
+          sizes.forEach(function (n) {
+            const part = chosen.slice(at, at + n);
+            at += n;
+            if (part.length) rec.pending.push(part);
+          });
+          state.waves[key] = rec;
+        }
+      }
+      if (rec) {
+        // The next wave opens when the newest one alone is known well enough.
+        // A word that came into play some other way meanwhile is skipped.
+        const exists = {};
+        source.forEach(function (w) { exists[w.id] = true; });
+        while (rec.pending.length && waveReached(state, rec.cur, params)) {
+          rec.cur = rec.pending.shift().filter(function (id) { return exists[id] && state.introduced.indexOf(id) === -1; });
+          rec.cur.forEach(function (id) { bring(state, id, params); });
+          if (!rec.pending.length) delete state.waves[key]; // the last wave is in: the regular rule takes over
+          if (rec.cur.length) return rec.cur.slice();
+        }
+        if (rec.pending.length) return []; // the regular rule waits for the waves
+        delete state.waves[key];
+      }
+    }
     if (params.maxLearning > 0 && unfinished(state, params, only) >= params.maxLearning) return [];
     if (windowAverage(state, params, only) >= params.expansionThreshold) {
       return introduce(state, source, Math.round(params.wordsPerExpansion), params, rng);
@@ -649,7 +764,7 @@
     return inPlay(state, only).filter(function (id) { return !thresholdMet(state, id, params); }).length;
   }
 
-  function stats(state, words, params, only) {
+  function stats(state, words, params, only, key) {
     const byId = {};
     words.forEach(function (w) { byId[w.id] = w; });
     let mastered = 0, a1 = 0;
@@ -673,6 +788,7 @@
       remaining: (only ? words.filter(function (w) { return only[w.id]; }).length : words.length) - inPlay(state, only).length,
       windowAverage: windowAverage(state, params, only),
       unfinished: unfinished(state, params, only),
+      wave: waveInfo(state, params, key), // starting waves still pending for this mode, or null
       answered: state.q
     };
   }
@@ -682,7 +798,7 @@
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
-    adventureWords: adventureWords, adopt: adopt,
+    adventureWords: adventureWords, adopt: adopt, waveInfo: waveInfo,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });
