@@ -259,8 +259,16 @@
     }
     return clips[file];
   }
+  // A word without a recording (one added from class): Google's voice, fetched as it is needed.
+  function liveUrl(text, lang) {
+    return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + lang + '&q=' + encodeURIComponent(text);
+  }
   function say(word) {
     if (data.muted) return;
+    if (!AUDIO[word.id] && navigator.onLine !== false) {
+      playUrl(liveUrl(E.display(word), 'de')).then(function (ok) { if (ok === false) speak(E.display(word)); });
+      return;
+    }
     // On a phone every clip goes through the one player a touch has started.
     if (COARSE && AUDIO[word.id]) {
       playUrl('audio/' + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(E.display(word)); });
@@ -691,7 +699,7 @@
     }
     const word = byId[n.wordId];
     // A listening card needs sound: not while the voice is muted, and not for a word nothing can say.
-    const canHear = !data.muted && (!!AUDIO[word.id] || !!currentVoice());
+    const canHear = !data.muted && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false);
     if (n.type === 'intro') showIntro(word); else showQuestion(word, n.dir, n.listen && canHear && !voiceOn());
     renderStats();
   }
@@ -1420,12 +1428,12 @@
   }
   function sayDe(word) {
     const f = AUDIO[word.id], text = E.display(word);
-    if (!f) return speakAsync(text, 'de');
+    if (!f) return navigator.onLine === false ? speakAsync(text, 'de') : playUrl(liveUrl(text, 'de')).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
     return playUrl('audio/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function sayEn(word) {
     const f = AUDIO_EN[word.id], text = spokenEnglish(word);
-    if (!f) return speakAsync(text, 'en');
+    if (!f) return navigator.onLine === false ? speakAsync(text, 'en') : playUrl(liveUrl(text, 'en')).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
     return playUrl('audio-en/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
   }
   const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.', 'adventure': 'Adventure!' };
@@ -1917,31 +1925,127 @@
 
   // ----------------------------------------------------------- class words
 
-  // Finds the vocabulary word a pasted German word refers to: the same word
-  // (capitals and umlaut spellings ignored), or a single near-spelling.
-  function findExisting(de, en) {
-    let exact = null, alt = null;
-    const near = [];
-    WORDS.forEach(function (w) {
-      const cost = E.align(w.de, de).cost;
-      if (cost === 0) exact = exact || w;
-      else if (cost <= E.tolerance(w.de)) near.push(w);
-      if ((w.deAlt || []).some(function (a) { return E.align(a, de).cost === 0; })) alt = alt || w;
-    });
-    if (exact || alt) return exact || alt;
-    if (near.length !== 1) return null;
-    if (!en.length) return near[0];
-    const theirs = near[0].en.map(E.normEn);
-    return en.some(function (m) { return theirs.indexOf(E.normEn(m)) !== -1; }) ? near[0] : null;
+  // ---- matching pasted words
+  // A pasted word is looked up in the game's words and in a background
+  // dictionary (dict.js, loaded when first needed): as written, without
+  // umlauts, and reduced from an inflected form (billigen -> billig,
+  // gibt -> geben). A guess is only made where one candidate is left.
+  function foldKey(s) {
+    return s.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
+      .replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
   }
-
-  // The vocabulary word spelled exactly like this (capitals and umlaut spellings ignored).
-  function findExact(tok) {
-    for (let k = 0; k < WORDS.length; k++) {
-      const w = WORDS[k];
-      if ([w.de].concat(w.deAlt || []).some(function (c) { return E.align(c, tok).cost === 0; })) return w;
+  let dictIndex = null, formIndex = null, dictPromise = null;
+  function loadDict() {
+    if (dictPromise) return dictPromise;
+    dictPromise = new Promise(function (resolve) {
+      const done = function () {
+        dictIndex = {}; formIndex = {};
+        String(window.DICT || '').split('\n').forEach(function (line) {
+          const p = line.split('\t');
+          if (p.length < 3 || !p[1] || !p[2]) return;
+          const e = { dict: true, art: p[0], de: p[1], en: p[2].split('|') }, k = foldKey(p[1]);
+          (dictIndex[k] = dictIndex[k] || []).push(e);
+        });
+        String(window.FORMS || '').split('\n').forEach(function (line) {
+          const p = line.split('\t');
+          if (p.length < 2 || !p[1]) return;
+          const k = foldKey(p[0]);
+          (formIndex[k] = formIndex[k] || []).push(p[1]);
+        });
+        resolve();
+      };
+      const s = document.createElement('script');
+      s.src = 'dict.js';
+      s.onload = done;
+      s.onerror = done;   // without the dictionary only the game's own words are matched
+      document.head.appendChild(s);
+    });
+    return dictPromise;
+  }
+  let gameIndex = null, gameIndexFor = null;
+  function entriesFor(key) {
+    if (gameIndexFor !== WORDS) {
+      gameIndex = {}; gameIndexFor = WORDS;
+      WORDS.forEach(function (w) {
+        [w.de].concat(w.deAlt || []).forEach(function (form) {
+          const k = foldKey(form);
+          (gameIndex[k] = gameIndex[k] || []).push({ word: w, de: form === w.de ? w.de : form, art: w.art, en: w.en });
+        });
+      });
     }
-    return null;
+    const out = (gameIndex[key] || []).slice(), have = {};
+    out.forEach(function (e) { have[e.de] = true; });
+    ((dictIndex && dictIndex[key]) || []).forEach(function (e) { if (!have[e.de]) { have[e.de] = true; out.push(e); } });
+    // the same game word reached through two of its spellings counts once
+    return out.filter(function (e, i) { return !e.word || out.findIndex(function (x) { return x.word === e.word; }) === i; });
+  }
+  function isVerb(e) { return !e.art && /^to /.test(e.en[0] || ''); }
+  const SEP = 'ab|an|auf|aus|bei|ein|fest|her|hin|los|mit|nach|vor|weg|zu|zurück|zusammen|weiter|um|vorbei|fern|statt|teil|kennen|spazieren';
+  // Base forms an inflected word may come from: [candidate, 'verb' | 'other'].
+  function reductions(tok) {
+    const t = tok.toLowerCase(), out = [], seen = {};
+    function add(c, kind) { if (c.length >= 2 && !seen[c + kind]) { seen[c + kind] = true; out.push([c, kind]); } }
+    ((formIndex && formIndex[foldKey(t)]) || []).forEach(function (inf) { add(inf, 'verb'); });
+    // an irregular form with a prefix: "verstand" is not listed, but "stand" may be
+    let m = new RegExp('^(' + SEP + '|be|ge|er|ver|zer|ent|emp|miss)(.{3,})$').exec(t);
+    if (m && formIndex) (formIndex[foldKey(m[2])] || []).forEach(function (inf) { add(m[1] + inf, 'verb'); });
+    ['e', 'n', 's', 'en', 'em', 'er', 'es', 'se', 'ern', 'nen', 'in', 'innen', 'ste', 'sten', 'ere', 'eren', 'erem', 'erer', 'eres'].forEach(function (suf) {
+      if (t.length - suf.length >= 3 && t.slice(-suf.length) === suf) add(t.slice(0, -suf.length), 'other');
+    });
+    ['e', 't', 'st', 'et', 'est', 'te', 'ten', 'tet', 'test', 'end', 'ete', 'eten'].forEach(function (suf) {
+      if (t.length - suf.length >= 2 && t.slice(-suf.length) === suf) { const stem = t.slice(0, -suf.length); add(stem + 'en', 'verb'); add(stem + 'n', 'verb'); }
+    });
+    m = /^ge(.{2,}?)e?t$/.exec(t);
+    if (m) { add(m[1] + 'en', 'verb'); add(m[1] + 'n', 'verb'); }
+    m = new RegExp('^(' + SEP + ')ge(.{2,}?)e?t$').exec(t);
+    if (m) { add(m[1] + m[2] + 'en', 'verb'); add(m[1] + m[2] + 'n', 'verb'); }
+    m = new RegExp('^(' + SEP + ')zu(.{3,})$').exec(t);          // aufzuräumen
+    if (m) add(m[1] + m[2], 'verb');
+    return out;
+  }
+  // What a pasted word is: its candidates, best first, or null. The best ones
+  // carry pick: true (to be ticked); up to two other readings follow unticked
+  // (schon / schön, verstand: verstehen or der Verstand).
+  function matchWord(tok) {
+    const lower = tok.toLowerCase(), capital = /^[A-ZÄÖÜ]/.test(tok), key = foldKey(tok);
+    const all = [];
+    function put(e, score) {
+      const at = all.findIndex(function (x) { return e.word ? x.e.word === e.word : !x.e.word && x.e.de === e.de; });
+      if (at < 0) all.push({ e: e, score: score }); else if (score < all[at].score) all[at].score = score;
+    }
+    // the word itself: as written, in other capitals, or with its umlauts restored
+    entriesFor(key).forEach(function (e) {
+      const fits = capital || !/^[A-ZÄÖÜ]/.test(e.de);   // a lower-case word is less likely a noun
+      put(e, e.de === tok ? 0 : e.de.toLowerCase() === lower ? (fits ? 1 : 2.5) : fits ? 4 : 6.5);
+    });
+    // a form of another word
+    reductions(tok).forEach(function (r) {
+      const listed = r[1] === 'verb' && formIndex && (formIndex[key] || []).indexOf(r[0]) >= 0;
+      entriesFor(foldKey(r[0])).forEach(function (e) {
+        if (r[1] === 'verb' ? !isVerb(e) : isVerb(e)) return;
+        const exact = e.de.toLowerCase() === r[0];
+        put(e, listed ? (exact ? 2 : 5) : exact ? 3 : 6);
+      });
+    });
+    if (!all.length) {
+      // A typing slip in a longer word of the game: one letter off, and a
+      // capitalised word is only taken for a noun.
+      if (lower.length < 6) return null;
+      const near = WORDS.filter(function (w) {
+        if (capital && !w.art) return false;
+        return E.align(w.de, tok).cost <= Math.min(1, E.tolerance(w.de));
+      });
+      return near.length === 1 ? [{ pick: true, word: near[0], de: near[0].de, art: near[0].art, en: near[0].en }] : null;
+    }
+    all.sort(function (x, y) { return x.score - y.score; });
+    const best = all[0].score;
+    const picks = all.filter(function (x) { return x.score === best; }).slice(0, 1);
+    // other readings worth showing: the same word in other capitals or with an umlaut, or the verb behind a form
+    const others = all.filter(function (x) {
+      return picks.indexOf(x) < 0 && (x.score <= 1 || x.score === 4 || (best > 1 && (x.score === 2 || x.score === 2.5 || x.score === 5)));
+    }).slice(0, 2);
+    return picks.map(function (x) { return Object.assign({ pick: true }, x.e); })
+      .concat(others.map(function (x) { return Object.assign({ pick: false }, x.e); }));
   }
 
   // Reads pasted text and proposes what to do with it. Nothing is saved here:
@@ -1954,12 +2058,17 @@
       seen[key] = true;
       items.push(item);
     }
-    function existing(w, from) {
-      if (w.mine || w.core || data.classIds[w.id]) { if (!seen['w:' + w.id]) { seen['w:' + w.id] = true; already++; } return; }
-      propose({ kind: 'mark', word: w, from: from }, 'w:' + w.id);
+    function take(found, from) {
+      found.forEach(function (e) {
+        if (e.word) {
+          const w = e.word;
+          if (w.mine || w.core || data.classIds[w.id]) { if (e.pick && !seen['w:' + w.id]) { seen['w:' + w.id] = true; already++; } return; }
+          propose({ kind: 'mark', word: w, from: from, checked: e.pick }, 'w:' + w.id);
+        } else propose({ kind: 'new', de: e.de, art: e.art, en: e.en, from: from, dict: true, checked: e.pick }, 'n:' + e.de.toLowerCase());
+      });
     }
     text.split(/\r?\n/).forEach(function (raw) {
-      const line = raw.replace(/^[\s•*·\-–—]+/, '').trim();
+      const line = raw.replace(/^[\s•*·\-–—]+/, '').replace(/[\s\-–—=:.,;!?]+$/, '').trim();
       if (!line || /^\[.*\]?$/.test(line) || !/[a-zäöüß]/i.test(line)) return;
       const parts = line.split(/\s+[-–—=:]\s*|[-–—=:]\s+|\t+/);
       let de = parts[0].trim().replace(/\s+/g, ' '), art = '';
@@ -1967,15 +2076,18 @@
       const m = /^(der|die|das)\s+(.+)$/i.exec(de);
       if (m) { art = m[1].toLowerCase(); de = m[2]; }
       if (!de) return;
-      const found = findExisting(de, en);
-      if (found) existing(found, de);
+      const phrase = /\s/.test(de);
+      // a phrase is only taken whole when it exists as written ("wie viele", "zum Beispiel")
+      const found = phrase ? (entriesFor(foldKey(de)).length ? matchWord(de) : null) : matchWord(de);
+      if (found) take(found, de);
       else if (en.length) propose({ kind: 'new', de: de, art: art, en: en }, 'n:' + de.toLowerCase());
-      else if (/\s/.test(line)) {
-        // A sentence or free text: pick out the words the game already has.
-        line.split(/[^A-Za-zÄÖÜäöüß-]+/).forEach(function (tok) {
+      else if (phrase) {
+        // A sentence or free text: each word on its own.
+        de.split(/[^A-Za-zÄÖÜäöüß-]+/).forEach(function (tok) {
+          tok = tok.replace(/^-+|-+$/g, '');
           if (tok.length < 2) return;
-          const hit = findExact(tok);
-          if (hit) existing(hit, tok);
+          const hit = matchWord(tok);
+          if (hit) take(hit, tok);
           else propose({ kind: 'unknown', de: tok }, 'n:' + tok.toLowerCase());
         });
       } else propose({ kind: 'unknown', de: de, art: art }, 'n:' + de.toLowerCase());
@@ -2003,18 +2115,20 @@
       const row = el('label', 'review-row');
       const tick = el('input');
       tick.type = 'checkbox';
-      tick.checked = item.kind !== 'unknown';
+      tick.checked = item.kind !== 'unknown' && item.checked !== false;
       item.tick = tick;
       row.appendChild(tick);
       if (item.kind === 'new') {
-        row.appendChild(el('span', 'tag new', 'new word'));
+        row.appendChild(el('span', 'tag new', item.dict ? 'new · dictionary' : 'new word'));
         row.appendChild(el('b', '', (item.art ? item.art + ' ' : '') + item.de));
-        row.appendChild(el('span', 'en', item.en.join(' / ')));
+        row.appendChild(el('span', 'en', item.en.join(' / ') + (item.from && item.from !== item.de ? ' · you wrote “' + item.from + '”' : '') +
+          (item.checked === false ? ' · or did you mean this one?' : '')));
       } else if (item.kind === 'mark') {
         row.appendChild(el('span', 'tag', 'in the game'));
         row.appendChild(el('b', '', E.display(item.word)));
         const same = item.from.toLowerCase() === item.word.de.toLowerCase();
-        row.appendChild(el('span', 'en', meanings(item.word) + (same ? '' : ' · you wrote “' + item.from + '”')));
+        row.appendChild(el('span', 'en', meanings(item.word) + (same ? '' : ' · you wrote “' + item.from + '”') +
+          (item.checked === false ? ' · or did you mean this one?' : '')));
       } else {
         row.appendChild(el('span', 'tag unknown', 'not known'));
         row.appendChild(el('b', '', (item.art ? item.art + ' ' : '') + item.de));
@@ -2137,7 +2251,7 @@
     tab = b.dataset.tab;
     renderWords();
   });
-  $('addClass').addEventListener('click', function () { showReview(analyseClassText($('classText').value)); });
+  $('addClass').addEventListener('click', function () { loadDict().then(function () { showReview(analyseClassText($('classText').value)); }); });
   $('confirmClass').addEventListener('click', function () { applyReview(); renderWords(); renderStats(); });
   $('cancelClass').addEventListener('click', function () { clearReview(); $('classResult').textContent = 'Nothing was added.'; });
   $('openClass').addEventListener('click', function () { openWords('class'); });
