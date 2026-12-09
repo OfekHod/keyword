@@ -1082,6 +1082,7 @@
     return { grade: best, said: said };
   }
 
+  const WRONG_SENTENCE_MS = 20000;   // a missed sentence stays this long, to read the right one
   function submitSentence(heardTexts) {
     const s = data.sent, c = current.sent, voice = voiceOn();
     const toGerman = c.kind === 'write' || c.kind === 'speak';
@@ -1133,6 +1134,7 @@
     $('keyTab').hidden = false;
     renderStats();
     if (!right && !empty) shake($('card'));
+    const shownAt = Date.now();
     if (voice) {
       const cur = current;
       heardLine('');
@@ -1140,10 +1142,10 @@
       setPhase('busy');
       lastVoiceDir = '';
       chain([function () { return wait(600); }, function () { return speakAsync(c.de, 'de'); }, function () { return wait(250); },
-        function () { return speakAsync(c.en, 'en'); }, function () { return wait(700); }]).then(function (ok) { if (ok && current === cur) next(); });
+        function () { return speakAsync(c.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
     } else {
       sayText(c.de, 'de');
-      autoNext(data.params.autoNext * 2000);
+      autoNext(right ? data.params.autoNext * 2000 : data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
     }
   }
   // By voice: the sentence is said, then a tap starts the answer.
