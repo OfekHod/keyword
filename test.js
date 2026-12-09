@@ -426,7 +426,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // listening cards: only mastered words, German -> English, gentle on a miss
 (function () {
-  const L = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, cooldown: 0, initialWords: 8, maxLearning: 0, expansionThreshold: 2, wave1: 0 });
+  const L = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, cooldown: 0, initialWords: 8, maxLearning: 0, expansionThreshold: 2, wave1: 0, listenShare: 0.5 });
   let seed = 77;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   const s = E.newState();
