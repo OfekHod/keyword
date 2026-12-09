@@ -997,7 +997,16 @@
   }
   function sayText(text, lang) {
     if (data.muted && !voiceOn()) return Promise.resolve(false);
-    return speakAsync(text, lang);
+    return lang === 'de' ? sentDe(text) : speakAsync(text, lang);
+  }
+  // A German sentence has a recording, named after its text; without one the device's voice reads it.
+  function sentKey(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  function sentDe(text) {
+    return playUrl('audio-sent/' + sentKey(text) + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function showSentence(item) {
     const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
@@ -1141,7 +1150,7 @@
       vs.skip = true;
       setPhase('busy');
       lastVoiceDir = '';
-      chain([function () { return wait(600); }, function () { return speakAsync(c.de, 'de'); }, function () { return wait(250); },
+      chain([function () { return wait(600); }, function () { return sentDe(c.de); }, function () { return wait(250); },
         function () { return speakAsync(c.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
     } else {
       sayText(c.de, 'de');
@@ -1151,7 +1160,7 @@
   // By voice: the sentence is said, then a tap starts the answer.
   function voiceSentence() {
     const cur = current, c = cur.sent, toGerman = c.kind === 'speak';
-    const model = function () { return toGerman ? speakAsync(c.en, 'en') : speakAsync(c.de, 'de'); };
+    const model = function () { return toGerman ? speakAsync(c.en, 'en') : sentDe(c.de); };
     setSub(toGerman ? 'Say this sentence in German' : 'Say this sentence in English');
     ask(toGerman ? 'de' : 'en', [function () { return phrase(toGerman ? 'now-in-german' : 'now-in-english'); }, function () { return wait(150); }, model], model,
       function (alts) { if (current === cur) submitSentence(alts.length ? alts : ['']); });
