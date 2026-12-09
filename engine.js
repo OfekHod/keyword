@@ -26,7 +26,7 @@
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
-    earlyBoost: 4,             // new-word chance of a topic of function, linking or question words, against another topic
+    earlyShare: 0.7,           // share of new-word rolls that go to function, linking and question words while any are left (0 = no preference)
     functionBoost: 2,          // gain of a right answer to a function word, against a regular word
     fastBonus: 1.5,            // and its gain is multiplied by this
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
@@ -309,10 +309,21 @@
     const weights = topics.map(function (t) {
       const base = started[t] ? Math.max(0, params.continuationWeight) : 1;
       const boosted = remaining[t].some(function (w) { return w.priority; });
-      // Function, linking and question words are needed for sentences, so their topics come sooner.
-      const early = remaining[t].some(function (w) { return w.early; });
-      return base * (boosted ? Math.max(0, params.priorityIntroBoost) : 1) * (early ? Math.max(1, params.earlyBoost) : 1);
+      return base * (boosted ? Math.max(0, params.priorityIntroBoost) : 1);
     });
+    // Function, linking and question words are needed for sentences, so their
+    // topics take a fixed share of the rolls until they run out: they arrive
+    // spread evenly through the first stretch of new words.
+    const share = Math.min(0.95, Math.max(0, params.earlyShare || 0));
+    if (share > 0) {
+      const early = topics.map(function (t) { return remaining[t].some(function (w) { return w.early; }); });
+      let we = 0, wo = 0;
+      weights.forEach(function (w, k) { if (early[k]) we += w; else wo += w; });
+      if (we > 0 && wo > 0) {
+        const f = (share / (1 - share)) * wo / we;
+        weights.forEach(function (w, k) { if (early[k]) weights[k] = w * f; });
+      }
+    }
     let total = weights.reduce(function (a, b) { return a + b; }, 0);
     if (total <= 0) { weights.fill(1); total = weights.length; }
     let r = rng() * total, topic = topics[topics.length - 1];
