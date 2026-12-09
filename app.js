@@ -125,7 +125,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 4, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 5, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' } };
     if (saved && saved.state && saved.state.cards) {
@@ -160,6 +160,10 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 5)) {   // version 5: new words come sooner
+        out.params.maxLearning = E.DEFAULTS.maxLearning;
+        out.params.expansionThreshold = E.DEFAULTS.expansionThreshold;
+      }
       if (!(saved.pv >= 4)) out.params.listenShare = E.DEFAULTS.listenShare;   // version 4: mastered words always come by ear
       if (!(saved.pv >= 3)) {
         out.mode = 'class';

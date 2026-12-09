@@ -15,9 +15,9 @@
     waveThreshold: 0.50,       // average confidence of the newest wave alone that opens the next one
     wordsPerExpansion: 3,      // words added each time the pool grows
     initialConfidence: 0.05,   // confidence of a brand-new card
-    expansionThreshold: 0.70,  // average confidence of the newest words that triggers growth
+    expansionThreshold: 0.60,  // average confidence of the newest words that triggers growth
     expansionWindow: 10,       // how many of the newest words that average covers
-    maxLearning: 8,            // no new words while this many words in play are not mastered (0 = no limit)
+    maxLearning: 15,           // no new words while this many words in play are not mastered (0 = no limit)
     masteredAt: 0.85,          // confidence at which a card counts as known
     curveExponent: 2,          // weight = (1 - confidence) ^ exponent
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved

@@ -498,7 +498,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // starting waves: a mode's first ten words are chosen together and arrive 4, 3, 3
 (function () {
-  const W = Object.assign({}, E.DEFAULTS, { masterGap: 0, burstCount: 0, listenShare: 0 }); // waves as shipped
+  const W = Object.assign({}, E.DEFAULTS, { masterGap: 0, burstCount: 0, listenShare: 0, maxLearning: 8, expansionThreshold: 0.7 }); // waves as shipped
   let seed = 41;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   function setAll(s, list, v) { list.forEach(function (id) { E.DIRS.forEach(function (d) { E.card(s, id, d).c = v; }); }); }
