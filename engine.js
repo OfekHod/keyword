@@ -26,6 +26,7 @@
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
+    functionBoost: 2,          // gain of a right answer to a function word, against a regular word
     fastBonus: 1.5,            // and its gain is multiplied by this
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
     sentenceCap: 60,           // answers without such a round after which one is due (0 = no cap)
@@ -325,6 +326,7 @@
   // Two German words that are easy to mix up: one letter apart (two for long
   // words), such as Lied/Leid, nach/noch or schon/schön.
   function lookalike(a, b) {
+    if (a.fn || b.fn) return false; // function words are short and all alike; they come one by one
     const short = Math.min(a.de.length, b.de.length);
     if (short < 3 || Math.abs(a.de.length - b.de.length) > 1) return false;
     // Very short words differ by a letter all the time (in/an, er/es), so
@@ -333,10 +335,14 @@
     return align(a.de, b.de).cost <= (short >= 9 ? 2 : 1);
   }
 
-  // Puts one word into play with two brand-new cards.
-  function bring(state, wordId, params) {
+  // The directions a word in play is asked in. A function word (mich, am,
+  // zum ...) has a German -> English card only, so that is all it needs.
+  function dirsOf(state, wordId) { return state.cards[cardKey(wordId, 'e2d')] ? DIRS : ['d2e']; }
+
+  // Puts one word into play with brand-new cards: two, or one for a one-way word.
+  function bring(state, wordId, params, oneWay) {
     state.introduced.push(wordId);
-    DIRS.forEach(function (d) {
+    (oneWay ? ['d2e'] : DIRS).forEach(function (d) {
       state.cards[cardKey(wordId, d)] = { c: params.initialConfidence, last: 0, right: 0, wrong: 0 };
     });
   }
@@ -365,7 +371,7 @@
       remaining[t].splice(remaining[t].indexOf(w), 1);
       if (!remaining[t].length) delete remaining[t];
       started[t] = true;
-      bring(state, w.id, params);
+      bring(state, w.id, params, !!w.fn);
       added.push(w.id);
     }
     while (added.length < count) {
@@ -398,7 +404,7 @@
     if (!ids.length) return 0;
     let sum = 0, count = 0;
     ids.forEach(function (id) {
-      DIRS.forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
+      dirsOf(state, id).forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
     });
     return sum / count;
   }
@@ -424,7 +430,7 @@
     let sum = 0, count = 0;
     ids.forEach(function (id) {
       if (state.introduced.indexOf(id) === -1) return;
-      DIRS.forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
+      dirsOf(state, id).forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
     });
     return count ? sum / count : null;
   }
@@ -498,10 +504,11 @@
         // The next wave opens when the newest one alone is known well enough.
         // A word that came into play some other way meanwhile is skipped.
         const exists = {};
-        source.forEach(function (w) { exists[w.id] = true; });
+        const oneWay = {};
+        source.forEach(function (w) { exists[w.id] = true; if (w.fn) oneWay[w.id] = true; });
         while (rec.pending.length && waveReached(state, rec.cur, params)) {
           rec.cur = rec.pending.shift().filter(function (id) { return exists[id] && state.introduced.indexOf(id) === -1; });
-          rec.cur.forEach(function (id) { bring(state, id, params); });
+          rec.cur.forEach(function (id) { bring(state, id, params, oneWay[id]); });
           if (!rec.pending.length) delete state.waves[key]; // the last wave is in: the regular rule takes over
           if (rec.cur.length) return rec.cur.slice();
         }
@@ -544,7 +551,7 @@
     if (run > 0) {
       if (!state.run || state.run.left <= 0 || DIRS.indexOf(state.run.dir) === -1) {
         const toLearn = function (d) {
-          return pool.some(function (id) { return conf(card(state, id, d), params) < params.masteredAt; });
+          return pool.some(function (id) { const c = card(state, id, d); return !!c && conf(c, params) < params.masteredAt; });
         };
         let dir = state.run && state.run.dir === 'd2e' ? 'e2d' : 'd2e';
         const other = dir === 'd2e' ? 'e2d' : 'd2e';
@@ -565,7 +572,7 @@
     const due = ids.filter(function (id) { return !done[id] && isDue(state, id, params); });
     if (due.length) {
       const id = due[Math.floor(rng() * due.length)];
-      return { type: state.shown[id] ? 'question' : 'intro', wordId: id, dir: only1 || DIRS[Math.floor(rng() * 2)] };
+      return { type: state.shown[id] ? 'question' : 'intro', wordId: id, dir: card(state, id, 'e2d') ? only1 || DIRS[Math.floor(rng() * 2)] : 'd2e' };
     }
     const resting = {};
     ids.forEach(function (id) { if (isPending(state, id, params)) resting[id] = true; });
@@ -577,6 +584,7 @@
         DIRS.forEach(function (d) {
           if (only1 && d !== only1) return;
           const c = card(state, id, d), v = conf(c, params);
+          if (!c) return; // a one-way word has no card in the other direction
           if (skipDone && c.block > clock()) return; // answered right several times just now
           (v >= params.masteredAt ? known : learning).push({ wordId: id, dir: d, card: c, v: v });
         });
@@ -584,6 +592,8 @@
     }
     collect(true);
     if (!learning.length && !known.length) collect(false);
+    // Nothing at all in this direction (only one-way words are free): the run ends here.
+    if (!learning.length && !known.length && only1) { only1 = null; state.run.left = 0; collect(false); }
 
     let chosen;
     // Review never takes a bigger share of questions than the mastered cards'
@@ -616,8 +626,8 @@
         // So does the direction of a word that has been asked less often than
         // the other one, whatever its confidence, to keep the two in step.
         const twin = card(state, k.wordId, k.dir === 'd2e' ? 'e2d' : 'd2e');
-        const behind = (twin.right + twin.wrong) - (k.card.right + k.card.wrong);
-        if (behind > 0) w *= Math.pow(Math.max(1, params.balanceBoost), Math.min(behind, 3));
+        const behind = twin ? (twin.right + twin.wrong) - (k.card.right + k.card.wrong) : 0;
+        if (twin && behind > 0) w *= Math.pow(Math.max(1, params.balanceBoost), Math.min(behind, 3));
         return Math.max(w * boost, 1e-6);
       });
       const total = weights.reduce(function (a, b) { return a + b; }, 0);
@@ -652,10 +662,10 @@
     while (out.length < count && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0].id);
     return out;
   }
-  function adopt(state, wordId, confidence) {
+  function adopt(state, wordId, confidence, oneWay) {
     if (state.introduced.indexOf(wordId) >= 0) return false;
     state.introduced.push(wordId);
-    DIRS.forEach(function (d) {
+    (oneWay ? ['d2e'] : DIRS).forEach(function (d) {
       state.cards[cardKey(wordId, d)] = { c: confidence, last: state.q, right: 0, wrong: 0, t: clock() };
     });
     state.shown[wordId] = true;
@@ -744,9 +754,9 @@
     return !!c && conf(c, params) < params.weakBelow && (c.miss || 0) >= Math.max(1, Math.round(params.weakMisses));
   }
 
-  // Both directions at the mastered confidence.
+  // Every direction the word has at the mastered confidence.
   function thresholdMet(state, wordId, params) {
-    return DIRS.every(function (d) {
+    return dirsOf(state, wordId).every(function (d) {
       const c = card(state, wordId, d);
       return c && conf(c, params) >= params.masteredAt;
     });

@@ -75,6 +75,11 @@
   T('Ideas & things', 'das Problem=problem; die Idee=idea; der Wunsch=wish; der Grund=reason; der Moment=moment; das Ende=end; der Anfang=beginning|start; die Ordnung=order; die Achtung=attention|caution; die Vorsicht=caution|care; das Ding=thing; die Sache=thing|matter; das Stück=piece; der Teil=part; die Gruppe=group; das Paar=pair|couple');
 
 
+  // ---- Function words: small grammar words with no single English meaning (which "me"? which "to the"?).
+  // They are asked German -> English only (fn), learn faster, and are part of class mode like the notes.
+  T('Function words', 'mich=me (accusative)|me|myself; mir=me (dative)|to me|me; ihn=him (accusative)|him; ihm=him (dative)|to him|him; euch=you (plural, as object)|you|to you|you all; wen=whom (accusative)|whom|who; wem=whom (dative)|to whom|whom|who; am=at the|on the|on|at; im=in the|in; ins=into the|in the|to the|into; ans=to the|at the|on the; zum=to the|to; zur=to the|to; vom=from the|of the|from');
+  T('Question words', 'wie viele=how many; wie lange=how long; wie oft=how often');
+
   // ---- Goethe A1 additions: words of the official list that were missing above.
   T('Stations & airports', 'abfliegen=to take off|fly off|depart by plane; der Abflug=departure (flight)|takeoff|flight departure; der Anschluss=connection; der Bahnsteig=platform; die S-Bahn=suburban train|city train|S-Bahn; der Schalter=counter|ticket counter|switch; die Auskunft=information desk|information; die Ansage=announcement; der Zoll=customs; der Lkw=truck|lorry; halten=to stop|hold; der Automat=vending machine|machine; die Maschine=machine|plane; der Plan=plan|map');
   T('Hotel & sightseeing', 'das Doppelzimmer=double room; das Einzelzimmer=single room; die Halbpension=half board; die Rezeption=reception|front desk; übernachten=to stay overnight|spend the night|stay the night; das Reisebüro=travel agency; der Reiseführer=travel guide|guidebook|tour guide; der Prospekt=brochure|leaflet; die Sehenswürdigkeit=sight|tourist attraction|attraction; besichtigen=to visit (a sight)|tour|view; die Führung=guided tour|tour; der Eintritt=admission|entry|entrance fee; das Apartment=apartment|studio apartment|holiday apartment');
@@ -89,5 +94,12 @@
   T('More ideas & things', 'das Studium=studies|university studies|course of studies; das Thema=topic|subject|theme; der Blick=view|look|glance; der Dank=thanks|gratitude; der Schluss=end|conclusion');
 
   list.skipped = skipped;
+  const FN = {};
+  'mich mir dich dir ihn ihm euch wen wem am im ins ans zum zur vom'.split(' ').forEach(function (id) { FN[id] = true; });
+  list.forEach(function (w) {
+    if (FN[w.id]) { w.fn = true; w.core = true; w.topic = 'Function words'; }
+    else if (w.topic === 'Question words') w.core = true;
+  });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
 })(typeof self !== 'undefined' ? self : this);

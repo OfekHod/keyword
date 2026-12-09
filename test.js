@@ -2,6 +2,9 @@
 const E = require('./engine.js');
 const WORDS = require('./a1.js');
 WORDS.forEach(function (w) { w.priority = !!w.mine; });
+// A function word has no English -> German card; the tests that set cards by hand get a throwaway one.
+const realCard = E.card;
+E.card = function (s, id, d) { return realCard(s, id, d) || { c: 0, right: 0, wrong: 0, last: 0 }; };
 const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
 let NOW = 1e12;                      // a fixed clock, moved by hand in the fading tests
 E.setClock(function () { return NOW; });
@@ -506,7 +509,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('and four of them are shown', [added.length, s.introduced.length], [4, 4]);
   check('the first wave is the first four chosen', s.introduced, set.slice(0, 4));
   check('the other six wait in waves of 3 and 3', s.waves.all.pending, [set.slice(4, 7), set.slice(7, 10)]);
-  check('waiting words have no cards yet', set.slice(4).some(function (id) { return E.card(s, id, 'd2e'); }), false);
+  check('waiting words have no cards yet', set.slice(4).some(function (id) { return realCard(s, id, 'd2e'); }), false);
   let info = E.stats(s, WORDS, W).wave;
   check('stats tell about the pending waves', [Math.round(info.average * 100), info.next, info.waiting, info.threshold], [5, 3, 6, 0.5]);
 
@@ -629,6 +632,46 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('a word untouched for one half-life is worth half', Math.abs(E.conf(c, F) - 0.4) < 1e-9, true);
   E.refresh(s, [id, 'no-such-word']);
   check('a sentence got right starts its fading again', Math.abs(E.conf(c, F) - 0.8) < 1e-9, true);
+})();
+
+// function words: one card (German -> English), mastered by it alone
+(function () {
+  const F = Object.assign({}, P, { halfLifeStart: 0, initialWords: 4, maxLearning: 0, expansionThreshold: 2 });
+  const fn = WORDS.filter(function (w) { return w.fn; });
+  check('function words exist', fn.length >= 14, true);
+  const only = {};
+  fn.slice(0, 4).forEach(function (w) { only[w.id] = true; });
+  let seed = 5;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, F, rng, only);
+  check('a pool of function words starts', s.introduced.length, 4);
+  check('a function word has no card to German', s.introduced.some(function (id) { return realCard(s, id, 'e2d'); }), false);
+  let bad = 0;
+  for (let i = 0; i < 300; i++) {
+    const p = E.pick(s, F, rng, {}, only);
+    if (p.type === 'intro') { E.markShown(s, p.wordId, F); continue; }
+    if (p.dir !== 'd2e') { bad++; continue; }
+    E.answer(s, p.wordId, p.dir, 'correct', F);
+  }
+  check('function words are only asked German to English', bad, 0);
+  check('they are mastered by that one direction', s.introduced.every(function (id) { return E.isMastered(s, id, F); }), true);
+  // mixed with a regular word: its English -> German card still comes
+  const reg = WORDS.filter(function (w) { return !w.fn; })[0];
+  const s2 = E.newState(), only2 = {};
+  only2[reg.id] = true; only2[fn[0].id] = true; only2[fn[1].id] = true;
+  E.expandIfReady(s2, WORDS, Object.assign({}, F, { initialWords: 3 }), rng, only2);
+  let toGerman = 0, wrongDir = 0;
+  for (let i = 0; i < 400; i++) {
+    const p = E.pick(s2, F, rng, {}, only2);
+    if (p.type === 'intro') { E.markShown(s2, p.wordId, F); continue; }
+    if (p.dir === 'e2d') { toGerman++; if (p.wordId !== reg.id) wrongDir++; }
+    E.answer(s2, p.wordId, p.dir, i % 3 ? 'correct' : 'wrong', F);
+  }
+  check('next to them a regular word is still asked to German', toGerman > 20 && wrongDir === 0, true);
+  const s3 = E.newState();
+  E.adopt(s3, fn[2].id, 0.7, true);
+  check('an adopted function word has one card', !!realCard(s3, fn[2].id, 'd2e') && !realCard(s3, fn[2].id, 'e2d'), true);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

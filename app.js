@@ -65,6 +65,8 @@
       hint: 'For each question one direction of a word is behind the other, it becomes this many times more likely, up to 3 steps. 1 switches it off.' },
     { key: 'fastSeconds', label: 'Seconds that make a right answer a fast one', min: 0, max: 30, step: 0.5,
       hint: 'Counted from the moment the question appears to Enter, first try only. A fast answer gets a racing car and a bigger gain. 0 switches it off.' },
+    { key: 'functionBoost', label: 'Gain of a function word (mich, am, zum …), against a regular word', min: 1, max: 5, step: 0.5,
+      hint: 'Function words are asked German → English only and are learned faster.' },
     { key: 'fastBonus', label: 'Gain of a fast answer, against a regular one', min: 1, max: 3, step: 0.1 },
     { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
       hint: 'Short sentences made only of words you have mastered, to translate. Practice only. 0 switches them off.' },
@@ -176,12 +178,14 @@
     byId = {}; prio = {}; a1Pool = {}; a2Pool = {}; literal = null;
     WORDS.forEach(function (w) {
       byId[w.id] = w;
-      w.priority = !!(w.mine || data.classIds[w.id]);
+      w.priority = !!(w.mine || w.core || data.classIds[w.id]);
       if (w.priority) prio[w.id] = true;
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
       if (!w.a2new || w.priority) a1Pool[w.id] = true;
       if (w.a2) a2Pool[w.id] = true;
+      // A function word is asked German -> English only: a card the other way, from before, goes.
+      if (w.fn && data.state && data.state.cards) delete data.state.cards[w.id + '|e2d'];
     });
   }
 
@@ -709,7 +713,7 @@
     mode = 'intro';
     current = { word: word, dir: null, stage: 'guess' };
     setCard('is-new');
-    $('label').textContent = 'New word · ' + (word.topic || 'General');
+    $('label').textContent = word.fn ? 'New function word' : 'New word · ' + (word.topic || 'General');
     $('prompt').textContent = E.display(word);
     setSub('Do you know it already? Type the English meaning, or press Enter to see it');
     showAnswerBox(false, 'Your guess');
@@ -747,7 +751,7 @@
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     const toGerman = dir === 'e2d';
-    $('label').textContent = listen ? 'Listening · German → English' : toGerman ? 'English → German' : 'German → English';
+    $('label').textContent = listen ? 'Listening · German → English' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English';
     // Position inside the current run of one direction, such as "2/5".
     const runLength = Math.round(data.params.directionRun), run = data.state.run;
     if (runLength > 0 && run && run.dir === dir && run.left > 0) {
@@ -866,7 +870,7 @@
       // A wrong answer by voice costs less: the microphone may have misheard.
       const rules = voice ? Object.assign({}, data.params, { wrongFactor: data.params.voiceWrongFactor }) : data.params;
       const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : secondTry ? 'almost' : r.grade, rules, current.listen,
-        fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1);
+        (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1));
       const nowMastered = E.isMastered(data.state, word.id, data.params);
       save();
       conf = 'Confidence ' + pct(change.before) + ' → ' + pct(change.after);
@@ -1231,7 +1235,7 @@
     a.retry = null;
     if (!tries) {
       a.queue.shift();
-      if (right && E.adopt(data.state, word.id, data.params.knownConfidence)) a.won++;
+      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) a.won++;
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
     const over = !a.retry && !a.queue.length;
@@ -1949,7 +1953,7 @@
       items.push(item);
     }
     function existing(w, from) {
-      if (w.mine || data.classIds[w.id]) { if (!seen['w:' + w.id]) { seen['w:' + w.id] = true; already++; } return; }
+      if (w.mine || w.core || data.classIds[w.id]) { if (!seen['w:' + w.id]) { seen['w:' + w.id] = true; already++; } return; }
       propose({ kind: 'mark', word: w, from: from }, 'w:' + w.id);
     }
     text.split(/\r?\n/).forEach(function (raw) {
@@ -2069,7 +2073,7 @@
   function wordStatus(w) {
     const a = E.card(data.state, w.id, 'd2e'), b = E.card(data.state, w.id, 'e2d');
     const weak = E.isWeak(data.state, w.id, 'd2e', data.params) || E.isWeak(data.state, w.id, 'e2d', data.params);
-    return { started: !!(a && b), mastered: E.isMastered(data.state, w.id, data.params), weak: weak, a: a, b: b };
+    return { started: !!(a && (b || w.fn)), mastered: E.isMastered(data.state, w.id, data.params), weak: weak, a: a, b: b };
   }
   function renderWords() {
     const sets = {
@@ -2100,8 +2104,8 @@
       row.appendChild(dot);
       row.appendChild(el('span', '', E.display(w)));
       row.appendChild(el('span', 'en', meanings(w)));
-      row.appendChild(el('span', 'conf', st.started ? 'to English ' + pct(E.conf(st.a, data.params)) + ' · to German ' + pct(E.conf(st.b, data.params)) : 'not introduced yet'));
-      if (tab === 'class' && !w.mine) { // the built-in notes words cannot be removed
+      row.appendChild(el('span', 'conf', st.started ? 'to English ' + pct(E.conf(st.a, data.params)) + (st.b ? ' · to German ' + pct(E.conf(st.b, data.params)) : ' · function word') : 'not introduced yet'));
+      if (tab === 'class' && !w.mine && !w.core) { // the built-in notes words cannot be removed
         const x = el('button', '', '×');
         x.type = 'button';
         x.title = w.custom ? 'Remove this word' : 'Stop prioritising this word';

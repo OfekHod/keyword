@@ -50,5 +50,10 @@
   A('School & work', 'das Fach=subject (school)|subject|compartment; das Zeugnis=report card|certificate|school report; die Note=grade|mark; die Tafel=blackboard|board|bar (of chocolate); das Stipendium=scholarship|grant; die Kenntnisse=knowledge|skills; die Erfahrung=experience; die Bewerbung=application|job application; das Gehalt=salary|pay; der Mitarbeiter=employee|colleague|staff member|co-worker; der Rentner=pensioner|retiree; der Vertrag=contract; der Kredit=loan|credit; das Projekt=project; das Produkt=product; die Qualität=quality; der Service=service; der Workshop=workshop; die Übersetzung=translation; der Babysitter=babysitter; die Partnerin=partner (female)|female partner|partner; die Person=person; der Kontakt=contact');
   A('Ideas & opinions', 'das Gegenteil=opposite; das Interesse=interest; das Ziel=goal|destination|aim|target; der Tipp=tip|hint|advice; der Unterschied=difference; der Vorschlag=suggestion|proposal; die Ahnung=idea|clue|notion; die Erlaubnis=permission; die Ermäßigung=discount|reduction; die Kultur=culture; die Lüge=lie; die Meinung=opinion; die Menge=amount|quantity|crowd|lot; die Reihe=row|series|line|turn; die Situation=situation');
 
+  // Linking and question words that work in both directions: regular cards, part of class mode like the notes.
+  A('Linking words', 'sondern=but rather|but instead|rather|but (after a negative); trotzdem=nevertheless|anyway|still|even so|despite that; bevor=before (+ sentence)|before; nachdem=after (+ sentence)|after; obwohl=although|even though|though; damit=so that|in order that; während=while|during|whereas; sobald=as soon as; darum=that is why|therefore|that\'s why');
+  A('Question words', 'wieso=how come|why; wessen=whose; womit=with what|what with');
+  list.forEach(function (w) { if (w.topic === 'A2 · Linking words' || w.topic === 'A2 · Question words') w.core = true; });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
 })(typeof self !== 'undefined' ? self : this);
