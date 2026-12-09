@@ -35,7 +35,7 @@
     adventureWords: 10,        // words in one adventure
     voiceWrongFactor: 0.75,    // confidence kept after a wrong answer given by voice
     voiceSilence: 6,           // seconds of silence after the tap that mean "I don't know"
-    listenShare: 0.5,          // share of German -> English reviews of mastered words that are heard, not shown (0 = never)
+    listenShare: 1,            // share of German -> English reviews of mastered words that are heard, not shown (0 = never)
     listenWrongFactor: 0.9,    // confidence kept after missing a word by ear
     unheardBoost: 1.5,         // review chance of a mastered word not yet understood by ear, against one that was
     burstCount: 3,             // this many right answers to one card within the window below...

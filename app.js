@@ -78,7 +78,7 @@
       hint: 'Higher than when typing, because the microphone sometimes mishears a right answer.' },
     { key: 'voiceSilence', label: 'Seconds of silence that mean “I don’t know” in voice mode', min: 2, max: 30, step: 1 },
     { key: 'listenShare', label: 'Listening cards among German → English reviews of mastered words', pct: true, min: 0, max: 100, step: 5,
-      hint: 'The word is only heard, not shown. A mastered word comes this way every time until you got it right by ear once, then this often. 0 switches listening off.' },
+      hint: 'The word is only heard, not shown. How often a mastered word comes this way (100 = always). Below 100, it still comes by ear every time until you got it right once. 0 switches listening off.' },
     { key: 'listenWrongFactor', label: 'Confidence kept after missing a word by ear', pct: true, min: 0, max: 100, step: 1 },
     { key: 'unheardBoost', label: 'Review chance of a mastered word not yet got by ear', min: 1, max: 5, step: 0.1,
       hint: 'Against a word you already got right by ear. 1 means no difference.' },
@@ -121,7 +121,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 3, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 4, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' } };
     if (saved && saved.state && saved.state.cards) {
@@ -136,7 +136,7 @@
       E.upgrade(out.state, out.params); // cards from before fading start their clock now
       // Version 2 starts smaller (3 words, then 3 at a time). A game that had
       // barely begun under the old sizes restarts with the new ones.
-      if (saved.pv !== 2 && saved.pv !== 3) {
+      if (!(saved.pv >= 2)) {
         out.params.initialWords = E.DEFAULTS.initialWords;
         out.params.wordsPerExpansion = E.DEFAULTS.wordsPerExpansion;
         if ((out.state.q || 0) < 40) out.state = E.newState();
@@ -156,7 +156,8 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
-      if (saved.pv !== 3) {
+      if (!(saved.pv >= 4)) out.params.listenShare = E.DEFAULTS.listenShare;   // version 4: mastered words always come by ear
+      if (!(saved.pv >= 3)) {
         out.mode = 'class';
         if (out.params.initialWords < E.DEFAULTS.initialWords) out.params.initialWords = E.DEFAULTS.initialWords;
       }
