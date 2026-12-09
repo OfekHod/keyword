@@ -680,5 +680,35 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('an adopted function word has one card', !!realCard(s3, fn[2].id, 'd2e') && !realCard(s3, fn[2].id, 'e2d'), true);
 })();
 
+// ---- a mastered card is reviewed only after a rest
+(function () {
+  const DAY = 86400000;
+  let now = 1.7e12, seed = 11;
+  const rng = function () { return (seed = (seed * 16807) % 2147483647) / 2147483647; };
+  E.setClock(function () { return now; });
+  const R = Object.assign({}, E.DEFAULTS, { wave1: 0, initialWords: 6, maxLearning: 0, expansionThreshold: 2, masterGap: 0, burstCount: 0, cooldown: 0, directionRun: 0, listenShare: 0 });
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, R, rng);
+  const ids = s.introduced.slice(), solid = ids[0];
+  ids.forEach(function (id) { E.markShown(s, id, R); });
+  // one word mastered just now, with a half-life of 8 days; the rest still being learned
+  E.DIRS.forEach(function (d) { const c = E.card(s, solid, d); c.c = 0.99; c.h = 8; c.t = now; c.right = 5; });
+  function asked(n) {
+    let k = 0;
+    for (let i = 0; i < n; i++) { s.run = null; s.recent = []; if (E.pick(s, R, rng).wordId === solid) k++; }
+    return k;
+  }
+  check('a mastered card answered just now is not reviewed', asked(400), 0);
+  now += 3 * DAY;
+  check('nor before half of its half-life has passed', asked(400), 0);
+  now += 1.2 * DAY;
+  check('after that it is reviewed again', asked(400) > 20, true);
+  // with nothing left to learn, known cards are asked anyway
+  now -= 4.2 * DAY;
+  ids.forEach(function (id) { E.DIRS.forEach(function (d) { const c = E.card(s, id, d); c.c = 0.99; c.h = 8; c.t = now; }); });
+  check('with nothing to learn a fresh known card is still asked', asked(100) > 0, true);
+  E.setClock(null);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

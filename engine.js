@@ -256,6 +256,14 @@
   function setClock(fn) { clock = fn || function () { return Date.now(); }; }
   function halfLife(c, params) { return Math.max(0.01, c.h || params.halfLifeStart); }
   function daysSince(c) { return c.t ? Math.max(0, (clock() - c.t) / DAY) : 0; }
+  // A card that was brought to the mastered confidence keeps that proof while
+  // it fades. Until a good part of its half-life has passed (the same break
+  // after which a right answer makes the half-life grow) it rests: it is not
+  // asked and does not count as a word still being learned.
+  function proven(c, params) { return !!c && params.halfLifeStart > 0 && !!c.t && c.c >= params.masteredAt; }
+  function atRest(c, params) {
+    return proven(c, params) && daysSince(c) < Math.max(0, params.gapShare) * halfLife(c, params);
+  }
   function conf(c, params) {
     if (!c) return 0;
     if (!(params.halfLifeStart > 0) || !c.t) return c.c;
@@ -591,7 +599,7 @@
     const resting = {};
     ids.forEach(function (id) { if (isPending(state, id, params)) resting[id] = true; });
     let learning = [], known = [];
-    function collect(skipDone) {
+    function collect(skipDone, wake) {
       learning = []; known = [];
       ids.forEach(function (id) {
         if (skipDone && (done[id] || resting[id])) return;
@@ -600,11 +608,17 @@
           const c = card(state, id, d), v = conf(c, params);
           if (!c) return; // a one-way word has no card in the other direction
           if (skipDone && c.block > clock()) return; // answered right several times just now
-          (v >= params.masteredAt ? known : learning).push({ wordId: id, dir: d, card: c, v: v });
+          if (skipDone && !wake && atRest(c, params)) return;  // proven and not yet due for a review
+          // After its rest a proven card comes back as a review, unless it was
+          // left so long that it has to be learned again.
+          const review = v >= params.masteredAt || (proven(c, params) && v >= params.weakBelow);
+          (review ? known : learning).push({ wordId: id, dir: d, card: c, v: v, review: review });
         });
       });
     }
     collect(true);
+    // Nothing but resting cards is free: one of them is asked early.
+    if (!learning.length && !known.length) collect(true, true);
     if (!learning.length && !known.length) collect(false);
     // Nothing at all in this direction (only one-way words are free): the run ends here.
     if (!learning.length && !known.length && only1) { only1 = null; state.run.left = 0; collect(false); }
@@ -657,7 +671,7 @@
     // A mastered word asked German -> English may come as a listening card:
     // always until it was understood by ear once, then for a share of the time.
     let listen = false;
-    if (chosen.dir === 'd2e' && params.listenShare > 0 && isMastered(state, chosen.wordId, params)) {
+    if (chosen.dir === 'd2e' && params.listenShare > 0 && (isMastered(state, chosen.wordId, params) || (chosen.review && state.ever && state.ever[chosen.wordId]))) {
       listen = !(state.heard && state.heard[chosen.wordId]) || rng() < params.listenShare;
     }
     return { type: 'question', wordId: chosen.wordId, dir: chosen.dir, listen: listen };
@@ -772,7 +786,8 @@
   function thresholdMet(state, wordId, params) {
     return dirsOf(state, wordId).every(function (d) {
       const c = card(state, wordId, d);
-      return c && conf(c, params) >= params.masteredAt;
+      // a proven card that rests between reviews still counts, though it fades
+      return c && (conf(c, params) >= params.masteredAt || atRest(c, params));
     });
   }
   // When the word was last answered, in either direction.

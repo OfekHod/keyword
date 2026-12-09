@@ -100,7 +100,7 @@
       hint: 'Each right answer after a break multiplies the time by this, so proven words fade slowly. A wrong answer divides it.' },
     { key: 'halfLifeMax', label: 'Longest such time, in days', min: 1, max: 365, step: 1 },
     { key: 'gapShare', label: 'Break that counts, as a share of that time', pct: true, min: 0, max: 300, step: 5,
-      hint: 'A right answer after at least this long shows the word was not forgotten: the fading is undone before the gain.' },
+      hint: 'A right answer after at least this long shows the word was not forgotten: the fading is undone before the gain. A mastered word is also left out of reviews until this long has passed.' },
     { key: 'autoNext', label: 'Seconds before the next card comes by itself', min: 0, max: 60, step: 1,
       hint: 'Counted from the moment the answer is shown. Enter still moves on at once. 0 waits for Enter.' },
     { key: 'a1Total', label: 'Words in the A1 vocabulary', min: 0, max: 3000, step: 10,
