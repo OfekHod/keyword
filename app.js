@@ -2067,7 +2067,19 @@
         } else propose({ kind: 'new', de: e.de, art: e.art, en: e.en, from: from, dict: true, checked: e.pick }, 'n:' + e.de.toLowerCase());
       });
     }
+    // Every non-empty line is accounted for, so it is plain that none was dropped.
+    const count = { lines: 0, listed: 0, already: 0, repeated: 0, ignored: 0 };
     text.split(/\r?\n/).forEach(function (raw) {
+      if (!raw.trim()) return;
+      count.lines++;
+      const had = items.length, was = already;
+      readLine(raw);
+      if (items.length > had) count.listed++;
+      else if (already > was) count.already++;
+      else if (!/[a-zäöüß]/i.test(raw) || /^\s*\[.*\]?\s*$/.test(raw)) count.ignored++;
+      else count.repeated++;
+    });
+    function readLine(raw) {
       const line = raw.replace(/^[\s•*·\-–—]+/, '').replace(/[\s\-–—=:.,;!?]+$/, '').trim();
       if (!line || /^\[.*\]?$/.test(line) || !/[a-zäöüß]/i.test(line)) return;
       const parts = line.split(/\s+[-–—=:]\s*|[-–—=:]\s+|\t+/);
@@ -2091,8 +2103,8 @@
           else propose({ kind: 'unknown', de: tok }, 'n:' + tok.toLowerCase());
         });
       } else propose({ kind: 'unknown', de: de, art: art }, 'n:' + de.toLowerCase());
-    });
-    return { items: items, already: already };
+    }
+    return { items: items, already: already, count: count };
   }
 
   // Shows the proposals with a tick box each. A word the game does not know
@@ -2102,6 +2114,11 @@
     review = result;
     const box = $('classReview');
     box.textContent = '';
+    const c = result.count, plural = function (n, one) { return n + ' ' + (n === 1 ? one : one + 's'); };
+    $('classTally').textContent = !c || !c.lines ? '' : plural(c.lines, 'line') + ' read = ' +
+      [c.listed ? c.listed + ' listed below' : '', c.already ? c.already + ' already class words' : '',
+        c.repeated ? c.repeated + ' repeated' : '', c.ignored ? c.ignored + ' without a word' : ''].filter(Boolean).join(' + ') +
+      (result.items.length ? ' · ' + plural(result.items.length, 'word') + ' found in them' : '') + '.';
     $('classResult').textContent = '';
     if (!result.items.length) {
       $('classResult').textContent = result.already ? 'Nothing new: ' + result.already + ' of these words are already prioritised.' : 'No words found in that text.';
@@ -2242,6 +2259,7 @@
     tab = which;
     clearReview();
     $('classResult').textContent = '';
+    $('classTally').textContent = '';
     renderWords();
     $('words').showModal();
   }
