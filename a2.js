@@ -53,7 +53,7 @@
   // Linking and question words that work in both directions: regular cards, part of class mode like the notes.
   A('Linking words', 'sondern=but rather|but instead|rather|but (after a negative); trotzdem=nevertheless|anyway|still|even so|despite that; bevor=before (+ sentence)|before; nachdem=after (+ sentence)|after; obwohl=although|even though|though; damit=so that|in order that; während=while|during|whereas; sobald=as soon as; darum=that is why|therefore|that\'s why');
   A('Question words', 'wieso=how come|why; wessen=whose; womit=with what|what with');
-  list.forEach(function (w) { if (w.topic === 'A2 · Linking words' || w.topic === 'A2 · Question words') w.core = true; });
+  list.forEach(function (w) { if (w.topic === 'A2 · Linking words' || w.topic === 'A2 · Question words') { w.core = true; w.early = true; } });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
 })(typeof self !== 'undefined' ? self : this);

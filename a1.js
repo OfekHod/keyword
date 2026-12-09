@@ -97,8 +97,8 @@
   const FN = {};
   'mich mir dich dir ihn ihm euch wen wem am im ins ans zum zur vom'.split(' ').forEach(function (id) { FN[id] = true; });
   list.forEach(function (w) {
-    if (FN[w.id]) { w.fn = true; w.core = true; w.topic = 'Function words'; }
-    else if (w.topic === 'Question words') w.core = true;
+    if (FN[w.id]) { w.fn = true; w.core = true; w.early = true; w.topic = /^(am|im|ins|ans|zum|zur|vom)$/.test(w.id) ? 'Function words · with the' : 'Function words · pronouns'; }
+    else if (w.topic === 'Question words') { w.core = true; w.early = true; }
   });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = list;

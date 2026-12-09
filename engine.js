@@ -26,6 +26,7 @@
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
+    earlyBoost: 4,             // new-word chance of a topic of function, linking or question words, against another topic
     functionBoost: 2,          // gain of a right answer to a function word, against a regular word
     fastBonus: 1.5,            // and its gain is multiplied by this
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
@@ -308,7 +309,9 @@
     const weights = topics.map(function (t) {
       const base = started[t] ? Math.max(0, params.continuationWeight) : 1;
       const boosted = remaining[t].some(function (w) { return w.priority; });
-      return base * (boosted ? Math.max(0, params.priorityIntroBoost) : 1);
+      // Function, linking and question words are needed for sentences, so their topics come sooner.
+      const early = remaining[t].some(function (w) { return w.early; });
+      return base * (boosted ? Math.max(0, params.priorityIntroBoost) : 1) * (early ? Math.max(1, params.earlyBoost) : 1);
     });
     let total = weights.reduce(function (a, b) { return a + b; }, 0);
     if (total <= 0) { weights.fill(1); total = weights.length; }
