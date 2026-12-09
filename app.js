@@ -1275,8 +1275,16 @@
     pair.appendChild(el('span', 'gold', meanings(word)));
     notes.appendChild(pair);
     notes.appendChild(el('div', '', !tries && right ? 'Added to your words in play · starts at ' + pct(data.params.knownConfidence) :
-      a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.'));
-    if (over) notes.appendChild(el('div', '', a.summary));
+      a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.')).id = 'advNote';
+    if (over) notes.appendChild(el('div', '', a.summary)).id = 'advSum';
+    if (!right) {
+      // A wrong guess can still be taken into the game, as a brand-new word.
+      const add = el('button', 'flag', COARSE ? 'Add to my words anyway' : 'Add to my words anyway · A');
+      add.type = 'button';
+      add.id = 'advAdd';
+      add.addEventListener('click', addAdventureWord);
+      notes.appendChild(add);
+    }
     $('prompt').textContent = E.display(word);
     setSub('');
     goLabel('next');
@@ -1294,6 +1302,27 @@
     } else {
       autoNext(data.params.autoNext * 1000);
     }
+  }
+  // The button (or the A key) under a wrong adventure guess: the word joins
+  // the game anyway, at the confidence of a new word, and its practice ends.
+  function addAdventureWord() {
+    const a = data.adv, btn = $('advAdd');
+    if (mode !== 'feedback' || !current || !current.adv || !btn || btn.disabled) return;
+    const word = current.word;
+    if (!E.adopt(data.state, word.id, data.params.initialConfidence, !!word.fn)) return;
+    a.won++;
+    a.retry = null;
+    btn.disabled = true;
+    btn.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
+    if (!a.queue.length) {
+      a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.');
+      const sum = $('advSum') || $('notes').insertBefore(el('div'), btn);
+      sum.id = 'advSum';
+      sum.textContent = a.summary;
+    }
+    if ($('advNote')) $('advNote').textContent = 'Added to your words in play.';
+    save();
+    renderStats();
   }
   function voiceAdventure(first) {
     const cur = current, word = cur.word;
@@ -1768,6 +1797,11 @@
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
     if (e.key === 'Escape') { e.preventDefault(); openSettings(); return; }
+    if ((e.key === 'a' || e.key === 'A') && mode === 'feedback' && $('advAdd') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      addAdventureWord();
+      return;
+    }
     // Voice mode: Space or Enter is the tap that starts the answer, Tab says the prompt again.
     if (voiceOn()) {
       if (e.key === 'Tab') { e.preventDefault(); if (vs.phase === 'ready' && vs.replay) chain([vs.replay]); }
