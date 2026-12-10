@@ -94,7 +94,7 @@
     { key: 'oldFriendDays', label: 'Old friend: days its confidence takes to fade by half', min: 1, max: 365, step: 1,
       hint: 'A close friend becomes an old friend when both directions fade this slowly.' },
     { key: 'rustyBoost', label: 'Gain of a word that was a close friend once, times', min: 1, max: 3, step: 0.1,
-      hint: 'A rusty word comes back faster than a new word is learned.' },
+      hint: 'A word you lost touch with comes back faster than a new word is learned.' },
     { key: 'groupTarget', label: 'Confidence that finishes a group round', pct: true, min: 10, max: 100, step: 1,
       hint: 'A group round (down arrow on a word of a group) runs until every card of the group is at or above this.' },
     { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
@@ -611,7 +611,7 @@
     tile('★ ' + s.mastered, s.mastered === 1 ? 'close friend' : 'close friends', 's-close', 'Words you know in both directions. Open the list', function () { openWords('mastered'); });
     if (s.unfinished > 0) tile(s.unfinished, 'on the way', 's-way', 'Words in play that are not close friends yet');
     if (s.pending > 0) tile(s.pending, 'resting', 's-rest', 'Confident enough: a close friend with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.');
-    if (s.refresh > 0) tile(s.refresh, 'rusty', 's-rusty', 'Close friends once, faded with time since.');
+    if (s.refresh > 0) tile(s.refresh, 'lost touch', 's-rusty', 'Close friends once, faded with time since.');
     // How far the vocabulary of the current mode is mastered: only that one.
     let share = s.a1Percent, count = s.a1Mastered + '/' + s.a1Total, what = 'the A1 vocabulary';
     if (data.mode !== 'a1') {
@@ -820,7 +820,7 @@
     v.textContent = v.textContent ? v.textContent + ' · ' + more : more.charAt(0).toUpperCase() + more.slice(1);
   }
   // How well a card is known, as a name on it (the numbers are in the details pane).
-  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Frenemy', rusty: 'Rusty', catching: 'Catching up' };
+  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Frenemy', rusty: 'Lost touch', catching: 'Catching up' };
   const RANK_MARK = { close: '★', old: '★', trouble: '!', rusty: '↻', catching: '↗' };
   const RANK_TIP = {
     stranger: 'You have only just met', familiar: 'You have seen it around', friend: 'Nearly there',
