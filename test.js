@@ -720,5 +720,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('switched off with the base at 0', E.fastLimit(Object.assign({}, D, { fastSeconds: 0 }), 'airplane'), 0);
 })();
 
+// ---- momentum: the weakest words while it is low
+(function () {
+  const D = E.DEFAULTS;
+  check('no narrowing at or above the limit, or before it is known', [E.focusSize(D, 0.5), E.focusSize(D, 0.8), E.focusSize(D, null)], [0, 0, 0]);
+  check('30 words just under it, 10 at the floor and below', [E.focusSize(D, 0.499), E.focusSize(D, 0.35), E.focusSize(D, 0.1)], [30, 10, 10]);
+  check('in between it shrinks step by step', E.focusSize(D, 0.425), 20);
+  const st = E.newState();
+  ['a', 'b', 'c', 'd'].forEach(function (id, i) { E.adopt(st, id, [0.5, 0.1, 0.99, 0.3][i]); });
+  st.proof.c = true;
+  check('the weakest unmastered words, lowest first', E.weakest(st, D, null, 2), ['b', 'd']);
+  check('a mastered word is never one of them', E.weakest(st, D, null, 10), ['b', 'd', 'a']);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

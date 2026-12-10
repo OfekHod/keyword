@@ -1,0 +1,60 @@
+// Word groups: small sets of words that belong together (up to ten each).
+// A word of a group shows an offer under its card to practise the whole group.
+// [id, name, [word ids]] — a word is in one group at most.
+(function (root) {
+  const list = [
+    ['days', 'Days of the week', ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']],
+    ['months1', 'Months · January to June', ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni']],
+    ['months2', 'Months · July to December', ['Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']],
+    ['seasons', 'Seasons', ['Frühling', 'Sommer', 'Herbst', 'Winter', 'Jahreszeit']],
+    ['dayparts', 'Times of day', ['Morgen', 'Vormittag', 'Mittag', 'Nachmittag', 'Abend', 'Nacht']],
+    ['timeunits', 'Units of time', ['Minute', 'Stunde', 'Tag', 'Woche', 'Wochenende', 'Monat', 'Jahr', 'Jahrhundert']],
+    ['num1', 'Numbers 1–10', ['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']],
+    ['num2', 'Numbers 11–20', ['elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig']],
+    ['num3', 'Tens and big numbers', ['null', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig', 'hundert', 'tausend']],
+    ['wwords', 'Question words', ['wer', 'was', 'wo', 'wann', 'wie', 'warum', 'woher', 'wohin', 'welche', 'wie viel']],
+    ['wwords2', 'More question words', ['wie viele', 'wie lange', 'wie oft', 'wieso', 'wessen', 'womit', 'wen', 'wem']],
+    ['pronouns', 'Pronouns · I, you, he …', ['ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr', 'Sie', 'man']],
+    ['pronouns2', 'Pronouns · me, you, him …', ['mich', 'dich', 'ihn', 'uns', 'euch', 'mir', 'dir', 'ihm']],
+    ['possessive', 'My, your, our', ['mein', 'dein', 'unser', 'euer']],
+    ['linking', 'Linking words', ['und', 'oder', 'aber', 'denn', 'weil', 'dass', 'wenn', 'ob', 'als', 'deshalb']],
+    ['linking2', 'More linking words', ['sondern', 'trotzdem', 'bevor', 'nachdem', 'obwohl', 'damit', 'während', 'sobald', 'darum']],
+    ['place', 'Place words · in, on, under …', ['in', 'an', 'auf', 'unter', 'über', 'neben', 'zwischen', 'hinter', 'vor', 'bei']],
+    ['prep', 'Small words · with, for, from …', ['mit', 'ohne', 'für', 'gegen', 'nach', 'von', 'zu', 'aus', 'bis', 'seit']],
+    ['withthe', 'Short forms · am, im, zum …', ['am', 'im', 'ins', 'ans', 'zum', 'zur', 'vom']],
+    ['howoften', 'How often', ['immer', 'oft', 'manchmal', 'nie', 'meistens', 'täglich', 'einmal', 'wieder']],
+    ['when', 'When', ['heute', 'gestern', 'morgen', 'übermorgen', 'jetzt', 'bald', 'später', 'früh', 'spät', 'sofort']],
+    ['howmuch', 'How much', ['viel', 'wenig', 'mehr', 'alle', 'alles', 'nichts', 'etwas', 'ein bisschen', 'ein paar', 'viele']],
+    ['someone', 'Everyone and no one', ['jemand', 'niemand', 'jeder', 'beide', 'manche', 'andere']],
+    ['fruit', 'Fruit', ['Apfel', 'Banane', 'Birne', 'Orange', 'Zitrone', 'Erdbeere']],
+    ['vegetables', 'Vegetables', ['Tomate', 'Zwiebel', 'Gurke', 'Karotte', 'Kartoffel', 'Salat', 'Gemüse']],
+    ['drinks', 'Drinks', ['Wasser', 'Kaffee', 'Tee', 'Milch', 'Saft', 'Bier', 'Wein', 'Getränk']],
+    ['food', 'Food', ['Brot', 'Brötchen', 'Butter', 'Käse', 'Ei', 'Fleisch', 'Fisch', 'Reis', 'Suppe', 'Kuchen']],
+    ['table', 'At the table', ['Flasche', 'Glas', 'Tasse', 'Teller', 'Salz', 'Zucker', 'Öl']],
+    ['meals', 'Meals', ['Frühstück', 'Mittagessen', 'Abendessen', 'Essen']],
+    ['colours', 'Colours', ['Farbe', 'rot', 'blau', 'grün', 'gelb', 'schwarz', 'weiß', 'grau', 'braun', 'bunt']],
+    ['family', 'Family', ['Vater', 'Mutter', 'Eltern', 'Bruder', 'Schwester', 'Sohn', 'Tochter', 'Kind', 'Baby', 'Geschwister']],
+    ['relatives', 'Grandparents and relatives', ['Großvater', 'Großmutter', 'Großeltern', 'Opa', 'Oma', 'Ehemann', 'Ehefrau', 'Verwandte']],
+    ['people', 'People', ['Mann', 'Frau', 'Junge', 'Mädchen', 'Freund', 'Freundin', 'Herr', 'Dame', 'Leute', 'Mensch']],
+    ['head', 'Head and face', ['Körper', 'Kopf', 'Auge', 'Ohr', 'Nase', 'Mund', 'Zahn', 'Haar']],
+    ['body', 'Body', ['Arm', 'Hand', 'Finger', 'Bein', 'Fuß', 'Bauch', 'Rücken', 'Herz']],
+    ['clothes', 'Clothes', ['Hose', 'Hemd', 'Bluse', 'Kleid', 'Rock', 'Jacke', 'Mantel', 'Pullover', 'T-Shirt', 'Schuh']],
+    ['accessories', 'Things you wear and carry', ['Mütze', 'Tasche', 'Brille', 'Ring', 'Kette', 'Rucksack', 'Stiefel', 'Jeans', 'Anzug', 'Geldbörse']],
+    ['furniture', 'Furniture', ['Tisch', 'Stuhl', 'Bett', 'Schrank', 'Sofa', 'Lampe', 'Regal', 'Bild']],
+    ['appliances', 'Things in the home', ['Kühlschrank', 'Herd', 'Dusche', 'Waschmaschine', 'Fernseher', 'Heizung', 'Licht']],
+    ['rooms', 'Home and rooms', ['Haus', 'Wohnung', 'Zimmer', 'Küche', 'Bad', 'Toilette', 'Schlafzimmer', 'Wohnzimmer', 'Balkon', 'Garten']],
+    ['weather', 'Weather', ['Wetter', 'Wind', 'Regen', 'Wolke', 'Himmel', 'Sonne', 'Schnee', 'Gewitter', 'kalt', 'warm']],
+    ['animals', 'Animals', ['Hund', 'Katze', 'Tier', 'Vogel', 'Pferd']],
+    ['nature', 'Nature', ['Baum', 'Blume', 'Wald', 'Berg', 'See', 'Fluss', 'Strand', 'Insel', 'Meer', 'Natur']],
+    ['transport', 'Transport', ['Auto', 'Bus', 'Zug', 'Bahn', 'U-Bahn', 'Straßenbahn', 'Fahrrad', 'Taxi', 'Schiff', 'Flugzeug']],
+    ['jobs', 'Jobs', ['Verkäufer', 'Polizist', 'Fahrer', 'Koch', 'Bauer', 'Künstler', 'Angestellte', 'Chef', 'Hausfrau', 'Doktor']],
+    ['town', 'Places in town', ['Bahnhof', 'Flughafen', 'Haltestelle', 'Bank', 'Post', 'Hotel', 'Supermarkt', 'Apotheke', 'Krankenhaus', 'Schule']],
+    ['town2', 'More places in town', ['Geschäft', 'Markt', 'Kirche', 'Park', 'Zentrum', 'Polizei', 'Rathaus', 'Bäckerei', 'Schwimmbad', 'Bibliothek']],
+    ['directions', 'Directions', ['links', 'rechts', 'geradeaus', 'hier', 'dort', 'oben', 'unten', 'vorn', 'hinten', 'zurück']],
+    ['compass', 'North, south, east, west', ['Norden', 'Süden', 'Osten', 'Westen']],
+    ['sport', 'Sport', ['Ski', 'Tennis', 'Basketball', 'Volleyball', 'Mannschaft', 'Team', 'Training', 'Sportplatz', 'Wettbewerb']]
+  ];
+  const groups = list.map(function (g) { return { id: g[0], name: g[1], words: g[2] }; });
+  if (typeof module !== 'undefined' && module.exports) module.exports = groups;
+  else root.GROUPS = groups;
+})(typeof self !== 'undefined' ? self : this);

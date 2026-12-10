@@ -72,6 +72,22 @@
     { key: 'functionBoost', label: 'Gain of a function word (mich, am, zum …), against a regular word', min: 1, max: 5, step: 0.5,
       hint: 'Function words are asked German → English only and are learned faster.' },
     { key: 'fastBonus', label: 'Gain of a fast answer, against a regular one', min: 1, max: 3, step: 0.1 },
+    { key: 'hintFactor', label: 'Share of the gain when the hint was used', pct: true, min: 0, max: 100, step: 5,
+      hint: 'The left arrow shows the first letter of the answer. It multiplies whatever the answer would have earned.' },
+    { key: 'momentumWindow', label: 'Answers the momentum looks back over', min: 5, max: 100, step: 1,
+      hint: 'Momentum is the share of right first answers among your latest regular cards. Adventures, sentences, grammar and group rounds do not count.' },
+    { key: 'momentumNew', label: 'Momentum that new words need', pct: true, min: 0, max: 100, step: 1,
+      hint: 'On top of the average confidence. 0 removes the rule.' },
+    { key: 'valveRight', label: 'Right answers after which new words come anyway', min: 0, max: 500, step: 5,
+      hint: 'Counted while the confidence is there and only the momentum is short. 0 = never.' },
+    { key: 'focusBelow', label: 'Momentum under which only your weakest words are asked', pct: true, min: 0, max: 100, step: 1,
+      hint: 'The other words wait, and mastered words are not reviewed, until the momentum is back. 0 switches this off.' },
+    { key: 'focusFloor', label: 'Momentum at which that set is smallest', pct: true, min: 0, max: 100, step: 1 },
+    { key: 'focusMax', label: 'Weakest words asked just under that momentum', min: 1, max: 200, step: 1 },
+    { key: 'focusMin', label: 'Weakest words asked at the lowest momentum', min: 1, max: 200, step: 1 },
+    { key: 'focusEvery', label: 'Answers between two looks at the momentum', min: 1, max: 50, step: 1 },
+    { key: 'groupTarget', label: 'Confidence that finishes a group round', pct: true, min: 10, max: 100, step: 1,
+      hint: 'A group round (down arrow on a word of a group) runs until every card of the group is at or above this.' },
     { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
       hint: 'Short sentences made only of words you have mastered, to translate. Practice only. 0 switches them off.' },
     { key: 'sentenceCap', label: 'Answers without sentences before a round is due', min: 0, max: 1000, step: 10, hint: '0 leaves it to chance alone.' },
@@ -134,7 +150,9 @@
     const out = { pv: 5, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
-      gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' } };
+      gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
+      mom: { hist: [], valve: 0, focus: null, tick: 0 },
+      groupIds: {}, groupDone: {}, verbs: {}, group: null };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -170,6 +188,15 @@
         out.adv = { since: +saved.adv.since || 0, pending: !!saved.adv.pending, queue: saved.adv.queue.map(String), total: +saved.adv.total || 0,
           won: +saved.adv.won || 0, retry: saved.adv.retry && saved.adv.retry.id ? { id: String(saved.adv.retry.id), tries: +saved.adv.retry.tries || 1 } : null, summary: '' };
       }
+      const obj = function (x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; };
+      if (saved.mom && Array.isArray(saved.mom.hist)) {
+        out.mom = { hist: saved.mom.hist.map(function (x) { return x ? 1 : 0; }).slice(-100), valve: +saved.mom.valve || 0,
+          focus: Array.isArray(saved.mom.focus) ? saved.mom.focus.map(String) : null, tick: +saved.mom.tick || 0 };
+      }
+      out.groupIds = obj(saved.groupIds);
+      out.groupDone = obj(saved.groupDone);
+      out.verbs = obj(saved.verbs);
+      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
       if (!(saved.pv >= 5)) {   // version 5: new words come sooner
@@ -196,7 +223,7 @@
     byId = {}; prio = {}; a1Pool = {}; a2Pool = {}; literal = null;
     WORDS.forEach(function (w) {
       byId[w.id] = w;
-      w.priority = !!(w.mine || w.core || data.classIds[w.id]);
+      w.priority = !!(w.mine || w.core || data.classIds[w.id] || data.groupIds[w.id]);   // a practised group stays in the vocabulary
       if (w.priority) prio[w.id] = true;
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
@@ -584,18 +611,107 @@
     pool.textContent = '';
     if (flash) { pool.appendChild(el('span', 'flash', flash + ' ')); }
     let line = data.mode === 'class' ? 'Class mode · ' + s.pool + ' class words in play' : data.mode === 'a2' ? 'A2 mode · ' + s.pool + ' A2 words in play' : s.pool + ' words in play';
-    const limit = Math.round(data.params.maxLearning);
-    if (s.wave) {
-      line += ' · newest wave at ' + pct(s.wave.average) + ', ' + s.wave.next + ' more join at ' + pct(s.wave.threshold);
-    } else if (s.remaining > 0 && limit > 0 && s.unfinished >= limit) {
-      line += ' · ' + s.unfinished + ' not mastered yet, new words wait until fewer than ' + limit;
-    } else if (s.remaining > 0) {
-      line += ' · newest words at ' + pct(s.windowAverage) + ', ' + Math.round(data.params.wordsPerExpansion) +
-        ' more join at ' + pct(data.params.expansionThreshold);
-    } else {
-      line += data.mode === 'class' ? ' · every class word is in play' : data.mode === 'a2' ? ' · every A2 word is in play' : ' · every word of the list is in play';
-    }
+    if (s.wave) line += ' · ' + s.wave.next + ' more join with the next wave';
+    else if (!(s.remaining > 0)) line += data.mode === 'class' ? ' · every class word is in play' : data.mode === 'a2' ? ' · every A2 word is in play' : ' · every word of the list is in play';
     pool.appendChild(document.createTextNode(line));
+    renderMeters(s);
+    renderOffer();
+    $('openSettings').textContent = data.group ? 'leave the round' : 'settings';
+  }
+
+  // ------------------------------------------------------------- momentum
+  // The share of right first answers among the latest regular cards. New
+  // words need it on top of the confidence, and while it is low the game
+  // narrows to the weakest words and widens again as it recovers.
+  function momentum() {
+    const h = data.mom.hist;
+    if (h.length < Math.min(10, Math.round(data.params.momentumWindow))) return null;   // too few answers to tell
+    return h.reduce(function (x, y) { return x + y; }, 0) / h.length;
+  }
+  // The two lights that new words need, and what else may hold them back.
+  function lights(s) {
+    const p = data.params, limit = Math.round(p.maxLearning), m = momentum();
+    const blocked = !s.wave && s.remaining > 0 && limit > 0 && s.unfinished >= limit;
+    const avg = s.wave ? s.wave.average : s.windowAverage, need = s.wave ? s.wave.threshold : p.expansionThreshold;
+    return { m: m, avg: avg, need: need, blocked: blocked,
+      conf: !s.wave && s.remaining > 0 && !blocked && avg >= need,
+      mom: m === null || !(p.momentumNew > 0) || m >= p.momentumNew };
+  }
+  function startSize() {
+    const p = data.params;
+    return Math.round(p.wave1) > 0 ? Math.round(p.wave1) + Math.round(p.wave2) + Math.round(p.wave3) : Math.round(p.initialWords);
+  }
+  // May the pool grow now? Always while it is still being started, when
+  // nothing is left to learn, or when the valve has counted far enough.
+  function newWordsAllowed() {
+    const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode), l = lights(s);
+    if (l.mom || s.wave || s.pool < startSize() || s.unfinished === 0) return true;
+    return data.params.valveRight > 0 && data.mom.valve >= data.params.valveRight;
+  }
+  function refocus() {
+    const size = E.focusSize(data.params, momentum());
+    const ids = size > 0 ? E.weakest(data.state, data.params, modeOnly(), size) : [];
+    data.mom.focus = ids.length ? ids : null;
+  }
+  // The words asked while the momentum is low, or null for all of the mode.
+  function focusOnly() {
+    const f = data.mom.focus, only = modeOnly();
+    if (!f) return null;
+    const out = {};
+    let n = 0;
+    f.forEach(function (id) { if (only[id] && byId[id]) { out[id] = true; n++; } });
+    return n ? out : null;
+  }
+  function recordMomentum(right) {
+    const m = data.mom, p = data.params;
+    m.hist.push(right ? 1 : 0);
+    const keep = Math.max(5, Math.round(p.momentumWindow));
+    if (m.hist.length > keep) m.hist = m.hist.slice(-keep);
+    const l = lights(E.stats(data.state, WORDS, p, modeOnly(), data.mode));
+    if (l.mom) m.valve = 0; else if (l.conf && right) m.valve++;
+    m.tick++;
+    if (m.tick % Math.max(1, Math.round(p.focusEvery)) === 0 || (m.focus && E.focusSize(p, momentum()) === 0)) refocus();
+  }
+  function meter(id, name, share, mark, value, cls) {
+    const row = $(id);
+    row.hidden = false;
+    row.className = 'meter' + (cls ? ' ' + cls : '');
+    row.children[0].textContent = name;
+    row.children[1].firstChild.style.width = Math.round(100 * Math.max(0, Math.min(1, share))) + '%';
+    const tick = row.children[1].lastChild;
+    tick.hidden = !(mark > 0 && mark < 1);
+    tick.style.left = Math.round(100 * mark) + '%';
+    row.children[2].textContent = value;
+  }
+  function renderMeters(s) {
+    const p = data.params, note = $('mNote');
+    $('meters').hidden = mode === 'idle';
+    const g = activeGroup();
+    if (g) {   // a group round: how close it is to its end
+      meter('mMom', g.title, g.progress, 0, pct(g.progress), 'is-group');
+      $('mMom').title = '';
+      $('mConf').hidden = true;
+      note.textContent = 'Group round · finished when every card is at ' + pct(groupTarget()) + ' · Esc leaves, progress is kept';
+      return;
+    }
+    const l = lights(s);
+    meter('mMom', 'Momentum', l.m === null ? 0 : l.m, p.momentumNew, l.m === null ? '–' : pct(l.m), l.m === null ? '' : l.m >= p.momentumNew ? 'is-good' : l.m < p.focusBelow ? 'is-low' : '');
+    $('mMom').title = 'Right first answers among your last ' + data.mom.hist.length + ' regular cards. New words need ' + pct(p.momentumNew) + '.';
+    if (!(s.remaining > 0) && !s.wave) meter('mConf', 'New words', 1, 0, 'all in play', 'is-good');
+    else meter('mConf', 'New words', l.need > 0 ? l.avg / l.need : 1, 0, pct(l.avg) + ' of ' + pct(l.need) + (l.avg >= l.need ? ' ✓' : ''), l.avg >= l.need ? 'is-good' : '');
+    $('mConf').title = 'Average confidence of your newest words, against what new words need.';
+    const focus = focusOnly();
+    let text = '';
+    if (focus) text = 'Focus · your ' + Object.keys(focus).length + ' weakest words, until the momentum is back at ' + pct(p.focusBelow);
+    else if (!(s.remaining > 0) && !s.wave) text = '';
+    else if (l.blocked) text = s.unfinished + ' words not mastered yet · new words wait until fewer than ' + Math.round(p.maxLearning);
+    else if (l.conf && !l.mom && p.valveRight > 0) {
+      const left = Math.max(1, Math.round(p.valveRight - data.mom.valve));
+      text = 'Momentum holds new words back · they come anyway after ' + left + ' more right ' + (left === 1 ? 'answer' : 'answers');
+    }
+    else if (!l.mom) text = 'New words come when both bars are full';
+    else if (l.m !== null) text = 'New words come when the lower bar is full';
+    note.textContent = text;
   }
 
   // Three modes share one set of cards and confidences and differ only in
@@ -613,6 +729,7 @@
   }
   function toggleClassMode() {
     data.mode = MODES[(MODES.indexOf(data.mode) + 1) % MODES.length];
+    refocus();
     save();
     showClassMode();
     next();
@@ -692,8 +809,12 @@
     endHold();
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
-    const added = E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode);
+    closePreview();
+    if (data.group && groupStep()) { renderStats(); return; }
+    const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode) : [];
+    if (added.length) data.mom.valve = 0;
     flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
+    if (notice) { flash = notice; notice = ''; }
     const quest = adventureCard();
     if (data.adv.summary) { flash = data.adv.summary; data.adv.summary = ''; }
     save();
@@ -727,7 +848,7 @@
       renderStats();
       return;
     }
-    const n = E.pick(data.state, data.params, null, prio, modeOnly());
+    const n = E.pick(data.state, data.params, null, prio, focusOnly() || modeOnly()) || E.pick(data.state, data.params, null, prio, modeOnly());
     slideCard();
     setCard('');
     $('feedback').hidden = true;
@@ -808,7 +929,8 @@
     $('label').textContent = listen ? 'Listening · German → English' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English';
     // Position inside the current run of one direction, such as "2/5".
     const runLength = Math.round(data.params.directionRun), run = data.state.run;
-    if (runLength > 0 && run && run.dir === dir && run.left > 0) {
+    if (activeGroup()) $('label').textContent = 'Group · ' + $('label').textContent;
+    else if (runLength > 0 && run && run.dir === dir && run.left > 0) {
       $('label').textContent += ' · ' + (runLength - run.left + 1) + '/' + runLength;
     }
     if (E.isWeak(data.state, word.id, dir, data.params)) {
@@ -833,6 +955,7 @@
     goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
+    $('keyHint').hidden = voiceOn();
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -908,7 +1031,7 @@
     const secondTry = !!current.second && r.grade === 'correct';
     // Right at the first try within a couple of seconds: a fast answer.
     // Longer words get more time; the bar at the bottom of the card shows it running out.
-    const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.practice && current.since &&
+    const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.hint && !current.practice && current.since &&
       performance.now() - current.since < E.fastFor(data.params, word, dir) * 1000;
     fastBar(0);
     // A near miss in the English spelling is not what is being learned here:
@@ -918,19 +1041,33 @@
     // Only the first answer to a card moves its confidence. Practice rounds
     // after a missed German word do not.
     let conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
+    // The hint leaves a share of whatever the answer would have earned.
+    const hinted = !!current.hint && (r.grade === 'correct' || r.grade === 'almost');
+    const hf = Math.max(0, data.params.hintFactor);
+    const round = activeGroup();
+    let roundDone = false;
     if (!current.practice) {
-      adventureTick();
-      sentenceTick();
-      grammarTick();
+      if (!round) {
+        adventureTick();
+        sentenceTick();
+        grammarTick();
+      }
       const wasMastered = E.isMastered(data.state, word.id, data.params);
       const wasEver = !!(data.state.ever && data.state.ever[word.id]);
       // Right word but der/die/das wrong or left out: a small loss instead of a gain.
       const articleSlip = r.grade !== 'wrong' && (r.articleWrong || r.articleMissing);
       // Right only on the second try: the gain of an "almost".
       // A wrong answer by voice costs less: the microphone may have misheard.
-      const rules = voice ? Object.assign({}, data.params, { wrongFactor: data.params.voiceWrongFactor }) : data.params;
-      const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : secondTry ? 'almost' : r.grade, rules, current.listen,
-        (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1));
+      let rules = voice ? Object.assign({}, data.params, { wrongFactor: data.params.voiceWrongFactor }) : data.params;
+      // In a group round the same few words come close together on purpose.
+      if (round) rules = Object.assign({}, rules, { quickWindow: 0, burstCount: 0 });
+      const af = data.params.almostFactor;
+      // a hinted right first answer is booked as an "almost" that earns the hint's share
+      const hintGain = !hinted ? 1 : Math.max(1e-6, r.grade === 'correct' && !secondTry && af > 0 ? hf / af : hf);
+      const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : (secondTry || hinted) && r.grade === 'correct' ? 'almost' : r.grade, rules, current.listen,
+        (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1) * hintGain);
+      if (!round) recordMomentum(r.grade === 'correct' && !current.second && !current.hint);
+      else roundDone = !groupOpenCards(round).length;
       const nowMastered = E.isMastered(data.state, word.id, data.params);
       save();
       conf = 'Confidence ' + pct(change.before) + ' → ' + pct(change.after);
@@ -938,6 +1075,7 @@
       if (nowMastered && !wasMastered) conf += wasEver ? ' · mastered again' : ' · mastered';
       wasFast = fast && r.grade === 'correct' && !articleSlip;
       if (wasFast) conf += ' · fast answer, bigger gain';
+      if (hinted && !articleSlip) conf += ' · hint used, ' + pct(hf) + ' of the gain';
       if (current.listen && r.grade === 'wrong') conf += ' · missed by ear only, small loss';
       if (change.quick) conf += ' · asked again within ' + (data.params.quickWindow === 1 ? 'a minute' : data.params.quickWindow + ' minutes') + ', smaller gain';
       if (change.refunded) conf += ' · remembered after a break, so the fading is undone';
@@ -954,7 +1092,7 @@
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    $('verdict').textContent = secondTry ? 'Correct on the second try' : englishSlip ? 'Correct · English spelling slip, full credit' : r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Almost' : (r.empty ? 'Here it is' : 'Not quite');
+    $('verdict').textContent = secondTry ? 'Correct on the second try' + (hinted ? ', with a hint' : '') : hinted && r.grade === 'correct' ? 'Correct with a hint' : englishSlip ? 'Correct · English spelling slip, full credit' : r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Almost' : (r.empty ? 'Here it is' : 'Not quite');
 
     const showMarks = !r.empty && (r.grade !== 'wrong' || r.cost <= Math.ceil(Array.from(r.target).length / 2));
     typedRow(r, showMarks);
@@ -1001,8 +1139,9 @@
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
     if (wasFast) raceCar(); // last, once the card has its final height
-    if (justMastered) {
-      $('verdict').textContent += ' · word mastered!';
+    if (roundDone) $('verdict').textContent += ' · group finished!';
+    if (justMastered || roundDone) {
+      if (justMastered) $('verdict').textContent += ' · word mastered!';
       if (voice) { fanfare(); confetti(); } else celebrate();
     } else if (!voice) {
       autoNext(data.params.autoNext * 1000);
@@ -1380,14 +1519,255 @@
     if (!b.classList.contains('open')) $('hintIn').innerHTML = hintHtml(current.gram);
     hintOpen(!b.classList.contains('open'));
   }
+  // The hint of a word card: the start of the answer is written into the
+  // box, with the article of a noun. A right answer then earns a share only.
+  function wordHint() {
+    if (mode !== 'question' || !current || !current.word || current.adv || current.hint || voiceOn()) return;
+    const w = current.word, input = $('answer');
+    let text;
+    if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + Array.from(w.de)[0];
+    else {
+      const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
+      text = (to ? 'to ' : '') + (Array.from(to ? m.slice(3) : m)[0] || '');
+    }
+    current.hint = true;
+    fastBar(0);
+    input.value = text;
+    input.focus();
+    input.setSelectionRange(text.length, text.length);
+    if (!current.practice) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
+  }
+  function hintKey() {
+    if (!current || $('keyHint').hidden) return;
+    if (current.gram) toggleHint(); else wordHint();
+  }
+
+  // ---------------------------------------------------------------- groups
+  // Words that belong together (the days, the numbers, fruit …) and, for a
+  // verb, its tenses. A card of such a word shows an offer under it; the down
+  // arrow unfolds the group with its answers, and Enter starts a round of
+  // only that group, until every card of it has reached the target. The
+  // words of a practised group stay in the vocabulary.
+  const GROUPS = window.GROUPS || [], VERBS = window.VERBS || {};
+  const groupById = {}, groupOf = {};
+  GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
+  const PRON = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'], PRON_SHOW = ['ich', 'du', 'er / sie / es', 'wir', 'ihr', 'sie (they)'];
+  let notice = '', preview = null, offer = null, offerKey = '';
+
+  function groupTarget() { return Math.max(0.05, Math.min(1, data.params.groupTarget)); }
+  function verbConf(id) {
+    let list = data.verbs[id];
+    if (!Array.isArray(list) || list.length !== 8) list = data.verbs[id] = [0, 0, 0, 0, 0, 0, 0, 0];
+    return list;
+  }
+  function verbItem(id, i) {
+    const f = VERBS[id], form = i < 6 ? f[0][i] : f[i - 5], who = i < 6 ? PRON[i] : 'er';
+    return { de: who + ' ' + form, show: (i < 6 ? PRON_SHOW[i] : 'er') + ' ' + form, base: id, kind: i < 6 ? 'present' : i === 6 ? 'past' : 'future',
+      gaps: form.split(' '), en: byId[id] ? meanings(byId[id]) : '', ids: [], verb: { id: id, i: i } };
+  }
+  // One group as the game handles it: its cards with what each is worth.
+  function groupInfo(kind, id) {
+    const t = groupTarget();
+    let cards = [], title = '', size = '', words = [id];
+    if (kind === 'verb') {
+      if (!VERBS[id] || !byId[id]) return null;
+      const list = Array.isArray(data.verbs[id]) && data.verbs[id].length === 8 ? data.verbs[id] : [0, 0, 0, 0, 0, 0, 0, 0];
+      cards = list.map(function (v, i) { return { i: i, v: +v || 0 }; });
+      title = 'Tenses of ' + id;
+      size = '8 forms';
+    } else {
+      const g = groupById[id];
+      if (!g) return null;
+      words = g.words.filter(function (w) { return byId[w]; });
+      if (words.length < 2) return null;
+      words.forEach(function (w) {
+        (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
+          const c = E.card(data.state, w, d);
+          cards.push({ id: w, dir: d, v: c ? E.conf(c, data.params) : 0 });
+        });
+      });
+      title = g.name;
+      size = words.length + ' words';
+    }
+    const progress = cards.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / cards.length;
+    return { kind: kind, id: id, key: kind + ':' + id, title: title, size: size, cards: cards, progress: progress, words: words };
+  }
+  function groupOpenCards(info) {
+    const t = groupTarget(), fresh = groupInfo(info.kind, info.id);
+    return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
+  }
+  function activeGroup() {
+    if (!data.group) return null;
+    const info = groupInfo(data.group.kind, data.group.id);
+    if (!info) data.group = null;
+    return info;
+  }
+  // The group to offer under the card of this word, if any: one not finished
+  // yet, or finished once and faded well below its target since.
+  function offerFor(word) {
+    if (!word) return null;
+    const g = groupOf[word.id];
+    const info = g ? groupInfo('words', g.id) : VERBS[word.id] ? groupInfo('verb', word.id) : null;
+    if (!info || info.progress >= 1) return null;
+    if (data.groupDone[info.key] && info.progress >= 0.6) return null;
+    return info;
+  }
+  function chip(text) { return el('span', 'go-chip', text); }
+  function iconOf(id) { const f = ICONS[id]; return f ? 'icons/' + f + '.png' : ''; }
+  function renderOffer() {
+    const box = $('groupOffer');
+    const can = !data.group && !preview && current && current.word && !current.adv && !current.gram && !current.sent && mode !== 'idle';
+    offer = can ? offerFor(current.word) : null;
+    box.hidden = !offer;
+    if (!offer) { offerKey = ''; return; }
+    const key = offer.key + '|' + current.word.id + '|' + Math.round(offer.progress * 100);
+    if (key === offerKey) return;   // same offer: the floating arrow keeps its beat
+    offerKey = key;
+    box.textContent = '';
+    box.appendChild(el('span', 'go-arrow', '↓'));
+    const line = el('span', 'go-line');
+    line.appendChild(document.createTextNode('Press '));
+    line.appendChild(el('kbd', '', '↓'));
+    line.appendChild(document.createTextNode(offer.kind === 'verb' ? ' to practise the tenses of ' : ' to practise the group '));
+    line.appendChild(el('b', '', offer.kind === 'verb' ? offer.id : offer.title));
+    box.appendChild(line);
+    const meta = el('span', 'go-meta');
+    if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
+    else {
+      // three of the other words: their pictures, or the words themselves
+      const others = offer.words.filter(function (id) { return id !== current.word.id; });
+      const withIcon = others.filter(iconOf);
+      const pickFrom = withIcon.length >= 3 ? withIcon : others;
+      pickFrom.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3).forEach(function (id) {
+        if (withIcon.length >= 3) { const img = el('img', 'go-icon'); img.src = iconOf(id); img.alt = ''; img.title = E.display(byId[id]); meta.appendChild(img); }
+        else meta.appendChild(chip(byId[id].de));
+      });
+    }
+    meta.appendChild(el('span', 'go-size', offer.size + ' · ' + pct(offer.progress) + ' done'));
+    box.appendChild(meta);
+  }
+  // The group unfolded under the card: every word with its answer.
+  function openPreview() {
+    if (!offer || preview || anyDialogOpen()) return;
+    endHold();
+    if (voiceOn()) { stopVoice(); heardLine(''); }
+    fastBar(0);
+    preview = offer;
+    mode = 'preview';
+    const panel = $('groupPanel'), inner = $('groupIn');
+    inner.textContent = '';
+    const head = el('div', 'gp-head');
+    head.appendChild(el('b', '', preview.title));
+    head.appendChild(el('span', '', ' · ' + preview.size + ' · ' + pct(preview.progress) + ' done'));
+    inner.appendChild(head);
+    const grid = el('div', 'gp-grid');
+    const add = function (n, icon, main, sub, v) {
+      const c = el('div', 'gcard');
+      c.style.setProperty('--i', n);
+      if (icon) { const img = el('img'); img.src = icon; img.alt = ''; c.appendChild(img); }
+      const t = el('div', 'gt');
+      t.appendChild(el('b', '', main));
+      t.appendChild(el('span', '', sub));
+      c.appendChild(t);
+      c.appendChild(el('i', v >= groupTarget() ? 'ok' : '', pct(v)));
+      grid.appendChild(c);
+    };
+    if (preview.kind === 'verb') {
+      for (let i = 0; i < 8; i++) { const it = verbItem(preview.id, i); add(i, '', it.show, it.kind, preview.cards[i].v); }
+    } else {
+      preview.words.forEach(function (id, n) {
+        const w = byId[id], vs = preview.cards.filter(function (c) { return c.id === id; }).map(function (c) { return c.v; });
+        add(n, iconOf(id), E.display(w), meanings(w), Math.min.apply(null, vs));
+      });
+    }
+    inner.appendChild(grid);
+    const foot = el('div', 'gp-foot');
+    const go = el('button', 'gp-go', 'Start the round'), back = el('button', 'gp-back', 'Close');
+    go.type = back.type = 'button';
+    go.addEventListener('click', function (e) { e.stopPropagation(); startRound(); });
+    back.addEventListener('click', function (e) { e.stopPropagation(); next(); });
+    foot.appendChild(go);
+    foot.appendChild(back);
+    foot.appendChild(el('span', '', preview.kind === 'verb' ? 'Enter starts · Esc closes' : 'Enter starts · Esc closes · the words join your vocabulary'));
+    inner.appendChild(foot);
+    $('card').classList.add('dimmed');
+    $('groupOffer').hidden = true;
+    offerKey = '';
+    $('keyHint').hidden = true;
+    goLabel('start the round');
+    $('keyTab').hidden = true;
+    $('openSettings').textContent = 'close';
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { if (preview && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 350);
+  }
+  function closePreview() {
+    if (!preview) return;
+    preview = null;
+    $('card').classList.remove('dimmed');
+    $('groupPanel').classList.remove('open');
+    $('groupPanel').setAttribute('aria-hidden', 'true');
+  }
+  // Enter in the unfolded group: its words join the game for good and the round begins.
+  function startRound() {
+    const info = preview;
+    if (!info) return;
+    if (info.kind === 'words') {
+      info.words.forEach(function (id) {
+        E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
+        data.groupIds[id] = true;
+      });
+      rebuildWords();
+    } else verbConf(info.id);
+    data.group = { kind: info.kind, id: info.id, last: null };
+    save();
+    next();
+  }
+  function escAction() { if (mode === 'preview') next(); else if (data.group) leaveRound(); else openSettings(); }
+  function leaveRound() {
+    if (!data.group) return;
+    data.group = null;
+    notice = 'Group round left · its progress is kept.';
+    save();
+    next();
+  }
+  // The next card of the running round. False when the round is over (or gone).
+  function groupStep() {
+    const info = activeGroup();
+    if (!info) return false;
+    const t = groupTarget();
+    let open = info.cards.filter(function (c) { return c.v < t; });
+    if (!open.length) {
+      data.groupDone[info.key] = true;
+      data.group = null;
+      notice = 'Group finished: ' + info.title + '.';
+      save();
+      return false;
+    }
+    const last = data.group.last, same = function (c) { return (info.kind === 'verb' ? c.i : c.id) === last; };
+    if (open.some(function (c) { return !same(c); })) open = open.filter(function (c) { return !same(c); });
+    const ws = open.map(function (c) { return Math.pow(1 - c.v / t, 2) + 0.1; });
+    let r = Math.random() * ws.reduce(function (x, y) { return x + y; }, 0), c = open[open.length - 1];
+    for (let k = 0; k < open.length; k++) { r -= ws[k]; if (r < 0) { c = open[k]; break; } }
+    data.group.last = info.kind === 'verb' ? c.i : c.id;
+    save();
+    slideCard();
+    setCard('');
+    $('feedback').hidden = true;
+    if (info.kind === 'verb') showGrammar(verbItem(info.id, c.i));
+    else showQuestion(byId[c.id], c.dir, false);
+    return true;
+  }
+
   function showGrammar(it, practice) {
     const s = data.gram;
     if (!(current && current.gram === it)) hintOpen(false);
     mode = 'question';
     current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: !!practice };
     setCard('is-sent');
-    $('label').textContent = 'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
-    $('prompt').textContent = gapText(it);
+    $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
+      'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
+    $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
     $('prompt').classList.add('sentence');
     $('prompt').title = '';
     goLabel('check');
@@ -1446,8 +1826,15 @@
       return;
     }
     const practice = !!current.practice, secondTry = !!current.second && right;
-    let over = false;
-    if (!practice) {   // only the first round with a card is recorded
+    let over = false, verbNote = '', roundDone = false;
+    if (!practice && it.verb) {   // a form of a verb group: its own confidence moves
+      const list = verbConf(it.verb.id), p = data.params, was = list[it.verb.i];
+      list[it.verb.i] = right ? was + p.gain * (secondTry ? p.almostFactor : 1) * (1 - was) : was * p.wrongFactor;
+      verbNote = 'This form ' + pct(was) + ' → ' + pct(list[it.verb.i]);
+      const round = activeGroup();
+      roundDone = !!round && !groupOpenCards(round).length;
+      save();
+    } else if (!practice) {   // only the first round with a card is recorded
       s.queue.shift();
       s.recent = s.recent.filter(function (k) { return k !== seenKey; });
       s.recent.push(seenKey);
@@ -1463,7 +1850,7 @@
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
     $('prompt').classList.add('sentence');
-    $('prompt').textContent = it.de;
+    $('prompt').textContent = it.show || it.de;
     setSub(it.en);
     $('sub').className = 'sub gold';
     if (right) chime(); else buzz();
@@ -1480,10 +1867,12 @@
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
-    notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
+    notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' : it.verb ? verbNote :
       right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
     if (over) notes.appendChild(el('div', '', s.summary));
+    if (roundDone) $('verdict').textContent += ' · group finished!';
     const flag = el('button', 'flag', 'Report this sentence');
+    flag.hidden = !!it.verb;
     flag.type = 'button';
     flag.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1517,7 +1906,8 @@
     } else {
       sayText(it.de, 'de');
       if (!right) grammarCopy();
-      else autoNext(data.params.autoNext * 4000);   // time to read the whole sentence
+      else if (roundDone) celebrate();
+      else autoNext(data.params.autoNext * (it.verb ? 1000 : 4000));   // time to read the whole sentence
     }
   }
   // By voice: the English sentence is said, then a tap starts the answer.
@@ -1744,7 +2134,7 @@
     setCard('');
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
-    $('label').firstChild.textContent = (toGerman ? 'English → German' : 'German → English') + ' · practice';
+    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + (toGerman ? 'English → German' : 'German → English') + ' · practice';
     if (!voiceOn()) setSub(toGerman ? 'Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the meaning from memory');
   }
 
@@ -2129,7 +2519,8 @@
   // -------------------------------------------------------------- keyboard
 
   function enterAction() {
-    if (mode === 'question') submit();
+    if (mode === 'preview') startRound();
+    else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'feedback') next();
@@ -2154,10 +2545,13 @@
       return;
     }
     // Left arrow: the hint. While text is being edited the key still moves the caret.
-    if (e.key === 'ArrowLeft' && current && current.gram && !anyDialogOpen() && !(document.activeElement === $('answer') && typing() && ($('answer').selectionStart > 0 || $('answer').selectionEnd > 0))) { e.preventDefault(); if (!e.repeat) toggleHint(); return; }
+    if (e.key === 'ArrowLeft' && current && !$('keyHint').hidden && !anyDialogOpen() && !(document.activeElement === $('answer') && typing() && ($('answer').selectionStart > 0 || $('answer').selectionEnd > 0))) { e.preventDefault(); if (!e.repeat) hintKey(); return; }
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
-    if (e.key === 'Escape') { e.preventDefault(); openSettings(); return; }
+    // Esc: out of an unfolded group, then out of a group round, then the settings.
+    if (e.key === 'Escape') { e.preventDefault(); escAction(); return; }
+    if (e.key === 'ArrowDown' && offer && mode !== 'preview') { e.preventDefault(); if (!e.repeat) openPreview(); return; }
+    if (mode === 'preview') { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') { e.preventDefault(); if (!e.repeat && e.key === 'Enter') startRound(); } return; }
     if ((e.key === 'a' || e.key === 'A') && mode === 'feedback' && $('advAdd') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       addAdventureWord();
@@ -2306,7 +2700,8 @@
     setTimeout(sweep, 300);
   });
 
-  $('openHint').addEventListener('click', function () { toggleHint(); if (typing()) $('answer').focus(); });
+  $('openHint').addEventListener('click', function () { hintKey(); if (typing()) $('answer').focus(); });
+  $('groupOffer').addEventListener('click', function (e) { e.stopPropagation(); openPreview(); });
 
   $('answer').addEventListener('keydown', function (e) {
     const input = $('answer');
@@ -2723,7 +3118,7 @@
     $('reset').textContent = on ? 'Click again to erase all progress' : 'Reset progress';
   }
 
-  $('openSettings').addEventListener('click', openSettings);
+  $('openSettings').addEventListener('click', function (e) { e.stopPropagation(); escAction(); });
   $('close').addEventListener('click', function () { $('settings').close(); });
   $('settings').addEventListener('close', focusAnswer);
   $('defaults').addEventListener('click', function () {
@@ -2745,6 +3140,9 @@
     data.adv = { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' };
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
+    data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.group = null;
+    rebuildWords();
     save();
     next();
   }

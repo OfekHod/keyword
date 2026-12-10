@@ -45,6 +45,56 @@
   }
   .card { display: flex; flex-direction: column; position: relative; }
   /* Time left for a fast answer: empties from the left. */
+  /* Momentum and "next new words": two thin bars under the card. */
+  .meters { margin: 10px auto 0; width: min(420px, 100%); display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+  .meters[hidden], .meter[hidden] { display: none; }
+  .meter { display: grid; grid-template-columns: 84px 1fr 96px; gap: 10px; align-items: center; }
+  .meter.is-group { grid-template-columns: auto 1fr 44px; }
+  .meter .mk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .meter .mv { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mbar { position: relative; height: 5px; background: var(--line); border-radius: 3px; }
+  .mbar i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: 3px; transition: width .5s ease, background-color .3s ease; }
+  .mbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); opacity: .45; border-radius: 1px; }
+  .mbar u[hidden] { display: none; }
+  .meter.is-good .mbar i { background: var(--good); }
+  .meter.is-low .mbar i { background: var(--warn); }
+  .meter.is-group .mbar i { background: var(--accent); }
+  .meter.is-group .mk { color: var(--ink); font-weight: 600; }
+  .mnote { text-align: center; min-height: 16px; }
+  /* The offer of a group: an arrow that floats under the card. */
+  .group-offer { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px auto 0; padding: 4px 14px 8px; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; border-radius: 12px; cursor: pointer; }
+  .group-offer[hidden] { display: none; }
+  .group-offer:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .group-offer b { color: var(--ink); font-weight: 600; }
+  .go-arrow { font-size: 20px; line-height: 1; color: var(--accent); animation: go-float 2.6s ease-in-out infinite; }
+  @keyframes go-float { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+  .go-meta { display: flex; align-items: center; gap: 6px; }
+  .go-icon { width: 22px; height: 22px; object-fit: contain; }
+  .go-chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--ink); }
+  .go-size { margin-left: 4px; }
+  /* The group unfolded: its cards, each with its answer. */
+  .card { transition: border-color .15s ease, background-color .15s ease, opacity .3s ease; }
+  .card.dimmed { opacity: .4; pointer-events: none; }
+  .group-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.16, 1, .3, 1), opacity .3s ease; }
+  .group-panel.open { grid-template-rows: 1fr; opacity: 1; }
+  .group-panel > div { overflow: hidden; min-height: 0; }
+  .group-in { padding: 12px 0 4px; }
+  .gp-head { text-align: center; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  .gp-head b { color: var(--ink); font-size: 16px; }
+  .gp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 480px) { .gp-grid { grid-template-columns: 1fr; } }
+  .gcard { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 8px 12px; opacity: 0; transform: translateY(-10px); transition: opacity .35s ease, transform .35s cubic-bezier(.16, 1, .3, 1); }
+  .group-panel.open .gcard { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms + 80ms); }
+  .gcard img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+  .gcard .gt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .gcard .gt b { font-weight: 600; }
+  .gcard .gt span { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gcard > i { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gcard > i.ok { color: var(--good); font-weight: 600; }
+  .gp-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .gp-foot button { font: inherit; font-size: 14px; border-radius: 999px; padding: 6px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .gp-foot .gp-go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .go-arrow { animation: none; } .gcard, .group-panel { transition: none; } }
   /* Grammar hint: a small board that slides open at the bottom of the card. */
   .hint-board { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0; transition: grid-template-rows .32s ease, opacity .32s ease, margin-top .32s ease; }
   .hint-board.open { grid-template-rows: 1fr; opacity: 1; margin-top: 18px; }
@@ -297,13 +347,20 @@
     <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode">🎤</button></div>
     <div class="hint-board" id="hintBoard" aria-hidden="true"><div><div class="hint-in" id="hintIn"></div></div></div>
   </section>
+  <button type="button" class="group-offer" id="groupOffer" hidden></button>
+  <div class="group-panel" id="groupPanel" aria-hidden="true"><div><div class="group-in" id="groupIn"></div></div></div>
   <div class="pool" id="pool"></div>
+  <div class="meters" id="meters" hidden>
+    <div class="meter" id="mMom"><span class="mk"></span><span class="mbar"><i></i><u hidden></u></span><span class="mv"></span></div>
+    <div class="meter" id="mConf"><span class="mk"></span><span class="mbar"><i></i><u hidden></u></span><span class="mv"></span></div>
+    <div class="mnote" id="mNote"></div>
+  </div>
 </main>
 
 <footer>
   <span id="keyEnter"><kbd>Enter</kbd> check</span>
   <span id="keyTab"><kbd>Space</kbd> hear it again</span>
-  <span id="keyHint" hidden><kbd>←</kbd> <button type="button" id="openHint">grammar hint</button></span>
+  <span id="keyHint" hidden><kbd>←</kbd> <button type="button" id="openHint">hint</button></span>
   <span id="keySpeak"><kbd>Space</kbd> answer · <kbd>Tab</kbd> hear it again</span>
   <span><kbd>Esc</kbd> <button type="button" id="openSettings">settings</button></span>
   <span><kbd>F2</kbd> <button type="button" id="openClass">class words</button></span>
@@ -382,6 +439,8 @@
 <script src="audio-en.js"></script>
 <script src="sentences.js"></script>
 <script src="grammar.js"></script>
+<script src="groups.js"></script>
+<script src="verbs.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

@@ -30,6 +30,16 @@
     earlyShare: 0.7,           // share of new-word rolls that go to function, linking and question words while any are left (0 = no preference)
     functionBoost: 2,          // gain of a right answer to a function word, against a regular word
     fastBonus: 1.5,            // and its gain is multiplied by this
+    hintFactor: 0.5,           // share of the gain left when the hint (first letter) was used
+    momentumWindow: 20,        // regular answers the momentum looks back over
+    momentumNew: 0.65,         // momentum that new words need
+    focusBelow: 0.50,          // under this momentum only the weakest words are asked
+    focusFloor: 0.35,          // momentum at which that set is smallest
+    focusMax: 30,              // its size just under focusBelow
+    focusMin: 10,              // and at focusFloor or less
+    focusEvery: 5,             // answers between two looks at the momentum
+    valveRight: 40,            // right answers after which new words come although the momentum is short (0 = never)
+    groupTarget: 0.70,         // confidence every card of a group must reach to finish its round
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
     sentenceCap: 60,           // answers without such a round after which one is due (0 = no cap)
     sentenceCount: 3,          // sentences in one round
@@ -699,6 +709,30 @@
     return Math.max.apply(null, [0].concat(englishAnswers(word).map(function (a) { return fastLimit(params, a, false); })));
   }
 
+  // ---- momentum
+  // The share of right first answers among the latest regular cards. While
+  // it is low the game narrows to the weakest words: how many, for a given
+  // momentum (0 = no narrowing).
+  function focusSize(params, momentum) {
+    const top = params.focusBelow, low = Math.min(params.focusFloor, top);
+    if (momentum === null || !(momentum < top)) return 0;
+    const min = Math.max(1, Math.round(params.focusMin)), max = Math.max(min, Math.round(params.focusMax));
+    const share = top > low ? Math.max(0, Math.min(1, (momentum - low) / (top - low))) : 0;
+    return Math.round(min + (max - min) * share);
+  }
+  // The weakest unmastered words in play: lowest average confidence first.
+  function weakest(state, params, only, count) {
+    const list = [];
+    inPlay(state, only).forEach(function (id) {
+      if (isMastered(state, id, params)) return;
+      let sum = 0, n = 0;
+      dirsOf(state, id).forEach(function (d) { sum += conf(card(state, id, d), params); n++; });
+      if (n) list.push({ id: id, v: sum / n });
+    });
+    list.sort(function (a, b) { return a.v - b.v; });
+    return list.slice(0, Math.max(0, count)).map(function (x) { return x.id; });
+  }
+
   // ---- adventures
   // Random German words from outside the words in play. A word guessed right
   // joins the game at once; any other one is left as if it was never seen.
@@ -870,6 +904,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
+    focusSize: focusSize, weakest: weakest,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });
