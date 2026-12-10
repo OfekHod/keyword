@@ -63,8 +63,10 @@
       hint: 'A weak card is asked this many times more often, on top of what its low confidence already gives.' },
     { key: 'balanceBoost', label: 'Boost for the direction asked less often', min: 1, max: 5, step: 0.1,
       hint: 'For each question one direction of a word is behind the other, it becomes this many times more likely, up to 3 steps. 1 switches it off.' },
-    { key: 'fastSeconds', label: 'Seconds that make a right answer a fast one', min: 0, max: 30, step: 0.5,
-      hint: 'Counted from the moment the question appears to Enter, first try only. A fast answer gets a racing car and a bigger gain. 0 switches it off.' },
+    { key: 'fastSeconds', label: 'Seconds that make a right answer to a short word a fast one', min: 0, max: 30, step: 0.5,
+      hint: 'Counted from the moment the question appears to Enter, first try only. This is for an answer of up to four letters. A fast answer gets a racing car and a bigger gain. 0 switches it off.' },
+    { key: 'fastPerLetter', label: 'Seconds more for each further letter', min: 0, max: 5, step: 0.1,
+      hint: 'Added for every letter after the fourth, spaces aside, and once more for an article (der, die, das) that has to be typed.' },
     { key: 'earlyShare', label: 'Share of new words that are function, linking and question words, while any are left', pct: true, min: 0, max: 95, step: 5,
       hint: 'Higher brings them all in sooner. 0 = no preference.' },
     { key: 'functionBoost', label: 'Gain of a function word (mich, am, zum …), against a regular word', min: 1, max: 5, step: 0.5,
@@ -628,7 +630,19 @@
   }
 
   function days(n) { n = Math.round(n * 10) / 10; return n + (n === 1 ? ' day' : ' days'); }
-  function setCard(cls) { $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
+  // The thin bar at the bottom of a card: full at first, emptying from the
+  // left over the seconds in which an answer still counts as fast.
+  function fastBar(seconds) {
+    const bar = $('fastBar'), fill = bar.firstChild;
+    bar.hidden = !(seconds > 0);
+    fill.style.transition = 'none';
+    fill.style.transform = 'scaleX(1)';
+    if (!(seconds > 0)) return;
+    void fill.offsetWidth;   // restart from full
+    fill.style.transition = 'transform ' + seconds + 's linear';
+    fill.style.transform = 'scaleX(0)';
+  }
+  function setCard(cls) { fastBar(0); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -818,6 +832,7 @@
     showAnswerBox(toGerman, '');
     goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
+    if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -877,6 +892,7 @@
     // "I don't know" and goes straight to the answer.
     if (r.grade === 'wrong' && !r.empty && !current.second && !(voice && current.practice)) {
       current.second = true;
+      fastBar(0);   // no longer a first try
       buzz();
       if (voice) {
         setSub('Not quite. One more try.', true);
@@ -891,8 +907,10 @@
     }
     const secondTry = !!current.second && r.grade === 'correct';
     // Right at the first try within a couple of seconds: a fast answer.
+    // Longer words get more time; the bar at the bottom of the card shows it running out.
     const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.practice && current.since &&
-      performance.now() - current.since < data.params.fastSeconds * 1000;
+      performance.now() - current.since < E.fastFor(data.params, word, dir) * 1000;
+    fastBar(0);
     // A near miss in the English spelling is not what is being learned here:
     // it counts as correct, with the slip still marked on screen.
     const englishSlip = !toGerman && r.grade === 'almost';

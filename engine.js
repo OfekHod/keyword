@@ -25,7 +25,8 @@
     almostFactor: 0.5,         // share of the regular gain given for an "almost"
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
     knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
-    fastSeconds: 2,            // a right first answer within this many seconds is a fast one (0 = no such thing)
+    fastSeconds: 2,            // a right first answer to a short word within this many seconds is a fast one (0 = no such thing)
+    fastPerLetter: 0.5,        // seconds more for each letter after the fourth, and for an article
     earlyShare: 0.7,           // share of new-word rolls that go to function, linking and question words while any are left (0 = no preference)
     functionBoost: 2,          // gain of a right answer to a function word, against a regular word
     fastBonus: 1.5,            // and its gain is multiplied by this
@@ -681,6 +682,23 @@
   }
 
   // Records that a new word was shown with its translation.
+  // Seconds within which a right answer counts as fast: the base for a word
+  // of up to four letters, more for each further letter (spaces aside), and
+  // as much as one letter for an article that has to be typed too.
+  function fastLimit(params, answer, article) {
+    if (!(params.fastSeconds > 0)) return 0;
+    const letters = Array.from(String(answer || '').replace(/\s+/g, '')).length;
+    const per = Math.max(0, params.fastPerLetter || 0);
+    return params.fastSeconds + per * Math.max(0, letters - 4) + (article ? per : 0);
+  }
+
+  // The limit of one card, known before the answer: the German word with its
+  // article, or the longest of the accepted English meanings.
+  function fastFor(params, word, dir) {
+    if (dir === 'e2d') return fastLimit(params, word.de, !!word.art);
+    return Math.max.apply(null, [0].concat(englishAnswers(word).map(function (a) { return fastLimit(params, a, false); })));
+  }
+
   // ---- adventures
   // Random German words from outside the words in play. A word guessed right
   // joins the game at once; any other one is left as if it was never seen.
@@ -851,7 +869,7 @@
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
-    adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
+    fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

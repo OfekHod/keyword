@@ -710,5 +710,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.setClock(null);
 })();
 
+// ---- a fast answer: more time for longer words
+(function () {
+  const D = E.DEFAULTS, f = function (t, art) { return E.fastLimit(D, t, art); };
+  check('up to four letters: the base', [f('day'), f('work'), f('kalt')], [2, 2, 2]);
+  check('half a second for each further letter', [f('water'), f('friend'), f('airplane'), f('telefonieren')], [2.5, 3, 4, 6]);
+  check('spaces do not count, an umlaut is one letter', [f('how many'), f('gefährlich')], [3.5, 5]);
+  check('an article adds half a second', [f('Tag', true), f('Flugzeug', true), f('Jahrhundert', true)], [2.5, 4.5, 6]);
+  check('switched off with the base at 0', E.fastLimit(Object.assign({}, D, { fastSeconds: 0 }), 'airplane'), 0);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

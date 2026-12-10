@@ -44,6 +44,10 @@
     transition: border-color .15s ease, background-color .15s ease;
   }
   .card { display: flex; flex-direction: column; position: relative; }
+  /* Time left for a fast answer: empties from the left. */
+  .fast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; overflow: hidden; border-radius: 0 0 12px 12px; pointer-events: none; }
+  .fast-bar[hidden] { display: none; }
+  .fast-bar i { display: block; height: 100%; background: var(--accent); opacity: .55; transform-origin: right center; }
   /* Picture of the word, shown once its answer is on screen. */
   .word-icon { position: absolute; top: 26px; right: 28px; width: 96px; height: 96px; animation: icon-pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
   .word-icon[hidden] { display: none; }
@@ -249,6 +253,7 @@
 <main>
   <section class="card" id="card">
     <img class="word-icon" id="wordIcon" alt="" hidden>
+    <div class="fast-bar" id="fastBar" hidden><i></i></div>
     <div class="label" id="label"></div>
     <div class="prompt" id="prompt"></div>
     <div class="sub" id="sub"></div>
