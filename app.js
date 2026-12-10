@@ -3111,7 +3111,7 @@
   // overlap. The middle of a key (its core) is its own alone. Where areas
   // overlap, the key that continues the right answer wins; if none or several
   // do, the one whose middle is nearest.
-  const KB_X = 0.8, KB_Y = 0.68, KB_CORE = 0.36;   // the core is only the inner quarter or so of a key
+  const KB_X = 0.8, KB_Y = 0.75, KB_CORE = 0.36;   // the core is only the inner quarter or so of a key
   function kbZones() {
     return Array.from($('gkb').querySelectorAll('button')).map(function (b) {
       const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 40), my = r.height * KB_Y;
@@ -3124,9 +3124,9 @@
   function kbWanted() {
     const box = kbBox(), want = {};
     if (!box) return want;
-    const s = box.selectionStart === null ? box.value.length : box.selectionStart;
-    if (s !== box.value.length) return want;
-    const had = (prefix + box.value).toLowerCase();
+    const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
+    if (e !== box.value.length) return want;
+    const had = (prefix + box.value.slice(0, s)).toLowerCase();   // text that is selected (a wrong try) is typed over
     answerTargets().forEach(function (t) {
       const low = t.toLowerCase();
       if (low.indexOf(had) !== 0 || low.length <= had.length) return;
@@ -3140,12 +3140,15 @@
     const inside = function (q) { return x >= q.l && x <= q.r && y >= q.t && y <= q.b; };
     const cands = kbZones().filter(function (z) { return inside(z.out); });
     if (!cands.length) return null;
-    const own = cands.filter(function (z) { return inside(z.core); })[0];
-    if (own) return own.b;
     // Check, delete, shift and the speaker are never taken over on their own face.
     const on = cands.filter(function (z) { return x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom; })[0];
     if (on && !(on.k.length === 1 || /^d(er|ie|as)$/.test(on.k))) return on.b;
+    const own = cands.filter(function (z) { return inside(z.core); })[0];
     const want = kbWanted(), fit = cands.filter(function (z) { return want[z.k]; });
+    // The middle of a key is its own against its neighbours to the left and
+    // right. A wanted letter in the row above or below reaches further: past
+    // the middle of the key under (or over) it.
+    if (own && (want[own.k] || !fit.length || fit.every(function (z) { return Math.abs(z.cy - own.cy) < own.r.height / 2; }))) return own.b;
     const pool = fit.length ? fit : cands;
     const far = function (z) { const dx = (x - z.cx) / z.r.width, dy = (y - z.cy) / z.r.height; return dx * dx + dy * dy; };
     return pool.reduce(function (best, z) { return far(z) < far(best) ? z : best; }).b;
@@ -3237,6 +3240,7 @@
     $('gkb').setAttribute('aria-hidden', 'false');
     kbBuild();
     if (/[?&]kbzones=1/.test(location.search)) { setTimeout(kbDraw, 1500); window.addEventListener('resize', kbDraw); }
+    window.kwWant = function () { return Object.keys(kbWanted()).join(','); };   // for tests
     window.kwPick = function (x, y) { const b = kbPick(x, y); return b ? b.dataset.k : ''; };   // for tests
     // The arrows are swipes over the card: right for the card before, left
     // forward again, up for the hint (or to fold a group back), down for the group.
