@@ -1845,7 +1845,8 @@
     const rk = E.rank(data.state, current.word.id, current.dir, data.params), want = rk === 'trouble' ? 5 : rk === 'stranger' ? 3 : 0;
     if (!want) return out;
     const tries = rk === 'trouble' ? ((data.misses || {})[current.word.id + '|' + current.dir] || []) : [];
-    const box = $('answer'), s = box.selectionStart === null ? box.value.length : box.selectionStart;
+    // the caret counts only while the box has it (a phone may take it away while a key is held)
+    const box = $('answer'), s = document.activeElement !== box || box.selectionStart === null ? box.value.length : box.selectionStart;
     const cur = (prefix + box.value.slice(0, s)).toLowerCase().replace(/^\s+/, '');
     const targets = answerTargets().map(function (t) { return t.toLowerCase(); });
     if (!targets.length) return out;
@@ -1866,10 +1867,16 @@
         if (ch && !ok[ch]) out[ch] = true;
       });
     } else {
-      const here = noun(cur);
+      // Past a wrong letter the keys stay grey as they were at that letter's place.
+      let here = noun(cur), fit = [];
+      const nouns = targets.map(noun);
+      for (;;) {
+        fit = nouns.filter(function (t) { return t.indexOf(here) === 0; });
+        if (fit.length || !here) break;
+        here = Array.from(here).slice(0, -1).join('');
+      }
       at = Array.from(here).length;
-      const fit = targets.map(noun).filter(function (t) { return t.indexOf(here) === 0; });
-      if (!fit.length) return out;   // already off the answer: no place to compare
+      if (!fit.length) return out;
       fit.forEach(function (f) { const ch = Array.from(f)[at]; ok[ch === undefined ? '' : ch] = true; });
       tries.forEach(function (t) {
         const ch = Array.from(noun(t))[at];
@@ -3329,6 +3336,7 @@
       if (k === 'del') rpt = setTimeout(function () { rpt = setInterval(kbBack, 70); }, 380);   // held: it keeps deleting
     });
     kb.addEventListener('pointerup', function () { if (held && held.dataset.k === 'hear') kbKey('hear'); });
+    ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (t) { kb.addEventListener(t, function () { setTimeout(kbGray, 0); }); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { kb.addEventListener(t, lift); });
     kb.addEventListener('click', function (e) { e.preventDefault(); });
     kb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
