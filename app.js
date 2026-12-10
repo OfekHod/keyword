@@ -592,7 +592,7 @@
   function germanVisible() {
     return mode === 'intro' || mode === 'feedback' || mode === 'copy' || (mode === 'question' && current.dir === 'd2e');
   }
-  function focusAnswer() { if (typing() && !anyDialogOpen()) $('answer').focus(); }
+  function focusAnswer() { if (typing() && !anyDialogOpen()) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
 
   function renderStats() {
     const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode);
@@ -1023,7 +1023,7 @@
     $('copyMsg').textContent = '';
     input.placeholder = placeholder;
     input.lang = german ? 'de' : 'en';
-    input.focus();
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
   }
 
@@ -1833,28 +1833,57 @@
     setTimeout(kbGray, 0);
   }
   // Letters (and article keys) to grey for what stands in the box now.
+  // A frenemy: every letter its last wrong answers had wrongly at this place,
+  // filled up to five. A stranger: three. The fill takes letters that are not
+  // the right one here, middling consonants first and the vowels last, the
+  // same ones each time for the same place.
+  const FILL = ['dfgbkmpwlchzv', 'trsnj', 'uoaieäöüyxqß'];
   function wrongHere() {
     const out = {};
     if (mode !== 'question' || !current || !current.word || current.adv || current.gram || current.sent || !typing()) return out;
-    const tries = (data.misses || {})[current.word.id + '|' + current.dir];
-    if (!tries || !tries.length || E.rank(data.state, current.word.id, current.dir, data.params) !== 'trouble') return out;
+    const rk = E.rank(data.state, current.word.id, current.dir, data.params), want = rk === 'trouble' ? 5 : rk === 'stranger' ? 3 : 0;
+    if (!want) return out;
+    const tries = rk === 'trouble' ? ((data.misses || {})[current.word.id + '|' + current.dir] || []) : [];
     const box = $('answer'), s = box.selectionStart === null ? box.value.length : box.selectionStart;
     const cur = (prefix + box.value.slice(0, s)).toLowerCase().replace(/^\s+/, '');
     const targets = answerTargets().map(function (t) { return t.toLowerCase(); });
     if (!targets.length) return out;
     const art = (targets[0].match(ART) || [])[1] || '';   // only a German noun has one
-    // still at the article: the articles that were wrong
-    if (art && !ART.test(cur) && ('der die das'.split(' ').some(function (x) { return (x + ' ').indexOf(cur) === 0; }))) {
-      tries.forEach(function (t) { const m = t.match(ART); if (m && m[1] !== art) { out[m[1]] = true; if (m[1].charAt(cur.length) !== art.charAt(cur.length)) out[m[1].charAt(cur.length)] = true; } });
-      if (cur !== '') return out;
-    }
     const noun = function (x) { return art ? x.replace(ART, '') : x; };
-    const here = noun(cur), at = Array.from(here).length;
-    const fit = targets.map(noun).filter(function (t) { return t.indexOf(here) === 0; });
-    if (!fit.length) return out;   // already off the answer: no place to compare
-    tries.forEach(function (t) {
-      const ch = Array.from(noun(t))[at];
-      if (ch && ch !== ' ' && !fit.some(function (f) { return Array.from(f)[at] === ch; })) out[ch] = true;
+    const ok = {};   // what may rightly come next
+    let zone = 'w', at = 0;
+    if (art && !ART.test(cur) && (art + ' ').indexOf(cur) === 0) {
+      // still at the article
+      zone = 'a'; at = cur.length;
+      ok[(art + ' ').charAt(at)] = true;
+      if (cur === '') targets.forEach(function (t) { ok[Array.from(noun(t))[0]] = true; });   // the word may be started without it
+      tries.forEach(function (t) {
+        const m = t.match(ART);
+        if (!m || m[1] === art) return;
+        if (cur === '') out[m[1]] = true;
+        const ch = m[1].charAt(at);
+        if (ch && !ok[ch]) out[ch] = true;
+      });
+    } else {
+      const here = noun(cur);
+      at = Array.from(here).length;
+      const fit = targets.map(noun).filter(function (t) { return t.indexOf(here) === 0; });
+      if (!fit.length) return out;   // already off the answer: no place to compare
+      fit.forEach(function (f) { const ch = Array.from(f)[at]; ok[ch === undefined ? '' : ch] = true; });
+      tries.forEach(function (t) {
+        const ch = Array.from(noun(t))[at];
+        if (ch && ch !== ' ' && !ok[ch]) out[ch] = true;
+      });
+    }
+    if (ok[''] || ok[' ']) return out;   // the word ends here: nothing to fill
+    // fill up, the same letters every time for this place of this card
+    let seed = 7;
+    Array.from(current.word.id + '|' + current.dir + '|' + zone + at).forEach(function (c) { seed = (seed * 31 + c.charCodeAt(0)) % 2147483647; });
+    const rnd = function () { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
+    let n = Object.keys(out).filter(function (k) { return k.length === 1; }).length;
+    FILL.forEach(function (tier) {
+      const pool = Array.from(tier).filter(function (c) { return !ok[c] && !out[c]; });
+      while (n < want && pool.length) { out[pool.splice(Math.floor(rnd() * pool.length), 1)[0]] = true; n++; }
     });
     return out;
   }
@@ -3191,7 +3220,7 @@
   // overlap. The middle of a key (its core) is its own alone. Where areas
   // overlap, the key that continues the right answer wins; if none or several
   // do, the one whose middle is nearest.
-  const KB_X = 0.8, KB_Y = 0.75, KB_CORE = 0.36;   // the core is only the inner quarter or so of a key
+  const KB_X = 0.8, KB_Y = 0.67, KB_CORE = 0.36;   // the core is only the inner quarter or so of a key
   function kbZones() {
     return Array.from($('gkb').querySelectorAll('button')).map(function (b) {
       const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 40), my = r.height * KB_Y;
@@ -3229,7 +3258,8 @@
     // right. A wanted letter in the row above or below reaches further: past
     // the middle of the key under (or over) it.
     if (own && (want[own.k] || !fit.length || fit.every(function (z) { return Math.abs(z.cy - own.cy) < own.r.height / 2; }))) return own.b;
-    const pool = fit.length ? fit : cands;
+    let pool = fit.length ? fit : cands;
+    if (!fit.length) { const bad = wrongHere(), clear = cands.filter(function (z) { return !bad[z.k]; }); if (clear.length) pool = clear; }   // a greyed key only on its own middle
     const far = function (z) { const dx = (x - z.cx) / z.r.width, dy = (y - z.cy) / z.r.height; return dx * dx + dy * dy; };
     return pool.reduce(function (best, z) { return far(z) < far(best) ? z : best; }).b;
   }
@@ -3325,7 +3355,25 @@
     // The arrows are swipes over the card: right for the card before, left
     // forward again, up for the hint (or to fold a group back), down for the group.
     $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
-    window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });   // the page itself never moves
+    // Nothing may stay shifted: not the page, not the card area (a card
+    // sliding in could get it scrolled sideways), not a card left mid-way
+    // when the app was put aside and brought back.
+    const straighten = function (hard) {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      [document.documentElement, document.body, document.querySelector('main'), $('card'), $('pastBox')].forEach(function (n) { if (n && (n.scrollLeft || (n !== $('card') && n.scrollTop))) { n.scrollLeft = 0; if (n !== $('card')) n.scrollTop = 0; } });
+      if (!hard) return;
+      sw = null;
+      document.querySelectorAll('.card-ghost').forEach(function (g) { g.remove(); });
+      [$('card')].concat(Array.from($('pastBox').children)).forEach(function (n) {
+        n.style.transform = '';
+        if (n.getAnimations) n.getAnimations().forEach(function (an) { if (!an.id || an.id === 'slide') { try { an.finish(); } catch (e) { an.cancel(); } } });
+      });
+    };
+    window.addEventListener('scroll', function () { straighten(false); }, { passive: true });
+    document.querySelector('main').addEventListener('scroll', function () { straighten(false); }, { passive: true });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { straighten(true); setTimeout(function () { straighten(true); }, 300); } });
+    ['pageshow', 'resize', 'orientationchange', 'focus'].forEach(function (t) { window.addEventListener(t, function () { straighten(t !== 'resize' && t !== 'focus'); }); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { straighten(false); });
     let sw = null;
     const area = document.querySelector('main');
     const shown = function () { return $('pastBox').hidden ? $('card') : ($('pastBox').lastChild || $('card')); };
