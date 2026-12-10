@@ -585,7 +585,7 @@
   }
   function pct(x) { return Math.round(x * 100) + '%'; }
   function meanings(word) { return word.en.join(' / '); }
-  function anyDialogOpen() { return $('settings').open || $('words').open; }
+  function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open; }
   function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy'; }
   function germanVisible() {
     return mode === 'intro' || mode === 'feedback' || mode === 'copy' || (mode === 'question' && current.dir === 'd2e');
@@ -2497,6 +2497,7 @@
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
     $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + (toGerman ? 'English → German' : 'German → English') + ' · practice';
+    renderOffer();   // the invite belonged to the answer before
     if (!voiceOn()) setSub(toGerman ? 'Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the meaning from memory');
   }
 
@@ -2902,8 +2903,135 @@
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
+    if ($('gkGo')) $('gkGo').textContent = $('touchGo').textContent;
   }
   $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
+
+  // ------------------------------------------------------------- the phone
+  // One fixed screen that never scrolls, and a keyboard of the game's own in
+  // place of the phone's, which would push the page up. The text box stays a
+  // real one (caret, hint in front, a hardware keyboard still works); it only
+  // never calls the system keyboard.
+  const PHONE = /[?&]phone=1/.test(location.search) || (COARSE && Math.min(window.innerWidth, (window.screen && screen.width) || 9999) <= 700);
+  let kbShift = false;
+  function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() ? $('answer') : null; }
+  function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); const k = $('gkShift'); if (k) k.classList.toggle('on', kbShift); }
+  function kbInsert(text) {
+    const box = kbBox();
+    if (!box) return false;
+    const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
+    box.value = box.value.slice(0, s) + text + box.value.slice(e);
+    box.setSelectionRange(s + text.length, s + text.length);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+  function kbBack() {
+    const box = kbBox();
+    if (!box) return;
+    const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
+    if (s === e && s === 0) return;
+    const from = s === e ? s - 1 : s;
+    box.value = box.value.slice(0, from) + box.value.slice(e);
+    box.setSelectionRange(from, from);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function kbKey(k) {
+    if (anyDialogOpen()) return;
+    if (k === 'go') { if (!voiceOn()) enterAction(); kbCaps(false); return; }
+    if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
+    if (k === 'back') { historyBack(); return; }
+    if (k === 'hear') { $('touchHear').click(); return; }
+    if (k === 'shift') { kbCaps(!kbShift); return; }
+    if (k === 'del') { kbBack(); return; }
+    if (k === 'der' || k === 'die' || k === 'das') {
+      // the article starts the answer, and the noun after it starts with a capital
+      const box = kbBox();
+      if (!box || !current || !(mode === 'intro' || mode === 'copy' || current.dir === 'e2d')) return;
+      if (prefix) return;   // the hint already holds the article
+      box.value = box.value.replace(/^(der|die|das)\s+/i, '');
+      box.setSelectionRange(0, 0);
+      kbInsert(k + ' ');
+      box.setSelectionRange(box.value.length, box.value.length);
+      kbCaps(true);
+      return;
+    }
+    if (kbInsert(kbShift ? k.toUpperCase() : k) && kbShift) kbCaps(false);
+  }
+  function kbBuild() {
+    const rows = [
+      { keys: 'q w e r t y u i o p'.split(' ') },
+      { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
+      { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
+      { keys: ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
+      { keys: ['back', 'hint', 'hear', ' ', 'go'] }
+    ];
+    const face = { shift: '⇧', del: '⌫', back: '←', hint: '↑', hear: '🔊', ' ': 'space', go: 'Check' };
+    const kb = $('gkb');
+    rows.forEach(function (row) {
+      const r = el('div', 'r' + (row.cls ? ' ' + row.cls : ''));
+      row.keys.forEach(function (k) {
+        const b = el('button', k.length === 1 && k !== ' ' ? 'ch' : k === 'go' ? 'go' : k === ' ' ? 'sp' : /^d(er|ie|as)$/.test(k) ? 'art' : 'fn' + (k === 'hint' ? ' hint' : ''), face[k] || k);
+        b.type = 'button';
+        b.tabIndex = -1;
+        b.dataset.k = k;
+        if (k === 'go') b.id = 'gkGo';
+        if (k === 'shift') b.id = 'gkShift';
+        if (k === 'hint') b.id = 'gkHint';
+        r.appendChild(b);
+      });
+      kb.appendChild(r);
+    });
+    // A key acts the moment it is touched, and never takes the caret out of the box.
+    let rpt = null, held = null;
+    const lift = function () { if (held) held.classList.remove('down'); held = null; clearTimeout(rpt); clearInterval(rpt); rpt = null; };
+    kb.addEventListener('pointerdown', function (e) {
+      const b = e.target.closest ? e.target.closest('button') : null;
+      e.preventDefault();
+      if (!b) return;
+      lift();
+      held = b;
+      b.classList.add('down');
+      const k = b.dataset.k;
+      kbKey(k);
+      if (k === 'del') rpt = setTimeout(function () { rpt = setInterval(kbBack, 70); }, 380);   // held: it keeps deleting
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { kb.addEventListener(t, lift); });
+    kb.addEventListener('click', function (e) { e.preventDefault(); });
+    kb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  // The menu of the phone: what the line of keys at the bottom of the page offers on a computer.
+  function openMenu() {
+    const list = $('menuList');
+    list.textContent = '';
+    const add = function (text, fn, cls) {
+      const b = el('button', cls || '', text);
+      b.type = 'button';
+      b.addEventListener('click', function () { $('menu').close(); fn(); });
+      list.appendChild(b);
+    };
+    const esc = $('openSettings').textContent.trim();
+    if (esc !== 'settings') add(esc.charAt(0).toUpperCase() + esc.slice(1), escAction, 'main');
+    if (!$('keyIgnore').hidden) add('I know this word', function () { $('ignoreWord').click(); });
+    add('Class words', function () { $('openClass').click(); });
+    add($('toggleClassMode').textContent.replace('mode', 'Mode'), function () { $('toggleClassMode').click(); });
+    add($('toggleVoice').textContent.replace('voice', 'Voice'), function () { $('toggleVoice').click(); });
+    add('Settings', function () { openSettings(); });
+    add('Start over', function () { $('startOver').click(); });
+    add('Close', function () {});
+    $('menu').showModal();
+  }
+  $('menuBtn').addEventListener('click', openMenu);
+  $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) $('menu').close(); });
+  if (PHONE) {
+    document.documentElement.classList.add('phone');
+    document.body.classList.add('phone');
+    $('answer').setAttribute('inputmode', 'none');   // the phone's own keyboard stays away
+    $('gkb').setAttribute('aria-hidden', 'false');
+    kbBuild();
+    // the hint key glows where the arrow above the card would float
+    new MutationObserver(function () { if ($('gkHint')) $('gkHint').classList.toggle('pulse', $('hintOffer').classList.contains('on')); })
+      .observe($('hintOffer'), { attributes: true, attributeFilter: ['class'] });
+  }
   $('touchHear').addEventListener('click', function () {
     if (current && current.sent) { if (mode !== 'idle') sentenceReplay(); return; }
     if (current && mode !== 'idle' && germanVisible()) say(current.word);
