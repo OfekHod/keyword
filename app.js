@@ -1303,12 +1303,12 @@
     });
     return out + it.de.slice(at);
   }
-  function showGrammar(it) {
+  function showGrammar(it, practice) {
     const s = data.gram;
     mode = 'question';
-    current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null };
+    current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: !!practice };
     setCard('is-sent');
-    $('label').textContent = 'Grammar · ' + (s.total - s.queue.length + 1) + '/' + s.total + ' · ' + it.kind;
+    $('label').textContent = 'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = gapText(it);
     $('prompt').classList.add('sentence');
     $('prompt').title = '';
@@ -1316,8 +1316,24 @@
     $('keyTab').hidden = true;
     const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
     if (voiceOn()) { voiceGrammar(what); return; }
-    setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word'));
+    setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
     showAnswerBox(true, '');
+  }
+  // After a miss: the missing words are typed while the sentence is on screen
+  // (optional), then the same card comes again until it is answered right.
+  function grammarCopy() {
+    mode = 'copy';
+    $('card').classList.add('copying');
+    showAnswerBox(true, 'Type the missing ' + (current.gram.gaps.length > 1 ? 'words' : 'word') + ' to practise, or press Enter');
+    goLabel('try the card again');
+  }
+  function grammarRecall() {
+    const it = current.gram;
+    slideCard();
+    setCard('');
+    $('feedback').hidden = true;
+    $('sub').className = 'sub';
+    showGrammar(it, true);
   }
   // Right when the answer is exactly the missing words, or the whole sentence with them in it.
   function gradeGrammar(it, text, spoken) {
@@ -1336,14 +1352,35 @@
     let said = texts[0] || '', right = false;
     texts.forEach(function (x) { if (!right && gradeGrammar(it, x, !!heardTexts)) { right = true; said = x; } });
     const empty = !said.trim(), key = it.base + '|' + it.kind, seenKey = it.de + '|' + it.kind + '|' + it.base;
-    s.queue.shift();
-    s.recent = s.recent.filter(function (k) { return k !== seenKey; });
-    s.recent.push(seenKey);
-    if (s.recent.length > 800) s.recent = s.recent.slice(-800);
-    if (right) { s.right++; delete s.miss[key]; E.refresh(data.state, it.ids); } else s.miss[key] = 1;
-    const over = !s.queue.length;
-    if (over) s.summary = 'Grammar done · ' + s.right + ' of ' + s.total + ' right.';
-    save();
+    // A wrong answer gets one more try before it counts; an empty one goes straight to the answer.
+    if (!right && !empty && !current.second && !(voice && current.practice)) {
+      current.second = true;
+      buzz();
+      if (voice) {
+        setSub('Not quite. One more try.', true);
+        shake($('voiceTap'));
+        voiceAgain();
+        return;
+      }
+      setSub('Not quite. One more try, or press Enter on an empty box to see the answer.', true);
+      $('answer').select();
+      shake($('answer'));
+      return;
+    }
+    const practice = !!current.practice, secondTry = !!current.second && right;
+    let over = false;
+    if (!practice) {   // only the first round with a card is recorded
+      s.queue.shift();
+      s.recent = s.recent.filter(function (k) { return k !== seenKey; });
+      s.recent.push(seenKey);
+      if (s.recent.length > 800) s.recent = s.recent.slice(-800);
+      if (right) { s.right++; E.refresh(data.state, it.ids); }
+      // right at the first try clears the form; anything else brings it back next round
+      if (right && !secondTry) delete s.miss[key]; else s.miss[key] = 1;
+      over = !s.queue.length;
+      if (over) s.summary = 'Grammar done · ' + s.right + ' of ' + s.total + ' right.';
+      save();
+    }
 
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
@@ -1354,7 +1391,7 @@
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    $('verdict').textContent = right ? 'Correct' : empty ? 'Here it is' : 'Not quite';
+    $('verdict').textContent = secondTry ? 'Correct on the second try' : right ? 'Correct' : empty ? 'Here it is' : 'Not quite';
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('typedKey').hidden = false;
     const row = $('typedRow');
@@ -1365,7 +1402,8 @@
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
-    notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
+    notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
+      right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
     if (over) notes.appendChild(el('div', '', s.summary));
     const flag = el('button', 'flag', 'Report this sentence');
     flag.type = 'button';
@@ -1390,10 +1428,18 @@
       setPhase('busy');
       lastVoiceDir = '';
       chain([function () { return wait(600); }, function () { return sentDe(it.de); }, function () { return wait(250); },
-        function () { return speakAsync(it.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
+        function () { return speakAsync(it.en, 'en'); }, function () { return wait(right ? 700 : 2500); }]).then(function (ok) {
+        if (!ok || current !== cur) return;
+        // a miss is asked again from memory, up to three times
+        if (right) next();
+        else if (!practice) { practiceTries = 0; grammarRecall(); }
+        else if (++practiceTries < 3) grammarRecall();
+        else next();
+      });
     } else {
       sayText(it.de, 'de');
-      autoNext(right ? data.params.autoNext * 2000 : data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
+      if (!right) grammarCopy();
+      else autoNext(data.params.autoNext * 2000);
     }
   }
   // By voice: the English sentence is said, then a tap starts the answer.
@@ -1593,6 +1639,12 @@
   // the word exactly (umlauts included, capitals aside) to pass.
   function submitCopy() {
     const input = $('answer'), word = current.word;
+    if (current.gram) {
+      if (input.value.trim() === '' || gradeGrammar(current.gram, input.value, false)) { grammarRecall(); return; }
+      $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or clear the box and press Enter to skip.';
+      input.select();
+      return;
+    }
     if (input.value.trim() === '') { startRecall(); return; }
     if (current.dir !== 'e2d') {   // a meaning: any accepted one will do
       const g = E.grade(word, 'd2e', input.value, WORDS).grade;
