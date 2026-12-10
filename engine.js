@@ -39,6 +39,7 @@
     focusMin: 10,              // and at focusFloor or less
     focusEvery: 5,             // answers between two looks at the momentum
     valveRight: 40,            // right answers after which new words come although the momentum is short (0 = never)
+    quickNext: 0.5,            // seconds a plain right answer stays before the next card comes by itself
     familiarAt: 0.25,          // ladder of a card: a "stranger" below this confidence, then a "familiar face"
     friendAt: 0.55,            // a "friend" from here on, until the word is mastered (a "close friend")
     oldFriendDays: 7,          // a mastered word whose half-life has grown to this many days is an "old friend"

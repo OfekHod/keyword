@@ -86,6 +86,8 @@
     { key: 'focusMax', label: 'Weakest words asked just under that momentum', min: 1, max: 200, step: 1 },
     { key: 'focusMin', label: 'Weakest words asked at the lowest momentum', min: 1, max: 200, step: 1 },
     { key: 'focusEvery', label: 'Answers between two looks at the momentum', min: 1, max: 50, step: 1 },
+    { key: 'quickNext', label: 'Seconds before the next card after a right answer', min: 0, max: 10, step: 0.1,
+      hint: 'Only for a plain right answer on a word card. 0 = wait like after any other answer.' },
     { key: 'familiarAt', label: 'Familiar face: confidence from', pct: true, min: 1, max: 100, step: 1,
       hint: 'Every card wears a name for how well you know it: Stranger below this, then Familiar face, then Friend. A mastered word is a Close friend.' },
     { key: 'friendAt', label: 'Friend: confidence from', pct: true, min: 1, max: 100, step: 1 },
@@ -1268,7 +1270,9 @@
       if (justMastered) addVerdict('a new close friend!');
       if (voice) { fanfare(); confetti(); } else celebrate();
     } else if (!voice) {
-      autoNext(data.params.autoNext * 1000);
+      // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
+      const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0;
+      autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1500 : 0) : data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
   }
