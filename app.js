@@ -443,11 +443,14 @@
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelectorAll('.race-car').forEach(function (c) { c.remove(); });
     const r = $('card').getBoundingClientRect(), size = 72;
+    // under the bar that stands below the card (group progress, or momentum)
+    const under = !$('groupBar').hidden ? $('groupBar') : !$('momBar').hidden ? $('momBar') : null;
+    const top = under ? under.getBoundingClientRect().bottom - 6 : r.bottom + 2;
     const car = document.createElement('img');
     car.className = 'race-car';
     car.alt = '';
     car.src = 'icons/racing-car.png';
-    car.style.cssText = 'position:fixed;pointer-events:none;z-index:4;width:' + size + 'px;height:' + size + 'px;left:' + r.right + 'px;top:' + (r.bottom + 2) + 'px;';
+    car.style.cssText = 'position:fixed;pointer-events:none;z-index:4;width:' + size + 'px;height:' + size + 'px;left:' + r.right + 'px;top:' + top + 'px;';
     car.onerror = function () { car.remove(); };
     document.body.appendChild(car);
     if (!car.animate) { setTimeout(function () { car.remove(); }, 900); return; }
@@ -700,6 +703,7 @@
     const g = activeGroup();
     const bar = $('groupBar');
     bar.hidden = !g;
+    $('momBar').hidden = !!g || mode === 'idle';
     if (g) {   // a group round: how close it is to its end, in a bar of its own under the card
       $('meters').hidden = true;
       $('gbName').textContent = g.title;
@@ -711,8 +715,16 @@
       return;
     }
     const l = lights(s);
-    meter('mMom', 'Momentum', l.m === null ? 0 : l.m, p.momentumNew, l.m === null ? '–' : pct(l.m), l.m === null ? '' : l.m >= p.momentumNew ? 'is-good' : l.m < p.focusBelow ? 'is-low' : '');
-    $('mMom').title = 'Right first answers among your last ' + data.mom.hist.length + ' regular cards. New words need ' + pct(p.momentumNew) + '.';
+    // Momentum: a ball that rolls along a bar under the card, red at the left, green at the right.
+    $('mMom').hidden = true;
+    const m = l.m, mb = $('momBar'), hue = Math.round(120 * (m === null ? 0.5 : Math.max(0, Math.min(1, (m - 0.25) / 0.5))));
+    mb.classList.toggle('unknown', m === null);
+    mb.style.setProperty('--mh', hue);
+    $('mbBall').style.left = Math.round(100 * (m === null ? 0.5 : m)) + '%';
+    $('mbPct').textContent = m === null ? '–' : pct(m);
+    $('mbMark').style.left = Math.round(100 * p.momentumNew) + '%';
+    mb.title = 'Right first answers among your last ' + data.mom.hist.length + ' regular cards. New words need ' + pct(p.momentumNew) + ' (the mark).';
+    $('mbNote').textContent = m === null ? 'Warming up: ' + data.mom.hist.length + ' of 10 answers' : m >= p.momentumNew ? 'On a roll' : m < p.focusBelow ? 'Tough patch: your weakest words come more often' : 'Steady';
     if (!(s.remaining > 0) && !s.wave) meter('mConf', 'New words', 1, 0, 'all in play', 'is-good');
     else meter('mConf', 'New words', l.need > 0 ? l.avg / l.need : 1, 0, pct(l.avg) + ' of ' + pct(l.need) + (l.avg >= l.need ? ' ✓' : ''), l.avg >= l.need ? 'is-good' : '');
     $('mConf').title = 'Average confidence of your newest words, against what new words need.';
