@@ -32,6 +32,9 @@
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
     sentenceCap: 60,           // answers without such a round after which one is due (0 = no cap)
     sentenceCount: 3,          // sentences in one round
+    grammarChance: 0.03,       // chance after each answer that a grammar round starts (0 = never)
+    grammarCap: 80,            // answers without such a round after which one is due (0 = no cap)
+    grammarCount: 3,           // gap sentences in one round
     adventureChance: 0.02,     // chance after each answer that an adventure starts (0 = never)
     adventureCap: 100,         // answers without an adventure after which one is forced (0 = no cap)
     adventureWords: 10,        // words in one adventure
