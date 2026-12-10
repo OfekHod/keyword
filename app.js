@@ -311,7 +311,22 @@
   function liveUrl(text, lang) {
     return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + lang + '&q=' + encodeURIComponent(text);
   }
+  // A word asked for while another is still being said waits its turn, so
+  // two voices never overlap: the card itself has moved on already.
+  let sayWait = null;
   function say(word) {
+    if (sayWait) { clearInterval(sayWait); sayWait = null; }
+    if (data.muted) return;
+    if (!speaking()) { sayNow(word); return; }
+    const until = Date.now() + 4000;
+    sayWait = setInterval(function () {
+      if (speaking() && Date.now() < until) return;
+      clearInterval(sayWait);
+      sayWait = null;
+      if (current && current.word === word && !anyDialogOpen()) sayNow(word);   // still the card on screen
+    }, 60);
+  }
+  function sayNow(word) {
     if (data.muted) return;
     if (!AUDIO[word.id] && navigator.onLine !== false) {
       playUrl(liveUrl(E.display(word), 'de')).then(function (ok) { if (ok === false) speak(E.display(word)); });
@@ -678,11 +693,16 @@
     const p = data.params, note = $('mNote');
     $('meters').hidden = mode === 'idle';
     const g = activeGroup();
-    if (g) {   // a group round: how close it is to its end
-      meter('mMom', g.title, g.progress, 0, pct(g.progress), 'is-group');
-      $('mMom').title = '';
-      $('mConf').hidden = true;
-      note.textContent = 'Group round · finished when every card is at ' + pct(groupTarget()) + ' · Esc leaves, progress is kept';
+    const bar = $('groupBar');
+    bar.hidden = !g;
+    if (g) {   // a group round: how close it is to its end, in a bar of its own under the card
+      $('meters').hidden = true;
+      $('gbName').textContent = g.title;
+      $('gbPct').textContent = pct(g.progress);
+      $('gbFill').style.width = Math.round(100 * g.progress) + '%';
+      bar.classList.toggle('full', g.progress >= 1);
+      const open = groupOpenCards(g).length;
+      $('gbNote').textContent = (open ? open + ' of ' + g.cards.length + ' cards still under ' + pct(groupTarget()) : 'Every card is at ' + pct(groupTarget())) + ' · Esc leaves, progress is kept';
       return;
     }
     const l = lights(s);
@@ -727,6 +747,7 @@
   // A gentle, damped head-shake for a wrong answer: a few swings that die
   // out over half a second.
   function shake(node) {
+    if (node && node.id === 'answer') node = node.parentNode;   // with the hint that stands in front of it
     if (!node || !node.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     node.animate([
       { transform: 'translateX(0)' }, { transform: 'translateX(-8px)', offset: 0.14 }, { transform: 'translateX(7px)', offset: 0.32 },
@@ -811,7 +832,6 @@
 
   function next() {
     endHold();
-    if (nextWait) { clearInterval(nextWait); nextWait = null; }
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
     if (mode === 'history') historyClose();
@@ -2723,29 +2743,13 @@
     if (playFin) playFin('stop');
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
   }
-  // Enter on a card with its answer, while its word is still being said: the
-  // next card comes when the voice is done, so two voices never overlap.
-  // Enter once more does not wait any longer.
-  let nextWait = null;
-  function nextWhenQuiet() {
-    if (nextWait) { clearInterval(nextWait); nextWait = null; hush(); next(); return; }
-    if (voiceOn() || !speaking()) { next(); return; }
-    endHold();
-    const until = Date.now() + 4000;
-    nextWait = setInterval(function () {
-      if (speaking() && Date.now() < until) return;
-      clearInterval(nextWait);
-      nextWait = null;
-      if (mode === 'feedback' && !anyDialogOpen()) next();
-    }, 60);
-  }
   function enterAction() {
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
-    else if (mode === 'feedback') nextWhenQuiet();
+    else if (mode === 'feedback') next();
   }
   // The label of the Enter key, which a phone shows as a button.
   function goLabel(text) {
