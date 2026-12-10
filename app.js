@@ -829,17 +829,37 @@
     return badge;
   }
   // The name stands in the bottom left corner of the card, set into it like the flag.
+  // When the name changes, the old one stays for half a second; then the new
+  // one travels in from the left edge of the card and pushes it out of the corner.
   function rankTab(rk, changed) {
-    const tab = $('rankTab');
+    const tab = $('rankTab'), card = $('card');
+    card.querySelectorAll('.rank-ghost').forEach(function (g) { g.remove(); });
+    if (tab.getAnimations) tab.getAnimations().forEach(function (an) { an.cancel(); });
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
     tab.hidden = !rk;
-    $('card').classList.toggle('has-rank', !!rk);
     if (!rk) return;
     tab.className = 'rank-tab rank-' + rk;
     tab.textContent = (RANK_MARK[rk] ? RANK_MARK[rk] + ' ' : '') + RANK[rk];
     tab.title = RANK_TIP[rk];
-    if (changed && tab.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
-    }
+    if (!old) return;
+    old.removeAttribute('id');
+    old.classList.add('rank-ghost');
+    card.insertBefore(old, tab);
+    const wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 500, run = 1000, meet = 0.6;
+    tab.animate([
+      { transform: 'translateX(' + (-far) + 'px)', opacity: 0, easing: 'cubic-bezier(.5, 0, .75, .6)' },
+      { transform: 'translateX(' + (-far * 0.92) + 'px)', opacity: 1, offset: 0.1, easing: 'cubic-bezier(.5, 0, .75, .6)' },
+      { transform: 'translateX(' + (-wOld) + 'px)', opacity: 1, offset: meet, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+      { transform: 'translateX(0)', opacity: 1 }
+    ], { delay: wait, duration: run, fill: 'backwards' });
+    const out = old.animate([
+      { transform: 'translateX(0)', clipPath: 'inset(0 0 0 0)' },
+      { transform: 'translateX(' + wOld + 'px)', clipPath: 'inset(0 ' + wOld + 'px 0 0)' }
+    ], { delay: wait + run * meet, duration: run * (1 - meet), easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
+    out.onfinish = out.oncancel = function () { old.remove(); };
+    const pop = tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: 0.45 }, { transform: 'scale(1)' }], { delay: wait + run, duration: 380, easing: 'ease-out' });
+    void pop;
   }
   // The flag in the corner of the card: the language of what is shown on it.
   function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + lang : ''); rankTab(''); }   // a new card: no name until it is given one
@@ -866,15 +886,22 @@
     ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:1;' +
       'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
     document.body.appendChild(ghost);
+    // The old card is pushed off to the left, turning a little as a card in
+    // the hand does, while the new one travels in from the right and settles.
+    const far = Math.min(r.width + 80, r.left + r.width + 40);
     const out = ghost.animate(
-      [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-72px) scale(.98)', opacity: 0 }],
-      { duration: 200, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' });
+      [{ transform: 'translateX(0) rotate(0deg)', opacity: 1 },
+       { transform: 'translateX(' + (-far * 0.75) + 'px) rotate(-3deg)', opacity: 1, offset: 0.7 },
+       { transform: 'translateX(' + (-far) + 'px) rotate(-4deg)', opacity: 0 }],
+      { duration: 460, easing: 'cubic-bezier(.45, 0, .7, .4)', fill: 'forwards' });
     out.onfinish = out.oncancel = function () { ghost.remove(); };
-    setTimeout(function () { ghost.remove(); }, 260); // in case the animation never reports back
+    setTimeout(function () { ghost.remove(); }, 560); // in case the animation never reports back
     card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
     card.animate(
-      [{ transform: 'translateX(72px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
-      { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)', id: 'slide' });
+      [{ transform: 'translateX(' + far + 'px) rotate(3deg)', opacity: 0 },
+       { transform: 'translateX(' + far * 0.8 + 'px) rotate(2.4deg)', opacity: 1, offset: 0.12 },
+       { transform: 'translateX(0) rotate(0deg)', opacity: 1 }],
+      { duration: 520, easing: 'cubic-bezier(.2, .9, .25, 1)', id: 'slide' });
   }
 
   function next() {
@@ -1739,7 +1766,7 @@
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
     const box = $('groupOffer');
-    const word = forWord || (current && current.word && !current.adv && !current.gram && !current.sent && mode !== 'idle' && mode !== 'history' ? current.word : null);
+    const word = forWord || (current && current.word && !current.adv && !current.gram && !current.sent && mode === 'feedback' ? current.word : null);   // only once the card is answered
     const can = !data.group && !preview && !!word;
     offer = can ? offerFor(word) : null;
     box.hidden = !offer;
