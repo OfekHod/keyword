@@ -75,6 +75,11 @@
   /* The group unfolded: its cards, each with its answer. */
   .card { transition: border-color .15s ease, background-color .15s ease, opacity .3s ease; }
   .card.dimmed { opacity: .4; pointer-events: none; }
+  /* A card from before, shown again to look at. */
+  .card[hidden] { display: none; }
+  .past-box[hidden] { display: none; }
+  .past-note { text-align: center; font-size: 13px; color: var(--muted); margin: -26px 0 8px; height: 18px; }
+  .card-past { pointer-events: none; border-style: dashed; }
   .group-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.16, 1, .3, 1), opacity .3s ease; }
   .group-panel.open { grid-template-rows: 1fr; opacity: 1; }
   .group-panel > div { overflow: hidden; min-height: 0; }
@@ -314,6 +319,7 @@
 <div class="bar" title="Progress to A1"><div id="barFill"></div></div>
 
 <main>
+  <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">
     <img class="word-icon" id="wordIcon" alt="" hidden>
     <div class="fast-bar" id="fastBar" hidden><i></i></div>
@@ -360,10 +366,12 @@
 <footer>
   <span id="keyEnter"><kbd>Enter</kbd> check</span>
   <span id="keyTab"><kbd>Space</kbd> hear it again</span>
-  <span id="keyHint" hidden><kbd>←</kbd> <button type="button" id="openHint">hint</button></span>
+  <span id="keyHint" hidden><kbd>↑</kbd> <button type="button" id="openHint">hint</button></span>
+  <span id="keyBack"><kbd>←</kbd> <button type="button" id="openPast">previous card</button></span>
   <span id="keySpeak"><kbd>Space</kbd> answer · <kbd>Tab</kbd> hear it again</span>
   <span><kbd>Esc</kbd> <button type="button" id="openSettings">settings</button></span>
   <span><kbd>F2</kbd> <button type="button" id="openClass">class words</button></span>
+  <span id="keyIgnore" hidden><kbd>F8</kbd> <button type="button" id="ignoreWord">I know this word</button></span>
   <span><kbd>F4</kbd> <button type="button" id="toggleClassMode">mode: A1</button></span>
   <span><button type="button" id="toggleVoice">voice: off</button></span>
   <span><button type="button" id="startOver">start over</button></span>
@@ -408,6 +416,7 @@
     <button type="button" data-tab="weak"></button>
     <button type="button" data-tab="class"></button>
     <button type="button" data-tab="play"></button>
+    <button type="button" data-tab="ignored"></button>
   </div>
   <div id="pasteBox">
     <p>Paste words from class, one per line, as <b>German - English</b>. Free text works too. You get a list to approve before anything is added. Class words come up more often, and earlier.</p>

@@ -152,7 +152,7 @@
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
-      groupIds: {}, groupDone: {}, verbs: {}, group: null };
+      groupIds: {}, groupDone: {}, verbs: {}, group: null, ignored: {} };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -196,6 +196,7 @@
       out.groupIds = obj(saved.groupIds);
       out.groupDone = obj(saved.groupDone);
       out.verbs = obj(saved.verbs);
+      out.ignored = obj(saved.ignored);
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
@@ -224,11 +225,13 @@
     WORDS.forEach(function (w) {
       byId[w.id] = w;
       w.priority = !!(w.mine || w.core || data.classIds[w.id] || data.groupIds[w.id]);   // a practised group stays in the vocabulary
-      if (w.priority) prio[w.id] = true;
+      // An ignored word ("I know it already") is in no mode: never asked, never brought in.
+      const out = !!data.ignored[w.id];
+      if (w.priority && !out) prio[w.id] = true;
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
-      if (!w.a2new || w.priority) a1Pool[w.id] = true;
-      if (w.a2) a2Pool[w.id] = true;
+      if ((!w.a2new || w.priority) && !out) a1Pool[w.id] = true;
+      if (w.a2 && !out) a2Pool[w.id] = true;
       // A function word is asked German -> English only: a card the other way, from before, goes.
       if (w.fn && data.state && data.state.cards) delete data.state.cards[w.id + '|e2d'];
     });
@@ -617,6 +620,7 @@
     renderMeters(s);
     renderOffer();
     $('openSettings').textContent = data.group ? 'leave the round' : 'settings';
+    $('keyIgnore').hidden = !ignorable();
   }
 
   // ------------------------------------------------------------- momentum
@@ -809,6 +813,8 @@
     endHold();
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
+    if (mode === 'history') historyClose();
+    keepCard();
     closePreview();
     if (data.group && groupStep()) { renderStats(); return; }
     const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode) : [];
@@ -1167,6 +1173,7 @@
   function eligibleSentences() {
     const known = {}, flagged = {}, at = {};
     data.state.introduced.forEach(function (id) { if (E.isMastered(data.state, id, data.params)) known[id] = true; });
+    Object.keys(data.ignored).forEach(function (id) { known[id] = true; });   // ignored because known already
     data.sent.flagged.forEach(function (k) { flagged[k] = true; });
     data.sent.recent.forEach(function (k, i) { at[k] = i + 1; });
     const out = [];
@@ -1407,6 +1414,7 @@
   function eligibleGrammar() {
     const known = {}, flagged = {}, at = {}, s = data.gram;
     data.state.introduced.forEach(function (id) { if (E.isMastered(data.state, id, data.params)) known[id] = true; });
+    Object.keys(data.ignored).forEach(function (id) { known[id] = true; });   // ignored because known already
     data.sent.flagged.forEach(function (k) { flagged[k] = true; });
     s.recent.forEach(function (k, i) { at[k] = i + 1; });
     const out = [];
@@ -1460,7 +1468,7 @@
     });
     return out + it.de.slice(at);
   }
-  // --- the grammar hint: the rule behind the card, on a board under it (left arrow)
+  // --- the grammar hint: the rule behind the card, on a board under it (up arrow)
   const HINT_VOWEL = { fahren: 'a → ä', schlafen: 'a → ä', laufen: 'au → äu', lesen: 'e → ie', sehen: 'e → ie', geben: 'e → i', nehmen: 'e → i', treffen: 'e → i', werden: 'e → i' };
   function hintRows(rows, two) {
     return '<div class="hint-grid' + (two ? ' two' : '') + '">' + rows.map(function (r) { return '<span class="k">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
@@ -1578,7 +1586,7 @@
     } else {
       const g = groupById[id];
       if (!g) return null;
-      words = g.words.filter(function (w) { return byId[w]; });
+      words = g.words.filter(function (w) { return byId[w] && !data.ignored[w]; });
       if (words.length < 2) return null;
       words.forEach(function (w) {
         (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
@@ -1621,7 +1629,7 @@
     box.hidden = !offer;
     if (!offer) { offerKey = ''; return; }
     const key = offer.key + '|' + current.word.id + '|' + Math.round(offer.progress * 100);
-    if (key === offerKey) return;   // same offer: the floating arrow keeps its beat
+    if (key === offerKey && box.firstChild) return;   // same offer: the floating arrow keeps its beat
     offerKey = key;
     box.textContent = '';
     box.appendChild(el('span', 'go-arrow', '↓'));
@@ -1653,6 +1661,8 @@
     if (voiceOn()) { stopVoice(); heardLine(''); }
     fastBar(0);
     preview = offer;
+    preview.back = { mode: mode, go: $('keyEnter').lastChild.textContent.trim(), tab: $('keyTab').hidden, hint: $('keyHint').hidden };
+    if (current) current.since = 0;   // the answers were on screen: no fast answer after this
     mode = 'preview';
     const panel = $('groupPanel'), inner = $('groupIn');
     inner.textContent = '';
@@ -1685,10 +1695,10 @@
     const go = el('button', 'gp-go', 'Start the round'), back = el('button', 'gp-back', 'Close');
     go.type = back.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); startRound(); });
-    back.addEventListener('click', function (e) { e.stopPropagation(); next(); });
+    back.addEventListener('click', function (e) { e.stopPropagation(); foldPreview(); });
     foot.appendChild(go);
     foot.appendChild(back);
-    foot.appendChild(el('span', '', preview.kind === 'verb' ? 'Enter starts · Esc closes' : 'Enter starts · Esc closes · the words join your vocabulary'));
+    foot.appendChild(el('span', '', preview.kind === 'verb' ? 'Enter starts · ↑ folds it back' : 'Enter starts · ↑ folds it back · the words join your vocabulary'));
     inner.appendChild(foot);
     $('card').classList.add('dimmed');
     $('groupOffer').hidden = true;
@@ -1700,6 +1710,19 @@
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
     setTimeout(function () { if (preview && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 350);
+  }
+  // Up arrow (or Esc) in the unfolded group: it rolls back up and the card is as it was.
+  function foldPreview() {
+    if (!preview) return;
+    const b = preview.back;
+    closePreview();
+    if (!b || voiceOn() || !current) { next(); return; }
+    mode = b.mode;
+    goLabel(b.go);
+    $('keyTab').hidden = b.tab;
+    $('keyHint').hidden = b.hint;
+    renderStats();
+    focusAnswer();
   }
   function closePreview() {
     if (!preview) return;
@@ -1723,7 +1746,89 @@
     save();
     next();
   }
-  function escAction() { if (mode === 'preview') next(); else if (data.group) leaveRound(); else openSettings(); }
+  // ---- the last cards again
+  // Left arrow slides back to the card before, as it looked with its answer
+  // (up to five of them); right arrow comes forward again. Looking only:
+  // nothing in them can be changed.
+  const past = [];
+  let pastAt = -1, pastBack = null;
+  function keepCard() {
+    const card = $('card');
+    if (!(mode === 'feedback' || (mode === 'intro' && current && current.stage === 'reveal'))) return;
+    const copy = card.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+    copy.querySelectorAll('input, button').forEach(function (n) { n.disabled = true; n.tabIndex = -1; });
+    copy.classList.remove('dimmed', 'copying');
+    copy.classList.add('card-past');
+    past.push(copy);
+    if (past.length > 5) past.shift();
+  }
+  function historyShow(at, from) {
+    const box = $('pastBox');
+    pastAt = at;
+    box.textContent = '';
+    const note = el('div', 'past-note', 'Previous card · ' + (past.length - at) + ' of ' + past.length + ' back · ');
+    note.appendChild(el('kbd', '', '←'));
+    note.appendChild(document.createTextNode(' older · '));
+    note.appendChild(el('kbd', '', '→'));
+    note.appendChild(document.createTextNode(at === past.length - 1 ? ' back to your card' : ' newer'));
+    box.appendChild(note);
+    box.appendChild(past[at]);
+    box.hidden = false;
+    $('card').hidden = true;
+    if (past[at].animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+        { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+  }
+  function historyBack() {
+    if (voiceOn() || anyDialogOpen()) return false;
+    if (mode === 'history') { if (pastAt > 0) historyShow(pastAt - 1, -72); return true; }
+    if (!past.length || mode === 'idle' || mode === 'preview') return false;
+    endHold();
+    fastBar(0);
+    if (current) current.since = 0;   // time spent looking back is not thinking time
+    pastBack = { mode: mode, go: $('keyEnter').lastChild.textContent.trim() };
+    mode = 'history';
+    goLabel('back to your card');
+    $('groupOffer').hidden = true;
+    historyShow(past.length - 1, -72);
+    return true;
+  }
+  function historyForward() {
+    if (mode !== 'history') return;
+    if (pastAt < past.length - 1) historyShow(pastAt + 1, 72); else historyClose();
+  }
+  function historyClose() {
+    if (mode !== 'history') return;
+    $('pastBox').hidden = true;
+    $('pastBox').textContent = '';
+    const card = $('card');
+    card.hidden = false;
+    mode = pastBack.mode;
+    goLabel(pastBack.go);
+    renderOffer();
+    if (card.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      card.animate([{ transform: 'translateX(72px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+        { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+    focusAnswer();
+  }
+
+  // "I know this word": it is never asked again and no longer brought in.
+  // It stays listed under Words > Ignored, where it can be taken back.
+  function ignorable() { return !!current && !!current.word && !current.adv && mode !== 'idle' && mode !== 'preview' && !!byId[current.word.id]; }
+  function ignoreWord() {
+    if (!ignorable() || anyDialogOpen()) return;
+    const w = current.word;
+    data.ignored[w.id] = true;
+    rebuildWords();
+    notice = '“' + E.display(w) + '” is ignored from now on · take it back in the word list (F2), tab Ignored.';
+    save();
+    next();
+  }
+  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (data.group) leaveRound(); else openSettings(); }
   function leaveRound() {
     if (!data.group) return;
     data.group = null;
@@ -2519,7 +2624,8 @@
   // -------------------------------------------------------------- keyboard
 
   function enterAction() {
-    if (mode === 'preview') startRound();
+    if (mode === 'history') historyClose();
+    else if (mode === 'preview') startRound();
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
@@ -2545,9 +2651,27 @@
       return;
     }
     // Left arrow: the hint. While text is being edited the key still moves the caret.
-    if (e.key === 'ArrowLeft' && current && !$('keyHint').hidden && !anyDialogOpen() && !(document.activeElement === $('answer') && typing() && ($('answer').selectionStart > 0 || $('answer').selectionEnd > 0))) { e.preventDefault(); if (!e.repeat) hintKey(); return; }
+    const editing = document.activeElement === $('answer') && typing() && ($('answer').selectionStart > 0 || $('answer').selectionEnd > 0);
+    // Up arrow: the hint (in an unfolded group it folds the group back).
+    if (e.key === 'ArrowUp' && !anyDialogOpen()) {
+      if (mode === 'preview') { e.preventDefault(); if (!e.repeat) foldPreview(); return; }
+      if (current && !$('keyHint').hidden && mode !== 'history') { e.preventDefault(); if (!e.repeat) hintKey(); return; }
+    }
+    // Left arrow: the card before. While text is being edited the key still moves the caret.
+    if (e.key === 'ArrowLeft' && !anyDialogOpen() && !editing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (historyBack()) { e.preventDefault(); return; }
+    }
+    if (mode === 'history') {
+      if (e.key === 'Escape' || e.key === 'F2') { /* handled below */ }
+      else {
+        e.preventDefault();
+        if (!e.repeat && (e.key === 'ArrowRight' || e.key === 'Enter')) { if (e.key === 'Enter') historyClose(); else historyForward(); }
+        return;
+      }
+    }
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
+    if (e.key === 'F8') { e.preventDefault(); if (!e.repeat) ignoreWord(); return; }
     // Esc: out of an unfolded group, then out of a group round, then the settings.
     if (e.key === 'Escape') { e.preventDefault(); escAction(); return; }
     if (e.key === 'ArrowDown' && offer && mode !== 'preview') { e.preventDefault(); if (!e.repeat) openPreview(); return; }
@@ -2701,6 +2825,8 @@
   });
 
   $('openHint').addEventListener('click', function () { hintKey(); if (typing()) $('answer').focus(); });
+  $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
+  $('ignoreWord').addEventListener('click', function (e) { e.stopPropagation(); ignoreWord(); });
   $('groupOffer').addEventListener('click', function (e) { e.stopPropagation(); openPreview(); });
 
   $('answer').addEventListener('keydown', function (e) {
@@ -3002,12 +3128,13 @@
   }
   function renderWords() {
     const sets = {
-      mastered: WORDS.filter(function (w) { return wordStatus(w).mastered; }),
-      weak: WORDS.filter(function (w) { return wordStatus(w).weak; }),
+      mastered: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).mastered; }),
+      weak: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).weak; }),
       class: WORDS.filter(function (w) { return w.priority; }), // the notes plus pasted words
-      play: WORDS.filter(function (w) { return wordStatus(w).started; })
+      play: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).started; }),
+      ignored: WORDS.filter(function (w) { return data.ignored[w.id]; })
     };
-    const names = { mastered: 'Mastered', weak: 'Weak', class: 'Class words', play: 'In play' };
+    const names = { mastered: 'Mastered', weak: 'Weak', class: 'Class words', play: 'In play', ignored: 'Ignored' };
     Array.prototype.forEach.call($('tabs').children, function (b) {
       b.textContent = names[b.dataset.tab] + ' (' + sets[b.dataset.tab].length + ')';
       b.className = b.dataset.tab === tab ? 'active' : '';
@@ -3018,19 +3145,33 @@
     const list = sets[tab].slice().sort(function (x, y) { return x.de.localeCompare(y.de, 'de', { sensitivity: 'base' }); });
     if (!list.length) {
       box.appendChild(el('div', 'empty', tab === 'mastered' ? 'No mastered words yet. A word is mastered when both directions reach ' +
-        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No weak words right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : 'No words in play yet.'));
+        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No weak words right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.'));
       return;
     }
     list.forEach(function (w) {
       const st = wordStatus(w);
       const row = el('div', 'row');
-      const dot = el('i', 'dot' + (st.mastered ? ' on' : st.weak ? ' weak' : ''));
-      dot.title = st.mastered ? 'Mastered' : st.weak ? 'Weak word' : 'Not mastered yet';
+      const gone = !!data.ignored[w.id];
+      const dot = el('i', 'dot' + (gone ? '' : st.mastered ? ' on' : st.weak ? ' weak' : ''));
+      dot.title = gone ? 'Ignored: not asked' : st.mastered ? 'Mastered' : st.weak ? 'Weak word' : 'Not mastered yet';
+      if (gone) row.style.opacity = tab === 'ignored' ? '' : '.55';
       row.appendChild(dot);
       row.appendChild(el('span', '', E.display(w)));
       row.appendChild(el('span', 'en', meanings(w)));
       row.appendChild(el('span', 'conf', st.started ? 'to English ' + pct(E.conf(st.a, data.params)) + (st.b ? ' · to German ' + pct(E.conf(st.b, data.params)) : ' · function word') : 'not introduced yet'));
-      if (tab === 'class' && !w.mine && !w.core) { // the built-in notes words cannot be removed
+      if (gone) {   // back into the game, as it was
+        const x = el('button', '', '↩');
+        x.type = 'button';
+        x.title = 'Ask this word again';
+        x.addEventListener('click', function () {
+          delete data.ignored[w.id];
+          rebuildWords();
+          save();
+          renderWords();
+          renderStats();
+        });
+        row.appendChild(x);
+      } else if (tab === 'class' && !w.mine && !w.core) { // the built-in notes words cannot be removed
         const x = el('button', '', '×');
         x.type = 'button';
         x.title = w.custom ? 'Remove this word' : 'Stop prioritising this word';
@@ -3141,7 +3282,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.group = null;
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.group = null; data.ignored = {};
     rebuildWords();
     save();
     next();
