@@ -622,12 +622,14 @@
       learning = []; known = [];
       ids.forEach(function (id) {
         if (skipDone && (done[id] || resting[id])) return;
+        // Mastered once and faded since (rusty, catching up): its cards do not rest, so it can be won back soon.
+        const rusty = !!(state.ever && state.ever[id]) && !isMastered(state, id, params);
         DIRS.forEach(function (d) {
           if (only1 && d !== only1) return;
           const c = card(state, id, d), v = conf(c, params);
           if (!c) return; // a one-way word has no card in the other direction
           if (skipDone && c.block > clock()) return; // answered right several times just now
-          if (skipDone && !wake && atRest(c, params)) return;  // proven and not yet due for a review
+          if (skipDone && !wake && !rusty && atRest(c, params)) return;  // proven and not yet due for a review
           // After its rest a proven card comes back as a review, unless it was
           // left so long that it has to be learned again.
           const review = v >= params.masteredAt || (proven(c, params) && v >= params.weakBelow);
