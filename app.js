@@ -899,6 +899,7 @@
   // card, already holding the new content and the live text box, slides in
   // from the right. Typing is never blocked by it.
   let cardAt = 0;   // when the card on screen came: Enter does nothing for the first half second
+  let slideFromX = 0;   // phone: the old card leaves from where a swipe left it
   function slideCard() {
     cardAt = performance.now();
     const card = $('card');
@@ -922,7 +923,7 @@
     if (document.body.classList.contains('phone')) {
       // On a phone: a straight push, nothing turned or scaled, so it stays smooth.
       ghost.style.boxShadow = 'none';
-      const o2 = ghost.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(' + (-far) + 'px, 0, 0)' }], { duration: 340, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'forwards' });
+      const o2 = ghost.animate([{ transform: 'translate3d(' + slideFromX + 'px, 0, 0)' }, { transform: 'translate3d(' + (-far) + 'px, 0, 0)' }], { duration: 340, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'forwards' });
       o2.onfinish = o2.oncancel = function () { ghost.remove(); };
       setTimeout(function () { ghost.remove(); }, 460);
       card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
@@ -1312,7 +1313,7 @@
     if (wasFast) raceCar(); // last, once the card has its final height
     if (roundDone) addVerdict('group finished!');
     if (justMastered || roundDone) {
-      if (justMastered) addVerdict('a new close friend!');
+      if (justMastered) verdictFull += ' · a new close friend';   // on the card only the corner label says so
       if (voice) { fanfare(); confetti(); } else celebrate();
     } else if (!voice) {
       // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
@@ -1941,6 +1942,7 @@
   const GROUPS = window.GROUPS || [], VERBS = window.VERBS || {};
   const groupById = {}, groupOf = {};
   GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
+  WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
   const PRON = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'], PRON_SHOW = ['ich', 'du', 'er / sie / es', 'wir', 'ihr', 'sie (they)'];
   let notice = '', preview = null, offer = null, offerKey = '';
 
@@ -3146,6 +3148,17 @@
     if (playFin) playFin('stop');
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
   }
+  // On to the next card without answering this one: nothing is counted.
+  // From a card of before it is one step forward. Right arrow, or a swipe
+  // to the left on a phone (the opposite of going back).
+  function skipCard() {
+    if (voiceOn() || anyDialogOpen()) return false;
+    if (mode === 'history') { historyForward(); return true; }
+    if (mode === 'feedback' || mode === 'copy') { next(); return true; }
+    if (mode === 'question' && current && !current.adv && !current.gram && !current.sent) { next(); return true; }
+    if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
+    return false;
+  }
   function enterAction() {
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
@@ -3425,6 +3438,7 @@
       s.node.style.transform = '';
       const took = swipe(dx, dy, Date.now() - s.at, s.el);
       swipeFrom = 0;
+      if (took === 'skip') return;   // the card's own slide took over from where the finger left it
       if (!took || (mode === was && pastAt === at && shown() === s.node)) { s.node.style.transform = hold; settle(s.node); return; }
       if (ghost) {
         area.appendChild(ghost);
@@ -3453,6 +3467,7 @@
     }
     else if (dx > 0) historyBack();                      // to the right: the card before comes in from the left
     else if (mode === 'history') historyForward();      // to the left: forward again
+    else { slideFromX = dx; const went = skipCard(); slideFromX = 0; return went ? 'skip' : false; }   // to the left on the live card: skip it
     return true;
   }
   window.kwSwipe = swipe;   // for tests
@@ -3489,6 +3504,10 @@
     // Left arrow: the card before. While text is being edited the key still moves the caret.
     if (e.key === 'ArrowLeft' && !anyDialogOpen() && !editing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       if (historyBack()) { e.preventDefault(); return; }
+    }
+    // Right arrow: skip to the next card (with text in the box the key still moves the caret).
+    if (e.key === 'ArrowRight' && mode !== 'history' && mode !== 'preview' && !anyDialogOpen() && !editing && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (skipCard()) { e.preventDefault(); return; }
     }
     if (mode === 'history') {
       if (e.key === 'Escape' || e.key === 'F2') { /* handled below */ }

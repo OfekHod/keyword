@@ -807,6 +807,23 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('the first wave is easy', wave.length > 0 && wave.every(function (id) { return lv(id) === 1; }), true);
 })();
 
+// A group comes in whole when half or more of it is at the level being drawn.
+(function () {
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0 });
+  let seed = 3;
+  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const W = function (id, diff, grp, topic) { return { id: id, de: id, art: '', en: [id + 'x'], lvl: 'A1', deAlt: [], topic: topic || id, diff: diff, grp: grp }; };
+  const list = [W('e1', 1), W('e2', 1), W('e3', 1), W('p1', 1, 'pair', 'P'), W('p2', 3, 'pair', 'P'), W('m1', 2), W('h1', 3),
+    W('t1', 1, 'trio', 'T'), W('t2', 3, 'trio', 'T'), W('t3', 3, 'trio', 'T')];
+  const s = E.newState();
+  const order = E.introduce(s, list, list.length, D, rng);
+  const at = function (id) { return order.indexOf(id); };
+  check('one easy and one hard word of a pair: both come with the easy words', at('p2') < at('m1') && at('p1') < at('m1'), true);
+  check('the two of a pair come one after the other', Math.abs(at('p1') - at('p2')), 1);
+  check('a group with only a third easy: its hard words wait for the hard level', at('t2') > at('m1') && at('t3') > at('m1') && at('t1') < at('m1'), true);
+  check('a medium word still comes before the hard ones', at('m1') < at('h1'), true);
+})();
+
 // Backspaces take 5 points each off the gain; seven of them leave nothing, and it never turns into a loss.
 (function () {
   const P = Object.assign({}, E.DEFAULTS, { halfLifeStart: 0, quickWindow: 0, burstCount: 0 });

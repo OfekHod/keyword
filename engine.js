@@ -421,6 +421,20 @@
   function introduceByLevel(state, words, count, params, rng) {
     const have = {};
     state.introduced.forEach(function (id) { have[id] = true; });
+    // A group of words that belong together (word.grp) comes in whole. Its
+    // level is the one half or more of its words have reached; a harder word
+    // of the group comes along at that level.
+    const byGrp = {}, lvl = {}, started = {};
+    words.forEach(function (w) { if (w.grp) (byGrp[w.grp] = byGrp[w.grp] || []).push(w); });
+    words.forEach(function (w) {
+      let l = difficulty(w);
+      if (w.grp && byGrp[w.grp].length > 1) {
+        const ls = byGrp[w.grp].map(difficulty).sort();
+        l = Math.min(l, ls[Math.ceil(ls.length / 2) - 1]);
+      }
+      lvl[w.id] = l;
+      if (w.grp && have[w.id]) started[w.grp] = true;
+    });
     let left = words.filter(function (w) { return !have[w.id]; });
     const added = [], used = {};
     if (state.lastTopic) used[state.lastTopic] = true;
@@ -429,19 +443,22 @@
       bring(state, w.id, params, !!w.fn);
       added.push(w.id);
       used[topicOf(w)] = true;
+      if (w.grp) started[w.grp] = true;
       state.lastTopic = topicOf(w);
     }
     while (added.length < count && left.length) {
-      const level = left.reduce(function (m, w) { return Math.min(m, difficulty(w)); }, 3);
-      let cands = left.filter(function (w) { return difficulty(w) === level; });
+      const level = left.reduce(function (m, w) { return Math.min(m, lvl[w.id]); }, 3);
+      let cands = left.filter(function (w) { return lvl[w.id] === level; });
+      // a group that has begun is finished first; otherwise another topic than the ones just used
+      const going = cands.filter(function (w) { return w.grp && started[w.grp]; });
       const fresh = cands.filter(function (w) { return !used[topicOf(w)]; });
-      if (fresh.length) cands = fresh;
+      if (going.length) cands = going; else if (fresh.length) cands = fresh;
       const weights = cands.map(function (w) { return (w.priority ? Math.max(1, params.priorityIntroBoost) : 1) * (w.early ? 2 : 1); });
       let r = rng() * weights.reduce(function (a, b) { return a + b; }, 0), w = cands[cands.length - 1];
       for (let k = 0; k < cands.length; k++) { r -= weights[k]; if (r < 0) { w = cands[k]; break; } }
       add(w);
       const limit = Math.max(0, Math.round(params.similarTogether)), twins = [];
-      left.forEach(function (x) { if (twins.length < limit && lookalike(w, x) && difficulty(x) <= level) twins.push(x); });
+      left.forEach(function (x) { if (twins.length < limit && lookalike(w, x) && lvl[x.id] <= level) twins.push(x); });
       twins.forEach(add);
     }
     return added;
