@@ -1321,7 +1321,7 @@
     });
     return out + it.de.slice(at);
   }
-  // --- the grammar hint: the rule behind the card, on a board under it (F1)
+  // --- the grammar hint: the rule behind the card, on a board under it (down arrow)
   const HINT_VOWEL = { fahren: 'a → ä', schlafen: 'a → ä', laufen: 'au → äu', lesen: 'e → ie', sehen: 'e → ie', geben: 'e → i', nehmen: 'e → i', treffen: 'e → i', werden: 'e → i' };
   function hintRows(rows, two) {
     return '<div class="hint-grid' + (two ? ' two' : '') + '">' + rows.map(function (r) { return '<span class="k">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
@@ -2153,7 +2153,7 @@
       else if (!anyDialogOpen()) { openWords('class'); $('classText').focus(); }
       return;
     }
-    if (e.key === 'F1') { e.preventDefault(); if (!anyDialogOpen() && !e.repeat) toggleHint(); return; }
+    if (e.key === 'ArrowDown' && current && current.gram && !anyDialogOpen()) { e.preventDefault(); if (!e.repeat) toggleHint(); return; }
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
     if (e.key === 'Escape') { e.preventDefault(); openSettings(); return; }
