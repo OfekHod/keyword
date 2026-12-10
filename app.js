@@ -2933,7 +2933,7 @@
     const from = s === e ? s - 1 : s;
     box.value = box.value.slice(0, from) + box.value.slice(e);
     box.setSelectionRange(from, from);
-    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
@@ -3256,6 +3256,25 @@
 
   $('openHint').addEventListener('click', function () { hintKey(); if (typing()) $('answer').focus(); });
   $('hintOffer').addEventListener('click', function (e) { e.stopPropagation(); hintKey(); if (typing()) $('answer').focus(); });
+  // Typing: never two spaces in a row, and the article of a noun (der, die,
+  // das) is followed by its space by itself.
+  $('answer').addEventListener('input', function (e) {
+    const box = $('answer');
+    if (/^delete/.test((e && e.inputType) || '')) return;
+    let v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart;
+    if (/ {2,}/.test(v) || /^ /.test(v)) {
+      const left = v.slice(0, at).replace(/ {2,}/g, ' ').replace(/^ /, '');
+      v = (left + v.slice(at)).replace(/ {2,}/g, ' ');
+      at = left.length;
+      box.value = v;
+      box.setSelectionRange(at, at);
+    }
+    if (!prefix && at === v.length && /^(der|die|das)$/i.test(v) && box.lang === 'de' && typing() && current && current.word && current.word.art) {
+      box.value = v + ' ';
+      box.setSelectionRange(box.value.length, box.value.length);
+      if (PHONE) kbCaps(true);   // the noun starts with a capital
+    }
+  });
   $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
