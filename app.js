@@ -2001,6 +2001,8 @@
         return;
       }
       setSub('Not quite. One more try, or press Enter on an empty box to see the answer.', true);
+      // a form of a verb group: the rule slides open by itself for the second try
+      if (it.verb && !$('hintBoard').classList.contains('open')) { nudge(false); $('hintIn').innerHTML = hintHtml(it); hintOpen(true); }
       $('answer').select();
       shake($('answer'));
       return;
