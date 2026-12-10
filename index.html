@@ -163,8 +163,7 @@
   @keyframes icon-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
   @media (max-width: 520px) { .word-icon { width: 64px; height: 64px; right: 16px; top: 16px; } .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub { padding-right: 76px; } }
   @media (prefers-reduced-motion: reduce) { .word-icon { animation: none; } }
-  .card.copying .answer-area { order: 9; margin-top: 18px; }
-  .copy-msg { color: var(--warn); font-size: 13px; margin-top: 6px; min-height: 0; }
+  .copy-msg { color: var(--warn); font-size: 13px; line-height: 1.35; margin-top: 6px; height: 36px; overflow: hidden; }   /* its room is always kept, so the box above it never moves */
   .card.is-new { border-color: var(--new); background: var(--new-bg); }
   .card.is-new .label { color: var(--new); }
   /* A new word whose meaning was guessed right: purple running into green. */
@@ -206,7 +205,10 @@
   .card > .label, .card > .prompt, .card > .sub, .card > .answer-area, .card > .hint-board { flex: none; }
   .card.copying .rows { row-gap: 2px; margin-top: 6px; }
   .card.copying .notes { margin-top: 6px; }
-  .card.copying .answer-area { margin-top: 10px; }
+  /* The text box has one place on the card, at the bottom: question, second try and practice alike. */
+  .card > .answer-area { order: 9; margin-top: auto; padding-top: 10px; }
+  .card > .touch-row { order: 10; }
+  .card > .hint-board { order: 8; }   /* the rule board opens in the free room above the box */
   @media (max-width: 520px) { .card { height: auto; min-height: 420px; } }
   .rank-tab.rank-stranger { background: var(--line); color: var(--muted); }
   .rank-tab.rank-familiar { background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent); }
