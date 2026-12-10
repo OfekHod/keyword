@@ -880,7 +880,9 @@
   // Card change: a copy of the old card slides out to the left while the real
   // card, already holding the new content and the live text box, slides in
   // from the right. Typing is never blocked by it.
+  let cardAt = 0;   // when the card on screen came: Enter does nothing for the first half second
   function slideCard() {
+    cardAt = performance.now();
     const card = $('card');
     if (mode === 'idle' || !card.animate || anyDialogOpen() ||
         (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
@@ -2877,6 +2879,7 @@
   function enterAction() {
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
+    else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < 500) return;   // an Enter meant for the card before
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
