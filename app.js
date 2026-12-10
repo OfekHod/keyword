@@ -1811,7 +1811,7 @@
     inner.textContent = '';
     const head = el('div', 'gp-head');
     head.appendChild(el('b', '', preview.title));
-    head.appendChild(el('span', '', ' · ' + preview.size + ' · ' + pct(preview.progress) + ' done'));
+    head.appendChild(el('span', '', preview.size + ' · ' + pct(preview.progress) + ' done'));
     inner.appendChild(head);
     const grid = el('div', 'gp-grid');
     const add = function (n, icon, main, sub, v) {
@@ -1843,7 +1843,6 @@
     foot.appendChild(back);
     foot.appendChild(el('span', '', preview.kind === 'verb' ? 'Enter starts · ↑ folds it back' : 'Enter starts · ↑ folds it back · the words join your vocabulary'));
     inner.appendChild(foot);
-    $('card').classList.add('dimmed');
     $('groupOffer').hidden = true;
     offerKey = '';
     $('keyHint').hidden = true;
@@ -1852,7 +1851,6 @@
     $('openSettings').textContent = 'close';
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
-    setTimeout(function () { if (preview && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 350);
   }
   // Up arrow (or Esc) in the unfolded group: it rolls back up and the card is as it was.
   function foldPreview() {
