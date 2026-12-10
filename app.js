@@ -1778,6 +1778,7 @@
     if (!box) return;
     const v = input.value, targets = v ? answerTargets() : [];
     box.textContent = '';
+    input.classList.remove('marked');
     if (!targets.length) return;
     const full = (prefix + v).toLowerCase(), skip = Array.from(prefix).length;
     let best = null, bestN = -1;
@@ -1792,6 +1793,7 @@
     box.style.letterSpacing = cs.letterSpacing;
     box.style.paddingLeft = (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + 'px';
     box.style.paddingRight = (parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth)) + 'px';
+    input.classList.add('marked');   // its own letters step back: the coloured ones show in their place
     Array.from(v).forEach(function (ch, i) {
       line.appendChild(el('span', ch.toLowerCase() === best[skip + i] ? 'tm-ok' : 'tm-bad', ch));
     });
@@ -3026,7 +3028,7 @@
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-    if ($('gkGo')) $('gkGo').textContent = $('touchGo').textContent;
+    if ($('gkGo')) $('gkGo').textContent = 'Enter';   // one name and one size, whatever it does next
   }
   $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
 

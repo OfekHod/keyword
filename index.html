@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211011149';
+window.KW_V = '20261211011402';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -286,8 +286,9 @@ window.KW_V = '20261211011149';
   .answer-wrap { position: relative; background: var(--bg); border-radius: 10px; }
   .type-marks { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; border-radius: 10px; pointer-events: none; color: transparent; white-space: pre; box-sizing: border-box; }
   .type-marks .tm-line { display: inline-block; white-space: pre; }
-  .type-marks .tm-ok { background: rgba(52, 168, 83, .24); border-radius: 3px; padding: 3px 0; }
-  .type-marks .tm-bad { background: rgba(224, 62, 62, .26); border-radius: 3px; padding: 3px 0; }
+  .type-marks .tm-ok { color: #35a857; }
+  .type-marks .tm-bad { color: #e2504c; }
+  input.answer.marked { color: transparent; caret-color: var(--ink); }
   .hint-prefix { position: absolute; left: 15px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 24px; color: var(--accent); font-weight: 600; white-space: pre; pointer-events: none; z-index: 2; }
   .hint-prefix[hidden] { display: none; }
   input.answer:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -520,8 +521,9 @@ window.KW_V = '20261211011149';
   .gkb .fn { flex: 1.45 1 0; background: color-mix(in srgb, var(--ink) 16%, var(--card)); font-size: 18px; }
   .gkb .fn.on { background: var(--accent); color: #fff; }
   .gkb .art { flex: 1.5 1 0; font-size: 15px; font-weight: 600; color: var(--accent); }
-  .gkb .sp { flex: 3.2 1 0; font-size: 13px; color: var(--muted); }
-  .gkb .go { flex: 3 1 0; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; }
+  .gkb .sp { flex: 4.7 1 0; height: 52px; font-size: 13px; color: var(--muted); }
+  .gkb .go { flex: 1.7 1 0; height: 52px; border-radius: 5px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; }
+  .gkb .r:last-child .fn { height: 52px; }
   .gkb .go.down { background: color-mix(in srgb, var(--accent) 80%, #000); }
   .gkb.caps .ch { text-transform: uppercase; }
   .kb-zones { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
@@ -678,17 +680,17 @@ window.KW_V = '20261211011149';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211011149"></script>
-<script src="a1.js?v=20261211011149"></script>
-<script src="a2.js?v=20261211011149"></script>
-<script src="icons.js?v=20261211011149"></script>
-<script src="audio.js?v=20261211011149"></script>
-<script src="audio-en.js?v=20261211011149"></script>
-<script src="sentences.js?v=20261211011149"></script>
-<script src="grammar.js?v=20261211011149"></script>
-<script src="groups.js?v=20261211011149"></script>
-<script src="verbs.js?v=20261211011149"></script>
-<script src="engine.js?v=20261211011149"></script>
-<script src="app.js?v=20261211011149"></script>
+<script src="words.js?v=20261211011402"></script>
+<script src="a1.js?v=20261211011402"></script>
+<script src="a2.js?v=20261211011402"></script>
+<script src="icons.js?v=20261211011402"></script>
+<script src="audio.js?v=20261211011402"></script>
+<script src="audio-en.js?v=20261211011402"></script>
+<script src="sentences.js?v=20261211011402"></script>
+<script src="grammar.js?v=20261211011402"></script>
+<script src="groups.js?v=20261211011402"></script>
+<script src="verbs.js?v=20261211011402"></script>
+<script src="engine.js?v=20261211011402"></script>
+<script src="app.js?v=20261211011402"></script>
 </body>
 </html>
