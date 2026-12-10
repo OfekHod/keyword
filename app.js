@@ -840,6 +840,8 @@
   function rankTab(rk, changed) {
     const tab = $('rankTab'), card = $('card');
     card.querySelectorAll('.rank-ghost').forEach(function (g) { g.remove(); });
+    rankRun = null;
+    tab.style.transform = tab.style.opacity = '';
     if (tab.getAnimations) tab.getAnimations().forEach(function (an) { an.cancel(); });
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
@@ -852,21 +854,38 @@
     old.removeAttribute('id');
     old.classList.add('rank-ghost');
     card.insertBefore(old, tab);
-    const wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 500, run = 1000, meet = 0.6;
-    tab.animate([
-      { transform: 'translateX(' + (-far) + 'px)', opacity: 0, easing: 'cubic-bezier(.5, 0, .75, .6)' },
-      { transform: 'translateX(' + (-far * 0.92) + 'px)', opacity: 1, offset: 0.1, easing: 'cubic-bezier(.5, 0, .75, .6)' },
-      { transform: 'translateX(' + (-wOld) + 'px)', opacity: 1, offset: meet, easing: 'cubic-bezier(.2, .8, .3, 1)' },
-      { transform: 'translateX(0)', opacity: 1 }
-    ], { delay: wait, duration: run, fill: 'backwards' });
-    const out = old.animate([
-      { transform: 'translateX(0)', clipPath: 'inset(0 0 0 0)' },
-      { transform: 'translateX(' + wOld + 'px)', clipPath: 'inset(0 ' + wOld + 'px 0 0)' }
-    ], { delay: wait + run * meet, duration: run * (1 - meet), easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
-    out.onfinish = out.oncancel = function () { old.remove(); };
-    const pop = tab.animate([{ transform: 'scale(1)', easing: 'cubic-bezier(.4, 0, .6, 1)' }, { transform: 'scale(1.32)', offset: 0.5, easing: 'cubic-bezier(.4, 0, .6, 1)' }, { transform: 'scale(1)' }], { delay: wait + run, duration: 1000 });
-    void pop;
+    // One movement with one easing, drawn frame by frame: the new name
+    // glides in from the left edge and, from the moment it touches the old
+    // one, pushes it out of the corner. Then it breathes once.
+    const wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 300, run = 520;
+    const ease = function (p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+    const token = rankRun = {};
+    let t0 = 0;
+    tab.style.transform = 'translate3d(' + (-far) + 'px, 0, 0)';
+    tab.style.opacity = '0';
+    const frame = function (now) {
+      if (rankRun !== token) return;
+      if (!t0) t0 = now + wait;
+      const p = Math.max(0, Math.min(1, (now - t0) / run));
+      const x = -far * (1 - ease(p)), ox = Math.max(0, x + wOld);
+      tab.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+      tab.style.opacity = String(Math.min(1, p * 5));
+      old.style.transform = 'translate3d(' + ox + 'px, 0, 0)';
+      old.style.clipPath = 'inset(0 ' + ox + 'px 0 0)';
+      if (p < 1) { requestAnimationFrame(frame); return; }
+      done();
+    };
+    const done = function () {
+      if (rankRun !== token) return;
+      rankRun = null;
+      old.remove();
+      tab.style.transform = tab.style.opacity = '';
+      tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .55, 1)' });
+    };
+    requestAnimationFrame(frame);
+    setTimeout(done, wait + run + 250);   // a page that draws no frames (a hidden tab) still ends with the name in place
   }
+  let rankRun = null;
   // The flag in the corner of the card: the language of what is shown on it.
   function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + lang : ''); rankTab(''); }   // a new card: no name until it is given one
   function setSub(text, retry) {
@@ -898,6 +917,16 @@
     // the hand does, while the new one travels in from the right and settles.
     const far = Math.min(r.width + 80, r.left + r.width + 40);
     ghost.style.willChange = 'transform, opacity';
+    if (document.body.classList.contains('phone')) {
+      // On a phone: a straight push, nothing turned or scaled, so it stays smooth.
+      ghost.style.boxShadow = 'none';
+      const o2 = ghost.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(' + (-far) + 'px, 0, 0)' }], { duration: 340, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'forwards' });
+      o2.onfinish = o2.oncancel = function () { ghost.remove(); };
+      setTimeout(function () { ghost.remove(); }, 460);
+      card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
+      card.animate([{ transform: 'translate3d(' + far + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 340, easing: 'cubic-bezier(.3, 0, .2, 1)', id: 'slide' });
+      return;
+    }
     const out = ghost.animate(
       [{ transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 1 },
        { transform: 'translate3d(' + (-far * 0.55) + 'px, 0, 0) rotate(-2deg) scale(.98)', opacity: 0.7, offset: 0.55 },
@@ -1281,7 +1310,7 @@
     } else if (!voice) {
       // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
       const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0;
-      autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 2500 : 0) : data.params.autoNext * 1000);
+      autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1400 : 0) : data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
   }
@@ -1983,6 +2012,7 @@
     past.push(copy);
     if (past.length > 5) past.shift();
   }
+  let swipeFrom = 0;   // phone: a swipe is under way, and the next card comes in from this far (px)
   function historyShow(at, from) {
     const box = $('pastBox');
     pastAt = at;
@@ -1998,7 +2028,8 @@
     $('card').hidden = true;
     renderOffer(past[at].word);
     if (past[at].animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+      if (swipeFrom) past[at].animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      else past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     }
   }
@@ -2038,7 +2069,8 @@
     goLabel(pastBack.go);
     renderOffer();
     if (card.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      card.animate([{ transform: 'translateX(72px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+      if (swipeFrom) card.animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      else card.animate([{ transform: 'translateX(72px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     }
     focusAnswer();
@@ -2959,10 +2991,10 @@
   }
   function kbBuild() {
     const rows = [
+      { keys: ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
       { keys: 'q w e r t y u i o p'.split(' ') },
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
-      { keys: ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
       { keys: ['hear', ' ', 'go'] }
     ];
     const face = { shift: '⇧', del: '⌫', back: '←', hint: '↑', hear: '🔊', ' ': 'space', go: 'Check' };
@@ -3033,26 +3065,54 @@
     $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
     let sw = null;
     const area = document.querySelector('main');
+    const shown = function () { return $('pastBox').hidden ? $('card') : ($('pastBox').lastChild || $('card')); };
+    const settle = function (node) {   // back to its place, softly
+      if (!node) return;
+      const from = node.style.transform;
+      node.style.transform = '';
+      if (from && node.animate) node.animate([{ transform: from }, { transform: 'translate3d(0, 0, 0)' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    };
     area.addEventListener('touchstart', function (e) {
       const t = e.touches[0];
-      sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target } : null;
+      if (sw) settle(sw.node);
+      sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target, node: shown(), axis: '' } : null;
+    }, { passive: true });
+    // While the finger moves, the card goes with it: fully sideways, a little up and down.
+    area.addEventListener('touchmove', function (e) {
+      if (!sw || anyDialogOpen()) return;
+      const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (!sw.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) sw.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (sw.axis === 'x') sw.node.style.transform = 'translate3d(' + dx + 'px, 0, 0)';
+      else if (sw.axis === 'y' && !scrolls(sw.el)) sw.node.style.transform = 'translate3d(0, ' + Math.max(-40, Math.min(40, dy * 0.3)) + 'px, 0)';
     }, { passive: true });
     area.addEventListener('touchend', function (e) {
       const s = sw, t = e.changedTouches[0];
       sw = null;
-      if (!s || !t || anyDialogOpen()) return;
-      swipe(t.clientX - s.x, t.clientY - s.y, Date.now() - s.at, s.el);
+      if (!s || !t) return;
+      const dx = t.clientX - s.x, dy = t.clientY - s.y, was = mode, at = pastAt, wide = s.node.offsetWidth || 320;
+      if (anyDialogOpen()) { settle(s.node); return; }
+      // sideways the next card comes in from the side the finger left
+      swipeFrom = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? wide + dx : -wide + dx) : 0;
+      const hold = s.node.style.transform;
+      s.node.style.transform = '';
+      const took = swipe(dx, dy, Date.now() - s.at, s.el);
+      swipeFrom = 0;
+      if (!took || (mode === was && pastAt === at && shown() === s.node)) { s.node.style.transform = hold; settle(s.node); }
     }, { passive: true });
-    area.addEventListener('touchcancel', function () { sw = null; }, { passive: true });
+    area.addEventListener('touchcancel', function () { if (sw) settle(sw.node); sw = null; }, { passive: true });
+  }
+  // A list that can still scroll under the finger keeps an up or down stroke for itself.
+  function scrolls(from) {
+    for (let n = from; n && n !== document.body && n.nodeType === 1; n = n.parentNode) {
+      if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true;
+    }
+    return false;
   }
   function swipe(dx, dy, ms, from) {
     const ax = Math.abs(dx), ay = Math.abs(dy);
-    if (Math.max(ax, ay) < 45 || ms > 900 || Math.min(ax, ay) > Math.max(ax, ay) * 0.6) return false;
+    if (Math.max(ax, ay) < 36 || ms > 1500 || Math.min(ax, ay) > Math.max(ax, ay) * 0.75) return false;
     if (ay > ax) {
-      // a list that can still scroll under the finger keeps the stroke for itself
-      for (let n = from; n && n !== document.body; n = n.parentNode) {
-        if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return false;
-      }
+      if (scrolls(from)) return false;
       if (dy < 0) { if (mode === 'preview') foldPreview(); else hintKey(); }
       else if (mode === 'history') offerGo();
       else if (offer && mode !== 'preview') openPreview();
