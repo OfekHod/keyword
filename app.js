@@ -786,7 +786,7 @@
     fill.style.transition = 'transform ' + seconds + 's linear';
     fill.style.transform = 'scaleX(0)';
   }
-  function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
+  function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -889,19 +889,20 @@
     // The old card is pushed off to the left, turning a little as a card in
     // the hand does, while the new one travels in from the right and settles.
     const far = Math.min(r.width + 80, r.left + r.width + 40);
+    ghost.style.willChange = 'transform, opacity';
     const out = ghost.animate(
-      [{ transform: 'translateX(0) rotate(0deg)', opacity: 1 },
-       { transform: 'translateX(' + (-far * 0.75) + 'px) rotate(-3deg)', opacity: 1, offset: 0.7 },
-       { transform: 'translateX(' + (-far) + 'px) rotate(-4deg)', opacity: 0 }],
-      { duration: 460, easing: 'cubic-bezier(.45, 0, .7, .4)', fill: 'forwards' });
+      [{ transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 1 },
+       { transform: 'translate3d(' + (-far * 0.55) + 'px, 0, 0) rotate(-2deg) scale(.98)', opacity: 0.7, offset: 0.55 },
+       { transform: 'translate3d(' + (-far) + 'px, 0, 0) rotate(-3deg) scale(.96)', opacity: 0 }],
+      { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
     out.onfinish = out.oncancel = function () { ghost.remove(); };
-    setTimeout(function () { ghost.remove(); }, 560); // in case the animation never reports back
+    setTimeout(function () { ghost.remove(); }, 760); // in case the animation never reports back
     card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
     card.animate(
-      [{ transform: 'translateX(' + far + 'px) rotate(3deg)', opacity: 0 },
-       { transform: 'translateX(' + far * 0.8 + 'px) rotate(2.4deg)', opacity: 1, offset: 0.12 },
-       { transform: 'translateX(0) rotate(0deg)', opacity: 1 }],
-      { duration: 520, easing: 'cubic-bezier(.2, .9, .25, 1)', id: 'slide' });
+      [{ transform: 'translate3d(' + far + 'px, 0, 0) rotate(2.5deg) scale(.97)', opacity: 0 },
+       { transform: 'translate3d(' + far * 0.5 + 'px, 0, 0) rotate(1.4deg) scale(.985)', opacity: 0.85, offset: 0.4 },
+       { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 1 }],
+      { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', id: 'slide' });
   }
 
   function next() {
@@ -1105,6 +1106,24 @@
         const alt = E.grade(w, dir, typed(), WORDS);
         if (alt.grade === 'correct' || alt.grade === 'almost') r = alt;
       });
+    }
+    // By ear, the German word itself typed instead of its meaning: that is the
+    // word, well heard. It is shown, and the meaning is asked for next.
+    if (current.listen && r.grade === 'wrong' && !r.empty) {
+      const de = E.grade(word, 'e2d', typed(), WORDS);
+      if (de.grade === 'correct' || de.grade === 'almost') {
+        current.listen = false;
+        current.since = 0;          // no fast answer after this
+        fastBar(0);
+        $('prompt').classList.remove('listening');
+        $('prompt').classList.add('heard-right');
+        $('prompt').textContent = E.display(word);
+        $('prompt').title = '';
+        $('label').firstChild.textContent = 'German → English';
+        setSub('Yes, that is the German word' + (de.grade === 'almost' ? ' (check its spelling above)' : '') + '. Now type its English meaning');
+        $('answer').value = '';
+        return;
+      }
     }
     if (r.grade === 'retry') {
       setSub('“' + E.display(r.synonym) + '” fits the meaning too, but another word is wanted here. Try again.', true);
@@ -2144,6 +2163,7 @@
 
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
+    hintOpen(false);   // the answer takes the room of the rule board
     $('prompt').classList.add('sentence');
     $('prompt').textContent = it.show || it.de;
     setSub(it.en);
