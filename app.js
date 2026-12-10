@@ -2028,7 +2028,7 @@
     $('card').hidden = true;
     renderOffer(past[at].word);
     if (past[at].animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      if (swipeFrom) past[at].animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      if (swipeFrom) past[at].animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)' });
       else past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     }
@@ -2069,7 +2069,7 @@
     goLabel(pastBack.go);
     renderOffer();
     if (card.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      if (swipeFrom) card.animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      if (swipeFrom) card.animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)' });
       else card.animate([{ transform: 'translateX(72px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     }
@@ -2642,6 +2642,12 @@
       try { player.src = SILENCE; const p = player.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }
     }
   }
+  let woke = false;
+  document.addEventListener('touchend', function () {
+    if (woke || !COARSE || playFin || !player.paused) return;
+    woke = true;
+    try { player.src = SILENCE; const p = player.play(); if (p && p.catch) p.catch(function () { woke = false; }); } catch (e) { woke = false; }
+  }, true);
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('keydown', unlock, true);
 
@@ -3029,7 +3035,8 @@
       kbCaps(true);
       return;
     }
-    if (kbInsert(kbShift ? k.toUpperCase() : k) && kbShift) kbCaps(false);
+    const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
+    if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
   }
   // ---- where a touch lands
   // Every key answers far beyond its own outline: by two thirds of its width to the
@@ -3125,9 +3132,11 @@
       held = b;
       b.classList.add('down');
       const k = b.dataset.k;
+      if (k === 'hear') return;   // on lifting, below
       kbKey(k);
       if (k === 'del') rpt = setTimeout(function () { rpt = setInterval(kbBack, 70); }, 380);   // held: it keeps deleting
     });
+    kb.addEventListener('pointerup', function () { if (held && held.dataset.k === 'hear') kbKey('hear'); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { kb.addEventListener(t, lift); });
     kb.addEventListener('click', function (e) { e.preventDefault(); });
     kb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -3195,12 +3204,33 @@
       const dx = t.clientX - s.x, dy = t.clientY - s.y, was = mode, at = pastAt, wide = s.node.offsetWidth || 320;
       if (anyDialogOpen()) { settle(s.node); return; }
       // sideways the next card comes in from the side the finger left
-      swipeFrom = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? wide + dx : -wide + dx) : 0;
+      // The two move as one strip: what is left of the way out for the old card is the way in for the next.
+      const side = Math.abs(dx) > Math.abs(dy), travel = Math.max(60, wide + 14 - Math.abs(dx)), dirX = dx < 0 ? -1 : 1;
+      swipeFrom = side ? -dirX * travel : 0;
       const hold = s.node.style.transform;
+      let ghost = null;
+      if (side && s.node.animate) {
+        s.node.style.transform = '';
+        const r = s.node.getBoundingClientRect();   // its place at rest; the way the finger took it is added below
+        ghost = s.node.cloneNode(true);
+        ghost.removeAttribute('id');
+        ghost.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+        ghost.classList.add('card-ghost');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.inert = true;
+        ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:3;flex:none;will-change:transform;transform:translate3d(' + dx + 'px, 0, 0);' +
+          'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+      }
       s.node.style.transform = '';
       const took = swipe(dx, dy, Date.now() - s.at, s.el);
       swipeFrom = 0;
-      if (!took || (mode === was && pastAt === at && shown() === s.node)) { s.node.style.transform = hold; settle(s.node); }
+      if (!took || (mode === was && pastAt === at && shown() === s.node)) { s.node.style.transform = hold; settle(s.node); return; }
+      if (ghost) {
+        area.appendChild(ghost);
+        const out = ghost.animate([{ transform: 'translate3d(' + dx + 'px, 0, 0)' }, { transform: 'translate3d(' + (dx + dirX * travel) + 'px, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)', fill: 'forwards' });
+        out.onfinish = out.oncancel = function () { ghost.remove(); };
+        setTimeout(function () { ghost.remove(); }, 420);
+      }
     }, { passive: true });
     area.addEventListener('touchcancel', function () { if (sw) settle(sw.node); sw = null; }, { passive: true });
   }
@@ -3229,7 +3259,15 @@
   }
   $('touchHear').addEventListener('click', function () {
     if (current && current.sent) { if (mode !== 'idle') sentenceReplay(); return; }
-    if (current && mode !== 'idle' && germanVisible()) say(current.word);
+    if (mode === 'history') { const w = past[pastAt] && past[pastAt].word; if (w) sayNow(w); return; }   // the card being looked at
+    if (current && mode !== 'idle' && germanVisible()) {
+      if (sayWait) { clearInterval(sayWait); sayWait = null; }
+      sayNow(current.word);   // asked for by hand: at once, over whatever is still sounding
+    } else {
+      // the German word is the answer here: nothing to hear before it is given
+      const k = document.querySelector('#gkb button[data-k="hear"]');
+      if (k) shake(k);
+    }
   });
 
   document.addEventListener('keydown', function (e) {
