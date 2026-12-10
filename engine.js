@@ -63,7 +63,7 @@
     halfLifeGrowth: 2,         // a right answer after a break multiplies that time, a wrong one divides it
     halfLifeMax: 60,           // longest half-life, in days
     gapShare: 0.5,             // share of the half-life that counts as "after a break"
-    autoNext: 5,               // seconds after a guess before the next card comes by itself (0 = wait for Enter)
+    autoNext: 10,              // seconds after a guess before the next card comes by itself (0 = wait for Enter)
     articleFactor: 0.9,        // and by this when only the article was wrong or missing
     cooldown: 3,               // questions before the same word may come back
     directionRun: 5,           // questions in a row in one direction before switching (0 = mixed)

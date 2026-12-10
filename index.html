@@ -39,7 +39,7 @@
   .bar { width: min(1180px, calc(100% - 48px)); height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
   .bar div { height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
   /* The card is anchored from the top, so it grows downward after a guess and the word stays put. */
-  main { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(16px, 7vh, 80px) 0 24px; }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(12px, 4vh, 48px) 0 24px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line);
     border-radius: 14px; padding: 32px 32px 28px; min-height: 330px;
@@ -48,7 +48,7 @@
   .card { display: flex; flex-direction: column; position: relative; }
   /* Time left for a fast answer: empties from the left. */
   /* Momentum and "next new words": two thin bars under the card. */
-  .meters { margin: 8px auto 18px; width: min(420px, 100%); display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+  .meters { margin: 8px auto 4px; width: min(420px, 100%); display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
   .meters[hidden], .meter[hidden] { display: none; }
   .meter { display: grid; grid-template-columns: 84px 1fr 96px; gap: 10px; align-items: center; }
   .meter.is-group { grid-template-columns: auto 1fr 44px; }
@@ -64,24 +64,28 @@
   .meter.is-group .mk { color: var(--ink); font-weight: 600; }
   .mnote { text-align: center; min-height: 16px; }
   /* The offer of a group: an arrow that floats under the card. */
-  .group-offer { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px auto 0; padding: 4px 14px 8px; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; border-radius: 12px; cursor: pointer; }
+  .group-offer { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 8px auto 0; padding: 4px 14px 8px; font: inherit; font-size: 19px; color: var(--muted); background: none; border: 0; border-radius: 12px; cursor: pointer; }
   .group-offer[hidden] { display: none; }
   .group-offer:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .group-offer b { color: var(--ink); font-weight: 600; }
-  .go-arrow { font-size: 20px; line-height: 1; color: var(--accent); animation: go-float 2.6s ease-in-out infinite; }
+  .go-arrow { font-size: 30px; line-height: 1; color: var(--accent); animation: go-float 2s ease-in-out infinite; }
   @keyframes go-float { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
-  .go-name { font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.25; }
-  .go-meta { display: flex; align-items: center; gap: 6px; }
-  .go-icon { width: 22px; height: 22px; object-fit: contain; }
-  .go-chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--ink); }
+  .go-name { font-size: 25px; font-weight: 600; color: var(--accent); line-height: 1.25; }
+  .go-meta { display: flex; align-items: center; gap: 9px; }
+  .group-offer kbd, .hint-offer kbd { font-size: 16px; }
+  /* The same arrow over the card, for the hint: it shows after a few quiet seconds. */
+  .hint-offer { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 auto 6px; padding: 4px 14px; height: 66px; font: inherit; font-size: 19px; color: var(--muted); background: none; border: 0; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .4s ease, transform .4s ease, visibility 0s linear .4s; }
+  .hint-offer.on { opacity: 1; visibility: visible; transform: none; transition: opacity .4s ease, transform .4s ease; }
+  .go-icon { width: 33px; height: 33px; object-fit: contain; }
+  .go-chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 12px; font-size: 17px; color: var(--ink); }
   .go-size { margin-left: 4px; }
   /* Details (F1): what each answer changed, newest first. */
-  .debug { margin-top: 14px; max-height: 260px; overflow-y: auto; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 14px 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); text-align: left; }
+  .debug { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; z-index: 5; overflow-y: auto; background: var(--card); border-left: 1px solid var(--line); padding: 16px 16px 20px; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); text-align: left; }
+  body.with-debug { padding-right: 320px; box-sizing: border-box; }
+  @media (max-width: 900px) { body.with-debug { padding-right: 0; } .debug { width: min(320px, 86vw); box-shadow: -8px 0 24px rgba(0, 0, 0, .12); } }
   .debug[hidden] { display: none; }
   .dbg-head { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
   .dbg-now { padding: 4px 0 6px; color: var(--ink); }
-  /* on a wide screen the panel stands beside the card */
-  @media (min-width: 1340px) { .debug { position: fixed; right: 24px; top: 96px; width: 300px; max-height: calc(100vh - 200px); margin: 0; background: var(--bg); } }
   .dbg-item { padding: 6px 0; border-top: 1px solid var(--line); }
   .dbg-item b { display: block; color: var(--ink); font-weight: 600; }
   .dbg-item.new b { color: var(--accent); }
@@ -190,6 +194,9 @@
     width: 100%; font: inherit; font-size: 24px; padding: 12px 14px; color: var(--ink);
     background: var(--bg); border: 1px solid var(--line); border-radius: 10px; outline: none;
   }
+  .answer-wrap { position: relative; }
+  .hint-prefix { position: absolute; left: 15px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 24px; color: var(--accent); font-weight: 600; white-space: pre; pointer-events: none; }
+  .hint-prefix[hidden] { display: none; }
   input.answer:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .verdict { font-weight: 700; font-size: 18px; margin-top: 18px; }
   .is-correct .verdict { color: var(--good); }
@@ -327,6 +334,7 @@
 </style>
 </head>
 <body>
+<aside class="debug" id="debug" hidden></aside>
 <header>
   <div class="brand">Key<span>Word</span></div>
   <div class="stats" id="stats"></div>
@@ -340,6 +348,7 @@
     <div class="meter" id="mConf"><span class="mk"></span><span class="mbar"><i></i><u hidden></u></span><span class="mv"></span></div>
     <div class="mnote" id="mNote"></div>
   </div>
+  <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span>Press <kbd>↑</kbd> for a hint</span><span class="go-arrow">↑</span></button>
   <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">
     <img class="word-icon" id="wordIcon" alt="" hidden>
@@ -359,7 +368,7 @@
         <div class="umlaut"><small>ue</small><button type="button" data-char="ü" tabindex="-1">ü</button></div>
         <div class="umlaut"><small>ss</small><button type="button" data-char="ß" tabindex="-1">ß</button></div>
       </div>
-      <input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer">
+      <div class="answer-wrap"><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></div>
       <div class="copy-msg" id="copyMsg"></div>
     </div>
 
@@ -376,7 +385,6 @@
   </section>
   <button type="button" class="group-offer" id="groupOffer" hidden></button>
   <div class="group-panel" id="groupPanel" aria-hidden="true"><div><div class="group-in" id="groupIn"></div></div></div>
-  <div class="debug" id="debug" hidden></div>
 </main>
 
 <footer>

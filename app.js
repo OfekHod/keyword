@@ -147,7 +147,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 5, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 6, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -201,6 +201,7 @@
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 6) && out.params.autoNext > 0) out.params.autoNext = Math.min(60, out.params.autoNext * 2);   // version 6: twice the time before the next card
       if (!(saved.pv >= 5)) {   // version 5: new words come sooner
         out.params.maxLearning = E.DEFAULTS.maxLearning;
         out.params.expansionThreshold = E.DEFAULTS.expansionThreshold;
@@ -747,7 +748,7 @@
     fill.style.transition = 'transform ' + seconds + 's linear';
     fill.style.transform = 'scaleX(0)';
   }
-  function setCard(cls) { fastBar(0); hintSync(cls); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
+  function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -810,6 +811,7 @@
 
   function next() {
     endHold();
+    if (nextWait) { clearInterval(nextWait); nextWait = null; }
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
     if (mode === 'history') historyClose();
@@ -878,6 +880,7 @@
   function showAnswerBox(german, placeholder) {
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
+    setPrefix('');
     $('umlauts').hidden = !german;
     const input = $('answer');
     input.value = '';
@@ -962,6 +965,7 @@
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
     $('keyHint').hidden = voiceOn();
+    nudge(!voiceOn());
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -1002,13 +1006,13 @@
     if (current.sent) { submitSentence(); return; }
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
     const voice = voiceOn();
-    let r = heard || E.grade(word, dir, $('answer').value, WORDS);
+    let r = heard || E.grade(word, dir, typed(), WORDS);
     // By ear, a word that sounds the same counts too (sie and Sie).
     if (current.listen && r.grade === 'wrong' && !r.empty) {
       const sound = E.display(word).toLowerCase();
       WORDS.forEach(function (w) {
         if (w.id === word.id || E.display(w).toLowerCase() !== sound || r.grade !== 'wrong') return;
-        const alt = E.grade(w, dir, $('answer').value, WORDS);
+        const alt = E.grade(w, dir, typed(), WORDS);
         if (alt.grade === 'correct' || alt.grade === 'almost') r = alt;
       });
     }
@@ -1367,7 +1371,7 @@
         function () { return speakAsync(c.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
     } else {
       sayText(c.de, 'de');
-      autoNext(right ? data.params.autoNext * 2000 : data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
+      autoNext(right ? data.params.autoNext * 1000 : data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
     }
   }
   // By voice: the sentence is said, then a tap starts the answer.
@@ -1541,13 +1545,47 @@
     }
     current.hint = true;
     fastBar(0);
-    input.value = text;
+    // what was typed so far stays, without the part the hint now covers
+    const had = input.value;
+    input.value = had.toLowerCase().indexOf(text.toLowerCase()) === 0 ? had.slice(text.length) : '';
+    setPrefix(text);
     input.focus();
-    input.setSelectionRange(text.length, text.length);
+    input.setSelectionRange(input.value.length, input.value.length);
     if (!current.practice) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
   }
+  // Five seconds without a key on a card that has a hint: an arrow over the
+  // card says so. It goes with the first key, the hint itself or the answer.
+  let nudgeTimer = null;
+  function nudge(on) {
+    clearTimeout(nudgeTimer);
+    nudgeTimer = null;
+    $('hintOffer').classList.remove('on');
+    if (!on) return;
+    const cur = current;
+    nudgeTimer = setTimeout(function () {
+      nudgeTimer = null;
+      if (current !== cur || mode !== 'question' || $('keyHint').hidden || cur.hint || anyDialogOpen()) return;
+      if (cur.gram && $('hintBoard').classList.contains('open')) return;
+      $('hintOffer').classList.add('on');
+    }, 5000);
+  }
+  // The hint is not part of the text box: it stands in front of what is
+  // typed, in blue, and the answer is read as the two together.
+  let prefix = '', basePad = null;
+  function setPrefix(text) {
+    const input = $('answer'), tag = $('hintPrefix');
+    if (basePad === null) basePad = parseFloat(getComputedStyle(input).paddingLeft) || 14;
+    prefix = text || '';
+    tag.textContent = prefix;
+    tag.style.fontSize = getComputedStyle(input).fontSize;
+    tag.hidden = !prefix;
+    // a space at the end of the hint (after an article) has no width of its own
+    input.style.paddingLeft = prefix ? (basePad + tag.getBoundingClientRect().width + (/\s$/.test(prefix) ? 8 : 1)) + 'px' : '';
+  }
+  function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
   function hintKey() {
     if (!current || $('keyHint').hidden) return;
+    nudge(false);
     if (current.gram) toggleHint(); else wordHint();
   }
 
@@ -1759,6 +1797,7 @@
   function renderDebug() {
     const box = $('debug');
     box.hidden = !data.debug;
+    document.body.classList.toggle('with-debug', !!data.debug);
     $('toggleDebug').className = data.debug ? 'on' : '';
     if (!data.debug) return;
     box.textContent = '';
@@ -1915,6 +1954,7 @@
     const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
     if (voiceOn()) { voiceGrammar(what); return; }
     setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
+    nudge(true);
     showAnswerBox(true, '');
   }
   // After a miss: the missing words are typed while the sentence is on screen
@@ -2049,7 +2089,7 @@
       sayText(it.de, 'de');
       if (!right) grammarCopy();
       else if (roundDone) celebrate();
-      else autoNext(data.params.autoNext * (it.verb ? 1000 : 4000));   // time to read the whole sentence
+      else autoNext(data.params.autoNext * (it.verb ? 1000 : 2000));   // time to read the whole sentence
     }
   }
   // By voice: the English sentence is said, then a tap starts the answer.
@@ -2660,13 +2700,38 @@
 
   // -------------------------------------------------------------- keyboard
 
+  // Is a recording or the voice still talking?
+  function speaking() {
+    return !!((playing && !playing.paused && !playing.ended) || playFin || (synth && synth.speaking));
+  }
+  function hush() {
+    if (playing) playing.pause();
+    if (playFin) playFin('stop');
+    if (synth && (synth.speaking || synth.pending)) synth.cancel();
+  }
+  // Enter on a card with its answer, while its word is still being said: the
+  // next card comes when the voice is done, so two voices never overlap.
+  // Enter once more does not wait any longer.
+  let nextWait = null;
+  function nextWhenQuiet() {
+    if (nextWait) { clearInterval(nextWait); nextWait = null; hush(); next(); return; }
+    if (voiceOn() || !speaking()) { next(); return; }
+    endHold();
+    const until = Date.now() + 4000;
+    nextWait = setInterval(function () {
+      if (speaking() && Date.now() < until) return;
+      clearInterval(nextWait);
+      nextWait = null;
+      if (mode === 'feedback' && !anyDialogOpen()) next();
+    }, 60);
+  }
   function enterAction() {
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
-    else if (mode === 'feedback') next();
+    else if (mode === 'feedback') nextWhenQuiet();
   }
   // The label of the Enter key, which a phone shows as a button.
   function goLabel(text) {
@@ -2863,6 +2928,8 @@
   });
 
   $('openHint').addEventListener('click', function () { hintKey(); if (typing()) $('answer').focus(); });
+  $('hintOffer').addEventListener('click', function (e) { e.stopPropagation(); hintKey(); if (typing()) $('answer').focus(); });
+  $('answer').addEventListener('input', function () { if (mode === 'question' && current && !current.hint && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
   $('ignoreWord').addEventListener('click', function (e) { e.stopPropagation(); ignoreWord(); });
