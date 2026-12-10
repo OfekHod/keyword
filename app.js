@@ -2963,7 +2963,7 @@
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
       { keys: ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
-      { keys: ['back', 'hint', 'hear', ' ', 'go'] }
+      { keys: ['hear', ' ', 'go'] }
     ];
     const face = { shift: '⇧', del: '⌫', back: '←', hint: '↑', hear: '🔊', ' ': 'space', go: 'Check' };
     const kb = $('gkb');
@@ -3028,9 +3028,41 @@
     $('answer').setAttribute('inputmode', 'none');   // the phone's own keyboard stays away
     $('gkb').setAttribute('aria-hidden', 'false');
     kbBuild();
-    // the hint key glows where the arrow above the card would float
-    new MutationObserver(function () { if ($('gkHint')) $('gkHint').classList.toggle('pulse', $('hintOffer').classList.contains('on')); })
-      .observe($('hintOffer'), { attributes: true, attributeFilter: ['class'] });
+    // The arrows are swipes over the card: left for the card before, right
+    // forward again, up for the hint (or to fold a group back), down for the group.
+    $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
+    let sw = null;
+    const area = document.querySelector('main');
+    area.addEventListener('touchstart', function (e) {
+      const t = e.touches[0];
+      sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target } : null;
+    }, { passive: true });
+    area.addEventListener('touchend', function (e) {
+      const s = sw, t = e.changedTouches[0];
+      sw = null;
+      if (!s || !t || anyDialogOpen()) return;
+      swipe(t.clientX - s.x, t.clientY - s.y, Date.now() - s.at, s.el);
+    }, { passive: true });
+    area.addEventListener('touchcancel', function () { sw = null; }, { passive: true });
+  }
+  function swipe(dx, dy, ms, from) {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 45 || ms > 900 || Math.min(ax, ay) > Math.max(ax, ay) * 0.6) return false;
+    if (ay > ax) {
+      // a list that can still scroll under the finger keeps the stroke for itself
+      for (let n = from; n && n !== document.body; n = n.parentNode) {
+        if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return false;
+      }
+      if (dy < 0) { if (mode === 'preview') foldPreview(); else hintKey(); }
+      else if (mode === 'history') offerGo();
+      else if (offer && mode !== 'preview') openPreview();
+    }
+    else if (dx < 0) historyBack();
+    else if (mode === 'history') historyForward();
+    return true;
+  }
+  window.kwSwipe = swipe;   // for tests
+  if (PHONE) {
   }
   $('touchHear').addEventListener('click', function () {
     if (current && current.sent) { if (mode !== 'idle') sentenceReplay(); return; }

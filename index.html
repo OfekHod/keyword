@@ -432,7 +432,7 @@
   body.phone .stats .stat b { font-size: 15px; }
   body.phone .stats .stat span { font-size: 10px; }
   body.phone .menu-btn { display: block; flex: none; font: inherit; font-size: 20px; line-height: 1; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
-  body.phone .bar, body.phone footer, body.phone #pool, body.phone #meters, body.phone #hintOffer, body.phone .umlauts, body.phone .touch-row, body.phone .debug { display: none !important; }
+  body.phone .bar, body.phone footer, body.phone #pool, body.phone #meters, body.phone .umlauts, body.phone .touch-row, body.phone .debug { display: none !important; }
   body.phone main { position: relative; width: calc(100% - 16px); flex: 1 1 0; min-height: 0; padding: 4px 0 6px; }
   body.phone .card, body.phone .past-box:not([hidden]) { flex: 1 1 0; min-height: 0; height: auto; }
   body.phone .past-box:not([hidden]) { display: flex; flex-direction: column; }
@@ -477,7 +477,10 @@
   body.phone .group-offer .go-line, body.phone .group-offer .go-meta { display: none; }
   body.phone .group-offer .go-arrow { font-size: 18px; animation-duration: 1.4s; }
   body.phone .group-offer .go-name { font-size: 17px; }
-  body.phone .group-offer::after { content: 'tap to practice'; font-size: 12px; color: var(--muted); }
+  body.phone .group-offer::after { content: 'swipe down to practice'; font-size: 12px; color: var(--muted); }
+  body.phone .hint-offer { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; margin: 0; padding: 0 10px; flex-direction: row-reverse; justify-content: center; gap: 8px; background: var(--bg); font-size: 14px; z-index: 3; transform: none; }
+  body.phone .hint-offer .go-arrow { font-size: 18px; }
+  body.phone main { touch-action: none; }
   /* the keyboard */
   body.phone .gkb { display: flex; flex-direction: column; gap: 6px; flex: none; width: 100%; box-sizing: border-box; padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--ink) 9%, var(--bg)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -493,8 +496,6 @@
   .gkb .sp { flex: 3.2 1 0; font-size: 13px; color: var(--muted); }
   .gkb .go { flex: 3 1 0; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; }
   .gkb .go.down { background: color-mix(in srgb, var(--accent) 80%, #000); }
-  .gkb .hint.pulse { animation: kb-pulse 1.4s ease-in-out infinite; }
-  @keyframes kb-pulse { 50% { background: color-mix(in srgb, var(--accent) 45%, var(--card)); } }
   .gkb.caps .ch { text-transform: uppercase; }
   .gkb button[disabled] { opacity: .35; }
 </style>
