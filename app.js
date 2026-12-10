@@ -2989,6 +2989,65 @@
     }
     if (kbInsert(kbShift ? k.toUpperCase() : k) && kbShift) kbCaps(false);
   }
+  // ---- where a touch lands
+  // Every key answers far beyond its own outline: by half its width to the
+  // sides and a third of its height up and down, so the areas of neighbours
+  // overlap. The middle of a key (its core) is its own alone. Where areas
+  // overlap, the key that continues the right answer wins; if none or several
+  // do, the one whose middle is nearest.
+  const KB_X = 0.5, KB_Y = 0.34, KB_CORE = 0.2;
+  function kbZones() {
+    return Array.from($('gkb').querySelectorAll('button')).map(function (b) {
+      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 26), my = r.height * KB_Y;
+      return { b: b, k: b.dataset.k, r: r, cx: r.left + r.width / 2, cy: r.top + r.height / 2,
+        out: { l: r.left - mx, r: r.right + mx, t: r.top - my, b: r.bottom + my },
+        core: { l: r.left + r.width * KB_CORE, r: r.right - r.width * KB_CORE, t: r.top + r.height * KB_CORE, b: r.bottom - r.height * KB_CORE } };
+    });
+  }
+  // What the right answer has next, given what stands in the box: letters, a space, or an article key.
+  function kbWanted() {
+    const box = kbBox(), want = {};
+    if (!box || !current || !current.word || current.adv) return want;
+    const w = current.word, s = box.selectionStart === null ? box.value.length : box.selectionStart;
+    if (s !== box.value.length) return want;
+    const had = (prefix + box.value).toLowerCase();
+    const targets = box.lang === 'de' ? [E.display(w)] : w.en.map(function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').trim(); });
+    targets.forEach(function (t) {
+      const low = t.toLowerCase();
+      if (low.indexOf(had) !== 0 || low.length <= had.length) return;
+      want[low.charAt(had.length)] = true;
+      if (!had && /^(der|die|das) /.test(low)) want[low.slice(0, 3)] = true;
+    });
+    return want;
+  }
+  function kbPick(x, y) {
+    if (!(x > 0 || y > 0)) return null;
+    const inside = function (q) { return x >= q.l && x <= q.r && y >= q.t && y <= q.b; };
+    const cands = kbZones().filter(function (z) { return inside(z.out); });
+    if (!cands.length) return null;
+    const own = cands.filter(function (z) { return inside(z.core); })[0];
+    if (own) return own.b;
+    // Check, delete, shift and the speaker are never taken over on their own face.
+    const on = cands.filter(function (z) { return x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom; })[0];
+    if (on && !(on.k.length === 1 || /^d(er|ie|as)$/.test(on.k))) return on.b;
+    const want = kbWanted(), fit = cands.filter(function (z) { return want[z.k]; });
+    const pool = fit.length ? fit : cands;
+    const far = function (z) { const dx = (x - z.cx) / z.r.width, dy = (y - z.cy) / z.r.height; return dx * dx + dy * dy; };
+    return pool.reduce(function (best, z) { return far(z) < far(best) ? z : best; }).b;
+  }
+  // ?kbzones=1 draws the areas over the keyboard: each key's whole area, and its core.
+  function kbDraw() {
+    document.querySelectorAll('.kb-zones').forEach(function (n) { n.remove(); });
+    const lay = el('div', 'kb-zones');
+    kbZones().forEach(function (z, i) {
+      const hue = (i * 47) % 360, a = el('i', 'z'), c = el('i', 'c');
+      a.style.cssText = 'left:' + z.out.l + 'px;top:' + z.out.t + 'px;width:' + (z.out.r - z.out.l) + 'px;height:' + (z.out.b - z.out.t) + 'px;background:hsl(' + hue + ' 85% 50% / .10);border-color:hsl(' + hue + ' 85% 38%)';
+      c.style.cssText = 'left:' + z.core.l + 'px;top:' + z.core.t + 'px;width:' + (z.core.r - z.core.l) + 'px;height:' + (z.core.b - z.core.t) + 'px;border-color:hsl(' + hue + ' 80% 30%)';
+      lay.appendChild(a);
+      lay.appendChild(c);
+    });
+    document.body.appendChild(lay);
+  }
   function kbBuild() {
     const rows = [
       { keys: ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
@@ -3017,7 +3076,7 @@
     let rpt = null, held = null;
     const lift = function () { if (held) held.classList.remove('down'); held = null; clearTimeout(rpt); clearInterval(rpt); rpt = null; };
     kb.addEventListener('pointerdown', function (e) {
-      const b = e.target.closest ? e.target.closest('button') : null;
+      const b = kbPick(e.clientX, e.clientY) || (e.target.closest ? e.target.closest('button') : null);
       e.preventDefault();
       if (!b) return;
       lift();
@@ -3060,6 +3119,8 @@
     $('answer').setAttribute('inputmode', 'none');   // the phone's own keyboard stays away
     $('gkb').setAttribute('aria-hidden', 'false');
     kbBuild();
+    if (/[?&]kbzones=1/.test(location.search)) { setTimeout(kbDraw, 1500); window.addEventListener('resize', kbDraw); }
+    window.kwPick = function (x, y) { const b = kbPick(x, y); return b ? b.dataset.k : ''; };   // for tests
     // The arrows are swipes over the card: right for the card before, left
     // forward again, up for the hint (or to fold a group back), down for the group.
     $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
