@@ -152,7 +152,7 @@
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
-      groupIds: {}, groupDone: {}, verbs: {}, group: null, ignored: {} };
+      groupIds: {}, groupDone: {}, verbs: {}, group: null, ignored: {}, debug: false };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -197,6 +197,7 @@
       out.groupDone = obj(saved.groupDone);
       out.verbs = obj(saved.verbs);
       out.ignored = obj(saved.ignored);
+      out.debug = !!saved.debug;
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
@@ -564,51 +565,35 @@
 
   function renderStats() {
     const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode);
-    const a1 = s.a1Percent >= 10 ? Math.round(s.a1Percent) : Math.round(s.a1Percent * 10) / 10;
     const box = $('stats');
     box.textContent = '';
+    const item = function (node, title) { const d = el('span', 'stat'); d.appendChild(node); if (title) d.title = title; box.appendChild(d); return d; };
     const known = el('button', '', '');
     known.type = 'button';
     known.title = 'Open the list of words you have mastered';
     known.appendChild(el('b', '', String(s.mastered)));
     known.appendChild(document.createTextNode(s.mastered === 1 ? ' word mastered' : ' words mastered'));
     known.addEventListener('click', function () { openWords('mastered'); });
-    box.appendChild(known);
-    if (s.unfinished > 0) {
-      const open = el('span', '', ' · ' + s.unfinished + ' not mastered yet');
-      open.title = 'Words in play that you are still learning';
-      box.appendChild(open);
-    }
-    if (s.pending > 0) {
-      const wait = el('span', 'pending', ' · ' + s.pending + ' resting');
-      wait.title = 'Confident enough, and mastered with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.';
-      box.appendChild(wait);
-    }
-    if (s.refresh > 0) {
-      const again = el('span', 'refresh', ' · ' + s.refresh + ' to refresh');
-      again.title = 'Mastered before, faded with time since. One right answer after the break brings a word back.';
-      box.appendChild(again);
-    }
-    box.appendChild(document.createTextNode(' · '));
-    box.appendChild(el('b', '', a1 + '%'));
-    box.appendChild(document.createTextNode(' to A1 '));
-    const cnt = el('span', 'count', s.a1Mastered + '/' + s.a1Total);
-    cnt.title = 'A1 words mastered out of all A1 words';
-    box.appendChild(cnt);
-    const only = data.mode === 'a1' ? null : modeOnly();
-    if (only) {
-      const what = data.mode === 'a2' ? 'A2' : 'class';
+    item(known);
+    if (s.unfinished > 0) item(document.createTextNode(s.unfinished + ' not mastered yet'), 'Words in play that you are still learning');
+    if (s.pending > 0) item(document.createTextNode(s.pending + ' resting'), 'Confident enough, and mastered with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.').classList.add('pending');
+    if (s.refresh > 0) item(document.createTextNode(s.refresh + ' to refresh'), 'Mastered before, faded with time since. One right answer after the break brings a word back.').classList.add('refresh');
+    // How far the vocabulary of the current mode is mastered: only that one.
+    let share = s.a1Percent, count = s.a1Mastered + '/' + s.a1Total, what = 'the A1 vocabulary';
+    if (data.mode !== 'a1') {
+      const only = modeOnly();
       const ids = Object.keys(only).filter(function (id) { return only[id] && byId[id]; });
       const done = ids.filter(function (id) { return E.isMastered(data.state, id, data.params); }).length;
-      const share = ids.length ? 100 * done / ids.length : 0;
-      box.appendChild(document.createTextNode(' · '));
-      box.appendChild(el('b', '', (share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%'));
-      box.appendChild(document.createTextNode(' of ' + what + ' '));
-      const cc = el('span', 'count', done + '/' + ids.length);
-      cc.title = (what === 'A2' ? 'A2' : 'Class') + ' words mastered out of all ' + what + ' words';
-      box.appendChild(cc);
+      share = ids.length ? 100 * done / ids.length : 0;
+      count = done + '/' + ids.length;
+      what = data.mode === 'a2' ? 'the A2 vocabulary' : 'your class vocabulary';
     }
-    $('barFill').style.width = Math.min(100, s.a1Percent) + '%';
+    const part = el('span', '');
+    part.appendChild(el('b', '', (share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%'));
+    part.appendChild(document.createTextNode(' of ' + what + ' '));
+    part.appendChild(el('span', 'count', count));
+    item(part, 'Words mastered out of all words of this mode');
+    $('barFill').style.width = Math.min(100, share) + '%';
 
     const pool = $('pool');
     pool.textContent = '';
@@ -1125,14 +1110,14 @@
     if (r.articleWrong) notes.appendChild(el('div', '', 'The article is ' + word.art + '.'));
     if (r.articleMissing) notes.appendChild(el('div', '', 'The article is missing: ' + word.art + '.'));
     if (r.caseWrong) notes.appendChild(el('div', '', 'Check the capital letters: nouns start with a capital, other words do not.'));
-    notes.appendChild(el('div', '', conf));
-    if (fadeNote) notes.appendChild(el('div', '', fadeNote));
-    // Mastery needs both directions, so the other one is shown while it is short.
+    // The numbers behind the card are not shown on it: they go to the details panel (F1).
+    const lines = conf.split(' · ');
+    if (fadeNote) lines.push(fadeNote);
     const otherCard = E.card(data.state, word.id, toGerman ? 'd2e' : 'e2d');
-    if (otherCard && E.conf(otherCard, data.params) < data.params.masteredAt) {
-      notes.appendChild(el('div', '', (toGerman ? 'German → English' : 'English → German') + ' is at ' + pct(E.conf(otherCard, data.params)) +
-        ' · mastered when both reach ' + pct(data.params.masteredAt)));
-    }
+    if (otherCard) lines.push((toGerman ? 'German → English' : 'English → German') + ' is at ' + pct(E.conf(otherCard, data.params)) + ' (mastered when both reach ' + pct(data.params.masteredAt) + ')');
+    if (round) lines.push('Group ' + round.title + ': ' + pct(groupInfo(round.kind, round.id).progress) + ' done');
+    else { const m = momentum(); lines.push('Momentum ' + (m === null ? 'not known yet' : pct(m)) + (focusOnly() ? ', focus on ' + Object.keys(focusOnly()).length + ' words' : '')); }
+    debugLog(E.display(word) + ' · ' + (toGerman ? 'English → German' : 'German → English') + (current.listen ? ' by ear' : '') + ' · ' + $('verdict').textContent, lines);
 
     $('prompt').textContent = toGerman ? meanings(word) : E.display(word);
     setSub('');
@@ -1633,11 +1618,11 @@
     offerKey = key;
     box.textContent = '';
     box.appendChild(el('span', 'go-arrow', '↓'));
+    box.appendChild(el('span', 'go-name', offer.title));
     const line = el('span', 'go-line');
     line.appendChild(document.createTextNode('Press '));
     line.appendChild(el('kbd', '', '↓'));
-    line.appendChild(document.createTextNode(offer.kind === 'verb' ? ' to practise the tenses of ' : ' to practise the group '));
-    line.appendChild(el('b', '', offer.kind === 'verb' ? offer.id : offer.title));
+    line.appendChild(document.createTextNode(offer.kind === 'verb' ? ' to practise these tenses' : ' to practise the group'));
     box.appendChild(line);
     const meta = el('span', 'go-meta');
     if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
@@ -1746,6 +1731,33 @@
     save();
     next();
   }
+  // ---- details (F1)
+  // What a card did to the numbers: one entry per answer, the newest on top,
+  // in a panel that can be scrolled back. Not part of the regular screen.
+  const dbg = [];
+  function debugLog(title, lines) {
+    dbg.unshift({ title: title, lines: lines.filter(function (x) { return !!x; }), n: (data.state.q || 0) });
+    if (dbg.length > 40) dbg.pop();
+    renderDebug();
+  }
+  function renderDebug() {
+    const box = $('debug');
+    box.hidden = !data.debug;
+    $('toggleDebug').className = data.debug ? 'on' : '';
+    if (!data.debug) return;
+    box.textContent = '';
+    box.appendChild(el('div', 'dbg-head', 'Details · newest first · F1 closes'));
+    if (!dbg.length) box.appendChild(el('div', 'dbg-empty', 'Answer a card and what it changed is listed here.'));
+    dbg.forEach(function (e, i) {
+      const item = el('div', 'dbg-item' + (i === 0 ? ' new' : ''));
+      item.appendChild(el('b', '', e.title));
+      e.lines.forEach(function (l) { item.appendChild(el('div', '', l)); });
+      box.appendChild(item);
+    });
+    box.scrollTop = 0;
+  }
+  function toggleDebug() { data.debug = !data.debug; save(); renderDebug(); }
+
   // ---- the last cards again
   // Left arrow slides back to the card before, as it looked with its answer
   // (up to five of them); right arrow comes forward again. Looking only:
@@ -1972,7 +1984,8 @@
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
-    notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' : it.verb ? verbNote :
+    if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + $('verdict').textContent, [verbNote, 'Tenses of ' + it.base + ': ' + pct(groupInfo('verb', it.base).progress) + ' done']);
+    else notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
       right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
     if (over) notes.appendChild(el('div', '', s.summary));
     if (roundDone) $('verdict').textContent += ' · group finished!';
@@ -2671,6 +2684,7 @@
     }
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
+    if (e.key === 'F1') { e.preventDefault(); if (!e.repeat) toggleDebug(); return; }
     if (e.key === 'F8') { e.preventDefault(); if (!e.repeat) ignoreWord(); return; }
     // Esc: out of an unfolded group, then out of a group round, then the settings.
     if (e.key === 'Escape') { e.preventDefault(); escAction(); return; }
@@ -2825,6 +2839,7 @@
   });
 
   $('openHint').addEventListener('click', function () { hintKey(); if (typing()) $('answer').focus(); });
+  $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
   $('ignoreWord').addEventListener('click', function (e) { e.stopPropagation(); ignoreWord(); });
   $('groupOffer').addEventListener('click', function (e) { e.stopPropagation(); openPreview(); });
@@ -3325,6 +3340,7 @@
   showClassMode();
   showVoiceMode();
   buildFields();
+  renderDebug();
   loadVoices();
   if (synth) synth.addEventListener('voiceschanged', loadVoices);
   next();
