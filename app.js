@@ -860,7 +860,7 @@
       { transform: 'translateX(' + wOld + 'px)', clipPath: 'inset(0 ' + wOld + 'px 0 0)' }
     ], { delay: wait + run * meet, duration: run * (1 - meet), easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
     out.onfinish = out.oncancel = function () { old.remove(); };
-    const pop = tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: 0.45 }, { transform: 'scale(1)' }], { delay: wait + run, duration: 380, easing: 'ease-out' });
+    const pop = tab.animate([{ transform: 'scale(1)', easing: 'cubic-bezier(.4, 0, .6, 1)' }, { transform: 'scale(1.32)', offset: 0.5, easing: 'cubic-bezier(.4, 0, .6, 1)' }, { transform: 'scale(1)' }], { delay: wait + run, duration: 1000 });
     void pop;
   }
   // The flag in the corner of the card: the language of what is shown on it.
@@ -1273,7 +1273,7 @@
     } else if (!voice) {
       // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
       const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0;
-      autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1500 : 0) : data.params.autoNext * 1000);
+      autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 2500 : 0) : data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
   }
