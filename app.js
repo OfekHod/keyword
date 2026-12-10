@@ -1298,7 +1298,7 @@
     $('keyTab').hidden = false;
     renderStats();
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
-    if (!voice && (toGerman ? r.grade !== 'correct' : r.grade === 'wrong')) startCopy();
+    if (!voice && (toGerman ? r.grade !== 'correct' : r.grade === 'wrong')) { startCopy(); renderOffer(); }
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
@@ -1309,7 +1309,7 @@
       if (voice) { fanfare(); confetti(); } else celebrate();
     } else if (!voice) {
       // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
-      const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0;
+      const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0 && !offer;   // an invite to a group gets the usual time
       autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1400 : 0) : data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
@@ -1837,7 +1837,7 @@
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
     const box = $('groupOffer');
-    const word = forWord || (current && current.word && !current.adv && !current.gram && !current.sent && mode === 'feedback' ? current.word : null);   // only once the card is answered
+    const word = forWord || (current && current.word && !current.adv && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
     const can = !data.group && !preview && !!word;
     offer = can ? offerFor(word) : null;
     box.hidden = !offer;
