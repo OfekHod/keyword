@@ -1794,7 +1794,7 @@
     offerKey = key;
     box.textContent = '';
     box.appendChild(el('span', 'go-arrow', '↓'));
-    box.appendChild(el('span', 'go-name', offer.title));
+    box.appendChild(el('span', 'go-name', offer.title + ' · ' + pct(offer.progress)));
     const line = el('span', 'go-line');
     line.appendChild(document.createTextNode('Press '));
     line.appendChild(el('kbd', '', '↓'));
@@ -1812,7 +1812,7 @@
         else meta.appendChild(chip(byId[id].de));
       });
     }
-    meta.appendChild(el('span', 'go-size', offer.size + ' · ' + pct(offer.progress) + ' done'));
+    meta.appendChild(el('span', 'go-size', offer.size));
     box.appendChild(meta);
   }
   // The group unfolded under the card: every word with its answer.
