@@ -1022,6 +1022,7 @@
     input.placeholder = placeholder;
     input.lang = german ? 'de' : 'en';
     input.focus();
+    paintMarks();
   }
 
   // First look at a new word, in two steps on the same purple card. First a
@@ -1754,6 +1755,48 @@
       wide = ctx.measureText(prefix).width + (parseFloat(cs.letterSpacing) || 0) * Array.from(prefix).length;
     }
     input.style.paddingLeft = prefix ? (basePad + wide) + 'px' : '';
+    paintMarks();
+  }
+  // Every text the box would take as right: the German word, or each English
+  // meaning (with and without "to"); by ear, either. Nothing for a word met
+  // on an adventure before it has been answered.
+  function answerTargets() {
+    if (!current || !current.word || current.gram || current.sent || !typing()) return [];
+    if (current.adv && mode === 'question') return [];
+    const w = current.word, de = [E.display(w)], en = [];
+    w.en.forEach(function (m) {
+      const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+      [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
+    });
+    if (mode === 'question' && current.listen) return en.concat(de);
+    return $('answer').lang === 'de' ? de : en;
+  }
+  // While typing: each letter on light green when it is the letter of the
+  // answer at that place, on light red when it is not.
+  function paintMarks() {
+    const input = $('answer'), box = $('typeMarks');
+    if (!box) return;
+    const v = input.value, targets = v ? answerTargets() : [];
+    box.textContent = '';
+    if (!targets.length) return;
+    const full = (prefix + v).toLowerCase(), skip = Array.from(prefix).length;
+    let best = null, bestN = -1;
+    targets.forEach(function (t) {
+      const low = Array.from(t.toLowerCase()), f = Array.from(full);
+      let n = 0;
+      while (n < f.length && n < low.length && f[n] === low[n]) n++;
+      if (n > bestN) { bestN = n; best = low; }
+    });
+    const cs = getComputedStyle(input), line = el('span', 'tm-line');
+    box.style.font = cs.font;
+    box.style.letterSpacing = cs.letterSpacing;
+    box.style.paddingLeft = (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + 'px';
+    box.style.paddingRight = (parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth)) + 'px';
+    Array.from(v).forEach(function (ch, i) {
+      line.appendChild(el('span', ch.toLowerCase() === best[skip + i] ? 'tm-ok' : 'tm-bad', ch));
+    });
+    line.style.transform = input.scrollLeft ? 'translateX(' + (-input.scrollLeft) + 'px)' : '';
+    box.appendChild(line);
   }
   function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
   function hintKey() {
@@ -3056,12 +3099,11 @@
   // What the right answer has next, given what stands in the box: letters, a space, or an article key.
   function kbWanted() {
     const box = kbBox(), want = {};
-    if (!box || !current || !current.word || current.adv) return want;
-    const w = current.word, s = box.selectionStart === null ? box.value.length : box.selectionStart;
+    if (!box) return want;
+    const s = box.selectionStart === null ? box.value.length : box.selectionStart;
     if (s !== box.value.length) return want;
     const had = (prefix + box.value).toLowerCase();
-    const targets = box.lang === 'de' ? [E.display(w)] : w.en.map(function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').trim(); });
-    targets.forEach(function (t) {
+    answerTargets().forEach(function (t) {
       const low = t.toLowerCase();
       if (low.indexOf(had) !== 0 || low.length <= had.length) return;
       want[low.charAt(had.length)] = true;
@@ -3189,13 +3231,13 @@
       if (sw) settle(sw.node);
       sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target, node: shown(), axis: '' } : null;
     }, { passive: true });
-    // While the finger moves, the card goes with it: fully sideways, a little up and down.
+    // While the finger moves sideways, the card goes with it.
     area.addEventListener('touchmove', function (e) {
       if (!sw || anyDialogOpen()) return;
       const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
       if (!sw.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 10) sw.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       if (sw.axis === 'x') sw.node.style.transform = 'translate3d(' + dx + 'px, 0, 0)';
-      else if (sw.axis === 'y' && !scrolls(sw.el)) sw.node.style.transform = 'translate3d(0, ' + Math.max(-40, Math.min(40, dy * 0.3)) + 'px, 0)';
+      // up and down the card stays in its place: only the hint or the group unfolds
     }, { passive: true });
     area.addEventListener('touchend', function (e) {
       const s = sw, t = e.changedTouches[0];
@@ -3476,6 +3518,7 @@
       if (PHONE) kbCaps(true);   // the noun starts with a capital
     }
   });
+  ['input', 'keyup', 'scroll', 'focus', 'blur'].forEach(function (t) { $('answer').addEventListener(t, paintMarks); });
   $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });

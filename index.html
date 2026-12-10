@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211010654';
+window.KW_V = '20261211011019';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -281,10 +281,14 @@ window.KW_V = '20261211010654';
   .umlaut button:hover { border-color: var(--accent); }
   input.answer {
     width: 100%; font: inherit; font-size: 24px; padding: 12px 14px; color: var(--ink);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; outline: none;
+    background: transparent; border: 1px solid var(--line); border-radius: 10px; outline: none; position: relative; z-index: 1;
   }
-  .answer-wrap { position: relative; }
-  .hint-prefix { position: absolute; left: 15px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 24px; color: var(--accent); font-weight: 600; white-space: pre; pointer-events: none; z-index: 1; }
+  .answer-wrap { position: relative; background: var(--bg); border-radius: 10px; }
+  .type-marks { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; border-radius: 10px; pointer-events: none; color: transparent; white-space: pre; box-sizing: border-box; }
+  .type-marks .tm-line { display: inline-block; white-space: pre; }
+  .type-marks .tm-ok { background: rgba(52, 168, 83, .24); border-radius: 3px; padding: 3px 0; }
+  .type-marks .tm-bad { background: rgba(224, 62, 62, .26); border-radius: 3px; padding: 3px 0; }
+  .hint-prefix { position: absolute; left: 15px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 24px; color: var(--accent); font-weight: 600; white-space: pre; pointer-events: none; z-index: 2; }
   .hint-prefix[hidden] { display: none; }
   input.answer:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .verdict { font-weight: 700; font-size: 18px; margin-top: 18px; }
@@ -565,7 +569,7 @@ window.KW_V = '20261211010654';
         <div class="umlaut"><small>ue</small><button type="button" data-char="ü" tabindex="-1">ü</button></div>
         <div class="umlaut"><small>ss</small><button type="button" data-char="ß" tabindex="-1">ß</button></div>
       </div>
-      <div class="answer-wrap"><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></div>
+      <div class="answer-wrap"><div class="type-marks" id="typeMarks" aria-hidden="true"></div><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></div>
       <div class="copy-msg" id="copyMsg"></div>
     </div>
 
@@ -674,17 +678,17 @@ window.KW_V = '20261211010654';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211010654"></script>
-<script src="a1.js?v=20261211010654"></script>
-<script src="a2.js?v=20261211010654"></script>
-<script src="icons.js?v=20261211010654"></script>
-<script src="audio.js?v=20261211010654"></script>
-<script src="audio-en.js?v=20261211010654"></script>
-<script src="sentences.js?v=20261211010654"></script>
-<script src="grammar.js?v=20261211010654"></script>
-<script src="groups.js?v=20261211010654"></script>
-<script src="verbs.js?v=20261211010654"></script>
-<script src="engine.js?v=20261211010654"></script>
-<script src="app.js?v=20261211010654"></script>
+<script src="words.js?v=20261211011019"></script>
+<script src="a1.js?v=20261211011019"></script>
+<script src="a2.js?v=20261211011019"></script>
+<script src="icons.js?v=20261211011019"></script>
+<script src="audio.js?v=20261211011019"></script>
+<script src="audio-en.js?v=20261211011019"></script>
+<script src="sentences.js?v=20261211011019"></script>
+<script src="grammar.js?v=20261211011019"></script>
+<script src="groups.js?v=20261211011019"></script>
+<script src="verbs.js?v=20261211011019"></script>
+<script src="engine.js?v=20261211011019"></script>
+<script src="app.js?v=20261211011019"></script>
 </body>
 </html>
