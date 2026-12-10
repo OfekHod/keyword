@@ -1242,12 +1242,6 @@
     // A step on the ladder is told on the card.
     const rankNow = rankWas ? E.rank(data.state, word.id, dir, data.params) : '';
     if (rankNow) rankTab(rankNow, rankNow !== rankWas);
-    if (rankWas && rankNow !== rankWas) {
-      const step = el('div', 'rank-step');
-      step.appendChild(document.createTextNode(RANK[rankWas] + ' → '));
-      step.appendChild(rankBadge(rankNow, word, dir));
-      notes.appendChild(step);
-    }
     // The numbers behind the card are not shown on it: they go to the details panel (F1).
     const lines = conf.split(' · ');
     if (rankNow) lines.push('Name: ' + (rankNow !== rankWas ? RANK[rankWas] + ' → ' : '') + RANK[rankNow]);
