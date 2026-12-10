@@ -39,6 +39,9 @@
     focusMin: 10,              // and at focusFloor or less
     focusEvery: 5,             // answers between two looks at the momentum
     valveRight: 40,            // right answers after which new words come although the momentum is short (0 = never)
+    familiarAt: 0.25,          // ladder of a card: a "stranger" below this confidence, then a "familiar face"
+    friendAt: 0.55,            // a "friend" from here on, until the word is mastered (a "close friend")
+    oldFriendDays: 7,          // a mastered word whose half-life has grown to this many days is an "old friend"
     groupTarget: 0.70,         // confidence every card of a group must reach to finish its round
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
     sentenceCap: 60,           // answers without such a round after which one is due (0 = no cap)
@@ -837,6 +840,25 @@
     return !!c && conf(c, params) < params.weakBelow && (c.miss || 0) >= Math.max(1, Math.round(params.weakMisses));
   }
 
+  // How well a card is known, as a name. A ladder by confidence (stranger,
+  // familiar, friend), then by the word as a whole (close = mastered, old =
+  // mastered and fading slowly). Two names tell a story the number cannot:
+  // trouble (low and missed several times running) and rusty (mastered once,
+  // faded since), so a word that was mastered never falls back down the ladder.
+  function rank(state, wordId, dir, params) {
+    const c = card(state, wordId, dir);
+    if (!c) return 'stranger';
+    if (isWeak(state, wordId, dir, params)) return 'trouble';
+    if (isMastered(state, wordId, params)) {
+      let days = Infinity;
+      dirsOf(state, wordId).forEach(function (d) { days = Math.min(days, halfLife(card(state, wordId, d), params)); });
+      return params.halfLifeStart > 0 && days >= params.oldFriendDays ? 'old' : 'close';
+    }
+    if (state.ever && state.ever[wordId]) return 'rusty';
+    const v = conf(c, params);
+    return v < params.familiarAt ? 'stranger' : v < params.friendAt ? 'familiar' : 'friend';
+  }
+
   // Every direction the word has at the mastered confidence.
   function thresholdMet(state, wordId, params) {
     return dirsOf(state, wordId).every(function (d) {
@@ -904,7 +926,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
-    focusSize: focusSize, weakest: weakest,
+    focusSize: focusSize, weakest: weakest, rank: rank,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

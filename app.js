@@ -86,6 +86,11 @@
     { key: 'focusMax', label: 'Weakest words asked just under that momentum', min: 1, max: 200, step: 1 },
     { key: 'focusMin', label: 'Weakest words asked at the lowest momentum', min: 1, max: 200, step: 1 },
     { key: 'focusEvery', label: 'Answers between two looks at the momentum', min: 1, max: 50, step: 1 },
+    { key: 'familiarAt', label: 'Familiar face: confidence from', pct: true, min: 1, max: 100, step: 1,
+      hint: 'Every card wears a name for how well you know it: Stranger below this, then Familiar face, then Friend. A mastered word is a Close friend.' },
+    { key: 'friendAt', label: 'Friend: confidence from', pct: true, min: 1, max: 100, step: 1 },
+    { key: 'oldFriendDays', label: 'Old friend: days its confidence takes to fade by half', min: 1, max: 365, step: 1,
+      hint: 'A close friend becomes an old friend when both directions fade this slowly.' },
     { key: 'groupTarget', label: 'Confidence that finishes a group round', pct: true, min: 10, max: 100, step: 1,
       hint: 'A group round (down arrow on a word of a group) runs until every card of the group is at or above this.' },
     { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
@@ -586,14 +591,14 @@
     const item = function (node, title) { const d = el('span', 'stat'); d.appendChild(node); if (title) d.title = title; box.appendChild(d); return d; };
     const known = el('button', '', '');
     known.type = 'button';
-    known.title = 'Open the list of words you have mastered';
+    known.title = 'Words you know in both directions. Open the list';
     known.appendChild(el('b', '', String(s.mastered)));
-    known.appendChild(document.createTextNode(s.mastered === 1 ? ' word mastered' : ' words mastered'));
+    known.appendChild(document.createTextNode(s.mastered === 1 ? ' close friend' : ' close friends'));
     known.addEventListener('click', function () { openWords('mastered'); });
     item(known);
-    if (s.unfinished > 0) item(document.createTextNode(s.unfinished + ' not mastered yet'), 'Words in play that you are still learning');
+    if (s.unfinished > 0) item(document.createTextNode(s.unfinished + ' on the way'), 'Words in play that are not close friends yet');
     if (s.pending > 0) item(document.createTextNode(s.pending + ' resting'), 'Confident enough, and mastered with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.').classList.add('pending');
-    if (s.refresh > 0) item(document.createTextNode(s.refresh + ' to refresh'), 'Mastered before, faded with time since. One right answer after the break brings a word back.').classList.add('refresh');
+    if (s.refresh > 0) item(document.createTextNode(s.refresh + ' rusty'), 'Close friends once, faded with time since. One right answer after the break brings a word back.').classList.add('refresh');
     // How far the vocabulary of the current mode is mastered: only that one.
     let share = s.a1Percent, count = s.a1Mastered + '/' + s.a1Total, what = 'the A1 vocabulary';
     if (data.mode !== 'a1') {
@@ -702,7 +707,7 @@
       $('gbFill').style.width = Math.round(100 * g.progress) + '%';
       bar.classList.toggle('full', g.progress >= 1);
       const open = groupOpenCards(g).length;
-      $('gbNote').textContent = (open ? open + ' of ' + g.cards.length + ' cards still under ' + pct(groupTarget()) : 'Every card is at ' + pct(groupTarget())) + ' · Esc leaves, progress is kept';
+      $('gbNote').textContent = (open ? open + ' of ' + g.cards.length + ' cards not familiar enough yet' : 'Every card is familiar enough now') + ' · Esc leaves, progress is kept';
       return;
     }
     const l = lights(s);
@@ -713,7 +718,7 @@
     $('mConf').title = 'Average confidence of your newest words, against what new words need.';
     let text = '';
     if (!(s.remaining > 0) && !s.wave) text = '';
-    else if (l.blocked) text = s.unfinished + ' words not mastered yet · new words wait until fewer than ' + Math.round(p.maxLearning);
+    else if (l.blocked) text = s.unfinished + ' words on the way · new words wait until fewer than ' + Math.round(p.maxLearning);
     else if (l.conf && !l.mom && p.valveRight > 0) {
       const left = Math.max(1, Math.round(p.valveRight - data.mom.valve));
       text = 'Momentum holds new words back · they come anyway after ' + left + ' more right ' + (left === 1 ? 'answer' : 'answers');
@@ -769,7 +774,7 @@
     fill.style.transition = 'transform ' + seconds + 's linear';
     fill.style.transform = 'scaleX(0)';
   }
-  function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
+  function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -796,6 +801,36 @@
     const v = $('verdict');
     v.textContent = v.textContent ? v.textContent + ' · ' + more : more.charAt(0).toUpperCase() + more.slice(1);
   }
+  // How well a card is known, as a name on it (the numbers are in the details pane).
+  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Frenemy', rusty: 'Rusty' };
+  const RANK_MARK = { close: '★', old: '★', trouble: '!', rusty: '↻' };
+  const RANK_TIP = {
+    stranger: 'You have only just met', familiar: 'You have seen it around', friend: 'Nearly there',
+    close: 'You know it in both directions', old: 'A close friend for a long time: it hardly fades any more',
+    trouble: 'Low, and missed several times in a row: it is asked more often', rusty: 'A close friend once, faded since: one right answer after the break brings it back'
+  };
+  function rankBadge(rk, word, dir) {
+    const badge = el('span', 'badge rank-' + rk);
+    if (RANK_MARK[rk]) badge.appendChild(el('i', '', RANK_MARK[rk]));
+    badge.appendChild(document.createTextNode(RANK[rk]));
+    badge.title = RANK_TIP[rk];
+    return badge;
+  }
+  // The name stands in the bottom left corner of the card, set into it like the flag.
+  function rankTab(rk, changed) {
+    const tab = $('rankTab');
+    tab.hidden = !rk;
+    $('card').classList.toggle('has-rank', !!rk);
+    if (!rk) return;
+    tab.className = 'rank-tab rank-' + rk;
+    tab.textContent = (RANK_MARK[rk] ? RANK_MARK[rk] + ' ' : '') + RANK[rk];
+    tab.title = RANK_TIP[rk];
+    if (changed && tab.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
+    }
+  }
+  // The flag in the corner of the card: the language of what is shown on it.
+  function flag(lang) { $('flag').className = 'flag' + (lang ? ' ' + lang : ''); }
   function setSub(text, retry) {
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
@@ -882,6 +917,7 @@
     $('feedback').hidden = true;
     if (!n) {
       mode = 'idle';
+      flag('');
       $('label').textContent = '';
       $('prompt').textContent = 'No words to practice';
       setSub('');
@@ -917,6 +953,7 @@
     mode = 'intro';
     current = { word: word, dir: null, stage: 'guess' };
     setCard('is-new');
+    flag('de');
     $('label').textContent = word.fn ? 'New function word' : 'New word · ' + (word.topic || 'General');
     $('prompt').textContent = E.display(word);
     setSub('Do you know it already? Type the English meaning, or press Enter to see it');
@@ -955,6 +992,7 @@
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     const toGerman = dir === 'e2d';
+    flag(toGerman ? 'en' : 'de');
     $('label').textContent = listen ? 'Listening · German → English' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English';
     // Position inside the current run of one direction, such as "2/5".
     const runLength = Math.round(data.params.directionRun), run = data.state.run;
@@ -962,19 +1000,12 @@
     else if (runLength > 0 && run && run.dir === dir && run.left > 0) {
       $('label').textContent += ' · ' + (runLength - run.left + 1) + '/' + runLength;
     }
-    if (E.isWeak(data.state, word.id, dir, data.params)) {
-      setCard('is-weak');
-      const badge = el('span', 'badge');
-      badge.appendChild(el('i', '', '!'));
-      badge.appendChild(document.createTextNode('weak word'));
-      badge.title = 'Low confidence and missed ' + E.card(data.state, word.id, dir).miss + ' times in a row';
-      $('label').appendChild(badge);
-    }
-    // A word that is already mastered comes back as a gold card.
-    if (E.isMastered(data.state, word.id, data.params)) {
-      setCard('is-known');
-      $('label').appendChild(document.createTextNode(' · ★ mastered'));
-    }
+    // The name of how well this card is known. A troublemaker gets a pink
+    // card, a close or old friend a gold one.
+    const rk = E.rank(data.state, word.id, dir, data.params);
+    if (rk === 'trouble') setCard('is-weak');
+    if (rk === 'close' || rk === 'old') setCard('is-known');
+    rankTab(rk);
     $('prompt').textContent = listen ? '🔊' : toGerman ? meanings(word) : E.display(word);
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? 'Play it again' : '';
@@ -1075,13 +1106,14 @@
     const hinted = !!current.hint && (r.grade === 'correct' || r.grade === 'almost');
     const hf = Math.max(0, data.params.hintFactor);
     const round = activeGroup();
-    let roundDone = false;
+    let roundDone = false, rankWas = '';
     if (!current.practice) {
       if (!round) {
         adventureTick();
         sentenceTick();
         grammarTick();
       }
+      rankWas = E.rank(data.state, word.id, dir, data.params);
       const wasMastered = E.isMastered(data.state, word.id, data.params);
       const wasEver = !!(data.state.ever && data.state.ever[word.id]);
       // Right word but der/die/das wrong or left out: a small loss instead of a gain.
@@ -1149,8 +1181,18 @@
     if (r.articleWrong) notes.appendChild(el('div', '', 'The article is ' + word.art + '.'));
     if (r.articleMissing) notes.appendChild(el('div', '', 'The article is missing: ' + word.art + '.'));
     if (r.caseWrong) notes.appendChild(el('div', '', 'Check the capital letters: nouns start with a capital, other words do not.'));
+    // A step on the ladder is told on the card.
+    const rankNow = rankWas ? E.rank(data.state, word.id, dir, data.params) : '';
+    if (rankNow) rankTab(rankNow, rankNow !== rankWas);
+    if (rankWas && rankNow !== rankWas) {
+      const step = el('div', 'rank-step');
+      step.appendChild(document.createTextNode(RANK[rankWas] + ' → '));
+      step.appendChild(rankBadge(rankNow, word, dir));
+      notes.appendChild(step);
+    }
     // The numbers behind the card are not shown on it: they go to the details panel (F1).
     const lines = conf.split(' · ');
+    if (rankNow) lines.push('Name: ' + (rankNow !== rankWas ? RANK[rankWas] + ' → ' : '') + RANK[rankNow]);
     if (fadeNote) lines.push(fadeNote);
     const otherCard = E.card(data.state, word.id, toGerman ? 'd2e' : 'e2d');
     if (otherCard) lines.push((toGerman ? 'German → English' : 'English → German') + ' is at ' + pct(E.conf(otherCard, data.params)) + ' (mastered when both reach ' + pct(data.params.masteredAt) + ')');
@@ -1171,7 +1213,7 @@
     if (wasFast) raceCar(); // last, once the card has its final height
     if (roundDone) addVerdict('group finished!');
     if (justMastered || roundDone) {
-      if (justMastered) addVerdict('word mastered!');
+      if (justMastered) addVerdict('a new close friend!');
       if (voice) { fanfare(); confetti(); } else celebrate();
     } else if (!voice) {
       autoNext(data.params.autoNext * 1000);
@@ -1251,6 +1293,7 @@
     current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
     setCard('is-sent');
     $('label').textContent = 'Sentences · ' + (s.total - s.queue.length + 1) + '/' + s.total + ' · ' + KIND_NAME[kind];
+    flag(toGerman ? 'en' : 'de');
     $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
     $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
     $('prompt').title = kind === 'listen' ? 'Play it again' : '';
@@ -1976,6 +2019,7 @@
     mode = 'question';
     current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: !!practice };
     setCard('is-sent');
+    flag('de');
     $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
       'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
@@ -2174,6 +2218,7 @@
     mode = 'question';
     current = { word: word, dir: 'd2e', adv: true, tries: tries || 0 };
     setCard('is-adv');
+    flag('de');
     $('label').textContent = adventureLabel(tries);
     $('prompt').textContent = E.display(word);
     $('prompt').title = '';
@@ -3259,7 +3304,7 @@
       play: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).started; }),
       ignored: WORDS.filter(function (w) { return data.ignored[w.id]; })
     };
-    const names = { mastered: 'Mastered', weak: 'Weak', class: 'Class words', play: 'In play', ignored: 'Ignored' };
+    const names = { mastered: 'Close friends', weak: 'Frenemies', class: 'Class words', play: 'In play', ignored: 'Ignored' };
     Array.prototype.forEach.call($('tabs').children, function (b) {
       b.textContent = names[b.dataset.tab] + ' (' + sets[b.dataset.tab].length + ')';
       b.className = b.dataset.tab === tab ? 'active' : '';
@@ -3269,8 +3314,8 @@
     box.textContent = '';
     const list = sets[tab].slice().sort(function (x, y) { return x.de.localeCompare(y.de, 'de', { sensitivity: 'base' }); });
     if (!list.length) {
-      box.appendChild(el('div', 'empty', tab === 'mastered' ? 'No mastered words yet. A word is mastered when both directions reach ' +
-        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No weak words right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.'));
+      box.appendChild(el('div', 'empty', tab === 'mastered' ? 'No close friends yet. A word becomes one when both directions reach ' +
+        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No frenemies right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.'));
       return;
     }
     list.forEach(function (w) {
@@ -3278,7 +3323,7 @@
       const row = el('div', 'row');
       const gone = !!data.ignored[w.id];
       const dot = el('i', 'dot' + (gone ? '' : st.mastered ? ' on' : st.weak ? ' weak' : ''));
-      dot.title = gone ? 'Ignored: not asked' : st.mastered ? 'Mastered' : st.weak ? 'Weak word' : 'Not mastered yet';
+      dot.title = gone ? 'Ignored: not asked' : st.mastered ? 'Close friend' : st.weak ? 'Frenemy' : 'On the way';
       if (gone) row.style.opacity = tab === 'ignored' ? '' : '.55';
       row.appendChild(dot);
       row.appendChild(el('span', '', E.display(w)));

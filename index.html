@@ -42,7 +42,7 @@
   main { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(12px, 4vh, 48px) 0 24px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line);
-    border-radius: 14px; padding: 32px 32px 28px; min-height: 330px;
+    border-radius: 14px; padding: 32px 32px 28px; min-height: clamp(390px, 48vh, 470px);   /* one size for every card: answers and notes fit without moving anything */
     transition: border-color .15s ease, background-color .15s ease;
   }
   .card { display: flex; flex-direction: column; position: relative; }
@@ -69,8 +69,8 @@
   .gb-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
   .gb-top b { font-size: 20px; font-weight: 600; color: var(--accent); }
   .gb-top span { font-size: 26px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .gb-track { height: 18px; border-radius: 9px; background: var(--line); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .08); }
-  .gb-track i { display: block; height: 100%; width: 0; min-width: 18px; border-radius: 9px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12), inset 0 2px 0 rgba(255, 255, 255, .28); transition: width .7s cubic-bezier(.16, 1, .3, 1), background .4s ease; }
+  .gb-track { height: 18px; border-radius: 4px; background: var(--line); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .08); }
+  .gb-track i { display: block; height: 100%; width: 0; min-width: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12), inset 0 2px 0 rgba(255, 255, 255, .28); transition: width .7s cubic-bezier(.16, 1, .3, 1), background .4s ease; }
   .group-bar.full .gb-track i { background: linear-gradient(90deg, color-mix(in srgb, var(--good) 70%, #fff), var(--good)); }
   .gb-note { margin-top: 8px; text-align: center; font-size: 13px; color: var(--muted); }
   /* The offer of a group: an arrow that floats under the card. */
@@ -173,6 +173,35 @@
   .badge i { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%;
     background: #fff; color: var(--weak); font-style: normal; font-weight: 800; font-size: 11px; }
   .dot.weak { background: var(--weak); }
+  /* The ladder: one colour per name. */
+  .badge.rank-stranger { background: var(--line); color: var(--muted); padding-left: 9px; }
+  .badge.rank-familiar { background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent); padding-left: 9px; }
+  .badge.rank-friend { background: var(--accent); padding-left: 9px; }
+  .badge.rank-close, .badge.rank-old { background: var(--gold); }
+  .badge.rank-close i, .badge.rank-old i { color: var(--gold); }
+  .badge.rank-old { box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent); }
+  .badge.rank-rusty { background: var(--warn); }
+  .badge.rank-rusty i { color: var(--warn); }
+  .rank-step { margin-top: 6px; }
+  .rank-step .badge { margin-left: 2px; }
+  /* How well the card is known: a tab set into the bottom left corner of the card. */
+  .rank-tab { position: absolute; left: 0; bottom: 0; padding: 7px 34px 8px 18px; border-bottom-left-radius: 9px; border-top-right-radius: 16px; font-size: 15px; font-weight: 700; letter-spacing: .02em; color: #fff; transform-origin: left bottom;
+    -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent); mask-image: linear-gradient(90deg, #000 62%, transparent); }
+  .rank-tab[hidden] { display: none; }
+  .card.has-rank { padding-bottom: 54px; }
+  .rank-tab.rank-stranger { background: var(--line); color: var(--muted); }
+  .rank-tab.rank-familiar { background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent); }
+  .rank-tab.rank-friend { background: var(--accent); }
+  .rank-tab.rank-close, .rank-tab.rank-old { background: var(--gold); }
+  .rank-tab.rank-trouble { background: var(--weak); }
+  .rank-tab.rank-rusty { background: var(--warn); }
+  /* The flag of the language on the card, set into its top right corner and fading out. */
+  .flag { position: absolute; right: 0; top: 0; width: 58px; height: 34px; border-top-right-radius: 13px; pointer-events: none; opacity: .9;
+    -webkit-mask-image: linear-gradient(235deg, #000 30%, transparent 78%); mask-image: linear-gradient(235deg, #000 30%, transparent 78%); }
+  .flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
+  .flag.en { background:
+    linear-gradient(#3c3b6e, #3c3b6e) right top / 44% 54% no-repeat,
+    repeating-linear-gradient(#b22234 0 14.3%, #fff 14.3% 28.6%); }
   .card.is-correct { border-color: var(--good); background: var(--good-bg); }
   .card.is-almost { border-color: var(--warn); background: var(--warn-bg); }
   .card.is-wrong { border-color: var(--bad); background: var(--bad-bg); }
@@ -361,6 +390,8 @@
   <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span>Press <kbd>↑</kbd> for a hint</span><span class="go-arrow">↑</span></button>
   <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">
+    <i class="flag" id="flag" aria-hidden="true"></i>
+    <div class="rank-tab" id="rankTab" hidden></div>
     <img class="word-icon" id="wordIcon" alt="" hidden>
     <div class="fast-bar" id="fastBar" hidden><i></i></div>
     <div class="label" id="label"></div>

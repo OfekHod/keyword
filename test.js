@@ -733,5 +733,25 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('a mastered word is never one of them', E.weakest(st, D, null, 10), ['b', 'd', 'a']);
 })();
 
+// ---- the ladder: how well a card is known, as a name
+(function () {
+  const D = E.DEFAULTS, st = E.newState();
+  let now = 1e12;
+  E.setClock(function () { return now; });
+  ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (id, i) { E.adopt(st, id, [0.1, 0.4, 0.7, 0.95, 0.95, 0.2][i]); });
+  check('by confidence: stranger, familiar face, friend', ['a', 'b', 'c'].map(function (id) { return E.rank(st, id, 'd2e', D); }), ['stranger', 'familiar', 'friend']);
+  check('high confidence without the proof is still a friend', E.rank(st, 'd', 'd2e', D), 'friend');
+  st.proof.d = true; st.ever.d = true;
+  check('mastered: a close friend', E.rank(st, 'd', 'd2e', D), 'close');
+  st.proof.e = true; st.ever.e = true;
+  E.card(st, 'e', 'd2e').h = 8; E.card(st, 'e', 'e2d').h = 16;
+  check('mastered and fading slowly in both directions: an old friend', E.rank(st, 'e', 'e2d', D), 'old');
+  E.card(st, 'f', 'd2e').miss = 3;
+  check('low and missed three times running: trouble, in that direction only', [E.rank(st, 'f', 'd2e', D), E.rank(st, 'f', 'e2d', D)], ['trouble', 'stranger']);
+  now += 5 * 864e5;   // five days later the close friend has faded
+  check('mastered once and faded: rusty, not back down the ladder', E.rank(st, 'd', 'd2e', D), 'rusty');
+  E.setClock(null);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
