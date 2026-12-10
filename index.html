@@ -79,6 +79,9 @@
   .debug { margin-top: 14px; max-height: 260px; overflow-y: auto; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 14px 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); text-align: left; }
   .debug[hidden] { display: none; }
   .dbg-head { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+  .dbg-now { padding: 4px 0 6px; color: var(--ink); }
+  /* on a wide screen the panel stands beside the card */
+  @media (min-width: 1340px) { .debug { position: fixed; right: 24px; top: 96px; width: 300px; max-height: calc(100vh - 200px); margin: 0; background: var(--bg); } }
   .dbg-item { padding: 6px 0; border-top: 1px solid var(--line); }
   .dbg-item b { display: block; color: var(--ink); font-weight: 600; }
   .dbg-item.new b { color: var(--accent); }
@@ -194,6 +197,8 @@
   .is-wrong .verdict { color: var(--bad); }
   .rows { margin-top: 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; row-gap: 6px; align-items: baseline; }
   .rows .k { color: var(--muted); font-size: 13px; }
+  .rows .v.right { grid-column: 1 / -1; }
+  .verdict:empty { display: none; }
   .rows .v { font-size: 26px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
   .v .bad { color: var(--bad); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .v .extra { color: var(--bad); text-decoration: line-through; }
@@ -362,7 +367,7 @@
       <div class="verdict" id="verdict"></div>
       <div class="rows">
         <span class="k" id="typedKey">You typed</span><span class="v" id="typedRow"></span>
-        <span class="k">Correct</span><span class="v right" id="correctRow"></span>
+        <span class="v right" id="correctRow"></span>
       </div>
       <div class="notes" id="notes"></div>
     </div>

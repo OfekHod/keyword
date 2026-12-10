@@ -225,7 +225,7 @@
     byId = {}; prio = {}; a1Pool = {}; a2Pool = {}; literal = null;
     WORDS.forEach(function (w) {
       byId[w.id] = w;
-      w.priority = !!(w.mine || w.core || data.classIds[w.id] || data.groupIds[w.id]);   // a practised group stays in the vocabulary
+      w.priority = !!(w.mine || w.core || data.classIds[w.id] || data.groupIds[w.id]);   // a practiced group stays in the vocabulary
       // An ignored word ("I know it already") is in no mode: never asked, never brought in.
       const out = !!data.ignored[w.id];
       if (w.priority && !out) prio[w.id] = true;
@@ -598,7 +598,7 @@
     const pool = $('pool');
     pool.textContent = '';
     if (flash) { pool.appendChild(el('span', 'flash', flash + ' ')); }
-    let line = data.mode === 'class' ? 'Class mode · ' + s.pool + ' class words in play' : data.mode === 'a2' ? 'A2 mode · ' + s.pool + ' A2 words in play' : s.pool + ' words in play';
+    let line = 'Playing vocabulary of ' + s.pool + (s.pool === 1 ? ' word' : ' words');
     if (s.wave) line += ' · ' + s.wave.next + ' more join with the next wave';
     else if (!(s.remaining > 0)) line += data.mode === 'class' ? ' · every class word is in play' : data.mode === 'a2' ? ' · every A2 word is in play' : ' · every word of the list is in play';
     pool.appendChild(document.createTextNode(line));
@@ -606,6 +606,7 @@
     renderOffer();
     $('openSettings').textContent = data.group ? 'leave the round' : 'settings';
     $('keyIgnore').hidden = !ignorable();
+    if (data.debug) { const at = $('debug').scrollTop; renderDebug(); $('debug').scrollTop = at; }
   }
 
   // ------------------------------------------------------------- momentum
@@ -689,10 +690,8 @@
     if (!(s.remaining > 0) && !s.wave) meter('mConf', 'New words', 1, 0, 'all in play', 'is-good');
     else meter('mConf', 'New words', l.need > 0 ? l.avg / l.need : 1, 0, pct(l.avg) + ' of ' + pct(l.need) + (l.avg >= l.need ? ' ✓' : ''), l.avg >= l.need ? 'is-good' : '');
     $('mConf').title = 'Average confidence of your newest words, against what new words need.';
-    const focus = focusOnly();
     let text = '';
-    if (focus) text = 'Focus · your ' + Object.keys(focus).length + ' weakest words, until the momentum is back at ' + pct(p.focusBelow);
-    else if (!(s.remaining > 0) && !s.wave) text = '';
+    if (!(s.remaining > 0) && !s.wave) text = '';
     else if (l.blocked) text = s.unfinished + ' words not mastered yet · new words wait until fewer than ' + Math.round(p.maxLearning);
     else if (l.conf && !l.mom && p.valveRight > 0) {
       const left = Math.max(1, Math.round(p.valveRight - data.mom.valve));
@@ -704,7 +703,7 @@
   }
 
   // Three modes share one set of cards and confidences and differ only in
-  // which words they practise and bring in: A1 (the normal list), A2 (the
+  // which words they practice and bring in: A1 (the normal list), A2 (the
   // words of the Goethe A2 list) and class (the notes plus pasted words).
   const MODES = ['a1', 'a2', 'class'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
   function modeOnly() { return data.mode === 'class' ? prio : data.mode === 'a2' ? a2Pool : a1Pool; }
@@ -759,6 +758,21 @@
     img.src = 'icons/' + file + '.png';
     img.hidden = false;
     $('card').classList.add('has-icon');
+  }
+  // The line over the answer. A plain right answer, a right second try and
+  // an answer that was only shown need no words: the colour of the card and
+  // the green answer say it. The full wording is kept for the details panel.
+  let verdictFull = '';
+  function setVerdict(full) {
+    verdictFull = full;
+    let t = full.replace(/^Correct on the second try/, '').replace(/^Correct/, '').replace(/^Here it is/, '').replace(/^[\s·,]+/, '');
+    if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    $('verdict').textContent = t;
+  }
+  function addVerdict(more) {
+    verdictFull += ' · ' + more;
+    const v = $('verdict');
+    v.textContent = v.textContent ? v.textContent + ' · ' + more : more.charAt(0).toUpperCase() + more.slice(1);
   }
   function setSub(text, retry) {
     $('sub').textContent = text;
@@ -817,7 +831,8 @@
       renderStats();
       return;
     }
-    const line = sentenceCard();
+    const narrowed = !!focusOnly();
+    const line = narrowed ? null : sentenceCard();
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (line) {
       save();
@@ -828,7 +843,7 @@
       renderStats();
       return;
     }
-    const gap = grammarCard();
+    const gap = narrowed ? null : grammarCard();
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
     if (gap) {
       save();
@@ -846,7 +861,7 @@
     if (!n) {
       mode = 'idle';
       $('label').textContent = '';
-      $('prompt').textContent = 'No words to practise';
+      $('prompt').textContent = 'No words to practice';
       setSub('');
       $('answerArea').hidden = true;
       setPhase('off');
@@ -1083,14 +1098,14 @@
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    $('verdict').textContent = secondTry ? 'Correct on the second try' + (hinted ? ', with a hint' : '') : hinted && r.grade === 'correct' ? 'Correct with a hint' : englishSlip ? 'Correct · English spelling slip, full credit' : r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Almost' : (r.empty ? 'Here it is' : 'Not quite');
+    setVerdict(secondTry ? 'Correct on the second try' + (hinted ? ', with a hint' : '') : hinted && r.grade === 'correct' ? 'Correct with a hint' : englishSlip ? 'Correct · English spelling slip, full credit' : r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Almost' : (r.empty ? 'Here it is' : 'Not quite'));
 
     const showMarks = !r.empty && (r.grade !== 'wrong' || r.cost <= Math.ceil(Array.from(r.target).length / 2));
     typedRow(r, showMarks);
     // An answer identical to the correct one is not repeated.
     const identical = r.grade === 'correct' && r.ops.every(function (op) { return op.kind === 'ok'; });
-    $('typedKey').hidden = identical;
-    $('typedRow').hidden = identical;
+    $('typedKey').hidden = identical || r.empty;
+    $('typedRow').hidden = identical || r.empty;
     correctRow(r, word, toGerman, showMarks);
 
     const notes = $('notes');
@@ -1117,22 +1132,22 @@
     if (otherCard) lines.push((toGerman ? 'German → English' : 'English → German') + ' is at ' + pct(E.conf(otherCard, data.params)) + ' (mastered when both reach ' + pct(data.params.masteredAt) + ')');
     if (round) lines.push('Group ' + round.title + ': ' + pct(groupInfo(round.kind, round.id).progress) + ' done');
     else { const m = momentum(); lines.push('Momentum ' + (m === null ? 'not known yet' : pct(m)) + (focusOnly() ? ', focus on ' + Object.keys(focusOnly()).length + ' words' : '')); }
-    debugLog(E.display(word) + ' · ' + (toGerman ? 'English → German' : 'German → English') + (current.listen ? ' by ear' : '') + ' · ' + $('verdict').textContent, lines);
+    debugLog(E.display(word) + ' · ' + (toGerman ? 'English → German' : 'German → English') + (current.listen ? ' by ear' : '') + ' · ' + verdictFull, lines);
 
     $('prompt').textContent = toGerman ? meanings(word) : E.display(word);
     setSub('');
     goLabel('next');
     $('keyTab').hidden = false;
     renderStats();
-    // A miss is practised: to German after anything short of correct, to English after a wrong answer.
+    // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
     if (!voice && (toGerman ? r.grade !== 'correct' : r.grade === 'wrong')) startCopy();
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
     if (wasFast) raceCar(); // last, once the card has its final height
-    if (roundDone) $('verdict').textContent += ' · group finished!';
+    if (roundDone) addVerdict('group finished!');
     if (justMastered || roundDone) {
-      if (justMastered) $('verdict').textContent += ' · word mastered!';
+      if (justMastered) addVerdict('word mastered!');
       if (voice) { fanfare(); confetti(); } else celebrate();
     } else if (!voice) {
       autoNext(data.params.autoNext * 1000);
@@ -1313,13 +1328,14 @@
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    $('verdict').textContent = r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite';
+    setVerdict(r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('typedKey').hidden = false;
     const row = $('typedRow');
     row.hidden = false;
     row.textContent = '';
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : r.said));
+    row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = toGerman ? c.de : c.en;
     const notes = $('notes');
     notes.textContent = '';
@@ -1540,7 +1556,7 @@
   // verb, its tenses. A card of such a word shows an offer under it; the down
   // arrow unfolds the group with its answers, and Enter starts a round of
   // only that group, until every card of it has reached the target. The
-  // words of a practised group stay in the vocabulary.
+  // words of a practiced group stay in the vocabulary.
   const GROUPS = window.GROUPS || [], VERBS = window.VERBS || {};
   const groupById = {}, groupOf = {};
   GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
@@ -1622,7 +1638,7 @@
     const line = el('span', 'go-line');
     line.appendChild(document.createTextNode('Press '));
     line.appendChild(el('kbd', '', '↓'));
-    line.appendChild(document.createTextNode(offer.kind === 'verb' ? ' to practise these tenses' : ' to practise the group'));
+    line.appendChild(document.createTextNode(offer.kind === 'verb' ? ' to practice these tenses' : ' to practice the group'));
     box.appendChild(line);
     const meta = el('span', 'go-meta');
     if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
@@ -1747,6 +1763,13 @@
     if (!data.debug) return;
     box.textContent = '';
     box.appendChild(el('div', 'dbg-head', 'Details · newest first · F1 closes'));
+    // where the game stands right now
+    const m = momentum(), f = focusOnly(), now = el('div', 'dbg-now');
+    now.appendChild(el('div', '', 'Momentum ' + (m === null ? 'not known yet (' + data.mom.hist.length + ' answers)' : pct(m) + ' over ' + data.mom.hist.length + ' answers')));
+    now.appendChild(el('div', '', f ? 'Focus: your ' + Object.keys(f).length + ' weakest words, until the momentum is back at ' + pct(data.params.focusBelow) + ' · no sentences meanwhile' : 'Focus: off, the whole vocabulary is asked'));
+    if (data.mom.valve > 0) now.appendChild(el('div', '', 'Right answers counted towards new words anyway: ' + data.mom.valve + ' of ' + Math.round(data.params.valveRight)));
+    if (data.group) now.appendChild(el('div', '', 'Group round: ' + data.group.kind + ' ' + data.group.id));
+    box.appendChild(now);
     if (!dbg.length) box.appendChild(el('div', 'dbg-empty', 'Answer a card and what it changed is listed here.'));
     dbg.forEach(function (e, i) {
       const item = el('div', 'dbg-item' + (i === 0 ? ' new' : ''));
@@ -1899,7 +1922,7 @@
   function grammarCopy() {
     mode = 'copy';
     $('card').classList.add('copying');
-    showAnswerBox(true, 'Type the missing ' + (current.gram.gaps.length > 1 ? 'words' : 'word') + ' to practise, or press Enter');
+    showAnswerBox(true, 'Type the missing ' + (current.gram.gaps.length > 1 ? 'words' : 'word') + ' to practice, or press Enter');
     goLabel('try the card again');
   }
   function grammarRecall() {
@@ -1973,22 +1996,23 @@
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    $('verdict').textContent = secondTry ? 'Correct on the second try' : right ? 'Correct' : empty ? 'Here it is' : 'Not quite';
+    setVerdict(secondTry ? 'Correct on the second try' : right ? 'Correct' : empty ? 'Here it is' : 'Not quite');
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('typedKey').hidden = false;
     const row = $('typedRow');
     row.hidden = false;
     row.textContent = '';
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : said));
+    row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = it.gaps.join(' … ');
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
-    if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + $('verdict').textContent, [verbNote, 'Tenses of ' + it.base + ': ' + pct(groupInfo('verb', it.base).progress) + ' done']);
+    if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + verdictFull, [verbNote, 'Tenses of ' + it.base + ': ' + pct(groupInfo('verb', it.base).progress) + ' done']);
     else notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
       right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
     if (over) notes.appendChild(el('div', '', s.summary));
-    if (roundDone) $('verdict').textContent += ' · group finished!';
+    if (roundDone) addVerdict('group finished!');
     const flag = el('button', 'flag', 'Report this sentence');
     flag.hidden = !!it.verb;
     flag.type = 'button';
@@ -2040,7 +2064,7 @@
   // ------------------------------------------------------------- adventure
   // Now and then: a run of random German words from outside the words in
   // play, in the pool of the current mode. One guess each. A word guessed
-  // right joins the game; any other one is practised up to twice and then
+  // right joins the game; any other one is practiced up to twice and then
   // left as if it had never been seen.
 
   function adventureTick() {
@@ -2110,13 +2134,13 @@
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    $('verdict').textContent = right ? (tries ? 'Correct' : 'Correct · the word joins your words') : (r.empty ? 'Here it is' : 'Not quite');
+    setVerdict(right ? (tries ? 'Correct' : 'Correct · the word joins your words') : (r.empty ? 'Here it is' : 'Not quite'));
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     const showMarks = !r.empty && (right || r.cost <= Math.ceil(Array.from(r.target).length / 2));
     typedRow(r, showMarks);
     const identical = right && r.ops.every(function (op) { return op.kind === 'ok'; });
-    $('typedKey').hidden = identical;
-    $('typedRow').hidden = identical;
+    $('typedKey').hidden = identical || r.empty;
+    $('typedRow').hidden = identical || r.empty;
     correctRow(r, word, false, showMarks);
     const notes = $('notes');
     notes.textContent = '';
@@ -2193,7 +2217,7 @@
     mode = 'copy';
     $('card').classList.add('copying');
     const toGerman = current.dir === 'e2d';
-    showAnswerBox(toGerman, toGerman ? 'Type the green word to practise, or press Enter' : 'Type the meaning to practise, or press Enter');
+    showAnswerBox(toGerman, toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
     goLabel('try the card again');
   }
 
