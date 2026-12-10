@@ -1811,6 +1811,37 @@
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
     current.backs = (current.backs || 0) + 1;
   }
+  // The hint already stands in front of the box. Typing it once more (the
+  // letter alone, or the article and then the letter, with or without the
+  // space) is left out so it is not there twice. A letter that the answer
+  // really has next (a word going on with the same letter) is kept.
+  let dup = null;
+  function dupSwallow(box) {
+    if (!prefix || !typing()) { dup = null; return false; }
+    const v = box.value;
+    if (Array.from(v).length !== 1) { if (v) dup = null; return false; }
+    const c = v.toLowerCase(), p = prefix.toLowerCase();
+    if (c === ' ') return false;   // a space at the start is dropped anyway; the chain goes on
+    const mid = !!dup && dup.p === p;   // already typing the hint again: that goes on first
+    if (!mid && answerTargets().some(function (t) { return t.toLowerCase().indexOf(p + c) === 0; })) return false;
+    if (!mid) {
+      const full = p.replace(/\s+$/, ''), forms = [full], m = full.match(/^(der|die|das)\s+(.+)$/);
+      if (m) forms.push(m[2]);
+      dup = { p: p, alive: forms.map(function (f) { return [f, 0]; }) };
+    }
+    const on = [];
+    dup.alive.forEach(function (x) {
+      let i = x[1];
+      if (x[0].charAt(i) === ' ') i++;
+      if (i < x[0].length && x[0].charAt(i) === c) on.push([x[0], i + 1]);
+    });
+    if (!on.length) { dup = null; return false; }
+    dup.alive = on.filter(function (x) { return x[1] < x[0].length; });
+    if (!dup.alive.length) dup = null;   // the whole hint was typed again: what follows is the answer
+    box.value = '';
+    paintMarks();
+    return true;
+  }
   function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
   function hintKey() {
     if (!current || $('keyHint').hidden) return;
@@ -3527,6 +3558,7 @@
   $('answer').addEventListener('input', function (e) {
     const box = $('answer');
     if (/^delete/.test((e && e.inputType) || '')) return;
+    if (dupSwallow(box)) return;
     let v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart;
     if (/ {2,}/.test(v) || /^ /.test(v)) {
       const left = v.slice(0, at).replace(/ {2,}/g, ' ').replace(/^ /, '');
