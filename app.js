@@ -3032,15 +3032,15 @@
     if (kbInsert(kbShift ? k.toUpperCase() : k) && kbShift) kbCaps(false);
   }
   // ---- where a touch lands
-  // Every key answers far beyond its own outline: by half its width to the
-  // sides and a third of its height up and down, so the areas of neighbours
+  // Every key answers far beyond its own outline: by two thirds of its width to the
+  // sides and almost half its height up and down, so the areas of neighbours
   // overlap. The middle of a key (its core) is its own alone. Where areas
   // overlap, the key that continues the right answer wins; if none or several
   // do, the one whose middle is nearest.
-  const KB_X = 0.5, KB_Y = 0.34, KB_CORE = 0.2;
+  const KB_X = 0.65, KB_Y = 0.45, KB_CORE = 0.2;
   function kbZones() {
     return Array.from($('gkb').querySelectorAll('button')).map(function (b) {
-      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 26), my = r.height * KB_Y;
+      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 34), my = r.height * KB_Y;
       return { b: b, k: b.dataset.k, r: r, cx: r.left + r.width / 2, cy: r.top + r.height / 2,
         out: { l: r.left - mx, r: r.right + mx, t: r.top - my, b: r.bottom + my },
         core: { l: r.left + r.width * KB_CORE, r: r.right - r.width * KB_CORE, t: r.top + r.height * KB_CORE, b: r.bottom - r.height * KB_CORE } };
