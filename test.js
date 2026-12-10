@@ -9,7 +9,7 @@ WORDS.forEach(function (w) { w.priority = !!w.mine; });
 // A function word has no English -> German card; the tests that set cards by hand get a throwaway one.
 const realCard = E.card;
 E.card = function (s, id, d) { return realCard(s, id, d) || { c: 0, right: 0, wrong: 0, last: 0 }; };
-const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
+const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0, byDifficulty: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
 let NOW = 1e12;                      // a fixed clock, moved by hand in the fading tests
 E.setClock(function () { return NOW; });
 const byId = {};
@@ -779,6 +779,32 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   });
   check('both cards of a rusty word are asked at once, the proven one too', [!!seen.rd2e, !!seen.re2d], [true, true]);
   E.setClock(null);
+})();
+
+// New words by difficulty: easy first, at random, spread over the topics.
+(function () {
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0 });
+  let seed = 7;
+  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
+  const top = function (id) { return ALLW.find(function (w) { return w.id === id; }).topic; };
+  const easyTotal = ALLW.filter(function (w) { return E.difficulty(w) === 1; }).length;
+  check('levels: a short cognate is easy, a long compound is hard', [E.difficulty({ de: 'Haus', en: ['house'], lvl: 'A1' }), E.difficulty({ de: 'Geburtsjahr', en: ['year of birth'], lvl: 'A1' })], [1, 3]);
+  const s = E.newState();
+  const first = E.introduce(s, ALLW, 8, D, rng);
+  check('the first words are all easy', first.map(lv), [1, 1, 1, 1, 1, 1, 1, 1]);
+  check('the first words come from different topics', new Set(first.map(top)).size, 8);
+  const s2 = E.newState();
+  check('another game starts with other words', JSON.stringify(E.introduce(s2, ALLW, 8, D, rng)) !== JSON.stringify(first), true);
+  // no medium word before the easy ones are used up, no hard one before the medium ones
+  const all = first.concat(E.introduce(s, ALLW, ALLW.length, D, rng)).map(lv);
+  check('every word comes in', all.length, ALLW.length);
+  check('easy, then medium, then hard', all.every(function (l, i) { return i === 0 || l >= all[i - 1]; }), true);
+  check('easy words first, as many as there are', all.lastIndexOf(1), easyTotal - 1);
+  // the starting waves are chosen the same way
+  const s3 = E.newState();
+  const wave = E.expandIfReady(s3, ALLW, E.DEFAULTS, rng, null, 'a1');
+  check('the first wave is easy', wave.length > 0 && wave.every(function (id) { return lv(id) === 1; }), true);
 })();
 
 // Backspaces take 5 points each off the gain; seven of them leave nothing, and it never turns into a loss.

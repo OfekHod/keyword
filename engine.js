@@ -21,6 +21,7 @@
     masteredAt: 0.85,          // confidence at which a card counts as known
     curveExponent: 2,          // weight = (1 - confidence) ^ exponent
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
+    byDifficulty: 1,           // new words come easiest first, at random and spread over the topics (0 = topic by topic)
     backspaceCost: 0.05,       // each backspace while answering takes this much off the gain
     gain: 0.35,                // share of the remaining gap closed by a correct answer
     almostFactor: 0.5,         // share of the regular gain given for an "almost"
@@ -389,11 +390,69 @@
     });
   }
 
+  // ---- how hard a word is to learn: 1 easy, 2 medium, 3 hard
+  // Short words and words that look like their English meaning are easy;
+  // long words, phrases, umlauts and A2 words are harder.
+  function difficultyScore(word) {
+    const de = String(word.de || '').toLowerCase(), n = de.replace(/[^a-zäöüß]/g, '').length;
+    let s = n <= 4 ? 0 : n <= 7 ? 1 : n <= 10 ? 2 : 3;
+    let near = 1;
+    (word.en || []).forEach(function (m) {
+      const en = normEn(m).replace(/^to /, '');
+      if (!en) return;
+      near = Math.min(near, align(de, en).cost / Math.max(de.length, en.length));
+    });
+    if (near <= 0.34) s -= 2; else if (near <= 0.5) s -= 1;
+    if (/[äöüß]/.test(de)) s += 0.5;
+    if (/\s/.test(de.trim())) s += 1;
+    if (word.lvl === 'A2' || word.lvl === 'B1' || word.a2) s += 1;
+    return s;
+  }
+  function difficulty(word) {
+    if (word.diff >= 1 && word.diff <= 3) return Math.round(word.diff);
+    const s = difficultyScore(word);
+    return s <= 0.5 ? 1 : s <= 1.5 ? 2 : 3;
+  }
+
+  // New words by difficulty: from the easiest level that still has words,
+  // drawn at random, and spread over the topics (two words of one batch do
+  // not come from the same topic while another topic is there to pick from).
+  // Lookalikes of a new word still join it.
+  function introduceByLevel(state, words, count, params, rng) {
+    const have = {};
+    state.introduced.forEach(function (id) { have[id] = true; });
+    let left = words.filter(function (w) { return !have[w.id]; });
+    const added = [], used = {};
+    if (state.lastTopic) used[state.lastTopic] = true;
+    function add(w) {
+      left.splice(left.indexOf(w), 1);
+      bring(state, w.id, params, !!w.fn);
+      added.push(w.id);
+      used[topicOf(w)] = true;
+      state.lastTopic = topicOf(w);
+    }
+    while (added.length < count && left.length) {
+      const level = left.reduce(function (m, w) { return Math.min(m, difficulty(w)); }, 3);
+      let cands = left.filter(function (w) { return difficulty(w) === level; });
+      const fresh = cands.filter(function (w) { return !used[topicOf(w)]; });
+      if (fresh.length) cands = fresh;
+      const weights = cands.map(function (w) { return (w.priority ? Math.max(1, params.priorityIntroBoost) : 1) * (w.early ? 2 : 1); });
+      let r = rng() * weights.reduce(function (a, b) { return a + b; }, 0), w = cands[cands.length - 1];
+      for (let k = 0; k < cands.length; k++) { r -= weights[k]; if (r < 0) { w = cands[k]; break; } }
+      add(w);
+      const limit = Math.max(0, Math.round(params.similarTogether)), twins = [];
+      left.forEach(function (x) { if (twins.length < limit && lookalike(w, x) && difficulty(x) <= level) twins.push(x); });
+      twins.forEach(add);
+    }
+    return added;
+  }
+
   // Adds new words topic by topic: the current group is finished first, then
   // another group is rolled, so small groups can share one batch. Priority
   // words lead their topic, and lookalikes of a new word join it from any topic.
   function introduce(state, words, count, params, rng) {
     rng = rng || Math.random;
+    if (params.byDifficulty > 0) return introduceByLevel(state, words, count, params, rng);
     const have = {};
     state.introduced.forEach(function (id) { have[id] = true; });
     const remaining = {}, started = {};
@@ -951,7 +1010,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
-    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends,
+    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });
