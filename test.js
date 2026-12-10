@@ -771,11 +771,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.adopt(st, 'r', 0.95); E.adopt(st, 'x', 0.3);
   st.proof.r = true; st.ever.r = true;
   E.card(st, 'r', 'e2d').c = 0.5;                      // one direction has gone: the word is rusty
-  ['d2e', 'e2d'].forEach(function (d) { E.card(st, 'r', d).t = now; E.card(st, 'x', d).block = now + 9e9; });
+  ['d2e', 'e2d'].forEach(function (d) { E.card(st, 'r', d).t = now; });   // x stays free, so nothing forces a resting card out
   st.shown.r = st.shown.x = true;
   const seen = {};
   ['d2e', 'e2d'].forEach(function (dir) {
-    for (let i = 0; i < 30; i++) { st.run = { dir: dir, left: 5 }; const n = E.pick(st, D, null, {}, null); if (n) seen[n.wordId + n.dir] = 1; }
+    for (let i = 0; i < 300; i++) { st.run = { dir: dir, left: 5 }; const n = E.pick(st, D, null, {}, null); if (n) seen[n.wordId + n.dir] = 1; }
   });
   check('both cards of a rusty word are asked at once, the proven one too', [!!seen.rd2e, !!seen.re2d], [true, true]);
   E.setClock(null);
