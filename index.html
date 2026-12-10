@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211012537';
+window.KW_V = '20261211012804';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -472,6 +472,10 @@ window.KW_V = '20261211012537';
   body.phone .prompt.sentence { font-size: 19px; }
   body.phone .sub { font-size: 13px; line-height: 1.3; min-height: 18px; }
   body.phone .word-icon { width: 50px; height: 50px; top: 26px; right: 12px; }
+  /* a coloured card keeps the plain card ground on a phone: the colour is its edge */
+  body.phone .card { border-width: 2px; }
+  body.phone .card.is-new, body.phone .card.is-adv, body.phone .card.is-sent, body.phone .card.is-weak, body.phone .card.is-known,
+  body.phone .card.is-correct, body.phone .card.is-almost, body.phone .card.is-wrong { background: var(--card); }
   body.phone .card.has-icon .label, body.phone .card.has-icon .prompt, body.phone .card.has-icon .sub { padding-right: 60px; }
   body.phone .lang-flag { width: 57px; height: 31px; border-top-right-radius: 11px; }
   body.phone .rank-tab { font-size: 14px; padding: 6px 14px 7px 30px; border-bottom-right-radius: 11px; }
@@ -684,17 +688,17 @@ window.KW_V = '20261211012537';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211012537"></script>
-<script src="a1.js?v=20261211012537"></script>
-<script src="a2.js?v=20261211012537"></script>
-<script src="icons.js?v=20261211012537"></script>
-<script src="audio.js?v=20261211012537"></script>
-<script src="audio-en.js?v=20261211012537"></script>
-<script src="sentences.js?v=20261211012537"></script>
-<script src="grammar.js?v=20261211012537"></script>
-<script src="groups.js?v=20261211012537"></script>
-<script src="verbs.js?v=20261211012537"></script>
-<script src="engine.js?v=20261211012537"></script>
-<script src="app.js?v=20261211012537"></script>
+<script src="words.js?v=20261211012804"></script>
+<script src="a1.js?v=20261211012804"></script>
+<script src="a2.js?v=20261211012804"></script>
+<script src="icons.js?v=20261211012804"></script>
+<script src="audio.js?v=20261211012804"></script>
+<script src="audio-en.js?v=20261211012804"></script>
+<script src="sentences.js?v=20261211012804"></script>
+<script src="grammar.js?v=20261211012804"></script>
+<script src="groups.js?v=20261211012804"></script>
+<script src="verbs.js?v=20261211012804"></script>
+<script src="engine.js?v=20261211012804"></script>
+<script src="app.js?v=20261211012804"></script>
 </body>
 </html>

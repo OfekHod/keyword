@@ -1200,7 +1200,7 @@
     if (englishSlip) r.grade = 'correct';
     // Only the first answer to a card moves its confidence. Practice rounds
     // after a missed German word do not.
-    let conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
+    let backLine = '', conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     // The hint leaves a share of whatever the answer would have earned.
     const hinted = !!current.hint && !current.freeHint && (r.grade === 'correct' || r.grade === 'almost');
     const hf = Math.max(0, data.params.hintFactor);
@@ -1237,7 +1237,7 @@
       if (nowMastered && !wasMastered) conf += wasEver ? ' · mastered again' : ' · mastered';
       wasFast = fast && r.grade === 'correct' && !articleSlip;
       if (wasFast) conf += ' · fast answer, bigger gain';
-      if (current.backs && data.params.backspaceCost > 0 && r.grade !== 'wrong' && !articleSlip) conf += ' · ' + current.backs + ' backspace' + (current.backs > 1 ? 's' : '') + ', gain ' + pct(Math.max(0, data.params.gain - current.backs * data.params.backspaceCost)) + ' instead of ' + pct(data.params.gain);
+      if (current.backs && data.params.backspaceCost > 0 && r.grade !== 'wrong' && !articleSlip) backLine = '' + current.backs + ' backspace' + (current.backs > 1 ? 's' : '') + ', gain ' + pct(Math.max(0, data.params.gain - current.backs * data.params.backspaceCost)) + ' instead of ' + pct(data.params.gain);
       if (hinted && !articleSlip) conf += ' · hint used, ' + pct(hf) + ' of the gain';
       if (current.listen && r.grade === 'wrong') conf += ' · missed by ear only, small loss';
       if (change.quick) conf += ' · asked again within ' + (data.params.quickWindow === 1 ? 'a minute' : data.params.quickWindow + ' minutes') + ', smaller gain';
@@ -1287,6 +1287,7 @@
     if (rankNow) rankTab(rankNow, rankNow !== rankWas);
     // The numbers behind the card are not shown on it: they go to the details panel (F1).
     const lines = conf.split(' · ');
+    if (backLine) lines.push(backLine);   // the verbose log only
     if (rankNow) lines.push('Name: ' + (rankNow !== rankWas ? RANK[rankWas] + ' → ' : '') + RANK[rankNow]);
     if (fadeNote) lines.push(fadeNote);
     const otherCard = E.card(data.state, word.id, toGerman ? 'd2e' : 'e2d');
@@ -1809,12 +1810,6 @@
   function backspaced() {
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
     current.backs = (current.backs || 0) + 1;
-    setTimeout(backNote, 0);   // after the box has changed
-  }
-  function backNote() {
-    if (mode !== 'question' || !current || !current.backs || !(data.params.backspaceCost > 0)) return;
-    const g = data.params.gain;
-    $('copyMsg').textContent = 'Backspace ×' + current.backs + ' · gain ' + pct(g) + ' → ' + pct(Math.max(0, g - current.backs * data.params.backspaceCost));
   }
   function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
   function hintKey() {
@@ -3520,7 +3515,6 @@
     const input = $('answer');
     lastSwap = null;
     $('copyMsg').textContent = ''; // the "not identical" note is about the previous try
-    backNote();
     if (input.value === '') undone = {};
     if (!germanTyping() || (e.inputType || '').indexOf('delete') === 0) return;
     setTimeout(sweep, 300);
