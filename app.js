@@ -1226,7 +1226,8 @@
       // a hinted right first answer is booked as an "almost" that earns the hint's share
       const hintGain = !hinted ? 1 : Math.max(1e-6, r.grade === 'correct' && !secondTry && af > 0 ? hf / af : hf);
       const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : (secondTry || hinted) && r.grade === 'correct' ? 'almost' : r.grade, rules, current.listen,
-        (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1) * hintGain);
+        (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1) * hintGain,
+        (current.backs || 0) * Math.max(0, data.params.backspaceCost));
       if (!round) recordMomentum(r.grade === 'correct' && !current.second && !current.hint);
       else roundDone = !groupOpenCards(round).length;
       const nowMastered = E.isMastered(data.state, word.id, data.params);
@@ -1236,6 +1237,7 @@
       if (nowMastered && !wasMastered) conf += wasEver ? ' · mastered again' : ' · mastered';
       wasFast = fast && r.grade === 'correct' && !articleSlip;
       if (wasFast) conf += ' · fast answer, bigger gain';
+      if (current.backs && data.params.backspaceCost > 0 && r.grade !== 'wrong' && !articleSlip) conf += ' · ' + current.backs + ' backspace' + (current.backs > 1 ? 's' : '') + ', gain ' + pct(Math.max(0, data.params.gain - current.backs * data.params.backspaceCost)) + ' instead of ' + pct(data.params.gain);
       if (hinted && !articleSlip) conf += ' · hint used, ' + pct(hf) + ' of the gain';
       if (current.listen && r.grade === 'wrong') conf += ' · missed by ear only, small loss';
       if (change.quick) conf += ' · asked again within ' + (data.params.quickWindow === 1 ? 'a minute' : data.params.quickWindow + ' minutes') + ', smaller gain';
@@ -1794,11 +1796,25 @@
     box.style.paddingLeft = (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + 'px';
     box.style.paddingRight = (parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth)) + 'px';
     input.classList.add('marked');   // its own letters step back: the coloured ones show in their place
+    let off = false;   // from the first wrong letter on, all is red: one too many or too few shifts the rest
     Array.from(v).forEach(function (ch, i) {
-      line.appendChild(el('span', ch.toLowerCase() === best[skip + i] ? 'tm-ok' : 'tm-bad', ch));
+      if (ch.toLowerCase() !== best[skip + i]) off = true;
+      line.appendChild(el('span', off ? 'tm-bad' : 'tm-ok', ch));
     });
     line.style.transform = input.scrollLeft ? 'translateX(' + (-input.scrollLeft) + 'px)' : '';
     box.appendChild(line);
+  }
+  // A backspace while answering a word card: 5 points off the gain each
+  // time, down to none. The colours cannot be used to try letters for free.
+  function backspaced() {
+    if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
+    current.backs = (current.backs || 0) + 1;
+    setTimeout(backNote, 0);   // after the box has changed
+  }
+  function backNote() {
+    if (mode !== 'question' || !current || !current.backs || !(data.params.backspaceCost > 0)) return;
+    const g = data.params.gain;
+    $('copyMsg').textContent = 'Backspace ×' + current.backs + ' · gain ' + pct(g) + ' → ' + pct(Math.max(0, g - current.backs * data.params.backspaceCost));
   }
   function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
   function hintKey() {
@@ -3073,7 +3089,7 @@
     if (k === 'back') { historyBack(); return; }
     if (k === 'hear') { $('touchHear').click(); return; }
     if (k === 'shift') { kbCaps(!kbShift); return; }
-    if (k === 'del') { kbBack(); return; }
+    if (k === 'del') { backspaced(); kbBack(); return; }
     if (k === 'der' || k === 'die' || k === 'das') {
       // the article starts the answer, and the noun after it starts with a capital
       const box = kbBox();
@@ -3500,6 +3516,7 @@
     const input = $('answer');
     lastSwap = null;
     $('copyMsg').textContent = ''; // the "not identical" note is about the previous try
+    backNote();
     if (input.value === '') undone = {};
     if (!germanTyping() || (e.inputType || '').indexOf('delete') === 0) return;
     setTimeout(sweep, 300);
@@ -3526,6 +3543,7 @@
       if (PHONE) kbCaps(true);   // the noun starts with a capital
     }
   });
+  $('answer').addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !e.repeat) backspaced(); });
   ['input', 'keyup', 'scroll', 'focus', 'blur'].forEach(function (t) { $('answer').addEventListener(t, paintMarks); });
   $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });

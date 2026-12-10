@@ -21,6 +21,7 @@
     masteredAt: 0.85,          // confidence at which a card counts as known
     curveExponent: 2,          // weight = (1 - confidence) ^ exponent
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
+    backspaceCost: 0.05,       // each backspace while answering takes this much off the gain
     gain: 0.35,                // share of the remaining gap closed by a correct answer
     almostFactor: 0.5,         // share of the regular gain given for an "almost"
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
@@ -784,7 +785,8 @@
   // understood by ear, and a miss costs little, because not catching a word
   // by ear is not the same as having forgotten it.
   // `boost` multiplies the gain of a right answer (a fast one earns more).
-  function answer(state, wordId, dir, gradeName, params, listen, boost) {
+  // less: taken off the gain rate before anything else (0.05 for each backspace), never below zero.
+  function answer(state, wordId, dir, gradeName, params, listen, boost, less) {
     const c = card(state, wordId, dir);
     if (listen && gradeName === 'correct') { state.heard = state.heard || {}; state.heard[wordId] = true; }
     if (listen && gradeName === 'wrong') gradeName = 'heardWrong';
@@ -801,7 +803,7 @@
     const quick = params.quickWindow > 0 && !!rested && clock() - rested < params.quickWindow * 60000;
     // Mastered once and faded since: relearning is quicker than learning.
     const was = !!(state.ever && state.ever[wordId]) && !isMastered(state, wordId, params);
-    const gain = Math.min(1, params.gain * (quick ? Math.min(1, Math.max(0, params.quickFactor)) : 1) * (boost > 0 ? boost : 1) * (was && params.rustyBoost > 1 ? params.rustyBoost : 1));
+    const gain = Math.min(1, Math.max(0, params.gain - (less > 0 ? less : 0)) * (quick ? Math.min(1, Math.max(0, params.quickFactor)) : 1) * (boost > 0 ? boost : 1) * (was && params.rustyBoost > 1 ? params.rustyBoost : 1));
     if (was) c.back = gradeName === 'correct' || gradeName === 'almost';   // answered right since it faded: catching up
     else delete c.back;
     let refunded = false;

@@ -781,5 +781,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.setClock(null);
 })();
 
+// Backspaces take 5 points each off the gain; seven of them leave nothing, and it never turns into a loss.
+(function () {
+  const P = Object.assign({}, E.DEFAULTS, { halfLifeStart: 0, quickWindow: 0, burstCount: 0 });
+  const after = function (n) { const s = E.newState(); E.adopt(s, 'Haus', 0.4); return E.answer(s, 'Haus', 'd2e', 'correct', P, false, 1, n * P.backspaceCost).after; };
+  check('no backspace: full gain', Math.round(after(0) * 1000), Math.round((0.4 + 0.35 * 0.6) * 1000));
+  check('three backspaces: gain 20%', Math.round(after(3) * 1000), Math.round((0.4 + 0.20 * 0.6) * 1000));
+  check('seven backspaces: no gain', Math.round(after(7) * 1000), 400);
+  check('twenty backspaces: still no loss', Math.round(after(20) * 1000), 400);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
