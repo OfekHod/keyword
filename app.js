@@ -887,7 +887,7 @@
     ghost.inert = true;
     ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:1;' +
       'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
-    document.body.appendChild(ghost);
+    card.parentNode.insertBefore(ghost, card);   // same layer as the card, and under it
     // The old card is pushed off to the left, turning a little as a card in
     // the hand does, while the new one travels in from the right and settles.
     const far = Math.min(r.width + 80, r.left + r.width + 40);
@@ -901,9 +901,10 @@
     setTimeout(function () { ghost.remove(); }, 760); // in case the animation never reports back
     card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
     card.animate(
-      [{ transform: 'translate3d(' + far + 'px, 0, 0) rotate(2.5deg) scale(.97)', opacity: 0 },
-       { transform: 'translate3d(' + far * 0.5 + 'px, 0, 0) rotate(1.4deg) scale(.985)', opacity: 0.85, offset: 0.4 },
-       { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 1 }],
+      // solid all the way: a see-through new card would let the old one show and seem to lie under it
+      [{ transform: 'translate3d(' + far + 'px, 0, 0) rotate(2.5deg) scale(.97)' },
+       { transform: 'translate3d(' + far * 0.5 + 'px, 0, 0) rotate(1.4deg) scale(.985)', offset: 0.4 },
+       { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)' }],
       { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', id: 'slide' });
   }
 
