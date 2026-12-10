@@ -1439,7 +1439,7 @@
     } else {
       sayText(it.de, 'de');
       if (!right) grammarCopy();
-      else autoNext(data.params.autoNext * 2000);
+      else autoNext(data.params.autoNext * 4000);   // time to read the whole sentence
     }
   }
   // By voice: the English sentence is said, then a tap starts the answer.
