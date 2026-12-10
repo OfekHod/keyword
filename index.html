@@ -45,6 +45,19 @@
   }
   .card { display: flex; flex-direction: column; position: relative; }
   /* Time left for a fast answer: empties from the left. */
+  /* Grammar hint: a small board that slides open at the bottom of the card. */
+  .hint-board { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0; transition: grid-template-rows .32s ease, opacity .32s ease, margin-top .32s ease; }
+  .hint-board.open { grid-template-rows: 1fr; opacity: 1; margin-top: 18px; }
+  .hint-board > div { overflow: hidden; min-height: 0; }
+  .hint-in { background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px 14px; font-size: 14px; text-align: left; }
+  .hint-in h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .hint-grid { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 14px; align-items: baseline; }
+  .hint-grid.two { grid-template-columns: auto 1fr; }
+  .hint-grid .k { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .hint-in b { color: var(--accent); font-weight: 700; }
+  .hint-in p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  .hint-in p span { color: var(--ink); }
+  @media (max-width: 480px) { .hint-grid { grid-template-columns: auto 1fr; } }
   .fast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; overflow: hidden; border-radius: 0 0 12px 12px; pointer-events: none; }
   .fast-bar[hidden] { display: none; }
   .fast-bar i { display: block; height: 100%; background: var(--accent); opacity: .55; transform-origin: right center; }
@@ -282,6 +295,7 @@
       <div class="notes" id="notes"></div>
     </div>
     <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode">🎤</button></div>
+    <div class="hint-board" id="hintBoard" aria-hidden="true"><div><div class="hint-in" id="hintIn"></div></div></div>
   </section>
   <div class="pool" id="pool"></div>
 </main>
@@ -289,6 +303,7 @@
 <footer>
   <span id="keyEnter"><kbd>Enter</kbd> check</span>
   <span id="keyTab"><kbd>Space</kbd> hear it again</span>
+  <span id="keyHint" hidden><kbd>F1</kbd> <button type="button" id="openHint">grammar hint</button></span>
   <span id="keySpeak"><kbd>Space</kbd> answer · <kbd>Tab</kbd> hear it again</span>
   <span><kbd>Esc</kbd> <button type="button" id="openSettings">settings</button></span>
   <span><kbd>F2</kbd> <button type="button" id="openClass">class words</button></span>

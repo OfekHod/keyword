@@ -642,7 +642,7 @@
     fill.style.transition = 'transform ' + seconds + 's linear';
     fill.style.transform = 'scaleX(0)';
   }
-  function setCard(cls) { fastBar(0); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
+  function setCard(cls) { fastBar(0); hintSync(cls); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -1321,8 +1321,68 @@
     });
     return out + it.de.slice(at);
   }
+  // --- the grammar hint: the rule behind the card, on a board under it (F1)
+  const HINT_VOWEL = { fahren: 'a → ä', schlafen: 'a → ä', laufen: 'au → äu', lesen: 'e → ie', sehen: 'e → ie', geben: 'e → i', nehmen: 'e → i', treffen: 'e → i', werden: 'e → i' };
+  function hintRows(rows, two) {
+    return '<div class="hint-grid' + (two ? ' two' : '') + '">' + rows.map(function (r) { return '<span class="k">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
+  }
+  function hintHtml(it) {
+    if (it.kind === 'present') {
+      let note = '';
+      if (it.base === 'sein' || it.base === 'haben') note = 'Irregular: <span>bin, bist, ist, sind, seid, sind</span> · <span>habe, hast, hat, haben, habt, haben</span>';
+      else if (it.base === 'können' || it.base === 'müssen' || it.base === 'wissen') note = 'This verb: no ending with <span>ich</span> and <span>er/sie/es</span>, and another vowel in the singular (like <span>wollen: ich will, du willst, er will, wir wollen</span>).';
+      else if (HINT_VOWEL[it.base]) note = 'This verb changes its vowel with <span>du</span> and <span>er/sie/es</span>: <span>' + HINT_VOWEL[it.base] + '</span>';
+      else if (/[td]en$/.test(it.base)) note = 'Stem ends in t or d: an extra e before -st and -t (<span>reden: du red<b>e</b>st, er red<b>e</b>t</span>).';
+      return '<h4>Present tense · endings</h4>' + hintRows([
+        ['ich', 'mach<b>e</b>'], ['wir', 'mach<b>en</b>'],
+        ['du', 'mach<b>st</b>'], ['ihr', 'mach<b>t</b>'],
+        ['er / sie / es', 'mach<b>t</b>'], ['sie / Sie', 'mach<b>en</b>']
+      ]) + (note ? '<p>' + note + '</p>' : '');
+    }
+    if (it.kind === 'future') {
+      return '<h4>Future · werden + infinitive</h4>' + hintRows([
+        ['ich', '<b>werde</b>'], ['wir', '<b>werden</b>'],
+        ['du', '<b>wirst</b>'], ['ihr', '<b>werdet</b>'],
+        ['er / sie / es', '<b>wird</b>'], ['sie / Sie', '<b>werden</b>']
+      ]) + '<p>The infinitive goes to the end: <span>Ich <b>werde</b> morgen <b>kochen</b>.</span></p>';
+    }
+    if (it.kind === 'past') {
+      return '<h4>Past · haben / sein + ge…</h4>' + hintRows([
+        ['regular', 'ge + stem + t · <span>kochen → <b>ge</b>koch<b>t</b></span>'],
+        ['irregular', 'ge + … + en, often a new vowel · <span>singen → <b>ge</b>sung<b>en</b></span>'],
+        ['no ge-', 'be-, ver-, -ieren · <span>besuchen → besuch<b>t</b></span>'],
+        ['with sein', 'movement or change: gehen, kommen, fahren, laufen, bleiben, werden'],
+        ['sein, haben', '<b>war</b>, warst, war, waren · <b>hatte</b>, hattest, hatte, hatten']
+      ], true) + '<p>haben / sein in second place, the ge-word at the end: <span>Ich <b>habe</b> Suppe <b>gekocht</b>.</span></p>';
+    }
+    return '<h4>Plural · the article is always die</h4>' + hintRows([
+      ['-e', 'der Tag → die Tag<b>e</b> · many der-words, often with umlaut (Stuhl → St<b>ü</b>hl<b>e</b>)'],
+      ['-n / -en', 'die Lampe → die Lampe<b>n</b> · most die-words'],
+      ['-er', 'das Kind → die Kind<b>er</b> · many das-words, with umlaut (Buch → B<b>ü</b>ch<b>er</b>)'],
+      ['no ending', 'der Lehrer → die Lehrer · words in -er, -en, -el'],
+      ['-s', 'das Auto → die Auto<b>s</b> · foreign words']
+    ], true) + '<p>After mit, von, zu … the plural adds an n: <span>mit den Kinder<b>n</b></span>.</p>';
+  }
+  function hintOpen(on) {
+    const b = $('hintBoard');
+    b.classList.toggle('open', on);
+    b.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  // The key shows on grammar cards only; any other card closes the board.
+  function hintSync(cls) {
+    const on = !!(current && current.gram) && cls !== '';
+    $('keyHint').hidden = !on;
+    if (!on) hintOpen(false);
+  }
+  function toggleHint() {
+    if (!current || !current.gram || $('keyHint').hidden) return;
+    const b = $('hintBoard');
+    if (!b.classList.contains('open')) $('hintIn').innerHTML = hintHtml(current.gram);
+    hintOpen(!b.classList.contains('open'));
+  }
   function showGrammar(it, practice) {
     const s = data.gram;
+    if (!(current && current.gram === it)) hintOpen(false);
     mode = 'question';
     current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: !!practice };
     setCard('is-sent');
@@ -2093,6 +2153,7 @@
       else if (!anyDialogOpen()) { openWords('class'); $('classText').focus(); }
       return;
     }
+    if (e.key === 'F1') { e.preventDefault(); if (!anyDialogOpen() && !e.repeat) toggleHint(); return; }
     if (anyDialogOpen()) return;
     if (e.key === 'F4') { e.preventDefault(); toggleClassMode(); return; }
     if (e.key === 'Escape') { e.preventDefault(); openSettings(); return; }
@@ -2243,6 +2304,8 @@
     if (!germanTyping() || (e.inputType || '').indexOf('delete') === 0) return;
     setTimeout(sweep, 300);
   });
+
+  $('openHint').addEventListener('click', function () { toggleHint(); if (typing()) $('answer').focus(); });
 
   $('answer').addEventListener('keydown', function (e) {
     const input = $('answer');
