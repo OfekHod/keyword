@@ -2264,6 +2264,14 @@
     const first = !tries && data.adv.queue.length === data.adv.total;
     setSub(tries ? 'Once more from memory: type the English meaning' : 'A word from outside your list. Guess the English meaning: right, and it joins your words');
     showAnswerBox(false, tries ? '' : 'Your guess');
+    if (tries) {   // on its practice card the word can be taken into the game without another guess
+      const add = el('button', 'flag adv-take', COARSE ? 'Add to my words' : 'Add to my words · F9');
+      add.type = 'button';
+      add.id = 'advTake';
+      add.tabIndex = -1;
+      add.addEventListener('click', takeAdventureWord);
+      $('sub').appendChild(add);
+    }
     goLabel('check');
     $('keyTab').hidden = false;
     if (voiceOn()) voiceAdventure(first); else say(word);
@@ -2356,6 +2364,19 @@
     if ($('advNote')) $('advNote').textContent = 'Added to your words in play.';
     save();
     renderStats();
+  }
+  // The same on the practice card of an adventure word, before it is answered
+  // again (button or F9): the word joins as a new word and the game goes on.
+  function takeAdventureWord() {
+    const a = data.adv;
+    if (mode !== 'question' || !current || !current.adv || !current.tries) return;
+    const word = current.word;
+    if (!E.adopt(data.state, word.id, data.params.initialConfidence, !!word.fn)) return;
+    a.won++;
+    a.retry = null;
+    notice = (a.queue.length ? '' : 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined. ' : ' words joined. ')) + E.display(word) + ' added to your words · starts at ' + pct(data.params.initialConfidence);
+    save();
+    next();
   }
   function voiceAdventure(first) {
     const cur = current, word = cur.word;
@@ -2882,6 +2903,7 @@
     if (e.key === 'Escape') { e.preventDefault(); escAction(); return; }
     if (e.key === 'ArrowDown' && offer && mode !== 'preview') { e.preventDefault(); if (!e.repeat) openPreview(); return; }
     if (mode === 'preview') { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') { e.preventDefault(); if (!e.repeat && e.key === 'Enter') startRound(); } return; }
+    if (e.key === 'F9' && $('advTake')) { e.preventDefault(); if (!e.repeat) takeAdventureWord(); return; }
     if ((e.key === 'a' || e.key === 'A') && mode === 'feedback' && $('advAdd') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       addAdventureWord();

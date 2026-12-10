@@ -266,6 +266,9 @@
   .rows { margin-top: 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; row-gap: 6px; align-items: baseline; }
   .rows .k { color: var(--muted); font-size: 13px; }
   .rows .v.right { grid-column: 1 / -1; }
+  .rows .k { display: none; }   /* no label: what was typed stands right above the answer */
+  .rows .v { grid-column: 1 / -1; }
+  .sub .adv-take { margin-left: 12px; font: inherit; font-size: 13px; color: var(--note); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 3px 12px; cursor: pointer; }
   .verdict:empty { display: none; }
   .rows .v { font-size: 26px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
   .v .bad { color: var(--bad); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
