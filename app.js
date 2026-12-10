@@ -3060,7 +3060,7 @@
     $('answer').setAttribute('inputmode', 'none');   // the phone's own keyboard stays away
     $('gkb').setAttribute('aria-hidden', 'false');
     kbBuild();
-    // The arrows are swipes over the card: left for the card before, right
+    // The arrows are swipes over the card: right for the card before, left
     // forward again, up for the hint (or to fold a group back), down for the group.
     $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
     let sw = null;
@@ -3117,8 +3117,8 @@
       else if (mode === 'history') offerGo();
       else if (offer && mode !== 'preview') openPreview();
     }
-    else if (dx < 0) historyBack();
-    else if (mode === 'history') historyForward();
+    else if (dx > 0) historyBack();                      // to the right: the card before comes in from the left
+    else if (mode === 'history') historyForward();      // to the left: forward again
     return true;
   }
   window.kwSwipe = swipe;   // for tests

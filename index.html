@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211003119';
+window.KW_V = '20261211003524';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -497,14 +497,14 @@ window.KW_V = '20261211003119';
   body.phone .hint-offer .go-arrow { font-size: 18px; }
   body.phone main { touch-action: none; }
   body.phone .card, body.phone .card-past { will-change: transform; }
-  .gkb .r:first-child button { height: 36px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); }
+  .gkb .r:first-child button { height: 40px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); }
   /* the keyboard */
-  body.phone .gkb { display: flex; flex-direction: column; gap: 6px; flex: none; width: 100%; box-sizing: border-box; padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+  body.phone .gkb { display: flex; flex-direction: column; gap: 4px; flex: none; width: 100%; box-sizing: border-box; padding: 5px 2px calc(5px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--ink) 9%, var(--bg)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
   body.phone.voice .gkb { display: none; }
-  .gkb .r { display: flex; gap: 5px; justify-content: center; }
-  .gkb .r.in { padding: 0 5%; }
-  .gkb button { flex: 1 1 0; min-width: 0; height: 42px; padding: 0; border: 0; border-radius: 7px; background: var(--card); color: var(--ink); font: inherit; font-size: 20px; line-height: 1;
+  .gkb .r { display: flex; gap: 3px; justify-content: center; }
+  .gkb .r.in { padding: 0 4.5%; }
+  .gkb button { flex: 1 1 0; min-width: 0; height: 47px; padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; font-size: 22px; line-height: 1;
     box-shadow: 0 1px 0 rgba(0, 0, 0, .28); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .gkb button.down { background: color-mix(in srgb, var(--accent) 30%, var(--card)); transform: translateY(1px); box-shadow: none; }
   .gkb .fn { flex: 1.45 1 0; background: color-mix(in srgb, var(--ink) 16%, var(--card)); font-size: 18px; }
@@ -664,17 +664,17 @@ window.KW_V = '20261211003119';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211003119"></script>
-<script src="a1.js?v=20261211003119"></script>
-<script src="a2.js?v=20261211003119"></script>
-<script src="icons.js?v=20261211003119"></script>
-<script src="audio.js?v=20261211003119"></script>
-<script src="audio-en.js?v=20261211003119"></script>
-<script src="sentences.js?v=20261211003119"></script>
-<script src="grammar.js?v=20261211003119"></script>
-<script src="groups.js?v=20261211003119"></script>
-<script src="verbs.js?v=20261211003119"></script>
-<script src="engine.js?v=20261211003119"></script>
-<script src="app.js?v=20261211003119"></script>
+<script src="words.js?v=20261211003524"></script>
+<script src="a1.js?v=20261211003524"></script>
+<script src="a2.js?v=20261211003524"></script>
+<script src="icons.js?v=20261211003524"></script>
+<script src="audio.js?v=20261211003524"></script>
+<script src="audio-en.js?v=20261211003524"></script>
+<script src="sentences.js?v=20261211003524"></script>
+<script src="grammar.js?v=20261211003524"></script>
+<script src="groups.js?v=20261211003524"></script>
+<script src="verbs.js?v=20261211003524"></script>
+<script src="engine.js?v=20261211003524"></script>
+<script src="app.js?v=20261211003524"></script>
 </body>
 </html>
