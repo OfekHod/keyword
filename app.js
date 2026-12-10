@@ -2660,11 +2660,19 @@
     vs.lang = lang; vs.first = first; vs.replay = replay; vs.onHeard = onHeard; vs.skip = false;
     if (!unlocked) { setPhase('start'); return; }
     setPhase('ready');
-    chain(first);
+    thenListen(chain(first));
+  }
+  // When the prompt has been said, the microphone opens by itself. A browser
+  // that only lets a touch open it leaves the tap as before.
+  function thenListen(p) {
+    return p.then(function (ok) {
+      if (ok && voiceOn() && vs.phase === 'ready' && !anyDialogOpen()) startListening(true);
+      return ok;
+    });
   }
   function voiceTap() {
     if (!voiceOn() || anyDialogOpen()) return;
-    if (vs.phase === 'start') { setPhase('ready'); chain(vs.first); }
+    if (vs.phase === 'start') { setPhase('ready'); thenListen(chain(vs.first)); }
     else if (vs.phase === 'ready') startListening();
     else if (vs.phase === 'busy' && vs.skip) { stopVoice(); next(); }
   }
@@ -2676,7 +2684,7 @@
     'network': 'Speech recognition needs an internet connection. Try again.',
     'language-not-supported': 'This browser cannot recognise this language.'
   };
-  function startListening() {
+  function startListening(auto) {
     stopVoice();
     const t = vTok, heard = vs.onHeard, r = new SR();
     let alts = [], done = false, quiet = null, error = '';
@@ -2697,7 +2705,7 @@
       if (done) return;
       close();
       if (t !== vTok) return;
-      if (!alts.length && MIC_TEXT[error]) { setPhase('ready'); setSub(MIC_TEXT[error], true); return; }
+      if (!alts.length && MIC_TEXT[error]) { setPhase('ready'); if (!(auto && /not-allowed/.test(error))) setSub(MIC_TEXT[error], true); return; }
       heard(alts);
     }
     // Nothing said within the waiting time counts as "I don't know".
@@ -2763,6 +2771,19 @@
     }
     return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
   }
+  // How many letters have to change to make one text out of the other.
+  function lev(x, y) {
+    const p = Array.from(x), q = Array.from(y);
+    let row = q.map(function (_, i) { return i + 1; });
+    row.unshift(0);
+    for (let i = 1; i <= p.length; i++) {
+      const nx = [i];
+      for (let j = 1; j <= q.length; j++) nx[j] = Math.min(row[j] + 1, nx[j - 1] + 1, row[j - 1] + (p[i - 1] === q[j - 1] ? 0 : 1));
+      row = nx;
+    }
+    return row[q.length];
+  }
+  window.kwVoiceGrade = function (id, dir, alts) { const r = voiceGrade(byId[id], dir, alts); return r.grade + (r.articleWrong ? ' (article wrong)' : r.articleMissing ? ' (article missing)' : ''); };   // for tests
   // The best reading of what was heard: any of the recogniser's guesses counts.
   function voiceGrade(word, dir, alts) {
     const german = dir === 'e2d';
@@ -2781,6 +2802,27 @@
       WORDS.forEach(function (w) {
         if (w.id === word.id || E.display(w).toLowerCase() !== sound) return;
         alts.forEach(function (a) { spoken(a, false).forEach(function (v) { consider(w, a, v); }); });
+      });
+    }
+    // The microphone often gets one sound wrong (wissen for wessen). What was
+    // heard counts when it is that close to the answer: one letter off in a
+    // word of four letters or more, two in a long one.
+    if (bestScore < 3) {
+      const clean = function (s) { return String(s).toLowerCase().replace(/[.!?,;:]+$/, '').replace(/\s+/g, ' ').trim(); };
+      const near = function (x, y) { const n = Array.from(y).length; return lev(x, y) <= (n >= 9 ? 2 : n >= 4 ? 1 : 0); };
+      alts.forEach(function (a) {
+        const h = clean(a);
+        if (!h) return;
+        if (german) {
+          const m = word.art ? h.match(/^(der|die|das|dem|den|des)\s+(.+)$/) : null;
+          if (word.art && near(m ? m[2] : h, clean(word.de))) consider(word, a, (m ? m[1] + ' ' : '') + word.de);   // the article is judged as it was said
+          else if (!word.art && near(h, clean(E.display(word)))) consider(word, a, E.display(word));
+        } else {
+          word.en.forEach(function (mean) {
+            const t = clean(String(mean).replace(/\s*\([^)]*\)/g, ''));
+            if (near(h.replace(/^to /, ''), t.replace(/^to /, ''))) consider(word, a, t);
+          });
+        }
       });
     }
     if (!best) return E.grade(word, dir, '', WORDS);
@@ -2812,7 +2854,7 @@
   function voiceAgain() {
     const cur = current;
     setPhase('ready');
-    chain([function () { return wait(550); }, function () { return current === cur && vs.replay ? vs.replay() : null; }]);
+    thenListen(chain([function () { return wait(550); }, function () { return current === cur && vs.replay ? vs.replay() : null; }]));
   }
   // After the answer: the German word, and the English meaning after an
   // English answer. Then the next card, or the practice loop after a miss.
