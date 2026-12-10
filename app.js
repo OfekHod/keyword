@@ -1070,7 +1070,7 @@
     $('keyHint').hidden = voiceOn();
     nudge(!voiceOn());
     // A frenemy comes with its hint already written, at no cost.
-    if (rk === 'trouble' && !listen && !practice && !voiceOn()) { current.freeHint = true; wordHint(); nudge(false); }
+    if (rk === 'trouble' && !listen && !practice && !voiceOn()) { current.freeHint = true; wordHint(); nudge(true); }
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -1666,19 +1666,23 @@
   // The hint of a word card: the start of the answer is written into the
   // box, with the article of a noun. A right answer then earns a share only.
   function wordHint() {
-    if (mode !== 'question' || !current || !current.word || current.adv || current.hint || voiceOn()) return;
+    if (mode !== 'question' || !current || !current.word || current.adv || voiceOn()) return;
+    // A frenemy comes with a free first letter; asking then gives one more, as a hint that counts.
+    if (current.hint && !current.freeHint) return;
+    const more = !!current.hint, n = more ? 2 : 1;
     const w = current.word, input = $('answer');
     let text;
-    if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + Array.from(w.de)[0];
+    if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + Array.from(w.de).slice(0, n).join('');
     else {
       const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
-      text = (to ? 'to ' : '') + (Array.from(to ? m.slice(3) : m)[0] || '');
+      text = (to ? 'to ' : '') + Array.from(to ? m.slice(3) : m).slice(0, n).join('');
     }
+    if (more) current.freeHint = false;
     current.hint = true;
     fastBar(0);
     // what was typed so far stays, without the part the hint now covers
-    const had = input.value;
-    input.value = had.toLowerCase().indexOf(text.toLowerCase()) === 0 ? had.slice(text.length) : '';
+    const had = prefix + input.value;
+    input.value = had.toLowerCase().indexOf(text.toLowerCase()) === 0 ? had.slice(text.length) : more ? '' : input.value.toLowerCase().indexOf(text.toLowerCase()) === 0 ? input.value.slice(text.length) : '';
     setPrefix(text);
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -1695,7 +1699,7 @@
     const cur = current;
     nudgeTimer = setTimeout(function () {
       nudgeTimer = null;
-      if (current !== cur || mode !== 'question' || $('keyHint').hidden || cur.hint || anyDialogOpen()) return;
+      if (current !== cur || mode !== 'question' || $('keyHint').hidden || (cur.hint && !cur.freeHint) || anyDialogOpen()) return;
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
     }, 5000);
@@ -1708,10 +1712,22 @@
     if (basePad === null) basePad = parseFloat(getComputedStyle(input).paddingLeft) || 14;
     prefix = text || '';
     tag.textContent = prefix;
-    tag.style.fontSize = getComputedStyle(input).fontSize;
+    const cs = getComputedStyle(input);
+    tag.style.fontSize = cs.fontSize;
+    tag.style.fontFamily = cs.fontFamily;
+    tag.style.fontWeight = cs.fontWeight;
+    tag.style.letterSpacing = cs.letterSpacing;
+    tag.style.left = ((parseFloat(cs.borderLeftWidth) || 0) + basePad) + 'px';
     tag.hidden = !prefix;
-    // a space at the end of the hint (after an article) has no width of its own
-    input.style.paddingLeft = prefix ? (basePad + tag.getBoundingClientRect().width + (/\s$/.test(prefix) ? 8 : 1)) + 'px' : '';
+    // The width of the hint as text in the font of the box (a space at its end
+    // included), not of its element: the next letter follows as in one word.
+    let wide = 0;
+    if (prefix) {
+      const ctx = (setPrefix.cv || (setPrefix.cv = document.createElement('canvas'))).getContext('2d');
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      wide = ctx.measureText(prefix).width + (parseFloat(cs.letterSpacing) || 0) * Array.from(prefix).length;
+    }
+    input.style.paddingLeft = prefix ? (basePad + wide) + 'px' : '';
   }
   function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
   function hintKey() {
@@ -3083,7 +3099,7 @@
 
   $('openHint').addEventListener('click', function () { hintKey(); if (typing()) $('answer').focus(); });
   $('hintOffer').addEventListener('click', function (e) { e.stopPropagation(); hintKey(); if (typing()) $('answer').focus(); });
-  $('answer').addEventListener('input', function () { if (mode === 'question' && current && !current.hint && !$('keyHint').hidden) nudge(true); });
+  $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
   $('ignoreWord').addEventListener('click', function (e) { e.stopPropagation(); ignoreWord(); });
