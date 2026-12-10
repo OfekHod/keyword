@@ -42,7 +42,7 @@
   main { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(12px, 4vh, 48px) 0 24px; }
   .card {
     background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line);
-    border-radius: 14px; padding: 32px 32px 28px; min-height: clamp(390px, 48vh, 470px);   /* one size for every card: answers and notes fit without moving anything */
+    border-radius: 14px; padding: 32px 32px 28px; height: clamp(580px, 64vh, 620px); padding-bottom: 62px;   /* one size for every card: answers and notes fit without moving anything */
     transition: border-color .15s ease, background-color .15s ease;
   }
   .card { display: flex; flex-direction: column; position: relative; }
@@ -201,7 +201,13 @@
   .rank-tab { position: absolute; right: 0; bottom: 0; padding: 9px 22px 10px 42px; border-bottom-right-radius: 13px; border-top-left-radius: 18px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #fff; transform-origin: right bottom;
     -webkit-mask-image: linear-gradient(270deg, #000 62%, transparent); mask-image: linear-gradient(270deg, #000 62%, transparent); }
   .rank-tab[hidden] { display: none; }
-  .card.has-rank { padding-bottom: 60px; }
+  /* The card never grows: in the rare case that its notes are too long, they scroll inside it. */
+  #feedback { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .card > .label, .card > .prompt, .card > .sub, .card > .answer-area, .card > .hint-board { flex: none; }
+  .card.copying .rows { row-gap: 2px; margin-top: 6px; }
+  .card.copying .notes { margin-top: 6px; }
+  .card.copying .answer-area { margin-top: 10px; }
+  @media (max-width: 520px) { .card { height: auto; min-height: 420px; } }
   .rank-tab.rank-stranger { background: var(--line); color: var(--muted); }
   .rank-tab.rank-familiar { background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent); }
   .rank-tab.rank-friend { background: var(--accent); }
@@ -209,10 +215,10 @@
   .rank-tab.rank-trouble { background: var(--weak); }
   .rank-tab.rank-rusty { background: var(--warn); }
   /* The flag of the language on the card, set into its top right corner and fading out. */
-  .flag { position: absolute; right: 0; top: 0; width: 58px; height: 34px; border-top-right-radius: 13px; pointer-events: none; opacity: .9;
+  .lang-flag { position: absolute; right: 0; top: 0; width: 58px; height: 34px; border-top-right-radius: 13px; pointer-events: none; opacity: .9;
     -webkit-mask-image: linear-gradient(235deg, #000 30%, transparent 78%); mask-image: linear-gradient(235deg, #000 30%, transparent 78%); }
-  .flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
-  .flag.en { background:
+  .lang-flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
+  .lang-flag.en { background:
     linear-gradient(#3c3b6e, #3c3b6e) right top / 44% 54% no-repeat,
     repeating-linear-gradient(#b22234 0 14.3%, #fff 14.3% 28.6%); }
   .card.is-correct { border-color: var(--good); background: var(--good-bg); }
@@ -403,7 +409,7 @@
   <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span>Press <kbd>↑</kbd> for a hint</span><span class="go-arrow">↑</span></button>
   <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">
-    <i class="flag" id="flag" aria-hidden="true"></i>
+    <i class="lang-flag" id="flag" aria-hidden="true"></i>
     <div class="rank-tab" id="rankTab" hidden></div>
     <img class="word-icon" id="wordIcon" alt="" hidden>
     <div class="fast-bar" id="fastBar" hidden><i></i></div>

@@ -842,7 +842,7 @@
     }
   }
   // The flag in the corner of the card: the language of what is shown on it.
-  function flag(lang) { $('flag').className = 'flag' + (lang ? ' ' + lang : ''); }
+  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + lang : ''); rankTab(''); }   // a new card: no name until it is given one
   function setSub(text, retry) {
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
