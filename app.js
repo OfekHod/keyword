@@ -2857,10 +2857,11 @@
     }
     // The microphone often gets one sound wrong (wissen for wessen). What was
     // heard counts when it is that close to the answer: one letter off in a
-    // word of four letters or more, two in a long one.
+    // word of four letters or more, two from six, three from eleven.
     if (bestScore < 3) {
-      const clean = function (s) { return String(s).toLowerCase().replace(/[.!?,;:]+$/, '').replace(/\s+/g, ' ').trim(); };
-      const near = function (x, y) { const n = Array.from(y).length; return lev(x, y) <= (n >= 9 ? 2 : n >= 4 ? 1 : 0); };
+      // apostrophes and hyphens are not sounds (who's for whose)
+      const clean = function (s) { return String(s).toLowerCase().replace(/[.!?,;:]+$/, '').replace(/['’`´-]/g, '').replace(/\s+/g, ' ').trim(); };
+      const near = function (x, y) { const n = Array.from(y).length; return lev(x, y) <= (n >= 11 ? 3 : n >= 6 ? 2 : n >= 4 ? 1 : 0); };
       alts.forEach(function (a) {
         const h = clean(a);
         if (!h) return;
@@ -2978,6 +2979,10 @@
     });
   }
   function showVoiceMode() {
+    const vb = $('voiceBtn');
+    vb.hidden = !SR;
+    vb.classList.toggle('on', voiceOn());
+    vb.setAttribute('aria-pressed', voiceOn() ? 'true' : 'false');
     const on = voiceOn();
     document.body.classList.toggle('voice', on);
     $('toggleVoice').textContent = 'voice: ' + (on ? 'on' : 'off');
@@ -3002,6 +3007,7 @@
   $('voiceInstead').addEventListener('click', function () { setVoiceMode(true); });
   $('voiceInstead').hidden = !SR;
   $('toggleVoice').addEventListener('click', function () { setVoiceMode(!voiceOn()); });
+  $('voiceBtn').addEventListener('click', function () { if (!anyDialogOpen()) setVoiceMode(!voiceOn()); });
   $('voiceMode').addEventListener('change', function () { setVoiceMode($('voiceMode').checked); });
 
   // -------------------------------------------------------------- keyboard
@@ -3089,10 +3095,10 @@
   // overlap. The middle of a key (its core) is its own alone. Where areas
   // overlap, the key that continues the right answer wins; if none or several
   // do, the one whose middle is nearest.
-  const KB_X = 0.65, KB_Y = 0.45, KB_CORE = 0.2;
+  const KB_X = 0.8, KB_Y = 0.68, KB_CORE = 0.36;   // the core is only the inner quarter or so of a key
   function kbZones() {
     return Array.from($('gkb').querySelectorAll('button')).map(function (b) {
-      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 34), my = r.height * KB_Y;
+      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 40), my = r.height * KB_Y;
       return { b: b, k: b.dataset.k, r: r, cx: r.left + r.width / 2, cy: r.top + r.height / 2,
         out: { l: r.left - mx, r: r.right + mx, t: r.top - my, b: r.bottom + my },
         core: { l: r.left + r.width * KB_CORE, r: r.right - r.width * KB_CORE, t: r.top + r.height * KB_CORE, b: r.bottom - r.height * KB_CORE } };

@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211011402';
+window.KW_V = '20261211011757';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -449,15 +449,18 @@ window.KW_V = '20261211011402';
   .menu-list button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   html.phone, body.phone { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body.phone { height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
-  body.phone header { width: calc(100% - 20px); padding: calc(6px + env(safe-area-inset-top)) 0 4px; flex-wrap: nowrap; gap: 8px; align-items: center; flex: none; }
-  body.phone .brand { font-size: 17px; }
+  body.phone header { width: calc(100% - 20px); padding: calc(9px + env(safe-area-inset-top)) 0 7px; flex-wrap: nowrap; gap: 7px; align-items: center; flex: none; }
+  body.phone .brand { font-size: 19px; }
   body.phone .brand[data-mode]::after { display: none; }
   body.phone .stats { flex: 1; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; font-size: 12px; }
-  body.phone .stats .stat { display: none; flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; padding: 3px 9px 4px; border-bottom-width: 2px; border-radius: 8px; margin: 0; }
+  body.phone .stats .stat { display: none; flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; padding: 7px 9px 8px; border-bottom-width: 2px; border-radius: 8px; margin: 0; }
   body.phone .stats .s-friends, body.phone .stats .s-close { display: flex; }
   body.phone .stats .stat b { font-size: 15px; }
   body.phone .stats .stat span { font-size: 10px; }
-  body.phone .menu-btn { display: block; flex: none; font: inherit; font-size: 20px; line-height: 1; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  body.phone .menu-btn { display: block; flex: none; font: inherit; font-size: 20px; line-height: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  body.phone .menu-btn[hidden] { display: none; }
+  body.phone .voice-btn { font-size: 18px; padding: 10px 9px; }
+  body.phone .voice-btn.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
   body.phone .bar, body.phone footer, body.phone #pool, body.phone #meters, body.phone .umlauts, body.phone .touch-row, body.phone .debug { display: none !important; }
   body.phone main { position: relative; width: calc(100% - 16px); flex: 1 1 0; min-height: 0; padding: 4px 0 6px; }
   body.phone .card, body.phone .past-box:not([hidden]) { flex: 1 1 0; min-height: 0; height: auto; }
@@ -538,6 +541,7 @@ window.KW_V = '20261211011402';
 <header>
   <div class="brand">Key<span>Word</span></div>
   <div class="stats" id="stats"></div>
+  <button type="button" class="menu-btn voice-btn" id="voiceBtn" aria-label="Voice mode" aria-pressed="false" hidden>🎤</button>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
 </header>
 <div class="bar" title="Words of this mode that are mastered"><div id="barFill"></div></div>
@@ -680,17 +684,17 @@ window.KW_V = '20261211011402';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211011402"></script>
-<script src="a1.js?v=20261211011402"></script>
-<script src="a2.js?v=20261211011402"></script>
-<script src="icons.js?v=20261211011402"></script>
-<script src="audio.js?v=20261211011402"></script>
-<script src="audio-en.js?v=20261211011402"></script>
-<script src="sentences.js?v=20261211011402"></script>
-<script src="grammar.js?v=20261211011402"></script>
-<script src="groups.js?v=20261211011402"></script>
-<script src="verbs.js?v=20261211011402"></script>
-<script src="engine.js?v=20261211011402"></script>
-<script src="app.js?v=20261211011402"></script>
+<script src="words.js?v=20261211011757"></script>
+<script src="a1.js?v=20261211011757"></script>
+<script src="a2.js?v=20261211011757"></script>
+<script src="icons.js?v=20261211011757"></script>
+<script src="audio.js?v=20261211011757"></script>
+<script src="audio-en.js?v=20261211011757"></script>
+<script src="sentences.js?v=20261211011757"></script>
+<script src="grammar.js?v=20261211011757"></script>
+<script src="groups.js?v=20261211011757"></script>
+<script src="verbs.js?v=20261211011757"></script>
+<script src="engine.js?v=20261211011757"></script>
+<script src="app.js?v=20261211011757"></script>
 </body>
 </html>
