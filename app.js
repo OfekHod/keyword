@@ -542,6 +542,11 @@
     known.appendChild(document.createTextNode(s.mastered === 1 ? ' word mastered' : ' words mastered'));
     known.addEventListener('click', function () { openWords('mastered'); });
     box.appendChild(known);
+    if (s.unfinished > 0) {
+      const open = el('span', '', ' · ' + s.unfinished + ' not mastered yet');
+      open.title = 'Words in play that you are still learning';
+      box.appendChild(open);
+    }
     if (s.pending > 0) {
       const wait = el('span', 'pending', ' · ' + s.pending + ' resting');
       wait.title = 'Confident enough, and mastered with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.';
