@@ -328,8 +328,20 @@
   }
   dialog button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   dialog button.danger { color: var(--bad); }
-  .stats button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-bottom: 1px dotted var(--muted); }
-  .stats button:hover { color: var(--ink); }
+  /* The counts at the top: a row of small tiles, each in the colour of its name on the ladder. */
+  .stats { gap: 8px; align-items: stretch; }
+  .stats .stat { --c: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 74px; padding: 6px 12px 7px; font: inherit; line-height: 1.15;
+    background: color-mix(in srgb, var(--c) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--c) 28%, var(--line)); border-bottom: 3px solid color-mix(in srgb, var(--c) 70%, var(--line)); border-radius: 10px; color: var(--muted); }
+  .stats .stat b { font-size: 20px; font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; }
+  .stats .stat span { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .stats button.stat { cursor: pointer; }
+  .stats button.stat:hover { background: color-mix(in srgb, var(--c) 18%, var(--card)); }
+  .stats .s-friends { --c: var(--accent); }
+  .stats .s-close { --c: var(--gold); }
+  .stats .s-rest { --c: var(--note); }
+  .stats .s-rusty { --c: var(--warn); }
+  .stats .s-share { --c: var(--ink); margin-left: 10px; }
+  header { align-items: center; }
   .tabs { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
   .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   dialog textarea {

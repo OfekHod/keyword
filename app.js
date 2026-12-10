@@ -596,21 +596,22 @@
     const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode);
     const box = $('stats');
     box.textContent = '';
-    const item = function (node, title) { const d = el('span', 'stat'); d.appendChild(node); if (title) d.title = title; box.appendChild(d); return d; };
-    const known = el('button', '', '');
-    known.type = 'button';
-    known.title = 'Words you know in both directions. Open the list';
-    known.appendChild(el('b', '', String(s.mastered)));
-    known.appendChild(document.createTextNode(s.mastered === 1 ? ' close friend' : ' close friends'));
-    known.addEventListener('click', function () { openWords('mastered'); });
-    item(known);
-    const fr = E.friends(data.state, data.params), frNode = el('span', '');
-    frNode.appendChild(el('b', '', String(fr)));
-    frNode.appendChild(document.createTextNode(fr === 1 ? ' friend' : ' friends'));
-    item(frNode, 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
-    if (s.unfinished > 0) item(document.createTextNode(s.unfinished + ' on the way'), 'Words in play that are not close friends yet');
-    if (s.pending > 0) item(document.createTextNode(s.pending + ' resting'), 'Confident enough, and mastered with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.').classList.add('pending');
-    if (s.refresh > 0) item(document.createTextNode(s.refresh + ' rusty'), 'Close friends once, faded with time since. One right answer after the break brings a word back.').classList.add('refresh');
+    // One small tile per count: the number, and under it what it counts.
+    const tile = function (num, label, cls, title, click) {
+      const d = el(click ? 'button' : 'span', 'stat ' + cls);
+      if (click) { d.type = 'button'; d.addEventListener('click', click); }
+      d.appendChild(el('b', '', String(num)));
+      d.appendChild(el('span', '', label));
+      if (title) d.title = title;
+      box.appendChild(d);
+      return d;
+    };
+    const fr = E.friends(data.state, data.params);
+    tile(fr, fr === 1 ? 'friend' : 'friends', 's-friends', 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
+    tile('★ ' + s.mastered, s.mastered === 1 ? 'close friend' : 'close friends', 's-close', 'Words you know in both directions. Open the list', function () { openWords('mastered'); });
+    if (s.unfinished > 0) tile(s.unfinished, 'on the way', 's-way', 'Words in play that are not close friends yet');
+    if (s.pending > 0) tile(s.pending, 'resting', 's-rest', 'Confident enough: a close friend with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.');
+    if (s.refresh > 0) tile(s.refresh, 'rusty', 's-rusty', 'Close friends once, faded with time since.');
     // How far the vocabulary of the current mode is mastered: only that one.
     let share = s.a1Percent, count = s.a1Mastered + '/' + s.a1Total, what = 'the A1 vocabulary';
     if (data.mode !== 'a1') {
@@ -621,11 +622,7 @@
       count = done + '/' + ids.length;
       what = data.mode === 'a2' ? 'the A2 vocabulary' : 'your class vocabulary';
     }
-    const part = el('span', '');
-    part.appendChild(el('b', '', (share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%'));
-    part.appendChild(document.createTextNode(' of ' + what + ' '));
-    part.appendChild(el('span', 'count', count));
-    item(part, 'Words mastered out of all words of this mode');
+    tile((share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%', 'of ' + what.replace('the ', '').replace('your ', '') + ' · ' + count, 's-share', 'Close friends out of all words of this mode');
     $('barFill').style.width = Math.min(100, share) + '%';
 
     const pool = $('pool');
@@ -733,7 +730,7 @@
     $('mbPct').textContent = m === null ? '–' : pct(m);
     $('mbMark').style.left = Math.round(100 * p.momentumNew) + '%';
     mb.title = 'Right first answers among your last ' + data.mom.hist.length + ' regular cards. New words need ' + pct(p.momentumNew) + ' (the mark).';
-    $('mbNote').textContent = m === null ? 'Warming up: ' + data.mom.hist.length + ' of 10 answers' : m >= p.momentumNew ? 'On a roll' : m < p.focusBelow ? 'Tough patch: your weakest words come more often' : 'Steady';
+    $('mbNote').textContent = m === null ? 'Breaking the ice: ' + data.mom.hist.length + ' of 10 answers' : m >= p.momentumNew ? 'Life of the party: ready to meet new strangers' : m < p.focusBelow ? 'Awkward silence: more time with the ones you know least, no new strangers for now' : 'Good company: a little more and new strangers join';
     if (!(s.remaining > 0) && !s.wave) meter('mConf', 'New words', 1, 0, 'all in play', 'is-good');
     else meter('mConf', 'New words', l.need > 0 ? l.avg / l.need : 1, 0, pct(l.avg) + ' of ' + pct(l.need) + (l.avg >= l.need ? ' ✓' : ''), l.avg >= l.need ? 'is-good' : '');
     $('mConf').title = 'Average confidence of your newest words, against what new words need.';
