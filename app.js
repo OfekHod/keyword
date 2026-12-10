@@ -630,7 +630,7 @@
 
     const pool = $('pool');
     pool.textContent = '';
-    if (flash) { pool.appendChild(el('span', 'flash', flash + ' ')); }
+    if (flash) { debugLog('Message', [flash]); flash = ''; }   // messages of the game go to the details pane only
     let line = 'Playing vocabulary of ' + s.pool + (s.pool === 1 ? ' word' : ' words');
     if (s.wave) line += ' · ' + s.wave.next + ' more join with the next wave';
     else if (!(s.remaining > 0)) line += data.mode === 'class' ? ' · every class word is in play' : data.mode === 'a2' ? ' · every A2 word is in play' : ' · every word of the list is in play';
