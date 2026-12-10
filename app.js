@@ -1661,13 +1661,15 @@
   }
   function chip(text) { return el('span', 'go-chip', text); }
   function iconOf(id) { const f = ICONS[id]; return f ? 'icons/' + f + '.png' : ''; }
-  function renderOffer() {
+  // Under the live card, or (forWord) under a card from before that is being looked at.
+  function renderOffer(forWord) {
     const box = $('groupOffer');
-    const can = !data.group && !preview && current && current.word && !current.adv && !current.gram && !current.sent && mode !== 'idle';
-    offer = can ? offerFor(current.word) : null;
+    const word = forWord || (current && current.word && !current.adv && !current.gram && !current.sent && mode !== 'idle' && mode !== 'history' ? current.word : null);
+    const can = !data.group && !preview && !!word;
+    offer = can ? offerFor(word) : null;
     box.hidden = !offer;
     if (!offer) { offerKey = ''; return; }
-    const key = offer.key + '|' + current.word.id + '|' + Math.round(offer.progress * 100);
+    const key = offer.key + '|' + word.id + '|' + Math.round(offer.progress * 100);
     if (key === offerKey && box.firstChild) return;   // same offer: the floating arrow keeps its beat
     offerKey = key;
     box.textContent = '';
@@ -1682,7 +1684,7 @@
     if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
     else {
       // three of the other words: their pictures, or the words themselves
-      const others = offer.words.filter(function (id) { return id !== current.word.id; });
+      const others = offer.words.filter(function (id) { return id !== word.id; });
       const withIcon = others.filter(iconOf);
       const pickFrom = withIcon.length >= 3 ? withIcon : others;
       pickFrom.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3).forEach(function (id) {
@@ -1835,6 +1837,7 @@
     copy.querySelectorAll('input, button').forEach(function (n) { n.disabled = true; n.tabIndex = -1; });
     copy.classList.remove('dimmed', 'copying');
     copy.classList.add('card-past');
+    copy.word = current && current.word && !current.adv && byId[current.word.id] ? current.word : null;   // for the offer of its group
     past.push(copy);
     if (past.length > 5) past.shift();
   }
@@ -1851,6 +1854,7 @@
     box.appendChild(past[at]);
     box.hidden = false;
     $('card').hidden = true;
+    renderOffer(past[at].word);
     if (past[at].animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
@@ -1866,13 +1870,21 @@
     pastBack = { mode: mode, go: $('keyEnter').lastChild.textContent.trim() };
     mode = 'history';
     goLabel('back to your card');
-    $('groupOffer').hidden = true;
     historyShow(past.length - 1, -72);
     return true;
   }
   function historyForward() {
     if (mode !== 'history') return;
     if (pastAt < past.length - 1) historyShow(pastAt + 1, 72); else historyClose();
+  }
+  // The down arrow on a card from before: back to the live card, with that group unfolded.
+  function offerGo() {
+    if (mode !== 'history') { openPreview(); return; }
+    const o = offer;
+    if (!o) return;
+    historyClose();
+    offer = o;
+    openPreview();
   }
   function historyClose() {
     if (mode !== 'history') return;
@@ -2769,7 +2781,8 @@
       if (e.key === 'Escape' || e.key === 'F2') { /* handled below */ }
       else {
         e.preventDefault();
-        if (!e.repeat && (e.key === 'ArrowRight' || e.key === 'Enter')) { if (e.key === 'Enter') historyClose(); else historyForward(); }
+        if (!e.repeat && e.key === 'ArrowDown') offerGo();
+        else if (!e.repeat && (e.key === 'ArrowRight' || e.key === 'Enter')) { if (e.key === 'Enter') historyClose(); else historyForward(); }
         return;
       }
     }
@@ -2935,7 +2948,7 @@
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
   $('ignoreWord').addEventListener('click', function (e) { e.stopPropagation(); ignoreWord(); });
-  $('groupOffer').addEventListener('click', function (e) { e.stopPropagation(); openPreview(); });
+  $('groupOffer').addEventListener('click', function (e) { e.stopPropagation(); offerGo(); });
 
   $('answer').addEventListener('keydown', function (e) {
     const input = $('answer');
