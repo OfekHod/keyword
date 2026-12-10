@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211013636';
+window.KW_V = '20261211013927';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -448,7 +448,8 @@ window.KW_V = '20261211013636';
   .menu-list button { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; }
   .menu-list button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   html.phone, body.phone { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body.phone { height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  /* nailed to the screen: nothing can pan or push the page sideways */
+  body.phone { position: fixed; left: 0; top: 0; right: 0; width: 100%; max-width: 100vw; box-sizing: border-box; height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   body.phone header { width: calc(100% - 20px); padding: calc(9px + env(safe-area-inset-top)) 0 7px; flex-wrap: nowrap; gap: 7px; align-items: center; flex: none; }
   body.phone .brand { font-size: 19px; }
   body.phone .brand[data-mode]::after { display: none; }
@@ -462,7 +463,8 @@ window.KW_V = '20261211013636';
   body.phone .voice-btn { font-size: 18px; padding: 10px 9px; }
   body.phone .voice-btn.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
   body.phone .bar, body.phone footer, body.phone #pool, body.phone #meters, body.phone .umlauts, body.phone .touch-row, body.phone .debug { display: none !important; }
-  body.phone main { position: relative; width: calc(100% - 16px); flex: 1 1 0; min-height: 0; padding: 4px 0 6px; }
+  body.phone main { position: relative; width: 100%; max-width: 100%; box-sizing: border-box; flex: 1 1 0; min-height: 0; padding: 4px 8px 6px; overflow: hidden; }
+  body.phone .card, body.phone .past-box { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
   body.phone .card, body.phone .past-box:not([hidden]) { flex: 1 1 0; min-height: 0; height: auto; }
   body.phone .past-box:not([hidden]) { display: flex; flex-direction: column; }
   body.phone .card { padding: 14px 14px 40px; border-radius: 12px; box-shadow: 0 1px 2px rgba(20, 24, 40, .1), 0 6px 14px -8px rgba(20, 24, 40, .25); }
@@ -689,17 +691,17 @@ window.KW_V = '20261211013636';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211013636"></script>
-<script src="a1.js?v=20261211013636"></script>
-<script src="a2.js?v=20261211013636"></script>
-<script src="icons.js?v=20261211013636"></script>
-<script src="audio.js?v=20261211013636"></script>
-<script src="audio-en.js?v=20261211013636"></script>
-<script src="sentences.js?v=20261211013636"></script>
-<script src="grammar.js?v=20261211013636"></script>
-<script src="groups.js?v=20261211013636"></script>
-<script src="verbs.js?v=20261211013636"></script>
-<script src="engine.js?v=20261211013636"></script>
-<script src="app.js?v=20261211013636"></script>
+<script src="words.js?v=20261211013927"></script>
+<script src="a1.js?v=20261211013927"></script>
+<script src="a2.js?v=20261211013927"></script>
+<script src="icons.js?v=20261211013927"></script>
+<script src="audio.js?v=20261211013927"></script>
+<script src="audio-en.js?v=20261211013927"></script>
+<script src="sentences.js?v=20261211013927"></script>
+<script src="grammar.js?v=20261211013927"></script>
+<script src="groups.js?v=20261211013927"></script>
+<script src="verbs.js?v=20261211013927"></script>
+<script src="engine.js?v=20261211013927"></script>
+<script src="app.js?v=20261211013927"></script>
 </body>
 </html>

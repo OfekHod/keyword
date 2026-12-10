@@ -560,6 +560,7 @@
   function endHold() { clearTimeout(holdTimer); holdTimer = null; }
   function autoNext(ms) {
     endHold();
+    if (!voiceOn()) return;   // typing: the card waits for Enter, always
     if (mode !== 'feedback' || !(ms > 0)) return;
     holdTimer = setTimeout(function () {
       holdTimer = null;
@@ -3324,6 +3325,7 @@
     // The arrows are swipes over the card: right for the card before, left
     // forward again, up for the hint (or to fold a group back), down for the group.
     $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
+    window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });   // the page itself never moves
     let sw = null;
     const area = document.querySelector('main');
     const shown = function () { return $('pastBox').hidden ? $('card') : ($('pastBox').lastChild || $('card')); };
@@ -3336,6 +3338,8 @@
     area.addEventListener('touchstart', function (e) {
       const t = e.touches[0];
       if (sw) settle(sw.node);
+      else { const n = shown(); if (n && n.style.transform) n.style.transform = ''; }   // nothing is left shifted from before
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
       sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target, node: shown(), axis: '' } : null;
     }, { passive: true });
     // While the finger moves sideways, the card goes with it.
