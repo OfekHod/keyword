@@ -179,6 +179,7 @@
         out.params.wordsPerExpansion = E.DEFAULTS.wordsPerExpansion;
         if ((out.state.q || 0) < 40) out.state = E.newState();
       }
+      out.misses = saved.misses && typeof saved.misses === 'object' ? saved.misses : {};   // last wrong answers per card
       out.voiceURI = saved.voiceURI || '';
       out.muted = !!saved.muted;
       out.sound = saved.sound !== false;
@@ -1171,6 +1172,7 @@
       $('answer').select();
       return;
     }
+    if (r.grade === 'wrong' && !r.empty && !voice) rememberMiss(word, dir, typed());
     // A wrong answer gets one more try before it counts. An empty box means
     // "I don't know" and goes straight to the answer.
     if (r.grade === 'wrong' && !r.empty && !current.second && !(voice && current.practice)) {
@@ -1777,6 +1779,7 @@
   // While typing: each letter on light green when it is the letter of the
   // answer at that place, on light red when it is not.
   function paintMarks() {
+    kbGray();
     const input = $('answer'), box = $('typeMarks');
     if (!box) return;
     const v = input.value, targets = v ? answerTargets() : [];
@@ -1811,6 +1814,56 @@
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
     current.backs = (current.backs || 0) + 1;
   }
+  // ---- a frenemy's wrong letters
+  // The last three wrong answers to a card are kept. On a frenemy, the
+  // letters they had wrongly at the place now being typed are greyed on the
+  // phone's keyboard. Places are counted inside the word itself: the article
+  // and the hint in front are taken into account, so a try with and one
+  // without the article line up.
+  const ART = /^(der|die|das)\s+/;
+  function rememberMiss(word, dir, text) {
+    const t = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    data.misses = data.misses || {};
+    const key = word.id + '|' + dir, list = (data.misses[key] || []).filter(function (x) { return x !== t; });
+    list.push(t);
+    data.misses[key] = list.slice(-3);
+    save();
+    setTimeout(kbGray, 0);
+  }
+  // Letters (and article keys) to grey for what stands in the box now.
+  function wrongHere() {
+    const out = {};
+    if (mode !== 'question' || !current || !current.word || current.adv || current.gram || current.sent || !typing()) return out;
+    const tries = (data.misses || {})[current.word.id + '|' + current.dir];
+    if (!tries || !tries.length || E.rank(data.state, current.word.id, current.dir, data.params) !== 'trouble') return out;
+    const box = $('answer'), s = box.selectionStart === null ? box.value.length : box.selectionStart;
+    const cur = (prefix + box.value.slice(0, s)).toLowerCase().replace(/^\s+/, '');
+    const targets = answerTargets().map(function (t) { return t.toLowerCase(); });
+    if (!targets.length) return out;
+    const art = (targets[0].match(ART) || [])[1] || '';   // only a German noun has one
+    // still at the article: the articles that were wrong
+    if (art && !ART.test(cur) && ('der die das'.split(' ').some(function (x) { return (x + ' ').indexOf(cur) === 0; }))) {
+      tries.forEach(function (t) { const m = t.match(ART); if (m && m[1] !== art) { out[m[1]] = true; if (m[1].charAt(cur.length) !== art.charAt(cur.length)) out[m[1].charAt(cur.length)] = true; } });
+      if (cur !== '') return out;
+    }
+    const noun = function (x) { return art ? x.replace(ART, '') : x; };
+    const here = noun(cur), at = Array.from(here).length;
+    const fit = targets.map(noun).filter(function (t) { return t.indexOf(here) === 0; });
+    if (!fit.length) return out;   // already off the answer: no place to compare
+    tries.forEach(function (t) {
+      const ch = Array.from(noun(t))[at];
+      if (ch && ch !== ' ' && !fit.some(function (f) { return Array.from(f)[at] === ch; })) out[ch] = true;
+    });
+    return out;
+  }
+  function kbGray() {
+    const kb = $('gkb');
+    if (!kb || !document.body.classList.contains('phone')) return;
+    const bad = wrongHere();
+    kb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('was-wrong', !!bad[b.dataset.k]); });
+  }
+  window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
   // space) is left out so it is not there twice. A letter that the answer
