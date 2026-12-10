@@ -93,6 +93,8 @@
     { key: 'friendAt', label: 'Friend: confidence from', pct: true, min: 1, max: 100, step: 1 },
     { key: 'oldFriendDays', label: 'Old friend: days its confidence takes to fade by half', min: 1, max: 365, step: 1,
       hint: 'A close friend becomes an old friend when both directions fade this slowly.' },
+    { key: 'rustyBoost', label: 'Gain of a word that was a close friend once, times', min: 1, max: 3, step: 0.1,
+      hint: 'A rusty word comes back faster than a new word is learned.' },
     { key: 'groupTarget', label: 'Confidence that finishes a group round', pct: true, min: 10, max: 100, step: 1,
       hint: 'A group round (down arrow on a word of a group) runs until every card of the group is at or above this.' },
     { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
@@ -154,7 +156,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 6, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 7, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -208,6 +210,7 @@
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 7) && out.params.friendAt === 0.55) out.params.friendAt = 0.65;   // version 7: a friend from 65%
       if (!(saved.pv >= 6) && out.params.autoNext > 0) out.params.autoNext = Math.min(60, out.params.autoNext * 2);   // version 6: twice the time before the next card
       if (!(saved.pv >= 5)) {   // version 5: new words come sooner
         out.params.maxLearning = E.DEFAULTS.maxLearning;
@@ -601,6 +604,10 @@
     known.appendChild(document.createTextNode(s.mastered === 1 ? ' close friend' : ' close friends'));
     known.addEventListener('click', function () { openWords('mastered'); });
     item(known);
+    const fr = E.friends(data.state, data.params), frNode = el('span', '');
+    frNode.appendChild(el('b', '', String(fr)));
+    frNode.appendChild(document.createTextNode(fr === 1 ? ' friend' : ' friends'));
+    item(frNode, 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
     if (s.unfinished > 0) item(document.createTextNode(s.unfinished + ' on the way'), 'Words in play that are not close friends yet');
     if (s.pending > 0) item(document.createTextNode(s.pending + ' resting'), 'Confident enough, and mastered with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.').classList.add('pending');
     if (s.refresh > 0) item(document.createTextNode(s.refresh + ' rusty'), 'Close friends once, faded with time since. One right answer after the break brings a word back.').classList.add('refresh');
@@ -816,12 +823,12 @@
     v.textContent = v.textContent ? v.textContent + ' · ' + more : more.charAt(0).toUpperCase() + more.slice(1);
   }
   // How well a card is known, as a name on it (the numbers are in the details pane).
-  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Frenemy', rusty: 'Rusty' };
-  const RANK_MARK = { close: '★', old: '★', trouble: '!', rusty: '↻' };
+  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Frenemy', rusty: 'Rusty', catching: 'Catching up' };
+  const RANK_MARK = { close: '★', old: '★', trouble: '!', rusty: '↻', catching: '↗' };
   const RANK_TIP = {
     stranger: 'You have only just met', familiar: 'You have seen it around', friend: 'Nearly there',
     close: 'You know it in both directions', old: 'A close friend for a long time: it hardly fades any more',
-    trouble: 'Low, and missed several times in a row: it is asked more often', rusty: 'A close friend once, faded since: one right answer after the break brings it back'
+    trouble: 'Low, and missed several times in a row: it is asked more often', rusty: 'A close friend once, faded since', catching: 'A close friend once, on its way back: it gains faster than a new word'
   };
   function rankBadge(rk, word, dir) {
     const badge = el('span', 'badge rank-' + rk);
@@ -1060,6 +1067,8 @@
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
     $('keyHint').hidden = voiceOn();
     nudge(!voiceOn());
+    // A frenemy comes with its hint already written, at no cost.
+    if (rk === 'trouble' && !listen && !practice && !voiceOn()) { current.freeHint = true; wordHint(); nudge(false); }
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -1164,7 +1173,7 @@
     // after a missed German word do not.
     let conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     // The hint leaves a share of whatever the answer would have earned.
-    const hinted = !!current.hint && (r.grade === 'correct' || r.grade === 'almost');
+    const hinted = !!current.hint && !current.freeHint && (r.grade === 'correct' || r.grade === 'almost');
     const hf = Math.max(0, data.params.hintFactor);
     const round = activeGroup();
     let roundDone = false, rankWas = '';
@@ -1671,7 +1680,7 @@
     setPrefix(text);
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
-    if (!current.practice) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
+    if (!current.practice && !current.freeHint) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
   }
   // Five seconds without a key on a card that has a hint: an arrow over the
   // card says so. It goes with the first key, the hint itself or the answer.

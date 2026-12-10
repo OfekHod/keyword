@@ -41,8 +41,9 @@
     valveRight: 40,            // right answers after which new words come although the momentum is short (0 = never)
     quickNext: 0.5,            // seconds a plain right answer stays before the next card comes by itself
     familiarAt: 0.25,          // ladder of a card: a "stranger" below this confidence, then a "familiar face"
-    friendAt: 0.55,            // a "friend" from here on, until the word is mastered (a "close friend")
-    oldFriendDays: 7,          // a mastered word whose half-life has grown to this many days is an "old friend"
+    friendAt: 0.65,            // a "friend" from here on, until the word is mastered (a "close friend")
+    oldFriendDays: 7,
+    rustyBoost: 1.7,           // a word that was mastered once comes back faster: its gain times this          // a mastered word whose half-life has grown to this many days is an "old friend"
     groupTarget: 0.70,         // confidence every card of a group must reach to finish its round
     sentenceChance: 0.03,      // chance after each answer that a round of sentences starts (0 = never)
     sentenceCap: 60,           // answers without such a round after which one is due (0 = no cap)
@@ -796,7 +797,11 @@
     const gapped = fading && !!c.t && daysSince(c) >= Math.max(0, params.gapShare) * h;
     // Asked again within moments, the answer is still fresh in mind: a smaller gain.
     const quick = params.quickWindow > 0 && !!rested && clock() - rested < params.quickWindow * 60000;
-    const gain = Math.min(1, params.gain * (quick ? Math.min(1, Math.max(0, params.quickFactor)) : 1) * (boost > 0 ? boost : 1));
+    // Mastered once and faded since: relearning is quicker than learning.
+    const was = !!(state.ever && state.ever[wordId]) && !isMastered(state, wordId, params);
+    const gain = Math.min(1, params.gain * (quick ? Math.min(1, Math.max(0, params.quickFactor)) : 1) * (boost > 0 ? boost : 1) * (was && params.rustyBoost > 1 ? params.rustyBoost : 1));
+    if (was) c.back = gradeName === 'correct' || gradeName === 'almost';   // answered right since it faded: catching up
+    else delete c.back;
     let refunded = false;
     if (gradeName === 'correct') {
       const base = gapped ? Math.max(before, stored) : before;
@@ -855,9 +860,24 @@
       dirsOf(state, wordId).forEach(function (d) { days = Math.min(days, halfLife(card(state, wordId, d), params)); });
       return params.halfLifeStart > 0 && days >= params.oldFriendDays ? 'old' : 'close';
     }
-    if (state.ever && state.ever[wordId]) return 'rusty';
+    if (state.ever && state.ever[wordId]) {
+      // Answered right since it faded, and not long ago: on its way back.
+      const h = halfLife(c, params);
+      return c.back && (!(params.halfLifeStart > 0) || daysSince(c) < h) ? 'catching' : 'rusty';
+    }
     const v = conf(c, params);
     return v < params.familiarAt ? 'stranger' : v < params.friendAt ? 'familiar' : 'friend';
+  }
+
+  // How many words are friends or more: every direction at the friend
+  // confidence. The size of the vocabulary that is really known.
+  function friends(state, params) {
+    let n = 0;
+    state.introduced.forEach(function (id) {
+      const ds = dirsOf(state, id);
+      if (ds.every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; })) n++;
+    });
+    return n;
   }
 
   // Every direction the word has at the mastered confidence.
@@ -927,7 +947,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
-    focusSize: focusSize, weakest: weakest, rank: rank,
+    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

@@ -750,6 +750,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('low and missed three times running: trouble, in that direction only', [E.rank(st, 'f', 'd2e', D), E.rank(st, 'f', 'e2d', D)], ['trouble', 'stranger']);
   now += 5 * 864e5;   // five days later the close friend has faded
   check('mastered once and faded: rusty, not back down the ladder', E.rank(st, 'd', 'd2e', D), 'rusty');
+  const was = E.conf(E.card(st, 'd', 'd2e'), D);
+  E.answer(st, 'd', 'd2e', 'correct', D);
+  const now2 = E.conf(E.card(st, 'd', 'd2e'), D);
+  check('a right answer on a rusty card: catching up, the other direction still rusty', [E.rank(st, 'd', 'd2e', D), E.rank(st, 'd', 'e2d', D)], ['catching', 'rusty']);
+  check('and it gains faster than a new word would', now2 - was > D.gain * (1 - was) + 0.01, true);
+  E.answer(st, 'd', 'd2e', 'wrong', D);
+  check('a miss while catching up: rusty again', E.rank(st, 'd', 'd2e', D), 'rusty');
+  const fr0 = E.friends(st, D);
+  E.adopt(st, 'g', 0.9); E.adopt(st, 'h', 0.5);
+  check('friends: words with every direction at the friend confidence', E.friends(st, D) - fr0, 1);
   E.setClock(null);
 })();
 
