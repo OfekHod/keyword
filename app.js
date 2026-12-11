@@ -411,6 +411,7 @@
     return 'data:audio/wav;base64,' + btoa(bin);
   }
   window.kwClip = fxClip;   // for tests
+  window.kwClass = function (text) { return loadDict().then(function () { return analyseClassText(text); }); };   // for tests
   function fxPlay(name) {
     if (!COARSE) return false;
     try {
@@ -2815,7 +2816,7 @@
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    setVerdict(right ? (tries ? 'Correct' : 'Correct · the word joins your words') : (r.empty ? 'Here it is' : 'Not quite'));
+    setVerdict(right ? 'Correct' : (r.empty ? 'Here it is' : 'Not quite'));
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     const showMarks = !r.empty && (right || r.cost <= Math.ceil(Array.from(r.target).length / 2));
     typedRow(r, showMarks);
@@ -4104,6 +4105,13 @@
           const e = { dict: true, art: p[0], de: p[1], en: p[2].split('|') }, k = foldKey(p[1]);
           (dictIndex[k] = dictIndex[k] || []).push(e);
         });
+        // countries: names that notes are full of and a dictionary of common words leaves out
+        ('|Deutschland|Germany;|Österreich|Austria;die|Schweiz|Switzerland;|Frankreich|France;|Italien|Italy;|Spanien|Spain;|England|England;|Europa|Europe;' +
+          '|Israel|Israel;|Amerika|America;die|USA|USA|United States;die|Türkei|Turkey;|Polen|Poland;|Russland|Russia;|China|China;|Japan|Japan;|Indien|India;' +
+          '|Griechenland|Greece;die|Niederlande|Netherlands;|Belgien|Belgium;|Dänemark|Denmark;|Schweden|Sweden;die|Ukraine|Ukraine').split(';').forEach(function (x) {
+          const p = x.split('|'), k = foldKey(p[1]);
+          if (!(dictIndex[k] || []).some(function (e) { return e.de === p[1]; })) (dictIndex[k] = dictIndex[k] || []).push({ dict: true, art: p[0], de: p[1], en: p.slice(2) });
+        });
         String(window.FORMS || '').split('\n').forEach(function (line) {
           const p = line.split('\t');
           if (p.length < 2 || !p[1]) return;
@@ -4137,6 +4145,17 @@
     // the same game word reached through two of its spellings counts once
     return out.filter(function (e, i) { return !e.word || out.findIndex(function (x) { return x.word === e.word; }) === i; });
   }
+  // An English word (one that the meanings of the game's words are made of), for telling it from an unknown German one.
+  let enSet = null, enSetFor = null;
+  function englishWord(tok) {
+    if (enSetFor !== WORDS) {
+      enSet = {}; enSetFor = WORDS;
+      WORDS.forEach(function (w) { (w.en || []).forEach(function (m) { String(m).toLowerCase().split(/[^a-z']+/).forEach(function (x) { if (x.length >= 2) enSet[x] = true; }); }); });
+      'the and is are was were of for with you he she it we they this that not have has had do does did will would can could my your his her our their there here very more most from by on in at as an or but if so than then when what who how why which years old new'.split(' ').forEach(function (x) { enSet[x] = true; });
+    }
+    const t = tok.toLowerCase();
+    return !/[äöüß]/.test(t) && (!!enSet[t] || (/s$/.test(t) && !!enSet[t.slice(0, -1)]) || (/ed$/.test(t) && !!enSet[t.slice(0, -2)]) || (/ing$/.test(t) && !!enSet[t.slice(0, -3)]));
+  }
   function isVerb(e) { return !e.art && /^to /.test(e.en[0] || ''); }
   const SEP = 'ab|an|auf|aus|bei|ein|fest|her|hin|los|mit|nach|vor|weg|zu|zurück|zusammen|weiter|um|vorbei|fern|statt|teil|kennen|spazieren';
   // Base forms an inflected word may come from: [candidate, 'verb' | 'other'].
@@ -4148,7 +4167,12 @@
     let m = new RegExp('^(' + SEP + '|be|ge|er|ver|zer|ent|emp|miss)(.{3,})$').exec(t);
     if (m && formIndex) (formIndex[foldKey(m[2])] || []).forEach(function (inf) { add(m[1] + inf, 'verb'); });
     ['e', 'n', 's', 'en', 'em', 'er', 'es', 'se', 'ern', 'nen', 'in', 'innen', 'ste', 'sten', 'ere', 'eren', 'erem', 'erer', 'eres'].forEach(function (suf) {
-      if (t.length - suf.length >= 3 && t.slice(-suf.length) === suf) add(t.slice(0, -suf.length), 'other');
+      if (!(t.length - suf.length >= 3 && t.slice(-suf.length) === suf)) return;
+      const stem = t.slice(0, -suf.length);
+      add(stem, 'other');
+      // an e that the ending pushed out: dunkle -> dunkel, teuren -> teuer
+      if (/[^aeiouäöü][lr]$/.test(stem)) add(stem.slice(0, -1) + 'e' + stem.slice(-1), 'other');
+      if (/[ae]ur$/.test(stem)) add(stem.slice(0, -1) + 'er', 'other');
     });
     ['e', 't', 'st', 'et', 'est', 'te', 'ten', 'tet', 'test', 'end', 'ete', 'eten'].forEach(function (suf) {
       if (t.length - suf.length >= 2 && t.slice(-suf.length) === suf) { const stem = t.slice(0, -suf.length); add(stem + 'en', 'verb'); add(stem + 'n', 'verb'); }
@@ -4180,20 +4204,29 @@
     reductions(tok).forEach(function (r) {
       const listed = r[1] === 'verb' && formIndex && (formIndex[key] || []).indexOf(r[0]) >= 0;
       entriesFor(foldKey(r[0])).forEach(function (e) {
-        if (r[1] === 'verb' ? !isVerb(e) : isVerb(e)) return;
         const exact = e.de.toLowerCase() === r[0];
+        // a listed form of that very verb counts whatever its meaning looks like (kann -> können: "can")
+        if (r[1] === 'verb' ? !isVerb(e) && !(listed && exact && !e.art) : isVerb(e)) return;
         put(e, listed ? (exact ? 2 : 5) : exact ? 3 : 6);
       });
     });
     if (!all.length) {
       // A typing slip in a longer word of the game: one letter off, and a
       // capitalised word is only taken for a noun.
-      if (lower.length < 6) return null;
-      const near = WORDS.filter(function (w) {
+      if (lower.length < 4) return null;
+      let near = lower.length < 6 ? [] : WORDS.filter(function (w) {
         if (capital && !w.art) return false;
         return E.align(w.de, tok).cost <= Math.min(1, E.tolerance(w.de));
       });
-      return near.length === 1 ? [{ pick: true, word: near[0], de: near[0].de, art: near[0].art, en: near[0].en }] : null;
+      // The same with umlauts and capitals aside, also for a short word
+      // (Gluk -> Glück): one letter off, the same first letter.
+      if (near.length !== 1) near = WORDS.filter(function (w) {
+        if (capital ? !w.art : !!w.art) return false;
+        const k = foldKey(w.de);
+        return !/\s/.test(w.de) && k[0] === key[0] && Math.abs(k.length - key.length) <= 1 && lev(k, key) <= 1;
+      });
+      // a short lower-case word is a weaker guess: shown, not ticked
+      return near.length === 1 ? [{ pick: capital || lower.length >= 6, word: near[0], de: near[0].de, art: near[0].art, en: near[0].en }] : null;
     }
     all.sort(function (x, y) { return x.score - y.score; });
     const best = all[0].score;
@@ -4258,6 +4291,9 @@
           if (tok.length < 2) return;
           const hit = matchWord(tok);
           if (hit) take(hit, tok);
+          // forms of the articles and of mein, dein, sein...: no words of their own
+          else if (/^(de[nms]|eine[mnrs]?|(mein|dein|sein|ihr|unser|eur|euer|kein)(e[mnrs]?)?)$/i.test(tok)) return;
+          else if (englishWord(tok)) return;   // English in the notes
           else propose({ kind: 'unknown', de: tok }, 'n:' + tok.toLowerCase());
         });
       } else propose({ kind: 'unknown', de: de, art: art }, 'n:' + de.toLowerCase());
