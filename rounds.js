@@ -157,6 +157,8 @@
     }
   }
   let pendingEnd = false;
+  // "Start over" in the game: the rounds begin again, with the first goal.
+  root.addEventListener('kw-start-over', function () { close(); round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
   function start() { tick(); setInterval(tick, 700); }
   if (document.readyState === 'complete') setTimeout(start, 400);
   else root.addEventListener('load', function () { setTimeout(start, 400); });

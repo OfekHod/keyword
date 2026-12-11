@@ -4003,7 +4003,17 @@
     add($('toggleVoice').textContent.replace('voice', 'Voice'), function () { $('toggleVoice').click(); });
     add('Settings', function () { openSettings(); });
     if (CO.open) add('Language: ' + CO.name + ' · switch', function () { CO.open(); });
-    add('Start over', function () { $('startOver').click(); });
+    // Start over asks once more, in the menu itself: the first tap only changes the line.
+    (function () {
+      const b = el('button', '', 'Start over');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to erase all progress'; b.style.color = 'var(--bad, #c92a2a)'; return; }
+        $('menu').close();
+        startOver();
+      });
+      list.appendChild(b);
+    })();
     add('Close', function () {});
     $('menu').showModal();
   }
@@ -4899,9 +4909,12 @@
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
     data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.group = null; data.ignored = {};
+    data.art = { due: [] };
     rebuildWords();
     save();
     next();
+    // the first-minute tips and the rounds (intro.js, rounds.js) begin again too
+    try { window.dispatchEvent(new Event('kw-start-over')); } catch (e) { /* an old browser: they stay as they were */ }
   }
   let overTimer = null;
   $('startOver').addEventListener('click', function () {

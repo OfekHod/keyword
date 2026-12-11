@@ -13,7 +13,7 @@
   const SEEN = 'keyword.intro.' + CO.id, force = /[?&]intro=1/.test(location.search);
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
-  if (!force && (read(SEEN) || read(CO.store))) return;   // seen before, or a player with progress
+  const fresh = force || !(read(SEEN) || read(CO.store));   // not seen before, and no progress yet
 
   const touch = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || /[?&]phone=1/.test(location.search);
   const go = touch ? 'Continue' : 'Enter';
@@ -101,6 +101,14 @@
     root.addEventListener('resize', place);
     show(0);
   }
-  if (document.readyState === 'complete') setTimeout(start, 300);
-  else root.addEventListener('load', function () { setTimeout(start, 300); });
+  if (fresh) {
+    if (document.readyState === 'complete') setTimeout(start, 300);
+    else root.addEventListener('load', function () { setTimeout(start, 300); });
+  }
+  // "Start over" in the game: a new beginning, so the tips come again.
+  root.addEventListener('kw-start-over', function () {
+    finish();
+    done = false; step = -1; presses = 0; box = null;
+    setTimeout(start, 500);
+  });
 })(typeof self !== 'undefined' ? self : this);
