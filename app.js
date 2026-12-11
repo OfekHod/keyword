@@ -109,9 +109,12 @@
       hint: 'A word you lost touch with comes back faster than a new word is learned.' },
     { key: 'groupTarget', label: 'Confidence that finishes a group round', pct: true, min: 10, max: 100, step: 1,
       hint: 'A group round (down arrow on a word of a group) runs until every card of the group is at or above this.' },
-    { key: 'sentenceChance', label: 'Chance of a round of sentences after each answer', pct: true, min: 0, max: 100, step: 0.5,
-      hint: 'Short sentences made only of words you have mastered, to translate. Practice only. 0 switches them off.' },
-    { key: 'sentenceCap', label: 'Answers without sentences before a round is due', min: 0, max: 1000, step: 10, hint: '0 leaves it to chance alone.' },
+    { key: 'sentenceMomentum', label: 'Momentum that brings a round of sentences', pct: true, min: 0, max: 100, step: 1,
+      hint: 'Short sentences made only of words you have mastered, to translate. Practice only. They come when your momentum is at least this. 0 switches them off.' },
+    { key: 'sentenceCoolMin', label: 'Right answers between two rounds of sentences, at least', min: 0, max: 500, step: 1,
+      hint: 'After a round, the next one waits for a number of right answers picked at random between this and the next setting.' },
+    { key: 'sentenceCoolMax', label: 'Right answers between two rounds of sentences, at most', min: 0, max: 500, step: 1 },
+    { key: 'sentenceCap', label: 'Answers without sentences before a round is due anyway', min: 0, max: 1000, step: 10, hint: 'Also when the momentum is low. 0 = never.' },
     { key: 'sentenceCount', label: 'Sentences in one round', min: 1, max: 10, step: 1 },
     { key: 'grammarChance', label: 'Chance of a grammar round after each answer', pct: true, min: 0, max: 100, step: 0.5,
       hint: 'German sentences made only of words you have mastered, each with a gap: type the verb in the right tense, or the noun in the plural. Practice only. 0 switches them off.' },
@@ -168,7 +171,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 8, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 9, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -203,6 +206,8 @@
       }
       if (saved.sent && Array.isArray(saved.sent.recent)) {
         out.sent.since = +saved.sent.since || 0;
+        out.sent.cool = +saved.sent.cool || 0;
+        out.sent.need = saved.sent.need >= 0 ? +saved.sent.need : -1;
         out.sent.recent = saved.sent.recent.map(String);
         out.sent.flagged = Array.isArray(saved.sent.flagged) ? saved.sent.flagged.map(String) : [];
       }
@@ -223,6 +228,7 @@
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 9) && out.params.sentenceCap === 60) out.params.sentenceCap = 100;   // version 9: sentences follow the momentum; the cap is only a safety net
       if (!(saved.pv >= 8) && out.params.knownConfidence === 0.70) out.params.knownConfidence = 0.80;   // version 8: a word known at first sight starts at 80%
       if (!(saved.pv >= 7) && out.params.friendAt === 0.55) out.params.friendAt = 0.65;   // version 7: a friend from 65%
       if (!(saved.pv >= 6) && out.params.autoNext > 0) out.params.autoNext = Math.min(60, out.params.autoNext * 2);   // version 6: twice the time before the next card
@@ -680,7 +686,8 @@
     const fr = E.friends(data.state, data.params);
     tile(fr, fr === 1 ? 'friend' : 'friends', 's-friends', 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
     tile('★ ' + s.mastered, s.mastered === 1 ? 'close friend' : 'close friends', 's-close', 'Words you know in both directions. Open the list', function () { openWords('mastered'); });
-    if (s.unfinished > 0) tile(s.unfinished, 'on the way', 's-way', 'Words in play that are not close friends yet');
+    const way = data.state.introduced.length - fr;   // friends + on the way = every word you have met
+    if (way > 0) tile(way, 'on the way', 's-way', 'Words you have met that are not friends yet. Friends and these together are all your words');
     if (s.pending > 0) tile(s.pending, 'resting', 's-rest', 'Confident enough: a close friend with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.');
     if (s.refresh > 0) tile(s.refresh, 'lost touch', 's-rusty', 'Close friends once, faded with time since.');
     // How far the vocabulary of the current mode is mastered: only that one.
@@ -1324,7 +1331,7 @@
     if (!current.practice) {
       if (!round) {
         adventureTick();
-        sentenceTick();
+        sentenceTick(r.grade !== 'wrong');
         grammarTick();
       }
       rankWas = E.rank(data.state, word.id, dir, data.params);
@@ -1458,12 +1465,18 @@
   const SENTENCES = window.SENTENCES || [];
   const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak' };
 
-  function sentenceTick() {
+  function sentenceTick(right) {
     if (HE) return;   // no sentence rounds in the Hebrew course
     const s = data.sent, p = data.params;
     s.since++;
-    if (s.pending || s.queue.length || !(p.sentenceChance > 0) || !SENTENCES.length) return;
-    if (Math.random() < p.sentenceChance || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;
+    if (right) s.cool = (s.cool || 0) + 1;
+    if (s.pending || s.queue.length || !(p.sentenceMomentum > 0) || !SENTENCES.length) return;
+    // After a round the next one waits for a number of right answers, picked
+    // at random in a range so that it does not come like clockwork. Then it
+    // comes as soon as the momentum is high enough; a long time without one brings it anyway.
+    if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    const m = momentum();
+    if ((s.cool >= s.need && m !== null && m >= p.sentenceMomentum) || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;
   }
   // Sentences whose words are all mastered, the longest unseen first.
   function eligibleSentences() {
@@ -1495,6 +1508,8 @@
       const list = eligibleSentences();
       // Too few sentences fit the mastered words: no round, and the count starts again.
       s.since = 0;
+      s.cool = 0;
+      s.need = -1;   // picked anew
       if (list.length < size) return null;
       s.queue = list.slice(0, size).map(function (x) { return { i: x.i, kind: sentenceKind() }; });
       s.total = s.queue.length;
