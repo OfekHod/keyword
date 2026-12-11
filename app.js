@@ -1462,7 +1462,7 @@
     // The German word got right, but not cleanly (a slip, the article, a
     // second try, or a correction while typing): it can be typed once more
     // on the same card, or Enter goes on. Nothing is scored.
-    const unsure = toGerman && !current.practice && r.grade !== 'wrong' &&
+    const unsure = toGerman && r.grade !== 'wrong' &&   // on a practice card too
       (r.grade !== 'correct' || r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack);
     if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
     else if (!voice && missed) { startCopy(); renderOffer(); }
@@ -2928,7 +2928,7 @@
     $('card').classList.add('copying');
     const toGerman = current.dir === 'e2d';
     showAnswerBox(toGerman, current.write ? tx(current.again ? 'Type it once more in GERMAN · or Enter to go on' : 'Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
-    goLabel(current.write ? 'next' : 'try the card again');
+    goLabel(!current.write ? 'try the card again' : drill && current.word && drill.id === current.word.id ? (drill.write ? 'write it again' : 'practice the other way') : 'next');
   }
 
   // A copy of a word that is on screen: article, capitals and umlauts all right.
@@ -2977,7 +2977,7 @@
       return;
     }
     if (current.write) {   // the German word after a right meaning: nothing follows it
-      if (input.value.trim() === '' || exactCopy(word, input.value)) { next(); return; }
+      if (input.value.trim() === '' || exactCopy(word, input.value)) { if (drill && drill.id === word.id) startRecall(); else next(); return; }   // a practice in turns goes on
       $('copyMsg').textContent = tx('Not identical yet. Compare it with the German word above, or clear the box and press Enter to go on.');
       input.select();
       return;
