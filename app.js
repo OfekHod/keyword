@@ -993,14 +993,10 @@
   let verdictFull = '';
   function setVerdict(full) {
     verdictFull = full;
-    let t = full.replace(/^Correct on the second try/, '').replace(/^Correct/, '').replace(/^Here it is/, '').replace(/^[\s·,]+/, '');
-    if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
-    $('verdict').textContent = t;
+    $('verdict').textContent = '';   // no words on the card at all: the answer lines and their colours say it
   }
   function addVerdict(more) {
-    verdictFull += ' · ' + more;
-    const v = $('verdict');
-    v.textContent = v.textContent ? v.textContent + ' · ' + more : more.charAt(0).toUpperCase() + more.slice(1);
+    verdictFull += ' · ' + more;   // the details panel only
   }
   // How well a card is known, as a name on it (the numbers are in the details pane).
   const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Drifting apart', rusty: 'Lost touch', catching: 'Catching up' };
@@ -1508,12 +1504,12 @@
       fastBar(0);   // no longer a first try
       buzz();
       if (voice) {
-        setSub('Not quite. One more try.', true);
+        setSub('', true);
         shake($('voiceTap'));
         voiceAgain();
         return;
       }
-      setSub('Not quite. One more try, or press Enter on an empty box to see the answer.', true);
+      setSub('', true);
       $('answer').select();
       shake($('answer'));
       return;
@@ -2962,12 +2958,12 @@
       current.second = true;
       buzz();
       if (voice) {
-        setSub('Not quite. One more try.', true);
+        setSub('', true);
         shake($('voiceTap'));
         voiceAgain();
         return;
       }
-      setSub('Not quite. One more try, or press Enter on an empty box to see the answer.', true);
+      setSub('', true);
       // a form of a verb group: the rule slides open by itself for the second try
       if (it.verb && !$('hintBoard').classList.contains('open')) { nudge(false); $('hintIn').innerHTML = hintHtml(it); hintOpen(true); }
       $('answer').select();
@@ -3347,7 +3343,7 @@
     setCard('');
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
-    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? (drill.write ? ' · write it ' + (drill.n + 1) + ' of 3' : ' both ways · ' + drill.streak + '/2 in a row') : '');
+    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? (drill.write ? ' · write it ' + (drill.n + 1) + ' of 3' : '') : '');
     renderOffer();   // the invite belonged to the answer before
     if (!voiceOn()) { setSub(''); $('answer').placeholder = tx(toGerman ? 'From memory, in German' : 'From memory, in English'); }
   }
@@ -3822,7 +3818,7 @@
       buzz();
       shake($('voiceTap'));
       if (++tries >= 2) { go(550, [model, function () { return wait(400); }]); return; }
-      setSub('Not quite. Listen and say it once more.', true);
+      setSub('Say it once more.', true);
       ask('de', [function () { return wait(550); }, model], model, heard);
     }
     setSub('Repeat after me: say the German word');
