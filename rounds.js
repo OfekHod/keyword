@@ -1,0 +1,163 @@
+// KeyWord, rounds: the game cut into short rounds with a goal: "Make 10 friends", then "Make 5 new friends".
+//
+// A trial, kept apart from the game on purpose. It only READS the game: the saved progress
+// (to count the friends) and the page (to know when the bar under the card is shown). It never
+// changes a card, an answer or the saved progress. Its own notes are kept under 'keyword.round.<course>'.
+// The momentum bar is hidden while this file is loaded (momentum itself goes on working unseen).
+// To change the goals, edit FIRST_GOAL and NEXT_GOAL. To remove the whole thing, delete this file and
+// its <script> line in index.html: the momentum bar is back by itself.
+(function (root) {
+  'use strict';
+  const CO = root.KW_COURSE || { id: 'de', name: 'German', store: 'keyword.v1' };
+  if (CO.pending) return;
+  const E = root.Engine;
+  if (!E || !E.isFriend) return;
+  const FIRST_GOAL = 10, NEXT_GOAL = 5;
+  const KEY = 'keyword.round.' + CO.id;
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  const $ = function (id) { return document.getElementById(id); };
+
+  // ---- the friends of the saved game
+  let lastRaw = null, friendsNow = [];
+  function friends() {
+    const raw = read(CO.store);
+    if (raw === lastRaw) return friendsNow;
+    lastRaw = raw;
+    try {
+      const d = JSON.parse(raw), st = d && d.state, pr = Object.assign({}, E.DEFAULTS, d && d.params);
+      friendsNow = st && Array.isArray(st.introduced) ? st.introduced.filter(function (id) { return E.isFriend(st, id, pr); }) : [];
+    } catch (e) { friendsNow = []; }
+    return friendsNow;
+  }
+
+  // ---- the round: the friends there were when it began, and its goal
+  let round = null;
+  try { round = JSON.parse(read(KEY)); } catch (e) { round = null; }
+  function begin(goal) {
+    round = { n: round && round.n ? round.n + 1 : 1, goal: goal, base: friends().slice(), at: Date.now(), rest: false };
+    write(KEY, JSON.stringify(round));
+  }
+  function gained() {   // friends made in this round and still friends: one that is lost is taken off again
+    const base = {};
+    round.base.forEach(function (id) { base[id] = true; });
+    return friends().filter(function (id) { return !base[id]; });
+  }
+
+  // ---- the page: a bar where the momentum bar was, and the screen at the end of a round
+  const css = document.createElement('style');
+  css.textContent =
+    '#momBar { display: none !important; }' +
+    '.round-bar .gb-top b { color: var(--accent); }' +
+    '.round-bar .gb-top span { font-size: 22px; }' +
+    '.round-bar .gb-track i { transition: width .5s cubic-bezier(.2, .8, .2, 1); min-width: 0; }' +
+    '.round-bar.pop .gb-top span { animation: kwRoundPop .5s ease; display: inline-block; }' +
+    '@keyframes kwRoundPop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--good, #2f9e44); } 100% { transform: scale(1); } }' +
+    '.round-end { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--bg, #f6f5f1) 94%, transparent); display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }' +
+    '.round-end .re-box { width: min(440px, 100%); max-height: 100%; overflow: auto; background: var(--card, #fff); color: var(--ink, #222); border: 2px solid var(--good, #2f9e44); border-radius: 18px; padding: 22px 20px 18px; box-sizing: border-box; text-align: center; box-shadow: 0 16px 40px rgba(20, 24, 60, .18); }' +
+    '.round-end h2 { margin: 0 0 4px; font-size: 26px; }' +
+    '.round-end .re-sub { color: var(--muted, #777); font-size: 15px; margin: 0 0 14px; }' +
+    '.round-end ul { list-style: none; margin: 0 0 16px; padding: 0; text-align: left; }' +
+    '.round-end li { display: flex; justify-content: space-between; gap: 14px; padding: 7px 4px; border-bottom: 1px solid var(--line, #e5e5e5); font-size: 16px; }' +
+    '.round-end li b { font-weight: 650; }' +
+    '.round-end li span { color: var(--muted, #777); text-align: right; }' +
+    '.round-end .re-row { display: flex; gap: 10px; flex-wrap: wrap; }' +
+    '.round-end button { flex: 1 1 150px; font: inherit; font-size: 17px; font-weight: 650; padding: 13px 10px; border-radius: 12px; border: 2px solid var(--accent, #3b5bdb); background: var(--accent, #3b5bdb); color: #fff; cursor: pointer; }' +
+    '.round-end button.quiet { background: none; color: var(--accent, #3b5bdb); }';
+  document.head.appendChild(css);
+
+  let bar = null, shownCount = -1, over = null;
+  function build() {
+    const mom = $('momBar');
+    if (!mom || bar) return;
+    bar = document.createElement('div');
+    bar.className = 'group-bar round-bar';
+    bar.hidden = true;
+    bar.innerHTML = '<div class="gb-top"><b></b><span></span></div><div class="gb-track"><i></i></div>';
+    mom.parentNode.insertBefore(bar, mom.nextSibling);
+  }
+  function words(ids) {
+    const by = {};
+    (root.WORDS || []).forEach(function (w) { by[w.id] = w; });
+    return ids.map(function (id) { return by[id]; }).filter(Boolean);
+  }
+  function minutes(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m + (m === 1 ? ' minute' : ' minutes'); }
+  function close() { if (over) { over.remove(); over = null; } }
+  function finish(list) {
+    if (over) return;
+    over = document.createElement('div');
+    over.className = 'round-end';
+    over.setAttribute('role', 'dialog');
+    const box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), ul = document.createElement('ul'), row = document.createElement('div');
+    box.className = 're-box';
+    h.textContent = list.length + ' new friends!';
+    sub.className = 're-sub';
+    sub.textContent = 'Round ' + round.n + ' done in ' + minutes(Date.now() - round.at) + '.';
+    words(list).forEach(function (w) {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = w.he || E.display(w);
+      s.textContent = (w.en || []).slice(0, 2).join(', ');
+      li.appendChild(b); li.appendChild(s); ul.appendChild(li);
+    });
+    row.className = 're-row';
+    const more = document.createElement('button'), stop = document.createElement('button');
+    more.type = 'button'; more.textContent = 'Meet ' + NEXT_GOAL + ' more';
+    stop.type = 'button'; stop.className = 'quiet'; stop.textContent = 'Done for today';
+    more.addEventListener('click', function (e) { e.stopPropagation(); begin(NEXT_GOAL); close(); tick(); });
+    stop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      begin(NEXT_GOAL);
+      h.textContent = 'See you tomorrow';
+      sub.textContent = 'Your ' + list.length + ' new friends will be waiting. The next round is ready whenever you are.';
+      ul.remove(); stop.remove();
+      more.textContent = 'Play on';
+    });
+    row.appendChild(more); row.appendChild(stop);
+    box.appendChild(h); box.appendChild(sub); box.appendChild(ul); box.appendChild(row);
+    over.appendChild(box);
+    // while the screen is up, nothing reaches the game under it
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    document.body.appendChild(over);
+    try { more.focus({ preventScroll: true }); } catch (e) { more.focus(); }
+  }
+  root.addEventListener('keydown', function (e) {
+    if (!over) return;
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const b = over.querySelector('button'); if (b && !e.repeat) b.click(); }
+  }, true);
+
+  function tick() {
+    build();
+    const mom = $('momBar');
+    if (!bar || !mom) return;
+    if (!round || !Array.isArray(round.base)) {
+      const now = friends();
+      round = null;
+      begin(now.length ? NEXT_GOAL : FIRST_GOAL);   // a first game starts with the bigger goal
+    }
+    const list = gained(), n = Math.min(list.length, round.goal);
+    bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
+    bar.querySelector('b').textContent = round.goal === FIRST_GOAL && round.n === 1 ? 'Make ' + round.goal + ' friends' : 'Make ' + round.goal + ' new friends';
+    bar.querySelector('span').textContent = n + ' / ' + round.goal;
+    bar.querySelector('i').style.width = (100 * n / round.goal) + '%';
+    if (shownCount >= 0 && n > shownCount) { bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop'); }   // a new friend: the number jumps; a lost one goes quietly
+    shownCount = n;
+    // The end of the round waits for the answer to be seen: it comes with the next card.
+    if (list.length >= round.goal && !over && !pendingEnd) {
+      pendingEnd = true;
+      const label = $('label') ? $('label').textContent : '', prompt = $('prompt') ? $('prompt').textContent : '';
+      const wait = setInterval(function () {
+        const moved = ($('label') ? $('label').textContent : '') !== label || ($('prompt') ? $('prompt').textContent : '') !== prompt;
+        if (!moved) return;
+        clearInterval(wait);
+        pendingEnd = false;
+        const g = gained();
+        if (g.length >= round.goal) finish(g);
+      }, 250);
+    }
+  }
+  let pendingEnd = false;
+  function start() { tick(); setInterval(tick, 700); }
+  if (document.readyState === 'complete') setTimeout(start, 400);
+  else root.addEventListener('load', function () { setTimeout(start, 400); });
+})(typeof self !== 'undefined' ? self : this);
