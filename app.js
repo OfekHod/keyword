@@ -3229,10 +3229,20 @@
   // From a card of before it is one step forward. Right arrow, or a swipe
   // to the left on a phone (the opposite of going back).
   function skipCard() {
-    if (voiceOn() || anyDialogOpen()) return false;
+    if (anyDialogOpen()) return false;
     if (mode === 'history') { historyForward(); return true; }
-    if (mode === 'feedback' || mode === 'copy') { next(); return true; }
-    if (mode === 'question' && current && !current.adv && !current.gram && !current.sent) { next(); return true; }
+    if (mode === 'preview') return false;
+    // An adventure word, a sentence or a grammar card belongs to a round that
+    // only goes on once it is answered: skipping shows its answer (as an
+    // empty Enter does), and the next skip moves on.
+    if (mode === 'question' && current && (current.adv || current.gram || current.sent)) {
+      if (voiceOn()) return false;
+      $('answer').value = '';
+      submit();
+      return true;
+    }
+    // a word card, typed or spoken: left as it is, nothing counted
+    if (mode === 'feedback' || mode === 'copy' || mode === 'question') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     return false;
   }
