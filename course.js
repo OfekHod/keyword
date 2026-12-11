@@ -1,0 +1,162 @@
+// KeyWord courses: which language is being learned (German or Hebrew), chosen with a flag.
+// Loaded after the data files and before app.js. It decides the course, shows the chooser on a
+// first visit, and for the Hebrew course puts the Hebrew word list and groups in the place where
+// app.js looks for its data (window.WORDS, window.GROUPS …), with everything German-only emptied.
+//
+// Storage: 'keyword.course' holds 'de' or 'he'. German progress stays in 'keyword.v1' (as before
+// courses existed); Hebrew progress is kept apart in 'keyword.he.v1'. Switching course reloads the
+// page; neither save is touched by the other course.
+(function (root) {
+  'use strict';
+  const KEY = 'keyword.course';
+  const COURSES = {
+    de: { id: 'de', he: false, name: 'German', store: 'keyword.v1' },
+    he: { id: 'he', he: true, name: 'Hebrew', store: 'keyword.he.v1' }
+  };
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+
+  let id = read(KEY), pending = false;
+  if (!COURSES[id]) {
+    // No course chosen yet. A player from before courses existed has a German save: that is
+    // the German course, and it loads untouched. Anyone else is asked.
+    if (read(COURSES.de.store)) { id = 'de'; write(KEY, id); }
+    else { id = 'de'; pending = true; }
+  }
+  const course = Object.assign({ pending: pending }, COURSES[id]);
+
+  const FLAG = {
+    de: '<svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="1" fill="#1f1f1f"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>',
+    he: '<svg viewBox="0 0 220 160"><rect width="220" height="160" fill="#fff"/><rect y="15" width="220" height="25" fill="#0038b8"/><rect y="120" width="220" height="25" fill="#0038b8"/>' +
+      '<g fill="none" stroke="#0038b8" stroke-width="5.5"><path d="M110 51l25.1 43.5h-50.2z"/><path d="M110 109l25.1-43.5h-50.2z"/></g></svg>'
+  };
+  const CORNER_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 34'%3E%3Crect width='58' height='34' fill='%23fff'/%3E%3Crect y='3' width='58' height='5' fill='%230038b8'/%3E%3Crect y='26' width='58' height='5' fill='%230038b8'/%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.4'%3E%3Cpath d='M29 10l6.06 10.5h-12.12z'/%3E%3Cpath d='M29 24l6.06-10.5h-12.12z'/%3E%3C/g%3E%3C/svg%3E\")";
+
+  const css = document.createElement('style');
+  css.textContent =
+    '.lang-flag.he { background: ' + CORNER_HE + ' center / 100% 100% no-repeat; }' +
+    '.course-pick { position: fixed; inset: 0; z-index: 50; background: var(--bg, #f6f5f1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px; box-sizing: border-box; text-align: center; }' +
+    '.course-pick h1 { margin: 0; font-size: 26px; font-weight: 700; color: var(--ink, #222); }' +
+    '.course-pick p { margin: 0; color: var(--muted, #777); font-size: 15px; }' +
+    '.course-pick .cp-row { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }' +
+    '.course-pick .cp-flag { font: inherit; cursor: pointer; background: var(--card, #fff); color: var(--ink, #222); border: 2px solid var(--line, #ddd); border-radius: 16px; padding: 18px 18px 14px; width: 190px; max-width: 42vw; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 19px; font-weight: 650; }' +
+    '.course-pick .cp-flag:hover, .course-pick .cp-flag:focus-visible { border-color: var(--accent, #4a67d6); outline: none; }' +
+    '.course-pick .cp-flag.now { border-color: var(--accent, #4a67d6); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #4a67d6) 22%, transparent); }' +
+    '.course-pick .cp-flag svg { width: 100%; aspect-ratio: 11 / 8; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); display: block; }' +
+    '.course-pick .cp-flag small { font-size: 13px; font-weight: 500; color: var(--muted, #777); }' +
+    '.course-pick .cp-cancel { font: inherit; font-size: 15px; background: none; border: 0; color: var(--muted, #777); cursor: pointer; text-decoration: underline; }' +
+    // Hebrew on the card and in the box
+    '.translit { color: var(--muted); font-size: 17px; font-style: italic; margin: 0 0 4px; letter-spacing: .01em; }' +
+    '.translit[hidden] { display: none; }' +
+    'body.phone .translit { font-size: 14px; margin: 0 0 2px; }' +
+    '.field[hidden], #tabs button[hidden], #pasteBox[hidden] { display: none !important; }' +
+    '.notes .tr { color: var(--muted); font-style: italic; }' +
+    'body.course-he .prompt, body.course-he .gcard b, body.course-he .wordlist .row > span:nth-child(2) { font-family: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif; }' +
+    'body.course-he .prompt:not(.listening):not(.sentence) { line-height: 1.5; }' +
+    'input.answer[dir="rtl"] { text-align: right; }' +
+    '.type-marks[dir="rtl"] { justify-content: flex-start; }' +
+    '.hint-prefix.rtl { left: auto; direction: rtl; }' +
+    // the phone keyboard: Latin rows or Hebrew rows, never both
+    '.gkb .r.heb { display: none; direction: ltr; }' +
+    '.gkb.he .r.heb { display: flex; }' +
+    '.gkb.he .r.lat { display: none; }' +
+    '.gkb .r.heb.top button { height: 40px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); }' +
+    '.gkb .r.heb.r1 { padding: 0 10%; }' +
+    '.gkb .r.heb .ch { font-size: 23px; }';
+  document.head.appendChild(css);
+
+  // The chooser: two flags. On a first visit it is all there is; later it opens from the menu.
+  function choose(next) {
+    if (!COURSES[next]) return;
+    const same = next === course.id && !course.pending;
+    write(KEY, next);
+    if (same) { close(); return; }
+    location.reload();
+  }
+  function close() { const p = document.querySelector('.course-pick'); if (p) p.remove(); }
+  function open(first) {
+    close();
+    const box = document.createElement('div');
+    box.className = 'course-pick';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Choose a language');
+    const h = document.createElement('h1');
+    h.textContent = 'Which language do you want to learn?';
+    box.appendChild(h);
+    const row = document.createElement('div');
+    row.className = 'cp-row';
+    ['de', 'he'].forEach(function (c) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cp-flag' + (!first && c === course.id ? ' now' : '');
+      b.dataset.course = c;
+      b.innerHTML = FLAG[c];
+      b.appendChild(document.createTextNode(COURSES[c].name));
+      if (!first && c === course.id) { const s = document.createElement('small'); s.textContent = 'you are here'; b.appendChild(s); }
+      b.addEventListener('click', function (e) { e.stopPropagation(); choose(c); });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    const p = document.createElement('p');
+    p.textContent = first ? 'Each language keeps its own progress. You can switch later from the menu.' : 'Each language keeps its own progress: nothing is lost by switching.';
+    box.appendChild(p);
+    if (!first) {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'cp-cancel';
+      x.textContent = 'Stay with ' + course.name;
+      x.addEventListener('click', function (e) { e.stopPropagation(); close(); });
+      box.appendChild(x);
+      box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') close(); });
+    }
+    ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    document.body.appendChild(box);
+    const f = box.querySelector(first ? '.cp-flag' : '.cp-flag.now');
+    if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+  }
+  course.choose = choose;
+  course.open = function () { open(false); };
+  course.isOpen = function () { return !!document.querySelector('.course-pick'); };
+  course.names = { de: COURSES.de.name, he: COURSES.he.name };
+  root.KW_COURSE = course;
+
+  if (course.pending) { open(true); return; }   // app.js does not start until a flag is picked
+
+  const $ = function (x) { return document.getElementById(x); };
+  // A control to switch course, in the line of keys at the bottom (the phone has it in its menu).
+  const footer = document.querySelector('footer');
+  if (footer) {
+    const span = document.createElement('span'), b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'switchCourse';
+    b.textContent = 'language: ' + course.name;
+    b.title = 'Learn another language. Each one keeps its own progress';
+    b.addEventListener('click', function (e) { e.stopPropagation(); course.open(); });
+    span.appendChild(b);
+    footer.insertBefore(span, $('startOver') ? $('startOver').parentNode : null);
+  }
+  document.body.classList.add('course-' + course.id);
+  if (!course.he) return;
+
+  // ---- the Hebrew course: its data where the game looks for it, the German-only parts emptied
+  root.WORDS = root.WORDS_HE || [];
+  root.GROUPS = root.GROUPS_HE || [];
+  root.SENTENCES = [];      // no sentence rounds
+  root.GRAMMAR = [];        // no grammar rounds
+  root.VERBS = {};          // no tense groups
+  root.AUDIO = {};          // no recordings: the words are said by an online voice or the browser's
+  root.AUDIO_EN = {};
+  root.ICONS = {};
+  root.TOPIC_ICONS = {};
+  root.DEFAULT_ICON = '';
+  // What only makes sense for German is taken off the page.
+  const hide = function (node) { if (node) node.hidden = true; };
+  hide($('openClass') && $('openClass').parentNode);          // class words (paste dialog, F2)
+  hide($('toggleClassMode') && $('toggleClassMode').parentNode);   // A1 / A2 / class modes (F4)
+  hide(document.querySelector('#tabs button[data-tab="class"]'));
+  hide($('pasteBox'));
+  if ($('touchHear')) $('touchHear').setAttribute('aria-label', 'Hear the Hebrew word again');
+  if ($('voice')) $('voice').setAttribute('aria-label', 'Hebrew voice');
+  ['prompt', 'typedRow', 'correctRow'].forEach(function (x) { if ($(x)) $(x).setAttribute('dir', 'auto'); });
+  document.title = document.title.replace(/German/g, 'Hebrew');
+})(typeof self !== 'undefined' ? self : this);
