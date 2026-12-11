@@ -109,6 +109,8 @@
       hint: 'A word you lost touch with comes back faster than a new word is learned.' },
     { key: 'groupTarget', label: 'Confidence that finishes a group round', pct: true, min: 10, max: 100, step: 1,
       hint: 'A group round (down arrow on a word of a group) runs until every card of the group is at or above this.' },
+    { key: 'lagBoost', label: 'Chance of the direction that is a step behind, times', min: 1, max: 20, step: 0.5,
+      hint: 'When one direction of a word is already a step ahead (say at the close-friend confidence) and the other is not, the one behind is asked this many times more often.' },
     { key: 'sentenceMomentum', label: 'Momentum that brings a round of sentences', pct: true, min: 0, max: 100, step: 1,
       hint: 'Short sentences made only of words you have mastered, to translate. Practice only. They come when your momentum is at least this. 0 switches them off.' },
     { key: 'sentenceCoolMin', label: 'Right answers between two rounds of sentences, at least', min: 0, max: 500, step: 1,
@@ -1937,6 +1939,11 @@
   }
   // While typing: each letter on light green when it is the letter of the
   // answer at that place, on light red when it is not.
+  function marksShown() {
+    if (mode === 'intro' && current && current.stage === 'guess') return false;
+    return !(mode === 'question' && current && current.word && !current.adv && !current.gram && !current.sent &&
+      /^(friend|close|old)$/.test(E.rank(data.state, current.word.id, current.dir, data.params)));
+  }
   function paintMarks() {
     kbGray();
     const input = $('answer'), box = $('typeMarks');
@@ -3939,7 +3946,10 @@
     if (!TO_UMLAUT[low] || undone[i]) return false;
     // When the answer is known, a pair only turns into the letter the answer
     // has at that very place: never into an umlaut that would be wrong there.
-    const goals = answerTargets();
+    // Only where the coloured letters show the answer anyway: on a card asked
+    // without them (a friend and above, a first guess) a pair that stayed as
+    // it is would give the answer away, so there it always turns.
+    const goals = marksShown() ? answerTargets() : [];
     if (goals.length) {
       const at = Array.from(prefix).length + Array.from(v.slice(0, i)).length;
       return goals.some(function (t) { return Array.from(t.toLowerCase())[at] === TO_UMLAUT[low]; });

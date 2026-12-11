@@ -26,6 +26,7 @@
     gain: 0.35,                // share of the remaining gap closed by a correct answer
     almostFactor: 0.5,         // share of the regular gain given for an "almost"
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
+    lagBoost: 4,               // a card whose other direction is a step ahead on the ladder comes up this many times more (1 = no such thing)
     knownConfidence: 0.80,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer to a short word within this many seconds is a fast one (0 = no such thing)
     fastPerLetter: 0.5,        // seconds more for each letter after the fourth, and for an article
@@ -756,6 +757,10 @@
         const twin = card(state, k.wordId, k.dir === 'd2e' ? 'e2d' : 'd2e');
         const behind = twin ? (twin.right + twin.wrong) - (k.card.right + k.card.wrong) : 0;
         if (twin && behind > 0) w *= Math.pow(Math.max(1, params.balanceBoost), Math.min(behind, 3));
+        // And the direction that is a step behind on the ladder (a friend
+        // whose other side is already at the mastered confidence, a stranger
+        // whose other side is a familiar face...): it is what holds the word back.
+        if (twin && params.lagBoost > 1 && tier(conf(twin, params), params) > tier(k.v, params)) w *= params.lagBoost;
         return Math.max(w * boost, 1e-6);
       });
       const total = weights.reduce(function (a, b) { return a + b; }, 0);
@@ -957,6 +962,7 @@
   function isFriend(state, id, params) {
     return isMastered(state, id, params) || dirsOf(state, id).every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; });
   }
+  function tier(v, params) { return v >= params.masteredAt ? 3 : v >= params.friendAt ? 2 : v >= params.familiarAt ? 1 : 0; }
   function friends(state, params) {
     let n = 0;
     state.introduced.forEach(function (id) { if (isFriend(state, id, params)) n++; });
