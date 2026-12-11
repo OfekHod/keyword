@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211113133';
+window.KW_V = '20261211113354';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -579,7 +579,7 @@ window.KW_V = '20261211113133';
     <div class="meter" id="mConf"><span class="mk"></span><span class="mbar"><i></i><u hidden></u></span><span class="mv"></span></div>
     <div class="mnote" id="mNote"></div>
   </div>
-  <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span>Press <kbd>↑</kbd> for a hint</span><span class="go-arrow">↑</span></button>
+  <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span>Press <kbd>Tab</kbd> for a hint</span><span class="go-arrow">↑</span></button>
   <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">
     <i class="lang-flag" id="flag" aria-hidden="true"></i>
@@ -635,7 +635,7 @@ window.KW_V = '20261211113133';
 <footer>
   <span id="keyEnter"><kbd>Enter</kbd> check</span>
   <span id="keyTab"><kbd>Space</kbd> hear it again</span>
-  <span id="keyHint" hidden><kbd>↑</kbd> <button type="button" id="openHint">hint</button></span>
+  <span id="keyHint" hidden><kbd>Tab</kbd> <button type="button" id="openHint">hint</button></span>
   <span id="keyBack"><kbd>←</kbd> <button type="button" id="openPast">previous card</button></span>
   <span id="keySpeak"><kbd>Space</kbd> answer · <kbd>Tab</kbd> hear it again</span>
   <span><kbd>Esc</kbd> <button type="button" id="openSettings">settings</button></span>
@@ -710,21 +710,21 @@ window.KW_V = '20261211113133';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211113133"></script>
-<script src="a1.js?v=20261211113133"></script>
-<script src="a2.js?v=20261211113133"></script>
-<script src="icons.js?v=20261211113133"></script>
-<script src="audio.js?v=20261211113133"></script>
-<script src="audio-en.js?v=20261211113133"></script>
-<script src="sentences.js?v=20261211113133"></script>
-<script src="grammar.js?v=20261211113133"></script>
-<script src="groups.js?v=20261211113133"></script>
-<script src="verbs.js?v=20261211113133"></script>
-<script src="engine.js?v=20261211113133"></script>
-<script src="hebrew.js?v=20261211113133"></script>
-<script src="he-words.js?v=20261211113133"></script>
-<script src="he-groups.js?v=20261211113133"></script>
-<script src="course.js?v=20261211113133"></script>
-<script src="app.js?v=20261211113133"></script>
+<script src="words.js?v=20261211113354"></script>
+<script src="a1.js?v=20261211113354"></script>
+<script src="a2.js?v=20261211113354"></script>
+<script src="icons.js?v=20261211113354"></script>
+<script src="audio.js?v=20261211113354"></script>
+<script src="audio-en.js?v=20261211113354"></script>
+<script src="sentences.js?v=20261211113354"></script>
+<script src="grammar.js?v=20261211113354"></script>
+<script src="groups.js?v=20261211113354"></script>
+<script src="verbs.js?v=20261211113354"></script>
+<script src="engine.js?v=20261211113354"></script>
+<script src="hebrew.js?v=20261211113354"></script>
+<script src="he-words.js?v=20261211113354"></script>
+<script src="he-groups.js?v=20261211113354"></script>
+<script src="course.js?v=20261211113354"></script>
+<script src="app.js?v=20261211113354"></script>
 </body>
 </html>

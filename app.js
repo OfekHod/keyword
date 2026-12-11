@@ -1468,7 +1468,7 @@
     // A right meaning of a word that is not a close friend yet: the German
     // word can be typed too, on the same card. It is there to be copied, so
     // nothing is scored, and an empty box moves on.
-    else if (!voice && !toGerman && !current.practice && !/^(close|old)$/.test(E.rank(data.state, word.id, dir, data.params))) {
+    else if (!voice && !toGerman && !/^(close|old)$/.test(E.rank(data.state, word.id, dir, data.params))) {
       current.write = true;
       current.dir = 'e2d';   // from here on the card is a German copy box
       startCopy();
@@ -3852,10 +3852,15 @@
     }
     // Left arrow: the hint. While text is being edited the key still moves the caret.
     const editing = typing() && $('answer').value !== '';   // something is typed: the arrows move in the text, they do not change the card
-    // Up arrow: the hint (in an unfolded group it folds the group back).
+    // Up arrow: in an unfolded group it folds the group back.
     if (e.key === 'ArrowUp' && !anyDialogOpen()) {
       if (mode === 'preview') { e.preventDefault(); if (!e.repeat) foldPreview(); return; }
-      if (current && !$('keyHint').hidden && mode !== 'history') { e.preventDefault(); if (!e.repeat) hintKey(); return; }
+    }
+    // Tab: the hint, where there is one (otherwise it replays the word, below).
+    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !anyDialogOpen() && mode !== 'preview' && mode !== 'history' && current && !$('keyHint').hidden) {
+      e.preventDefault();
+      if (!e.repeat) hintKey();
+      return;
     }
     // Left arrow: the card before. While text is being edited the key still moves the caret.
     if (e.key === 'ArrowLeft' && !anyDialogOpen() && !editing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
