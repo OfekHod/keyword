@@ -1221,6 +1221,7 @@
         $('label').firstChild.textContent = 'German → English';
         setSub('Yes, that is the German word' + (de.grade === 'almost' ? ' (check its spelling above)' : '') + '. Now type its English meaning');
         $('answer').value = '';
+        paintMarks();
         return;
       }
     }
@@ -1840,7 +1841,10 @@
     const input = $('answer'), box = $('typeMarks');
     if (!box) return;
     const guessing = mode === 'intro' && current && current.stage === 'guess';   // a first guess at a new word gets no colours
-    const v = input.value, targets = v && !guessing ? answerTargets() : [];
+    // a friend, close friend or old friend is asked without the colours
+    const known = mode === 'question' && current && current.word && !current.adv && !current.gram && !current.sent &&
+      /^(friend|close|old)$/.test(E.rank(data.state, current.word.id, current.dir, data.params));
+    const v = input.value, targets = v && !guessing && !known ? answerTargets() : [];
     box.textContent = '';
     input.classList.remove('marked');
     if (!targets.length) return;
@@ -1858,11 +1862,21 @@
     box.style.paddingLeft = (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + 'px';
     box.style.paddingRight = (parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth)) + 'px';
     input.classList.add('marked');   // its own letters step back: the coloured ones show in their place
-    let off = false;   // from the first wrong letter on, all is red: one too many or too few shifts the rest
-    Array.from(v).forEach(function (ch, i) {
-      if (ch.toLowerCase() !== best[skip + i]) off = true;
-      line.appendChild(el('span', off ? 'tm-bad' : 'tm-ok', ch));
-    });
+    // From the first wrong letter on, all is red: one too many or too few
+    // shifts the rest. Two letters that stand for an umlaut or ß of the answer
+    // (ue for ü, typed just now and about to be joined) are right.
+    const PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
+    const chars = Array.from(v);
+    let off = false, j = skip;
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i].toLowerCase(), want = best[j], pair = PAIR[want];
+      if (!off && ch === want) j++;
+      else if (!off && pair && ch === pair[0] && germanTyping() && (i === chars.length - 1 || (chars[i + 1].toLowerCase() === pair[1] && !undone[i]))) {
+        if (i < chars.length - 1) { line.appendChild(el('span', 'tm-ok', chars[i])); i++; }   // both letters of the pair
+        j++;
+      } else off = true;
+      line.appendChild(el('span', off ? 'tm-bad' : 'tm-ok', chars[i]));
+    }
     line.style.transform = input.scrollLeft ? 'translateX(' + (-input.scrollLeft) + 'px)' : '';
     box.appendChild(line);
   }
@@ -3319,6 +3333,9 @@
     const had = (prefix + box.value.slice(0, s)).toLowerCase();   // text that is selected (a wrong try) is typed over
     answerTargets().forEach(function (t) {
       const low = t.toLowerCase();
+      // u typed where the answer has ü: the e that completes it
+      const lastAt = had.length - 1, um = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[low.charAt(lastAt)];
+      if (um && had.charAt(lastAt) === um[0] && low.indexOf(had.slice(0, lastAt)) === 0 && box.lang === 'de') want[um[1]] = true;
       if (low.indexOf(had) !== 0 || low.length <= had.length) return;
       want[low.charAt(had.length)] = true;
       if (!had && /^(der|die|das) /.test(low)) want[low.slice(0, 3)] = true;
@@ -3642,6 +3659,7 @@
     input.value = input.value.slice(0, start) + btn.dataset.char + input.value.slice(end);
     input.focus();
     input.setSelectionRange(start + 1, start + 1);
+    input.dispatchEvent(new Event('input', { bubbles: true }));   // colours, spaces and the rest follow as for a typed letter
   });
 
   // ------------------------------------------------------ automatic umlauts
@@ -3704,6 +3722,13 @@
   function convertible(v, i) {
     const low = v.substr(i, 2).toLowerCase();
     if (!TO_UMLAUT[low] || undone[i]) return false;
+    // When the answer is known, a pair only turns into the letter the answer
+    // has at that very place: never into an umlaut that would be wrong there.
+    const goals = answerTargets();
+    if (goals.length) {
+      const at = Array.from(prefix).length + Array.from(v.slice(0, i)).length;
+      return goals.some(function (t) { return Array.from(t.toLowerCase())[at] === TO_UMLAUT[low]; });
+    }
     if (low === 'ss') return eszettFits(v.slice(0, i));
     const before = i > 0 ? v[i - 1].toLowerCase() : '';
     if (low === 'ue' && (before === 'a' || before === 'e' || before === 'q')) return false; // Frauen, teuer, bequem
@@ -3731,6 +3756,7 @@
     if (!done.length) return;
     input.value = v;
     input.setSelectionRange(caret, caret);
+    paintMarks();
     lastSwap = done[done.length - 1];
     done.forEach(function (d) { morph(d.idx, d.ch); });
   }
@@ -3784,6 +3810,7 @@
     input.setSelectionRange(s.idx + 2, s.idx + 2);
     undone[s.idx] = true;
     lastSwap = null;
+    paintMarks();
   });
 
   // ----------------------------------------------------------- class words
