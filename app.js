@@ -1839,7 +1839,8 @@
     kbGray();
     const input = $('answer'), box = $('typeMarks');
     if (!box) return;
-    const v = input.value, targets = v ? answerTargets() : [];
+    const guessing = mode === 'intro' && current && current.stage === 'guess';   // a first guess at a new word gets no colours
+    const v = input.value, targets = v && !guessing ? answerTargets() : [];
     box.textContent = '';
     input.classList.remove('marked');
     if (!targets.length) return;
@@ -3285,6 +3286,11 @@
       box.setSelectionRange(box.value.length, box.value.length);
       kbCaps(true);
       return;
+    }
+    if (k === ' ') {
+      // a space where one already stands (or at the very start) does nothing, and the capital that waits stays
+      const b = kbBox(), s = b ? (b.selectionStart === null ? b.value.length : b.selectionStart) : 0;
+      if (b && b.selectionEnd === s && (s === 0 || b.value.charAt(s - 1) === ' ')) return;
     }
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
     if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
