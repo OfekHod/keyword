@@ -1459,7 +1459,13 @@
       if (drill.streak >= 2) { drill = null; addVerdict('twice in a row: practice done'); }
       else { addVerdict(drill.streak + ' of 2 in a row'); goLabel('practice the other way'); }
     }
-    if (!voice && missed) { startCopy(); renderOffer(); }
+    // The German word got right, but not cleanly (a slip, the article, a
+    // second try, or a correction while typing): it can be typed once more
+    // on the same card, or Enter goes on. Nothing is scored.
+    const unsure = toGerman && !current.practice && r.grade !== 'wrong' &&
+      (r.grade !== 'correct' || r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack);
+    if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
+    else if (!voice && missed) { startCopy(); renderOffer(); }
     // A right meaning of a word that is not a close friend yet: the German
     // word can be typed too, on the same card. It is there to be copied, so
     // nothing is scored, and an empty box moves on.
@@ -2035,6 +2041,7 @@
   // time, down to none. The colours cannot be used to try letters for free.
   function backspaced() {
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
+    current.anyBack = true;   // a correction, whatever the card: the answer was not sure
     if (!marksShown()) return;   // only where the coloured letters guide the typing: without them a correction is no help taken
     if (current.backRun) return;   // one stretch of deleting counts once; it counts again after a new letter
     current.backRun = true;
@@ -2920,7 +2927,7 @@
     mode = 'copy';
     $('card').classList.add('copying');
     const toGerman = current.dir === 'e2d';
-    showAnswerBox(toGerman, current.write ? tx('Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
+    showAnswerBox(toGerman, current.write ? tx(current.again ? 'Type it once more in GERMAN · or Enter to go on' : 'Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
     goLabel(current.write ? 'next' : 'try the card again');
   }
 
