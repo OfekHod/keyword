@@ -1159,22 +1159,34 @@
   function artPick(a) {
     if (mode !== 'article' || !current || !current.artq) return;
     const word = current.word, ok = a === word.art, cur = current;
+    // A wrong tap only takes that article away: the choice goes on between the ones that are left.
+    if (!ok) {
+      const b = $('artPick').querySelector('button[data-a="' + a + '"]');
+      if (!b || b.disabled) return;
+      b.disabled = true;
+      b.className = 'ap-' + a + ' wrong';
+      if (!current.artMiss) artSchedule(word);
+      current.artMiss = (current.artMiss || 0) + 1;
+      buzz(); shake($('card'));
+      save();
+      return;
+    }
     mode = 'feedback';
-    setCard(ok ? 'is-correct was-art' : 'is-wrong was-art');
+    setCard(current.artMiss ? 'is-almost was-art' : 'is-correct was-art');
     $('label').textContent = 'der, die or das?';
     $('artPick').querySelectorAll('button').forEach(function (b) {
       b.disabled = true;
-      b.className = 'ap-' + b.dataset.a + (b.dataset.a === word.art ? ' right' : b.dataset.a === a ? ' wrong' : ' off');
+      b.className = 'ap-' + b.dataset.a + (b.dataset.a === word.art ? ' right' : / wrong/.test(b.className) ? ' wrong' : ' off');
     });
     $('prompt').textContent = E.display(word);
     setSub(meanings(word));
     $('sub').className = 'sub gold';
     showIcon(word);
-    if (ok) chime(); else { buzz(); shake($('card')); artSchedule(word); }
+    chime();
     say(word);
     save();
     // a right tap moves on by itself; after a wrong one the answer stays until Enter or a tap on the card
-    if (ok) setTimeout(function () { if (current === cur && mode === 'feedback' && !anyDialogOpen()) next(); }, 1500);
+    if (!cur.artMiss) setTimeout(function () { if (current === cur && mode === 'feedback' && !anyDialogOpen()) next(); }, 1500);
   }
   document.getElementById('artPick').addEventListener('click', function (e) {
     const b = e.target.closest ? e.target.closest('button') : null;
