@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211185243';
+window.KW_V = '20261211185419';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -424,7 +424,8 @@ window.KW_V = '20261211185243';
   .stats .stat span { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
   .stats button.stat { cursor: pointer; }
   .stats button.stat:hover { background: color-mix(in srgb, var(--c) 18%, var(--card)); }
-  .stats .s-friends { --c: var(--accent); }
+  .stats .s-friends { --c: var(--accent); order: 9; min-width: 128px; }   /* the main count: last on the right, and wider */
+  .stats .s-friends b { font-size: 24px; }
   .stats .s-close { --c: var(--gold); }
   .stats .s-rest { --c: var(--note); }
   .stats .s-rusty { --c: var(--warn); }
@@ -520,6 +521,8 @@ window.KW_V = '20261211185243';
   body.phone .stats .s-friends, body.phone .stats .s-close { display: flex; }
   body.phone .stats .stat b { font-size: 15px; }
   body.phone .stats .stat span { font-size: 10px; }
+  body.phone .stats .s-friends { min-width: 104px; justify-content: center; }
+  body.phone .stats .s-friends b { font-size: 18px; }
   body.phone .menu-btn { display: block; flex: none; font: inherit; font-size: 20px; line-height: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
   body.phone .menu-btn[hidden] { display: none; }
   body.phone .voice-btn { font-size: 18px; padding: 10px 9px; }
@@ -761,27 +764,27 @@ window.KW_V = '20261211185243';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211185243"></script>
-<script src="a1.js?v=20261211185243"></script>
-<script src="a2.js?v=20261211185243"></script>
-<script src="icons.js?v=20261211185243"></script>
-<script src="audio.js?v=20261211185243"></script>
-<script src="audio-en.js?v=20261211185243"></script>
-<script src="sentences.js?v=20261211185243"></script>
-<script src="grammar.js?v=20261211185243"></script>
-<script src="groups.js?v=20261211185243"></script>
-<script src="verbs.js?v=20261211185243"></script>
-<script src="engine.js?v=20261211185243"></script>
-<script src="hebrew.js?v=20261211185243"></script>
-<script src="he-words.js?v=20261211185243"></script>
-<script src="he-groups.js?v=20261211185243"></script>
-<script src="audio-he.js?v=20261211185243"></script>
-<script src="es-words.js?v=20261211185243"></script>
-<script src="es-groups.js?v=20261211185243"></script>
-<script src="audio-es.js?v=20261211185243"></script>
-<script src="course.js?v=20261211185243"></script>
-<script src="intro.js?v=20261211185243"></script>
-<script src="app.js?v=20261211185243"></script>
-<script src="rounds.js?v=20261211185243"></script>
+<script src="words.js?v=20261211185419"></script>
+<script src="a1.js?v=20261211185419"></script>
+<script src="a2.js?v=20261211185419"></script>
+<script src="icons.js?v=20261211185419"></script>
+<script src="audio.js?v=20261211185419"></script>
+<script src="audio-en.js?v=20261211185419"></script>
+<script src="sentences.js?v=20261211185419"></script>
+<script src="grammar.js?v=20261211185419"></script>
+<script src="groups.js?v=20261211185419"></script>
+<script src="verbs.js?v=20261211185419"></script>
+<script src="engine.js?v=20261211185419"></script>
+<script src="hebrew.js?v=20261211185419"></script>
+<script src="he-words.js?v=20261211185419"></script>
+<script src="he-groups.js?v=20261211185419"></script>
+<script src="audio-he.js?v=20261211185419"></script>
+<script src="es-words.js?v=20261211185419"></script>
+<script src="es-groups.js?v=20261211185419"></script>
+<script src="audio-es.js?v=20261211185419"></script>
+<script src="course.js?v=20261211185419"></script>
+<script src="intro.js?v=20261211185419"></script>
+<script src="app.js?v=20261211185419"></script>
+<script src="rounds.js?v=20261211185419"></script>
 </body>
 </html>

@@ -776,8 +776,6 @@
     const fr = E.friends(data.state, data.params);
     tile('★ ' + s.mastered, s.mastered === 1 ? 'close friend' : 'close friends', 's-close', 'Words you know in both directions. Open the list', function () { openWords('mastered'); });
     tile(fr, fr === 1 ? 'friend' : 'friends', 's-friends', 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
-    const way = data.state.introduced.length - fr;   // friends + on the way = every word you have met
-    if (way > 0) tile(way, 'on the way', 's-way', 'Words you have met that are not friends yet. Friends and these together are all your words');
     if (s.refresh > 0) tile(s.refresh, 'lost touch', 's-rusty', 'Close friends once, faded with time since.');
     // How far the vocabulary of the current mode is mastered: only that one.
     // How far the vocabulary of the current mode is known: friends and above, in that mode only.
