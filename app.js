@@ -2275,6 +2275,8 @@
     if (!(mode === 'feedback' || (mode === 'intro' && current && (current.stage === 'reveal' || current.stage === 'meaning')))) return;
     const copy = card.cloneNode(true);
     copy.removeAttribute('id');
+    copy.querySelectorAll('#advAdd, #advTake').forEach(function (n) { n.remove(); });   // a card of before gets its own, live one
+    copy.adv = current && current.adv && current.word ? current.word : null;
     copy.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     copy.querySelectorAll('input, button').forEach(function (n) { n.disabled = true; n.tabIndex = -1; });
     copy.classList.remove('dimmed', 'copying');
@@ -2295,6 +2297,7 @@
     note.appendChild(document.createTextNode(at === past.length - 1 ? ' back to your card' : ' newer'));
     box.appendChild(note);
     box.appendChild(past[at]);
+    pastAdd(past[at]);
     box.hidden = false;
     $('card').hidden = true;
     renderOffer(past[at].word);
@@ -2302,6 +2305,40 @@
       if (swipeFrom) past[at].animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)' });
       else past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+  }
+  // An adventure word on a card of before can still be taken into the game,
+  // as long as it has not joined.
+  function pastAdd(node) {
+    node.querySelectorAll('.past-add').forEach(function (n) { n.remove(); });
+    const word = node.adv;
+    if (!word || !byId[word.id]) return;
+    const btn = el('button', 'flag past-add', '');
+    btn.type = 'button';
+    const inGame = !!E.card(data.state, word.id, 'd2e');
+    btn.textContent = inGame ? 'In your words' : 'Add to my words · A';
+    btn.disabled = inGame;
+    btn.addEventListener('click', function () { pastTake(node); });
+    (node.querySelector('.notes') || node).appendChild(btn);
+  }
+  function pastTake(node) {
+    const word = node && node.adv, a = data.adv;
+    if (!word || mode !== 'history' || E.card(data.state, word.id, 'd2e')) return;
+    // the same word waiting as a practice card: that card's own way of adding it
+    if (current && current.adv && current.word && current.word.id === word.id && pastBack && pastBack.mode === 'question' && current.tries) { historyClose(); takeAdventureWord(); return; }
+    if (!E.adopt(data.state, word.id, data.params.initialConfidence, !!word.fn)) return;
+    if (a.retry && a.retry.id === word.id) a.retry = null;
+    a.won++;
+    save();
+    renderStats();
+    pastAdd(node);
+    const b = node.querySelector('.past-add');
+    if (b) b.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
+    // the live card still asks for this word as an adventure: the game moves on from it
+    if (current && current.adv && current.word && current.word.id === word.id) {
+      notice = E.display(word) + ' added to your words · starts at ' + pct(data.params.initialConfidence);
+      historyClose();
+      next();
     }
   }
   function historyBack() {
@@ -2588,6 +2625,7 @@
       a.queue = E.adventureWords(data.state, WORDS, modeOnly(), Math.max(1, Math.round(data.params.adventureWords)));
       a.total = a.queue.length;
       a.won = 0;
+      a.right = 0;   // guessed right at first sight
     }
     data.state.introduced.forEach(function (id) { inPlay[id] = true; });
     while (a.queue.length && (!byId[a.queue[0]] || inPlay[a.queue[0]])) a.queue.shift();
@@ -2630,11 +2668,11 @@
     a.retry = null;
     if (!tries) {
       a.queue.shift();
-      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) a.won++;
+      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { a.won++; a.right = (a.right || 0) + 1; }
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
     const over = !a.retry && !a.queue.length;
-    if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.');
+    if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
     save();
 
     mode = 'feedback';
@@ -2690,6 +2728,14 @@
   }
   // The button (or the A key) under a wrong adventure guess: the word joins
   // the game anyway, at the confidence of a new word, and its practice ends.
+  // More than half of an adventure guessed right at first sight: this player
+  // knows more than the words in play, so another adventure follows at once.
+  function advChain() {
+    const a = data.adv;
+    if (!((a.right || 0) > a.total / 2) || a.pending) return '';
+    a.pending = true;
+    return ' You knew ' + a.right + ' of them: another adventure follows.';
+  }
   function addAdventureWord() {
     const a = data.adv, btn = $('advAdd');
     if (mode !== 'feedback' || !current || !current.adv || !btn || btn.disabled) return;
@@ -2700,7 +2746,7 @@
     btn.disabled = true;
     btn.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
     if (!a.queue.length) {
-      a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.');
+      a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
       const sum = $('advSum') || $('notes').insertBefore(el('div'), btn);
       sum.id = 'advSum';
       sum.textContent = a.summary;
@@ -3643,7 +3689,8 @@
       if (e.key === 'Escape' || e.key === 'F2') { /* handled below */ }
       else {
         e.preventDefault();
-        if (!e.repeat && e.key === 'ArrowDown') offerGo();
+        if (!e.repeat && (e.key === 'a' || e.key === 'A') && past[pastAt] && past[pastAt].adv) pastTake(past[pastAt]);
+        else if (!e.repeat && e.key === 'ArrowDown') offerGo();
         else if (!e.repeat && (e.key === 'ArrowRight' || e.key === 'Enter')) { if (e.key === 'Enter') historyClose(); else historyForward(); }
         return;
       }

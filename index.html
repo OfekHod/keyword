@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211091522';
+window.KW_V = '20261211091906';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -142,6 +142,8 @@ window.KW_V = '20261211091522';
   .past-box[hidden] { display: none; }
   .past-note { text-align: center; font-size: 13px; color: var(--muted); margin: 0 0 8px; }
   .card-past { pointer-events: none; border-style: dashed; }
+  .card-past .past-add { pointer-events: auto; }
+  .card-past .past-add:not([disabled]) { color: var(--accent); border-color: var(--accent); }
   /* The group unfolds from the top edge of the card and takes its place. */
   .group-panel { position: absolute; inset: 0; z-index: 3; border-radius: 9px 13px 13px 9px; background: color-mix(in srgb, var(--accent) 7%, var(--card)); box-shadow: inset 0 4px 0 var(--accent);
     padding: 22px 26px 18px; display: flex; flex-direction: column; clip-path: inset(0 0 100% 0); visibility: hidden; pointer-events: none;
@@ -691,17 +693,17 @@ window.KW_V = '20261211091522';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211091522"></script>
-<script src="a1.js?v=20261211091522"></script>
-<script src="a2.js?v=20261211091522"></script>
-<script src="icons.js?v=20261211091522"></script>
-<script src="audio.js?v=20261211091522"></script>
-<script src="audio-en.js?v=20261211091522"></script>
-<script src="sentences.js?v=20261211091522"></script>
-<script src="grammar.js?v=20261211091522"></script>
-<script src="groups.js?v=20261211091522"></script>
-<script src="verbs.js?v=20261211091522"></script>
-<script src="engine.js?v=20261211091522"></script>
-<script src="app.js?v=20261211091522"></script>
+<script src="words.js?v=20261211091906"></script>
+<script src="a1.js?v=20261211091906"></script>
+<script src="a2.js?v=20261211091906"></script>
+<script src="icons.js?v=20261211091906"></script>
+<script src="audio.js?v=20261211091906"></script>
+<script src="audio-en.js?v=20261211091906"></script>
+<script src="sentences.js?v=20261211091906"></script>
+<script src="grammar.js?v=20261211091906"></script>
+<script src="groups.js?v=20261211091906"></script>
+<script src="verbs.js?v=20261211091906"></script>
+<script src="engine.js?v=20261211091906"></script>
+<script src="app.js?v=20261211091906"></script>
 </body>
 </html>
