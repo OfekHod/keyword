@@ -20,7 +20,7 @@
   // after: how many presses of Enter / Continue the tip stays for.
   const STEPS = [
     { after: 1, title: 'Meet your first ' + CO.name + ' word',
-      text: 'Already know each other? Type what it means in English. Never met? Press ' + go + ' for an introduction.' },
+      text: (touch ? 'You will meet words one by one. ' : '') + 'Already know each other? Type what it means in English. Never met? Press ' + go + ' for an introduction.' },
     { after: 3, title: 'Every word starts as a stranger',
       text: 'The more you meet, the closer you get: Stranger, Familiar face, Friend, Close friend.' },
     { after: 4, title: 'This game learns you',
@@ -37,6 +37,15 @@
     '.kw-intro.on { opacity: 1; }' +
     '.kw-intro b { display: block; font-size: 16px; margin-bottom: 4px; }' +
     '.kw-intro .kw-intro-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; opacity: .9; }' +
+    '.kw-intro-full { position: fixed; inset: 0; z-index: 45; background: var(--bg, #f6f5f1); color: var(--ink, #222); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 26px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }' +
+    '.kw-intro-full .kw-icon { font-size: 64px; line-height: 1; margin-bottom: 18px; }' +
+    '.kw-intro-full h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.2; }' +
+    '.kw-intro-full p { margin: 0; font-size: 19px; line-height: 1.5; color: var(--muted, #666); max-width: 420px; }' +
+    '.kw-intro-full .kw-dots { display: flex; gap: 8px; margin: 30px 0 22px; }' +
+    '.kw-intro-full .kw-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line, #ddd); }' +
+    '.kw-intro-full .kw-dots i.on { background: var(--accent, #3b5bdb); }' +
+    '.kw-intro-full .kw-next { font: inherit; font-size: 20px; font-weight: 700; color: #fff; background: var(--accent, #3b5bdb); border: 0; border-radius: 14px; padding: 16px 0; width: min(320px, 100%); cursor: pointer; }' +
+    '.kw-intro-full .kw-skip { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; font: inherit; font-size: 15px; color: var(--muted, #777); background: none; border: 0; padding: 8px; cursor: pointer; }' +
     '.kw-intro button { pointer-events: auto; font: inherit; font-size: 12.5px; color: #fff; background: rgba(255, 255, 255, .18); border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; }';
   document.head.appendChild(css);
 
@@ -93,8 +102,43 @@
   function onKey(e) { if (e.key === 'Enter' && !e.repeat) pressed(); }
   function onTap(e) { const b = e.target && e.target.closest ? e.target.closest('#gkGo, #touchGo') : null; if (b) pressed(); }
 
+  // ---- on a phone: the tips alone, one screen each, before the first card is seen
+  const ICONS = ['\uD83D\uDC4B', '\uD83E\uDD1D', '\uD83E\uDDE0', '\uD83C\uDFAF'];   // wave, handshake, brain, target
+  function slides() {
+    write(SEEN, '1');
+    const old = document.querySelector('.kw-intro-full');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'kw-intro-full';
+    wrap.setAttribute('role', 'dialog');
+    let at = 0;
+    const end = function () { wrap.remove(); root.removeEventListener('keydown', keys, true); };
+    const keys = function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); step2(); } };
+    const step2 = function () { if (at >= STEPS.length - 1) end(); else { at++; draw(); } };
+    function draw() {
+      wrap.textContent = '';
+      const skip = document.createElement('button'), icon = document.createElement('div'), h = document.createElement('h2'), p = document.createElement('p'),
+        dots = document.createElement('div'), next = document.createElement('button');
+      skip.type = 'button'; skip.className = 'kw-skip'; skip.textContent = 'Skip';
+      skip.addEventListener('click', function (e) { e.stopPropagation(); end(); });
+      icon.className = 'kw-icon'; icon.textContent = ICONS[at] || '';
+      h.textContent = STEPS[at].title;
+      p.textContent = STEPS[at].text;
+      dots.className = 'kw-dots';
+      STEPS.forEach(function (x, i) { const d = document.createElement('i'); if (i === at) d.className = 'on'; dots.appendChild(d); });
+      next.type = 'button'; next.className = 'kw-next'; next.textContent = at === STEPS.length - 1 ? 'Start playing' : 'Next';
+      next.addEventListener('click', function (e) { e.stopPropagation(); step2(); });
+      if (at < STEPS.length - 1) wrap.appendChild(skip);
+      wrap.appendChild(icon); wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(dots); wrap.appendChild(next);
+    }
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    root.addEventListener('keydown', keys, true);
+    draw();
+    document.body.appendChild(wrap);
+  }
   // The first tip comes once the game has put its first card on the page.
   function start() {
+    if (touch) { slides(); return; }
     const p = document.getElementById('prompt');
     if (!p || !p.textContent) { setTimeout(start, 200); return; }
     write(SEEN, '1');   // shown once, however it is left
@@ -109,6 +153,7 @@
   }
   // "Start over" in the game: a new beginning, so the tips come again.
   root.addEventListener('kw-start-over', function () {
+    if (touch) { setTimeout(slides, 300); return; }
     finish();
     done = false; step = -1; presses = 0; box = null;
     setTimeout(start, 500);
