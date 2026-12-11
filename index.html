@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211173522';
+window.KW_V = '20261211173551';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -279,6 +279,7 @@ window.KW_V = '20261211173522';
   @keyframes kbBreathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 91, 219, .55); } 50% { transform: scale(1.13); box-shadow: 0 0 0 12px rgba(59, 91, 219, 0); } }
   .gkb button.kb-breathe { animation: kbBreathe 1.5s ease-in-out infinite; position: relative; z-index: 3; }
   body.phone .gkb, body.phone .gkb button, body.phone header { touch-action: none; }   /* two thumbs at once are not a pinch */
+  body.phone #voiceBtn { display: none !important; }   /* voice mode is switched in the menu */
   /* der, die or das? three buttons to tap */
   .art-pick { display: flex; gap: 12px; margin-top: auto; padding-top: 18px; }
   .art-pick[hidden] { display: none; }
@@ -740,27 +741,27 @@ window.KW_V = '20261211173522';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211173522"></script>
-<script src="a1.js?v=20261211173522"></script>
-<script src="a2.js?v=20261211173522"></script>
-<script src="icons.js?v=20261211173522"></script>
-<script src="audio.js?v=20261211173522"></script>
-<script src="audio-en.js?v=20261211173522"></script>
-<script src="sentences.js?v=20261211173522"></script>
-<script src="grammar.js?v=20261211173522"></script>
-<script src="groups.js?v=20261211173522"></script>
-<script src="verbs.js?v=20261211173522"></script>
-<script src="engine.js?v=20261211173522"></script>
-<script src="hebrew.js?v=20261211173522"></script>
-<script src="he-words.js?v=20261211173522"></script>
-<script src="he-groups.js?v=20261211173522"></script>
-<script src="audio-he.js?v=20261211173522"></script>
-<script src="es-words.js?v=20261211173522"></script>
-<script src="es-groups.js?v=20261211173522"></script>
-<script src="audio-es.js?v=20261211173522"></script>
-<script src="course.js?v=20261211173522"></script>
-<script src="intro.js?v=20261211173522"></script>
-<script src="app.js?v=20261211173522"></script>
-<script src="rounds.js?v=20261211173522"></script>
+<script src="words.js?v=20261211173551"></script>
+<script src="a1.js?v=20261211173551"></script>
+<script src="a2.js?v=20261211173551"></script>
+<script src="icons.js?v=20261211173551"></script>
+<script src="audio.js?v=20261211173551"></script>
+<script src="audio-en.js?v=20261211173551"></script>
+<script src="sentences.js?v=20261211173551"></script>
+<script src="grammar.js?v=20261211173551"></script>
+<script src="groups.js?v=20261211173551"></script>
+<script src="verbs.js?v=20261211173551"></script>
+<script src="engine.js?v=20261211173551"></script>
+<script src="hebrew.js?v=20261211173551"></script>
+<script src="he-words.js?v=20261211173551"></script>
+<script src="he-groups.js?v=20261211173551"></script>
+<script src="audio-he.js?v=20261211173551"></script>
+<script src="es-words.js?v=20261211173551"></script>
+<script src="es-groups.js?v=20261211173551"></script>
+<script src="audio-es.js?v=20261211173551"></script>
+<script src="course.js?v=20261211173551"></script>
+<script src="intro.js?v=20261211173551"></script>
+<script src="app.js?v=20261211173551"></script>
+<script src="rounds.js?v=20261211173551"></script>
 </body>
 </html>
