@@ -1038,6 +1038,7 @@
 
   function next() {
     endHold();
+    drill = null;   // leaving the card (a skip included) ends a practice both ways
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
     if (mode === 'history') historyClose();
@@ -1147,6 +1148,9 @@
   function revealIntro(known) {
     const word = current.word;
     current.stage = 'reveal';
+    // The word has been met from here on, however this card is left (a skip,
+    // a tap, the voice being interrupted): it does not come as new again.
+    if (!data.state.shown[word.id]) { E.markShown(data.state, word.id, data.params); save(); }
     if (known) {
       E.DIRS.forEach(function (d) {
         const c = E.card(data.state, word.id, d);
@@ -1163,7 +1167,9 @@
     showIcon(word);
     setSub(meanings(word));
     $('sub').className = 'sub gold'; // the translation is always shown in gold
-    showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
+    // Not known: the meaning is typed first (it is on the card), the German word after that. Both can be skipped.
+    if (!known && !voiceOn()) { current.stage = 'meaning'; showAnswerBox(false, 'Type the ENGLISH meaning · or Enter to skip'); }
+    else showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
     goLabel('continue');
   }
 
@@ -1406,7 +1412,21 @@
     $('keyTab').hidden = false;
     renderStats();
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
-    if (!voice && (toGerman ? r.grade !== 'correct' : r.grade === 'wrong')) { startCopy(); renderOffer(); }
+    const missed = toGerman ? r.grade !== 'correct' : r.grade === 'wrong';
+    // A stranger, a frenemy or a word that lost touch, got wrong: it is
+    // practiced both ways in turn (the other side first, then this one, and
+    // so on) until two answers in a row are right at the first try.
+    if (!current.practice) {
+      drill = null;
+      if (!voice && r.grade === 'wrong' && E.card(data.state, word.id, 'e2d') && E.card(data.state, word.id, 'd2e') &&
+          /^(stranger|trouble|rusty)$/.test(E.rank(data.state, word.id, dir, data.params))) drill = { id: word.id, dir: toGerman ? 'd2e' : 'e2d', streak: 0 };
+    } else if (drill && drill.id === word.id) {
+      drill.streak = !missed && !current.second ? drill.streak + 1 : 0;
+      drill.dir = toGerman ? 'd2e' : 'e2d';
+      if (drill.streak >= 2) { drill = null; addVerdict('twice in a row: practice done'); }
+      else { addVerdict(drill.streak + ' of 2 in a row'); goLabel('practice the other way'); }
+    }
+    if (!voice && missed) { startCopy(); renderOffer(); }
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
@@ -1934,6 +1954,8 @@
   // time, down to none. The colours cannot be used to try letters for free.
   function backspaced() {
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
+    if (current.backRun) return;   // one stretch of deleting counts once; it counts again after a new letter
+    current.backRun = true;
     current.backs = (current.backs || 0) + 1;
   }
   // ---- a frenemy's wrong letters
@@ -2300,9 +2322,11 @@
   let pastAt = -1, pastBack = null;
   function keepCard() {
     const card = $('card');
-    if (!(mode === 'feedback' || (mode === 'intro' && current && current.stage === 'reveal'))) return;
+    if (!(mode === 'feedback' || (mode === 'intro' && current && (current.stage === 'reveal' || current.stage === 'meaning')))) return;
     const copy = card.cloneNode(true);
     copy.removeAttribute('id');
+    copy.querySelectorAll('#advAdd, #advTake').forEach(function (n) { n.remove(); });   // a card of before gets its own, live one
+    copy.adv = current && current.adv && current.word ? current.word : null;
     copy.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
     copy.querySelectorAll('input, button').forEach(function (n) { n.disabled = true; n.tabIndex = -1; });
     copy.classList.remove('dimmed', 'copying');
@@ -2323,6 +2347,7 @@
     note.appendChild(document.createTextNode(at === past.length - 1 ? ' back to your card' : ' newer'));
     box.appendChild(note);
     box.appendChild(past[at]);
+    pastAdd(past[at]);
     box.hidden = false;
     $('card').hidden = true;
     renderOffer(past[at].word);
@@ -2330,6 +2355,40 @@
       if (swipeFrom) past[at].animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)' });
       else past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+  }
+  // An adventure word on a card of before can still be taken into the game,
+  // as long as it has not joined.
+  function pastAdd(node) {
+    node.querySelectorAll('.past-add').forEach(function (n) { n.remove(); });
+    const word = node.adv;
+    if (!word || !byId[word.id]) return;
+    const btn = el('button', 'flag past-add', '');
+    btn.type = 'button';
+    const inGame = !!E.card(data.state, word.id, 'd2e');
+    btn.textContent = inGame ? 'In your words' : 'Add to my words · A';
+    btn.disabled = inGame;
+    btn.addEventListener('click', function () { pastTake(node); });
+    (node.querySelector('.notes') || node).appendChild(btn);
+  }
+  function pastTake(node) {
+    const word = node && node.adv, a = data.adv;
+    if (!word || mode !== 'history' || E.card(data.state, word.id, 'd2e')) return;
+    // the same word waiting as a practice card: that card's own way of adding it
+    if (current && current.adv && current.word && current.word.id === word.id && pastBack && pastBack.mode === 'question' && current.tries) { historyClose(); takeAdventureWord(); return; }
+    if (!E.adopt(data.state, word.id, data.params.initialConfidence, !!word.fn)) return;
+    if (a.retry && a.retry.id === word.id) a.retry = null;
+    a.won++;
+    save();
+    renderStats();
+    pastAdd(node);
+    const b = node.querySelector('.past-add');
+    if (b) b.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
+    // the live card still asks for this word as an adventure: the game moves on from it
+    if (current && current.adv && current.word && current.word.id === word.id) {
+      notice = E.display(word) + ' added to your words · starts at ' + pct(data.params.initialConfidence);
+      historyClose();
+      next();
     }
   }
   function historyBack() {
@@ -2616,6 +2675,7 @@
       a.queue = E.adventureWords(data.state, WORDS, modeOnly(), Math.max(1, Math.round(data.params.adventureWords)));
       a.total = a.queue.length;
       a.won = 0;
+      a.right = 0;   // guessed right at first sight
     }
     data.state.introduced.forEach(function (id) { inPlay[id] = true; });
     while (a.queue.length && (!byId[a.queue[0]] || inPlay[a.queue[0]])) a.queue.shift();
@@ -2658,11 +2718,11 @@
     a.retry = null;
     if (!tries) {
       a.queue.shift();
-      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) a.won++;
+      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { a.won++; a.right = (a.right || 0) + 1; }
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
     const over = !a.retry && !a.queue.length;
-    if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.');
+    if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
     save();
 
     mode = 'feedback';
@@ -2718,6 +2778,14 @@
   }
   // The button (or the A key) under a wrong adventure guess: the word joins
   // the game anyway, at the confidence of a new word, and its practice ends.
+  // More than half of an adventure guessed right at first sight: this player
+  // knows more than the words in play, so another adventure follows at once.
+  function advChain() {
+    const a = data.adv;
+    if (!((a.right || 0) > a.total / 2) || a.pending) return '';
+    a.pending = true;
+    return ' You knew ' + a.right + ' of them: another adventure follows.';
+  }
   function addAdventureWord() {
     const a = data.adv, btn = $('advAdd');
     if (mode !== 'feedback' || !current || !current.adv || !btn || btn.disabled) return;
@@ -2728,7 +2796,7 @@
     btn.disabled = true;
     btn.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
     if (!a.queue.length) {
-      a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.');
+      a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
       const sum = $('advSum') || $('notes').insertBefore(el('div'), btn);
       sum.id = 'advSum';
       sum.textContent = a.summary;
@@ -2787,12 +2855,23 @@
       revealIntro(g === 'correct' || g === 'almost');
       return;
     }
+    if (current.stage === 'meaning') {
+      const g = input.value.trim() === '' ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
+      if (g !== 'skip' && g !== 'correct' && g !== 'almost') {
+        $('copyMsg').textContent = 'Not the meaning yet. It is written above in gold. Or clear the box and press Enter to skip.';
+        input.select();
+        return;
+      }
+      current.stage = 'reveal';
+      showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
+      return;
+    }
     if (input.value.trim() !== '' && !exactCopy(word, input.value)) {
       $('copyMsg').textContent = tx('Not identical yet. Compare it with the word above: article, capitals and umlauts, or clear the box and press Enter to skip.');
       input.select();
       return;
     }
-    E.markShown(data.state, word.id, data.params);
+    if (!data.state.shown[word.id]) E.markShown(data.state, word.id, data.params);
     next();
   }
 
@@ -2821,13 +2900,14 @@
 
   // The same card again as a fresh question, answer hidden. It repeats until
   // it is answered correctly once.
+  let drill = null;   // practice of a missed word both ways in turn: { id, dir of the next card, right answers in a row }
   function startRecall() {
-    const word = current.word, toGerman = current.dir === 'e2d';
+    const word = current.word, toGerman = (drill && drill.id === word.id ? drill.dir : current.dir) === 'e2d';
     slideCard();
     setCard('');
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
-    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice';
+    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? ' both ways · ' + drill.streak + '/2 in a row' : '');
     renderOffer();   // the invite belonged to the answer before
     if (!voiceOn()) setSub(toGerman ? 'Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the meaning from memory');
   }
@@ -3240,7 +3320,7 @@
       chain([function () { return wait(known ? 700 : 300); }, function () { return sayEn(word); }, function () { return wait(250); }, model,
         function () { return wait(450); }]).then(function (ok) {
         if (!ok || current !== cur) return;
-        voiceRepeat(word, function () { E.markShown(data.state, word.id, data.params); next(); });
+        voiceRepeat(word, function () { if (!data.state.shown[word.id]) E.markShown(data.state, word.id, data.params); next(); });
         $('sub').className = 'sub gold';
         $('sub').textContent = meanings(word);
       });
@@ -3317,7 +3397,7 @@
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
-    else if (mode === 'feedback') next();
+    else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
   function goLabel(text) {
@@ -3693,7 +3773,8 @@
       if (e.key === 'Escape' || e.key === 'F2') { /* handled below */ }
       else {
         e.preventDefault();
-        if (!e.repeat && e.key === 'ArrowDown') offerGo();
+        if (!e.repeat && (e.key === 'a' || e.key === 'A') && past[pastAt] && past[pastAt].adv) pastTake(past[pastAt]);
+        else if (!e.repeat && e.key === 'ArrowDown') offerGo();
         else if (!e.repeat && (e.key === 'ArrowRight' || e.key === 'Enter')) { if (e.key === 'Enter') historyClose(); else historyForward(); }
         return;
       }
@@ -3871,6 +3952,7 @@
   $('answer').addEventListener('input', function (e) {
     const box = $('answer');
     if (/^delete/.test((e && e.inputType) || '')) return;
+    if (current) current.backRun = false;   // a letter was typed: the next backspace is a new one
     if (dupSwallow(box)) return;
     let v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart;
     if (/ {2,}/.test(v) || /^ /.test(v)) {
