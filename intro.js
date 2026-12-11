@@ -132,6 +132,7 @@
       wrap.appendChild(icon); wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(dots); wrap.appendChild(next);
     }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    wrap.addEventListener('click', function () { step2(); });   // a tap anywhere on the screen goes on
     root.addEventListener('keydown', keys, true);
     draw();
     document.body.appendChild(wrap);
