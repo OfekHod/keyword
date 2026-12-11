@@ -2130,6 +2130,7 @@
     clearTimeout(nudgeTimer);
     nudgeTimer = null;
     $('hintOffer').classList.remove('on');
+    if ($('gkHint')) $('gkHint').classList.remove('hint-glow');
     if (!on) return;
     const cur = current;
     nudgeTimer = setTimeout(function () {
@@ -2137,6 +2138,7 @@
       if (current !== cur || mode !== 'question' || $('keyHint').hidden || (cur.hint && !cur.freeHint) || anyDialogOpen()) return;
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
+      if ($('gkHint')) $('gkHint').classList.add('hint-glow');   // on a phone: the bulb lights up and breathes
     }, 5000);
   }
   // The hint is not part of the text box: it stands in front of what is
