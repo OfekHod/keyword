@@ -127,12 +127,23 @@
       dots.className = 'kw-dots';
       STEPS.forEach(function (x, i) { const d = document.createElement('i'); if (i === at) d.className = 'on'; dots.appendChild(d); });
       next.type = 'button'; next.className = 'kw-next'; next.textContent = at === STEPS.length - 1 ? 'Start playing' : 'Next';
-      next.addEventListener('click', function (e) { e.stopPropagation(); step2(); });
+      next.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() - swiped > 400) step2(); });
       if (at < STEPS.length - 1) wrap.appendChild(skip);
       wrap.appendChild(icon); wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(dots); wrap.appendChild(next);
     }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    wrap.addEventListener('click', function () { step2(); });   // a tap anywhere on the screen goes on
+    wrap.addEventListener('click', function () { if (Date.now() - swiped > 400) step2(); });   // a tap anywhere on the screen goes on
+    // A swipe turns the page too: to the left for the next tip, to the right for the one before.
+    let sx = null, sy = 0, swiped = 0;
+    wrap.addEventListener('touchstart', function (e) { const t = e.touches[0]; sx = e.touches.length === 1 ? t.clientX : null; sy = t.clientY; }, { passive: true });
+    wrap.addEventListener('touchend', function (e) {
+      if (sx === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      swiped = Date.now();
+      if (dx < 0) step2(); else if (at > 0) { at--; draw(); }
+    }, { passive: true });
     root.addEventListener('keydown', keys, true);
     draw();
     document.body.appendChild(wrap);
