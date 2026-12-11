@@ -955,7 +955,8 @@
     let n = 0;
     state.introduced.forEach(function (id) {
       const ds = dirsOf(state, id);
-      if (ds.every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; })) n++;
+      // a close friend always counts, also while its confidence fades during a rest
+      if (isMastered(state, id, params) || ds.every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; })) n++;
     });
     return n;
   }
