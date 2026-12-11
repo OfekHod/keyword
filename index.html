@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211104843';
+window.KW_V = '20261211105923';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -287,18 +287,20 @@ window.KW_V = '20261211104843';
   }
   .answer-wrap { position: relative; background: var(--bg); border-radius: 10px; }
   /* The flag of the language the box is to be filled in, set into its right end. */
-  .box-flag { position: absolute; z-index: 2; right: 3px; top: 3px; bottom: 3px; width: 50px; border-radius: 3px 7px 7px 3px; pointer-events: none; opacity: .9; box-shadow: 0 0 0 1px rgba(20, 24, 40, .12) inset; }
+  .box-flag { position: absolute; z-index: 2; right: 3px; top: 3px; bottom: 3px; width: 100px; border-radius: 3px 7px 7px 3px; pointer-events: none; opacity: .9; box-shadow: 0 0 0 1px rgba(20, 24, 40, .12) inset; }
   .box-flag:not(.de):not(.en):not(.he) { display: none; }
   .box-flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
   .box-flag.en { background:
     linear-gradient(#3c3b6e, #3c3b6e) left top / 44% 54% no-repeat,
     repeating-linear-gradient(#b22234 0 7.7%, #fff 7.7% 15.4%); }
   .box-flag.rtl { right: auto; left: 3px; border-radius: 7px 3px 3px 7px; }
-  .answer-wrap input.answer { padding-right: 62px; }
-  .answer-wrap input.answer[dir="rtl"] { padding-right: 14px; padding-left: 62px; }
-  body.phone .box-flag { width: 44px; }
-  body.phone .answer-wrap input.answer { padding-right: 54px; }
-  body.phone .answer-wrap input.answer[dir="rtl"] { padding-right: 12px; padding-left: 54px; }
+  .answer-wrap input.answer { padding-right: 112px; }
+  .answer-wrap input.answer[dir="rtl"] { padding-right: 14px; padding-left: 112px; }
+  body.phone .box-flag { width: 88px; }
+  body.phone input.answer::placeholder { font-size: 15px; }   /* the flag takes room: the line still fits */
+  input.answer::placeholder { font-size: 19px; }
+  body.phone .answer-wrap input.answer { padding-right: 98px; }
+  body.phone .answer-wrap input.answer[dir="rtl"] { padding-right: 12px; padding-left: 98px; }
   .type-marks { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; border-radius: 10px; pointer-events: none; color: transparent; white-space: pre; box-sizing: border-box; }
   .type-marks .tm-line { display: inline-block; white-space: pre; }
   .type-marks .tm-ok { color: #35a857; }
@@ -708,21 +710,21 @@ window.KW_V = '20261211104843';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211104843"></script>
-<script src="a1.js?v=20261211104843"></script>
-<script src="a2.js?v=20261211104843"></script>
-<script src="icons.js?v=20261211104843"></script>
-<script src="audio.js?v=20261211104843"></script>
-<script src="audio-en.js?v=20261211104843"></script>
-<script src="sentences.js?v=20261211104843"></script>
-<script src="grammar.js?v=20261211104843"></script>
-<script src="groups.js?v=20261211104843"></script>
-<script src="verbs.js?v=20261211104843"></script>
-<script src="engine.js?v=20261211104843"></script>
-<script src="hebrew.js?v=20261211104843"></script>
-<script src="he-words.js?v=20261211104843"></script>
-<script src="he-groups.js?v=20261211104843"></script>
-<script src="course.js?v=20261211104843"></script>
-<script src="app.js?v=20261211104843"></script>
+<script src="words.js?v=20261211105923"></script>
+<script src="a1.js?v=20261211105923"></script>
+<script src="a2.js?v=20261211105923"></script>
+<script src="icons.js?v=20261211105923"></script>
+<script src="audio.js?v=20261211105923"></script>
+<script src="audio-en.js?v=20261211105923"></script>
+<script src="sentences.js?v=20261211105923"></script>
+<script src="grammar.js?v=20261211105923"></script>
+<script src="groups.js?v=20261211105923"></script>
+<script src="verbs.js?v=20261211105923"></script>
+<script src="engine.js?v=20261211105923"></script>
+<script src="hebrew.js?v=20261211105923"></script>
+<script src="he-words.js?v=20261211105923"></script>
+<script src="he-groups.js?v=20261211105923"></script>
+<script src="course.js?v=20261211105923"></script>
+<script src="app.js?v=20261211105923"></script>
 </body>
 </html>

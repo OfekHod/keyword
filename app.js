@@ -1438,7 +1438,17 @@
     // A stranger, a frenemy or a word that lost touch, got wrong: it is
     // practiced both ways in turn (the other side first, then this one, and
     // so on) until two answers in a row are right at the first try.
-    if (!current.practice) {
+    const cG = E.card(data.state, word.id, 'e2d');
+    if (!current.practice && !voice && toGerman && r.grade === 'wrong' && cG && (cG.miss || 0) >= 3) {
+      // The German word missed three times running, whatever the word's name:
+      // it is written three times. Now with the word in sight, then twice from memory.
+      drill = { id: word.id, dir: 'e2d', write: true, n: 1 };
+      addVerdict('third miss in a row: write it three times');
+    } else if (current.practice && drill && drill.id === word.id && drill.write) {
+      drill.n++;
+      if (drill.n >= 3) { drill = null; addVerdict('written three times: practice done'); }
+      else goLabel('write it again');
+    } else if (!current.practice) {
       drill = null;
       if (!voice && r.grade === 'wrong' && E.card(data.state, word.id, 'e2d') && E.card(data.state, word.id, 'd2e') &&
           /^(stranger|trouble|rusty|familiar)$/.test(E.rank(data.state, word.id, dir, data.params))) drill = { id: word.id, dir: toGerman ? 'd2e' : 'e2d', streak: 0 };
@@ -2986,7 +2996,7 @@
     setCard('');
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
-    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? ' both ways · ' + drill.streak + '/2 in a row' : '');
+    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? (drill.write ? ' · write it ' + (drill.n + 1) + ' of 3' : ' both ways · ' + drill.streak + '/2 in a row') : '');
     renderOffer();   // the invite belonged to the answer before
     if (!voiceOn()) setSub(toGerman ? 'Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the meaning from memory');
   }
