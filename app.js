@@ -362,8 +362,62 @@
   // A short, soft two-note chime for a correct answer, made in the browser
   // (no audio file). It only ever plays for "correct".
   let audio = null;
+  // On a phone the two answer sounds are small recordings made here and
+  // played by an audio element of their own: a phone lets that sound once a
+  // touch has started it, and keeps it sounding where tones made live are
+  // silenced (the ring switch of an iPhone mutes those).
+  const fx = { el: null, woke: false, clips: {} };
+  function fxClip(notes, shape, len, peak) {
+    const rate = 22050, n = Math.floor(rate * len), pcm = new Int16Array(n);
+    notes.forEach(function (note) {
+      const from = Math.floor(note[1] * rate), dur = len - note[1] - 0.02;
+      for (let i = from; i < n; i++) {
+        const t = (i - from) / rate, ph = t * note[0];
+        const wave = shape === 'triangle' ? 4 * Math.abs(ph - Math.floor(ph + 0.5)) - 1 : Math.sin(2 * Math.PI * ph);
+        const env = t < 0.012 ? t / 0.012 : Math.pow(0.001, (t - 0.012) / dur);   // quick in, long fade
+        pcm[i] = Math.max(-32767, Math.min(32767, pcm[i] + wave * env * peak * 32767));
+      }
+    });
+    const head = new DataView(new ArrayBuffer(44)), put = function (at, s) { for (let i = 0; i < s.length; i++) head.setUint8(at + i, s.charCodeAt(i)); };
+    put(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); put(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+    head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(36, 'data'); head.setUint32(40, n * 2, true);
+    const bytes = new Uint8Array(44 + n * 2);
+    bytes.set(new Uint8Array(head.buffer), 0);
+    bytes.set(new Uint8Array(pcm.buffer), 44);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+  window.kwClip = fxClip;   // for tests
+  function fxPlay(name) {
+    if (!COARSE) return false;
+    try {
+      fx.el = fx.el || new Audio();
+      if (!fx.clips[name]) fx.clips[name] = name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
+      fx.el.src = fx.clips[name];
+      fx.el.currentTime = 0;
+      const p = fx.el.play();
+      if (p && p.catch) p.catch(function () {});
+      return true;
+    } catch (e) { return false; }
+  }
+  // A real lift of the finger is what a phone accepts as the start of sound.
+  function fxWake() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) { audio = audio || new Ctx(); if (audio.state === 'suspended') audio.resume(); }
+      if (fx.woke || !COARSE) return;
+      fx.el = fx.el || new Audio();
+      fx.woke = true;
+      fx.el.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+      const p = fx.el.play();
+      if (p && p.catch) p.catch(function () { fx.woke = false; });
+    } catch (e) { fx.woke = false; }
+  }
+  ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, fxWake, true); });
   function chime() {
     if (!data.sound) return;
+    if (fxPlay('chime')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -389,6 +443,7 @@
   // A soft, low two-note tone for a wrong answer.
   function buzz() {
     if (!data.sound) return;
+    if (fxPlay('buzz')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -3240,13 +3295,13 @@
   // overlap. The middle of a key (its core) is its own alone. Where areas
   // overlap, the key that continues the right answer wins; if none or several
   // do, the one whose middle is nearest.
-  const KB_X = 0.8, KB_Y = 0.67, KB_CORE = 0.36;   // the core is only the inner quarter or so of a key
+  const KB_X = 1.15, KB_Y = 0.5, KB_CORE = 0.36, KB_CORE_X = 0.43;   // wide reach sideways, less up and down   // the core is only the inner quarter or so of a key
   function kbZones() {
     return Array.from($('gkb').querySelectorAll('button')).map(function (b) {
-      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 40), my = r.height * KB_Y;
+      const r = b.getBoundingClientRect(), mx = Math.min(r.width * KB_X, 58), my = r.height * KB_Y;
       return { b: b, k: b.dataset.k, r: r, cx: r.left + r.width / 2, cy: r.top + r.height / 2,
         out: { l: r.left - mx, r: r.right + mx, t: r.top - my, b: r.bottom + my },
-        core: { l: r.left + r.width * KB_CORE, r: r.right - r.width * KB_CORE, t: r.top + r.height * KB_CORE, b: r.bottom - r.height * KB_CORE } };
+        core: { l: r.left + r.width * KB_CORE_X, r: r.right - r.width * KB_CORE_X, t: r.top + r.height * KB_CORE, b: r.bottom - r.height * KB_CORE } };
     });
   }
   // What the right answer has next, given what stands in the box: letters, a space, or an article key.
