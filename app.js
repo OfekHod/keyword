@@ -1332,7 +1332,7 @@
     $('umlauts').hidden = !german || HE || (ES && COARSE);
     input.value = '';
     $('copyMsg').textContent = '';
-    input.placeholder = document.body.classList.contains('phone') ? tx(placeholder).replace(/\bEnter\b/g, 'Continue') : tx(placeholder);
+    input.placeholder = document.body.classList.contains('phone') ? tx(placeholder).replace(/ · or Enter to [a-z ]+$/, '').replace(/\bEnter\b/g, 'Continue') : tx(placeholder);   // the phone's button already says Skip or Continue
     input.lang = german ? FL : 'en';
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : 'en');
     $('gkb').classList.toggle('en-typing', !german);   // the umlaut and article keys fade while English is typed
@@ -2121,7 +2121,6 @@
     paintMarks();
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
-    if (!current.practice && !current.freeHint && !again) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
   }
   // Five seconds without a key on a card that has a hint: an arrow over the
   // card says so. It goes with the first key, the hint itself or the answer.
@@ -2366,7 +2365,10 @@
       b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);
       b.classList.toggle('kb-next', guide === b.dataset.k);
     });
-    if ($('gkGo')) $('gkGo').classList.toggle('kb-next', guide === 'go');
+    if ($('gkGo')) {
+      $('gkGo').classList.toggle('kb-next', guide === 'go');
+      $('gkGo').textContent = goName();
+    }
     // A word that is copied from the card: the moment its last letter is typed, the reward sounds and the game goes on by itself.
     const box = $('answer');
     if (guide === 'go' && current && current.autoAt !== box.value && exactCopy(current.word, box.value)) {
@@ -2495,7 +2497,6 @@
     box.appendChild(go);
     box.hidden = false;
     goLabel('skip');
-    if ($('gkGo')) $('gkGo').textContent = 'Skip';   // the next card names it Continue again
   }
   function groupCardGo() {
     if (mode !== 'group' || !current || !current.group) return;
@@ -3915,10 +3916,15 @@
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
+  // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
+  function goName() {
+    const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
+    return copying || mode === 'group' ? 'Skip' : 'Continue';
+  }
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-    if ($('gkGo')) $('gkGo').textContent = 'Continue';   // one name and one size, whatever it does next
+    if ($('gkGo')) $('gkGo').textContent = goName();
   }
   // The answer is shown and only the key is waited for: after five seconds it breathes.
   (function () {
