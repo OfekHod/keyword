@@ -1003,7 +1003,7 @@
     v.textContent = v.textContent ? v.textContent + ' · ' + more : more.charAt(0).toUpperCase() + more.slice(1);
   }
   // How well a card is known, as a name on it (the numbers are in the details pane).
-  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Frenemy', rusty: 'Lost touch', catching: 'Catching up' };
+  const RANK = { stranger: 'Stranger', familiar: 'Familiar face', friend: 'Friend', close: 'Close friend', old: 'Old friend', trouble: 'Drifting apart', rusty: 'Lost touch', catching: 'Catching up' };
   const RANK_MARK = { close: '★', old: '★', trouble: '!', rusty: '↻', catching: '↗' };
   const RANK_TIP = {
     stranger: 'You have only just met', familiar: 'You have seen it around', friend: 'Nearly there',
@@ -1371,7 +1371,6 @@
     if (!known && !voiceOn()) { current.stage = 'meaning'; showAnswerBox(false, 'Type the ENGLISH meaning · or Enter to skip'); }
     else showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
     goLabel('continue');
-    renderOffer();   // the word's group, now that its meaning is seen
   }
 
   function showQuestion(word, dir, listen, practice) {
@@ -1403,7 +1402,7 @@
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
     $('keyHint').hidden = voiceOn();
     nudge(!voiceOn());
-    // A frenemy comes with its hint already written, at no cost.
+    // A drifting word comes with its hint already written, at no cost.
     if (rk === 'trouble' && !listen && !practice && !voiceOn()) { current.freeHint = true; wordHint(); nudge(true); }
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
@@ -1622,7 +1621,7 @@
     renderStats();
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
     const missed = toGerman ? r.grade !== 'correct' : r.grade === 'wrong';
-    // A stranger, a frenemy or a word that lost touch, got wrong: it is
+    // A stranger, a drifting word or a word that lost touch, got wrong: it is
     // practiced both ways in turn (the other side first, then this one, and
     // so on) until two answers in a row are right at the first try.
     const cG = E.card(data.state, word.id, 'e2d');
@@ -2065,7 +2064,7 @@
   // box, with the article of a noun. A right answer then earns a share only.
   function wordHint() {
     if (mode !== 'question' || !current || !current.word || current.adv || voiceOn()) return;
-    // A frenemy comes with a free first letter; asking then gives one more, as a hint that counts.
+    // A drifting word comes with a free first letter; asking then gives one more, as a hint that counts.
     const coloured = marksShown() && !current.listen;
     if (current.hint && !current.freeHint && !coloured) {   // no colours: the hint stays what it was, and what was typed after it goes
       const box = $('answer');
@@ -2256,8 +2255,8 @@
     current.backRun = true;
     current.backs = (current.backs || 0) + 1;
   }
-  // ---- a frenemy's wrong letters
-  // The last three wrong answers to a card are kept. On a frenemy, the
+  // ---- a drifting word's wrong letters
+  // The last three wrong answers to a card are kept. On a drifting word, the
   // letters they had wrongly at the place now being typed are greyed on the
   // phone's keyboard. Places are counted inside the word itself: the article
   // and the hint in front are taken into account, so a try with and one
@@ -2274,7 +2273,7 @@
     setTimeout(kbGray, 0);
   }
   // Letters (and article keys) to grey for what stands in the box now.
-  // A frenemy: every letter its last wrong answers had wrongly at this place,
+  // A drifting word: every letter its last wrong answers had wrongly at this place,
   // filled up to five. A stranger: three. The fill takes letters that are not
   // the right one here, middling consonants first and the vowels last, the
   // same ones each time for the same place.
@@ -2490,7 +2489,7 @@
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
     const box = $('groupOffer');
-    const word = forWord || (current && current.word && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy' || (mode === 'intro' && current.stage !== 'guess')) && (!current.adv || mode === 'feedback') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
+    const word = forWord || (current && current.word && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy') && (!current.adv || mode === 'feedback') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
     const can = !data.group && !preview && !!word;
     offer = can ? offerFor(word) : null;
     box.hidden = !offer;
@@ -4836,7 +4835,7 @@
       play: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).started; }),
       ignored: WORDS.filter(function (w) { return data.ignored[w.id]; })
     };
-    const names = { mastered: 'Close friends', weak: 'Frenemies', class: 'Class words', play: 'In play', ignored: 'Ignored' };
+    const names = { mastered: 'Close friends', weak: 'Drifting apart', class: 'Class words', play: 'In play', ignored: 'Ignored' };
     Array.prototype.forEach.call($('tabs').children, function (b) {
       b.textContent = names[b.dataset.tab] + ' (' + sets[b.dataset.tab].length + ')';
       b.className = b.dataset.tab === tab ? 'active' : '';
@@ -4847,7 +4846,7 @@
     const list = sets[tab].slice().sort(function (x, y) { return x.de.localeCompare(y.de, FL, { sensitivity: 'base' }); });
     if (!list.length) {
       box.appendChild(el('div', 'empty', tab === 'mastered' ? 'No close friends yet. A word becomes one when both directions reach ' +
-        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No frenemies right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.'));
+        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No one is drifting apart right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.'));
       return;
     }
     list.forEach(function (w) {
@@ -4855,7 +4854,7 @@
       const row = el('div', 'row');
       const gone = !!data.ignored[w.id];
       const dot = el('i', 'dot' + (gone ? '' : st.mastered ? ' on' : st.weak ? ' weak' : ''));
-      dot.title = gone ? 'Ignored: not asked' : st.mastered ? 'Close friend' : st.weak ? 'Frenemy' : 'On the way';
+      dot.title = gone ? 'Ignored: not asked' : st.mastered ? 'Close friend' : st.weak ? 'Drifting apart' : 'On the way';
       if (gone) row.style.opacity = tab === 'ignored' ? '' : '.55';
       row.appendChild(dot);
       row.appendChild(el('span', '', E.display(w)));
