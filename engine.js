@@ -91,7 +91,7 @@
   };
 
   const DIRS = ['d2e', 'e2d']; // d2e: German shown, English typed. e2d: the reverse.
-  const UMLAUT_BASE = { 'ä': 'a', 'ö': 'o', 'ü': 'u' };
+  const UMLAUT_BASE = { 'ä': 'a', 'ö': 'o', 'ü': 'u', 'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n' };   // typed without its mark: the letter still counts
   const DIGRAPH = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
 
   // ---------------------------------------------------------------- grading
@@ -195,7 +195,7 @@
     let candidates;
     if (german) {
       if (word.art) {
-        const m = /^(der|die|das)\s+(.+)$/i.exec(typed);
+        const m = (/^(el|la|los|las)$/.test(word.art) ? /^(el|la|los|las)\s+(.+)$/i : /^(der|die|das)\s+(.+)$/i).exec(typed);
         if (m) { result.typedArticle = m[1]; typed = m[2]; }
       }
       candidates = germanAnswers(word);

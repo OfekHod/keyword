@@ -5,9 +5,14 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211151418';
+window.KW_V = '20261211165741';
 (function () {
   if (location.protocol === 'file:') return;
+  // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
+  var asked = 0;
+  function check() {
+  if (Date.now() - asked < 60000) return;
+  asked = Date.now();
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     var v = t.trim();
     if (!v || v === window.KW_V || new RegExp('[?&]r=' + v + '(&|$)').test(location.search)) return;
@@ -15,6 +20,10 @@ window.KW_V = '20261211151418';
     keep.push('r=' + v);
     location.replace(location.pathname + '?' + keep.join('&') + location.hash);
   }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  window.addEventListener('pageshow', check);
 })();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -249,7 +258,7 @@ window.KW_V = '20261211151418';
   .rank-tab.rank-catching { background: linear-gradient(90deg, var(--warn), var(--gold)); }
   /* The flag of the language on the card: a band over its whole width, along the top. */
   .lang-flag { position: absolute; left: 0; right: 0; top: 0; height: 32px; border-radius: 13px 13px 0 0; pointer-events: none; }
-  .lang-flag:not(.de):not(.en):not(.he) { display: none; }
+  .lang-flag:not(.de):not(.en):not(.he):not(.es) { display: none; }
   .lang-flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
   .lang-flag.en { background:
     linear-gradient(#3c3b6e, #3c3b6e) left top / 84px 54% no-repeat,
@@ -307,7 +316,7 @@ window.KW_V = '20261211151418';
   .answer-wrap { position: relative; background: var(--bg); border-radius: 10px; }
   /* The flag of the language the box is to be filled in, set into its right end. */
   .box-flag { position: absolute; z-index: 2; right: 3px; top: 3px; bottom: 3px; width: 100px; border-radius: 3px 7px 7px 3px; pointer-events: none; opacity: .9; box-shadow: 0 0 0 1px rgba(20, 24, 40, .12) inset; }
-  .box-flag:not(.de):not(.en):not(.he) { display: none; }
+  .box-flag:not(.de):not(.en):not(.he):not(.es) { display: none; }
   .box-flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
   .box-flag.en { background:
     linear-gradient(#3c3b6e, #3c3b6e) left top / 44% 54% no-repeat,
@@ -731,21 +740,25 @@ window.KW_V = '20261211151418';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211151418"></script>
-<script src="a1.js?v=20261211151418"></script>
-<script src="a2.js?v=20261211151418"></script>
-<script src="icons.js?v=20261211151418"></script>
-<script src="audio.js?v=20261211151418"></script>
-<script src="audio-en.js?v=20261211151418"></script>
-<script src="sentences.js?v=20261211151418"></script>
-<script src="grammar.js?v=20261211151418"></script>
-<script src="groups.js?v=20261211151418"></script>
-<script src="verbs.js?v=20261211151418"></script>
-<script src="engine.js?v=20261211151418"></script>
-<script src="hebrew.js?v=20261211151418"></script>
-<script src="he-words.js?v=20261211151418"></script>
-<script src="he-groups.js?v=20261211151418"></script>
-<script src="course.js?v=20261211151418"></script>
-<script src="app.js?v=20261211151418"></script>
+<script src="words.js?v=20261211165741"></script>
+<script src="a1.js?v=20261211165741"></script>
+<script src="a2.js?v=20261211165741"></script>
+<script src="icons.js?v=20261211165741"></script>
+<script src="audio.js?v=20261211165741"></script>
+<script src="audio-en.js?v=20261211165741"></script>
+<script src="sentences.js?v=20261211165741"></script>
+<script src="grammar.js?v=20261211165741"></script>
+<script src="groups.js?v=20261211165741"></script>
+<script src="verbs.js?v=20261211165741"></script>
+<script src="engine.js?v=20261211165741"></script>
+<script src="hebrew.js?v=20261211165741"></script>
+<script src="he-words.js?v=20261211165741"></script>
+<script src="he-groups.js?v=20261211165741"></script>
+<script src="audio-he.js?v=20261211165741"></script>
+<script src="es-words.js?v=20261211165741"></script>
+<script src="es-groups.js?v=20261211165741"></script>
+<script src="audio-es.js?v=20261211165741"></script>
+<script src="course.js?v=20261211165741"></script>
+<script src="app.js?v=20261211165741"></script>
 </body>
 </html>

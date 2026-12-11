@@ -11,12 +11,13 @@ A small browser game for learning German vocabulary by typing.
 
 ## Courses
 
-Two courses, chosen with a flag on the first visit and switched later from the menu (phone) or the `language:` control at the bottom (computer):
+Three courses, chosen with a flag on the first visit and switched later from the menu (phone) or the `language:` control at the bottom (computer):
 
 - **German** for an English speaker: everything above.
 - **Hebrew** for an English speaker: about 1,500 words at A2 level, shown with nikud, with a transliteration after the answer. Word cards, new-word cards, listening cards, groups, adventures and voice mode; no sentences, grammar, tenses or class words. A Hebrew answer is typed in Hebrew letters (nikud never, final letters either way) or as it sounds in Latin letters.
+- **Spanish** (Spain) for an English speaker: about 1,500 words up to A2. Nouns are typed with el or la (blue and pink, with a tap card after an article slip); the marks on letters (á, ñ) are optional when typing. Word cards, groups, adventures and voice mode; no sentences, grammar, tenses or class words.
 
-Each course keeps its own progress in the browser: German in `keyword.v1`, Hebrew in `keyword.he.v1`; `keyword.course` holds the chosen course.
+Each course keeps its own progress in the browser: German in `keyword.v1`, Hebrew in `keyword.he.v1`, Spanish in `keyword.es.v1`; `keyword.course` holds the chosen course.
 
 ## Play
 
@@ -32,7 +33,9 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `course.js` — the course chooser, and what the Hebrew course swaps in.
 - `hebrew.js` — Hebrew text helpers and the grading of a Hebrew answer (the switch `ACCEPT_TRANSLITERATION` is at its top).
 - `he-words.js`, `he-groups.js` — the Hebrew vocabulary and its word groups; `node he-check.js` validates them.
+- `es-words.js`, `es-groups.js` — the Spanish vocabulary and its word groups; `node es-check.js` validates them.
 - `audio/` — recorded pronunciations (mp3).
+- `audio-he/`, `audio-he-en/`, `audio-es/`, `audio-es-en/`, with their maps `audio-he.js` and `audio-es.js` — the recorded words of the Hebrew and Spanish courses and their English meanings (Microsoft neural voices through edge-tts).
 - `sentences.js` — about 6,100 short practice sentences made of the class words, written and reviewed by machine.
 - `audio-en/` — recorded English meanings and the spoken phrases of voice mode (mp3).
 - `icons/` — pictures: Microsoft Fluent Emoji, MIT licence (see `icons/LICENSE.txt`), plus drawn number and calendar tiles.

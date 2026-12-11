@@ -5,12 +5,18 @@
   // flag has been picked on a first visit, nothing starts.
   const CO = window.KW_COURSE || { id: 'de', he: false, name: 'German', store: 'keyword.v1' };
   if (CO.pending) return;
-  const HE = !!CO.he, HEB = window.Hebrew, FL = HE ? 'he' : 'de';   // FL: the language code of the foreign side
+  const HE = !!CO.he, ES = CO.id === 'es', HEB = window.Hebrew, FL = HE ? 'he' : ES ? 'es' : 'de';   // FL: the language code of the foreign side
+  // The articles a noun is typed with, and where the recordings of this course are.
+  const ARTS = ES ? ['el', 'la', 'los', 'las'] : ['der', 'die', 'das'], ARTX = ARTS.join('|');
+  const ART_SP = new RegExp('^(' + ARTX + ') '), ART_ONLY = new RegExp('^(' + ARTX + ')$', 'i'), ART_LEAD = new RegExp('^(' + ARTX + ')\\s+', 'i'), ART_SPLIT = new RegExp('^(' + ARTX + ')\\s+(.+)$');
+  const AUDIO_DIR = window.AUDIO_DIR || 'audio/', AUDIO_EN_DIR = window.AUDIO_EN_DIR || 'audio-en/';
+  const LNAME = CO.name || 'German';
+  const ONE = HE || ES;   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   const E = window.Engine, BASE = window.WORDS;
   const STORE = CO.store;
   // Texts of the game name the language that is learned; the German-only remarks go.
   function tx(s) {
-    return !HE || typeof s !== 'string' ? s : s.replace(/German/g, 'Hebrew').replace(/GERMAN/g, 'HEBREW')
+    return !(HE || ES) || typeof s !== 'string' ? s : s.replace(/German/g, LNAME).replace(/GERMAN/g, LNAME.toUpperCase()).replace(/\(der, die, das\)/, '(el, la)')
       .replace(/: article, capitals and umlauts,/, ',').replace(/ \(umlauts included, capitals aside\)/, '');
   }
   // Letters as they are compared while typing: small, and in Hebrew a final letter as its regular one.
@@ -245,7 +251,7 @@
         if (out.params.initialWords < E.DEFAULTS.initialWords) out.params.initialWords = E.DEFAULTS.initialWords;
       }
     }
-    if (HE) out.mode = 'he';   // one mode: the whole Hebrew list
+    if (HE || ES) out.mode = 'he';   // one mode: the whole list of the course
     return out;
   }
   function save() {
@@ -294,7 +300,7 @@
     if (FEMALE.test(v.name)) s += 100;
     if (MALE.test(v.name)) s -= 100;
     if (/natural|online|neural/i.test(v.name)) s += 20;
-    if (/^de[-_]DE$/i.test(v.lang)) s += 10;
+    if ((ES ? /^es[-_]ES$/i : /^de[-_]DE$/i).test(v.lang)) s += 10;
     return s;
   }
   function currentVoice() {
@@ -305,7 +311,7 @@
   function loadVoices() {
     if (!synth) return;
     // Only voices marked as German, so an English voice never reads German text.
-    voices = synth.getVoices().filter(function (v) { return (HE ? /^(he|iw)([-_]|$)/i : /^de([-_]|$)/i).test(v.lang); });
+    voices = synth.getVoices().filter(function (v) { return (HE ? /^(he|iw)([-_]|$)/i : ES ? /^es([-_]|$)/i : /^de([-_]|$)/i).test(v.lang); });
     voices.sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
     const select = $('voice');
     select.textContent = '';
@@ -344,7 +350,7 @@
     const file = AUDIO[word.id];
     if (!file) return null;
     if (!clips[file]) {
-      const a = new Audio('audio/' + file + '.mp3');
+      const a = new Audio(AUDIO_DIR + file + '.mp3');
       a.preload = 'auto';
       clips[file] = a;
     }
@@ -377,7 +383,7 @@
     }
     // On a phone every clip goes through the one player a touch has started.
     if (COARSE && AUDIO[word.id]) {
-      playUrl('audio/' + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(E.display(word)); });
+      playUrl(AUDIO_DIR + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(E.display(word)); });
       return;
     }
     const a = clip(word), text = E.display(word);
@@ -751,7 +757,7 @@
     // How far the vocabulary of the current mode is known: friends and above, in that mode only.
     const isIn = function (id) { return data.state.introduced.indexOf(id) >= 0 && E.isFriend(data.state, id, data.params); };
     let share, count, what = 'the A1 vocabulary';
-    if (data.mode === 'a1' && !HE) {
+    if (data.mode === 'a1' && !ONE) {
       const got = WORDS.filter(function (w) { return w.lvl === 'A1' && isIn(w.id); }).length;
       share = s.a1Total > 0 ? Math.min(100, 100 * got / s.a1Total) : 0;
       count = got + '/' + s.a1Total;
@@ -761,7 +767,7 @@
       const done = ids.filter(isIn).length;
       share = ids.length ? 100 * done / ids.length : 0;
       count = done + '/' + ids.length;
-      what = HE ? 'the Hebrew vocabulary' : data.mode === 'a2' ? 'the A2 vocabulary' : 'your class vocabulary';
+      what = ONE ? 'the ' + LNAME + ' vocabulary' : data.mode === 'a2' ? 'the A2 vocabulary' : 'your class vocabulary';
     }
     tile((share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%', 'of ' + what.replace('the ', '').replace('your ', '') + ' · ' + count, 's-share', 'Friends and close friends out of all words of this mode');
     $('barFill').style.width = Math.min(100, share) + '%';
@@ -893,7 +899,7 @@
   const MODES = ['a1', 'a2', 'class'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
   function modeOnly() { return data.mode === 'class' ? prio : data.mode === 'a2' ? a2Pool : a1Pool; }
   function showClassMode() {
-    if (HE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', 'Hebrew'); return; }
+    if (ONE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', LNAME); return; }
     const btn = $('toggleClassMode');
     btn.textContent = 'mode: ' + MODE_NAME[data.mode];
     btn.title = 'Switch between A1, A2 and class words';
@@ -902,7 +908,7 @@
     if (brand) { if (data.mode === 'a1') brand.removeAttribute('data-mode'); else brand.setAttribute('data-mode', MODE_NAME[data.mode] + ' mode'); }
   }
   function toggleClassMode() {
-    if (HE) return;
+    if (ONE) return;
     data.mode = MODES[(MODES.indexOf(data.mode) + 1) % MODES.length];
     refocus();
     save();
@@ -1040,7 +1046,7 @@
   }
   let rankRun = null;
   // The flag in the corner of the card: the language of what is shown on it.
-  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (HE && lang === 'de' ? 'he' : lang) : ''); rankTab(''); translit(null); }   // a new card: no name until it is given one
+  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (lang === 'de' ? FL : lang) : ''); rankTab(''); translit(null); }   // a new card: no name until it is given one
   // Hebrew: how the word on the card is said, in Latin letters, in a line under it. Only where
   // the answer is on the card already (a new word, the feedback): never before an answer.
   function translit(word) {
@@ -1052,7 +1058,11 @@
   }
   // The foreign word as the notes under an answer show it: in Hebrew with its transliteration.
   // The colour of a noun's article: der blue, die pink, das teal, wherever a German noun stands.
-  function gCls(word) { return word && word.art && !HE && /^(der|die|das)$/.test(word.art) ? 'g-' + word.art : ''; }
+  function gCls(word) {
+    if (!word || !word.art || HE) return '';
+    if (ES) return word.fem ? 'g-die' : 'g-der';   // el and los blue, la and las pink (el agua is feminine: pink)
+    return /^(der|die|das)$/.test(word.art) ? 'g-' + word.art : '';
+  }
   function wordWithSound(word, cls) {
     const b = el('b', gCls(word) || cls, E.display(word));
     if (!HE || !word.tr) return b;
@@ -1124,7 +1134,7 @@
   // on a card of its own: the noun alone, and three buttons to tap. Nothing
   // is scored. A wrong tap brings it back once more.
   function artSchedule(word) {
-    if (HE || !word || !/^(der|die|das)$/.test(word.art || '')) return;
+    if (HE || !word || !(ES ? /^(el|la)$/ : /^(der|die|das)$/).test(word.art || '')) return;
     data.art = data.art || { due: [] };
     if (data.art.due.some(function (x) { return x.id === word.id; })) return;
     data.art.due.push({ id: word.id, at: data.state.q + 5 + Math.floor(Math.random() * 6) });   // 5 to 10 cards from now
@@ -1145,15 +1155,15 @@
     current = { word: word, artq: true, dir: 'e2d', practice: true };
     flag('de');
     setCard('is-art');
-    $('label').textContent = 'der, die or das?';
+    $('label').textContent = ES ? 'el or la?' : 'der, die or das?';
     $('prompt').textContent = word.de;
-    setSub(COARSE ? 'Tap its article' : 'Tap its article, or press 1, 2 or 3');
+    setSub(COARSE ? 'Tap its article' : ES ? 'Tap its article, or press 1 or 2' : 'Tap its article, or press 1, 2 or 3');
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
     const box = $('artPick');
     box.hidden = false;
-    box.querySelectorAll('button').forEach(function (b) { b.disabled = false; b.className = 'ap-' + b.dataset.a; });
+    box.querySelectorAll('button').forEach(function (b) { b.disabled = false; b.className = 'ap-' + (b.dataset.c || b.dataset.a); });
     goLabel('next');
   }
   function artPick(a) {
@@ -1164,7 +1174,7 @@
       const b = $('artPick').querySelector('button[data-a="' + a + '"]');
       if (!b || b.disabled) return;
       b.disabled = true;
-      b.className = 'ap-' + a + ' wrong';
+      b.className = 'ap-' + (b.dataset.c || a) + ' wrong';
       if (!current.artMiss) artSchedule(word);
       current.artMiss = (current.artMiss || 0) + 1;
       buzz(); shake($('card'));
@@ -1173,10 +1183,10 @@
     }
     mode = 'feedback';
     setCard(current.artMiss ? 'is-almost was-art' : 'is-correct was-art');
-    $('label').textContent = 'der, die or das?';
+    $('label').textContent = ES ? 'el or la?' : 'der, die or das?';
     $('artPick').querySelectorAll('button').forEach(function (b) {
       b.disabled = true;
-      b.className = 'ap-' + b.dataset.a + (b.dataset.a === word.art ? ' right' : / wrong/.test(b.className) ? ' wrong' : ' off');
+      b.className = 'ap-' + (b.dataset.c || b.dataset.a) + (b.dataset.a === word.art ? ' right' : / wrong/.test(b.className) ? ' wrong' : ' off');
     });
     $('prompt').textContent = E.display(word);
     setSub(meanings(word));
@@ -1283,12 +1293,12 @@
       kbLayout(german);
     }
     setPrefix('');
-    $('umlauts').hidden = !german || HE;
+    $('umlauts').hidden = !german || HE || (ES && COARSE);
     input.value = '';
     $('copyMsg').textContent = '';
     input.placeholder = tx(placeholder);
     input.lang = german ? FL : 'en';
-    $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : 'de') : 'en');
+    $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : 'en');
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
   }
@@ -1650,7 +1660,7 @@
   const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak' };
 
   function sentenceTick(right) {
-    if (HE) return;   // no sentence rounds in the Hebrew course
+    if (ONE) return;   // no sentence rounds outside the German course
     const s = data.sent, p = data.params;
     s.since++;
     if (right) s.cool = (s.cool || 0) + 1;
@@ -1902,7 +1912,7 @@
     return t ? { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: t[1], ids: t[2] } : null;
   }
   function grammarTick() {
-    if (HE) return;   // no grammar rounds in the Hebrew course
+    if (ONE) return;   // no grammar rounds outside the German course
     const s = data.gram, p = data.params;
     s.since++;
     if (s.pending || s.queue.length || !(p.grammarChance > 0) || !GRAMMAR.length) return;
@@ -2124,9 +2134,9 @@
   // Every text the box would take as right: the German word, or each English
   // meaning (with and without "to"); by ear, either. Nothing for a word met
   // on an adventure before it has been answered.
-  function answerTargets() {
+  function answerTargets(forKeys) {
     if (!current || !current.word || current.gram || current.sent || !typing()) return [];
-    if (current.adv && mode === 'question') return [];
+    if (current.adv && mode === 'question' && !forKeys) return [];   // nothing shown gives an adventure word away; the keys still lean to its letters
     // Hebrew: the word as it is typed (no nikud, any accepted spelling), or as it sounds in Latin letters
     const w = current.word, de = HE ? HEB.spellings(w).concat(HEB.acceptTransliteration ? HEB.translits(w) : []) : [E.display(w)], en = [];
     w.en.forEach(function (m) {
@@ -2203,7 +2213,7 @@
   // phone's keyboard. Places are counted inside the word itself: the article
   // and the hint in front are taken into account, so a try with and one
   // without the article line up.
-  const ART = /^(der|die|das)\s+/;
+  const ART = new RegExp('^(' + ARTX + ')\\s+');
   function rememberMiss(word, dir, text) {
     const t = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
     if (!t) return;
@@ -2299,7 +2309,7 @@
       if (HE && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
       if (low.indexOf(had) !== 0) continue;
       if (low.length === had.length) return 'go';
-      if (!had && /^(der|die|das) /.test(low)) return low.slice(0, 3);
+      if (!had && ART_SP.test(low)) return low.match(ART_SP)[1];
       const ch = t.charAt(had.length);
       return HE ? ch : ch.toLowerCase();
     }
@@ -2320,7 +2330,7 @@
     const mid = !!dup && dup.p === p;   // already typing the hint again: that goes on first
     if (!mid && answerTargets().some(function (t) { return lo(t).indexOf(p + c) === 0; })) return false;
     if (!mid) {
-      const full = p.replace(/\s+$/, ''), forms = [full], m = full.match(/^(der|die|das)\s+(.+)$/);
+      const full = p.replace(/\s+$/, ''), forms = [full], m = full.match(ART_SPLIT);
       if (m) forms.push(m[2]);
       dup = { p: p, alive: forms.map(function (f) { return [f, 0]; }) };
     }
@@ -3255,17 +3265,17 @@
   function sayDe(word) {
     const f = AUDIO[word.id], text = E.display(word);
     if (!f) return navigator.onLine === false ? speakAsync(text, 'de') : playUrl(liveUrl(text, FL)).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
-    return playUrl('audio/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    return playUrl(AUDIO_DIR + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function sayEn(word) {
     const f = AUDIO_EN[word.id], text = spokenEnglish(word);
     if (!f) return navigator.onLine === false ? speakAsync(text, 'en') : playUrl(liveUrl(text, 'en')).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
-    return playUrl('audio-en/' + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
+    return playUrl(AUDIO_EN_DIR + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
   }
   const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.', 'adventure': 'Adventure!' };
   function phrase(name) {
     // "Now in Hebrew." has no recording: an online voice says it, or the browser's.
-    if (HE && name === 'now-in-german') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(tx(PHRASES[name]), 'en'))).then(function (ok) { return ok === false ? speakAsync(tx(PHRASES[name]), 'en') : ok; });
+    if ((HE || ES) && name === 'now-in-german') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(tx(PHRASES[name]), 'en'))).then(function (ok) { return ok === false ? speakAsync(tx(PHRASES[name]), 'en') : ok; });
     return playUrl('audio-en/_' + name + '.mp3').then(function (ok) { return ok === false ? speakAsync(PHRASES[name], 'en') : ok; });
   }
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
@@ -3353,7 +3363,7 @@
     let alts = [], done = false, quiet = null, error = '';
     setPhase('listening');
     heardLine('');
-    r.lang = vs.lang === 'de' ? (HE ? 'he-IL' : 'de-DE') : 'en-US';
+    r.lang = vs.lang === 'de' ? (HE ? 'he-IL' : ES ? 'es-ES' : 'de-DE') : 'en-US';
     r.maxAlternatives = 5;
     r.interimResults = true;   // some phones never mark a result as final
     r.continuous = false;
@@ -3542,7 +3552,7 @@
           const hh = HEB.fold(a);
           if (HEB.spellings(word).some(function (c) { return near(hh, HEB.fold(c)) || near(hh.replace(/^ה/, ''), HEB.fold(c)); })) consider(word, a, word.de);
         } else if (german) {
-          const m = word.art ? h.match(/^(der|die|das|dem|den|des)\s+(.+)$/) : null;
+          const m = word.art ? h.match(ES ? /^(el|la|los|las|un|una)\s+(.+)$/ : /^(der|die|das|dem|den|des)\s+(.+)$/) : null;
           if (word.art && near(m ? m[2] : h, clean(word.de))) consider(word, a, (m ? m[1] + ' ' : '') + word.de);   // the article is judged as it was said
           else if (!word.art && near(h, clean(E.display(word)))) consider(word, a, E.display(word));
         } else {
@@ -3568,7 +3578,7 @@
         const h = clean2(a);
         if (!h || bestScore >= 3) return;
         if (german) {
-          const m = h.match(/^(der|die|das|dem|den|des)\s+(.+)$/), said = m ? m[2] : h;
+          const m = h.match(ES ? /^(el|la|los|las|un|una)\s+(.+)$/ : /^(der|die|das|dem|den|des)\s+(.+)$/), said = m ? m[2] : h;
           if (otherWord(said, word, true)) return;
           if (same(soundDe(said), soundDe(clean2(word.de)), said, clean2(word.de))) consider(word, a, (m && word.art ? m[1] + ' ' : '') + (word.art ? word.de : E.display(word)));
         } else {
@@ -3810,16 +3820,16 @@
     if (k === 'hear') { $('touchHear').click(); return; }
     if (k === 'shift') { kbCaps(!kbShift); return; }
     if (k === 'del') { backspaced(); kbBack(); return; }
-    if (k === 'der' || k === 'die' || k === 'das') {
+    if (ARTS.indexOf(k) >= 0) {
       // the article starts the answer, and the noun after it starts with a capital
       const box = kbBox();
       if (!box || !current || !(mode === 'intro' || mode === 'copy' || current.dir === 'e2d')) return;
       if (prefix) return;   // the hint already holds the article
-      box.value = box.value.replace(/^(der|die|das)\s+/i, '');
+      box.value = box.value.replace(ART_LEAD, '');
       box.setSelectionRange(0, 0);
       kbInsert(k + ' ');
       box.setSelectionRange(box.value.length, box.value.length);
-      kbCaps(true);
+      if (!ES) kbCaps(true);
       return;
     }
     if (k === ' ') {
@@ -3858,15 +3868,19 @@
     if (!box) return want;
     const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
     if (e !== box.value.length) return want;
-    const had = lo(prefix + box.value.slice(0, s));   // text that is selected (a wrong try) is typed over
-    answerTargets().forEach(function (t) {
+    const plainEs = function (x) { return ES ? x.replace(/[áéíóúüñ]/g, function (c) { return { 'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n' }[c]; }) : x; };
+    const had0 = lo(prefix + box.value.slice(0, s));   // text that is selected (a wrong try) is typed over
+    answerTargets(true).forEach(function (t) {
       const low = lo(t);
+      // Spanish: what was typed without its marks still counts as the beginning of the word
+      const had = ES && low.indexOf(had0) !== 0 && plainEs(low).indexOf(plainEs(had0)) === 0 ? low.slice(0, had0.length) : had0;
       // u typed where the answer has ü: the e that completes it
       const lastAt = had.length - 1, um = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[low.charAt(lastAt)];
       if (um && had.charAt(lastAt) === um[0] && low.indexOf(had.slice(0, lastAt)) === 0 && box.lang === 'de') want[um[1]] = true;
       if (low.indexOf(had) !== 0 || low.length <= had.length) return;
       want[HE ? t.charAt(had.length).toLowerCase() : low.charAt(had.length)] = true;   // Hebrew: the key as the answer writes it, final letter or not
-      if (!had && /^(der|die|das) /.test(low)) want[low.slice(0, 3)] = true;
+      if (ES) { const plain = { 'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n' }[low.charAt(had.length)]; if (plain) want[plain] = true; }   // the mark is optional: the plain letter is wanted as much
+      if (!had && ART_SP.test(low)) want[low.match(ART_SP)[1]] = true;
     });
     return want;
   }
@@ -3877,7 +3891,7 @@
     if (!cands.length) return null;
     // Check, delete, shift and the speaker are never taken over on their own face.
     const on = cands.filter(function (z) { return x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom; })[0];
-    if (on && !(on.k.length === 1 || /^d(er|ie|as)$/.test(on.k))) return on.b;
+    if (on && !(on.k.length === 1 || ARTS.indexOf(on.k) >= 0)) return on.b;
     const own = cands.filter(function (z) { return inside(z.core); })[0];
     const want = kbWanted(), fit = cands.filter(function (z) { return want[z.k]; });
     // The middle of a key is its own against its neighbours to the left and
@@ -3904,7 +3918,7 @@
   }
   function kbBuild() {
     const rows = [
-      { keys: ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
+      { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'el', 'la'] : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
       { keys: 'q w e r t y u i o p'.split(' ') },
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
@@ -3926,7 +3940,7 @@
     rows.forEach(function (row) {
       const r = el('div', 'r' + (row.cls ? ' ' + row.cls : ''));
       row.keys.forEach(function (k) {
-        const b = el('button', k.length === 1 && k !== ' ' ? 'ch' : k === 'go' ? 'go' : k === ' ' ? 'sp' : /^d(er|ie|as)$/.test(k) ? 'art' : 'fn' + (k === 'hint' ? ' hint' : ''), face[k] || k);
+        const b = el('button', k.length === 1 && k !== ' ' ? 'ch' : k === 'go' ? 'go' : k === ' ' ? 'sp' : ARTS.indexOf(k) >= 0 ? 'art' : 'fn' + (k === 'hint' ? ' hint' : ''), face[k] || k);
         b.type = 'button';
         b.tabIndex = -1;
         b.dataset.k = k;
@@ -3971,8 +3985,8 @@
     const esc = $('openSettings').textContent.trim();
     if (esc !== 'settings') add(esc.charAt(0).toUpperCase() + esc.slice(1), escAction, 'main');
     if (!$('keyIgnore').hidden) add('I know this word', function () { $('ignoreWord').click(); });
-    if (!HE) add('Class words', function () { $('openClass').click(); });
-    if (!HE) add($('toggleClassMode').textContent.replace('mode', 'Mode'), function () { $('toggleClassMode').click(); });
+    if (!ONE) add('Class words', function () { $('openClass').click(); });
+    if (!ONE) add($('toggleClassMode').textContent.replace('mode', 'Mode'), function () { $('toggleClassMode').click(); });
     add($('toggleVoice').textContent.replace('voice', 'Voice'), function () { $('toggleVoice').click(); });
     add('Settings', function () { openSettings(); });
     if (CO.open) add('Language: ' + CO.name + ' · switch', function () { CO.open(); });
@@ -4017,7 +4031,9 @@
     const meta = document.querySelector('meta[name="viewport"]'), metaWas = meta ? meta.getAttribute('content') : '';
     const unzoom = function () {
       const vv = window.visualViewport;
-      if (!vv || !meta || !(Math.abs(vv.scale - 1) > 0.01 || vv.offsetLeft > 1)) return;
+      if (!vv || !meta || !(Math.abs(vv.scale - 1) > 0.01 || vv.offsetLeft > 1 || vv.pageLeft > 1)) return;
+      window.scrollTo(0, 0);
+      if (document.scrollingElement) document.scrollingElement.scrollLeft = 0;
       meta.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
       setTimeout(function () { meta.setAttribute('content', metaWas + ', maximum-scale=1, user-scalable=no'); straighten(false); }, 60);
     };
@@ -4029,7 +4045,12 @@
       window.visualViewport.addEventListener('scroll', unzoom);
     }
     document.addEventListener('touchend', function () { setTimeout(unzoom, 50); }, { passive: true });
-    setInterval(unzoom, 1500);
+    setInterval(unzoom, 600);
+    // The box never asks the phone to bring it into view: a card still travelling in from the side would pull the whole page after it.
+    (function () {
+      const box = $('answer'), plain = box.focus.bind(box);
+      box.focus = function () { try { plain({ preventScroll: true }); } catch (e) { plain(); } };
+    })();
     let sw = null;
     const area = document.querySelector('main');
     const shown = function () { return $('pastBox').hidden ? $('card') : ($('pastBox').lastChild || $('card')); };
@@ -4131,7 +4152,7 @@
 
   document.addEventListener('keydown', function (e) {
     // F2 opens the class words, and closes them again.
-    if (e.key === 'F2' && HE) { e.preventDefault(); return; }   // no class words in the Hebrew course
+    if (e.key === 'F2' && ONE) { e.preventDefault(); return; }   // no class words in the Hebrew course
     if (e.key === 'F2') {
       e.preventDefault();
       if ($('words').open) $('words').close();
@@ -4140,7 +4161,7 @@
     }
     // Left arrow: the hint. While text is being edited the key still moves the caret.
     if (mode === 'article' && !anyDialogOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const pick = { '1': 'der', '2': 'die', '3': 'das' }[e.key];
+      const pick = (ES ? { '1': 'el', '2': 'la' } : { '1': 'der', '2': 'die', '3': 'das' })[e.key];
       if (pick) { e.preventDefault(); if (!e.repeat) artPick(pick); return; }
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
     }
@@ -4253,7 +4274,8 @@
   }
   let undone = {}, lastSwap = null, measure = null;
 
-  function germanTyping() { return !HE && mode === 'intro' || mode === 'copy' || (mode === 'question' && current.dir === 'e2d'); }
+  function germanTyping() { if (ES) return false;   // no pairs to join: accents are optional
+    return !HE && mode === 'intro' || mode === 'copy' || (mode === 'question' && current.dir === 'e2d'); }
 
   // Beginnings of vocabulary words that really are spelled with ae/oe/ue
   // (zuerst), so those are never turned into an umlaut.
@@ -4359,10 +4381,10 @@
       box.value = v;
       box.setSelectionRange(at, at);
     }
-    if (!prefix && at === v.length && /^(der|die|das)$/i.test(v) && box.lang === 'de' && typing() && current && current.word && current.word.art) {
+    if (!prefix && at === v.length && ART_ONLY.test(v) && box.lang === FL && typing() && current && current.word && current.word.art) {
       box.value = v + ' ';
       box.setSelectionRange(box.value.length, box.value.length);
-      if (PHONE) kbCaps(true);   // the noun starts with a capital
+      if (PHONE && !ES) kbCaps(true);   // the noun starts with a capital
     }
   });
   $('answer').addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !e.repeat) backspaced(); });
@@ -4797,7 +4819,7 @@
     FIELDS.forEach(function (f) {
       const row = el('div', 'field');
       const label = el('label', '', tx(f.label));
-      if (HE && /^(sentence|grammar|a1Total|articleFactor|functionBoost|earlyShare)/.test(f.key)) row.hidden = true;   // German-only rules
+      if (ONE && (ES ? /^(sentence|grammar|a1Total|functionBoost|earlyShare)/ : /^(sentence|grammar|a1Total|articleFactor|functionBoost|earlyShare)/).test(f.key)) row.hidden = true;   // German-only rules
       label.htmlFor = 'f_' + f.key;
       const wrap = el('div', 'unit');
       const input = el('input');
@@ -4893,7 +4915,7 @@
     save();
     if (data.sound) chime();
   });
-  $('testVoice').addEventListener('click', function () { speak(HE ? 'שלום! מה שלומך היום?' : 'Guten Tag! Das Wetter ist heute schön.'); });
+  $('testVoice').addEventListener('click', function () { speak(HE ? 'שלום! מה שלומך היום?' : ES ? '¡Buenos días! Hoy hace muy buen tiempo.' : 'Guten Tag! Das Wetter ist heute schön.'); });
 
   // ----------------------------------------------------------------- start
 
