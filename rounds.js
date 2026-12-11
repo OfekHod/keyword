@@ -48,9 +48,17 @@
   const css = document.createElement('style');
   css.textContent =
     '#momBar { display: none !important; }' +
-    '.round-bar .gb-top b { color: var(--accent); }' +
-    '.round-bar .gb-top span { font-size: 22px; }' +
-    '.round-bar .gb-track i { transition: width .5s cubic-bezier(.2, .8, .2, 1); min-width: 0; }' +
+    '.round-bar .gb-top b { color: var(--good); }' +
+    '.round-bar .gb-top span { font-size: 22px; color: var(--good); }' +
+    '.round-bar .gb-track { background: color-mix(in srgb, var(--good) 14%, var(--card)); }' +
+    '.round-bar .gb-track i, .round-bar.full .gb-track i { transition: width .5s cubic-bezier(.2, .8, .2, 1); min-width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 65%, #fff), var(--good)); }' +
+    /* phone: a full, rounded bar instead of the slim line */
+    'body.phone .round-bar { height: auto; margin: 8px 4px 2px; }' +
+    'body.phone .round-bar .gb-top { margin-bottom: 5px; }' +
+    'body.phone .round-bar .gb-top b { font-size: 15px; font-weight: 650; }' +
+    'body.phone .round-bar .gb-top span { font-size: 16px; font-weight: 700; }' +
+    'body.phone .round-bar .gb-track { height: 16px; border-radius: 999px; }' +
+    'body.phone .round-bar .gb-track i { border-radius: 999px; }' +
     '.round-bar.pop .gb-top span { animation: kwRoundPop .5s ease; display: inline-block; }' +
     '@keyframes kwRoundPop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--good, #2f9e44); } 100% { transform: scale(1); } }' +
     '.round-end { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--bg, #f6f5f1) 94%, transparent); display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }' +

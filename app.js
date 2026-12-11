@@ -1074,6 +1074,7 @@
   }
   function setSub(text, retry) {
     text = tx(text);
+    if (document.body.classList.contains('phone')) text = text.replace(/\bpress Enter\b/g, 'press Continue');
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
@@ -1299,6 +1300,7 @@
     input.placeholder = document.body.classList.contains('phone') ? tx(placeholder).replace(/\bEnter\b/g, 'Continue') : tx(placeholder);
     input.lang = german ? FL : 'en';
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : 'en');
+    $('gkb').classList.toggle('en-typing', !german);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
   }
@@ -3951,7 +3953,7 @@
   }
   function kbBuild() {
     const rows = [
-      { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'el', 'la'] : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'] },
+      { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'el', 'la'] : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'], cls: 'fl' },
       { keys: 'q w e r t y u i o p'.split(' ') },
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
