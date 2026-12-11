@@ -1,4 +1,4 @@
-// KeyWord, first minute: three short tips shown over the first cards of a new player.
+// KeyWord, first minute: four short tips shown over the first cards of a new player.
 //
 // A trial, kept apart from the game on purpose. It reads the page and never changes the game:
 // no card, answer or saved progress is touched. To change the tips, edit STEPS below.
@@ -19,12 +19,14 @@
   const go = touch ? 'Continue' : 'Enter';
   // after: how many presses of Enter / Continue the tip stays for.
   const STEPS = [
-    { after: 1, title: 'Your first ' + CO.name + ' word',
-      text: 'Know it? Type what it means in English. Never seen it? Just press ' + go + ' and it is shown to you.' },
-    { after: 4, title: 'Strangers become friends',
-      text: 'Every word starts as a Stranger. Each right answer moves it up: Familiar face, Friend, Close friend. A word you miss simply comes back sooner.' },
-    { after: 4, title: 'Stuck on a word?',
-      text: (touch ? 'Swipe up on the card for a hint, and tap the speaker to hear the word again.' : 'Press Tab for a hint, and Space to hear the word again.') + ' That is all you need. Have fun!' }
+    { after: 1, title: 'Meet your first ' + CO.name + ' word',
+      text: 'Already know each other? Type what it means in English. Never met? Press ' + go + ' for an introduction.' },
+    { after: 3, title: 'Every word starts as a stranger',
+      text: 'The more you meet, the closer you get: Stranger, Familiar face, Friend, Close friend.' },
+    { after: 4, title: 'This game learns you',
+      text: 'It remembers what you forget. The words you struggle with come back often; the ones you\'ve got, rarely. Every minute goes where you need it.' },
+    { after: 4, title: 'Forgot a name? It happens',
+      text: (touch ? 'Swipe up for a hint, or tap the speaker to hear the word again.' : 'Press Tab for a hint, or Space to hear the word again.') + ' Your first goal: make 10 friends.' }
   ];
 
   const css = document.createElement('style');
