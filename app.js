@@ -2159,7 +2159,7 @@
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
     const box = $('groupOffer');
-    const word = forWord || (current && current.word && !current.adv && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
+    const word = forWord || (current && current.word && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy') && (!current.adv || mode === 'feedback') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
     const can = !data.group && !preview && !!word;
     offer = can ? offerFor(word) : null;
     box.hidden = !offer;
@@ -2332,7 +2332,7 @@
     copy.querySelectorAll('input, button').forEach(function (n) { n.disabled = true; n.tabIndex = -1; });
     copy.classList.remove('dimmed', 'copying');
     copy.classList.add('card-past');
-    copy.word = current && current.word && !current.adv && byId[current.word.id] ? current.word : null;   // for the offer of its group
+    copy.word = current && current.word && byId[current.word.id] ? current.word : null;   // for the offer of its group
     past.push(copy);
     if (past.length > 5) past.shift();
   }
@@ -2764,6 +2764,7 @@
     goLabel('next');
     $('keyTab').hidden = false;
     renderStats();
+    renderOffer();   // the word's group or tenses, as after any word
     if (!right && !r.empty) shake($('card'));
     if (voice) {
       const cur = current;
