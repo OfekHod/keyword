@@ -3759,8 +3759,19 @@
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-    if ($('gkGo')) $('gkGo').textContent = 'Enter';   // one name and one size, whatever it does next
+    if ($('gkGo')) $('gkGo').textContent = 'Continue';   // one name and one size, whatever it does next
   }
+  // The answer is shown and only the key is waited for: after five seconds it breathes.
+  (function () {
+    let since = 0, was = null;
+    setInterval(function () {
+      const b = $('gkGo');
+      if (!b) return;
+      const waiting = mode === 'feedback' && !anyDialogOpen();
+      if (!waiting || current !== was || !since) { since = waiting ? Date.now() : 0; was = current; b.classList.remove('kb-breathe'); return; }
+      if (Date.now() - since >= 5000) b.classList.add('kb-breathe');
+    }, 400);
+  })();
   $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
 
   // ------------------------------------------------------------- the phone
