@@ -1098,7 +1098,7 @@
   }
   function setSub(text, retry) {
     text = tx(text);
-    if (document.body.classList.contains('phone')) text = text.replace(/\bpress Enter\b/g, 'press Continue');
+    if (document.body.classList.contains('phone')) text = text.replace(/press Enter on an empty box to see the answer/g, 'press Show answer').replace(/\bpress Enter\b/g, 'press Continue');
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
@@ -1360,7 +1360,7 @@
 
   // A right guess means the word is probably known from before, so both of
   // its cards start at a higher confidence.
-  function revealIntro(known) {
+  function revealIntro(known, guess) {
     const word = current.word;
     current.stage = 'reveal';
     // The word has been met from here on, however this card is left (a skip,
@@ -1378,6 +1378,12 @@
     showIcon(word);
     setSub(meanings(word));
     $('sub').className = 'sub gold'; // the translation is always shown in gold
+    if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
+      $('sub').textContent = '';
+      $('sub').className = 'sub gold intro-miss';
+      $('sub').appendChild(el('span', 'guess-no', guess));
+      $('sub').appendChild(el('span', 'guess-yes', meanings(word)));
+    }
     // Not known: the meaning is typed first (it is on the card), the German word after that. Both can be skipped.
     // Known or not, the meaning is on the card now: it is not typed again, the German word is written instead.
     showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
@@ -3275,7 +3281,7 @@
     if (current.stage === 'guess') {
       const g = input.value.trim() === '' ? null : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
-      revealIntro(g === 'correct' || g === 'almost');
+      revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? input.value.trim() : '');
       return;
     }
     if (current.stage === 'meaning') {
