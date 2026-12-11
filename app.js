@@ -1420,7 +1420,7 @@
     if (!current.practice) {
       drill = null;
       if (!voice && r.grade === 'wrong' && E.card(data.state, word.id, 'e2d') && E.card(data.state, word.id, 'd2e') &&
-          /^(stranger|trouble|rusty)$/.test(E.rank(data.state, word.id, dir, data.params))) drill = { id: word.id, dir: toGerman ? 'd2e' : 'e2d', streak: 0 };
+          /^(stranger|trouble|rusty|familiar)$/.test(E.rank(data.state, word.id, dir, data.params))) drill = { id: word.id, dir: toGerman ? 'd2e' : 'e2d', streak: 0 };
     } else if (drill && drill.id === word.id) {
       drill.streak = !missed && !current.second ? drill.streak + 1 : 0;
       drill.dir = toGerman ? 'd2e' : 'e2d';
