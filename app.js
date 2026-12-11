@@ -430,6 +430,7 @@
       fx.el.currentTime = 0;
       const p = fx.el.play();
       if (p && p.catch) p.catch(function () {});
+      fx.until = Date.now() + (name === 'chime' ? 440 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
     } catch (e) { return false; }
   }
@@ -3073,9 +3074,15 @@
       if (playing) playing.pause();
       player.onended = function () { fin(true); };
       player.onerror = function () { fin(false); };
-      player.src = url;
-      const p = player.play();
-      if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
+      const start = function () {
+        if (done) return;
+        player.src = url;
+        const p = player.play();
+        if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
+      };
+      // On a phone a second sound cuts the first one off: the word waits until the answer sound has rung out.
+      const wait = COARSE && fx.until ? fx.until - Date.now() : 0;
+      if (wait > 0) setTimeout(start, Math.min(wait, 600)); else start();
     });
   }
   // The browser's own voice, for a word without a recording.
