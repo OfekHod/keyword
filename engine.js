@@ -938,21 +938,25 @@
   // mastered and fading slowly). Two names tell a story the number cannot:
   // trouble (low and missed several times running) and rusty (mastered once,
   // faded since), so a word that was mastered never falls back down the ladder.
+  // The name of a word on the ladder. It belongs to the whole word, not to
+  // one direction: the weaker side decides, so the name is the same whichever
+  // way the word is asked.
   function rank(state, wordId, dir, params) {
-    const c = card(state, wordId, dir);
-    if (!c) return 'stranger';
-    if (isWeak(state, wordId, dir, params)) return 'trouble';
+    const ds = dirsOf(state, wordId).filter(function (d) { return !!card(state, wordId, d); });
+    if (!ds.length) return 'stranger';
+    if (ds.some(function (d) { return isWeak(state, wordId, d, params); })) return 'trouble';
     if (isMastered(state, wordId, params)) {
       let days = Infinity;
-      dirsOf(state, wordId).forEach(function (d) { days = Math.min(days, halfLife(card(state, wordId, d), params)); });
+      ds.forEach(function (d) { days = Math.min(days, halfLife(card(state, wordId, d), params)); });
       return params.halfLifeStart > 0 && days >= params.oldFriendDays ? 'old' : 'close';
     }
     if (state.ever && state.ever[wordId]) {
-      // Answered right since it faded, and not long ago: on its way back.
-      const h = halfLife(c, params);
-      return c.back && (!(params.halfLifeStart > 0) || daysSince(c) < h) ? 'catching' : 'rusty';
+      // Answered right since it faded, and not long ago, in either direction: on its way back.
+      const back = ds.some(function (d) { const c = card(state, wordId, d); return c.back && (!(params.halfLifeStart > 0) || daysSince(c) < halfLife(c, params)); });
+      return back ? 'catching' : 'rusty';
     }
-    const v = conf(c, params);
+    let v = 1;
+    ds.forEach(function (d) { v = Math.min(v, conf(card(state, wordId, d), params)); });
     return v < params.familiarAt ? 'stranger' : v < params.friendAt ? 'familiar' : 'friend';
   }
 

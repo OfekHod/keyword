@@ -1137,6 +1137,7 @@
     $('copyMsg').textContent = '';
     input.placeholder = tx(placeholder);
     input.lang = german ? FL : 'en';
+    $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : 'de') : 'en');
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
   }
@@ -1924,7 +1925,7 @@
   let prefix = '', basePad = null;
   function setPrefix(text) {
     const input = $('answer'), tag = $('hintPrefix');
-    if (basePad === null) basePad = parseFloat(getComputedStyle(input).paddingLeft) || 14;
+    if (basePad === null) { const cs0 = getComputedStyle(input); basePad = Math.min(parseFloat(cs0.paddingLeft) || 14, parseFloat(cs0.paddingRight) || 14); }   // the side without the flag
     prefix = text || '';
     tag.textContent = prefix;
     const cs = getComputedStyle(input);

@@ -30,12 +30,13 @@
     he: '<svg viewBox="0 0 220 160"><rect width="220" height="160" fill="#fff"/><rect y="15" width="220" height="25" fill="#0038b8"/><rect y="120" width="220" height="25" fill="#0038b8"/>' +
       '<g fill="none" stroke="#0038b8" stroke-width="5.5"><path d="M110 51l25.1 43.5h-50.2z"/><path d="M110 109l25.1-43.5h-50.2z"/></g></svg>'
   };
-  const STAR_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Crect width='24' height='14' fill='%23fff'/%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.1'%3E%3Cpath d='M12 1.6l4.68 8.1H7.32z'/%3E%3Cpath d='M12 12.4l4.68-8.1H7.32z'/%3E%3C/g%3E%3C/svg%3E\")";
+  const STAR_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.3'%3E%3Cpath d='M12 1.6l4.68 8.1H7.32z'/%3E%3Cpath d='M12 12.4l4.68-8.1H7.32z'/%3E%3C/g%3E%3C/svg%3E\")";
   const CORNER_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 34'%3E%3Crect width='58' height='34' fill='%23fff'/%3E%3Crect y='3' width='58' height='5' fill='%230038b8'/%3E%3Crect y='26' width='58' height='5' fill='%230038b8'/%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.4'%3E%3Cpath d='M29 10l6.06 10.5h-12.12z'/%3E%3Cpath d='M29 24l6.06-10.5h-12.12z'/%3E%3C/g%3E%3C/svg%3E\")";
 
   const css = document.createElement('style');
   css.textContent =
-    '.lang-flag.he { background: ' + STAR_HE + ' center / auto 100% no-repeat, linear-gradient(#fff 0 12%, #0038b8 12% 30%, #fff 30% 70%, #0038b8 70% 88%, #fff 88%); border-bottom: 1px solid #dfe3ee; }' +
+    '.box-flag.he { background: ' + CORNER_HE + ' center / 100% 100% no-repeat; }' +
+    '.lang-flag.he { background: ' + STAR_HE + ' center / auto 54% no-repeat, linear-gradient(#fff 0 8%, #0038b8 8% 21%, #fff 21% 79%, #0038b8 79% 92%, #fff 92%); border-bottom: 1px solid #dfe3ee; }' +
     '.course-pick { position: fixed; inset: 0; z-index: 50; background: var(--bg, #f6f5f1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px; box-sizing: border-box; text-align: center; }' +
     '.course-pick h1 { margin: 0; font-size: 26px; font-weight: 700; color: var(--ink, #222); }' +
     '.course-pick p { margin: 0; color: var(--muted, #777); font-size: 15px; }' +

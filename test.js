@@ -747,13 +747,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.card(st, 'e', 'd2e').h = 8; E.card(st, 'e', 'e2d').h = 16;
   check('mastered and fading slowly in both directions: an old friend', E.rank(st, 'e', 'e2d', D), 'old');
   E.card(st, 'f', 'd2e').miss = 3;
-  check('low and missed three times running: trouble, in that direction only', [E.rank(st, 'f', 'd2e', D), E.rank(st, 'f', 'e2d', D)], ['trouble', 'stranger']);
+  check('low and missed three times running in one direction: the whole word is trouble', [E.rank(st, 'f', 'd2e', D), E.rank(st, 'f', 'e2d', D)], ['trouble', 'trouble']);
   now += 5 * 864e5;   // five days later the close friend has faded
   check('mastered once and faded: rusty, not back down the ladder', E.rank(st, 'd', 'd2e', D), 'rusty');
   const was = E.conf(E.card(st, 'd', 'd2e'), D);
   E.answer(st, 'd', 'd2e', 'correct', D);
   const now2 = E.conf(E.card(st, 'd', 'd2e'), D);
-  check('a right answer on a rusty card: catching up, the other direction still rusty', [E.rank(st, 'd', 'd2e', D), E.rank(st, 'd', 'e2d', D)], ['catching', 'rusty']);
+  check('a right answer on a rusty card: the whole word is catching up', [E.rank(st, 'd', 'd2e', D), E.rank(st, 'd', 'e2d', D)], ['catching', 'catching']);
   check('and it gains faster than a new word would', now2 - was > D.gain * (1 - was) + 0.01, true);
   E.answer(st, 'd', 'd2e', 'wrong', D);
   check('a miss while catching up: rusty again', E.rank(st, 'd', 'd2e', D), 'rusty');
