@@ -3844,7 +3844,7 @@
       return;
     }
     // Left arrow: the hint. While text is being edited the key still moves the caret.
-    const editing = document.activeElement === $('answer') && typing() && ($('answer').selectionStart > 0 || $('answer').selectionEnd > 0);
+    const editing = typing() && $('answer').value !== '';   // something is typed: the arrows move in the text, they do not change the card
     // Up arrow: the hint (in an unfolded group it folds the group back).
     if (e.key === 'ArrowUp' && !anyDialogOpen()) {
       if (mode === 'preview') { e.preventDefault(); if (!e.repeat) foldPreview(); return; }
