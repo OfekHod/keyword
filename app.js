@@ -1857,8 +1857,14 @@
   function wordHint() {
     if (mode !== 'question' || !current || !current.word || current.adv || voiceOn()) return;
     // A frenemy comes with a free first letter; asking then gives one more, as a hint that counts.
-    if (current.hint && !current.freeHint) return;
-    const more = !!current.hint, n = more ? 2 : 1;
+    const coloured = marksShown() && !current.listen;
+    if (current.hint && !current.freeHint && !coloured) {   // no colours: the hint stays what it was, and what was typed after it goes
+      const box = $('answer');
+      if (box.value) { box.value = ''; setPrefix(prefix); paintMarks(); }
+      box.focus();
+      return;
+    }
+    const more = !!current.hint && !coloured, n = more ? 2 : 1, again = !!current.hint && !current.freeHint;
     const w = current.word, input = $('answer');
     let text;
     if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + Array.from(w.de).slice(0, n).join('');
@@ -1866,16 +1872,36 @@
       const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
       text = (to ? 'to ' : '') + Array.from(to ? m.slice(3) : m).slice(0, n).join('');
     }
-    if (more) current.freeHint = false;
+    const had = prefix + input.value;
+    let grown = false;
+    if (coloured && had) {
+      // With the coloured letters: the hint is everything typed right so far
+      // and one letter more; what was typed wrong after that goes.
+      const f = Array.from(lo(had));
+      let best = null, good = 0;
+      answerTargets().forEach(function (t) {
+        const low = Array.from(lo(t));
+        let k = 0;
+        while (k < f.length && k < low.length && f[k] === low[k]) k++;
+        if (k > good || (best === null && k === good)) { good = k; best = Array.from(t); }
+      });
+      if (best && good > 0) {
+        let to = good + 1;
+        while (to < best.length && best[to - 1] === ' ') to++;   // a space is not a letter
+        to = Math.min(to, best.length - 1);   // the last letter is never given
+        const cand = best.slice(0, to).join('');
+        if (lo(text).indexOf(lo(cand)) !== 0) { text = cand; grown = true; }   // never less than the first hint
+      }
+    }
+    if (more || (grown && current.freeHint && Array.from(text).length > 1) || (current.freeHint && current.hint)) current.freeHint = false;
     current.hint = true;
     fastBar(0);
-    // what was typed so far stays, without the part the hint now covers
-    const had = prefix + input.value;
-    input.value = lo(had).indexOf(lo(text)) === 0 ? had.slice(text.length) : more ? '' : lo(input.value).indexOf(lo(text)) === 0 ? input.value.slice(text.length) : '';
+    input.value = '';   // the hint takes the place of what was typed
     setPrefix(text);
+    paintMarks();
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
-    if (!current.practice && !current.freeHint) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
+    if (!current.practice && !current.freeHint && !again) $('sub').textContent += ' · hint used: ' + pct(Math.max(0, data.params.hintFactor)) + ' of the gain';
   }
   // Five seconds without a key on a card that has a hint: an arrow over the
   // card says so. It goes with the first key, the hint itself or the answer.
