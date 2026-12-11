@@ -947,7 +947,10 @@
     if (!p || !window.MutationObserver) return;
     const paint = function () {
       const w = current && current.word, g = w && !current.sent && !current.gram && p.textContent === E.display(w) ? gCls(w) : '';
-      ['g-der', 'g-die', 'g-das'].forEach(function (c) { p.classList.toggle(c, c === g); });
+      if (!g || (p.firstChild && p.firstChild.nodeType === 1 && p.firstChild.classList.contains('g-art'))) return;   // only the article is coloured
+      p.textContent = '';
+      p.appendChild(el('span', 'g-art ' + g, w.art));
+      p.appendChild(document.createTextNode(' ' + w.de));
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
@@ -1064,7 +1067,8 @@
     return /^(der|die|das)$/.test(word.art) ? 'g-' + word.art : '';
   }
   function wordWithSound(word, cls) {
-    const b = el('b', gCls(word) || cls, E.display(word));
+    const b = el('b', cls, E.display(word));
+    if (gCls(word)) { b.textContent = ''; b.appendChild(el('span', gCls(word), word.art)); b.appendChild(document.createTextNode(' ' + word.de)); }   // the article in its colour, the noun as it was
     if (!HE || !word.tr) return b;
     const f = document.createDocumentFragment();
     b.dir = 'rtl';
@@ -2237,7 +2241,7 @@
     if (!want) return out;
     const tries = rk === 'trouble' ? ((data.misses || {})[current.word.id + '|' + current.dir] || []).map(lo) : [];
     // the caret counts only while the box has it (a phone may take it away while a key is held)
-    const box = $('answer'), s = document.activeElement !== box || box.selectionStart === null ? box.value.length : box.selectionStart;
+    const box = $('answer'), s = document.activeElement !== box ? box.value.length : caretOf(box);
     const cur = lo(prefix + box.value.slice(0, s)).replace(/^\s+/, '');
     const targets = answerTargets().map(function (t) { return lo(t); });
     if (!targets.length) return out;
@@ -2483,7 +2487,9 @@
       c.style.setProperty('--i', n);
       if (icon) { const img = el('img'); img.src = icon; img.alt = ''; c.appendChild(img); }
       const t = el('div', 'gt');
-      t.appendChild(el('b', g || '', main));
+      const mb = el('b', '', main), sp = g ? main.indexOf(' ') : -1;
+      if (sp > 0) { mb.textContent = ''; mb.appendChild(el('span', g, main.slice(0, sp))); mb.appendChild(document.createTextNode(main.slice(sp))); }   // only the article is coloured
+      t.appendChild(mb);
       t.appendChild(el('span', '', sub));
       c.appendChild(t);
       c.appendChild(el('i', v >= groupTarget() ? 'ok' : '', pct(v)));
@@ -3791,14 +3797,25 @@
   // never calls the system keyboard.
   const PHONE = /[?&]phone=1/.test(location.search) || (COARSE && Math.min(window.innerWidth, (window.screen && screen.width) || 9999) <= 700);
   let kbShift = false;
+  // Where the game's own keyboard left the caret. A phone may report the caret at the start for a moment
+  // (when the box gets its focus back after a key): as long as the text is what the keyboard left, its own count holds.
+  let kbCaret = -1, kbText = null;
+  function kbNote(box) { kbCaret = box.selectionStart === null ? box.value.length : box.selectionStart; kbText = box.value; }
+  function caretOf(box) {
+    if (kbText !== null && box.value === kbText && kbCaret >= 0 && kbCaret <= box.value.length) return kbCaret;
+    return box.selectionStart === null ? box.value.length : box.selectionStart;
+  }
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; }, { passive: true }); });   // a tap in the box moves the caret: the phone's word counts again
   function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() ? $('answer') : null; }
   function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); const k = $('gkShift'); if (k) k.classList.toggle('on', kbShift); }
   function kbInsert(text) {
     const box = kbBox();
     if (!box) return false;
-    const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
+    const known = kbText !== null && box.value === kbText && box.selectionStart === box.selectionEnd;   // nothing selected: the keyboard's own count of the caret
+    const s = known ? caretOf(box) : box.selectionStart === null ? box.value.length : box.selectionStart, e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
     box.value = box.value.slice(0, s) + text + box.value.slice(e);
     box.setSelectionRange(s + text.length, s + text.length);
+    kbNote(box);
     box.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   }
@@ -3810,6 +3827,7 @@
     const from = s === e ? s - 1 : s;
     box.value = box.value.slice(0, from) + box.value.slice(e);
     box.setSelectionRange(from, from);
+    kbNote(box);
     box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
   }
   function kbKey(k) {
@@ -3866,7 +3884,8 @@
   function kbWanted() {
     const box = kbBox(), want = {};
     if (!box) return want;
-    const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
+    const known = kbText !== null && box.value === kbText;
+    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
     if (e !== box.value.length) return want;
     const plainEs = function (x) { return ES ? x.replace(/[áéíóúüñ]/g, function (c) { return { 'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n' }[c]; }) : x; };
     const had0 = lo(prefix + box.value.slice(0, s));   // text that is selected (a wrong try) is typed over
