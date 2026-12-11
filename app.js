@@ -2840,9 +2840,9 @@
     notes.appendChild(el('div', '', !tries && right ? 'Added to your words in play · starts at ' + pct(data.params.knownConfidence) :
       a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.')).id = 'advNote';
     if (over) notes.appendChild(el('div', '', a.summary)).id = 'advSum';
-    if (!right) {
-      // A wrong guess can still be taken into the game, as a brand-new word.
-      const add = el('button', 'flag', COARSE ? 'Add to my words anyway' : 'Add to my words anyway · A');
+    if (!E.card(data.state, word.id, 'd2e')) {
+      // A word that did not join (a wrong guess, or right only in the practice after one) can still be taken into the game, as a brand-new word.
+      const add = el('button', 'flag', (right ? 'Add to my words' : 'Add to my words anyway') + (COARSE ? '' : ' · A'));
       add.type = 'button';
       add.id = 'advAdd';
       add.addEventListener('click', addAdventureWord);
