@@ -2137,8 +2137,31 @@
   function kbGray() {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
-    const bad = wrongHere();
-    kb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]); });
+    const bad = wrongHere(), guide = kbGuide();
+    kb.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);
+      b.classList.toggle('kb-next', guide === b.dataset.k);
+    });
+  }
+  // While a word that is in sight is being copied (the German or Hebrew word
+  // of a new-word card, the copy box after an answer), the key to press next
+  // is lit: the keys of a new alphabet are hard to find. The delete key is
+  // lit when what was typed has gone off the word.
+  function kbGuide() {
+    const box = kbBox();
+    if (!box || box.lang !== FL || !current || !current.word) return '';
+    if (!(mode === 'copy' || (mode === 'intro' && current.stage === 'reveal'))) return '';
+    const had = lo(prefix + box.value), ts = answerTargets();
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i], low = lo(t);
+      if (HE && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
+      if (low.indexOf(had) !== 0) continue;
+      if (low.length === had.length) return 'go';
+      if (!had && /^(der|die|das) /.test(low)) return low.slice(0, 3);
+      const ch = t.charAt(had.length);
+      return HE ? ch : ch.toLowerCase();
+    }
+    return had ? 'del' : '';
   }
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
@@ -3212,7 +3235,10 @@
         for (let k = 0; k < res.length; k++) list.push(res[k].transcript.trim());
       }
       if (top.length > 1) list.unshift(top.join(' '));
-      alts = list.filter(function (x, i) { return x && list.indexOf(x) === i; });
+      // Everything heard on the way counts, not only the last reading: the
+      // microphone often has the word right for a moment and then "corrects" it.
+      const now = list.filter(function (x, i) { return x && list.indexOf(x) === i; });
+      alts = now.concat(alts.filter(function (x) { return now.indexOf(x) < 0; })).slice(0, 40);
       if (alts.length) heardLine(alts[0]);
       clearTimeout(limit); clearTimeout(quiet);
       if (final) finish(); else quiet = setTimeout(finish, 1300);
@@ -3285,6 +3311,55 @@
   }
   window.kwVoiceGrade = function (id, dir, alts) { const r = voiceGrade(byId[id], dir, alts); return r.grade + (r.articleWrong ? ' (article wrong)' : r.articleMissing ? ' (article missing)' : ''); };   // for tests
   // The best reading of what was heard: any of the recogniser's guesses counts.
+  // Kölner Phonetik: German words that sound alike get the same digits.
+  function soundDe(s) {
+    const t = String(s).toUpperCase().replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U').replace(/ß/g, 'S').replace(/[^A-Z]/g, '');
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i], p = t[i - 1] || '', n = t[i + 1] || '';
+      let d = '';
+      if ('AEIJOUY'.indexOf(c) >= 0) d = '0';
+      else if (c === 'H') d = '';
+      else if (c === 'B') d = '1';
+      else if (c === 'P') d = n === 'H' ? '3' : '1';
+      else if (c === 'D' || c === 'T') d = 'CSZ'.indexOf(n) >= 0 && n ? '8' : '2';
+      else if ('FVW'.indexOf(c) >= 0) d = '3';
+      else if ('GKQ'.indexOf(c) >= 0) d = '4';
+      else if (c === 'C') d = i === 0 ? ('AHKLOQRUX'.indexOf(n) >= 0 && n ? '4' : '8') : ('SZ'.indexOf(p) >= 0 && p ? '8' : 'AHKOQUX'.indexOf(n) >= 0 && n ? '4' : '8');
+      else if (c === 'X') d = 'CKQ'.indexOf(p) >= 0 && p ? '8' : '48';
+      else if (c === 'L') d = '5';
+      else if (c === 'M' || c === 'N') d = '6';
+      else if (c === 'R') d = '7';
+      else if (c === 'S' || c === 'Z') d = '8';
+      out += d;
+    }
+    out = out.replace(/(.)\1+/g, '$1');
+    return out.charAt(0) + out.slice(1).replace(/0/g, '');
+  }
+  // A rough key of how an English word sounds: silent letters go, letters that sound alike become one, vowels after the first go.
+  function soundEn(s) {
+    let t = String(s).toLowerCase().replace(/[^a-z]/g, '');
+    t = t.replace(/^kn/, 'n').replace(/^wr/, 'r').replace(/^wh/, 'w').replace(/^ps/, 's').replace(/mb$/, 'm')
+      .replace(/ph/g, 'f').replace(/ght/g, 't').replace(/gh/g, '').replace(/tch/g, 'ch').replace(/dge/g, 'j').replace(/ck/g, 'k')
+      .replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/q/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's')
+      .replace(/d/g, 't').replace(/b/g, 'p').replace(/v/g, 'f').replace(/g/g, 'k').replace(/m/g, 'n').replace(/y/g, 'i').replace(/h/g, '');
+    const first = t.charAt(0);
+    t = first + t.slice(1).replace(/[aeiouw]/g, '');
+    return t.replace(/(.)\1+/g, '$1').replace(/^[aeiou]/, 'a');
+  }
+  // What was heard is, as it stands, another word of the game (not the one asked).
+  let otherIdx = null, otherIdxFor = null;
+  function otherWord(said, word, german) {
+    if (otherIdxFor !== WORDS) {
+      otherIdx = { de: {}, en: {} }; otherIdxFor = WORDS;
+      WORDS.forEach(function (w) {
+        (otherIdx.de[String(w.de).toLowerCase()] = otherIdx.de[String(w.de).toLowerCase()] || []).push(w.id);
+        (w.en || []).forEach(function (m) { const k = String(m).replace(/\s*\([^)]*\)/g, '').toLowerCase().replace(/^to /, '').trim(); (otherIdx.en[k] = otherIdx.en[k] || []).push(w.id); });
+      });
+    }
+    const ids = (german ? otherIdx.de : otherIdx.en)[said] || [];
+    return ids.length > 0 && ids.indexOf(word.id) < 0;
+  }
   function voiceGrade(word, dir, alts) {
     const german = dir === 'e2d';
     let best = null, bestScore = -1;
@@ -3326,6 +3401,34 @@
           word.en.forEach(function (mean) {
             const t = clean(String(mean).replace(/\s*\([^)]*\)/g, ''));
             if (near(h.replace(/^to /, ''), t.replace(/^to /, ''))) consider(word, a, t);
+          });
+        }
+      });
+    }
+    // Heard as another spelling of the same sounds (Kölner Phonetik for
+    // German, a rough sound key for English): it counts, unless what was
+    // heard is itself another word of the game.
+    if (bestScore < 3 && !(german && HE)) {
+      const clean2 = function (s) { return String(s).toLowerCase().replace(/[.!?,;:]+$/, '').replace(/['’`´-]/g, '').replace(/\s+/g, ' ').trim(); };
+      // a short word has a short key that fits too much: there the first letter and the length must fit as well
+      const same = function (x, y, rx, ry) {
+        if (y.length < 2) return false;
+        if (y.length < 3 && (rx.charAt(0) !== ry.charAt(0) || Math.abs(rx.length - ry.length) > 1)) return false;
+        return x === y || (y.length >= 3 && lev(x, y) <= 1);
+      };
+      alts.forEach(function (a) {
+        const h = clean2(a);
+        if (!h || bestScore >= 3) return;
+        if (german) {
+          const m = h.match(/^(der|die|das|dem|den|des)\s+(.+)$/), said = m ? m[2] : h;
+          if (otherWord(said, word, true)) return;
+          if (same(soundDe(said), soundDe(clean2(word.de)), said, clean2(word.de))) consider(word, a, (m && word.art ? m[1] + ' ' : '') + (word.art ? word.de : E.display(word)));
+        } else {
+          const said = h.replace(/^to /, '');
+          if (otherWord(said, word, false)) return;
+          word.en.forEach(function (mean) {
+            const t = clean2(String(mean).replace(/\s*\([^)]*\)/g, '')).replace(/^to /, '');
+            if (same(soundEn(said), soundEn(t), said, t)) consider(word, a, clean2(String(mean).replace(/\s*\([^)]*\)/g, '')));
           });
         }
       });
