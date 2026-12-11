@@ -686,8 +686,8 @@
       return d;
     };
     const fr = E.friends(data.state, data.params);
-    tile(fr, fr === 1 ? 'friend' : 'friends', 's-friends', 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
     tile('★ ' + s.mastered, s.mastered === 1 ? 'close friend' : 'close friends', 's-close', 'Words you know in both directions. Open the list', function () { openWords('mastered'); });
+    tile(fr, fr === 1 ? 'friend' : 'friends', 's-friends', 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
     const way = data.state.introduced.length - fr;   // friends + on the way = every word you have met
     if (way > 0) tile(way, 'on the way', 's-way', 'Words you have met that are not friends yet. Friends and these together are all your words');
     if (s.pending > 0) tile(s.pending, 'resting', 's-rest', 'Confident enough: a close friend with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.');
@@ -822,13 +822,13 @@
     $('mConf').title = 'Average confidence of your newest words, against what new words need.';
     let text = '';
     if (!(s.remaining > 0) && !s.wave) text = '';
-    else if (l.blocked) text = s.unfinished + ' words on the way · new words wait until fewer than ' + Math.round(p.maxLearning);
+    else if (l.blocked) text = 'New words wait · ' + s.unfinished + (s.unfinished === 1 ? ' word is not a close friend' : ' words are not close friends') + ' yet, the limit is ' + Math.round(p.maxLearning);
     else if (l.conf && !l.mom && p.valveRight > 0) {
       const left = Math.max(1, Math.round(p.valveRight - data.mom.valve));
       text = 'Momentum holds new words back · they come anyway after ' + left + ' more right ' + (left === 1 ? 'answer' : 'answers');
     }
-    else if (!l.mom) text = 'New words come when both bars are full';
-    else if (l.m !== null) text = 'New words come when the lower bar is full';
+    else if (!l.conf) text = 'New words come when your newest words average ' + pct(l.need) + ' · now ' + pct(l.avg);
+    else if (!l.mom) text = 'New words wait for more momentum';
     note.textContent = text;
   }
 
@@ -2018,6 +2018,7 @@
   // time, down to none. The colours cannot be used to try letters for free.
   function backspaced() {
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
+    if (!marksShown()) return;   // only where the coloured letters guide the typing: without them a correction is no help taken
     if (current.backRun) return;   // one stretch of deleting counts once; it counts again after a new letter
     current.backRun = true;
     current.backs = (current.backs || 0) + 1;
