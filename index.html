@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211141352';
+window.KW_V = '20261211144634';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -267,6 +267,16 @@ window.KW_V = '20261211141352';
   .g-die, .notes b.g-die, .v span.g-die, .v span.fix.g-die, .prompt.g-die { color: var(--g-die); }
   .g-das, .notes b.g-das, .v span.g-das, .v span.fix.g-das, .prompt.g-das { color: var(--g-das); }
   .gkb button[data-k="der"] { color: var(--g-der); } .gkb button[data-k="die"] { color: var(--g-die); } .gkb button[data-k="das"] { color: var(--g-das); }
+  /* der, die or das? three buttons to tap */
+  .art-pick { display: flex; gap: 12px; margin-top: auto; padding-top: 18px; }
+  .art-pick[hidden] { display: none; }
+  .art-pick button { flex: 1; font: inherit; font-size: 24px; font-weight: 700; padding: 18px 0; border-radius: 12px; border: 2px solid currentColor; background: var(--card); cursor: pointer; transition: transform .08s ease, opacity .15s ease; }
+  .art-pick button:active { transform: scale(.96); }
+  .art-pick .ap-der { color: var(--g-der); } .art-pick .ap-die { color: var(--g-die); } .art-pick .ap-das { color: var(--g-das); }
+  .art-pick button.right { color: #fff; }
+  .art-pick .ap-der.right { background: var(--g-der); border-color: var(--g-der); } .art-pick .ap-die.right { background: var(--g-die); border-color: var(--g-die); } .art-pick .ap-das.right { background: var(--g-das); border-color: var(--g-das); }
+  .art-pick button.wrong { opacity: .55; text-decoration: line-through; }
+  .art-pick button.off { opacity: .3; }
   .prompt { font-size: 40px; font-weight: 650; line-height: 1.2; margin: 10px 0 4px; overflow-wrap: anywhere; }
   .sub { color: var(--muted); min-height: 30px; }
   .answer-area { margin-top: 22px; position: relative; }
@@ -600,6 +610,7 @@ window.KW_V = '20261211141352';
     <div class="voice-heard" id="voiceHeard"></div>
     <button type="button" class="type-instead" id="typeInstead">⌨ Type instead</button>
 
+    <div class="art-pick" id="artPick" hidden><button type="button" data-a="der" class="ap-der">der</button><button type="button" data-a="die" class="ap-die">die</button><button type="button" data-a="das" class="ap-das">das</button></div>
     <div class="answer-area" id="answerArea">
       <div class="umlauts" id="umlauts">
         <span class="caption">click, or type</span>
@@ -717,21 +728,21 @@ window.KW_V = '20261211141352';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211141352"></script>
-<script src="a1.js?v=20261211141352"></script>
-<script src="a2.js?v=20261211141352"></script>
-<script src="icons.js?v=20261211141352"></script>
-<script src="audio.js?v=20261211141352"></script>
-<script src="audio-en.js?v=20261211141352"></script>
-<script src="sentences.js?v=20261211141352"></script>
-<script src="grammar.js?v=20261211141352"></script>
-<script src="groups.js?v=20261211141352"></script>
-<script src="verbs.js?v=20261211141352"></script>
-<script src="engine.js?v=20261211141352"></script>
-<script src="hebrew.js?v=20261211141352"></script>
-<script src="he-words.js?v=20261211141352"></script>
-<script src="he-groups.js?v=20261211141352"></script>
-<script src="course.js?v=20261211141352"></script>
-<script src="app.js?v=20261211141352"></script>
+<script src="words.js?v=20261211144634"></script>
+<script src="a1.js?v=20261211144634"></script>
+<script src="a2.js?v=20261211144634"></script>
+<script src="icons.js?v=20261211144634"></script>
+<script src="audio.js?v=20261211144634"></script>
+<script src="audio-en.js?v=20261211144634"></script>
+<script src="sentences.js?v=20261211144634"></script>
+<script src="grammar.js?v=20261211144634"></script>
+<script src="groups.js?v=20261211144634"></script>
+<script src="verbs.js?v=20261211144634"></script>
+<script src="engine.js?v=20261211144634"></script>
+<script src="hebrew.js?v=20261211144634"></script>
+<script src="he-words.js?v=20261211144634"></script>
+<script src="he-groups.js?v=20261211144634"></script>
+<script src="course.js?v=20261211144634"></script>
+<script src="app.js?v=20261211144634"></script>
 </body>
 </html>

@@ -173,7 +173,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 9, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, custom: [], classIds: {},
+    const out = { pv: 9, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -196,6 +196,7 @@
         out.params.wordsPerExpansion = E.DEFAULTS.wordsPerExpansion;
         if ((out.state.q || 0) < 40) out.state = E.newState();
       }
+      out.art = { due: saved.art && Array.isArray(saved.art.due) ? saved.art.due.filter(function (x) { return x && x.id; }) : [] };   // nouns whose article is to be asked
       out.misses = saved.misses && typeof saved.misses === 'object' ? saved.misses : {};   // last wrong answers per card
       out.voiceURI = saved.voiceURI || '';
       out.muted = !!saved.muted;
@@ -1118,7 +1119,71 @@
       { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', id: 'slide' });
   }
 
+  // ------------------------------------------------ der, die or das?
+  // A noun whose article was wrong or missing comes back a few cards later
+  // on a card of its own: the noun alone, and three buttons to tap. Nothing
+  // is scored. A wrong tap brings it back once more.
+  function artSchedule(word) {
+    if (HE || !word || !/^(der|die|das)$/.test(word.art || '')) return;
+    data.art = data.art || { due: [] };
+    if (data.art.due.some(function (x) { return x.id === word.id; })) return;
+    data.art.due.push({ id: word.id, at: data.state.q + 5 + Math.floor(Math.random() * 6) });   // 5 to 10 cards from now
+    if (data.art.due.length > 40) data.art.due.shift();
+  }
+  function articleCard() {
+    const list = (data.art && data.art.due) || [];
+    if (HE || voiceOn() || !list.length) return null;
+    for (let i = 0; i < list.length; i++) {
+      const w = byId[list[i].id];
+      if (!w || !w.art) { list.splice(i--, 1); continue; }
+      if (list[i].at <= data.state.q) { list.splice(i, 1); return w; }
+    }
+    return null;
+  }
+  function showArticle(word) {
+    mode = 'article';
+    current = { word: word, artq: true, dir: 'e2d', practice: true };
+    flag('de');
+    setCard('is-art');
+    $('label').textContent = 'der, die or das?';
+    $('prompt').textContent = word.de;
+    setSub(COARSE ? 'Tap its article' : 'Tap its article, or press 1, 2 or 3');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('artPick');
+    box.hidden = false;
+    box.querySelectorAll('button').forEach(function (b) { b.disabled = false; b.className = 'ap-' + b.dataset.a; });
+    goLabel('next');
+  }
+  function artPick(a) {
+    if (mode !== 'article' || !current || !current.artq) return;
+    const word = current.word, ok = a === word.art, cur = current;
+    mode = 'feedback';
+    setCard(ok ? 'is-correct was-art' : 'is-wrong was-art');
+    $('label').textContent = 'der, die or das?';
+    $('artPick').querySelectorAll('button').forEach(function (b) {
+      b.disabled = true;
+      b.className = 'ap-' + b.dataset.a + (b.dataset.a === word.art ? ' right' : b.dataset.a === a ? ' wrong' : ' off');
+    });
+    $('prompt').textContent = E.display(word);
+    setSub(meanings(word));
+    $('sub').className = 'sub gold';
+    showIcon(word);
+    if (ok) chime(); else { buzz(); shake($('card')); artSchedule(word); }
+    say(word);
+    save();
+    // a right tap moves on by itself; after a wrong one the answer stays until Enter or a tap on the card
+    if (ok) setTimeout(function () { if (current === cur && mode === 'feedback' && !anyDialogOpen()) next(); }, 1500);
+  }
+  document.getElementById('artPick').addEventListener('click', function (e) {
+    const b = e.target.closest ? e.target.closest('button') : null;
+    e.stopPropagation();
+    if (b && !b.disabled) artPick(b.dataset.a);
+  });
+  window.kwArt = function () { return JSON.stringify(data.art.due) + ' q' + data.state.q; };
   function next() {
+    $('artPick').hidden = true;
     endHold();
     drill = null;   // leaving the card (a skip included) ends a practice both ways
     if (voiceOn()) { stopVoice(); heardLine(''); }
@@ -1139,6 +1204,16 @@
       setCard('');
       $('feedback').hidden = true;
       showAdventure(quest.word, quest.tries);
+      renderStats();
+      return;
+    }
+    const noun = articleCard();
+    if (noun) {
+      save();
+      slideCard();
+      setCard('');
+      $('feedback').hidden = true;
+      showArticle(noun);
       renderStats();
       return;
     }
@@ -1475,6 +1550,7 @@
       notes.appendChild(el('div', '', '“' + (toGerman ? E.display(other) : other.en[0]) + '” is a different word: ' +
         (toGerman ? meanings(other) : E.display(other)) + '.'));
     }
+    if (r.articleWrong || r.articleMissing) artSchedule(word);   // its article is asked again in a few cards
     if (r.articleWrong) notes.appendChild(el('div', '', 'The article is ' + word.art + '.'));
     if (r.articleMissing) notes.appendChild(el('div', '', 'The article is missing: ' + word.art + '.'));
     if (r.caseWrong) notes.appendChild(el('div', '', 'Check the capital letters: nouns start with a capital, other words do not.'));
@@ -3656,7 +3732,7 @@
       return true;
     }
     // a word card, typed or spoken: left as it is, nothing counted
-    if (mode === 'feedback' || mode === 'copy' || mode === 'question') { next(); return true; }
+    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     return false;
   }
@@ -4025,6 +4101,11 @@
       return;
     }
     // Left arrow: the hint. While text is being edited the key still moves the caret.
+    if (mode === 'article' && !anyDialogOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const pick = { '1': 'der', '2': 'die', '3': 'das' }[e.key];
+      if (pick) { e.preventDefault(); if (!e.repeat) artPick(pick); return; }
+      if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
+    }
     const editing = typing() && $('answer').value !== '';   // something is typed: the arrows move in the text, they do not change the card
     // Up arrow: in an unfolded group it folds the group back.
     if (e.key === 'ArrowUp' && !anyDialogOpen()) {
