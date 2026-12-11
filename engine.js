@@ -26,7 +26,7 @@
     gain: 0.35,                // share of the remaining gap closed by a correct answer
     almostFactor: 0.5,         // share of the regular gain given for an "almost"
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
-    knownConfidence: 0.70,     // start of a new word whose meaning was guessed right on first sight
+    knownConfidence: 0.80,     // start of a new word whose meaning was guessed right on first sight
     fastSeconds: 2,            // a right first answer to a short word within this many seconds is a fast one (0 = no such thing)
     fastPerLetter: 0.5,        // seconds more for each letter after the fourth, and for an article
     earlyShare: 0.7,           // share of new-word rolls that go to function, linking and question words while any are left (0 = no preference)
