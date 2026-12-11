@@ -40,9 +40,10 @@
     '.kw-intro b { display: block; font-size: 16px; margin-bottom: 4px; }' +
     '.kw-intro .kw-intro-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; opacity: .9; }' +
     '.kw-intro-full { position: fixed; inset: 0; z-index: 45; background: var(--bg, #f6f5f1); color: var(--ink, #222); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 26px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }' +
-    '.kw-intro-full .kw-stage { position: relative; width: 100%; max-width: 440px; overflow: visible; }' +
-    '.kw-intro-full .kw-page { display: flex; flex-direction: column; align-items: center; width: 100%; }' +
-    '.kw-intro-full .kw-page.out { position: absolute; left: 0; top: 0; pointer-events: none; }' +
+    /* the tip fills the space above; the dots and the button stay put at the bottom, whatever the tip's length */
+    '.kw-intro-full .kw-stage { position: relative; flex: 1 1 0; min-height: 0; display: flex; width: 100%; max-width: 440px; overflow: visible; }' +
+    '.kw-intro-full .kw-page { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }' +
+    '.kw-intro-full .kw-page.out { position: absolute; inset: 0; pointer-events: none; }' +
     '.kw-intro-full .kw-page.in-l { animation: kwInL .34s cubic-bezier(.2, .8, .2, 1) both; }' +
     '.kw-intro-full .kw-page.in-r { animation: kwInR .34s cubic-bezier(.2, .8, .2, 1) both; }' +
     '.kw-intro-full .kw-page.out-l { animation: kwOutL .3s ease-in both; }' +
@@ -55,7 +56,8 @@
     '.kw-intro-full .kw-icon { font-size: 64px; line-height: 1; margin-bottom: 18px; }' +
     '.kw-intro-full h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.2; }' +
     '.kw-intro-full p { margin: 0; font-size: 19px; line-height: 1.5; color: var(--muted, #666); max-width: 420px; }' +
-    '.kw-intro-full .kw-dots { display: flex; gap: 8px; margin: 30px 0 22px; }' +
+    '.kw-intro-full .kw-dots { display: flex; flex: none; gap: 8px; margin: 22px 0 22px; }' +
+    '.kw-intro-full .kw-next { flex: none; margin-bottom: 18px; }' +
     '.kw-intro-full .kw-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line, #ddd); }' +
     '.kw-intro-full .kw-dots i.on { background: var(--accent, #3b5bdb); }' +
     '.kw-intro-full .kw-next { font: inherit; font-size: 20px; font-weight: 700; color: #fff; background: var(--accent, #3b5bdb); border: 0; border-radius: 14px; padding: 16px 0; width: min(320px, 100%); cursor: pointer; }' +
