@@ -3919,7 +3919,11 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    return copying || mode === 'group' ? 'Skip' : 'Continue';
+    if (copying || mode === 'group') return 'Skip';
+    // A card waiting for a guess: Guess once something is typed, Show answer while the box is empty
+    const guessing = (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden;
+    if (guessing) return $('answer').value.trim() ? 'Guess' : 'Show answer';
+    return 'Continue';
   }
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
