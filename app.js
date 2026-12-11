@@ -1296,7 +1296,7 @@
     $('umlauts').hidden = !german || HE || (ES && COARSE);
     input.value = '';
     $('copyMsg').textContent = '';
-    input.placeholder = tx(placeholder);
+    input.placeholder = document.body.classList.contains('phone') ? tx(placeholder).replace(/\bEnter\b/g, 'Continue') : tx(placeholder);
     input.lang = german ? FL : 'en';
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : 'en');
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
@@ -1336,8 +1336,7 @@
       setCard('is-new is-known-new');
       const label = $('label');
       label.textContent = 'New word · ';
-      label.appendChild(el('span', 'knew', '✓ you know it'));
-      label.appendChild(document.createTextNode(' · starts at ' + pct(data.params.knownConfidence)));
+      label.appendChild(el('span', 'knew', '✓ New friend'));
     }
     showIcon(word);
     setSub(meanings(word));
@@ -2294,6 +2293,7 @@
       b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);
       b.classList.toggle('kb-next', guide === b.dataset.k);
     });
+    if ($('gkGo')) $('gkGo').classList.toggle('kb-next', guide === 'go');
     // A word that is copied from the card: the moment its last letter is typed, the reward sounds and the game goes on by itself.
     const box = $('answer');
     if (guide === 'go' && current && current.autoAt !== box.value && exactCopy(current.word, box.value)) {
@@ -3794,6 +3794,15 @@
     }, 400);
   })();
   $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
+  // The wide Continue button under the box (phone): it acts the moment it is touched, like a key, and keeps the caret in the box.
+  $('gkGo').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    const b = $('gkGo');
+    b.classList.add('down');
+    setTimeout(function () { b.classList.remove('down'); }, 140);
+    if (!anyDialogOpen()) kbKey('go');
+  });
+  ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkGo').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
 
   // ------------------------------------------------------------- the phone
   // One fixed screen that never scrolls, and a keyboard of the game's own in
@@ -3946,9 +3955,9 @@
       { keys: 'q w e r t y u i o p'.split(' ') },
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
-      { keys: ['hear', ' ', 'go'] }
+      { keys: ['hear', ' ', 'hint'] }   // Continue is the wide button under the box (#gkGo)
     ];
-    const face = { shift: '⇧', del: '⌫', back: '←', hint: '↑', hear: '🔊', ' ': 'space', go: 'Check' };
+    const face = { shift: '⇧', del: '⌫', back: '←', hint: '💡', hear: '🔊', ' ': 'space', go: 'Check' };
     const kb = $('gkb');
     if (HE) {
       // The Hebrew keys, in the places of the standard Israeli layout. They show when a
@@ -3968,7 +3977,6 @@
         b.type = 'button';
         b.tabIndex = -1;
         b.dataset.k = k;
-        if (k === 'go') b.id = 'gkGo';
         if (k === 'shift') b.id = 'gkShift';
         if (k === 'hint') b.id = 'gkHint';
         r.appendChild(b);
