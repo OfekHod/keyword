@@ -951,13 +951,13 @@
 
   // How many words are friends or more: every direction at the friend
   // confidence. The size of the vocabulary that is really known.
+  // A friend or more: a close friend always counts, also while its confidence fades during a rest.
+  function isFriend(state, id, params) {
+    return isMastered(state, id, params) || dirsOf(state, id).every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; });
+  }
   function friends(state, params) {
     let n = 0;
-    state.introduced.forEach(function (id) {
-      const ds = dirsOf(state, id);
-      // a close friend always counts, also while its confidence fades during a rest
-      if (isMastered(state, id, params) || ds.every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; })) n++;
-    });
+    state.introduced.forEach(function (id) { if (isFriend(state, id, params)) n++; });
     return n;
   }
 
@@ -1027,7 +1027,7 @@
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
-    fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
+    isFriend: isFriend, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
     focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };

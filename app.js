@@ -684,16 +684,22 @@
     if (s.pending > 0) tile(s.pending, 'resting', 's-rest', 'Confident enough: a close friend with one right answer after a rest of ' + Math.round(data.params.masterGap) + ' minutes.');
     if (s.refresh > 0) tile(s.refresh, 'lost touch', 's-rusty', 'Close friends once, faded with time since.');
     // How far the vocabulary of the current mode is mastered: only that one.
-    let share = s.a1Percent, count = s.a1Mastered + '/' + s.a1Total, what = 'the A1 vocabulary';
-    if (data.mode !== 'a1') {
+    // How far the vocabulary of the current mode is known: friends and above, in that mode only.
+    const isIn = function (id) { return data.state.introduced.indexOf(id) >= 0 && E.isFriend(data.state, id, data.params); };
+    let share, count, what = 'the A1 vocabulary';
+    if (data.mode === 'a1' && !HE) {
+      const got = WORDS.filter(function (w) { return w.lvl === 'A1' && isIn(w.id); }).length;
+      share = s.a1Total > 0 ? Math.min(100, 100 * got / s.a1Total) : 0;
+      count = got + '/' + s.a1Total;
+    } else {
       const only = modeOnly();
       const ids = Object.keys(only).filter(function (id) { return only[id] && byId[id]; });
-      const done = ids.filter(function (id) { return E.isMastered(data.state, id, data.params); }).length;
+      const done = ids.filter(isIn).length;
       share = ids.length ? 100 * done / ids.length : 0;
       count = done + '/' + ids.length;
       what = HE ? 'the Hebrew vocabulary' : data.mode === 'a2' ? 'the A2 vocabulary' : 'your class vocabulary';
     }
-    tile((share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%', 'of ' + what.replace('the ', '').replace('your ', '') + ' · ' + count, 's-share', 'Close friends out of all words of this mode');
+    tile((share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%', 'of ' + what.replace('the ', '').replace('your ', '') + ' · ' + count, 's-share', 'Friends and close friends out of all words of this mode');
     $('barFill').style.width = Math.min(100, share) + '%';
 
     const pool = $('pool');
