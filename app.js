@@ -1185,8 +1185,6 @@
     chime();
     say(word);
     save();
-    // a right tap moves on by itself; after a wrong one the answer stays until Enter or a tap on the card
-    if (!cur.artMiss) setTimeout(function () { if (current === cur && mode === 'feedback' && !anyDialogOpen()) next(); }, 1500);
   }
   document.getElementById('artPick').addEventListener('click', function (e) {
     const b = e.target.closest ? e.target.closest('button') : null;
