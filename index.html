@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211184947';
+window.KW_V = '20261211185243';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -337,6 +337,12 @@ window.KW_V = '20261211184947';
   body.phone input.answer::placeholder { font-size: 15px; }   /* the flag takes room: the line still fits */
   input.answer::placeholder { font-size: 19px; }
   body.phone .answer-wrap input.answer { padding-right: 98px; }
+  /* Phone: the box always looks ready to be typed in, with a caret of its own; a tap on it changes nothing */
+  .fake-caret { display: none; }
+  body.phone input.answer, body.phone input.answer:focus { caret-color: transparent; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  body.phone .fake-caret { display: block; position: absolute; z-index: 3; top: 50%; width: 2px; height: 1.15em; font-size: 24px; margin-top: -.575em; border-radius: 1px; background: var(--accent); pointer-events: none; animation: kwCaret 1.05s steps(1) infinite; }
+  body.phone .fake-caret.off { display: none; }
+  @keyframes kwCaret { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
   body.phone .answer-wrap input.answer[dir="rtl"] { padding-right: 12px; padding-left: 98px; }
   .type-marks { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; border-radius: 10px; pointer-events: none; color: transparent; white-space: pre; box-sizing: border-box; }
   .type-marks .tm-line { display: inline-block; white-space: pre; }
@@ -645,7 +651,7 @@ window.KW_V = '20261211184947';
         <div class="umlaut"><small>ue</small><button type="button" data-char="ü" tabindex="-1">ü</button></div>
         <div class="umlaut"><small>ss</small><button type="button" data-char="ß" tabindex="-1">ß</button></div>
       </div>
-      <div class="answer-wrap"><i class="box-flag" id="boxFlag" aria-hidden="true"></i><div class="type-marks" id="typeMarks" aria-hidden="true"></div><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></div>
+      <div class="answer-wrap"><i class="box-flag" id="boxFlag" aria-hidden="true"></i><div class="type-marks" id="typeMarks" aria-hidden="true"></div><i class="fake-caret" id="fakeCaret" aria-hidden="true"></i><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></div>
       <div class="copy-msg" id="copyMsg"></div>
     </div>
 
@@ -755,27 +761,27 @@ window.KW_V = '20261211184947';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211184947"></script>
-<script src="a1.js?v=20261211184947"></script>
-<script src="a2.js?v=20261211184947"></script>
-<script src="icons.js?v=20261211184947"></script>
-<script src="audio.js?v=20261211184947"></script>
-<script src="audio-en.js?v=20261211184947"></script>
-<script src="sentences.js?v=20261211184947"></script>
-<script src="grammar.js?v=20261211184947"></script>
-<script src="groups.js?v=20261211184947"></script>
-<script src="verbs.js?v=20261211184947"></script>
-<script src="engine.js?v=20261211184947"></script>
-<script src="hebrew.js?v=20261211184947"></script>
-<script src="he-words.js?v=20261211184947"></script>
-<script src="he-groups.js?v=20261211184947"></script>
-<script src="audio-he.js?v=20261211184947"></script>
-<script src="es-words.js?v=20261211184947"></script>
-<script src="es-groups.js?v=20261211184947"></script>
-<script src="audio-es.js?v=20261211184947"></script>
-<script src="course.js?v=20261211184947"></script>
-<script src="intro.js?v=20261211184947"></script>
-<script src="app.js?v=20261211184947"></script>
-<script src="rounds.js?v=20261211184947"></script>
+<script src="words.js?v=20261211185243"></script>
+<script src="a1.js?v=20261211185243"></script>
+<script src="a2.js?v=20261211185243"></script>
+<script src="icons.js?v=20261211185243"></script>
+<script src="audio.js?v=20261211185243"></script>
+<script src="audio-en.js?v=20261211185243"></script>
+<script src="sentences.js?v=20261211185243"></script>
+<script src="grammar.js?v=20261211185243"></script>
+<script src="groups.js?v=20261211185243"></script>
+<script src="verbs.js?v=20261211185243"></script>
+<script src="engine.js?v=20261211185243"></script>
+<script src="hebrew.js?v=20261211185243"></script>
+<script src="he-words.js?v=20261211185243"></script>
+<script src="he-groups.js?v=20261211185243"></script>
+<script src="audio-he.js?v=20261211185243"></script>
+<script src="es-words.js?v=20261211185243"></script>
+<script src="es-groups.js?v=20261211185243"></script>
+<script src="audio-es.js?v=20261211185243"></script>
+<script src="course.js?v=20261211185243"></script>
+<script src="intro.js?v=20261211185243"></script>
+<script src="app.js?v=20261211185243"></script>
+<script src="rounds.js?v=20261211185243"></script>
 </body>
 </html>

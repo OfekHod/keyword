@@ -2180,8 +2180,31 @@
     return !(mode === 'question' && current && current.word && !current.adv && !current.gram && !current.sent &&
       /^(friend|close|old)$/.test(E.rank(data.state, current.word.id, current.dir, data.params)));
   }
+  // The phone's own caret in the answer box: always there while the box waits for letters, focused or not.
+  let caretCtx = null, caretAt = '';
+  function fakeCaret() {
+    const c = $('fakeCaret'), input = $('answer');
+    if (!c || !document.body.classList.contains('phone')) return;
+    const area = input.closest('.answer-area');
+    if (!input.offsetParent || (area && area.hidden) || voiceOn()) { c.classList.add('off'); return; }
+    const cs = getComputedStyle(input), at = caretOf(input), text = input.value.slice(0, at);
+    caretCtx = caretCtx || document.createElement('canvas').getContext('2d');
+    caretCtx.font = cs.font;
+    const ls = parseFloat(cs.letterSpacing) || 0, w = caretCtx.measureText(text).width + ls * Array.from(text).length;
+    const rtl = input.dir === 'rtl';
+    let x = rtl ? input.offsetWidth - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) - w + input.scrollLeft
+      : parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) + w - input.scrollLeft;
+    x = Math.max(4, Math.min(input.offsetWidth - 4, x));
+    c.classList.remove('off');
+    c.style.left = Math.round(x) + 'px';
+    c.style.fontSize = cs.fontSize;
+    const key = input.value + '|' + at;
+    if (key !== caretAt) { caretAt = key; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }   // solid again after each letter
+  }
+  setInterval(fakeCaret, 250);
   function paintMarks() {
     kbGray();
+    fakeCaret();
     const input = $('answer'), box = $('typeMarks');
     if (!box) return;
     const guessing = mode === 'intro' && current && current.stage === 'guess';   // a first guess at a new word gets no colours
