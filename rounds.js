@@ -54,10 +54,10 @@
     '.round-bar .gb-track i, .round-bar.full .gb-track i { transition: width .5s cubic-bezier(.2, .8, .2, 1); min-width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 65%, #fff), var(--good)); }' +
     /* phone: one thick bar with the goal and the count written inside it */
     'body.phone .round-bar { position: relative; height: 28px; margin: 6px 4px 0; }' +
-    'body.phone .round-bar .gb-track { height: 28px; border-radius: 999px; }' +
-    'body.phone .round-bar .gb-track i { border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 30%, var(--card)), color-mix(in srgb, var(--good) 55%, var(--card))); box-shadow: none; }' +
+    'body.phone .round-bar .gb-track { height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--good) 45%, #4a5a4e); }' +
+    'body.phone .round-bar .gb-track i { border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 85%, #fff), var(--good)); box-shadow: none; }' +
     'body.phone .round-bar .gb-top { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0 14px; align-items: center; pointer-events: none; }' +
-    'body.phone .round-bar .gb-top b, body.phone .round-bar .gb-top span { font-size: 13.5px; font-weight: 700; color: color-mix(in srgb, var(--good) 62%, #000); }' +
+    'body.phone .round-bar .gb-top b, body.phone .round-bar .gb-top span { font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }' +
     '.round-bar.pop .gb-top span { animation: kwRoundPop .5s ease; display: inline-block; }' +
     '@keyframes kwRoundPop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--good, #2f9e44); } 100% { transform: scale(1); } }' +
     '.round-end { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--bg, #f6f5f1) 94%, transparent); display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }' +

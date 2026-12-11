@@ -1379,8 +1379,8 @@
     setSub(meanings(word));
     $('sub').className = 'sub gold'; // the translation is always shown in gold
     // Not known: the meaning is typed first (it is on the card), the German word after that. Both can be skipped.
-    if (!known && !voiceOn()) { current.stage = 'meaning'; showAnswerBox(false, 'Type the ENGLISH meaning · or Enter to skip'); }
-    else showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
+    // Known or not, the meaning is on the card now: it is not typed again, the German word is written instead.
+    showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
     goLabel('continue');
   }
 
@@ -1660,6 +1660,8 @@
     const unsure = toGerman && r.grade !== 'wrong' &&   // on a practice card too
       (r.grade !== 'correct' || r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack);
     if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
+    // A meaning missed: it is on the card now, so it is not typed again; the German word is written instead
+    else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; startCopy(); renderOffer(); }
     else if (!voice && missed) { startCopy(); renderOffer(); }
     // A right meaning of a word that is not a close friend yet: the German
     // word can be typed too, on the same card. It is there to be copied, so
@@ -2189,6 +2191,15 @@
       /^(friend|close|old)$/.test(E.rank(data.state, current.word.id, current.dir, data.params)));
   }
   // The phone's own caret in the answer box: always there while the box waits for letters, focused or not.
+  // A screen with a home-bar strip at the bottom has round corners: the keyboard follows them (body.round-corners)
+  (function () {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:0;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
+    document.body.appendChild(p);
+    const check = function () { document.body.classList.toggle('round-corners', p.offsetHeight > 10); };
+    check();
+    window.addEventListener('resize', check);
+  })();
   let caretCtx = null, caretAt = '';
   function fakeCaret() {
     const c = $('fakeCaret'), input = $('answer');
