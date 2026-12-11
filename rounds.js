@@ -51,7 +51,7 @@
     '.round-bar .gb-top b { color: var(--good); }' +
     '.round-bar .gb-top span { font-size: 22px; color: var(--good); }' +
     '.round-bar .gb-track { background: color-mix(in srgb, var(--good) 14%, var(--card)); }' +
-    '.round-bar .gb-track i, .round-bar.full .gb-track i { transition: width .5s cubic-bezier(.2, .8, .2, 1); min-width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 65%, #fff), var(--good)); }' +
+    '.round-bar .gb-track i, .round-bar.full .gb-track i { transition: width .8s cubic-bezier(.2, .8, .2, 1); min-width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 65%, #fff), var(--good)); }' +
     /* phone: one thick bar with the goal and the count written inside it */
     'body.phone .round-bar { position: relative; height: 28px; margin: 6px 4px 0; }' +
     'body.phone .round-bar .gb-track { height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--good) 45%, #4a5a4e); }' +
@@ -59,7 +59,7 @@
     'body.phone .round-bar .gb-top { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0 14px; align-items: center; pointer-events: none; }' +
     'body.phone .round-bar .gb-top b, body.phone .round-bar .gb-top span { font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }' +
     '.kw-spark { position: fixed; left: 0; top: 0; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none; z-index: 60; background: radial-gradient(circle, #fff 0 22%, #b2f2bb 38%, #40c057 62%, var(--good, #2f9e44) 80%); box-shadow: 0 0 12px 4px rgba(64, 192, 87, .55); will-change: transform, opacity; }' +
-    '.round-bar.land .gb-track { animation: kwBarLand .55s ease-out; }' +
+    '.round-bar.land .gb-track { animation: kwBarLand .8s ease-out; }' +
     '@keyframes kwBarLand { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good, #2f9e44) 70%, transparent), inset 0 0 0 0 rgba(255,255,255,.0); } 35% { box-shadow: 0 0 14px 3px color-mix(in srgb, var(--good, #2f9e44) 55%, transparent), inset 0 0 0 40px rgba(255,255,255,.18); } 100% { box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent; } }' +
     '.round-bar.pop .gb-top span { animation: kwRoundPop .5s ease; display: inline-block; }' +
     '@keyframes kwRoundPop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--good, #2f9e44); } 100% { transform: scale(1); } }' +
@@ -152,13 +152,14 @@
       document.body.appendChild(p);
       const ox = sx + (Math.random() - 0.5) * 60, oy = sy + (Math.random() - 0.5) * 30;
       const side = Math.random() < 0.5 ? -1 : 1, mx = (ox + tx) / 2 + side * (60 + Math.random() * 120), my = oy + (ty - oy) * (0.35 + Math.random() * 0.3);   // a swirl out to the side, then into the bar
-      const delay = Math.random() * 160, dur = 520 + Math.random() * 180;
+      const delay = Math.random() * 320, dur = 1050 + Math.random() * 350;   // unhurried: about 1.2 s each, spread out
       const anim = p.animate([
-        { transform: 'translate(' + ox + 'px,' + oy + 'px) scale(.2)', opacity: 0 },
-        { transform: 'translate(' + ox + 'px,' + (oy - 8) + 'px) scale(1)', opacity: 1, offset: 0.12 },
-        { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.1)', opacity: 1, offset: 0.5 },
-        { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.35)', opacity: 0.9 }
-      ], { duration: dur, delay: delay, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'both' });
+        { transform: 'translate(' + ox + 'px,' + oy + 'px) scale(.2)', opacity: 0, easing: 'ease-out' },
+        { transform: 'translate(' + ox + 'px,' + (oy - 10) + 'px) scale(1)', opacity: 1, offset: 0.16, easing: 'ease-in-out' },
+        { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.1)', opacity: 1, offset: 0.55, easing: 'ease-in' },
+        { transform: 'translate(' + ((mx + tx * 3) / 4) + 'px,' + ((my + ty * 3) / 4) + 'px) scale(.7)', opacity: 1, offset: 0.85, easing: 'ease-out' },
+        { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.3)', opacity: 0 }
+      ], { duration: dur, delay: delay, fill: 'both' });
       anim.onfinish = anim.oncancel = function () { p.remove(); };
       setTimeout(function () { p.remove(); }, delay + dur + 200);
     }
@@ -179,10 +180,10 @@
     if (shownCount >= 0 && n > shownCount && !bar.hidden) {
       // a new friend: green sparks fly from the card into the bar, and the bar fills as they land
       sparks(n / round.goal);
-      fill.style.transitionDelay = '.6s';
+      fill.style.transitionDelay = '1.15s';
       fill.style.width = (100 * n / round.goal) + '%';
       clearTimeout(tick.land);
-      tick.land = setTimeout(function () { count.textContent = text; fill.style.transitionDelay = ''; bar.classList.remove('pop', 'land'); void bar.offsetWidth; bar.classList.add('pop', 'land'); }, 650);
+      tick.land = setTimeout(function () { count.textContent = text; fill.style.transitionDelay = ''; bar.classList.remove('pop', 'land'); void bar.offsetWidth; bar.classList.add('pop', 'land'); }, 1250);
     } else if (count.textContent !== text || shownCount < 0 || n < shownCount) {   // a lost one goes quietly
       count.textContent = text;
       fill.style.width = (100 * n / round.goal) + '%';
