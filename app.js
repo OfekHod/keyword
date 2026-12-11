@@ -934,6 +934,16 @@
     fill.style.transition = 'transform ' + seconds + 's linear';
     fill.style.transform = 'scaleX(0)';
   }
+  // The prompt takes the colour of its article whenever it shows the German noun of the card.
+  (function () {
+    const p = document.getElementById('prompt');
+    if (!p || !window.MutationObserver) return;
+    const paint = function () {
+      const w = current && current.word, g = w && !current.sent && !current.gram && p.textContent === E.display(w) ? gCls(w) : '';
+      ['g-der', 'g-die', 'g-das'].forEach(function (c) { p.classList.toggle(c, c === g); });
+    };
+    new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
+  })();
   function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
@@ -1040,8 +1050,10 @@
     line.hidden = !line.textContent;
   }
   // The foreign word as the notes under an answer show it: in Hebrew with its transliteration.
+  // The colour of a noun's article: der blue, die pink, das teal, wherever a German noun stands.
+  function gCls(word) { return word && word.art && !HE && /^(der|die|das)$/.test(word.art) ? 'g-' + word.art : ''; }
   function wordWithSound(word, cls) {
-    const b = el('b', cls, E.display(word));
+    const b = el('b', gCls(word) || cls, E.display(word));
     if (!HE || !word.tr) return b;
     const f = document.createDocumentFragment();
     b.dir = 'rtl';
@@ -1296,7 +1308,7 @@
   function correctRow(r, word, toGerman, showMarks) {
     const row = $('correctRow');
     row.textContent = '';
-    if (toGerman && word.art) row.appendChild(el('span', r.articleWrong || r.articleMissing ? 'fix' : '', word.art + ' '));
+    if (toGerman && word.art) row.appendChild(el('span', ((r.articleWrong || r.articleMissing ? 'fix ' : '') + gCls(word)).trim(), word.art + ' '));
     if (!showMarks || r.empty) row.appendChild(el('span', '', r.target));
     else r.ops.forEach(function (op) {
       if (op.kind === 'extra') return;
@@ -2368,12 +2380,12 @@
     head.appendChild(el('span', '', preview.size + ' · ' + pct(preview.progress) + ' done'));
     inner.appendChild(head);
     const grid = el('div', 'gp-grid');
-    const add = function (n, icon, main, sub, v) {
+    const add = function (n, icon, main, sub, v, g) {
       const c = el('div', 'gcard');
       c.style.setProperty('--i', n);
       if (icon) { const img = el('img'); img.src = icon; img.alt = ''; c.appendChild(img); }
       const t = el('div', 'gt');
-      t.appendChild(el('b', '', main));
+      t.appendChild(el('b', g || '', main));
       t.appendChild(el('span', '', sub));
       c.appendChild(t);
       c.appendChild(el('i', v >= groupTarget() ? 'ok' : '', pct(v)));
@@ -2384,7 +2396,7 @@
     } else {
       preview.words.forEach(function (id, n) {
         const w = byId[id], vs = preview.cards.filter(function (c) { return c.id === id; }).map(function (c) { return c.v; });
-        add(n, iconOf(id), E.display(w), meanings(w), Math.min.apply(null, vs));
+        add(n, iconOf(id), E.display(w), meanings(w), Math.min.apply(null, vs), gCls(w));
       });
     }
     inner.appendChild(grid);

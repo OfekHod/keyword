@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211134038';
+window.KW_V = '20261211141013';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -261,6 +261,12 @@ window.KW_V = '20261211134038';
   .prompt.listening { font-size: 56px; line-height: 1; user-select: none; cursor: pointer; width: fit-content; transition: transform .12s ease; }
   .prompt.listening:hover { transform: scale(1.08); }
   .prompt.listening:active { transform: scale(.94); }
+  /* der, die, das: one colour each, wherever a German noun stands */
+  :root { --g-der: #2563c9; --g-die: #d02f7a; --g-das: #0c8f83; }
+  .g-der, .notes b.g-der, .v span.g-der, .v span.fix.g-der, .prompt.g-der { color: var(--g-der); }
+  .g-die, .notes b.g-die, .v span.g-die, .v span.fix.g-die, .prompt.g-die { color: var(--g-die); }
+  .g-das, .notes b.g-das, .v span.g-das, .v span.fix.g-das, .prompt.g-das { color: var(--g-das); }
+  .gkb button[data-k="der"] { color: var(--g-der); } .gkb button[data-k="die"] { color: var(--g-die); } .gkb button[data-k="das"] { color: var(--g-das); }
   .prompt { font-size: 40px; font-weight: 650; line-height: 1.2; margin: 10px 0 4px; overflow-wrap: anywhere; }
   .sub { color: var(--muted); min-height: 30px; }
   .answer-area { margin-top: 22px; position: relative; }
@@ -559,7 +565,7 @@ window.KW_V = '20261211134038';
   .kb-zones .z { border: 1px solid; border-radius: 8px; }
   .kb-zones .c { border: 2px dashed; border-radius: 4px; }
   .gkb button[disabled] { opacity: .35; }
-  .gkb button.kb-next { background: var(--accent); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .gkb button.kb-next, .gkb button.art.kb-next { background: var(--accent) !important; color: #fff !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
   .gkb button.was-wrong { opacity: .28; box-shadow: none; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
 </style>
 </head>
@@ -711,21 +717,21 @@ window.KW_V = '20261211134038';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211134038"></script>
-<script src="a1.js?v=20261211134038"></script>
-<script src="a2.js?v=20261211134038"></script>
-<script src="icons.js?v=20261211134038"></script>
-<script src="audio.js?v=20261211134038"></script>
-<script src="audio-en.js?v=20261211134038"></script>
-<script src="sentences.js?v=20261211134038"></script>
-<script src="grammar.js?v=20261211134038"></script>
-<script src="groups.js?v=20261211134038"></script>
-<script src="verbs.js?v=20261211134038"></script>
-<script src="engine.js?v=20261211134038"></script>
-<script src="hebrew.js?v=20261211134038"></script>
-<script src="he-words.js?v=20261211134038"></script>
-<script src="he-groups.js?v=20261211134038"></script>
-<script src="course.js?v=20261211134038"></script>
-<script src="app.js?v=20261211134038"></script>
+<script src="words.js?v=20261211141013"></script>
+<script src="a1.js?v=20261211141013"></script>
+<script src="a2.js?v=20261211141013"></script>
+<script src="icons.js?v=20261211141013"></script>
+<script src="audio.js?v=20261211141013"></script>
+<script src="audio-en.js?v=20261211141013"></script>
+<script src="sentences.js?v=20261211141013"></script>
+<script src="grammar.js?v=20261211141013"></script>
+<script src="groups.js?v=20261211141013"></script>
+<script src="verbs.js?v=20261211141013"></script>
+<script src="engine.js?v=20261211141013"></script>
+<script src="hebrew.js?v=20261211141013"></script>
+<script src="he-words.js?v=20261211141013"></script>
+<script src="he-groups.js?v=20261211141013"></script>
+<script src="course.js?v=20261211141013"></script>
+<script src="app.js?v=20261211141013"></script>
 </body>
 </html>
