@@ -7,7 +7,7 @@ A small browser game for learning German vocabulary by typing.
 - A1 and A2 word lists, plus a mode for words from your own class.
 - Recorded pronunciation and a picture for every word.
 - Progress is saved in the browser, on the device you play on.
-- Voice mode: every card is spoken and you answer by speaking. One tap (or Space) starts the microphone. It is on by default on phones and needs a browser with speech recognition (Chrome, Edge, Safari), a microphone and an internet connection.
+- Voice mode: every card is spoken and you answer by speaking. One tap (or Space) starts the microphone. It is off by default and needs a browser with speech recognition (Chrome, Edge, Safari), a microphone and an internet connection.
 
 ## Courses
 

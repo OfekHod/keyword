@@ -179,7 +179,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 9, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: COARSE && !!SR, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 9, state: E.newState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -947,10 +947,7 @@
     if (!p || !window.MutationObserver) return;
     const paint = function () {
       const w = current && current.word, g = w && !current.sent && !current.gram && p.textContent === E.display(w) ? gCls(w) : '';
-      if (!g || (p.firstChild && p.firstChild.nodeType === 1 && p.firstChild.classList.contains('g-art'))) return;   // only the article is coloured
-      p.textContent = '';
-      p.appendChild(el('span', 'g-art ' + g, w.art));
-      p.appendChild(document.createTextNode(' ' + w.de));
+      ['g-der', 'g-die', 'g-das'].forEach(function (c) { p.classList.toggle(c, c === g); });   // article and noun in the colour of the gender
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
@@ -1067,8 +1064,7 @@
     return /^(der|die|das)$/.test(word.art) ? 'g-' + word.art : '';
   }
   function wordWithSound(word, cls) {
-    const b = el('b', cls, E.display(word));
-    if (gCls(word)) { b.textContent = ''; b.appendChild(el('span', gCls(word), word.art)); b.appendChild(document.createTextNode(' ' + word.de)); }   // the article in its colour, the noun as it was
+    const b = el('b', gCls(word) || cls, E.display(word));
     if (!HE || !word.tr) return b;
     const f = document.createDocumentFragment();
     b.dir = 'rtl';
@@ -2487,9 +2483,7 @@
       c.style.setProperty('--i', n);
       if (icon) { const img = el('img'); img.src = icon; img.alt = ''; c.appendChild(img); }
       const t = el('div', 'gt');
-      const mb = el('b', '', main), sp = g ? main.indexOf(' ') : -1;
-      if (sp > 0) { mb.textContent = ''; mb.appendChild(el('span', g, main.slice(0, sp))); mb.appendChild(document.createTextNode(main.slice(sp))); }   // only the article is coloured
-      t.appendChild(mb);
+      t.appendChild(el('b', g || '', main));
       t.appendChild(el('span', '', sub));
       c.appendChild(t);
       c.appendChild(el('i', v >= groupTarget() ? 'ok' : '', pct(v)));
