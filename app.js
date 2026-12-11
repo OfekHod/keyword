@@ -1229,6 +1229,7 @@
   window.kwArt = function () { return JSON.stringify(data.art.due) + ' q' + data.state.q; };
   function next() {
     $('artPick').hidden = true;
+    $('groupCard').hidden = true;
     endHold();
     drill = null;   // leaving the card (a skip included) ends a practice both ways
     if (voiceOn()) { stopVoice(); heardLine(''); }
@@ -1249,6 +1250,16 @@
       setCard('');
       $('feedback').hidden = true;
       showAdventure(quest.word, quest.tries);
+      renderStats();
+      return;
+    }
+    const grp = focusOnly() ? null : groupCardDue();
+    if (grp) {
+      save();
+      slideCard();
+      setCard('');
+      $('feedback').hidden = true;
+      showGroupCard(grp);
       renderStats();
       return;
     }
@@ -1340,7 +1351,7 @@
     $('label').textContent = word.fn ? 'New function word' : 'New word · ' + (word.topic || 'General');
     $('prompt').textContent = E.display(word);
     translit(word);
-    setSub('Do you know it already? Type the English meaning, or press Enter to see it');
+    setSub('');   // the box says it: a guess at the meaning
     showAnswerBox(false, 'Type your guess');
     goLabel('check');
     $('keyTab').hidden = false;
@@ -1394,9 +1405,8 @@
     $('prompt').textContent = listen ? '🔊' : toGerman ? meanings(word) : E.display(word);
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? 'Play it again' : '';
-    setSub(listen ? 'Listen and type the English meaning · Space plays it again' :
-      toGerman ? 'Type the German word' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the English meaning');
-    showAnswerBox(toGerman, '');
+    setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
+    showAnswerBox(toGerman, toGerman ? (word.art ? 'German, with ' + ARTS.join(' / ') : 'In German') : 'In English');
     goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
@@ -2192,7 +2202,8 @@
     const rtl = input.dir === 'rtl';
     let x = rtl ? input.offsetWidth - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) - w + input.scrollLeft
       : parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) + w - input.scrollLeft;
-    x = Math.max(4, Math.min(input.offsetWidth - 4, x));
+    if (!text) x += rtl ? 3 : -3;   // before the first letter, clear of the placeholder
+    x = Math.max(3, Math.min(input.offsetWidth - 4, x));
     c.classList.remove('off');
     c.style.left = Math.round(x) + 'px';
     c.style.fontSize = cs.fontSize;
@@ -2425,6 +2436,59 @@
   WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
   const PRON = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'], PRON_SHOW = ['ich', 'du', 'er / sie / es', 'wir', 'ihr', 'sie (they)'];
   let notice = '', preview = null, offer = null, offerKey = '';
+  // ---- the group card: now and then, a card that shows a group of the words just met, to practice it or skip it
+  let groupNext = null;
+  const GROUP_EVERY = 15, GROUP_AGAIN = 80;   // answers between two group cards; between two offers of the same group
+  function groupCardDue() {
+    const g = groupNext;
+    if (!g || data.group) return null;
+    const gc = data.gcard || (data.gcard = { last: -1e9, seen: {} });
+    const q = data.state.q || 0;
+    if (q < 20 || q - gc.last < GROUP_EVERY || q - (gc.seen[g.key] === undefined ? -1e9 : gc.seen[g.key]) < GROUP_AGAIN) return null;
+    groupNext = null;
+    const now = groupInfo(g.kind, g.id);   // as it stands now
+    if (!now || now.progress >= 1) return null;
+    gc.last = q;
+    gc.seen[g.key] = q;
+    return now;
+  }
+  function showGroupCard(info) {
+    mode = 'group';
+    current = { group: info };
+    flag('');
+    setCard('is-group');
+    $('label').textContent = info.kind === 'verb' ? 'Verb tenses' : 'Word group';
+    $('prompt').textContent = info.title;
+    setSub(info.size + ' · ' + pct(info.progress) + ' known' + '');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('groupCard');
+    box.textContent = '';
+    const list = el('div', 'gc-words');
+    if (info.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { list.appendChild(el('span', 'gc-chip', k)); });
+    else info.words.slice(0, 12).forEach(function (id) {
+      const w = byId[id], c = el('span', 'gc-chip');
+      const ic = iconOf(id);
+      if (ic) { const img = el('img'); img.src = ic; img.alt = ''; c.appendChild(img); }
+      c.appendChild(el('b', gCls(w), E.display(w)));
+      list.appendChild(c);
+    });
+    if (info.kind !== 'verb' && info.words.length > 12) list.appendChild(el('span', 'gc-chip gc-more', '+' + (info.words.length - 12)));
+    box.appendChild(list);
+    const go = el('button', 'gc-go', 'Practice this group');
+    go.type = 'button';
+    go.addEventListener('click', function (e) { e.stopPropagation(); groupCardGo(); });
+    box.appendChild(go);
+    box.hidden = false;
+    goLabel('skip');
+    if ($('gkGo')) $('gkGo').textContent = 'Skip';   // the next card names it Continue again
+  }
+  function groupCardGo() {
+    if (mode !== 'group' || !current || !current.group) return;
+    preview = current.group;
+    startRound();
+  }
 
   function groupTarget() { return Math.max(0.05, Math.min(1, data.params.groupTarget)); }
   function verbConf(id) {
@@ -2491,7 +2555,10 @@
     const box = $('groupOffer');
     const word = forWord || (current && current.word && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy') && (!current.adv || mode === 'feedback') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
     const can = !data.group && !preview && !!word;
-    offer = can ? offerFor(word) : null;
+    // No invite under the card any more: the group waits for a card of its own (groupCardDue)
+    const cand = can && !forWord ? offerFor(word) : null;
+    if (cand) groupNext = cand;
+    offer = null;
     box.hidden = !offer;
     if (!offer) { offerKey = ''; return; }
     const key = offer.key + '|' + word.id + '|' + Math.round(offer.progress * 100);
@@ -3257,7 +3324,7 @@
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
     $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? (drill.write ? ' · write it ' + (drill.n + 1) + ' of 3' : ' both ways · ' + drill.streak + '/2 in a row') : '');
     renderOffer();   // the invite belonged to the answer before
-    if (!voiceOn()) setSub(toGerman ? 'Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the meaning from memory');
+    if (!voiceOn()) { setSub(''); $('answer').placeholder = tx(toGerman ? 'From memory, in German' : 'From memory, in English'); }
   }
 
   // ------------------------------------------------------------ voice mode
@@ -3831,6 +3898,7 @@
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
+    else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
@@ -3977,7 +4045,8 @@
   function kbPick(x, y) {
     if (!(x > 0 || y > 0)) return null;
     const inside = function (q) { return x >= q.l && x <= q.r && y >= q.t && y <= q.b; };
-    const cands = kbZones().filter(function (z) { return inside(z.out); });
+    const enRow = $('gkb').classList.contains('en-typing');   // the language's own keys are gone while English is typed
+    const cands = kbZones().filter(function (z) { return inside(z.out) && !(enRow && z.b.closest('.r.fl') && z.k !== '-' && z.k !== "'"); });
     if (!cands.length) return null;
     // Check, delete, shift and the speaker are never taken over on their own face.
     const on = cands.filter(function (z) { return x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom; })[0];

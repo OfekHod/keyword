@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211190501';
+window.KW_V = '20261211191130';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -290,6 +290,19 @@ window.KW_V = '20261211190501';
   body.phone #voiceBtn { display: none !important; }   /* voice mode is switched in the menu */
   /* der, die or das? three buttons to tap */
   .art-pick { display: flex; gap: 12px; margin-top: auto; padding-top: 18px; }
+  /* The group card: the words of a group, to practice together or skip */
+  .card.is-group { border-color: var(--good); border-left-color: var(--good); }
+  .card.is-group .label { color: var(--good); }
+  .group-card { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; flex: 1 1 auto; min-height: 0; }
+  .group-card[hidden] { display: none; }
+  .gc-words { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; overflow: hidden; }
+  .gc-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 6px; border-radius: 999px; background: color-mix(in srgb, var(--good) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--good) 22%, var(--line)); font-size: 15px; }
+  .gc-chip img { width: 22px; height: 22px; }
+  .gc-chip b { font-weight: 600; }
+  .gc-chip.gc-more { color: var(--muted); padding-left: 10px; }
+  .gc-go { margin-top: auto; font: inherit; font-size: 18px; font-weight: 700; color: #fff; background: var(--good); border: 0; border-radius: 12px; padding: 13px; cursor: pointer; box-shadow: 0 2px 0 color-mix(in srgb, var(--good) 70%, #000); }
+  body.phone .gc-chip { font-size: 13px; }
+  body.phone .card.is-group .big-go { background: none; color: var(--accent); border: 2px solid color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: none; }
   .art-pick[hidden] { display: none; }
   .art-pick button { flex: 1; font: inherit; font-size: 24px; font-weight: 700; padding: 18px 0; border-radius: 12px; border: 2px solid currentColor; background: var(--card); cursor: pointer; transition: transform .08s ease, opacity .15s ease; }
   .art-pick button:active { transform: scale(.96); }
@@ -592,7 +605,7 @@ window.KW_V = '20261211190501';
   .gkb .r { display: flex; gap: 3px; justify-content: center; }
   /* English is typed: the language's own keys (umlauts, articles) fade back; - and ' stay */
   .gkb .r.fl button { transition: opacity .25s ease; }
-  .gkb.en-typing .r.fl button:not([data-k="-"]):not([data-k="'"]) { opacity: .28; }
+  .gkb.en-typing .r.fl button:not([data-k="-"]):not([data-k="'"]) { opacity: 0; pointer-events: none; }   /* gone, their places kept */
   .gkb .r.in { padding: 0 4.5%; }
   .gkb button { flex: 1 1 0; min-width: 0; height: 47px; padding: 0; border: 0; border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; font-size: 22px; line-height: 1;
     box-shadow: 0 1px 0 rgba(0, 0, 0, .28); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -645,6 +658,7 @@ window.KW_V = '20261211190501';
     <div class="voice-heard" id="voiceHeard"></div>
     <button type="button" class="type-instead" id="typeInstead">⌨ Type instead</button>
 
+    <div class="group-card" id="groupCard" hidden></div>
     <div class="art-pick" id="artPick" hidden><button type="button" data-a="der" class="ap-der">der</button><button type="button" data-a="die" class="ap-die">die</button><button type="button" data-a="das" class="ap-das">das</button></div>
     <div class="answer-area" id="answerArea">
       <div class="umlauts" id="umlauts">
@@ -764,27 +778,27 @@ window.KW_V = '20261211190501';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211190501"></script>
-<script src="a1.js?v=20261211190501"></script>
-<script src="a2.js?v=20261211190501"></script>
-<script src="icons.js?v=20261211190501"></script>
-<script src="audio.js?v=20261211190501"></script>
-<script src="audio-en.js?v=20261211190501"></script>
-<script src="sentences.js?v=20261211190501"></script>
-<script src="grammar.js?v=20261211190501"></script>
-<script src="groups.js?v=20261211190501"></script>
-<script src="verbs.js?v=20261211190501"></script>
-<script src="engine.js?v=20261211190501"></script>
-<script src="hebrew.js?v=20261211190501"></script>
-<script src="he-words.js?v=20261211190501"></script>
-<script src="he-groups.js?v=20261211190501"></script>
-<script src="audio-he.js?v=20261211190501"></script>
-<script src="es-words.js?v=20261211190501"></script>
-<script src="es-groups.js?v=20261211190501"></script>
-<script src="audio-es.js?v=20261211190501"></script>
-<script src="course.js?v=20261211190501"></script>
-<script src="intro.js?v=20261211190501"></script>
-<script src="app.js?v=20261211190501"></script>
-<script src="rounds.js?v=20261211190501"></script>
+<script src="words.js?v=20261211191130"></script>
+<script src="a1.js?v=20261211191130"></script>
+<script src="a2.js?v=20261211191130"></script>
+<script src="icons.js?v=20261211191130"></script>
+<script src="audio.js?v=20261211191130"></script>
+<script src="audio-en.js?v=20261211191130"></script>
+<script src="sentences.js?v=20261211191130"></script>
+<script src="grammar.js?v=20261211191130"></script>
+<script src="groups.js?v=20261211191130"></script>
+<script src="verbs.js?v=20261211191130"></script>
+<script src="engine.js?v=20261211191130"></script>
+<script src="hebrew.js?v=20261211191130"></script>
+<script src="he-words.js?v=20261211191130"></script>
+<script src="he-groups.js?v=20261211191130"></script>
+<script src="audio-he.js?v=20261211191130"></script>
+<script src="es-words.js?v=20261211191130"></script>
+<script src="es-groups.js?v=20261211191130"></script>
+<script src="audio-es.js?v=20261211191130"></script>
+<script src="course.js?v=20261211191130"></script>
+<script src="intro.js?v=20261211191130"></script>
+<script src="app.js?v=20261211191130"></script>
+<script src="rounds.js?v=20261211191130"></script>
 </body>
 </html>
