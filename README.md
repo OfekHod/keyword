@@ -30,6 +30,7 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `index.html`, `app.js` — the page and the interface.
 - `engine.js` — grading and the choice of the next card; `node test.js` runs its tests.
 - `words.js`, `a1.js`, `a2.js` — the vocabulary.
+- `intro.js` — a trial: three tips over the first cards of a new player. It only reads the page; delete the file and its script line to remove it. `?intro=1` shows it again.
 - `course.js` — the course chooser, and what the Hebrew course swaps in.
 - `hebrew.js` — Hebrew text helpers and the grading of a Hebrew answer (the switch `ACCEPT_TRANSLITERATION` is at its top).
 - `he-words.js`, `he-groups.js` — the Hebrew vocabulary and its word groups; `node he-check.js` validates them.
