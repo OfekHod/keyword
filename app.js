@@ -397,7 +397,7 @@
   // played by an audio element of their own: a phone lets that sound once a
   // touch has started it, and keeps it sounding where tones made live are
   // silenced (the ring switch of an iPhone mutes those).
-  const fx = { el: null, woke: false, clips: {} };
+  const fx = { els: {}, pending: null, until: 0 };
   function fxClip(notes, shape, len, peak) {
     const rate = 22050, n = Math.floor(rate * len), pcm = new Int16Array(n);
     notes.forEach(function (note) {
@@ -421,15 +421,39 @@
   }
   window.kwClip = fxClip;   // for tests
   window.kwClass = function (text) { return loadDict().then(function () { return analyseClassText(text); }); };   // for tests
+  // Each answer sound has an audio element of its own with a fixed source,
+  // made ready ("primed") by the first touches. A phone only lets a sound
+  // start from the lift of a finger, and the keys of the game's keyboard act
+  // on the press: so a sound that was refused there is kept for a moment and
+  // started by the lift that follows.
+  function fxEl(name) {
+    if (fx.els[name]) return fx.els[name];
+    const uri = name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
+    let src = uri;
+    try {
+      const bin = atob(uri.split(',')[1]), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      src = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+    } catch (e) { /* the data address will do */ }
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = src;
+    fx.els[name] = el;
+    return el;
+  }
+  function fxStart(name) {
+    const el = fxEl(name);
+    el.real = true;
+    el.muted = false;
+    try { el.currentTime = 0; } catch (e) { /* not loaded yet */ }
+    const p = el.play();
+    if (p && p.then) p.then(function () { el.primed = true; }, function () {});
+  }
   function fxPlay(name) {
     if (!COARSE) return false;
     try {
-      fx.el = fx.el || new Audio();
-      if (!fx.clips[name]) fx.clips[name] = name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
-      fx.el.src = fx.clips[name];
-      fx.el.currentTime = 0;
-      const p = fx.el.play();
-      if (p && p.catch) p.catch(function () {});
+      fxStart(name);
+      fx.pending = { name: name, at: Date.now() };
       fx.until = Date.now() + (name === 'chime' ? 440 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
     } catch (e) { return false; }
@@ -439,15 +463,35 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) { audio = audio || new Ctx(); if (audio.state === 'suspended') audio.resume(); }
-      if (fx.woke || !COARSE) return;
-      fx.el = fx.el || new Audio();
-      fx.woke = true;
-      fx.el.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
-      const p = fx.el.play();
-      if (p && p.catch) p.catch(function () { fx.woke = false; });
-    } catch (e) { fx.woke = false; }
+      if (!COARSE) return;
+      // the sound of the press that came just before this lift, if the phone did not let it start
+      const pend = fx.pending;
+      if (pend && Date.now() - pend.at < 900) {
+        if (fxEl(pend.name).paused) { fxStart(pend.name); fx.until = Date.now() + 520; }   // refused at the press: now
+        else fx.pending = null;   // it is sounding
+        return;
+      }
+      fx.pending = null;
+      if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
+      ['chime', 'buzz'].forEach(function (name) {
+        const el = fxEl(name);
+        if (el.primed || el.priming) return;
+        el.priming = true;
+        el.real = false;
+        el.muted = true;
+        const p = el.play();
+        const after = function (ok) {
+          el.priming = false;
+          if (el.real) return;   // a real sound took over meanwhile
+          try { el.pause(); el.currentTime = 0; } catch (e) { /* ignore */ }
+          el.muted = false;
+          if (ok) el.primed = true;
+        };
+        if (p && p.then) p.then(function () { after(true); }, function () { after(false); }); else after(true);
+      });
+    } catch (e) { /* no sound available */ }
   }
-  ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, fxWake, true); });
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, fxWake, true); });
   function chime() {
     if (!data.sound) return;
     if (fxPlay('chime')) return;
