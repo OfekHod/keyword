@@ -4012,7 +4012,24 @@
     document.querySelector('main').addEventListener('scroll', function () { straighten(false); }, { passive: true });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { straighten(true); setTimeout(function () { straighten(true); }, 300); } });
     ['pageshow', 'resize', 'orientationchange', 'focus'].forEach(function (t) { window.addEventListener(t, function () { straighten(t !== 'resize' && t !== 'focus'); }); });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { straighten(false); });
+    // The page must never be zoomed or panned: two thumbs on the keys at once are a pinch for the phone, and a
+    // zoomed page shows the whole game shifted to the side. A pinch is refused; a zoom that happened anyway is undone.
+    const meta = document.querySelector('meta[name="viewport"]'), metaWas = meta ? meta.getAttribute('content') : '';
+    const unzoom = function () {
+      const vv = window.visualViewport;
+      if (!vv || !meta || !(Math.abs(vv.scale - 1) > 0.01 || vv.offsetLeft > 1)) return;
+      meta.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+      setTimeout(function () { meta.setAttribute('content', metaWas + ', maximum-scale=1, user-scalable=no'); straighten(false); }, 60);
+    };
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
+    document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+    if (meta) meta.setAttribute('content', metaWas + ', maximum-scale=1, user-scalable=no');
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () { straighten(false); unzoom(); });
+      window.visualViewport.addEventListener('scroll', unzoom);
+    }
+    document.addEventListener('touchend', function () { setTimeout(unzoom, 50); }, { passive: true });
+    setInterval(unzoom, 1500);
     let sw = null;
     const area = document.querySelector('main');
     const shown = function () { return $('pastBox').hidden ? $('card') : ($('pastBox').lastChild || $('card')); };
