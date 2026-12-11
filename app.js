@@ -1105,6 +1105,9 @@
   function revealIntro(known) {
     const word = current.word;
     current.stage = 'reveal';
+    // The word has been met from here on, however this card is left (a skip,
+    // a tap, the voice being interrupted): it does not come as new again.
+    if (!data.state.shown[word.id]) { E.markShown(data.state, word.id, data.params); save(); }
     if (known) {
       E.DIRS.forEach(function (d) {
         const c = E.card(data.state, word.id, d);
@@ -1121,7 +1124,9 @@
     showIcon(word);
     setSub(meanings(word));
     $('sub').className = 'sub gold'; // the translation is always shown in gold
-    showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
+    // Not known: the meaning is typed first (it is on the card), the German word after that. Both can be skipped.
+    if (!known && !voiceOn()) { current.stage = 'meaning'; showAnswerBox(false, 'Type the ENGLISH meaning · or Enter to skip'); }
+    else showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
     goLabel('continue');
   }
 
@@ -2250,7 +2255,7 @@
   let pastAt = -1, pastBack = null;
   function keepCard() {
     const card = $('card');
-    if (!(mode === 'feedback' || (mode === 'intro' && current && current.stage === 'reveal'))) return;
+    if (!(mode === 'feedback' || (mode === 'intro' && current && (current.stage === 'reveal' || current.stage === 'meaning')))) return;
     const copy = card.cloneNode(true);
     copy.removeAttribute('id');
     copy.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
@@ -2737,12 +2742,23 @@
       revealIntro(g === 'correct' || g === 'almost');
       return;
     }
+    if (current.stage === 'meaning') {
+      const g = input.value.trim() === '' ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
+      if (g !== 'skip' && g !== 'correct' && g !== 'almost') {
+        $('copyMsg').textContent = 'Not the meaning yet. It is written above in gold. Or clear the box and press Enter to skip.';
+        input.select();
+        return;
+      }
+      current.stage = 'reveal';
+      showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
+      return;
+    }
     if (input.value.trim() !== '' && !exactCopy(word, input.value)) {
       $('copyMsg').textContent = 'Not identical yet. Compare it with the word above: article, capitals and umlauts, or clear the box and press Enter to skip.';
       input.select();
       return;
     }
-    E.markShown(data.state, word.id, data.params);
+    if (!data.state.shown[word.id]) E.markShown(data.state, word.id, data.params);
     next();
   }
 
@@ -3176,7 +3192,7 @@
       chain([function () { return wait(known ? 700 : 300); }, function () { return sayEn(word); }, function () { return wait(250); }, model,
         function () { return wait(450); }]).then(function (ok) {
         if (!ok || current !== cur) return;
-        voiceRepeat(word, function () { E.markShown(data.state, word.id, data.params); next(); });
+        voiceRepeat(word, function () { if (!data.state.shown[word.id]) E.markShown(data.state, word.id, data.params); next(); });
         $('sub').className = 'sub gold';
         $('sub').textContent = meanings(word);
       });
