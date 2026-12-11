@@ -251,10 +251,19 @@
     try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }
   // Priority words: the owner's notes plus anything marked as a class word.
+  // A line of notes that is a sentence, not a word or a short phrase: four
+  // words or more (an article aside), or three with a common verb form in them.
+  function sentenceLike(de) {
+    const ws = String(de || '').trim().replace(/^(der|die|das)\s+/i, '').split(/\s+/).filter(Boolean);
+    return ws.length >= 4 || (ws.length >= 3 && ws.some(function (x) { return /^(ist|bin|bist|sind|seid|war|hat|habe|hast|haben|kann|muss|will|geht|gehe|macht|mache)$/i.test(x); }));
+  }
   function rebuildWords() {
     const taken = {};
     BASE.forEach(function (w) { taken[w.id] = true; });
-    data.custom = data.custom.filter(function (w) { return !taken[w.id]; });
+    // A whole sentence that was once taken from pasted notes as a "word" is dropped, unless it is already being learned.
+    const met = {};
+    ((data.state && data.state.introduced) || []).forEach(function (id) { met[id] = true; });
+    data.custom = data.custom.filter(function (w) { return !taken[w.id] && (met[w.id] || !sentenceLike(w.de)); });
     WORDS = BASE.concat(data.custom);
     byId = {}; prio = {}; a1Pool = {}; a2Pool = {}; literal = null;
     WORDS.forEach(function (w) {
@@ -4294,7 +4303,7 @@
       // a phrase is only taken whole when it exists as written ("wie viele", "zum Beispiel")
       const found = phrase ? (entriesFor(foldKey(de)).length ? matchWord(de) : null) : matchWord(de);
       if (found) take(found, de);
-      else if (en.length) propose({ kind: 'new', de: de, art: art, en: en }, 'n:' + de.toLowerCase());
+      else if (en.length && !(phrase && sentenceLike(de))) propose({ kind: 'new', de: de, art: art, en: en }, 'n:' + de.toLowerCase());
       else if (phrase) {
         // A sentence or free text: each word on its own.
         de.split(/[^A-Za-zÄÖÜäöüß-]+/).forEach(function (tok) {
