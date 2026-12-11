@@ -718,6 +718,15 @@
       });
     }
     collect(true);
+    // Nothing is free in the direction of this run, but the other direction
+    // has cards waiting (the German of words known at first sight): the run
+    // ends rather than waking cards that rest.
+    if (!learning.length && !known.length && only1 && state.first && Object.keys(state.first).length) {
+      const was = only1;
+      only1 = null;
+      collect(true);
+      if (learning.length || known.length) state.run.left = 0; else only1 = was;
+    }
     // Nothing but resting cards is free: one of them is asked early.
     if (!learning.length && !known.length) collect(true, true);
     if (!learning.length && !known.length) collect(false);
@@ -836,6 +845,15 @@
     while (out.length < count && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0].id);
     return out;
   }
+  // The meaning of a new word was known at first sight: that direction is
+  // proven (it starts at the mastered confidence), the German side starts at
+  // the confidence of a known word and is what is asked next.
+  function knownAtSight(state, wordId, params) {
+    const d = card(state, wordId, 'd2e'), g = card(state, wordId, 'e2d');
+    if (g) g.c = Math.max(conf(g, params), params.knownConfidence);
+    if (d) d.c = Math.max(conf(d, params), g ? params.masteredAt : params.knownConfidence);   // a one-way word has nothing else to prove: it takes the usual road
+    if (d && g) { d.t = d.t || clock(); state.first = state.first || {}; state.first[wordId] = true; }
+  }
   function adopt(state, wordId, confidence, oneWay) {
     if (state.introduced.indexOf(wordId) >= 0) return false;
     state.introduced.push(wordId);
@@ -883,7 +901,8 @@
     if (gradeName === 'wrong') delete state.proof[wordId];
     const gapped = fading && !!c.t && daysSince(c) >= Math.max(0, params.gapShare) * h;
     // Asked again within moments, the answer is still fresh in mind: a smaller gain.
-    const quick = params.quickWindow > 0 && !!rested && clock() - rested < params.quickWindow * 60000;
+    const quick = params.quickWindow > 0 && !!rested && clock() - rested < params.quickWindow * 60000 &&
+      !(state.first && state.first[wordId]);   // not for the one answer a word known at first sight still owes
     // Mastered once and faded since: relearning is quicker than learning.
     const was = !!(state.ever && state.ever[wordId]) && !isMastered(state, wordId, params);
     const gain = Math.min(1, Math.max(0, params.gain - (less > 0 ? less : 0)) * (quick ? Math.min(1, Math.max(0, params.quickFactor)) : 1) * (boost > 0 ? boost : 1) * (was && params.rustyBoost > 1 ? params.rustyBoost : 1));
@@ -922,6 +941,14 @@
       if (gradeName === 'correct') (state.run.done = state.run.done || []).push(wordId);
     }
     remember(state, wordId, params);
+    // A word known at first sight has only its German left to prove: the
+    // first right answer that brings it to the mastered confidence masters
+    // the word there and then, without the rest that other words need. A
+    // wrong answer makes it a word like any other.
+    if (state.first && state.first[wordId]) {
+      if (gradeName === 'wrong') delete state.first[wordId];
+      else if (gradeName === 'correct' && thresholdMet(state, wordId, params)) { state.proof[wordId] = true; delete state.first[wordId]; }
+    }
     state.ever = state.ever || {};
     if (isMastered(state, wordId, params)) state.ever[wordId] = true;
     return { before: before, after: c.c, blocked: c.block > clock(), refunded: refunded, quick: quick && (gradeName === 'correct' || gradeName === 'almost'), halfLife: fading ? halfLife(c, params) : 0 };
@@ -1039,7 +1066,7 @@
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
-    isFriend: isFriend, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
+    isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
     focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };

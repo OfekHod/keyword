@@ -890,5 +890,25 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('German words are shown as before', E.display(byId['Haus']), 'das Haus');
 })();
 
+// ---- a word known at first sight: one right German answer masters it
+(function () {
+  const P2 = Object.assign({}, E.DEFAULTS);
+  let st = E.newState();
+  E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
+  check('known at first sight: the meaning starts mastered, the German at the known confidence',
+    [E.conf(E.card(st, 'Haus', 'd2e'), P2) >= P2.masteredAt, Math.round(100 * E.conf(E.card(st, 'Haus', 'e2d'), P2)), E.isMastered(st, 'Haus', P2)], [true, 80, false]);
+  E.answer(st, 'Haus', 'e2d', 'correct', P2);
+  check('one right German answer: a close friend at once, without the rest', [E.isMastered(st, 'Haus', P2), E.rank(st, 'Haus', 'e2d', P2)], [true, 'close']);
+  st = E.newState();
+  E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
+  E.answer(st, 'Haus', 'e2d', 'wrong', P2);
+  E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2);
+  check('a wrong German answer: the shortcut is gone, the word takes the usual road', [!!(st.first && st.first.Haus), E.isMastered(st, 'Haus', P2)], [false, false]);
+  st = E.newState();
+  E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
+  E.answer(st, 'Haus', 'e2d', 'almost', P2);
+  check('an answer that was not clean does not master it yet', E.isMastered(st, 'Haus', P2), false);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

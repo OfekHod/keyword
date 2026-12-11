@@ -1223,10 +1223,7 @@
     // a tap, the voice being interrupted): it does not come as new again.
     if (!data.state.shown[word.id]) { E.markShown(data.state, word.id, data.params); save(); }
     if (known) {
-      E.DIRS.forEach(function (d) {
-        const c = E.card(data.state, word.id, d);
-        if (c) c.c = Math.max(E.conf(c, data.params), data.params.knownConfidence);
-      });
+      E.knownAtSight(data.state, word.id, data.params);   // the meaning is proven; the German side is asked once
       save();
       chime();
       setCard('is-new is-known-new');
@@ -2885,7 +2882,7 @@
     a.retry = null;
     if (!tries) {
       a.queue.shift();
-      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { a.won++; a.right = (a.right || 0) + 1; }
+      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; }
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
     const over = !a.retry && !a.queue.length;
