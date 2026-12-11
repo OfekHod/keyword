@@ -1466,7 +1466,9 @@
     pair.appendChild(wordWithSound(word, toGerman ? 'gold' : ''));
     pair.appendChild(document.createTextNode(' — '));
     pair.appendChild(el('span', toGerman ? '' : 'gold', meanings(word)));
-    if (toGerman) notes.appendChild(pair);   // after a German prompt the meanings stand on the answer line itself
+    // After a German prompt the meanings stand on the answer line itself; after an English one the card
+    // already shows both sides (the prompt and the answer line). Only Hebrew keeps the line, for how the word sounds.
+    if (toGerman && HE) notes.appendChild(pair);
     if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', 'Typed as it sounds, in Latin letters. In Hebrew letters: ' + word.de));
     if (r.confusedWith) {
       const other = r.confusedWith;
