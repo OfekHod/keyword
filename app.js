@@ -2294,6 +2294,17 @@
       b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);
       b.classList.toggle('kb-next', guide === b.dataset.k);
     });
+    // A word that is copied from the card: the moment its last letter is typed, the reward sounds and the game goes on by itself.
+    const box = $('answer');
+    if (guide === 'go' && current && current.autoAt !== box.value && exactCopy(current.word, box.value)) {
+      const cur = current, val = box.value, m = mode;
+      cur.autoAt = val;
+      setTimeout(function () {
+        if (current !== cur || mode !== m || box.value !== val || anyDialogOpen()) return;
+        chime();
+        enterAction();
+      }, 260);
+    } else if (current && guide !== 'go') current.autoAt = null;
   }
   // While a word that is in sight is being copied (the German or Hebrew word
   // of a new-word card, the copy box after an answer), the key to press next
