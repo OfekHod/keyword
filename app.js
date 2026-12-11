@@ -1246,13 +1246,18 @@
     const row = $('correctRow');
     row.textContent = '';
     if (toGerman && word.art) row.appendChild(el('span', r.articleWrong || r.articleMissing ? 'fix' : '', word.art + ' '));
-    if (!showMarks || r.empty) { row.appendChild(el('span', '', r.target)); return; }
-    r.ops.forEach(function (op) {
+    if (!showMarks || r.empty) row.appendChild(el('span', '', r.target));
+    else r.ops.forEach(function (op) {
       if (op.kind === 'extra') return;
       if (op.kind === 'sub' || op.kind === 'swap' || op.kind === 'miss' || (op.kind === 'case' && r.caseWrong)) row.appendChild(el('span', 'fix', op.t));
       else if (op.kind === 'case' || op.kind === 'plain') row.appendChild(el('span', 'note', op.t));
       else row.appendChild(el('span', '', op.t));
     });
+    // A meaning: the word's other meanings follow it on the same line, in the plain text colour.
+    if (!toGerman) {
+      const others = word.en.filter(function (m) { return lo(m) !== lo(r.target); });
+      if (others.length) row.appendChild(el('span', 'more', ' / ' + others.join(' / ')));
+    }
   }
 
   function submit(heard) {
@@ -1398,7 +1403,7 @@
     pair.appendChild(wordWithSound(word, toGerman ? 'gold' : ''));
     pair.appendChild(document.createTextNode(' — '));
     pair.appendChild(el('span', toGerman ? '' : 'gold', meanings(word)));
-    notes.appendChild(pair);
+    if (toGerman) notes.appendChild(pair);   // after a German prompt the meanings stand on the answer line itself
     if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', 'Typed as it sounds, in Latin letters. In Hebrew letters: ' + word.de));
     if (r.confusedWith) {
       const other = r.confusedWith;
@@ -2814,7 +2819,6 @@
     pair.appendChild(wordWithSound(word, ''));
     pair.appendChild(document.createTextNode(' — '));
     pair.appendChild(el('span', 'gold', meanings(word)));
-    notes.appendChild(pair);
     notes.appendChild(el('div', '', !tries && right ? 'Added to your words in play · starts at ' + pct(data.params.knownConfidence) :
       a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.')).id = 'advNote';
     if (over) notes.appendChild(el('div', '', a.summary)).id = 'advSum';

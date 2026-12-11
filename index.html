@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211104543';
+window.KW_V = '20261211104843';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -323,6 +323,7 @@ window.KW_V = '20261211104543';
   .v .extra { color: var(--bad); text-decoration: line-through; }
   .v .fix { color: var(--good); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .v .note { color: var(--note); font-weight: 700; }
+  .v .more { color: var(--ink); font-weight: 400; }
   .v .none { color: var(--muted); font-family: inherit; font-size: 18px; }
   .notes { margin-top: 12px; color: var(--muted); font-size: 14px; }
   .notes div + div { margin-top: 2px; }
@@ -707,21 +708,21 @@ window.KW_V = '20261211104543';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211104543"></script>
-<script src="a1.js?v=20261211104543"></script>
-<script src="a2.js?v=20261211104543"></script>
-<script src="icons.js?v=20261211104543"></script>
-<script src="audio.js?v=20261211104543"></script>
-<script src="audio-en.js?v=20261211104543"></script>
-<script src="sentences.js?v=20261211104543"></script>
-<script src="grammar.js?v=20261211104543"></script>
-<script src="groups.js?v=20261211104543"></script>
-<script src="verbs.js?v=20261211104543"></script>
-<script src="engine.js?v=20261211104543"></script>
-<script src="hebrew.js?v=20261211104543"></script>
-<script src="he-words.js?v=20261211104543"></script>
-<script src="he-groups.js?v=20261211104543"></script>
-<script src="course.js?v=20261211104543"></script>
-<script src="app.js?v=20261211104543"></script>
+<script src="words.js?v=20261211104843"></script>
+<script src="a1.js?v=20261211104843"></script>
+<script src="a2.js?v=20261211104843"></script>
+<script src="icons.js?v=20261211104843"></script>
+<script src="audio.js?v=20261211104843"></script>
+<script src="audio-en.js?v=20261211104843"></script>
+<script src="sentences.js?v=20261211104843"></script>
+<script src="grammar.js?v=20261211104843"></script>
+<script src="groups.js?v=20261211104843"></script>
+<script src="verbs.js?v=20261211104843"></script>
+<script src="engine.js?v=20261211104843"></script>
+<script src="hebrew.js?v=20261211104843"></script>
+<script src="he-words.js?v=20261211104843"></script>
+<script src="he-groups.js?v=20261211104843"></script>
+<script src="course.js?v=20261211104843"></script>
+<script src="app.js?v=20261211104843"></script>
 </body>
 </html>
