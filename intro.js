@@ -14,6 +14,8 @@
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   const fresh = force || !(read(SEEN) || read(CO.store));   // not seen before, and no progress yet
+  const touchEarly = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || /[?&]phone=1/.test(location.search);
+  if (fresh && touchEarly) root.KW_QUIET = true;   // the game says no word while the tips cover its first card
 
   const touch = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || /[?&]phone=1/.test(location.search);
   const go = touch ? 'Continue' : 'Enter';
@@ -112,7 +114,14 @@
     wrap.className = 'kw-intro-full';
     wrap.setAttribute('role', 'dialog');
     let at = 0;
-    const end = function () { wrap.remove(); root.removeEventListener('keydown', keys, true); };
+    const end = function () {
+      wrap.remove();
+      root.removeEventListener('keydown', keys, true);
+      // the card is seen now: its word is said, as it would have been
+      root.KW_QUIET = false;
+      const hear = document.getElementById('touchHear');
+      if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
+    };
     const keys = function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); step2(); } };
     const step2 = function () { if (at >= STEPS.length - 1) end(); else { at++; draw(); } };
     function draw() {
@@ -165,7 +174,7 @@
   }
   // "Start over" in the game: a new beginning, so the tips come again.
   root.addEventListener('kw-start-over', function () {
-    if (touch) { setTimeout(slides, 300); return; }
+    if (touch) { root.KW_QUIET = true; setTimeout(slides, 300); return; }
     finish();
     done = false; step = -1; presses = 0; box = null;
     setTimeout(start, 500);

@@ -365,7 +365,7 @@
   let sayWait = null;
   function say(word) {
     if (sayWait) { clearInterval(sayWait); sayWait = null; }
-    if (data.muted) return;
+    if (data.muted || window.KW_QUIET) return;   // KW_QUIET: the first-minute tips cover the card (intro.js)
     if (!speaking()) { sayNow(word); return; }
     const until = Date.now() + 4000;
     sayWait = setInterval(function () {
@@ -376,7 +376,7 @@
     }, 60);
   }
   function sayNow(word) {
-    if (data.muted) return;
+    if (data.muted || window.KW_QUIET) return;
     if (!AUDIO[word.id] && navigator.onLine !== false) {
       playUrl(liveUrl(E.display(word), FL)).then(function (ok) { if (ok === false) speak(E.display(word)); });
       return;
@@ -4912,9 +4912,9 @@
     data.art = { due: [] };
     rebuildWords();
     save();
-    next();
     // the first-minute tips and the rounds (intro.js, rounds.js) begin again too
     try { window.dispatchEvent(new Event('kw-start-over')); } catch (e) { /* an old browser: they stay as they were */ }
+    next();
   }
   let overTimer = null;
   $('startOver').addEventListener('click', function () {
