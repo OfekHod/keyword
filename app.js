@@ -1003,6 +1003,7 @@
 
   function next() {
     endHold();
+    drill = null;   // leaving the card (a skip included) ends a practice both ways
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
     if (mode === 'history') historyClose();
@@ -1367,7 +1368,21 @@
     $('keyTab').hidden = false;
     renderStats();
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
-    if (!voice && (toGerman ? r.grade !== 'correct' : r.grade === 'wrong')) { startCopy(); renderOffer(); }
+    const missed = toGerman ? r.grade !== 'correct' : r.grade === 'wrong';
+    // A stranger, a frenemy or a word that lost touch, got wrong: it is
+    // practiced both ways in turn (the other side first, then this one, and
+    // so on) until two answers in a row are right at the first try.
+    if (!current.practice) {
+      drill = null;
+      if (!voice && r.grade === 'wrong' && E.card(data.state, word.id, 'e2d') && E.card(data.state, word.id, 'd2e') &&
+          /^(stranger|trouble|rusty)$/.test(E.rank(data.state, word.id, dir, data.params))) drill = { id: word.id, dir: toGerman ? 'd2e' : 'e2d', streak: 0 };
+    } else if (drill && drill.id === word.id) {
+      drill.streak = !missed && !current.second ? drill.streak + 1 : 0;
+      drill.dir = toGerman ? 'd2e' : 'e2d';
+      if (drill.streak >= 2) { drill = null; addVerdict('twice in a row: practice done'); }
+      else { addVerdict(drill.streak + ' of 2 in a row'); goLabel('practice the other way'); }
+    }
+    if (!voice && missed) { startCopy(); renderOffer(); }
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
@@ -1889,6 +1904,8 @@
   // time, down to none. The colours cannot be used to try letters for free.
   function backspaced() {
     if (mode !== 'question' || !current || !current.word || current.gram || current.sent || !typing() || $('answer').value === '') return;
+    if (current.backRun) return;   // one stretch of deleting counts once; it counts again after a new letter
+    current.backRun = true;
     current.backs = (current.backs || 0) + 1;
   }
   // ---- a frenemy's wrong letters
@@ -2787,13 +2804,14 @@
 
   // The same card again as a fresh question, answer hidden. It repeats until
   // it is answered correctly once.
+  let drill = null;   // practice of a missed word both ways in turn: { id, dir of the next card, right answers in a row }
   function startRecall() {
-    const word = current.word, toGerman = current.dir === 'e2d';
+    const word = current.word, toGerman = (drill && drill.id === word.id ? drill.dir : current.dir) === 'e2d';
     slideCard();
     setCard('');
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
-    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + (toGerman ? 'English → German' : 'German → English') + ' · practice';
+    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + (toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? ' both ways · ' + drill.streak + '/2 in a row' : '');
     renderOffer();   // the invite belonged to the answer before
     if (!voiceOn()) setSub(toGerman ? 'Type the German word from memory' + (word.art ? ' with its article (der, die, das)' : '') : 'Type the meaning from memory');
   }
@@ -3269,7 +3287,7 @@
     else if (mode === 'question') submit();
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
-    else if (mode === 'feedback') next();
+    else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
   function goLabel(text) {
@@ -3803,6 +3821,7 @@
   $('answer').addEventListener('input', function (e) {
     const box = $('answer');
     if (/^delete/.test((e && e.inputType) || '')) return;
+    if (current) current.backRun = false;   // a letter was typed: the next backspace is a new one
     if (dupSwallow(box)) return;
     let v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart;
     if (/ {2,}/.test(v) || /^ /.test(v)) {
