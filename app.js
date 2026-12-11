@@ -1444,6 +1444,7 @@
   function correctRow(r, word, toGerman, showMarks) {
     const row = $('correctRow');
     row.textContent = '';
+    row.classList.remove('plain');
     if (toGerman && word.art) row.appendChild(el('span', ((r.articleWrong || r.articleMissing ? 'fix ' : '') + gCls(word)).trim(), word.art + ' '));
     if (!showMarks || r.empty) row.appendChild(el('span', '', r.target));
     else r.ops.forEach(function (op) {
@@ -1593,6 +1594,8 @@
     $('typedKey').hidden = identical || r.empty;
     $('typedRow').hidden = identical || r.empty;
     correctRow(r, word, toGerman, showMarks);
+    // A clean right answer, either way: written like the meaning of a new word (the card font, soft gold), not letter by letter
+    $('correctRow').classList.toggle('plain', identical);
 
     const notes = $('notes');
     notes.textContent = '';
@@ -1886,6 +1889,7 @@
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : r.said));
     row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = toGerman ? c.de : c.en;
+    $('correctRow').classList.remove('plain');
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · nothing changes'));
@@ -3011,6 +3015,7 @@
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : said));
     row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = it.gaps.join(' … ');
+    $('correctRow').classList.remove('plain');
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
