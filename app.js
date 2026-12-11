@@ -3468,6 +3468,7 @@
     if (HE) {
       // The Hebrew keys, in the places of the standard Israeli layout. They show when a
       // Hebrew answer is typed (kbLayout); the Latin rows when an English one is.
+      rows[0].keys = ["'", '-'];   // English answers need no umlauts and no articles
       rows.slice(0, 4).forEach(function (row) { row.cls = (row.cls ? row.cls + ' ' : '') + 'lat'; });
       rows.splice(4, 0,
         { keys: ["'", '-', '"'], cls: 'heb top' },

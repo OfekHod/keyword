@@ -50,6 +50,8 @@
     '.translit[hidden] { display: none; }' +
     'body.phone .translit { font-size: 14px; margin: 0 0 2px; }' +
     '.field[hidden], #tabs button[hidden], #pasteBox[hidden] { display: none !important; }' +
+    'body.course-he #prompt, body.course-he #typedRow, body.course-he #correctRow { text-align: left; }' +
+    '.notes b[dir="rtl"] { font-size: 1.35em; font-weight: 600; }' +
     '.notes .tr { color: var(--muted); font-style: italic; }' +
     'body.course-he .prompt, body.course-he .gcard b, body.course-he .wordlist .row > span:nth-child(2) { font-family: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif; }' +
     'body.course-he .prompt:not(.listening):not(.sentence) { line-height: 1.5; }' +
