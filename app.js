@@ -435,7 +435,7 @@
   // started by the lift that follows.
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
-    const uri = name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
+    const uri = name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
     let src = uri;
     try {
       const bin = atob(uri.split(',')[1]), bytes = new Uint8Array(bin.length);
@@ -461,7 +461,7 @@
     try {
       fxStart(name);
       fx.pending = { name: name, at: Date.now() };
-      fx.until = Date.now() + (name === 'chime' ? 440 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
+      fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
     } catch (e) { return false; }
   }
@@ -480,7 +480,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz'].forEach(function (name) {
+      ['chime', 'buzz', 'nope'].forEach(function (name) {
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -546,6 +546,32 @@
         gain.connect(audio.destination);
         osc.start(t);
         osc.stop(t + 0.32);
+      });
+    } catch (e) { /* no sound available */ }
+  }
+
+  // A softer, shorter "not this": a wrong guess at a new word, a copy that is not the word yet.
+  function nope() {
+    if (!data.sound) return;
+    if (fxPlay('nope')) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime;
+      [[392, 0], [293.7, 0.07]].forEach(function (note) {   // G4, then D4
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = note[0];
+        const t = now + note[1];
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(t);
+        osc.stop(t + 0.22);
       });
     } catch (e) { /* no sound available */ }
   }
@@ -1317,7 +1343,7 @@
     $('prompt').textContent = E.display(word);
     translit(word);
     setSub('Do you know it already? Type the English meaning, or press Enter to see it');
-    showAnswerBox(false, 'Your guess');
+    showAnswerBox(false, 'Type your guess');
     goLabel('check');
     $('keyTab').hidden = false;
     if (voiceOn()) voiceIntro(); else say(word);
@@ -2322,7 +2348,6 @@
       if (HE && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
       if (low.indexOf(had) !== 0) continue;
       if (low.length === had.length) return 'go';
-      if (!had && ART_SP.test(low)) return low.match(ART_SP)[1];
       const ch = t.charAt(had.length);
       return HE ? ch : ch.toLowerCase();
     }
@@ -2982,7 +3007,7 @@
     $('prompt').title = '';
     const first = !tries && data.adv.queue.length === data.adv.total;
     setSub(tries ? 'Once more from memory: type the English meaning' : 'A word from outside your list. Guess the English meaning: right, and it joins your words');
-    showAnswerBox(false, tries ? '' : 'Your guess');
+    showAnswerBox(false, tries ? '' : 'Type your guess');
     if (tries) {   // on its practice card the word can be taken into the game without another guess
       const add = el('button', 'flag adv-take', COARSE ? 'Add to my words' : 'Add to my words · F9');
       add.type = 'button';
@@ -3139,6 +3164,7 @@
     const input = $('answer'), word = current.word;
     if (current.stage === 'guess') {
       const g = input.value.trim() === '' ? null : E.grade(word, 'd2e', input.value, WORDS).grade;
+      if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
       revealIntro(g === 'correct' || g === 'almost');
       return;
     }
@@ -3146,7 +3172,7 @@
       const g = input.value.trim() === '' ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g !== 'skip' && g !== 'correct' && g !== 'almost') {
         $('copyMsg').textContent = 'Not the meaning yet. It is written above in gold. Or clear the box and press Enter to skip.';
-        input.select();
+        nope(); input.select();
         return;
       }
       current.stage = 'reveal';
@@ -3155,7 +3181,7 @@
     }
     if (input.value.trim() !== '' && !exactCopy(word, input.value)) {
       $('copyMsg').textContent = tx('Not identical yet. Compare it with the word above: article, capitals and umlauts, or clear the box and press Enter to skip.');
-      input.select();
+      nope(); input.select();
       return;
     }
     if (!data.state.shown[word.id]) E.markShown(data.state, word.id, data.params);
@@ -3169,13 +3195,13 @@
     if (current.gram) {
       if (input.value.trim() === '' || gradeGrammar(current.gram, input.value, false)) { grammarRecall(); return; }
       $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or clear the box and press Enter to skip.';
-      input.select();
+      nope(); input.select();
       return;
     }
     if (current.write) {   // the German word after a right meaning: nothing follows it
       if (input.value.trim() === '' || exactCopy(word, input.value)) { if (drill && drill.id === word.id) startRecall(); else next(); return; }   // a practice in turns goes on
       $('copyMsg').textContent = tx('Not identical yet. Compare it with the German word above, or clear the box and press Enter to go on.');
-      input.select();
+      nope(); input.select();
       return;
     }
     if (input.value.trim() === '') { startRecall(); return; }
@@ -3183,12 +3209,12 @@
       const g = E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g === 'correct' || g === 'almost') { startRecall(); return; }
       $('copyMsg').textContent = 'Not the meaning yet. Compare it with the green one, or clear the box and press Enter to skip.';
-      input.select();
+      nope(); input.select();
       return;
     }
     if (exactCopy(word, input.value)) { startRecall(); return; }
     $('copyMsg').textContent = tx('Not identical yet. Compare it with the green word: article, capitals and umlauts, or clear the box and press Enter to skip.');
-    input.select();
+    nope(); input.select();
   }
 
   // The same card again as a fresh question, answer hidden. It repeats until

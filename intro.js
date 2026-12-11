@@ -40,6 +40,18 @@
     '.kw-intro b { display: block; font-size: 16px; margin-bottom: 4px; }' +
     '.kw-intro .kw-intro-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; opacity: .9; }' +
     '.kw-intro-full { position: fixed; inset: 0; z-index: 45; background: var(--bg, #f6f5f1); color: var(--ink, #222); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 26px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }' +
+    '.kw-intro-full .kw-stage { position: relative; width: 100%; max-width: 440px; overflow: visible; }' +
+    '.kw-intro-full .kw-page { display: flex; flex-direction: column; align-items: center; width: 100%; }' +
+    '.kw-intro-full .kw-page.out { position: absolute; left: 0; top: 0; pointer-events: none; }' +
+    '.kw-intro-full .kw-page.in-l { animation: kwInL .34s cubic-bezier(.2, .8, .2, 1) both; }' +
+    '.kw-intro-full .kw-page.in-r { animation: kwInR .34s cubic-bezier(.2, .8, .2, 1) both; }' +
+    '.kw-intro-full .kw-page.out-l { animation: kwOutL .3s ease-in both; }' +
+    '.kw-intro-full .kw-page.out-r { animation: kwOutR .3s ease-in both; }' +
+    '@keyframes kwInL { from { transform: translateX(70vw); opacity: 0; } to { transform: none; opacity: 1; } }' +
+    '@keyframes kwInR { from { transform: translateX(-70vw); opacity: 0; } to { transform: none; opacity: 1; } }' +
+    '@keyframes kwOutL { to { transform: translateX(-70vw); opacity: 0; } }' +
+    '@keyframes kwOutR { to { transform: translateX(70vw); opacity: 0; } }' +
+    '.kw-intro-full { overflow: hidden; }' +
     '.kw-intro-full .kw-icon { font-size: 64px; line-height: 1; margin-bottom: 18px; }' +
     '.kw-intro-full h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.2; }' +
     '.kw-intro-full p { margin: 0; font-size: 19px; line-height: 1.5; color: var(--muted, #666); max-width: 420px; }' +
@@ -123,22 +135,35 @@
       if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
     };
     const keys = function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); step2(); } };
-    const step2 = function () { if (at >= STEPS.length - 1) end(); else { at++; draw(); } };
-    function draw() {
-      wrap.textContent = '';
-      const skip = document.createElement('button'), icon = document.createElement('div'), h = document.createElement('h2'), p = document.createElement('p'),
-        dots = document.createElement('div'), next = document.createElement('button');
-      skip.type = 'button'; skip.className = 'kw-skip'; skip.textContent = 'Skip';
-      skip.addEventListener('click', function (e) { e.stopPropagation(); end(); });
+    const step2 = function () { if (at >= STEPS.length - 1) end(); else { at++; draw(1); } };
+    const back = function () { if (at > 0) { at--; draw(-1); } };
+    // The page: Skip, a stage where the tip slides in, the dots and the button. Only the tip moves.
+    const skip = document.createElement('button'), stage = document.createElement('div'), dots = document.createElement('div'), next = document.createElement('button');
+    skip.type = 'button'; skip.className = 'kw-skip'; skip.textContent = 'Skip';
+    skip.addEventListener('click', function (e) { e.stopPropagation(); end(); });
+    stage.className = 'kw-stage';
+    dots.className = 'kw-dots';
+    next.type = 'button'; next.className = 'kw-next';
+    next.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() - swiped > 400) step2(); });
+    wrap.appendChild(skip); wrap.appendChild(stage); wrap.appendChild(dots); wrap.appendChild(next);
+    function draw(dir) {
+      const page = document.createElement('div'), icon = document.createElement('div'), h = document.createElement('h2'), p = document.createElement('p');
+      page.className = 'kw-page';
       icon.className = 'kw-icon'; icon.textContent = ICONS[at] || '';
       h.textContent = STEPS[at].title;
       p.textContent = STEPS[at].text;
-      dots.className = 'kw-dots';
+      page.appendChild(icon); page.appendChild(h); page.appendChild(p);
+      [].slice.call(stage.children).forEach(function (o) {
+        if (!dir) { o.remove(); return; }
+        o.className = 'kw-page out ' + (dir > 0 ? 'out-l' : 'out-r');
+        setTimeout(function () { o.remove(); }, 320);
+      });
+      if (dir) page.className += dir > 0 ? ' in-l' : ' in-r';
+      stage.appendChild(page);
+      dots.textContent = '';
       STEPS.forEach(function (x, i) { const d = document.createElement('i'); if (i === at) d.className = 'on'; dots.appendChild(d); });
-      next.type = 'button'; next.className = 'kw-next'; next.textContent = at === STEPS.length - 1 ? 'Start playing' : 'Next';
-      next.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() - swiped > 400) step2(); });
-      if (at < STEPS.length - 1) wrap.appendChild(skip);
-      wrap.appendChild(icon); wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(dots); wrap.appendChild(next);
+      next.textContent = at === STEPS.length - 1 ? 'Start playing' : 'Next';
+      skip.style.visibility = at < STEPS.length - 1 ? '' : 'hidden';
     }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
     wrap.addEventListener('click', function () { if (Date.now() - swiped > 400) step2(); });   // a tap anywhere on the screen goes on
@@ -151,10 +176,10 @@
       sx = null;
       if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
       swiped = Date.now();
-      if (dx < 0) step2(); else if (at > 0) { at--; draw(); }
+      if (dx < 0) step2(); else back();
     }, { passive: true });
     root.addEventListener('keydown', keys, true);
-    draw();
+    draw(0);
     document.body.appendChild(wrap);
   }
   // The first tip comes once the game has put its first card on the page.
