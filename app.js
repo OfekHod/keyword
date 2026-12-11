@@ -1371,6 +1371,7 @@
     if (!known && !voiceOn()) { current.stage = 'meaning'; showAnswerBox(false, 'Type the ENGLISH meaning · or Enter to skip'); }
     else showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
     goLabel('continue');
+    renderOffer();   // the word's group, now that its meaning is seen
   }
 
   function showQuestion(word, dir, listen, practice) {
@@ -2489,7 +2490,7 @@
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
     const box = $('groupOffer');
-    const word = forWord || (current && current.word && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy') && (!current.adv || mode === 'feedback') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
+    const word = forWord || (current && current.word && !current.gram && !current.sent && (mode === 'feedback' || mode === 'copy' || (mode === 'intro' && current.stage !== 'guess')) && (!current.adv || mode === 'feedback') ? current.word : null);   // only once the card is answered (also while its answer is typed again)
     const can = !data.group && !preview && !!word;
     offer = can ? offerFor(word) : null;
     box.hidden = !offer;
@@ -3181,6 +3182,14 @@
 
   // Enter on a new-word card: an empty box moves on, anything typed must
   // match the word before the game continues.
+  // A box that may be skipped: Continue a second time on the same text skips it, as an empty box would.
+  function goWord() { return document.body.classList.contains('phone') ? 'Continue' : 'Enter'; }
+  function againSame(input) {
+    const v = input.value;
+    if (current.tried === v) return true;
+    current.tried = v;
+    return false;
+  }
   function submitIntro() {
     const input = $('answer'), word = current.word;
     if (current.stage === 'guess') {
@@ -3190,9 +3199,9 @@
       return;
     }
     if (current.stage === 'meaning') {
-      const g = input.value.trim() === '' ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
+      const g = (input.value.trim() === '' || againSame(input)) ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g !== 'skip' && g !== 'correct' && g !== 'almost') {
-        $('copyMsg').textContent = 'Not the meaning yet. It is written above in gold. Or clear the box and press Enter to skip.';
+        $('copyMsg').textContent = 'Not the meaning yet. It is written above in gold. Or press ' + goWord() + ' again to skip.';
         nope(); input.select();
         return;
       }
@@ -3200,8 +3209,8 @@
       showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
       return;
     }
-    if (input.value.trim() !== '' && !exactCopy(word, input.value)) {
-      $('copyMsg').textContent = tx('Not identical yet. Compare it with the word above: article, capitals and umlauts, or clear the box and press Enter to skip.');
+    if (input.value.trim() !== '' && !exactCopy(word, input.value) && !againSame(input)) {
+      $('copyMsg').textContent = tx('Not identical yet. Compare it with the word above: article, capitals and umlauts, or press ' + goWord() + ' again to skip.');
       nope(); input.select();
       return;
     }
@@ -3214,27 +3223,27 @@
   function submitCopy() {
     const input = $('answer'), word = current.word;
     if (current.gram) {
-      if (input.value.trim() === '' || gradeGrammar(current.gram, input.value, false)) { grammarRecall(); return; }
-      $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or clear the box and press Enter to skip.';
+      if ((input.value.trim() === '' || againSame(input)) || gradeGrammar(current.gram, input.value, false)) { grammarRecall(); return; }
+      $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or press ' + goWord() + ' again to skip.';
       nope(); input.select();
       return;
     }
     if (current.write) {   // the German word after a right meaning: nothing follows it
-      if (input.value.trim() === '' || exactCopy(word, input.value)) { if (drill && drill.id === word.id) startRecall(); else next(); return; }   // a practice in turns goes on
-      $('copyMsg').textContent = tx('Not identical yet. Compare it with the German word above, or clear the box and press Enter to go on.');
+      if ((input.value.trim() === '' || againSame(input)) || exactCopy(word, input.value)) { if (drill && drill.id === word.id) startRecall(); else next(); return; }   // a practice in turns goes on
+      $('copyMsg').textContent = tx('Not identical yet. Compare it with the German word above, or press ' + goWord() + ' again to go on.');
       nope(); input.select();
       return;
     }
-    if (input.value.trim() === '') { startRecall(); return; }
+    if ((input.value.trim() === '' || againSame(input))) { startRecall(); return; }
     if (current.dir !== 'e2d') {   // a meaning: any accepted one will do
       const g = E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g === 'correct' || g === 'almost') { startRecall(); return; }
-      $('copyMsg').textContent = 'Not the meaning yet. Compare it with the green one, or clear the box and press Enter to skip.';
+      $('copyMsg').textContent = 'Not the meaning yet. Compare it with the green one, or press ' + goWord() + ' again to skip.';
       nope(); input.select();
       return;
     }
     if (exactCopy(word, input.value)) { startRecall(); return; }
-    $('copyMsg').textContent = tx('Not identical yet. Compare it with the green word: article, capitals and umlauts, or clear the box and press Enter to skip.');
+    $('copyMsg').textContent = tx('Not identical yet. Compare it with the green word: article, capitals and umlauts, or press ' + goWord() + ' again to skip.');
     nope(); input.select();
   }
 
