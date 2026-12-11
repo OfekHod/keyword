@@ -58,6 +58,9 @@
     'body.phone .round-bar .gb-track i { border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--good) 85%, #fff), var(--good)); box-shadow: none; }' +
     'body.phone .round-bar .gb-top { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0 14px; align-items: center; pointer-events: none; }' +
     'body.phone .round-bar .gb-top b, body.phone .round-bar .gb-top span { font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }' +
+    '.kw-spark { position: fixed; left: 0; top: 0; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none; z-index: 60; background: radial-gradient(circle, #fff 0 22%, #b2f2bb 38%, #40c057 62%, var(--good, #2f9e44) 80%); box-shadow: 0 0 12px 4px rgba(64, 192, 87, .55); will-change: transform, opacity; }' +
+    '.round-bar.land .gb-track { animation: kwBarLand .55s ease-out; }' +
+    '@keyframes kwBarLand { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good, #2f9e44) 70%, transparent), inset 0 0 0 0 rgba(255,255,255,.0); } 35% { box-shadow: 0 0 14px 3px color-mix(in srgb, var(--good, #2f9e44) 55%, transparent), inset 0 0 0 40px rgba(255,255,255,.18); } 100% { box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent; } }' +
     '.round-bar.pop .gb-top span { animation: kwRoundPop .5s ease; display: inline-block; }' +
     '@keyframes kwRoundPop { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--good, #2f9e44); } 100% { transform: scale(1); } }' +
     '.round-end { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--bg, #f6f5f1) 94%, transparent); display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }' +
@@ -133,6 +136,33 @@
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const b = over.querySelector('button'); if (b && !e.repeat) b.click(); }
   }, true);
 
+  // ---- sparks: a burst of green light from the word on the card, curving into the end of the bar's fill
+  function sparks(share) {
+    const track = bar.querySelector('.gb-track'), from = $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');
+    if (!track || !from || !document.body.animate) return;
+    if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const a = from.getBoundingClientRect(), t = track.getBoundingClientRect();
+    const sx = a.left + Math.min(a.width, 220) / 2, sy = a.top + a.height / 2;
+    const tx = t.left + Math.max(10, t.width * share - 6), ty = t.top + t.height / 2;
+    const phone = document.body.classList.contains('phone'), N = phone ? 16 : 22;
+    for (let i = 0; i < N; i++) {
+      const p = document.createElement('i'), size = 8 + Math.random() * 8;
+      p.className = 'kw-spark';
+      p.style.width = p.style.height = size + 'px';
+      document.body.appendChild(p);
+      const ox = sx + (Math.random() - 0.5) * 60, oy = sy + (Math.random() - 0.5) * 30;
+      const side = Math.random() < 0.5 ? -1 : 1, mx = (ox + tx) / 2 + side * (60 + Math.random() * 120), my = oy + (ty - oy) * (0.35 + Math.random() * 0.3);   // a swirl out to the side, then into the bar
+      const delay = Math.random() * 160, dur = 520 + Math.random() * 180;
+      const anim = p.animate([
+        { transform: 'translate(' + ox + 'px,' + oy + 'px) scale(.2)', opacity: 0 },
+        { transform: 'translate(' + ox + 'px,' + (oy - 8) + 'px) scale(1)', opacity: 1, offset: 0.12 },
+        { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.1)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.35)', opacity: 0.9 }
+      ], { duration: dur, delay: delay, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'both' });
+      anim.onfinish = anim.oncancel = function () { p.remove(); };
+      setTimeout(function () { p.remove(); }, delay + dur + 200);
+    }
+  }
   function tick() {
     build();
     const mom = $('momBar');
@@ -145,9 +175,18 @@
     const list = gained(), n = Math.min(list.length, round.goal);
     bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
     bar.querySelector('b').textContent = round.goal === FIRST_GOAL && round.n === 1 ? 'Make ' + round.goal + ' friends' : 'Make ' + round.goal + ' new friends';
-    bar.querySelector('span').textContent = n + ' / ' + round.goal;
-    bar.querySelector('i').style.width = (100 * n / round.goal) + '%';
-    if (shownCount >= 0 && n > shownCount) { bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop'); }   // a new friend: the number jumps; a lost one goes quietly
+    const fill = bar.querySelector('i'), count = bar.querySelector('span'), text = n + ' / ' + round.goal;
+    if (shownCount >= 0 && n > shownCount && !bar.hidden) {
+      // a new friend: green sparks fly from the card into the bar, and the bar fills as they land
+      sparks(n / round.goal);
+      fill.style.transitionDelay = '.6s';
+      fill.style.width = (100 * n / round.goal) + '%';
+      clearTimeout(tick.land);
+      tick.land = setTimeout(function () { count.textContent = text; fill.style.transitionDelay = ''; bar.classList.remove('pop', 'land'); void bar.offsetWidth; bar.classList.add('pop', 'land'); }, 650);
+    } else if (count.textContent !== text || shownCount < 0 || n < shownCount) {   // a lost one goes quietly
+      count.textContent = text;
+      fill.style.width = (100 * n / round.goal) + '%';
+    }
     shownCount = n;
     // The end of the round waits for the answer to be seen: it comes with the next card.
     if (list.length >= round.goal && !over && !pendingEnd) {

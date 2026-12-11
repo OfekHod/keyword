@@ -27,8 +27,8 @@
       text: 'The more you meet, the closer you get: Stranger, Familiar face, Friend, Close friend.' },
     { after: 4, title: 'This game learns you',
       text: 'It remembers what you forget. The words you struggle with come back often; the ones you\'ve got, rarely. Every minute goes where you need it.' },
-    { after: 4, title: 'Forgot a name? It happens',
-      text: (touch ? 'Swipe up for a hint, or tap the speaker to hear the word again.' : 'Press Tab for a hint, or Space to hear the word again.') + ' Your first goal: make 10 friends.' }
+    { after: 4, title: 'Ready to make friends?',
+      text: 'Your first mission: make 10 new friends. No awkward small talk, just type. They are friendlier than they look!' }
   ];
 
   const css = document.createElement('style');
@@ -119,7 +119,7 @@
   function onTap(e) { const b = e.target && e.target.closest ? e.target.closest('#gkGo, #touchGo') : null; if (b) pressed(); }
 
   // ---- on a phone: the tips alone, one screen each, before the first card is seen
-  const ICONS = ['\uD83D\uDC4B', '\uD83E\uDD1D', '\uD83E\uDDE0', '\uD83C\uDFAF'];   // wave, handshake, brain, target
+  const ICONS = ['\uD83D\uDC4B', '\uD83E\uDD1D', '\uD83E\uDDE0', '\uD83C\uDF89'];   // wave, handshake, brain, party
   function slides() {
     write(SEEN, '1');
     const old = document.querySelector('.kw-intro-full');
