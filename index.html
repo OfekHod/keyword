@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261211102008';
+window.KW_V = '20261211102819';
 (function () {
   if (location.protocol === 'file:') return;
   fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -248,7 +248,7 @@ window.KW_V = '20261211102008';
   .rank-tab.rank-rusty { background: var(--warn); }
   .rank-tab.rank-catching { background: linear-gradient(90deg, var(--warn), var(--gold)); }
   /* The flag of the language on the card: a band over its whole width, along the top. */
-  .lang-flag { position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 13px 13px 0 0; pointer-events: none; opacity: .9; }
+  .lang-flag { position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 13px 13px 0 0; pointer-events: none; }
   .lang-flag:not(.de):not(.en):not(.he) { display: none; }
   .lang-flag.de { background: linear-gradient(#1f1f1f 0 33.4%, #dd0000 33.4% 66.7%, #ffce00 66.7%); }
   .lang-flag.en { background:
@@ -693,21 +693,21 @@ window.KW_V = '20261211102008';
   </div>
 </dialog>
 
-<script src="words.js?v=20261211102008"></script>
-<script src="a1.js?v=20261211102008"></script>
-<script src="a2.js?v=20261211102008"></script>
-<script src="icons.js?v=20261211102008"></script>
-<script src="audio.js?v=20261211102008"></script>
-<script src="audio-en.js?v=20261211102008"></script>
-<script src="sentences.js?v=20261211102008"></script>
-<script src="grammar.js?v=20261211102008"></script>
-<script src="groups.js?v=20261211102008"></script>
-<script src="verbs.js?v=20261211102008"></script>
-<script src="engine.js?v=20261211102008"></script>
-<script src="hebrew.js?v=20261211102008"></script>
-<script src="he-words.js?v=20261211102008"></script>
-<script src="he-groups.js?v=20261211102008"></script>
-<script src="course.js?v=20261211102008"></script>
-<script src="app.js?v=20261211102008"></script>
+<script src="words.js?v=20261211102819"></script>
+<script src="a1.js?v=20261211102819"></script>
+<script src="a2.js?v=20261211102819"></script>
+<script src="icons.js?v=20261211102819"></script>
+<script src="audio.js?v=20261211102819"></script>
+<script src="audio-en.js?v=20261211102819"></script>
+<script src="sentences.js?v=20261211102819"></script>
+<script src="grammar.js?v=20261211102819"></script>
+<script src="groups.js?v=20261211102819"></script>
+<script src="verbs.js?v=20261211102819"></script>
+<script src="engine.js?v=20261211102819"></script>
+<script src="hebrew.js?v=20261211102819"></script>
+<script src="he-words.js?v=20261211102819"></script>
+<script src="he-groups.js?v=20261211102819"></script>
+<script src="course.js?v=20261211102819"></script>
+<script src="app.js?v=20261211102819"></script>
 </body>
 </html>

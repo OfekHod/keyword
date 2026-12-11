@@ -1441,6 +1441,15 @@
       else { addVerdict(drill.streak + ' of 2 in a row'); goLabel('practice the other way'); }
     }
     if (!voice && missed) { startCopy(); renderOffer(); }
+    // A right meaning of a word that is not a close friend yet: the German
+    // word can be typed too, on the same card. It is there to be copied, so
+    // nothing is scored, and an empty box moves on.
+    else if (!voice && !toGerman && !current.practice && !/^(close|old)$/.test(E.rank(data.state, word.id, dir, data.params))) {
+      current.write = true;
+      current.dir = 'e2d';   // from here on the card is a German copy box
+      startCopy();
+      renderOffer();
+    }
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
@@ -2651,13 +2660,15 @@
         if (!ok || current !== cur) return;
         // a miss is asked again from memory, up to three times
         if (right) next();
+        else if (!it.verb) next();   // a sentence: no practice, the next card
         else if (!practice) { practiceTries = 0; grammarRecall(); }
         else if (++practiceTries < 3) grammarRecall();
         else next();
       });
     } else {
       sayText(it.de, 'de');
-      if (!right) grammarCopy();
+      if (!right && it.verb) grammarCopy();   // only a tense of a verb group is practiced; a sentence just goes on with Enter
+      else if (!right) { /* the answer stays until Enter */ }
       else if (roundDone) celebrate();
       else autoNext(data.params.autoNext * (it.verb ? 1000 : 2000));   // time to read the whole sentence
     }
@@ -2859,8 +2870,8 @@
     mode = 'copy';
     $('card').classList.add('copying');
     const toGerman = current.dir === 'e2d';
-    showAnswerBox(toGerman, toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
-    goLabel('try the card again');
+    showAnswerBox(toGerman, current.write ? tx('Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
+    goLabel(current.write ? 'next' : 'try the card again');
   }
 
   // A copy of a word that is on screen: article, capitals and umlauts all right.
@@ -2905,6 +2916,12 @@
     if (current.gram) {
       if (input.value.trim() === '' || gradeGrammar(current.gram, input.value, false)) { grammarRecall(); return; }
       $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or clear the box and press Enter to skip.';
+      input.select();
+      return;
+    }
+    if (current.write) {   // the German word after a right meaning: nothing follows it
+      if (input.value.trim() === '' || exactCopy(word, input.value)) { next(); return; }
+      $('copyMsg').textContent = tx('Not identical yet. Compare it with the German word above, or clear the box and press Enter to go on.');
       input.select();
       return;
     }
