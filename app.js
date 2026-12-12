@@ -3105,11 +3105,22 @@
     pastAt = at;
     box.textContent = '';
     const note = el('div', 'past-note', 'Previous card · ' + (past.length - at) + ' of ' + past.length + ' back · ');
-    note.appendChild(el('kbd', '', '←'));
+    const older = el('kbd', '', '←'), newer = el('kbd', '', '→');
+    older.addEventListener('click', function (e) { e.stopPropagation(); historyBack(); });   // the arrows can be tapped too
+    newer.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); });
+    note.appendChild(older);
     note.appendChild(document.createTextNode(' older · '));
-    note.appendChild(el('kbd', '', '→'));
+    note.appendChild(newer);
     note.appendChild(document.createTextNode(at === past.length - 1 ? ' back to your card' : ' newer'));
     box.appendChild(note);
+    // the card of before keeps its look, but its big button leads back (on a phone it is the only one in sight)
+    past[at].querySelectorAll('.big-go').forEach(function (b, k) {
+      if (k > 0 || b.closest('[hidden]')) { b.style.display = 'none'; return; }
+      b.disabled = false; b.tabIndex = 0;
+      b.classList.remove('idk', 'asleep', 'wake', 'hint-glow', 'kb-breathe');
+      b.textContent = at === past.length - 1 ? 'Back to your card' : 'Newer';
+      if (!b.kwBack) { b.kwBack = true; b.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); }); }
+    });
     box.appendChild(past[at]);
     pastAdd(past[at]);
     box.hidden = false;
