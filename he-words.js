@@ -2133,6 +2133,37 @@
 לִצְנֹחַ | litznoach | to parachute; to drop sharply | 3 | לצנוח
 `);
 
+  // A word that sounds like its English meaning (טמפרטורה temperatura, מרתון maraton, ג'ירפה jirafa) is an easy one,
+  // whatever its level: it is guessed at sight. Its transliteration is compared with its own meaning.
+  (function () {
+    const plain = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, '').replace(/['\u2019-]/g, '').trim(); };
+    const same = function (s) { return s.replace(/ph/g, 'f').replace(/qu/g, 'k').replace(/ck/g, 'k').replace(/c/g, 'k').replace(/z/g, 's').replace(/y/g, 'i').replace(/w/g, 'v').replace(/th/g, 't').replace(/kh/g, 'h').replace(/(.)\1/g, '$1'); };
+    const he = function (s) { return same(plain(s).replace(/(ia|a|it|i)$/, '')); };
+    const en = function (s) { return same(plain(s).replace(/^to /, '').replace(/^(the|a|an) /, '').replace(/(y|e)$/, '')); };
+    const ed = function (a, b) {
+      let prev = [];
+      for (let j = 0; j <= b.length; j++) prev[j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = cur;
+      }
+      return prev[b.length];
+    };
+    const not = { 'avir': 1, 'atik': 1, 'chor': 1, 'ketuba': 1, 'megila': 1, 'mikve': 1, 'kidush': 1, 'gniza': 1, 'halacha': 1, 'kikar': 1, 'menahel': 1, 'siman': 1, 'gan eden': 1, "yisre'eliyut": 1 };   // alike by chance only
+    list.forEach(function (w) {
+      if (!(w.diff > 1) || !w.tr || not[w.tr]) return;
+      const a = he(w.tr);
+      if (a.length < 2) return;
+      const near = w.en.some(function (m) {
+        const b = en(m);
+        if (b.indexOf(' ') >= 0 && a.indexOf(' ') < 0) return false;
+        return ed(a, b) / Math.max(a.length, b.length) <= 0.49;
+      });
+      if (near) { w.diff = 1; w.alike = true; }
+    });
+  })();
+
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
   else root.WORDS_HE = list;
 })(typeof self !== 'undefined' ? self : this);
