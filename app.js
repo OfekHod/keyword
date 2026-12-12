@@ -904,7 +904,7 @@
   function renderMeters(s) {
     const p = data.params, note = $('mNote');
     $('meters').hidden = mode === 'idle';
-    const g = activeGroup();
+    const ag = activeGroup(), g = ag && ag.kind !== 'verb' ? ag : null;   // tenses show no bar (their warm-ups included)
     const bar = $('groupBar');
     bar.hidden = !g;
     $('momBar').hidden = !!g || mode === 'idle';
@@ -2615,6 +2615,10 @@
     : [['ich', 'ich', 'present'], ['du', 'du', 'present'], ['er', 'er / sie / es', 'present'], ['wir', 'wir', 'present'], ['ihr', 'ihr', 'present'], ['sie', 'sie (they)', 'present'],
       ['ich', 'ich', 'past'], ['du', 'du', 'past'], ['er', 'er / sie / es', 'past'], ['wir', 'wir', 'past'],
       ['ich', 'ich', 'future'], ['du', 'du', 'future'], ['er', 'er / sie / es', 'future'], ['wir', 'wir', 'future']];
+  // The persons in English, under their names in the "who says it?" boxes, so a beginner is not lost.
+  const PRON_EN = HE ? { 'הוא': 'he', 'היא': 'she', 'הם': 'they (m.)', 'הן': 'they (f.)', 'אני': 'I', 'אתה': 'you (m.)', 'את': 'you (f.)', 'אנחנו': 'we' }
+    : ES ? { yo: 'I', 'tú': 'you', 'él': 'he / she', nosotros: 'we', vosotros: 'you all', ellos: 'they' }
+    : { ich: 'I', du: 'you', er: 'he / she / it', wir: 'we', ihr: 'you all', sie: 'they' };
   const VTENSES = ['present', 'past', 'future'], VNAMES = { present: 'Present', past: 'Past', future: 'Future' };
   // A verb's forms in slot order. German keeps [present ×6, past of er, future of er]: the other persons come from the helper verb.
   const DE_AUX = { hat: ['habe', 'hast', 'hat', 'haben'], ist: ['bin', 'bist', 'ist', 'sind'], wird: ['werde', 'wirst', 'wird', 'werden'] };
@@ -2755,13 +2759,14 @@
       });
       places = tenses.map(function (t) { return { key: t, name: VNAMES[t], many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [] }); places.push({ key: forms[i], name: VSLOTS[i][1], many: false }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [] }); places.push({ key: forms[i], name: VSLOTS[i][1], en: PRON_EN[VSLOTS[i][0]] || '', many: false }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
     places.forEach(function (pl, k) {
       const b = el('div', 'vs-bin');
       b.appendChild(el('span', 'vs-name', (COARSE ? '' : (k + 1) + ' · ') + pl.name));
+      if (pl.en) b.appendChild(el('span', 'vs-en', pl.en));
       b.appendChild(el('div', 'vs-in'));
       b.dataset.k = k;
       pl.node = b;
