@@ -23,11 +23,12 @@
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
     byDifficulty: 1,           // new words come by difficulty, at random and spread over the topics (0 = topic by topic)
     skillStart: 1,             // the level new words start at (0 first words, 1 easy … 3 hard); it then follows the player
+    skillStick: 0.05,          // a word mastered with at most 1 miss: this much harder; with 4 or more: this much easier
     skillQuickMax: 0.5,        // … the step of the first meetings grows with each right answer in a row (skillQuickGrow) up to this
     skillQuickGrow: 0.05,
     skillQuickDown: 0.35,      // … and a miss among them goes this much down (more when misses come in a row: skillStreak)
-    skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
-    skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
+    skillUp: 0.30,             // a new word known at first sight, or an adventure word got right: this much harder
+    skillDown: 0.25,           // a new word not known, or an adventure word missed: this much easier
     startVariety: 8,           // among the first this many words of a game, at most two of one word group
     skillQuick: 8,             // the first meetings move further (skillQuickStep), to find the player's level fast
     skillQuickStep: 0.3,       // the first step of those first meetings up (a miss: 0.35 down)
@@ -1127,7 +1128,15 @@
       else if (gradeName === 'correct' && thresholdMet(state, wordId, params)) { state.proof[wordId] = true; delete state.first[wordId]; }
     }
     state.ever = state.ever || {};
-    if (isMastered(state, wordId, params)) state.ever[wordId] = true;
+    if (isMastered(state, wordId, params)) {
+      // how hard the word was to make stick says a little about the level: few misses a bit harder, many a bit easier
+      if (!state.ever[wordId] && params.skillStick > 0) {
+        const miss = DIRS.reduce(function (n, d) { const k = card(state, wordId, d); return n + (k ? k.wrong || 0 : 0); }, 0);
+        if (miss <= 1) state.skill = Math.min(3, skillOf(state, params) + params.skillStick);
+        else if (miss >= 4) state.skill = Math.max(0, skillOf(state, params) - params.skillStick);
+      }
+      state.ever[wordId] = true;
+    }
     return { before: before, after: c.c, blocked: c.block > clock(), refunded: refunded, quick: quick && (gradeName === 'correct' || gradeName === 'almost'), halfLife: fading ? halfLife(c, params) : 0 };
   }
 

@@ -849,7 +849,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   for (let i = 0; i < 10; i++) E.skillMove(slow, D, i % 2 === 0);
   const was = E.skillOf(slow, D);
   E.skillMove(slow, D, true);
-  check('after the first moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
+  check('after the first moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 30);
   const miss = E.newState(), path = [];
   for (let i = 0; i < 3; i++) { E.skillMove(miss, D, false); path.push(Math.round(100 * E.skillOf(miss, D))); }
   check('misses in a row: 2 → 1.65 → 1.16 → 0.67', path, [165, 116, 67]);
@@ -1030,4 +1030,18 @@ process.exit(failed ? 1 : 0);
     return st.introduced.length;
   };
   check('right half of the time: more words in play after 100 questions (8 without the rule)', [sim({ freezeCards: 0 }), sim({}) >= 16], [8, true]);
+})();
+
+// A word mastered with few misses nudges the level up a little; one that took many, down.
+(function () {
+  const W = require('./es-words.js'), D = Object.assign({}, E.DEFAULTS, { masterGap: 0 });
+  const run = function (misses) {
+    const s = E.newState(); s.skill = 1;
+    E.expandIfReady(s, W, D);
+    const id = s.introduced[0]; s.shown[id] = true;
+    for (let i = 0; i < misses; i++) E.answer(s, id, 'd2e', 'wrong', D);
+    for (let i = 0; i < 20 && !E.isMastered(s, id, D); i++) { E.answer(s, id, 'd2e', 'correct', D); E.answer(s, id, 'e2d', 'correct', D); }
+    return Math.round(E.skillOf(s, D) * 100);
+  };
+  check('mastered with no misses: 1 → 1.05; with 4 misses: 1 → 0.95', [run(0), run(4)], [105, 95]);
 })();
