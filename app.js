@@ -1098,7 +1098,7 @@
   }
   function setSub(text, retry) {
     text = tx(text);
-    if (document.body.classList.contains('phone')) text = text.replace(/press Enter on an empty box to see the answer/g, 'press Show answer').replace(/\bpress Enter\b/g, 'press Continue');
+    if (document.body.classList.contains('phone')) text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
@@ -2406,7 +2406,7 @@
     });
     if ($('gkGo')) {
       $('gkGo').classList.toggle('kb-next', guide === 'go');
-      $('gkGo').textContent = goName();
+      goSync();
     }
     // A word that is copied from the card: the moment its last letter is typed, the reward sounds and the game goes on by itself.
     const box = $('answer');
@@ -4135,15 +4135,19 @@
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
     if (copying || mode === 'group' || mode === 'sort') return 'Skip';
-    // A card waiting for a guess: Guess once something is typed, Show answer while the box is empty
-    const guessing = (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden;
-    if (guessing) return $('answer').value.trim() ? 'Guess' : 'Show answer';
-    return 'Continue';
+    return guessing() ? 'Guess' : 'Continue';
+  }
+  // A card waiting for a guess: Guess on the left, I don't know on the right
+  function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
+  function goSync() {
+    if (!$('gkGo')) return;
+    $('gkGo').textContent = goName();
+    $('gkIdk').hidden = !guessing();
   }
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-    if ($('gkGo')) $('gkGo').textContent = goName();
+    goSync();
   }
   // The answer is shown and only the key is waited for: after five seconds it breathes.
   (function () {
@@ -4166,6 +4170,18 @@
     if (!anyDialogOpen()) kbKey('go');
   });
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkGo').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+  // I don't know: whatever was typed goes, and the answer is shown (as Enter on an empty box)
+  $('gkIdk').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    const b = $('gkIdk');
+    b.classList.add('down');
+    setTimeout(function () { b.classList.remove('down'); }, 140);
+    if (anyDialogOpen() || !guessing()) return;
+    $('answer').value = '';
+    paintMarks();
+    kbKey('go');
+  });
+  ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkIdk').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
 
   // ------------------------------------------------------------- the phone
   // One fixed screen that never scrolls, and a keyboard of the game's own in

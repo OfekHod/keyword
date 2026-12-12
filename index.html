@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212135638';
+window.KW_V = '20261212135826';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -291,6 +291,12 @@ window.KW_V = '20261212135638';
   body.phone .big-go.down { background: color-mix(in srgb, var(--accent) 80%, #000); transform: translateY(1px); box-shadow: none; }
   body.phone .big-go.kb-next { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
   body.phone.voice .big-go { display: none; }
+  .go-row { display: none; }
+  body.phone .go-row { display: flex; gap: 8px; order: 9; width: 100%; margin: 3px 0 0; flex: none; }
+  body.phone .go-row .big-go { flex: 1 1 0; width: auto; margin: 0; min-width: 0; }
+  body.phone .go-row .big-go[hidden] { display: none; }
+  body.phone .big-go.idk { background: none; color: var(--accent); border: 2px solid color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: none; }
+  body.phone .big-go.idk.down { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .gkb .fn.hint { flex: 1.7 1 0; font-size: 24px; }
   body.phone .gkb, body.phone .gkb button, body.phone header { touch-action: none; }   /* two thumbs at once are not a pinch */
   body.phone #voiceBtn { display: none !important; }   /* voice mode is switched in the menu */
@@ -716,7 +722,7 @@ window.KW_V = '20261212135638';
       </div>
       <div class="notes" id="notes"></div>
     </div>
-    <button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button>
+    <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button><button type="button" class="big-go idk" id="gkIdk" tabindex="-1" hidden>I don't know</button></div>
     <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode">🎤</button></div>
     <div class="group-panel" id="groupPanel" aria-hidden="true"><div class="group-in" id="groupIn"></div></div>
     <div class="hint-board" id="hintBoard" aria-hidden="true"><div><div class="hint-in" id="hintIn"></div></div></div>
@@ -814,27 +820,27 @@ window.KW_V = '20261212135638';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212135638"></script>
-<script src="a1.js?v=20261212135638"></script>
-<script src="a2.js?v=20261212135638"></script>
-<script src="icons.js?v=20261212135638"></script>
-<script src="audio.js?v=20261212135638"></script>
-<script src="audio-en.js?v=20261212135638"></script>
-<script src="sentences.js?v=20261212135638"></script>
-<script src="grammar.js?v=20261212135638"></script>
-<script src="groups.js?v=20261212135638"></script>
-<script src="verbs.js?v=20261212135638"></script>
-<script src="engine.js?v=20261212135638"></script>
-<script src="hebrew.js?v=20261212135638"></script>
-<script src="he-words.js?v=20261212135638"></script>
-<script src="he-groups.js?v=20261212135638"></script><script src="he-verbs.js?v=20261212135638"></script>
-<script src="audio-he.js?v=20261212135638"></script>
-<script src="es-words.js?v=20261212135638"></script>
-<script src="es-groups.js?v=20261212135638"></script><script src="es-verbs.js?v=20261212135638"></script>
-<script src="audio-es.js?v=20261212135638"></script>
-<script src="course.js?v=20261212135638"></script>
-<script src="intro.js?v=20261212135638"></script>
-<script src="app.js?v=20261212135638"></script>
-<script src="rounds.js?v=20261212135638"></script>
+<script src="words.js?v=20261212135826"></script>
+<script src="a1.js?v=20261212135826"></script>
+<script src="a2.js?v=20261212135826"></script>
+<script src="icons.js?v=20261212135826"></script>
+<script src="audio.js?v=20261212135826"></script>
+<script src="audio-en.js?v=20261212135826"></script>
+<script src="sentences.js?v=20261212135826"></script>
+<script src="grammar.js?v=20261212135826"></script>
+<script src="groups.js?v=20261212135826"></script>
+<script src="verbs.js?v=20261212135826"></script>
+<script src="engine.js?v=20261212135826"></script>
+<script src="hebrew.js?v=20261212135826"></script>
+<script src="he-words.js?v=20261212135826"></script>
+<script src="he-groups.js?v=20261212135826"></script><script src="he-verbs.js?v=20261212135826"></script>
+<script src="audio-he.js?v=20261212135826"></script>
+<script src="es-words.js?v=20261212135826"></script>
+<script src="es-groups.js?v=20261212135826"></script><script src="es-verbs.js?v=20261212135826"></script>
+<script src="audio-es.js?v=20261212135826"></script>
+<script src="course.js?v=20261212135826"></script>
+<script src="intro.js?v=20261212135826"></script>
+<script src="app.js?v=20261212135826"></script>
+<script src="rounds.js?v=20261212135826"></script>
 </body>
 </html>
