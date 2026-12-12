@@ -463,6 +463,7 @@
   function fxPlay(name) {
     if (!COARSE) return false;
     try {
+      if (name !== 'tick') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       fx.pending = { name: name, at: Date.now() };
       fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
@@ -2468,10 +2469,11 @@
   function kbGray() {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
-    const bad = wrongHere(), guide = kbGuide();
+    const bad = wrongHere(), guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
     kb.querySelectorAll('button').forEach(function (b) {
       b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);
       b.classList.toggle('kb-next', guide === b.dataset.k);
+      b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
     });
     if ($('gkGo')) {
       $('gkGo').classList.toggle('kb-next', guide === 'go');
@@ -2502,10 +2504,14 @@
       const t = ts[i], low = lo(t);
       if (HE && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
       if (low.indexOf(had) !== 0) continue;
-      if (low.length === had.length) return 'go';
+      if (low.length === had.length) { kbGuide.after = ''; return 'go'; }
       const ch = t.charAt(had.length);
+      let ch2 = t.charAt(had.length + 1);
+      if (ch2 === ' ' && ART_ONLY.test(t.slice(0, had.length + 1)) && current.word && current.word.art) ch2 = t.charAt(had.length + 2);   // the space after an article comes by itself
+      kbGuide.after = low.length === had.length + 1 ? 'go' : HE ? ch2 : ch2.toLowerCase();   // the key after it, shown much softer
       return HE ? ch : ch.toLowerCase();
     }
+    kbGuide.after = '';
     return had ? 'del' : '';
   }
   window.kwVerbTexts = function () { const out = []; Object.keys(VERBS).forEach(function (id) { const f = verbForms(id); if (f) f.forEach(function (x, i) { if (x) out.push(verbItem(id, i).de); }); }); return out; };   // for the recordings
