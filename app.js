@@ -1717,7 +1717,12 @@
     goLabel('next');
     $('keyTab').hidden = false;
     renderStats();
-    if (!voice) struggleNote(toGerman ? (r.grade === 'wrong' || r.empty || !!current.hint || !!current.keyHelp) : (r.grade === 'wrong' || r.empty || !!current.hint), toGerman);
+    if (!voice) {
+      const now = Date.now(), at = current.shownAt || now;
+      const slow = now - (current.firstKeyAt || now) > 0 && ((current.firstKeyAt || now) - at > 6000 || now - at > 12500);   // 6 s to the first key, or 12.5 s in all
+      const rough = (current.redN || 0) >= 3 || (current.backN || 0) >= 4 || slow;   // 3 wrong letters typed, 4 deletes, or slow
+      struggleNote(r.grade === 'wrong' || r.empty || !!current.hint || rough || (toGerman && !!current.keyHelp), toGerman);
+    }
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
     const missed = toGerman ? r.grade !== 'correct' : r.grade === 'wrong';
     // Misses of this word the same way, card after card: two, and it is let go for now (no endless loop).
@@ -2541,6 +2546,18 @@
   // ---- a long pause on a guessing card: the right next key breathes softly in purple (once after 10 s, then every 5 s)
   // It is a hint: the answer then earns only a quarter of its gain.
   let keyIdle = { cur: null, at: 0, val: null, last: 0, guided: false };
+  let typedWas = '';
+  $('answer').addEventListener('input', function () {
+    const v = $('answer').value;
+    if (mode !== 'question' || !current || !current.word) { typedWas = v; return; }
+    if (!current.firstKeyAt && v) current.firstKeyAt = Date.now();
+    if (v.length < typedWas.length) current.backN = (current.backN || 0) + 1;
+    else if (v.length > typedWas.length && current.dir === 'e2d') {
+      const had = lo(prefix + v);
+      if (!answerTargets().some(function (t) { return lo(t).indexOf(had) === 0; })) current.redN = (current.redN || 0) + 1;   // a red letter: the text is off the word
+    }
+    typedWas = v;
+  });
   // Struggling with writing: 2 written answers missed in a row, or 3 of the last 6 needed help (wrong, empty,
   // a hint, a lit key). It ends after 3 right in a row without help. While it lasts the next key lights
   // sooner (5 s, then 2 s after each key typed), and the keys of letters the answer does not have fade.
@@ -2585,10 +2602,12 @@
     if (!kb || !document.body.classList.contains('phone')) return;
     const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && struggling() && !current.gram;
-    kbFade(hard && current.dir === 'e2d');
-    if (!on || current !== keyIdle.cur) { keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
+    const fade = on && !current.gram && current.dir === 'e2d' && (hard || (current.redN || 0) >= 2);   // struggling, or 2 wrong letters on this card
+    kbFade(fade);
+    if (fade && !current.fadeTold) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
+    if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
-    const wait = hard ? (keyIdle.last || keyIdle.guided ? 1600 : 5000) : keyIdle.last ? 5000 : 10000;
+    const wait = hard ? (keyIdle.last || keyIdle.guided ? 1600 : 5000) : keyIdle.last ? 5000 : val ? 4000 : 10000;   // stuck in the middle of a word: 4 s
     if (now - (keyIdle.last || keyIdle.at) < wait) return;
     const k = keyHelpNext();
     if (!k || k === 'go') return;
