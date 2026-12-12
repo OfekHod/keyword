@@ -855,9 +855,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('Hebrew גרה is she lives and she lived', E.tenseTwins('he', 'לגור', HV['לגור']), { 1: 'past' });
   check('Hebrew כותבת is only present', E.tenseTwins('he', 'לכתוב', HV['לכתוב']), {});
   check('Hebrew חיה is only present (she lived is חיתה)', E.tenseTwins('he', 'לחיות', HV['לחיות']), {});
-  check('Spanish hablamos is present and past', E.tenseTwins('es', 'hablar', SV.hablar), { 3: 'past' });
-  check('Spanish vivimos is present and past', E.tenseTwins('es', 'vivir', SV.vivir), { 3: 'past' });
-  check('Spanish comemos, estamos, decimos are only present', [E.tenseTwins('es', 'comer', SV.comer), E.tenseTwins('es', 'estar', SV.estar), E.tenseTwins('es', 'decir', SV.decir)], [{}, {}, {}]);
+  check('Spanish: hablamos stands in the present and the past of the table', [SV.hablar[3], SV.hablar[9]], ['hablamos', 'hablamos']);
+  check('Spanish: comemos and comimos differ', [SV.comer[3], SV.comer[9]], ['comemos', 'comimos']);
+  check('Spanish past and future, four persons', [SV.tener.slice(6), SV.levantarse ? SV.levantarse.slice(6, 10) : 'none'],
+    [['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tendré', 'tendrás', 'tendrá', 'tendremos'], ['me levanté', 'te levantaste', 'se levantó', 'nos levantamos']]);
+  check('Hebrew past and future, four persons', HV['לכתוב'].slice(4), ['כתבתי', 'כתבת', 'כתב', 'כתבנו', 'אכתוב', 'תכתוב', 'יכתוב', 'נכתוב']);
+  check('every table is full: Hebrew 12 forms, Spanish 14', [Object.values(HV).every(function (f) { return f.length === 12; }), Object.values(SV).every(function (f) { return f.length === 14; })], [true, true]);
   check('German has none', E.tenseTwins('de', 'machen', ['mache']), {});
 })();
 
