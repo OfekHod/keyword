@@ -25,7 +25,9 @@
     skillStart: 2,             // the level new words start at (1 easy … 3 hard); it then follows the player
     skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
     skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
-    skillQuick: 10,            // the first moves are twice as big, to find the player's level fast
+    skillQuick: 5,             // the first meetings move further (skillQuickStep), to find the player's level fast
+    skillQuickStep: 0.35,      // the step of those first meetings, up or down
+    skillStreak: 1.4,          // a miss right after a miss moves this much further
     skillBelow: 0.2,           // this share of new words still comes from one level easier, so the basics are not skipped
     backspaceCost: 0.05,       // each backspace while answering takes this much off the gain
     gain: 0.35,                // share of the remaining gap closed by a correct answer
@@ -511,10 +513,58 @@
   }
   // A first meeting with a word moves the level: known at sight goes up, not known goes down.
   // Practice answers do not count: they are about memory, this is about where the player stands.
+  // 2.0 → one miss 1.65 → two in a row 1.16 → three in a row 1.0 (all easy words).
   function skillMove(state, params, known) {
-    const n = state.skillN = (state.skillN || 0) + 1, quick = n <= (params.skillQuick || 0) ? 2 : 1;
-    state.skill = Math.min(3, Math.max(1, skillOf(state, params) + (known ? params.skillUp : -params.skillDown) * quick));
+    const n = state.skillN = (state.skillN || 0) + 1, quick = n <= (params.skillQuick || 0);
+    const streak = !known && state.skillMiss ? Math.max(1, params.skillStreak || 1) : 1;
+    state.skillMiss = known ? 0 : (state.skillMiss || 0) + 1;
+    const step = quick ? (params.skillQuickStep || 0.35) : known ? params.skillUp : params.skillDown;
+    state.skill = Math.min(3, Math.max(1, skillOf(state, params) + (known ? step : -step * streak)));
     return state.skill;
+  }
+  // New words in play but not met yet, and the waves still waiting, are chosen again at the level the
+  // player is at now: so a change of level shows on the very next new word. A verb gives way to a verb.
+  function relevel(state, words, params, rng, only) {
+    const source = only ? words.filter(function (w) { return only[w.id]; }) : words;
+    const byId = {};
+    source.forEach(function (w) { byId[w.id] = w; });
+    const shown = state.shown || {};
+    const untouched = function (id) { return DIRS.every(function (d) { const c = card(state, id, d); return !c || (c.right + c.wrong === 0); }); };
+    // a group goes only as a whole, and only while none of its words was met
+    const grpMet = {};
+    source.forEach(function (w) { if (w.grp && (shown[w.id] || !untouched(w.id))) grpMet[w.grp] = true; });
+    const free = function (id) { const w = byId[id]; return !!w && (!w.grp || !grpMet[w.grp]); };
+    const out = state.introduced.filter(function (id) { return !shown[id] && free(id) && untouched(id); });
+    const waits = [];
+    Object.keys(state.waves || {}).forEach(function (k) {
+      const rec = state.waves[k];
+      if (rec && Array.isArray(rec.pending)) rec.pending.forEach(function (part) { part.forEach(function (id, i) { if (free(id) && state.introduced.indexOf(id) === -1) waits.push([part, i]); }); });
+    });
+    const count = out.length + waits.length;
+    if (!count) return 0;
+    const oneWay = {};
+    source.forEach(function (w) { if (w.fn) oneWay[w.id] = true; });
+    // out of play for the choice: the words leaving, and the waiting words that stay
+    const keepWait = [];
+    Object.keys(state.waves || {}).forEach(function (k) { const rec = state.waves[k]; if (rec && Array.isArray(rec.pending)) rec.pending.forEach(function (part) { part.forEach(function (id) { if (!free(id)) keepWait.push(id); }); }); });
+    out.forEach(function (id) { state.introduced.splice(state.introduced.indexOf(id), 1); DIRS.forEach(function (d) { delete state.cards[cardKey(id, d)]; }); });
+    const before = state.introduced.length;
+    keepWait.forEach(function (id) { if (state.introduced.indexOf(id) === -1) state.introduced.push(id); });
+    const isV = function (id) { return !!byId[id].vb; };
+    const nV = out.filter(isV).length + waits.filter(function (pi) { return isV(pi[0][pi[1]]); }).length;
+    const freshV = nV ? choose(state, source.filter(function (w) { return w.vb; }), nV, params, rng) : [];
+    freshV.forEach(function (id) { state.introduced.push(id); });
+    const fresh = choose(state, source.filter(function (w) { return !w.vb; }), count - nV, params, rng);
+    state.introduced.length = before;
+    let k = 0, kv = 0;
+    const take = function (old) { if (isV(old)) return kv < freshV.length ? freshV[kv++] : old; return k < fresh.length ? fresh[k++] : old; };
+    out.forEach(function (id) {
+      const nu = take(id);
+      bring(state, nu, params, !!oneWay[nu]);
+      Object.keys(state.waves || {}).forEach(function (key) { const rec = state.waves[key]; if (rec && Array.isArray(rec.cur)) { const at = rec.cur.indexOf(id); if (at >= 0) rec.cur[at] = nu; } });
+    });
+    waits.forEach(function (pi) { pi[0][pi[1]] = take(pi[0][pi[1]]); });
+    return count;
   }
 
   // Adds new words topic by topic: the current group is finished first, then
@@ -614,7 +664,7 @@
   // into play. Only the topic bookkeeping of the real state moves on.
   function choose(state, words, count, params, rng) {
     const scratch = {
-      introduced: state.introduced.slice(), cards: {},
+      introduced: state.introduced.slice(), cards: {}, skill: state.skill,
       group: state.group ? { topic: state.group.topic, left: state.group.left } : null, lastTopic: state.lastTopic
     };
     // Lookalikes can push the batch past the count; those extras are left for later.
@@ -1139,7 +1189,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
-    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce, skillMove: skillMove, tenseTwins: tenseTwins, skillOf: skillOf,
+    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce, skillMove: skillMove, relevel: relevel, tenseTwins: tenseTwins, skillOf: skillOf,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

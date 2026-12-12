@@ -3530,6 +3530,7 @@
     if (!tries) {
       a.queue.shift();
       E.skillMove(data.state, data.params, right);   // an adventure word is a first meeting too
+      E.relevel(data.state, WORDS, data.params, null, modeOnly());
       data.state.advN = (data.state.advN || 0) + 1;   // counts as a card for when group cards may come
       if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; countNew(); }
     }
@@ -3677,6 +3678,8 @@
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
       E.skillMove(data.state, data.params, g === 'correct' || g === 'almost');   // the next new words follow how this one went (never shown)
       revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? input.value.trim() : '');
+      E.relevel(data.state, WORDS, data.params, null, modeOnly());   // the next new words at the level just found
+      save();
       return;
     }
     if (current.stage === 'meaning') {
@@ -4334,6 +4337,7 @@
     const b = $('gkIdk'), name = hintReady() ? '💡 Hint' : "I don't know";
     b.hidden = !guessing();
     $('gkGo').hidden = mode === 'sort';   // no Skip while sorting: the sort is done by sorting
+    $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (b.textContent !== name) b.textContent = name;
     if (!hintReady()) b.classList.remove('hint-glow');
     // The hint sleeps for the first 5 seconds of a card (faded, not pressable), then wakes with a soft breath
@@ -5021,6 +5025,7 @@
   });
   $('answer').addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !e.repeat) backspaced(); });
   ['input', 'keyup', 'scroll', 'focus', 'blur'].forEach(function (t) { $('answer').addEventListener(t, paintMarks); });
+  $('answer').addEventListener('input', goSync);   // Guess wakes with the first letter
   $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });

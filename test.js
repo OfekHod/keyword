@@ -846,7 +846,21 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   for (let i = 0; i < 10; i++) E.skillMove(slow, D, i % 2 === 0);
   const was = E.skillOf(slow, D);
   E.skillMove(slow, D, true);
-  check('after the first ten moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
+  check('after the first moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
+  const miss = E.newState(), path = [];
+  for (let i = 0; i < 3; i++) { E.skillMove(miss, E.DEFAULTS, false); path.push(Math.round(100 * E.skillOf(miss, E.DEFAULTS))); }
+  check('misses in a row: 2 → 1.65 → 1.16 → 1 (all easy)', path, [165, 116, 100]);
+  // words in play not met yet follow a drop of the level at once
+  const rs = E.newState(), P3 = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillBelow: 0 });
+  E.expandIfReady(rs, ALLW, P3, rng);
+  const unmet = function () { return rs.introduced.filter(function (id) { const w = ALLW.find(function (x) { return x.id === id; }); return !rs.shown[id] && !w.vb && !w.grp; }); };
+  const n0 = rs.introduced.length;
+  for (let i = 0; i < 3; i++) E.skillMove(rs, P3, false);
+  E.relevel(rs, ALLW, P3, rng);
+  const waiting = [];
+  Object.keys(rs.waves).forEach(function (k) { rs.waves[k].pending.forEach(function (p) { p.forEach(function (id) { const w = ALLW.find(function (x) { return x.id === id; }); if (!w.vb && !w.grp) waiting.push(id); }); }); });
+  check('after three misses the words not met yet, and the waves waiting, are easy ones', [count(unmet(), 1) === unmet().length, count(waiting, 1) === waiting.length, rs.introduced.length, new Set(rs.introduced.concat(waiting)).size === rs.introduced.length + waiting.length],
+    [true, true, n0, true]);
 })();
 
 // A form that is also another tense through a person the table leaves out.
