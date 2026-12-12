@@ -1476,10 +1476,13 @@
     // a word that keeps coming back: one line says why (at most once every few minutes)
     lately.push(word.id);
     if (lately.length > 15) lately.shift();
-    if (!listen && !practice && lately.filter(function (x) { return x === word.id; }).length >= 3 && Date.now() - coachAt > 4 * 60000) {
+    const again = !listen && lately.filter(function (x) { return x === word.id; }).length >= 3;
+    if (again && toGerman) current.fadeKeys = true;   // a word seen again and again: only its own letters stay lit
+    if (again && !practice && Date.now() - coachAt > 4 * 60000) {
       coachAt = Date.now();
       setSub('Seeing it a few times is what makes it stay.');
       $('sub').className = 'sub coach';
+      current.fadeTold = true;
     }
     showAnswerBox(toGerman, toGerman ? (word.art ? 'German, with ' + ARTS.slice(0, EL ? 3 : ARTS.length).join(' / ') : 'In German') : 'In English');
     goLabel('check');
@@ -2603,7 +2606,7 @@
     if (!kb || !document.body.classList.contains('phone')) return;
     const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && struggling() && !current.gram;
-    const fade = on && !current.gram && current.dir === 'e2d' && (hard || (current.redN || 0) >= 2);   // struggling, or 2 wrong letters on this card
+    const fade = on && !current.gram && current.dir === 'e2d' && (hard || current.fadeKeys || (current.redN || 0) >= 2);   // struggling, or 2 wrong letters on this card
     kbFade(fade);
     if (fade && !current.fadeTold) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
