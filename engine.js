@@ -25,6 +25,7 @@
     skillStart: 2,             // the level new words start at (1 easy … 3 hard); it then follows the player
     skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
     skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
+    startVariety: 8,           // among the first this many words of a game, at most two of one word group
     skillQuick: 8,             // the first meetings move further (skillQuickStep), to find the player's level fast
     skillQuickStep: 0.35,      // the step of those first meetings, up or down
     skillStreak: 1.4,          // a miss right after a miss moves this much further
@@ -474,9 +475,18 @@
       if (w.grp) started[w.grp] = true;
       state.lastTopic = topicOf(w);
     }
+    // The first words of a game come from many themes: at most two of one group among them
+    // (the group fills in later). Lookalikes still come along with their pair.
+    const firstN = Math.max(0, Math.round(params.startVariety || 0)), grpOf = {};
+    words.forEach(function (w) { if (w.grp) grpOf[w.id] = w.grp; });
+    const capped = function (w) {
+      if (!w.grp || state.introduced.length >= firstN) return false;
+      return state.introduced.filter(function (id) { return grpOf[id] === w.grp; }).length >= 2;
+    };
     while (added.length < count && left.length) {
-      const level = pickLevel(state, left, lvl, params, rng);
-      let cands = left.filter(function (w) { return lvl[w.id] === level; });
+      const level = pickLevel(state, left.filter(function (w) { return !capped(w); }).length ? left.filter(function (w) { return !capped(w); }) : left, lvl, params, rng);
+      let cands = left.filter(function (w) { return lvl[w.id] === level && !capped(w); });
+      if (!cands.length) cands = left.filter(function (w) { return lvl[w.id] === level; });
       // a group that has begun is finished first; otherwise another topic than the ones just used
       const going = cands.filter(function (w) { return w.grp && started[w.grp]; });
       const fresh = cands.filter(function (w) { return !used[topicOf(w)]; });
