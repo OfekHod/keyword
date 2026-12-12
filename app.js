@@ -2604,10 +2604,11 @@
     if (!kb) return;
     let keep = null;
     kbFade.on = !!on;
-    if (on) {   // only the letters of the answer (its main spelling or meaning), the same for the whole word
+    if (on && current) {   // only the letters of the answer (its main spelling or meaning, fixed for the card) …
+      if (current.fadeText === undefined) current.fadeText = lo(answerTargets()[0] || '');
       keep = {};
-      const t = answerTargets()[0];
-      if (t) Array.from(lo(t)).forEach(function (c) { keep[c] = true; });
+      Array.from(current.fadeText).forEach(function (c) { keep[c] = (keep[c] || 0) + 1; });
+      Array.from(lo(prefix + $('answer').value)).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
     }
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '';
@@ -2655,9 +2656,10 @@
   function kbGray() {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
-    const bad = wrongHere(), guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
+    if (kbFade.on) kbFade(true);   // a letter typed: the used-up ones fade at once
+    const guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
     kb.querySelectorAll('button').forEach(function (b) {
-      b.classList.toggle('was-wrong', !kbFade.on && !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);   // with the keys faded to the answer's letters nothing else changes on the keyboard
+      b.classList.remove('was-wrong');   // no grey for letters once wrong here: the keyboard only ever fades to the answer's letters
       b.classList.toggle('kb-next', guide === b.dataset.k);
       b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
     });
