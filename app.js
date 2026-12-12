@@ -2709,8 +2709,15 @@
         document.body.appendChild(ghost);
         t.classList.add('lifted');
       }
-      if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; }
+      if (ghost) {
+        ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+        // the place under the finger lights softly: that is where the tile goes when it is let go
+        const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
+        document.querySelectorAll('.vs-bin.over').forEach(function (b) { if (b !== bin) b.classList.remove('over'); });
+        if (bin) bin.classList.add('over');
+      }
     });
+    t.addEventListener('touchmove', function (e) { if (start && e.cancelable) e.preventDefault(); }, { passive: false });   // the page stays still
     const end = function (e) {
       if (!start || e.pointerId !== start.id) return;
       const was = ghost;
@@ -2719,12 +2726,13 @@
       was.remove();
       ghost = null;
       t.classList.remove('lifted');
+      document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); });
       const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
       const pl = bin && current && current.sort && current.sort.places[+bin.dataset.k];
       if (pl) sortPlace(it, pl);
     };
     t.addEventListener('pointerup', end);
-    t.addEventListener('pointercancel', function (e) { if (ghost) { ghost.remove(); ghost = null; t.classList.remove('lifted'); } start = null; });
+    t.addEventListener('pointercancel', function (e) { if (ghost) { ghost.remove(); ghost = null; t.classList.remove('lifted'); } start = null; document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); }); });
     t.addEventListener('click', function (e) { e.stopPropagation(); });
   }
 
@@ -4536,7 +4544,8 @@
       if (sw) settle(sw.node);
       else { const n = shown(); if (n && n.style.transform) n.style.transform = ''; }   // nothing is left shifted from before
       if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
-      sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target, node: shown(), axis: '' } : null;
+      const onTile = e.target && e.target.closest && e.target.closest('.vs-tile');   // a tile being dragged is not a swipe of the card
+      sw = e.touches.length === 1 && !onTile ? { x: t.clientX, y: t.clientY, at: Date.now(), el: e.target, node: shown(), axis: '' } : null;
     }, { passive: true });
     // While the finger moves sideways, the card goes with it.
     area.addEventListener('touchmove', function (e) {

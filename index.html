@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212142303';
+window.KW_V = '20261212142700';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -342,6 +342,7 @@ window.KW_V = '20261212142303';
   .vs-bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .vs-bins.people { grid-template-columns: repeat(2, 1fr); }
   .vs-bin { border: 2px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 14px; padding: 8px; min-height: 74px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: background .25s, border-color .25s; }
+  .vs-bin.over { background: color-mix(in srgb, var(--new) 13%, transparent); border-color: color-mix(in srgb, var(--new) 70%, var(--line)); border-style: solid; transform: scale(1.02); transition: background .18s, border-color .18s, transform .18s; }
   .vs-bin.got { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: var(--good); }
   .vs-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
   .vs-in { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -845,27 +846,27 @@ window.KW_V = '20261212142303';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212142303"></script>
-<script src="a1.js?v=20261212142303"></script>
-<script src="a2.js?v=20261212142303"></script>
-<script src="icons.js?v=20261212142303"></script>
-<script src="audio.js?v=20261212142303"></script>
-<script src="audio-en.js?v=20261212142303"></script>
-<script src="sentences.js?v=20261212142303"></script>
-<script src="grammar.js?v=20261212142303"></script>
-<script src="groups.js?v=20261212142303"></script>
-<script src="verbs.js?v=20261212142303"></script>
-<script src="engine.js?v=20261212142303"></script>
-<script src="hebrew.js?v=20261212142303"></script>
-<script src="he-words.js?v=20261212142303"></script>
-<script src="he-groups.js?v=20261212142303"></script><script src="he-verbs.js?v=20261212142303"></script>
-<script src="audio-he.js?v=20261212142303"></script>
-<script src="es-words.js?v=20261212142303"></script>
-<script src="es-groups.js?v=20261212142303"></script><script src="es-verbs.js?v=20261212142303"></script>
-<script src="audio-es.js?v=20261212142303"></script>
-<script src="course.js?v=20261212142303"></script>
-<script src="intro.js?v=20261212142303"></script>
-<script src="app.js?v=20261212142303"></script>
-<script src="rounds.js?v=20261212142303"></script>
+<script src="words.js?v=20261212142700"></script>
+<script src="a1.js?v=20261212142700"></script>
+<script src="a2.js?v=20261212142700"></script>
+<script src="icons.js?v=20261212142700"></script>
+<script src="audio.js?v=20261212142700"></script>
+<script src="audio-en.js?v=20261212142700"></script>
+<script src="sentences.js?v=20261212142700"></script>
+<script src="grammar.js?v=20261212142700"></script>
+<script src="groups.js?v=20261212142700"></script>
+<script src="verbs.js?v=20261212142700"></script>
+<script src="engine.js?v=20261212142700"></script>
+<script src="hebrew.js?v=20261212142700"></script>
+<script src="he-words.js?v=20261212142700"></script>
+<script src="he-groups.js?v=20261212142700"></script><script src="he-verbs.js?v=20261212142700"></script>
+<script src="audio-he.js?v=20261212142700"></script>
+<script src="es-words.js?v=20261212142700"></script>
+<script src="es-groups.js?v=20261212142700"></script><script src="es-verbs.js?v=20261212142700"></script>
+<script src="audio-es.js?v=20261212142700"></script>
+<script src="course.js?v=20261212142700"></script>
+<script src="intro.js?v=20261212142700"></script>
+<script src="app.js?v=20261212142700"></script>
+<script src="rounds.js?v=20261212142700"></script>
 </body>
 </html>
