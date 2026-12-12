@@ -234,6 +234,7 @@
       out.groupDone = obj(saved.groupDone);
       out.verbs = obj(saved.verbs);
       out.vsort = obj(saved.vsort);   // the sorting steps before a verb's tenses are written
+      if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
@@ -2912,12 +2913,16 @@
   // yet, or finished once and faded well below its target since.
   function offerFor(word) {
     if (!word) return null;
-    const g = groupOf[word.id];
-    let info = g ? groupInfo('words', g.id) : null;
-    if (!g && VERBS[word.id]) for (let k = 0; k < 3 && !info; k++) if (!vpartDone(word.id, k)) info = groupInfo('verb', word.id + '#' + k);   // the first part not done
-    if (!info || info.progress >= 1) return null;
-    if (data.groupDone[info.key] && info.progress >= 0.6) return null;
-    return info;
+    const g = groupOf[word.id], seen = (data.gcard && data.gcard.seen) || {};
+    const open = function (info) { return !!info && info.progress < 1 && !(data.groupDone[info.key] && info.progress >= 0.6); };
+    let grp = g ? groupInfo('words', g.id) : null, verb = null;
+    if (VERBS[word.id]) for (let k = 0; k < 3 && !verb; k++) if (!vpartDone(word.id, k)) verb = groupInfo('verb', word.id + '#' + k);   // the first part not done
+    if (!open(grp)) grp = null;
+    if (!open(verb)) verb = null;
+    if (!grp || !verb) return grp || verb;
+    // a verb that is in a word group too: the one offered longer ago (the tenses first)
+    const at = function (info) { return seen[info.key] === undefined ? -1e9 : seen[info.key]; };
+    return at(verb) <= at(grp) ? verb : grp;
   }
   function chip(text) { return el('span', 'go-chip', text); }
   function iconOf(id) { const f = ICONS[id]; return f ? 'icons/' + f + '.png' : ''; }
