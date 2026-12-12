@@ -2168,7 +2168,7 @@
     clearTimeout(nudgeTimer);
     nudgeTimer = null;
     $('hintOffer').classList.remove('on');
-    if ($('gkHint')) $('gkHint').classList.remove('hint-glow');
+    $('gkIdk').classList.remove('hint-glow');
     if (!on) return;
     const cur = current;
     nudgeTimer = setTimeout(function () {
@@ -2176,7 +2176,7 @@
       if (current !== cur || mode !== 'question' || $('keyHint').hidden || (cur.hint && !cur.freeHint) || anyDialogOpen()) return;
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
-      if ($('gkHint')) $('gkHint').classList.add('hint-glow');   // on a phone: the bulb lights up and breathes
+      $('gkIdk').classList.add('hint-glow');   // on a phone: the Hint button lights up and breathes
     }, 5000);
   }
   // The hint is not part of the text box: it stands in front of what is
@@ -2476,6 +2476,8 @@
     if (!current || $('keyHint').hidden) return;
     nudge(false);
     if (current.gram) toggleHint(); else wordHint();
+    current.askedHint = true;   // the phone's Hint button turns into I don't know
+    goSync();
   }
 
   // ---------------------------------------------------------------- groups
@@ -4139,11 +4141,17 @@
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
+  // The right button: a hint first, where the card has one; once a hint was given, I don't know
+  function hintReady() { return guessing() && !!current && !$('keyHint').hidden && !current.askedHint && !voiceOn(); }
   function goSync() {
     if (!$('gkGo')) return;
     $('gkGo').textContent = goName();
-    $('gkIdk').hidden = !guessing();
+    const b = $('gkIdk'), name = hintReady() ? '💡 Hint' : "I don't know";
+    b.hidden = !guessing();
+    if (b.textContent !== name) b.textContent = name;
+    if (!hintReady()) b.classList.remove('hint-glow');
   }
+  setInterval(goSync, 300);   // the hint can come and go with the card
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
@@ -4177,6 +4185,7 @@
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
     if (anyDialogOpen() || !guessing()) return;
+    if (hintReady()) { hintKey(); return; }
     $('answer').value = '';
     paintMarks();
     kbKey('go');
@@ -4335,7 +4344,7 @@
       { keys: 'q w e r t y u i o p'.split(' ') },
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
-      { keys: ['hear', ' ', 'hint'] }   // Continue is the wide button under the box (#gkGo)
+      { keys: ['hear', ' '] }   // Guess / Continue and Hint / I don't know are the wide buttons under the box
     ];
     const face = { shift: '⇧', del: '⌫', back: '←', hint: '💡', hear: '🔊', ' ': 'space', go: 'Check' };
     const kb = $('gkb');
