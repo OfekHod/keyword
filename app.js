@@ -254,7 +254,8 @@
       out.vmiss = obj(saved.vmiss);
       out.vmix = obj(saved.vmix);
       out.vcoach = obj(saved.vcoach);
-      out.vdoneAt = obj(saved.vdoneAt);   // verb parts written in between the regular cards   // the forms of a verb that were missed once (they do not pass on one answer)
+      out.vdoneAt = obj(saved.vdoneAt);
+      if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
@@ -1716,6 +1717,7 @@
     goLabel('next');
     $('keyTab').hidden = false;
     renderStats();
+    if (toGerman && !voice) struggleNote(r.grade === 'wrong' || r.empty || !!current.hint || !!current.keyHelp);
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
     const missed = toGerman ? r.grade !== 'correct' : r.grade === 'wrong';
     // A stranger, a drifting word or a word that lost touch, got wrong: it is
@@ -2530,7 +2532,34 @@
   }
   // ---- a long pause on a guessing card: the right next key breathes softly in purple (once after 10 s, then every 5 s)
   // It is a hint: the answer then earns only a quarter of its gain.
-  let keyIdle = { cur: null, at: 0, val: null, last: 0 };
+  let keyIdle = { cur: null, at: 0, val: null, last: 0, guided: false };
+  // Struggling with writing: 2 written answers missed in a row, or 3 of the last 6 needed help (wrong, empty,
+  // a hint, a lit key). It ends after 3 right in a row without help. While it lasts the next key lights
+  // sooner (5 s, then 2 s after each key typed), and the keys of letters the answer does not have fade.
+  function struggleNote(helped) {
+    const st = data.struggle || (data.struggle = { on: false, hist: [], miss: 0, ok: 0 });
+    st.hist.push(helped ? 1 : 0);
+    if (st.hist.length > 6) st.hist.shift();
+    st.miss = helped ? st.miss + 1 : 0;
+    st.ok = helped ? 0 : st.ok + 1;
+    const sum = st.hist.reduce(function (a, b) { return a + b; }, 0);
+    if (!st.on && (st.miss >= 2 || sum >= 3)) { st.on = true; st.told = false; }
+    else if (st.on && st.ok >= 3) { st.on = false; st.hist = []; }
+  }
+  function struggling() { return !!(data.struggle && data.struggle.on); }
+  function kbFade(on) {
+    const kb = $('gkb');
+    if (!kb) return;
+    let keep = null;
+    if (on) {
+      keep = {};
+      answerTargets().forEach(function (t) { Array.from(lo(t)).forEach(function (c) { keep[c] = true; }); });
+    }
+    kb.querySelectorAll('button.ch').forEach(function (b) {
+      const k = b.dataset.k || '';
+      b.classList.toggle('kb-fade', !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k]);
+    });
+  }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
     const ts = answerTargets().map(lo);
@@ -2544,16 +2573,21 @@
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
     const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
-    const val = $('answer').value, now = Date.now();
-    if (!on || current !== keyIdle.cur || val !== keyIdle.val) { keyIdle = { cur: on ? current : null, at: now, val: val, last: 0 }; return; }
-    const wait = keyIdle.last ? 5000 : 10000;
+    const val = $('answer').value, now = Date.now(), hard = on && struggling() && !current.gram;
+    kbFade(hard && current.dir === 'e2d');
+    if (!on || current !== keyIdle.cur) { keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
+    if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
+    const wait = hard ? (keyIdle.last || keyIdle.guided ? 1600 : 5000) : keyIdle.last ? 5000 : 10000;
     if (now - (keyIdle.last || keyIdle.at) < wait) return;
     const k = keyHelpNext();
     if (!k || k === 'go') return;
-    const b = Array.from(kb.querySelectorAll('button')).find(function (x) { return (HE ? x.dataset.k : lo(x.dataset.k || '')) === k; });
+    const all = Array.from(kb.querySelectorAll('button')).filter(function (x) { return x.offsetParent !== null; });
+    const b = all.find(function (x) { return x.dataset.k === k; }) || all.find(function (x) { return (HE ? x.dataset.k : lo(x.dataset.k || '')) === k; });   // the plain key before ё or ά
     if (!b) return;
     keyIdle.last = now;
+    keyIdle.guided = true;
     current.keyHelp = true;
+    if (hard && !data.struggle.told) { data.struggle.told = true; setSub('Guiding you letter by letter'); }
     b.classList.remove('key-help'); void b.offsetWidth; b.classList.add('key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 1900);
   }, 500);
@@ -5772,7 +5806,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
