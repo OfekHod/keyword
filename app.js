@@ -2174,6 +2174,8 @@
     $('keyHint').hidden = !on;
     if (!on) hintOpen(false);
   }
+  // The board closes from its own button, or a tap on it (a phone has no key to close it)
+  $('hintBoard').addEventListener('click', function (e) { if (!$('hintBoard').classList.contains('open')) return; e.stopPropagation(); hintOpen(false); if (typing()) $('answer').focus(); });
   function toggleHint() {
     if (!current || !current.gram || $('keyHint').hidden) return;
     const b = $('hintBoard');

@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212183623';
+window.KW_V = '20261212183803';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -182,7 +182,8 @@ window.KW_V = '20261212183623';
   /* Grammar hint: a small board that slides open at the bottom of the card. */
   .hint-board { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0; transition: grid-template-rows .32s ease, opacity .32s ease, margin-top .32s ease; }
   .hint-board.open { grid-template-rows: 1fr; opacity: 1; margin-top: 18px; }
-  .hint-board > div { overflow: hidden; min-height: 0; }
+  .hint-board > div { overflow: hidden; min-height: 0; position: relative; }
+  .hint-x { position: absolute; top: 2px; right: 2px; z-index: 2; font: inherit; font-size: 12.5px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
   .hint-in { background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 12px 16px 14px; font-size: 14px; text-align: left; }
   .hint-in h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   .hint-grid { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 14px; align-items: baseline; }
@@ -776,7 +777,7 @@ window.KW_V = '20261212183623';
     <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button><button type="button" class="big-go idk" id="gkIdk" tabindex="-1" hidden>I don't know</button></div>
     <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode">🎤</button></div>
     <div class="group-panel" id="groupPanel" aria-hidden="true"><div class="group-in" id="groupIn"></div></div>
-    <div class="hint-board" id="hintBoard" aria-hidden="true"><div><div class="hint-in" id="hintIn"></div></div></div>
+    <div class="hint-board" id="hintBoard" aria-hidden="true"><div><button type="button" class="hint-x" id="hintX" tabindex="-1">✕ Hide</button><div class="hint-in" id="hintIn"></div></div></div>
   </section>
   <div class="group-bar" id="groupBar" hidden>
     <div class="gb-top"><b id="gbName"></b><span id="gbPct"></span></div>
@@ -871,27 +872,27 @@ window.KW_V = '20261212183623';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212183623"></script>
-<script src="a1.js?v=20261212183623"></script>
-<script src="a2.js?v=20261212183623"></script>
-<script src="icons.js?v=20261212183623"></script>
-<script src="audio.js?v=20261212183623"></script>
-<script src="audio-en.js?v=20261212183623"></script>
-<script src="sentences.js?v=20261212183623"></script>
-<script src="grammar.js?v=20261212183623"></script>
-<script src="groups.js?v=20261212183623"></script>
-<script src="verbs.js?v=20261212183623"></script>
-<script src="engine.js?v=20261212183623"></script>
-<script src="hebrew.js?v=20261212183623"></script>
-<script src="he-words.js?v=20261212183623"></script>
-<script src="he-groups.js?v=20261212183623"></script><script src="he-verbs.js?v=20261212183623"></script>
-<script src="audio-he.js?v=20261212183623"></script>
-<script src="es-words.js?v=20261212183623"></script>
-<script src="es-groups.js?v=20261212183623"></script><script src="es-verbs.js?v=20261212183623"></script>
-<script src="audio-es.js?v=20261212183623"></script>
-<script src="course.js?v=20261212183623"></script>
-<script src="intro.js?v=20261212183623"></script>
-<script src="app.js?v=20261212183623"></script>
-<script src="rounds.js?v=20261212183623"></script>
+<script src="words.js?v=20261212183803"></script>
+<script src="a1.js?v=20261212183803"></script>
+<script src="a2.js?v=20261212183803"></script>
+<script src="icons.js?v=20261212183803"></script>
+<script src="audio.js?v=20261212183803"></script>
+<script src="audio-en.js?v=20261212183803"></script>
+<script src="sentences.js?v=20261212183803"></script>
+<script src="grammar.js?v=20261212183803"></script>
+<script src="groups.js?v=20261212183803"></script>
+<script src="verbs.js?v=20261212183803"></script>
+<script src="engine.js?v=20261212183803"></script>
+<script src="hebrew.js?v=20261212183803"></script>
+<script src="he-words.js?v=20261212183803"></script>
+<script src="he-groups.js?v=20261212183803"></script><script src="he-verbs.js?v=20261212183803"></script>
+<script src="audio-he.js?v=20261212183803"></script>
+<script src="es-words.js?v=20261212183803"></script>
+<script src="es-groups.js?v=20261212183803"></script><script src="es-verbs.js?v=20261212183803"></script>
+<script src="audio-es.js?v=20261212183803"></script>
+<script src="course.js?v=20261212183803"></script>
+<script src="intro.js?v=20261212183803"></script>
+<script src="app.js?v=20261212183803"></script>
+<script src="rounds.js?v=20261212183803"></script>
 </body>
 </html>
