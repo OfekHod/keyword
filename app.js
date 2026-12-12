@@ -2841,7 +2841,8 @@
     t.addEventListener('click', function (e) { e.stopPropagation(); });
   }
 
-  function groupTarget() { return Math.max(0.05, Math.min(1, data.params.groupTarget)); }
+  // A tense part asks less: two right answers bring a form there (a word group keeps the full target).
+  function groupTarget(kind) { return Math.max(0.05, Math.min(1, kind === 'verb' ? Math.min(data.params.groupTarget, data.params.verbTarget || 0.55) : data.params.groupTarget)); }
   // The confidence of each form of a verb. A list from before the parts (8 forms) moves to the new places.
   const VOLD = HE ? [0, 1, 2, 3, 4, 6, 8, 10] : [0, 1, 2, 3, 4, 5, 8, 12];
   function verbList(id) {
@@ -2859,7 +2860,7 @@
   }
   // One group as the game handles it: its cards with what each is worth.
   function groupInfo(kind, id) {
-    const t = groupTarget();
+    const t = groupTarget(kind);
     let cards = [], title = '', size = '', words = [id];
     if (kind === 'verb') {
       const vp = vsplit(id);
@@ -2886,7 +2887,7 @@
     return { kind: kind, id: id, key: kind + ':' + id, title: title, size: size, cards: cards, progress: progress, words: words };
   }
   function groupOpenCards(info) {
-    const t = groupTarget(), fresh = groupInfo(info.kind, info.id);
+    const t = groupTarget(info.kind), fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
   }
   function activeGroup() {
@@ -2971,7 +2972,7 @@
       t.appendChild(el('b', g || '', main));
       t.appendChild(el('span', '', sub));
       c.appendChild(t);
-      c.appendChild(el('i', v >= groupTarget() ? 'ok' : '', pct(v)));
+      c.appendChild(el('i', v >= groupTarget(preview.kind) ? 'ok' : '', pct(v)));
       grid.appendChild(c);
     };
     if (preview.kind === 'verb') {
@@ -3215,7 +3216,7 @@
   function groupStep() {
     const info = activeGroup();
     if (!info) return false;
-    const t = groupTarget();
+    const t = groupTarget(info.kind);
     let open = info.cards.filter(function (c) { return c.v < t; });
     if (!open.length) {
       data.groupDone[info.key] = true;
