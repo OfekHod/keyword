@@ -3540,7 +3540,7 @@
       data.state.advN = (data.state.advN || 0) + 1;   // counts as a card for when group cards may come
       if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; countNew(); }
     }
-    if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
+    if (!right && !r.empty && tries < 2) a.retry = { id: word.id, tries: tries + 1 };   // "I don't know": nothing to practice, the adventure goes on
     const over = !a.retry && !a.queue.length;
     if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
     save();
