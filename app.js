@@ -2606,7 +2606,8 @@
     if (!kb || !document.body.classList.contains('phone')) return;
     const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && struggling() && !current.gram;
-    const fade = on && !current.gram && current.dir === 'e2d' && (hard || current.fadeKeys || (current.redN || 0) >= 2);   // struggling, or 2 wrong letters on this card
+    if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
+    const fade = on && (current.longFade || (!current.gram && current.dir === 'e2d' && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     kbFade(fade);
     if (fade && !current.fadeTold) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
