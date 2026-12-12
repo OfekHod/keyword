@@ -2537,7 +2537,7 @@
     const g = groupNext;
     if (!g || data.group) return null;
     const gc = data.gcard || (data.gcard = { last: -1e9, seen: {} });
-    const q = data.state.q || 0;
+    const q = (data.state.q || 0) + (data.state.advN || 0);   // every card: practice, new words and adventures
     if (q < 10 || q - gc.last < GROUP_EVERY || q - (gc.seen[g.key] === undefined ? -1e9 : gc.seen[g.key]) < GROUP_AGAIN) return null;
     groupNext = null;
     const now = groupInfo(g.kind, g.id);   // as it stands now
@@ -3379,6 +3379,7 @@
     if (!tries) {
       a.queue.shift();
       E.skillMove(data.state, data.params, right);   // an adventure word is a first meeting too
+      data.state.advN = (data.state.advN || 0) + 1;   // counts as a card for when group cards may come
       if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; }
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
