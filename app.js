@@ -2091,11 +2091,11 @@
       ]);
       if (it.kind === 'past') return '<h4>Past</h4>' + hintRows([
         ['אני', 'כתב<b>תי</b>'], ['הוא', 'כתב (the base form)'],
-        ['אתה', 'כתב<b>ת</b>'], ['אנחנו', 'כתב<b>נו</b>']
+        ['אתה / את', 'כתב<b>ת</b>'], ['היא', 'כתב<b>ה</b> · קנ<b>תה</b>'], ['אנחנו', 'כתב<b>נו</b>']
       ]);
       return '<h4>Future</h4>' + hintRows([
         ['אני', '<b>א</b>כתוב'], ['הוא', '<b>י</b>כתוב'],
-        ['אתה', '<b>ת</b>כתוב'], ['אנחנו', '<b>נ</b>כתוב']
+        ['אתה / היא', '<b>ת</b>כתוב'], ['את', '<b>ת</b>כתב<b>י</b>'], ['אנחנו', '<b>נ</b>כתוב']
       ]);
     }
     if (it.kind === 'present') {
@@ -2578,8 +2578,8 @@
   // Hebrew: the present (he, she, they m., they f.), the past and the future of I, you, he, we (12 forms).
   // German and Spanish: the present for every person, the past and the future of I, you, he, we (14 forms).
   const VSLOTS = HE ? [['הוא', 'הוא', 'present'], ['היא', 'היא', 'present'], ['הם', 'הם', 'present'], ['הן', 'הן', 'present'],
-      ['אני', 'אני', 'past'], ['אתה', 'אתה', 'past'], ['הוא', 'הוא', 'past'], ['אנחנו', 'אנחנו', 'past'],
-      ['אני', 'אני', 'future'], ['אתה', 'אתה', 'future'], ['הוא', 'הוא', 'future'], ['אנחנו', 'אנחנו', 'future']]
+      ['אני', 'אני', 'past'], ['אתה', 'אתה', 'past'], ['את', 'את', 'past'], ['הוא', 'הוא', 'past'], ['היא', 'היא', 'past'], ['אנחנו', 'אנחנו', 'past'],
+      ['אני', 'אני', 'future'], ['אתה', 'אתה', 'future'], ['את', 'את', 'future'], ['הוא', 'הוא', 'future'], ['היא', 'היא', 'future'], ['אנחנו', 'אנחנו', 'future']]
     : ES ? [['yo', 'yo', 'present'], ['tú', 'tú', 'present'], ['él', 'él / ella', 'present'], ['nosotros', 'nosotros', 'present'], ['vosotros', 'vosotros', 'present'], ['ellos', 'ellos / ellas', 'present'],
       ['yo', 'yo', 'past'], ['tú', 'tú', 'past'], ['él', 'él / ella', 'past'], ['nosotros', 'nosotros', 'past'],
       ['yo', 'yo', 'future'], ['tú', 'tú', 'future'], ['él', 'él / ella', 'future'], ['nosotros', 'nosotros', 'future']]
@@ -2600,7 +2600,25 @@
   function vsplit(id) { const m = String(id).match(/^(.*)#(\d)$/); return m ? { v: m[1], p: +m[2] } : { v: String(id), p: 0 }; }
   function vslots(p) { const out = []; VSLOTS.forEach(function (sl, i) { if (sl[2] === VTENSES[p]) out.push(i); }); return out; }
   // Its warm-up steps: who says it, and from the second part on, first a sort by tense (2 boxes, then all 3).
-  function vsteps(p) { return p === 0 ? ['people'] : p === 1 ? ['tense2', 'people'] : ['tense3', 'people']; }
+  // A long one comes in two shorter rounds ("people.0", "people.1"): more than 4 places to match, or more than 6 forms to sort.
+  function vsteps(p) {
+    const base = p === 0 ? ['people'] : p === 1 ? ['tense2', 'people'] : ['tense3', 'people'], out = [];
+    base.forEach(function (k) {
+      const n = k === 'people' ? vslots(p).length : vslots(0).length + vslots(1).length + (k === 'tense3' ? vslots(2).length : 0);
+      if (n > (k === 'people' ? 4 : 6)) out.push(k + '.0', k + '.1'); else out.push(k);
+    });
+    return out;
+  }
+  // Which round a slot belongs to: singular or plural where each side has two or more, else the first or second half of its tense.
+  const VPLURAL = { 'הם': 1, 'הן': 1, 'אנחנו': 1, nosotros: 1, vosotros: 1, ellos: 1, wir: 1, ihr: 1, sie: 1 };
+  function vhalf(i) {
+    const t = VSLOTS[i][2], same = [];
+    VSLOTS.forEach(function (sl, j) { if (sl[2] === t) same.push(j); });
+    const pl = same.filter(function (j) { return VPLURAL[VSLOTS[j][0]]; });
+    if (pl.length >= 2 && same.length - pl.length >= 2) return VPLURAL[VSLOTS[i][0]] ? 1 : 0;
+    return same.indexOf(i) < Math.ceil(same.length / 2) ? 0 : 1;
+  }
+  function vstepDone(st, k) { return !!(st.done[k] || st.done[k.split('.')[0]]); }   // a step done whole before the rounds also counts
   function vpartDone(vid, p) {
     const info = groupInfo('verb', vid + '#' + p);
     return !!info && (info.progress >= 1 || (data.groupDone[info.key] && info.progress >= 0.6));
@@ -2678,10 +2696,13 @@
   }
   function showSort(key, kind) {
     const vp = vsplit(key), id = vp.v, forms = verbForms(id), w = byId[id];
+    const round = kind.indexOf('.') >= 0 ? +kind.split('.')[1] : -1, whole = kind;
+    kind = kind.split('.')[0];
+    const inRound = function (i) { return round < 0 || vhalf(i) === round; };
     mode = 'sort';
     setCard('is-sort');
     flag('de');
-    $('label').textContent = VNAMES[VTENSES[vp.p]] + ' · ' + (kind === 'people' ? 'who says it?' : 'which tense?');
+    $('label').textContent = VNAMES[VTENSES[vp.p]] + ' · ' + (kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 ? ' · ' + (round + 1) + ' of 2' : '');
     $('prompt').textContent = w ? E.display(w) : id;
     setSub(w ? meanings(w) : '');
     $('sub').className = 'sub gold';
@@ -2696,6 +2717,7 @@
     if (kind !== 'people') {   // by tense: present and past, or all three; a form of two tenses is one tile that fits both
       const tenses = VTENSES.slice(0, kind === 'tense3' ? 3 : 2), seen = {}, twins = E.tenseTwins(HE ? 'he' : ES ? 'es' : 'de', id, forms);
       forms.forEach(function (f, i) {
+        if (!inRound(i)) return;
         [VSLOTS[i][2], twins[i]].forEach(function (t) {
           if (!t || tenses.indexOf(VSLOTS[i][2]) < 0 || tenses.indexOf(t) < 0) return;
           if (!seen[f]) { items.push(seen[f] = { text: f, ok: [t] }); return; }
@@ -2704,10 +2726,10 @@
       });
       places = tenses.map(function (t) { return { key: t, name: VNAMES[t], many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { items.push({ text: forms[i], ok: [] }); places.push({ key: forms[i], name: VSLOTS[i][1], many: false }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [] }); places.push({ key: forms[i], name: VSLOTS[i][1], many: false }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
-    current = { sort: { id: key, kind: kind, miss: 0, left: items.length, pick: null }, word: w || null };
+    current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
     places.forEach(function (pl, k) {
       const b = el('div', 'vs-bin');
       b.appendChild(el('span', 'vs-name', (COARSE ? '' : (k + 1) + ' · ') + pl.name));
@@ -2793,14 +2815,14 @@
     } catch (e) { /* no sound */ }
   }
   function sortDone() {
-    const s = current.sort, st = vsortOf(s.id), allowed = s.kind === 'tense3' ? 2 : 1, tag = s.id + '|' + s.kind;
+    const s = current.sort, st = vsortOf(s.id), allowed = /^tense3/.test(s.kind) && !/\./.test(s.kind) ? 2 : 1, tag = s.id + '|' + s.kind;
     const pass = s.miss <= allowed;
     let line;
     if (pass) { st.done[s.kind] = true; line = s.miss ? 'Done, with one slip.' : 'All in place!'; }
     else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · once more, shuffled.'; }
     else { sortSkipped[tag] = true; line = s.miss + ' slips · moving on. This comes back next time.'; }
-    const stepsLeft = vsteps(vsplit(s.id).p).filter(function (k) { return !st.done[k] && !sortSkipped[s.id + '|' + k]; });
-    if (pass || sortSkipped[tag]) line += stepsLeft.length ? (stepsLeft[0] === 'people' ? ' Next: who says it?' : ' Next: which tense?') : ' Next: writing the forms.';
+    const stepsLeft = vsteps(vsplit(s.id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[s.id + '|' + k]; });
+    if (pass || sortSkipped[tag]) line += stepsLeft.length ? (/\.1$/.test(stepsLeft[0]) ? ' Next: the second half.' : /^people/.test(stepsLeft[0]) ? ' Next: who says it?' : ' Next: which tense?') : ' Next: writing the forms.';
     save();
     chime();
     mode = 'sorted';
@@ -2865,7 +2887,9 @@
     const list = data.verbs[id];
     if (Array.isArray(list) && list.length === VSLOTS.length) return list;
     const out = VSLOTS.map(function () { return 0; });
-    if (Array.isArray(list) && list.length === 8) list.forEach(function (v, k) { out[VOLD[k]] = +v || 0; });
+    const V12 = [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 13, 15];   // Hebrew before את and היא came into the past and future
+    if (Array.isArray(list) && list.length === 8) list.forEach(function (v, k) { out[HE ? V12[VOLD[k]] : VOLD[k]] = +v || 0; });
+    if (HE && Array.isArray(list) && list.length === 12) list.forEach(function (v, k) { out[V12[k]] = +v || 0; });
     return out;
   }
   function verbConf(id) { return (data.verbs[id] = verbList(id)); }
@@ -3272,7 +3296,7 @@
     }
     // A part of a verb starts with light steps (which tense? who says it?); typing comes after.
     if (info.kind === 'verb') {
-      const st = vsortOf(info.id), step = vsteps(vsplit(info.id).p).filter(function (k) { return !st.done[k] && !sortSkipped[info.id + '|' + k]; })[0];
+      const st = vsortOf(info.id), step = vsteps(vsplit(info.id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[info.id + '|' + k]; })[0];
       if (step) {
         slideCard();
         setCard('');

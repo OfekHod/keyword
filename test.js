@@ -866,15 +866,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // A form that is also another tense through a person the table leaves out.
 (function () {
   const HV = require('./he-verbs.js'), SV = require('./es-verbs.js');
-  check('Hebrew גרה is she lives and she lived', E.tenseTwins('he', 'לגור', HV['לגור']), { 1: 'past' });
-  check('Hebrew כותבת is only present', E.tenseTwins('he', 'לכתוב', HV['לכתוב']), {});
-  check('Hebrew חיה is only present (she lived is חיתה)', E.tenseTwins('he', 'לחיות', HV['לחיות']), {});
+  check('Hebrew גרה is she lives and she lived (both in the table now)', [HV['לגור'][1], HV['לגור'][8]], ['גרה', 'גרה']);
+  check('Hebrew past and future of היא and את', [HV['לכתוב'][6], HV['לכתוב'][8], HV['לכתוב'][12], HV['לכתוב'][14], HV['לקנות'][8], HV['לקנות'][12]], ['כתבת', 'כתבה', 'תכתבי', 'תכתוב', 'קנתה', 'תקני']);
+  check('Hebrew she lived is חיתה (not the present חיה)', HV['לחיות'][8], 'חיתה');
   check('Spanish: hablamos stands in the present and the past of the table', [SV.hablar[3], SV.hablar[9]], ['hablamos', 'hablamos']);
   check('Spanish: comemos and comimos differ', [SV.comer[3], SV.comer[9]], ['comemos', 'comimos']);
   check('Spanish past and future, four persons', [SV.tener.slice(6), SV.levantarse ? SV.levantarse.slice(6, 10) : 'none'],
     [['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tendré', 'tendrás', 'tendrá', 'tendremos'], ['me levanté', 'te levantaste', 'se levantó', 'nos levantamos']]);
-  check('Hebrew past and future, four persons', HV['לכתוב'].slice(4), ['כתבתי', 'כתבת', 'כתב', 'כתבנו', 'אכתוב', 'תכתוב', 'יכתוב', 'נכתוב']);
-  check('every table is full: Hebrew 12 forms, Spanish 14', [Object.values(HV).every(function (f) { return f.length === 12; }), Object.values(SV).every(function (f) { return f.length === 14; })], [true, true]);
+  check('Hebrew past and future, six persons', HV['לכתוב'].slice(4), ['כתבתי', 'כתבת', 'כתבת', 'כתב', 'כתבה', 'כתבנו', 'אכתוב', 'תכתוב', 'תכתבי', 'יכתוב', 'תכתוב', 'נכתוב']);
+  check('every table is full: Hebrew 16 forms, Spanish 14', [Object.values(HV).every(function (f) { return f.length === 16; }), Object.values(SV).every(function (f) { return f.length === 14; })], [true, true]);
   check('German has none', E.tenseTwins('de', 'machen', ['mache']), {});
 })();
 
