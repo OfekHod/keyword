@@ -40,6 +40,7 @@
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
     lagBoost: 4,               // a card whose other direction is a step ahead on the ladder comes up this many times more (1 = no such thing)
     knownConfidence: 0.80,     // start of a new word whose meaning was guessed right on first sight
+    hintedSight: 0.78,         // a new word's meaning guessed with the hint: starts here (one right answer reaches masteredAt)
     sightOtherSide: 0.45,      // its other side (typing the word itself) starts here: not a friend until that is shown too
     newInARow: 4,              // new words in a row; then practice comes first
     practiceAfterNew: 4,       // practice cards before the next new words
@@ -1015,9 +1016,11 @@
   // The meaning of a new word was known at first sight: that direction is
   // proven (it starts at the mastered confidence). The other side (writing the
   // word itself) has shown nothing yet: it starts below a friend and is asked soon.
-  function knownAtSight(state, wordId, params) {
+  // `hinted`: guessed with the hint's help: its meaning starts just under mastered, one more right answer takes it there
+  function knownAtSight(state, wordId, params, hinted) {
     const d = card(state, wordId, 'd2e'), g = card(state, wordId, 'e2d');
     if (g) g.c = Math.max(conf(g, params), Math.min(params.knownConfidence, params.sightOtherSide));
+    if (d && hinted) { d.c = Math.max(conf(d, params), Math.min(params.knownConfidence, params.hintedSight)); return; }
     if (d) d.c = Math.max(conf(d, params), g ? params.masteredAt : params.knownConfidence);   // a one-way word has nothing else to prove: it takes the usual road
     if (d && g) { d.t = d.t || clock(); state.first = state.first || {}; state.first[wordId] = true; }
   }

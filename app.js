@@ -1426,6 +1426,7 @@
     showAnswerBox(false, 'Type your guess');
     goLabel('check');
     $('keyTab').hidden = false;
+    $('keyHint').hidden = voiceOn();   // a hint for the guess too: two letters of the meaning
     if (voiceOn()) voiceIntro(); else say(word);
   }
 
@@ -1434,11 +1435,12 @@
   function revealIntro(known, guess) {
     const word = current.word;
     current.stage = 'reveal';
+    $('keyHint').hidden = true; nudge(false);   // the hint was for the guess
     // The word has been met from here on, however this card is left (a skip,
     // a tap, the voice being interrupted): it does not come as new again.
     if (!data.state.shown[word.id]) { E.markShown(data.state, word.id, data.params); save(); }
     if (known) {
-      E.knownAtSight(data.state, word.id, data.params);   // the meaning is proven; the German side is asked once
+      E.knownAtSight(data.state, word.id, data.params, !!current.hinted);   // the meaning is proven (with a hint: one right answer short); the German side is asked once
       save();
       chime();
       setCard('is-new is-known-new');
@@ -2278,7 +2280,7 @@
   // The hint of a word card: the start of the answer is written into the
   // box, with the article of a noun. A right answer then earns a share only.
   function wordHint() {
-    if (mode !== 'question' || !current || !current.word || current.adv || voiceOn()) return;
+    if (!(mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) || !current || !current.word || current.adv || voiceOn()) return;
     // A drifting word comes with a free first letter; asking then gives one more, as a hint that counts.
     const coloured = marksShown() && !current.listen;
     if (current.hint && !current.freeHint && !coloured) {   // no colours: the hint stays what it was, and what was typed after it goes
@@ -3988,10 +3990,13 @@
   function submitIntro() {
     const input = $('answer'), word = current.word;
     if (current.stage === 'guess') {
-      const g = input.value.trim() === '' ? null : E.grade(word, 'd2e', input.value, WORDS).grade;
+      const said = (prefix + input.value).trim(), hinted = !!current.hint;
+      const g = said === '' || said === prefix.trim() ? null : E.grade(word, 'd2e', said, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
-      E.skillMove(data.state, data.params, g === 'correct' || g === 'almost', E.difficulty(word));   // the next new words follow how this one went (never shown)
-      revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? input.value.trim() : '');
+      if (!(hinted && (g === 'correct' || g === 'almost'))) E.skillMove(data.state, data.params, g === 'correct' || g === 'almost', E.difficulty(word));   // the next new words follow how this one went (never shown); a hinted right guess says nothing
+      setPrefix('');
+      current.hinted = hinted;
+      revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? said : '');
       E.relevel(data.state, WORDS, data.params, null, modeOnly());   // the next new words at the level just found
       save();
       return;
