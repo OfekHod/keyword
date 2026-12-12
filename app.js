@@ -208,7 +208,7 @@
       if (out.params.a1Total === 650) out.params.a1Total = 0; // the earlier fixed default
       if (Math.abs(out.params.groupTarget - 0.70) < 1e-9) out.params.groupTarget = 0.55;
       // more variety: the earlier defaults move to the new ones (a value set by hand stays)
-      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5], ['skillQuick', 5, 8]].forEach(function (x) {
+      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5], ['skillQuick', 5, 8], ['keyHelpFactor', 0.25, 0.5]].forEach(function (x) {
         if (Math.abs(out.params[x[0]] - x[1]) < 1e-9) out.params[x[0]] = x[2];
       });   // the earlier default: groups pass in about half the answers now
       E.upgrade(out.state, out.params); // cards from before fading start their clock now
@@ -1614,9 +1614,10 @@
     // after a missed German word do not.
     let backLine = '', conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     // The hint leaves a share of whatever the answer would have earned.
-    const hinted = ((!!current.hint && !current.freeHint) || !!current.keyHelp) && (r.grade === 'correct' || r.grade === 'almost');
-    // a key shown by the keyboard after a long pause leaves a quarter of the gain (keyHelpFactor), the letter hint a half
-    const hf = Math.max(0, current.keyHelp ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
+    const keyed = !!current.keyHelp || !!current.fadeUsed;   // the keyboard helped: a lit key, or only the answer's letters lit
+    const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
+    // keyboard help leaves half the gain (keyHelpFactor), the letter hint a half
+    const hf = Math.max(0, keyed ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
     const round = activeGroup();
     let roundDone = false, rankWas = '';
     if (!current.practice) {
@@ -2609,6 +2610,7 @@
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || (!current.gram && current.dir === 'e2d' && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     kbFade(fade);
+    if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
     if (fade && !current.fadeTold) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
