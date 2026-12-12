@@ -17,7 +17,7 @@ function check(words, groups) {
     const plain = H.strip(w.he);
     if (w.de !== plain && (w.deAlt || []).indexOf(plain) < 0) say(w, 'the word without its nikud is not among the accepted spellings');
     [w.de].concat(w.deAlt || []).forEach(function (s) {
-      if (/[ךםןףץ](?! |$)/.test(s)) say(w, 'a final letter inside a word: ' + s);
+      if (/[ךםןףץ](?![ ׳]|$)/.test(s)) say(w, 'a final letter inside a word: ' + s);
       if (/[כמנצ](?= |$)/.test(s)) say(w, 'a regular letter where a final one belongs: ' + s);
     });
     if (typeof w.tr !== 'string' || !/^[a-z][a-z' ]*$/.test(w.tr)) say(w, 'the transliteration must be plain small ASCII letters');

@@ -843,7 +843,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   HW.forEach(function (w) { by[w.id] = w; });
   const hg = function (id, typed) { return E.grade(by[id], 'e2d', typed, HW).grade; };
   check('Hebrew list: no problems', heCheck(HW, HG), []);
-  check('Hebrew list: about A2 size', HW.length >= 1200 && HW.length <= 1600, true);
+  check('Hebrew list: about A2 size, with the textbook words', HW.length >= 1200 && HW.length <= 2200, true);
   check('Hebrew list: 30 groups or more', HG.length >= 30, true);
   check('Hebrew: nikud is stripped', H.strip('שָׁלוֹם'), 'שלום');
   check('Hebrew: a maqaf becomes a space', H.strip('בֵּית־סֵפֶר'), 'בית ספר');

@@ -1627,6 +1627,512 @@
 רוֹבּוֹט | robot | robot | 1
 `);
 
+  // From the textbook "Hebrew from Scratch" (part 1): its dictionary words that were not in the list yet.
+  t('Culture', `
+אַגָּדָה | agada | legend; tale | 2
+אוֹצָר | otzar | treasure | 3
+אַמְפִיתֵאַטְרוֹן | amfite'atron | amphitheater | 3
+פַנְטַזְיָה | fantazya | fantasy | 3
+קָרִיקָטוּרָה | karikatura | caricature; cartoon | 3
+תַּרְבּוּת | tarbut | culture | 2
+`);
+  t('Character', `
+אֶגוֹאִיסְטִי | egoisti | selfish; egoistic | 2
+אִידֵאָלִיסְט | ide'alist | idealist | 3
+אִינְטֶלִיגֶנְטִי | inteligenti | intelligent | 2
+אֱמֶת | emet | truth | 2
+הוּמוֹר | humor | humor | 2
+טִפֵּשׁ | tipesh | stupid; dumb | 1 | טיפש
+מְשֻׁגָּע | meshuga | crazy; mad | 1 | משוגע
+נוּדְנִיק | nudnik | nag; pest; annoying person | 2
+סִימְפָּטִי | simpati | nice; likable | 2
+פֶּסִימִי | pesimi | pessimistic; pessimist | 2
+קַרְיֶירִיסְט | karyerist | careerist; career-oriented | 3
+`);
+  t('People', `
+אֲדוֹנִי | adoni | sir; my lord | 3
+אִינְטֶלֶקְטוּאָל | intelektu'al | intellectual | 3
+אָקָדֵמַאי | akademai | university graduate; academic | 3
+בֶּן בַּיִת | ben bayit | regular visitor; one of the family | 3
+גְּבֶרֶת | gveret | lady; madam; mrs | 2
+דּוֹקְטוֹר | doktor | doctor (title); PhD | 2
+זָכָר | zachar | male; masculine (grammar) | 2
+טוּרְקִי | turki | turkish | 2
+יָדִיד | yadid | friend | 2
+יִשְׂרְאֵלִי | yisre'eli | israeli | 1
+מֶלֶךְ | melech | king | 2
+מְשׁוֹרֵר | meshorer | poet | 3
+מִתְנַדֵּב | mitnadev | volunteer (person) | 2
+סִינִי | sini | Chinese | 2
+סְפָרַדִּי | sfaradi | Sephardi; Spanish | 2
+עִבְרִי | ivri | Hebrew (adjective); Jewish | 2
+עוֹלֶה חָדָשׁ | ole chadash | new immigrant (to Israel) | 2
+עֲרָבִי | aravi | Arab; Arabic | 2
+פִילוֹסוֹף | filosof | philosopher | 2
+פַּנְקִיסְט | pankist | punk (person) | 3
+קֵיסָר | keisar | emperor | 2
+סֻלְטָן | sultan | sultan | 3 | סולטן
+`);
+  t('Phrases', `
+אַהְלָן | ahlan | hi (slang) | 1
+אוֹקֵי | okei | okay; ok | 1 | אוקיי
+אַחְלָה | achla | great; awesome (slang) | 1
+אִם יִרְצֶה הַשֵּׁם | im yirtze hashem | God willing | 2
+אֵיזֶה מַזָּל | eize mazal | what luck; how lucky | 1
+אֵין בְּעַד מָה | ein be'ad ma | you're welcome; don't mention it | 2
+בְּכֵיף | bekef | with pleasure; gladly (slang) | 1
+בְּעֶזְרַת הַשֵּׁם | be'ezrat hashem | with God's help | 2
+בָּרוּךְ הַשֵּׁם | baruch hashem | thank God | 1
+דְּרִישַׁת שָׁלוֹם | drishat shalom | regards; greetings | 2
+הַי | hai | hi | 1 | היי
+הַלּוֹ | halo | hello (on the phone) | 1
+וַאלָה | wala | really; no way; wow (slang) | 2 | וואלה
+זֶהוּ | zehu | that's it | 1
+זְהִירוּת | zehirut | caution; be careful | 2
+כָּכָה כָּכָה | kacha kacha | so-so | 1
+כָּל הָעוֹלָם | kol ha'olam | the whole world; everyone | 2
+בְּלֵב שָׁלֵם | belev shalem | wholeheartedly | 3
+לִבְרִיאוּת | livri'ut | bless you (after a sneeze); to your health | 1
+מָה הַשָּׁעָה | ma hasha'a | what time is it | 1
+מַה פִּתְאֹם | ma pit'om | no way; of course not | 2 | מה פתאום
+מַה קָּרָה | ma kara | what happened | 1
+מַה שְּׁמֵךְ | ma shmech | what is your name (to a woman) | 1
+מַה שִּׁמְךָ | ma shimcha | what is your name (to a man) | 1
+מַשֶּׁהוּ מַשֶּׁהוּ | mashehu mashehu | really something; something special (slang) | 2
+תֵּן לִי | ten li | give me; let me | 1
+לַעֲשׂוֹת עֵינַיִם | la'asot einayim | to make eyes at; to ogle | 3 | לעשות עיניים
+לַעֲשׂוֹת חַיִּים | la'asot chaim | to have fun; to have a great time | 1
+שְׁמִי | shmi | my name | 1
+`);
+  t('Adjectives', `
+אוֹטוֹנוֹמִי | otonomi | autonomous | 3
+אוּנִיבֶרְסָלִי | universali | universal | 3
+אוֹרְגָנִי | organi | organic | 2
+אִידֵאָלִי | ide'ali | ideal | 2
+אֶלֶגַנְטִי | eleganti | elegant | 2
+חָפְשִׁי | chofshi | free | 2 | חופשי
+חָתִיךְ | chatich | good-looking; hot (slang) | 2
+טְרָגִי | tragi | tragic | 3
+מוּזִיקָלִי | muzikali | musical | 2
+מֶרְכָּזִי | merkazi | central | 2
+סִימֶטְרִי | simetri | symmetrical | 3
+פּוֹסְט מוֹדֶרְנִי | post moderni | post-modern | 3
+קְלָאסִי | klasi | classic; classical | 2
+רֵאָלִי | re'ali | realistic; real | 3 | ריאלי
+`);
+  t('School', `
+אֻלְפָּן | ulpan | ulpan (Hebrew school for new immigrants) | 1 | אולפן
+בּוֹטָנִיקָה | botanika | botany | 3
+תִּיכוֹן | tichon | high school | 2
+גֶּרְמָנִית | germanit | German (language) | 1
+זוֹאוֹלוֹגְיָה | zo'ologya | zoology | 3
+יִידִישׁ | yidish | yiddish | 2
+יַפָּנִית | yapanit | japanese (language) | 2
+כִּימִיקָל | kimikal | chemical | 3
+לִמּוּדִים | limudim | studies | 2 | לימודים
+מֶחְקָר | mechkar | research; study | 3
+נְקֵבָה | nekeva | female; feminine (grammar) | 2
+סִימֶטְרִיָּה | simetriya | symmetry | 3
+סִימָן | siman | sign; mark | 2
+סֶמֶסְטֶר | semester | semester | 2
+סִינִית | sinit | Chinese (language) | 2
+סְלֶנְג | sleng | slang | 2
+סְפָרַדִּית | sfaradit | Spanish (language) | 1
+עִגּוּל | igul | circle | 2 | עיגול
+עֲרָבִית | aravit | Arabic (language) | 1
+פּוֹלָנִית | polanit | Polish (language) | 2
+פֹּעַל | po'al | verb | 2 | פועל
+פּוֹרְטוּגָזִית | portugezit | Portuguese (language) | 2
+פִילוֹסוֹפְיָה | filosofya | philosophy | 2
+פְּרוֹפֶסוֹר | profesor | professor | 1
+פִּתְרוֹן | pitaron | solution | 2
+צֶ׳כִית | chechit | Czech (language) | 2
+צָרְפָתִית | tzarfatit | French (language) | 1
+רַבִּים | rabim | plural (grammar); many | 2
+רוֹמָנִית | romanit | Romanian (language) | 2
+רוּסִית | rusit | Russian (language) | 1
+שֵׁם עֶצֶם | shem etzem | noun | 2
+שֵׁם תֹּאַר | shem to'ar | adjective | 2 | שם תואר
+תֵּאוֹרְיָה | te'orya | theory | 2 | תיאוריה
+תִּקּוּן | tikun | correction; repair | 2 | תיקון
+`);
+  t('Feelings', `
+אוֹפְּטִימִיּוּת | optimiyut | optimism | 2
+דִּילֶמָה | dilema | dilemma | 3
+יַחַס | yachas | attitude; relationship; treatment | 3
+מַזָּל | mazal | luck; star sign | 1
+מַחְמָאָה | machma'a | compliment | 2
+מַצָּב | matzav | situation; state; condition | 1
+נוֹסְטַלְגְּיָה | nostalgya | nostalgia | 3
+נֶפֶשׁ | nefesh | soul; mind | 2
+צָרָה | tzara | trouble; misfortune | 2
+שְׁטוּת | shtut | nonsense; silly thing | 2
+`);
+  t('Free time', `
+אוֹפֶּרָה | opera | opera | 2
+אֵירוֹבִּיקָה | erobika | aerobics | 2
+בַּלֶּט | balet | ballet | 2
+ג׳וֹגִינְג | joging | jogging | 2
+דִּיסְקוֹטֶק | diskotek | disco; nightclub | 1
+דַּמְקָה | damka | checkers; draughts | 2
+טַאי צִ׳י | tai chi | tai chi | 3
+טֶלֶפוֹן שָׁבוּר | telefon shavur | broken telephone (game); chinese whispers | 3
+טֶקֶס | tekes | ceremony | 2
+יוֹמָן | yoman | diary; journal; log | 2
+מַחֲזֶה | machaze | play (theatre) | 3
+מַחֲנֶה | machane | camp | 2
+מָרָתוֹן | maraton | marathon | 2
+סוֹנָטָה | sonata | sonata | 2
+סִימְפוֹנְיָה | simfonya | symphony | 2
+סְפּוֹרְטַאי | sportai | athlete; sportsman | 2
+פִּיקְנִיק | piknik | picnic | 1
+צִיּוּר | tziyur | painting; drawing | 1
+צֶ׳לוֹ | chelo | cello | 2
+צֶ׳מְבָּלוֹ | chembalo | harpsichord | 3
+קוֹנְצֶ׳רְטוֹ | koncherto | concerto | 2
+`);
+  t('Food', `
+אוֹרֶגָנוֹ | oregano | oregano | 3
+בּוּרֶקַס | burekas | burekas (savory pastry) | 1
+בָּזִילִיקוּם | bazilikum | basil | 3
+בְּשָׂרִי | bsari | meat (dish); fleishig | 2
+חֲלָבִי | chalavi | dairy | 2
+טוּנָה | tuna | tuna | 1
+מֶנְטָה | menta | mint | 2
+מַרְגָּרִינָה | margarina | margarine | 1
+מַרְוָה | marva | sage (herb) | 3 | מרווה
+סֶנְדְוִיץ׳ | sendvitch | sandwich | 1 | סנדוויץ׳
+צִ׳יפְּס | chips | french fries; chips | 1
+קֶטְשׁוֹפּ | kechop | ketchup | 1
+`);
+  t('Numbers', `
+אֶחָד | echad | one (m.) | 1
+אַחַד עָשָׂר | achad asar | eleven (m.) | 2
+אַלְפַּיִם | alpaim | two thousand | 2 | אלפיים
+אַרְבָּעָה | arba'a | four (m.) | 1
+אַרְבָּעָה עָשָׂר | arba'a asar | fourteen (m.) | 2
+חֲמִשָּׁה | chamisha | five (m.) | 1 | חמישה
+חֲמִשָּׁה עָשָׂר | chamisha asar | fifteen (m.) | 2 | חמישה עשר
+עֲשִׂירִי | asiri | tenth | 2
+שְׁבִיעִי | shvi'i | seventh | 2
+שִׁבְעָה | shiv'a | seven (masculine) | 1
+שִׁבְעָה עָשָׂר | shiv'a asar | seventeen (masculine) | 2
+שִׁשָּׁה | shisha | six (masculine) | 1 | שישה
+שִׁשָּׁה עָשָׂר | shisha asar | sixteen (masculine) | 2 | שישה עשר
+שִׁשִּׁי | shishi | sixth | 2 | שישי
+שְׁלוֹשָׁה | shlosha | three (masculine) | 1
+שְׁלוֹשָׁה עָשָׂר | shlosha asar | thirteen (masculine) | 2
+שְׁמוֹנָה עָשָׂר | shmona asar | eighteen (masculine) | 2
+שְׁמִינִי | shmini | eighth | 2
+שְׁנַיִם | shnayim | two (masculine) | 1 | שניים
+שְׁנֵים עָשָׂר | shneim asar | twelve (masculine) | 2
+שְׁתֵּי | shtei | two (feminine, before a noun) | 1
+תְּשִׁיעִי | tshi'i | ninth | 2
+תִּשְׁעָה | tish'a | nine (masculine) | 1
+תִּשְׁעָה עָשָׂר | tish'a asar | nineteen (masculine) | 2
+`);
+  t('Little words', `
+אֲחוֹרָה | achora | backwards; back | 2
+אֲפִלּוּ | afilu | even | 2 | אפילו
+בְּאֶמְצַע | be'emtza | in the middle (of) | 2
+בְּעֵרֶךְ | be'erech | about; approximately | 1
+בְּקֶשֶׁר | bekesher | regarding; in connection with | 2
+גַּם וְגַם | gam vegam | both; this and that too | 2
+הַבַּיְתָה | habaita | home (direction); homeward | 1
+הִנֵּה | hine | here is; look | 1 | הינה
+הָמוֹן | hamon | lots; a lot; crowd | 2
+זֶה לָזֶה | ze laze | each other; to each other | 2
+יָמִינָה | yamina | to the right | 1
+כָּךְ | kach | so; thus; like this | 2
+כָּל כָּךְ | kol kach | so; so much; such | 1
+לְמַעְלָה | lemala | up; upstairs; upward | 1
+לְמָשָׁל | lemashal | for example | 1
+לְפִי | lefi | according to | 2
+מֵאָז | me'az | since; since then | 2
+מִחוּץ | michutz | outside | 2
+מִסָּבִיב | misaviv | around | 2
+מְעַט | me'at | a little; few | 2
+סוֹף סוֹף | sof sof | finally; at last | 2
+עוֹד פַּעַם | od pa'am | again; once more | 1
+הָעִירָה | ha'ira | to town; into town | 3
+עַל שֵׁם | al shem | named after | 2
+צַד | tzad | side | 2
+קָדִימָה | kadima | forward; ahead | 2
+רֹב | rov | most; majority | 2 | רוב
+שְׂמֹאלָה | smola | to the left; left | 1 | שמאלה
+בְּשֶׁקֶט | besheket | quietly; in silence | 1
+תְּנַאי | tnai | condition; term | 2
+`);
+  t('Society', `
+אִידֵאוֹלוֹגְיָה | ide'ologya | ideology | 3
+אִסְלָאם | islam | Islam | 3 | איסלאם
+אַנְטִישֵׁמִיּוּת | antishemiyut | antisemitism | 3
+אֲרִיסְטוֹקְרָט | aristokrat | aristocrat | 3
+אַשְׁכְּנַזִּי | ashkenazi | Ashkenazi (Jew of European descent) | 2
+בֶּדוּאִי | bedu'i | Bedouin | 2
+בֵּית יְלָדִים | beit yeladim | children's house (on a kibbutz) | 3
+דֶּגֶל | degel | flag | 1
+דֵּמוֹקְרָטִי | demokrati | democratic | 3
+דָּת | dat | religion | 2
+דָּתִי | dati | religious | 1
+חֹק | chok | law | 3 | חוק
+חִלּוֹנִי | chiloni | secular | 3 | חילוני
+יִשְׂרְאֵלִיּוּת | yisre'eliyut | israeliness | 3
+לֵגָלִי | legali | legal | 2
+מוֹדֶרְנִיזַצְיָה | modernizatzya | modernization | 3
+מֻסְלְמִי | muslemi | muslim | 2 | מוסלמי
+מִלְחָמָה | milchama | war | 2
+מֶמְשָׁלָה | memshala | government | 3
+מִנְהָג | minhag | custom | 2
+מָסֹרֶת | masoret | tradition | 2 | מסורת
+נָאצִי | natzi | Nazi | 3
+נוֹצְרִי | notzri | Christian | 2
+נַצְרוּת | natzrut | Christianity | 3
+נָשִׂיא | nasi | president | 2
+סוֹצְיָאלִיסְטִי | sotzyalisti | socialist | 3
+סֵמֶל | semel | symbol; emblem | 3
+פּוֹלִיטִיקַאי | politikai | politician | 2
+פּוֹלִיטִיקָה | politika | politics | 1
+צָבָא | tzava | army | 1
+צִבּוּרִי | tziburi | public | 2 | ציבורי
+צִיּוֹנִי | tziyoni | zionist | 2
+צַנְחָן | tzanchan | paratrooper | 3
+קְהִלָּה | kehila | community | 2 | קהילה
+קוֹמוּנָה | komuna | commune | 3
+קוֹמוּנִיזְם | komunizm | communism | 3
+קוֹנְגְּרֶס | kongres | congress | 3
+קוֹנְפְלִיקְט | konflikt | conflict | 2
+רֹאשׁ מֶמְשָׁלָה | rosh memshala | prime minister | 2 | ראש ממשלה
+רֹאשׁ עִיר | rosh ir | mayor | 2 | ראש עיר
+שֵׁבֶט | shevet | tribe | 3
+שֵׁמִי | shemi | semitic | 3
+`);
+  t('Health', `
+אֵיידְס | eids | AIDS | 3
+דִּיאֶטָה | di'eta | diet | 1
+כּוֹלֶרָה | kolera | cholera | 3
+מֶדִיטַצְיָה | meditatzya | meditation | 2
+סִיגַרְיָה | sigarya | cigarette | 1
+פּוֹלְיוֹ | polyo | polio | 3
+רְפוּאָה | refua | medicine (field) | 2
+`);
+  t('Question words', `
+אֵילוּ | eilu | which (pl.) | 2
+בֶּן כַּמָּה | ben kama | how old (to a male) | 1
+מֵאַיִן | me'ayin | where from (formal) | 3
+`);
+  t('Technology and media', `
+אִינְפוֹרְמַצְיָה | informatzya | information | 2
+אֶלֶקְטְרוֹנִי | elektroni | electronic | 2
+אֶלֶקְטְרוֹנִיקָה | elektronika | electronics | 2
+אֶנֶרְגְּיָה | energya | energy | 2
+דּוֹקוּמֶנְטָרִי | dokumentari | documentary | 2
+טֶלֶפוֹן סֶלוּלָרִי | telefon selulari | cell phone; mobile phone | 2
+מִבְרָק | mivrak | telegram | 3
+מוֹדִיעִין | modi'in | information service; directory enquiries | 3
+מוֹדָעָה | moda'a | notice; ad; advertisement | 2
+מְכוֹנָה | mechona | machine | 1
+מִכְתָּב | michtav | letter (mail) | 1
+לְפַקְסֵס | lefakses | to fax | 3
+פֶּלֶאפוֹן | pelefon | mobile phone; cell phone | 2
+פַקְס | faks | fax | 3
+קוֹמוּנִיקַצְיָה | komunikatzya | communication; media studies | 2
+`);
+  t('Transport and travel', `
+אַכְסַנְיָה | achsanya | hostel; inn | 2
+בָּרֶגֶל | baregel | on foot | 1
+דְּיוּטִי פְרִי | dyuti fri | duty free (shop) | 2
+טַקְסִי | taksi | taxi | 1
+טְרֶמְפּ | tremp | hitchhike; ride; lift | 2
+פַּסְפּוֹרְט | pasport | passport | 2
+תַּיָּרוּת | tayarut | tourism | 2 | תיירות
+`);
+  t('Jewish life and holidays', `
+אֱלֹהִים | elohim | God | 2 | אלוהים
+אֱמוּנָה | emuna | faith; belief | 3
+בֵּית הַמִּקְדָּשׁ | beit hamikdash | the Temple (in Jerusalem) | 3
+בְּנֵי יִשְׂרָאֵל | bnei yisra'el | the Israelites; the children of Israel | 3
+גַּן עֵדֶן | gan eden | paradise; Garden of Eden | 2
+גְּנִיזָה | gniza | genizah (archive of old texts) | 3
+הֲלָכָה | halacha | halacha; jewish law; rule | 3
+חִנָּה | china | henna; henna party | 3 | חינה
+חֲנֻכִּיָּה | chanukiya | hanukkah menorah | 2 | חנוכייה
+טַלִּית | talit | tallit; prayer shawl | 3
+יַהֲדוּת | yahadut | judaism | 2
+יְהוּדִי | yehudi | jewish; jew | 1
+כָּשֵׁר | kasher | kosher | 2
+כְּתֻבָּה | ketuba | marriage contract; ketubah | 3 | כתובה
+לוּחוֹת הַבְּרִית | luchot habrit | the tablets of the covenant | 3
+מַאֲמִין | ma'amin | believer | 3
+מְגִלָּה | megila | scroll; megillah | 3 | מגילה
+מְזוּזָה | mezuza | mezuzah | 2
+לְקַדֵּשׁ | lekadesh | to say kiddush; to sanctify | 3
+מִקְדָּשׁ | mikdash | temple | 3
+מִקְוֶה | mikve | mikveh; ritual bath | 3 | מקווה
+מִשְׁנָה | mishna | Mishnah | 2
+לְהִתְפַּלֵּל | lehitpalel | to pray | 2
+נָבִיא | navi | prophet | 3
+נֵס | nes | miracle | 2
+סְבִיבוֹן | sevivon | dreidel; spinning top | 2
+סֵדֶר פֶּסַח | seder pesach | Passover Seder | 2
+הָעוֹלָם הַבָּא | ha'olam haba | the afterlife; the world to come | 3
+עֵץ הַדַּעַת | etz hada'at | the tree of knowledge | 3
+פָּסוּק | pasuk | verse (bible); sentence | 3
+לָצוּם | latzum | to fast | 2
+קָדוֹשׁ | kadosh | holy; saint | 2
+קוֹנְסֶרְבָטִיבִי | konservativi | conservative (also of Judaism) | 2
+קִדּוּשׁ | kidush | kiddush (blessing over wine) | 3 | קידוש
+רַב | rav | rabbi | 2
+רַבִּי | rabi | rebbe; rabbi (as a title) | 3
+רֵפוֹרְמִי | reformi | reform (Judaism); reformist | 3
+תֵּאוֹלוֹג | te'olog | theologian | 3 | תיאולוג
+תּוֹרָה | tora | Torah; teaching | 2
+תַּלְמוּד | talmud | Talmud | 2
+תַּנַךְ | tanach | Bible (Hebrew Bible) | 2
+תַּנַכִי | tanachi | biblical | 3
+תְּפִלָּה | tfila | prayer | 2 | תפילה
+`);
+  t('Animals', `
+אַקְוַרְיוּם | akvaryum | aquarium; fish tank | 2 | אקווריום
+גִ׳ירָפָה | jirafa | giraffe | 2
+הִיפּוֹפּוֹטָם | hipopotam | hippopotamus | 2
+שִׁמְפַּנְזָה | shimpanza | chimpanzee | 3 | שימפנזה
+`);
+  t('Weather and nature', `
+אֶקוֹלוֹגִי | ekologi | ecological | 3
+בּוֹטָנִי | botani | botanical | 3
+ג׳וּנְגֶּל | jungel | jungle | 2
+חֹשֶׁךְ | choshech | darkness; dark | 2 | חושך
+חָצָב | chatzav | squill (flower) | 3
+טְרוֹפִּי | tropi | tropical | 3
+מִינֶרָל | mineral | mineral | 2
+מַעְיָן | ma'ayan | spring (of water) | 2 | מעיין
+מְעָרָה | me'ara | cave | 2
+נְחֹשֶׁת | nechoshet | copper | 3 | נחושת
+סֶלַע | sela | rock; boulder | 2
+סִתְוָנִית | sitvanit | autumn crocus | 3 | סתוונית
+`);
+  t('Work', `
+אַרְכֵאוֹלוֹג | archeolog | archaeologist | 2
+בַּמַּאי | bamai | director (film, theater) | 2
+בְּעָיָה | be'aya | problem | 1
+גֵּאוֹלוֹג | ge'olog | geologist | 3
+גַּנָּן | ganan | gardener | 2
+גְּרָפִיקַאי | grafikai | graphic designer | 2
+הִיסְטוֹרְיוֹן | historyon | historian | 3
+חוֹקֵר | choker | researcher; investigator | 3
+חַקְלָאוּת | chakla'ut | agriculture; farming | 3
+מוֹדֶל | model | model | 2
+מַעֲטָפָה | ma'atafa | envelope | 2
+סוֹצְיוֹלוֹג | sotzyolog | sociologist | 3
+פִילוֹלוֹג | filolog | philologist | 3
+פְּסִיכוֹלוֹג | psicholog | psychologist | 2
+פָּקִיד | pakid | clerk; official | 2
+שְׁבִיתָה | shvita | strike (work) | 2
+`);
+  t('City and places', `
+אַרְמוֹן | armon | palace | 2
+אֶרֶץ | eretz | land; country | 1
+בּוּל | bul | stamp (postage); exactly (slang) | 2
+גְּלוּיָה | gluya | postcard | 2
+גַּן | gan | garden; park; kindergarten | 1
+דֹּאַר אֲוִיר | doar avir | airmail | 3 | דואר אוויר
+חוֹמָה | choma | wall (of a city); fortification | 3
+טַיֶּלֶת | tayelet | promenade; boardwalk | 2 | טיילת
+מָכוֹן | machon | institute | 3
+סִינֶמָטֶק | sinematek | cinematheque; art cinema | 3
+קִבּוּץ | kibutz | kibbutz | 1 | קיבוץ
+קִיּוֹסְק | kiyosk | kiosk | 1
+קָפֶטֶרְיָה | kafeterya | cafeteria | 1
+`);
+  t('Fruit and vegetables', `
+אֶשְׁכּוֹלִית | eshkolit | grapefruit | 1
+סֶלֶרִי | seleri | celery | 2
+פֶּטְרוֹזִילְיָה | petrozilya | parsley | 2
+`);
+  t('Shopping and money', `
+בּוּטִיק | butik | boutique | 3
+חֲבִילָה | chavila | package; parcel | 2
+טוֹן | ton | ton | 3
+צֶ׳ק | chek | cheque; check | 2
+קִילוֹ | kilo | kilo; kilogram | 1
+`);
+  t('Body', `
+בְּלוֹנְדִּינִי | blondini | blond | 2
+כֹּחַ | koach | strength; power; force | 2 | כוח
+`);
+  t('Time', `
+בְּמֶשֶׁךְ | bemeshech | during; for (a period of time) | 2
+בְּעוֹד | be'od | in (time from now); while | 2
+חַיִּים | chaim | life | 1
+יוֹמְיוֹם | yomyom | everyday life; daily | 2
+לַסְּפִירָה | lasfira | ad; ce (of a date) | 3
+מִיָּד | miyad | immediately; right away | 2
+עוֹד מְעַט | od me'at | soon; in a little while | 1
+הָעֶרֶב | ha'erev | this evening | 1
+עֶרֶב שַׁבָּת | erev shabat | Sabbath eve; Friday evening | 1
+הַשָּׁבוּעַ | hashavua | this week | 1
+שְׁנוֹת הַחֲמִשִּׁים | shnot hachamishim | the fifties | 3 | שנות החמישים
+שְׁנָתַיִם | shnatayim | two years | 2 | שנתיים
+שְׁעָתַיִם | sha'atayim | two hours | 2 | שעתיים
+תְּקוּפָה | tkufa | period; era | 2
+`);
+  t('Family', `
+בֶּן מִשְׁפָּחָה | ben mishpacha | family member | 2
+`);
+  t('Home', `
+גַּז | gaz | gas | 2
+`);
+  t('Clothes', `
+גִ׳ינְס | jins | jeans | 1
+טִי־שֶׁרְט | ti shert | t-shirt | 1
+כָּאפִיָּה | kafiya | keffiyeh | 3 | כאפייה
+כּוֹבַע טֶמְבֶּל | kova tembel | tembel hat | 3
+`);
+  t('Action verbs', `
+לַהֲרֹג | laharog | to kill | 3 | להרוג
+לִכְבֹּשׁ | lichbosh | to conquer; to capture | 3 | לכבוש
+לְהַשְׁפִּיעַ | lehashpi'a | to influence; to affect | 3
+לְהִתְנַדֵּב | lehitnadev | to volunteer | 2
+לָשִׂים לְמִישֶׁהוּ רֶגֶל | lasim lemishehu regel | to trip someone up | 3
+`);
+  t('Communication verbs', `
+וִכּוּחַ | vikuach | argument; debate | 3 | ויכוח
+לְטַלְפֵּן | letalfen | to phone; to call | 2
+לְרַכֵּל | lerachel | to gossip | 2
+לְהִתְכַּתֵּב | lehitkatev | to correspond; to write to each other | 2
+קֶשֶׁר | kesher | connection; tie; contact | 2
+שִׂיחָה | sicha | conversation; call (phone) | 1
+`);
+  t('Colours', `
+חָאקִי | chaki | khaki | 3
+`);
+  t('Thinking and feeling verbs', `
+לַחְקֹר | lachkor | to research; to investigate | 3 | לחקור
+רַעְיוֹן | ra'ayon | idea | 2
+לִשְׁקֹל | lishkol | to weigh; to consider | 2 | לשקול
+`);
+  t('Things at home', `
+חוֹר | chor | hole | 2
+מַקֵּל | makel | stick; cane | 2
+פֶּתֶק | petek | note (written) | 2
+`);
+  t('Modal and state verbs', `
+כְּדַאי | kedai | worthwhile; advisable; it's worth it | 2
+`);
+  t('Pronouns', `
+כְּלוּם | klum | nothing | 1
+`);
+  t('Drinks', `
+מוֹקָה | moka | mocha | 3
+קוֹקְטֵיל | kokteil | cocktail | 2 | קוקטייל
+שַׁמְפַּנְיָה | shampanya | champagne | 2
+`);
+  t('Movement verbs', `
+לַעֲלוֹת לָאָרֶץ | la'alot la'aretz | to immigrate to Israel; to make aliyah | 2
+לִצְנֹחַ | litznoach | to parachute; to drop sharply | 3 | לצנוח
+`);
+
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
   else root.WORDS_HE = list;
 })(typeof self !== 'undefined' ? self : this);
