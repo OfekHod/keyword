@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212144058';
+window.KW_V = '20261212144437';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -279,7 +279,8 @@ window.KW_V = '20261212144058';
   @keyframes kbBreathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 91, 219, .55); } 50% { transform: scale(1.13); box-shadow: 0 0 0 12px rgba(59, 91, 219, 0); } }
   /* the hint key, when a hint is waiting: a warm light that breathes slowly */
   @keyframes kwBulb { 0%, 100% { background: color-mix(in srgb, #ffd43b 22%, var(--card)); box-shadow: 0 0 0 0 rgba(255, 196, 0, .0); } 50% { background: color-mix(in srgb, #ffd43b 55%, var(--card)); box-shadow: 0 0 14px 2px rgba(255, 196, 0, .55); } }
-  .sub.intro-miss span { display: block; }
+  .sub.intro-miss span { display: inline; }
+  .sub.intro-miss .guess-no { margin-inline-end: .45em; }
   .sub.intro-miss .guess-no { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 2px; }
   .sub.intro-miss .guess-yes { color: var(--good); }
   .gkb button.hint-glow { animation: kwBulb 2.2s ease-in-out infinite; position: relative; z-index: 2; }
@@ -443,6 +444,11 @@ window.KW_V = '20261212144058';
   .rows .v { font-size: 26px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .02em; overflow-wrap: anywhere; }
   .v .bad { color: var(--bad); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .v .extra { color: var(--bad); text-decoration: line-through; }
+  /* a guess far from the answer: crossed out in red, the answer right after it on the same line */
+  .v .was { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 2px; margin-inline-end: .5em; }
+  .rows .v.one, .rows .v.one * { font-family: inherit; letter-spacing: .1px; }
+  .rows .v.one { color: var(--good); }
+  body.course-he .rows .v { font-family: inherit; letter-spacing: 0; }   /* the typewriter font has no Hebrew letters: they stood apart
   .v .fix { color: var(--good); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .v .note { color: var(--note); font-weight: 700; }
   .v .more { color: var(--ink); font-weight: 400; }
@@ -858,27 +864,27 @@ window.KW_V = '20261212144058';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212144058"></script>
-<script src="a1.js?v=20261212144058"></script>
-<script src="a2.js?v=20261212144058"></script>
-<script src="icons.js?v=20261212144058"></script>
-<script src="audio.js?v=20261212144058"></script>
-<script src="audio-en.js?v=20261212144058"></script>
-<script src="sentences.js?v=20261212144058"></script>
-<script src="grammar.js?v=20261212144058"></script>
-<script src="groups.js?v=20261212144058"></script>
-<script src="verbs.js?v=20261212144058"></script>
-<script src="engine.js?v=20261212144058"></script>
-<script src="hebrew.js?v=20261212144058"></script>
-<script src="he-words.js?v=20261212144058"></script>
-<script src="he-groups.js?v=20261212144058"></script><script src="he-verbs.js?v=20261212144058"></script>
-<script src="audio-he.js?v=20261212144058"></script>
-<script src="es-words.js?v=20261212144058"></script>
-<script src="es-groups.js?v=20261212144058"></script><script src="es-verbs.js?v=20261212144058"></script>
-<script src="audio-es.js?v=20261212144058"></script>
-<script src="course.js?v=20261212144058"></script>
-<script src="intro.js?v=20261212144058"></script>
-<script src="app.js?v=20261212144058"></script>
-<script src="rounds.js?v=20261212144058"></script>
+<script src="words.js?v=20261212144437"></script>
+<script src="a1.js?v=20261212144437"></script>
+<script src="a2.js?v=20261212144437"></script>
+<script src="icons.js?v=20261212144437"></script>
+<script src="audio.js?v=20261212144437"></script>
+<script src="audio-en.js?v=20261212144437"></script>
+<script src="sentences.js?v=20261212144437"></script>
+<script src="grammar.js?v=20261212144437"></script>
+<script src="groups.js?v=20261212144437"></script>
+<script src="verbs.js?v=20261212144437"></script>
+<script src="engine.js?v=20261212144437"></script>
+<script src="hebrew.js?v=20261212144437"></script>
+<script src="he-words.js?v=20261212144437"></script>
+<script src="he-groups.js?v=20261212144437"></script><script src="he-verbs.js?v=20261212144437"></script>
+<script src="audio-he.js?v=20261212144437"></script>
+<script src="es-words.js?v=20261212144437"></script>
+<script src="es-groups.js?v=20261212144437"></script><script src="es-verbs.js?v=20261212144437"></script>
+<script src="audio-es.js?v=20261212144437"></script>
+<script src="course.js?v=20261212144437"></script>
+<script src="intro.js?v=20261212144437"></script>
+<script src="app.js?v=20261212144437"></script>
+<script src="rounds.js?v=20261212144437"></script>
 </body>
 </html>
