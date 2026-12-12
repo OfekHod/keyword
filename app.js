@@ -1383,7 +1383,9 @@
     data.mom.newRun = (data.mom.newRun || 0) + 1;
     if (data.mom.newRun >= Math.max(1, Math.round(data.params.newInARow || 4))) { data.mom.newRun = 0; data.mom.hold = Math.max(0, Math.round(data.params.practiceAfterNew || 4)); }
   }
+  function cardSeen() { data.state.cardsN = (data.state.cardsN || 0) + 1; }   // every card shown: no group or tense offer in the first 10
   function showIntro(word) {
+    cardSeen();
     countNew();
     mode = 'intro';
     current = { word: word, dir: null, stage: 'guess' };
@@ -1434,6 +1436,7 @@
   const lately = [];   // the words of the last cards, for the coach line
   let coachAt = 0;
   function showQuestion(word, dir, listen, practice) {
+    if (!practice) cardSeen();
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     const toGerman = dir === 'e2d';
@@ -2658,7 +2661,7 @@
     if (!g || data.group) return null;
     const gc = data.gcard || (data.gcard = { last: -1e9, seen: {} });
     const q = (data.state.q || 0) + (data.state.advN || 0);   // every card: practice, new words and adventures
-    if (q < 10 || q - gc.last < GROUP_EVERY || q - (gc.seen[g.key] === undefined ? -1e9 : gc.seen[g.key]) < GROUP_AGAIN) return null;
+    if (q < 10 || (data.state.cardsN === undefined ? q : data.state.cardsN) < 10 || q - gc.last < GROUP_EVERY || q - (gc.seen[g.key] === undefined ? -1e9 : gc.seen[g.key]) < GROUP_AGAIN) return null;
     groupNext = null;
     const now = groupInfo(g.kind, g.id);   // as it stands now
     if (!now || now.progress >= 1) return null;
@@ -3609,6 +3612,7 @@
     return 'Adventure · ' + at + '/' + a.total + (tries ? ' · practice ' + tries + '/2' : '');
   }
   function showAdventure(word, tries) {
+    if (!tries) cardSeen();
     mode = 'question';
     current = { word: word, dir: 'd2e', adv: true, tries: tries || 0 };
     setCard('is-adv');
