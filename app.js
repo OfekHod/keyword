@@ -1602,15 +1602,13 @@
 
     const notes = $('notes');
     notes.textContent = '';
-    const pair = el('div');
-    // The side that translates the prompt is gold: English after a German
-    // prompt, German after an English one.
-    pair.appendChild(wordWithSound(word, toGerman ? 'gold' : ''));
-    pair.appendChild(document.createTextNode(' — '));
-    pair.appendChild(el('span', toGerman ? '' : 'gold', meanings(word)));
-    // After a German prompt the meanings stand on the answer line itself; after an English one the card
-    // already shows both sides (the prompt and the answer line). Only Hebrew keeps the line, for how the word sounds.
-    if (toGerman && HE) notes.appendChild(pair);
+    // Hebrew: how it is said (pointed, in Latin letters) stands right after the answer, not on a line of its own
+    if (toGerman && HE) {
+      const say = el('span', 'say');
+      if (word.he && word.he !== word.de) { const b = el('b', '', word.he); b.dir = 'rtl'; say.appendChild(b); say.appendChild(document.createTextNode(' ')); }
+      if (word.tr) say.appendChild(el('i', '', word.tr));
+      if (say.childNodes.length) $('correctRow').appendChild(say);
+    }
     if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', 'Typed as it sounds, in Latin letters. In Hebrew letters: ' + word.de));
     if (r.confusedWith) {
       const other = r.confusedWith;
@@ -2197,6 +2195,7 @@
     tag.style.left = rtl ? '' : ((parseFloat(cs.borderLeftWidth) || 0) + basePad) + 'px';
     tag.style.right = rtl ? ((parseFloat(cs.borderRightWidth) || 0) + basePad) + 'px' : '';
     tag.hidden = !prefix;
+    input.classList.toggle('prefixed', !!prefix);   // the hint already started the word: no "In English" behind it
     // The width of the hint as text in the font of the box (a space at its end
     // included), not of its element: the next letter follows as in one word.
     let wide = 0;
