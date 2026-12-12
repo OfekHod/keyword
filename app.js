@@ -2596,9 +2596,11 @@
     const kb = $('gkb');
     if (!kb) return;
     let keep = null;
-    if (on) {
+    kbFade.on = !!on;
+    if (on) {   // only the letters of the answer (its main spelling or meaning), the same for the whole word
       keep = {};
-      answerTargets().forEach(function (t) { Array.from(lo(t)).forEach(function (c) { keep[c] = true; }); });
+      const t = answerTargets()[0];
+      if (t) Array.from(lo(t)).forEach(function (c) { keep[c] = true; });
     }
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '';
@@ -2621,12 +2623,14 @@
     const val = $('answer').value, now = Date.now(), hard = on && struggling() && !current.gram;
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || (!current.gram && current.dir === 'e2d' && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
+    const fadeWas = !!kbFade.on;
     kbFade(fade);
+    if (fadeWas !== !!kbFade.on) kbGray();   // the grey of wrong letters goes (or comes back) at once
     if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
     if (fade && !current.fadeTold) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
-    const wait = hard ? (keyIdle.last || keyIdle.guided ? 1600 : 5000) : keyIdle.last ? 5000 : val ? 4000 : 10000;   // stuck in the middle of a word: 4 s
+    const wait = keyIdle.last || keyIdle.guided ? 1000 : hard ? 5000 : val ? 4000 : 10000;   // once a key was lit, the next ones follow every second; stuck in the middle of a word: 4 s
     if (now - (keyIdle.last || keyIdle.at) < wait) return;
     const k = keyHelpNext();
     if (!k || k === 'go') return;
@@ -2639,14 +2643,14 @@
     if (hard && !data.struggle.told) { data.struggle.told = true; setSub('Guiding you letter by letter'); }
     b.classList.remove('key-help'); void b.offsetWidth; b.classList.add('key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 1900);
-  }, 500);
+  }, 250);
 
   function kbGray() {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
     const bad = wrongHere(), guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
     kb.querySelectorAll('button').forEach(function (b) {
-      b.classList.toggle('was-wrong', !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);
+      b.classList.toggle('was-wrong', !kbFade.on && !!bad[HE ? lo(b.dataset.k) : b.dataset.k]);   // with the keys faded to the answer's letters nothing else changes on the keyboard
       b.classList.toggle('kb-next', guide === b.dataset.k);
       b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
     });
