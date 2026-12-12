@@ -194,6 +194,7 @@
         if (typeof v === 'number' && isFinite(v)) out.params[f.key] = v;
       });
       if (out.params.a1Total === 650) out.params.a1Total = 0; // the earlier fixed default
+      if (Math.abs(out.params.groupTarget - 0.70) < 1e-9) out.params.groupTarget = 0.55;   // the earlier default: groups pass in about half the answers now
       E.upgrade(out.state, out.params); // cards from before fading start their clock now
       // Version 2 starts smaller (3 words, then 3 at a time). A game that had
       // barely begun under the old sizes restarts with the new ones.

@@ -58,7 +58,7 @@
     friendAt: 0.65,            // a "friend" from here on, until the word is mastered (a "close friend")
     oldFriendDays: 7,
     rustyBoost: 1.7,           // a word that was mastered once comes back faster: its gain times this          // a mastered word whose half-life has grown to this many days is an "old friend"
-    groupTarget: 0.70,         // confidence every card of a group must reach to finish its round
+    groupTarget: 0.55,         // confidence every card of a group must reach to finish its round (two right answers from new)
     verbTarget: 0.55,          // the same for a part of a verb's tenses: two right answers per form
     sentenceMomentum: 0.75,    // momentum from which a round of sentences comes (0 = never)
     sentenceCoolMin: 20,       // right answers between two rounds: a number picked at random from this
