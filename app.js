@@ -2672,7 +2672,7 @@
     pl.node.querySelector('.vs-in').appendChild(it.node);
     pl.node.classList.add('got');
     setTimeout(function () { pl.node.classList.remove('got'); }, 400);
-    if (--s.left) { tick(); return; }
+    if (--s.left) { chime(); return; }   // each form in its place: the sound of a right answer
     sortDone();
   }
   function tick() {   // a form in its place: a small, light tick
@@ -4195,6 +4195,7 @@
     $('gkGo').textContent = goName();
     const b = $('gkIdk'), name = hintReady() ? '💡 Hint' : "I don't know";
     b.hidden = !guessing();
+    $('gkGo').hidden = mode === 'sort';   // no Skip while sorting: the sort is done by sorting
     if (b.textContent !== name) b.textContent = name;
     if (!hintReady()) b.classList.remove('hint-glow');
     // The hint sleeps for the first 5 seconds of a card (faded, not pressable), then wakes with a soft breath
