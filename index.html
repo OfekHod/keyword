@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212134235';
+window.KW_V = '20261212135303';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -308,6 +308,29 @@ window.KW_V = '20261212134235';
   .gc-chip.gc-more { color: var(--muted); padding-left: 10px; }
   .gc-go { margin-top: auto; font: inherit; font-size: 18px; font-weight: 700; color: #fff; background: var(--good); border: 0; border-radius: 12px; padding: 13px; cursor: pointer; box-shadow: 0 2px 0 color-mix(in srgb, var(--good) 70%, #000); }
   body.phone .gc-chip { font-size: 13px; }
+  .gc-chip.gc-done { color: var(--good); font-weight: 600; }
+  .gc-chip.gc-now { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 25%, transparent); font-weight: 600; }
+  /* sorting a verb's forms */
+  .verb-sort { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+  .verb-sort[hidden] { display: none; }
+  .vs-tiles { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; }
+  .vs-tile { font: inherit; font-size: 19px; font-weight: 600; padding: 8px 14px; border-radius: 12px; cursor: grab; touch-action: none; user-select: none;
+    background: var(--card); color: var(--ink); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); transition: transform .12s, box-shadow .12s, background .2s; }
+  .vs-tile.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); transform: translateY(-2px); }
+  .vs-tile.lifted { opacity: .35; }
+  .vs-tile.ok { background: color-mix(in srgb, var(--good) 14%, var(--card)); border-color: var(--good); color: var(--good); box-shadow: none; cursor: default; font-size: 16px; padding: 5px 10px; }
+  .vs-ghost { position: fixed; z-index: 70; pointer-events: none; transform: translate(-50%, -60%) scale(1.06); box-shadow: 0 8px 18px rgba(0,0,0,.22); border-color: var(--accent); }
+  .vs-bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .vs-bins.people { grid-template-columns: repeat(2, 1fr); }
+  .vs-bin { border: 2px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 14px; padding: 8px; min-height: 74px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: background .25s, border-color .25s; }
+  .vs-bin.got { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: var(--good); }
+  .vs-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .vs-in { display: flex; flex-wrap: wrap; gap: 5px; }
+  body.phone .verb-sort { gap: 10px; margin-top: 8px; }
+  body.sorting .gkb .r { opacity: .28; pointer-events: none; transition: opacity .25s; }
+  body.phone .vs-tile { font-size: 17px; padding: 7px 11px; }
+  body.phone .vs-bin { min-height: 58px; padding: 6px; }
+  body.phone .vs-bins.people { grid-template-columns: repeat(3, 1fr); }
   /* A phone with round screen corners (it has a home-bar strip): the outer keys of the bottom row follow the curve */
   body.phone.round-corners .gkb .r:last-child button:first-child { border-bottom-left-radius: 34px; }
   body.phone.round-corners .gkb .r:last-child button:last-child { border-bottom-right-radius: 34px; }
@@ -671,6 +694,7 @@ window.KW_V = '20261212134235';
     <button type="button" class="type-instead" id="typeInstead">⌨ Type instead</button>
 
     <div class="group-card" id="groupCard" hidden></div>
+      <div class="verb-sort" id="verbSort" hidden></div>
     <div class="art-pick" id="artPick" hidden><button type="button" data-a="der" class="ap-der">der</button><button type="button" data-a="die" class="ap-die">die</button><button type="button" data-a="das" class="ap-das">das</button></div>
     <div class="answer-area" id="answerArea">
       <div class="umlauts" id="umlauts">
@@ -790,27 +814,27 @@ window.KW_V = '20261212134235';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212134235"></script>
-<script src="a1.js?v=20261212134235"></script>
-<script src="a2.js?v=20261212134235"></script>
-<script src="icons.js?v=20261212134235"></script>
-<script src="audio.js?v=20261212134235"></script>
-<script src="audio-en.js?v=20261212134235"></script>
-<script src="sentences.js?v=20261212134235"></script>
-<script src="grammar.js?v=20261212134235"></script>
-<script src="groups.js?v=20261212134235"></script>
-<script src="verbs.js?v=20261212134235"></script>
-<script src="engine.js?v=20261212134235"></script>
-<script src="hebrew.js?v=20261212134235"></script>
-<script src="he-words.js?v=20261212134235"></script>
-<script src="he-groups.js?v=20261212134235"></script>
-<script src="audio-he.js?v=20261212134235"></script>
-<script src="es-words.js?v=20261212134235"></script>
-<script src="es-groups.js?v=20261212134235"></script>
-<script src="audio-es.js?v=20261212134235"></script>
-<script src="course.js?v=20261212134235"></script>
-<script src="intro.js?v=20261212134235"></script>
-<script src="app.js?v=20261212134235"></script>
-<script src="rounds.js?v=20261212134235"></script>
+<script src="words.js?v=20261212135303"></script>
+<script src="a1.js?v=20261212135303"></script>
+<script src="a2.js?v=20261212135303"></script>
+<script src="icons.js?v=20261212135303"></script>
+<script src="audio.js?v=20261212135303"></script>
+<script src="audio-en.js?v=20261212135303"></script>
+<script src="sentences.js?v=20261212135303"></script>
+<script src="grammar.js?v=20261212135303"></script>
+<script src="groups.js?v=20261212135303"></script>
+<script src="verbs.js?v=20261212135303"></script>
+<script src="engine.js?v=20261212135303"></script>
+<script src="hebrew.js?v=20261212135303"></script>
+<script src="he-words.js?v=20261212135303"></script>
+<script src="he-groups.js?v=20261212135303"></script><script src="he-verbs.js?v=20261212135303"></script>
+<script src="audio-he.js?v=20261212135303"></script>
+<script src="es-words.js?v=20261212135303"></script>
+<script src="es-groups.js?v=20261212135303"></script><script src="es-verbs.js?v=20261212135303"></script>
+<script src="audio-es.js?v=20261212135303"></script>
+<script src="course.js?v=20261212135303"></script>
+<script src="intro.js?v=20261212135303"></script>
+<script src="app.js?v=20261212135303"></script>
+<script src="rounds.js?v=20261212135303"></script>
 </body>
 </html>

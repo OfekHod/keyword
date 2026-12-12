@@ -157,7 +157,7 @@
   root.GROUPS = ((ES ? root.GROUPS_ES : root.GROUPS_HE) || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
   root.SENTENCES = [];      // no sentence rounds
   root.GRAMMAR = [];        // no grammar rounds
-  root.VERBS = {};          // no tense groups
+  root.VERBS = (ES ? root.VERBS_ES : root.VERBS_HE) || {};   // the course's own tense tables (see app.js VSLOTS)
   // The recordings of the course (a word without one is said by an online voice or the browser's).
   root.AUDIO = (ES ? root.AUDIO_ES : root.AUDIO_HE) || {};
   root.AUDIO_EN = (ES ? root.AUDIO_ES_EN : root.AUDIO_HE_EN) || {};

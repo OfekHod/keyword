@@ -184,7 +184,7 @@
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
-      groupIds: {}, groupDone: {}, verbs: {}, group: null, ignored: {}, debug: false };
+      groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -232,6 +232,7 @@
       out.groupIds = obj(saved.groupIds);
       out.groupDone = obj(saved.groupDone);
       out.verbs = obj(saved.verbs);
+      out.vsort = obj(saved.vsort);   // the sorting steps before a verb's tenses are written
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
@@ -1226,6 +1227,8 @@
   function next() {
     $('artPick').hidden = true;
     $('groupCard').hidden = true;
+    $('verbSort').hidden = true;
+    document.body.classList.remove('sorting');
     endHold();
     drill = null;   // leaving the card (a skip included) ends a practice both ways
     if (voiceOn()) { stopVoice(); heardLine(''); }
@@ -2025,6 +2028,33 @@
     return '<div class="hint-grid' + (two ? ' two' : '') + '">' + rows.map(function (r) { return '<span class="k">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
   }
   function hintHtml(it) {
+    if (ES && it.verb) {
+      if (it.kind === 'present') return '<h4>Present · endings</h4>' + hintRows([
+        ['yo', 'habl<b>o</b> · com<b>o</b>'], ['nosotros', 'habl<b>amos</b> · com<b>emos</b> · viv<b>imos</b>'],
+        ['tú', 'habl<b>as</b> · com<b>es</b>'], ['vosotros', 'habl<b>áis</b> · com<b>éis</b> · viv<b>ís</b>'],
+        ['él / ella', 'habl<b>a</b> · com<b>e</b>'], ['ellos', 'habl<b>an</b> · com<b>en</b>']
+      ]) + '<p>Some verbs change their vowel, except with nosotros and vosotros: <span>p<b>ue</b>do, qu<b>ie</b>ro, p<b>i</b>do</span>.</p>';
+      if (it.kind === 'past') return '<h4>Past · él / ella</h4>' + hintRows([
+        ['-ar', 'habl<b>ó</b>'], ['-er / -ir', 'com<b>ió</b> · viv<b>ió</b>'],
+        ['irregular', '<span>fue, hizo, tuvo, estuvo, pudo, dijo, vino</span>']
+      ], true);
+      return '<h4>Future · infinitive + á</h4>' + hintRows([
+        ['regular', 'hablar<b>á</b> · comer<b>á</b> · vivir<b>á</b>'],
+        ['irregular', '<span>tendrá, hará, podrá, dirá, saldrá, vendrá, querrá</span>']
+      ], true);
+    }
+    if (HE && it.verb) {
+      if (it.kind === 'present') return '<h4>Present · four forms</h4>' + hintRows([
+        ['הוא', 'כותב'], ['הם', 'כותב<b>ים</b>'],
+        ['היא', 'כותב<b>ת</b> · קונ<b>ה</b>'], ['הן', 'כותב<b>ות</b>']
+      ]);
+      if (it.kind === 'past') return '<h4>Past</h4>' + hintRows([
+        ['אני', 'כתב<b>תי</b> · דיבר<b>תי</b>'], ['הוא', 'כתב · דיבר (the base form)']
+      ], true);
+      return '<h4>Future</h4>' + hintRows([
+        ['אני', '<b>א</b>כתוב · <b>א</b>דבר'], ['הוא', '<b>י</b>כתוב · <b>י</b>דבר']
+      ], true);
+    }
     if (it.kind === 'present') {
       let note = '';
       if (it.base === 'sein' || it.base === 'haben') note = 'Irregular: <span>bin, bist, ist, sind, seid, sind</span> · <span>habe, hast, hat, haben, habt, haben</span>';
@@ -2455,7 +2485,14 @@
   const groupById = {}, groupOf = {};
   GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
   WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
-  const PRON = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'], PRON_SHOW = ['ich', 'du', 'er / sie / es', 'wir', 'ihr', 'sie (they)'];
+  // The eight forms of a verb's tense group, per course: [who is typed with it, who is shown, the tense].
+  // German and Spanish: the present for every person, then the past and the future of he.
+  // Hebrew: the present (he, she, they m., they f.), then the past and the future of I and he.
+  const VSLOTS = HE ? [['הוא', 'הוא', 'present'], ['היא', 'היא', 'present'], ['הם', 'הם', 'present'], ['הן', 'הן', 'present'], ['אני', 'אני', 'past'], ['הוא', 'הוא', 'past'], ['אני', 'אני', 'future'], ['הוא', 'הוא', 'future']]
+    : ES ? [['yo', 'yo', 'present'], ['tú', 'tú', 'present'], ['él', 'él / ella', 'present'], ['nosotros', 'nosotros', 'present'], ['vosotros', 'vosotros', 'present'], ['ellos', 'ellos / ellas', 'present'], ['él', 'él / ella', 'past'], ['él', 'él / ella', 'future']]
+    : [['ich', 'ich', 'present'], ['du', 'du', 'present'], ['er', 'er / sie / es', 'present'], ['wir', 'wir', 'present'], ['ihr', 'ihr', 'present'], ['sie', 'sie (they)', 'present'], ['er', 'er', 'past'], ['er', 'er', 'future']];
+  // A verb's eight forms in slot order (German keeps its present as a list of six).
+  function verbForms(id) { const f = VERBS[id]; return !f ? null : Array.isArray(f[0]) ? f[0].concat([f[1], f[2]]) : f; }
   let notice = '', preview = null, offer = null, offerKey = '';
   // ---- the group card: now and then, a card that shows a group of the words just met, to practice it or skip it
   let groupNext = null;
@@ -2487,7 +2524,10 @@
     const box = $('groupCard');
     box.textContent = '';
     const list = el('div', 'gc-words');
-    if (info.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { list.appendChild(el('span', 'gc-chip', k)); });
+    if (info.kind === 'verb') {
+      const st = vsortOf(info.id), steps = [['1 · sort', 0], ['2 · who', 1], ['3 · write', 2]];
+      steps.forEach(function (x) { list.appendChild(el('span', 'gc-chip' + (st.stage > x[1] ? ' gc-done' : st.stage === x[1] ? ' gc-now' : ''), (st.stage > x[1] ? '✓ ' : '') + x[0])); });
+    }
     else info.words.slice(0, 12).forEach(function (id) {
       const w = byId[id], c = el('span', 'gc-chip');
       const ic = iconOf(id);
@@ -2510,6 +2550,137 @@
     startRound();
   }
 
+  // ---- sorting a verb's forms: tap a form, then where it belongs (or drag it there; keys 1-6 on a computer)
+  function vsortOf(id) {
+    let st = data.vsort[id];
+    if (!st || typeof st !== 'object') st = data.vsort[id] = { stage: 0, miss: 0 };
+    return st;
+  }
+  function showSort(id, kind) {
+    const forms = verbForms(id), w = byId[id];
+    mode = 'sort';
+    setCard('is-sort');
+    flag('de');
+    $('label').textContent = 'Tenses · ' + (kind === 'tense' ? 'step 1 · sort by tense' : 'step 2 · who says it?');
+    $('prompt').textContent = w ? E.display(w) : id;
+    setSub(w ? meanings(w) : '');
+    $('sub').className = 'sub gold';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('verbSort'), tiles = el('div', 'vs-tiles'), bins = el('div', 'vs-bins' + (kind === 'people' ? ' people' : ''));
+    box.textContent = '';
+    box.appendChild(tiles);
+    box.appendChild(bins);
+    let items = [], places = [];
+    if (kind === 'tense') {
+      const seen = {};
+      forms.forEach(function (f, i) {
+        const t = VSLOTS[i][2];
+        if (seen[f]) { if (seen[f].ok.indexOf(t) < 0) seen[f].ok.push(t); return; }
+        items.push(seen[f] = { text: f, ok: [t] });
+      });
+      places = [['present', 'Present'], ['past', 'Past'], ['future', 'Future']].map(function (x) { return { key: x[0], name: x[1], many: true }; });
+    } else {
+      VSLOTS.forEach(function (sl, i) { if (sl[2] === 'present') { items.push({ text: forms[i], ok: [] }); places.push({ key: forms[i], name: sl[1], many: false }); } });
+    }
+    items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    current = { sort: { id: id, kind: kind, miss: 0, left: items.length, pick: null }, word: w || null };
+    places.forEach(function (pl, k) {
+      const b = el('div', 'vs-bin');
+      b.appendChild(el('span', 'vs-name', (COARSE ? '' : (k + 1) + ' · ') + pl.name));
+      b.appendChild(el('div', 'vs-in'));
+      b.dataset.k = k;
+      pl.node = b;
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (current.sort.pick) sortPlace(current.sort.pick, pl); });
+      bins.appendChild(b);
+    });
+    current.sort.places = places;
+    current.sort.items = items;
+    items.forEach(function (it) {
+      const t = el('button', 'vs-tile', it.text);
+      t.type = 'button';
+      t.dir = 'auto';
+      it.node = t;
+      sortDrag(t, it);
+      tiles.appendChild(t);
+    });
+    box.hidden = false;
+    document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
+    goLabel('skip');
+  }
+  function sortPick(it) {
+    const s = current && current.sort;
+    if (!s || it.done) return;
+    if (s.pick) s.pick.node.classList.remove('sel');
+    s.pick = s.pick === it ? null : it;
+    if (s.pick) it.node.classList.add('sel');
+  }
+  function sortPlace(it, pl) {
+    const s = current && current.sort;
+    if (!s || it.done) return;
+    const ok = pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken;
+    it.node.classList.remove('sel');
+    s.pick = null;
+    if (!ok) { s.miss++; nope(); shake(it.node); return; }
+    it.done = true;
+    if (!pl.many) pl.taken = true;
+    it.node.classList.add('ok');
+    it.node.disabled = true;
+    pl.node.querySelector('.vs-in').appendChild(it.node);
+    pl.node.classList.add('got');
+    setTimeout(function () { pl.node.classList.remove('got'); }, 400);
+    if (--s.left) { tick(); return; }
+    sortDone();
+  }
+  function tick() { try { fxClip([[880, 0]], 'sine', 0.12, 0.08); } catch (e) { /* no sound */ } }
+  function sortDone() {
+    const s = current.sort, st = vsortOf(s.id), clean = !s.miss;
+    if (st.warm) st.warm = false;   // a warm-up after a few misses: done either way
+    else if (clean) st.stage = Math.min(2, st.stage + 1);
+    save();
+    chime();
+    mode = 'sorted';
+    setSub(clean ? (st.stage >= 2 ? 'All sorted. Next: writing the forms' : 'All sorted. Next: who says it?') : 'Sorted, with ' + s.miss + (s.miss > 1 ? ' slips' : ' slip') + '. Once more next time');
+    $('sub').className = 'sub gold';
+    $('card').classList.add('is-correct');
+    goLabel('next');
+  }
+  // Drag a form onto its place (mouse or finger); a short tap only picks it.
+  function sortDrag(t, it) {
+    let start = null, ghost = null;
+    t.addEventListener('pointerdown', function (e) {
+      if (it.done || mode !== 'sort') return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      try { t.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ }
+    });
+    t.addEventListener('pointermove', function (e) {
+      if (!start || e.pointerId !== start.id) return;
+      if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+        ghost = t.cloneNode(true);
+        ghost.classList.add('vs-ghost');
+        document.body.appendChild(ghost);
+        t.classList.add('lifted');
+      }
+      if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; }
+    });
+    const end = function (e) {
+      if (!start || e.pointerId !== start.id) return;
+      const was = ghost;
+      start = null;
+      if (!was) { sortPick(it); return; }
+      was.remove();
+      ghost = null;
+      t.classList.remove('lifted');
+      const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
+      const pl = bin && current && current.sort && current.sort.places[+bin.dataset.k];
+      if (pl) sortPlace(it, pl);
+    };
+    t.addEventListener('pointerup', end);
+    t.addEventListener('pointercancel', function (e) { if (ghost) { ghost.remove(); ghost = null; t.classList.remove('lifted'); } start = null; });
+    t.addEventListener('click', function (e) { e.stopPropagation(); });
+  }
+
   function groupTarget() { return Math.max(0.05, Math.min(1, data.params.groupTarget)); }
   function verbConf(id) {
     let list = data.verbs[id];
@@ -2517,8 +2688,8 @@
     return list;
   }
   function verbItem(id, i) {
-    const f = VERBS[id], form = i < 6 ? f[0][i] : f[i - 5], who = i < 6 ? PRON[i] : 'er';
-    return { de: who + ' ' + form, show: (i < 6 ? PRON_SHOW[i] : 'er') + ' ' + form, base: id, kind: i < 6 ? 'present' : i === 6 ? 'past' : 'future',
+    const form = verbForms(id)[i], sl = VSLOTS[i];
+    return { de: sl[0] + ' ' + form, show: sl[1] + ' ' + form, base: id, kind: sl[2],
       gaps: form.split(' '), en: byId[id] ? meanings(byId[id]) : '', ids: [], verb: { id: id, i: i } };
   }
   // One group as the game handles it: its cards with what each is worth.
@@ -2885,6 +3056,17 @@
       save();
       return false;
     }
+    // A verb starts with two light steps: sort its forms by tense, then match them to who says them. Typing comes after.
+    if (info.kind === 'verb') {
+      const st = vsortOf(info.id);
+      if (st.stage < 2 || st.warm) {
+        slideCard();
+        setCard('');
+        $('feedback').hidden = true;
+        showSort(info.id, st.stage === 1 ? 'people' : 'tense');
+        return true;
+      }
+    }
     const last = data.group.last, same = function (c) { return (info.kind === 'verb' ? c.i : c.id) === last; };
     if (open.some(function (c) { return !same(c); })) open = open.filter(function (c) { return !same(c); });
     const ws = open.map(function (c) { return Math.pow(1 - c.v / t, 2) + 0.1; });
@@ -2937,8 +3119,14 @@
     showGrammar(it, true);
   }
   // Right when the answer is exactly the missing words, or the whole sentence with them in it.
+  // Spanish and Hebrew tense forms: accents, nikud and final letters folded, any letters kept.
+  function looseTokens(text) {
+    return String(text).normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05C7]/g, '').toLowerCase().replace(/[’`]/g, "'")
+      .replace(/[ךםןףץ]/g, function (c) { return 'כמנפצ'['ךםןףץ'.indexOf(c)]; }).replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean);
+  }
   function gradeGrammar(it, text, spoken) {
-    const want = plainTokens(it.gaps.join(' '), true), got = plainTokens(text, true), full = plainTokens(it.de, true);
+    const tok = ONE ? looseTokens : function (x) { return plainTokens(x, true); };
+    const want = tok(it.gaps.join(' ')), got = tok(text), full = tok(it.de);
     if (!got.length) return false;
     if (got.join(' ') === want.join(' ') || got.join(' ') === full.join(' ')) return true;
     if (!spoken) return false;
@@ -2975,6 +3163,9 @@
     if (!practice && it.verb) {   // a form of a verb group: its own confidence moves
       const list = verbConf(it.verb.id), p = data.params, was = list[it.verb.i];
       list[it.verb.i] = right ? was + p.gain * (secondTry ? p.almostFactor : 1) * (1 - was) : was * p.wrongFactor;
+      const vs = vsortOf(it.verb.id);
+      vs.miss = right ? 0 : (vs.miss || 0) + 1;
+      if (vs.miss >= 3) { vs.miss = 0; vs.warm = true; }   // the next card of this verb is a quick sort again
       verbNote = 'This form ' + pct(was) + ' → ' + pct(list[it.verb.i]);
       const round = activeGroup();
       roundDone = !!round && !groupOpenCards(round).length;
@@ -3010,7 +3201,7 @@
     row.textContent = '';
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : said));
     row.hidden = $('typedKey').hidden = empty;
-    $('correctRow').textContent = it.gaps.join(' … ');
+    $('correctRow').textContent = it.gaps.join(it.verb ? ' ' : ' … ');
     $('correctRow').classList.remove('plain');
     const notes = $('notes');
     notes.textContent = '';
@@ -3920,13 +4111,14 @@
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
+    else if (mode === 'sort' || mode === 'sorted') next();   // a sort is skipped, or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    if (copying || mode === 'group') return 'Skip';
+    if (copying || mode === 'group' || mode === 'sort') return 'Skip';
     // A card waiting for a guess: Guess once something is typed, Show answer while the box is empty
     const guessing = (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden;
     if (guessing) return $('answer').value.trim() ? 'Guess' : 'Show answer';
@@ -4362,6 +4554,13 @@
       const pick = (ES ? { '1': 'el', '2': 'la' } : { '1': 'der', '2': 'die', '3': 'das' })[e.key];
       if (pick) { e.preventDefault(); if (!e.repeat) artPick(pick); return; }
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
+    }
+    if (mode === 'sort' && !anyDialogOpen() && /^[1-9]$/.test(e.key) && current && current.sort) {
+      e.preventDefault();
+      const s = current.sort, pl = s.places[+e.key - 1];
+      if (!s.pick) { const first = s.items.filter(function (x) { return !x.done; })[0]; if (first) sortPick(first); }   // nothing picked: the first form left
+      if (pl && s.pick) sortPlace(s.pick, pl);
+      return;
     }
     const editing = typing() && $('answer').value !== '';   // something is typed: the arrows move in the text, they do not change the card
     // Up arrow: in an unfolded group it folds the group back.
@@ -5083,7 +5282,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
