@@ -235,6 +235,7 @@
       out.groupDone = obj(saved.groupDone);
       out.verbs = obj(saved.verbs);
       out.vsort = obj(saved.vsort);   // the sorting steps before a verb's tenses are written
+      out.vmiss = obj(saved.vmiss);   // the forms of a verb that were missed once (they do not pass on one answer)
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
@@ -2517,6 +2518,7 @@
     return had ? 'del' : '';
   }
   window.kwVerbTexts = function () { const out = []; Object.keys(VERBS).forEach(function (id) { const f = verbForms(id); if (f) f.forEach(function (x, i) { if (x) out.push(verbItem(id, i).de); }); }); return out; };   // for the recordings
+  window.kwCurObj = function () { return current; };   // for tests
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], hold: data.mom.hold, adv: !!(current && current.adv) }; };   // for tests
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
@@ -3374,7 +3376,11 @@
     let over = false, verbNote = '', roundDone = false;
     if (!practice && it.verb) {   // a form of a verb group: its own confidence moves
       const list = verbConf(it.verb.id), p = data.params, was = list[it.verb.i];
-      list[it.verb.i] = right ? was + p.gain * (secondTry ? p.almostFactor : 1) * (1 - was) : was * p.wrongFactor;
+      const vm = data.vmiss || (data.vmiss = {}), missed = vm[it.verb.id] || (vm[it.verb.id] = {});
+      const clean = right && !secondTry && !current.hint && !current.keyHelp && !missed[it.verb.i];
+      if (!right || secondTry || current.hint) missed[it.verb.i] = 1;   // a form that was missed once earns its way up step by step
+      // right at once and never missed: this form is done after one answer
+      list[it.verb.i] = clean ? Math.max(was, groupTarget('verb')) : right ? was + p.gain * (secondTry ? p.almostFactor : 1) * (1 - was) : was * p.wrongFactor;
       verbNote = 'This form ' + pct(was) + ' → ' + pct(list[it.verb.i]);
       const round = activeGroup();
       roundDone = !!round && !groupOpenCards(round).length;
@@ -5534,7 +5540,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
