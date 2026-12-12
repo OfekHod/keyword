@@ -402,6 +402,28 @@
   // ---- how hard a word is to learn: 1 easy, 2 medium, 3 hard
   // Short words and words that look like their English meaning are easy;
   // long words, phrases, umlauts and A2 words are harder.
+  // A form that is also another tense, through a person the tense table leaves out:
+  // Hebrew "she" in the present can be "she" in the past (גרה: she lives / she lived),
+  // Spanish "nosotros" in the present of -ar and -ir verbs is also the past (hablamos: we speak / we spoke).
+  // forms: the eight forms in slot order (present ×4 or ×6, past ×?, future ×?), as the app keeps them.
+  // Returns { slot index: the other tense }.
+  const FINAL = { 'ם': 'מ', 'ן': 'נ', 'ץ': 'צ', 'ף': 'פ', 'ך': 'כ' };
+  const ES_PAST_STEM = /^(estar|andar|dar|decir|venir|[a-z]*ducir)(se)?$/;   // their past "nosotros" is another word
+  function tenseTwins(course, inf, forms) {
+    const out = {};
+    if (!forms || forms.length !== 8) return out;
+    if (course === 'he') {
+      if (/ות$/.test(inf)) return out;   // לחיות: she lived is חיתה, not חיה
+      const past = String(forms[5]), last = past.slice(-1), she = past.slice(0, -1) + (FINAL[last] || last) + 'ה';
+      for (let i = 0; i < 4; i++) if (forms[i] === she) out[i] = 'past';
+    } else if (course === 'es') {
+      const m = String(inf).replace(/se$/, '').match(/^(.*)(ar|ir|ír)$/);
+      const nos = String(forms[3]).split(' ').pop();
+      if (m && !ES_PAST_STEM.test(inf) && nos === m[1] + (m[2] === 'ar' ? 'amos' : m[2] === 'ír' ? 'ímos' : 'imos')) out[3] = 'past';
+    }
+    return out;
+  }
+
   function difficultyScore(word) {
     const de = String(word.de || '').toLowerCase(), n = de.replace(/[^a-zäöüß]/g, '').length;
     let s = n <= 4 ? 0 : n <= 7 ? 1 : n <= 10 ? 2 : 3;
@@ -1120,7 +1142,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
-    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce, skillMove: skillMove, skillOf: skillOf,
+    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce, skillMove: skillMove, tenseTwins: tenseTwins, skillOf: skillOf,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

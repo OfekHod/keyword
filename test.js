@@ -849,6 +849,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('after the first ten moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
 })();
 
+// A form that is also another tense through a person the table leaves out.
+(function () {
+  const HV = require('./he-verbs.js'), SV = require('./es-verbs.js');
+  check('Hebrew גרה is she lives and she lived', E.tenseTwins('he', 'לגור', HV['לגור']), { 1: 'past' });
+  check('Hebrew כותבת is only present', E.tenseTwins('he', 'לכתוב', HV['לכתוב']), {});
+  check('Hebrew חיה is only present (she lived is חיתה)', E.tenseTwins('he', 'לחיות', HV['לחיות']), {});
+  check('Spanish hablamos is present and past', E.tenseTwins('es', 'hablar', SV.hablar), { 3: 'past' });
+  check('Spanish vivimos is present and past', E.tenseTwins('es', 'vivir', SV.vivir), { 3: 'past' });
+  check('Spanish comemos, estamos, decimos are only present', [E.tenseTwins('es', 'comer', SV.comer), E.tenseTwins('es', 'estar', SV.estar), E.tenseTwins('es', 'decir', SV.decir)], [{}, {}, {}]);
+  check('German has none', E.tenseTwins('de', 'machen', ['mache']), {});
+})();
+
 // The first wave holds a verb with tenses, so the tense practice can come early.
 (function () {
   const vb = { machen: 1, gehen: 1, kommen: 1, sehen: 1 };

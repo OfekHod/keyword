@@ -2611,11 +2611,13 @@
     box.appendChild(bins);
     let items = [], places = [];
     if (kind === 'tense') {
-      const seen = {};
+      const seen = {}, twins = E.tenseTwins(HE ? 'he' : ES ? 'es' : 'de', id, forms);
       forms.forEach(function (f, i) {
-        const t = VSLOTS[i][2];
-        if (seen[f]) { if (seen[f].ok.indexOf(t) < 0) seen[f].ok.push(t); return; }
-        items.push(seen[f] = { text: f, ok: [t] });
+        [VSLOTS[i][2], twins[i]].forEach(function (t, j) {
+          if (!t) return;
+          if (!seen[f]) { items.push(seen[f] = { text: f, ok: [t] }); return; }
+          if (seen[f].ok.indexOf(t) < 0) seen[f].ok.push(t);
+        });
       });
       places = [['present', 'Present'], ['past', 'Past'], ['future', 'Future']].map(function (x) { return { key: x[0], name: x[1], many: true }; });
     } else {
