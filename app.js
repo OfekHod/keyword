@@ -2587,6 +2587,7 @@
   }
 
   // ---- sorting a verb's forms: tap a form, then where it belongs (or drag it there; keys 1-6 on a computer)
+  const sortSkipped = {};   // a sort skipped: this round goes on to writing (it comes back next time)
   function vsortOf(id) {
     let st = data.vsort[id];
     if (!st || typeof st !== 'object') st = data.vsort[id] = { stage: 0, miss: 0 };
@@ -2658,7 +2659,12 @@
     const ok = pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken;
     it.node.classList.remove('sel');
     s.pick = null;
-    if (!ok) { s.miss++; nope(); shake(it.node); return; }
+    if (!ok) {
+      s.miss++; nope(); shake(it.node);
+      pl.node.classList.remove('no'); void pl.node.offsetWidth; pl.node.classList.add('no');   // the box shakes its head, softly
+      setTimeout(function () { pl.node.classList.remove('no'); }, 450);
+      return;
+    }
     it.done = true;
     if (!pl.many) pl.taken = true;
     it.node.classList.add('ok');
@@ -3115,7 +3121,7 @@
     // A verb starts with two light steps: sort its forms by tense, then match them to who says them. Typing comes after.
     if (info.kind === 'verb') {
       const st = vsortOf(info.id);
-      if (st.stage < 2 || st.warm) {
+      if ((st.stage < 2 || st.warm) && !sortSkipped[info.id]) {
         slideCard();
         setCard('');
         $('feedback').hidden = true;
@@ -4170,7 +4176,7 @@
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
-    else if (mode === 'sort' || mode === 'sorted') next();   // a sort is skipped, or done
+    else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id] = true; next(); }   // a sort is skipped, or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
