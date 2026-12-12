@@ -758,6 +758,7 @@
   function meanings(word) { return word.en.join(' / '); }
   function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open || !!(CO.isOpen && CO.isOpen()); }
   function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy'; }
+  function verbCard() { return !!(current && current.gram && current.gram.verb); }   // a card of a verb's tenses (its group round)
   function germanVisible() {
     return mode === 'intro' || mode === 'feedback' || mode === 'copy' || (mode === 'question' && current.dir === 'd2e');
   }
@@ -2223,6 +2224,8 @@
   // meaning (with and without "to"); by ear, either. Nothing for a word met
   // on an adventure before it has been answered.
   function answerTargets(forKeys) {
+    // a tense card: the form it asks for (the colours, the key that glows after a pause, the guide while copying)
+    if (current && current.gram && current.gram.verb && typing()) return [current.gram.gaps.join(' ')];
     if (!current || !current.word || current.gram || current.sent || !typing()) return [];
     if (current.adv && mode === 'question' && !forKeys) return [];   // nothing shown gives an adventure word away; the keys still lean to its letters
     // Hebrew: the word as it is typed (no nikud, any accepted spelling), or as it sounds in Latin letters
@@ -2422,7 +2425,7 @@
   setInterval(function () {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
-    const on = mode === 'question' && current && current.word && !current.adv && !current.gram && !current.sent && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
+    const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now();
     if (!on || current !== keyIdle.cur || val !== keyIdle.val) { keyIdle = { cur: on ? current : null, at: now, val: val, last: 0 }; return; }
     const wait = keyIdle.last ? 5000 : 10000;
@@ -2451,7 +2454,7 @@
     }
     // A word that is copied from the card: the moment its last letter is typed, the reward sounds and the game goes on by itself.
     const box = $('answer');
-    if (guide === 'go' && current && current.autoAt !== box.value && exactCopy(current.word, box.value)) {
+    if (guide === 'go' && current && current.word && !current.gram && current.autoAt !== box.value && exactCopy(current.word, box.value)) {
       const cur = current, val = box.value, m = mode;
       cur.autoAt = val;
       setTimeout(function () {
@@ -2467,7 +2470,7 @@
   // lit when what was typed has gone off the word.
   function kbGuide() {
     const box = kbBox();
-    if (!box || box.lang !== FL || !current || !current.word) return '';
+    if (!box || box.lang !== FL || !current || !(current.word || verbCard())) return '';
     if (!(mode === 'copy' || (mode === 'intro' && current.stage === 'reveal'))) return '';
     const had = lo(prefix + box.value), ts = answerTargets();
     for (let i = 0; i < ts.length; i++) {
