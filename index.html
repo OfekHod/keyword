@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212142700';
+window.KW_V = '20261212142858';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -349,7 +349,15 @@ window.KW_V = '20261212142700';
   body.phone .verb-sort { gap: 10px; margin-top: 8px; }
   body.sorting .gkb .r { opacity: .28; pointer-events: none; transition: opacity .25s; }
   body.phone .vs-tile { font-size: 17px; padding: 7px 11px; }
-  body.phone .vs-bin { min-height: 58px; padding: 6px; }
+  body.phone .vs-bin { min-height: 0; padding: 6px 7px; }
+  /* the boxes keep one size: a placed form is just the word, small, and they flow inside */
+  .vs-bin { height: 128px; overflow: hidden; gap: 4px; }
+  .vs-bins.people .vs-bin { height: 66px; }
+  body.phone .vs-bin { height: 112px; }
+  body.phone .vs-bins.people .vs-bin { height: 58px; }
+  .vs-in { gap: 1px 9px; align-content: flex-start; }
+  .vs-tile.ok, body.phone .vs-tile.ok { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--good); }
+  body.phone .vs-tile.ok { font-size: 14px; }
   body.phone .vs-bins.people { grid-template-columns: repeat(3, 1fr); }
   /* A phone with round screen corners (it has a home-bar strip): the outer keys of the bottom row follow the curve */
   body.phone.round-corners .gkb .r:last-child button:first-child { border-bottom-left-radius: 34px; }
@@ -846,27 +854,27 @@ window.KW_V = '20261212142700';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212142700"></script>
-<script src="a1.js?v=20261212142700"></script>
-<script src="a2.js?v=20261212142700"></script>
-<script src="icons.js?v=20261212142700"></script>
-<script src="audio.js?v=20261212142700"></script>
-<script src="audio-en.js?v=20261212142700"></script>
-<script src="sentences.js?v=20261212142700"></script>
-<script src="grammar.js?v=20261212142700"></script>
-<script src="groups.js?v=20261212142700"></script>
-<script src="verbs.js?v=20261212142700"></script>
-<script src="engine.js?v=20261212142700"></script>
-<script src="hebrew.js?v=20261212142700"></script>
-<script src="he-words.js?v=20261212142700"></script>
-<script src="he-groups.js?v=20261212142700"></script><script src="he-verbs.js?v=20261212142700"></script>
-<script src="audio-he.js?v=20261212142700"></script>
-<script src="es-words.js?v=20261212142700"></script>
-<script src="es-groups.js?v=20261212142700"></script><script src="es-verbs.js?v=20261212142700"></script>
-<script src="audio-es.js?v=20261212142700"></script>
-<script src="course.js?v=20261212142700"></script>
-<script src="intro.js?v=20261212142700"></script>
-<script src="app.js?v=20261212142700"></script>
-<script src="rounds.js?v=20261212142700"></script>
+<script src="words.js?v=20261212142858"></script>
+<script src="a1.js?v=20261212142858"></script>
+<script src="a2.js?v=20261212142858"></script>
+<script src="icons.js?v=20261212142858"></script>
+<script src="audio.js?v=20261212142858"></script>
+<script src="audio-en.js?v=20261212142858"></script>
+<script src="sentences.js?v=20261212142858"></script>
+<script src="grammar.js?v=20261212142858"></script>
+<script src="groups.js?v=20261212142858"></script>
+<script src="verbs.js?v=20261212142858"></script>
+<script src="engine.js?v=20261212142858"></script>
+<script src="hebrew.js?v=20261212142858"></script>
+<script src="he-words.js?v=20261212142858"></script>
+<script src="he-groups.js?v=20261212142858"></script><script src="he-verbs.js?v=20261212142858"></script>
+<script src="audio-he.js?v=20261212142858"></script>
+<script src="es-words.js?v=20261212142858"></script>
+<script src="es-groups.js?v=20261212142858"></script><script src="es-verbs.js?v=20261212142858"></script>
+<script src="audio-es.js?v=20261212142858"></script>
+<script src="course.js?v=20261212142858"></script>
+<script src="intro.js?v=20261212142858"></script>
+<script src="app.js?v=20261212142858"></script>
+<script src="rounds.js?v=20261212142858"></script>
 </body>
 </html>
