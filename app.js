@@ -1717,9 +1717,13 @@
     goLabel('next');
     $('keyTab').hidden = false;
     renderStats();
-    if (toGerman && !voice) struggleNote(r.grade === 'wrong' || r.empty || !!current.hint || !!current.keyHelp);
+    if (!voice) struggleNote(toGerman ? (r.grade === 'wrong' || r.empty || !!current.hint || !!current.keyHelp) : (r.grade === 'wrong' || r.empty || !!current.hint), toGerman);
     // A miss is practiced: to German after anything short of correct, to English after a wrong answer.
     const missed = toGerman ? r.grade !== 'correct' : r.grade === 'wrong';
+    // Misses of this word the same way, card after card: two, and it is let go for now (no endless loop).
+    const way = word.id + '|' + (toGerman ? 'e2d' : 'd2e');
+    if (r.grade === 'wrong' || r.empty) recallMiss = { key: way, n: recallMiss.key === way ? recallMiss.n + 1 : 1 };
+    else if (recallMiss.key === way) recallMiss = { key: '', n: 0 };
     // A stranger, a drifting word or a word that lost touch, got wrong: it is
     // practiced both ways in turn (the other side first, then this one, and
     // so on) until two answers in a row are right at the first try.
@@ -1740,7 +1744,11 @@
     } else if (drill && drill.id === word.id) {
       drill.streak = !missed && !current.second ? drill.streak + 1 : 0;
       drill.dir = toGerman ? 'd2e' : 'e2d';
+      const way = toGerman ? 'e2d' : 'd2e';
+      drill.fails = drill.fails || {};
+      if (missed || current.second) drill.fails[way] = (drill.fails[way] || 0) + 1;
       if (drill.streak >= 2) { drill = null; addVerdict('twice in a row: practice done'); }
+      else if (drill.fails[way] >= 2) { drill = null; addVerdict('missed twice the same way: on to other words, it comes back later'); }
       else { addVerdict(drill.streak + ' of 2 in a row'); goLabel('practice the other way'); }
     }
     // The German word got right, but not cleanly (a slip, the article, a
@@ -2536,8 +2544,11 @@
   // Struggling with writing: 2 written answers missed in a row, or 3 of the last 6 needed help (wrong, empty,
   // a hint, a lit key). It ends after 3 right in a row without help. While it lasts the next key lights
   // sooner (5 s, then 2 s after each key typed), and the keys of letters the answer does not have fade.
-  function struggleNote(helped) {
+  function struggleNote(helped, written) {
     const st = data.struggle || (data.struggle = { on: false, hist: [], miss: 0, ok: 0 });
+    st.any = helped ? (st.any || 0) + 1 : 0;   // any answer, either way: 3 in a row wrong, a hint or "I don't know"
+    if (!st.on && st.any >= 3) { st.on = true; st.told = false; st.ok = 0; return; }
+    if (!written) return;
     st.hist.push(helped ? 1 : 0);
     if (st.hist.length > 6) st.hist.shift();
     st.miss = helped ? st.miss + 1 : 0;
@@ -3988,8 +3999,15 @@
   // The same card again as a fresh question, answer hidden. It repeats until
   // it is answered correctly once.
   let drill = null;   // practice of a missed word both ways in turn: { id, dir of the next card, right answers in a row }
+  let recallMiss = { key: '', n: 0 };
   function startRecall() {
     const word = current.word, toGerman = (drill && drill.id === word.id ? drill.dir : current.dir) === 'e2d';
+    if (recallMiss.n >= 2 && recallMiss.key.indexOf(word.id + '|') === 0) {   // missed twice: on to other words, it comes back later
+      recallMiss = { key: '', n: 0 };
+      if (drill && drill.id === word.id) drill = null;
+      next();
+      return;
+    }
     slideCard();
     setCard('');
     $('feedback').hidden = true;
