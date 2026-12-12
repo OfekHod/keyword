@@ -267,6 +267,7 @@
       out.vmix = obj(saved.vmix);
       out.vcoach = obj(saved.vcoach);
       out.vdoneAt = obj(saved.vdoneAt);
+      out.gclean = obj(saved.gclean);
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
@@ -1632,6 +1633,10 @@
     const hf = Math.max(0, keyed ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
     const round = activeGroup();
     let roundDone = false, rankWas = '';
+    if (round && round.kind !== 'verb' && r.grade === 'correct' && !current.second && !current.hint && !keyed && !current.practice) {
+      const gk = round.key;
+      ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[word.id + '|' + dir] = true;
+    }
     if (!current.practice) {
       if (!round) {
         adventureTick();
@@ -2699,6 +2704,7 @@
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
+  window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'group', id: id, last: null }; if (data.gclean) delete data.gclean['group:' + id]; next(); return groupInfo('group', id) && groupInfo('group', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
   // space) is left out so it is not there twice. A letter that the answer
@@ -3107,8 +3113,8 @@
       if (words.length < 2) return null;
       words.forEach(function (w) {
         (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
-          const c = E.card(data.state, w, d);
-          cards.push({ id: w, dir: d, v: c ? E.conf(c, data.params) : 0 });
+          const c = E.card(data.state, w, d), clean = !!(data.gclean && data.gclean['group:' + id] && data.gclean['group:' + id][w + '|' + d]);
+          cards.push({ id: w, dir: d, v: Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
         });
       });
       title = g.name;
@@ -3286,6 +3292,7 @@
       return;
     }
     data.group = { kind: info.kind, id: info.id, last: null };
+    if (data.gclean) delete data.gclean[info.key];   // a new round starts clean
     save();
     next();
   }
@@ -5866,7 +5873,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
