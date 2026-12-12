@@ -1671,6 +1671,37 @@ oye | hey; listen | 3
 dígame | hello (answering the phone) | 3 | diga
 `);
 
+  // A word that looks like its English meaning (hospital, ambulancia, millón, la estación) is an easy one,
+  // whatever its textbook level: it is guessed at sight. Compared with its own meaning, so false friends do not count.
+  (function () {
+    const plain = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, '').trim(); };
+    const same = function (s) { return s.replace(/ph/g, 'f').replace(/qu/g, 'k').replace(/c/g, 'k').replace(/z/g, 's').replace(/y/g, 'i').replace(/v/g, 'b').replace(/(.)\1/g, '$1'); };
+    const es = function (s) { return same(plain(s).replace(/cion(es)?$/, 'tion').replace(/dad$/, 'ty').replace(/mente$/, 'ly').replace(/oso$/, 'ous').replace(/ico$/, 'ic').replace(/ia$/, 'y').replace(/(ar|er|ir)(se)?$/, '')).replace(/[oae]$/, ''); };
+    const en = function (s) { return same(plain(s).replace(/^to /, '').replace(/^(the|a|an) /, '')).replace(/e$/, ''); };
+    const ed = function (a, b) {
+      let prev = [];
+      for (let j = 0; j <= b.length; j++) prev[j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = cur;
+      }
+      return prev[b.length];
+    };
+    const not = { 'sitio': 1, 'este': 1, 'oeste': 1, 'tocar': 1, 'durante': 1, 'ligero': 1, 'seguro': 1, 'salado': 1, 'lentejas': 1, 'barba': 1, 'copa': 1 };   // alike by chance only
+    list.forEach(function (w) {
+      if (w.diff <= 1 || not[w.de]) return;
+      const a = es(w.de);
+      if (a.length < 3) return;
+      const near = w.en.some(function (m) {
+        const b = en(m);
+        if (b.indexOf(' ') >= 0 && a.indexOf(' ') < 0) return false;
+        return ed(a, b) / Math.max(a.length, b.length) <= 0.42;
+      });
+      if (near) { w.diff = 1; w.alike = true; }
+    });
+  })();
+
   root.WORDS_ES = list;
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
 })(typeof self !== 'undefined' ? self : this);
