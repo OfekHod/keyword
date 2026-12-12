@@ -1020,8 +1020,8 @@
   function knownAtSight(state, wordId, params, hinted) {
     const d = card(state, wordId, 'd2e'), g = card(state, wordId, 'e2d');
     if (g) g.c = Math.max(conf(g, params), Math.min(params.knownConfidence, params.sightOtherSide));
-    if (d && hinted) { d.c = Math.max(conf(d, params), Math.min(params.knownConfidence, params.hintedSight)); return; }
-    if (d) d.c = Math.max(conf(d, params), g ? params.masteredAt : params.knownConfidence);   // a one-way word has nothing else to prove: it takes the usual road
+    if (d && hinted) d.c = Math.max(conf(d, params), Math.min(params.knownConfidence, params.hintedSight));   // the other side still jumps on its first right answer
+    else if (d) d.c = Math.max(conf(d, params), g ? params.masteredAt : params.knownConfidence);   // a one-way word has nothing else to prove: it takes the usual road
     if (d && g) { d.t = d.t || clock(); state.first = state.first || {}; state.first[wordId] = true; }
   }
   function adopt(state, wordId, confidence, oneWay) {
