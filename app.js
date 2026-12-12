@@ -23,8 +23,8 @@
   const LNAME = CO.name || 'German';
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   const E = window.Engine, BASE = window.WORDS;
-  // A new game's level of new words: Greek starts at the easiest words and moves from there.
-  function freshState() { const st = E.newState(); if (EL) st.skill = 1; return st; }
+  // A new game's level of new words: Greek and Polish start at the easiest words and moves from there.
+  function freshState() { const st = E.newState(); if (EL || PL) st.skill = 1; return st; }
   const STORE = CO.store;
   // Texts of the game name the language that is learned; the German-only remarks go.
   function tx(s) {
