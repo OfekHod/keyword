@@ -39,6 +39,7 @@
     functionBoost: 2,          // gain of a right answer to a function word, against a regular word
     fastBonus: 1.5,            // and its gain is multiplied by this
     hintFactor: 0.5,           // share of the gain left when the hint (first letter) was used
+    keyHelpFactor: 0.25,       // share left when the keyboard showed the next key after a long pause
     momentumWindow: 20,        // regular answers the momentum looks back over
     momentumNew: 0.65,         // momentum that new words need
     focusBelow: 0.50,          // under this momentum only the weakest words are asked

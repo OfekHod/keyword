@@ -1534,8 +1534,9 @@
     // after a missed German word do not.
     let backLine = '', conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     // The hint leaves a share of whatever the answer would have earned.
-    const hinted = !!current.hint && !current.freeHint && (r.grade === 'correct' || r.grade === 'almost');
-    const hf = Math.max(0, data.params.hintFactor);
+    const hinted = ((!!current.hint && !current.freeHint) || !!current.keyHelp) && (r.grade === 'correct' || r.grade === 'almost');
+    // a key shown by the keyboard after a long pause leaves a quarter of the gain (keyHelpFactor), the letter hint a half
+    const hf = Math.max(0, current.keyHelp ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
     const round = activeGroup();
     let roundDone = false, rankWas = '';
     if (!current.practice) {
@@ -2343,7 +2344,7 @@
   function wrongHere() {
     const out = {};
     if (mode !== 'question' || !current || !current.word || current.adv || current.gram || current.sent || !typing()) return out;
-    const rk = E.rank(data.state, current.word.id, current.dir, data.params), want = rk === 'trouble' ? 5 : rk === 'stranger' ? 3 : 0;
+    const rk = E.rank(data.state, current.word.id, current.dir, data.params), want = rk === 'trouble' ? 10 : rk === 'stranger' ? 6 : 0;
     if (!want) return out;
     const tries = rk === 'trouble' ? ((data.misses || {})[current.word.id + '|' + current.dir] || []).map(lo) : [];
     // the caret counts only while the box has it (a phone may take it away while a key is held)
@@ -2396,6 +2397,36 @@
     });
     return out;
   }
+  // ---- a long pause on a guessing card: the right next key breathes softly in purple (once after 10 s, then every 5 s)
+  // It is a hint: the answer then earns only a quarter of its gain.
+  let keyIdle = { cur: null, at: 0, val: null, last: 0 };
+  function keyHelpNext() {
+    const box = $('answer'), cur = lo(prefix + box.value);
+    const ts = answerTargets().map(lo);
+    for (let i = 0; i < ts.length; i++) {
+      if (HE && /[a-z]/i.test(ts[i])) continue;
+      if (ts[i].indexOf(cur) === 0) { const ch = Array.from(ts[i])[Array.from(cur).length]; return ch === undefined ? 'go' : ch; }
+    }
+    return cur ? 'del' : '';
+  }
+  setInterval(function () {
+    const kb = $('gkb');
+    if (!kb || !document.body.classList.contains('phone')) return;
+    const on = mode === 'question' && current && current.word && !current.adv && !current.gram && !current.sent && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
+    const val = $('answer').value, now = Date.now();
+    if (!on || current !== keyIdle.cur || val !== keyIdle.val) { keyIdle = { cur: on ? current : null, at: now, val: val, last: 0 }; return; }
+    const wait = keyIdle.last ? 5000 : 10000;
+    if (now - (keyIdle.last || keyIdle.at) < wait) return;
+    const k = keyHelpNext();
+    if (!k || k === 'go') return;
+    const b = Array.from(kb.querySelectorAll('button')).find(function (x) { return (HE ? x.dataset.k : lo(x.dataset.k || '')) === k; });
+    if (!b) return;
+    keyIdle.last = now;
+    current.keyHelp = true;
+    b.classList.remove('key-help'); void b.offsetWidth; b.classList.add('key-help');
+    setTimeout(function () { b.classList.remove('key-help'); }, 1900);
+  }, 500);
+
   function kbGray() {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
