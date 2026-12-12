@@ -22,7 +22,8 @@
     curveExponent: 2,          // weight = (1 - confidence) ^ exponent
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
     byDifficulty: 1,           // new words come by difficulty, at random and spread over the topics (0 = topic by topic)
-    skillStart: 2,             // the level new words start at (1 easy … 3 hard); it then follows the player
+    skillStart: 1,             // the level new words start at (0 first words, 1 easy … 3 hard); it then follows the player
+    skillQuickCap: 0.3,        // during the first meetings (skillQuick) the level stays near where it started (at most this much above): a few lucky guesses do not jump ahead
     skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
     skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
     startVariety: 8,           // among the first this many words of a game, at most two of one word group
@@ -441,7 +442,7 @@
     return s;
   }
   function difficulty(word) {
-    if (word.diff >= 1 && word.diff <= 3) return Math.round(word.diff);
+    if (typeof word.diff === 'number' && word.diff >= 0 && word.diff <= 3) return Math.round(word.diff);   // 0: the first words of a language
     const s = difficultyScore(word);
     return s <= 0.5 ? 1 : s <= 1.5 ? 2 : 3;
   }
@@ -458,9 +459,10 @@
     // of the group comes along at that level.
     const byGrp = {}, lvl = {}, started = {};
     words.forEach(function (w) { if (w.grp) (byGrp[w.grp] = byGrp[w.grp] || []).push(w); });
+    const early = state.introduced.length < Math.max(0, Math.round(params.startVariety || 0));   // a game's first words: each at its own level
     words.forEach(function (w) {
       let l = difficulty(w);
-      if (w.grp && byGrp[w.grp].length > 1) {
+      if (w.grp && byGrp[w.grp].length > 1 && !early) {
         const ls = byGrp[w.grp].map(difficulty).sort();
         l = Math.min(l, ls[Math.ceil(ls.length / 2) - 1]);
       }
@@ -512,17 +514,17 @@
     const has = {};
     left.forEach(function (w) { has[lvl[w.id]] = true; });
     const t = skillOf(state, params), base = Math.floor(t);
-    let want = Math.min(3, Math.max(1, rng() < t - base ? base + 1 : base));
-    if (want > 1 && rng() < (params.skillBelow || 0)) want--;
-    for (let d = 0; d <= 2; d++) {
+    let want = Math.min(3, Math.max(0, rng() < t - base ? base + 1 : base));
+    if (want > 0 && rng() < (params.skillBelow || 0)) want--;
+    for (let d = 0; d <= 3; d++) {
       if (has[want - d]) return want - d;
       if (has[want + d]) return want + d;
     }
     return 3;
   }
   function skillOf(state, params) {
-    const v = typeof state.skill === 'number' && isFinite(state.skill) ? state.skill : (params.skillStart || 2);
-    return Math.min(3, Math.max(1, v));
+    const v = typeof state.skill === 'number' && isFinite(state.skill) ? state.skill : (typeof params.skillStart === 'number' ? params.skillStart : 1);
+    return Math.min(3, Math.max(0, v));
   }
   // A first meeting with a word moves the level: known at sight goes up, not known goes down.
   // Practice answers do not count: they are about memory, this is about where the player stands.
@@ -532,7 +534,10 @@
     const streak = !known && state.skillMiss ? Math.max(1, params.skillStreak || 1) : 1;
     state.skillMiss = known ? 0 : (state.skillMiss || 0) + 1;
     const step = quick ? (params.skillQuickStep || 0.35) : known ? params.skillUp : params.skillDown;
-    state.skill = Math.min(3, Math.max(1, skillOf(state, params) + (known ? step : -step * streak)));
+    if (n === 1) state.skill0 = skillOf(state, params);   // where this game started
+    const from = typeof state.skill0 === 'number' ? state.skill0 : skillOf(state, params);
+    const top = quick && typeof params.skillQuickCap === 'number' ? Math.min(3, Math.max(Math.floor(from) + params.skillQuickCap, skillOf(state, params))) : 3;   // the first meetings stay at the starting level
+    state.skill = Math.min(top, Math.max(0, skillOf(state, params) + (known ? step : -step * streak)));
     return state.skill;
   }
   // New words in play but not met yet, and the waves still waiting, are chosen again at the level the

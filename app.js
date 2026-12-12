@@ -23,8 +23,20 @@
   const LNAME = CO.name || 'German';
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   const E = window.Engine, BASE = window.WORDS;
+  // The first words of the course (core.js): level 0. Abstract words a beginner cannot picture: level 2 at least.
+  (function () {
+    const core = (window.KW_CORE || {})[CO.id || 'de'];
+    if (!core) return;
+    const first = {}, later = {};
+    (core.first || []).forEach(function (id) { first[id] = true; });
+    (core.later || []).forEach(function (id) { later[id] = true; });
+    BASE.forEach(function (w) {
+      if (first[w.id]) w.diff = 0;
+      else if (later[w.id] && !w.alike) w.diff = Math.max(2, typeof w.diff === 'number' ? w.diff : E.difficulty(w));
+    });
+  })();
   // A new game's level of new words: Greek and Polish start at the easiest words and moves from there.
-  function freshState() { const st = E.newState(); if (EL || PL) st.skill = 1; return st; }
+  function freshState() { const st = E.newState(); if (EL || PL) st.skill = 0; return st; }
   const STORE = CO.store;
   // Texts of the game name the language that is learned; the German-only remarks go.
   function tx(s) {
@@ -208,7 +220,7 @@
       if (out.params.a1Total === 650) out.params.a1Total = 0; // the earlier fixed default
       if (Math.abs(out.params.groupTarget - 0.70) < 1e-9) out.params.groupTarget = 0.55;
       // more variety: the earlier defaults move to the new ones (a value set by hand stays)
-      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5], ['skillQuick', 5, 8], ['keyHelpFactor', 0.25, 0.5]].forEach(function (x) {
+      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5], ['skillQuick', 5, 8], ['keyHelpFactor', 0.25, 0.5], ['skillStart', 2, 1]].forEach(function (x) {
         if (Math.abs(out.params[x[0]] - x[1]) < 1e-9) out.params[x[0]] = x[2];
       });   // the earlier default: groups pass in about half the answers now
       E.upgrade(out.state, out.params); // cards from before fading start their clock now

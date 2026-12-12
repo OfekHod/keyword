@@ -812,7 +812,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // A group comes in whole when half or more of it is at the level being drawn.
 (function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0 });
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0, startVariety: 0 });
   let seed = 3;
   const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const W = function (id, diff, grp, topic) { return { id: id, de: id, art: '', en: [id + 'x'], lvl: 'A1', deAlt: [], topic: topic || id, diff: diff, grp: grp }; };
@@ -827,9 +827,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('a medium word still comes before the hard ones', at('m1') < at('h1'), true);
 })();
 
-// The level follows the player: it starts at medium, first meetings move it, and nothing else does.
+// The level follows the player: first meetings move it, and nothing else does (here from medium, with no cap on the first moves).
 (function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0 });
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 2, skillQuickCap: null });
   let seed = 11;
   const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
@@ -843,7 +843,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('then mostly hard words come, a few one level easier', [count(hard, 3) >= 25, count(hard, 1)], [true, 0]);
   const down = E.newState();
   for (let i = 0; i < 6; i++) E.skillMove(down, D, false);
-  check('six words not known: the level is at the bottom', E.skillOf(down, D), 1);
+  check('six words not known: the level is at the bottom', E.skillOf(down, D), 0);
   check('then only easy words come', count(E.introduce(down, ALLW, 30, D, rng), 1), 30);
   const slow = E.newState();
   for (let i = 0; i < 10; i++) E.skillMove(slow, D, i % 2 === 0);
@@ -851,8 +851,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.skillMove(slow, D, true);
   check('after the first moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
   const miss = E.newState(), path = [];
-  for (let i = 0; i < 3; i++) { E.skillMove(miss, E.DEFAULTS, false); path.push(Math.round(100 * E.skillOf(miss, E.DEFAULTS))); }
-  check('misses in a row: 2 → 1.65 → 1.16 → 1 (all easy)', path, [165, 116, 100]);
+  for (let i = 0; i < 3; i++) { E.skillMove(miss, D, false); path.push(Math.round(100 * E.skillOf(miss, D))); }
+  check('misses in a row: 2 → 1.65 → 1.16 → 0.67', path, [165, 116, 67]);
+  // shipped: a new game starts at level 1, and its first 8 meetings stay within levels 0 and 1
+  const fresh = E.newState();
+  check('a new game starts at level 1', E.skillOf(fresh, E.DEFAULTS), 1);
+  for (let i = 0; i < 8; i++) E.skillMove(fresh, E.DEFAULTS, true);
+  check('8 known at sight: still near level 1', Math.round(E.skillOf(fresh, E.DEFAULTS) * 100), 130);
+  E.skillMove(fresh, E.DEFAULTS, true);
+  check('then it climbs again', E.skillOf(fresh, E.DEFAULTS) > 1.3, true);
+  check('a word of level 0 is level 0', E.difficulty({ de: 'x', en: ['x'], diff: 0 }), 0);
   // words in play not met yet follow a drop of the level at once
   const rs = E.newState(), P3 = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillBelow: 0 });
   E.expandIfReady(rs, ALLW, P3, rng);
