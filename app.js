@@ -32,7 +32,7 @@
       .replace(/: article, capitals and umlauts,/, ',').replace(/ \(umlauts included, capitals aside\)/, '');
   }
   // Letters as they are compared while typing: small, and in Hebrew a final letter as its regular one.
-  function lo(s) { s = String(s).toLowerCase(); return HE ? HEB.unfinal(s) : s; }
+  function lo(s) { s = String(s).toLowerCase(); return HE ? HEB.unfinal(s) : (EL || RU) ? Array.from(s).map(function (c) { return MARK_BASE[c] || c; }).join('') : s; }   // Greek and Russian: a stress mark and ё are optional
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);   // a phone or tablet
   const $ = function (id) { return document.getElementById(id); };
@@ -3878,7 +3878,7 @@
   // A copy of a word that is on screen: article, capitals and umlauts all right.
   function exactCopy(word, typed) {
     const r = E.grade(word, 'e2d', typed, WORDS);
-    return r.grade === 'correct' && !r.articleWrong && r.ops.every(function (op) { return op.kind !== 'plain'; });
+    return r.grade === 'correct' && !r.articleWrong && (EL || RU || r.ops.every(function (op) { return op.kind !== 'plain'; }));   // Greek and Russian: е for ё and a missing stress mark are fine
   }
 
   // Enter on a new-word card: an empty box moves on, anything typed must
