@@ -2266,13 +2266,14 @@
       box.focus();
       return;
     }
-    const more = !!current.hint && !coloured, n = more ? 2 : 1, again = !!current.hint && !current.freeHint;
+    const more = !!current.hint && !coloured, n = more ? 3 : 2, again = !!current.hint && !current.freeHint;
     const w = current.word, input = $('answer');
     let text;
-    if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + Array.from(w.de).slice(0, n).join('');
+    const upto = function (a) { return a.slice(0, Math.max(1, Math.min(n, a.length - 1))).join(''); };   // two letters (three the second time), never the whole word
+    if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + upto(Array.from(w.de));
     else {
       const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
-      text = (to ? 'to ' : '') + Array.from(to ? m.slice(3) : m).slice(0, n).join('');
+      text = (to ? 'to ' : '') + upto(Array.from(to ? m.slice(3) : m));
     }
     const had = prefix + input.value;
     let grown = false;
@@ -2288,7 +2289,7 @@
         if (k > good || (best === null && k === good)) { good = k; best = Array.from(t); }
       });
       if (best && good > 0) {
-        let to = good + 1;
+        let to = good + 2;   // two letters more
         while (to < best.length && best[to - 1] === ' ') to++;   // a space is not a letter
         to = Math.min(to, best.length - 1);   // the last letter is never given
         const cand = best.slice(0, to).join('');
