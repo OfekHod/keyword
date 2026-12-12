@@ -33,6 +33,9 @@
     wrongFactor: 0.5,          // confidence is multiplied by this on a wrong answer
     lagBoost: 4,               // a card whose other direction is a step ahead on the ladder comes up this many times more (1 = no such thing)
     knownConfidence: 0.80,     // start of a new word whose meaning was guessed right on first sight
+    sightOtherSide: 0.45,      // its other side (typing the word itself) starts here: not a friend until that is shown too
+    newInARow: 4,              // new words in a row; then practice comes first
+    practiceAfterNew: 4,       // practice cards before the next new words
     fastSeconds: 2,            // a right first answer to a short word within this many seconds is a fast one (0 = no such thing)
     fastPerLetter: 0.5,        // seconds more for each letter after the fourth, and for an article
     earlyShare: 0.7,           // share of new-word rolls that go to function, linking and question words while any are left (0 = no preference)
@@ -912,11 +915,11 @@
     return out;
   }
   // The meaning of a new word was known at first sight: that direction is
-  // proven (it starts at the mastered confidence), the German side starts at
-  // the confidence of a known word and is what is asked next.
+  // proven (it starts at the mastered confidence). The other side (writing the
+  // word itself) has shown nothing yet: it starts below a friend and is asked soon.
   function knownAtSight(state, wordId, params) {
     const d = card(state, wordId, 'd2e'), g = card(state, wordId, 'e2d');
-    if (g) g.c = Math.max(conf(g, params), params.knownConfidence);
+    if (g) g.c = Math.max(conf(g, params), Math.min(params.knownConfidence, params.sightOtherSide));
     if (d) d.c = Math.max(conf(d, params), g ? params.masteredAt : params.knownConfidence);   // a one-way word has nothing else to prove: it takes the usual road
     if (d && g) { d.t = d.t || clock(); state.first = state.first || {}; state.first[wordId] = true; }
   }
@@ -1012,6 +1015,8 @@
     // the word there and then, without the rest that other words need. A
     // wrong answer makes it a word like any other.
     if (state.first && state.first[wordId]) {
+      // the side it still owes, written right at once: proven like the other side was (it started below a friend)
+      if (gradeName === 'correct' && dir === 'e2d') c.c = Math.max(c.c, params.knownConfidence + gain * (1 - params.knownConfidence));
       if (gradeName === 'wrong') delete state.first[wordId];
       else if (gradeName === 'correct' && thresholdMet(state, wordId, params)) { state.proof[wordId] = true; delete state.first[wordId]; }
     }

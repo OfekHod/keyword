@@ -227,7 +227,8 @@
       const obj = function (x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; };
       if (saved.mom && Array.isArray(saved.mom.hist)) {
         out.mom = { hist: saved.mom.hist.map(function (x) { return x ? 1 : 0; }).slice(-100), valve: +saved.mom.valve || 0,
-          focus: Array.isArray(saved.mom.focus) ? saved.mom.focus.map(String) : null, tick: +saved.mom.tick || 0 };
+          focus: Array.isArray(saved.mom.focus) ? saved.mom.focus.map(String) : null, tick: +saved.mom.tick || 0,
+          newRun: +saved.mom.newRun || 0, hold: +saved.mom.hold || 0 };
       }
       out.groupIds = obj(saved.groupIds);
       out.groupDone = obj(saved.groupDone);
@@ -839,7 +840,16 @@
   }
   // May the pool grow now? Always while it is still being started, when
   // nothing is left to learn, or when the valve has counted far enough.
+  // New words come in short waves: after a few in a row, practice comes first (both sides of them get asked).
+  function newHold() { return (data.mom.hold || 0) > 0; }
+  function shownOnly(base) {
+    const out = {};
+    let any = false;
+    data.state.introduced.forEach(function (id) { if (data.state.shown[id] && (!base || base[id])) { out[id] = true; any = true; } });
+    return any ? out : null;
+  }
   function newWordsAllowed() {
+    if (newHold()) return false;
     const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode), l = lights(s);
     if (l.mom || s.wave || s.pool < startSize() || s.unfinished === 0) return true;
     return data.params.valveRight > 0 && data.mom.valve >= data.params.valveRight;
@@ -860,6 +870,8 @@
   }
   function recordMomentum(right) {
     const m = data.mom, p = data.params;
+    if (m.hold > 0) m.hold--;   // a practice card after a wave of new words
+    m.newRun = 0;
     m.hist.push(right ? 1 : 0);
     const keep = Math.max(5, Math.round(p.momentumWindow));
     if (m.hist.length > keep) m.hist = m.hist.slice(-keep);
@@ -1299,7 +1311,8 @@
       renderStats();
       return;
     }
-    const n = E.pick(data.state, data.params, null, prio, focusOnly() || modeOnly()) || E.pick(data.state, data.params, null, prio, modeOnly());
+    const held = newHold() ? shownOnly(focusOnly() || modeOnly()) : null;   // practice first: only words already met
+    const n = (held && E.pick(data.state, data.params, null, prio, held)) || E.pick(data.state, data.params, null, prio, focusOnly() || modeOnly()) || E.pick(data.state, data.params, null, prio, modeOnly());
     slideCard();
     setCard('');
     $('feedback').hidden = true;
@@ -1346,7 +1359,12 @@
   // First look at a new word, in two steps on the same purple card. First a
   // guess at the meaning with the translation hidden; then the translation,
   // where typing the German word is optional practice and Enter moves on.
+  function countNew() {   // a wave of new words (met, or won in an adventure): after a few, practice first
+    data.mom.newRun = (data.mom.newRun || 0) + 1;
+    if (data.mom.newRun >= Math.max(1, Math.round(data.params.newInARow || 4))) { data.mom.newRun = 0; data.mom.hold = Math.max(0, Math.round(data.params.practiceAfterNew || 4)); }
+  }
   function showIntro(word) {
+    countNew();
     mode = 'intro';
     current = { word: word, dir: null, stage: 'guess' };
     setCard('is-new');
@@ -2485,6 +2503,7 @@
     }
     return had ? 'del' : '';
   }
+  window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], hold: data.mom.hold, adv: !!(current && current.adv) }; };   // for tests
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
@@ -3443,10 +3462,10 @@
       if (again) return { word: again, tries: a.retry.tries };
       a.retry = null;
     }
-    if (!a.queue.length && a.pending) {
+    if (!a.queue.length && a.pending && !newHold()) {   // after a wave of new words, practice first
       a.pending = false;
       a.since = 0;
-      a.queue = E.adventureWords(data.state, WORDS, modeOnly(), Math.max(1, Math.round(data.params.adventureWords)));
+      a.queue = E.adventureWords(data.state, WORDS, modeOnly(), Math.max(1, (COARSE || document.body.classList.contains('phone')) ? Math.min(3, Math.round(data.params.adventureWords)) : Math.round(data.params.adventureWords)));   // a phone: a short one
       a.total = a.queue.length;
       a.won = 0;
       a.right = 0;   // guessed right at first sight
@@ -3494,7 +3513,7 @@
       a.queue.shift();
       E.skillMove(data.state, data.params, right);   // an adventure word is a first meeting too
       data.state.advN = (data.state.advN || 0) + 1;   // counts as a card for when group cards may come
-      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; }
+      if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; countNew(); }
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
     const over = !a.retry && !a.queue.length;
@@ -3559,7 +3578,7 @@
   // knows more than the words in play, so another adventure follows at once.
   function advChain() {
     const a = data.adv;
-    if (!((a.right || 0) > a.total / 2) || a.pending) return '';
+    if (!((a.right || 0) > a.total / 2) || a.pending || newHold()) return '';   // practice of the new words comes first
     a.pending = true;
     return ' You knew ' + a.right + ' of them: another adventure follows.';
   }

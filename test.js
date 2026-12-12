@@ -948,8 +948,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const P2 = Object.assign({}, E.DEFAULTS);
   let st = E.newState();
   E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
-  check('known at first sight: the meaning starts mastered, the German at the known confidence',
-    [E.card(st, 'Haus', 'd2e').c >= P2.masteredAt, Math.round(100 * E.conf(E.card(st, 'Haus', 'e2d'), P2)), E.isMastered(st, 'Haus', P2)], [true, 80, false]);
+  check('known at first sight: the meaning starts mastered, the German below a friend (nothing shown yet)',
+    [E.card(st, 'Haus', 'd2e').c >= P2.masteredAt, Math.round(100 * E.conf(E.card(st, 'Haus', 'e2d'), P2)), E.isMastered(st, 'Haus', P2), E.isFriend(st, 'Haus', P2)], [true, 45, false, false]);
   E.answer(st, 'Haus', 'e2d', 'correct', P2);
   check('one right German answer: a close friend at once, without the rest', [E.isMastered(st, 'Haus', P2), E.rank(st, 'Haus', 'e2d', P2)], [true, 'close']);
   st = E.newState();
