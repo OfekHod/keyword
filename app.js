@@ -2538,7 +2538,7 @@
     if (!g || data.group) return null;
     const gc = data.gcard || (data.gcard = { last: -1e9, seen: {} });
     const q = data.state.q || 0;
-    if (q < 20 || q - gc.last < GROUP_EVERY || q - (gc.seen[g.key] === undefined ? -1e9 : gc.seen[g.key]) < GROUP_AGAIN) return null;
+    if (q < 10 || q - gc.last < GROUP_EVERY || q - (gc.seen[g.key] === undefined ? -1e9 : gc.seen[g.key]) < GROUP_AGAIN) return null;
     groupNext = null;
     const now = groupInfo(g.kind, g.id);   // as it stands now
     if (!now || now.progress >= 1) return null;
