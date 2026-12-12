@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261212142135';
+window.KW_V = '20261212142303';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -287,6 +287,13 @@ window.KW_V = '20261212142135';
   /* the wide button breathes inside the card: a small swell and a soft ring that stay within its edges */
   .big-go.kb-breathe { animation: kwGoBreathe 1.6s ease-in-out infinite; position: relative; z-index: 3; }
   @keyframes kwGoBreathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 91, 219, .35); } 50% { transform: scale(1.02); box-shadow: 0 0 0 5px rgba(59, 91, 219, .12); } }
+  body.phone .big-go.idk.asleep { opacity: .3; pointer-events: none; transition: none; }
+  body.phone .big-go.idk { transition: opacity .6s ease; }
+  body.phone .big-go.idk.wake { animation: kwHintWake 2.4s ease-in-out 1; }
+  @keyframes kwHintWake { 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+    35% { transform: scale(1.035); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent); }
+    70% { transform: scale(.995); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 6%, transparent); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
   .big-go.idk.hint-glow { animation: kwGoBreathe 1.6s ease-in-out infinite; border-color: color-mix(in srgb, var(--gold) 70%, var(--line)); color: color-mix(in srgb, var(--gold) 80%, var(--ink)); }
   /* Continue: wide, right under the box (phone) */
   .big-go { display: none; }
@@ -838,27 +845,27 @@ window.KW_V = '20261212142135';
   </div>
 </dialog>
 
-<script src="words.js?v=20261212142135"></script>
-<script src="a1.js?v=20261212142135"></script>
-<script src="a2.js?v=20261212142135"></script>
-<script src="icons.js?v=20261212142135"></script>
-<script src="audio.js?v=20261212142135"></script>
-<script src="audio-en.js?v=20261212142135"></script>
-<script src="sentences.js?v=20261212142135"></script>
-<script src="grammar.js?v=20261212142135"></script>
-<script src="groups.js?v=20261212142135"></script>
-<script src="verbs.js?v=20261212142135"></script>
-<script src="engine.js?v=20261212142135"></script>
-<script src="hebrew.js?v=20261212142135"></script>
-<script src="he-words.js?v=20261212142135"></script>
-<script src="he-groups.js?v=20261212142135"></script><script src="he-verbs.js?v=20261212142135"></script>
-<script src="audio-he.js?v=20261212142135"></script>
-<script src="es-words.js?v=20261212142135"></script>
-<script src="es-groups.js?v=20261212142135"></script><script src="es-verbs.js?v=20261212142135"></script>
-<script src="audio-es.js?v=20261212142135"></script>
-<script src="course.js?v=20261212142135"></script>
-<script src="intro.js?v=20261212142135"></script>
-<script src="app.js?v=20261212142135"></script>
-<script src="rounds.js?v=20261212142135"></script>
+<script src="words.js?v=20261212142303"></script>
+<script src="a1.js?v=20261212142303"></script>
+<script src="a2.js?v=20261212142303"></script>
+<script src="icons.js?v=20261212142303"></script>
+<script src="audio.js?v=20261212142303"></script>
+<script src="audio-en.js?v=20261212142303"></script>
+<script src="sentences.js?v=20261212142303"></script>
+<script src="grammar.js?v=20261212142303"></script>
+<script src="groups.js?v=20261212142303"></script>
+<script src="verbs.js?v=20261212142303"></script>
+<script src="engine.js?v=20261212142303"></script>
+<script src="hebrew.js?v=20261212142303"></script>
+<script src="he-words.js?v=20261212142303"></script>
+<script src="he-groups.js?v=20261212142303"></script><script src="he-verbs.js?v=20261212142303"></script>
+<script src="audio-he.js?v=20261212142303"></script>
+<script src="es-words.js?v=20261212142303"></script>
+<script src="es-groups.js?v=20261212142303"></script><script src="es-verbs.js?v=20261212142303"></script>
+<script src="audio-es.js?v=20261212142303"></script>
+<script src="course.js?v=20261212142303"></script>
+<script src="intro.js?v=20261212142303"></script>
+<script src="app.js?v=20261212142303"></script>
+<script src="rounds.js?v=20261212142303"></script>
 </body>
 </html>

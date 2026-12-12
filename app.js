@@ -4183,7 +4183,14 @@
     b.hidden = !guessing();
     if (b.textContent !== name) b.textContent = name;
     if (!hintReady()) b.classList.remove('hint-glow');
+    // The hint sleeps for the first 5 seconds of a card (faded, not pressable), then wakes with a soft breath
+    if (current !== hintClock.cur) hintClock = { cur: current, at: Date.now() };
+    const asleep = hintReady() && Date.now() - hintClock.at < 5000;
+    if (b.classList.contains('asleep') && !asleep && hintReady()) { b.classList.remove('wake'); void b.offsetWidth; b.classList.add('wake'); }
+    b.classList.toggle('asleep', asleep);
+    if (!hintReady()) b.classList.remove('wake');
   }
+  let hintClock = { cur: null, at: 0 };
   setInterval(goSync, 300);   // the hint can come and go with the card
   function goLabel(text) {
     $('keyEnter').lastChild.textContent = ' ' + text;
@@ -4218,7 +4225,7 @@
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
     if (anyDialogOpen() || !guessing()) return;
-    if (hintReady()) { hintKey(); return; }
+    if (hintReady()) { if (!b.classList.contains('asleep')) hintKey(); return; }
     $('answer').value = '';
     paintMarks();
     kbKey('go');
