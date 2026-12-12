@@ -92,6 +92,10 @@
     autoNext: 10,              // seconds after a guess before the next card comes by itself (0 = wait for Enter)
     articleFactor: 0.9,        // and by this when only the article was wrong or missing
     cooldown: 5,               // questions before the same word may come back
+    freezeSame: 2,             // a word asked this many times one way …
+    freezeTotal: 3,            // … or this many times in all, rests whole for freezeCards questions (right or wrong)
+    freezeCards: 12,           // when (almost) every word in play rests, new words come in (up to maxLearning), however the average stands
+    freezeFree: 8,             // … "almost": fewer than this many words left to ask
     directionRun: 5,           // questions in a row in one direction before switching (0 = mixed)
     reviewShare: 0.20,         // share of questions reserved for known cards
     maxGroupSize: 10,          // most words taken from one topic before another topic is rolled
@@ -644,6 +648,16 @@
   function inPlay(state, only) {
     return only ? state.introduced.filter(function (id) { return only[id]; }) : state.introduced;
   }
+  function isFrozen(state, id) { return !!(state.frozen && state.frozen[id] > state.q); }
+  // Almost every word in play resting (frozen, or just asked): fewer than freezeFree words are left to ask
+  function allResting(state, only, params) {
+    const ids = inPlay(state, only);
+    if (!ids.length || !(params && params.freezeCards > 0)) return false;
+    const recent = {};
+    (state.recent || []).forEach(function (id) { recent[id] = true; });
+    if (!ids.some(function (id) { return isFrozen(state, id); })) return false;
+    return ids.filter(function (id) { return !isFrozen(state, id) && !(recent[id] && state.shown[id]); }).length < Math.max(1, params.freezeFree || 1);
+  }
 
   function windowAverage(state, params, only) {
     const ids = inPlay(state, only).slice(-Math.max(1, Math.round(params.expansionWindow)));
@@ -778,12 +792,18 @@
           if (!rec.pending.length) delete state.waves[key]; // the last wave is in: the regular rule takes over
           if (rec.cur.length) return rec.cur.slice();
         }
+        if (rec.pending.length && allResting(state, only, params)) {   // (almost) every word rests: the next wave comes now
+          rec.cur = rec.pending.shift().filter(function (id) { return exists[id] && state.introduced.indexOf(id) === -1; });
+          rec.cur.forEach(function (id) { bring(state, id, params, oneWay[id]); });
+          if (!rec.pending.length) delete state.waves[key];
+          if (rec.cur.length) return rec.cur.slice();
+        }
         if (rec.pending.length) return []; // the regular rule waits for the waves
         delete state.waves[key];
       }
     }
     if (params.maxLearning > 0 && unfinished(state, params, only) >= params.maxLearning) return [];
-    if (windowAverage(state, params, only) >= params.expansionThreshold) {
+    if (windowAverage(state, params, only) >= params.expansionThreshold || allResting(state, only, params)) {
       return introduce(state, source, Math.round(params.wordsPerExpansion), params, rng);
     }
     return [];
@@ -806,7 +826,8 @@
     const blocked = {};
     const hold = Math.min(state.recent.length, Math.max(0, pool.length - 2));
     state.recent.slice(state.recent.length - hold).forEach(function (id) { blocked[id] = true; });
-    let ids = pool.filter(function (id) { return !blocked[id]; });
+    let ids = pool.filter(function (id) { return !blocked[id] && !isFrozen(state, id); });
+    if (!ids.length) ids = pool.filter(function (id) { return !blocked[id]; });   // all resting: the freeze gives way
     if (!ids.length) ids = pool.slice();
 
     // Questions come in runs of one direction: German to English first, then
@@ -1081,6 +1102,15 @@
     c.miss = gradeName === 'wrong' ? (c.miss || 0) + 1 : 0; // misses in a row
     state.q++;
     c.last = state.q;
+    // Asked often enough lately: the word rests for a while, right or wrong (variety over drilling)
+    if (params.freezeCards > 0) {
+      const asks = state.asks || (state.asks = {}), a = asks[wordId] || (asks[wordId] = { d2e: 0, e2d: 0, n: 0 });
+      a[dir] = (a[dir] || 0) + 1; a.n++;
+      if (a[dir] >= (params.freezeSame || 2) || a.n >= (params.freezeTotal || 3)) {
+        (state.frozen || (state.frozen = {}))[wordId] = state.q + Math.round(params.freezeCards);
+        delete asks[wordId];
+      }
+    }
     if (state.run && state.run.dir === dir) {
       state.run.left--;
       if (gradeName === 'correct') (state.run.done = state.run.done || []).push(wordId);

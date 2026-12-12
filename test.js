@@ -12,7 +12,7 @@ WORDS.forEach(function (w) { w.priority = !!w.mine; });
 // A function word has no English -> German card; the tests that set cards by hand get a throwaway one.
 const realCard = E.card;
 E.card = function (s, id, d) { return realCard(s, id, d) || { c: 0, right: 0, wrong: 0, last: 0 }; };
-const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0, byDifficulty: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
+const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0, byDifficulty: 0, freezeCards: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
 let NOW = 1e12;                      // a fixed clock, moved by hand in the fading tests
 E.setClock(function () { return NOW; });
 const byId = {};
@@ -356,7 +356,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // mastering needs a right answer after a rest, and a rested word is asked first
 (function () {
-  const G = Object.assign({}, E.DEFAULTS, { quickWindow: 0, burstCount: 0, wave1: 0 }), MIN = 60000;
+  const G = Object.assign({}, E.DEFAULTS, { quickWindow: 0, burstCount: 0, wave1: 0, freezeCards: 0 }), MIN = 60000;
   let seed = 11;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   const s = E.newState();
@@ -407,7 +407,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
 // three right answers to one card within 5 minutes: it stays away for 5 minutes
 (function () {
-  const B = Object.assign({}, E.DEFAULTS, { masterGap: 0, cooldown: 0, directionRun: 0, initialWords: 6, wave1: 0 }), MIN = 60000;
+  const B = Object.assign({}, E.DEFAULTS, { masterGap: 0, cooldown: 0, directionRun: 0, initialWords: 6, wave1: 0, freezeCards: 0 }), MIN = 60000;
   let seed = 21;
   function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   const s = E.newState();
@@ -998,3 +998,36 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
 })();
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
+
+// A word asked 2 times one way (or 3 in all) rests for 12 questions; when few words are left to ask, new words come.
+(function () {
+  const W = require('./es-words.js');
+  let seed = 7;
+  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const s = E.newState(), P = E.DEFAULTS;
+  E.expandIfReady(s, W, P, rng);
+  const id = s.introduced[0];
+  s.introduced.forEach(function (x) { s.shown[x] = true; });
+  E.answer(s, id, 'd2e', 'wrong', P);
+  check('asked once: not resting', !!(s.frozen && s.frozen[id] > s.q), false);
+  E.answer(s, id, 'd2e', 'correct', P);
+  check('asked twice one way: resting for 12', s.frozen[id] - s.q, 12);
+  let asked = 0;
+  for (let i = 0; i < 11; i++) { const k = E.pick(s, P, rng); if (k.wordId === id) asked++; E.answer(s, k.wordId, k.dir, 'correct', P); }
+  check('not asked while it rests', asked, 0);
+  // a player right half of the time: before the rest rule the same 8 words for 150 questions
+  const sim = function (extra) {
+    let sd = 7;
+    const r = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const Q = Object.assign({}, E.DEFAULTS, extra), st = E.newState();
+    let q = 0;
+    for (let i = 0; i < 600 && q < 100; i++) {
+      E.expandIfReady(st, W, Q, r);
+      const k = E.pick(st, Q, r);
+      if (k.type === 'intro') { E.markShown(st, k.wordId, Q); continue; }
+      E.answer(st, k.wordId, k.dir, r() < 0.5 ? 'correct' : 'wrong', Q); q++;
+    }
+    return st.introduced.length;
+  };
+  check('right half of the time: more words in play after 100 questions (8 without the rule)', [sim({ freezeCards: 0 }), sim({}) >= 16], [8, true]);
+})();
