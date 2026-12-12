@@ -781,9 +781,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.setClock(null);
 })();
 
-// New words by difficulty: easy first, at random, spread over the topics.
+// New words by difficulty, for a player at the easy level (no adaptive moves): easy first, at random, spread over the topics.
 (function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0 });
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0 });
   let seed = 7;
   const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
@@ -803,13 +803,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('easy words first, as many as there are', all.lastIndexOf(1), easyTotal - 1);
   // the starting waves are chosen the same way
   const s3 = E.newState();
-  const wave = E.expandIfReady(s3, ALLW, E.DEFAULTS, rng, null, 'a1');
+  const wave = E.expandIfReady(s3, ALLW, D, rng, null, 'a1');
   check('the first wave is easy', wave.length > 0 && wave.every(function (id) { return lv(id) === 1; }), true);
 })();
 
 // A group comes in whole when half or more of it is at the level being drawn.
 (function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0 });
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0 });
   let seed = 3;
   const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const W = function (id, diff, grp, topic) { return { id: id, de: id, art: '', en: [id + 'x'], lvl: 'A1', deAlt: [], topic: topic || id, diff: diff, grp: grp }; };
@@ -822,6 +822,31 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('the two of a pair come one after the other', Math.abs(at('p1') - at('p2')), 1);
   check('a group with only a third easy: its hard words wait for the hard level', at('t2') > at('m1') && at('t3') > at('m1') && at('t1') < at('m1'), true);
   check('a medium word still comes before the hard ones', at('m1') < at('h1'), true);
+})();
+
+// The level follows the player: it starts at medium, first meetings move it, and nothing else does.
+(function () {
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0 });
+  let seed = 11;
+  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
+  const count = function (ids, l) { return ids.filter(function (id) { return lv(id) === l; }).length; };
+  const s = E.newState(), first = E.introduce(s, ALLW, 40, D, rng);
+  check('a new player starts at medium words, with some easier ones', [count(first, 2) >= 25, count(first, 1) >= 3, count(first, 3)], [true, true, 0]);
+  const up = E.newState();
+  for (let i = 0; i < 6; i++) E.skillMove(up, D, true);
+  check('six words known at sight: the level is at the top', E.skillOf(up, D), 3);
+  const hard = E.introduce(up, ALLW, 40, D, rng);
+  check('then mostly hard words come, a few one level easier', [count(hard, 3) >= 25, count(hard, 1)], [true, 0]);
+  const down = E.newState();
+  for (let i = 0; i < 6; i++) E.skillMove(down, D, false);
+  check('six words not known: the level is at the bottom', E.skillOf(down, D), 1);
+  check('then only easy words come', count(E.introduce(down, ALLW, 30, D, rng), 1), 30);
+  const slow = E.newState();
+  for (let i = 0; i < 10; i++) E.skillMove(slow, D, i % 2 === 0);
+  const was = E.skillOf(slow, D);
+  E.skillMove(slow, D, true);
+  check('after the first ten moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
 })();
 
 // Backspaces take 5 points each off the gain; seven of them leave nothing, and it never turns into a loss.
@@ -882,7 +907,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const GW = HW.map(function (w) { return Object.assign({}, w); }), gOf = {};
   HG.forEach(function (g) { g.words.forEach(function (id) { gOf[id] = g.id; }); });
   GW.forEach(function (w) { if (gOf[w.id]) w.grp = gOf[w.id]; });
-  const st = E.newState(), added = E.introduce(st, GW, 40, Object.assign({}, E.DEFAULTS, { similarTogether: 0 }), Math.random);
+  const st = E.newState(), added = E.introduce(st, GW, 40, Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0 }), Math.random);
   const lv = {};
   GW.forEach(function (w) { lv[w.id] = w; });
   check('Hebrew: the first new words are easy ones or belong to an easy group', added.every(function (id) { return lv[id].diff === 1 || !!lv[id].grp; }), true);

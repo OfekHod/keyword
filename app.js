@@ -436,7 +436,9 @@
   // started by the lift that follows.
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
-    const uri = name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
+    const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
+      : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
+      : name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
     let src = uri;
     try {
       const bin = atob(uri.split(',')[1]), bytes = new Uint8Array(bin.length);
@@ -462,7 +464,7 @@
     try {
       fxStart(name);
       fx.pending = { name: name, at: Date.now() };
-      fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
+      fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
     } catch (e) { return false; }
   }
@@ -481,7 +483,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope'].forEach(function (name) {
+      ['chime', 'buzz', 'nope', 'fast', 'tick'].forEach(function (name) {
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -580,6 +582,7 @@
   // A fast answer: a short rising whoosh with a bright ping on top.
   function zoom() {
     if (!data.sound) return;
+    if (fxPlay('fast')) return;   // a phone: the clip (tones made live stay silent there)
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -598,7 +601,7 @@
       ng.gain.exponentialRampToValueAtTime(0.0001, now + len);
       noise.connect(band); band.connect(ng); ng.connect(audio.destination);
       noise.start(now); noise.stop(now + len);
-      [[1046.5, 0.16], [1568, 0.24], [2093, 0.32]].forEach(function (n) {   // C6, G6, C7
+      [[1046.5, 0.16], [1318.5, 0.23], [1568, 0.3], [2093, 0.37], [2637, 0.46]].forEach(function (n) {   // C6 E6 G6 C7 E7: a bright run up
         const osc = audio.createOscillator(), g = audio.createGain(), t = now + n[1];
         osc.type = 'sine'; osc.frequency.value = n[0];
         g.gain.setValueAtTime(0.0001, t);
@@ -2633,7 +2636,18 @@
     if (--s.left) { tick(); return; }
     sortDone();
   }
-  function tick() { try { fxClip([[880, 0]], 'sine', 0.12, 0.08); } catch (e) { /* no sound */ } }
+  function tick() {   // a form in its place: a small, light tick
+    if (!data.sound || fxPlay('tick')) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'sine'; osc.frequency.value = 1318.5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.13);
+    } catch (e) { /* no sound */ }
+  }
   function sortDone() {
     const s = current.sort, st = vsortOf(s.id), clean = !s.miss;
     if (st.warm) st.warm = false;   // a warm-up after a few misses: done either way
@@ -3330,6 +3344,7 @@
     a.retry = null;
     if (!tries) {
       a.queue.shift();
+      E.skillMove(data.state, data.params, right);   // an adventure word is a first meeting too
       if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; }
     }
     if (!right && tries < 2) a.retry = { id: word.id, tries: tries + 1 };
@@ -3473,6 +3488,7 @@
     if (current.stage === 'guess') {
       const g = input.value.trim() === '' ? null : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
+      E.skillMove(data.state, data.params, g === 'correct' || g === 'almost');   // the next new words follow how this one went (never shown)
       revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? input.value.trim() : '');
       return;
     }

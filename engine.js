@@ -21,7 +21,12 @@
     masteredAt: 0.85,          // confidence at which a card counts as known
     curveExponent: 2,          // weight = (1 - confidence) ^ exponent
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
-    byDifficulty: 1,           // new words come easiest first, at random and spread over the topics (0 = topic by topic)
+    byDifficulty: 1,           // new words come by difficulty, at random and spread over the topics (0 = topic by topic)
+    skillStart: 2,             // the level new words start at (1 easy … 3 hard); it then follows the player
+    skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
+    skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
+    skillQuick: 10,            // the first moves are twice as big, to find the player's level fast
+    skillBelow: 0.2,           // this share of new words still comes from one level easier, so the basics are not skipped
     backspaceCost: 0.05,       // each backspace while answering takes this much off the gain
     gain: 0.35,                // share of the remaining gap closed by a correct answer
     almostFactor: 0.5,         // share of the regular gain given for an "almost"
@@ -450,7 +455,7 @@
       state.lastTopic = topicOf(w);
     }
     while (added.length < count && left.length) {
-      const level = left.reduce(function (m, w) { return Math.min(m, lvl[w.id]); }, 3);
+      const level = pickLevel(state, left, lvl, params, rng);
       let cands = left.filter(function (w) { return lvl[w.id] === level; });
       // a group that has begun is finished first; otherwise another topic than the ones just used
       const going = cands.filter(function (w) { return w.grp && started[w.grp]; });
@@ -465,6 +470,33 @@
       twins.forEach(add);
     }
     return added;
+  }
+
+  // The level of the next new word, around the player's own level (state.skill, 1 easy … 3 hard):
+  // 2.4 gives level 2 six times in ten and level 3 four times; a share comes one level easier;
+  // a level with no words left gives way to the nearest one that has some (the easier one on a tie).
+  function pickLevel(state, left, lvl, params, rng) {
+    const has = {};
+    left.forEach(function (w) { has[lvl[w.id]] = true; });
+    const t = skillOf(state, params), base = Math.floor(t);
+    let want = Math.min(3, Math.max(1, rng() < t - base ? base + 1 : base));
+    if (want > 1 && rng() < (params.skillBelow || 0)) want--;
+    for (let d = 0; d <= 2; d++) {
+      if (has[want - d]) return want - d;
+      if (has[want + d]) return want + d;
+    }
+    return 3;
+  }
+  function skillOf(state, params) {
+    const v = typeof state.skill === 'number' && isFinite(state.skill) ? state.skill : (params.skillStart || 2);
+    return Math.min(3, Math.max(1, v));
+  }
+  // A first meeting with a word moves the level: known at sight goes up, not known goes down.
+  // Practice answers do not count: they are about memory, this is about where the player stands.
+  function skillMove(state, params, known) {
+    const n = state.skillN = (state.skillN || 0) + 1, quick = n <= (params.skillQuick || 0) ? 2 : 1;
+    state.skill = Math.min(3, Math.max(1, skillOf(state, params) + (known ? params.skillUp : -params.skillDown) * quick));
+    return state.skill;
   }
 
   // Adds new words topic by topic: the current group is finished first, then
@@ -1067,7 +1099,7 @@
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
-    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce,
+    focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce, skillMove: skillMove, skillOf: skillOf,
     conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });
