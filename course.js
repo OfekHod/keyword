@@ -12,8 +12,12 @@
   const COURSES = {
     de: { id: 'de', he: false, name: 'German', store: 'keyword.v1' },
     he: { id: 'he', he: true, name: 'Hebrew', store: 'keyword.he.v1' },
-    es: { id: 'es', he: false, name: 'Spanish', store: 'keyword.es.v1' }
+    es: { id: 'es', he: false, name: 'Spanish', store: 'keyword.es.v1' },
+    el: { id: 'el', he: false, name: 'Greek', store: 'keyword.el.v1' },
+    ru: { id: 'ru', he: false, name: 'Russian', store: 'keyword.ru.v1' },
+    pl: { id: 'pl', he: false, name: 'Polish', store: 'keyword.pl.v1' }
   };
+  const ORDER = ['de', 'es', 'he', 'el', 'ru', 'pl'];
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
 
@@ -30,7 +34,11 @@
     de: '<svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="1" fill="#1f1f1f"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>',
     es: '<svg viewBox="0 0 4 4" preserveAspectRatio="none"><rect width="4" height="4" fill="#c60b1e"/><rect y="1" width="4" height="2" fill="#ffc400"/></svg>',
     he: '<svg viewBox="0 0 220 160"><rect width="220" height="160" fill="#fff"/><rect y="15" width="220" height="25" fill="#0038b8"/><rect y="120" width="220" height="25" fill="#0038b8"/>' +
-      '<g fill="none" stroke="#0038b8" stroke-width="5.5"><path d="M110 51l25.1 43.5h-50.2z"/><path d="M110 109l25.1-43.5h-50.2z"/></g></svg>'
+      '<g fill="none" stroke="#0038b8" stroke-width="5.5"><path d="M110 51l25.1 43.5h-50.2z"/><path d="M110 109l25.1-43.5h-50.2z"/></g></svg>',
+    el: '<svg viewBox="0 0 27 18" preserveAspectRatio="none"><rect width="27" height="18" fill="#0d5eaf"/><g fill="#fff"><rect y="2" width="27" height="2"/><rect y="6" width="27" height="2"/><rect y="10" width="27" height="2"/><rect y="14" width="27" height="2"/></g>' +
+      '<rect width="10" height="10" fill="#0d5eaf"/><rect y="4" width="10" height="2" fill="#fff"/><rect x="4" width="2" height="10" fill="#fff"/></svg>',
+    ru: '<svg viewBox="0 0 3 3" preserveAspectRatio="none"><rect width="3" height="1" fill="#fff"/><rect y="1" width="3" height="1" fill="#0039a6"/><rect y="2" width="3" height="1" fill="#d52b1e"/></svg>',
+    pl: '<svg viewBox="0 0 2 2" preserveAspectRatio="none"><rect width="2" height="1" fill="#fff"/><rect y="1" width="2" height="1" fill="#dc143c"/></svg>'
   };
   const STAR_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.3'%3E%3Cpath d='M12 1.6l4.68 8.1H7.32z'/%3E%3Cpath d='M12 12.4l4.68-8.1H7.32z'/%3E%3C/g%3E%3C/svg%3E\")";
   const CORNER_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 34'%3E%3Crect width='58' height='34' fill='%23fff'/%3E%3Crect y='3' width='58' height='5' fill='%230038b8'/%3E%3Crect y='26' width='58' height='5' fill='%230038b8'/%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.4'%3E%3Cpath d='M29 10l6.06 10.5h-12.12z'/%3E%3Cpath d='M29 24l6.06-10.5h-12.12z'/%3E%3C/g%3E%3C/svg%3E\")";
@@ -38,6 +46,13 @@
   const css = document.createElement('style');
   css.textContent =
     '.box-flag.es, .lang-flag.es { background: linear-gradient(#c60b1e 0 25%, #ffc400 25% 75%, #c60b1e 75%); }' +
+    '.box-flag.el, .lang-flag.el { background: linear-gradient(#0d5eaf 0 11.1%, #fff 11.1% 22.2%, #0d5eaf 22.2% 33.3%, #fff 33.3% 44.4%, #0d5eaf 44.4% 55.5%, #fff 55.5% 66.6%, #0d5eaf 66.6% 77.7%, #fff 77.7% 88.8%, #0d5eaf 88.8%); }' +
+    '.box-flag.ru, .lang-flag.ru { background: linear-gradient(#fff 0 33.3%, #0039a6 33.3% 66.6%, #d52b1e 66.6%); }' +
+    '.box-flag.pl, .lang-flag.pl { background: linear-gradient(#fff 0 50%, #dc143c 50%); }' +
+    '.gkb button[data-k="ο"].art { color: var(--g-der); } .gkb button[data-k="η"].art { color: var(--g-die); } .gkb button[data-k="το"].art { color: var(--g-das); }' +
+    '.course-pick .cp-flag { width: 140px !important; max-width: 27vw !important; padding: 14px 12px 12px !important; font-size: 17px !important; }' +
+    '.course-pick .cp-row { gap: 14px !important; max-width: 560px; }' +
+    '.kb-legend { font-size: 12.5px; color: var(--muted); }' +
     '.gkb button[data-k="el"] { color: var(--g-der); } .gkb button[data-k="la"] { color: var(--g-die); }' +
     '.box-flag.he { background: ' + CORNER_HE + ' center / 100% 100% no-repeat; }' +
     '.lang-flag.he { background: ' + STAR_HE + ' center / auto 54% no-repeat, linear-gradient(#fff 0 8%, #0038b8 8% 21%, #fff 21% 79%, #0038b8 79% 92%, #fff 92%); border-bottom: 1px solid #dfe3ee; }' +
@@ -93,7 +108,7 @@
     box.appendChild(h);
     const row = document.createElement('div');
     row.className = 'cp-row';
-    ['de', 'es', 'he'].forEach(function (c) {
+    ORDER.forEach(function (c) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'cp-flag' + (!first && c === course.id ? ' now' : '');
@@ -126,7 +141,8 @@
   course.open = function () { open(false); };
   course.openFirst = function () { open(true); };   // after start over: the first question again, which language
   course.isOpen = function () { return !!document.querySelector('.course-pick'); };
-  course.names = { de: COURSES.de.name, he: COURSES.he.name, es: COURSES.es.name };
+  course.names = {};
+  ORDER.forEach(function (c) { course.names[c] = COURSES[c].name; });
   root.KW_COURSE = course;
 
   if (course.pending) { open(true); return; }   // app.js does not start until a flag is picked
@@ -154,14 +170,15 @@
     const EL_FEM = { agua: 1, 'águila': 1, alma: 1, arma: 1, hambre: 1, aula: 1, 'área': 1, hacha: 1, hada: 1, ala: 1, ave: 1, habla: 1, acta: 1, ancla: 1, asa: 1, asma: 1, alba: 1, alga: 1, 'ama de casa': 1 };
     (root.WORDS_ES || []).forEach(function (w) { w.fem = w.art === 'la' || w.art === 'las' || (w.art === 'el' && !!EL_FEM[w.de]); });
   }
-  root.WORDS = (ES ? root.WORDS_ES : root.WORDS_HE) || [];
-  root.GROUPS = ((ES ? root.GROUPS_ES : root.GROUPS_HE) || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
+  const U = course.id.toUpperCase();   // the course's data: WORDS_ES, GROUPS_EL, VERBS_RU, AUDIO_PL, AUDIO_PL_EN …
+  root.WORDS = root['WORDS_' + U] || [];
+  root.GROUPS = (root['GROUPS_' + U] || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
   root.SENTENCES = [];      // no sentence rounds
   root.GRAMMAR = [];        // no grammar rounds
-  root.VERBS = (ES ? root.VERBS_ES : root.VERBS_HE) || {};   // the course's own tense tables (see app.js VSLOTS)
+  root.VERBS = root['VERBS_' + U] || {};   // the course's own tense tables (see app.js VSLOTS)
   // The recordings of the course (a word without one is said by an online voice or the browser's).
-  root.AUDIO = (ES ? root.AUDIO_ES : root.AUDIO_HE) || {};
-  root.AUDIO_EN = (ES ? root.AUDIO_ES_EN : root.AUDIO_HE_EN) || {};
+  root.AUDIO = root['AUDIO_' + U] || {};
+  root.AUDIO_EN = root['AUDIO_' + U + '_EN'] || {};
   root.AUDIO_DIR = 'audio-' + course.id + '/';
   root.AUDIO_EN_DIR = 'audio-' + course.id + '-en/';
   root.ICONS = {};
@@ -175,7 +192,19 @@
   hide($('pasteBox'));
   if ($('touchHear')) $('touchHear').setAttribute('aria-label', 'Hear the ' + course.name + ' word again');
   if ($('voice')) $('voice').setAttribute('aria-label', course.name + ' voice');
-  if (!ES) ['prompt', 'typedRow', 'correctRow'].forEach(function (x) { if ($(x)) $(x).setAttribute('dir', 'auto'); });
+  if (course.id === 'he') ['prompt', 'typedRow', 'correctRow'].forEach(function (x) { if ($(x)) $(x).setAttribute('dir', 'auto'); });
+  const marks = function (caption, letters) {
+    if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption">' + caption + '</span>' +
+      Array.from(letters).map(function (ch) { return '<div class="umlaut"><button type="button" data-char="' + ch + '" tabindex="-1">' + ch + '</button></div>'; }).join('');
+  };
+  if (course.id === 'el') {
+    if ($('artPick')) $('artPick').innerHTML = '<button type="button" data-a="ο" data-c="der" class="ap-der">ο</button><button type="button" data-a="η" data-c="die" class="ap-die">η</button><button type="button" data-a="το" data-c="das" class="ap-das">το</button>';
+    if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption kb-legend">Latin keys type Greek: a α · b β · g γ · d δ · e ε · z ζ · h η · u θ · i ι · k κ · l λ · m μ · n ν · j ξ · o ο · p π · r ρ · s σ · w ς · t τ · y υ · f φ · x χ · c ψ · v ω · ; then a vowel: accent (optional)</span>';
+  }
+  if (course.id === 'ru') {
+    if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption kb-legend">Latin keys type Russian: a а · b б · v в · g г · d д · e е · z з · i и · j й · k к · l л · m м · n н · o о · p п · r р · s с · t т · u у · f ф · h х · c ц · y ы · x ь · q я · w ш · [ ю · ] щ · ; ж · \' э · \\ ч · = ъ · ` ё</span>';
+  }
+  if (course.id === 'pl') marks('click', 'ąćęłńóśźż');
   if (ES) {
     // el or la: two buttons to tap; and the letters with a mark, to click on a computer (they are optional).
     if ($('artPick')) $('artPick').innerHTML = '<button type="button" data-a="el" data-c="der" class="ap-der">el</button><button type="button" data-a="la" data-c="die" class="ap-die">la</button>';
