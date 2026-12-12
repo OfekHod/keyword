@@ -9,15 +9,15 @@
 
   const DEFAULTS = {
     initialWords: 5,           // words in the first pool (only used when waves are off: wave1 = 0)
-    wave1: 4,                  // a mode starts in waves: words shown at once (0 = no waves, initialWords is used)
-    wave2: 3,                  // words of the second wave
-    wave3: 3,                  // words of the third wave
-    waveThreshold: 0.50,       // average confidence of the newest wave alone that opens the next one
-    wordsPerExpansion: 3,      // words added each time the pool grows
+    wave1: 8,                  // a mode starts in waves: words shown at once (0 = no waves, initialWords is used)
+    wave2: 4,                  // words of the second wave
+    wave3: 4,                  // words of the third wave
+    waveThreshold: 0.40,       // average confidence of the newest wave alone that opens the next one
+    wordsPerExpansion: 4,      // words added each time the pool grows
     initialConfidence: 0.05,   // confidence of a brand-new card
-    expansionThreshold: 0.60,  // average confidence of the newest words that triggers growth
+    expansionThreshold: 0.45,  // average confidence of the newest words that triggers growth
     expansionWindow: 10,       // how many of the newest words that average covers
-    maxLearning: 15,           // no new words while this many words in play are not mastered (0 = no limit)
+    maxLearning: 25,           // no new words while this many words in play are not mastered (0 = no limit)
     masteredAt: 0.85,          // confidence at which a card counts as known
     curveExponent: 2,          // weight = (1 - confidence) ^ exponent
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
@@ -87,7 +87,7 @@
     gapShare: 0.5,             // share of the half-life that counts as "after a break"
     autoNext: 10,              // seconds after a guess before the next card comes by itself (0 = wait for Enter)
     articleFactor: 0.9,        // and by this when only the article was wrong or missing
-    cooldown: 3,               // questions before the same word may come back
+    cooldown: 5,               // questions before the same word may come back
     directionRun: 5,           // questions in a row in one direction before switching (0 = mixed)
     reviewShare: 0.20,         // share of questions reserved for known cards
     maxGroupSize: 10,          // most words taken from one topic before another topic is rolled

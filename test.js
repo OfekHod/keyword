@@ -1,6 +1,9 @@
 // Run with: node test.js
 const E = require('./engine.js');
 const ALLW = require('./a1.js');
+// The shipped start is larger (8/4/4 and quicker growth); the older tests were written with the first numbers and keep them.
+const SHIPPED = Object.assign({}, E.DEFAULTS);
+Object.assign(E.DEFAULTS, { wave1: 4, wave2: 3, wave3: 3, waveThreshold: 0.5, expansionThreshold: 0.6, wordsPerExpansion: 3, maxLearning: 15, cooldown: 3 });
 // The older tests set and answer both cards of a word, so they run without the one-way function words;
 // those have their own tests at the end.
 const WORDS = ALLW.filter(function (w) { return !w.fn; });
@@ -977,5 +980,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('an answer that was not clean does not master it yet', E.isMastered(st, 'Haus', P2), false);
 })();
 
+check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED.wave1, SHIPPED.wave2, SHIPPED.wave3, SHIPPED.waveThreshold, SHIPPED.expansionThreshold, SHIPPED.wordsPerExpansion, SHIPPED.maxLearning, SHIPPED.cooldown], [8, 4, 4, 0.4, 0.45, 4, 25, 5]);
+(function () {   // a fresh start with the shipped numbers: 16 words chosen, 8 shown
+  const st = E.newState(), got = E.expandIfReady(st, WORDS, Object.assign({}, SHIPPED, { byDifficulty: 0 }), Math.random);
+  const w = st.waves[Object.keys(st.waves)[0]];
+  check('shipped: 8 words now, 8 waiting in two waves of 4', [got.length, w.pending.map(function (p) { return p.length; })], [8, [4, 4]]);
+})();
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

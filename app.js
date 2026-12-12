@@ -194,7 +194,11 @@
         if (typeof v === 'number' && isFinite(v)) out.params[f.key] = v;
       });
       if (out.params.a1Total === 650) out.params.a1Total = 0; // the earlier fixed default
-      if (Math.abs(out.params.groupTarget - 0.70) < 1e-9) out.params.groupTarget = 0.55;   // the earlier default: groups pass in about half the answers now
+      if (Math.abs(out.params.groupTarget - 0.70) < 1e-9) out.params.groupTarget = 0.55;
+      // more variety: the earlier defaults move to the new ones (a value set by hand stays)
+      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5]].forEach(function (x) {
+        if (Math.abs(out.params[x[0]] - x[1]) < 1e-9) out.params[x[0]] = x[2];
+      });   // the earlier default: groups pass in about half the answers now
       E.upgrade(out.state, out.params); // cards from before fading start their clock now
       // Version 2 starts smaller (3 words, then 3 at a time). A game that had
       // barely begun under the old sizes restarts with the new ones.
@@ -235,7 +239,9 @@
       out.groupDone = obj(saved.groupDone);
       out.verbs = obj(saved.verbs);
       out.vsort = obj(saved.vsort);   // the sorting steps before a verb's tenses are written
-      out.vmiss = obj(saved.vmiss);   // the forms of a verb that were missed once (they do not pass on one answer)
+      out.vmiss = obj(saved.vmiss);
+      out.vmix = obj(saved.vmix);
+      out.vcoach = obj(saved.vcoach);   // verb parts written in between the regular cards   // the forms of a verb that were missed once (they do not pass on one answer)
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
@@ -1282,6 +1288,16 @@
       renderStats();
       return;
     }
+    const form = narrowedTense() ? null : tenseMixCard();
+    if (form) {
+      save();
+      slideCard();
+      setCard('');
+      $('feedback').hidden = true;
+      showGrammar(form);
+      renderStats();
+      return;
+    }
     const noun = articleCard();
     if (noun) {
       save();
@@ -1415,6 +1431,8 @@
     goLabel('continue');
   }
 
+  const lately = [];   // the words of the last cards, for the coach line
+  let coachAt = 0;
   function showQuestion(word, dir, listen, practice) {
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
@@ -1437,6 +1455,14 @@
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? 'Play it again' : '';
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
+    // a word that keeps coming back: one line says why (at most once every few minutes)
+    lately.push(word.id);
+    if (lately.length > 15) lately.shift();
+    if (!listen && !practice && lately.filter(function (x) { return x === word.id; }).length >= 3 && Date.now() - coachAt > 4 * 60000) {
+      coachAt = Date.now();
+      setSub('Seeing it a few times is what makes it stay.');
+      $('sub').className = 'sub coach';
+    }
     showAnswerBox(toGerman, toGerman ? (word.art ? 'German, with ' + ARTS.join(' / ') : 'In German') : 'In English');
     goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
@@ -2943,7 +2969,8 @@
     const g = groupOf[word.id], seen = (data.gcard && data.gcard.seen) || {};
     const open = function (info) { return !!info && info.progress < 1 && !(data.groupDone[info.key] && info.progress >= 0.6); };
     let grp = g ? groupInfo('words', g.id) : null, verb = null;
-    if (VERBS[word.id]) for (let k = 0; k < 3 && !verb; k++) if (!vpartDone(word.id, k)) verb = groupInfo('verb', word.id + '#' + k);   // the first part not done
+    const mixing = Object.keys(data.vmix || {}).some(function (k) { return vsplit(k).v === word.id; });
+    if (VERBS[word.id] && !mixing) for (let k = 0; k < 3 && !verb; k++) if (!vpartDone(word.id, k)) verb = groupInfo('verb', word.id + '#' + k);   // the first part not done
     if (!open(grp)) grp = null;
     if (!open(verb)) verb = null;
     if (!grp || !verb) return grp || verb;
@@ -3268,6 +3295,37 @@
     next();
   }
   // The next card of the running round. False when the round is over (or gone).
+  // Verb parts whose forms are practiced in between the regular cards (after their warm-ups).
+  // A form comes up more often than a word, about like a weak word does, and not twice in a row.
+  let mixLast = '';
+  function narrowedTense() { return !!focusOnly(); }
+  function mixOpen() {
+    const out = [];
+    Object.keys(data.vmix || {}).forEach(function (id) {
+      const info = groupInfo('verb', id);
+      if (!info) { delete data.vmix[id]; return; }
+      const t = groupTarget('verb');
+      info.cards.forEach(function (c) { if (c.v < t) out.push({ id: id, i: c.i, v: c.v, t: t }); });
+      if (!info.cards.some(function (c) { return c.v < t; })) { delete data.vmix[id]; data.groupDone[info.key] = true; }
+    });
+    return out;
+  }
+  function tenseMixCard() {
+    const open = mixOpen();
+    if (!open.length) return null;
+    const share = Math.min(0.45, 0.25 + 0.06 * (open.length - 1));   // more forms open: a little more often
+    if (current && current.gram && current.gram.verb) return null;   // never two in a row
+    if (Math.random() >= share) return null;
+    let pool = open.filter(function (c) { return c.id + '|' + c.i !== mixLast; });
+    if (!pool.length) pool = open;
+    const ws = pool.map(function (c) { return Math.pow(1 - c.v / c.t, 2) + 0.1; });
+    let r = Math.random() * ws.reduce(function (x, y) { return x + y; }, 0), c = pool[pool.length - 1];
+    for (let k = 0; k < pool.length; k++) { r -= ws[k]; if (r < 0) { c = pool[k]; break; } }
+    mixLast = c.id + '|' + c.i;
+    const it = verbItem(vsplit(c.id).v, c.i);
+    it.part = c.id;
+    return it;
+  }
   function groupStep() {
     const info = activeGroup();
     if (!info) return false;
@@ -3276,20 +3334,10 @@
     if (!open.length) {
       data.groupDone[info.key] = true;
       data.group = null;
-      if (info.kind === 'verb') {   // a part done: the next one is offered at once (practice now, or later)
+      if (info.kind === 'verb') {   // a part done: the next one is offered later, like any tense offer
         const vp = vsplit(info.id);
         notice = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
-        for (let k = vp.p + 1; k < 3; k++) if (!vpartDone(vp.v, k)) {
-          const nxt = groupInfo('verb', vp.v + '#' + k);
-          save();
-          slideCard();
-          setCard('');
-          $('feedback').hidden = true;
-          showGroupCard(nxt);
-          setSub(notice + ' · next: ' + VNAMES[VTENSES[k]].toLowerCase() + ' · ' + nxt.cards.length + ' forms');
-          notice = '';
-          return true;
-        }
+        if (data.vmix) delete data.vmix[info.id];
       } else notice = 'Group finished: ' + info.title + '.';
       save();
       return false;
@@ -3304,6 +3352,13 @@
         showSort(info.id, step);
         return true;
       }
+    }
+    if (info.kind === 'verb') {   // the warm-ups are done: its forms are written in between the regular cards from now on
+      (data.vmix || (data.vmix = {}))[info.id] = true;
+      data.group = null;
+      (data.vcoach || (data.vcoach = {}))[info.id] = open.length;   // said on its first form
+      save();
+      return false;
     }
     const last = data.group.last, same = function (c) { return (info.kind === 'verb' ? c.i : c.id) === last; };
     if (open.some(function (c) { return !same(c); })) open = open.filter(function (c) { return !same(c); });
@@ -3337,6 +3392,11 @@
     const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
     if (voiceOn()) { voiceGrammar(what); return; }
     setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
+    if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {   // the first form of a part: what it asks for
+      setSub(data.vcoach[it.part] + ' forms. Get each one right once and it\'s done.');
+      $('sub').className = 'sub coach';
+      delete data.vcoach[it.part];
+    }
     nudge(true);
     showAnswerBox(true, '');
   }
@@ -3397,7 +3457,7 @@
       return;
     }
     const practice = !!current.practice, secondTry = !!current.second && right;
-    let over = false, verbNote = '', roundDone = false;
+    let over = false, verbNote = '', roundDone = false, partDone = '';
     if (!practice && it.verb) {   // a form of a verb group: its own confidence moves
       const list = verbConf(it.verb.id), p = data.params, was = list[it.verb.i];
       const vm = data.vmiss || (data.vmiss = {}), missed = vm[it.verb.id] || (vm[it.verb.id] = {});
@@ -3408,6 +3468,15 @@
       verbNote = 'This form ' + pct(was) + ' → ' + pct(list[it.verb.i]);
       const round = activeGroup();
       roundDone = !!round && !groupOpenCards(round).length;
+      if (it.part && data.vmix && data.vmix[it.part]) {   // a form practiced in between: its part may be done now
+        const info = groupInfo('verb', it.part);
+        if (info && !groupOpenCards(info).length) {
+          delete data.vmix[it.part];
+          data.groupDone[info.key] = true;
+          const vp = vsplit(it.part);
+          partDone = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
+        }
+      }
       save();
     } else if (!practice) {   // only the first round with a card is recorded
       s.queue.shift();
@@ -3452,6 +3521,7 @@
       right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
     if (over) notes.appendChild(el('div', '', s.summary));
     if (roundDone) addVerdict('group finished!');
+    if (partDone) { addVerdict(partDone); notes.appendChild(el('div', 'gold part-done', partDone)); fanfare(); confetti(); }   // a part of a verb finished in between the regular cards
     const flag = el('button', 'flag', 'Report this sentence');
     flag.hidden = !!it.verb;
     flag.type = 'button';
@@ -5564,7 +5634,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
