@@ -821,15 +821,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const s = E.newState();
   const order = E.introduce(s, list, list.length, D, rng);
   const at = function (id) { return order.indexOf(id); };
-  check('one easy and one hard word of a pair: both come with the easy words', at('p2') < at('m1') && at('p1') < at('m1'), true);
-  check('the two of a pair come one after the other', Math.abs(at('p1') - at('p2')), 1);
+  check('one easy and one hard word of a pair: the easy one with the easy words, the hard one a level early', at('p1') < at('m1') && at('p2') < at('h1'), true);
+  check('the hard one of the pair after the easy one', at('p2') > at('p1'), true);
   check('a group with only a third easy: its hard words wait for the hard level', at('t2') > at('m1') && at('t3') > at('m1') && at('t1') < at('m1'), true);
   check('a medium word still comes before the hard ones', at('m1') < at('h1'), true);
 })();
 
 // The level follows the player: first meetings move it, and nothing else does (here from medium, with no cap on the first moves).
 (function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 2, skillQuickCap: null });
+  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 2 });
   let seed = 11;
   const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
@@ -856,10 +856,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // shipped: a new game starts at level 1, and its first 8 meetings stay within levels 0 and 1
   const fresh = E.newState();
   check('a new game starts at level 1', E.skillOf(fresh, E.DEFAULTS), 1);
-  for (let i = 0; i < 8; i++) E.skillMove(fresh, E.DEFAULTS, true);
-  check('8 known at sight: still near level 1', Math.round(E.skillOf(fresh, E.DEFAULTS) * 100), 130);
-  E.skillMove(fresh, E.DEFAULTS, true);
-  check('then it climbs again', E.skillOf(fresh, E.DEFAULTS) > 1.3, true);
+  check('right after right climbs faster: 1.3, 1.65, 2.05, 2.5, 3', [0, 1, 2, 3, 4].map(function () { E.skillMove(fresh, E.DEFAULTS, true, 2); return Math.round(E.skillOf(fresh, E.DEFAULTS) * 100); }), [130, 165, 205, 250, 300]);
+  const z = E.newState(); z.skill = 0;
+  check('from level 0: three right reach level 1', [0, 1, 2].map(function () { E.skillMove(z, E.DEFAULTS, true, 0); return Math.round(E.skillOf(z, E.DEFAULTS) * 100); }), [30, 65, 105]);
+  const e = E.newState(); e.skill = 2;
+  E.skillMove(e, E.DEFAULTS, true, 0);
+  check('a word well below the level known says less: half a step', Math.round(E.skillOf(e, E.DEFAULTS) * 100), 215);
   check('a word of level 0 is level 0', E.difficulty({ de: 'x', en: ['x'], diff: 0 }), 0);
   // words in play not met yet follow a drop of the level at once
   const rs = E.newState(), P3 = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillBelow: 0 });

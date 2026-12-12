@@ -3832,7 +3832,7 @@
     a.retry = null;
     if (!tries) {
       a.queue.shift();
-      E.skillMove(data.state, data.params, right);   // an adventure word is a first meeting too
+      E.skillMove(data.state, data.params, right, E.difficulty(word));   // an adventure word is a first meeting too
       E.relevel(data.state, WORDS, data.params, null, modeOnly());
       data.state.advN = (data.state.advN || 0) + 1;   // counts as a card for when group cards may come
       if (right && E.adopt(data.state, word.id, data.params.knownConfidence, !!word.fn)) { E.knownAtSight(data.state, word.id, data.params); a.won++; a.right = (a.right || 0) + 1; countNew(); }
@@ -3979,7 +3979,7 @@
     if (current.stage === 'guess') {
       const g = input.value.trim() === '' ? null : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
-      E.skillMove(data.state, data.params, g === 'correct' || g === 'almost');   // the next new words follow how this one went (never shown)
+      E.skillMove(data.state, data.params, g === 'correct' || g === 'almost', E.difficulty(word));   // the next new words follow how this one went (never shown)
       revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? input.value.trim() : '');
       E.relevel(data.state, WORDS, data.params, null, modeOnly());   // the next new words at the level just found
       save();

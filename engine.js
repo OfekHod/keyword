@@ -23,12 +23,14 @@
     minWeight: 0.15,           // lowest weight of a card still being learned, so none is starved
     byDifficulty: 1,           // new words come by difficulty, at random and spread over the topics (0 = topic by topic)
     skillStart: 1,             // the level new words start at (0 first words, 1 easy … 3 hard); it then follows the player
-    skillQuickCap: 0.3,        // during the first meetings (skillQuick) the level stays near where it started (at most this much above): a few lucky guesses do not jump ahead
+    skillQuickMax: 0.5,        // … the step of the first meetings grows with each right answer in a row (skillQuickGrow) up to this
+    skillQuickGrow: 0.05,
+    skillQuickDown: 0.35,      // … and a miss among them goes this much down (more when misses come in a row: skillStreak)
     skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
     skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
     startVariety: 8,           // among the first this many words of a game, at most two of one word group
     skillQuick: 8,             // the first meetings move further (skillQuickStep), to find the player's level fast
-    skillQuickStep: 0.35,      // the step of those first meetings, up or down
+    skillQuickStep: 0.3,       // the first step of those first meetings up (a miss: 0.35 down)
     skillStreak: 1.4,          // a miss right after a miss moves this much further
     skillBelow: 0.2,           // this share of new words still comes from one level easier, so the basics are not skipped
     backspaceCost: 0.05,       // each backspace while answering takes this much off the gain
@@ -464,7 +466,7 @@
       let l = difficulty(w);
       if (w.grp && byGrp[w.grp].length > 1 && !early) {
         const ls = byGrp[w.grp].map(difficulty).sort();
-        l = Math.min(l, ls[Math.ceil(ls.length / 2) - 1]);
+        l = Math.max(l - 1, Math.min(l, ls[Math.ceil(ls.length / 2) - 1]));   // a group brings its harder words along, but at most one level early
       }
       lvl[w.id] = l;
       if (w.grp && have[w.id]) started[w.grp] = true;
@@ -529,15 +531,20 @@
   // A first meeting with a word moves the level: known at sight goes up, not known goes down.
   // Practice answers do not count: they are about memory, this is about where the player stands.
   // 2.0 → one miss 1.65 → two in a row 1.16 → three in a row 1.0 (all easy words).
-  function skillMove(state, params, known) {
-    const n = state.skillN = (state.skillN || 0) + 1, quick = n <= (params.skillQuick || 0);
+  function skillMove(state, params, known, wordLevel) {
+    const n = state.skillN = (state.skillN || 0) + 1, quick = n <= (params.skillQuick || 0), was = skillOf(state, params);
     const streak = !known && state.skillMiss ? Math.max(1, params.skillStreak || 1) : 1;
     state.skillMiss = known ? 0 : (state.skillMiss || 0) + 1;
-    const step = quick ? (params.skillQuickStep || 0.35) : known ? params.skillUp : params.skillDown;
-    if (n === 1) state.skill0 = skillOf(state, params);   // where this game started
-    const from = typeof state.skill0 === 'number' ? state.skill0 : skillOf(state, params);
-    const top = quick && typeof params.skillQuickCap === 'number' ? Math.min(3, Math.max(Math.floor(from) + params.skillQuickCap, skillOf(state, params))) : 3;   // the first meetings stay at the starting level
-    state.skill = Math.min(top, Math.max(0, skillOf(state, params) + (known ? step : -step * streak)));
+    state.skillRun = known ? (state.skillRun || 0) + 1 : 0;   // right in a row
+    let step = known ? params.skillUp : params.skillDown;
+    // the first meetings find the level fast: rights in a row climb faster and faster (0.30, 0.35, 0.40 … up to 0.50)
+    if (quick) step = known ? Math.min(params.skillQuickMax || 0.5, (params.skillQuickStep || 0.3) + (params.skillQuickGrow || 0.05) * (state.skillRun - 1)) : (params.skillQuickDown || 0.35);
+    // what the word's own level says: an easy word known, or a hard word missed, tells half as much
+    if (typeof wordLevel === 'number') {
+      if (known && wordLevel < was - 1) step *= 0.5;
+      if (!known && wordLevel > was + 1) step *= 0.5;
+    }
+    state.skill = Math.min(3, Math.max(0, was + (known ? step : -step * streak)));
     return state.skill;
   }
   // New words in play but not met yet, and the waves still waiting, are chosen again at the level the
