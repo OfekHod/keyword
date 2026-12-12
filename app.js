@@ -241,7 +241,8 @@
       out.vsort = obj(saved.vsort);   // the sorting steps before a verb's tenses are written
       out.vmiss = obj(saved.vmiss);
       out.vmix = obj(saved.vmix);
-      out.vcoach = obj(saved.vcoach);   // verb parts written in between the regular cards   // the forms of a verb that were missed once (they do not pass on one answer)
+      out.vcoach = obj(saved.vcoach);
+      out.vdoneAt = obj(saved.vdoneAt);   // verb parts written in between the regular cards   // the forms of a verb that were missed once (they do not pass on one answer)
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
@@ -1294,7 +1295,7 @@
       slideCard();
       setCard('');
       $('feedback').hidden = true;
-      showGrammar(form);
+      if (form.sort) showSort(form.sort, form.step); else showGrammar(form);
       renderStats();
       return;
     }
@@ -2855,10 +2856,8 @@
     const pass = s.miss <= allowed;
     let line;
     if (pass) { st.done[s.kind] = true; line = s.miss ? 'Done, with one slip.' : 'All in place!'; }
-    else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · once more, shuffled.'; }
+    else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · this one comes again soon.'; }
     else { sortSkipped[tag] = true; line = s.miss + ' slips · moving on. This comes back next time.'; }
-    const stepsLeft = vsteps(vsplit(s.id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[s.id + '|' + k]; });
-    if (pass || sortSkipped[tag]) line += stepsLeft.length ? (/\.1$/.test(stepsLeft[0]) ? ' Next: the second half.' : /^people/.test(stepsLeft[0]) ? ' Next: who says it?' : ' Next: which tense?') : ' Next: writing the forms.';
     save();
     chime();
     mode = 'sorted';
@@ -2979,7 +2978,8 @@
     const g = groupOf[word.id], seen = (data.gcard && data.gcard.seen) || {};
     const open = function (info) { return !!info && info.progress < 1 && !(data.groupDone[info.key] && info.progress >= 0.6); };
     let grp = g ? groupInfo('words', g.id) : null, verb = null;
-    const mixing = Object.keys(data.vmix || {}).some(function (k) { return vsplit(k).v === word.id; });
+    const mixing = Object.keys(data.vmix || {}).some(function (k) { return vsplit(k).v === word.id; }) ||
+      (data.vdoneAt && data.vdoneAt[word.id] !== undefined && (data.state.cardsN || 0) - data.vdoneAt[word.id] < 10);   // a part just ended: its next one waits 10 cards
     if (VERBS[word.id] && !mixing) for (let k = 0; k < 3 && !verb; k++) if (!vpartDone(word.id, k)) verb = groupInfo('verb', word.id + '#' + k);   // the first part not done
     if (!open(grp)) grp = null;
     if (!open(verb)) verb = null;
@@ -3113,7 +3113,22 @@
         data.groupIds[id] = true;
       });
       rebuildWords();
-    } else verbConf(vsplit(info.id).v);
+    } else {
+      verbConf(vsplit(info.id).v);
+      (data.vmix || (data.vmix = {}))[info.id] = true;   // its cards come in between the regular ones from now on
+      (data.vcoach || (data.vcoach = {}))[info.id] = groupInfo('verb', info.id).cards.length;
+      const step = mixStep(info.id);
+      save();
+      if (step) {   // the first warm-up right away; the rest by chance, in their order
+        keepCard(); closePreview();
+        slideCard(); setCard(''); $('feedback').hidden = true;
+        showSort(info.id, step);
+        renderStats();
+        return;
+      }
+      next();
+      return;
+    }
     data.group = { kind: info.kind, id: info.id, last: null };
     save();
     next();
@@ -3309,23 +3324,33 @@
   // A form comes up more often than a word, about like a weak word does, and not twice in a row.
   let mixLast = '';
   function narrowedTense() { return !!focusOnly(); }
+  function mixStep(id) {   // the next warm-up of a part (which tense? who says it?), if any is left
+    const st = vsortOf(id);
+    return vsteps(vsplit(id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[id + '|' + k]; })[0] || '';
+  }
   function mixOpen() {
     const out = [];
     Object.keys(data.vmix || {}).forEach(function (id) {
       const info = groupInfo('verb', id);
       if (!info) { delete data.vmix[id]; return; }
+      const step = mixStep(id);
+      if (step) { out.push({ id: id, step: step }); return; }   // its warm-ups first, one card each
       const t = groupTarget('verb');
       info.cards.forEach(function (c) { if (c.v < t) out.push({ id: id, i: c.i, v: c.v, t: t }); });
-      if (!info.cards.some(function (c) { return c.v < t; })) { delete data.vmix[id]; data.groupDone[info.key] = true; }
+      if (!info.cards.some(function (c) { return c.v < t; })) { delete data.vmix[id]; data.groupDone[info.key] = true; partDoneAt(id); }
     });
     return out;
   }
+  function partDoneAt(id) { (data.vdoneAt || (data.vdoneAt = {}))[vsplit(id).v] = data.state.cardsN || 0; }
   function tenseMixCard() {
     const open = mixOpen();
     if (!open.length) return null;
-    const share = Math.min(0.45, 0.25 + 0.06 * (open.length - 1));   // more forms open: a little more often
-    if (current && current.gram && current.gram.verb) return null;   // never two in a row
-    if (Math.random() >= share) return null;
+    if (current && ((current.gram && current.gram.verb) || current.sort)) return null;   // never two in a row
+    if (Math.random() >= 0.2) return null;   // about one card in five
+    const warm = open.filter(function (c) { return c.step; });
+    if (warm.length && Math.random() < warm.length / open.length + 0.3) { const w = warm[Math.floor(Math.random() * warm.length)]; return { sort: w.id, step: w.step }; }
+    open.splice(0, open.length, ...open.filter(function (c) { return !c.step; }));
+    if (!open.length) return null;
     let pool = open.filter(function (c) { return c.id + '|' + c.i !== mixLast; });
     if (!pool.length) pool = open;
     const ws = pool.map(function (c) { return Math.pow(1 - c.v / c.t, 2) + 0.1; });
@@ -3339,6 +3364,7 @@
   function groupStep() {
     const info = activeGroup();
     if (!info) return false;
+    if (info.kind === 'verb') { (data.vmix || (data.vmix = {}))[info.id] = true; data.group = null; save(); return false; }   // tenses are never a round of their own now
     const t = groupTarget(info.kind);
     let open = info.cards.filter(function (c) { return c.v < t; });
     if (!open.length) {
@@ -3483,6 +3509,7 @@
         if (info && !groupOpenCards(info).length) {
           delete data.vmix[it.part];
           data.groupDone[info.key] = true;
+          partDoneAt(it.part);
           const vp = vsplit(it.part);
           partDone = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
         }
@@ -3561,6 +3588,7 @@
         // a miss is asked again from memory, up to three times
         if (right) next();
         else if (!it.verb) next();   // a sentence: no practice, the next card
+        else if (it.verb) next();   // a form of a verb: it comes back more often later, not now
         else if (!practice) { practiceTries = 0; grammarRecall(); }
         else if (++practiceTries < 3) grammarRecall();
         else next();
@@ -3830,7 +3858,7 @@
   function submitCopy() {
     const input = $('answer'), word = current.word;
     if (current.gram) {
-      if ((input.value.trim() === '' || againSame(input)) || gradeGrammar(current.gram, input.value, false)) { grammarRecall(); return; }
+      if ((input.value.trim() === '' || againSame(input)) || gradeGrammar(current.gram, input.value, false)) { if (current.gram.verb) next(); else grammarRecall(); return; }   // a form of a verb: copied once, then on (it comes back more often later)
       $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or press ' + goWord() + ' again to skip.';
       nope(); input.select();
       return;
@@ -5645,7 +5673,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
