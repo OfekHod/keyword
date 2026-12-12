@@ -124,6 +124,7 @@
   }
   course.choose = choose;
   course.open = function () { open(false); };
+  course.openFirst = function () { open(true); };   // after start over: the first question again, which language
   course.isOpen = function () { return !!document.querySelector('.course-pick'); };
   course.names = { de: COURSES.de.name, he: COURSES.he.name, es: COURSES.es.name };
   root.KW_COURSE = course;

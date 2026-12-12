@@ -1799,6 +1799,11 @@
     for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return ('0000000' + h.toString(16)).slice(-8);
   }
+  // A form of a verb (a tense card) has its own recording, per course; without one the device's voice reads it.
+  function formSay(it) {
+    if (!it.verb) return sentDe(it.de);
+    return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3').then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
+  }
   function sentDe(text) {
     return playUrl('audio-sent/' + sentKey(text) + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
@@ -2503,6 +2508,7 @@
     }
     return had ? 'del' : '';
   }
+  window.kwVerbTexts = function () { const out = []; Object.keys(VERBS).forEach(function (id) { const f = verbForms(id); if (f) f.forEach(function (x, i) { if (x) out.push(verbItem(id, i).de); }); }); return out; };   // for the recordings
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], hold: data.mom.hold, adv: !!(current && current.adv) }; };   // for tests
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
@@ -3416,7 +3422,7 @@
       vs.skip = true;
       setPhase('busy');
       lastVoiceDir = '';
-      chain([function () { return wait(600); }, function () { return sentDe(it.de); }, function () { return wait(250); },
+      chain([function () { return wait(600); }, function () { return formSay(it); }, function () { return wait(250); },
         function () { return speakAsync(it.en, 'en'); }, function () { return wait(right ? 700 : 2500); }]).then(function (ok) {
         if (!ok || current !== cur) return;
         // a miss is asked again from memory, up to three times
@@ -3427,7 +3433,7 @@
         else next();
       });
     } else {
-      sayText(it.de, 'de');
+      if (data.muted && !voiceOn()) { /* quiet */ } else formSay(it);
       if (!right && it.verb) grammarCopy();   // only a tense of a verb group is practiced; a sentence just goes on with Enter
       else if (!right) { /* the answer stays until Enter */ }
       else if (roundDone) celebrate();
@@ -5507,6 +5513,7 @@
     // the first-minute tips and the rounds (intro.js, rounds.js) begin again too
     try { window.dispatchEvent(new Event('kw-start-over')); } catch (e) { /* an old browser: they stay as they were */ }
     next();
+    if (CO.openFirst) CO.openFirst();   // and the language is picked again (the same one goes on from here)
   }
   let overTimer = null;
   $('startOver').addEventListener('click', function () {
