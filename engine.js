@@ -25,7 +25,7 @@
     skillStart: 2,             // the level new words start at (1 easy … 3 hard); it then follows the player
     skillUp: 0.25,             // a new word known at first sight, or an adventure word got right: this much harder
     skillDown: 0.15,           // a new word not known, or an adventure word missed: this much easier
-    skillQuick: 5,             // the first meetings move further (skillQuickStep), to find the player's level fast
+    skillQuick: 8,             // the first meetings move further (skillQuickStep), to find the player's level fast
     skillQuickStep: 0.35,      // the step of those first meetings, up or down
     skillStreak: 1.4,          // a miss right after a miss moves this much further
     skillBelow: 0.2,           // this share of new words still comes from one level easier, so the basics are not skipped

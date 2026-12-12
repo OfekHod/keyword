@@ -196,7 +196,7 @@
       if (out.params.a1Total === 650) out.params.a1Total = 0; // the earlier fixed default
       if (Math.abs(out.params.groupTarget - 0.70) < 1e-9) out.params.groupTarget = 0.55;
       // more variety: the earlier defaults move to the new ones (a value set by hand stays)
-      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5]].forEach(function (x) {
+      [['wave1', 4, 8], ['wave2', 3, 4], ['wave3', 3, 4], ['waveThreshold', 0.5, 0.4], ['expansionThreshold', 0.6, 0.45], ['wordsPerExpansion', 3, 4], ['maxLearning', 15, 25], ['cooldown', 3, 5], ['skillQuick', 5, 8]].forEach(function (x) {
         if (Math.abs(out.params[x[0]] - x[1]) < 1e-9) out.params[x[0]] = x[2];
       });   // the earlier default: groups pass in about half the answers now
       E.upgrade(out.state, out.params); // cards from before fading start their clock now
