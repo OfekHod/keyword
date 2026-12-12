@@ -849,6 +849,19 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('after the first ten moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 25);
 })();
 
+// The first wave holds a verb with tenses, so the tense practice can come early.
+(function () {
+  const vb = { machen: 1, gehen: 1, kommen: 1, sehen: 1 };
+  const W = ALLW.map(function (w) { return Object.assign({}, w, { vb: !!vb[w.id] }); });
+  let ok = 0;
+  for (let i = 0; i < 20; i++) {
+    const st = E.newState();
+    E.expandIfReady(st, W, E.DEFAULTS, Math.random, null, 'a1');
+    if (st.introduced.some(function (id) { return vb[id]; })) ok++;
+  }
+  check('every first wave has a verb with tenses', ok, 20);
+})();
+
 // Backspaces take 5 points each off the gain; seven of them leave nothing, and it never turns into a loss.
 (function () {
   const P = Object.assign({}, E.DEFAULTS, { halfLifeStart: 0, quickWindow: 0, burstCount: 0 });

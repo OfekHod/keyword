@@ -606,6 +606,25 @@
     state.lastTopic = scratch.lastTopic;
     return chosen;
   }
+  // The first wave holds a verb with tenses (w.vb, set by the app), so the tense practice comes early.
+  // An easy one, not part of a word group, takes the place of the last word of the wave that is not in a group.
+  function withVerb(state, words, chosen, first, rng) {
+    if (!(first > 0) || !chosen.length) return;
+    const byId = {};
+    words.forEach(function (w) { byId[w.id] = w; });
+    const wave = chosen.slice(0, first);
+    if (wave.some(function (id) { return byId[id] && byId[id].vb; })) return;
+    if (state.introduced.some(function (id) { return byId[id] && byId[id].vb; })) return;   // one is already in play
+    const verbs = words.filter(function (w) { return w.vb && !w.grp && state.introduced.indexOf(w.id) === -1 && chosen.indexOf(w.id) === -1; });
+    if (!verbs.length) return;
+    const low = Math.min.apply(null, verbs.map(difficulty));
+    const easy = verbs.filter(function (w) { return difficulty(w) === low; });
+    const v = easy[Math.floor((rng || Math.random)() * easy.length)];
+    let at = -1;
+    for (let i = Math.min(first, chosen.length) - 1; i >= 0; i--) if (!(byId[chosen[i]] && byId[chosen[i]].grp)) { at = i; break; }
+    if (at >= 0) chosen[at] = v.id;
+    else chosen.splice(Math.min(first, chosen.length), 0, v.id);
+  }
   // What the pool line shows while waves are pending: null, or the average of
   // the newest wave, the size of the next one and the threshold.
   function waveInfo(state, params, key) {
@@ -643,6 +662,7 @@
         // once, so the words belong together, and cut into waves.
         const short = sizes.reduce(function (a, b) { return a + b; }, 0) - inPlay(state, only).length;
         const chosen = short > 0 ? choose(state, source, short, params, rng) : [];
+        withVerb(state, source, chosen, sizes[0], rng);
         if (chosen.length) {
           rec = { pending: [], cur: [] };
           let at = 0;

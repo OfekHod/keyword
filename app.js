@@ -2520,6 +2520,7 @@
   const groupById = {}, groupOf = {};
   GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
   WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
+  WORDS.forEach(function (w) { if (VERBS[w.id]) w.vb = true; });   // a verb with tenses: the first wave holds one
   // The eight forms of a verb's tense group, per course: [who is typed with it, who is shown, the tense].
   // German and Spanish: the present for every person, then the past and the future of he.
   // Hebrew: the present (he, she, they m., they f.), then the past and the future of I and he.
@@ -2794,7 +2795,8 @@
     const can = !data.group && !preview && !!word;
     // No invite under the card any more: the group waits for a card of its own (groupCardDue)
     const cand = can && !forWord ? offerFor(word) : null;
-    if (cand) groupNext = cand;
+    const firstTense = !Object.keys((data.gcard || {}).seen || {}).some(function (k) { return k.indexOf('verb:') === 0; });
+    if (cand && !(firstTense && groupNext && groupNext.kind === 'verb' && cand.kind !== 'verb')) groupNext = cand;
     offer = null;
     box.hidden = !offer;
     if (!offer) { offerKey = ''; return; }
