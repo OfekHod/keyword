@@ -2653,14 +2653,16 @@
     s.pick = s.pick === it ? null : it;
     if (s.pick) it.node.classList.add('sel');
   }
-  function sortPlace(it, pl) {
+  function sortFits(it, pl) { return pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken; }
+  function sortPlace(it, pl, shakeLater) {
     const s = current && current.sort;
     if (!s || it.done) return;
-    const ok = pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken;
+    const ok = sortFits(it, pl);
     it.node.classList.remove('sel');
     s.pick = null;
     if (!ok) {
-      s.miss++; nope(); shake(it.node);
+      s.miss++; nope();
+      if (shakeLater) setTimeout(function () { shake(it.node); }, shakeLater); else shake(it.node);
       pl.node.classList.remove('no'); void pl.node.offsetWidth; pl.node.classList.add('no');   // the box shakes its head, softly
       setTimeout(function () { pl.node.classList.remove('no'); }, 450);
       return;
@@ -2672,6 +2674,23 @@
     pl.node.querySelector('.vs-in').appendChild(it.node);
     pl.node.classList.add('got');
     setTimeout(function () { pl.node.classList.remove('got'); }, 400);
+    // a form of two tenses (Hebrew גר: he lives, he lived): a copy flies on to the other box
+    if (pl.many && it.ok.length > 1) it.ok.forEach(function (k) {
+      const other = k !== pl.key && s.places.find(function (p2) { return p2.key === k; });
+      if (!other) return;
+      const twin = it.node.cloneNode(true);
+      twin.classList.add('twin');
+      twin.style.visibility = 'hidden';
+      other.node.querySelector('.vs-in').appendChild(twin);
+      const a = it.node.getBoundingClientRect(), b = twin.getBoundingClientRect();
+      if (!document.body.animate) { twin.style.visibility = ''; return; }
+      const fly = it.node.cloneNode(true);
+      fly.style.cssText = 'position:fixed;margin:0;z-index:70;pointer-events:none;left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;';
+      document.body.appendChild(fly);
+      fly.animate([{ transform: 'translate(0, 0)', opacity: 0.55 }, { transform: 'translate(' + (b.left - a.left) + 'px, ' + (b.top - a.top) + 'px)', opacity: 1 }],
+        { duration: 500, easing: 'cubic-bezier(.3, .7, .25, 1)', fill: 'forwards' });
+      setTimeout(function () { fly.remove(); twin.style.visibility = ''; }, 510);
+    });
     if (--s.left) { chime(); return; }   // each form in its place: the sound of a right answer
     sortDone();
   }
@@ -2729,13 +2748,18 @@
       const was = ghost;
       start = null;
       if (!was) { sortPick(it); return; }
-      was.remove();
       ghost = null;
-      t.classList.remove('lifted');
       document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); });
       const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
       const pl = bin && current && current.sort && current.sort.places[+bin.dataset.k];
-      if (pl) sortPlace(it, pl);
+      if (pl && sortFits(it, pl)) { was.remove(); t.classList.remove('lifted'); sortPlace(it, pl); return; }
+      // not here: the tile glides back to its place (0.3 s), and then shakes its head
+      if (pl) sortPlace(it, pl, 300);
+      const r = t.getBoundingClientRect();
+      if (!was.animate) { was.remove(); t.classList.remove('lifted'); return; }
+      was.animate([{ left: was.style.left, top: was.style.top }, { left: (r.left + r.width / 2) + 'px', top: (r.top + r.height * 0.6) + 'px' }],
+        { duration: 300, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'forwards' });
+      setTimeout(function () { was.remove(); t.classList.remove('lifted'); }, 310);
     };
     t.addEventListener('pointerup', end);
     t.addEventListener('pointercancel', function (e) { if (ghost) { ghost.remove(); ghost = null; t.classList.remove('lifted'); } start = null; document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); }); });
