@@ -19,7 +19,9 @@ S = 3                   # px per grid cell
 LAND_PER_WORD = 13.0    # grid cells of land per word
 LEVEL_FAR = 34.0        # grid cells further from home per level of difficulty
 
-CONTS = ['Basics', 'People', 'Food & home', 'Out & about', 'Life & society', 'Doing & describing']
+CONTS = ['Basics', 'People', 'Food & home', 'Out & about', 'Life & society', 'Doing & describing', 'Grammar']
+# Grammar: one country per tense of the tense rounds (present nearest home), sized as if it held this many words
+TENSES = [('tense:0', 60, 1.0), ('tense:1', 66, 2.0), ('tense:2', 66, 2.5)]
 ANGLE = {'People': 205, 'Food & home': 335, 'Out & about': 150, 'Life & society': 28, 'Doing & describing': 88}   # degrees, 0 = east, 90 = south
 # A topic's family: the first rule that matches its name (A2 topics of German without their "A2 · ")
 RULES = [
@@ -37,8 +39,10 @@ def family(topic):
     print('  no family for', repr(topic), '-> Basics')
     return 'Basics'
 
-def make(course, words, steps):
-    seed = zlib.crc32(course.encode()) % 10000
+class NoLand(Exception): pass
+
+def make(course, words, steps, attempt=0):
+    seed = zlib.crc32(course.encode()) % 10000 + attempt * 7919   # another try if a country came out empty
     # topics: words and average level
     T = {}
     for w in words:
@@ -47,6 +51,7 @@ def make(course, words, steps):
     T = {k: (v[0], v[1] / v[0]) for k, v in T.items()}
     fam = {c: [] for c in CONTS}
     for t in T: fam[family(t)].append(t)
+    for t, n, l in TENSES: T[t] = (n, l); fam['Grammar'].append(t)
     conts = [c for c in CONTS if fam[c]]
     cw = {c: sum(T[t][0] for t in fam[c]) for c in conts}
     clvl = {c: sum(T[t][0] * T[t][1] for t in fam[c]) / cw[c] for c in conts}
@@ -63,11 +68,16 @@ def make(course, words, steps):
     a0 = math.radians(270) - span / 2
     arc = np.array([[ra * math.cos(a0 + span * i / 200), ra * math.sin(a0 + span * i / 200)] for i in range(201)])
     others = [c for c in conts if c != 'Basics']
-    lo = min(clvl[c] for c in others) if others else 0
+    lo = min(clvl[c] for c in others if c != 'Grammar') if others else 0
     for c in others:
+        if c == 'Grammar': continue
         a = math.radians(ANGLE[c])
         dist = rB + rad[c] + 26 + (clvl[c] - lo) * LEVEL_FAR
         pos[c] = np.array([math.cos(a), math.sin(a)]) * dist
+    # Grammar: just beyond Doing & describing, a little to the east of it (a bridge joins them)
+    dv = pos['Doing & describing']; u = dv / (np.hypot(*dv) or 1); r35 = math.radians(-40)
+    u = np.array([u[0] * math.cos(r35) - u[1] * math.sin(r35), u[0] * math.sin(r35) + u[1] * math.cos(r35)])
+    pos['Grammar'] = dv + u * (rad['Doing & describing'] + rad['Grammar'] + 64)
     # push apart what overlaps (home and the arc stay put)
     obst = [(arc[i], hw + 10) for i in range(0, 201, 8)]
     for it in range(400):
@@ -184,14 +194,22 @@ def make(course, words, steps):
                 ring = ndimage.binary_dilation(part_) & ~part_ & (country >= 0) & (country != i)
                 if ring.any(): country[part_] = np.bincount(country[ring]).argmax()
                 else: country[part_] = -1; land[part_] = False
-    out_c, out_s = [], []
+    # the bridge: the shortest way over the sea from Doing & describing to Grammar
+    gi, di = conts.index('Grammar'), conts.index('Doing & describing')
+    mD = np.isin(country, [i for i, c in enumerate(info) if c['k'] == di]); mG = np.isin(country, [i for i, c in enumerate(info) if c['k'] == gi])
+    dist, ind = ndimage.distance_transform_edt(~mD, return_indices=True)
+    gy, gx = np.nonzero(mG); j = int(np.argmin(dist[gy, gx])); y2, x2 = gy[j], gx[j]; y1, x1 = ind[0][y2, x2], ind[1][y2, x2]
+    bridge = [int(x1 * S + 1.5), int(y1 * S + 1.5), int(x2 * S + 1.5), int(y2 * S + 1.5)]
+    out_c, out_s, out_t = [], [], []
     for i, c in enumerate(info):
         mm = country == i
-        if not mm.any(): raise SystemExit('%s: no land for %s' % (course, c))
+        if not mm.any(): raise NoLand('%s: no land for %s' % (course, c))
         dist = ndimage.distance_transform_edt(np.pad(mm, 1))[1:-1, 1:-1]
         y, x = np.unravel_index(np.argmax(dist), dist.shape)
         rec = {'d': path(mm), 'x': round(x * S + 1.5), 'y': round(y * S + 1.5), 'r': round(float(dist.max() * S))}
-        if 't' in c:
+        if 't' in c and c['t'].startswith('tense:'):
+            out_t.append(dict({'id': c['t']}, **rec))
+        elif 't' in c:
             rec = dict({'t': c['t'], 'k': c['k'], 'n': T[c['t']][0], 'l': round(T[c['t']][1], 2)}, **rec)
             out_c.append(rec)
         else:
@@ -202,7 +220,7 @@ def make(course, words, steps):
         ys_, xs_ = np.nonzero(mm)
         K.append({'name': name, 'x': round(float(xs_.mean() * S)), 'y': round(float(ys_.min() * S)), 'cy': round(float(ys_.mean() * S)), 'b': round(float(ys_.max() * S))})
     hx, hy = K[0]['x'], K[0]['cy']
-    return {'w': GW * S, 'h': GH * S, 'home': [hx, hy], 'coast': path(country >= 0), 'conts': K, 'countries': out_c, 'steps': out_s}
+    return {'w': GW * S, 'h': GH * S, 'home': [hx, hy], 'coast': path(country >= 0), 'conts': K, 'countries': out_c, 'steps': out_s, 'tenses': out_t, 'bridge': bridge}
 
 # ---- tracing a mask to a smooth path
 def trace(mask):
@@ -271,9 +289,12 @@ if __name__ == '__main__':
     src = json.load(open(os.path.join(HERE, 'words.json'), encoding='utf-8'))
     only = sys.argv[1:] or list(src['words'])
     for c in only:
-        m = make(c, src['words'][c], src['steps'][c])
+        for attempt in range(6):
+            try: m = make(c, src['words'][c], src['steps'][c], attempt); break
+            except NoLand as e: print('  ' + str(e) + ', trying again')
         topics = set(w['topic'] for w in src['words'][c] if w['topic'])
         have = set(x['t'] for x in m['countries'])
+        assert len(m['tenses']) == 3, c
         assert topics == have, (c, topics ^ have)
         js = '// KeyWord: the world map of this course (made by tools/map/gen.py; do not edit by hand)\n(self.KW_MAP = self.KW_MAP || {})[%s] = %s;\n' % (json.dumps(c), json.dumps(m, ensure_ascii=False, separators=(',', ':')))
         open(os.path.join(ROOT, 'map-%s.js' % c), 'w', encoding='utf-8', newline='\n').write(js)
