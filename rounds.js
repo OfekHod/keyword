@@ -93,7 +93,10 @@
   }
   function minutes(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m + (m === 1 ? ' minute' : ' minutes'); }
   const queue = [];   // a screen asked for while another is up waits for it to close
-  function close() { if (over) { over.remove(); over = null; } if (queue.length) setTimeout(function () { if (!over && queue.length) screen(queue.shift()); }, 250); }
+  function close() {   // a screen waiting takes the place of this one at once: the card under them is not seen in between
+    if (over) { over.remove(); over = null; }
+    if (queue.length) screen(queue.shift());
+  }
   // The end screen of a round, or of a group (the game calls root.KW_SUMMARY): a title, a line, the words with their meanings.
   function screen(o) {
     if (over) { queue.push(o); return; }

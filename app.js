@@ -3432,10 +3432,10 @@
     data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
     save();
     // the round opens with its own screen: what it is, its words, how it goes
-    if (window.KW_SUMMARY) setTimeout(function () {
+    if (window.KW_SUMMARY) {   // at once, before its first card shows
       window.KW_SUMMARY({ title: g.name, sub: (g.about || '') + (steps.length > 1 ? ' (' + (k + 1) + ' of ' + steps.length + ')' : ''),
         ids: g.words, button: k > 0 ? 'Next step' : 'Start', done: g.id === 'starter7' && !data.me ? askName : null });
-    }, 80);
+    }
     return groupStep();
   }
   // Step 7 ("About me"): the player's own name in "My name is …", if they like (kept on this device only)
@@ -3926,7 +3926,7 @@
         if (window.KW_SUMMARY) {   // the end screen of the rounds: the group's words with their meanings
           notice = '';
           const sub = ids.length + ' words' + (at && window.KW_ROUND_MINUTES ? ' · done in ' + window.KW_ROUND_MINUTES(Date.now() - at) : '') + ' · they stay in your game';
-          setTimeout(function () { window.KW_SUMMARY({ title: info.title + ' done!', sub: sub, ids: ids }); }, 50);
+          window.KW_SUMMARY({ title: info.title + ' done!', sub: sub, ids: ids });   // at once: the next card is never seen before it
         }
       }
       save();
