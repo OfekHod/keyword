@@ -5,7 +5,7 @@ window.KW_STARTER_GAP=3;
 // lv=m: the A1 warm-up, then the matching boards of the biggest word groups (6 to 10 words), each checked as it fills.
 var TENSE=/lv=t/.test(location.search),tst=0,tp=0,tseen={},writes=0,lastG=null;
 var MATCH=/lv=m/.test(location.search),mst=0,mq=null,mg='',mwait=0;
-var PIC=/lv=p/.test(location.search),pst=0,pq=null,pnow=null,SHOT=(location.search.match(/shot=(\w+)/)||[])[1]||'';
+var PIC=/lv=[ps]/.test(location.search),SING=/lv=s/.test(location.search),pst=0,pq=null,pnow=null,SHOT=(location.search.match(/shot=(\w+)/)||[])[1]||'';
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,types={},free=0,cnt=0;
 window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
 function go(){document.getElementById('gkGo').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}
@@ -19,6 +19,7 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
  var o=document.querySelector('.round-end');if(o){if(o!==lastS){lastS=o;var t=o.querySelector('h2').textContent;fit('screen:'+(/done/.test(t)?'end':'intro'));log.push('SCREEN '+t+(free?' (after '+free+' free cards)':''));free=0;if((TENSE||MATCH||PIC)&&/Warm-up.* done/.test(t)&&!tst&&!mst&&!pst){if(PIC)pst=1;else if(MATCH)mst=1;else tst=1;o.querySelector('button').click();return setTimeout(tick,500);}if(/(Step 4|Warm-up).* done/.test(t)&&!TENSE&&!MATCH){log.push('types seen: '+JSON.stringify(types)+' answers '+cnt+' free '+free+' mode '+(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){try{return JSON.parse(localStorage.getItem(k)).mode}catch(e){}}}})());return out();}}o.querySelector('button').click();return setTimeout(tick,500);}
  var c=kwCur(),cur=kwCurObj(),g=kwVerb().group;
  if(PIC&&pst){var r0=picTick(c,cur);if(r0<0)return out();if(r0)return setTimeout(tick,r0);}
+ if(cur&&cur.pic&&cur.pic.single&&!pst){if(cur!==last){last=cur;fit('single-'+cur.pic.f);log.push('SINGLE '+cur.pic.f+(g?' in '+g.id:' free')+': '+cur.pic.chips.map(function(x){return x.w.id+(x.ok?'+':'')}).join(','));picTap(false);picTap(true);}return setTimeout(tick,600);}
  if(MATCH&&mst){
   if(!mq)mq=(window.GROUPS||[]).filter(function(x){return x.words.length>=6}).sort(function(a,b){return b.words.length-a.words.length||b.words.join('').length-a.words.join('').length}).slice(0,8).map(function(x){return x.id});
   if(mst===1||(cur&&cur.sort&&cur.sort.match&&c.mode==='sorted')||(mst===2&&!(cur&&cur.sort&&cur.sort.match)&&++mwait>8)){
@@ -58,9 +59,11 @@ function tenseTick(c,cur){
 // one step of the picture cards: a picture shown, checked; a right and a wrong chip tapped, checked; the rest found; on to the next
 function picTap(ok){var cur=kwCurObj(),ch=cur&&cur.pic&&cur.pic.chips.filter(function(x){return x.ok===ok&&!x.found&&!x.tried})[0];if(ch)ch.node.click();return ch;}
 function picTick(c,cur){
- if(pst===1){pq=SHOT?[SHOT]:['b10','b01','b28','b41','b19','b35','b05','b07','b15'];pst=2;return 2000;}   // the end screen of the warm-up is gone first
- if(pst===2){if(!pq.length){log.push('PIC done');return -1;}var nm=pq.shift(),r=kwPicGo(nm);if(!r){log.push('PIC '+nm+' none');return 100;}
+ if(pst===1){pq=SHOT?[SHOT]:SING?(window.KW_SINGLES||[]).map(function(x){return x.f}):['b10','b01','b28','b41','b19','b35','b05','b07','b15'];pst=2;return 2000;}   // the end screen of the warm-up is gone first
+ if(pst===2){if(!pq.length){log.push('PIC done');return -1;}var nm=pq.shift(),r=SING?kwSingleGo(nm):kwPicGo(nm);if(!r){log.push('PIC '+nm+' none');return 100;}
    pnow=r.f;log.push('PIC '+r.f+' right '+r.right.join(',')+' wrong '+r.wrong.join(','));pst=3;return 600;}
+ if(pst===3&&SING){fit('pic-'+pnow+'-start');var b1=picTap(false);log.push('  tapped '+(b1&&b1.w.id)+' wrong · '+document.querySelector('#picCard .pic-chip.shown .pic-en').textContent+(document.querySelector('#picCard .pic-chip.tried')?' (red)':''));pst=6;return 600;}
+ if(pst===6){fit('pic-'+pnow+'-wrong');var a1=picTap(true);log.push('  tapped '+(a1&&a1.w.id)+' right, done '+kwCurObj().pic.done+' · translations: '+Array.from(document.querySelectorAll('#picCard .pic-chip.shown .pic-en')).map(function(e){return e.textContent}).join(' / '));if(SHOT){window.setTimeout=function(){};log.push('SHOT ready');pst=9;return -1;}fit('pic-'+pnow+'-done');pst=5;return 3500;}
  if(pst===3){fit('pic-'+pnow+'-start');var a=picTap(true),b=picTap(false);log.push('  tapped '+(a&&a.w.id)+' ok, '+(b&&b.w.id)+' wrong · translations: '+Array.from(document.querySelectorAll('#picCard .pic-chip.shown .pic-en')).map(function(e){return e.textContent}).join(' / '));pst=4;return 500;}
  if(pst===4){fit('pic-'+pnow+'-mid');if(SHOT){log.push('SHOT ready');pst=9;return -1;}var k=0;while(picTap(true))k++;log.push('  found the rest ('+k+'), done '+kwCurObj().pic.done+' button '+document.getElementById('gkGo').textContent);fit('pic-'+pnow+'-done');pst=5;return 3500;}
  if(pst===5){log.push('  then '+kwCur().mode+(kwCurObj()&&kwCurObj().pic?' (still the picture)':''));pst=2;return 100;}
