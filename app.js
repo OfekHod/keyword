@@ -5589,6 +5589,7 @@
     $('menu').showModal();
   }
   $('menuBtn').addEventListener('click', openMenu);
+  if ($('mapBtn')) $('mapBtn').addEventListener('click', function (e) { e.stopPropagation(); openMap(); });
   if ($('openMap')) $('openMap').addEventListener('click', function (e) { e.stopPropagation(); openMap(); });
   $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) $('menu').close(); });
   if (PHONE) {

@@ -98,7 +98,7 @@
       it.path = s('path', { d: it.c.d, fill: GREY, stroke: EDGE, 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'data-i': i });
       world.appendChild(it.path);
       const r = it.c.r, len = Math.max(4, it.name.length);
-      it.fs = it.kind === 'step' ? Math.min(16, r * 0.62) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
+      it.fs = it.kind === 'step' ? Math.min(16, r * 0.85) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
       it.label = s('text', { x: it.c.x, y: it.c.y, 'text-anchor': 'middle', 'font-size': it.fs.toFixed(1), 'font-weight': 700, fill: '#fff', 'paint-order': 'stroke', stroke: 'rgba(10,14,20,.6)', 'stroke-width': Math.max(1, it.fs * 0.2).toFixed(1), 'stroke-linejoin': 'round' });
       it.label.textContent = it.name;
       it.small = s('text', { x: it.c.x, y: (it.c.y + it.fs * 1.1).toFixed(1), 'text-anchor': 'middle', 'font-size': (it.fs * (it.kind === 'step' ? 0.42 : 0.72)).toFixed(1), fill: '#cfe6d4', opacity: 0.85 });
