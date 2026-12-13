@@ -366,7 +366,7 @@
 
     // ---- Drag: the card follows the finger 1:1 (soft resistance near the pictures); the aimed picture grows and lights up. ----
     let drag = null;
-    const FREE = 80, REACH = 110;   // px of free travel, then a soft stretch of up to REACH more
+    const FREE = 190, REACH = 90;   // px of free travel, then a soft stretch of up to REACH more
     function stretch(d) {
       const a = Math.abs(d);
       if (a <= FREE) return d;
@@ -400,7 +400,7 @@
       drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.py) + Math.abs(e.clientX - drag.x0));
       if (now > drag.lt) { drag.vy = drag.vy * 0.4 + 0.6 * (e.clientY - drag.ly) / (now - drag.lt); drag.ly = e.clientY; drag.lt = now; }
       drag.dirty = true;
-      kick();
+      dragPaint();   // drawn now, under the finger: no frame of delay
     }
     function onUp() {
       window.removeEventListener('pointermove', onMove);
