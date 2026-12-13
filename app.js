@@ -495,6 +495,7 @@
     if (fx.els[name]) return fx.els[name];
     const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
+      : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
       : name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
     let src = uri;
     try {
@@ -519,10 +520,10 @@
   function fxPlay(name) {
     if (!COARSE) return false;
     try {
-      if (name !== 'tick') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
+      if (name !== 'tick' && name !== 'miss') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       fx.pending = { name: name, at: Date.now() };
-      fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
+      fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
     } catch (e) { return false; }
   }
@@ -541,7 +542,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick'].forEach(function (name) {
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss'].forEach(function (name) {
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -2506,6 +2507,8 @@
       } else off = true;
       line.appendChild(el('span', off ? 'tm-bad' : 'tm-ok', chars[i]));
     }
+    // Only the answer's letters lit: a wrong key types nothing, so the letters stay plain (red only for a slip typed before the keys faded)
+    if (kbFade.on && !off) { input.classList.remove('marked'); return; }
     line.style.transform = input.scrollLeft ? 'translateX(' + (-input.scrollLeft) + 'px)' : '';
     box.appendChild(line);
   }
@@ -2665,7 +2668,7 @@
     const fade = on && (current.longFade || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     const fadeWas = !!kbFade.on;
     kbFade(fade);
-    if (fadeWas !== !!kbFade.on) kbGray();   // the grey of wrong letters goes (or comes back) at once
+    if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
     if (fade && !current.fadeTold && !inStarter()) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
@@ -3051,6 +3054,22 @@
       osc.type = 'sine'; osc.frequency.value = 1318.5;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
       osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.13);
+    } catch (e) { /* no sound */ }
+  }
+  function keyMiss() {   // a wrong letter on the faded keyboard: a short, soft low tone
+    if (!data.sound || fxPlay('miss')) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime;
+      [[261.6, 0], [207.7, 0.05]].forEach(function (note) {   // C4, then A flat 3
+        const osc = audio.createOscillator(), g = audio.createGain(), t = now + note[1];
+        osc.type = 'sine'; osc.frequency.value = note[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+        osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.15);
+      });
     } catch (e) { /* no sound */ }
   }
   function sortDone() {
@@ -5301,8 +5320,42 @@
       const b = kbBox(), s = b ? (b.selectionStart === null ? b.value.length : b.selectionStart) : 0;
       if (b && b.selectionEnd === s && (s === 0 || b.value.charAt(s - 1) === ' ')) return;
     }
+    // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red
+    const right = kbJudge(k);
+    if (right === false) { kbBreath(k, false); keyMiss(); return; }
+    if (right) kbBreath(k, true);
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
     if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
+  }
+  // While only the answer's letters are lit: is this letter the next one of the answer (judged as the coloured letters judge it)?
+  // null where it cannot be told (another key, the caret not at the end, no answer known): the key just types.
+  function kbJudge(k) {
+    if (!kbFade.on || k.length !== 1 || !/\p{L}/u.test(k)) return null;
+    const box = kbBox();
+    if (!box || !answerTargets(true).length) return null;
+    const known = kbText !== null && box.value === kbText;
+    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    if (e !== box.value.length) return null;
+    const had = Array.from(lo(prefix + box.value.slice(0, s))), c = lo(k), n = had.length, PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
+    const pairs = germanTyping();
+    return answerTargets(true).some(function (t) {
+      const low = Array.from(lo(t)), same = function (m) { for (let i = 0; i < m; i++) if (had[i] !== low[i]) return false; return true; };
+      if (same(n)) {
+        if (low[n] === c) return true;   // the next letter of the answer
+        const p = pairs && PAIR[low[n]];
+        return !!p && p[0] === c;   // u where the answer has ü: the first of the pair (ue becomes ü)
+      }
+      const p = pairs && n > 0 && PAIR[low[n - 1]];
+      return !!p && same(n - 1) && had[n - 1] === p[0] && p[1] === c;   // … and the second
+    });
+  }
+  // A short soft breath of a key: green for a right letter, red for a wrong one
+  function kbBreath(k, ok) {
+    const b = Array.from($('gkb').querySelectorAll('button')).filter(function (x) { return x.dataset.k === k && x.offsetParent !== null; })[0];
+    if (!b) return;
+    b.classList.remove('kb-ok', 'kb-bad'); void b.offsetWidth; b.classList.add(ok ? 'kb-ok' : 'kb-bad');
+    clearTimeout(b.breathT);
+    b.breathT = setTimeout(function () { b.classList.remove('kb-ok', 'kb-bad'); }, 380);
   }
   // ---- where a touch lands
   // Every key answers far beyond its own outline: by two thirds of its width to the
@@ -5353,7 +5406,19 @@
     if (!(x > 0 || y > 0)) return null;
     const inside = function (q) { return x >= q.l && x <= q.r && y >= q.t && y <= q.b; };
     const enRow = $('gkb').classList.contains('en-typing');   // the language's own keys are gone while English is typed
-    const cands = kbZones().filter(function (z) { return inside(z.out) && !(enRow && z.b.closest('.r.fl') && z.k !== '-' && z.k !== "'"); });
+    const shown = function (z) { return !(enRow && z.b.closest('.r.fl') && z.k !== '-' && z.k !== "'"); };
+    if (kbFade.on) {
+      // Only the answer's letters lit: a faded key is never pressed. A touch on a lit key (or a function key) is that key;
+      // anywhere else, the nearest lit key if it is within half a key of the finger, or nothing at all (false).
+      const lit = kbZones().filter(function (z) { return shown(z) && !z.b.classList.contains('kb-fade'); });
+      const face = lit.filter(function (z) { return x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom; })[0];
+      if (face) return face.b;
+      const near = lit.filter(function (z) { const hx = z.r.width / 2, hy = z.r.height / 2; return x >= z.r.left - hx && x <= z.r.right + hx && y >= z.r.top - hy && y <= z.r.bottom + hy; });
+      if (!near.length) return false;
+      const gap = function (z) { const dx = Math.max(z.r.left - x, 0, x - z.r.right) / z.r.width, dy = Math.max(z.r.top - y, 0, y - z.r.bottom) / z.r.height; return dx * dx + dy * dy; };
+      return near.reduce(function (best, z) { return gap(z) < gap(best) ? z : best; }).b;
+    }
+    const cands = kbZones().filter(function (z) { return inside(z.out) && shown(z); });
     if (!cands.length) return null;
     // Check, delete, shift and the speaker are never taken over on their own face.
     const on = cands.filter(function (z) { return x >= z.r.left && x <= z.r.right && y >= z.r.top && y <= z.r.bottom; })[0];
@@ -5430,9 +5495,10 @@
     let rpt = null, held = null;
     const lift = function () { if (held) held.classList.remove('down'); held = null; clearTimeout(rpt); clearInterval(rpt); rpt = null; };
     kb.addEventListener('pointerdown', function (e) {
-      const b = kbPick(e.clientX, e.clientY) || (e.target.closest ? e.target.closest('button') : null);
+      const p = kbPick(e.clientX, e.clientY);
+      const b = p === false ? null : p || (e.target.closest ? e.target.closest('button') : null);
       e.preventDefault();
-      if (!b) return;
+      if (!b || b.classList.contains('kb-fade')) return;   // a faded key is never pressed
       lift();
       held = b;
       b.classList.add('down');
