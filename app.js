@@ -977,6 +977,7 @@
     const bar = $('groupBar');
     bar.hidden = !g;
     $('momBar').hidden = !!g || mode === 'idle';
+    if (matchOn()) matchFit();   // the bar under the card takes room from a matching board
     if (g) {   // a group round: how close it is to its end, in a bar of its own under the card
       $('meters').hidden = true;
       $('gbName').textContent = g.title;
@@ -3523,24 +3524,66 @@
     goLabel('skip');
     goSync();
     matchFit();
+    matchFitLater();
   }
-  // The board fits its card on any screen: the boxes take the height left under the tiles (between 32 and 92 px),
-  // and the tiles shrink a step when even that is not enough
+  // The board fits its card on any screen: the boxes take the height left in the card (between 32 and 92 px),
+  // the tiles shrink a step when even that is not enough, and short meanings go three to a row as a last step.
+  // The room is measured with everything else on the card in place (labels, wrapped tile rows, the button row under it).
   function matchFit() {
     const bins = document.querySelector('#verbSort .vs-bins.match'), tiles = document.querySelector('#verbSort .vs-tiles.match');
     if (!bins || !tiles) return;
-    const card = $('card'), boxes = bins.querySelectorAll('.vs-bin'), rows = Math.ceil(boxes.length / 2), gap = 10;
-    tiles.classList.remove('small', 'tiny');
+    const card = $('card'), boxes = bins.querySelectorAll('.vs-bin'), n = boxes.length, MIN = 32;
+    const short = Array.prototype.every.call(boxes, function (b) { return b.textContent.length <= 11; });
     const pad = parseFloat(getComputedStyle(card).paddingBottom) || 0;
-    const room = function () { return card.getBoundingClientRect().bottom - pad - 2 - bins.getBoundingClientRect().top - (rows - 1) * gap; };
-    let h = Math.floor(room() / rows);
-    if (h < 56) { tiles.classList.add('small'); h = Math.floor(room() / rows); }
-    if (h < 48) { tiles.classList.remove('small'); tiles.classList.add('tiny'); h = Math.floor(room() / rows); }
-    h = Math.max(32, Math.min(92, h));
+    // free height in the card with every box at the smallest height (the button row's auto margin taken out)
+    const slack = function () {
+      boxes.forEach(function (b) { b.style.height = MIN + 'px'; });
+      const gr = $('goRow');
+      if (gr) gr.style.marginTop = '0px';
+      let low = 0;
+      Array.prototype.forEach.call(card.children, function (e) {
+        if (e.hidden || !e.offsetHeight) return;
+        const p = getComputedStyle(e).position;
+        if (p === 'absolute' || p === 'fixed') return;
+        low = Math.max(low, e.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(e).marginBottom) || 0));
+      });
+      if (gr) gr.style.marginTop = '';
+      return card.getBoundingClientRect().bottom - pad - 2 - low;
+    };
+    // [columns, tile size, boxes closer together, the smallest box height that will do]
+    const tries = [[2, '', 0, 56], [2, 'small', 0, 48], [2, 'tiny', 0, MIN]].concat(short ? [[3, 'tiny', 0, MIN]] : [])
+      .concat([[2, 'micro', 1, MIN]]).concat(short ? [[3, 'micro', 1, MIN]] : []);
+    let h = MIN;
+    for (let k = 0; k < tries.length; k++) {
+      tiles.classList.remove('small', 'tiny', 'micro');
+      if (tries[k][1]) tiles.classList.add(tries[k][1]);
+      bins.classList.toggle('three', tries[k][0] === 3);
+      bins.classList.toggle('tight', !!tries[k][2]);
+      h = MIN + Math.floor(slack() / Math.ceil(n / tries[k][0]));
+      if (h >= tries[k][3]) break;
+    }
+    h = Math.max(24, Math.min(92, h));   // below 32 only when nothing else fits: tight, but in the card
     boxes.forEach(function (b) { b.style.height = h + 'px'; });
     bins.classList.toggle('low', h < 60);
+    matchSeen = matchKey();
   }
-  window.addEventListener('resize', function () { if (current && current.sort && current.sort.match) matchFit(); });
+  // again once the layout has settled (fonts, right-to-left text), and whenever the card changes its size
+  // (the group's bar appears above it just after the board is made, and the card gets shorter)
+  function matchOn() { return !!(current && current.sort && current.sort.match && mode === 'sort'); }
+  window.kwMatchFit = function () { matchFit(); };   // for tests
+  function matchFitLater() { if (window.requestAnimationFrame) requestAnimationFrame(function () { if (matchOn()) matchFit(); }); }
+  window.addEventListener('resize', function () { if (matchOn()) matchFit(); });
+  // (also when its tiles wrap into another row once a late font arrives): what the last fit saw, kept to know
+  let matchSeen = '';
+  const matchKey = function () {   // the card's height and the heights of everything on it but the boxes
+    const t = document.querySelector('#verbSort .vs-tiles.match');
+    return [$('card').offsetHeight, t ? t.offsetHeight + t.className : ''].concat(Array.prototype.map.call($('card').children, function (e) { return e.id === 'verbSort' ? 0 : e.offsetHeight; })).join('|');
+  };
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(function () { if (matchOn() && matchKey() !== matchSeen) matchFit(); });
+    ['card', 'verbSort', 'label', 'sub', 'goRow'].forEach(function (id) { if ($(id)) ro.observe($(id)); });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (matchOn()) matchFit(); });
 
   // ---- a beginner's sentence: tiles in the right order, the whole sentence typed, heard and understood, or a question heard and answered
   function ssText(gid, i) {

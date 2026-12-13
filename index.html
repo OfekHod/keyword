@@ -367,11 +367,15 @@ window.KW_V = '20261213200159';
   .vs-tiles.match .vs-tile { font-size: 20px; padding: 10px 16px; }
   .vs-bins.match, body.phone .vs-bins.match { grid-template-columns: 1fr 1fr; gap: 10px; }
   .vs-bins.match .vs-bin, body.phone .vs-bins.match .vs-bin { height: 92px; padding: 8px 10px; }
+  .vs-bins.match.three, body.phone .vs-bins.match.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }   /* short meanings, three to a row, when two do not fit */
+  .vs-bins.match.tight, body.phone .vs-bins.match.tight { gap: 5px; }   /* the last steps for a big group on a small phone */
   .vs-bins.match .vs-name { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ink); opacity: .75; }
   .vs-bins.match .vs-in .vs-tile { font-size: 16px; padding: 4px 9px; }
   .vs-tiles.match.small .vs-tile { font-size: 17px; padding: 7px 11px; }
   .vs-tiles.match.tiny { gap: 6px; }
   .vs-tiles.match.tiny .vs-tile { font-size: 15px; padding: 5px 9px; }
+  .vs-tiles.match.micro { gap: 4px; margin-bottom: 2px; }
+  .vs-tiles.match.micro .vs-tile { font-size: 14px; padding: 3px 7px; }
   .vs-bins.match.low .vs-bin { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 8px; }
   .vs-bins.match.low .vs-name { font-size: 14px; }
   .vs-bins.match.low .vs-in .vs-tile { font-size: 14px; padding: 1px 7px; }
@@ -746,6 +750,8 @@ window.KW_V = '20261213200159';
     body.phone .card { padding: 12px 12px 10px; }
     body.phone .prompt { font-size: 23px; margin: 0; }
     body.phone .sub { min-height: 0; }
+    body.phone .sub.gold { font-size: 18px; line-height: 1.2; margin-top: 0; }   /* a new word's meaning, with its transliteration above it: the buttons keep their room */
+    body.phone .card .translit { line-height: 1.2; margin: 0; }
     body.phone .big-go { height: 42px; font-size: 17px; }
     body.phone .card > .answer-area { padding-top: 2px; }
     body.phone .gkb button { height: 42px; }   /* the keyboard gives the card 20 px back */
