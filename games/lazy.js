@@ -2,6 +2,7 @@
 // All motion is drawn by one small animation loop that only changes transform and opacity, so it stays smooth on a phone.
 (function () {
   const CARDS = 15;   // cards in one session
+  const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
 
   const CSS = `
   .lazy-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -109,7 +110,7 @@
     const words = (host.words(CARDS, { pic: true }) || []).filter(function (w) { return w && w.pic; });
     const wrap = el('div', 'lazy-wrap', root);
     if (words.length < 2) {
-      wrap.innerHTML = '<div style="margin:auto;padding:24px;text-align:center;font-size:18px">Meet a few more words first, then come back to the lagoon.</div>';
+      wrap.innerHTML = '<div style="margin:auto;padding:24px;text-align:center;font-size:18px">' + T('Meet a few more words first, then come back to the lagoon.') + '</div>';
       return;
     }
     words.forEach(function (w) { const im = new Image(); im.src = w.pic; });   // warm the pictures
@@ -444,5 +445,5 @@
     });
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: 'Lazy Lagoon', icon: '🏝️', start: start };
+  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start };
 })();

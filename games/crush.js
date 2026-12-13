@@ -39,6 +39,7 @@
   const COLORS = ['#ff4fd8', '#34e7ff', '#b6ff3c', '#ffd34d', '#9b6bff'];
   const DARK = ['#a3238a', '#137f96', '#5f8f13', '#a8801a', '#5a32b5'];
   const MOVES = 20;
+  const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -57,8 +58,8 @@
     const size = Math.floor(Math.min((W - 20) / COLS, (H - 150) / ROWS, 72));
 
     const wrap = document.createElement('div'); wrap.className = 'cr-wrap';
-    wrap.innerHTML = '<div class="cr-top"><div class="cr-stat cr-sc"><b>0</b><span>score</span></div><div class="cr-stat cr-mv"><b>' + MOVES + '</b><span>moves</span></div></div>' +
-      '<div class="cr-title">WORD CRUSH</div><div class="cr-stage"><div class="cr-board"></div><div class="cr-fx"></div></div>';
+    wrap.innerHTML = '<div class="cr-top"><div class="cr-stat cr-sc"><b>0</b><span>' + T('score') + '</span></div><div class="cr-stat cr-mv"><b>' + MOVES + '</b><span>' + T('moves') + '</span></div></div>' +
+      '<div class="cr-title">' + T('WORD CRUSH') + '</div><div class="cr-stage"><div class="cr-board"></div><div class="cr-fx"></div></div>';
     root.appendChild(wrap);
     const stage = wrap.querySelector('.cr-stage'), board = wrap.querySelector('.cr-board'), fx = wrap.querySelector('.cr-fx');
     const scEl = wrap.querySelector('.cr-sc b'), mvEl = wrap.querySelector('.cr-mv b');
@@ -178,7 +179,7 @@
     }
     function comboText(n) {
       const f = document.createElement('div'); f.className = 'cr-combo';
-      f.textContent = ['', '', 'Combo x2!', 'Combo x3!!', 'WOW x4!!!'][n] || ('MEGA x' + n + '!!!');
+      f.textContent = T(['', '', 'Combo x2!', 'Combo x3!!', 'WOW x4!!!'][n] || ('MEGA x' + n + '!!!'));
       fx.appendChild(f); setTimeout(function () { f.remove(); }, 950);
     }
 
@@ -329,5 +330,5 @@
     wrap.crush = { hint: function () { return findMove(kinds()); }, swap: trySwap, state: function () { return { score: score, moves: moves, busy: busy, over: over, cols: COLS, size: size }; } };
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).crush = { name: 'Word Crush', icon: '🍬', start: start };
+  (window.KW_GAMES = window.KW_GAMES || {}).crush = { name: T('Word Crush'), icon: '🍬', start: start };
 })();

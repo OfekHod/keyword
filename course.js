@@ -9,6 +9,7 @@
 (function (root) {
   'use strict';
   const KEY = 'keyword.course';
+  const T = function (s, v) { return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   const COURSES = {
     de: { id: 'de', he: false, name: 'German', store: 'keyword.v1' },
     he: { id: 'he', he: true, name: 'Hebrew', store: 'keyword.he.v1' },
@@ -35,7 +36,7 @@
   if (!pending && (+read('keyword.reset') || 0) < RESET) pending = true;
   const course = Object.assign({ pending: pending }, COURSES[id]);
   // The language the game talks in: 'de' in the English course (the UI text table reads window.KW_UI_LANG).
-  if (!pending && course.ui) root.KW_UI_LANG = course.ui;
+  if (!pending && course.ui) { root.KW_UI_LANG = course.ui; if (root.KW_T && root.KW_T.setLang) root.KW_T.setLang(course.ui); }   // the page so far in German before its first paint
 
   const FLAG = {
     de: '<svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="1" fill="#1f1f1f"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>',
@@ -127,9 +128,9 @@
     const box = document.createElement('div');
     box.className = 'course-pick';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Choose a language');
+    box.setAttribute('aria-label', T('Choose a language'));
     const h = document.createElement('h1');
-    h.textContent = 'Which language do you want to learn?';
+    h.textContent = T('Which language do you want to learn?');
     box.appendChild(h);
     const row = document.createElement('div');
     row.className = 'cp-row';
@@ -139,20 +140,20 @@
       b.className = 'cp-flag' + (!first && c === course.id ? ' now' : '');
       b.dataset.course = c;
       b.innerHTML = FLAG[c];
-      b.appendChild(document.createTextNode(COURSES[c].name));
-      if (!first && c === course.id) { const s = document.createElement('small'); s.textContent = 'you are here'; b.appendChild(s); }
+      b.appendChild(document.createTextNode(T(COURSES[c].name)));
+      if (!first && c === course.id) { const s = document.createElement('small'); s.textContent = T('you are here'); b.appendChild(s); }
       b.addEventListener('click', function (e) { e.stopPropagation(); if (c === 'en' && c !== course.id) ask(box, c); else choose(c); });
       row.appendChild(b);
     });
     box.appendChild(row);
     const p = document.createElement('p');
-    p.textContent = first ? 'Each language keeps its own progress. You can switch later from the menu.' : 'Each language keeps its own progress: nothing is lost by switching.';
+    p.textContent = T(first ? 'Each language keeps its own progress. You can switch later from the menu.' : 'Each language keeps its own progress: nothing is lost by switching.');
     box.appendChild(p);
     if (!first) {
       const x = document.createElement('button');
       x.type = 'button';
       x.className = 'cp-cancel';
-      x.textContent = 'Stay with ' + course.name;
+      x.textContent = T('Stay with {l}', { l: T(course.name) });
       x.addEventListener('click', function (e) { e.stopPropagation(); close(); });
       box.appendChild(x);
       box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') close(); });
@@ -209,8 +210,8 @@
     const span = document.createElement('span'), b = document.createElement('button');
     b.type = 'button';
     b.id = 'switchCourse';
-    b.textContent = 'language: ' + course.name;
-    b.title = 'Learn another language. Each one keeps its own progress';
+    b.textContent = T('language: {l}', { l: T(course.name) });
+    b.title = T('Learn another language. Each one keeps its own progress');
     b.addEventListener('click', function (e) { e.stopPropagation(); course.open(); });
     span.appendChild(b);
     footer.insertBefore(span, $('startOver') ? $('startOver').parentNode : null);
@@ -257,7 +258,7 @@
   hide($('toggleClassMode') && $('toggleClassMode').parentNode);   // A1 / A2 / class modes (F4)
   hide(document.querySelector('#tabs button[data-tab="class"]'));
   hide($('pasteBox'));
-  if ($('touchHear')) $('touchHear').setAttribute('aria-label', 'Hear the ' + course.name + ' word again');
+  if ($('touchHear')) $('touchHear').setAttribute('aria-label', T('Hear the {l} word again', { l: course.name }));
   if ($('voice')) $('voice').setAttribute('aria-label', course.name + ' voice');
   if (course.id === 'he') ['prompt', 'typedRow', 'correctRow'].forEach(function (x) { if ($(x)) $(x).setAttribute('dir', 'auto'); });
   const marks = function (caption, letters) {

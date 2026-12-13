@@ -67,6 +67,7 @@
     return e;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // Stars by moves (one move = two cards turned): perfect is 6 moves for 6 pairs
@@ -86,8 +87,8 @@
 
     const wrap = el('div', 'mem-wrap');
     const head = el('div', 'mem-head');
-    head.appendChild(el('div', 'mem-title', '🃏 <span class="mem-tname">Memory Cove</span>'));
-    const movesEl = el('div', 'mem-moves', 'Moves <b>0</b>');
+    head.appendChild(el('div', 'mem-title', '🃏 <span class="mem-tname">' + T('Memory Cove') + '</span>'));
+    const movesEl = el('div', 'mem-moves', T('Moves') + ' <b>0</b>');
     const starsEl = el('div', 'mem-stars', '<span>★</span><span>★</span><span>★</span>');
     head.appendChild(movesEl); head.appendChild(starsEl);
     const board = el('div', 'mem-board');
@@ -214,7 +215,7 @@
       const score = Math.max(10, pairs * 100 - (moves - pairs) * 20);
       setTimeout(function () {
         host.sfx('win');
-        flash(stars === 3 ? 'Perfect!' : stars === 2 ? 'Great!' : 'Done!');
+        flash(T(stars === 3 ? 'Perfect!' : stars === 2 ? 'Great!' : 'Done!'));
         cards.forEach(function (d, i) { setTimeout(function () { sparkle(d.node, 6); }, i * 40); });
       }, 600);
       setTimeout(function () {
@@ -225,7 +226,7 @@
   }
 
   (window.KW_GAMES = window.KW_GAMES || {}).memory = {
-    name: 'Memory Cove', icon: '🃏',
+    name: T('Memory Cove'), icon: '🃏',
     start: start
   };
 })();

@@ -843,11 +843,11 @@ window.KW_V = '20261213231537';
 <header>
   <div class="brand">Key<span>Word</span></div>
   <div class="stats" id="stats"></div>
-  <button type="button" class="menu-btn voice-btn" id="voiceBtn" aria-label="Voice mode" aria-pressed="false" hidden>🎤</button>
-  <button type="button" class="menu-btn map-btn" id="mapBtn" aria-label="Map" title="Map"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13M15 6.5v13"/></svg></button>
-  <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+  <button type="button" class="menu-btn voice-btn" id="voiceBtn" aria-label="Voice mode" data-ta="aria-label" aria-pressed="false" hidden>🎤</button>
+  <button type="button" class="menu-btn map-btn" id="mapBtn" aria-label="Map" title="Map" data-ta="aria-label,title"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13M15 6.5v13"/></svg></button>
+  <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" data-ta="aria-label">☰</button>
 </header>
-<div class="bar" title="Words of this mode that are mastered"><div id="barFill"></div></div>
+<div class="bar" title="Words of this mode that are mastered" data-ta="title"><div id="barFill"></div></div>
 
 <main>
   <div class="pool" id="pool"></div>
@@ -856,7 +856,7 @@ window.KW_V = '20261213231537';
     <div class="meter" id="mConf"><span class="mk"></span><span class="mbar"><i></i><u hidden></u></span><span class="mv"></span></div>
     <div class="mnote" id="mNote"></div>
   </div>
-  <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span>Press <kbd>Tab</kbd> for a hint</span><span class="go-arrow">↑</span></button>
+  <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span data-t>Press <kbd>Tab</kbd> for a hint</span><span class="go-arrow">↑</span></button>
   <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">
     <i class="lang-flag" id="flag" aria-hidden="true"></i>
@@ -868,7 +868,7 @@ window.KW_V = '20261213231537';
     <div class="sub" id="sub"></div>
     <button type="button" class="voice-tap" id="voiceTap" hidden></button>
     <div class="voice-heard" id="voiceHeard"></div>
-    <button type="button" class="type-instead" id="typeInstead">⌨ Type instead</button>
+    <button type="button" class="type-instead" id="typeInstead" data-t>⌨ Type instead</button>
 
     <div class="group-card" id="groupCard" hidden></div>
       <div class="verb-sort" id="verbSort" hidden></div>
@@ -876,13 +876,13 @@ window.KW_V = '20261213231537';
     <div class="art-pick" id="artPick" hidden><button type="button" data-a="der" class="ap-der">der</button><button type="button" data-a="die" class="ap-die">die</button><button type="button" data-a="das" class="ap-das">das</button></div>
     <div class="answer-area" id="answerArea">
       <div class="umlauts" id="umlauts">
-        <span class="caption">click, or type</span>
+        <span class="caption" data-t>click, or type</span>
         <div class="umlaut"><small>ae</small><button type="button" data-char="ä" tabindex="-1">ä</button></div>
         <div class="umlaut"><small>oe</small><button type="button" data-char="ö" tabindex="-1">ö</button></div>
         <div class="umlaut"><small>ue</small><button type="button" data-char="ü" tabindex="-1">ü</button></div>
         <div class="umlaut"><small>ss</small><button type="button" data-char="ß" tabindex="-1">ß</button></div>
       </div>
-      <div class="answer-wrap"><i class="box-flag" id="boxFlag" aria-hidden="true"></i><div class="type-marks" id="typeMarks" aria-hidden="true"></div><i class="fake-caret" id="fakeCaret" aria-hidden="true"></i><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></div>
+      <div class="answer-wrap"><i class="box-flag" id="boxFlag" aria-hidden="true"></i><div class="type-marks" id="typeMarks" aria-hidden="true"></div><i class="fake-caret" id="fakeCaret" aria-hidden="true"></i><span class="hint-prefix" id="hintPrefix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer" data-ta="aria-label"></div>
       <div class="copy-msg" id="copyMsg"></div>
     </div>
 
@@ -895,9 +895,9 @@ window.KW_V = '20261213231537';
       <div class="notes" id="notes"></div>
     </div>
     <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button><button type="button" class="big-go idk" id="gkIdk" tabindex="-1" hidden>I don't know</button></div>
-    <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode">🎤</button></div>
+    <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode" data-ta="aria-label">🎤</button></div>
     <div class="group-panel" id="groupPanel" aria-hidden="true"><div class="group-in" id="groupIn"></div></div>
-    <div class="hint-board" id="hintBoard" aria-hidden="true"><div><button type="button" class="hint-x" id="hintX" tabindex="-1">✕ Hide</button><div class="hint-in" id="hintIn"></div></div></div>
+    <div class="hint-board" id="hintBoard" aria-hidden="true"><div><button type="button" class="hint-x" id="hintX" tabindex="-1" data-t>✕ Hide</button><div class="hint-in" id="hintIn"></div></div></div>
   </section>
   <div class="group-bar" id="groupBar" hidden>
     <div class="gb-top"><b id="gbName"></b><span id="gbPct"></span></div>
@@ -905,7 +905,7 @@ window.KW_V = '20261213231537';
     <div class="gb-note" id="gbNote"></div>
   </div>
   <div class="group-bar mom-bar" id="momBar" hidden>
-    <div class="gb-top"><b>Momentum</b><span id="mbPct"></span></div>
+    <div class="gb-top"><b data-t>Momentum</b><span id="mbPct"></span></div>
     <div class="gb-track mb-track"><u id="mbMark"></u><i id="mbBall"></i></div>
     <div class="gb-note" id="mbNote"></div>
   </div>
@@ -915,56 +915,56 @@ window.KW_V = '20261213231537';
 <div class="gkb" id="gkb" aria-hidden="true"></div>
 <dialog id="menu"><div class="menu-list" id="menuList"></div></dialog>
 <footer>
-  <span id="keyEnter"><kbd>Enter</kbd> check</span>
-  <span id="keyTab"><kbd>Space</kbd> hear it again</span>
-  <span id="keyHint" hidden><kbd>Tab</kbd> <button type="button" id="openHint">hint</button></span>
-  <span id="keyBack"><kbd>←</kbd> <button type="button" id="openPast">previous card</button></span>
-  <span id="keySpeak"><kbd>Space</kbd> answer · <kbd>Tab</kbd> hear it again</span>
-  <span><kbd>Esc</kbd> <button type="button" id="openSettings">settings</button></span>
-  <span><kbd>F2</kbd> <button type="button" id="openClass">class words</button></span>
-  <span><kbd>F1</kbd> <button type="button" id="toggleDebug">details</button></span>
-  <span id="keyIgnore" hidden><kbd>F8</kbd> <button type="button" id="ignoreWord">I know this word</button></span>
-  <span><kbd>F4</kbd> <button type="button" id="toggleClassMode">mode: A1</button></span>
-  <span><button type="button" id="toggleVoice">voice: off</button></span>
-  <span><button type="button" id="openMap">map</button></span>
-  <span><button type="button" id="startOver">start over</button></span>
+  <span id="keyEnter" data-t><kbd>Enter</kbd> check</span>
+  <span id="keyTab" data-t><kbd>Space</kbd> hear it again</span>
+  <span id="keyHint" hidden data-t><kbd>Tab</kbd> <button type="button" id="openHint" data-t>hint</button></span>
+  <span id="keyBack" data-t><kbd>←</kbd> <button type="button" id="openPast" data-t>previous card</button></span>
+  <span id="keySpeak" data-t><kbd>Space</kbd> answer · <kbd>Tab</kbd> hear it again</span>
+  <span data-t><kbd>Esc</kbd> <button type="button" id="openSettings" data-t>settings</button></span>
+  <span data-t><kbd>F2</kbd> <button type="button" id="openClass" data-t>class words</button></span>
+  <span data-t><kbd>F1</kbd> <button type="button" id="toggleDebug" data-t>details</button></span>
+  <span id="keyIgnore" hidden data-t><kbd>F8</kbd> <button type="button" id="ignoreWord" data-t>I know this word</button></span>
+  <span data-t><kbd>F4</kbd> <button type="button" id="toggleClassMode" data-t>mode: A1</button></span>
+  <span data-t><button type="button" id="toggleVoice" data-t>voice: off</button></span>
+  <span data-t><button type="button" id="openMap" data-t>map</button></span>
+  <span data-t><button type="button" id="startOver" data-t>start over</button></span>
 </footer>
 
 <dialog id="settings">
-  <h2>Settings</h2>
-  <p>Changes apply from the next question and are saved on this computer.</p>
+  <h2 data-t>Settings</h2>
+  <p data-t>Changes apply from the next question and are saved on this computer.</p>
 
-  <h3>Voice</h3>
+  <h3 data-t>Voice</h3>
   <div class="voice-row">
-    <select id="voice" aria-label="German voice"></select>
-    <button type="button" id="testVoice">Test</button>
+    <select id="voice" aria-label="German voice" data-ta="aria-label"></select>
+    <button type="button" id="testVoice" data-t>Test</button>
   </div>
   <p id="voiceNote" style="margin-top:6px"></p>
-  <p style="margin-top:6px">Words are played from recordings, so they start at once. This voice is only used for a word without a recording, such as one you pasted yourself.</p>
-  <label class="check"><input type="checkbox" id="muted"> Mute the voice</label>
-  <label class="check"><input type="checkbox" id="sound"> Play a sound on right and wrong answers</label>
-  <label class="check" id="pointsRow" hidden><input type="checkbox" id="points"> Show vowel points (nikud) on the Hebrew words</label>
-  <label class="check"><input type="checkbox" id="voiceMode"> Voice mode: every card is spoken, and you answer by speaking</label>
+  <p style="margin-top:6px" data-t>Words are played from recordings, so they start at once. This voice is only used for a word without a recording, such as one you pasted yourself.</p>
+  <label class="check" data-t><input type="checkbox" id="muted"> Mute the voice</label>
+  <label class="check" data-t><input type="checkbox" id="sound"> Play a sound on right and wrong answers</label>
+  <label class="check" id="pointsRow" hidden data-t><input type="checkbox" id="points"> Show vowel points (nikud) on the Hebrew words</label>
+  <label class="check" data-t><input type="checkbox" id="voiceMode"> Voice mode: every card is spoken, and you answer by speaking</label>
   <p id="voiceModeNote" style="margin-top:4px"></p>
 
   <div id="flaggedRow" hidden>
-    <h3>Reported sentences</h3>
-    <p><span id="flaggedNote"></span> <button type="button" id="copyFlagged">Copy the list</button></p>
+    <h3 data-t>Reported sentences</h3>
+    <p><span id="flaggedNote"></span> <button type="button" id="copyFlagged" data-t>Copy the list</button></p>
   </div>
 
-  <h3>Algorithm</h3>
+  <h3 data-t>Algorithm</h3>
   <div id="fields"></div>
 
   <div class="actions">
-    <button type="button" id="defaults">Restore defaults</button>
-    <button type="button" id="reset" class="danger">Reset progress</button>
+    <button type="button" id="defaults" data-t>Restore defaults</button>
+    <button type="button" id="reset" class="danger" data-t>Reset progress</button>
     <span class="spacer"></span>
-    <button type="button" id="close" class="primary">Done</button>
+    <button type="button" id="close" class="primary" data-t>Done</button>
   </div>
 </dialog>
 
 <dialog id="words">
-  <h2>Words</h2>
+  <h2 data-t>Words</h2>
   <div class="tabs" id="tabs">
     <button type="button" data-tab="mastered"></button>
     <button type="button" data-tab="weak"></button>
@@ -973,27 +973,28 @@ window.KW_V = '20261213231537';
     <button type="button" data-tab="ignored"></button>
   </div>
   <div id="pasteBox">
-    <p>Paste words from class, one per line, as <b>German - English</b>. Free text works too. You get a list to approve before anything is added. Class words come up more often, and earlier.</p>
+    <p data-t>Paste words from class, one per line, as <b>German - English</b>. Free text works too. You get a list to approve before anything is added. Class words come up more often, and earlier.</p>
     <textarea id="classText" rows="5" spellcheck="false" placeholder="das Fahrrad - bicycle&#10;wichtig&#10;einkaufen - to shop"></textarea>
     <div class="actions" style="margin-top:8px">
-      <button type="button" id="addClass" class="primary">Find words</button>
+      <button type="button" id="addClass" class="primary" data-t>Find words</button>
     </div>
     <p id="classTally" style="margin:8px 0 4px;font-weight:600"></p>
     <div class="review" id="classReview"></div>
     <div class="actions" id="reviewActions" style="margin-top:8px" hidden>
-      <button type="button" id="confirmClass" class="primary">Add the ticked words</button>
-      <button type="button" id="cancelClass">Cancel</button>
+      <button type="button" id="confirmClass" class="primary" data-t>Add the ticked words</button>
+      <button type="button" id="cancelClass" data-t>Cancel</button>
     </div>
     <p id="classResult" style="margin-top:8px"></p>
   </div>
   <div class="wordlist" id="wordList"></div>
   <div class="actions">
-    <span class="legend"><i class="dot on"></i> mastered <i class="dot off"></i> not yet <i class="dot weak" style="margin-left:10px"></i> weak</span>
+    <span class="legend" data-t><i class="dot on"></i> mastered <i class="dot off"></i> not yet <i class="dot weak" style="margin-left:10px"></i> weak</span>
     <span class="spacer"></span>
-    <button type="button" id="closeWords" class="primary">Done</button>
+    <button type="button" id="closeWords" class="primary" data-t>Done</button>
   </div>
 </dialog>
 
+<script src="ui-de.js?v=20261213221652"></script>
 <script src="words.js?v=20261213225041"></script>
 <script src="a1.js?v=20261213225041"></script>
 <script src="a2.js?v=20261213225041"></script>

@@ -19,18 +19,19 @@
   const touchEarly = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || /[?&]phone=1/.test(location.search);
   if (fresh && touchEarly) root.KW_QUIET = true;   // the game says no word while the tips cover its first card
 
+  const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   const touch = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || /[?&]phone=1/.test(location.search);
-  const go = touch ? 'Continue' : 'Enter';
+  const go = T(touch ? 'Continue' : 'Enter');
   // after: how many presses of Enter / Continue the tip stays for.
   const STEPS = [
-    { after: 1, title: 'Meet your first ' + CO.name + ' word',
-      text: (touch ? 'You will meet words one by one. ' : '') + 'Already know each other? Type what it means in English. Never met? Press ' + go + ' for an introduction.' },
-    { after: 3, title: 'Every word starts as a stranger',
-      text: 'The more you meet, the closer you get: Stranger, Familiar face, Friend, Close friend.' },
-    { after: 4, title: 'This game learns you',
-      text: 'It remembers what you forget. The words you struggle with come back often; the ones you\'ve got, rarely. Every minute goes where you need it.' },
-    { after: 4, title: 'Ready to make friends?',
-      text: 'Your first mission: make 20 new friends. No awkward small talk, just type. They are friendlier than they look!' }
+    { after: 1, title: T('Meet your first {l} word', { l: CO.name }),
+      text: (touch ? T('You will meet words one by one. ') : '') + T('Already know each other? Type what it means in English. Never met? Press {k} for an introduction.', { k: go }) },
+    { after: 3, title: T('Every word starts as a stranger'),
+      text: T('The more you meet, the closer you get: Stranger, Familiar face, Friend, Close friend.') },
+    { after: 4, title: T('This game learns you'),
+      text: T('It remembers what you forget. The words you struggle with come back often; the ones you\'ve got, rarely. Every minute goes where you need it.') },
+    { after: 4, title: T('Ready to make friends?'),
+      text: T('Your first mission: make 20 new friends. No awkward small talk, just type. They are friendlier than they look!') }
   ];
 
   const css = document.createElement('style');
@@ -101,9 +102,9 @@
       t.textContent = STEPS[n].title;
       p.textContent = STEPS[n].text;
       foot.className = 'kw-intro-foot';
-      foot.appendChild(document.createTextNode('Tip ' + (n + 1) + ' of ' + STEPS.length));
+      foot.appendChild(document.createTextNode(T('Tip {a} of {b}', { a: n + 1, b: STEPS.length })));
       skip.type = 'button';
-      skip.textContent = n === STEPS.length - 1 ? 'Got it' : 'Skip tips';
+      skip.textContent = T(n === STEPS.length - 1 ? 'Got it' : 'Skip tips');
       skip.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); finish(); });
       skip.addEventListener('click', function (e) { e.stopPropagation(); finish(); });
       foot.appendChild(skip);
@@ -146,7 +147,7 @@
     const back = function () { if (at > 0) { at--; draw(-1); } };
     // The page: Skip, a stage where the tip slides in, the dots and the button. Only the tip moves.
     const skip = document.createElement('button'), stage = document.createElement('div'), dots = document.createElement('div'), next = document.createElement('button');
-    skip.type = 'button'; skip.className = 'kw-skip'; skip.textContent = 'Skip';
+    skip.type = 'button'; skip.className = 'kw-skip'; skip.textContent = T('Skip');
     skip.addEventListener('click', function (e) { e.stopPropagation(); end(); });
     stage.className = 'kw-stage';
     dots.className = 'kw-dots';
@@ -169,7 +170,7 @@
       stage.appendChild(page);
       dots.textContent = '';
       STEPS.forEach(function (x, i) { const d = document.createElement('i'); if (i === at) d.className = 'on'; dots.appendChild(d); });
-      next.textContent = at === STEPS.length - 1 ? 'Start playing' : 'Next';
+      next.textContent = T(at === STEPS.length - 1 ? 'Start playing' : 'Next');
       skip.style.visibility = at < STEPS.length - 1 ? '' : 'hidden';
     }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
