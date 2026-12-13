@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word Crush (dev)</title>
+<style>
+html,body{margin:0;height:100%;background:#120530;font-family:system-ui,sans-serif}
+#root{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,#3a1680,#170640 60%,#0c0326)}
+#x{position:fixed;top:10px;right:10px;z-index:10;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:18px}
+#res{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,0,30,.8);color:#fff;font-size:22px}
+#res b{font-size:44px;color:#ffd34d}
+#OUT{position:fixed;left:0;bottom:0;z-index:30;margin:0;max-height:30%;overflow:auto;font-size:9px;color:#8f8;display:none}
+</style></head>
+<body>
+<div id="root"></div><button id="x">✕</button><div id="res"></div><pre id="OUT"></pre>
+<script src="crush.js"></script>
+<script>
+// Stub host: fake words with pictures; say/sfx/credit just log; end shows the result.
+// ?auto=N plays N moves by itself (first one as a real drag, second as tap-tap), ?log=1 shows the log.
+var Q = new URLSearchParams(location.search), OUT = document.getElementById('OUT');
+if (Q.get('log')) OUT.style.display = 'block';
+function log(s) { OUT.textContent += s + '\n'; console.log(s); }
+var W = [['coffee','der Kaffee'],['bread','das Brot'],['water','das Wasser'],['dog','der Hund'],['cat','die Katze'],['car','das Auto'],['apple','der Apfel'],['bus','der Bus']];
+var host = {
+  root: document.getElementById('root'),
+  words: function (n) { return W.slice(0, n).map(function (w) { return { id: w[0], text: w[1], en: w[0], pic: '../pics/s/' + w[0] + '.webp', cls: '' }; }); },
+  say: function (id) {
+    log('say ' + id);
+    // ?freeze=N: stop everything N ms into the first burst (a screenshot of the pop)
+    if (Q.get('freeze') && !host.frozen) { host.frozen = 1; var ms = +Q.get('freeze'), st = window.setTimeout; window.setTimeout = function () {}; st(function () { document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = ms; }); }, 0); }
+    return Promise.resolve();
+  },
+  sfx: function (n) { log('sfx ' + n); },
+  credit: function (id, ok) { log('credit ' + id + ' ' + ok); },
+  end: function (r) {
+    log('END score=' + r.score + ' stars=' + r.stars);
+    var e = document.getElementById('res'); e.style.display = 'flex';
+    e.innerHTML = '<b>' + '★★★'.slice(0, r.stars) + '☆☆☆'.slice(r.stars) + '</b><div>Score ' + r.score + '</div>';
+  }
+};
+KW_GAMES.crush.start(host);
+
+var auto = +Q.get('auto') || 0;
+if (auto) {
+  var g = document.querySelector('.cr-wrap').crush, board = document.querySelector('.cr-board'), played = 0;
+  function pt(type, x, y) { board.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1 })); }
+  function center(rc) { var b = board.getBoundingClientRect(), s = g.state().size; return [b.left + (rc[1] + .5) * s, b.top + (rc[0] + .5) * s]; }
+  function step() {
+    var st = g.state();
+    if (st.over || played >= auto) { log('auto done: ' + JSON.stringify(g.state())); return; }
+    if (st.busy) return setTimeout(step, 200);
+    var m = g.hint(); if (!m) return setTimeout(step, 300);
+    var a = center(m[0]), b = center(m[1]);
+    if (played === 0) { pt('pointerdown', a[0], a[1]); pt('pointermove', (a[0] + b[0]) / 2 + (b[0] - a[0]) * .3, (a[1] + b[1]) / 2 + (b[1] - a[1]) * .3); pt('pointerup', b[0], b[1]); }
+    else if (played === 1) { pt('pointerdown', a[0], a[1]); pt('pointerup', a[0], a[1]); pt('pointerdown', b[0], b[1]); pt('pointerup', b[0], b[1]); }
+    else g.swap(m[0], m[1]);
+    played++; log('move ' + played);
+    setTimeout(step, 700);
+  }
+  setTimeout(function () {
+    // one invalid swap first (bounces back): find two neighbours that make no match
+    log('try invalid'); var m = g.hint();
+    g.swap([0, 0], [0, 1]).then(function (ok) { log('swap 0,0-0,1 ok=' + ok); setTimeout(step, 300); });
+  }, 1500);
+}
+</script>
+</body></html>
