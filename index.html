@@ -663,6 +663,13 @@ window.KW_V = '20261213200034';
   body.phone .stats .s-friends b { font-size: 18px; }
   body.phone .menu-btn { display: block; flex: none; font: inherit; font-size: 20px; line-height: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
   body.phone .menu-btn[hidden] { display: none; }
+  .map-btn { display: block; flex: none; align-self: center; line-height: 0; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
+  body.phone .map-btn { line-height: 0; padding: 9px 9px; }
+  /* room for the map button: the star says "close friends" on its own, and narrow phones get a tighter line */
+  body.phone .stats .s-close span { display: none; }
+  body.phone .stats .s-friends { min-width: 0; }
+  @media (max-width: 359px) { body.phone header { gap: 5px; } body.phone .brand { font-size: 16px; } body.phone .stats { gap: 4px; } body.phone .stats .stat { padding: 7px 6px 8px; gap: 3px; }
+    body.phone .stats .stat span { font-size: 9px; } body.phone .stats .s-friends b { font-size: 15px; } body.phone .stats .stat b { font-size: 14px; } body.phone .menu-btn { padding: 8px 7px; } body.phone .map-btn { padding: 8px 6px; } }
   body.phone .voice-btn { font-size: 18px; padding: 10px 9px; }
   body.phone .voice-btn.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
   body.phone .bar, body.phone footer, body.phone #pool, body.phone #meters, body.phone .umlauts, body.phone .touch-row, body.phone .debug { display: none !important; }
@@ -791,6 +798,7 @@ window.KW_V = '20261213200034';
   <div class="brand">Key<span>Word</span></div>
   <div class="stats" id="stats"></div>
   <button type="button" class="menu-btn voice-btn" id="voiceBtn" aria-label="Voice mode" aria-pressed="false" hidden>🎤</button>
+  <button type="button" class="menu-btn map-btn" id="mapBtn" aria-label="Map" title="Map"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13M15 6.5v13"/></svg></button>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
 </header>
 <div class="bar" title="Words of this mode that are mastered"><div id="barFill"></div></div>
@@ -871,6 +879,7 @@ window.KW_V = '20261213200034';
   <span id="keyIgnore" hidden><kbd>F8</kbd> <button type="button" id="ignoreWord">I know this word</button></span>
   <span><kbd>F4</kbd> <button type="button" id="toggleClassMode">mode: A1</button></span>
   <span><button type="button" id="toggleVoice">voice: off</button></span>
+  <span><button type="button" id="openMap">map</button></span>
   <span><button type="button" id="startOver">start over</button></span>
 </footer>
 
@@ -973,5 +982,6 @@ window.KW_V = '20261213200034';
 <script src="intro.js?v=20261213200034"></script>
 <script src="app.js?v=20261213200034"></script>
 <script src="rounds.js?v=20261213200034"></script>
+<script src="map.js?v=20261213123243"></script>
 </body>
 </html>

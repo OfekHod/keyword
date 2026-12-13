@@ -119,6 +119,12 @@
     more.type = 'button'; more.textContent = o.button || 'Play on';
     more.addEventListener('click', function (e) { e.stopPropagation(); close(); if (o.done) o.done(); });
     row.appendChild(more);
+    if (o.extra) {   // a second way on (the map, after the last first step)
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'quiet'; x.textContent = o.extra.text;
+      x.addEventListener('click', function (e) { e.stopPropagation(); close(); if (o.done) o.done(); o.extra.fn(); });
+      row.appendChild(x);
+    }
     box.appendChild(h); box.appendChild(sub); if (ul.children.length) box.appendChild(ul); box.appendChild(row);
     over.appendChild(box);
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });

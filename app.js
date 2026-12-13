@@ -3917,6 +3917,112 @@
     if (!info) data.group = null;
     return info;
   }
+
+  // ---- the map (map.js): every topic of the course is a country. Its words come in groups of up to 10,
+  // the easier ones first; a group is a normal group round ("topic:<topic>:<n>"), and its words join the game.
+  const TOPIC_MAX = 10, topicGroups = {};
+  (function () {
+    const by = {};
+    BASE.forEach(function (w) { if (w.topic) (by[w.topic] = by[w.topic] || []).push(w); });
+    Object.keys(by).forEach(function (t) {
+      const ws = by[t].slice().sort(function (a, b) { return E.difficulty(a) - E.difficulty(b); });   // the list's order within a level
+      const n = Math.ceil(ws.length / TOPIC_MAX), out = [];
+      for (let k = 0, at = 0; k < n; k++) {
+        const size = Math.ceil((ws.length - at) / (n - k));   // groups of even size: 23 words are 8, 8 and 7
+        out.push({ id: 'topic:' + t + ':' + (k + 1), name: t + ' · group ' + (k + 1), topic: t, n: k + 1, words: ws.slice(at, at + size).map(function (w) { return w.id; }) });
+        at += size;
+      }
+      topicGroups[t] = out;
+      out.forEach(function (g) { groupById[g.id] = g; });
+    });
+  })();
+  // A word counts on the map when it is a friend (or more), when you said you know it, or when its group was finished.
+  function mapWord(id) {
+    if (data.ignored[id]) return 'friend';
+    if (E.isMastered(data.state, id, data.params)) return 'close';
+    if (E.isFriend(data.state, id, data.params)) return 'friend';
+    return data.state.introduced.indexOf(id) >= 0 ? 'met' : 'new';
+  }
+  function topicGroupDone(g) { return !!data.groupDone['words:' + g.id] || g.words.every(function (id) { const s = mapWord(id); return s === 'friend' || s === 'close'; }); }
+  function topicState(t) {
+    const gs = topicGroups[t] || [], counted = {};
+    let n = 0, got = 0;
+    const done = gs.map(function (g) {
+      const d = topicGroupDone(g);
+      g.words.forEach(function (id) { n++; const s = mapWord(id); if (d || s === 'friend' || s === 'close') { counted[id] = true; got++; } });
+      return d;
+    });
+    const k = done.indexOf(false), nx = k >= 0 ? gs[k] : null;
+    const gain = nx ? nx.words.filter(function (id) { return !counted[id]; }).length / Math.max(1, n) : 0;
+    return { t: t, n: n, progress: n ? got / n : 0, groups: gs.length, done: done.filter(Boolean).length, lastDone: done.lastIndexOf(true) + 1, next: nx ? { n: nx.n, gain: gain, size: nx.words.length } : null };
+  }
+  function mapText(w) { return HE ? w.de : E.display(w); }   // Hebrew as it is typed: no nikud
+  function mapPractice(t) {
+    const st = topicState(t), g = st.next && topicGroups[t][st.next.n - 1];
+    if (!g) return false;
+    g.words.forEach(function (id) {
+      E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
+      data.groupIds[id] = true;
+    });
+    rebuildWords();
+    data.group = { kind: 'words', id: g.id, last: null, at: Date.now() };
+    if (data.gclean) delete data.gclean['words:' + g.id];   // a new round starts clean
+    save();
+    keepCard(); closePreview();
+    current = null;
+    next();
+    return true;
+  }
+  // The beginner's steps and the warm-ups: done (gold), the one to play next (green), or later (grey).
+  function mapSteps() {
+    const lv = data.starter ? data.starter.lv : 0, doneOf = function (g) { return !!data.groupDone['words:' + g.id]; };
+    const k = STARTER.findIndex(function (g) { return !doneOf(g); });
+    return STARTER.concat(WARM).map(function (g, i) {
+      const done = doneOf(g), warm = i >= STARTER.length, playing = !!data.group && data.group.id === g.id;
+      const open = !done && (warm || i === k);   // the next step, or a warm-up: can be played now
+      return { id: g.id, name: g.name, about: g.about || '', words: g.words.slice(), warm: warm, done: done, playing: playing,
+        current: playing || (open && (!warm || g.id === (lv === 2 ? 'starterA2' : 'starterA1') && lv > 0)),
+        can: open && !playing, after: !done && !open ? i : 0 };   // later steps: after the step before them
+    });
+  }
+  function mapStartStep(id) {
+    const g = groupById[id], st = mapSteps().find(function (x) { return x.id === id; });
+    if (!g || !st || !st.can) return false;
+    if (data.group && !/^starter/.test(data.group.id)) data.group = null;   // a group round in the middle waits
+    keepCard(); closePreview();
+    current = null;
+    if (starterOn() && starterSteps().indexOf(g) >= 0) {   // the beginner's path: its next step, now (the free cards between steps are skipped)
+      data.starter.endAt = -1e9;
+      next();
+      return true;
+    }
+    // not on this player's path (an A1 player, say): a round of its own
+    g.words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.state.shown[w] = true; data.groupIds[w] = true; });
+    rebuildWords();
+    data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
+    if (data.gclean) delete data.gclean['words:' + g.id];
+    save();
+    if (window.KW_SUMMARY) window.KW_SUMMARY({ title: g.name, sub: g.about || '', ids: g.words, button: 'Start' });
+    if (!groupStep()) next();
+    return true;
+  }
+  window.KW_MAP_API = {
+    course: FL, name: LNAME, he: HE,
+    topics: function () { return Object.keys(topicGroups).map(topicState); },
+    topic: function (t) {
+      if (!topicGroups[t]) return null;
+      const st = topicState(t), words = [];
+      topicGroups[t].forEach(function (g) { g.words.forEach(function (id) { const w = byId[id]; if (w) words.push({ id: id, text: mapText(w), en: (w.en || [])[0] || '', state: mapWord(id), group: g.n }); }); });
+      st.words = words;
+      return st;
+    },
+    word: function (id) { const w = byId[id]; return w ? { id: id, text: mapText(w), en: (w.en || [])[0] || '', state: mapWord(id) } : null; },
+    practice: mapPractice,
+    steps: mapSteps,
+    startStep: mapStartStep,
+    group: function () { return data.group ? data.group.id : ''; }
+  };
+  function openMap() { if (window.KW_MAP_OPEN) window.KW_MAP_OPEN(); }
   // The group to offer under the card of this word, if any: one not finished
   // yet, or finished once and faded well below its target since.
   function offerFor(word) {
@@ -4328,7 +4434,9 @@
         if (window.KW_SUMMARY) {   // the end screen of the rounds: the group's words with their meanings
           notice = '';
           const sub = ids.length + ' words' + (at && window.KW_ROUND_MINUTES ? ' · done in ' + window.KW_ROUND_MINUTES(Date.now() - at) : '') + ' · they stay in your game';
-          window.KW_SUMMARY({ title: info.title + ' done!', sub: sub, ids: ids });   // at once: the next card is never seen before it
+          // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
+          const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
+          window.KW_SUMMARY({ title: info.title + ' done!', sub: sub, ids: ids, extra: end && window.KW_MAP_OPEN ? { text: 'Explore the map', fn: openMap } : null });   // at once: the next card is never seen before it
         }
       }
       save();
@@ -5804,6 +5912,7 @@
     const esc = $('openSettings').textContent.trim();
     if (esc !== 'settings') add(esc.charAt(0).toUpperCase() + esc.slice(1), escAction, 'main');
     if (!$('keyIgnore').hidden) add('I know this word', function () { $('ignoreWord').click(); });
+    if (window.KW_MAP_OPEN) add('Map', openMap);
     if (!ONE) add('Class words', function () { $('openClass').click(); });
     if (!ONE) add($('toggleClassMode').textContent.replace('mode', 'Mode'), function () { $('toggleClassMode').click(); });
     add($('toggleVoice').textContent.replace('voice', 'Voice'), function () { $('toggleVoice').click(); });
@@ -5824,6 +5933,8 @@
     $('menu').showModal();
   }
   $('menuBtn').addEventListener('click', openMenu);
+  if ($('mapBtn')) $('mapBtn').addEventListener('click', function (e) { e.stopPropagation(); openMap(); });
+  if ($('openMap')) $('openMap').addEventListener('click', function (e) { e.stopPropagation(); openMap(); });
   $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) $('menu').close(); });
   if (PHONE) {
     document.documentElement.classList.add('phone');
