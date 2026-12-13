@@ -761,6 +761,13 @@ window.KW_V = '20261213123243';
   .gkb button.key-help { animation: kwKeyHelp 1.8s ease-in-out; position: relative; z-index: 3; }
   @keyframes kwKeyHelp { 0%, 100% { box-shadow: inset 0 0 0 40px transparent, 0 0 0 0 transparent; }
     45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--new) 24%, transparent), 0 0 0 4px color-mix(in srgb, var(--new) 32%, transparent); } }
+  /* only the answer's letters lit: a right key breathes green, a wrong one red (it types nothing) */
+  .gkb button.kb-ok { animation: kwKeyOk .35s ease-in-out; position: relative; z-index: 3; }
+  .gkb button.kb-bad { animation: kwKeyBad .35s ease-in-out; position: relative; z-index: 3; }
+  @keyframes kwKeyOk { 0%, 100% { box-shadow: inset 0 0 0 40px transparent, 0 0 0 0 transparent; }
+    45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, #35a857 30%, transparent), 0 0 0 4px color-mix(in srgb, #35a857 40%, transparent); } }
+  @keyframes kwKeyBad { 0%, 100% { box-shadow: inset 0 0 0 40px transparent, 0 0 0 0 transparent; }
+    45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, #e2504c 30%, transparent), 0 0 0 4px color-mix(in srgb, #e2504c 40%, transparent); } }
   .gkb button.was-wrong { opacity: .14; box-shadow: none; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
 </style>
 </head>
