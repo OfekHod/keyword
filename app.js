@@ -1642,11 +1642,11 @@
       const gk = round.key;
       ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[word.id + '|' + dir] = true;
     }
-    // the starting rounds are soft: missed twice the same way, the card is let go (done for the round)
-    if (round && inStarter() && r.grade === 'wrong' && !current.second && !current.practice) {
-      const gk = round.key, mk = word.id + '|' + dir, miss = data.group.miss || (data.group.miss = {});
-      miss[mk] = (miss[mk] || 0) + 1;
-      if (miss[mk] >= 2) ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[mk] = true;
+    // the starting rounds are soft: a card asked three times is let go (done for the round), whatever the answers
+    if (round && inStarter() && !current.second && !current.practice) {
+      const gk = round.key, mk = word.id + '|' + dir, asked = data.group.miss || (data.group.miss = {});
+      asked[mk] = (asked[mk] || 0) + 1;
+      if (asked[mk] >= 3) ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[mk] = true;
     }
     if (!current.practice) {
       if (!round) {
@@ -3158,7 +3158,9 @@
   function ssPlain(text) { return lo(text).replace(/[¿?¡!;.,·'"]/g, '').replace(/\s+/g, ' ').trim(); }
   function ssResult(gid, i, part, right, text) {
     const p = ssPart(gid, i, part);
-    if (right) p.r++; else { p.m = 1; p.r = 0; p.w = (p.w || 0) + 1; if (p.w >= 2) p.r = 2; }   // missed twice: let go, done for the round
+    p.w = (p.w || 0) + 1;   // times asked
+    if (right) p.r++; else { p.m = 1; p.r = 0; }
+    if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
     if (right && part === 'tile') p.at = data.group ? data.group.n || 0 : 0;
     mode = 'sorted';
     if (right) chime(); else nope();
