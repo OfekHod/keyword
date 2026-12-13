@@ -3240,10 +3240,31 @@
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterOn() { return !!(data.starter && !data.starter.done && STARTER.length); }
   function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
+  // The steps are over: each of their cards is set by how it went (no miss 80%, one 65%, more: what it earned, at least 45%),
+  // and the level follows the misses (none: level 1).
+  function starterFinish() {
+    let misses = 0;
+    const st = data.state;
+    st.eased = st.eased || {};
+    STARTER.forEach(function (g) {
+      g.words.forEach(function (id) {
+        st.eased[id] = true;
+        E.DIRS.forEach(function (d) {
+          const c = E.card(st, id, d);
+          if (!c) return;
+          const w = c.wrong || 0, now = E.conf(c, data.params);
+          misses += w;
+          c.c = Math.max(now, w === 0 ? 0.80 : w === 1 ? 0.65 : 0.45);
+          c.t = Date.now();
+        });
+      });
+    });
+    st.skill = Math.max(E.skillOf(st, data.params), Math.min(1, Math.max(0, 1 - 0.1 * misses)));
+  }
   function starterStep() {
     if (!starterOn() || data.group) return false;
     const g = STARTER.filter(function (x) { return !data.groupDone['words:' + x.id]; })[0];
-    if (!g) { data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
+    if (!g) { starterFinish(); data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
     g.words.forEach(function (id) {
       E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
       data.state.shown[id] = true;

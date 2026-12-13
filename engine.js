@@ -1218,7 +1218,7 @@
   // Words in play that still need work. A word that only waits for its rest
   // is not counted, so it does not hold new words back.
   function unfinished(state, params, only) {
-    return inPlay(state, only).filter(function (id) { return !thresholdMet(state, id, params); }).length;
+    return inPlay(state, only).filter(function (id) { return !thresholdMet(state, id, params) && !(state.eased && state.eased[id]); }).length;   // a beginner's step words do not hold new words back
   }
 
   function stats(state, words, params, only, key) {
