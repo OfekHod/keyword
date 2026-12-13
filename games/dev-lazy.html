@@ -34,6 +34,30 @@
   function log(s) { out.textContent += s + '\n'; console.log(s); }
   window.LAZY_WORDS = WORDS;
 
+  // Test hooks: ?seed=N gives the same deck every time; ?test makes time stand still until lazyStep(ms) moves it,
+  // so a test can stop the animation at any moment and take a picture of it.
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('seed')) {
+    let s = +Q.get('seed') >>> 0;
+    Math.random = function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  if (Q.has('test')) {
+    let T = 0;
+    window.lazyTest = true;
+    window.lazyClock = function () { return T; };
+    window.lazyFrame = function (fn) { return setTimeout(fn, 4); };   // headless browsers barely run requestAnimationFrame
+    window.lazyStep = function (ms) {   // moves time on in 16 ms frames; resolves when drawn
+      return new Promise(function (done) {
+        let left = ms;
+        (function tick() {
+          if (left <= 0) return setTimeout(done, 12);
+          const d = Math.min(16, left); T += d; left -= d;
+          setTimeout(tick, 12);
+        })();
+      });
+    };
+  }
+
   function play() {
     const root = document.getElementById('root');
     root.remove();
