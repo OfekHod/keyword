@@ -1,0 +1,335 @@
+// KeyWord: the game's own texts in German, for a player who speaks German (window.KW_UI_LANG = 'de',
+// set by the course "English for German speakers"). Every other course keeps the English texts.
+// window.KW_T(english, vars): the text in the player's language, English when no translation is listed.
+// {n}, {k} … in a text are filled from vars. In the German texts {L} is the language being learned and
+// {N} the player's own (Deutsch); {La} / {Na} the same as the start of an adjective ("englisch" + e).
+// For a test, ?ui=de in the address shows the German texts in any course.
+(function (root) {
+  'use strict';
+  const DE = root.KW_UI_DE = root.KW_UI_DE || {};
+  const FORCE = typeof location !== 'undefined' && /[?&]ui=de(&|$)/.test(location.search) ? 'de' : '';
+  // ---- the texts, by where they are seen. Du-form, short enough for a phone 320 px wide.
+  Object.assign(DE, {
+    // languages
+    'German': 'Deutsch', 'English': 'Englisch', 'Hebrew': 'Hebräisch', 'Spanish': 'Spanisch', 'Greek': 'Griechisch', 'Russian': 'Russisch', 'Polish': 'Polnisch',
+    // the page (index.html)
+    'Voice mode': 'Sprachmodus', 'Map': 'Karte', 'Menu': 'Menü', 'Words of this mode that are mastered': 'Gemeisterte Wörter dieses Modus',
+    'Press': 'Drück', 'for a hint': 'für einen Tipp', '⌨ Type instead': '⌨ Lieber tippen', 'click, or type': 'klicken oder tippen',
+    'Your answer': 'Deine Antwort', 'Switch to voice mode': 'Zum Sprachmodus', '✕ Hide': '✕ Ausblenden', 'Momentum': 'Schwung',
+    'check': 'prüfen', 'hear it again': 'nochmal hören', 'hint': 'Tipp', 'previous card': 'vorige Karte', 'answer ·': 'antworten ·',
+    'settings': 'Einstellungen', 'class words': 'Kurswörter', 'details': 'Details', 'I know this word': 'Kenne ich schon', 'mode: A1': 'Modus: A1',
+    'voice: off': 'Stimme: aus', 'voice: on': 'Stimme: an', 'map': 'Karte', 'start over': 'neu anfangen',
+    'Settings': 'Einstellungen', 'Changes apply from the next question and are saved on this computer.': 'Änderungen gelten ab der nächsten Frage und werden auf diesem Gerät gespeichert.',
+    'Voice': 'Stimme', 'German voice': 'Stimme', 'Test': 'Testen',
+    'Words are played from recordings, so they start at once. This voice is only used for a word without a recording, such as one you pasted yourself.': 'Wörter kommen aus Aufnahmen und starten sofort. Diese Stimme liest nur Wörter ohne Aufnahme, zum Beispiel selbst eingefügte.',
+    'Mute the voice': 'Stimme stumm schalten', 'Play a sound on right and wrong answers': 'Ton bei richtigen und falschen Antworten',
+    'Show vowel points (nikud) on the Hebrew words': 'Vokalzeichen (Nikud) bei hebräischen Wörtern zeigen',
+    'Voice mode: every card is spoken, and you answer by speaking': 'Sprachmodus: Jede Karte wird vorgelesen, du antwortest laut',
+    'Reported sentences': 'Gemeldete Sätze', 'Copy the list': 'Liste kopieren', 'Algorithm': 'Algorithmus', 'Restore defaults': 'Standardwerte',
+    'Reset progress': 'Fortschritt löschen', 'Done': 'Fertig', 'Words': 'Wörter',
+    'Paste words from class, one per line, as': 'Füge Wörter aus dem Kurs ein, eins pro Zeile, als',
+    'German - English': '{L} - {N}',
+    '. Free text works too. You get a list to approve before anything is added. Class words come up more often, and earlier.': '. Freier Text geht auch. Du bekommst erst eine Liste zum Bestätigen. Kurswörter kommen öfter und früher.',
+    'Find words': 'Wörter finden', 'Add the ticked words': 'Markierte hinzufügen', 'Cancel': 'Abbrechen',
+    'mastered': 'gemeistert', 'not yet': 'noch nicht', 'weak': 'schwach',
+    // stats over the card
+    ' · on this PC, starts at once': ' · auf diesem Gerät, sofort', ' · online, short delay': ' · online, kurze Pause',
+    'close friend': 'enger Freund', 'close friends': 'enge Freunde', 'friend': 'Freund', 'friends': 'Freunde', 'lost touch': 'aus den Augen',
+    'Words you know in both directions. Open the list': 'Wörter, die du in beide Richtungen kannst. Liste öffnen',
+    'Words you know at {p} or more in every direction, close friends included: the size of your vocabulary': 'Wörter, die du in jeder Richtung zu {p} oder mehr kannst, enge Freunde mitgezählt: dein Wortschatz',
+    'Close friends once, faded with time since.': 'Waren enge Freunde, sind mit der Zeit verblasst.',
+    'of vocabulary': 'des Wortschatzes', 'of A1 vocabulary': 'von A1', 'of A2 vocabulary': 'von A2', 'of class vocabulary': 'der Kurswörter',
+    'Friends and close friends out of all words of this mode': 'Freunde und enge Freunde unter allen Wörtern dieses Modus',
+    'Playing vocabulary of {n} word': 'Dein Wortschatz im Spiel: {n} Wort', 'Playing vocabulary of {n} words': 'Dein Wortschatz im Spiel: {n} Wörter',
+    ' · {n} more join with the next wave': ' · {n} weitere kommen mit der nächsten Welle',
+    ' · every class word is in play': ' · alle Kurswörter sind im Spiel', ' · every A2 word is in play': ' · alle A2-Wörter sind im Spiel', ' · every word of the list is in play': ' · alle Wörter der Liste sind im Spiel',
+    'leave the round': 'Runde verlassen', 'close': 'schließen',
+    '{a} of {b} cards not familiar enough yet': '{a} von {b} Karten noch nicht vertraut genug', 'Every card is familiar enough now': 'Alle Karten sind jetzt vertraut genug',
+    ' · Esc leaves, progress is kept': ' · Esc beendet, der Fortschritt bleibt',
+    'Right first answers among your last {n} regular cards. New words need {p} (the mark).': 'Richtige erste Antworten unter deinen letzten {n} Karten. Neue Wörter brauchen {p} (die Marke).',
+    'Breaking the ice: {n} of 10 answers': 'Das Eis bricht: {n} von 10 Antworten',
+    'Life of the party: ready to meet new strangers': 'Super Stimmung: bereit für neue Wörter',
+    'Awkward silence: more time with the ones you know least, no new strangers for now': 'Peinliche Stille: erst die schwächsten Wörter üben, vorerst nichts Neues',
+    'Good company: a little more and new strangers join': 'Gute Gesellschaft: noch ein bisschen, dann kommen neue Wörter',
+    'New words': 'Neue Wörter', 'all in play': 'alle im Spiel', '{a} of {b}': '{a} von {b}',
+    'Average confidence of your newest words, against what new words need.': 'Durchschnitt deiner neuesten Wörter, verglichen mit dem, was neue Wörter brauchen.',
+    'New words wait · {n} word is not a close friend yet, the limit is {m}': 'Neue Wörter warten · {n} Wort ist noch kein enger Freund, die Grenze ist {m}',
+    'New words wait · {n} words are not close friends yet, the limit is {m}': 'Neue Wörter warten · {n} Wörter sind noch keine engen Freunde, die Grenze ist {m}',
+    'Momentum holds new words back · they come anyway after {n} more right answer': 'Zu wenig Schwung für neue Wörter · sie kommen nach {n} weiteren richtigen Antwort',
+    'Momentum holds new words back · they come anyway after {n} more right answers': 'Zu wenig Schwung für neue Wörter · sie kommen nach {n} weiteren richtigen Antworten',
+    'New words come when your newest words average {a} · now {b}': 'Neue Wörter kommen, wenn deine neuesten im Schnitt {a} haben · jetzt {b}',
+    'New words wait for more momentum': 'Neue Wörter warten auf mehr Schwung',
+    'mode: {m}': 'Modus: {m}', 'class': 'Kurs', 'Switch between A1, A2 and class words': 'Zwischen A1, A2 und Kurswörtern wechseln',
+    // the name of a card (how well it is known)
+    'Stranger': 'Fremder', 'Familiar face': 'Bekanntes Gesicht', 'Friend': 'Freund', 'Close friend': 'Enger Freund', 'Old friend': 'Alter Freund',
+    'Drifting apart': 'Entfremdet', 'Lost touch': 'Aus den Augen', 'Catching up': 'Wiedersehen',
+    'You have only just met': 'Ihr habt euch gerade erst kennengelernt', 'You have seen it around': 'Du hast es schon mal gesehen', 'Nearly there': 'Fast geschafft',
+    'You know it in both directions': 'Du kannst es in beide Richtungen', 'A close friend for a long time: it hardly fades any more': 'Schon lange ein enger Freund: es verblasst kaum noch',
+    'Low, and missed several times in a row: it is asked more often': 'Schwach und mehrmals verpasst: es kommt öfter dran',
+    'A close friend once, faded since': 'War mal ein enger Freund, inzwischen verblasst',
+    'A close friend once, on its way back: it gains faster than a new word': 'War mal ein enger Freund und kommt zurück: es lernt sich schneller als ein neues Wort',
+    // the cards
+    'el or la?': 'el oder la?', 'ο, η or το?': 'ο, η oder το?', 'der, die or das?': 'der, die oder das?',
+    'Tap its article': 'Tippe den Artikel an', 'Tap its article, or press 1 or 2': 'Tippe den Artikel an oder drück 1 oder 2', 'Tap its article, or press 1, 2 or 3': 'Tippe den Artikel an oder drück 1, 2 oder 3',
+    '{n} new words added.': '{n} neue Wörter dazu.', 'No words to practice': 'Keine Wörter zum Üben',
+    'New function word': 'Neues kleines Wort', 'New word · ': 'Neues Wort · ', 'General': 'Allgemein', '✓ New friend': '✓ Neuer Freund',
+    'Type your guess': 'Rate mal', 'Now type it in GERMAN · or Enter to skip': 'Jetzt auf {LU} tippen · oder Enter zum Überspringen',
+    'Now type it in GERMAN': 'Jetzt auf {LU} tippen',
+    'Listening · German → English': 'Hören · {L} → {N}', 'English → German': '{N} → {L}', 'Function word · German → English': 'Kleines Wort · {L} → {N}', 'German → English': '{L} → {N}',
+    'Group · ': 'Gruppe · ', 'Play it again': 'Nochmal abspielen',
+    'Listen and type the English meaning · Space plays it again': 'Hör zu und tippe die Bedeutung auf {N} · Leertaste spielt es nochmal',
+    'Seeing it a few times is what makes it stay.': 'Wer es ein paar Mal sieht, behält es.',
+    'German, with {a}': '{L}, mit {a}', 'In German': 'Auf {L}', 'In English': 'Auf {N}', 'no answer': 'keine Antwort',
+    'Yes, that is the German word (check its spelling above). Now type its English meaning': 'Ja, das ist das {La}e Wort (prüf oben die Schreibung). Jetzt tippe die Bedeutung auf {N}',
+    'Yes, that is the German word. Now type its English meaning': 'Ja, das ist das {La}e Wort. Jetzt tippe die Bedeutung auf {N}',
+    '“{w}” fits the meaning too, but another word is wanted here. Try again.': '„{w}“ passt auch, aber hier ist ein anderes Wort gesucht. Versuch es nochmal.',
+    'You said': 'Du hast gesagt', 'You typed': 'Du hast getippt',
+    'Typed as it sounds, in Latin letters. In Hebrew letters: ': 'In lateinischen Buchstaben getippt, wie es klingt. In hebräischen Buchstaben: ',
+    '“{a}” is a different word: {b}.': '„{a}“ ist ein anderes Wort: {b}.', 'The article is {a}.': 'Der Artikel ist {a}.', 'The article is missing: {a}.': 'Der Artikel fehlt: {a}.',
+    'Check the capital letters: nouns start with a capital, other words do not.': 'Achte auf große Buchstaben: Nomen schreibt man groß, andere Wörter nicht.',
+    'Only the letters of this word are lit now': 'Jetzt leuchten nur die Buchstaben dieses Wortes', 'Guiding you letter by letter': 'Ich führe dich Buchstabe für Buchstabe',
+    'Type it once more in GERMAN · or Enter to go on': 'Tipp es nochmal auf {LU} · oder Enter für weiter', 'Type it once more in GERMAN': 'Tipp es nochmal auf {LU}',
+    'Now type it in GERMAN · or Enter to go on': 'Jetzt auf {LU} tippen · oder Enter für weiter',
+    'Type the green word to practice, or press Enter': 'Grünes Wort abtippen oder Enter', 'Type the green word to practice, or press Continue': 'Grünes Wort abtippen oder Weiter',
+    'Type the meaning to practice, or press Enter': 'Tippe die Bedeutung zum Üben oder drück Enter', 'Type the meaning to practice, or press Continue': 'Tippe die Bedeutung zum Üben oder drück Weiter',
+    'Not the meaning yet. It is written above in gold. Or press {k} again to skip.': 'Noch nicht die Bedeutung. Sie steht oben in Gold. Oder drück nochmal {k} zum Überspringen.',
+    'Not identical yet. Compare it with the word above: article, capitals and umlauts, or press {k} again to skip.': 'Noch nicht gleich. Vergleich es mit dem Wort oben: Artikel, Großschreibung und Umlaute, oder drück nochmal {k} zum Überspringen.',
+    'Not identical yet. Compare it with the sentence above, or press {k} again to skip.': 'Noch nicht gleich. Vergleich es mit dem Satz oben oder drück nochmal {k} zum Überspringen.',
+    'Not identical yet. Compare it with the German word above, or press {k} again to go on.': 'Noch nicht gleich. Vergleich es mit dem {La}en Wort oben oder drück nochmal {k} für weiter.',
+    'Not the meaning yet. Compare it with the green one, or press {k} again to skip.': 'Noch nicht die Bedeutung. Vergleich sie mit der grünen oder drück nochmal {k} zum Überspringen.',
+    'Not identical yet. Compare it with the green word: article, capitals and umlauts, or press {k} again to skip.': 'Noch nicht gleich. Vergleich es mit dem grünen Wort: Artikel, Großschreibung und Umlaute, oder drück nochmal {k} zum Überspringen.',
+    ' · practice': ' · Übung', ' · write it {a} of 3': ' · schreib es {a} von 3', 'From memory, in German': 'Aus dem Kopf, auf {L}', 'From memory, in English': 'Aus dem Kopf, auf {N}',
+    // buttons
+    'next': 'weiter', 'continue': 'weiter', 'skip': 'überspringen', 'write it again': 'nochmal schreiben', 'practice the other way': 'andersrum üben',
+    'start the round': 'Runde starten', 'back to your card': 'zurück zu deiner Karte', 'try the card again': 'Karte nochmal versuchen',
+    'Continue': 'Weiter', 'Skip': 'Überspringen', 'Guess': 'Raten', '💡 Hint': '💡 Tipp', "I don't know": 'Weiß ich nicht', 'Check': 'Prüfen', 'space': 'Leertaste', 'Enter': 'Enter',
+    // groups, tenses, matching
+    'Verb tenses': 'Zeitformen', 'Word group': 'Wortgruppe', '{s} · {p} known': '{s} · {p} gekonnt', '{n} words': '{n} Wörter', ' · {n} sentences': ' · {n} Sätze',
+    'Present': 'Gegenwart', 'Past': 'Vergangenheit', 'Future': 'Zukunft', 'present': 'Gegenwart', 'past': 'Vergangenheit', 'future': 'Zukunft',
+    'Practice present': 'Gegenwart üben', 'Practice past': 'Vergangenheit üben', 'Practice future': 'Zukunft üben', 'Practice this group': 'Diese Gruppe üben',
+    'who says it?': 'wer sagt es?', 'which tense?': 'welche Zeit?', 'Part {a} of 3 · {t} · {n} forms': 'Teil {a} von 3 · {t} · {n} Formen',
+    'All in place!': 'Alles am Platz!', 'Done, with one slip.': 'Geschafft, mit einem Fehler.', '{n} slips · again soon.': '{n} Fehler · bald nochmal.', '{n} slips · back next time.': '{n} Fehler · nächstes Mal wieder.',
+    'All matched ✓': 'Alle Paare ✓', 'Drag each word onto its meaning': 'Zieh jedes Wort auf seine Bedeutung', ' · match': ' · Paare',
+    'I': 'ich', 'you': 'du', 'he': 'er', 'she': 'sie', 'we': 'wir', 'you all': 'ihr', 'they': 'sie', 'he / she': 'er / sie', 'he / she / it': 'er / sie / es',
+    'they (m.)': 'sie (m.)', 'they (f.)': 'sie (w.)', 'you (m.)': 'du (m.)', 'you (f.)': 'du (w.)',
+    '{s} · {p} done': '{s} · {p} geschafft', 'Start the round': 'Runde starten', 'Close': 'Schließen',
+    'Enter starts · ↑ folds it back': 'Enter startet · ↑ klappt zu', 'Enter starts · ↑ folds it back · the words join your vocabulary': 'Enter startet · ↑ klappt zu · die Wörter kommen in deinen Wortschatz',
+    'Press ': 'Drück ', ' to practice these tenses': ', um diese Zeiten zu üben', ' to practice the group': ', um die Gruppe zu üben',
+    '{t} of {v} done ✓': '{t} von {v} geschafft ✓', 'Group finished: {t}.': 'Gruppe geschafft: {t}.', 'Group round left · its progress is kept.': 'Gruppenrunde verlassen · der Fortschritt bleibt.',
+    ' · done in {t}': ' · geschafft in {t}', ' · they stay in your game': ' · sie bleiben in deinem Spiel', '{t} done!': '{t} geschafft!', 'Explore the map': 'Karte erkunden',
+    // pictures, beginner sentences
+    'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst',
+    '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
+    'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
+    'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
+    'Type what you hear, in English': 'Tippe auf {N}, was du hörst', 'What does it mean?': 'Was bedeutet das?',
+    // start: steps, name, level
+    'The game opens up now · the next step comes in a while': 'Jetzt geht das Spiel richtig los · der nächste Schritt kommt bald',
+    'Starter steps done · new words come by themselves from here': 'Erste Schritte geschafft · neue Wörter kommen jetzt von selbst',
+    'Next step': 'Nächster Schritt', 'Start': 'Los geht’s', ' · again': ' · nochmal',
+    'What is your name?': 'Wie heißt du?', 'You will say "My name is …" with your own name.': 'Du sagst „My name is …“ mit deinem eigenen Namen.',
+    ' Write it in {l} letters.': ' Schreib ihn in {l} Buchstaben.', ' It stays on this device.': ' Er bleibt auf diesem Gerät.', 'Use my name': 'Meinen Namen nehmen',
+    'How much {l} do you know?': 'Wie gut kannst du {L}?', 'A new start · your words are kept.': 'Ein Neustart · deine Wörter bleiben.',
+    'The game starts at your level and adjusts as you play.': 'Das Spiel passt sich deinem Niveau an.',
+    'As found from your play so far': 'So, wie du bisher gespielt hast', 'Beginner': 'Anfänger', 'New to it: short first steps, one by one': 'Ganz neu: kurze erste Schritte',
+    'A1': 'A1', 'A2': 'A2', 'I know the basics: a warm-up of five everyday words': 'Grundlagen kann ich: fünf Alltagswörter zum Start',
+    'I can manage simple talks: a warm-up of five words': 'Einfache Gespräche gehen: fünf Wörter zum Start',
+    // previous card, adding words, adventures
+    'Previous card · {a} of {b} back · ': 'Vorige Karte · {a} von {b} zurück · ', ' older · ': ' älter · ', ' back to your card': ' zurück zu deiner Karte', ' newer': ' neuer',
+    'Back to your card': 'Zurück zu deiner Karte', 'Newer': 'Neuer', 'In your words': 'In deinen Wörtern', 'Add to my words · A': 'Zu meinen Wörtern · A',
+    'Added · starts at {p}': 'Dazu · startet bei {p}', '{w} added to your words · starts at {p}': '{w} ist jetzt in deinen Wörtern · startet bei {p}',
+    '“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.': '„{w}“ wird ab jetzt übersprungen · zurückholen in der Wortliste (F2), Tab Ignoriert.',
+    'Adventure · ': 'Abenteuer · ', ' · practice ': ' · Übung ', 'Add to my words': 'Zu meinen Wörtern', 'Add to my words · F9': 'Zu meinen Wörtern · F9', 'Add to my words anyway': 'Trotzdem zu meinen Wörtern',
+    'Once more from memory: type the English meaning': 'Nochmal aus dem Kopf: tippe die Bedeutung auf {N}',
+    'A word from outside your list. Guess the English meaning: right, and it joins your words': 'Ein Wort von außerhalb deiner Liste. Rate die Bedeutung auf {N}: richtig, und es kommt zu deinen Wörtern',
+    'Adventure over · {a} of {b} word joined.': 'Abenteuer vorbei · {a} von {b} Wort dazu.', 'Adventure over · {a} of {b} words joined.': 'Abenteuer vorbei · {a} von {b} Wörtern dazu.',
+    'Added to your words in play · starts at {p}': 'Jetzt in deinen Wörtern · startet bei {p}', 'Added to your words in play.': 'Jetzt in deinen Wörtern.',
+    'Not added. It comes once more for practice.': 'Nicht dazu. Es kommt nochmal zum Üben.', 'Not added to your words. It may come back another time.': 'Nicht dazu. Vielleicht kommt es ein anderes Mal wieder.',
+    ' You knew {n} of them: another adventure follows.': ' Du kanntest {n} davon: gleich kommt noch ein Abenteuer.',
+    // voice
+    'Tap': 'Tippe', 'Press Space': 'Leertaste', '{k} to start': '{k} zum Starten', '● Listening…': '● Ich höre zu…', '{k} for the next card': '{k} für die nächste Karte',
+    '{k} to answer': '{k} zum Antworten', '{k}, then speak': '{k}, dann sprich', 'Heard: “{t}”': 'Gehört: „{t}“',
+    'The microphone is blocked. Allow it for this page, then try again.': 'Das Mikrofon ist blockiert. Erlaube es für diese Seite und versuch es nochmal.',
+    'Speech recognition is switched off on this device. On an iPhone, turn on Siri or Dictation in Settings, then try again.': 'Spracherkennung ist auf diesem Gerät aus. Auf dem iPhone: Siri oder Diktieren in den Einstellungen einschalten und nochmal versuchen.',
+    'No microphone was found.': 'Kein Mikrofon gefunden.', 'Speech recognition needs an internet connection. Try again.': 'Spracherkennung braucht Internet. Versuch es nochmal.',
+    'This browser cannot recognise this language.': 'Dieser Browser erkennt diese Sprache nicht.',
+    'From memory: say the English meaning': 'Aus dem Kopf: sag die Bedeutung auf {N}', 'From memory: say the German word': 'Aus dem Kopf: sag das {La}e Wort',
+    'From memory: say the German word with its article': 'Aus dem Kopf: sag das {La}e Wort mit Artikel', 'Say the German word': 'Sag das {La}e Wort',
+    'Say the German word with its article (der, die, das)': 'Sag das {La}e Wort mit Artikel (der, die, das)', 'Say the English meaning': 'Sag die Bedeutung auf {N}',
+    'Once more from memory: say the English meaning': 'Nochmal aus dem Kopf: sag die Bedeutung auf {N}', 'Adventure word. Say the English meaning': 'Abenteuerwort. Sag die Bedeutung auf {N}',
+    'Say it once more.': 'Sag es nochmal.', 'Repeat after me: say the German word': 'Sprich mir nach: sag das {La}e Wort',
+    'New word. Say what you think it means in English, or stay silent to hear it': 'Neues Wort. Sag auf {N}, was es heißt, oder schweig, um es zu hören',
+    'Hear every card and answer by speaking': 'Jede Karte hören und laut antworten', 'This browser has no speech recognition': 'Dieser Browser hat keine Spracherkennung',
+    'Needs a microphone and an internet connection. On a computer it works in Chrome and Edge.': 'Braucht ein Mikrofon und Internet. Am Computer geht es in Chrome und Edge.',
+    'This browser has no speech recognition, so voice mode is not available here. Chrome, Edge and Safari have it.': 'Dieser Browser hat keine Spracherkennung, also gibt es hier keinen Sprachmodus. Chrome, Edge und Safari haben sie.',
+    'No German voice was found in this browser, so words are not spoken. Adding German under Windows Settings → Time & language → Speech installs one.': 'In diesem Browser gibt es keine Stimme für {L}, also werden Wörter nicht vorgelesen. Unter Windows-Einstellungen → Zeit und Sprache → Sprache kannst du eine installieren.',
+    // menu, word list, reset
+    'Language: {l} · switch': 'Sprache: {l} · wechseln', 'Start over': 'Neu anfangen', 'Tap again to erase all progress': 'Nochmal tippen löscht allen Fortschritt',
+    'Swipe up for a hint': 'Nach oben wischen für einen Tipp', 'Close friends': 'Enge Freunde', 'Class words': 'Kurswörter', 'In play': 'Im Spiel', 'Ignored': 'Ignoriert',
+    'No close friends yet. A word becomes one when both directions reach {p}.': 'Noch keine engen Freunde. Ein Wort wird einer, wenn beide Richtungen {p} erreichen.',
+    'No one is drifting apart right now.': 'Gerade entfremdet sich niemand.', 'No class words yet. Paste some above.': 'Noch keine Kurswörter. Füge oben welche ein.',
+    'No ignored words. F8 on a card marks its word as known already: it is not asked again.': 'Keine ignorierten Wörter. F8 auf einer Karte markiert ihr Wort als bekannt: es kommt nicht mehr dran.',
+    'No words in play yet.': 'Noch keine Wörter im Spiel.', 'Ignored: not asked': 'Ignoriert: kommt nicht dran', 'On the way': 'Auf dem Weg',
+    'to English ': 'nach {N} ', ' · to German ': ' · nach {L} ', ' · function word': ' · kleines Wort', 'not introduced yet': 'noch nicht vorgestellt',
+    'Ask this word again': 'Dieses Wort wieder abfragen', 'Remove this word': 'Wort entfernen', 'Stop prioritising this word': 'Wort nicht mehr bevorzugen',
+    'Click again to erase all progress': 'Nochmal klicken löscht allen Fortschritt', 'click again to erase all progress': 'nochmal klicken löscht allen Fortschritt', 'Copied': 'Kopiert',
+    // map
+    'Map of your {l}': 'Deine Karte: {l}', '{l} map': 'Karte: {l}', 'Close the map': 'Karte schließen', 'Zoom in': 'Vergrößern', 'Zoom out': 'Verkleinern', 'Back home': 'Zurück nach Hause',
+    'opens with {n} verbs · {h} so far': 'öffnet mit {n} Verben · bisher {h}', '{p} known · {g} of {n} gold': '{p} gekonnt · {g} von {n} in Gold', 'Close the card': 'Karte schließen',
+    '{n} group': '{n} Gruppe', '{n} groups': '{n} Gruppen', 'Group {n} done': 'Gruppe {n} geschafft', '{n} done': '{n} geschafft', 'next: group {n} (+{p}%)': 'als Nächstes: Gruppe {n} (+{p}%)',
+    'every group done ✓': 'alle Gruppen geschafft ✓', 'Practice {t} · group {n}': '{t} üben · Gruppe {n}', 'All done here ✓': 'Hier ist alles geschafft ✓',
+    'Grammar': 'Grammatik', '{a} of {b} verbs done': '{a} von {b} Verben geschafft', 'closed for now': 'noch geschlossen',
+    'The {t} of your verbs in play: done in gold': '{t} deiner Verben im Spiel: geschafft in Gold',
+    'The bridge to Grammar opens with {n} verbs in play. You have {h}. Meet more verbs (Doing & describing) and the tenses open up.': 'Die Brücke zur Grammatik öffnet mit {n} Verben im Spiel. Du hast {h}. Lerne mehr Verben kennen (Tun & beschreiben), dann öffnen sich die Zeiten.',
+    'Practice {t} · {w}': '{t} üben · {w}', 'Opens with {n} verbs': 'Öffnet mit {n} Verben', 'First steps': 'Erste Schritte',
+    'Done ✓ · you can play it again': 'Geschafft ✓ · du kannst es nochmal spielen', 'Playing now': 'Läuft gerade', 'A warm-up round: ten words at your level': 'Eine Aufwärmrunde: zehn Wörter auf deinem Niveau',
+    'Your next step': 'Dein nächster Schritt', 'Not played yet · you can play it now': 'Noch nicht gespielt · du kannst es jetzt spielen',
+    'Play the warm-up again': 'Aufwärmen nochmal spielen', 'Play step {n} again': 'Schritt {n} nochmal spielen', 'Start the warm-up': 'Aufwärmen starten', 'Start step {n}': 'Schritt {n} starten',
+    'Drawing the map…': 'Die Karte wird gezeichnet…', 'The map could not be loaded.': 'Die Karte konnte nicht geladen werden.',
+    // rounds
+    '{n} minute': '{n} Minute', '{n} minutes': '{n} Minuten', 'Play on': 'Weiterspielen', '{n} new friends!': '{n} neue Freunde!', 'Round {n} done in {t}.': 'Runde {n} geschafft in {t}.',
+    'Meet {n} more': '{n} weitere kennenlernen', 'Done for today': 'Für heute fertig', 'See you tomorrow': 'Bis morgen',
+    'Your {n} new friends will be waiting. The next round is ready whenever you are.': 'Deine {n} neuen Freunde warten auf dich. Die nächste Runde ist bereit, wann immer du willst.',
+    'Make {n} friends': 'Finde {n} Freunde', 'Make {n} new friends': 'Finde {n} neue Freunde',
+    // first tips (intro.js)
+    'Meet your first {l} word': 'Dein erstes {La}es Wort', 'You will meet words one by one. ': 'Du lernst die Wörter eins nach dem anderen kennen. ',
+    'Already know each other? Type what it means in English. Never met? Press {k} for an introduction.': 'Kennt ihr euch schon? Tippe die Bedeutung auf {N}. Noch nie gesehen? Drück {k}, dann stellt es sich vor.',
+    'Every word starts as a stranger': 'Jedes Wort ist erst mal fremd', 'The more you meet, the closer you get: Stranger, Familiar face, Friend, Close friend.': 'Je öfter ihr euch trefft, desto näher kommt ihr euch: Fremder, Bekanntes Gesicht, Freund, Enger Freund.',
+    'This game learns you': 'Dieses Spiel lernt dich kennen',
+    'It remembers what you forget. The words you struggle with come back often; the ones you\'ve got, rarely. Every minute goes where you need it.': 'Es merkt sich, was du vergisst. Schwierige Wörter kommen oft wieder, sichere selten. Jede Minute geht dahin, wo du sie brauchst.',
+    'Ready to make friends?': 'Bereit, Freunde zu finden?', 'Your first mission: make 20 new friends. No awkward small talk, just type. They are friendlier than they look!': 'Deine erste Mission: Finde 20 neue Freunde. Kein peinlicher Small Talk, einfach tippen. Sie sind netter, als sie aussehen!',
+    'Tip {a} of {b}': 'Tipp {a} von {b}', 'Got it': 'Verstanden', 'Skip tips': 'Tipps überspringen', 'Start playing': 'Los geht’s', 'Next': 'Weiter',
+    // course chooser
+    'Choose a language': 'Sprache wählen', 'Which language do you want to learn?': 'Welche Sprache willst du lernen?', 'you are here': 'du bist hier',
+    'Each language keeps its own progress. You can switch later from the menu.': 'Jede Sprache hat ihren eigenen Fortschritt. Du kannst später im Menü wechseln.',
+    'Each language keeps its own progress: nothing is lost by switching.': 'Jede Sprache hat ihren eigenen Fortschritt: beim Wechseln geht nichts verloren.',
+    'Stay with {l}': 'Bei {l} bleiben', 'language: {l}': 'Sprache: {l}', 'Learn another language. Each one keeps its own progress': 'Eine andere Sprache lernen. Jede hat ihren eigenen Fortschritt',
+    'Hear the {l} word again': 'Das Wort nochmal hören',
+    // Arcade Isles games
+    'score': 'Punkte', 'moves': 'Züge', 'Moves': 'Züge', 'WORD CRUSH': 'WORT-CRUSH', 'Word Crush': 'Wort-Crush', 'Combo x2!': 'Kombo x2!', 'Combo x3!!': 'Kombo x3!!', 'WOW x4!!!': 'WOW x4!!!',
+    'Meet a few more words first, then come back to the lagoon.': 'Lerne erst noch ein paar Wörter kennen und komm dann zurück zur Lagune.',
+    'Lazy Lagoon': 'Faule Lagune', 'Memory Cove': 'Memory-Bucht', 'Perfect!': 'Perfekt!', 'Great!': 'Super!', 'Done!': 'Geschafft!',
+    // the beginner's steps (starter.js)
+    'Step 1 · People': 'Schritt 1 · Leute', 'Step 2 · Travel words': 'Schritt 2 · Reisewörter', 'Step 3 · First sentences': 'Schritt 3 · Erste Sätze',
+    'Step 4 · Numbers & prices': 'Schritt 4 · Zahlen & Preise', 'Step 5 · At the café': 'Schritt 5 · Im Café', 'Step 6 · Finding your way': 'Schritt 6 · Den Weg finden',
+    'Step 7 · About me': 'Schritt 7 · Über mich', 'Step 8 · Time & days': 'Schritt 8 · Zeit & Tage', 'Step 9 · Shopping': 'Schritt 9 · Einkaufen',
+    'Step 10 · First conversation': 'Schritt 10 · Erstes Gespräch', 'Warm-up · Everyday life': 'Aufwärmen · Alltag', 'Warm-up · Out and about': 'Aufwärmen · Unterwegs',
+    'The words for people, and how to say yes, no and hello.': 'Die Wörter für Leute, und wie man ja, nein und hallo sagt.',
+    'Eight words every traveler needs on day one.': 'Acht Wörter, die jeder Reisende am ersten Tag braucht.',
+    'Four verbs, then your first sentences: build them from tiles.': 'Vier Verben, dann deine ersten Sätze: bau sie aus Kärtchen.',
+    'Count to twenty and ask what things cost.': 'Zähl bis zwanzig und frag, was etwas kostet.', 'Count to twenty, and ask what something costs.': 'Zähl bis zwanzig und frag, was etwas kostet.',
+    'Count to twenty, then ask what things cost.': 'Zähl bis zwanzig und frag dann, was etwas kostet.',
+    'Order drinks and cake, then ask for the bill.': 'Bestell Getränke und Kuchen, dann frag nach der Rechnung.', 'Order a drink, a cake, and ask for the bill.': 'Bestell ein Getränk und Kuchen und frag nach der Rechnung.',
+    'Ask the way and understand left, right and straight on.': 'Frag nach dem Weg und versteh links, rechts und geradeaus.', 'Ask where things are, and follow the answer.': 'Frag, wo etwas ist, und folge der Antwort.',
+    'Say your name, where you come from and what you speak.': 'Sag deinen Namen, woher du kommst und was du sprichst.', 'Say who you are, where you are from, what you speak.': 'Sag, wer du bist, woher du kommst und was du sprichst.',
+    'Say your name, where you are from and what you speak.': 'Sag deinen Namen, woher du kommst und was du sprichst.',
+    'Talk about today, tomorrow, mornings, evenings and the time.': 'Sprich über heute, morgen, morgens, abends und die Uhrzeit.', 'Talk about today, tomorrow and what time it is.': 'Sprich über heute, morgen und die Uhrzeit.',
+    'Talk about today, tomorrow, mornings and evenings.': 'Sprich über heute, morgen, morgens und abends.',
+    'Buy things, ask prices and find the shop open.': 'Kauf ein, frag nach Preisen und finde den offenen Laden.', 'Buy things, ask prices, and find what is open.': 'Kauf ein, frag nach Preisen und finde, was offen ist.',
+    'Find a shop, see what is open, and buy things.': 'Finde einen Laden, schau, was offen ist, und kauf ein.',
+    'Put it all together: a short chat in a café.': 'Alles zusammen: ein kurzes Gespräch im Café.', 'Greet, order, thank and say goodbye: a whole café visit.': 'Grüßen, bestellen, danken, verabschieden: ein ganzer Cafébesuch.',
+    'Greetings and polite words for a whole café conversation.': 'Grüße und höfliche Wörter für ein ganzes Gespräch im Café.',
+    'Five words of your day: home, friends, family, today and food.': 'Fünf Wörter aus deinem Tag: Zuhause, Freunde, Familie, heute und Essen.',
+    'Five words for neighbors, the weather, paying and the time.': 'Fünf Wörter für Nachbarn, Wetter, Bezahlen und die Zeit.',
+    // the map: continents, and the topics (countries) with their short names
+    'Basics': 'Grundlagen', 'People': 'Leute', 'Food & home': 'Essen & Zuhause', 'Out & about': 'Unterwegs', 'Life & society': 'Leben & Gesellschaft', 'Doing & describing': 'Tun & beschreiben',
+    'Big numbers': 'Große Zahlen', 'Months': 'Monate', 'Numbers 11–20': 'Zahlen 11–20', 'When & how often': 'Wann & wie oft', 'Numbers 0–10': 'Zahlen 0–10', 'Colours': 'Farben',
+    'More little words': 'Mehr kleine Wörter', 'Function words · pronouns': 'Kleine Wörter · Pronomen', 'Set phrases': 'Feste Wendungen', 'Function words · with the': 'Kleine Wörter · mit Artikel',
+    'Little words': 'Kleine Wörter', 'Who & how much': 'Wer & wie viel', 'Question words': 'Fragewörter', 'Linking words': 'Bindewörter', 'Question & linking words': 'Frage- & Bindewörter',
+    'Greetings & phrases': 'Grüße & Wendungen', 'Days & calendar': 'Tage & Kalender', 'Clothes': 'Kleidung', 'Health': 'Gesundheit', 'Body': 'Körper', 'Describing people': 'Menschen beschreiben',
+    'Personal details': 'Persönliches', 'Feelings & reactions': 'Gefühle & Reaktionen', 'Body & health': 'Körper & Gesundheit', 'Feelings & qualities': 'Gefühle & Eigenschaften',
+    'People & family': 'Leute & Familie', 'Relatives & people': 'Verwandte & Leute', 'Clothes & accessories': 'Kleidung & Zubehör', 'Furniture & things': 'Möbel & Dinge',
+    'Home & belongings': 'Zuhause & Besitz', 'Fruit & vegetables': 'Obst & Gemüse', 'In a building': 'Im Gebäude', 'Food & kitchen': 'Essen & Küche', 'Food': 'Essen',
+    'Eating out': 'Essen gehen', 'Kitchen & handiwork': 'Küche & Handwerk', 'Home': 'Zuhause', 'Food & drink': 'Essen & Trinken', 'Around the house': 'Rund ums Haus',
+    'Hotel & sightseeing': 'Hotel & Sehenswertes', 'In the city': 'In der Stadt', 'Directions': 'Richtungen', 'Weather words': 'Wetterwörter', 'Nature & animals': 'Natur & Tiere',
+    'Traffic & travel': 'Verkehr & Reisen', 'Travel & places': 'Reisen & Orte', 'Shopping & money': 'Einkaufen & Geld', 'Stations & airports': 'Bahnhof & Flughafen', 'Weather': 'Wetter',
+    'School & work': 'Schule & Arbeit', 'Plans & appointments': 'Pläne & Termine', 'More ideas & things': 'Mehr Ideen & Dinge', 'School & learning': 'Schule & Lernen',
+    'Media & technology': 'Medien & Technik', 'Free time': 'Freizeit', 'Ideas & opinions': 'Ideen & Meinungen', 'Sport': 'Sport', 'Ideas & things': 'Ideen & Dinge',
+    'Phone & office': 'Telefon & Büro', 'Free time & events': 'Freizeit & Events', 'Work & study': 'Arbeit & Studium', 'Media & messages': 'Medien & Nachrichten',
+    'Forms & offices': 'Formulare & Ämter', 'Thinking & talking': 'Denken & Reden', 'Want, may & should': 'Wollen, dürfen & sollen', 'Talking & thinking': 'Reden & Denken',
+    'Being & changing': 'Sein & Werden', 'Describing things': 'Dinge beschreiben', 'More verbs': 'Mehr Verben', 'More describing words': 'Mehr Eigenschaftswörter',
+    'Daily routine': 'Tagesablauf', 'Hobbies & sport verbs': 'Hobby- & Sportverben', 'Everyday actions': 'Alltagshandlungen', 'Doing things': 'Dinge tun',
+    'Prepositions': 'Präpositionen', 'Conjunctions': 'Konjunktionen', 'Time': 'Zeit', 'Numbers': 'Zahlen', 'Quantities': 'Mengen', 'Phrases': 'Wendungen', 'Pronouns': 'Pronomen',
+    'Family': 'Familie', 'Feelings': 'Gefühle', 'Drinks': 'Getränke', 'Furniture': 'Möbel', 'Eating': 'Essen', 'Animals': 'Tiere', 'Travel': 'Reisen', 'Countries': 'Länder',
+    'Transport': 'Verkehr', 'City': 'Stadt', 'Shopping': 'Einkaufen', 'Nature': 'Natur', 'School': 'Schule', 'Hobbies': 'Hobbys', 'Work': 'Arbeit', 'Technology': 'Technik',
+    'Society': 'Gesellschaft', 'Adjectives': 'Adjektive', 'Verbs': 'Verben', 'Adverbs': 'Adverbien', 'Character': 'Charakter', 'Things at home': 'Dinge zu Hause',
+    'Kitchen & table': 'Küche & Tisch', 'Weather & nature': 'Wetter & Natur', 'City & places': 'Stadt & Orte', 'Transport & travel': 'Verkehr & Reisen', 'Technology & media': 'Technik & Medien',
+    'Jewish life & holidays': 'Jüdisches Leben & Feste', 'Culture': 'Kultur', 'Movement verbs': 'Bewegungsverben', 'Action verbs': 'Tätigkeitsverben', 'Communication verbs': 'Verben zum Reden',
+    'Everyday verbs': 'Alltagsverben', 'Thinking & feeling verbs': 'Verben für Denken & Fühlen', 'Modal & state verbs': 'Modal- & Zustandsverben',
+    'Jewish life': 'Jüdisches Leben', 'Fruit & veg': 'Obst & Gemüse', 'Tech & media': 'Technik', 'Kitchen': 'Küche', 'Thinking verbs': 'Denkverben', 'Modal verbs': 'Modalverben',
+    'Talking verbs': 'Redeverben', 'Moving verbs': 'Bewegung', 'Questions': 'Fragen', 'Questions & links': 'Fragen & Binden', 'Pronoun bits': 'Pronomen', 'With the': 'Mit Artikel',
+    // word groups (groups.js)
+    'Days of the week': 'Wochentage', 'Months · January to June': 'Monate · Januar bis Juni', 'Months · July to December': 'Monate · Juli bis Dezember', 'Seasons': 'Jahreszeiten',
+    'Times of day': 'Tageszeiten', 'Units of time': 'Zeiteinheiten', 'Numbers 1–10': 'Zahlen 1–10', 'Tens and big numbers': 'Zehner und große Zahlen', 'More question words': 'Mehr Fragewörter',
+    'Pronouns · I, you, he …': 'Pronomen · ich, du, er …', 'Pronouns · me, you, him …': 'Pronomen · mich, dich, ihn …', 'My, your, our': 'Mein, dein, unser', 'More linking words': 'Mehr Bindewörter',
+    'Place words · in, on, under …': 'Ortswörter · in, auf, unter …', 'Small words · with, for, from …': 'Kleine Wörter · mit, für, von …', 'Short forms · am, im, zum …': 'Kurzformen · am, im, zum …',
+    'How often': 'Wie oft', 'When': 'Wann', 'How much': 'Wie viel', 'Everyone and no one': 'Alle und keiner', 'Fruit': 'Obst', 'Vegetables': 'Gemüse', 'At the table': 'Am Tisch',
+    'Meals': 'Mahlzeiten', 'Grandparents and relatives': 'Großeltern und Verwandte', 'Head and face': 'Kopf und Gesicht', 'Things you wear and carry': 'Was man trägt und dabeihat',
+    'Things in the home': 'Dinge im Haus', 'Home and rooms': 'Wohnung und Zimmer', 'Jobs': 'Berufe', 'Places in town': 'Orte in der Stadt', 'More places in town': 'Mehr Orte in der Stadt',
+    'North, south, east, west': 'Nord, Süd, Ost, West'
+  });
+  // texts made of a fixed part and a name or number
+  const PAT = [
+    [/^Tenses of (.+)$/, function (m) { return 'Zeiten von ' + m[1]; }],
+    [/^(.+) · group (\d+)$/, function (m) { return T(m[1]) + ' · Gruppe ' + m[2]; }],
+    [/^ · match (\d)\/2$/, function (m) { return ' · Paare ' + m[1] + '/2'; }],
+    [/^Keep my level · (.+)$/, function (m) { return 'Mein Niveau behalten · ' + m[1]; }],
+    [/^MEGA x(\d+)!!!$/, function (m) { return 'MEGA x' + m[1] + '!!!'; }]
+  ];
+
+  const LANG = { de: 'Deutsch', en: 'Englisch', es: 'Spanisch', he: 'Hebräisch', el: 'Griechisch', ru: 'Russisch', pl: 'Polnisch' };
+  function lang() { return FORCE || root.KW_UI_LANG || 'en'; }
+  function fill(s, v) {
+    if (!v || s.indexOf('{') < 0) return s;
+    return s.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; });
+  }
+  // the names of the two languages, in German
+  function names() {
+    const co = root.KW_COURSE || {}, l = LANG[co.id || 'de'] || co.name || 'Deutsch';
+    return { L: l, La: l.toLowerCase(), LU: l.toUpperCase(), N: 'Deutsch', Na: 'deutsch' };
+  }
+  const miss = root.KW_T_MISS = {};   // for tests: texts asked for that have no German yet
+  let made = null;   // the German texts as shown: a text that is German already stays as it is
+  function T(s, v) {
+    if (s == null) return s;
+    s = String(s);
+    if (lang() !== 'de') return fill(s, v);
+    const d = DE[s];
+    if (d != null) return fill(fill(d, v), names());
+    for (let i = 0; i < PAT.length; i++) { const m = PAT[i][0].exec(s); if (m) return fill(PAT[i][1](m), v); }
+    if (!made) { made = {}; const n = names(); Object.keys(DE).forEach(function (k) { made[fill(DE[k], n)] = true; }); }
+    if (!made[s] && /[A-Za-z]/.test(s)) miss[s] = (miss[s] || 0) + 1;
+    return fill(s, v);
+  }
+  T.on = function () { return lang() === 'de'; };
+  T.lang = lang;
+  // Static texts of the page: an element with data-t has its own text pieces translated (its child elements
+  // such as <kbd> stay); data-ta="aria-label,title,placeholder" lists attributes to translate.
+  function apply(top) {
+    top = top || document;
+    top.querySelectorAll('[data-t]').forEach(function (e) {
+      e.childNodes.forEach(function (n) {
+        if (n.nodeType !== 3) return;
+        if (n._en == null) { if (!n.nodeValue.trim()) return; n._en = n.nodeValue; }
+        const m = n._en.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        n.nodeValue = m[1] + T(m[2]) + m[3];
+      });
+    });
+    top.querySelectorAll('[data-ta]').forEach(function (e) {
+      e.getAttribute('data-ta').split(',').forEach(function (a) {
+        const k = 'data-en-' + a;
+        if (!e.hasAttribute(k)) { if (!e.hasAttribute(a)) return; e.setAttribute(k, e.getAttribute(a)); }
+        e.setAttribute(a, T(e.getAttribute(k)));
+      });
+    });
+    if (top === document && lang() === 'de') document.documentElement.lang = 'de';
+  }
+  T.apply = apply;
+  T.setLang = function (l) { root.KW_UI_LANG = l; if (typeof document !== 'undefined') apply(document); };
+  root.KW_T = T;
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { apply(document); });
+    else apply(document);
+  }
+  if (typeof module !== 'undefined') module.exports = T;
+})(typeof self !== 'undefined' ? self : this);

@@ -10,6 +10,7 @@
   'use strict';
   const CO = root.KW_COURSE || { id: 'de', name: 'German', store: 'keyword.v1' };
   if (CO.pending) return;
+  const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   const E = root.Engine;
   if (!E || !E.isFriend) return;
   const FIRST_GOAL = 20, NEXT_GOAL = 5;
@@ -91,7 +92,7 @@
     (root.WORDS || []).forEach(function (w) { by[w.id] = w; });
     return ids.map(function (id) { return by[id]; }).filter(Boolean);
   }
-  function minutes(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m + (m === 1 ? ' minute' : ' minutes'); }
+  function minutes(ms) { const m = Math.max(1, Math.round(ms / 60000)); return T(m === 1 ? '{n} minute' : '{n} minutes', { n: m }); }
   const queue = [];   // a screen asked for while another is up waits for it to close
   function close() {   // a screen waiting takes the place of this one at once: the card under them is not seen in between
     if (over) { over.remove(); over = null; }
@@ -117,7 +118,7 @@
     });
     row.className = 're-row';
     const more = document.createElement('button');
-    more.type = 'button'; more.textContent = o.button || 'Play on';
+    more.type = 'button'; more.textContent = o.button || T('Play on');
     more.addEventListener('click', function (e) { e.stopPropagation(); close(); if (o.done) o.done(); });
     row.appendChild(more);
     if (o.extra) {   // a second way on (the map, after the last first step)
@@ -141,9 +142,9 @@
     over.setAttribute('role', 'dialog');
     const box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), ul = document.createElement('ul'), row = document.createElement('div');
     box.className = 're-box';
-    h.textContent = list.length + ' new friends!';
+    h.textContent = T('{n} new friends!', { n: list.length });
     sub.className = 're-sub';
-    sub.textContent = 'Round ' + round.n + ' done in ' + minutes(Date.now() - round.at) + '.';
+    sub.textContent = T('Round {n} done in {t}.', { n: round.n, t: minutes(Date.now() - round.at) });
     words(list).forEach(function (w) {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
       b.textContent = E.display(w);
@@ -153,16 +154,16 @@
     });
     row.className = 're-row';
     const more = document.createElement('button'), stop = document.createElement('button');
-    more.type = 'button'; more.textContent = 'Meet ' + NEXT_GOAL + ' more';
-    stop.type = 'button'; stop.className = 'quiet'; stop.textContent = 'Done for today';
+    more.type = 'button'; more.textContent = T('Meet {n} more', { n: NEXT_GOAL });
+    stop.type = 'button'; stop.className = 'quiet'; stop.textContent = T('Done for today');
     more.addEventListener('click', function (e) { e.stopPropagation(); begin(NEXT_GOAL); close(); tick(); });
     stop.addEventListener('click', function (e) {
       e.stopPropagation();
       begin(NEXT_GOAL);
-      h.textContent = 'See you tomorrow';
-      sub.textContent = 'Your ' + list.length + ' new friends will be waiting. The next round is ready whenever you are.';
+      h.textContent = T('See you tomorrow');
+      sub.textContent = T('Your {n} new friends will be waiting. The next round is ready whenever you are.', { n: list.length });
       ul.remove(); stop.remove();
-      more.textContent = 'Play on';
+      more.textContent = T('Play on');
     });
     row.appendChild(more); row.appendChild(stop);
     box.appendChild(h); box.appendChild(sub); box.appendChild(ul); box.appendChild(row);
@@ -217,7 +218,7 @@
     }
     const list = gained(), n = Math.min(list.length, round.goal);
     bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
-    bar.querySelector('b').textContent = round.goal === FIRST_GOAL && round.n === 1 ? 'Make ' + round.goal + ' friends' : 'Make ' + round.goal + ' new friends';
+    bar.querySelector('b').textContent = T(round.goal === FIRST_GOAL && round.n === 1 ? 'Make {n} friends' : 'Make {n} new friends', { n: round.goal });
     const fill = bar.querySelector('i'), count = bar.querySelector('span'), text = n + ' / ' + round.goal;
     if (shownCount >= 0 && n > shownCount && !bar.hidden) {
       // a new friend: green sparks fly from the card into the bar, and the bar fills as they land

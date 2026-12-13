@@ -5,6 +5,7 @@
 (function (root) {
   'use strict';
   const doc = document, NS = 'http://www.w3.org/2000/svg';
+  const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   const VER = ((doc.currentScript && doc.currentScript.src || '').match(/\?v=[^&#]*/) || [''])[0];   // the data file comes with the same version
   const SEA = '#14283d', GREY = '#2b313b', GOLD = '#c9a74a', EDGE = '#11151b', NOW = '#4a8f5c';
   // shorter names on the map itself (the card has the whole name)
@@ -12,8 +13,10 @@
     'Shopping & money': 'Shopping', 'Transport & travel': 'Transport', 'City & places': 'City', 'Kitchen & table': 'Kitchen', 'Thinking & feeling verbs': 'Thinking verbs',
     'Modal & state verbs': 'Modal verbs', 'Communication verbs': 'Talking verbs', 'Movement verbs': 'Moving verbs', 'Question words': 'Questions',
     'Question & linking words': 'Questions & links', 'Function words · pronouns': 'Pronoun bits', 'Function words · with the': 'With the' };
-  function full(t) { return String(t).replace(/ and /g, ' & ').replace(/^A2 · (.*)$/, '$1 (A2)'); }
-  function short(t) { const a2 = /^A2 · /.test(t), f = full(t).replace(/ \(A2\)$/, ''); return (SHORT[f] || f) + (a2 ? ' A2' : ''); }
+  function full(t) { const f = String(t).replace(/ and /g, ' & '), m = /^A2 · (.*)$/.exec(f); return m ? T(m[1]) + ' (A2)' : T(f); }
+  function short(t) { const a2 = /^A2 · /.test(t), f = String(t).replace(/ and /g, ' & ').replace(/^A2 · /, ''); return T(SHORT[f] || f) + (a2 ? ' A2' : ''); }
+  // a step's own name, without "Step 4 · " or "Warm-up · " (in either language)
+  function stepSub(name) { return T(name).replace(/^(Step|Schritt) \d+ · |^(Warm-up|Aufwärmen) · /, ''); }
   function fill(p) {
     if (p >= 0.999) return GOLD;
     if (p <= 0) return GREY;
@@ -79,7 +82,7 @@
   function build() {
     box = h('div', 'kwm');
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Map of your ' + api.name);
+    box.setAttribute('aria-label', T('Map of your {l}', { l: T(api.name) }));
     svg = s('svg', { class: 'kwm-svg' });
     world = s('g');
     svg.appendChild(world);
@@ -94,7 +97,7 @@
       const st = steps[c.id];
       if (!st) return;   // a step this course does not have
       const m = st.name.match(/^Step (\d+)/);
-      items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: st.name.replace(/^Step \d+ · |^Warm-up · /, '') });
+      items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: stepSub(st.name) });
     });
     const tenses = api.tenses ? api.tenses() : [];
     (M.tenses || []).forEach(function (c) {
@@ -136,18 +139,18 @@
     conts = M.conts.map(function (k, i) {
       const home = i === 0;   // home's name goes under it: First steps lies along its top
       const t = s('text', { x: k.x, y: home ? k.b + 26 : k.y - 12, 'text-anchor': 'middle', 'font-weight': 800, 'letter-spacing': 3, fill: '#cfd8ff', 'paint-order': 'stroke', stroke: SEA, 'stroke-linejoin': 'round' });
-      t.textContent = k.name.toUpperCase();
+      t.textContent = T(k.name).toUpperCase();
       world.appendChild(t);
       return t;
     });
     box.appendChild(svg);
     const top = h('div', 'kwm-top');
-    top.appendChild(h('span', 'kwm-title', api.name + ' map'));
+    top.appendChild(h('span', 'kwm-title', T('{l} map', { l: T(api.name) })));
     sum = h('span', 'kwm-sum');
     top.appendChild(sum);
     const x = h('button', 'kwm-x', '×');
     x.type = 'button';
-    x.setAttribute('aria-label', 'Close the map');
+    x.setAttribute('aria-label', T('Close the map'));
     x.addEventListener('click', close);
     top.appendChild(x);
     box.appendChild(top);
@@ -155,7 +158,7 @@
     [['+', 'Zoom in', function () { zoomAt(1.5, vw / 2, vh / 2); }], ['−', 'Zoom out', function () { zoomAt(1 / 1.5, vw / 2, vh / 2); }], ['⌂', 'Back home', function () { homeView(); }]].forEach(function (z) {
       const b = h('button', '', z[0]);
       b.type = 'button';
-      b.setAttribute('aria-label', z[1]);
+      b.setAttribute('aria-label', T(z[1]));
       b.addEventListener('click', z[2]);
       zoom.appendChild(b);
     });
@@ -200,9 +203,9 @@
       }
     });
     if (mist) mist.setAttribute('display', open ? 'none' : 'inline');
-    if (mistText) mistText.textContent = 'opens with ' + need + ' verbs · ' + have + ' so far';
+    if (mistText) mistText.textContent = T('opens with {n} verbs · {h} so far', { n: need, h: have });
     if (bridge) { bridge[1].setAttribute('stroke', open ? '#3a4352' : 'none'); bridge[0].setAttribute('stroke', open ? EDGE : 'none'); bridge[2].setAttribute('stroke', open ? '#6d7a8c' : '#7f93ad'); bridge[2].setAttribute('stroke-dasharray', open ? '2 9' : '7 7'); }
-    sum.textContent = pct(n ? got / n : 0) + ' known · ' + gold + ' of ' + M.countries.length + ' gold';
+    sum.textContent = T('{p} known · {g} of {n} gold', { p: pct(n ? got / n : 0), g: gold, n: M.countries.length });
   }
 
   // ---- moving around: the world is drawn at scale s, moved by x, y (screen = map × s + x)
@@ -342,7 +345,7 @@
     card.textContent = '';
     const cx = h('button', 'kwm-cx', '×');
     cx.type = 'button';
-    cx.setAttribute('aria-label', 'Close the card');
+    cx.setAttribute('aria-label', T('Close the card'));
     cx.addEventListener('click', function () { select(null); });
     card.appendChild(cx);
     const chips = h('div', 'kwm-chips'), go = h('button', 'kwm-go');
@@ -358,54 +361,54 @@
       if (!x) return;
       const contName = (M.conts[it.c.k] || {}).name || '';
       card.appendChild(h('h2', '', full(it.t)));
-      card.appendChild(h('p', 'kwm-sub', contName + ' · ' + x.n + ' words · ' + x.groups + (x.groups === 1 ? ' group' : ' groups')));
+      card.appendChild(h('p', 'kwm-sub', T(contName) + ' · ' + T('{n} words', { n: x.n }) + ' · ' + T(x.groups === 1 ? '{n} group' : '{n} groups', { n: x.groups })));
       const prog = h('div', 'kwm-prog'), bar = h('div', 'kwm-bar'), fillBar = h('i');
       fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
       fillBar.style.background = fill(Math.max(0.05, x.progress));
       bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', pct(x.progress)));
       card.appendChild(prog);
-      const done = x.lastDone ? 'Group ' + x.lastDone + ' done' : x.done ? x.done + ' done' : '';
-      const nx = x.next ? 'next: group ' + x.next.n + ' (+' + Math.max(1, Math.floor((x.progress + x.next.gain) * 100 + 1e-9) - Math.floor(x.progress * 100 + 1e-9)) + '%)' : 'every group done ✓';
+      const done = x.lastDone ? T('Group {n} done', { n: x.lastDone }) : x.done ? T('{n} done', { n: x.done }) : '';
+      const nx = x.next ? T('next: group {n} (+{p}%)', { n: x.next.n, p: Math.max(1, Math.floor((x.progress + x.next.gain) * 100 + 1e-9) - Math.floor(x.progress * 100 + 1e-9)) }) : T('every group done ✓');
       card.appendChild(h('p', 'kwm-next', done ? done + ' · ' + nx : nx.charAt(0).toUpperCase() + nx.slice(1)));
       x.words.forEach(chip);
       card.appendChild(chips);
       if (x.next) {
-        go.textContent = 'Practice ' + short(it.t) + ' · group ' + x.next.n;
+        go.textContent = T('Practice {t} · group {n}', { t: short(it.t), n: x.next.n });
         go.addEventListener('click', function () { close(); api.practice(it.t); });
-      } else { go.textContent = 'All done here ✓'; go.disabled = true; }
+      } else { go.textContent = T('All done here ✓'); go.disabled = true; }
       card.appendChild(go);
     } else if (it.kind === 'tense') {
       const x = api.tense(it.p);
       card.appendChild(h('h2', '', x.name + (x.native ? ' · ' + x.native : '')));
-      card.appendChild(h('p', 'kwm-sub', 'Grammar · ' + (x.open ? x.done + ' of ' + x.n + ' verbs done' : 'closed for now')));
+      card.appendChild(h('p', 'kwm-sub', T('Grammar') + ' · ' + (x.open ? T('{a} of {b} verbs done', { a: x.done, b: x.n }) : T('closed for now'))));
       if (x.open) {
         const prog = h('div', 'kwm-prog'), bar = h('div', 'kwm-bar'), fillBar = h('i');
         fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
         fillBar.style.background = fill(Math.max(0.05, x.progress));
         bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', pct(x.progress)));
         card.appendChild(prog);
-        card.appendChild(h('p', 'kwm-next', 'The ' + x.name.toLowerCase() + ' of your verbs in play: done in gold'));
+        card.appendChild(h('p', 'kwm-next', T('The {t} of your verbs in play: done in gold', { t: T.on && T.on() ? x.name : x.name.toLowerCase() })));
         x.verbs.forEach(chip);
       } else {
-        card.appendChild(h('p', 'kwm-next', 'The bridge to Grammar opens with ' + x.need + ' verbs in play. You have ' + x.have + '. Meet more verbs (Doing & describing) and the tenses open up.'));
+        card.appendChild(h('p', 'kwm-next', T('The bridge to Grammar opens with {n} verbs in play. You have {h}. Meet more verbs (Doing & describing) and the tenses open up.', { n: x.need, h: x.have })));
       }
       card.appendChild(chips);
       if (x.open && x.next) {
-        go.textContent = 'Practice ' + x.name + ' · ' + x.next.text;
+        go.textContent = T('Practice {t} · {w}', { t: x.name, w: x.next.text });
         go.addEventListener('click', function () { close(); api.tenseGo(it.p); });
-      } else { go.textContent = x.open ? 'All done here ✓' : 'Opens with ' + x.need + ' verbs'; go.disabled = true; }
+      } else { go.textContent = x.open ? T('All done here ✓') : T('Opens with {n} verbs', { n: x.need }); go.disabled = true; }
       card.appendChild(go);
     } else {
       const st = api.steps().find(function (y) { return y.id === it.id; }) || {};
-      card.appendChild(h('h2', '', st.name || ''));
-      card.appendChild(h('p', 'kwm-sub', 'First steps · ' + (st.words || []).length + ' words' + (st.about ? ' · ' + st.about : '')));
-      card.appendChild(h('p', 'kwm-next', st.done ? 'Done ✓ · you can play it again' : st.playing ? 'Playing now' : st.warm ? 'A warm-up round: ten words at your level' : st.next ? 'Your next step' : 'Not played yet · you can play it now'));
+      card.appendChild(h('h2', '', T(st.name || '')));
+      card.appendChild(h('p', 'kwm-sub', T('First steps') + ' · ' + T('{n} words', { n: (st.words || []).length }) + (st.about ? ' · ' + T(st.about) : '')));
+      card.appendChild(h('p', 'kwm-next', T(st.done ? 'Done ✓ · you can play it again' : st.playing ? 'Playing now' : st.warm ? 'A warm-up round: ten words at your level' : st.next ? 'Your next step' : 'Not played yet · you can play it now')));
       (st.words || []).forEach(function (id) { const w = api.word(id); if (w) chip(w); });
       card.appendChild(chips);
       if (st.can) {
-        go.textContent = st.done ? 'Play ' + (st.warm ? 'the warm-up' : 'step ' + it.name) + ' again' : st.warm ? 'Start the warm-up' : 'Start step ' + it.name;
+        go.textContent = st.done ? (st.warm ? T('Play the warm-up again') : T('Play step {n} again', { n: it.name })) : st.warm ? T('Start the warm-up') : T('Start step {n}', { n: it.name });
         go.addEventListener('click', function () { close(); api.startStep(it.id); });
-      } else { go.textContent = 'Playing now'; go.disabled = true; }
+      } else { go.textContent = T('Playing now'); go.disabled = true; }
       card.appendChild(go);
     }
   }
@@ -432,11 +435,11 @@
     if (box && box.isConnected) return true;
     if (doc.activeElement && doc.activeElement.blur) doc.activeElement.blur();
     const wait = h('div', 'kwm');
-    wait.appendChild(h('div', 'kwm-msg', 'Drawing the map…'));
+    wait.appendChild(h('div', 'kwm-msg', T('Drawing the map…')));
     doc.body.appendChild(wait);
     load(function (m) {
       wait.remove();
-      if (!m) { root.alert && root.alert('The map could not be loaded.'); return; }
+      if (!m) { root.alert && root.alert(T('The map could not be loaded.')); return; }
       if (M !== m || !box) { M = m; build(); }
       doc.body.appendChild(box);
       root.addEventListener('keydown', keys, true);

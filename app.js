@@ -1,6 +1,8 @@
 // KeyWord interface: keyboard-driven question loop, feedback marking, voice, word lists and settings.
 (function () {
   'use strict';
+  // The game's texts in the player's language (ui-de.js): English unless the course says otherwise.
+  const T = window.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
   // The course being learned (course.js): German, or Hebrew for an English speaker. Until a
   // flag has been picked on a first visit, nothing starts.
   const CO = window.KW_COURSE || { id: 'de', he: false, name: 'German', store: 'keyword.v1' };
@@ -52,7 +54,8 @@
   const STORE = CO.store;
   const RESET_V = window.KW_RESET || 1;
   // Texts of the game name the language that is learned; the German-only remarks go.
-  function tx(s) {
+  function tx(s, spoken) {   // spoken: said by an English voice, never translated
+    if (typeof s === 'string' && !spoken) s = T(s);
     return !ONE || typeof s !== 'string' ? s : s.replace(/German/g, LNAME).replace(/GERMAN/g, LNAME.toUpperCase()).replace(/\(der, die, das\)/, ES ? '(el, la)' : EL ? '(ο, η, το)' : '')
       .replace(/: article, capitals and umlauts,/, ',').replace(/ \(umlauts included, capitals aside\)/, '');
   }
@@ -389,7 +392,7 @@
     voices.forEach(function (v) {
       const o = document.createElement('option');
       o.value = v.voiceURI;
-      o.textContent = v.name + ' (' + v.lang + ')' + (v.localService ? ' · on this PC, starts at once' : ' · online, short delay');
+      o.textContent = v.name + ' (' + v.lang + ')' + T(v.localService ? ' · on this PC, starts at once' : ' · online, short delay');
       select.appendChild(o);
     });
     const v = currentVoice();
@@ -845,6 +848,7 @@
   let mode = 'idle';      // 'intro' | 'question' | 'feedback' | 'idle'
   let current = null;     // { word, dir }
   let flash = '';
+  let goEn = 'check';   // the go button's word in English (it is shown in the player's language)
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -877,13 +881,13 @@
       return d;
     };
     const fr = E.friends(data.state, data.params);
-    tile('★ ' + s.mastered, s.mastered === 1 ? 'close friend' : 'close friends', 's-close', 'Words you know in both directions. Open the list', function () { openWords('mastered'); });
-    tile(fr, fr === 1 ? 'friend' : 'friends', 's-friends', 'Words you know at ' + pct(data.params.friendAt) + ' or more in every direction, close friends included: the size of your vocabulary');
-    if (s.refresh > 0) tile(s.refresh, 'lost touch', 's-rusty', 'Close friends once, faded with time since.');
+    tile('★ ' + s.mastered, T(s.mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
+    tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words you know at {p} or more in every direction, close friends included: the size of your vocabulary', { p: pct(data.params.friendAt) }));
+    if (s.refresh > 0) tile(s.refresh, T('lost touch'), 's-rusty', T('Close friends once, faded with time since.'));
     // How far the vocabulary of the current mode is mastered: only that one.
     // How far the vocabulary of the current mode is known: friends and above, in that mode only.
     const isIn = function (id) { return data.state.introduced.indexOf(id) >= 0 && E.isFriend(data.state, id, data.params); };
-    let share, count, what = 'the A1 vocabulary';
+    let share, count, what = 'A1 vocabulary';
     if (data.mode === 'a1' && !ONE) {
       const got = WORDS.filter(function (w) { return w.lvl === 'A1' && isIn(w.id); }).length;
       share = s.a1Total > 0 ? Math.min(100, 100 * got / s.a1Total) : 0;
@@ -894,21 +898,21 @@
       const done = ids.filter(isIn).length;
       share = ids.length ? 100 * done / ids.length : 0;
       count = done + '/' + ids.length;
-      what = ONE ? 'the ' + LNAME + ' vocabulary' : data.mode === 'a2' ? 'the A2 vocabulary' : 'your class vocabulary';
+      what = ONE ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : 'class vocabulary';
     }
-    tile((share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%', 'of ' + what.replace('the ', '').replace('your ', '') + ' · ' + count, 's-share', 'Friends and close friends out of all words of this mode');
+    tile((share >= 10 ? Math.round(share) : Math.round(share * 10) / 10) + '%', T('of ' + what) + ' · ' + count, 's-share', T('Friends and close friends out of all words of this mode'));
     $('barFill').style.width = Math.min(100, share) + '%';
 
     const pool = $('pool');
     pool.textContent = '';
     if (flash) { debugLog('Message', [flash]); flash = ''; }   // messages of the game go to the details pane only
-    let line = 'Playing vocabulary of ' + s.pool + (s.pool === 1 ? ' word' : ' words');
-    if (s.wave) line += ' · ' + s.wave.next + ' more join with the next wave';
-    else if (!(s.remaining > 0)) line += data.mode === 'class' ? ' · every class word is in play' : data.mode === 'a2' ? ' · every A2 word is in play' : ' · every word of the list is in play';
+    let line = T(s.pool === 1 ? 'Playing vocabulary of {n} word' : 'Playing vocabulary of {n} words', { n: s.pool });
+    if (s.wave) line += T(' · {n} more join with the next wave', { n: s.wave.next });
+    else if (!(s.remaining > 0)) line += T(data.mode === 'class' ? ' · every class word is in play' : data.mode === 'a2' ? ' · every A2 word is in play' : ' · every word of the list is in play');
     pool.appendChild(document.createTextNode(line));
     renderMeters(s);
     renderOffer();
-    $('openSettings').textContent = data.group ? 'leave the round' : 'settings';
+    $('openSettings').textContent = T(data.group ? 'leave the round' : 'settings');
     $('keyIgnore').hidden = !ignorable();
     if (data.debug) { const at = $('debug').scrollTop; renderDebug(); $('debug').scrollTop = at; }
   }
@@ -998,12 +1002,12 @@
     if (matchOn()) matchFit();   // the bar under the card takes room from a matching board
     if (g) {   // a group round: how close it is to its end, in a bar of its own under the card
       $('meters').hidden = true;
-      $('gbName').textContent = g.title;
+      $('gbName').textContent = T(g.title);
       $('gbPct').textContent = pct(g.progress);
       $('gbFill').style.width = Math.round(100 * g.progress) + '%';
       bar.classList.toggle('full', g.progress >= 1);
       const open = groupOpenCards(g).length;
-      $('gbNote').textContent = (open ? open + ' of ' + g.cards.length + ' cards not familiar enough yet' : 'Every card is familiar enough now') + ' · Esc leaves, progress is kept';
+      $('gbNote').textContent = (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
       return;
     }
     const l = lights(s);
@@ -1015,20 +1019,20 @@
     $('mbBall').style.left = Math.round(100 * (m === null ? 0.5 : m)) + '%';
     $('mbPct').textContent = m === null ? '–' : pct(m);
     $('mbMark').style.left = Math.round(100 * p.momentumNew) + '%';
-    mb.title = 'Right first answers among your last ' + data.mom.hist.length + ' regular cards. New words need ' + pct(p.momentumNew) + ' (the mark).';
-    $('mbNote').textContent = m === null ? 'Breaking the ice: ' + data.mom.hist.length + ' of 10 answers' : m >= p.momentumNew ? 'Life of the party: ready to meet new strangers' : m < p.focusBelow ? 'Awkward silence: more time with the ones you know least, no new strangers for now' : 'Good company: a little more and new strangers join';
-    if (!(s.remaining > 0) && !s.wave) meter('mConf', 'New words', 1, 0, 'all in play', 'is-good');
-    else meter('mConf', 'New words', l.need > 0 ? l.avg / l.need : 1, 0, pct(l.avg) + ' of ' + pct(l.need) + (l.avg >= l.need ? ' ✓' : ''), l.avg >= l.need ? 'is-good' : '');
-    $('mConf').title = 'Average confidence of your newest words, against what new words need.';
+    mb.title = T('Right first answers among your last {n} regular cards. New words need {p} (the mark).', { n: data.mom.hist.length, p: pct(p.momentumNew) });
+    $('mbNote').textContent = m === null ? T('Breaking the ice: {n} of 10 answers', { n: data.mom.hist.length }) : T(m >= p.momentumNew ? 'Life of the party: ready to meet new strangers' : m < p.focusBelow ? 'Awkward silence: more time with the ones you know least, no new strangers for now' : 'Good company: a little more and new strangers join');
+    if (!(s.remaining > 0) && !s.wave) meter('mConf', T('New words'), 1, 0, T('all in play'), 'is-good');
+    else meter('mConf', T('New words'), l.need > 0 ? l.avg / l.need : 1, 0, T('{a} of {b}', { a: pct(l.avg), b: pct(l.need) }) + (l.avg >= l.need ? ' ✓' : ''), l.avg >= l.need ? 'is-good' : '');
+    $('mConf').title = T('Average confidence of your newest words, against what new words need.');
     let text = '';
     if (!(s.remaining > 0) && !s.wave) text = '';
-    else if (l.blocked) text = 'New words wait · ' + s.unfinished + (s.unfinished === 1 ? ' word is not a close friend' : ' words are not close friends') + ' yet, the limit is ' + Math.round(p.maxLearning);
+    else if (l.blocked) text = T(s.unfinished === 1 ? 'New words wait · {n} word is not a close friend yet, the limit is {m}' : 'New words wait · {n} words are not close friends yet, the limit is {m}', { n: s.unfinished, m: Math.round(p.maxLearning) });
     else if (l.conf && !l.mom && p.valveRight > 0) {
       const left = Math.max(1, Math.round(p.valveRight - data.mom.valve));
-      text = 'Momentum holds new words back · they come anyway after ' + left + ' more right ' + (left === 1 ? 'answer' : 'answers');
+      text = T(left === 1 ? 'Momentum holds new words back · they come anyway after {n} more right answer' : 'Momentum holds new words back · they come anyway after {n} more right answers', { n: left });
     }
-    else if (!l.conf) text = 'New words come when your newest words average ' + pct(l.need) + ' · now ' + pct(l.avg);
-    else if (!l.mom) text = 'New words wait for more momentum';
+    else if (!l.conf) text = T('New words come when your newest words average {a} · now {b}', { a: pct(l.need), b: pct(l.avg) });
+    else if (!l.mom) text = T('New words wait for more momentum');
     note.textContent = text;
   }
 
@@ -1040,8 +1044,8 @@
   function showClassMode() {
     if (ONE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', LNAME); return; }
     const btn = $('toggleClassMode');
-    btn.textContent = 'mode: ' + MODE_NAME[data.mode];
-    btn.title = 'Switch between A1, A2 and class words';
+    btn.textContent = T('mode: {m}', { m: T(MODE_NAME[data.mode]) });
+    btn.title = T('Switch between A1, A2 and class words');
     btn.className = data.mode !== 'a1' ? 'on' : '';
     const brand = document.querySelector('.brand');
     if (brand) { if (data.mode === 'a1') brand.removeAttribute('data-mode'); else brand.setAttribute('data-mode', MODE_NAME[data.mode] + ' mode'); }
@@ -1124,8 +1128,8 @@
   function rankBadge(rk, word, dir) {
     const badge = el('span', 'badge rank-' + rk);
     if (RANK_MARK[rk]) badge.appendChild(el('i', '', RANK_MARK[rk]));
-    badge.appendChild(document.createTextNode(RANK[rk]));
-    badge.title = RANK_TIP[rk];
+    badge.appendChild(document.createTextNode(T(RANK[rk])));
+    badge.title = T(RANK_TIP[rk]);
     return badge;
   }
   // The name stands in the bottom left corner of the card, set into it like the flag.
@@ -1142,8 +1146,8 @@
     tab.hidden = !rk;
     if (!rk) return;
     tab.className = 'rank-tab rank-' + rk;
-    tab.textContent = (RANK_MARK[rk] ? RANK_MARK[rk] + ' ' : '') + RANK[rk];
-    tab.title = RANK_TIP[rk];
+    tab.textContent = (RANK_MARK[rk] ? RANK_MARK[rk] + ' ' : '') + T(RANK[rk]);
+    tab.title = T(RANK_TIP[rk]);
     if (!old) return;
     old.removeAttribute('id');
     old.classList.add('rank-ghost');
@@ -1226,8 +1230,8 @@
     return f;
   }
   function setSub(text, retry) {
+    if (document.body.classList.contains('phone') && typeof text === 'string') text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
     text = tx(text);
-    if (document.body.classList.contains('phone')) text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
@@ -1309,7 +1313,7 @@
     current = { word: word, artq: true, dir: 'e2d', practice: true };
     flag('de');
     setCard('is-art');
-    $('label').textContent = ES ? 'el or la?' : EL ? 'ο, η or το?' : 'der, die or das?';
+    $('label').textContent = T(ES ? 'el or la?' : EL ? 'ο, η or το?' : 'der, die or das?');
     $('prompt').textContent = word.de;
     setSub(COARSE ? 'Tap its article' : ES ? 'Tap its article, or press 1 or 2' : 'Tap its article, or press 1, 2 or 3');
     $('answerArea').hidden = true;
@@ -1337,7 +1341,7 @@
     }
     mode = 'feedback';
     setCard(current.artMiss ? 'is-almost was-art' : 'is-correct was-art');
-    $('label').textContent = ES ? 'el or la?' : EL ? 'ο, η or το?' : 'der, die or das?';
+    $('label').textContent = T(ES ? 'el or la?' : EL ? 'ο, η or το?' : 'der, die or das?');
     $('artPick').querySelectorAll('button').forEach(function (b) {
       b.disabled = true;
       b.className = 'ap-' + (b.dataset.c || b.dataset.a) + (b.dataset.a === word.art ? ' right' : / wrong/.test(b.className) ? ' wrong' : ' off');
@@ -1375,7 +1379,7 @@
     if (heardStep()) { renderStats(); return; }
     const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode) : [];
     if (added.length) data.mom.valve = 0;
-    flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
+    flash = added.length && data.state.q > 0 ? T('{n} new words added.', { n: added.length }) : '';
     if (notice) { flash = notice; notice = ''; }
     const quest = adventureCard();
     if (data.adv.summary) { flash = data.adv.summary; data.adv.summary = ''; }
@@ -1452,7 +1456,7 @@
       mode = 'idle';
       flag('');
       $('label').textContent = '';
-      $('prompt').textContent = 'No words to practice';
+      $('prompt').textContent = T('No words to practice');
       setSub('');
       $('answerArea').hidden = true;
       setPhase('off');
@@ -1480,7 +1484,7 @@
     $('umlauts').hidden = !german || HE || (ONE && COARSE);
     input.value = '';
     $('copyMsg').textContent = '';
-    input.placeholder = document.body.classList.contains('phone') ? tx(placeholder).replace(/ · or Enter to [a-z ]+$/, '').replace(/\bEnter\b/g, 'Continue') : tx(placeholder);   // the phone's button already says Skip or Continue
+    input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
     input.lang = german ? FL : 'en';
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : 'en');
     $('gkb').classList.toggle('en-typing', !german);   // the umlaut and article keys fade while English is typed
@@ -1503,7 +1507,7 @@
     current = { word: word, dir: null, stage: 'guess' };
     setCard('is-new');
     flag('de');
-    $('label').textContent = word.fn ? 'New function word' : 'New word · ' + (word.topic || 'General');
+    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
     $('prompt').textContent = E.display(word);
     translit(word);
     setSub('');   // the box says it: a guess at the meaning
@@ -1529,8 +1533,8 @@
       chime();
       setCard('is-new is-known-new');
       const label = $('label');
-      label.textContent = 'New word · ';
-      label.appendChild(el('span', 'knew', '✓ New friend'));
+      label.textContent = T('New word · ');
+      label.appendChild(el('span', 'knew', T('✓ New friend')));
     }
     showIcon(word);
     setSub(meanings(word));
@@ -1558,7 +1562,7 @@
     $('label').textContent = tx(listen ? 'Listening · German → English' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
     // Position inside the current run of one direction, such as "2/5".
     const runLength = Math.round(data.params.directionRun), run = data.state.run;
-    if (activeGroup()) $('label').textContent = 'Group · ' + $('label').textContent;
+    if (activeGroup()) $('label').textContent = T('Group · ') + $('label').textContent;
     else if (runLength > 0 && run && run.dir === dir && run.left > 0) {
       $('label').textContent += ' · ' + (runLength - run.left + 1) + '/' + runLength;
     }
@@ -1570,7 +1574,7 @@
     rankTab(rk);
     $('prompt').textContent = listen ? '🔊' : toGerman ? meanings(word) : E.display(word);
     if (listen) $('prompt').classList.add('listening');
-    $('prompt').title = listen ? 'Play it again' : '';
+    $('prompt').title = listen ? T('Play it again') : '';
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
     // a word that keeps coming back: one line says why (at most once every few minutes)
     lately.push(word.id);
@@ -1583,7 +1587,7 @@
       $('sub').className = 'sub coach';
       current.fadeTold = true;
     }
-    showAnswerBox(toGerman, toGerman ? (word.art ? 'German, with ' + ARTS.slice(0, EL ? 3 : ARTS.length).join(' / ') : 'In German') : 'In English');
+    showAnswerBox(toGerman, toGerman ? (word.art ? T('German, with {a}', { a: ARTS.slice(0, EL ? 3 : ARTS.length).join(' / ') }) : 'In German') : 'In English');
     goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
@@ -1599,7 +1603,7 @@
   function typedRow(r, showMarks) {
     const row = $('typedRow');
     row.textContent = '';
-    if (r.empty) { row.appendChild(el('span', 'none', 'no answer')); return; }
+    if (r.empty) { row.appendChild(el('span', 'none', T('no answer'))); return; }
     if (r.typedArticle) row.appendChild(el('span', r.articleWrong ? 'bad' : '', r.typedArticle + ' '));
     else if (r.articleMissing) row.appendChild(el('span', 'bad', '___ '));
     if (!showMarks) { row.appendChild(el('span', 'extra', r.typed)); return; }
@@ -1671,14 +1675,14 @@
         $('prompt').textContent = E.display(word);
         $('prompt').title = '';
         $('label').firstChild.textContent = tx('German → English');
-        setSub('Yes, that is the German word' + (de.grade === 'almost' ? ' (check its spelling above)' : '') + '. Now type its English meaning');
+        setSub(de.grade === 'almost' ? 'Yes, that is the German word (check its spelling above). Now type its English meaning' : 'Yes, that is the German word. Now type its English meaning');
         $('answer').value = '';
         paintMarks();
         return;
       }
     }
     if (r.grade === 'retry') {
-      setSub('“' + E.display(r.synonym) + '” fits the meaning too, but another word is wanted here. Try again.', true);
+      setSub(T('“{w}” fits the meaning too, but another word is wanted here. Try again.', { w: E.display(r.synonym) }), true);
       $('answer').select();
       return;
     }
@@ -1781,7 +1785,7 @@
     // only a typed German/Hebrew/... answer is said; a German → English card said its word when it started, nothing follows).
     // After the answer sound, never before it: on a phone the answer sound used to stop the word that had just started.
     if (!voice && toGerman) say(word);
-    $('typedKey').textContent = voice ? 'You said' : 'You typed';
+    $('typedKey').textContent = T(voice ? 'You said' : 'You typed');
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(secondTry ? 'Correct on the second try' + (hinted ? ', with a hint' : '') : hinted && r.grade === 'correct' ? 'Correct with a hint' : englishSlip ? 'Correct · English spelling slip, full credit' : r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Almost' : (r.empty ? 'Here it is' : 'Not quite'));
@@ -1807,16 +1811,15 @@
       if (word.tr) say.appendChild(el('i', '', word.tr));
       if (say.childNodes.length) $('correctRow').appendChild(say);
     }
-    if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', 'Typed as it sounds, in Latin letters. In Hebrew letters: ' + word.de));
+    if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', T('Typed as it sounds, in Latin letters. In Hebrew letters: ') + word.de));
     if (r.confusedWith) {
       const other = r.confusedWith;
-      notes.appendChild(el('div', '', '“' + (toGerman ? E.display(other) : other.en[0]) + '” is a different word: ' +
-        (toGerman ? meanings(other) : E.display(other)) + '.'));
+      notes.appendChild(el('div', '', T('“{a}” is a different word: {b}.', { a: toGerman ? E.display(other) : other.en[0], b: toGerman ? meanings(other) : E.display(other) })));
     }
     if (r.articleWrong || r.articleMissing) artSchedule(word);   // its article is asked again in a few cards
-    if (r.articleWrong) notes.appendChild(el('div', '', 'The article is ' + word.art + '.'));
-    if (r.articleMissing) notes.appendChild(el('div', '', 'The article is missing: ' + word.art + '.'));
-    if (r.caseWrong) notes.appendChild(el('div', '', 'Check the capital letters: nouns start with a capital, other words do not.'));
+    if (r.articleWrong) notes.appendChild(el('div', '', T('The article is {a}.', { a: word.art })));
+    if (r.articleMissing) notes.appendChild(el('div', '', T('The article is missing: {a}.', { a: word.art })));
+    if (r.caseWrong) notes.appendChild(el('div', '', T('Check the capital letters: nouns start with a capital, other words do not.')));
     // A step on the ladder is told on the card.
     const rankNow = rankWas ? E.rank(data.state, word.id, dir, data.params) : '';
     if (rankNow) rankTab(rankNow, rankNow !== rankWas);
@@ -3228,9 +3231,9 @@
     current = { group: info };
     flag('');
     setCard('is-group');
-    $('label').textContent = info.kind === 'verb' ? 'Verb tenses' : 'Word group';
-    $('prompt').textContent = info.title;
-    setSub(info.size + ' · ' + pct(info.progress) + ' known' + '');
+    $('label').textContent = T(info.kind === 'verb' ? 'Verb tenses' : 'Word group');
+    $('prompt').textContent = T(info.title);
+    setSub(T('{s} · {p} known', { s: info.size, p: pct(info.progress) }));
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -3241,7 +3244,7 @@
       const vp = vsplit(info.id);
       VTENSES.forEach(function (t, k) {
         const done = vpartDone(vp.v, k);
-        list.appendChild(el('span', 'gc-chip' + (done ? ' gc-done' : k === vp.p ? ' gc-now' : ''), (done ? '✓ ' : '') + (k + 1) + ' · ' + VNAMES[t]));
+        list.appendChild(el('span', 'gc-chip' + (done ? ' gc-done' : k === vp.p ? ' gc-now' : ''), (done ? '✓ ' : '') + (k + 1) + ' · ' + T(VNAMES[t])));
       });
     }
     else info.words.slice(0, 12).forEach(function (id) {
@@ -3253,7 +3256,7 @@
     });
     if (info.kind !== 'verb' && info.words.length > 12) list.appendChild(el('span', 'gc-chip gc-more', '+' + (info.words.length - 12)));
     box.appendChild(list);
-    const go = el('button', 'gc-go', info.kind === 'verb' ? 'Practice ' + VNAMES[VTENSES[vsplit(info.id).p]].toLowerCase() : 'Practice this group');
+    const go = el('button', 'gc-go', info.kind === 'verb' ? T('Practice ' + VNAMES[VTENSES[vsplit(info.id).p]].toLowerCase()) : T('Practice this group'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); groupCardGo(); });
     box.appendChild(go);
@@ -3306,7 +3309,7 @@
     const sub = $('sub'), html = sub.innerHTML, cls = sub.className;
     let h = sub.getBoundingClientRect().height;
     sub.className = 'sub gold';
-    texts.forEach(function (t) { sub.textContent = t; h = Math.max(h, sub.getBoundingClientRect().height); });
+    texts.forEach(function (t) { sub.textContent = T(t, { n: 9 }); h = Math.max(h, sub.getBoundingClientRect().height); });
     sub.innerHTML = html;
     sub.className = cls;
     if (h) sub.style.minHeight = Math.ceil(h) + 'px';
@@ -3325,7 +3328,7 @@
     $('groupCard').hidden = true;   // one stage at a time: the tense chooser that opened this board goes (its round may start right here)
     $('artPick').hidden = true;
     flag('de');
-    $('label').textContent = VNAMES[VTENSES[vp.p]] + ' · ' + (kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 ? ' · ' + (round + 1) + ' of 2' : '');
+    $('label').textContent = T(VNAMES[VTENSES[vp.p]]) + ' · ' + T(kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 ? ' · ' + T('{a} of {b}', { a: round + 1, b: 2 }) : '');
     $('prompt').textContent = w ? E.display(w) : id;
     setSub(w ? meanings(w) : '');
     $('sub').className = 'sub gold';
@@ -3347,9 +3350,9 @@
           if (seen[f].ok.indexOf(t) < 0) seen[f].ok.push(t);
         });
       });
-      places = tenses.map(function (t) { return { key: t, name: VNAMES[t], many: true }; });
+      places = tenses.map(function (t) { return { key: t, name: T(VNAMES[t]), many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || '', many: false }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
@@ -3377,7 +3380,7 @@
     box.hidden = false;
     document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
     goLabel('skip');
-    subHold(['All in place!', 'Done, with one slip.', '9 slips · again soon.', '9 slips · back next time.']);   // one short line each: the board keeps its room
+    subHold(['All in place!', 'Done, with one slip.', '{n} slips · again soon.', '{n} slips · back next time.']);   // one short line each: the board keeps its room
   }
   function sortPick(it) {
     const s = current && current.sort;
@@ -3490,8 +3493,8 @@
     const pass = s.miss <= allowed;
     let line;
     if (pass) { st.done[s.kind] = true; line = s.miss ? 'Done, with one slip.' : 'All in place!'; }
-    else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · again soon.'; }
-    else { sortSkipped[tag] = true; line = s.miss + ' slips · back next time.'; }
+    else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = T('{n} slips · again soon.', { n: s.miss }); }
+    else { sortSkipped[tag] = true; line = T('{n} slips · back next time.', { n: s.miss }); }
     save();
     ringAfter(s.said);
     mode = 'sorted';
@@ -3584,7 +3587,7 @@
       const list = verbList(vp.v);
       cards = vslots(vp.p).map(function (i) { return { i: i, v: +list[i] || 0 }; });
       title = 'Tenses of ' + vp.v;
-      size = 'Part ' + (vp.p + 1) + ' of 3 · ' + VNAMES[VTENSES[vp.p]] + ' · ' + cards.length + ' forms';
+      size = T('Part {a} of 3 · {t} · {n} forms', { a: vp.p + 1, t: T(VNAMES[VTENSES[vp.p]]), n: cards.length });
     } else {
       const g = groupById[id];
       if (!g) return null;
@@ -3604,7 +3607,7 @@
         cards.push({ id: 'qa' + j, ss: 'q' + j, part: 'reply', dir: 'e2d', v: ssDone(id, 'q' + j, 'reply') ? t : ssPart(id, 'q' + j, 'reply').r ? t / 2 : 0 });
       });
       title = g.name;
-      size = words.length + ' words' + (g.sents ? ' · ' + g.sents.length + ' sentences' : '');
+      size = T('{n} words', { n: words.length }) + (g.sents ? T(' · {n} sentences', { n: g.sents.length }) : '');
     }
     const progress = cards.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / cards.length;
     return { kind: kind, id: id, key: kind + ':' + id, title: title, size: size, cards: cards, progress: progress, words: words };
@@ -3625,7 +3628,7 @@
     $('groupCard').hidden = true; $('artPick').hidden = true;   // one stage at a time
     mode = 'sort';
     flag('de');
-    $('label').textContent = info.title.replace(/^Step \d+ · |^Warm-up · /, '') + (part || ' · match');
+    $('label').textContent = T(info.title).replace(/^(Step|Schritt) \d+ · |^(Warm-up|Aufwärmen) · /, '') + T(part || ' · match');
     $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
     setSub(data.matchHint ? '' : 'Drag each word onto its meaning');   // said the first time only
@@ -3827,7 +3830,7 @@
     $('groupCard').hidden = true; $('artPick').hidden = true; $('verbSort').hidden = true;
     mode = 'pic';
     flag('de');
-    $('label').textContent = set.single ? 'Picture · which word is it?' : 'Picture · tap what you see';
+    $('label').textContent = T(set.single ? 'Picture · which word is it?' : 'Picture · tap what you see');
     $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
     setSub('');
@@ -4075,7 +4078,7 @@
     if (right || (current && current.ssSlips)) chime(); else nope();
     setSub('');   // the result on the card itself: the sentence, green
     $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
-    $('sub').appendChild(el('span', 'ss-v', right ? '✓ Right' : '✗ Not quite · it is'));
+    $('sub').appendChild(el('span', 'ss-v', T(right ? '✓ Right' : '✗ Not quite · it is')));
     $('sub').appendChild(el('span', 'ss-right', text));
     if (extra) $('sub').appendChild(el('span', 'ss-en', extra));
     goLabel('next');
@@ -4085,7 +4088,7 @@
   }
   function ssCard(gid, cls, label) {
     setCard(cls); $('feedback').hidden = true;
-    $('label').textContent = groupById[gid].name + ' · ' + label;
+    $('label').textContent = T(groupById[gid].name) + ' · ' + T(label);
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -4096,7 +4099,7 @@
   function ssEar(text) {
     $('prompt').textContent = '🔊';
     $('prompt').classList.add('listening');
-    $('prompt').title = 'Play it again';
+    $('prompt').title = T('Play it again');
     $('prompt').onclick = function (e) { e.stopPropagation(); ssSay(text); };
     setTimeout(function () { ssSay(text); }, 250);
   }
@@ -4148,7 +4151,7 @@
         if (slips) {
           ver.className = 'sub ss-verdict ok ord-said';
           const v = ver.querySelector('.ss-v');
-          if (v) v.textContent = '✓ Done · ' + slips + (slips > 1 ? ' slips' : ' slip');
+          if (v) v.textContent = T(slips > 1 ? '✓ Done · {n} slips' : '✓ Done · {n} slip', { n: slips });
         }
         box.appendChild(ver);
         ssSay(answer);
@@ -4180,7 +4183,7 @@
     ssCard(gid, 'is-sort', 'answer what you hear');
     flag('de');
     ssEar(q[0]);
-    setSub('Someone says this to you. Answer: ' + a[1]);
+    setSub(T('Someone says this to you. Answer: {a}', { a: a[1] }));
     $('sub').className = 'sub';
     ssTiles(gid, 'q' + j, 'reply', a[0]);
   }
@@ -4305,8 +4308,8 @@
     save();
     // the round opens with its own screen: what it is, its words, how it goes
     if (window.KW_SUMMARY) {   // at once, before its first card shows
-      window.KW_SUMMARY({ title: g.name, sub: (g.about || '') + (steps.length > 1 ? ' (' + (k + 1) + ' of ' + steps.length + ')' : ''),
-        ids: g.words, button: k > 0 ? 'Next step' : 'Start', done: g.id === 'starter7' && !data.me ? askName : null });
+      window.KW_SUMMARY({ title: T(g.name), sub: T(g.about || '') + (steps.length > 1 ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''),
+        ids: g.words, button: T(k > 0 ? 'Next step' : 'Start'), done: g.id === 'starter7' && !data.me ? askName : null });
     }
     return groupStep();
   }
@@ -4316,16 +4319,16 @@
     const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), inp = document.createElement('input');
     over.className = 'round-end kw-level';
     box.className = 're-box';
-    h.textContent = 'What is your name?';
+    h.textContent = T('What is your name?');
     sub.className = 're-sub';
-    sub.textContent = 'You will say "My name is …" with your own name.' + (HE || EL || RU ? ' Write it in ' + LNAME + ' letters.' : '') + ' It stays on this device.';
+    sub.textContent = T('You will say "My name is …" with your own name.') + (HE || EL || RU ? T(' Write it in {l} letters.', { l: LNAME }) : '') + T(' It stays on this device.');
     inp.type = 'text';
     inp.className = 'kw-name';
     inp.maxLength = 30;
     inp.dir = HE ? 'rtl' : 'auto';
     inp.lang = FL;
     inp.setAttribute('autocomplete', 'off');
-    const row = el('div', 're-row'), ok = el('button', '', 'Use my name'), skip = el('button', 'quiet', 'Skip');
+    const row = el('div', 're-row'), ok = el('button', '', T('Use my name')), skip = el('button', 'quiet', T('Skip'));
     ok.type = skip.type = 'button';
     const close = function (name) {
       data.me = { name: String(name || '').trim().replace(/\s+/g, ' ').slice(0, 30) };
@@ -4353,9 +4356,9 @@
     over.className = 'round-end kw-level';
     over.setAttribute('role', 'dialog');
     box.className = 're-box';
-    h.textContent = 'How much ' + LNAME + ' do you know?';
+    h.textContent = T('How much {l} do you know?', { l: LNAME });
     sub.className = 're-sub';
-    sub.textContent = again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.';
+    sub.textContent = T(again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.');
     box.appendChild(h); box.appendChild(sub);
     const mine = Math.round(E.skillOf(data.state, data.params) * 10) / 10;
     (again ? [['Keep my level · ' + mine, 'As found from your play so far', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
@@ -4363,8 +4366,8 @@
       b.type = 'button';
       b.className = 'kw-lv';
       b.innerHTML = '<b></b><span></span>';
-      b.firstChild.textContent = o[0];
-      b.lastChild.textContent = o[1];
+      b.firstChild.textContent = T(o[0]);
+      b.lastChild.textContent = T(o[1]);
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         data.needStart = false;
@@ -4499,7 +4502,7 @@
     if (st.done) { data.group.replay = true; if (data.ss) delete data.ss[g.id]; }   // played again: every card once more, the sentences too
     if (data.gclean) delete data.gclean['words:' + g.id];
     save();
-    if (window.KW_SUMMARY) window.KW_SUMMARY({ title: g.name + (st.done ? ' · again' : ''), sub: g.about || '', ids: g.words, button: 'Start' });
+    if (window.KW_SUMMARY) window.KW_SUMMARY({ title: T(g.name) + (st.done ? T(' · again') : ''), sub: T(g.about || ''), ids: g.words, button: T('Start') });
     if (!groupStep()) next();
     return true;
   }
@@ -4514,7 +4517,7 @@
       return { id: v, text: mapText(w), en: (w.en || [])[0] || '', state: vpartDone(v, p) ? 'close' : mixing || (playing && playing.v === v && playing.p === p) ? 'met' : 'new' };
     });
     const done = verbs.filter(function (x) { return x.state === 'close'; }).length, nx = verbs.find(function (x) { return x.state === 'new'; }) || verbs.find(function (x) { return x.state !== 'close'; });
-    return { p: p, name: VNAMES[VTENSES[p]], native: TENSE_NAMES[p] || '', n: verbs.length, done: done, progress: verbs.length ? done / verbs.length : 0,
+    return { p: p, name: T(VNAMES[VTENSES[p]]), native: TENSE_NAMES[p] || '', n: verbs.length, done: done, progress: verbs.length ? done / verbs.length : 0,
       verbs: verbs, next: nx ? { id: nx.id, text: nx.text } : null, open: vs.length >= GRAMMAR_OPENS, need: GRAMMAR_OPENS, have: vs.length };
   }
   function mapTenseGo(p) {
@@ -4574,7 +4577,7 @@
     const at = function (info) { return seen[info.key] === undefined ? -1e9 : seen[info.key]; };
     return at(verb) <= at(grp) ? verb : grp;
   }
-  function chip(text) { return el('span', 'go-chip', text); }
+  function chip(text) { return el('span', 'go-chip', T(text)); }
   function iconOf(id) { const f = ICONS[id]; return f ? 'icons/' + f + '.png' : ''; }
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
@@ -4593,11 +4596,11 @@
     offerKey = key;
     box.textContent = '';
     box.appendChild(el('span', 'go-arrow', '↓'));
-    box.appendChild(el('span', 'go-name', offer.title + ' · ' + pct(offer.progress)));
+    box.appendChild(el('span', 'go-name', T(offer.title) + ' · ' + pct(offer.progress)));
     const line = el('span', 'go-line');
-    line.appendChild(document.createTextNode('Press '));
+    line.appendChild(document.createTextNode(T('Press ')));
     line.appendChild(el('kbd', '', '↓'));
-    line.appendChild(document.createTextNode(offer.kind === 'verb' ? ' to practice these tenses' : ' to practice the group'));
+    line.appendChild(document.createTextNode(T(offer.kind === 'verb' ? ' to practice these tenses' : ' to practice the group')));
     box.appendChild(line);
     const meta = el('span', 'go-meta');
     if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
@@ -4621,14 +4624,14 @@
     if (voiceOn()) { stopVoice(); heardLine(''); }
     fastBar(0);
     preview = offer;
-    preview.back = { mode: mode, go: $('keyEnter').lastChild.textContent.trim(), tab: $('keyTab').hidden, hint: $('keyHint').hidden };
+    preview.back = { mode: mode, go: goEn, tab: $('keyTab').hidden, hint: $('keyHint').hidden };
     if (current) current.since = 0;   // the answers were on screen: no fast answer after this
     mode = 'preview';
     const panel = $('groupPanel'), inner = $('groupIn');
     inner.textContent = '';
     const head = el('div', 'gp-head');
-    head.appendChild(el('b', '', preview.title));
-    head.appendChild(el('span', '', preview.size + ' · ' + pct(preview.progress) + ' done'));
+    head.appendChild(el('b', '', T(preview.title)));
+    head.appendChild(el('span', '', T('{s} · {p} done', { s: preview.size, p: pct(preview.progress) })));
     inner.appendChild(head);
     const grid = el('div', 'gp-grid');
     const add = function (n, icon, main, sub, v, g) {
@@ -4652,20 +4655,20 @@
     }
     inner.appendChild(grid);
     const foot = el('div', 'gp-foot');
-    const go = el('button', 'gp-go', 'Start the round'), back = el('button', 'gp-back', 'Close');
+    const go = el('button', 'gp-go', T('Start the round')), back = el('button', 'gp-back', T('Close'));
     go.type = back.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); startRound(); });
     back.addEventListener('click', function (e) { e.stopPropagation(); foldPreview(); });
     foot.appendChild(go);
     foot.appendChild(back);
-    foot.appendChild(el('span', '', preview.kind === 'verb' ? 'Enter starts · ↑ folds it back' : 'Enter starts · ↑ folds it back · the words join your vocabulary'));
+    foot.appendChild(el('span', '', T(preview.kind === 'verb' ? 'Enter starts · ↑ folds it back' : 'Enter starts · ↑ folds it back · the words join your vocabulary')));
     inner.appendChild(foot);
     $('groupOffer').hidden = true;
     offerKey = '';
     $('keyHint').hidden = true;
     goLabel('start the round');
     $('keyTab').hidden = true;
-    $('openSettings').textContent = 'close';
+    $('openSettings').textContent = T('close');
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
   }
@@ -4781,21 +4784,21 @@
     const box = $('pastBox');
     pastAt = at;
     box.textContent = '';
-    const note = el('div', 'past-note', 'Previous card · ' + (past.length - at) + ' of ' + past.length + ' back · ');
+    const note = el('div', 'past-note', T('Previous card · {a} of {b} back · ', { a: past.length - at, b: past.length }));
     const older = el('kbd', '', '←'), newer = el('kbd', '', '→');
     older.addEventListener('click', function (e) { e.stopPropagation(); historyBack(); });   // the arrows can be tapped too
     newer.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); });
     note.appendChild(older);
-    note.appendChild(document.createTextNode(' older · '));
+    note.appendChild(document.createTextNode(T(' older · ')));
     note.appendChild(newer);
-    note.appendChild(document.createTextNode(at === past.length - 1 ? ' back to your card' : ' newer'));
+    note.appendChild(document.createTextNode(T(at === past.length - 1 ? ' back to your card' : ' newer')));
     box.appendChild(note);
     // the card of before keeps its look, but its big button leads back (on a phone it is the only one in sight)
     past[at].querySelectorAll('.big-go').forEach(function (b, k) {
       if (k > 0 || b.closest('[hidden]')) { b.style.display = 'none'; return; }
       b.disabled = false; b.tabIndex = 0;
       b.classList.remove('idk', 'asleep', 'wake', 'hint-glow', 'kb-breathe');
-      b.textContent = at === past.length - 1 ? 'Back to your card' : 'Newer';
+      b.textContent = T(at === past.length - 1 ? 'Back to your card' : 'Newer');
       if (!b.kwBack) { b.kwBack = true; b.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); }); }
     });
     box.appendChild(past[at]);
@@ -4818,7 +4821,7 @@
     const btn = el('button', 'flag past-add', '');
     btn.type = 'button';
     const inGame = !!E.card(data.state, word.id, 'd2e');
-    btn.textContent = inGame ? 'In your words' : 'Add to my words · A';
+    btn.textContent = T(inGame ? 'In your words' : 'Add to my words · A');
     btn.disabled = inGame;
     btn.addEventListener('click', function () { pastTake(node); });
     (node.querySelector('.notes') || node).appendChild(btn);
@@ -4835,10 +4838,10 @@
     renderStats();
     pastAdd(node);
     const b = node.querySelector('.past-add');
-    if (b) b.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
+    if (b) b.textContent = T('Added · starts at {p}', { p: pct(data.params.initialConfidence) });
     // the live card still asks for this word as an adventure: the game moves on from it
     if (current && current.adv && current.word && current.word.id === word.id) {
-      notice = E.display(word) + ' added to your words · starts at ' + pct(data.params.initialConfidence);
+      notice = T('{w} added to your words · starts at {p}', { w: E.display(word), p: pct(data.params.initialConfidence) });
       historyClose();
       next();
     }
@@ -4850,7 +4853,7 @@
     endHold();
     fastBar(0);
     if (current) current.since = 0;   // time spent looking back is not thinking time
-    pastBack = { mode: mode, go: $('keyEnter').lastChild.textContent.trim() };
+    pastBack = { mode: mode, go: goEn };
     mode = 'history';
     goLabel('back to your card');
     historyShow(past.length - 1, -72);
@@ -4894,7 +4897,7 @@
     const w = current.word;
     data.ignored[w.id] = true;
     rebuildWords();
-    notice = '“' + E.display(w) + '” is ignored from now on · take it back in the word list (F2), tab Ignored.';
+    notice = T('“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.', { w: E.display(w) });
     save();
     next();
   }
@@ -4902,7 +4905,7 @@
   function leaveRound() {
     if (!data.group) return;
     data.group = null;
-    notice = 'Group round left · its progress is kept.';
+    notice = T('Group round left · its progress is kept.');
     save();
     next();
   }
@@ -4974,17 +4977,17 @@
       data.group = null;
       if (info.kind === 'verb') {   // a part done: the next one is offered later, like any tense offer
         const vp = vsplit(info.id);
-        notice = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
+        notice = T('{t} of {v} done ✓', { t: T(VNAMES[VTENSES[vp.p]]), v: vp.v });
         if (data.vmix) delete data.vmix[info.id];
       } else {
-        notice = 'Group finished: ' + info.title + '.';
+        notice = T('Group finished: {t}.', { t: T(info.title) });
         const ids = info.words.slice();
         if (window.KW_SUMMARY) {   // the end screen of the rounds: the group's words with their meanings
           notice = '';
-          const sub = ids.length + ' words' + (at && window.KW_ROUND_MINUTES ? ' · done in ' + window.KW_ROUND_MINUTES(Date.now() - at) : '') + ' · they stay in your game';
+          const sub = T('{n} words', { n: ids.length }) + (at && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
           // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
           const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
-          window.KW_SUMMARY({ title: info.title + ' done!', sub: sub, ids: ids, extra: end && window.KW_MAP_OPEN ? { text: 'Explore the map', fn: openMap } : null });   // at once: the next card is never seen before it
+          window.KW_SUMMARY({ title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, extra: end && window.KW_MAP_OPEN ? { text: T('Explore the map'), fn: openMap } : null });   // at once: the next card is never seen before it
         }
       }
       save();
@@ -5308,7 +5311,7 @@
   }
   function adventureLabel(tries) {
     const a = data.adv, at = Math.min(a.total, a.total - a.queue.length + (tries ? 0 : 1));
-    return 'Adventure · ' + at + '/' + a.total + (tries ? ' · practice ' + tries + '/2' : '');
+    return T('Adventure · ') + at + '/' + a.total + (tries ? T(' · practice ') + tries + '/2' : '');
   }
   function showAdventure(word, tries) {
     if (!tries) cardSeen();
@@ -5323,7 +5326,7 @@
     setSub(tries ? 'Once more from memory: type the English meaning' : 'A word from outside your list. Guess the English meaning: right, and it joins your words');
     showAnswerBox(false, tries ? '' : 'Type your guess');
     if (tries) {   // on its practice card the word can be taken into the game without another guess
-      const add = el('button', 'flag adv-take', COARSE ? 'Add to my words' : 'Add to my words · F9');
+      const add = el('button', 'flag adv-take', T(COARSE ? 'Add to my words' : 'Add to my words · F9'));
       add.type = 'button';
       add.id = 'advTake';
       add.tabIndex = -1;
@@ -5351,7 +5354,7 @@
     }
     if (!right && !r.empty && tries < 2) a.retry = { id: word.id, tries: tries + 1 };   // "I don't know": nothing to practice, the adventure goes on
     const over = !a.retry && !a.queue.length;
-    if (over) a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
+    if (over) a.summary = T(a.won === 1 ? 'Adventure over · {a} of {b} word joined.' : 'Adventure over · {a} of {b} words joined.', { a: a.won, b: a.total }) + advChain();
     save();
 
     mode = 'feedback';
@@ -5362,7 +5365,7 @@
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(right ? 'Correct' : (r.empty ? 'Here it is' : 'Not quite'));
-    $('typedKey').textContent = voice ? 'You said' : 'You typed';
+    $('typedKey').textContent = T(voice ? 'You said' : 'You typed');
     const showMarks = !r.empty && (right || r.cost <= Math.ceil(Array.from(r.target).length / 2));
     typedRow(r, showMarks);
     const identical = right && r.ops.every(function (op) { return op.kind === 'ok'; });
@@ -5376,12 +5379,12 @@
     pair.appendChild(wordWithSound(word, ''));
     pair.appendChild(document.createTextNode(' — '));
     pair.appendChild(el('span', 'gold', meanings(word)));
-    notes.appendChild(el('div', '', !tries && right ? 'Added to your words in play · starts at ' + pct(data.params.knownConfidence) :
-      a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.')).id = 'advNote';
+    notes.appendChild(el('div', '', !tries && right ? T('Added to your words in play · starts at {p}', { p: pct(data.params.knownConfidence) }) :
+      T(a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.'))).id = 'advNote';
     if (over) notes.appendChild(el('div', '', a.summary)).id = 'advSum';
     if (!E.card(data.state, word.id, 'd2e')) {
       // A word that did not join (a wrong guess, or right only in the practice after one) can still be taken into the game, as a brand-new word.
-      const add = el('button', 'flag', (right ? 'Add to my words' : 'Add to my words anyway') + (COARSE ? '' : ' · A'));
+      const add = el('button', 'flag', T(right ? 'Add to my words' : 'Add to my words anyway') + (COARSE ? '' : ' · A'));
       add.type = 'button';
       add.id = 'advAdd';
       add.addEventListener('click', addAdventureWord);
@@ -5414,7 +5417,7 @@
     const a = data.adv;
     if (!((a.right || 0) > a.total / 2) || a.pending || newHold()) return '';   // practice of the new words comes first
     a.pending = true;
-    return ' You knew ' + a.right + ' of them: another adventure follows.';
+    return T(' You knew {n} of them: another adventure follows.', { n: a.right });
   }
   function addAdventureWord() {
     const a = data.adv, btn = $('advAdd');
@@ -5424,14 +5427,14 @@
     a.won++;
     a.retry = null;
     btn.disabled = true;
-    btn.textContent = 'Added · starts at ' + pct(data.params.initialConfidence);
+    btn.textContent = T('Added · starts at {p}', { p: pct(data.params.initialConfidence) });
     if (!a.queue.length) {
-      a.summary = 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined.' : ' words joined.') + advChain();
+      a.summary = T(a.won === 1 ? 'Adventure over · {a} of {b} word joined.' : 'Adventure over · {a} of {b} words joined.', { a: a.won, b: a.total }) + advChain();
       const sum = $('advSum') || $('notes').insertBefore(el('div'), btn);
       sum.id = 'advSum';
       sum.textContent = a.summary;
     }
-    if ($('advNote')) $('advNote').textContent = 'Added to your words in play.';
+    if ($('advNote')) $('advNote').textContent = T('Added to your words in play.');
     save();
     renderStats();
   }
@@ -5444,7 +5447,7 @@
     if (!E.adopt(data.state, word.id, data.params.initialConfidence, !!word.fn)) return;
     a.won++;
     a.retry = null;
-    notice = (a.queue.length ? '' : 'Adventure over · ' + a.won + ' of ' + a.total + (a.won === 1 ? ' word joined. ' : ' words joined. ')) + E.display(word) + ' added to your words · starts at ' + pct(data.params.initialConfidence);
+    notice = (a.queue.length ? '' : T(a.won === 1 ? 'Adventure over · {a} of {b} word joined.' : 'Adventure over · {a} of {b} words joined.', { a: a.won, b: a.total }) + ' ') + T('{w} added to your words · starts at {p}', { w: E.display(word), p: pct(data.params.initialConfidence) });
     save();
     next();
   }
@@ -5466,7 +5469,7 @@
     mode = 'copy';
     $('card').classList.add('copying');
     const toGerman = current.dir === 'e2d';
-    showAnswerBox(toGerman, current.write ? tx(current.again ? 'Type it once more in GERMAN · or Enter to go on' : 'Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
+    showAnswerBox(toGerman, current.write ? (current.again ? 'Type it once more in GERMAN · or Enter to go on' : 'Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
     goLabel(!current.write ? 'try the card again' : drill && current.word && drill.id === current.word.id ? (drill.write ? 'write it again' : 'practice the other way') : 'next');
   }
 
@@ -5503,7 +5506,7 @@
     if (current.stage === 'meaning') {
       const g = (input.value.trim() === '' || againSame(input)) ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g !== 'skip' && g !== 'correct' && g !== 'almost') {
-        $('copyMsg').textContent = 'Not the meaning yet. It is written above in gold. Or press ' + goWord() + ' again to skip.';
+        $('copyMsg').textContent = T('Not the meaning yet. It is written above in gold. Or press {k} again to skip.', { k: T(goWord()) });
         nope(); input.select();
         return;
       }
@@ -5512,7 +5515,7 @@
       return;
     }
     if (input.value.trim() !== '' && !exactCopy(word, input.value) && !againSame(input)) {
-      $('copyMsg').textContent = tx('Not identical yet. Compare it with the word above: article, capitals and umlauts, or press ' + goWord() + ' again to skip.');
+      $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the word above: article, capitals and umlauts, or press {k} again to skip.', { k: T(goWord()) }));
       nope(); input.select();
       return;
     }
@@ -5526,13 +5529,13 @@
     const input = $('answer'), word = current.word;
     if (current.gram) {
       if ((input.value.trim() === '' || againSame(input)) || gradeGrammar(current.gram, input.value, false)) { if (current.gram.verb) next(); else grammarRecall(); return; }   // a form of a verb: copied once, then on (it comes back more often later)
-      $('copyMsg').textContent = 'Not identical yet. Compare it with the sentence above, or press ' + goWord() + ' again to skip.';
+      $('copyMsg').textContent = T('Not identical yet. Compare it with the sentence above, or press {k} again to skip.', { k: T(goWord()) });
       nope(); input.select();
       return;
     }
     if (current.write) {   // the German word after a right meaning: nothing follows it
       if ((input.value.trim() === '' || againSame(input)) || exactCopy(word, input.value)) { if (drill && drill.id === word.id) startRecall(); else next(); return; }   // a practice in turns goes on
-      $('copyMsg').textContent = tx('Not identical yet. Compare it with the German word above, or press ' + goWord() + ' again to go on.');
+      $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the German word above, or press {k} again to go on.', { k: T(goWord()) }));
       nope(); input.select();
       return;
     }
@@ -5540,12 +5543,12 @@
     if (current.dir !== 'e2d') {   // a meaning: any accepted one will do
       const g = E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g === 'correct' || g === 'almost') { startRecall(); return; }
-      $('copyMsg').textContent = 'Not the meaning yet. Compare it with the green one, or press ' + goWord() + ' again to skip.';
+      $('copyMsg').textContent = T('Not the meaning yet. Compare it with the green one, or press {k} again to skip.', { k: T(goWord()) });
       nope(); input.select();
       return;
     }
     if (exactCopy(word, input.value)) { startRecall(); return; }
-    $('copyMsg').textContent = tx('Not identical yet. Compare it with the green word: article, capitals and umlauts, or press ' + goWord() + ' again to skip.');
+    $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the green word: article, capitals and umlauts, or press {k} again to skip.', { k: T(goWord()) }));
     nope(); input.select();
   }
 
@@ -5565,7 +5568,7 @@
     setCard('');
     $('feedback').hidden = true;
     showQuestion(word, toGerman ? 'e2d' : 'd2e', false, true);
-    $('label').firstChild.textContent = (activeGroup() ? 'Group · ' : '') + tx(toGerman ? 'English → German' : 'German → English') + ' · practice' + (drill && drill.id === word.id ? (drill.write ? ' · write it ' + (drill.n + 1) + ' of 3' : '') : '');
+    $('label').firstChild.textContent = (activeGroup() ? T('Group · ') : '') + tx(toGerman ? 'English → German' : 'German → English') + T(' · practice') + (drill && drill.id === word.id ? (drill.write ? T(' · write it {a} of 3', { a: drill.n + 1 }) : '') : '');
     renderOffer();   // the invite belonged to the answer before
     if (!voiceOn()) { setSub(''); $('answer').placeholder = tx(toGerman ? 'From memory, in German' : 'From memory, in English'); }
   }
@@ -5660,7 +5663,7 @@
   const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.', 'adventure': 'Adventure!' };
   function phrase(name) {
     // "Now in Hebrew." has no recording: an online voice says it, or the browser's.
-    if (ONE && name === 'now-in-german') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(tx(PHRASES[name]), 'en'), tx(PHRASES[name]))).then(function (ok) { return ok === false ? speakAsync(tx(PHRASES[name]), 'en') : ok; });
+    if (ONE && name === 'now-in-german') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(tx(PHRASES[name], true), 'en'), tx(PHRASES[name], true))).then(function (ok) { return ok === false ? speakAsync(tx(PHRASES[name], true), 'en') : ok; });
     return playUrl('audio-en/_' + name + '.mp3', PHRASES[name]).then(function (ok) { return ok === false ? speakAsync(PHRASES[name], 'en') : ok; });
   }
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
@@ -5705,13 +5708,13 @@
 
   function setPhase(p) {
     vs.phase = p;
-    const b = $('voiceTap'), key = COARSE ? 'Tap' : 'Press Space';
+    const b = $('voiceTap'), key = T(COARSE ? 'Tap' : 'Press Space');
     b.hidden = !voiceOn() || p === 'off';
     b.className = 'voice-tap ' + p;
-    b.textContent = p === 'start' ? '▶ ' + key + ' to start' : p === 'listening' ? '● Listening…' :
-      p === 'busy' ? (vs.skip ? key + ' for the next card' : '…') : '🎤 ' + key + (COARSE ? ' to answer' : ', then speak');
+    b.textContent = p === 'start' ? '▶ ' + T('{k} to start', { k: key }) : p === 'listening' ? T('● Listening…') :
+      p === 'busy' ? (vs.skip ? T('{k} for the next card', { k: key }) : '…') : '🎤 ' + T(COARSE ? '{k} to answer' : '{k}, then speak', { k: key });
   }
-  function heardLine(text) { $('voiceHeard').textContent = text ? 'Heard: “' + text + '”' : ''; }
+  function heardLine(text) { $('voiceHeard').textContent = text ? T('Heard: “{t}”', { t: text }) : ''; }
 
   // Says something, then waits for the tap that starts the microphone.
   function ask(lang, first, replay, onHeard) {
@@ -5992,8 +5995,8 @@
     if (dir !== lastVoiceDir) first.push(function () { return phrase(toGerman ? 'now-in-german' : 'now-in-english'); }, function () { return wait(150); });
     lastVoiceDir = dir;
     first.push(prompt);
-    setSub(cur.practice && !toGerman ? 'From memory: say the English meaning' : cur.practice ? 'From memory: say the German word' + (word.art ? ' with its article' : '') :
-      toGerman ? 'Say the German word' + (word.art ? ' with its article (der, die, das)' : '') : 'Say the English meaning');
+    setSub(cur.practice && !toGerman ? 'From memory: say the English meaning' : cur.practice ? (word.art ? 'From memory: say the German word with its article' : 'From memory: say the German word') :
+      toGerman ? (word.art ? 'Say the German word with its article (der, die, das)' : 'Say the German word') : 'Say the English meaning');
     ask(toGerman ? 'de' : 'en', first, prompt, function (alts) {
       if (current !== cur) return;
       const r = voiceGrade(word, dir, alts);
@@ -6084,13 +6087,13 @@
     vb.setAttribute('aria-pressed', voiceOn() ? 'true' : 'false');
     const on = voiceOn();
     document.body.classList.toggle('voice', on);
-    $('toggleVoice').textContent = 'voice: ' + (on ? 'on' : 'off');
+    $('toggleVoice').textContent = T(on ? 'voice: on' : 'voice: off');
     $('toggleVoice').className = on ? 'on' : '';
-    $('toggleVoice').title = SR ? 'Hear every card and answer by speaking' : 'This browser has no speech recognition';
+    $('toggleVoice').title = T(SR ? 'Hear every card and answer by speaking' : 'This browser has no speech recognition');
     $('voiceMode').checked = on;
     $('voiceMode').disabled = !SR;
-    $('voiceModeNote').textContent = SR ? 'Needs a microphone and an internet connection. On a computer it works in Chrome and Edge.' :
-      'This browser has no speech recognition, so voice mode is not available here. Chrome, Edge and Safari have it.';
+    $('voiceModeNote').textContent = T(SR ? 'Needs a microphone and an internet connection. On a computer it works in Chrome and Edge.' :
+      'This browser has no speech recognition, so voice mode is not available here. Chrome, Edge and Safari have it.');
     if (!on) setPhase('off');
   }
   function setVoiceMode(on) {
@@ -6162,7 +6165,7 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';
+    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     return guessing() ? 'Guess' : 'Continue';
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right
@@ -6171,8 +6174,8 @@
   function hintReady() { return guessing() && !!current && !$('keyHint').hidden && !current.askedHint && !voiceOn(); }
   function goSync() {
     if (!$('gkGo')) return;
-    $('gkGo').textContent = goName();
-    const b = $('gkIdk'), name = hintReady() ? '💡 Hint' : "I don't know";
+    $('gkGo').textContent = T(goName());
+    const b = $('gkIdk'), name = T(hintReady() ? '💡 Hint' : "I don't know");
     b.hidden = !guessing();
     $('gkGo').hidden = mode === 'sort' || mode === 'pic';   // no Skip while sorting or on a picture: they end by themselves
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
@@ -6188,6 +6191,8 @@
   let hintClock = { cur: null, at: 0 };
   setInterval(goSync, 300);   // the hint can come and go with the card
   function goLabel(text) {
+    goEn = text;
+    text = T(text);
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
     goSync();
@@ -6427,7 +6432,7 @@
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
       { keys: ['hear', ' '] }   // Guess / Continue and Hint / I don't know are the wide buttons under the box
     ];
-    const face = { shift: '⇧', del: '⌫', back: '←', hint: '💡', hear: '🔊', ' ': 'space', go: 'Check' };
+    const face = { shift: '⇧', del: '⌫', back: '←', hint: '💡', hear: '🔊', ' ': T('space'), go: T('Check') };
     const kb = $('gkb');
     if (HE) {
       // The Hebrew keys, in the places of the standard Israeli layout. They show when a
@@ -6496,26 +6501,26 @@
       list.appendChild(b);
     };
     const esc = $('openSettings').textContent.trim();
-    if (esc !== 'settings') add(esc.charAt(0).toUpperCase() + esc.slice(1), escAction, 'main');
-    if (!$('keyIgnore').hidden) add('I know this word', function () { $('ignoreWord').click(); });
-    if (window.KW_MAP_OPEN) add('Map', openMap);
-    if (!ONE) add('Class words', function () { $('openClass').click(); });
-    if (!ONE) add($('toggleClassMode').textContent.replace('mode', 'Mode'), function () { $('toggleClassMode').click(); });
-    add($('toggleVoice').textContent.replace('voice', 'Voice'), function () { $('toggleVoice').click(); });
-    add('Settings', function () { openSettings(); });
-    if (CO.open) add('Language: ' + CO.name + ' · switch', function () { CO.open(); });
+    if (esc !== T('settings')) add(esc.charAt(0).toUpperCase() + esc.slice(1), escAction, 'main');
+    if (!$('keyIgnore').hidden) add(T('I know this word'), function () { $('ignoreWord').click(); });
+    if (window.KW_MAP_OPEN) add(T('Map'), openMap);
+    const cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
+    if (!ONE) add(cap($('toggleClassMode').textContent), function () { $('toggleClassMode').click(); });
+    add(cap($('toggleVoice').textContent), function () { $('toggleVoice').click(); });
+    add(T('Settings'), function () { openSettings(); });
+    if (CO.open) add(T('Language: {l} · switch', { l: T(CO.name) }), function () { CO.open(); });
     // Start over asks once more, in the menu itself: the first tap only changes the line.
     (function () {
-      const b = el('button', '', 'Start over');
+      const b = el('button', '', T('Start over'));
       b.type = 'button';
       b.addEventListener('click', function () {
-        if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to erase all progress'; b.style.color = 'var(--bad, #c92a2a)'; return; }
+        if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = T('Tap again to erase all progress'); b.style.color = 'var(--bad, #c92a2a)'; return; }
         $('menu').close();
         startOver();
       });
       list.appendChild(b);
     })();
-    add('Close', function () {});
+    add(T('Close'), function () {});
     $('menu').showModal();
   }
   $('menuBtn').addEventListener('click', openMenu);
@@ -6533,7 +6538,7 @@
     window.kwPick = function (x, y) { const b = kbPick(x, y); return b ? b.dataset.k : ''; };   // for tests
     // The arrows are swipes over the card: right for the card before, left
     // forward again, up for the hint (or to fold a group back), down for the group.
-    $('hintOffer').firstChild.textContent = 'Swipe up for a hint';
+    $('hintOffer').firstChild.textContent = T('Swipe up for a hint');
     // Nothing may stay shifted: not the page, not the card area (a card
     // sliding in could get it scrolled sideways), not a card left mid-way
     // when the app was put aside and brought back.
@@ -7299,7 +7304,7 @@
     };
     const names = { mastered: 'Close friends', weak: 'Drifting apart', class: 'Class words', play: 'In play', ignored: 'Ignored' };
     Array.prototype.forEach.call($('tabs').children, function (b) {
-      b.textContent = names[b.dataset.tab] + ' (' + sets[b.dataset.tab].length + ')';
+      b.textContent = T(names[b.dataset.tab]) + ' (' + sets[b.dataset.tab].length + ')';
       b.className = b.dataset.tab === tab ? 'active' : '';
     });
     $('pasteBox').hidden = tab !== 'class';
@@ -7307,8 +7312,8 @@
     box.textContent = '';
     const list = sets[tab].slice().sort(function (x, y) { return x.de.localeCompare(y.de, FL, { sensitivity: 'base' }); });
     if (!list.length) {
-      box.appendChild(el('div', 'empty', tab === 'mastered' ? 'No close friends yet. A word becomes one when both directions reach ' +
-        pct(data.params.masteredAt) + '.' : tab === 'weak' ? 'No one is drifting apart right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.'));
+      box.appendChild(el('div', 'empty', tab === 'mastered' ? T('No close friends yet. A word becomes one when both directions reach {p}.', { p: pct(data.params.masteredAt) }) :
+        T(tab === 'weak' ? 'No one is drifting apart right now.' : tab === 'class' ? 'No class words yet. Paste some above.' : tab === 'ignored' ? 'No ignored words. F8 on a card marks its word as known already: it is not asked again.' : 'No words in play yet.')));
       return;
     }
     list.forEach(function (w) {
@@ -7316,16 +7321,16 @@
       const row = el('div', 'row');
       const gone = !!data.ignored[w.id];
       const dot = el('i', 'dot' + (gone ? '' : st.mastered ? ' on' : st.weak ? ' weak' : ''));
-      dot.title = gone ? 'Ignored: not asked' : st.mastered ? 'Close friend' : st.weak ? 'Drifting apart' : 'On the way';
+      dot.title = T(gone ? 'Ignored: not asked' : st.mastered ? 'Close friend' : st.weak ? 'Drifting apart' : 'On the way');
       if (gone) row.style.opacity = tab === 'ignored' ? '' : '.55';
       row.appendChild(dot);
       row.appendChild(el('span', '', E.display(w)));
       row.appendChild(el('span', 'en', meanings(w)));
-      row.appendChild(el('span', 'conf', st.started ? 'to English ' + pct(E.conf(st.a, data.params)) + (st.b ? tx(' · to German ') + pct(E.conf(st.b, data.params)) : ' · function word') : 'not introduced yet'));
+      row.appendChild(el('span', 'conf', st.started ? T('to English ') + pct(E.conf(st.a, data.params)) + (st.b ? tx(' · to German ') + pct(E.conf(st.b, data.params)) : T(' · function word')) : T('not introduced yet')));
       if (gone) {   // back into the game, as it was
         const x = el('button', '', '↩');
         x.type = 'button';
-        x.title = 'Ask this word again';
+        x.title = T('Ask this word again');
         x.addEventListener('click', function () {
           delete data.ignored[w.id];
           rebuildWords();
@@ -7337,7 +7342,7 @@
       } else if (tab === 'class' && !w.mine && !w.core) { // the built-in notes words cannot be removed
         const x = el('button', '', '×');
         x.type = 'button';
-        x.title = w.custom ? 'Remove this word' : 'Stop prioritising this word';
+        x.title = T(w.custom ? 'Remove this word' : 'Stop prioritising this word');
         x.addEventListener('click', function () {
           removeClassWord(w.id);
           renderWords();
@@ -7422,7 +7427,7 @@
   let resetArmed = false;
   function armReset(on) {
     resetArmed = on;
-    $('reset').textContent = on ? 'Click again to erase all progress' : 'Reset progress';
+    $('reset').textContent = T(on ? 'Click again to erase all progress' : 'Reset progress');
   }
 
   $('openSettings').addEventListener('click', function (e) { e.stopPropagation(); escAction(); });
@@ -7463,13 +7468,13 @@
     clearTimeout(overTimer);
     if (btn.dataset.armed) {
       delete btn.dataset.armed;
-      btn.textContent = 'start over';
+      btn.textContent = T('start over');
       startOver();
       return;
     }
     btn.dataset.armed = '1';
-    btn.textContent = 'click again to erase all progress';
-    overTimer = setTimeout(function () { delete btn.dataset.armed; btn.textContent = 'start over'; }, 4000);
+    btn.textContent = T('click again to erase all progress');
+    overTimer = setTimeout(function () { delete btn.dataset.armed; btn.textContent = T('start over'); }, 4000);
   });
   $('voice').addEventListener('change', function () { data.voiceURI = $('voice').value; save(); });
   $('muted').addEventListener('change', function () {
@@ -7497,7 +7502,7 @@
   $('toggleClassMode').addEventListener('click', toggleClassMode);
   $('copyFlagged').addEventListener('click', function () {
     const text = data.sent.flagged.join('\n');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { $('copyFlagged').textContent = 'Copied'; }, function () {});
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { $('copyFlagged').textContent = T('Copied'); }, function () {});
   });
   showFlagged();
   showClassMode();
