@@ -420,7 +420,7 @@
     u.voice = v;
     u.lang = v.lang;
     u.rate = 0.9;
-    synth.speak(u);
+    afterFx(function () { synth.speak(u); });
   }
 
   // Recorded pronunciations (audio/*.mp3) start without the wait of the
@@ -478,8 +478,11 @@
     playing = a;
     a.onerror = function () { delete AUDIO[word.id]; speak(text); };
     try { a.currentTime = 0; } catch (e) { /* not loaded yet */ }
-    const p = a.play();
-    if (p && p.catch) p.catch(function (err) { if (err && err.name !== 'AbortError') speak(text); });
+    afterFx(function () {
+      if (playing !== a) return;   // another word came meanwhile
+      const p = a.play();
+      if (p && p.catch) p.catch(function (err) { if (err && err.name !== 'AbortError') speak(text); });
+    });
   }
 
   // A short, soft two-note chime for a correct answer, made in the browser
@@ -544,14 +547,21 @@
     const p = el.play();
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
+  // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
+  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : 520; }
+  function afterFx(fn) {
+    const w = (fx.until || 0) - Date.now();
+    if (w > 0) setTimeout(fn, Math.min(w, 900) + 20); else fn();
+  }
   function fxPlay(name) {
+    fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
     if (!COARSE) return false;
     try {
       if (name !== 'tick' && name !== 'miss') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
-      fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
+      fx.until = Date.now() + fxDur(name);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
     } catch (e) { return false; }
   }
@@ -3419,6 +3429,8 @@
     // each word in its place is said at once (a light tick with it); without the voice, the sound of a right answer
     const voice = !data.muted && !window.KW_QUIET;
     if (--s.left) { if (voice) { tick(); dropSay(it, s); } else chime(); return; }
+    chime();   // the last one: the sound of the board done first, then its word
+    s.rung = true;
     s.said = voice ? dropSay(it, s) : null;
     sortDone();
   }
@@ -3456,7 +3468,8 @@
     if (s.id && it.i >= 0) return formSay(verbItem(vsplit(s.id).v, it.i));
     return null;
   }
-  function ringAfter(said) {   // the last word is heard to its end, then the chime
+  function ringAfter(said) {   // the chime, unless it rang already with the last drop (the sound first, then the word)
+    if (current && current.sort && current.sort.rung) return;
     if (!said) { chime(); return; }
     const cur = current;
     Promise.race([said, wait(1800)]).then(function () { if (current === cur) chime(); });
@@ -3885,10 +3898,10 @@
     s.done = true;
     const cur = current;
     goLabel('next');
-    Promise.race([voice ? wordSay(ch.w) : Promise.resolve(), wait(1800)]).then(function () {
+    chime();   // the sound first, then the word
+    Promise.race([voice ? wordSay(ch.w) : Promise.resolve(), wait(2200)]).then(function () {
       if (current !== cur) return;
-      chime();
-      setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 900 : 1300);
+      setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 600 : 1000);
     });
   }
   window.kwPicGo = function (name) {   // for tests: this picture now (its words are brought into play first)
@@ -5594,7 +5607,7 @@
       const asked = Date.now();
       const start = function () {
         if (done) return;
-        const wait = COARSE && fx.until ? fx.until - Date.now() : 0;
+        const wait = fx.until ? fx.until - Date.now() : 0;
         if (wait > 0 && Date.now() - asked < 1500) { setTimeout(start, Math.min(wait, 900) + 20); return; }
         if (log) log.started = Date.now();
         player.src = url;
@@ -5620,7 +5633,7 @@
       setTimeout(fin, 7000);
       u.onend = u.onerror = fin;
       synth.cancel();
-      synth.speak(u);
+      afterFx(function () { synth.speak(u); });
     });
   }
   function spokenEnglish(word) {
