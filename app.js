@@ -6158,7 +6158,7 @@
     $('gkGo').textContent = goName();
     const b = $('gkIdk'), name = hintReady() ? '💡 Hint' : "I don't know";
     b.hidden = !guessing();
-    $('gkGo').hidden = mode === 'sort';   // no Skip while sorting: the sort is done by sorting
+    $('gkGo').hidden = mode === 'sort' || mode === 'pic';   // no Skip while sorting or on a picture: they end by themselves
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (b.textContent !== name) b.textContent = name;
     if (!hintReady()) b.classList.remove('hint-glow');
