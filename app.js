@@ -298,7 +298,8 @@
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
-      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, pic: +saved.group.pic || 0, sing: obj(saved.group.sing) };
+      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, pic: +saved.group.pic || 0, sing: {}, ok: obj(saved.group.ok) };
+      if (out.group) Object.keys(obj(saved.group.sing)).forEach(function (id) { if (saved.group.sing[id] === 2) out.group.sing[id] = 2; });   // a word's own picture counts once it was played through (one on screen at a reload comes again)
       if (out.group) {   // the matching in two waves: which wave, and its first words (an older save already matched: all its words are met)
         const wv = saved.group.wave;
         if (wv === 0 || wv === 1 || wv === 2) out.group.wave = wv; else if (out.group.matched) out.group.wave = 0;
@@ -1714,6 +1715,7 @@
       ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[word.id + '|' + dir] = true;
     }
     if (round && data.group.replay && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) (data.group.got || (data.group.got = {}))[word.id + '|' + dir] = true;
+    if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) (data.group.ok || (data.group.ok = {}))[word.id] = 1;   // a word answered right in the round: its sentences may come
     // the starting rounds are soft: a card asked three times is let go (done for the round), whatever the answers
     if (round && inStarter() && !current.second && !current.practice) {
       const gk = round.key, mk = word.id + '|' + dir, asked = data.group.miss || (data.group.miss = {});
@@ -3947,6 +3949,7 @@
       WORDS.forEach(function (w) { if ((step[w.id] || (w.topic && w.topic === ans.topic)) && !/^[BC]/.test(w.lvl || '') && (w.diff || 1) <= 2) near.push(w.id); });
       take(near, function (w) { return (isVerb(w) === verb ? 4 : 0) + (step[w.id] ? 2 : 0); });
     }
+    if (out.length < 3) take(WORDS.filter(function (w) { return !/^[BC]/.test(w.lvl || '') && (w.diff || 1) <= 1; }).map(function (w) { return w.id; }), function (w) { return isVerb(w) === verb ? 4 : 0; });   // still short: any easy word of the course (the picture always comes)
     return out;
   }
   function singleFor(id, group) {
@@ -4000,6 +4003,43 @@
     w.forEach(function (x) { if (t.some(function (y) { return y === x || (x.length > 3 && editDistance(x, y) <= 1); })) hit++; });
     return hit / w.length >= 0.75 && t.length <= w.length + 3;
   }
+  // The group's words in a sentence (a verb by any of its forms, a noun with a plural ending, Hebrew with ה/ב/ל/ו… in front)
+  const ssWordsMemo = {};
+  function ssWords(gid, i) {
+    const key = gid + '|' + i;
+    if (ssWordsMemo[key]) return ssWordsMemo[key];
+    const g = groupById[gid], text = lo(g.sents[+i][0]), toks = ssTokens(text).map(function (x) { return x.replace(/[¿?¡!;.,"'·]/g, ''); });
+    const bare = function (s) { return lo(String(s).replace(/~.*$/, '').replace(/\s*\([^)]*\)/g, '').trim()); };
+    const hit = function (tok, w) {
+      if (tok === w) return true;
+      if (w.length >= 4 && tok.indexOf(w) === 0 && tok.length - w.length <= 2) return true;   // Euro, Euros
+      return HE && tok.length > w.length && /^[הבלוכמש]/.test(tok) && tok.slice(1) === w;   // השירותים
+    };
+    const out = g.words.filter(function (id) {
+      const w = byId[id];
+      if (!w) return false;
+      const forms = [bare(id)].concat((w.deAlt || []).map(bare));
+      (verbForms(id) || []).forEach(function (f) { const p = String(f || '').split(/\s+/); if (p[0]) forms.push(lo(p[p.length - 1])); });
+      return forms.some(function (f) {
+        if (!f) return false;
+        if (/\s/.test(f)) return (' ' + toks.join(' ') + ' ').indexOf(' ' + f + ' ') >= 0;   // a word of two (ein bisschen)
+        return toks.some(function (tok) { return hit(tok, f); });
+      });
+    });
+    ssWordsMemo[key] = out;
+    return out;
+  }
+  // A sentence card may come once each group word in it was answered right in the round (the matching does not count),
+  // and in a group of two waves only after the second board
+  function ssWordsOk(gid, c) {
+    if (c.ss === undefined) return true;
+    if (data.group.wave === 1) return false;
+    const g = groupById[gid], ok = data.group.ok || {};
+    const list = c.part === 'reply' ? g.qa[+c.ss.slice(1)].map(function (k) { return String(k); }) : [c.ss];
+    return list.every(function (i) { return ssWords(gid, i).every(function (id) { return ok[id]; }); });
+  }
+  window.kwSentWords = function (gid, i) { return ssWords(gid, i).slice(); };   // for tests
+  window.kwSingleOf = function (id) { const p = singleTags()[id]; return p ? p.f : null; };   // for tests
   const SS_NEXT = { listen: 'tile' };   // a part comes once the one before it is done, two other cards later
   function ssReady(gid, c) {
     if (c.ss === undefined || c.part === 'tile') return 1;
@@ -4968,6 +5008,11 @@
       const w1 = waveWords(info), o1 = open.filter(function (c) { return c.ss === undefined && w1.indexOf(c.id) >= 0; });
       if (o1.length) open = o1;
     }
+    if (info.kind === 'words') {   // a sentence waits for its words (only sentences left: they come anyway)
+      const o2 = open.filter(function (c) { return ssWordsOk(info.id, c); });
+      if (o2.length) open = o2;
+      if (data.group.picFor) { (data.group.sing || (data.group.sing = {}))[data.group.picFor] = 2; data.group.picFor = null; }   // its own picture played through
+    }
     // one picture card per board, two cards after the matching, if a picture shows two of the board's words (in place of a regular card)
     if (info.kind === 'words' && !data.group.pic && (data.group.pn = (data.group.pn || 0) + 1) > 2) {
       data.group.pic = 1;
@@ -4998,7 +5043,7 @@
       if (!sg[c.id]) {
         sg[c.id] = 1;
         const one = voiceOn() ? null : singleFor(c.id, data.group.wave === 1 ? waveWords(info) : info.words);
-        if (one) { data.group.last = c.id; save(); showPic(one); return true; }
+        if (one) { data.group.last = c.id; data.group.picFor = c.id; save(); showPic(one); return true; }
       }
     }
     data.group.last = info.kind === 'verb' ? c.i : c.id;
