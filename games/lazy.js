@@ -28,6 +28,12 @@
   .lazy-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
   .lazy-halo { position: absolute; inset: -5px; border-radius: 30px; opacity: 0; pointer-events: none; will-change: opacity; }
   .lazy-halo.aim { box-shadow: 0 0 0 4px #34e7ff, 0 0 30px 6px rgba(52,231,255,.7); }
+  .lazy-tag { position: absolute; left: 50%; bottom: -14px; z-index: 3; transform: translate(-50%, 6px); opacity: 0; white-space: nowrap; pointer-events: none;
+    padding: 5px 12px; border-radius: 14px; font-weight: 800; font-size: 16px; line-height: 1.15; color: #10233a; background: #b6ff3c;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: opacity .22s ease, transform .3s cubic-bezier(.3,1.6,.5,1); max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  .lazy-tag.bad { background: #ff9a9a; }
+  .lazy-tag.on { opacity: 1; transform: translate(-50%, 0); }
+  .lazy-tag b { font-weight: 900; } .lazy-tag i { font-style: normal; font-weight: 600; opacity: .8; }
   .lazy-halo.gold { box-shadow: 0 0 0 5px #ffd34d, 0 0 38px 8px rgba(255,211,77,.85); }
   .lazy-mid { position: relative; flex: none; width: 100%; display: flex; justify-content: center; z-index: 2; }
   .lazy-card { position: relative; max-width: 88vw; min-width: 58vw; box-sizing: border-box; padding: 16px 22px; border-radius: 24px; text-align: center;
@@ -127,12 +133,12 @@
     const nextFrame = window.lazyFrame || function (fn) { return requestAnimationFrame(fn); };
     const deck = makeDeck(words);
     let at = -1, right = 0, streak = 0, best = 0, score = 0;
-    let cur = null, busy = true, alive = true;
+    let cur = null, busy = true, alive = true, keyBox = window;
     let talk = Promise.resolve();   // words are said one after another, never on top of each other
     const decoded = {};             // card index -> promise that its two pictures are ready
 
     function gone() {
-      if (alive && !document.body.contains(root)) { alive = false; window.removeEventListener('keydown', onKey); }
+      if (alive && !document.body.contains(root)) { alive = false; keyBox.removeEventListener('keydown', onKey); }
       return !alive;
     }
     function say(id, idx) {
@@ -209,10 +215,14 @@
       return Promise.race([preload(i), new Promise(function (r) { setTimeout(r, ms); })]);
     }
 
-    function makePic(parent, src) {
+    function makePic(parent, w) {
       const p = mover(el('div', 'lazy-pic', parent));
       const img = el('img', '', el('div', 'lazy-frame', p));
-      img.alt = ''; img.draggable = false; img.src = src;
+      img.alt = ''; img.draggable = false; img.src = w.pic;
+      // After the answer: what this picture is, the word and its meaning
+      p.tag = el('div', 'lazy-tag', p);
+      el('b', '', p.tag).textContent = w.text;
+      if (w.en) { p.tag.appendChild(document.createTextNode(' · ')); el('i', '', p.tag).textContent = w.en; }
       p.aim = el('div', 'lazy-halo aim', p);
       p.gold = el('div', 'lazy-halo gold', p);
       return p;
@@ -222,9 +232,9 @@
       const c = deck[i];
       const set = mover(el('div', 'lazy-set', stage));
       set.m.o = 0; paint(set);
-      const pu = makePic(set, (c.up ? c.w : c.wrong).pic);
+      const pu = makePic(set, c.up ? c.w : c.wrong);
       const mid = el('div', 'lazy-mid', set);
-      const pd = makePic(set, (c.up ? c.wrong : c.w).pic);
+      const pd = makePic(set, c.up ? c.wrong : c.w);
       const card = mover(el('div', 'lazy-card', mid));
       el('div', 'lazy-no', card);
       el('div', 'lazy-hint up', card).textContent = '⌃';
@@ -318,6 +328,7 @@
         host.sfx('right');
         host.credit(c.w.id, true);
         showCombo();
+        pic.tag.classList.add('on');
         // The card glides into its picture, shrinking and fading into it.
         const pr = pic.getBoundingClientRect(), cr = card.getBoundingClientRect();
         const ty = (pr.top + pr.height / 2) - (cr.top + cr.height / 2 - card.m.y);
@@ -333,13 +344,15 @@
           // A soft pulse of the picture as the word lands in it, and the set flows on.
           if (!still) sparks(pr.left + pr.width / 2, pr.top + pr.height / 2, ['#b6ff3c', '#34e7ff', '#ffd34d', '#ff4fd8']);
           tween(still ? 1 : 300, function (p, lin) { pic.m.s = 1.05 + 0.07 * Math.sin(Math.PI * lin) - 0.03 * p; paint(pic); }, null, EASE.line);
-          wait(still ? 0 : 50, function () { flow(up ? -1 : 1); });
+          wait(still ? 650 : 700, function () { flow(up ? -1 : 1); });   // a moment to read the word and its meaning
         }, EASE.glide);
       } else {
         streak = 0;
         showCombo();
         host.sfx('wrong');
         const good = c.up ? cur.pu : cur.pd;
+        good.tag.classList.add('on');
+        pic.tag.classList.add('on', 'bad');
         // The card springs back home with one soft, fading sideways sway; the right picture glows.
         tween(still ? 160 : 420, function (p) {
           card.m.y = mix(m0.y, 0, p); card.m.s = mix(m0.s, 1, p); card.m.r = mix(m0.r, 0, p); paint(card);
@@ -349,11 +362,11 @@
         tween(still ? 160 : 260, function (p) {
           fade(no, p);
           fade(pic.aim, mix(a0, 0, p));
-          pic.m.s = mix(ps0, 0.95, p); pic.m.o = mix(po0, 0.5, p); paint(pic);
+          pic.m.s = mix(ps0, 0.95, p); pic.m.o = mix(po0, 0.8, p); paint(pic);
           good.m.s = mix(gs0, 1.06, p); good.m.o = mix(go0, 1, p); paint(good);
           fade(good.aim, mix(ga0, 0, p)); fade(good.gold, p);
         }, null, EASE.out);
-        wait(still ? 700 : 760, function () { flow(c.up ? -1 : 1); });
+        wait(still ? 1500 : 1600, function () { flow(c.up ? -1 : 1); });   // time to read both pictures' words
       }
     }
 
@@ -427,8 +440,10 @@
       else if (e.key === 'ArrowDown') { e.preventDefault(); choose(false); }
     }
     stage.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
-    if (window.lazyTest) window.lazyGame = { state: function () { return { at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card }; } };
+    // in the app the game's box keeps keys to itself (they never reach window): listen there too, once
+    keyBox = root.parentNode && root.parentNode !== document.body ? root.parentNode : window;
+    keyBox.addEventListener('keydown', onKey);
+    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, state: function () { return { at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card }; } };
 
     // The first card rises softly into place.
     showCombo();
