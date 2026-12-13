@@ -15,9 +15,11 @@
     es: { id: 'es', he: false, name: 'Spanish', store: 'keyword.es.v1' },
     el: { id: 'el', he: false, name: 'Greek', store: 'keyword.el.v1' },
     ru: { id: 'ru', he: false, name: 'Russian', store: 'keyword.ru.v1' },
-    pl: { id: 'pl', he: false, name: 'Polish', store: 'keyword.pl.v1' }
+    pl: { id: 'pl', he: false, name: 'Polish', store: 'keyword.pl.v1' },
+    // English for German speakers: the German course turned around (en-words.js). ui: the game talks German (KW_UI_LANG).
+    en: { id: 'en', he: false, name: 'English', store: 'keyword.en.v1', ui: 'de' }
   };
-  const ORDER = ['de', 'es', 'he', 'el', 'ru', 'pl'];
+  const ORDER = ['de', 'es', 'he', 'el', 'ru', 'pl', 'en'];
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
 
@@ -32,6 +34,8 @@
   const RESET = root.KW_RESET || 1;
   if (!pending && (+read('keyword.reset') || 0) < RESET) pending = true;
   const course = Object.assign({ pending: pending }, COURSES[id]);
+  // The language the game talks in: 'de' in the English course (the UI text table reads window.KW_UI_LANG).
+  if (!pending && course.ui) root.KW_UI_LANG = course.ui;
 
   const FLAG = {
     de: '<svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="1" fill="#1f1f1f"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>',
@@ -41,8 +45,11 @@
     el: '<svg viewBox="0 0 27 18" preserveAspectRatio="none"><rect width="27" height="18" fill="#0d5eaf"/><g fill="#fff"><rect y="2" width="27" height="2"/><rect y="6" width="27" height="2"/><rect y="10" width="27" height="2"/><rect y="14" width="27" height="2"/></g>' +
       '<rect width="10" height="10" fill="#0d5eaf"/><rect y="4" width="10" height="2" fill="#fff"/><rect x="4" width="2" height="10" fill="#fff"/></svg>',
     ru: '<svg viewBox="0 0 3 3" preserveAspectRatio="none"><rect width="3" height="1" fill="#fff"/><rect y="1" width="3" height="1" fill="#0039a6"/><rect y="2" width="3" height="1" fill="#d52b1e"/></svg>',
-    pl: '<svg viewBox="0 0 2 2" preserveAspectRatio="none"><rect width="2" height="1" fill="#fff"/><rect y="1" width="2" height="1" fill="#dc143c"/></svg>'
+    pl: '<svg viewBox="0 0 2 2" preserveAspectRatio="none"><rect width="2" height="1" fill="#fff"/><rect y="1" width="2" height="1" fill="#dc143c"/></svg>',
+    // England: the St George's cross (an SVG: the flag emoji does not show on every phone)
+    en: '<svg viewBox="0 0 50 30" preserveAspectRatio="none"><rect width="50" height="30" fill="#fff"/><rect x="21" width="8" height="30" fill="#ce1124"/><rect y="11" width="50" height="8" fill="#ce1124"/></svg>'
   };
+  const GEORGE = 'linear-gradient(90deg, transparent 0 42%, #ce1124 42% 58%, transparent 58%), linear-gradient(#fff 0 36%, #ce1124 36% 64%, #fff 64%)';
   const STAR_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.3'%3E%3Cpath d='M12 1.6l4.68 8.1H7.32z'/%3E%3Cpath d='M12 12.4l4.68-8.1H7.32z'/%3E%3C/g%3E%3C/svg%3E\")";
   const CORNER_HE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 34'%3E%3Crect width='58' height='34' fill='%23fff'/%3E%3Crect y='3' width='58' height='5' fill='%230038b8'/%3E%3Crect y='26' width='58' height='5' fill='%230038b8'/%3E%3Cg fill='none' stroke='%230038b8' stroke-width='1.4'%3E%3Cpath d='M29 10l6.06 10.5h-12.12z'/%3E%3Cpath d='M29 24l6.06-10.5h-12.12z'/%3E%3C/g%3E%3C/svg%3E\")";
 
@@ -52,6 +59,16 @@
     '.box-flag.el, .lang-flag.el { background: linear-gradient(#0d5eaf 0 11.1%, #fff 11.1% 22.2%, #0d5eaf 22.2% 33.3%, #fff 33.3% 44.4%, #0d5eaf 44.4% 55.5%, #fff 55.5% 66.6%, #0d5eaf 66.6% 77.7%, #fff 77.7% 88.8%, #0d5eaf 88.8%); }' +
     '.box-flag.ru, .lang-flag.ru { background: linear-gradient(#fff 0 33.3%, #0039a6 33.3% 66.6%, #d52b1e 66.6%); }' +
     '.box-flag.pl, .lang-flag.pl { background: linear-gradient(#fff 0 50%, #dc143c 50%); }' +
+    // the English course: its English side under the St George's cross
+    'body.course-en .box-flag.en, body.course-en .lang-flag.en { background: ' + GEORGE + '; }' +
+    // the English course's question, in German, over the flags
+    '.course-pick .cp-ask { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; background: rgba(20, 24, 40, .45); }' +
+    '.course-pick .cp-ask > div { background: var(--card, #fff); color: var(--ink, #222); border-radius: 18px; padding: 22px 20px 18px; max-width: 360px; width: 100%; box-sizing: border-box; box-shadow: 0 12px 40px rgba(0,0,0,.25); display: flex; flex-direction: column; align-items: center; gap: 16px; }' +
+    '.course-pick .cp-ask svg { width: 84px; aspect-ratio: 5 / 3; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); display: block; }' +
+    '.course-pick .cp-ask p { margin: 0; color: var(--ink, #222); font-size: 17px; line-height: 1.45; }' +
+    '.course-pick .cp-ask .cp-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }' +
+    '.course-pick .cp-ask button { font: inherit; font-size: 17px; font-weight: 650; cursor: pointer; border-radius: 12px; padding: 11px 22px; border: 2px solid var(--line, #ddd); background: var(--card, #fff); color: var(--ink, #222); }' +
+    '.course-pick .cp-ask button.go { background: var(--accent, #4a67d6); border-color: var(--accent, #4a67d6); color: #fff; }' +
     '.gkb button[data-k="ο"].art { color: var(--g-der); } .gkb button[data-k="η"].art { color: var(--g-die); } .gkb button[data-k="το"].art { color: var(--g-das); }' +
     '.course-pick .cp-flag { width: 140px !important; max-width: 27vw !important; padding: 14px 12px 12px !important; font-size: 17px !important; }' +
     '.course-pick .cp-row { gap: 14px !important; max-width: 560px; }' +
@@ -68,6 +85,10 @@
     '.course-pick .cp-flag.now { border-color: var(--accent, #4a67d6); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #4a67d6) 22%, transparent); }' +
     '.course-pick .cp-flag svg { width: 100%; aspect-ratio: 11 / 8; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); display: block; }' +
     '.course-pick .cp-flag small { font-size: 13px; font-weight: 500; color: var(--muted, #777); }' +
+    // seven flags: three in a row on a phone, and never cut off at the top (scrolls if it must)
+    '.course-pick { overflow-y: auto; justify-content: safe center; }' +
+    '@media (max-width: 480px) { .course-pick { padding: 16px; gap: 18px; } .course-pick .cp-row { gap: 10px !important; } .course-pick h1 { font-size: 23px; } }' +
+    '@media (max-width: 380px) { .course-pick .cp-flag { max-width: 25vw !important; padding: 10px 8px 9px !important; font-size: 15px !important; gap: 8px; } .course-pick .cp-row { gap: 8px !important; } }' +
     '.course-pick .cp-cancel { font: inherit; font-size: 15px; background: none; border: 0; color: var(--muted, #777); cursor: pointer; text-decoration: underline; }' +
     // Hebrew on the card and in the box
     '.translit { color: var(--muted); font-size: 17px; font-style: italic; margin: 0 0 4px; letter-spacing: .01em; }' +
@@ -120,7 +141,7 @@
       b.innerHTML = FLAG[c];
       b.appendChild(document.createTextNode(COURSES[c].name));
       if (!first && c === course.id) { const s = document.createElement('small'); s.textContent = 'you are here'; b.appendChild(s); }
-      b.addEventListener('click', function (e) { e.stopPropagation(); choose(c); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (c === 'en' && c !== course.id) ask(box, c); else choose(c); });
       row.appendChild(b);
     });
     box.appendChild(row);
@@ -140,6 +161,36 @@
     document.body.appendChild(box);
     const f = box.querySelector(first ? '.cp-flag' : '.cp-flag.now');
     if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
+  }
+  // English for German speakers: first a word, in German, of what this course is.
+  function ask(box, c) {
+    const old = box.querySelector('.cp-ask');
+    if (old) old.remove();
+    const wrap = document.createElement('div'), card = document.createElement('div');
+    wrap.className = 'cp-ask';
+    wrap.setAttribute('role', 'alertdialog');
+    wrap.lang = 'de';
+    card.innerHTML = FLAG[c];
+    const p = document.createElement('p');
+    p.textContent = 'Dieser Kurs ist für Deutschsprachige, die Englisch lernen. Die App spricht mit dir auf Deutsch.';
+    card.appendChild(p);
+    const row = document.createElement('div');
+    row.className = 'cp-btns';
+    const back = document.createElement('button'), go = document.createElement('button');
+    back.type = go.type = 'button';
+    back.className = 'back';
+    back.textContent = 'Zurück';
+    go.className = 'go';
+    go.textContent = 'Los geht\'s';
+    back.addEventListener('click', function (e) { e.stopPropagation(); wrap.remove(); });
+    go.addEventListener('click', function (e) { e.stopPropagation(); choose(c); });
+    row.appendChild(back);
+    row.appendChild(go);
+    card.appendChild(row);
+    wrap.appendChild(card);
+    wrap.addEventListener('click', function (e) { e.stopPropagation(); if (e.target === wrap) wrap.remove(); });
+    box.appendChild(wrap);
+    try { go.focus({ preventScroll: true }); } catch (e) { go.focus(); }
   }
   course.choose = choose;
   course.open = function () { open(false); };
@@ -175,6 +226,7 @@
     (root.WORDS_ES || []).forEach(function (w) { w.fem = w.art === 'la' || w.art === 'las' || (w.art === 'el' && !!EL_FEM[w.de]); });
   }
   const U = course.id.toUpperCase();   // the course's data: WORDS_ES, GROUPS_EL, VERBS_RU, AUDIO_PL, AUDIO_PL_EN …
+  const EN = course.id === 'en', GERMAN_AUDIO = root.AUDIO || {};
   root.WORDS = root['WORDS_' + U] || [];
   root.GROUPS = (root['GROUPS_' + U] || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
   root.SENTENCES = [];      // no sentence rounds
@@ -185,9 +237,20 @@
   root.AUDIO_EN = root['AUDIO_' + U + '_EN'] || {};
   root.AUDIO_DIR = 'audio-' + course.id + '/';
   root.AUDIO_EN_DIR = 'audio-' + course.id + '-en/';
-  root.ICONS = {};
-  root.TOPIC_ICONS = {};
-  root.DEFAULT_ICON = '';
+  if (EN) {
+    // English for German speakers: the English recordings say the words (audio-en/), the German ones the meanings (audio/).
+    // The word ids are the German course's, so its first words, its icons and its sentences (turned around) serve here too.
+    root.AUDIO = root.AUDIO_EN_WORD || {};
+    root.AUDIO_EN = GERMAN_AUDIO;
+    root.AUDIO_DIR = 'audio-en/';
+    root.AUDIO_EN_DIR = 'audio/';
+    root.SENTENCES = root.SENTENCES_EN || [];   // ordering cards only (app.js)
+    if (root.KW_CORE && root.KW_CORE.de) root.KW_CORE.en = root.KW_CORE.de;
+  } else {
+    root.ICONS = {};
+    root.TOPIC_ICONS = {};
+    root.DEFAULT_ICON = '';
+  }
   // What only makes sense for German is taken off the page.
   const hide = function (node) { if (node) node.hidden = true; };
   hide($('openClass') && $('openClass').parentNode);          // class words (paste dialog, F2)
@@ -209,6 +272,7 @@
     if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption kb-legend">Latin keys type Russian: a а · b б · v в · g г · d д · e е · z з · i и · j й · k к · l л · m м · n н · o о · p п · r р · s с · t т · u у · f ф · h х · c ц · y ы · x ь · q я · w ш · [ ю · ] щ · ; ж · \' э · \\ ч · = ъ · ` ё</span>';
   }
   if (course.id === 'pl') marks('click', 'ąćęłńóśźż');
+  if (EN) marks('klick', 'äöüß');   // for the German meanings (optional: a, o, u and ss count too)
   if (ES) {
     // el or la: two buttons to tap; and the letters with a mark, to click on a computer (they are optional).
     if ($('artPick')) $('artPick').innerHTML = '<button type="button" data-a="el" data-c="der" class="ap-der">el</button><button type="button" data-a="la" data-c="die" class="ap-die">la</button>';

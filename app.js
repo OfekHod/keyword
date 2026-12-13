@@ -8,7 +8,10 @@
   const HE = !!CO.he, ES = CO.id === 'es', HEB = window.Hebrew, FL = CO.id || 'de';   // FL: the language code of the foreign side
   const EL = FL === 'el', RU = FL === 'ru', PL = FL === 'pl';
   const SCRIPT = HE || EL || RU;   // its own alphabet: its own keys on the phone
-  const VLANG = { de: 'de-DE', es: 'es-ES', he: 'he-IL', el: 'el-GR', ru: 'ru-RU', pl: 'pl-PL' }[FL];
+  const VLANG = { de: 'de-DE', es: 'es-ES', he: 'he-IL', el: 'el-GR', ru: 'ru-RU', pl: 'pl-PL', en: 'en-GB' }[FL];
+  // ML: the language of the meanings. English, except in the English course for German speakers (course.js: KW_UI_LANG 'de'),
+  // where the meanings are German. In the code the meaning side keeps its name 'en'; only its sound and its box follow ML.
+  const ML = FL === 'en' ? 'de' : 'en', MLV = ML === 'de' ? 'de-DE' : 'en-US';
   // A letter typed without its mark still counts (á as a, ά as α, ё as е, ł as l): the plain letter it stands for.
   const MARK_BASE = ES ? { 'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n' }
     : EL ? { 'ά': 'α', 'έ': 'ε', 'ή': 'η', 'ί': 'ι', 'ό': 'ο', 'ύ': 'υ', 'ώ': 'ω', 'ϊ': 'ι', 'ϋ': 'υ', 'ΐ': 'ι', 'ΰ': 'υ', 'ς': 'σ' }
@@ -1211,7 +1214,7 @@
   }
   let rankRun = null;
   // The flag in the corner of the card: the language of what is shown on it.
-  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (lang === 'de' ? FL : lang) : ''); rankTab(''); translit(null); }   // a new card: no name until it is given one
+  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (lang === 'de' ? FL : lang === 'en' ? ML : lang) : ''); rankTab(''); translit(null); }   // a new card: no name until it is given one
   // Hebrew: how the word on the card is said, in Latin letters, in a line under it. Only where
   // the answer is on the card already (a new word, the feedback): never before an answer.
   function translit(word) {
@@ -1507,13 +1510,13 @@
       kbLayout(german);
     } else if (SCRIPT) kbLayout(german);   // Greek, Russian: their own keys for their own words
     setPrefix('');
-    $('umlauts').hidden = !german || HE || (ONE && COARSE);
+    $('umlauts').hidden = (ML === 'de' ? german : !german) || HE || (ONE && COARSE);   // the umlauts: for the German side
     input.value = '';
     $('copyMsg').textContent = '';
     input.placeholder = document.body.classList.contains('phone') ? tx(placeholder).replace(/ · or Enter to [a-z ]+$/, '').replace(/\bEnter\b/g, 'Continue') : tx(placeholder);   // the phone's button already says Skip or Continue
-    input.lang = german ? FL : 'en';
-    $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : 'en');
-    $('gkb').classList.toggle('en-typing', !german);   // the umlaut and article keys fade while English is typed
+    input.lang = german ? FL : ML;
+    $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FL) : ML);
+    $('gkb').classList.toggle('en-typing', ML === 'de' ? german : !german);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
   }
@@ -1951,7 +1954,7 @@
   const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak', order: 'order' };
 
   function sentenceTick(right) {
-    if (ONE) return;   // no sentence rounds outside the German course
+    if (ONE && ML !== 'de') return;   // no sentence rounds outside the German course (the English course has ordering cards)
     const s = data.sent, p = data.params;
     s.since++;
     if (right) s.cool = (s.cool || 0) + 1;
@@ -1989,11 +1992,12 @@
   // A round: mostly ordering cards at first (the words in play are enough), one typed (mastered words only).
   // A sentence comes typed once it was ordered right; as more pass, more of the round is typed.
   function sentenceRound(size) {
+    if (ONE && voiceOn()) return [];   // the English course: ordering cards only, and those have tiles
     if (voiceOn()) return eligibleSentences(false).slice(0, size).map(function (x) { return { i: x.i, kind: sentenceKind() }; });   // by voice: no tiles
     const ord = data.sent.ord, canHear = !data.muted && !!currentVoice();
     const passed = Object.keys(ord).filter(function (k) { return ord[k] === 1; }).length;
     const short = function (x) { return orderTiles(SENTENCES[x.i][0]).length <= ORDER_MAX; };
-    const typed = eligibleSentences(false).filter(function (x) { return ord[SENTENCES[x.i][0]] === 1 || !short(x); });
+    const typed = ONE ? [] : eligibleSentences(false).filter(function (x) { return ord[SENTENCES[x.i][0]] === 1 || !short(x); });   // the English course: no typed sentences
     const taken = {};
     typed.forEach(function (x) { taken[x.i] = true; });
     const order = eligibleSentences(true).filter(function (x) { return !taken[x.i] && short(x); });
@@ -2040,6 +2044,7 @@
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   function sentDe(text) {
+    if (FL === 'en') return ssSay(text);   // the English course's sentences: their recording, else the online voice
     return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function showSentence(item) {
@@ -3655,7 +3660,7 @@
     $('groupCard').hidden = true; $('artPick').hidden = true;   // one stage at a time
     mode = 'sort';
     flag('de');
-    $('label').textContent = info.title.replace(/^Step \d+ · |^Warm-up · /, '') + (part || ' · match');
+    $('label').textContent = info.title.replace(/^(Step|Schritt) \d+ · |^(Warm-up|Aufwärmen) · /, '') + (part || ' · match');
     $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
     setSub(data.matchHint ? '' : 'Drag each word onto its meaning');   // said the first time only
@@ -3807,7 +3812,7 @@
       if (!w || w.fn || shown[E.display(w)] || right.some(function (r) { return r.id === id; })) return false;
       return !means(w).some(function (m) { return near[m] || PIC_PLAIN[m] || (people && PIC_PEOPLE[m.replace(/s$/, '')]); });
     }).map(function (id) {
-      const w = byId[id], verb = /^\s*to\s/i.test(w.en[0] || '');   // a doing word could be going on in almost any picture (eating, drinking): last
+      const w = byId[id], verb = /^\s*to\s/i.test((w.ens || w.en)[0] || '');   // a doing word could be going on in almost any picture (eating, drinking): last
       return { id: id, score: (topics[w.topic || ''] ? 0 : 2) + (other[id] ? 1 : 0) - (verb ? 3 : 0) + Math.random() };
     }).sort(function (a, b) { return b.score - a.score; });
     return pool.slice(0, count).map(function (x) { return x.id; });
@@ -3964,7 +3969,7 @@
     }
     return singleWord;
   }
-  function isVerb(w) { return /^\s*to\s/i.test(w.en[0] || ''); }
+  function isVerb(w) { return /^\s*to\s/i.test((w.ens || w.en)[0] || ''); }
   // Three wrong words: never one that means what the picture shows (or the answer), the same kind first (things or doings),
   // the round's other words first, then the words in play; too few: easy words of the same step or topic
   function singleWrong(id, p, group) {
@@ -4032,6 +4037,7 @@
   function ssSay(text) {   // the sentence's recording, or the device's voice
     const url = 'audio-sent/' + (FL === 'de' ? '' : FL + '-') + sentKey(text) + '.mp3';
     if (data.muted && !voiceOn()) return Promise.resolve(false);
+    if (FL === 'en') return playUrl(url, text).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FL), text) : ok; }).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });   // the English course: the step sentences are recorded, the others go to the online voice
     return playUrl(url, text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   // English typed for a sentence heard: right when most of its words are there (articles and contractions aside)
@@ -4061,7 +4067,7 @@
     const out = g.words.filter(function (id) {
       const w = byId[id];
       if (!w) return false;
-      const forms = [bare(id)].concat((w.deAlt || []).map(bare));
+      const forms = (w.ml === 'de' ? [bare(w.de)].concat((w.deAlt || []).map(bare)).map(function (f) { return f.replace(/^to /, ''); }) : [bare(id)].concat((w.deAlt || []).map(bare)));   // the English course: its English words, "to" aside
       (verbForms(id) || []).forEach(function (f) { const p = String(f || '').split(/\s+/); if (p[0]) forms.push(lo(p[p.length - 1])); });
       return forms.some(function (f) {
         if (!f) return false;
@@ -4573,7 +4579,7 @@
     word: function (id) { const w = byId[id]; return w ? { id: id, text: mapText(w), en: (w.en || [])[0] || '', state: mapWord(id), g: nounCls(w) } : null; },
     practice: mapPractice,
     steps: mapSteps,
-    tenses: function () { return [0, 1, 2].map(mapTense); },
+    tenses: function () { return TENSE_NAMES.length ? [0, 1, 2].map(mapTense) : []; },   // the English course: no tense rounds
     tense: mapTense,
     tenseGo: mapTenseGo,
     startStep: mapStartStep,
@@ -5862,7 +5868,7 @@
         const v = currentVoice();
         if (!v) { resolve(false); return; }
         u.voice = v; u.lang = v.lang; u.rate = 0.9;
-      } else u.lang = 'en-US';
+      } else u.lang = MLV;
       let done = false;
       const fin = function () { if (!done) { done = true; resolve(true); } };
       setTimeout(fin, 7000);
@@ -5886,7 +5892,7 @@
   }
   function sayEn(word) {
     const f = AUDIO_EN[word.id], text = spokenEnglish(word);
-    if (!f) return navigator.onLine === false ? speakAsync(text, 'en') : playUrl(liveUrl(text, 'en'), text, 'en:' + word.id).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
+    if (!f) return navigator.onLine === false ? speakAsync(text, 'en') : playUrl(liveUrl(text, ML), text, 'en:' + word.id).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
     return playUrl(AUDIO_EN_DIR + f + '.mp3', text, 'en:' + word.id).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
   }
   const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.', 'adventure': 'Adventure!' };
@@ -5980,7 +5986,7 @@
     let alts = [], done = false, quiet = null, error = '';
     setPhase('listening');
     heardLine('');
-    r.lang = vs.lang === 'de' ? VLANG : 'en-US';
+    r.lang = vs.lang === 'de' ? VLANG : MLV;
     r.maxAlternatives = 5;
     r.interimResults = true;   // some phones never mark a result as final
     r.continuous = false;

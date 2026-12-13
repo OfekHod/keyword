@@ -23,6 +23,7 @@ LEVEL_FAR = 34.0        # grid cells further from home per level of difficulty
 CONTS = ['Basics', 'People', 'Food & home', 'Out & about', 'Life & society', 'Doing & describing', 'Grammar', 'Arcade Isles']
 # Grammar: one country per tense of the tense rounds (present nearest home), sized as if it held this many words
 TENSES = [('tense:0', 60, 1.0), ('tense:1', 66, 2.0), ('tense:2', 66, 2.5)]
+NO_GRAMMAR = {'en'}   # courses without tense rounds: no Grammar continent (English for German speakers)
 # Arcade Isles: one islet per mini-game, sized as if it held this many words, close to home at one of these angles
 GAMES = [('game:memory', 42), ('game:crush', 42), ('game:lazy', 42)]
 ARCADE_ANGLES = [118, 105, 128, 140, 95]   # tried in turn: the first where its islets are not squeezed and no name lies over them (or the least bad)
@@ -55,7 +56,8 @@ def make(course, words, steps, attempt=0, arcade=ARCADE_ANGLES[0]):
     T = {k: (v[0], v[1] / v[0]) for k, v in T.items()}
     fam = {c: [] for c in CONTS}
     for t in T: fam[family(t)].append(t)
-    for t, n, l in TENSES: T[t] = (n, l); fam['Grammar'].append(t)
+    if course not in NO_GRAMMAR:
+        for t, n, l in TENSES: T[t] = (n, l); fam['Grammar'].append(t)
     for t, n in GAMES: T[t] = (n, 0.0); fam['Arcade Isles'].append(t)
     conts = [c for c in CONTS if fam[c]]
     cw = {c: sum(T[t][0] for t in fam[c]) for c in conts}
@@ -80,9 +82,10 @@ def make(course, words, steps, attempt=0, arcade=ARCADE_ANGLES[0]):
         dist = rB + rad[c] + 26 + (clvl[c] - lo) * LEVEL_FAR
         pos[c] = np.array([math.cos(a), math.sin(a)]) * dist
     # Grammar: just beyond Doing & describing, a little to the east of it (a bridge joins them)
-    dv = pos['Doing & describing']; u = dv / (np.hypot(*dv) or 1); r35 = math.radians(-40)
-    u = np.array([u[0] * math.cos(r35) - u[1] * math.sin(r35), u[0] * math.sin(r35) + u[1] * math.cos(r35)])
-    pos['Grammar'] = dv + u * (rad['Doing & describing'] + rad['Grammar'] + 64)
+    if 'Grammar' in conts:
+        dv = pos['Doing & describing']; u = dv / (np.hypot(*dv) or 1); r35 = math.radians(-40)
+        u = np.array([u[0] * math.cos(r35) - u[1] * math.sin(r35), u[0] * math.sin(r35) + u[1] * math.cos(r35)])
+        pos['Grammar'] = dv + u * (rad['Doing & describing'] + rad['Grammar'] + 64)
     # Arcade Isles: just off home's coast (easy to reach), pushed clear of the rest below
     a = math.radians(arcade)
     pos['Arcade Isles'] = np.array([math.cos(a), math.sin(a)]) * (rB + rad['Arcade Isles'] + 20)
@@ -217,11 +220,13 @@ def make(course, words, steps, attempt=0, arcade=ARCADE_ANGLES[0]):
             s2 = ndimage.sum(country == i, l, range(1, k + 1)); keep = 1 + int(np.argmax(s2))
             drop = (l > 0) & (l != keep); country[drop] = -1; land[drop] = False
     # the bridge: the shortest way over the sea from Doing & describing to Grammar
-    gi, di = conts.index('Grammar'), conts.index('Doing & describing')
-    mD = np.isin(country, [i for i, c in enumerate(info) if c['k'] == di]); mG = np.isin(country, [i for i, c in enumerate(info) if c['k'] == gi])
-    dist, ind = ndimage.distance_transform_edt(~mD, return_indices=True)
-    gy, gx = np.nonzero(mG); j = int(np.argmin(dist[gy, gx])); y2, x2 = gy[j], gx[j]; y1, x1 = ind[0][y2, x2], ind[1][y2, x2]
-    bridge = [int(x1 * S + 1.5), int(y1 * S + 1.5), int(x2 * S + 1.5), int(y2 * S + 1.5)]
+    bridge = None   # none without a Grammar continent
+    if 'Grammar' in conts:
+        gi, di = conts.index('Grammar'), conts.index('Doing & describing')
+        mD = np.isin(country, [i for i, c in enumerate(info) if c['k'] == di]); mG = np.isin(country, [i for i, c in enumerate(info) if c['k'] == gi])
+        dist, ind = ndimage.distance_transform_edt(~mD, return_indices=True)
+        gy, gx = np.nonzero(mG); j = int(np.argmin(dist[gy, gx])); y2, x2 = gy[j], gx[j]; y1, x1 = ind[0][y2, x2], ind[1][y2, x2]
+        bridge = [int(x1 * S + 1.5), int(y1 * S + 1.5), int(x2 * S + 1.5), int(y2 * S + 1.5)]
     out_c, out_s, out_t, out_g = [], [], [], []
     for i, c in enumerate(info):
         mm = country == i
@@ -333,7 +338,7 @@ if __name__ == '__main__':
         print('  Arcade Isles: %d cells under names' % m.pop('_clash'))
         topics = set(w['topic'] for w in src['words'][c] if w['topic'])
         have = set(x['t'] for x in m['countries'])
-        assert len(m['tenses']) == 3, c
+        assert len(m['tenses']) == (0 if c in NO_GRAMMAR else 3), c
         assert len(m['games']) == len(GAMES), c
         assert topics == have, (c, topics ^ have)
         js = '// KeyWord: the world map of this course (made by tools/map/gen.py; do not edit by hand)\n(self.KW_MAP = self.KW_MAP || {})[%s] = %s;\n' % (json.dumps(c), json.dumps(m, ensure_ascii=False, separators=(',', ':')))

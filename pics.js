@@ -285,8 +285,10 @@
     return out;
   }
   // The main sense of a word: its first meaning, split where it gives two (a, b / c). A verb is told by its "to ".
+  // The English meanings of a word: its en, or in the English course for German speakers (en is German there) its ens.
+  function ens(w) { return w.ens || w.en || []; }
   function senses(w) {
-    const first = String(w.en[0] || '');
+    const first = String(ens(w)[0] || '');
     // a note that makes it another thing than the pictures show: to go by car, a cold you catch, hello on the phone, glass the material, old of a thing
     if (NOT[w.id] || /\((by vehicle|illness|[^)]*phone|material|things?\b)/.test(first)) return { list: [], verb: /^\s*to\s/i.test(first) };
     return { list: first.split(/[,/]/).map(norm).filter(Boolean), verb: /^\s*to\s/i.test(first) };
@@ -298,7 +300,7 @@
     const byTag = {}, want = {};
     KW_PICS.forEach(function (p) { p.tags.forEach(function (t) { const k = norm(t), l = want[k] || (want[k] = []); if (l.indexOf(t) < 0) l.push(t); }); });
     words.forEach(function (w) {
-      if (!w.en || !w.en.length) return;
+      if (!ens(w).length) return;
       const s = senses(w);
       s.list.forEach(function (m) {
         forms(m).forEach(function (f) {
@@ -315,7 +317,7 @@
   // Every meaning of a word (not only the main one), as compared: a wrong chip must not mean anything in the picture
   function allMeanings(w) {
     const out = [];
-    (w.en || []).forEach(function (e) { String(e).split(/[,/]/).forEach(function (m) { m = norm(m); if (m) out.push.apply(out, forms(m)); }); });
+    ens(w).forEach(function (e) { String(e).split(/[,/]/).forEach(function (m) { m = norm(m); if (m) out.push.apply(out, forms(m)); }); });
     return out;
   }
   // A single picture -> the ids of the words that are it, by their main English meaning (a doing to a verb, a thing to a noun)
@@ -323,7 +325,7 @@
     const want = {}, out = {};
     KW_SINGLES.forEach(function (p) { p.en.forEach(function (e) { const k = norm(e); (want[k] = want[k] || []).push(p); }); });
     words.forEach(function (w) {
-      if (!w.en || !w.en.length || w.fn || NOT_SINGLE[w.id]) return;
+      if (!ens(w).length || w.fn || NOT_SINGLE[w.id]) return;
       const s = senses(w);
       s.list.forEach(function (m) {
         forms(m).forEach(function (f) {
