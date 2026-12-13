@@ -3597,7 +3597,7 @@
   // things that are in almost every picture (or every color): never a wrong chip, as they may well be in it
   const PIC_PLAIN = { tree: 1, window: 1, plant: 1, lamp: 1, house: 1, sky: 1, cloud: 1, person: 1, man: 1, woman: 1, door: 1, table: 1, chair: 1, street: 1, road: 1,
     grass: 1, sun: 1, wall: 1, light: 1, floor: 1, city: 1, building: 1, flower: 1, picture: 1, red: 1, yellow: 1, blue: 1, green: 1, white: 1, black: 1, brown: 1, gray: 1,
-    orange: 1, pink: 1, big: 1, small: 1, little: 1, old: 1, new: 1, young: 1, beautiful: 1, nice: 1, here: 1, there: 1, this: 1, that: 1, see: 1, look: 1, i: 1, you: 1,
+    orange: 1, pink: 1, big: 1, small: 1, little: 1, old: 1, new: 1, young: 1, beautiful: 1, morning: 1, evening: 1, night: 1, afternoon: 1, nice: 1, here: 1, there: 1, this: 1, that: 1, see: 1, look: 1, i: 1, you: 1,
     he: 1, she: 1, we: 1, they: 1, it: 1, me: 1, yes: 1, no: 1, day: 1, today: 1, now: 1, happy: 1 };
   // people: in a picture with people in it, any of them might be there (a father, a friend): never a wrong chip there
   const PIC_PEOPLE = { man: 1, woman: 1, child: 1, boy: 1, girl: 1, baby: 1, father: 1, mother: 1, family: 1, friend: 1, grandfather: 1, grandmother: 1, neighbor: 1,
