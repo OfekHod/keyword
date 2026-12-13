@@ -3285,6 +3285,12 @@
     rebuildWords();
     data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
     save();
+    // the round opens with its own screen: what it is, its words, how it goes
+    const steps = starterSteps(), k = steps.indexOf(g);
+    if (window.KW_SUMMARY) setTimeout(function () {
+      window.KW_SUMMARY({ title: g.name, sub: (g.about ? g.about + ' ' : '') + 'Type each word in ' + LNAME + ': only its letters are lit. Each comes up to three times, then it joins your game.' + (steps.length > 1 ? ' (' + (k + 1) + ' of ' + steps.length + ')' : ''),
+        ids: g.words, button: k > 0 ? 'Next step' : 'Start' });
+    }, 80);
     return groupStep();
   }
   // ---- the level asked at the start of a new game: Beginner (level 0 and the steps), A1 (1) or A2 (2)

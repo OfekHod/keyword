@@ -3,6 +3,8 @@
 // Each list holds word ids of the course's words file.
 (function (root) {
   const N = ['Step 1 · People', 'Step 2 · Travel words', 'Step 3 · First sentences'];
+  // the line on each round's opening screen
+  const A = ['The words for people, and how to say yes, no and hello.', 'Eight words every traveler needs on day one.', 'Four verbs, then your first sentences: build them from tiles, then write them.'];
   const S = {
     de: [['ich', 'du', 'er', 'sie', 'wir', 'ja', 'nein', 'hallo'], ['Wasser', 'Kaffee', 'Brot', 'Hotel', 'Bahnhof', 'Toilette', 'Fahrkarte', 'Straße'], ['sein', 'haben', 'möchten', 'gehen']],
     es: [['yo', 'tú', 'él', 'ella', 'nosotros', 'sí', 'no', 'hola'], ['agua', 'café', 'pan', 'hotel', 'estación', 'baño', 'billete', 'calle'], ['ser', 'tener', 'querer', 'ir']],
@@ -38,8 +40,9 @@
     pl: ['wizyta', 'rezerwować', 'paragon', 'opóźnienie', 'sąsiad', 'pogoda', 'zmieniać', 'płacić', 'wcześnie', 'późno']
   };
   const out = {};
-  Object.keys(S).forEach(function (c) { out[c] = S[c].map(function (ids, i) { const g = { id: 'starter' + (i + 1), name: N[i], words: ids }; if (i === 2) g.sents = T[c]; return g; });
-    out[c].warm = [{ id: 'starterA1', name: 'Warm-up · Everyday life', words: W1[c] }, { id: 'starterA2', name: 'Warm-up · Out and about', words: W2[c] }];
+  Object.keys(S).forEach(function (c) { out[c] = S[c].map(function (ids, i) { const g = { id: 'starter' + (i + 1), name: N[i], about: A[i], words: ids }; if (i === 2) g.sents = T[c]; return g; });
+    out[c].warm = [{ id: 'starterA1', name: 'Warm-up · Everyday life', about: 'Ten words of your day: home, work, people, food and prices.', words: W1[c] },
+      { id: 'starterA2', name: 'Warm-up · Out and about', about: 'Ten words for appointments, travel and paying.', words: W2[c] }];
   });
   root.KW_STARTER = out;
   if (typeof module !== 'undefined') module.exports = out;

@@ -92,10 +92,11 @@
     return ids.map(function (id) { return by[id]; }).filter(Boolean);
   }
   function minutes(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m + (m === 1 ? ' minute' : ' minutes'); }
-  function close() { if (over) { over.remove(); over = null; } }
+  const queue = [];   // a screen asked for while another is up waits for it to close
+  function close() { if (over) { over.remove(); over = null; } if (queue.length) setTimeout(function () { if (!over && queue.length) screen(queue.shift()); }, 250); }
   // The end screen of a round, or of a group (the game calls root.KW_SUMMARY): a title, a line, the words with their meanings.
   function screen(o) {
-    if (over) return;
+    if (over) { queue.push(o); return; }
     over = document.createElement('div');
     over.className = 'round-end';
     over.setAttribute('role', 'dialog');
