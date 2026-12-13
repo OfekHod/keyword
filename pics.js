@@ -202,6 +202,14 @@
   // A meaning as it is compared: lower case, "to " and articles off, (notes) off, one spelling (grey, gray)
   const SAME = { grey: 'gray', neighbour: 'neighbor', colour: 'color', children: 'child', people: 'person', telephone: 'phone', 'mobile phone': 'phone', 'cell phone': 'phone' };
   const NOT = { Star: 1 };   // German der Star is a celebrity (a star in the sky is der Stern)
+  // Words whose English matches a single picture's but means something else: time as an occasion (not a clock), his (not hi),
+  // right as correct or a legal right, a little as an amount (not small), a bathroom (the picture is a toilet), a country as a nation
+  // (the picture is countryside), home as homeland or homeward, to go, to play an instrument, a doctor's title, a meat dish
+  const NOT_SINGLE = {};
+  ('Mal|Heimat|Land|Bad|ein bisschen|פעם|שלו|נכון|קצת|מעט|חדר אמבטיה|מדינה|ארץ|הביתה|לנגן|דוקטור|בשרי|vez|su|poco|un poco|baño|país|ir|' +
+   'του|δικαίωμα|λίγο|λίγος|μπάνιο|χώρα|πάω|раз|право|мало|немного|ванная|страна|домой|jego|mało|trochę|łazienka|kraj')
+    .split('|').forEach(function (x) { NOT_SINGLE[x] = 1; });
+  NOT['działać'] = 1;   // Polish: to work, as a machine does (the picture shows people at work)
   function norm(s) {
     s = String(s).toLowerCase().replace(/\s*\([^)]*\)/g, ' ').replace(/^\s*(to|the|a|an)\s+/, '').replace(/\s+/g, ' ').trim();
     return SAME[s] || s;
@@ -252,7 +260,7 @@
     const want = {}, out = {};
     KW_SINGLES.forEach(function (p) { p.en.forEach(function (e) { const k = norm(e); (want[k] = want[k] || []).push(p); }); });
     words.forEach(function (w) {
-      if (!ens(w).length || w.fn) return;
+      if (!ens(w).length || w.fn || NOT_SINGLE[w.id]) return;
       const s = senses(w);
       s.list.forEach(function (m) {
         forms(m).forEach(function (f) {

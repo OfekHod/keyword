@@ -289,6 +289,8 @@
       out.vcoach = obj(saved.vcoach);
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
+      out.games = {};   // the arcade's mini-games: best stars and plays, per game
+      Object.keys(obj(saved.games)).forEach(function (k) { const g = saved.games[k]; if (g && typeof g === 'object') out.games[k] = { best: Math.max(0, Math.min(3, +g.best || 0)), plays: +g.plays || 0 }; });
       out.matchHint = !!saved.matchHint;
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
       out.resetV = +saved.resetV || 0;
@@ -529,6 +531,7 @@
     const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
       : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
+      : name === 'win' ? fxClip(WIN_NOTES, 'triangle', 0.95, 0.36) : name === 'pop' ? fxClip(POP_NOTES, 'sine', 0.16, 0.34)   // the arcade: a game won, a tile burst
       : name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
     let src = uri;
     try {
@@ -551,7 +554,7 @@
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
-  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : 520; }
+  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : 520; }
   function afterFx(fn) {
     const w = (fx.until || 0) - Date.now();
     if (w > 0) setTimeout(fn, Math.min(w, 900) + 20); else fn();
@@ -560,7 +563,7 @@
     fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
     if (!COARSE) return false;
     try {
-      if (name !== 'tick' && name !== 'miss') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
+      if (name !== 'tick' && name !== 'miss' && name !== 'pop') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
@@ -627,6 +630,33 @@
       });
     } catch (e) { /* no sound available */ }
   }
+
+  // The arcade's own sounds: a little fanfare for a game won, a short bright pop for a burst
+  const WIN_NOTES = [[523.25, 0], [659.25, 0.1], [783.99, 0.2], [1046.5, 0.32], [1318.5, 0.44]], POP_NOTES = [[1567.98, 0], [2349.3, 0.025]];
+  function tones(name, notes, shape, peak, len) {
+    if (!data.sound || fxPlay(name)) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime;
+      notes.forEach(function (note) {
+        const osc = audio.createOscillator(), gain = audio.createGain(), t = now + note[1];
+        osc.type = shape;
+        osc.frequency.value = note[0];
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(t);
+        osc.stop(t + len + 0.02);
+      });
+    } catch (e) { /* no sound available */ }
+  }
+  function fanfare() { tones('win', WIN_NOTES, 'triangle', 0.2, 0.5); }
+  function pop() { tones('pop', POP_NOTES, 'sine', 0.16, 0.1); }
 
   // A soft, low two-note tone for a wrong answer.
   function buzz() {
@@ -4555,7 +4585,10 @@
     startStep: mapStartStep,
     group: function () { return data.group ? data.group.id : ''; },
     // where the map opens: the round being played (its country), else the last one, else the next first step
+    game: gameState,
+    gameGo: function (key) { return openGame(key); },
     focus: function () {
+      if (mapGame) { const g = mapGame; mapGame = ''; return g; }   // back from a game: its islet
       const k = mapKey(data.group) || data.mapLast;
       if (k) return k;
       const st = starterOn() ? mapSteps().find(function (x) { return x.next; }) : null;
@@ -4563,6 +4596,205 @@
     }
   };
   function openMap() { if (window.KW_MAP_OPEN) window.KW_MAP_OPEN(); }
+
+  // ---- the arcade (Arcade Isles on the map): mini-games, one file each (games/<key>.js registers window.KW_GAMES[key]).
+  // A game gets a host (KW_GAME_HOST): a full-screen box of its own with a close button, the player's words with their pictures,
+  // the game's sounds and the words said, a light review of a word found, and the end screen with stars (the best kept in data.games).
+  const GAME_INFO = {
+    memory: { name: 'Memory Cove', icon: '🃏', about: 'Flip two cards: find each word and its picture.' },
+    crush: { name: 'Word Crush', icon: '🍬', about: 'Swap pictures to line up three of a word. Pop!' },
+    lazy: { name: 'Lazy Lagoon', icon: '🏝️', about: 'One word at a time: swipe it to its picture.' }
+  };
+  let mapGame = '', gameOn = null;
+  function gameState(key) {
+    const g = (window.KW_GAMES || {})[key], info = GAME_INFO[key] || {}, saved = (data.games || {})[key] || {};
+    return { key: key, name: (g && g.name) || info.name || key, icon: (g && g.icon) || info.icon || '🎮', about: info.about || '', best: +saved.best || 0, plays: +saved.plays || 0, ready: !!(g && typeof g.start === 'function') };
+  }
+  // Up to n words for a game: the words in play (the ones met last first), with their single picture if they have one,
+  // topped up with easy words of the course that have a picture. No two with the same text or the same picture.
+  function gameWords(n, opts) {
+    opts = opts || {};
+    n = Math.max(0, Math.floor(+n || 0));
+    const map = singleTags(), out = [], hadText = {}, hadPic = {};
+    const mix = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (a2, b2) { return a2[0] - b2[0]; }).map(function (x) { return x[1]; }); };
+    const picOf = function (id) { const p = map[id]; return p && !picFailed['s/' + p.f] ? p : null; };
+    const picFirst = function (ids) { return ids.filter(picOf).concat(opts.pic ? [] : ids.filter(function (id) { return !picOf(id); })); };
+    const add = function (ids) {
+      ids.forEach(function (id) {
+        const w = byId[id], p = picOf(id);
+        if (out.length >= n || !w || w.fn || data.ignored[id] || (opts.pic && !p)) return;
+        const text = E.display(w);
+        if (hadText[text] || (p && hadPic[p.f])) return;
+        hadText[text] = true;
+        if (p) hadPic[p.f] = true;
+        out.push({ id: id, text: text, en: picMeaning(w), pic: p ? 'pics/s/' + p.f + '.webp' : null, cls: nounCls(w) || '' });
+      });
+    };
+    const live = picLive(), mine = (data.state.introduced || []).filter(function (id) { return live[id]; }).reverse(), near = Math.max(12, n * 2);
+    add(picFirst(mix(mine.slice(0, near))));   // the recent ones, a little shuffled
+    add(picFirst(mix(mine.slice(near))));
+    const easy = function (w) { return !/^[BC]/.test(w.lvl || '') && (w.diff === undefined ? E.difficulty(w) : w.diff) <= 2; };
+    add(mix(Object.keys(map).filter(function (id) { return byId[id] && easy(byId[id]); })));
+    add(mix(Object.keys(map)));   // still short: any word of the course with a picture
+    return out;
+  }
+  const GAME_CSS =
+    '.kwg { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;' +
+    ' background: radial-gradient(120% 70% at 50% 0%, #3a1478 0%, #1c0b46 45%, #0b0620 100%); }' +
+    '.kwg::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; background-image: linear-gradient(rgba(52,231,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,79,216,.22) 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(transparent 40%, #000); -webkit-mask-image: linear-gradient(transparent 40%, #000); }' +
+    '.kwg-x { position: absolute; z-index: 90; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 12px; border: 2px solid rgba(255,79,216,.7); background: rgba(20,8,48,.8); color: #fff; font: 700 20px/1 system-ui, sans-serif; padding: 0; cursor: pointer; box-shadow: 0 0 12px rgba(255,79,216,.45); }' +
+    '.kwg-end { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(8,3,24,.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: kwgFade .25s ease-out; }' +
+    '.kwg-panel { position: relative; width: min(340px, 100%); box-sizing: border-box; padding: 20px 18px 18px; border-radius: 24px; text-align: center; background: linear-gradient(160deg, #3b1683, #1b0a45); border: 2px solid #ff4fd8; box-shadow: 0 0 0 4px rgba(52,231,255,.18), 0 0 34px rgba(255,79,216,.5), 0 18px 40px rgba(0,0,0,.5); animation: kwgPop .5s cubic-bezier(.2,1.6,.4,1); }' +
+    '.kwg-panel h2 { margin: 0; font-size: 30px; letter-spacing: .02em; color: #ffd34d; text-shadow: 0 0 14px rgba(255,211,77,.7), 0 2px 0 #7a3aa8; }' +
+    '.kwg-game { margin: 2px 0 0; color: #b9a8e8; font-size: 14px; }' +
+    '.kwg-stars { display: flex; justify-content: center; gap: 8px; margin: 14px 0 8px; font-size: 50px; line-height: 1; }' +
+    '.kwg-stars span { color: rgba(255,255,255,.16); transform: scale(.6); transition: transform .3s cubic-bezier(.2,1.8,.4,1), color .2s; }' +
+    '.kwg-stars span.on { color: #ffd34d; transform: scale(1); text-shadow: 0 0 16px rgba(255,211,77,.9), 0 0 4px #fff; }' +
+    '.kwg-stars span.off { transform: scale(.85); }' +
+    '.kwg-score { font-size: 18px; font-weight: 700; color: #34e7ff; text-shadow: 0 0 10px rgba(52,231,255,.6); }' +
+    '.kwg-best { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; color: #1a0a3a; background: #b6ff3c; box-shadow: 0 0 14px rgba(182,255,60,.7); animation: kwgWiggle 1s ease-in-out .6s 2; }' +
+    '.kwg-old { margin-top: 8px; font-size: 14px; color: #b9a8e8; }' +
+    '.kwg-row { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }' +
+    '.kwg-row button { font: inherit; cursor: pointer; border-radius: 16px; padding: 13px 14px; font-size: 18px; font-weight: 800; }' +
+    '.kwg-again { border: 0; color: #1a0a3a; background: linear-gradient(90deg, #ffd34d, #ff4fd8); box-shadow: 0 4px 0 #8a2a86, 0 0 18px rgba(255,79,216,.55); }' +
+    '.kwg-again:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a2a86; }' +
+    '.kwg-back { border: 2px solid rgba(52,231,255,.6); color: #dff9ff; background: rgba(52,231,255,.08); }' +
+    '.kwg-bit { position: absolute; left: 50%; top: 38%; width: 9px; height: 9px; border-radius: 2px; pointer-events: none; animation: kwgBit 1.1s cubic-bezier(.15,.7,.4,1) forwards; }' +
+    '.kwg-msg { position: absolute; left: 20px; right: 20px; top: 42%; text-align: center; color: #b9a8e8; font-size: 16px; }' +
+    '@keyframes kwgFade { from { opacity: 0; } }' +
+    '@keyframes kwgPop { from { transform: scale(.6); opacity: 0; } }' +
+    '@keyframes kwgWiggle { 25% { transform: rotate(-5deg) scale(1.08); } 75% { transform: rotate(5deg) scale(1.08); } }' +
+    '@keyframes kwgBit { from { transform: translate(-50%, -50%) rotate(0); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)); opacity: 0; } }' +
+    '@media (prefers-reduced-motion: reduce) { .kwg-panel, .kwg-best, .kwg-end { animation: none; } .kwg-bit { display: none; } }';
+  // The host of one game: everything a game may use of the app
+  window.KW_GAME_HOST = function (key) {
+    if (!document.getElementById('kwgCss')) { const st = el('style'); st.id = 'kwgCss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
+    const box = el('div', 'kwg'), x = el('button', 'kwg-x', '✕'), root = el('div', 'kwg-root'), credited = {};
+    root.style.cssText = 'position:absolute;inset:0;';
+    box.setAttribute('role', 'dialog');
+    box.tabIndex = -1;
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close the game');
+    box.appendChild(root);
+    box.appendChild(x);
+    let done = false;
+    const host = {
+      key: key,
+      root: root,
+      closed: false,
+      words: gameWords,
+      say: function (id) {
+        const w = byId[id];
+        if (!w || host.closed) return Promise.resolve(false);
+        return new Promise(function (res) {
+          afterFx(function () {
+            if (host.closed) { res(false); return; }
+            Promise.race([wordSay(w), wait(5000)]).then(res, function () { res(false); });
+          });
+        });
+      },
+      sfx: function (name) {
+        if (host.closed) return;
+        if (name === 'right') chime(); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop();
+      },
+      credit: function (id, ok) {   // a word found: a light review, once per game
+        if (!ok || host.closed || credited[id] || !byId[id]) return;
+        credited[id] = true;
+        picCredit(byId[id]);
+        save();
+      },
+      end: function (res) {
+        if (done || host.closed) return;
+        done = true;
+        res = res || {};
+        const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
+        data.games = data.games || {};
+        const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
+        g.plays = (g.plays || 0) + 1;
+        g.best = Math.max(was, stars);
+        data.games[key] = g;
+        save();
+        gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0 });
+      }
+    };
+    host.close = function (toMap) {
+      if (host.closed) return;
+      host.closed = true;
+      box.remove();
+      window.removeEventListener('keydown', host.keys, true);
+      if (gameOn === host) gameOn = null;
+      if (toMap !== false && window.KW_MAP_OPEN) { mapGame = key; window.KW_MAP_OPEN(function () { if (window.kwMapTap) window.kwMapTap(key); }); }
+    };
+    // keys stay in the game: Escape closes it, the rest goes to the game and never to the card behind
+    host.keys = function (e) {
+      if (host.closed) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); host.close(); return; }
+      if (!box.contains(e.target)) { e.stopPropagation(); box.focus(); }
+    };
+    box.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    x.addEventListener('click', function () { host.close(); });
+    window.addEventListener('keydown', host.keys, true);
+    document.body.appendChild(box);
+    try { box.focus({ preventScroll: true }); } catch (e) { /* fine */ }
+    return host;
+  };
+  // The end of a game: its stars one by one, the score, a new best; play again or back to the map
+  function gameEnd(host, box, r) {
+    const st = gameState(host.key), end = el('div', 'kwg-end'), panel = el('div', 'kwg-panel');
+    panel.appendChild(el('h2', '', ['Good try!', 'Nice!', 'Great!', 'Perfect!'][r.stars]));
+    panel.appendChild(el('p', 'kwg-game', st.icon + ' ' + st.name));
+    const row = el('div', 'kwg-stars'), stars = [];
+    for (let i = 0; i < 3; i++) { const s = el('span', '', '★'); row.appendChild(s); stars.push(s); }
+    panel.appendChild(row);
+    panel.appendChild(el('div', 'kwg-score', 'Score ' + r.score));
+    if (r.newBest) panel.appendChild(el('div', 'kwg-best', 'New best!'));
+    else if (r.best) panel.appendChild(el('div', 'kwg-old', 'Best: ' + '★★★'.slice(0, r.best) + '☆☆☆'.slice(r.best)));
+    const btns = el('div', 'kwg-row'), again = el('button', 'kwg-again', 'Play again'), back = el('button', 'kwg-back', 'Back to the map');
+    again.type = back.type = 'button';
+    btns.appendChild(again);
+    btns.appendChild(back);
+    panel.appendChild(btns);
+    end.appendChild(panel);
+    box.appendChild(end);
+    again.addEventListener('click', function () { host.close(false); openGame(host.key); });
+    back.addEventListener('click', function () { host.close(); });
+    if (r.stars) host.sfx('win');
+    stars.forEach(function (s, i) {
+      setTimeout(function () {
+        if (host.closed) return;
+        if (i < r.stars) { s.className = 'on'; host.sfx('pop'); burst(end, i); } else s.className = 'off';
+      }, 450 + i * 320);
+    });
+  }
+  function burst(end, i) {   // a handful of neon bits flying out of a star
+    const cols = ['#ff4fd8', '#34e7ff', '#b6ff3c', '#ffd34d'];
+    for (let k = 0; k < 14; k++) {
+      const b = el('i', 'kwg-bit'), a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;
+      b.style.background = cols[(k + i) % 4];
+      b.style.marginLeft = ((i - 1) * 58) + 'px';
+      b.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+      b.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
+      b.style.setProperty('--r', Math.round(Math.random() * 540) + 'deg');
+      end.appendChild(b);
+      setTimeout(function () { b.remove(); }, 1200);
+    }
+  }
+  // A game opened: its host, then the game itself (a game file not there yet: false)
+  function openGame(key) {
+    const g = (window.KW_GAMES || {})[key];
+    if (!g || typeof g.start !== 'function') return false;
+    if (gameOn) gameOn.close(false);
+    if (window.KW_MAP_CLOSE) window.KW_MAP_CLOSE();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    endHold();
+    const host = gameOn = window.KW_GAME_HOST(key);
+    try { g.start(host); } catch (e) {
+      host.root.appendChild(el('div', 'kwg-msg', 'This game could not start.'));
+      if (window.console) console.error(e);
+    }
+    return true;
+  }
+  window.KW_GAME_OPEN = openGame;   // for tests too
   // The group to offer under the card of this word, if any: one not finished
   // yet, or finished once and faded well below its target since.
   function offerFor(word) {
