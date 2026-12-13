@@ -2092,7 +2092,7 @@
       if (items.map(function (x) { return x.text; }).join(' ') !== words.join(' ')) break;
     }
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
-    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, placed: [], tiles: tiles },
+    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: orderOrders(t[0], words), placed: [], tiles: tiles },
       sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
@@ -2106,7 +2106,7 @@
     lineHold(line, words);
     // the tile area keeps room for the verdict that takes its place at the end (the longest one it can be)
     const probe = el('div', 'sub ss-verdict ord-said bad');
-    probe.appendChild(el('span', 'ss-v', '✗ Not quite · it is'));
+    probe.appendChild(el('span', 'ss-v', '✓ Also possible · 9 slips, but this sentence says:'));
     probe.appendChild(el('span', 'ss-right', t[0]));
     probe.appendChild(el('span', 'ss-en', [item.ear ? t[1] : '', 'It comes again in this round.'].filter(Boolean).join(' · ')));
     probe.style.width = '100%';
@@ -2122,30 +2122,75 @@
       setTimeout(function () { if (current && current.sent && current.sent.de === de && mode === 'sort') sayText(de, 'de'); }, 250);
     }
   }
-  // A tile onto the line: where the finger let it go (x, y), or at the end
-  function orderPlace(it, x, y) {
+  // Word by word, like the matching board: a tile tapped (or dragged anywhere) is "my next word". The right next word lands
+  // at the end of the line, said at once; a wrong one stays where it is and shakes its head, with a slip counted.
+  // Right next: the line so far and this word begin one of the accepted orders (the sentence, or a moved time word).
+  function orderFits(it) {
+    const s = current && current.sort;
+    if (!s || !s.order || it.placed || s.checked) return false;
+    const got = s.placed.map(function (x) { return x.text; }).concat(it.text), n = got.length;
+    return s.orders.some(function (o) { for (let k = 0; k < n; k++) if (o[k] !== got[k]) return false; return true; });
+  }
+  function orderPlace(it) {
     const s = current && current.sort;
     if (!s || !s.order || it.placed || s.checked) return;
-    let at = s.placed.length;
-    if (x != null) for (let k = 0; k < s.placed.length; k++) {
-      const r = s.placed[k].node.getBoundingClientRect();
-      if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { at = k; break; }
-    }
     it.placed = true;
     it.node.classList.remove('sel');
     tileOut(it.node);
-    s.places[0].node.insertBefore(it.node, s.placed[at] ? s.placed[at].node : null);
-    s.placed.splice(at, 0, it);
-    if (s.placed.length === s.items.length) { orderCheck(false); return; }
+    s.places[0].node.appendChild(it.node);
+    s.placed.push(it);
+    const line = s.places[0].node;
+    line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');   // the green flash of a right drop
+    setTimeout(function () { line.classList.remove('got'); }, 400);
+    if (s.placed.length === s.items.length) { orderCheck(); return; }
     if (!data.muted && !window.KW_QUIET) { tick(); tokenSay(it.text); } else tick();
   }
-  function orderTap(it) {
+  function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
+    const s = current && current.sort;
+    if (!s || s.checked) return;
+    s.miss++;
+    it.node.classList.remove('sel');
+    nope();
+    if (later) setTimeout(function () { shake(it.node); }, later); else shake(it.node);
+    const line = s.places[0].node;
+    line.classList.remove('no'); void line.offsetWidth; line.classList.add('no');
+    setTimeout(function () { line.classList.remove('no'); }, 450);
+  }
+  function orderTry(it, later) {
+    const s = current && current.sort;
+    if (!s || !s.order || it.placed || s.checked) return true;
+    if (orderFits(it)) { orderPlace(it); return true; }
+    orderMiss(it, later);
+    return false;
+  }
+  function orderTap(it) { orderTry(it); }
+  // Enter on an ordering card: the next word is put in for you (a slip)
+  function orderHint() {
     const s = current && current.sort;
     if (!s || !s.order || s.checked) return;
-    if (!it.placed) { orderPlace(it); return; }
-    it.placed = false;   // back to the tiles
-    s.placed.splice(s.placed.indexOf(it), 1);
-    tileBack(it.node, s.tiles);
+    const it = s.items.find(function (x) { return orderFits(x); });
+    if (!it) return;
+    s.miss++;
+    orderPlace(it);
+  }
+  // The orders a line may follow: the sentence, and those with a time or place word moved (see orderAlt)
+  function orderOrders(de, want) {
+    const out = [want], seen = {}, add = function (g) { const k = g.join(' '); if (!seen[k] && orderAlt(de, want, g)) { seen[k] = 1; out.push(g); } };
+    seen[want.join(' ')] = 1;
+    want.forEach(function (A, i) {   // A moved to the front: [A, verb, subject (1-3 words), the rest]
+      if (!i) return;
+      for (let j = 1; j <= 3 && j + 1 < want.length; j++) {
+        const rest = want.slice(j + 1), k = rest.indexOf(A);
+        if (k < 0) continue;
+        rest.splice(k, 1);
+        add([A, want[j]].concat(want.slice(0, j), rest));
+      }
+    });
+    for (let j = 1; j <= 3 && j + 2 <= want.length; j++) {   // the sentence's front word moved back: subject, verb, then it somewhere in the rest
+      const rest = want.slice(j + 2);
+      for (let k = 0; k <= rest.length; k++) add(want.slice(2, j + 2).concat([want[1]], rest.slice(0, k), [want[0]], rest.slice(k)));
+    }
+    return out;
   }
   // Another order that is right too: a time or place word moved to the front, with the verb before the subject
   const ORD_FRONT = { heute: 1, morgen: 1, gestern: 1, jetzt: 1, gern: 1, gerne: 1, dort: 1, hier: 1, oft: 1, immer: 1, manchmal: 1, bald: 1,
@@ -2167,13 +2212,14 @@
     if (W.slice().sort().join(' ') !== G.slice().sort().join(' ')) return false;
     return ordFronted(W, G) || ordFronted(G, W);
   }
-  window.kwOrderAlt = orderAlt; window.kwOrderTiles = orderTiles;   // for tests
-  function orderCheck(gaveUp) {
+  window.kwOrderAlt = orderAlt; window.kwOrderTiles = orderTiles; window.kwOrderOrders = orderOrders;   // for tests
+  // The last word in: the line is right (each word was checked as it came). No slip: a right sentence, up its ladder;
+  // a slip: it stays an ordering card; two or more: it also comes once more later in this round.
+  function orderCheck() {
     const s = current.sort, c = current.sent, d = data.sent, want = s.words, got = s.placed.map(function (x) { return x.text; });
     s.checked = true;
-    const same = !gaveUp && got.join(' ') === want.join(' ');
-    const alt = !gaveUp && !same && orderAlt(c.de, want, got);
-    const right = same || alt;
+    const same = got.join(' ') === want.join(' ');
+    const right = !s.miss, again = s.miss >= 2 && !c.again;
     d.queue.shift();
     d.recent = d.recent.filter(function (k) { return k !== c.de; });
     d.recent.push(c.de);
@@ -2184,35 +2230,26 @@
       E.refresh(data.state, c.ids.filter(function (id) { return E.isMastered(data.state, id, data.params); }));
     } else {
       d.ord[c.de] = -1;   // it stays an ordering card
-      if (!c.again) { d.queue.push({ i: c.i, kind: 'order', ear: c.ear, again: true }); d.total++; }   // once more, later in the round
+      if (again) { d.queue.push({ i: c.i, kind: 'order', ear: c.ear, again: true }); d.total++; }   // once more, later in the round
     }
     const over = !d.queue.length;
     if (over) d.summary = 'Sentences done · ' + d.right + ' of ' + d.total + ' right.';
     save();
     mode = 'sorted';
     const line = s.places[0].node;
-    line.classList.add(right ? 'ok' : 'bad');
-    if (!right) s.placed.forEach(function (x, k) { x.node.classList.add(x.text === want[k] ? 'ord-ok' : 'ord-miss'); });
+    line.classList.add('ok');
     if (right) $('card').classList.add('is-correct');
     // the verdict where the tiles were (that room was made big enough for it when the board was made): the line stays where it is
-    const ver = el('div', 'sub ss-verdict ord-said ' + (right ? 'ok' : 'bad'));
-    ver.appendChild(el('span', 'ss-v', same ? '✓ Right' : alt ? '✓ Also possible, but this sentence says:' : gaveUp ? 'Here it is' : '✗ Not quite · it is'));
+    const ver = el('div', 'sub ss-verdict ord-said ok');
+    const slips = s.miss ? ' · ' + s.miss + (s.miss > 1 ? ' slips' : ' slip') : '';
+    ver.appendChild(el('span', 'ss-v', same ? (s.miss ? '✓ Done' : '✓ Right') + slips : '✓ Also possible' + slips + ', but this sentence says:'));
     s.tiles.textContent = '';
     s.tiles.classList.add('ord-said-box');
     s.tiles.appendChild(ver);
-    const shown = el('span', 'ss-right');
-    let k = 0;
-    c.de.split(/\s+/).forEach(function (part, n) {   // the sentence as written; a word put in the wrong place is marked
-      const tile = /[0-9A-Za-zÄÖÜäöüß]/.test(ordClean(part));
-      const miss = tile && !right && !gaveUp && got[k] !== want[k];
-      if (tile) k++;
-      if (n) shown.appendChild(document.createTextNode(' '));
-      shown.appendChild(el('span', miss ? 'ord-miss' : '', part));
-    });
-    if (!same) ver.appendChild(shown);   // right: the green line says it already
-    const note = [c.ear ? c.en : '', over ? d.summary : !right && !c.again ? 'It comes again in this round.' : ''].filter(Boolean).join(' · ');   // the English is on the card already, unless it was heard
+    if (!same) ver.appendChild(el('span', 'ss-right', c.de));   // right as it stands: the green line says it already
+    const note = [c.ear ? c.en : '', over ? d.summary : again ? 'It comes again in this round.' : ''].filter(Boolean).join(' · ');   // the English is on the card already, unless it was heard
     if (note) ver.appendChild(el('span', 'ss-en', note));
-    if (right) chime(); else { nope(); shake(line); }
+    chime();
     sayText(c.de, 'de');
     goLabel('next');
     goSync();
@@ -3477,10 +3514,12 @@
       document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); });
       const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
       const pl = bin && current && current.sort && current.sort.places[+bin.dataset.k];
-      if (pl && pl.line) { was.remove(); t.classList.remove('lifted'); orderPlace(it, e.clientX, e.clientY); return; }   // an ordering card: into the line, where it was let go
-      if (pl && sortFits(it, pl)) { was.remove(); t.classList.remove('lifted'); sortPlace(it, pl); return; }
+      const order = current && current.sort && current.sort.order;
+      if (order && orderFits(it)) { was.remove(); t.classList.remove('lifted'); orderPlace(it); return; }   // an ordering card: let go anywhere means "my next word"
+      if (!order && pl && sortFits(it, pl)) { was.remove(); t.classList.remove('lifted'); sortPlace(it, pl); return; }
       // not here: the tile glides back to its place (0.3 s), and then shakes its head
-      if (pl) sortPlace(it, pl, 300);
+      if (order) orderMiss(it, 300);
+      else if (pl) sortPlace(it, pl, 300);
       const r = t.getBoundingClientRect();
       if (!was.animate) { was.remove(); t.classList.remove('lifted'); return; }
       was.animate([{ left: was.style.left, top: was.style.top }, { left: (r.left + r.width / 2) + 'px', top: (r.top + r.height * 0.6) + 'px' }],
@@ -3971,7 +4010,7 @@
     if (right) p.at = data.group ? data.group.n || 0 : 0;
     if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
     mode = 'sorted';
-    if (right) chime(); else nope();
+    if (right || (current && current.ssSlips)) chime(); else nope();
     setSub('');   // the result on the card itself: the sentence, green
     $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
     $('sub').appendChild(el('span', 'ss-v', right ? '✓ Right' : '✗ Not quite · it is'));
@@ -4010,34 +4049,47 @@
     box.textContent = '';
     box.appendChild(line);
     box.appendChild(tiles);
+    // Word by word, like the matching board: the right next word lands at the end of the line (said at once);
+    // another one stays where it is and shakes its head, a slip. The line full: right with no slip.
     const picked = [], cur = current;
+    let slips = 0;
     all.forEach(function (w) {
       const b = el('button', ('vs-tile ' + tokCls(w)).trim(), w);
       b.type = 'button';
       b.dir = 'auto';
       b.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (mode !== 'tiles' || current !== cur) return;
-        const at = picked.indexOf(b);
-        if (at >= 0) { picked.splice(at, 1); tileBack(b, tiles); return; }   // tapped in the line: back to the tiles
+        if (mode !== 'tiles' || current !== cur || picked.indexOf(b) >= 0) return;
+        if (w !== words[picked.length]) {   // not the next word (a twin of it would be: the same text)
+          slips++;
+          nope();
+          shake(b);
+          line.classList.remove('no'); void line.offsetWidth; line.classList.add('no');
+          setTimeout(function () { line.classList.remove('no'); }, 450);
+          return;
+        }
         picked.push(b);
         tileOut(b);
         line.appendChild(b);
-        if (picked.length < words.length) tokenSay(w);   // each word as it is placed; the whole sentence when the line is full
-        if (picked.length === words.length) {
-          const right = picked.map(function (x) { return x.textContent; }).join(' ') === words.join(' ');
-          line.classList.add(right ? 'ok' : 'bad');
-          if (!right) shake(line);
-          const keep = $('sub').innerHTML, keepCls = $('sub').className;
-          ssResult(gid, key, part, right, answer);
-          // the verdict under the board, the line and the tiles left over stay where they are
-          const ver = el('div', $('sub').className + ' ord-said');
-          while ($('sub').firstChild) ver.appendChild($('sub').firstChild);
-          $('sub').innerHTML = keep;
-          $('sub').className = keepCls;
-          box.appendChild(ver);
-          ssSay(answer);
+        line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');
+        setTimeout(function () { line.classList.remove('got'); }, 400);
+        if (picked.length < words.length) { tokenSay(w); return; }   // each word as it is placed; the whole sentence when the line is full
+        line.classList.add('ok');
+        cur.ssSlips = slips;   // a full line is a right one: its sound, also after slips
+        const keep = $('sub').innerHTML, keepCls = $('sub').className;
+        ssResult(gid, key, part, !slips, answer);
+        // the verdict under the board, the line and the tiles left over stay where they are
+        const ver = el('div', $('sub').className + ' ord-said');
+        while ($('sub').firstChild) ver.appendChild($('sub').firstChild);
+        $('sub').innerHTML = keep;
+        $('sub').className = keepCls;
+        if (slips) {
+          ver.className = 'sub ss-verdict ok ord-said';
+          const v = ver.querySelector('.ss-v');
+          if (v) v.textContent = '✓ Done · ' + slips + (slips > 1 ? ' slips' : ' slip');
         }
+        box.appendChild(ver);
+        ssSay(answer);
       });
       tiles.appendChild(b);
     });
@@ -6026,7 +6078,7 @@
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
-    else if (mode === 'sort' && current && current.sort && current.sort.order) orderCheck(true);   // an ordering card given up: its answer
+    else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }

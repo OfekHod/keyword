@@ -7,7 +7,7 @@ var TENSE=/lv=t/.test(location.search),tst=0,tp=0,tseen={},writes=0,lastG=null;
 var MATCH=/lv=m/.test(location.search),mst=0,mq=null,mg='',mwait=0;
 var PIC=/lv=[ps]/.test(location.search),SING=/lv=s/.test(location.search),pst=0,pq=null,pnow=null,SHOT=(location.search.match(/shot=(\w+)/)||[])[1]||'';
 // lv=o: the A1 warm-up, then sentence ordering cards (the longest sentences and a few short ones; one put in a wrong order).
-var ORDER=/lv=o/.test(location.search),ost=0,oq=null,oi=-1,on=0;
+var ORDER=/lv=o/.test(location.search),ost=0,oq=null,oi=-1,on=0,ssWrong=0,ssWrongCard=null;
 // every drag board must hold still from before the first drop to after the last one (kwBoardMoved, layout.js)
 var bcur=null,bsnap=null,stillSeen={};function still(tag){var c=kwCurObj();if(c!==bcur){bcur=c;bsnap=kwBoardSnap();return true;}var m=kwBoardMoved(bsnap);if(m.length&&!stillSeen[tag]){stillSeen[tag]=1;log.push('MOVED '+tag+' @'+innerWidth+'x'+innerHeight+': '+m.slice(0,3).join(' ; ')+(m.length>3?' (+'+(m.length-3)+')':''));}return true;}
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,types={},free=0,cnt=0;
@@ -25,12 +25,24 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
  if(PIC&&pst){var r0=picTick(c,cur);if(r0<0)return out();if(r0)return setTimeout(tick,r0);}
  if(cur&&cur.pic&&cur.pic.single&&!pst){if(cur!==last){last=cur;fit('single-'+cur.pic.f);log.push('SINGLE '+cur.pic.f+(g?' in '+g.id:' free')+': '+cur.pic.chips.map(function(x){return x.w.id+(x.ok?'+':'')}).join(','));picTap(false);picTap(true);}return setTimeout(tick,600);}
  if(ORDER&&ost){
-  if(!oq){var L=(window.SENTENCES||[]).map(function(x,i){return [i,x[0].split(/\s+/).length]});oq=L.slice().sort(function(a,b){return b[1]-a[1]}).slice(0,4).map(function(x){return x[0]}).concat([0,1,2,3]);}
-  if(cur&&cur.sort&&cur.sort.order){var so=cur.sort;
-   if(c.mode==='sort'){var want=so.words[so.placed.length],it=so.items.find(function(x){return !x.placed&&x.text===want});if(on%3===1)it=so.items.filter(function(x){return !x.placed}).pop();
-    if(!still('order-'+oi))return setTimeout(tick,200);fit('order-'+so.words.length+'w');it.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));it.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));still('order-'+oi);
-    if(c.mode!=='sort'||kwCur().mode!=='sort')fit('order-said-'+(on%3===1?'bad':'ok'));return setTimeout(tick,200);}
-   fit('order-said-'+(on%3===1?'bad':'ok'));}
+  // the cards: one with an accepted other order (followed), one with two wrong taps first, one placed by dragging, then the longest and a few short ones
+  if(!oq){var S=window.SENTENCES||[],alt=-1;for(var q=0;q<S.length&&alt<0;q++){var ws=kwOrderTiles(S[q][0],S[q][1]);if(kwOrderOrders(S[q][0],ws).length>1)alt=q;}
+   var L=S.map(function(x,i){return [i,x[0].split(/\s+/).length]});oq=(alt>=0?[alt]:[]).concat([5,6],L.slice().sort(function(a,b){return b[1]-a[1]}).slice(0,3).map(function(x){return x[0]}),[0,1,2]);
+   if(alt<0)log.push('ORDER no sentence with another order');}
+  if(cur&&cur.sort&&cur.sort.order){var so=cur.sort,plan=so.kwPlan||(so.kwPlan={alt:on===1&&so.orders.length>1,wrong:on===2?2:0,drag:on===3,taps:0});
+   var path=plan.alt?so.orders[1]:so.words,nx=so.placed.length;
+   if(c.mode==='sort'){if(!still('order-'+oi))return setTimeout(tick,200);fit('order-'+so.words.length+'w');
+    var pick;
+    if(plan.wrong>0){pick=so.items.find(function(x){return !x.placed&&!so.orders.some(function(o){return o.slice(0,nx).join(' ')===so.placed.map(function(y){return y.text}).join(' ')&&o[nx]===x.text})});plan.wrong--;
+     if(pick){var b4=so.placed.length,m4=so.miss;pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));
+      log.push('ORDER wrong tap "'+pick.text+'": '+(so.placed.length===b4&&so.miss===m4+1&&pick.node.parentNode===so.tiles?'stayed, slip counted':'LANDED or no slip')+' (slips '+so.miss+')');return setTimeout(tick,500);}}
+    pick=so.items.find(function(x){return !x.placed&&x.text===path[nx]});
+    if(!pick){log.push('ORDER no tile for "'+path[nx]+'"');return out();}
+    if(plan.drag){var r=pick.node.getBoundingClientRect(),X=r.left+5,Y=r.top+5;pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:X,clientY:Y}));pick.node.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:1,clientX:X+40,clientY:Y-60}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:X+40,clientY:Y-60}));}
+    else{pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));}
+    if(!pick.placed){log.push('ORDER right '+(plan.drag?'drag':'tap')+' "'+pick.text+'" did not land');return out();}
+    still('order-'+oi);return setTimeout(tick,200);}
+   if(!plan.said){plan.said=1;fit('order-said');var vb=document.querySelector('.ord-said-box');log.push('ORDER card '+on+(plan.alt?' (other order)':plan.wrong===0&&on===2?' (2 wrong taps)':plan.drag?' (dragged)':'')+': "'+(vb?vb.innerText.replace(/\n/g,' | '):'')+'" slips '+so.miss+' line '+so.places[0].node.className+' ladder '+JSON.stringify((function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){var d=JSON.parse(localStorage.getItem(k));if(d.sent)return d.sent.ord[cur.sent.de];}}}catch(e){}return '?'})()));}}
   if(!cur||!cur.sort||!cur.sort.order||c.mode!=='sort'){if(!oq.length){log.push('ORDER done '+on+' cards');return out();}oi=oq.shift();on++;var ok=kwSentGo('order',oi);if(!ok){log.push('ORDER no sentence '+oi);return out();}return setTimeout(tick,500);}}
  if(MATCH&&mst){
   if(!mq)mq=(window.GROUPS||[]).filter(function(x){return x.words.length>=6}).sort(function(a,b){return b.words.length-a.words.length||b.words.join('').length-a.words.join('').length}).slice(0,8).map(function(x){return x.id});
@@ -41,7 +53,7 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
  if(cur&&cur!==last){setTimeout(function(){fit((cur.ss?'ss-'+cur.ss.part+'-'+c.mode:c.mode+(c.stage?'-'+c.stage:'')+'-'+(c.dir||'')));},60);}
  if(cur&&cur.ss){if(cur!==last){last=cur;cnt++;var k=cur.ss.part+(cur.ss.part==='listen'?(kwCur().mode==='tiles'?'-pick':'-type'):'');if(!types[k]){log.push('  first '+k+': prompt "'+document.getElementById('prompt').textContent+'" sub "'+document.getElementById('sub').textContent+'" text "'+cur.ss.text+'"');}types[k]=(types[k]||0)+1;
    if(kwCur().mode==='tiles'){if(cur.ss.part==='listen'){var b=Array.from(document.querySelectorAll('#verbSort .ss-pick')).find(function(x){return x.textContent===cur.ss.text});if(b)b.click();}
-     else{var ssPlay=function(){if(!still('ss-'+cur.ss.part))return setTimeout(ssPlay,200);cur.ss.text.replace(/[¿?¡!;.,]/g,'').trim().split(/\s+/).forEach(function(x){var t=Array.from(document.querySelectorAll('#verbSort .vs-tiles .vs-tile')).find(function(y){return y.textContent===x});if(t)t.click();still('ss-'+cur.ss.part);});setTimeout(function(){if(types[k]===1)log.push('    → '+document.getElementById('sub').innerText.replace(/\n/g,' | '));go();setTimeout(tick,300);},300);};ssPlay();return;}
+     else{var ssPlay=function(){if(!still('ss-'+cur.ss.part))return setTimeout(ssPlay,200);if(!ssWrong){ssWrong=1;var words0=cur.ss.text.replace(/[¿?¡!;.,]/g,'').trim().split(/\s+/),wt=Array.from(document.querySelectorAll('#verbSort .vs-tiles .vs-tile')).find(function(y){return y.textContent!==words0[0]});if(wt){wt.click();log.push('SS wrong tap "'+wt.textContent+'": '+(wt.parentNode.classList.contains('vs-tiles')?'stayed':'LANDED'));ssWrongCard=cur;}}cur.ss.text.replace(/[¿?¡!;.,]/g,'').trim().split(/\s+/).forEach(function(x){var t=Array.from(document.querySelectorAll('#verbSort .vs-tiles .vs-tile')).find(function(y){return y.textContent===x});if(t)t.click();still('ss-'+cur.ss.part);});setTimeout(function(){if(types[k]===1)log.push('    → '+document.getElementById('sub').innerText.replace(/\n/g,' | '));if(ssWrongCard===cur){ssWrongCard=null;var vv=document.querySelector('#verbSort .ord-said');log.push('SS card after 1 slip: "'+(vv?vv.innerText.replace(/\n/g,' | '):'')+'" line '+document.querySelector('#verbSort .ss-line').className);}go();setTimeout(tick,300);},300);};ssPlay();return;}
      setTimeout(function(){if(types[k]===1)log.push('    → '+document.getElementById('sub').innerText.replace(/\n/g,' | '));go();setTimeout(tick,300);},300);return;}
    if(kwCur().mode==='question'){type(cur.ss.part==='listen'?cur.ss.text.replace(/[.!?]/g,'').toLowerCase():cur.ss.text);setTimeout(function(){go();setTimeout(function(){if(types[k]===1)log.push('    → '+document.getElementById('sub').innerText.replace(/\n/g,' | '));go();setTimeout(tick,300);},300);},550);return;}}
    go();return setTimeout(tick,300);}
