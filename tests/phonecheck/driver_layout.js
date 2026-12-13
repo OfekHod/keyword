@@ -1,0 +1,50 @@
+window.KW_STARTER_GAP=3;
+// Plays a level (lv=0 beginner, 1 A1 warm-up, 2 A2 warm-up) and checks every new screen with kwFit (layout.js).
+// lv=t: the A1 warm-up, then a tense round: the chooser, who says it (present), the forms written, then the past
+// (which tense? and who says it) with its forms, each stage checked.
+var TENSE=/lv=t/.test(location.search),tst=0,tp=0,tseen={},writes=0,lastG=null;
+var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,types={},free=0,cnt=0;
+window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
+function go(){document.getElementById('gkGo').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}
+function type(v){var a=document.getElementById('answer');a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
+function out(){P.textContent=log.join('\n');}
+var fitSeen={};function fit(tag){if(fitSeen[tag])return;fitSeen[tag]=1;var r=kwFit(tag);if(r)r+=' [card pad '+getComputedStyle(document.getElementById('card')).paddingTop+' h'+Math.round(document.getElementById('card').getBoundingClientRect().height)+' kb'+Math.round((document.querySelector('.gkb')||{getBoundingClientRect:function(){return{height:0}}}).getBoundingClientRect().height)+' mq'+matchMedia('(max-height: 600px)').matches+']';log.push(r||'ok '+tag);}
+function tick(){n++;out();if(n>2500){log.push('stop');return out();}
+ if(phase===0){var sk0=document.querySelector('.kw-intro-full');if(sk0)fit('intro');var sk=document.querySelector('.kw-intro-full .kw-skip');if(sk){sk.click();phase=1;}return setTimeout(tick,400);}
+ if(phase===1){var lv=document.querySelectorAll('.kw-level button.kw-lv');if(lv.length){fit('level');lv[TENSE?1:+(location.search.match(/lv=(\d)/)||[0,0])[1]].click();phase=2;}return setTimeout(tick,400);}
+ var nm=document.querySelector('.kw-level input.kw-name');if(nm){nm.value='Lina';log.push('NAME asked');document.querySelector('.kw-level .re-row button').click();return setTimeout(tick,400);}
+ var o=document.querySelector('.round-end');if(o){if(o!==lastS){lastS=o;var t=o.querySelector('h2').textContent;fit('screen:'+(/done/.test(t)?'end':'intro'));log.push('SCREEN '+t+(free?' (after '+free+' free cards)':''));free=0;if(TENSE&&/Warm-up.* done/.test(t)&&!tst){tst=1;o.querySelector('button').click();return setTimeout(tick,500);}if(/(Step 4|Warm-up).* done/.test(t)&&!TENSE){log.push('types seen: '+JSON.stringify(types)+' answers '+cnt+' free '+free+' mode '+(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){try{return JSON.parse(localStorage.getItem(k)).mode}catch(e){}}}})());return out();}}o.querySelector('button').click();return setTimeout(tick,500);}
+ var c=kwCur(),cur=kwCurObj(),g=kwVerb().group;
+ if(TENSE&&tst>0){var r=tenseTick(c,cur);if(r<0)return out();if(r)return setTimeout(tick,r);}
+ if(cur&&cur.sort&&cur.sort.match){var tl=Array.from(document.querySelectorAll('#verbSort .vs-tiles .vs-tile'));if(c.mode==='sort'&&tl.length){fit('match'+tl.length);var t=tl[0],it=cur.sort.items.find(function(i){return i.node===t});t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));cur.sort.places.find(function(p){return p.key===it.text}).node.click();if(tl.length===2)fit('match-end');return setTimeout(tick,250);}go();return setTimeout(tick,400);}
+ if(cur&&cur!==last){setTimeout(function(){fit((cur.ss?'ss-'+cur.ss.part+'-'+c.mode:c.mode+(c.stage?'-'+c.stage:'')+'-'+(c.dir||'')));},60);}
+ if(cur&&cur.ss){if(cur!==last){last=cur;cnt++;var k=cur.ss.part+(cur.ss.part==='listen'?(kwCur().mode==='tiles'?'-pick':'-type'):'');if(!types[k]){log.push('  first '+k+': prompt "'+document.getElementById('prompt').textContent+'" sub "'+document.getElementById('sub').textContent+'" text "'+cur.ss.text+'"');}types[k]=(types[k]||0)+1;
+   if(kwCur().mode==='tiles'){if(cur.ss.part==='listen'){var b=Array.from(document.querySelectorAll('#verbSort .ss-pick')).find(function(x){return x.textContent===cur.ss.text});if(b)b.click();}
+     else{cur.ss.text.replace(/[¿?¡!;.,]/g,'').trim().split(/\s+/).forEach(function(x){var t=Array.from(document.querySelectorAll('#verbSort .vs-tiles .vs-tile')).find(function(y){return y.textContent===x});if(t)t.click();});}
+     setTimeout(function(){if(types[k]===1)log.push('    → '+document.getElementById('sub').innerText.replace(/\n/g,' | '));go();setTimeout(tick,300);},300);return;}
+   if(kwCur().mode==='question'){type(cur.ss.part==='listen'?cur.ss.text.replace(/[.!?]/g,'').toLowerCase():cur.ss.text);setTimeout(function(){go();setTimeout(function(){if(types[k]===1)log.push('    → '+document.getElementById('sub').innerText.replace(/\n/g,' | '));go();setTimeout(tick,300);},300);},550);return;}}
+   go();return setTimeout(tick,300);}
+ if(cur!==last&&c.id){last=cur;cnt++;if(!(g&&/^starter/.test(g.id)))free++;}
+ if(c.mode==='question'&&c.id){type(c.dir==='e2d'?c.de:String(c.en).replace(/\s*\([^)]*\)/g,'').split(/[,;]/)[0]);go();return setTimeout(tick,250);}
+ if(c.mode==='intro'&&c.stage==='guess'){type(String(c.en).replace(/\s*\([^)]*\)/g,'').split(/[,;]/)[0]);go();return setTimeout(tick,250);}
+ if(c.mode==='intro'||c.mode==='copy'){type(c.de||'');go();return setTimeout(tick,250);}
+ go();setTimeout(tick,250);}
+// one step of the tense round; returns the wait before the next tick, or 0 to let the regular play answer the card
+function tenseTick(c,cur){
+ if(tst===1){var id=kwTenseCard(null,0);log.push('TENSE '+id);tst=2;return 400;}
+ if(tst===2&&tseen['people-p0']&&writes>=1){var id2=kwTenseCard(null,1);log.push('TENSE '+id2);tst=3;tp=1;return 400;}
+ if(tst===3&&tseen['tense2-p1']&&tseen['people-p1']&&writes>=2){tst=9;log.push('TENSE done: '+JSON.stringify(tseen)+' writes '+writes+' after '+n+' ticks');out();return -1;}
+ if(tst===9)return -1;
+ if(n>2400){log.push('TENSE incomplete: '+JSON.stringify(tseen)+' writes '+writes);tst=9;out();return -1;}
+ if(c.mode==='group'){fit('tense-chooser-p'+tp);var b=document.querySelector('#groupCard .gc-go');if(b)b.click();return 300;}
+ if(cur&&cur.sort&&!cur.sort.match){var k=String(cur.sort.kind).split('.')[0]+'-p'+(/#(\d)/.exec(cur.sort.id)||[0,0])[1];
+  if(c.mode==='sort'){fit('tense-'+k+'-sort');var it=cur.sort.items.find(function(i){return !i.done});if(!it)return 200;
+   var pl=cur.sort.places.find(function(p){return p.many?it.ok.indexOf(p.key)>=0:p.key===it.text&&!p.taken;});
+   it.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));it.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));pl.node.click();
+   if(cur.sort.items.filter(function(i){return !i.done}).length===1)fit('tense-'+k+'-half');return 250;}
+  if(c.mode==='sorted'){fit('tense-'+k+'-sorted');tseen[k]=(tseen[k]||0)+1;go();return 400;}}
+ if(cur&&cur.gram&&cur.gram.verb){
+  if(cur!==lastG&&c.mode==='question'){lastG=cur;fit('tense-write');type(cur.gram.gaps.join(' '));setTimeout(go,300);writes++;return 700;}
+  fit('tense-write-checked');go();return 400;}
+ return 0;}
+setTimeout(tick,1500);
