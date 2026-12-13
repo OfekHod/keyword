@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lazy Lagoon (dev)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #140a33; }
+  #root { position: fixed; inset: 0; background: linear-gradient(180deg, #1d0f4a, #120835); overflow: hidden; }
+  #x { position: fixed; top: 8px; right: 10px; z-index: 10; width: 38px; height: 38px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.12); color: #fff; font-size: 18px; }
+  #res { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; background: rgba(10,4,30,.88); color: #fff; font: 700 22px system-ui, sans-serif; }
+  #res .st { font-size: 44px; color: #ffd34d; letter-spacing: 6px; }
+  #res button { font: 700 17px system-ui, sans-serif; padding: 10px 22px; border-radius: 14px; border: 0; background: #ff4fd8; color: #fff; }
+  #OUT { display: none; }
+</style>
+</head>
+<body>
+<!-- Lazy Lagoon alone, with a tiny stand-in for the arena host. -->
+<div id="root"></div>
+<button id="x" title="Close">✕</button>
+<div id="res"><div class="st"></div><div class="sc"></div><button id="again">Play again</button></div>
+<pre id="OUT"></pre>
+<script src="lazy.js"></script>
+<script>
+  const WORDS = [
+    ['coffee', 'der Kaffee', 'g-der'], ['bread', 'das Brot', 'g-das'], ['water', 'das Wasser', 'g-das'], ['dog', 'der Hund', 'g-der'],
+    ['cat', 'die Katze', 'g-die'], ['car', 'das Auto', 'g-das'], ['house', 'das Haus', 'g-das'], ['apple', 'der Apfel', 'g-der'],
+    ['bus', 'der Bus', 'g-der'], ['tree', 'der Baum', 'g-der'], ['sun', 'die Sonne', 'g-die'], ['fridge', 'der Kühlschrank', 'g-der'],
+    ['banana', 'die Banane', 'g-die'], ['train_station', 'der Bahnhof', 'g-der']
+  ].map(function (w) { return { id: 'de:' + w[0], text: w[1], en: w[0].replace('_', ' '), pic: '../pics/s/' + w[0] + '.webp', cls: w[2] }; });
+  const out = document.getElementById('OUT');
+  function log(s) { out.textContent += s + '\n'; console.log(s); }
+  window.LAZY_WORDS = WORDS;
+
+  function play() {
+    const root = document.getElementById('root');
+    root.remove();
+    const fresh = document.createElement('div');
+    fresh.id = 'root';
+    document.body.insertBefore(fresh, document.body.firstChild);
+    document.getElementById('res').style.display = 'none';
+    KW_GAMES.lazy.start({
+      root: fresh,
+      words: function (n) { return WORDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, n); },
+      say: function (id) { log('say ' + id); return new Promise(function (r) { setTimeout(r, 350); }); },
+      sfx: function (name) { log('sfx ' + name); },
+      credit: function (id, ok) { log('credit ' + id + ' ' + ok); },
+      end: function (r) {
+        log('end score=' + r.score + ' stars=' + r.stars);
+        const res = document.getElementById('res');
+        res.querySelector('.st').textContent = '★★★'.slice(0, r.stars) + '☆☆☆'.slice(0, 3 - r.stars);
+        res.querySelector('.sc').textContent = 'Score ' + r.score;
+        res.style.display = 'flex';
+      }
+    });
+  }
+  document.getElementById('again').onclick = play;
+  document.getElementById('x').onclick = function () { document.getElementById('root').remove(); log('closed'); };
+  play();
+</script>
+</body>
+</html>
