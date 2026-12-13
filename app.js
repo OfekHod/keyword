@@ -287,6 +287,7 @@
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
       out.matchHint = !!saved.matchHint;
+      if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
       out.resetV = +saved.resetV || 0;
       if (out.resetV < RESET_V || saved.needStart) out.needStart = true;   // a major version: the words stay, the start (level and steps) comes again
       out.ss = obj(saved.ss);
@@ -297,7 +298,7 @@
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
-      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched };
+      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, pic: +saved.group.pic || 0 };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
       if (!(saved.pv >= 9) && out.params.sentenceCap === 60) out.params.sentenceCap = 100;   // version 9: sentences follow the momentum; the cap is only a safety net
@@ -1326,6 +1327,7 @@
     $('artPick').hidden = true;
     $('groupCard').hidden = true;
     $('verbSort').hidden = true;
+    $('picCard').hidden = true;
     document.body.classList.remove('sorting');
     endHold();
     drill = null;   // leaving the card (a skip included) ends a practice both ways
@@ -1405,6 +1407,8 @@
       renderStats();
       return;
     }
+    const pic = narrowed ? null : picDue();
+    if (pic) { showPic(pic); renderStats(); return; }
     const held = newHold() ? shownOnly(focusOnly() || modeOnly()) : null;   // practice first: only words already met
     const n = (held && E.pick(data.state, data.params, null, prio, held)) || E.pick(data.state, data.params, null, prio, focusOnly() || modeOnly()) || E.pick(data.state, data.params, null, prio, modeOnly());
     slideCard();
@@ -3587,6 +3591,197 @@
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (matchOn()) matchFit(); });
 
+  // ---- a picture card: a picture, and words under it. The words that are in the picture turn green when tapped; the others breathe red.
+  // Every tap says the word and shows its meaning under it. Nothing is lost: a word found gets a light review, a wrong tap costs nothing.
+  const PICS = window.KW_PICS || [];
+  // things that are in almost every picture (or every color): never a wrong chip, as they may well be in it
+  const PIC_PLAIN = { tree: 1, window: 1, plant: 1, lamp: 1, house: 1, sky: 1, cloud: 1, person: 1, man: 1, woman: 1, door: 1, table: 1, chair: 1, street: 1, road: 1,
+    grass: 1, sun: 1, wall: 1, light: 1, floor: 1, city: 1, building: 1, flower: 1, picture: 1, red: 1, yellow: 1, blue: 1, green: 1, white: 1, black: 1, brown: 1, gray: 1,
+    orange: 1, pink: 1, big: 1, small: 1, little: 1, old: 1, new: 1, young: 1, beautiful: 1, nice: 1, here: 1, there: 1, this: 1, that: 1, see: 1, look: 1, i: 1, you: 1,
+    he: 1, she: 1, we: 1, they: 1, it: 1, me: 1, yes: 1, no: 1, day: 1, today: 1, now: 1, happy: 1 };
+  // people: in a picture with people in it, any of them might be there (a father, a friend): never a wrong chip there
+  const PIC_PEOPLE = { man: 1, woman: 1, child: 1, boy: 1, girl: 1, baby: 1, father: 1, mother: 1, family: 1, friend: 1, grandfather: 1, grandmother: 1, neighbor: 1,
+    teacher: 1, student: 1, tourist: 1, driver: 1, waiter: 1, seller: 1, person: 1, brother: 1, sister: 1, son: 1, daughter: 1, husband: 1, wife: 1, parents: 1, guest: 1 };
+  // places and things where people are about, even when none is named (a bus has a driver)
+  const PIC_BUSY = { bicycle: 1, bus: 1, car: 1, taxi: 1, train: 1, street: 1, city: 1, market: 1, shop: 1, station: 1, school: 1, park: 1, road: 1, class: 1 };
+  let picMapOf = null, picMap = {};
+  const picFailed = {};   // a picture that did not load (offline): not asked again this visit
+  function picTags() {   // tag -> word ids, for the words of this course (made once, again only if the words change)
+    if (picMapOf !== WORDS) { picMapOf = WORDS; picMap = window.KW_PIC_MAP ? window.KW_PIC_MAP(WORDS) : {}; }
+    return picMap;
+  }
+  // The words that can be on a picture card: in play and met (a group's words count as met once matched)
+  function picLive(extra) {
+    const live = {};
+    (data.state.introduced || []).forEach(function (id) { if (byId[id] && !data.ignored[id] && (data.state.shown[id] || (extra && extra[id]))) live[id] = true; });
+    return live;
+  }
+  // The words of one picture that are in play, one per thing in it (a word of the group first)
+  function picRight(p, live, prefer) {
+    const map = picTags(), out = [], had = {};
+    p.tags.forEach(function (t) {
+      const ids = (map[t] || []).filter(function (id) { return live[id] && !had[id]; });
+      if (!ids.length) return;
+      const mine = ids.filter(function (id) { return prefer && prefer[id]; });
+      const id = (mine.length ? mine : ids)[Math.floor(Math.random() * (mine.length || ids.length))];
+      had[id] = true;
+      out.push({ id: id, tag: t, mine: !!(prefer && prefer[id]) });
+    });
+    return out;
+  }
+  // Wrong chips: words in play that mean nothing in this picture, best from other topics and things another picture shows
+  function picWrong(p, right, live, count) {
+    const map = picTags(), norm = window.KW_PIC_NORM || function (x) { return x; }, means = window.KW_PIC_MEANS || function () { return []; };
+    const near = {}, other = {}, topics = {}, shown = {};
+    p.tags.forEach(function (t) { const n = norm(t); near[n] = near[n + 's'] = near[n.replace(/s$/, '')] = true; });
+    const people = p.tags.some(function (t) { t = norm(t).replace(/s$/, ''); return PIC_PEOPLE[t] || PIC_BUSY[t]; });
+    Object.keys(map).forEach(function (t) { if (p.tags.indexOf(t) < 0) map[t].forEach(function (id) { other[id] = true; }); });
+    right.forEach(function (r) { topics[byId[r.id].topic || ''] = true; shown[E.display(byId[r.id])] = true; });
+    const pool = Object.keys(live).filter(function (id) {
+      const w = byId[id];
+      if (!w || w.fn || shown[E.display(w)] || right.some(function (r) { return r.id === id; })) return false;
+      return !means(w).some(function (m) { return near[m] || PIC_PLAIN[m] || (people && PIC_PEOPLE[m.replace(/s$/, '')]); });
+    }).map(function (id) {
+      const w = byId[id], verb = /^\s*to\s/i.test(w.en[0] || '');   // a doing word could be going on in almost any picture (eating, drinking): last
+      return { id: id, score: (topics[w.topic || ''] ? 0 : 2) + (other[id] ? 1 : 0) - (verb ? 3 : 0) + Math.random() };
+    }).sort(function (a, b) { return b.score - a.score; });
+    return pool.slice(0, count).map(function (x) { return x.id; });
+  }
+  // A picture for now: not one of the last ones, with at least `need` of its words in play (of the group's words, in a round)
+  function picChoose(prefer, need) {
+    if (!PICS.length) return null;
+    const live = picLive(prefer), recent = (data.pics && data.pics.recent) || [];
+    const fits = [];
+    PICS.forEach(function (p) {
+      if (picFailed[p.f]) return;
+      const right = picRight(p, live, prefer), mine = right.filter(function (r) { return r.mine; }).length;
+      if ((prefer ? mine : right.length) < need) return;
+      fits.push({ p: p, right: right, mine: mine, old: recent.indexOf(p.f) >= 0 });
+    });
+    let pool = fits.filter(function (x) { return !x.old; });
+    if (!pool.length) pool = prefer ? fits : [];   // a round may show a picture again; free play waits for a new one
+    if (!pool.length) return null;
+    if (prefer) { const best = Math.max.apply(null, pool.map(function (x) { return x.mine; })); pool = pool.filter(function (x) { return x.mine >= Math.min(best, 3); }); }
+    const f = pool[Math.floor(Math.random() * pool.length)];
+    return picSet(f.p, f.right, live);
+  }
+  // 3 or 4 words of the picture (2 when a group has only 2 in it), the group's first; then wrong ones to make 5 or 6 chips
+  function picSet(p, found, live) {
+    const right = found.slice().sort(function (a, b) { return (b.mine - a.mine) || (Math.random() - 0.5); }).slice(0, 4);
+    const wrong = picWrong(p, right, live, right.length >= 3 ? 2 : 3);
+    if (right.length < 2 || wrong.length < 2) return null;
+    return { p: p, right: right.map(function (r) { return r.id; }), wrong: wrong };
+  }
+  // Free play: about one card in eight, once some pictures have three words in play
+  function picDue() {
+    if (!PICS.length || voiceOn() || (data.state.cardsN || 0) < 10 || (current && current.pic)) return null;
+    if (Math.random() >= 1 / 8) return null;
+    return picChoose(null, 3);
+  }
+  function picMeaning(w) { return String(w.en[0] || '').replace(/\s*\([^)]*\)/g, '').trim(); }
+  function showPic(set) {
+    slideCard();
+    cardSeen();
+    data.state.q++;
+    (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
+    save();
+    setCard('is-pic');
+    $('feedback').hidden = true;
+    $('groupCard').hidden = true; $('artPick').hidden = true; $('verbSort').hidden = true;
+    mode = 'pic';
+    flag('de');
+    $('label').textContent = 'Picture · tap what you see';
+    $('prompt').textContent = '';
+    $('prompt').classList.remove('listening', 'sentence');
+    setSub('');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const chips = set.right.map(function (id) { return { w: byId[id], ok: true }; }).concat(set.wrong.map(function (id) { return { w: byId[id], ok: false }; }))
+      .map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    const cur = current = { pic: { f: set.p.f, chips: chips, left: set.right.length, done: false }, word: null };
+    const box = $('picCard'), frame = el('div', 'pic-frame'), img = document.createElement('img'), row = el('div', 'pic-chips');
+    box.textContent = '';
+    img.className = 'pic-img';
+    img.alt = '';
+    img.decoding = 'async';
+    img.onerror = function () { picFailed[set.p.f] = true; if (current === cur) next(); };   // no picture (offline, not stored yet): on to another card
+    img.src = 'pics/' + set.p.f + '.webp';
+    frame.appendChild(img);
+    box.appendChild(frame);
+    chips.forEach(function (ch, k) {
+      const b = el('button', 'pic-chip');
+      b.type = 'button';
+      b.dataset.k = k;
+      const word = el('span', 'pic-w', E.display(ch.w));
+      word.dir = 'auto';
+      b.appendChild(word);
+      b.appendChild(el('span', 'pic-en', picMeaning(ch.w)));
+      b.addEventListener('click', function (e) { e.stopPropagation(); picTap(ch); });
+      ch.node = b;
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    box.hidden = false;
+    document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
+    goLabel('skip');
+  }
+  // A word found in the picture: a light review of its meaning (half an "almost"), as one card, with no rest or burst rules
+  function picCredit(w) {
+    if (!E.card(data.state, w.id, 'd2e')) return;
+    const q = data.state.q, run = data.state.run;
+    data.state.q = q - 1; data.state.run = null;   // the card was counted once, when it came
+    E.answer(data.state, w.id, 'd2e', 'almost', Object.assign({}, data.params, { burstCount: 0, freezeCards: 0 }), false, 0.5);
+    data.state.q = q; data.state.run = run;
+  }
+  function picTap(ch) {
+    const s = current && current.pic;
+    if (mode !== 'pic' || !s || s.done) return;
+    const b = ch.node, voice = !data.muted && !window.KW_QUIET;
+    b.classList.add('shown');   // its meaning under it, from now on
+    if (!ch.ok) {   // not in the picture: a soft no, the chip breathes red and can be tapped again
+      ch.tried = true;
+      b.classList.add('tried');
+      b.classList.remove('pic-bad'); void b.offsetWidth; b.classList.add('pic-bad');
+      clearTimeout(b.breathT);
+      b.breathT = setTimeout(function () { b.classList.remove('pic-bad'); }, 380);
+      keyMiss();
+      if (voice) sayNow(ch.w);
+      return;
+    }
+    if (ch.found) { if (voice) sayNow(ch.w); return; }
+    ch.found = true;
+    b.classList.add('ok');
+    picCredit(ch.w);
+    save();
+    if (--s.left > 0) { if (voice) { tick(); wordSay(ch.w); } else chime(); return; }
+    // all found: the last word to its end, the chime, a moment to look, the next card
+    s.done = true;
+    const cur = current;
+    goLabel('next');
+    Promise.race([voice ? wordSay(ch.w) : Promise.resolve(), wait(1800)]).then(function () {
+      if (current !== cur) return;
+      chime();
+      setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 1300);
+    });
+  }
+  window.kwPicGo = function (name) {   // for tests: this picture now (its words are brought into play first)
+    const p = PICS.filter(function (x) { return x.f === name || x.f.indexOf(name) === 0; })[0];
+    if (!p) return null;
+    const map = picTags(), mine = {};
+    p.tags.forEach(function (t) { (map[t] || []).slice(0, 1).forEach(function (id) { if (byId[id]) { E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn); data.state.shown[id] = true; mine[id] = true; } }); });
+    let extra = 0;   // and a few words from pictures with nothing of this one, for its wrong chips
+    PICS.forEach(function (o) {
+      if (extra >= 6 || o.tags.some(function (t) { return p.tags.indexOf(t) >= 0; })) return;
+      o.tags.forEach(function (t) { const id = (map[t] || [])[0]; if (extra < 6 && id && byId[id] && !data.state.shown[id]) { E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn); data.state.shown[id] = true; extra++; } });
+    });
+    const live = picLive(mine), set = picSet(p, picRight(p, live, mine), live);
+    if (!set) return null;
+    $('artPick').hidden = true; $('groupCard').hidden = true; $('verbSort').hidden = true;
+    showPic(set);
+    return { f: set.p.f, right: set.right, wrong: set.wrong };
+  };
+
   // ---- a beginner's sentence: tiles in the right order, the whole sentence typed, heard and understood, or a question heard and answered
   function ssText(gid, i) {
     const t = groupById[gid].sents[+i], me = data.me && data.me.name;
@@ -4536,6 +4731,15 @@
       return false;
     }
     if (info.kind === 'words' && !data.group.matched) { showMatch(info); return true; }   // a group opens with its words matched to their meanings, once
+    // one picture card in the round, two cards after the matching, if a picture shows two of the group's words (in place of a regular card)
+    if (info.kind === 'words' && !data.group.pic && (data.group.pn = (data.group.pn || 0) + 1) > 2) {
+      data.group.pic = 1;
+      const mine = {};
+      info.words.forEach(function (id) { mine[id] = true; });
+      const set = voiceOn() ? null : picChoose(mine, 2);
+      save();
+      if (set) { showPic(set); return true; }
+    }
     const last = data.group.last, same = function (c) { return (info.kind === 'verb' ? c.i : c.id) === last; };
     if (open.some(function (c) { return !same(c); })) open = open.filter(function (c) { return !same(c); });
     if (inStarter()) {   // a beginner meets each word from English first: with the letters lit, it can be worked out
@@ -5627,7 +5831,7 @@
       return true;
     }
     // a word card, typed or spoken: left as it is, nothing counted
-    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article') { next(); return true; }
+    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     return false;
   }
@@ -5638,6 +5842,7 @@
     else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
     else if (mode === 'tiles') next();   // the sentence's tiles are skipped
+    else if (mode === 'pic') next();   // a picture card is skipped, or done
 
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
@@ -5651,7 +5856,7 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles') return 'Skip';
+    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';
     return guessing() ? 'Guess' : 'Continue';
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right
@@ -6180,6 +6385,12 @@
       const pick = (ES ? { '1': 'el', '2': 'la' } : EL ? { '1': 'ο', '2': 'η', '3': 'το' } : { '1': 'der', '2': 'die', '3': 'das' })[e.key];
       if (pick) { e.preventDefault(); if (!e.repeat) artPick(pick); return; }
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
+    }
+    if (mode === 'pic' && !anyDialogOpen() && /^[1-9]$/.test(e.key) && current && current.pic) {   // a picture's chips by number
+      e.preventDefault();
+      const ch = current.pic.chips[+e.key - 1];
+      if (ch && !e.repeat) picTap(ch);
+      return;
     }
     if (mode === 'sort' && !anyDialogOpen() && /^[1-9]$/.test(e.key) && current && current.sort && !current.sort.order) {
       e.preventDefault();

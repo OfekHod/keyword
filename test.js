@@ -1002,6 +1002,28 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const w = st.waves[Object.keys(st.waves)[0]];
   check('shipped: 8 words now, 8 waiting in two waves of 4', [got.length, w.pending.map(function (p) { return p.length; })], [8, [4, 4]]);
 })();
+
+// Picture cards: the things in each picture found among each course's words by their main English meaning.
+(function () {
+  const fs = require('fs'), PIC = require('./pics.js'), ST = require('./starter.js');
+  const lists = { de: require('./a2.js'), he: require('./he-words.js'), es: require('./es-words.js'), el: require('./el-words.js'), ru: require('./ru-words.js'), pl: require('./pl-words.js') };
+  const all = {};
+  PIC.pics.forEach(function (p) { p.tags.forEach(function (t) { all[t] = true; }); });
+  const maps = {};
+  Object.keys(lists).forEach(function (c) {
+    maps[c] = PIC.map(lists[c]);
+    console.log('     pictures, ' + c + ': ' + Object.keys(maps[c]).length + ' of ' + Object.keys(all).length + ' things have a word');
+  });
+  check('pictures: every course finds a word for at least 100 things', Object.keys(lists).filter(function (c) { return Object.keys(maps[c]).length < 100; }), []);
+  ['de', 'he'].forEach(function (c) {   // the travel words of step 2 are in the pictures
+    const step = ST[c][1].words, want = ['water', 'coffee', 'bread', 'hotel', 'station', 'toilet', 'street'];
+    check('pictures, ' + c + ': step 2 words in pictures', want.map(function (t) { return (maps[c][t] || []).filter(function (id) { return step.indexOf(id) >= 0; }).length > 0; }), want.map(function () { return true; }));
+  });
+  check('pictures, de: a noun is not a verb (train is Zug, not trainieren; rain is Regen)', [maps.de.train, maps.de.rain], [['Zug'], ['Regen']]);
+  check('pictures, de: der Star is no star in the sky', maps.de.star, undefined);
+  check('pictures, ru: to go by vehicle is not a walk', (maps.ru.go || []).indexOf('ехать'), -1);
+  check('pictures: every picture is there, at most 60 KB', PIC.pics.filter(function (p) { const f = 'pics/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 60 * 1024; }).map(function (p) { return p.f; }), []);
+})();
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 

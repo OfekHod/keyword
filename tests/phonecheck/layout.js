@@ -23,6 +23,8 @@ window.KW_STAGES={
   // the sorting / matching board: label, verb, meaning, tiles and boxes; the Continue button only once it is sorted
   sort:{when:function(cl,m){return cl.contains('is-sort');},ok:['label','prompt','sub','verbSort','goRow'],
     noGo:function(m){return m==='sort';}},
+  // a picture card: the picture and its word chips, with Skip (Continue once all are found)
+  pic:{when:function(cl){return cl.contains('is-pic');},ok:['label','sub','picCard','goRow']},
   // the tense / group chooser: its chips and its practice button, with Skip
   group:{when:function(cl){return cl.contains('is-group');},ok:['label','prompt','sub','groupCard','goRow']},
   // a tense form to write: the sentence with its gap, the answer box, the check
