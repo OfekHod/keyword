@@ -38,6 +38,7 @@
   // A new game's level of new words: Greek and Polish start at the easiest words and moves from there.
   function freshState() { const st = E.newState(); if (EL || PL) st.skill = 0; return st; }
   const STORE = CO.store;
+  const RESET_V = window.KW_RESET || 1;
   // Texts of the game name the language that is learned; the German-only remarks go.
   function tx(s) {
     return !ONE || typeof s !== 'string' ? s : s.replace(/German/g, LNAME).replace(/GERMAN/g, LNAME.toUpperCase()).replace(/\(der, die, das\)/, ES ? '(el, la)' : EL ? '(ο, η, το)' : '')
@@ -208,7 +209,7 @@
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
-      groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false };
+      groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -268,6 +269,9 @@
       out.vcoach = obj(saved.vcoach);
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
+      out.matchHint = !!saved.matchHint;
+      out.resetV = +saved.resetV || 0;
+      if (out.resetV < RESET_V || saved.needStart) out.needStart = true;   // a major version: the words stay, the start (level and steps) comes again
       out.ss = obj(saved.ss);
       if (Array.isArray(saved.heard)) { out.heard = saved.heard.filter(function (x) { return typeof x === 'string'; }); out.heardAt = +saved.heardAt || 0; }
       if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
@@ -3178,18 +3182,19 @@
       return m.length > 1 && (m[0] + ', ' + m[1]).length <= 15 ? m[0] + ', ' + m[1] : m[0];   // one line in its box
     };
     const shuffle = function (a2) { return a2.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
-    slideCard(); setCard('is-sort'); $('feedback').hidden = true;
+    slideCard(); setCard('is-sort is-match'); $('feedback').hidden = true;
     mode = 'sort';
     flag('de');
-    $('label').textContent = info.title + ' · match the pairs';
-    $('prompt').textContent = 'Put each word on its meaning';
+    $('label').textContent = info.title.replace(/^Step \d+ · |^Warm-up · /, '') + ' · match';
+    $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
-    setSub('Drag a word onto its meaning, or tap one, then the other');
+    setSub(data.matchHint ? '' : 'Drag each word onto its meaning');   // said the first time only
+    data.matchHint = true;
     $('sub').className = 'sub';
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
-    const box = $('verbSort'), tiles = el('div', 'vs-tiles'), bins = el('div', 'vs-bins people');
+    const box = $('verbSort'), tiles = el('div', 'vs-tiles match'), bins = el('div', 'vs-bins match');
     box.textContent = '';
     box.appendChild(tiles);
     box.appendChild(bins);
@@ -3536,16 +3541,18 @@
   window.KW_LEVEL_ASK = function (done) {
     done = done || function () {};
     const fresh = !(data.state.q > 1) && !Object.keys(data.state.cards || {}).some(function (k) { const c = data.state.cards[k]; return c && (c.right || c.wrong); });
-    if (!fresh || document.querySelector('.kw-level')) { done(); return; }
+    const again = !fresh && !!data.needStart;   // a major version: the words are kept, the start comes again
+    if ((!fresh && !again) || document.querySelector('.kw-level')) { done(); return; }
     const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p');
     over.className = 'round-end kw-level';
     over.setAttribute('role', 'dialog');
     box.className = 're-box';
     h.textContent = 'How much ' + LNAME + ' do you know?';
     sub.className = 're-sub';
-    sub.textContent = 'The game starts at your level and adjusts as you play.';
+    sub.textContent = again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.';
     box.appendChild(h); box.appendChild(sub);
-    [['Beginner', 'New to it: three short first steps', 0], ['A1', 'I know the basics: a warm-up of ten everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of ten words', 2]].forEach(function (o) {
+    const mine = Math.round(E.skillOf(data.state, data.params) * 10) / 10;
+    (again ? [['Keep my level · ' + mine, 'As found from your play so far', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of ten everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of ten words', 2]]).forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kw-lv';
@@ -3554,6 +3561,22 @@
       b.lastChild.textContent = o[1];
       b.addEventListener('click', function (e) {
         e.stopPropagation();
+        data.needStart = false;
+        data.resetV = RESET_V;
+        if (again) {   // the words stay; the level (unless kept) and the steps start again
+          if (o[2] >= 0) data.state.skill = o[2];
+          const lv = o[2] >= 0 ? o[2] : mine < 0.75 ? 0 : mine < 1.5 ? 1 : 2;
+          Object.keys(data.groupDone).forEach(function (k) { if (/^words:starter/.test(k)) delete data.groupDone[k]; });
+          if (data.group && /^starter/.test(data.group.id)) data.group = null;
+          data.ss = {}; data.heard = []; data.heardAt = 0;
+          data.starter = { done: false, lv: lv };
+          save();
+          over.remove();
+          current = null;
+          next();
+          done();
+          return;
+        }
         data.state = freshState();
         data.state.skill = o[2];
         data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {}; data.ss = {};
@@ -6345,7 +6368,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.me = null; data.heard = []; data.heardAt = 0; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.me = null; data.heard = []; data.heardAt = 0; data.resetV = RESET_V; data.needStart = false; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();

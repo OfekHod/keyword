@@ -47,5 +47,7 @@
       { id: 'starterA2', name: 'Warm-up · Out and about', about: 'Ten words for appointments, travel and paying.', words: W2[c] }];
   });
   root.KW_STARTER = out;
+  // The major version of the start: raised, every saved game keeps its words but goes through the intro, the level and the steps again
+  root.KW_RESET = 1;
   if (typeof module !== 'undefined') module.exports = out;
 })(typeof self !== 'undefined' ? self : this);

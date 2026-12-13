@@ -13,7 +13,9 @@
   const SEEN = 'keyword.intro.' + CO.id, force = /[?&]intro=1/.test(location.search);
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
-  const fresh = force || !(read(SEEN) || read(CO.store));   // not seen before, and no progress yet
+  let again = false;   // a major version of the start (KW_RESET, starter.js): a saved game goes through the intro again, its words kept
+  try { const sv = JSON.parse(read(CO.store) || 'null'); again = !!sv && ((+sv.resetV || 0) < (root.KW_RESET || 1) || !!sv.needStart); } catch (e) { again = false; }
+  const fresh = force || again || !(read(SEEN) || read(CO.store));   // not seen before, and no progress yet
   const touchEarly = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || /[?&]phone=1/.test(location.search);
   if (fresh && touchEarly) root.KW_QUIET = true;   // the game says no word while the tips cover its first card
 
