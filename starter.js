@@ -48,6 +48,6 @@
   });
   root.KW_STARTER = out;
   // The major version of the start: raised, every saved game keeps its words but goes through the intro, the level and the steps again
-  root.KW_RESET = 1;
+  root.KW_RESET = 2;
   if (typeof module !== 'undefined') module.exports = out;
 })(typeof self !== 'undefined' ? self : this);
