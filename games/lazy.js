@@ -113,7 +113,7 @@
   function start(host) {
     addCss();
     const root = host.root;
-    const words = (host.words(CARDS, { pic: true }) || []).filter(function (w) { return w && w.pic; });
+    const words = (host.words(CARDS, { pic: true, level: true }) || []).filter(function (w) { return w && w.pic; });
     const wrap = el('div', 'lazy-wrap', root);
     if (words.length < 2) {
       wrap.innerHTML = '<div style="margin:auto;padding:24px;text-align:center;font-size:18px">' + T('Meet a few more words first, then come back to the lagoon.') + '</div>';

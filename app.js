@@ -4635,6 +4635,13 @@
         out.push({ id: id, text: text, en: picMeaning(w), pic: p ? 'pics/s/' + p.f + '.webp' : null, cls: nounCls(w) || '' });
       });
     };
+    if (opts.level) {   // the level chosen at the start (beginner and A1: A1 words; A2: A2), met or not; then the levels next to it
+      const want = data.starter && data.starter.lv >= 2 ? 'A2' : 'A1';
+      const withPic = Object.keys(map).filter(function (id) { return byId[id]; });
+      add(mix(withPic.filter(function (id) { return (byId[id].lvl || 'A1') === want; })));
+      add(mix(withPic));
+      return out;
+    }
     const live = picLive(), mine = (data.state.introduced || []).filter(function (id) { return live[id]; }).reverse(), near = Math.max(12, n * 2);
     add(picFirst(mix(mine.slice(0, near))));   // the recent ones, a little shuffled
     add(picFirst(mix(mine.slice(near))));
