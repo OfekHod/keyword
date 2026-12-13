@@ -43,3 +43,9 @@ window.kwStage=function(card,vis,name){
   if(type!=='group'){var gc=card.querySelector('.gc-go');if(gc&&vis(gc))bad.push('stage '+type+' shows the chooser button '+name(gc));}
   return bad;
 };
+// A drag board holds still while it is played: the boxes, the line and the tile area keep their place and size (±1 px)
+// from before the first drop to the last. kwBoardSnap() takes them; kwBoardMoved(snap) lists what moved since.
+// Places are taken inside the card (a card that slides in moves as a whole: that is not the board moving).
+window.kwBoardSnap=function(){var c=document.getElementById('card').getBoundingClientRect();return Array.prototype.map.call(document.querySelectorAll('#verbSort .vs-bin, #verbSort .vs-tiles, #verbSort .ss-line'),function(e){var r=e.getBoundingClientRect();return {e:e,r:[r.left-c.left,r.top-c.top,r.width,r.height]};});};
+window.kwBoardMoved=function(snap){var bad=[];snap.forEach(function(s){if(!s.e.isConnected){bad.push('gone '+s.e.className);return;}var c=document.getElementById('card').getBoundingClientRect(),r=s.e.getBoundingClientRect(),q=[r.left-c.left,r.top-c.top,r.width,r.height],k=['x','y','w','h'];
+  for(var i=0;i<4;i++)if(Math.abs(q[i]-s.r[i])>1){bad.push(s.e.className.split(' ').slice(0,2).join('.')+' "'+s.e.textContent.slice(0,12)+'" '+k[i]+' '+Math.round(s.r[i])+'>'+Math.round(q[i]));break;}});return bad;};

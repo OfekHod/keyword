@@ -274,6 +274,12 @@ window.KW_V = '20261213211324';
   .prompt.listening:active { transform: scale(.94); }
   /* der, die, das: one colour each, wherever a German noun stands */
   :root { --g-der: #2563c9; --g-die: #d02f7a; --g-das: #0c8f83; }
+  @media (prefers-color-scheme: dark) { :root { --g-der: #7fa8ff; --g-die: #ff7fb8; --g-das: #3cc8b6; } }   /* lighter on the dark card */
+  /* tiles of a drag board: a noun keeps its colour, also once placed (green for a right line goes to the border); a word marked wrong stays red */
+  .vs-tile.g-der, body .vs-tile.ok.g-der, body.phone .vs-tile.ok.g-der, .ss-line.ok .vs-tile.g-der { color: var(--g-der); }
+  .vs-tile.g-die, body .vs-tile.ok.g-die, body.phone .vs-tile.ok.g-die, .ss-line.ok .vs-tile.g-die { color: var(--g-die); }
+  .vs-tile.g-das, body .vs-tile.ok.g-das, body.phone .vs-tile.ok.g-das, .ss-line.ok .vs-tile.g-das { color: var(--g-das); }
+  .verb-sort .ord-line .vs-tile.ord-miss { color: var(--bad); }
   .g-der, .notes b.g-der, .v span.g-der, .v span.fix.g-der, .prompt.g-der { color: var(--g-der); }
   .g-die, .notes b.g-die, .v span.g-die, .v span.fix.g-die, .prompt.g-die { color: var(--g-die); }
   .g-das, .notes b.g-das, .v span.g-das, .v span.fix.g-das, .prompt.g-das { color: var(--g-das); }
@@ -342,6 +348,7 @@ window.KW_V = '20261213211324';
     background: var(--card); color: var(--ink); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); transition: transform .12s, box-shadow .12s, background .2s; }
   .vs-tile.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); transform: translateY(-2px); }
   .vs-tile.lifted { opacity: .35; }
+  .vs-slot { flex: none; visibility: hidden; }   /* where a placed tile was: the tiles around it stay where they are */
   .vs-tile.ok { background: color-mix(in srgb, var(--good) 14%, var(--card)); border-color: var(--good); color: var(--good); box-shadow: none; cursor: default; font-size: 16px; padding: 5px 10px; }
   .vs-ghost { position: fixed; z-index: 70; pointer-events: none; transform: translate(-50%, -60%) scale(1.06); box-shadow: 0 8px 18px rgba(0,0,0,.22); border-color: var(--accent); }
   .vs-bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -414,6 +421,9 @@ window.KW_V = '20261213211324';
   .ord-line .vs-tile.ord-miss { border-color: #e03131; color: #e03131; }
   .ss-right .ord-miss { color: #e03131; text-decoration: underline wavy; text-underline-offset: 4px; }
   .ord-tiles { min-height: 0; }
+  .sub.ss-verdict.ord-said { margin: 8px 0 0; min-height: 0; }   /* a beginner's sentence: the verdict under the board */
+  .vs-tiles.ord-said-box { display: block; }   /* an ordering card: the verdict where the tiles were */
+  .ord-said-box .sub.ss-verdict.ord-said { margin: 0; }
   body.phone .ord-tiles .vs-tile, body.phone .ord-line .vs-tile { font-size: 16px; padding: 6px 10px; }
   body.phone .card.is-order .ss-right { font-size: 18px; }
   /* checked: the line's tiles step down a size, so the right sentence fits above them on a small phone */
