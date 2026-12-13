@@ -299,6 +299,12 @@
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, pic: +saved.group.pic || 0, sing: obj(saved.group.sing) };
+      if (out.group) {   // the matching in two waves: which wave, and its first words (an older save already matched: all its words are met)
+        const wv = saved.group.wave;
+        if (wv === 0 || wv === 1 || wv === 2) out.group.wave = wv; else if (out.group.matched) out.group.wave = 0;
+        if (Array.isArray(saved.group.w1)) out.group.w1 = saved.group.w1.filter(function (x) { return typeof x === 'string'; });
+        if (out.group.wave === 1 && !(out.group.w1 && out.group.w1.length)) out.group.wave = 0;
+      }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
       if (!(saved.pv >= 9) && out.params.sentenceCap === 60) out.params.sentenceCap = 100;   // version 9: sentences follow the momentum; the cap is only a safety net
@@ -3480,8 +3486,8 @@
     return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
   }
   // ---- a group's opening: its words sorted into boxes named by their meanings (the tense board: drag, or tap then tap); no score
-  function showMatch(info) {
-    const ws = info.words.map(function (id) { return byId[id]; }).filter(Boolean);
+  function showMatch(info, ids, part) {   // ids: the words of this board (a wave), part: ' · match 1/2'
+    const ws = (ids || info.words).map(function (id) { return byId[id]; }).filter(Boolean);
     const en = function (w) {   // its meaning; two when both are short (la estación: season, station)
       const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); });
       return m.length > 1 && (m[0] + ', ' + m[1]).length <= 15 ? m[0] + ', ' + m[1] : m[0];   // one line in its box
@@ -3491,7 +3497,7 @@
     $('groupCard').hidden = true; $('artPick').hidden = true;   // one stage at a time
     mode = 'sort';
     flag('de');
-    $('label').textContent = info.title.replace(/^Step \d+ · |^Warm-up · /, '') + ' · match';
+    $('label').textContent = info.title.replace(/^Step \d+ · |^Warm-up · /, '') + (part || ' · match');
     $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
     setSub(data.matchHint ? '' : 'Drag each word onto its meaning');   // said the first time only
@@ -3648,9 +3654,10 @@
     return pool.slice(0, count).map(function (x) { return x.id; });
   }
   // A picture for now: not one of the last ones, with at least `need` of its words in play (of the group's words, in a round)
-  function picChoose(prefer, need) {
+  function picChoose(prefer, need, skip) {   // skip: words not met yet (a group's second wave), never on the card
     if (!PICS.length) return null;
     const live = picLive(prefer), recent = (data.pics && data.pics.recent) || [];
+    (skip || []).forEach(function (id) { delete live[id]; });
     const fits = [];
     PICS.forEach(function (p) {
       if (picFailed[p.f]) return;
@@ -4226,6 +4233,7 @@
       out.forEach(function (g) { groupById[g.id] = g; });
     });
   })();
+  window.kwTopicGroups = function () { const o = {}; Object.keys(topicGroups).forEach(function (t) { topicGroups[t].forEach(function (g) { o[g.id] = g.words.slice(); }); }); return o; };   // for tests
   // A word counts on the map when it is a friend (or more), when you said you know it, or when its group was finished.
   function mapWord(id) {
     if (data.ignored[id]) return 'friend';
@@ -4749,6 +4757,19 @@
     it.part = c.id;
     return it;
   }
+  // The two waves of a group's matching: the words of the current board (wave 1: the first ones, wave 2: the rest, else all)
+  function waveWords(info) {
+    const g = data.group, w1 = (g && g.w1) || [];
+    if (!g || !g.wave) return info.words;
+    return info.words.filter(function (id) { return (w1.indexOf(id) >= 0) === (g.wave === 1); });
+  }
+  function waveLater(info) { const w1 = data.group.w1 || []; return info.words.filter(function (id) { return w1.indexOf(id) < 0; }); }
+  // the second board is due: the group's word cards ~30% done, or nothing left of the first wave
+  function waveTwo(info, t) {
+    const w1 = data.group.w1 || [], wc = info.cards.filter(function (c) { return c.ss === undefined; });
+    const done = wc.reduce(function (s, c) { return s + Math.min(c.v, t) / t; }, 0) / Math.max(1, wc.length);
+    return done >= 0.3 || !wc.some(function (c) { return c.v < t && w1.indexOf(c.id) >= 0; });
+  }
   function groupStep() {
     const info = activeGroup();
     if (!info) return false;
@@ -4796,13 +4817,29 @@
       save();
       return false;
     }
-    if (info.kind === 'words' && !data.group.matched) { showMatch(info); return true; }   // a group opens with its words matched to their meanings, once
-    // one picture card in the round, two cards after the matching, if a picture shows two of the group's words (in place of a regular card)
+    // A group opens with its words matched to their meanings. 7 words or more: in two waves, the easier half first (at most 5);
+    // its cards only use those words until the group is ~30% done, then the second board, then all the words mixed.
+    if (info.kind === 'words') {
+      const g = data.group;
+      if (!g.matched && g.wave === undefined) {
+        const n = info.words.length, k = Math.min(5, Math.ceil(n / 2));
+        g.wave = n >= 7 ? 1 : 0;
+        if (g.wave) g.w1 = info.words.map(function (id, i) { return { id: id, d: E.difficulty(byId[id]) * 100 + i }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, k).map(function (x) { return x.id; });
+      }
+      if (g.wave === 1 && g.matched && waveTwo(info, t)) { g.wave = 2; g.matched = false; g.pic = 0; g.pn = 0; save(); }
+      if (!g.matched) { showMatch(info, g.wave ? waveWords(info) : null, g.wave ? ' · match ' + g.wave + '/2' : ''); return true; }
+    }
+    if (data.group.wave === 1) {   // the first wave: only its words, no sentence yet (they use the others)
+      const w1 = waveWords(info), o1 = open.filter(function (c) { return c.ss === undefined && w1.indexOf(c.id) >= 0; });
+      if (o1.length) open = o1;
+    }
+    // one picture card per board, two cards after the matching, if a picture shows two of the board's words (in place of a regular card)
     if (info.kind === 'words' && !data.group.pic && (data.group.pn = (data.group.pn || 0) + 1) > 2) {
       data.group.pic = 1;
       const mine = {};
-      info.words.forEach(function (id) { mine[id] = true; });
-      const set = voiceOn() ? null : picChoose(mine, 2);
+      waveWords(info).forEach(function (id) { mine[id] = true; });
+      // after the first board (4 or 5 words) one of them in the picture is enough; the other right chips are words met before
+      const set = voiceOn() ? null : data.group.wave === 1 ? picChoose(mine, 1, waveLater(info)) : picChoose(mine, 2);
       save();
       if (set) { showPic(set); return true; }
     }
@@ -4825,7 +4862,7 @@
       const sg = data.group.sing || (data.group.sing = {});
       if (!sg[c.id]) {
         sg[c.id] = 1;
-        const one = voiceOn() ? null : singleFor(c.id, info.words);
+        const one = voiceOn() ? null : singleFor(c.id, data.group.wave === 1 ? waveWords(info) : info.words);
         if (one) { data.group.last = c.id; save(); showPic(one); return true; }
       }
     }
