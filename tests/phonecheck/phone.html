@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body style="margin:0;background:#888">
+<iframe id="f" style="border:0;display:block;background:#fff"></iframe><pre id="OUT"></pre>
+<script>
+// The game in a frame of an exact phone size (Edge headless will not make a window narrower than ~500 px)
+var q=new URLSearchParams(location.search),f=document.getElementById('f');
+f.style.width=(q.get('w')||390)+'px';f.style.height=(q.get('h')||664)+'px';
+f.src='index.html?'+(q.get('q')||'phone=1');
+setInterval(function(){try{var o=f.contentDocument.getElementById('OUT');if(o)document.getElementById('OUT').textContent=o.textContent;}catch(e){}},200);
+</script></body></html>

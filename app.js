@@ -2743,6 +2743,15 @@
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
+  window.kwTenseCard = function (v, p) {   // for tests: the tense chooser of a verb's part (the first verb with tenses if none is named)
+    v = v || Object.keys(VERBS).filter(function (id) { return byId[id] && verbForms(id); })[0];
+    const info = groupInfo('verb', v + '#' + (p || 0));
+    if (!info) return null;
+    $('verbSort').hidden = true; $('artPick').hidden = true; document.body.classList.remove('sorting');
+    slideCard(); setCard(''); $('feedback').hidden = true;
+    showGroupCard(info);
+    return info.id;
+  };
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
@@ -2941,6 +2950,8 @@
     const inRound = function (i) { return round < 0 || vhalf(i) === round; };
     mode = 'sort';
     setCard('is-sort');
+    $('groupCard').hidden = true;   // one stage at a time: the tense chooser that opened this board goes (its round may start right here)
+    $('artPick').hidden = true;
     flag('de');
     $('label').textContent = VNAMES[VTENSES[vp.p]] + ' · ' + (kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 ? ' · ' + (round + 1) + ' of 2' : '');
     $('prompt').textContent = w ? E.display(w) : id;
@@ -3215,6 +3226,7 @@
     };
     const shuffle = function (a2) { return a2.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
     slideCard(); setCard('is-sort is-match'); $('feedback').hidden = true;
+    $('groupCard').hidden = true; $('artPick').hidden = true;   // one stage at a time
     mode = 'sort';
     flag('de');
     $('label').textContent = info.title.replace(/^Step \d+ · |^Warm-up · /, '') + ' · match';
@@ -3602,7 +3614,7 @@
     sub.textContent = again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.';
     box.appendChild(h); box.appendChild(sub);
     const mine = Math.round(E.skillOf(data.state, data.params) * 10) / 10;
-    (again ? [['Keep my level · ' + mine, 'As found from your play so far', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of ten everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of ten words', 2]]).forEach(function (o) {
+    (again ? [['Keep my level · ' + mine, 'As found from your play so far', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kw-lv';
