@@ -200,7 +200,7 @@ def make(course, words, steps):
     for ci, name in enumerate(conts + ['First steps']):
         mm = np.isin(country, [i for i, c in enumerate(info) if c['k'] == ci])
         ys_, xs_ = np.nonzero(mm)
-        K.append({'name': name, 'x': round(float(xs_.mean() * S)), 'y': round(float(ys_.min() * S)), 'cy': round(float(ys_.mean() * S))})
+        K.append({'name': name, 'x': round(float(xs_.mean() * S)), 'y': round(float(ys_.min() * S)), 'cy': round(float(ys_.mean() * S)), 'b': round(float(ys_.max() * S))})
     hx, hy = K[0]['x'], K[0]['cy']
     return {'w': GW * S, 'h': GH * S, 'home': [hx, hy], 'coast': path(country >= 0), 'conts': K, 'countries': out_c, 'steps': out_s}
 

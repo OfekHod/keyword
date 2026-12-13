@@ -1,0 +1,386 @@
+// KeyWord: the map of the course. Every word topic is a country (map-<course>.js, made by tools/map/gen.py),
+// coloured by how much of it you know: grey not started, greener with progress, gold when every word is a friend.
+// Drag to move, pinch or wheel to zoom, tap a country for its card: its words, its groups, and a button to practice the next group.
+// The game's side is window.KW_MAP_API (app.js).
+(function (root) {
+  'use strict';
+  const doc = document, NS = 'http://www.w3.org/2000/svg';
+  const VER = ((doc.currentScript && doc.currentScript.src || '').match(/\?v=[^&#]*/) || [''])[0];   // the data file comes with the same version
+  const SEA = '#14283d', GREY = '#2b313b', GOLD = '#c9a74a', EDGE = '#11151b', NOW = '#4a8f5c';
+  // shorter names on the map itself (the card has the whole name)
+  const SHORT = { 'Jewish life & holidays': 'Jewish life', 'Fruit & vegetables': 'Fruit & veg', 'Technology & media': 'Tech & media', 'Weather & nature': 'Weather',
+    'Shopping & money': 'Shopping', 'Transport & travel': 'Transport', 'City & places': 'City', 'Kitchen & table': 'Kitchen', 'Thinking & feeling verbs': 'Thinking verbs',
+    'Modal & state verbs': 'Modal verbs', 'Communication verbs': 'Talking verbs', 'Movement verbs': 'Moving verbs', 'Question words': 'Questions',
+    'Question & linking words': 'Questions & links', 'Function words · pronouns': 'Pronoun bits', 'Function words · with the': 'With the' };
+  function full(t) { return String(t).replace(/ and /g, ' & ').replace(/^A2 · (.*)$/, '$1 (A2)'); }
+  function short(t) { const a2 = /^A2 · /.test(t), f = full(t).replace(/ \(A2\)$/, ''); return (SHORT[f] || f) + (a2 ? ' A2' : ''); }
+  function fill(p) {
+    if (p >= 0.999) return GOLD;
+    if (p <= 0) return GREY;
+    const t = 0.25 + 0.75 * p, mix = function (a, b) { return Math.round(a + (b - a) * t); };
+    return 'rgb(' + mix(48, 78) + ',' + mix(62, 160) + ',' + mix(70, 92) + ')';
+  }
+  function pct(p) { return Math.floor(p * 100 + 1e-9) + '%'; }
+  function h(tag, cls, text) { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function s(tag, attrs) { const e = doc.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
+
+  const css = doc.createElement('style');
+  css.textContent =
+    '.kwm { position: fixed; inset: 0; z-index: 45; background: ' + SEA + '; color: #e9ecef; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }' +
+    '.kwm svg.kwm-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }' +
+    '.kwm svg.kwm-svg.drag { cursor: grabbing; }' +
+    '.kwm-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 10px 16px; background: linear-gradient(rgba(14,24,38,.92), rgba(14,24,38,0)); pointer-events: none; }' +
+    '.kwm-top > * { pointer-events: auto; }' +
+    '.kwm-title { font-weight: 800; font-size: 17px; letter-spacing: .02em; }' +
+    '.kwm-sum { flex: 1; min-width: 0; color: #aab6c8; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+    '.kwm button { font: inherit; color: inherit; cursor: pointer; }' +
+    '.kwm-x, .kwm-zoom button { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid #36506d; background: rgba(27,40,58,.92); font-size: 22px; line-height: 1; padding: 0; }' +
+    '.kwm-zoom { position: absolute; right: 12px; top: 64px; display: flex; flex-direction: column; gap: 8px; }' +
+    '.kwm-zoom button { font-size: 20px; }' +
+    '.kwm-card { position: absolute; left: 50%; bottom: 0; width: min(560px, 100%); max-height: min(64%, 520px); display: flex; flex-direction: column; box-sizing: border-box; padding: 14px 16px max(14px, env(safe-area-inset-bottom)); background: #1b2230; border: 1px solid #33415a; border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.35); transform: translate(-50%, 105%); transition: transform .28s ease; }' +
+    '.kwm-card.up { transform: translate(-50%, 0); }' +
+    '.kwm-card h2 { margin: 0 44px 2px 0; font-size: 21px; line-height: 1.2; }' +
+    '.kwm-cx { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; border-radius: 9px; border: 1px solid #36506d; background: #222b3b; font-size: 20px; line-height: 1; padding: 0; }' +
+    '.kwm-sub { margin: 0 0 10px; color: #9aa6b8; font-size: 14px; }' +
+    '.kwm-prog { display: flex; align-items: center; gap: 10px; }' +
+    '.kwm-bar { flex: 1; height: 10px; border-radius: 5px; background: #2b313b; overflow: hidden; }' +
+    '.kwm-bar i { display: block; height: 100%; border-radius: 5px; }' +
+    '.kwm-pct { font-weight: 700; font-size: 15px; min-width: 42px; text-align: right; }' +
+    '.kwm-next { margin: 8px 0 10px; font-size: 14px; color: #cfd8e6; }' +
+    '.kwm-chips { flex: 1 1 auto; min-height: 44px; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 2px 0 10px; touch-action: pan-y; }' +
+    '.kwm-chip { padding: 4px 9px; border-radius: 999px; font-size: 15px; line-height: 1.3; background: #2b313b; color: #aeb7c4; border: 1px solid transparent; }' +
+    '.kwm-chip.met { border-color: #4a8f5c; color: #d7e9dc; }' +
+    '.kwm-chip.friend { background: #3f8a55; color: #fff; }' +
+    '.kwm-chip.close { background: ' + GOLD + '; color: #1d1a10; }' +
+    '.kwm-go { flex: none; padding: 13px 14px; border-radius: 12px; border: 0; background: #3b5bdb; color: #fff; font-weight: 700; font-size: 16px; }' +
+    '.kwm-go[disabled] { background: #2b313b; color: #9aa6b8; cursor: default; }' +
+    '.kwm-msg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: #aab6c8; }' +
+    '.kwm text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }';
+  doc.head.appendChild(css);
+
+  let api = null, M = null, box = null, svg = null, world = null, selPath = null, card = null, sum = null;
+  let items = [], conts = [], view = { s: 1, x: 0, y: 0 }, sel = null, vw = 0, vh = 0;
+
+  // ---- the data file of the course, once
+  function load(done) {
+    const all = root.KW_MAP || {};
+    if (all[api.course]) { done(all[api.course]); return; }
+    const sc = doc.createElement('script');
+    sc.src = 'map-' + api.course + '.js' + VER;
+    sc.onload = function () { done((root.KW_MAP || {})[api.course] || null); };
+    sc.onerror = function () { done(null); };
+    doc.head.appendChild(sc);
+  }
+
+  // ---- the drawing: coast glow, land, the countries, their names
+  function build() {
+    box = h('div', 'kwm');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Map of your ' + api.name);
+    svg = s('svg', { class: 'kwm-svg' });
+    world = s('g');
+    svg.appendChild(world);
+    world.appendChild(s('path', { d: M.coast, fill: 'none', stroke: '#1b3d5f', 'stroke-width': 28, 'stroke-linejoin': 'round', opacity: 0.6 }));
+    world.appendChild(s('path', { d: M.coast, fill: 'none', stroke: '#21486e', 'stroke-width': 14, 'stroke-linejoin': 'round' }));
+    world.appendChild(s('path', { d: M.coast, fill: EDGE }));
+    items = [];
+    M.countries.forEach(function (c) { items.push({ kind: 'topic', t: c.t, c: c, name: short(c.t) }); });
+    const steps = {};
+    api.steps().forEach(function (x) { steps[x.id] = x; });
+    M.steps.forEach(function (c) {
+      const st = steps[c.id];
+      if (!st) return;   // a step this course does not have
+      const m = st.name.match(/^Step (\d+)/);
+      items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: st.name.replace(/^Step \d+ · |^Warm-up · /, '') });
+    });
+    const labels = s('g');
+    items.forEach(function (it, i) {
+      it.path = s('path', { d: it.c.d, fill: GREY, stroke: EDGE, 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'data-i': i });
+      world.appendChild(it.path);
+      const r = it.c.r, len = Math.max(4, it.name.length);
+      it.fs = it.kind === 'step' ? Math.min(16, r * 0.62) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
+      it.label = s('text', { x: it.c.x, y: it.c.y, 'text-anchor': 'middle', 'font-size': it.fs.toFixed(1), 'font-weight': 700, fill: '#fff', 'paint-order': 'stroke', stroke: 'rgba(10,14,20,.6)', 'stroke-width': Math.max(1, it.fs * 0.2).toFixed(1), 'stroke-linejoin': 'round' });
+      it.label.textContent = it.name;
+      it.small = s('text', { x: it.c.x, y: (it.c.y + it.fs * 1.1).toFixed(1), 'text-anchor': 'middle', 'font-size': (it.fs * (it.kind === 'step' ? 0.42 : 0.72)).toFixed(1), fill: '#cfe6d4', opacity: 0.85 });
+      labels.appendChild(it.label);
+      labels.appendChild(it.small);
+    });
+    selPath = s('g', { display: 'none' });
+    selPath.appendChild(s('path', { fill: 'none', stroke: '#8fa2ff', 'stroke-width': 7, opacity: 0.35, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+    selPath.appendChild(s('path', { fill: 'none', stroke: '#b3c0ff', 'stroke-width': 2.4, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+    world.appendChild(selPath);
+    world.appendChild(labels);
+    conts = M.conts.map(function (k, i) {
+      const home = i === 0;   // home's name goes under it: First steps lies along its top
+      const t = s('text', { x: k.x, y: home ? k.b + 26 : k.y - 12, 'text-anchor': 'middle', 'font-weight': 800, 'letter-spacing': 3, fill: '#cfd8ff', 'paint-order': 'stroke', stroke: SEA, 'stroke-linejoin': 'round' });
+      t.textContent = k.name.toUpperCase();
+      world.appendChild(t);
+      return t;
+    });
+    box.appendChild(svg);
+    const top = h('div', 'kwm-top');
+    top.appendChild(h('span', 'kwm-title', api.name + ' map'));
+    sum = h('span', 'kwm-sum');
+    top.appendChild(sum);
+    const x = h('button', 'kwm-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close the map');
+    x.addEventListener('click', close);
+    top.appendChild(x);
+    box.appendChild(top);
+    const zoom = h('div', 'kwm-zoom');
+    [['+', 'Zoom in', function () { zoomAt(1.5, vw / 2, vh / 2); }], ['−', 'Zoom out', function () { zoomAt(1 / 1.5, vw / 2, vh / 2); }], ['⌂', 'Back home', function () { homeView(); }]].forEach(function (z) {
+      const b = h('button', '', z[0]);
+      b.type = 'button';
+      b.setAttribute('aria-label', z[1]);
+      b.addEventListener('click', z[2]);
+      zoom.appendChild(b);
+    });
+    box.appendChild(zoom);
+    card = h('div', 'kwm-card');
+    card.setAttribute('aria-hidden', 'true');
+    box.appendChild(card);
+    gestures();
+  }
+  // colours and numbers from the game, as they are now
+  function paint() {
+    const st = {}, steps = {};
+    api.topics().forEach(function (x) { st[x.t] = x; });
+    api.steps().forEach(function (x) { steps[x.id] = x; });
+    let n = 0, got = 0, gold = 0;
+    items.forEach(function (it) {
+      if (it.kind === 'topic') {
+        const x = st[it.t] || { progress: 0, n: it.c.n };
+        it.state = x;
+        n += x.n; got += x.progress * x.n; if (x.progress >= 0.999) gold++;
+        it.path.setAttribute('fill', fill(x.progress));
+        it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
+        it.small.textContent = x.progress > 0 ? pct(x.progress) : x.n + ' words';
+        it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
+      } else {
+        const x = steps[it.id] || {};
+        it.state = x;
+        it.path.setAttribute('fill', x.done ? GOLD : x.current ? NOW : GREY);
+        it.label.setAttribute('fill', x.done ? '#2a2310' : x.current ? '#fff' : '#9aa3b2');
+        it.label.setAttribute('stroke', x.done ? 'rgba(255,240,200,.35)' : 'rgba(10,14,20,.6)');
+        it.small.textContent = it.sub;
+        it.small.setAttribute('fill', x.done ? '#2a2310' : '#cfd8e6');
+      }
+    });
+    sum.textContent = pct(n ? got / n : 0) + ' known · ' + gold + ' of ' + M.countries.length + ' gold';
+  }
+
+  // ---- moving around: the world is drawn at scale s, moved by x, y (screen = map × s + x)
+  function limits() { return { lo: Math.min(vw / M.w, vh / M.h) * 0.8, hi: 5 }; }
+  function apply() {
+    const L = limits();
+    view.s = Math.max(L.lo, Math.min(L.hi, view.s));
+    // some of the world always stays on the screen
+    view.x = Math.max(vw * 0.5 - M.w * view.s, Math.min(vw * 0.5, view.x));
+    view.y = Math.max(vh * 0.5 - M.h * view.s, Math.min(vh * 0.5, view.y));
+    world.setAttribute('transform', 'translate(' + view.x.toFixed(1) + ' ' + view.y.toFixed(1) + ') scale(' + view.s.toFixed(4) + ')');
+    // zoomed out: the continents' names; zoomed in: the countries', once they are big enough to read
+    const ks = view.s;
+    conts.forEach(function (t) {
+      t.setAttribute('font-size', (17 / ks).toFixed(1));
+      t.setAttribute('stroke-width', (5 / ks).toFixed(1));
+      t.setAttribute('display', ks < 1.3 ? 'inline' : 'none');
+    });
+    items.forEach(function (it) {
+      const px = it.fs * ks;
+      it.label.setAttribute('display', px >= 8.5 ? 'inline' : 'none');
+      it.small.setAttribute('display', px >= 11 && it.small.textContent ? 'inline' : 'none');
+    });
+  }
+  function zoomAt(f, cx, cy) {
+    const L = limits(), s2 = Math.max(L.lo, Math.min(L.hi, view.s * f)), k = s2 / view.s;
+    view.x = cx - (cx - view.x) * k;
+    view.y = cy - (cy - view.y) * k;
+    view.s = s2;
+    apply();
+  }
+  // home in the middle, with First steps above it, as big as the screen allows
+  function homeView() {
+    const hx = M.home[0], hy = M.home[1] - 70;
+    view.s = Math.max(0.45, Math.min(1.6, Math.min(vw / 500, (vh - 60) / 600)));
+    view.x = vw / 2 - hx * view.s;
+    view.y = (vh + 30) / 2 - hy * view.s;
+    apply();
+  }
+  function size() { const r = box.getBoundingClientRect(); vw = r.width || root.innerWidth; vh = r.height || root.innerHeight; }
+  function gestures() {
+    const pts = {};
+    let start = null, pinch = null, moved = 0;
+    const list = function () { return Object.keys(pts).map(function (k) { return pts[k]; }); };
+    svg.addEventListener('pointerdown', function (e) {
+      try { svg.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      const p = list();
+      if (p.length === 1) { start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, at: Date.now(), target: e.target }; moved = 0; pinch = null; }
+      if (p.length === 2) {
+        const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+        pinch = { d: d, s: view.s, mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2, vx: view.x, vy: view.y };
+        moved = 99;
+      }
+      svg.classList.add('drag');
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      const p = list();
+      if (pinch && p.length >= 2) {
+        const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+        const L = limits(), s2 = Math.max(L.lo, Math.min(L.hi, pinch.s * d / pinch.d)), k = s2 / pinch.s;
+        view.s = s2;
+        view.x = mx - (pinch.mx - pinch.vx) * k;
+        view.y = my - (pinch.my - pinch.vy) * k;
+        apply();
+      } else if (start && p.length === 1) {
+        const dx = e.clientX - start.x, dy = e.clientY - start.y;
+        moved = Math.max(moved, Math.hypot(dx, dy));
+        if (moved > 6) { view.x = start.vx + dx; view.y = start.vy + dy; apply(); }
+      }
+    });
+    const up = function (e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      const p = list();
+      if (!p.length) {
+        svg.classList.remove('drag');
+        if (start && moved <= 6 && e.type === 'pointerup') tap(start.target);
+        start = null; pinch = null;
+      } else if (p.length === 1) {   // one finger left after a pinch: it moves the map on from here
+        start = { x: p[0].x, y: p[0].y, vx: view.x, vy: view.y, at: Date.now(), target: null };
+        pinch = null;
+      }
+    };
+    svg.addEventListener('pointerup', up);
+    svg.addEventListener('pointercancel', up);
+    svg.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      zoomAt(Math.pow(1.0018, -e.deltaY * (e.deltaMode === 1 ? 30 : 1)), e.clientX - box.getBoundingClientRect().left, e.clientY - box.getBoundingClientRect().top);
+    }, { passive: false });
+  }
+  function tap(target) {
+    const p = target && target.closest ? target.closest('[data-i]') : null;
+    if (!p) { select(null); return; }
+    select(items[+p.getAttribute('data-i')]);
+  }
+
+  // ---- the card of a country, from below
+  function select(it) {
+    sel = it;
+    if (!it) {
+      selPath.setAttribute('display', 'none');
+      card.classList.remove('up');
+      card.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    selPath.childNodes.forEach(function (p) { p.setAttribute('d', it.c.d); });
+    selPath.setAttribute('display', 'inline');
+    fillCard(it);
+    card.classList.add('up');
+    card.setAttribute('aria-hidden', 'false');
+    // the country stays in sight above the card
+    const ch = Math.min(card.offsetHeight || vh * 0.6, vh * 0.64), sy = it.c.y * view.s + view.y, sx = it.c.x * view.s + view.x;
+    const room = vh - ch - 20, s2 = Math.min(2.5, Math.max(view.s, 10 / it.fs));   // close enough to read its name
+    if (s2 > view.s * 1.01 || sy > room - 20 || sy < 70 || sx < 20 || sx > vw - 20) {
+      view.s = s2;
+      view.x = vw / 2 - it.c.x * view.s;
+      view.y = Math.max(70, (room + 60) / 2) - it.c.y * view.s;
+      apply();
+    }
+  }
+  function fillCard(it) {
+    card.textContent = '';
+    const cx = h('button', 'kwm-cx', '×');
+    cx.type = 'button';
+    cx.setAttribute('aria-label', 'Close the card');
+    cx.addEventListener('click', function () { select(null); });
+    card.appendChild(cx);
+    const chips = h('div', 'kwm-chips'), go = h('button', 'kwm-go');
+    go.type = 'button';
+    const chip = function (w) {
+      const c = h('span', 'kwm-chip ' + (w.state || 'new'), w.text);
+      c.dir = 'auto';
+      c.title = w.en || '';
+      chips.appendChild(c);
+    };
+    if (it.kind === 'topic') {
+      const x = api.topic(it.t);
+      if (!x) return;
+      const contName = (M.conts[it.c.k] || {}).name || '';
+      card.appendChild(h('h2', '', full(it.t)));
+      card.appendChild(h('p', 'kwm-sub', contName + ' · ' + x.n + ' words · ' + x.groups + (x.groups === 1 ? ' group' : ' groups')));
+      const prog = h('div', 'kwm-prog'), bar = h('div', 'kwm-bar'), fillBar = h('i');
+      fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
+      fillBar.style.background = fill(Math.max(0.05, x.progress));
+      bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', pct(x.progress)));
+      card.appendChild(prog);
+      const done = x.lastDone ? 'Group ' + x.lastDone + ' done' : x.done ? x.done + ' done' : '';
+      const nx = x.next ? 'next: group ' + x.next.n + ' (+' + Math.max(1, Math.floor((x.progress + x.next.gain) * 100 + 1e-9) - Math.floor(x.progress * 100 + 1e-9)) + '%)' : 'every group done ✓';
+      card.appendChild(h('p', 'kwm-next', done ? done + ' · ' + nx : nx.charAt(0).toUpperCase() + nx.slice(1)));
+      x.words.forEach(chip);
+      card.appendChild(chips);
+      if (x.next) {
+        go.textContent = 'Practice ' + short(it.t) + ' · group ' + x.next.n;
+        go.addEventListener('click', function () { close(); api.practice(it.t); });
+      } else { go.textContent = 'All done here ✓'; go.disabled = true; }
+      card.appendChild(go);
+    } else {
+      const st = api.steps().find(function (y) { return y.id === it.id; }) || {};
+      card.appendChild(h('h2', '', st.name || ''));
+      card.appendChild(h('p', 'kwm-sub', 'First steps · ' + (st.words || []).length + ' words' + (st.about ? ' · ' + st.about : '')));
+      card.appendChild(h('p', 'kwm-next', st.done ? 'Done ✓' : st.playing ? 'Playing now' : st.can ? (st.warm ? 'A warm-up round: ten words at your level' : 'Your next step') : st.after ? 'Comes after step ' + st.after : ''));
+      (st.words || []).forEach(function (id) { const w = api.word(id); if (w) chip(w); });
+      card.appendChild(chips);
+      if (st.can) {
+        go.textContent = (st.warm ? 'Start the warm-up' : 'Start step ' + it.name);
+        go.addEventListener('click', function () { close(); api.startStep(it.id); });
+      } else { go.textContent = st.done ? 'Done ✓' : st.playing ? 'Playing now' : 'After step ' + st.after; go.disabled = true; }
+      card.appendChild(go);
+    }
+  }
+
+  // ---- open and close
+  function keys(e) {
+    if (!box || !box.isConnected) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); if (sel) select(null); else close(); }
+    else if (e.key === '+' || e.key === '=') zoomAt(1.5, vw / 2, vh / 2);
+    else if (e.key === '-') zoomAt(1 / 1.5, vw / 2, vh / 2);
+  }
+  function resize() { if (!box || !box.isConnected) return; const cx = (vw / 2 - view.x) / view.s, cy = (vh / 2 - view.y) / view.s; size(); view.x = vw / 2 - cx * view.s; view.y = vh / 2 - cy * view.s; apply(); }
+  function close() {
+    if (!box) return;
+    select(null);
+    box.remove();
+    root.removeEventListener('keydown', keys, true);
+    root.removeEventListener('resize', resize);
+  }
+  root.KW_MAP_OPEN = function (then) {
+    api = root.KW_MAP_API;
+    if (!api) return false;
+    if (box && box.isConnected) return true;
+    if (doc.activeElement && doc.activeElement.blur) doc.activeElement.blur();
+    const wait = h('div', 'kwm');
+    wait.appendChild(h('div', 'kwm-msg', 'Drawing the map…'));
+    doc.body.appendChild(wait);
+    load(function (m) {
+      wait.remove();
+      if (!m) { root.alert && root.alert('The map could not be loaded.'); return; }
+      if (M !== m || !box) { M = m; build(); }
+      doc.body.appendChild(box);
+      root.addEventListener('keydown', keys, true);
+      root.addEventListener('resize', resize);
+      size();
+      paint();
+      homeView();
+      if (typeof then === 'function') then();
+    });
+    return true;
+  };
+  root.KW_MAP_CLOSE = close;
+  root.kwMap = function () { return { open: !!(box && box.isConnected), view: view, sel: sel ? (sel.t || sel.id) : '', items: items.map(function (it) { return { t: it.t || it.id, kind: it.kind, fill: it.path.getAttribute('fill') }; }) }; };   // for tests
+  root.kwMapTap = function (key) { const it = items.find(function (x) { return (x.t || x.id) === key; }); if (it) select(it); return !!it; };   // for tests
+})(typeof self !== 'undefined' ? self : this);
