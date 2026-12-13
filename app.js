@@ -4002,6 +4002,14 @@
     return { t: t, n: n, progress: n ? got / n : 0, groups: gs.length, done: done.filter(Boolean).length, lastDone: done.lastIndexOf(true) + 1, next: nx ? { n: nx.n, gain: gain, size: nx.words.length } : null };
   }
   function mapText(w) { return HE ? w.de : E.display(w); }   // Hebrew as it is typed: no nikud
+  // A round's place on the map: a first step, a tense, or the topic of its words
+  function mapKey(g) {
+    if (!g) return '';
+    if (g.kind === 'verb') return 'tense:' + vsplit(g.id).p;
+    if (/^starter/.test(g.id)) return g.id;
+    const grp = groupById[g.id], w = grp && byId[grp.words[0]];
+    return w && w.topic ? w.topic : '';
+  }
   function mapPractice(t) {
     const st = topicState(t), g = st.next && topicGroups[t][st.next.n - 1];
     if (!g) return false;
@@ -4095,7 +4103,14 @@
     tense: mapTense,
     tenseGo: mapTenseGo,
     startStep: mapStartStep,
-    group: function () { return data.group ? data.group.id : ''; }
+    group: function () { return data.group ? data.group.id : ''; },
+    // where the map opens: the round being played (its country), else the last one, else the next first step
+    focus: function () {
+      const k = mapKey(data.group) || data.mapLast;
+      if (k) return k;
+      const st = starterOn() ? mapSteps().find(function (x) { return x.next; }) : null;
+      return st ? st.id : '';
+    }
   };
   function openMap() { if (window.KW_MAP_OPEN) window.KW_MAP_OPEN(); }
   // The group to offer under the card of this word, if any: one not finished
@@ -4498,6 +4513,7 @@
     if (!open.length) {
       data.groupDone[info.key] = true;
       const at = data.group && data.group.at;
+      data.mapLast = mapKey(data.group);   // the map opens on it next time
       data.group = null;
       if (info.kind === 'verb') {   // a part done: the next one is offered later, like any tense offer
         const vp = vsplit(info.id);
