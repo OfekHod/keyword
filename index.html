@@ -275,11 +275,10 @@ window.KW_V = '20261213212716';
   /* der, die, das: one colour each, wherever a German noun stands */
   :root { --g-der: #2563c9; --g-die: #d02f7a; --g-das: #0c8f83; }
   @media (prefers-color-scheme: dark) { :root { --g-der: #7fa8ff; --g-die: #ff7fb8; --g-das: #3cc8b6; } }   /* lighter on the dark card */
-  /* tiles of a drag board: a noun keeps its colour, also once placed (green for a right line goes to the border); a word marked wrong stays red */
+  /* tiles of a drag board: a noun keeps its colour, also once placed (green for a right line goes to the border) */
   .vs-tile.g-der, body .vs-tile.ok.g-der, body.phone .vs-tile.ok.g-der, .ss-line.ok .vs-tile.g-der { color: var(--g-der); }
   .vs-tile.g-die, body .vs-tile.ok.g-die, body.phone .vs-tile.ok.g-die, .ss-line.ok .vs-tile.g-die { color: var(--g-die); }
   .vs-tile.g-das, body .vs-tile.ok.g-das, body.phone .vs-tile.ok.g-das, .ss-line.ok .vs-tile.g-das { color: var(--g-das); }
-  .verb-sort .ord-line .vs-tile.ord-miss { color: var(--bad); }
   .g-der, .notes b.g-der, .v span.g-der, .v span.fix.g-der, .prompt.g-der { color: var(--g-der); }
   .g-die, .notes b.g-die, .v span.g-die, .v span.fix.g-die, .prompt.g-die { color: var(--g-die); }
   .g-das, .notes b.g-das, .v span.g-das, .v span.fix.g-das, .prompt.g-das { color: var(--g-das); }
@@ -363,7 +362,8 @@ window.KW_V = '20261213212716';
   .ss-line { min-height: 54px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 4px 12px; margin-bottom: 14px; border-bottom: 2px dashed var(--line); }
   .ss-line.ok { border-color: var(--good); }
   .ss-line.ok .vs-tile { border-color: var(--good); color: var(--good); }
-  .ss-line.bad { border-color: #e03131; }
+  .ss-line.got { background: color-mix(in srgb, var(--good) 12%, transparent); }   /* the right next word landed */
+  .ss-line.no { animation: kwBinNo .42s ease; }   /* not the next word */
   .sub.ss-verdict { display: flex; flex-direction: column; gap: 4px; }
   .sub.ss-verdict .ss-v { font-size: 15px; font-weight: 650; }
   .sub.ss-verdict.ok .ss-v { color: var(--good); }
@@ -417,9 +417,6 @@ window.KW_V = '20261213212716';
   .verb-sort .vs-bin.ord-line, body.phone .verb-sort .vs-bin.ord-line { height: auto; min-height: 54px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px;
     border: 0; border-bottom: 2px dashed var(--line); border-radius: 0; padding: 8px 2px 10px; margin: 0; cursor: default; overflow: visible; }
   .verb-sort .vs-bin.ord-line.ok { border-color: var(--good); }
-  .verb-sort .vs-bin.ord-line.bad { border-color: #e03131; }
-  .ord-line .vs-tile.ord-miss { border-color: #e03131; color: #e03131; }
-  .ss-right .ord-miss { color: #e03131; text-decoration: underline wavy; text-underline-offset: 4px; }
   .ord-tiles { min-height: 0; }
   .sub.ss-verdict.ord-said { margin: 8px 0 0; min-height: 0; }   /* a beginner's sentence: the verdict under the board */
   .vs-tiles.ord-said-box { display: block; }   /* an ordering card: the verdict where the tiles were */
@@ -427,8 +424,8 @@ window.KW_V = '20261213212716';
   body.phone .ord-tiles .vs-tile, body.phone .ord-line .vs-tile { font-size: 16px; padding: 6px 10px; }
   body.phone .card.is-order .ss-right { font-size: 18px; }
   /* checked: the line's tiles step down a size, so the right sentence fits above them on a small phone */
-  body.phone .verb-sort .vs-bin.ord-line.ok, body.phone .verb-sort .vs-bin.ord-line.bad { gap: 5px; min-height: 0; padding: 4px 2px 6px; }
-  body.phone .ord-line.ok .vs-tile, body.phone .ord-line.bad .vs-tile { font-size: 14px; padding: 3px 7px; box-shadow: none; }
+  body.phone .verb-sort .vs-bin.ord-line.ok { gap: 5px; min-height: 0; padding: 4px 2px 6px; }
+  body.phone .ord-line.ok .vs-tile { font-size: 14px; padding: 3px 7px; box-shadow: none; }
   @media (max-height: 600px) { body.phone .card.is-order .ss-right { font-size: 16px; } body.phone .card.is-order .sub.ss-verdict .ss-en { font-size: 14px; } }
   body.phone .vs-bins.people { grid-template-columns: repeat(3, 1fr); }
   .vs-bins.two, body.phone .vs-bins.people.four { grid-template-columns: repeat(2, 1fr); }
