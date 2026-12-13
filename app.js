@@ -1685,6 +1685,7 @@
       const gk = round.key;
       ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[word.id + '|' + dir] = true;
     }
+    if (round && data.group.replay && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) (data.group.got || (data.group.got = {}))[word.id + '|' + dir] = true;
     // the starting rounds are soft: a card asked three times is let go (done for the round), whatever the answers
     if (round && inStarter() && !current.second && !current.practice) {
       const gk = round.key, mk = word.id + '|' + dir, asked = data.group.miss || (data.group.miss = {});
@@ -3454,7 +3455,8 @@
       words.forEach(function (w) {
         (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
           const c = E.card(data.state, w, d), clean = !!(data.gclean && data.gclean[kind + ':' + id] && data.gclean[kind + ':' + id][w + '|' + d]);
-          cards.push({ id: w, dir: d, v: Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
+          const again = data.group && data.group.replay && data.group.id === id;   // a step played again: each card counts once answered right in this round
+          cards.push({ id: w, dir: d, v: again ? (data.group.got && data.group.got[w + '|' + d] ? t : 0) : Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
         });
       });
       if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, typed, then (from step 4) understood by ear
@@ -4016,37 +4018,64 @@
     next();
     return true;
   }
-  // The beginner's steps and the warm-ups: done (gold), the one to play next (green), or later (grey).
+  // The beginner's steps and the warm-ups: done (gold), being played (green), not started (grey). Any of them can be played from the map.
   function mapSteps() {
-    const lv = data.starter ? data.starter.lv : 0, doneOf = function (g) { return !!data.groupDone['words:' + g.id]; };
+    const doneOf = function (g) { return !!data.groupDone['words:' + g.id]; };
     const k = STARTER.findIndex(function (g) { return !doneOf(g); });
     return STARTER.concat(WARM).map(function (g, i) {
       const done = doneOf(g), warm = i >= STARTER.length, playing = !!data.group && data.group.id === g.id;
-      const open = !done && (warm || i === k);   // the next step, or a warm-up: can be played now
-      return { id: g.id, name: g.name, about: g.about || '', words: g.words.slice(), warm: warm, done: done, playing: playing,
-        current: playing || (open && (!warm || g.id === (lv === 2 ? 'starterA2' : 'starterA1') && lv > 0)),
-        can: open && !playing, after: !done && !open ? i : 0 };   // later steps: after the step before them
+      return { id: g.id, name: g.name, about: g.about || '', words: g.words.slice(), warm: warm, done: done, playing: playing, current: playing,
+        next: !done && !warm && i === k, can: !playing };
     });
   }
+  // From the map: the player's next step counts as that step (now, without the free cards before it);
+  // a later one is a round of its own that marks it done (the steps go on without it); a step done already is played again.
   function mapStartStep(id) {
     const g = groupById[id], st = mapSteps().find(function (x) { return x.id === id; });
     if (!g || !st || !st.can) return false;
-    if (data.group && !/^starter/.test(data.group.id)) data.group = null;   // a group round in the middle waits
+    if (data.group) data.group = null;   // a round in the middle waits (a step: it comes back in its turn)
     keepCard(); closePreview();
     current = null;
-    if (starterOn() && starterSteps().indexOf(g) >= 0) {   // the beginner's path: its next step, now (the free cards between steps are skipped)
+    if (!st.done && starterOn() && starterSteps().indexOf(g) >= 0 && starterSteps().findIndex(function (x) { return !data.groupDone['words:' + x.id]; }) === starterSteps().indexOf(g)) {
       data.starter.endAt = -1e9;
       next();
       return true;
     }
-    // not on this player's path (an A1 player, say): a round of its own
     g.words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.state.shown[w] = true; data.groupIds[w] = true; });
     rebuildWords();
     data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
+    if (st.done) { data.group.replay = true; if (data.ss) delete data.ss[g.id]; }   // played again: every card once more, the sentences too
     if (data.gclean) delete data.gclean['words:' + g.id];
     save();
-    if (window.KW_SUMMARY) window.KW_SUMMARY({ title: g.name, sub: g.about || '', ids: g.words, button: 'Start' });
+    if (window.KW_SUMMARY) window.KW_SUMMARY({ title: g.name + (st.done ? ' · again' : ''), sub: g.about || '', ids: g.words, button: 'Start' });
     if (!groupStep()) next();
+    return true;
+  }
+  // ---- Grammar on the map: a country per tense. A tense is done for a verb when its part of the tense rounds is.
+  const TENSE_NAMES = { de: ['Präsens', 'Perfekt', 'Futur'], he: ['הווה', 'עבר', 'עתיד'], es: ['Presente', 'Pretérito', 'Futuro'], el: ['Ενεστώτας', 'Αόριστος', 'Μέλλοντας'], ru: ['Настоящее', 'Прошедшее', 'Будущее'], pl: ['Teraźniejszy', 'Przeszły', 'Przyszły'] }[FL] || [];
+  const GRAMMAR_OPENS = 10;   // verbs in play that open the bridge to Grammar
+  function mapVerbs() { return data.state.introduced.filter(function (id) { return !!VERBS[id] && !!byId[id] && !data.ignored[id] && !!verbForms(id); }); }
+  function mapTense(p) {
+    const vs = mapVerbs(), playing = data.group && data.group.kind === 'verb' ? vsplit(data.group.id) : null;
+    const verbs = vs.map(function (v) {
+      const w = byId[v], mixing = !!(data.vmix && data.vmix[v + '#' + p]);
+      return { id: v, text: mapText(w), en: (w.en || [])[0] || '', state: vpartDone(v, p) ? 'close' : mixing || (playing && playing.v === v && playing.p === p) ? 'met' : 'new' };
+    });
+    const done = verbs.filter(function (x) { return x.state === 'close'; }).length, nx = verbs.find(function (x) { return x.state === 'new'; }) || verbs.find(function (x) { return x.state !== 'close'; });
+    return { p: p, name: VNAMES[VTENSES[p]], native: TENSE_NAMES[p] || '', n: verbs.length, done: done, progress: verbs.length ? done / verbs.length : 0,
+      verbs: verbs, next: nx ? { id: nx.id, text: nx.text } : null, open: vs.length >= GRAMMAR_OPENS, need: GRAMMAR_OPENS, have: vs.length };
+  }
+  function mapTenseGo(p) {
+    const t = mapTense(p);
+    if (!t.open || !t.next) return false;
+    const info = groupInfo('verb', t.next.id + '#' + p);
+    if (!info) return false;
+    keepCard(); closePreview();
+    data.group = null;
+    current = null;
+    preview = info;
+    preview.back = { mode: mode, go: '', tab: true, hint: true };
+    startRound();
     return true;
   }
   window.KW_MAP_API = {
@@ -4062,6 +4091,9 @@
     word: function (id) { const w = byId[id]; return w ? { id: id, text: mapText(w), en: (w.en || [])[0] || '', state: mapWord(id) } : null; },
     practice: mapPractice,
     steps: mapSteps,
+    tenses: function () { return [0, 1, 2].map(mapTense); },
+    tense: mapTense,
+    tenseGo: mapTenseGo,
     startStep: mapStartStep,
     group: function () { return data.group ? data.group.id : ''; }
   };

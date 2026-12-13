@@ -59,6 +59,7 @@
   doc.head.appendChild(css);
 
   let api = null, M = null, box = null, svg = null, world = null, selPath = null, card = null, sum = null;
+  let bridge = null, mist = null, mistText = null;
   let items = [], conts = [], view = { s: 1, x: 0, y: 0 }, sel = null, vw = 0, vh = 0;
 
   // ---- the data file of the course, once
@@ -93,12 +94,23 @@
       const m = st.name.match(/^Step (\d+)/);
       items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: st.name.replace(/^Step \d+ · |^Warm-up · /, '') });
     });
+    const tenses = api.tenses ? api.tenses() : [];
+    (M.tenses || []).forEach(function (c) {
+      const p = +String(c.id).split(':')[1], x = tenses[p];
+      if (x) items.push({ kind: 'tense', id: c.id, p: p, c: c, name: x.name, sub: x.native });
+    });
+    // the bridge from Doing & describing to Grammar: dashed while it is closed, land once it is open
+    if (M.bridge && tenses.length) {
+      const b = M.bridge, at = { x1: b[0], y1: b[1], x2: b[2], y2: b[3], 'stroke-linecap': 'round' };
+      bridge = [s('line', Object.assign({ stroke: EDGE, 'stroke-width': 13 }, at)), s('line', Object.assign({ stroke: GREY, 'stroke-width': 9 }, at)), s('line', Object.assign({ stroke: '#7f93ad', 'stroke-width': 3, 'stroke-dasharray': '7 7' }, at))];
+      bridge.forEach(function (l) { world.appendChild(l); });
+    }
     const labels = s('g');
     items.forEach(function (it, i) {
       it.path = s('path', { d: it.c.d, fill: GREY, stroke: EDGE, 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'data-i': i });
       world.appendChild(it.path);
       const r = it.c.r, len = Math.max(4, it.name.length);
-      it.fs = it.kind === 'step' ? Math.min(16, r * 0.85) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
+      it.fs = it.kind === 'step' ? Math.min(16, r * 0.85) : it.kind === 'tense' ? Math.max(6, Math.min(18, r * 0.42, r * 3.4 / len)) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
       it.label = s('text', { x: it.c.x, y: it.c.y, 'text-anchor': 'middle', 'font-size': it.fs.toFixed(1), 'font-weight': 700, fill: '#fff', 'paint-order': 'stroke', stroke: 'rgba(10,14,20,.6)', 'stroke-width': Math.max(1, it.fs * 0.2).toFixed(1), 'stroke-linejoin': 'round' });
       it.label.textContent = it.name;
       it.small = s('text', { x: it.c.x, y: (it.c.y + it.fs * 1.1).toFixed(1), 'text-anchor': 'middle', 'font-size': (it.fs * (it.kind === 'step' ? 0.42 : 0.72)).toFixed(1), fill: '#cfe6d4', opacity: 0.85 });
@@ -110,6 +122,15 @@
     selPath.appendChild(s('path', { fill: 'none', stroke: '#b3c0ff', 'stroke-width': 2.4, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
     world.appendChild(selPath);
     world.appendChild(labels);
+    // mist over Grammar while it is closed (taps go through it to the countries, whose card says why)
+    mist = s('g', { 'pointer-events': 'none' });
+    items.forEach(function (it) { if (it.kind === 'tense') mist.appendChild(s('path', { d: it.c.d, fill: '#b9c7d8', opacity: 0.32 })); });
+    const gk = M.conts.find(function (k) { return k.name === 'Grammar'; });
+    if (gk) {
+      mistText = s('text', { x: gk.x, y: gk.b + 22, 'text-anchor': 'middle', 'font-weight': 700, fill: '#e8eef6', 'paint-order': 'stroke', stroke: 'rgba(20,40,61,.7)', 'stroke-linejoin': 'round' });
+      mist.appendChild(mistText);
+    }
+    world.appendChild(mist);
     conts = M.conts.map(function (k, i) {
       const home = i === 0;   // home's name goes under it: First steps lies along its top
       const t = s('text', { x: k.x, y: home ? k.b + 26 : k.y - 12, 'text-anchor': 'middle', 'font-weight': 800, 'letter-spacing': 3, fill: '#cfd8ff', 'paint-order': 'stroke', stroke: SEA, 'stroke-linejoin': 'round' });
@@ -147,7 +168,7 @@
     const st = {}, steps = {};
     api.topics().forEach(function (x) { st[x.t] = x; });
     api.steps().forEach(function (x) { steps[x.id] = x; });
-    let n = 0, got = 0, gold = 0;
+    let n = 0, got = 0, gold = 0, open = true, have = 0, need = 0;
     items.forEach(function (it) {
       if (it.kind === 'topic') {
         const x = st[it.t] || { progress: 0, n: it.c.n };
@@ -157,6 +178,15 @@
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
         it.small.textContent = x.progress > 0 ? pct(x.progress) : x.n + ' words';
         it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
+      } else if (it.kind === 'tense') {
+        const x = api.tense(it.p);
+        it.state = x;
+        const p = x.open && x.n ? x.progress : 0;
+        it.path.setAttribute('fill', fill(p));
+        it.label.setAttribute('fill', p > 0 ? '#fff' : '#9aa3b2');
+        it.small.textContent = x.open ? (x.n ? pct(x.progress) + ' · ' + x.done + '/' + x.n : it.sub) : it.sub;
+        it.small.setAttribute('fill', p > 0 ? '#cfe6d4' : '#9aa3b2');
+        open = x.open; have = x.have; need = x.need;
       } else {
         const x = steps[it.id] || {};
         it.state = x;
@@ -167,6 +197,9 @@
         it.small.setAttribute('fill', x.done ? '#2a2310' : '#cfd8e6');
       }
     });
+    if (mist) mist.setAttribute('display', open ? 'none' : 'inline');
+    if (mistText) mistText.textContent = 'opens with ' + need + ' verbs · ' + have + ' so far';
+    if (bridge) { bridge[1].setAttribute('stroke', open ? '#3a4352' : 'none'); bridge[0].setAttribute('stroke', open ? EDGE : 'none'); bridge[2].setAttribute('stroke', open ? '#6d7a8c' : '#7f93ad'); bridge[2].setAttribute('stroke-dasharray', open ? '2 9' : '7 7'); }
     sum.textContent = pct(n ? got / n : 0) + ' known · ' + gold + ' of ' + M.countries.length + ' gold';
   }
 
@@ -186,6 +219,7 @@
       t.setAttribute('stroke-width', (5 / ks).toFixed(1));
       t.setAttribute('display', ks < 1.3 ? 'inline' : 'none');
     });
+    if (mistText) { mistText.setAttribute('font-size', (14 / ks).toFixed(1)); mistText.setAttribute('stroke-width', (4 / ks).toFixed(1)); }
     items.forEach(function (it) {
       const px = it.fs * ks;
       it.label.setAttribute('display', px >= 8.5 ? 'inline' : 'none');
@@ -327,17 +361,38 @@
         go.addEventListener('click', function () { close(); api.practice(it.t); });
       } else { go.textContent = 'All done here ✓'; go.disabled = true; }
       card.appendChild(go);
+    } else if (it.kind === 'tense') {
+      const x = api.tense(it.p);
+      card.appendChild(h('h2', '', x.name + (x.native ? ' · ' + x.native : '')));
+      card.appendChild(h('p', 'kwm-sub', 'Grammar · ' + (x.open ? x.done + ' of ' + x.n + ' verbs done' : 'closed for now')));
+      if (x.open) {
+        const prog = h('div', 'kwm-prog'), bar = h('div', 'kwm-bar'), fillBar = h('i');
+        fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
+        fillBar.style.background = fill(Math.max(0.05, x.progress));
+        bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', pct(x.progress)));
+        card.appendChild(prog);
+        card.appendChild(h('p', 'kwm-next', 'The ' + x.name.toLowerCase() + ' of your verbs in play: done in gold'));
+        x.verbs.forEach(chip);
+      } else {
+        card.appendChild(h('p', 'kwm-next', 'The bridge to Grammar opens with ' + x.need + ' verbs in play. You have ' + x.have + '. Meet more verbs (Doing & describing) and the tenses open up.'));
+      }
+      card.appendChild(chips);
+      if (x.open && x.next) {
+        go.textContent = 'Practice ' + x.name + ' · ' + x.next.text;
+        go.addEventListener('click', function () { close(); api.tenseGo(it.p); });
+      } else { go.textContent = x.open ? 'All done here ✓' : 'Opens with ' + x.need + ' verbs'; go.disabled = true; }
+      card.appendChild(go);
     } else {
       const st = api.steps().find(function (y) { return y.id === it.id; }) || {};
       card.appendChild(h('h2', '', st.name || ''));
       card.appendChild(h('p', 'kwm-sub', 'First steps · ' + (st.words || []).length + ' words' + (st.about ? ' · ' + st.about : '')));
-      card.appendChild(h('p', 'kwm-next', st.done ? 'Done ✓' : st.playing ? 'Playing now' : st.can ? (st.warm ? 'A warm-up round: ten words at your level' : 'Your next step') : st.after ? 'Comes after step ' + st.after : ''));
+      card.appendChild(h('p', 'kwm-next', st.done ? 'Done ✓ · you can play it again' : st.playing ? 'Playing now' : st.warm ? 'A warm-up round: ten words at your level' : st.next ? 'Your next step' : 'Not played yet · you can play it now'));
       (st.words || []).forEach(function (id) { const w = api.word(id); if (w) chip(w); });
       card.appendChild(chips);
       if (st.can) {
-        go.textContent = (st.warm ? 'Start the warm-up' : 'Start step ' + it.name);
+        go.textContent = st.done ? 'Play ' + (st.warm ? 'the warm-up' : 'step ' + it.name) + ' again' : st.warm ? 'Start the warm-up' : 'Start step ' + it.name;
         go.addEventListener('click', function () { close(); api.startStep(it.id); });
-      } else { go.textContent = st.done ? 'Done ✓' : st.playing ? 'Playing now' : 'After step ' + st.after; go.disabled = true; }
+      } else { go.textContent = 'Playing now'; go.disabled = true; }
       card.appendChild(go);
     }
   }
