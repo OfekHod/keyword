@@ -1072,7 +1072,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); }
+  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -1737,9 +1737,10 @@
     showIcon(word);
     if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) chime();
     if (r.grade === 'wrong') buzz();
-    // The answer is heard after every typed answer, either way, right or wrong. After the answer sound, never
-    // before it: on a phone the answer sound used to stop the word that had just started (nothing was heard).
-    if (!voice) say(word);
+    // An answer typed in the language being learned is heard after it, right or wrong (the same rule on every card:
+    // only a typed German/Hebrew/... answer is said; a German → English card said its word when it started, nothing follows).
+    // After the answer sound, never before it: on a phone the answer sound used to stop the word that had just started.
+    if (!voice && toGerman) say(word);
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
@@ -2080,6 +2081,17 @@
     });
     box.hidden = false;
     document.body.classList.add('sorting');
+    lineHold(line, words);
+    // the tile area keeps room for the verdict that takes its place at the end (the longest one it can be)
+    const probe = el('div', 'sub ss-verdict ord-said bad');
+    probe.appendChild(el('span', 'ss-v', '✗ Not quite · it is'));
+    probe.appendChild(el('span', 'ss-right', t[0]));
+    probe.appendChild(el('span', 'ss-en', [item.ear ? t[1] : '', 'It comes again in this round.'].filter(Boolean).join(' · ')));
+    probe.style.width = '100%';
+    tiles.appendChild(probe);
+    const room = Math.max(probe.getBoundingClientRect().height, 0);
+    probe.remove();
+    tiles.style.minHeight = Math.ceil(Math.max(room, tiles.getBoundingClientRect().height)) + 'px';
     goLabel('skip');
     goSync();
     if (item.ear) {
@@ -2099,6 +2111,7 @@
     }
     it.placed = true;
     it.node.classList.remove('sel');
+    tileOut(it.node);
     s.places[0].node.insertBefore(it.node, s.placed[at] ? s.placed[at].node : null);
     s.placed.splice(at, 0, it);
     if (s.placed.length === s.items.length) { orderCheck(false); return; }
@@ -2110,7 +2123,7 @@
     if (!it.placed) { orderPlace(it); return; }
     it.placed = false;   // back to the tiles
     s.placed.splice(s.placed.indexOf(it), 1);
-    s.tiles.appendChild(it.node);
+    tileBack(it.node, s.tiles);
   }
   // Another order that is right too: a time or place word moved to the front, with the verb before the subject
   const ORD_FRONT = { heute: 1, morgen: 1, gestern: 1, jetzt: 1, gern: 1, gerne: 1, dort: 1, hier: 1, oft: 1, immer: 1, manchmal: 1, bald: 1,
@@ -2159,10 +2172,12 @@
     line.classList.add(right ? 'ok' : 'bad');
     if (!right) s.placed.forEach(function (x, k) { x.node.classList.add(x.text === want[k] ? 'ord-ok' : 'ord-miss'); });
     if (right) $('card').classList.add('is-correct');
-    setSub('');
-    $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
-    $('sub').appendChild(el('span', 'ss-v', same ? '✓ Right' : alt ? '✓ Also possible, but this sentence says:' : gaveUp ? 'Here it is' : '✗ Not quite · it is'));
-    s.tiles.hidden = true;   // all on the line now: its room goes to the answer
+    // the verdict where the tiles were (that room was made big enough for it when the board was made): the line stays where it is
+    const ver = el('div', 'sub ss-verdict ord-said ' + (right ? 'ok' : 'bad'));
+    ver.appendChild(el('span', 'ss-v', same ? '✓ Right' : alt ? '✓ Also possible, but this sentence says:' : gaveUp ? 'Here it is' : '✗ Not quite · it is'));
+    s.tiles.textContent = '';
+    s.tiles.classList.add('ord-said-box');
+    s.tiles.appendChild(ver);
     const shown = el('span', 'ss-right');
     let k = 0;
     c.de.split(/\s+/).forEach(function (part, n) {   // the sentence as written; a word put in the wrong place is marked
@@ -2172,9 +2187,9 @@
       if (n) shown.appendChild(document.createTextNode(' '));
       shown.appendChild(el('span', miss ? 'ord-miss' : '', part));
     });
-    if (!same) $('sub').appendChild(shown);   // right: the green line says it already
+    if (!same) ver.appendChild(shown);   // right: the green line says it already
     const note = [c.ear ? c.en : '', over ? d.summary : !right && !c.again ? 'It comes again in this round.' : ''].filter(Boolean).join(' · ');   // the English is on the card already, unless it was heard
-    if (note) $('sub').appendChild(el('span', 'ss-en', note));
+    if (note) ver.appendChild(el('span', 'ss-en', note));
     if (right) chime(); else { nope(); shake(line); }
     sayText(c.de, 'de');
     goLabel('next');
@@ -2306,7 +2321,7 @@
       chain([function () { return wait(600); }, function () { return sentDe(c.de); }, function () { return wait(250); },
         function () { return speakAsync(c.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
     } else {
-      sayText(c.de, 'de');
+      if (toGerman) sayText(c.de, 'de');   // a sentence typed in German is heard; one typed in English was heard when the card came
       autoNext(right ? data.params.autoNext * 1000 : data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
     }
   }
@@ -3185,6 +3200,44 @@
     }
     return st;
   }
+  // ---- a drag board holds still while it is played: sizes are taken once, when it is made.
+  // A tile that leaves the tiles leaves an empty slot of its size; a line keeps the room of its whole answer from the start;
+  // the line under the word keeps the height of the longest thing it will say on this board.
+  function tileOut(t) {
+    const p = t.parentNode;
+    if (!p || !p.classList.contains('vs-tiles')) return;
+    const r = t.getBoundingClientRect(), slot = el('span', 'vs-slot');
+    slot.style.width = r.width + 'px';
+    slot.style.height = r.height + 'px';
+    t.kwSlot = slot;
+    p.replaceChild(slot, t);
+  }
+  function tileBack(t, tiles) {   // back to its own slot
+    const slot = t.kwSlot;
+    t.kwSlot = null;
+    if (slot && slot.parentNode === tiles) tiles.replaceChild(t, slot); else tiles.appendChild(t);
+  }
+  function lineHold(line, words) {
+    const tmp = words.map(function (w) { const b = el('button', 'vs-tile', w); b.type = 'button'; line.appendChild(b); return b; });
+    const h = line.getBoundingClientRect().height;
+    tmp.forEach(function (b) { b.remove(); });
+    if (!h) return;
+    line.style.boxSizing = 'border-box';
+    line.style.height = Math.ceil(h) + 'px';
+  }
+  function subHold(texts) {
+    const sub = $('sub'), html = sub.innerHTML, cls = sub.className;
+    let h = sub.getBoundingClientRect().height;
+    sub.className = 'sub gold';
+    texts.forEach(function (t) { sub.textContent = t; h = Math.max(h, sub.getBoundingClientRect().height); });
+    sub.innerHTML = html;
+    sub.className = cls;
+    if (h) sub.style.minHeight = Math.ceil(h) + 'px';
+    sub.className = 'sub gold';   // its top margin too, when it is larger
+    const mt = Math.max(parseFloat(getComputedStyle(sub).marginTop) || 0, 0);
+    sub.className = cls;
+    if (mt > (parseFloat(getComputedStyle(sub).marginTop) || 0)) sub.style.marginTop = mt + 'px';
+  }
   function showSort(key, kind) {
     const vp = vsplit(key), id = vp.v, forms = verbForms(id), w = byId[id];
     const round = kind.indexOf('.') >= 0 ? +kind.split('.')[1] : -1, whole = kind;
@@ -3247,10 +3300,12 @@
     box.hidden = false;
     document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
     goLabel('skip');
+    subHold(['All in place!', 'Done, with one slip.', '9 slips · again soon.', '9 slips · back next time.']);   // one short line each: the board keeps its room
   }
   function sortPick(it) {
     const s = current && current.sort;
     if (!s || it.done) return;
+    s.frozen = true;
     if (s.pick) s.pick.node.classList.remove('sel');
     s.pick = s.pick === it ? null : it;
     if (s.pick) it.node.classList.add('sel');
@@ -3271,6 +3326,7 @@
     }
     it.done = true;
     if (!pl.many) pl.taken = true;
+    tileOut(it.node);   // its slot first, at the size it has among the tiles
     it.node.classList.add('ok');
     it.node.disabled = true;
     pl.node.querySelector('.vs-in').appendChild(it.node);
@@ -3293,7 +3349,6 @@
         { duration: 500, easing: 'cubic-bezier(.3, .7, .25, 1)', fill: 'forwards' });
       setTimeout(function () { fly.remove(); twin.style.visibility = ''; }, 510);
     });
-    if (s.match) matchFit();
     // each word in its place is said at once (a light tick with it); without the voice, the sound of a right answer
     const voice = !data.muted && !window.KW_QUIET;
     if (--s.left) { if (voice) { tick(); dropSay(it, s); } else chime(); return; }
@@ -3355,8 +3410,8 @@
     const pass = s.miss <= allowed;
     let line;
     if (pass) { st.done[s.kind] = true; line = s.miss ? 'Done, with one slip.' : 'All in place!'; }
-    else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · this one comes again soon.'; }
-    else { sortSkipped[tag] = true; line = s.miss + ' slips · moving on. This comes back next time.'; }
+    else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · again soon.'; }
+    else { sortSkipped[tag] = true; line = s.miss + ' slips · back next time.'; }
     save();
     ringAfter(s.said);
     mode = 'sorted';
@@ -3370,6 +3425,7 @@
     let start = null, ghost = null;
     t.addEventListener('pointerdown', function (e) {
       if (it.done || mode !== 'sort') return;
+      if (current && current.sort) current.sort.frozen = true;   // played: the board holds still from now on
       start = { x: e.clientX, y: e.clientY, id: e.pointerId };
       try { t.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ }
     });
@@ -3525,6 +3581,7 @@
     document.body.classList.add('sorting');
     goLabel('skip');
     goSync();
+    subHold(['All matched ✓']);
     matchFit();
     matchFitLater();
   }
@@ -3571,10 +3628,10 @@
   }
   // again once the layout has settled (fonts, right-to-left text), and whenever the card changes its size
   // (the group's bar appears above it just after the board is made, and the card gets shorter)
-  function matchOn() { return !!(current && current.sort && current.sort.match && mode === 'sort'); }
+  function matchOn() { return !!(current && current.sort && current.sort.match && mode === 'sort' && !current.sort.frozen); }   // once played, only a real resize fits it again
   window.kwMatchFit = function () { matchFit(); };   // for tests
   function matchFitLater() { if (window.requestAnimationFrame) requestAnimationFrame(function () { if (matchOn()) matchFit(); }); }
-  window.addEventListener('resize', function () { if (matchOn()) matchFit(); });
+  window.addEventListener('resize', function () { if (current && current.sort && current.sort.match && mode === 'sort') matchFit(); });
   // (also when its tiles wrap into another row once a late font arrives): what the last fit saw, kept to know
   let matchSeen = '';
   const matchKey = function () {   // the card's height and the heights of everything on it but the boxes
@@ -3676,15 +3733,23 @@
         e.stopPropagation();
         if (mode !== 'tiles' || current !== cur) return;
         const at = picked.indexOf(b);
-        if (at >= 0) { picked.splice(at, 1); tiles.appendChild(b); return; }   // tapped in the line: back to the tiles
+        if (at >= 0) { picked.splice(at, 1); tileBack(b, tiles); return; }   // tapped in the line: back to the tiles
         picked.push(b);
+        tileOut(b);
         line.appendChild(b);
         if (picked.length < words.length) tokenSay(w);   // each word as it is placed; the whole sentence when the line is full
         if (picked.length === words.length) {
           const right = picked.map(function (x) { return x.textContent; }).join(' ') === words.join(' ');
           line.classList.add(right ? 'ok' : 'bad');
           if (!right) shake(line);
+          const keep = $('sub').innerHTML, keepCls = $('sub').className;
           ssResult(gid, key, part, right, answer);
+          // the verdict under the board, the line and the tiles left over stay where they are
+          const ver = el('div', $('sub').className + ' ord-said');
+          while ($('sub').firstChild) ver.appendChild($('sub').firstChild);
+          $('sub').innerHTML = keep;
+          $('sub').className = keepCls;
+          box.appendChild(ver);
           ssSay(answer);
         }
       });
@@ -3692,6 +3757,7 @@
     });
     box.hidden = false;
     document.body.classList.add('sorting');
+    lineHold(line, words);
     goLabel('skip');
     goSync();
   }
@@ -3782,8 +3848,7 @@
       const right = !!typed && enClose(typed, c.text);
       if (!right) shake($('answer'));
       $('answer').blur();
-      ssResult(c.gid, c.i, c.part, right, c.heard, c.text);
-      ssSay(c.heard);
+      ssResult(c.gid, c.i, c.part, right, c.heard, c.text);   // typed in English: nothing is said after it
       return;
     }
     if (!typed) { ssResult(c.gid, c.i, 'write', false, c.text); ssSay(c.text); return; }
@@ -4846,8 +4911,7 @@
     setCard('is-' + r.grade + ' was-adv');
     $('label').textContent = label;
     showIcon(word);
-    if (right) chime(); else buzz();
-    if (!voice) say(word);   // the word heard again, after the answer sound
+    if (right) chime(); else buzz();   // its meaning was typed in English: the word is not said again (it was when the card came)
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(right ? 'Correct' : (r.empty ? 'Here it is' : 'Not quite'));
@@ -4985,7 +5049,6 @@
       setPrefix('');
       current.hinted = hinted;
       revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? said : '');
-      say(word);   // the new word heard again with its meaning, after the answer sound
       E.relevel(data.state, WORDS, data.params, null, modeOnly());   // the next new words at the level just found
       save();
       return;

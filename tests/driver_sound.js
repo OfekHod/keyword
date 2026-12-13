@@ -1,4 +1,6 @@
-// Sound check: after every typed answer (right or wrong, every kind of card) the right answer is heard; app.js writes each try at a sound into window.KW_SOUNDS.
+// Sound check: after a typed answer in the language being learned (English → German/Hebrew/..., right or wrong, every kind of card) the right answer is heard;
+// after an answer typed in English (German → English, by ear, adventures, new-word guesses, sentences read or heard) nothing is said: QUIET.
+// app.js writes each try at a sound into window.KW_SOUNDS.
 // Run with the headless harness of the brief (phonecheck/run.sh): copy this file as kw/driver.js, seed.js sets the course, then
 //   QS="?phone=1&t=a1" ./run.sh 1500000   (t=a1: A1 warm-up, free cards both ways, a group round, tense cards, sentences · t=beg: the beginner's steps 1-6)
 //   COARSE=1 in front plays it as a phone: the answer sound and the word share one-sound-at-a-time, and a word cut off counts as silent.
@@ -19,7 +21,7 @@ window.KW_SOUNDS = [];
   try { performance.now = function () { return Date.now() - t0; }; } catch (e) { /* read-only */ }
 })();
 var P = document.createElement('pre'); P.id = 'OUT'; document.body.appendChild(P);
-var log = [], n = 0, phase = 0, last = null, lastS = null, typedN = 0, checks = { ok: 0, bad: 0 }, kinds = {}, stage = 'warm', stageN = 0, busy = false;
+var log = [], n = 0, phase = 0, last = null, lastS = null, typedN = 0, checks = { ok: 0, bad: 0, quiet: 0 }, kinds = {}, stage = 'warm', stageN = 0, busy = false;
 window.KW_STARTER_GAP = 2;   // the beginner's later steps come after two free cards (not the usual gap)
 var HE = localStorage.getItem('keyword.course') === 'he';
 var Q = new URLSearchParams(location.search), T = Q.get('t') || 'a1', LV = T === 'beg' ? 0 : 1;
@@ -29,10 +31,18 @@ function $(id) { return document.getElementById(id); }
 function go() { var b = $('gkGo'); if (b && b.offsetParent !== null) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
 function type(v) { var a = $('answer'), pre = ($('hintPrefix') && $('hintPrefix').textContent) || ''; if (pre && String(v).toLowerCase().indexOf(pre.toLowerCase()) === 0) v = String(v).slice(pre.length); a.value = v;   // a hint stands in front of the box already
   a.dispatchEvent(new Event('input', { bubbles: true })); }
-function norm(s) { return String(s || '').normalize('NFC').replace(/[.!?¿¡,;]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function norm(s) { return String(s || '').normalize('NFC').replace(/[\u0591-\u05C7]/g, '').replace(/[.!?¿¡,;]/g, '')   // Hebrew points aside
+    .replace(/\s+/g, ' ').trim().toLowerCase(); }
 function en(x) { return String(x || '').replace(/\s*\([^)]*\)/g, '').split(/[,;/]/)[0].trim(); }
-function finish() { log.push('DONE ' + T + (KW_SOUNDS.some(function (e) { return e.via === 'fx'; }) ? ' (as a phone)' : '') + ' · typed answers ' + typedN + ' · heard right ' + checks.ok + ' · silent/wrong ' + checks.bad + ' · ' + JSON.stringify(kinds)); out(); }
+function finish() { log.push('DONE ' + T + (KW_SOUNDS.some(function (e) { return e.via === 'fx'; }) ? ' (as a phone)' : '') + ' · typed answers ' + typedN + ' · heard right ' + checks.ok + ' · quiet right ' + checks.quiet + ' · silent/wrong/noisy ' + checks.bad + ' · ' + JSON.stringify(kinds)); out(); }
 
+// expect null: the answer was typed in English, so nothing may be said after it (answer sounds are fine)
+function quietCheck(k, got) {
+  var said = got.filter(function (e) { return e.via !== 'fx'; });
+  kinds[k] = (kinds[k] || 0) + 1;
+  if (!said.length) { checks.quiet++; if (kinds[k] === 1) log.push('ok ' + k + ' · quiet'); }
+  else { checks.bad++; log.push('NOISY ' + k + ' · said ' + JSON.stringify(said.map(function (e) { return e.via + ':' + e.text; })) + ' · ' + $('label').textContent); }
+}
 // One typed answer: wrong first (sometimes), then the final one; then the plays it made are looked at.
 function answer(kind, right, expect, wrongFirst, twoTries) {
   busy = true;
@@ -43,7 +53,8 @@ function answer(kind, right, expect, wrongFirst, twoTries) {
     type(val); go();
     setTimeout(function () {
       var got = KW_SOUNDS.slice(before), said = got.filter(function (e) { return e.via !== 'fx'; });
-      var hit = said.filter(function (e) { return norm(e.text) === norm(expect); })[0];
+      if (expect === null) { quietCheck(kind + (val === right ? ' right' : ' wrong'), got); busy = false; out(); setTimeout(tick, 200); return; }
+      var hit = said.filter(function (e) { return norm(e.text) === norm(expect) || (cur && cur.word && e.id === cur.word.id); })[0];   // Hebrew: a pointed word may be spelled without its vav/yod
       var fxAt = got.map(function (e) { return e.via; }).indexOf('fx'), hitAt = got.indexOf(hit);
       var cut = hit && hit.result === 'stop';
       var order = hit && fxAt > hitAt;   // an answer sound after the word: it stops the word on a phone
@@ -72,7 +83,9 @@ function answerOnce(kind, right, expect, wrong) {
   var before;
   setTimeout(function () { before = KW_SOUNDS.length; type('qqqx'); go(); }, 650);
   setTimeout(function () {
-    var got = KW_SOUNDS.slice(before), hit = got.filter(function (e) { return e.via !== 'fx' && norm(e.text) === norm(expect); })[0];
+    var got = KW_SOUNDS.slice(before);
+    if (expect === null) { quietCheck(kind + ' wrong', got); busy = false; out(); setTimeout(tick, 200); return; }
+    var hit = got.filter(function (e) { return e.via !== 'fx' && norm(e.text) === norm(expect); })[0];
     var fxAt = got.map(function (e) { return e.via; }).indexOf('fx');
     var k = kind + ' wrong';
     kinds[k] = (kinds[k] || 0) + 1;
@@ -116,18 +129,18 @@ function tick() {
     }
     if (c.mode === 'question') {
       var heard = cur.ss.part === 'listen' || cur.ss.part === 'heard';
-      return answerOnce('step-' + cur.ss.part, heard ? cur.ss.text.replace(/[.!?]/g, '').toLowerCase() : cur.ss.text, heard ? cur.ss.heard : cur.ss.text, wrong);
+      return answerOnce('step-' + cur.ss.part, heard ? cur.ss.text.replace(/[.!?]/g, '').toLowerCase() : cur.ss.text, heard ? null : cur.ss.text, wrong);
     }
     go(); return setTimeout(tick, 300);
   }
   if (cur.gram && c.mode === 'question') return answer(cur.gram.verb ? 'tense' : 'grammar', cur.gram.gaps.join(' '), cur.gram.de, wrong, true);
-  if (cur.sent && !cur.gram && c.mode === 'question') { var toDe = cur.sent.kind === 'write'; return answerOnce('sentence-' + cur.sent.kind, toDe ? cur.sent.de : cur.sent.en, cur.sent.de, wrong); }
+  if (cur.sent && !cur.gram && c.mode === 'question') { var toDe = cur.sent.kind === 'write'; return answerOnce('sentence-' + cur.sent.kind, toDe ? cur.sent.de : cur.sent.en, toDe ? cur.sent.de : null, wrong); }
   if (c.mode === 'question' && c.id) {
     var where = cur.adv ? 'adventure' : (g && /^starter/.test(g.id)) ? (T === 'beg' ? 'step-word' : 'warm-up') : g ? 'group' : 'free';
     if (where === 'free' || where === 'group') stageN++;
-    return answer(where + (cur.listen ? '-ear' : '') + ' ' + c.dir, c.dir === 'e2d' ? (HE ? cur.word.de : c.de) : en(c.en), c.de, wrong, !cur.adv);   // Hebrew is typed without its points
+    return answer(where + (cur.listen ? '-ear' : '') + ' ' + c.dir, c.dir === 'e2d' ? (HE ? cur.word.de : c.de) : en(c.en), c.dir === 'e2d' && !cur.adv ? c.de : null, wrong, !cur.adv);   // Hebrew is typed without its points
   }
-  if (c.mode === 'intro' && c.stage === 'guess') return answer('new-word guess', en(c.en), c.de, false);
+  if (c.mode === 'intro' && c.stage === 'guess') return answer('new-word guess', en(c.en), null, false);
   if (c.mode === 'intro' || c.mode === 'copy') { type((HE && cur.word ? cur.word.de : c.de) || (cur.gram ? cur.gram.gaps.join(' ') : '')); go(); return setTimeout(tick, 300); }
   // feedback, a sort board, anything else: on
   if (c.mode === 'feedback' || c.mode === 'sorted') {

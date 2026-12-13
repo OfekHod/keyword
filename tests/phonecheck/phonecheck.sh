@@ -3,10 +3,11 @@
 # Serve the work folder first: cd $W && python -m http.server $PORT (never port 8765).
 # The game's screens at real phone sizes (in a frame of that size): prints every element out of its card or off the screen,
 # and anything visible that does not belong to the card's stage (layout.js, KW_STAGES).
-# Levels: 0 beginner (steps 1-4: words, sentences, listening, reply), 1 A1 warm-up, 2 A2 warm-up, t a tense round (chooser, who says it, which tense, writing), m the matching boards of the biggest word groups. German plays in its class mode.
+# Levels: 0 beginner (steps 1-4: words, sentences, listening, reply), 1 A1 warm-up, 2 A2 warm-up, t a tense round (chooser, who says it, which tense, writing), m the matching boards of the biggest word groups, o sentence ordering cards.
+# Every drag board is also checked to hold still (MOVED lines) from before its first drop to after its last. German plays in its class mode.
 H=$(cd "$(dirname "$0")" && pwd); export W=${W:-${TMPDIR:-/tmp}/kw-phonecheck}; mkdir -p "$W"
 cat "$H/layout.js" "$H/driver_layout.js" > "$W/driver.js"
-for c in ${CS:-es de}; do for size in ${SIZES:-320,568 360,640 375,667 390,664 430,800}; do for lv in ${LVS:-0 1 2 t m}; do
+for c in ${CS:-es de}; do for size in ${SIZES:-320,568 360,640 375,667 390,664 430,800}; do for lv in ${LVS:-0 1 2 t m o}; do
   printf "localStorage.clear();localStorage.setItem('keyword.course','$c');localStorage.setItem('keyword.reset','9');" > "$W/seed.js"
   w=${size%,*}; h=${size#*,}
   echo "== $c ${w}x${h} level $lv"
