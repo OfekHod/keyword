@@ -2014,7 +2014,7 @@
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   function sentDe(text) {
-    if (FL === 'en') return ssSay(text);   // the English course's sentences: the online voice
+    if (FL === 'en') return ssSay(text);   // the English course's sentences: their recording, else the online voice
     return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function showSentence(item) {
@@ -4007,7 +4007,7 @@
   function ssSay(text) {   // the sentence's recording, or the device's voice
     const url = 'audio-sent/' + (FL === 'de' ? '' : FL + '-') + sentKey(text) + '.mp3';
     if (data.muted && !voiceOn()) return Promise.resolve(false);
-    if (FL === 'en') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(text, FL), text)).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });   // no English recordings: the online voice
+    if (FL === 'en') return playUrl(url, text).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FL), text) : ok; }).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });   // the English course: the step sentences are recorded, the others go to the online voice
     return playUrl(url, text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   // English typed for a sentence heard: right when most of its words are there (articles and contractions aside)

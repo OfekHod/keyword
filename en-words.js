@@ -10,6 +10,8 @@
   const GERMAN = node ? require('./a2.js') : root.WORDS;
   const E = node ? require('./engine.js') : root.Engine;
   const CLIPS = root.AUDIO_EN || (node ? (function () { const ctx = {}; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, 'audio-en.js'), 'utf8'), { self: ctx }); return ctx.AUDIO_EN; })() : {});
+  // its own recordings of English words that audio-en/ only had with a second meaning (audio-en-words.js): preferred
+  const OWN = root.AUDIO_EN_WORDS || (node ? (function () { const ctx = {}; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, 'audio-en-words.js'), 'utf8'), { self: ctx }); return ctx.AUDIO_EN_WORDS; })() : {}) || {};
   const GROUPS = node ? require('./groups.js') : root.GROUPS;
   const SENT = node ? [] : root.SENTENCES || [];
 
@@ -40,7 +42,8 @@
     has[w.id] = true;
     // its recording: only one that says exactly this word (the others are said by the online voice)
     const f = slug(en[0]);
-    if (f && said[f]) audio[w.id] = f;
+    if (OWN[w.id]) audio[w.id] = OWN[w.id];
+    else if (f && said[f]) audio[w.id] = f;
   });
 
   // The German groups, with their German words; a group left with fewer than 3 words goes.

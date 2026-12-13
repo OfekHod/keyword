@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const ctx = { console: console };
 ctx.self = ctx; ctx.window = ctx;
 vm.createContext(ctx);
-['words.js', 'a1.js', 'a2.js', 'engine.js', 'hebrew.js', 'he-words.js', 'es-words.js', 'el-words.js', 'ru-words.js', 'pl-words.js', 'audio-en.js', 'groups.js', 'en-words.js', 'core.js', 'he-book.js', 'starter.js'].forEach(function (f) {
+['words.js', 'a1.js', 'a2.js', 'engine.js', 'hebrew.js', 'he-words.js', 'es-words.js', 'el-words.js', 'ru-words.js', 'pl-words.js', 'audio-en.js', 'audio-en-words.js', 'groups.js', 'en-words.js', 'core.js', 'he-book.js', 'starter.js'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 });
 const E = ctx.Engine, out = {};
