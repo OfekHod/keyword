@@ -268,6 +268,7 @@
       out.vcoach = obj(saved.vcoach);
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
+      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done };
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
@@ -1291,6 +1292,7 @@
     keepCard();
     closePreview();
     if (data.group && groupStep()) { renderStats(); return; }
+    if (starterStep()) { renderStats(); return; }
     const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode) : [];
     if (added.length) data.mom.valve = 0;
     flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
@@ -1629,7 +1631,7 @@
     // after a missed German word do not.
     let backLine = '', conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     // The hint leaves a share of whatever the answer would have earned.
-    const keyed = !!current.keyHelp || !!current.fadeUsed;   // the keyboard helped: a lit key, or only the answer's letters lit
+    const keyed = !inStarter() && (!!current.keyHelp || !!current.fadeUsed);   // (the beginner's steps have the keyboard's help built in: no cut)   // the keyboard helped: a lit key, or only the answer's letters lit
     const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
     // keyboard help leaves half the gain (keyHelpFactor), the letter hint a half
     const hf = Math.max(0, keyed ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
@@ -2628,14 +2630,14 @@
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
     const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
-    const val = $('answer').value, now = Date.now(), hard = on && struggling() && !current.gram;
+    const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram;   // the beginner's steps guide like struggle mode
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
-    const fade = on && (current.longFade || (!current.gram && current.dir === 'e2d' && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
+    const fade = on && (current.longFade || (!current.gram && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     const fadeWas = !!kbFade.on;
     kbFade(fade);
     if (fadeWas !== !!kbFade.on) kbGray();   // the grey of wrong letters goes (or comes back) at once
     if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
-    if (fade && !current.fadeTold) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
+    if (fade && !current.fadeTold && !inStarter()) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
     const wait = keyIdle.last || keyIdle.guided ? 1000 : hard ? 5000 : val ? 4000 : 10000;   // once a key was lit, the next ones follow every second; stuck in the middle of a word: 4 s
@@ -2648,7 +2650,7 @@
     keyIdle.last = now;
     keyIdle.guided = true;
     current.keyHelp = true;
-    if (hard && !data.struggle.told) { data.struggle.told = true; setSub('Guiding you letter by letter'); }
+    if (hard && data.struggle && !data.struggle.told) { data.struggle.told = true; setSub('Guiding you letter by letter'); }
     b.classList.remove('key-help'); void b.offsetWidth; b.classList.add('key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 1900);
   }, 250);
@@ -2758,6 +2760,8 @@
   const GROUPS = window.GROUPS || [], VERBS = window.VERBS || {};
   const groupById = {}, groupOf = {};
   GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
+  const STARTER = ((window.KW_STARTER || {})[CO.id || 'de'] || []).filter(function (g) { return g.words.every(function (id) { return byId[id]; }); });
+  STARTER.forEach(function (g) { groupById[g.id] = g; });   // the beginner's steps: rounds of their own, never offered under a card
   WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
   WORDS.forEach(function (w) { if (VERBS[w.id]) w.vb = true; });   // a verb with tenses: the first wave holds one
   // The forms of a verb's tenses, per course: [who is typed with it, who is shown, the tense].
@@ -3131,6 +3135,61 @@
     const t = groupTarget(info.kind), fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
   }
+  // ---- the beginner's steps: three group rounds in order, before anything else
+  function starterOn() { return !!(data.starter && !data.starter.done && STARTER.length); }
+  function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
+  function starterStep() {
+    if (!starterOn() || data.group) return false;
+    const g = STARTER.filter(function (x) { return !data.groupDone['words:' + x.id]; })[0];
+    if (!g) { data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
+    g.words.forEach(function (id) {
+      E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
+      data.state.shown[id] = true;
+      data.groupIds[id] = true;
+    });
+    rebuildWords();
+    data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
+    save();
+    return groupStep();
+  }
+  // ---- the level asked at the start of a new game: Beginner (level 0 and the steps), A1 (1) or A2 (2)
+  window.KW_LEVEL_ASK = function (done) {
+    done = done || function () {};
+    const fresh = !(data.state.q > 1) && !Object.keys(data.state.cards || {}).some(function (k) { const c = data.state.cards[k]; return c && (c.right || c.wrong); });
+    if (!fresh || document.querySelector('.kw-level')) { done(); return; }
+    const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p');
+    over.className = 'round-end kw-level';
+    over.setAttribute('role', 'dialog');
+    box.className = 're-box';
+    h.textContent = 'How much ' + LNAME + ' do you know?';
+    sub.className = 're-sub';
+    sub.textContent = 'The game starts at your level and adjusts as you play.';
+    box.appendChild(h); box.appendChild(sub);
+    [['Beginner', 'New to it: three short first steps', 0], ['A1', 'I know the basics', 1], ['A2', 'I can manage simple talks', 2]].forEach(function (o) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'kw-lv';
+      b.innerHTML = '<b></b><span></span>';
+      b.firstChild.textContent = o[0];
+      b.lastChild.textContent = o[1];
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        data.state = freshState();
+        data.state.skill = o[2];
+        data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {};
+        data.starter = o[2] === 0 && STARTER.length ? { done: false } : null;
+        save();
+        over.remove();
+        current = null;
+        next();
+        done();
+      });
+      box.appendChild(b);
+    });
+    over.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    document.body.appendChild(over);
+  };
   function activeGroup() {
     if (!data.group) return null;
     const info = groupInfo(data.group.kind, data.group.id);
@@ -3574,10 +3633,15 @@
     }
     const last = data.group.last, same = function (c) { return (info.kind === 'verb' ? c.i : c.id) === last; };
     if (open.some(function (c) { return !same(c); })) open = open.filter(function (c) { return !same(c); });
+    if (inStarter()) {   // a beginner meets each word from English first: with the letters lit, it can be worked out
+      const seen = data.group.seen || (data.group.seen = {}), first = open.filter(function (c) { return c.dir === 'e2d' || seen[c.id]; });
+      if (first.length) open = first;
+    }
     const ws = open.map(function (c) { return Math.pow(1 - c.v / t, 2) + 0.1; });
     let r = Math.random() * ws.reduce(function (x, y) { return x + y; }, 0), c = open[open.length - 1];
     for (let k = 0; k < open.length; k++) { r -= ws[k]; if (r < 0) { c = open[k]; break; } }
     data.group.last = info.kind === 'verb' ? c.i : c.id;
+    if (data.group.seen) data.group.seen[c.id] = true;
     save();
     slideCard();
     setCard('');
@@ -5889,7 +5953,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.starter = null; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();

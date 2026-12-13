@@ -131,10 +131,13 @@
     const end = function () {
       wrap.remove();
       root.removeEventListener('keydown', keys, true);
-      // the card is seen now: its word is said, as it would have been
-      root.KW_QUIET = false;
-      const hear = document.getElementById('touchHear');
-      if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
+      const go = function () {
+        // the card is seen now: its word is said, as it would have been
+        root.KW_QUIET = false;
+        const hear = document.getElementById('touchHear');
+        if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
+      };
+      if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go();   // then: how much of the language is known
     };
     const keys = function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); step2(); } };
     const step2 = function () { if (at >= STEPS.length - 1) end(); else { at++; draw(1); } };
@@ -193,7 +196,7 @@
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onTap, true);
     root.addEventListener('resize', place);
-    show(0);
+    if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(function () { show(0); }); else show(0);   // first: how much of the language is known
   }
   if (fresh) {
     if (document.readyState === 'complete') setTimeout(start, 300);
