@@ -28,7 +28,7 @@
     { after: 4, title: 'This game learns you',
       text: 'It remembers what you forget. The words you struggle with come back often; the ones you\'ve got, rarely. Every minute goes where you need it.' },
     { after: 4, title: 'Ready to make friends?',
-      text: 'Your first mission: make 10 new friends. No awkward small talk, just type. They are friendlier than they look!' }
+      text: 'Your first mission: make 20 new friends. No awkward small talk, just type. They are friendlier than they look!' }
   ];
 
   const css = document.createElement('style');

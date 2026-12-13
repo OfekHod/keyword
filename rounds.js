@@ -1,4 +1,4 @@
-// KeyWord, rounds: the game cut into short rounds with a goal: "Make 10 friends", then "Make 5 new friends".
+// KeyWord, rounds: the game cut into short rounds with a goal: "Make 20 friends", then "Make 5 new friends".
 //
 // A trial, kept apart from the game on purpose. It only READS the game: the saved progress
 // (to count the friends) and the page (to know when the bar under the card is shown). It never
@@ -12,7 +12,7 @@
   if (CO.pending) return;
   const E = root.Engine;
   if (!E || !E.isFriend) return;
-  const FIRST_GOAL = 10, NEXT_GOAL = 5;
+  const FIRST_GOAL = 20, NEXT_GOAL = 5;
   const KEY = 'keyword.round.' + CO.id;
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }

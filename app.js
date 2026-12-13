@@ -3433,7 +3433,7 @@
     save();
     // the round opens with its own screen: what it is, its words, how it goes
     if (window.KW_SUMMARY) setTimeout(function () {
-      window.KW_SUMMARY({ title: g.name, sub: (g.about ? g.about + ' ' : '') + 'Type each word in ' + LNAME + ': only its letters are lit. Each comes up to three times, then it joins your game.' + (steps.length > 1 ? ' (' + (k + 1) + ' of ' + steps.length + ')' : ''),
+      window.KW_SUMMARY({ title: g.name, sub: (g.about || '') + (steps.length > 1 ? ' (' + (k + 1) + ' of ' + steps.length + ')' : ''),
         ids: g.words, button: k > 0 ? 'Next step' : 'Start', done: g.id === 'starter7' && !data.me ? askName : null });
     }, 80);
     return groupStep();
