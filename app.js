@@ -3463,8 +3463,8 @@
           cards.push({ id: w, dir: d, v: again ? (data.group.got && data.group.got[w + '|' + d] ? t : 0) : Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
         });
       });
-      if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, typed, then (from step 4) understood by ear
-        ['tile', 'write'].concat(g.listen ? ['listen'] : []).forEach(function (part) { cards.push({ id: 'ss' + i, ss: String(i), part: part, dir: 'e2d', v: ssDone(id, i, part) ? t : ssPart(id, i, part).r ? t / 2 : 0 }); });
+      if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, then (from step 4) understood by ear; never typed in a group
+        ['tile'].concat(g.listen ? ['listen'] : []).forEach(function (part) { cards.push({ id: 'ss' + i, ss: String(i), part: part, dir: 'e2d', v: ssDone(id, i, part) ? t : ssPart(id, i, part).r ? t / 2 : 0 }); });
       });
       if (g.qa) g.qa.forEach(function (qa, j) {   // a question heard, answered from tiles
         cards.push({ id: 'qa' + j, ss: 'q' + j, part: 'reply', dir: 'e2d', v: ssDone(id, 'q' + j, 'reply') ? t : ssPart(id, 'q' + j, 'reply').r ? t / 2 : 0 });
@@ -3855,14 +3855,13 @@
     return { f: set.p.f, right: set.right, wrong: set.wrong };
   };
 
-  // ---- a beginner's sentence: tiles in the right order, the whole sentence typed, heard and understood, or a question heard and answered
+  // ---- a beginner's sentence: tiles in the right order, heard and understood, or a question heard and answered from tiles
   function ssText(gid, i) {
     const t = groupById[gid].sents[+i], me = data.me && data.me.name;
     if (!me || gid !== 'starter7' || +i !== 0) return t;
     return [t[0].replace(/\S+(?=[.!]?$)/, me + (/[.!]$/.test(t[0]) ? t[0].slice(-1) : '')), t[1].replace(/\b[A-Z][a-z]+(?=\.?$)/, me)];   // "My name is …" with the player's own name
   }
   function ssTokens(text) { return text.replace(/[¿?¡!;.,]/g, '').trim().split(/\s+/); }
-  function ssPlain(text) { return lo(text).replace(/[¿?¡!;.,·'"]/g, '').replace(/\s+/g, ' ').trim(); }
   function ssSay(text) {   // the sentence's recording, or the device's voice
     const url = 'audio-sent/' + (FL === 'de' ? '' : FL + '-') + sentKey(text) + '.mp3';
     if (data.muted && !voiceOn()) return Promise.resolve(false);
@@ -3880,7 +3879,7 @@
     w.forEach(function (x) { if (t.some(function (y) { return y === x || (x.length > 3 && editDistance(x, y) <= 1); })) hit++; });
     return hit / w.length >= 0.75 && t.length <= w.length + 3;
   }
-  const SS_NEXT = { write: 'tile', listen: 'write' };   // a part comes once the one before it is done, two other cards later
+  const SS_NEXT = { listen: 'tile' };   // a part comes once the one before it is done, two other cards later
   function ssReady(gid, c) {
     if (c.ss === undefined || c.part === 'tile') return 1;
     const g = groupById[gid];
@@ -3986,10 +3985,10 @@
     $('sub').className = 'sub';
     ssTiles(gid, 'q' + j, 'reply', a[0]);
   }
-  // Heard only: the meaning picked from three (steps 4 to 6) or typed in English
+  // Heard only: in a step the meaning is picked from three; heard again in the free game (later) it is typed in English
   function showListen(gid, i, later) {
     const g = groupById[gid], t = ssText(gid, i);
-    if (g.listen === 'type' || later) {
+    if (later) {
       mode = 'question';
       current = { ss: { gid: gid, i: i, part: later ? 'heard' : 'listen', text: t[1], heard: t[0] }, word: null, dir: 'd2e', noFade: true };
       ssCard(gid, 'is-sent', later ? 'heard again' : 'listen');
@@ -4030,36 +4029,14 @@
     goLabel('skip');
     goSync();
   }
-  function showSSWrite(gid, i) {
-    const t = ssText(gid, i);
-    mode = 'question';
-    current = { ss: { gid: gid, i: i, part: 'write', text: t[0] }, word: null, dir: 'e2d' };
-    ssCard(gid, 'is-sent', 'write the sentence');
-    flag('en');
-    $('prompt').textContent = t[1];
-    $('prompt').classList.add('sentence');
-    setSub('Type it in ' + LNAME);
-    goLabel('check');
-    showAnswerBox(true, '');
-    $('keyHint').hidden = true;
-    $('keyTab').hidden = true;
-  }
+  // the one typed beginner's sentence left: one heard again in the free game, its meaning typed in English
   function submitSS() {
     const c = current.ss, typed = (prefix + $('answer').value).trim();
-    if (c.part === 'listen' || c.part === 'heard') {
-      const right = !!typed && enClose(typed, c.text);
-      if (!right) shake($('answer'));
-      $('answer').blur();
-      ssResult(c.gid, c.i, c.part, right, c.heard, c.text);
-      ssSay(c.heard);
-      return;
-    }
-    if (!typed) { ssResult(c.gid, c.i, 'write', false, c.text); ssSay(c.text); return; }
-    const right = ssPlain(typed) === ssPlain(c.text);
+    const right = !!typed && enClose(typed, c.text);
     if (!right) shake($('answer'));
     $('answer').blur();
-    ssResult(c.gid, c.i, 'write', right, c.text);
-    ssSay(c.text);
+    ssResult(c.gid, c.i, c.part, right, c.heard, c.text);
+    ssSay(c.heard);
   }
 
   // A sentence of the steps, heard again in the free game: one every HEARD_EVERY cards, the one heard longest ago
@@ -4835,7 +4812,7 @@
       const seen = data.group.seen || (data.group.seen = {}), first = open.filter(function (c) { return c.dir === 'e2d' || seen[c.id]; });
       if (first.length) open = first;
       data.group.n = data.group.n || 0;
-      // a sentence is typed only once its tiles are done, and not right after them: two other cards come between
+      // a sentence is heard only once its tiles are done, and not right after them: two other cards come between
       const ready = open.filter(function (c) { return ssReady(info.id, c) === 1; });
       const done1 = open.filter(function (c) { return ssReady(info.id, c) > 0; });
       open = ready.length ? ready : done1.length ? done1 : open;   // nothing else left: the gap gives way
@@ -4856,7 +4833,7 @@
     if (data.group.seen) data.group.seen[c.id] = true;
     if (inStarter()) data.group.n = (data.group.n || 0) + 1;
     save();
-    if (c.ss !== undefined) { slideCard(); setCard(''); $('feedback').hidden = true; $('prompt').onclick = null; if (c.part === 'tile') showTiles(info.id, c.ss); else if (c.part === 'listen') showListen(info.id, c.ss); else if (c.part === 'reply') showReply(info.id, +c.ss.slice(1)); else showSSWrite(info.id, c.ss); return true; }
+    if (c.ss !== undefined) { slideCard(); setCard(''); $('feedback').hidden = true; $('prompt').onclick = null; if (c.part === 'tile') showTiles(info.id, c.ss); else if (c.part === 'listen') showListen(info.id, c.ss); else if (c.part === 'reply') showReply(info.id, +c.ss.slice(1)); else showTiles(info.id, c.ss); return true; }
     slideCard();
     setCard('');
     $('feedback').hidden = true;
