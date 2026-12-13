@@ -812,6 +812,18 @@ window.KW_V = '20261213210044';
   .pic-chip.tried { border-color: color-mix(in srgb, #e2504c 45%, var(--line)); }
   .pic-chip.tried .pic-w { color: color-mix(in srgb, #e2504c 70%, var(--ink)); }
   .pic-chip.pic-bad { animation: kwKeyBad .35s ease-in-out; z-index: 3; }
+  /* German nouns keep their article colour on the chips (lighter on the dark card); found / wrong shows on the chip's border and background */
+  .pic-chip { --pc-der: var(--g-der); --pc-die: var(--g-die); --pc-das: var(--g-das); }
+  @media (prefers-color-scheme: dark) { .pic-chip { --pc-der: #6ea2ff; --pc-die: #f472b6; --pc-das: #2dd4bf; } }
+  .pic-chip .pic-w.g-der, .pic-chip.ok .pic-w.g-der, .pic-chip.tried .pic-w.g-der { color: var(--pc-der); }
+  .pic-chip .pic-w.g-die, .pic-chip.ok .pic-w.g-die, .pic-chip.tried .pic-w.g-die { color: var(--pc-die); }
+  .pic-chip .pic-w.g-das, .pic-chip.ok .pic-w.g-das, .pic-chip.tried .pic-w.g-das { color: var(--pc-das); }
+  .pic-chip.ok { box-shadow: inset 0 0 0 1px var(--good); }
+  .pic-chip.tried { background: color-mix(in srgb, #e2504c 12%, var(--card)); }
+  /* a single-word picture: four words in two rows of two */
+  .pic-card.pic-single .pic-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pic-card.pic-single .pic-chip { min-width: 0; }
+  .pic-card.pic-single .pic-w { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.phone .pic-card { gap: 10px; margin-top: 6px; }
   body.phone .pic-w { font-size: 17px; }
   body.phone .pic-chip { padding: 5px 10px 3px; }

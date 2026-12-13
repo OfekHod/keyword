@@ -49,6 +49,16 @@
   ];
   // </pics>
 
+  // The single-word pictures (pics/s/<f>.webp): one thing or one doing each. Made by tools/pics/singles.py.
+  // <singles>
+  const KW_SINGLES = [
+    { f: "coffee", en: ["coffee"], kind: 'thing', step: 2 },
+    { f: "run", en: ["run"], kind: 'action' },
+    { f: "swim", en: ["swim"], kind: 'action' },
+    { f: "ticket", en: ["ticket"], kind: 'thing', step: 2 }
+  ];
+  // </singles>
+
   // A meaning as it is compared: lower case, "to " and articles off, (notes) off, one spelling (grey, gray)
   const SAME = { grey: 'gray', neighbour: 'neighbor', colour: 'color', children: 'child', people: 'person', telephone: 'phone', 'mobile phone': 'phone', 'cell phone': 'phone' };
   const NOT = { Star: 1 };   // German der Star is a celebrity (a star in the sky is der Stern)
@@ -95,9 +105,30 @@
     (w.en || []).forEach(function (e) { String(e).split(/[,/]/).forEach(function (m) { m = norm(m); if (m) out.push.apply(out, forms(m)); }); });
     return out;
   }
+  // A single picture -> the ids of the words that are it, by their main English meaning (a doing to a verb, a thing to a noun)
+  function singleMap(words) {
+    const want = {}, out = {};
+    KW_SINGLES.forEach(function (p) { p.en.forEach(function (e) { const k = norm(e); (want[k] = want[k] || []).push(p); }); });
+    words.forEach(function (w) {
+      if (!w.en || !w.en.length || w.fn) return;
+      const s = senses(w);
+      s.list.forEach(function (m) {
+        forms(m).forEach(function (f) {
+          (want[f] || []).forEach(function (p) {
+            if ((p.kind === 'action') !== s.verb) return;
+            const ids = out[p.f] || (out[p.f] = []);
+            if (ids.indexOf(w.id) < 0) ids.push(w.id);
+          });
+        });
+      });
+    });
+    return out;
+  }
   root.KW_PICS = KW_PICS;
+  root.KW_SINGLES = KW_SINGLES;
   root.KW_PIC_MAP = map;
+  root.KW_SINGLE_MAP = singleMap;
   root.KW_PIC_MEANS = allMeanings;
   root.KW_PIC_NORM = norm;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { pics: KW_PICS, map: map, meanings: allMeanings, norm: norm };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { pics: KW_PICS, singles: KW_SINGLES, map: map, singleMap: singleMap, meanings: allMeanings, norm: norm };
 })(typeof self !== 'undefined' ? self : this);
