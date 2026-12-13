@@ -245,7 +245,7 @@
   }
   // Opening: the player's country in the middle, close enough that the names with their numbers show
   // for it and its neighbours. Always this zoom (FOCUS_S), not fitted to the country.
-  const FOCUS_S = 1.5;
+  const FOCUS_S = 1.9;
   function focusView() {
     const key = api.focus ? api.focus() : '', it = key && items.find(function (x) { return (x.t || x.id) === key; });
     const at = it ? [it.c.x, it.c.y] : [M.home[0], M.home[1]];
