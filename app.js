@@ -3025,6 +3025,7 @@
         { duration: 500, easing: 'cubic-bezier(.3, .7, .25, 1)', fill: 'forwards' });
       setTimeout(function () { fly.remove(); twin.style.visibility = ''; }, 510);
     });
+    if (s.match) matchFit();
     if (--s.left) { chime(); return; }   // each form in its place: the sound of a right answer
     sortDone();
   }
@@ -3223,7 +3224,25 @@
     document.body.classList.add('sorting');
     goLabel('skip');
     goSync();
+    matchFit();
   }
+  // The board fits its card on any screen: the boxes take the height left under the tiles (between 32 and 92 px),
+  // and the tiles shrink a step when even that is not enough
+  function matchFit() {
+    const bins = document.querySelector('#verbSort .vs-bins.match'), tiles = document.querySelector('#verbSort .vs-tiles.match');
+    if (!bins || !tiles) return;
+    const card = $('card'), boxes = bins.querySelectorAll('.vs-bin'), rows = Math.ceil(boxes.length / 2), gap = 10;
+    tiles.classList.remove('small', 'tiny');
+    const pad = parseFloat(getComputedStyle(card).paddingBottom) || 0;
+    const room = function () { return card.getBoundingClientRect().bottom - pad - 2 - bins.getBoundingClientRect().top - (rows - 1) * gap; };
+    let h = Math.floor(room() / rows);
+    if (h < 56) { tiles.classList.add('small'); h = Math.floor(room() / rows); }
+    if (h < 48) { tiles.classList.remove('small'); tiles.classList.add('tiny'); h = Math.floor(room() / rows); }
+    h = Math.max(32, Math.min(92, h));
+    boxes.forEach(function (b) { b.style.height = h + 'px'; });
+    bins.classList.toggle('low', h < 60);
+  }
+  window.addEventListener('resize', function () { if (current && current.sort && current.sort.match) matchFit(); });
 
   // ---- a beginner's sentence: tiles in the right order, the whole sentence typed, heard and understood, or a question heard and answered
   function ssText(gid, i) {

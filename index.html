@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261213120453';
+window.KW_V = '20261213120859';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -369,6 +369,12 @@ window.KW_V = '20261213120453';
   .vs-bins.match .vs-bin, body.phone .vs-bins.match .vs-bin { height: 92px; padding: 8px 10px; }
   .vs-bins.match .vs-name { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ink); opacity: .75; }
   .vs-bins.match .vs-in .vs-tile { font-size: 16px; padding: 4px 9px; }
+  .vs-tiles.match.small .vs-tile { font-size: 17px; padding: 7px 11px; }
+  .vs-tiles.match.tiny { gap: 6px; }
+  .vs-tiles.match.tiny .vs-tile { font-size: 15px; padding: 5px 9px; }
+  .vs-bins.match.low .vs-bin { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 8px; }
+  .vs-bins.match.low .vs-name { font-size: 14px; }
+  .vs-bins.match.low .vs-in .vs-tile { font-size: 14px; padding: 1px 7px; }
   .ss-picks { display: flex; flex-direction: column; gap: 10px; }
   .ss-picks .ss-pick { text-align: left; font-size: 18px; padding: 14px 16px; }
   .ss-picks .ss-pick.ok { border-color: var(--good); color: var(--good); }
@@ -714,6 +720,14 @@ window.KW_V = '20261213120453';
   body.phone .hint-offer .go-arrow { font-size: 18px; }
   body.phone main { touch-action: none; }
   body.phone .card, body.phone .card-past { will-change: transform; }
+  /* short phones (iPhone SE, small Androids): a tighter card, so the buttons stay inside it over the keyboard */
+  @media (max-height: 600px) {
+    body.phone .card { padding: 12px 12px 10px; }
+    body.phone .prompt { font-size: 23px; margin: 0; }
+    body.phone .sub { min-height: 0; }
+    body.phone .big-go { height: 42px; font-size: 17px; }
+    body.phone .card > .answer-area { padding-top: 2px; }
+  }
   .gkb .r:first-child button { height: 40px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); }
   /* the keyboard */
   body.phone .gkb { display: flex; flex-direction: column; gap: 4px; flex: none; width: 100%; box-sizing: border-box; padding: 5px 2px max(5px, calc(env(safe-area-inset-bottom) - 20px));   /* most of the home-bar strip is used too */
@@ -900,38 +914,38 @@ window.KW_V = '20261213120453';
   </div>
 </dialog>
 
-<script src="words.js?v=20261213120453"></script>
-<script src="a1.js?v=20261213120453"></script>
-<script src="a2.js?v=20261213120453"></script>
-<script src="icons.js?v=20261213120453"></script>
-<script src="audio.js?v=20261213120453"></script>
-<script src="audio-en.js?v=20261213120453"></script>
-<script src="sentences.js?v=20261213120453"></script>
-<script src="grammar.js?v=20261213120453"></script>
-<script src="groups.js?v=20261213120453"></script>
-<script src="verbs.js?v=20261213120453"></script>
-<script src="engine.js?v=20261213120453"></script>
-<script src="hebrew.js?v=20261213120453"></script>
-<script src="he-words.js?v=20261213120453"></script>
-<script src="he-groups.js?v=20261213120453"></script><script src="he-verbs.js?v=20261213120453"></script>
-<script src="audio-he.js?v=20261213120453"></script>
-<script src="es-words.js?v=20261213120453"></script>
-<script src="es-groups.js?v=20261213120453"></script><script src="es-verbs.js?v=20261213120453"></script>
-<script src="audio-es.js?v=20261213120453"></script>
-<script src="el-words.js?v=20261213120453"></script>
-<script src="el-groups.js?v=20261213120453"></script><script src="el-verbs.js?v=20261213120453"></script>
-<script src="audio-el.js?v=20261213120453"></script>
-<script src="ru-words.js?v=20261213120453"></script>
-<script src="ru-groups.js?v=20261213120453"></script><script src="ru-verbs.js?v=20261213120453"></script>
-<script src="audio-ru.js?v=20261213120453"></script>
-<script src="pl-words.js?v=20261213120453"></script>
-<script src="pl-groups.js?v=20261213120453"></script><script src="pl-verbs.js?v=20261213120453"></script>
-<script src="audio-pl.js?v=20261213120453"></script>
-<script src="core.js?v=20261213120453"></script>
-<script src="starter.js?v=20261213120453"></script>
-<script src="course.js?v=20261213120453"></script>
-<script src="intro.js?v=20261213120453"></script>
-<script src="app.js?v=20261213120453"></script>
-<script src="rounds.js?v=20261213120453"></script>
+<script src="words.js?v=20261213120859"></script>
+<script src="a1.js?v=20261213120859"></script>
+<script src="a2.js?v=20261213120859"></script>
+<script src="icons.js?v=20261213120859"></script>
+<script src="audio.js?v=20261213120859"></script>
+<script src="audio-en.js?v=20261213120859"></script>
+<script src="sentences.js?v=20261213120859"></script>
+<script src="grammar.js?v=20261213120859"></script>
+<script src="groups.js?v=20261213120859"></script>
+<script src="verbs.js?v=20261213120859"></script>
+<script src="engine.js?v=20261213120859"></script>
+<script src="hebrew.js?v=20261213120859"></script>
+<script src="he-words.js?v=20261213120859"></script>
+<script src="he-groups.js?v=20261213120859"></script><script src="he-verbs.js?v=20261213120859"></script>
+<script src="audio-he.js?v=20261213120859"></script>
+<script src="es-words.js?v=20261213120859"></script>
+<script src="es-groups.js?v=20261213120859"></script><script src="es-verbs.js?v=20261213120859"></script>
+<script src="audio-es.js?v=20261213120859"></script>
+<script src="el-words.js?v=20261213120859"></script>
+<script src="el-groups.js?v=20261213120859"></script><script src="el-verbs.js?v=20261213120859"></script>
+<script src="audio-el.js?v=20261213120859"></script>
+<script src="ru-words.js?v=20261213120859"></script>
+<script src="ru-groups.js?v=20261213120859"></script><script src="ru-verbs.js?v=20261213120859"></script>
+<script src="audio-ru.js?v=20261213120859"></script>
+<script src="pl-words.js?v=20261213120859"></script>
+<script src="pl-groups.js?v=20261213120859"></script><script src="pl-verbs.js?v=20261213120859"></script>
+<script src="audio-pl.js?v=20261213120859"></script>
+<script src="core.js?v=20261213120859"></script>
+<script src="starter.js?v=20261213120859"></script>
+<script src="course.js?v=20261213120859"></script>
+<script src="intro.js?v=20261213120859"></script>
+<script src="app.js?v=20261213120859"></script>
+<script src="rounds.js?v=20261213120859"></script>
 </body>
 </html>
