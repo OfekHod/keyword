@@ -201,8 +201,22 @@
     return out;
   }
 
-  function germanAnswers(word) { return [word.de].concat(word.deAlt || []); }
-  function englishAnswers(word) { return word.en.map(normEn).filter(Boolean); }
+  // German meanings (the English course for German speakers, word.ml 'de'): capitals, hints in
+  // parentheses and a leading article (der, die, das, ein, eine) do not matter.
+  function normDe(s) {
+    let out = String(s).toLowerCase().replace(/\([^)]*\)/g, ' ');
+    out = out.replace(/[^a-zäöüß' -]/g, ' ').replace(/-/g, ' ');
+    out = tidy(out).replace(/^(der|die|das|den|dem|ein|eine|einen) (?=\S)/, '');
+    return out;
+  }
+
+  // The answers for the word itself. An English word to learn (word.ml 'de') is compared like an
+  // English meaning: "to", "the", "a" and capitals do not matter.
+  function germanAnswers(word) {
+    const all = [word.de].concat(word.deAlt || []);
+    return word.ml === 'de' ? all.map(normEn).filter(Boolean) : all;
+  }
+  function englishAnswers(word) { return word.en.map(word.ml === 'de' ? normDe : normEn).filter(Boolean); }
 
   function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
 
@@ -218,14 +232,19 @@
     if (result.empty) return result;
 
     let candidates;
-    if (german) {
+    const plainTarget = german && word.ml === 'de';   // an English word to learn: no article, no capitals
+    if (plainTarget) {
+      typed = normEn(typed);
+      if (typed === '') return result;
+      candidates = germanAnswers(word);
+    } else if (german) {
       if (word.art) {
         const m = (/^(el|la|los|las)$/.test(word.art) ? /^(el|la|los|las)\s+(.+)$/i : /^(ο|η|το|οι|τα)$/.test(word.art) ? /^(ο|η|το|οι|τα|ό|ή|τό)\s+(.+)$/i : /^(der|die|das)\s+(.+)$/i).exec(typed);
         if (m) { result.typedArticle = m[1]; typed = m[2]; }
       }
       candidates = germanAnswers(word);
     } else {
-      typed = normEn(typed);
+      typed = word.ml === 'de' ? normDe(typed) : normEn(typed);
       if (typed === '') return result;
       candidates = englishAnswers(word);
     }
@@ -263,8 +282,21 @@
       const mine = englishAnswers(word);
       for (let k = 0; k < allWords.length; k++) {
         const other = allWords[k];
-        if (other.id === word.id || align(other.de, typed).cost !== 0) continue;
+        if (other.id === word.id || align(plainTarget ? germanAnswers(other)[0] || '' : other.de, typed).cost !== 0) continue;
         if (englishAnswers(other).some(function (e) { return mine.indexOf(e) !== -1; })) {
+          result.grade = 'retry'; result.synonym = other; result.confusedWith = null;
+          return result;
+        }
+      }
+    }
+    // The same for the English course of German speakers the other way: "number" asked, die Nummer
+    // typed where die Zahl is wanted. Both are "number": try again.
+    if (!german && word.ml === 'de' && result.grade !== 'correct' && allWords) {
+      const mine = germanAnswers(word);
+      for (let k = 0; k < allWords.length; k++) {
+        const other = allWords[k];
+        if (other.id === word.id || other.ml !== 'de' || !englishAnswers(other).some(function (e) { return align(e, typed).cost === 0; })) continue;
+        if (germanAnswers(other).some(function (e) { return mine.indexOf(e) !== -1; })) {
           result.grade = 'retry'; result.synonym = other; result.confusedWith = null;
           return result;
         }
@@ -1256,7 +1288,7 @@
 
   return {
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
-    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, grade: grade, display: display,
+    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,

@@ -1029,6 +1029,26 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('single pictures, he: coffee, ticket, swim, run', [one.he.coffee, one.he.ticket, one.he.swim, one.he.run], [['קפה'], ['כרטיס'], ['לשחות'], ['לרוץ']]);
   check('single pictures: every picture is there, at most 35 KB', PIC.singles.filter(function (p) { const f = 'pics/s/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 35 * 1024; }).map(function (p) { return p.f; }), []);
 })();
+// English for German speakers (en-words.js): the German course turned around.
+(function () {
+  const EN = require('./en-words.js'), ST = require('./starter.js'), by = {};
+  EN.forEach(function (w) { by[w.id] = w; });
+  const de = ALLW.filter(function (w) { return !w.fn; });
+  check('english course: every German word but the grammar words, same ids', [EN.length, EN.every(function (w) { return !!byId[w.id] || ALLW.some(function (x) { return x.id === w.id; }); })], [de.length, true]);
+  check('english course: over 1400 words', EN.length > 1400, true);
+  check('english course: the word is English, its meaning German with its article', [by.Uhr.de, by.Uhr.en[0], by.arbeiten.de], ['clock', 'die Uhr', 'to work']);
+  check('english course: British spelling first, American also right', [by.Nachbar.de, E.grade(by.Nachbar, 'e2d', 'neighbor', EN).grade], ['neighbour', 'correct']);
+  const eg = function (id, dir, typed) { return E.grade(by[id], dir, typed, EN).grade; };
+  check('english course: "to" may be left out, capitals do not matter', [eg('arbeiten', 'e2d', 'work'), eg('arbeiten', 'e2d', 'to work'), eg('Montag', 'e2d', 'monday')], ['correct', 'correct', 'correct']);
+  check('english course: another meaning counts, a typo is almost', [eg('Uhr', 'e2d', 'watch'), eg('Uhr', 'e2d', 'clok'), eg('Uhr', 'e2d', 'house')], ['correct', 'almost', 'wrong']);
+  check('english course: a, an, the optional', [eg('übermorgen', 'e2d', 'the day after tomorrow'), eg('Apfel', 'e2d', 'an apple')], ['correct', 'correct']);
+  check('english course: the German meaning with or without its article, umlauts optional', [eg('Uhr', 'd2e', 'Uhr'), eg('Uhr', 'd2e', 'die uhr'), eg('müde', 'd2e', 'mude'), eg('Straße', 'd2e', 'Strasse')], ['correct', 'correct', 'correct', 'correct']);
+  check('english course: the other German word for the same English word: try again', eg('Zahl', 'd2e', 'die Nummer'), 'retry');
+  check('english course: the beginner steps are the German ones, with English sentences', [ST.en.length, ST.en[0].words.join(), ST.en[2].sents[0][0], ST.en.every(function (g) { return g.words.every(function (id) { return !!by[id]; }); })], [10, ST.de[0].words.join(), 'I would like water', true]);
+  const PIC = require('./pics.js');
+  check('english course: pictures find their words by the English word', [PIC.map(EN).train, PIC.singleMap(EN).coffee], [['Zug'], ['Kaffee']]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 

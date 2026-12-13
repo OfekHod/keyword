@@ -1,6 +1,7 @@
 // KeyWord: the map of the course. Every word topic is a country (map-<course>.js, made by tools/map/gen.py),
 // coloured by how much of it you know: grey not started, greener with progress, gold when every word is a friend.
 // Drag to move, pinch or wheel to zoom, tap a country for its card: its words, its groups, and a button to practice the next group.
+// Arcade Isles: an islet per mini-game (games/<key>.js), in neon, with its best stars; its card opens the game.
 // The game's side is window.KW_MAP_API (app.js).
 (function (root) {
   'use strict';
@@ -23,6 +24,10 @@
     const t = 0.25 + 0.75 * p, mix = function (a, b) { return Math.round(a + (b - a) * t); };
     return 'rgb(' + mix(48, 78) + ',' + mix(62, 160) + ',' + mix(70, 92) + ')';
   }
+  // the arcade's neon, one colour per game
+  const NEON = { memory: '#ff4fd8', crush: '#34e7ff', lazy: '#b6ff3c' }, NEON_GOLD = '#ffd34d';
+  function neon(id) { return NEON[id] || NEON_GOLD; }
+  function starsText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(n); }
   function pct(p) { return Math.floor(p * 100 + 1e-9) + '%'; }
   function h(tag, cls, text) { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function s(tag, attrs) { const e = doc.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
@@ -60,6 +65,24 @@
     '.kwm-go { flex: none; padding: 13px 14px; border-radius: 12px; border: 0; background: #3b5bdb; color: #fff; font-weight: 700; font-size: 16px; }' +
     '.kwm-go[disabled] { background: #2b313b; color: #9aa6b8; cursor: default; }' +
     '.kwm-msg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: #aab6c8; }' +
+    // the arcade: lights running round each islet, a soft neon breath, its card in neon too
+    '.kwm-bulbs { animation: kwmBulbs 1.6s linear infinite; }' +
+    '.kwm-glow { animation: kwmGlow 2.4s ease-in-out infinite; }' +
+    '.kwm-arcade-name { animation: kwmFlicker 4s steps(1) infinite; }' +
+    '@keyframes kwmBulbs { to { stroke-dashoffset: -24; } }' +
+    '@keyframes kwmGlow { 50% { opacity: .45; } }' +
+    '@keyframes kwmFlicker { 0%, 46%, 50%, 100% { opacity: 1; } 47%, 49% { opacity: .55; } }' +
+    '.kwm-card.arcade { background: linear-gradient(165deg, #2c1061, #160935); border-color: #ff4fd8; box-shadow: 0 -6px 26px rgba(255,79,216,.35); }' +
+    '.kwm-card.arcade h2 { color: #fff; text-shadow: 0 0 12px rgba(255,79,216,.6); }' +
+    '.kwm-card.arcade .kwm-sub { color: #b9a8e8; }' +
+    '.kwm-about { margin: 0 0 6px; font-size: 16px; line-height: 1.35; color: #e8defc; }' +
+    '.kwm-gstars { margin: 4px 0 2px; font-size: 38px; letter-spacing: 4px; color: #ffd34d; text-shadow: 0 0 14px rgba(255,211,77,.75); }' +
+    '.kwm-gstars span { color: rgba(255,255,255,.2); text-shadow: none; }' +
+    '.kwm-gnote { margin: 0 0 12px; font-size: 14px; color: #b9a8e8; }' +
+    '.kwm-go.kwm-play { font-size: 20px; font-weight: 800; padding: 15px 14px; border-radius: 16px; color: #1a0a3a; background: linear-gradient(90deg, #ffd34d, #ff4fd8); box-shadow: 0 4px 0 #8a2a86, 0 0 20px rgba(255,79,216,.55); }' +
+    '.kwm-go.kwm-play:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a2a86; }' +
+    '.kwm-go.kwm-play[disabled] { background: #3a2a5e; color: #b9a8e8; box-shadow: none; }' +
+    '@media (prefers-reduced-motion: reduce) { .kwm-bulbs, .kwm-glow, .kwm-arcade-name { animation: none; } }' +
     '.kwm text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }';
   doc.head.appendChild(css);
 
@@ -96,13 +119,17 @@
     M.steps.forEach(function (c) {
       const st = steps[c.id];
       if (!st) return;   // a step this course does not have
-      const m = st.name.match(/^Step (\d+)/);
+      const m = st.name.match(/^(?:Step|Schritt) (\d+)/);
       items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: stepSub(st.name) });
     });
     const tenses = api.tenses ? api.tenses() : [];
     (M.tenses || []).forEach(function (c) {
       const p = +String(c.id).split(':')[1], x = tenses[p];
       if (x) items.push({ kind: 'tense', id: c.id, p: p, c: c, name: x.name, sub: x.native });
+    });
+    (M.games || []).forEach(function (c) {
+      const x = api.game ? api.game(c.id) : null;
+      if (x) items.push({ kind: 'game', id: c.id, c: c, name: x.name, icon: x.icon });
     });
     // the bridge from Doing & describing to Grammar: dashed while it is closed, land once it is open
     if (M.bridge && tenses.length) {
@@ -111,16 +138,35 @@
       bridge.forEach(function (l) { world.appendChild(l); });
     }
     const labels = s('g');
+    if (M.games && M.games.length) arcadeDefs();
     items.forEach(function (it, i) {
+      if (it.kind === 'game') {   // under the islet: its neon glow
+        it.glow = s('path', { d: it.c.d, fill: 'none', stroke: neon(it.id), 'stroke-width': 10, 'stroke-linejoin': 'round', filter: 'url(#kwmBlur)', class: 'kwm-glow', 'pointer-events': 'none' });
+        world.appendChild(it.glow);
+      }
       it.path = s('path', { d: it.c.d, fill: GREY, stroke: EDGE, 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke', 'data-i': i });
       world.appendChild(it.path);
+      if (it.kind === 'game') {   // a neon rim with lights running round it, and the game's icon
+        it.path.setAttribute('fill', 'url(#kwmFill-' + it.id + ')');
+        it.path.setAttribute('stroke', neon(it.id));
+        it.path.setAttribute('stroke-width', 2.2);
+        world.appendChild(s('path', { d: it.c.d, fill: 'none', stroke: NEON_GOLD, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 12', 'vector-effect': 'non-scaling-stroke', class: 'kwm-bulbs', 'pointer-events': 'none' }));
+      }
       const r = it.c.r, len = Math.max(4, it.name.length);
-      it.fs = it.kind === 'step' ? Math.min(16, r * 0.85) : it.kind === 'tense' ? Math.max(6, Math.min(18, r * 0.42, r * 3.4 / len)) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
+      it.fs = it.kind === 'game' ? Math.max(6, Math.min(13, it.c.r * 0.3, it.c.r * 3.2 / len)) : it.kind === 'step' ? Math.min(16, r * 0.85) : it.kind === 'tense' ? Math.max(6, Math.min(18, r * 0.42, r * 3.4 / len)) : Math.max(4, Math.min(15, r * 0.4, r * 3.4 / len));
       it.label = s('text', { x: it.c.x, y: it.c.y, 'text-anchor': 'middle', 'font-size': it.fs.toFixed(1), 'font-weight': 700, fill: '#fff', 'paint-order': 'stroke', stroke: 'rgba(10,14,20,.6)', 'stroke-width': Math.max(1, it.fs * 0.2).toFixed(1), 'stroke-linejoin': 'round' });
       it.label.textContent = it.name;
       it.small = s('text', { x: it.c.x, y: (it.c.y + it.fs * 1.1).toFixed(1), 'text-anchor': 'middle', 'font-size': (it.fs * (it.kind === 'step' ? 0.42 : 0.72)).toFixed(1), fill: '#cfe6d4', opacity: 0.85 });
       labels.appendChild(it.label);
       labels.appendChild(it.small);
+      if (it.kind === 'game') {
+        it.label.setAttribute('stroke', 'rgba(26,8,58,.85)');
+        it.small.setAttribute('font-size', (it.fs * 1.05).toFixed(1));
+        it.small.setAttribute('letter-spacing', (it.fs * 0.12).toFixed(1));
+        it.iconT = s('text', { x: it.c.x, y: (it.c.y - it.fs * 1.15).toFixed(1), 'text-anchor': 'middle', 'font-size': (it.fs * 2).toFixed(1) });
+        it.iconT.textContent = it.icon;
+        labels.appendChild(it.iconT);
+      }
     });
     selPath = s('g', { display: 'none' });
     selPath.appendChild(s('path', { fill: 'none', stroke: '#8fa2ff', 'stroke-width': 7, opacity: 0.35, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
@@ -138,7 +184,9 @@
     world.appendChild(mist);
     conts = M.conts.map(function (k, i) {
       const home = i === 0;   // home's name goes under it: First steps lies along its top
-      const t = s('text', { x: k.x, y: home ? k.b + 26 : k.y - 12, 'text-anchor': 'middle', 'font-weight': 800, 'letter-spacing': 3, fill: '#cfd8ff', 'paint-order': 'stroke', stroke: SEA, 'stroke-linejoin': 'round' });
+      const arc = k.name === 'Arcade Isles';
+      const t = s('text', { x: k.x, y: home ? k.b + 26 : k.y - 12, 'text-anchor': 'middle', 'font-weight': 800, 'letter-spacing': 3, fill: arc ? '#ff8fe6' : '#cfd8ff', 'paint-order': 'stroke', stroke: arc ? '#3a0f5c' : SEA, 'stroke-linejoin': 'round' });
+      if (arc) { t.setAttribute('class', 'kwm-arcade-name'); t.setAttribute('filter', 'url(#kwmNeonText)'); }
       t.textContent = T(k.name).toUpperCase();
       world.appendChild(t);
       return t;
@@ -168,6 +216,28 @@
     box.appendChild(card);
     gestures();
   }
+  // the arcade's gradients and glows
+  function arcadeDefs() {
+    const defs = s('defs');
+    const blur = s('filter', { id: 'kwmBlur', x: '-30%', y: '-30%', width: '160%', height: '160%' });
+    blur.appendChild(s('feGaussianBlur', { stdDeviation: 5 }));
+    defs.appendChild(blur);
+    const nt = s('filter', { id: 'kwmNeonText', x: '-20%', y: '-60%', width: '140%', height: '220%' });
+    nt.appendChild(s('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 2.2, result: 'b' }));
+    const mg = s('feMerge');
+    mg.appendChild(s('feMergeNode', { in: 'b' }));
+    mg.appendChild(s('feMergeNode', { in: 'SourceGraphic' }));
+    nt.appendChild(mg);
+    defs.appendChild(nt);
+    M.games.forEach(function (c) {
+      const g = s('radialGradient', { id: 'kwmFill-' + c.id, cx: '50%', cy: '35%', r: '75%' });
+      g.appendChild(s('stop', { offset: '0%', 'stop-color': neon(c.id), 'stop-opacity': 0.55 }));
+      g.appendChild(s('stop', { offset: '55%', 'stop-color': '#3b1683' }));
+      g.appendChild(s('stop', { offset: '100%', 'stop-color': '#1b0a45' }));
+      defs.appendChild(g);
+    });
+    world.appendChild(defs);
+  }
   // colours and numbers from the game, as they are now
   function paint() {
     const st = {}, steps = {};
@@ -183,6 +253,12 @@
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
         it.small.textContent = x.progress > 0 ? pct(x.progress) : x.n + ' words';
         it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
+      } else if (it.kind === 'game') {   // its best stars under its name
+        const x = api.game(it.id);
+        it.state = x;
+        it.label.setAttribute('fill', '#fff');
+        it.small.textContent = x.ready ? starsText(x.best) : T('soon');
+        it.small.setAttribute('fill', x.ready ? NEON_GOLD : '#b9a8e8');
       } else if (it.kind === 'tense') {
         const x = api.tense(it.p);
         it.state = x;
@@ -229,6 +305,7 @@
       const px = it.fs * ks;
       it.label.setAttribute('display', px >= 8.5 ? 'inline' : 'none');
       it.small.setAttribute('display', px >= 11 && it.small.textContent ? 'inline' : 'none');
+      if (it.iconT) it.iconT.setAttribute('display', px >= 5 ? 'inline' : 'none');
     });
   }
   function zoomAt(f, cx, cy) {
@@ -343,6 +420,7 @@
   }
   function fillCard(it) {
     card.textContent = '';
+    card.classList.toggle('arcade', it.kind === 'game');
     const cx = h('button', 'kwm-cx', '×');
     cx.type = 'button';
     cx.setAttribute('aria-label', T('Close the card'));
@@ -356,7 +434,23 @@
       c.title = w.en || '';
       chips.appendChild(c);
     };
-    if (it.kind === 'topic') {
+    if (it.kind === 'game') {
+      const x = api.game(it.id);
+      card.appendChild(h('h2', '', x.icon + ' ' + x.name));
+      card.appendChild(h('p', 'kwm-sub', T('Arcade Isles · a mini-game')));
+      card.appendChild(h('p', 'kwm-about', x.about));
+      const st = h('div', 'kwm-gstars', '★★★'.slice(0, x.best));
+      st.appendChild(h('span', '', '★★★'.slice(x.best)));
+      st.setAttribute('aria-label', T('{n} of 3 stars', { n: x.best }));
+      card.appendChild(st);
+      card.appendChild(h('p', 'kwm-gnote', !x.ready ? T('Coming soon') : x.plays ? T(x.plays === 1 ? 'Your best · played {n} time' : 'Your best · played {n} times', { n: x.plays }) : T('Not played yet')));
+      go.className = 'kwm-go kwm-play';
+      if (x.ready) {
+        go.textContent = T('Play ▶');
+        go.addEventListener('click', function () { close(); api.gameGo(it.id); });
+      } else { go.textContent = T('Coming soon'); go.disabled = true; }
+      card.appendChild(go);
+    } else if (it.kind === 'topic') {
       const x = api.topic(it.t);
       if (!x) return;
       const contName = (M.conts[it.c.k] || {}).name || '';

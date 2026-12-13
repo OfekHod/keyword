@@ -1,4 +1,5 @@
 // Lazy Lagoon: one word at a time, flick it up or down into its picture. Nearly no thinking.
+// All motion is drawn by one small animation loop that only changes transform and opacity, so it stays smooth on a phone.
 (function () {
   const CARDS = 15;   // cards in one session
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
@@ -11,43 +12,38 @@
   .lazy-hud { flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 60px 0 14px; }
   .lazy-count { font-weight: 800; font-size: 15px; letter-spacing: .04em; color: #cfc6ff; min-width: 42px; }
   .lazy-bar { flex: 1; height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
-  .lazy-fill { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #34e7ff, #b6ff3c); transition: width .3s ease; }
+  .lazy-fill { height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #34e7ff, #b6ff3c);
+    transform-origin: 0 50%; transform: scaleX(0); transition: transform .35s ease; }
   .lazy-combo { font-weight: 900; font-size: 15px; padding: 3px 9px; border-radius: 12px; color: #ffd34d;
     border: 2px solid rgba(255,211,77,.55); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3,1.8,.5,1), box-shadow .3s; }
   .lazy-combo.on { opacity: 1; transform: scale(1); }
   .lazy-combo.bump { animation: lazy-bump .3s cubic-bezier(.3,1.8,.5,1); }
-  .lazy-stage { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 4px 0 12px; min-height: 0; }
-  .lazy-pic { position: relative; width: min(29vh, 62vw, 250px); height: min(29vh, 62vw, 250px); border-radius: 26px; overflow: hidden;
-    background: #fff; border: 4px solid rgba(255,255,255,.85); box-shadow: 0 0 0 3px rgba(52,231,255,.25), 0 10px 26px rgba(0,0,0,.45);
-    transition: transform .22s ease, box-shadow .25s, opacity .2s; cursor: pointer; }
-  .lazy-pic img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
-  .lazy-pic.fade { opacity: 0; transform: scale(.85); }
-  .lazy-pic.gulp { animation: lazy-gulp .38s cubic-bezier(.3,1.8,.5,1); box-shadow: 0 0 0 4px #b6ff3c, 0 0 34px rgba(182,255,60,.8); }
-  .lazy-pic.glow { animation: lazy-glow .9s ease; box-shadow: 0 0 0 5px #ffd34d, 0 0 40px rgba(255,211,77,.9); }
-  .lazy-pic.dim { opacity: .45; transform: scale(.94); }
-  .lazy-mid { position: relative; width: 100%; display: flex; justify-content: center; z-index: 2; }
-  .lazy-card { position: relative; max-width: 88vw; min-width: 58vw; padding: 16px 22px; border-radius: 24px; text-align: center;
+  .lazy-stage { position: relative; flex: 1; min-height: 0; }
+  .lazy-set { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+    padding: 4px 0 12px; will-change: transform, opacity; }
+  .lazy-pic { position: relative; flex: none; width: min(29vh, 62vw, 250px); height: min(29vh, 62vw, 250px); cursor: pointer;
+    will-change: transform, opacity; }
+  .lazy-frame { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; background: #fff; border: 4px solid rgba(255,255,255,.85);
+    box-shadow: 0 0 0 3px rgba(52,231,255,.25), 0 10px 26px rgba(0,0,0,.45); }
+  .lazy-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+  .lazy-halo { position: absolute; inset: -5px; border-radius: 30px; opacity: 0; pointer-events: none; will-change: opacity; }
+  .lazy-halo.aim { box-shadow: 0 0 0 4px #34e7ff, 0 0 30px 6px rgba(52,231,255,.7); }
+  .lazy-halo.gold { box-shadow: 0 0 0 5px #ffd34d, 0 0 38px 8px rgba(255,211,77,.85); }
+  .lazy-mid { position: relative; flex: none; width: 100%; display: flex; justify-content: center; z-index: 2; }
+  .lazy-card { position: relative; max-width: 88vw; min-width: 58vw; box-sizing: border-box; padding: 16px 22px; border-radius: 24px; text-align: center;
     background: linear-gradient(180deg, #3a1f86, #24125a); border: 3px solid rgba(255,79,216,.75);
-    box-shadow: 0 0 22px rgba(255,79,216,.45), 0 12px 28px rgba(0,0,0,.5); cursor: grab; will-change: transform; }
-  .lazy-card.in { animation: lazy-in .32s cubic-bezier(.3,1.6,.5,1); }
-  .lazy-card.fly { transition: transform .26s cubic-bezier(.5,0,.9,.6), opacity .26s ease; }
-  .lazy-card.back { transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
-  .lazy-card.shake { animation: lazy-shake .42s ease; border-color: rgba(255,120,120,.8); }
+    box-shadow: 0 0 22px rgba(255,79,216,.45), 0 12px 28px rgba(0,0,0,.5); cursor: grab; will-change: transform, opacity; }
+  .lazy-no { position: absolute; inset: -3px; border-radius: 24px; border: 3px solid #ff7a7a; box-shadow: 0 0 18px rgba(255,110,110,.6);
+    opacity: 0; pointer-events: none; }
   .lazy-word { font-weight: 900; font-size: 36px; line-height: 1.1; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
   .lazy-word.g-der { color: #7fa8ff; } .lazy-word.g-die { color: #ff7fb8; } .lazy-word.g-das { color: #3cc8b6; }
   .lazy-hint { position: absolute; left: 50%; width: 22px; margin-left: -11px; text-align: center; font-size: 16px; color: rgba(255,255,255,.45); line-height: 1; pointer-events: none; }
   .lazy-hint.up { top: -2px; } .lazy-hint.dn { bottom: -1px; }
-  .lazy-spark { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none; z-index: 5;
-    animation: lazy-spark .65s ease-out forwards; }
-  @keyframes lazy-in { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  @keyframes lazy-gulp { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
-  @keyframes lazy-glow { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.08); } }
+  .lazy-spark { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none; z-index: 5;
+    will-change: transform, opacity; }
   @keyframes lazy-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
-  @keyframes lazy-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-12px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
-  @keyframes lazy-spark { from { transform: translate(0,0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    .lazy-card.in, .lazy-pic.gulp, .lazy-pic.glow, .lazy-combo.bump { animation-duration: .01s; }
-    .lazy-card.shake { animation: none; }
+    .lazy-combo.bump { animation-duration: .01s; }
     .lazy-spark { display: none; }
   }`;
 
@@ -70,6 +66,26 @@
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+
+  // Easing curves, the same maths as CSS cubic-bezier().
+  function bezier(x1, y1, x2, y2) {
+    function b(u, a, c) { return 3 * a * u * (1 - u) * (1 - u) + 3 * c * u * u * (1 - u) + u * u * u; }
+    return function (t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      let lo = 0, hi = 1, u = t;
+      for (let i = 0; i < 22; i++) { u = (lo + hi) / 2; if (b(u, x1, x2) < t) lo = u; else hi = u; }
+      return b(u, y1, y2);
+    };
+  }
+  const EASE = {
+    line: function (t) { return t; },
+    out: bezier(0.22, 1, 0.36, 1),        // fast start, soft landing
+    glide: bezier(0.25, 0.8, 0.3, 1),     // the card gliding into its picture
+    inOut: bezier(0.55, 0, 0.45, 1),
+    spring: bezier(0.34, 1.56, 0.64, 1)   // a little overshoot, then settles
+  };
+  function mix(a, b, p) { return a + (b - a) * p; }
 
   // The 15 cards: each a word plus a wrong picture from another word; the right picture goes up or down at random.
   function makeDeck(words) {
@@ -99,38 +115,69 @@
     }
     words.forEach(function (w) { const im = new Image(); im.src = w.pic; });   // warm the pictures
 
-    // Layout: a slim bar on top, then picture / word / picture.
+    // Layout: a slim bar on top, then the stage with one "set" (picture / word / picture) per card.
     const hud = el('div', 'lazy-hud', wrap);
     const count = el('div', 'lazy-count', hud);
     const fill = el('div', 'lazy-fill', el('div', 'lazy-bar', hud));
     const combo = el('div', 'lazy-combo', hud);
     const stage = el('div', 'lazy-stage', wrap);
-    const picUp = el('div', 'lazy-pic', stage);
-    const imgUp = el('img', '', picUp);
-    const mid = el('div', 'lazy-mid', stage);
-    const picDn = el('div', 'lazy-pic', stage);
-    const imgDn = el('img', '', picDn);
-    imgUp.alt = imgDn.alt = '';
-    imgUp.draggable = imgDn.draggable = false;
 
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clock = window.lazyClock || function () { return performance.now(); };   // tests may step time by hand
+    const nextFrame = window.lazyFrame || function (fn) { return requestAnimationFrame(fn); };
     const deck = makeDeck(words);
     let at = -1, right = 0, streak = 0, best = 0, score = 0;
-    let card = null, busy = true, alive = true;
+    let cur = null, busy = true, alive = true;
     let talk = Promise.resolve();   // words are said one after another, never on top of each other
+    const decoded = {};             // card index -> promise that its two pictures are ready
 
     function gone() {
       if (alive && !document.body.contains(root)) { alive = false; window.removeEventListener('keydown', onKey); }
       return !alive;
     }
-    function later(fn, ms) { setTimeout(function () { if (!gone()) fn(); }, ms); }
-    // If the player is fast, words of cards already gone are skipped (only the last right answer is still said).
-    function say(id, idx, fresh) {
+    function say(id, idx) {
       talk = talk.then(function () {
-        if (gone() || idx < at - (fresh ? 0 : 1)) return;
+        if (gone() || idx !== at) return;   // a word of a card already gone is skipped
         return host.say(id);
       }).catch(function () {});
     }
+
+    // ---- The animation loop: tweens run on requestAnimationFrame and write only transform / opacity. ----
+    const tweens = [];
+    let raf = 0;
+    function kick() { if (!raf && alive) raf = nextFrame(frame); }
+    function tween(ms, fn, done, ease) {
+      const t = { t0: clock(), ms: Math.max(1, ms), fn: fn, done: done, ease: ease || EASE.line };
+      if (fn) fn(t.ease(0), 0);   // the first frame is drawn right away: no stale frame
+      tweens.push(t);
+      kick();
+      return t;
+    }
+    function wait(ms, done) { return tween(ms, null, done); }
+    function stop(t) { const i = tweens.indexOf(t); if (i >= 0) tweens.splice(i, 1); }
+    function frame() {
+      raf = 0;
+      if (gone()) return;
+      const now = clock();
+      if (drag && drag.dirty) dragPaint();
+      const list = tweens.slice();
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i];
+        if (tweens.indexOf(t) < 0) continue;
+        const p = Math.min(1, Math.max(0, (now - t.t0) / t.ms));
+        if (t.fn) t.fn(t.ease(p), p);
+        if (p >= 1) { stop(t); if (t.done) t.done(); }
+      }
+      if (tweens.length) kick();
+    }
+    // Every moving thing keeps its own x, y, scale, rotation and opacity.
+    function mover(node) { node.m = { x: 0, y: 0, s: 1, r: 0, o: 1 }; return node; }
+    function paint(node) {
+      const m = node.m;
+      node.style.transform = 'translate3d(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px,0) rotate(' + m.r.toFixed(2) + 'deg) scale(' + m.s.toFixed(4) + ')';
+      node.style.opacity = Math.max(0, Math.min(1, m.o)).toFixed(3);
+    }
+    function fade(node, o) { node.style.opacity = Math.max(0, Math.min(1, o)).toFixed(3); }
 
     function showCombo() {
       combo.textContent = '×' + streak;
@@ -142,20 +189,44 @@
       // The whole lagoon warms up with a long combo.
       wrap.style.boxShadow = streak >= 3 ? 'inset 0 0 ' + (10 + g * 5) + 'px rgba(182,255,60,' + Math.min(0.08 + g * 0.03, 0.4) + ')' : 'none';
     }
-
-    function next() {
-      at++;
+    function showCount() {
       count.textContent = Math.min(at + 1, CARDS) + '/' + CARDS;
-      fill.style.width = (at / CARDS * 100) + '%';
-      if (at >= CARDS) return finish();
-      const c = deck[at];
-      const upW = c.up ? c.w : c.wrong, dnW = c.up ? c.wrong : c.w;
-      picUp.classList.remove('gulp', 'glow', 'dim'); picDn.classList.remove('gulp', 'glow', 'dim');
-      imgUp.src = upW.pic; imgDn.src = dnW.pic;
-      picUp.style.transform = picDn.style.transform = '';
-      if (card) card.remove();
-      card = el('div', 'lazy-card in', mid);
-      card.dataset.id = c.w.id;
+      fill.style.transform = 'scaleX(' + Math.min(1, at / CARDS) + ')';
+    }
+
+    // The next card's pictures are loaded and decoded before it slides in, so nothing pops in late.
+    function preload(i) {
+      if (i >= CARDS || decoded[i]) return decoded[i];
+      const c = deck[i];
+      decoded[i] = Promise.all([c.w.pic, c.wrong.pic].map(function (src) {
+        const im = new Image();
+        im.src = src;
+        return im.decode ? im.decode().catch(function () {}) : new Promise(function (r) { im.onload = im.onerror = r; });
+      }));
+      return decoded[i];
+    }
+    function ready(i, ms) {   // waits for the pictures, but never longer than ms
+      return Promise.race([preload(i), new Promise(function (r) { setTimeout(r, ms); })]);
+    }
+
+    function makePic(parent, src) {
+      const p = mover(el('div', 'lazy-pic', parent));
+      const img = el('img', '', el('div', 'lazy-frame', p));
+      img.alt = ''; img.draggable = false; img.src = src;
+      p.aim = el('div', 'lazy-halo aim', p);
+      p.gold = el('div', 'lazy-halo gold', p);
+      return p;
+    }
+    // One set: picture above, the word card, picture below.
+    function makeSet(i) {
+      const c = deck[i];
+      const set = mover(el('div', 'lazy-set', stage));
+      set.m.o = 0; paint(set);
+      const pu = makePic(set, (c.up ? c.w : c.wrong).pic);
+      const mid = el('div', 'lazy-mid', set);
+      const pd = makePic(set, (c.up ? c.wrong : c.w).pic);
+      const card = mover(el('div', 'lazy-card', mid));
+      el('div', 'lazy-no', card);
       el('div', 'lazy-hint up', card).textContent = '⌃';
       const word = el('div', 'lazy-word' + (c.w.cls ? ' ' + c.w.cls : ''), card);
       word.textContent = c.w.text;
@@ -163,8 +234,50 @@
       // Long words shrink until they fit on the card.
       let fs = 36;
       while (fs > 18 && word.scrollWidth > card.clientWidth - 30) { fs -= 2; word.style.fontSize = fs + 'px'; }
-      say(c.w.id, at, true);
+      return { el: set, pu: pu, pd: pd, card: card, no: card.firstChild, c: c, i: i };
+    }
+
+    // The new set has landed: only now is the word said, and the player may swipe.
+    function settle() {
+      if (gone()) return;
       busy = false;
+      say(cur.c.w.id, at);
+      preload(at + 1);
+    }
+
+    // The whole set flows on: the old one drifts out in the swipe direction while the next one drifts in from the other side.
+    // dir: -1 = up, 1 = down.
+    function flow(dir) {
+      const old = cur;
+      at++;
+      showCount();
+      const D = still ? 0 : stage.clientHeight * 0.3;
+      const OUT = still ? 180 : 340, IN = still ? 200 : 380, GAP = still ? 0 : 70;
+      function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+      if (at >= CARDS) {
+        tween(OUT, function (p) { old.el.m.y = dir * D * p; old.el.m.o = 1 - p; paint(old.el); }, function () { old.el.remove(); finish(); }, EASE.inOut);
+        return;
+      }
+      ready(at, 400).then(function () {
+        if (gone()) return;
+        const nxt = makeSet(at);
+        nxt.el.m.y = -dir * D; paint(nxt.el);
+        tween(OUT, function (p, lin) {
+          old.el.m.y = dir * D * p;
+          old.el.m.o = 1 - smooth(lin / 0.8);   // hands over to the new set: one fades as the other appears, never an empty frame
+          old.el.m.s = mix(1, 0.95, p);
+          paint(old.el);
+        }, function () { old.el.remove(); }, EASE.inOut);
+        wait(GAP, function () {
+          cur = nxt;
+          tween(IN, function (p, lin) {
+            nxt.el.m.y = -dir * D * (1 - p);
+            nxt.el.m.o = still ? lin : smooth(lin / 0.7);
+            paint(nxt.el);
+            nxt.card.m.s = mix(0.9, 1, p); paint(nxt.card);
+          }, settle, EASE.out);
+        });
+      });
     }
 
     function sparks(x, y, colors) {
@@ -173,101 +286,140 @@
       for (let i = 0; i < 14; i++) {
         const s = el('div', 'lazy-spark', wrap);
         const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
-        s.style.left = (x - box.left) + 'px'; s.style.top = (y - box.top) + 'px';
+        const x0 = x - box.left, y0 = y - box.top;
         s.style.background = colors[i % colors.length];
-        s.style.setProperty('--dx', Math.cos(a) * d + 'px');
-        s.style.setProperty('--dy', Math.sin(a) * d + 'px');
-        setTimeout(function () { s.remove(); }, 700);
+        tween(620, function (p) {
+          s.style.transform = 'translate3d(' + (x0 + Math.cos(a) * d * p).toFixed(1) + 'px,' + (y0 + Math.sin(a) * d * p).toFixed(1) + 'px,0) scale(' + mix(1, 0.2, p).toFixed(3) + ')';
+          s.style.opacity = (1 - p).toFixed(3);
+        }, function () { s.remove(); }, EASE.out);
       }
+    }
+
+    // Pictures go back to rest (after a short swipe).
+    function picsRest(ms) {
+      [cur.pu, cur.pd].forEach(function (p) {
+        const s0 = p.m.s, o0 = p.m.o, a0 = +p.aim.style.opacity || 0;
+        tween(ms, function (q) { p.m.s = mix(s0, 1, q); p.m.o = mix(o0, 1, q); paint(p); fade(p.aim, mix(a0, 0, q)); }, null, EASE.out);
+      });
     }
 
     // The player chose up (true) or down (false).
     function choose(up) {
       if (busy || gone()) return;
       busy = true;
-      const c = deck[at];
-      const pic = up ? picUp : picDn, other = up ? picDn : picUp;
+      if (cur.snap) { stop(cur.snap); cur.snap = null; }
+      const c = cur.c, card = cur.card;
+      const pic = up ? cur.pu : cur.pd, other = up ? cur.pd : cur.pu;
+      const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
+      const ps0 = pic.m.s, os0 = other.m.s, oo0 = other.m.o, a0 = +pic.aim.style.opacity || 0;
       if (up === c.up) {
         right++; streak++; best = Math.max(best, streak);
         score += 10 + 2 * Math.min(streak - 1, 10);
         host.sfx('right');
-        say(c.w.id, at, false);
         host.credit(c.w.id, true);
-        // The card flies into its picture.
-        const pr = pic.getBoundingClientRect(), cr = card.getBoundingClientRect();
-        const dy = (pr.top + pr.height / 2) - (cr.top + cr.height / 2);
-        card.classList.remove('in', 'back');
-        card.classList.add('fly');
-        card.style.transform = 'translateY(' + dy + 'px) scale(.2)';
-        card.style.opacity = '0';
-        other.classList.add('dim');
         showCombo();
-        later(function () {
-          pic.classList.add('gulp');
-          sparks(pr.left + pr.width / 2, pr.top + pr.height / 2, ['#b6ff3c', '#34e7ff', '#ffd34d', '#ff4fd8']);
-          later(next, 140);
-        }, still ? 0 : 230);
+        // The card glides into its picture, shrinking and fading into it.
+        const pr = pic.getBoundingClientRect(), cr = card.getBoundingClientRect();
+        const ty = (pr.top + pr.height / 2) - (cr.top + cr.height / 2 - card.m.y);
+        const GLIDE = still ? 160 : 310;
+        tween(GLIDE, function (p, lin) {
+          card.m.x = mix(m0.x, 0, p); card.m.y = mix(m0.y, ty, p);
+          card.m.s = mix(m0.s, 0.22, p); card.m.r = mix(m0.r, 0, p);
+          card.m.o = still ? 1 - lin : 1 - Math.pow(lin, 2.2);
+          paint(card);
+          pic.m.s = mix(ps0, 1.05, p); paint(pic); fade(pic.aim, mix(a0, 1, p));
+          other.m.s = mix(os0, 0.96, p); other.m.o = mix(oo0, 0.55, p); paint(other);
+        }, function () {
+          // A soft pulse of the picture as the word lands in it, and the set flows on.
+          if (!still) sparks(pr.left + pr.width / 2, pr.top + pr.height / 2, ['#b6ff3c', '#34e7ff', '#ffd34d', '#ff4fd8']);
+          tween(still ? 1 : 300, function (p, lin) { pic.m.s = 1.05 + 0.07 * Math.sin(Math.PI * lin) - 0.03 * p; paint(pic); }, null, EASE.line);
+          wait(still ? 0 : 50, function () { flow(up ? -1 : 1); });
+        }, EASE.glide);
       } else {
         streak = 0;
         showCombo();
         host.sfx('wrong');
-        card.classList.remove('in', 'fly');
-        card.classList.add('back');
-        card.style.transform = '';
-        later(function () { card.classList.remove('back'); card.classList.add('shake'); }, 0);
-        const good = c.up ? picUp : picDn;
-        good.classList.add('glow');
-        pic.classList.add('dim');
-        later(next, 1000);
+        const good = c.up ? cur.pu : cur.pd;
+        // The card springs back home with one soft, fading sideways sway; the right picture glows.
+        tween(still ? 160 : 420, function (p) {
+          card.m.y = mix(m0.y, 0, p); card.m.s = mix(m0.s, 1, p); card.m.r = mix(m0.r, 0, p); paint(card);
+        }, null, still ? EASE.out : EASE.spring);
+        if (!still) tween(520, function (p, lin) { card.m.x = 13 * Math.sin(lin * Math.PI * 4) * Math.pow(1 - lin, 1.6); paint(card); }, null, EASE.line);
+        const po0 = pic.m.o, gs0 = good.m.s, go0 = good.m.o, ga0 = +good.aim.style.opacity || 0, no = cur.no;
+        tween(still ? 160 : 260, function (p) {
+          fade(no, p);
+          fade(pic.aim, mix(a0, 0, p));
+          pic.m.s = mix(ps0, 0.95, p); pic.m.o = mix(po0, 0.5, p); paint(pic);
+          good.m.s = mix(gs0, 1.06, p); good.m.o = mix(go0, 1, p); paint(good);
+          fade(good.aim, mix(ga0, 0, p)); fade(good.gold, p);
+        }, null, EASE.out);
+        wait(still ? 700 : 760, function () { flow(c.up ? -1 : 1); });
       }
     }
 
     function finish() {
       busy = true;
-      if (card) { card.remove(); card = null; }
-      fill.style.width = '100%';
-      const acc = right / CARDS;
-      const stars = acc >= 0.93 ? 3 : acc >= 0.73 ? 2 : acc >= 0.45 ? 1 : 0;
-      later(function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: stars }); }); }, 350);
+      cur = null;
+      showCount();
+      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: right / CARDS >= 0.93 ? 3 : right / CARDS >= 0.73 ? 2 : right / CARDS >= 0.45 ? 1 : 0 }); }); });
     }
 
-    // Drag: the card follows the finger up or down and snaps back unless flicked far or fast enough.
+    // ---- Drag: the card follows the finger 1:1 (soft resistance near the pictures); the aimed picture grows and lights up. ----
     let drag = null;
+    const FREE = 80, REACH = 110;   // px of free travel, then a soft stretch of up to REACH more
+    function stretch(d) {
+      const a = Math.abs(d);
+      if (a <= FREE) return d;
+      return Math.sign(d) * (FREE + REACH * (1 - Math.exp(-(a - FREE) / REACH)));
+    }
+    function dragPaint() {
+      drag.dirty = false;
+      const y = stretch(drag.dy);
+      const k = Math.max(-1, Math.min(1, y / 120));
+      const card = cur.card;
+      card.m.x = 0; card.m.y = y; card.m.r = k * 3; card.m.s = 1 - Math.abs(k) * 0.06; card.m.o = 1;
+      paint(card);
+      const ku = Math.max(0, -k), kd = Math.max(0, k);
+      cur.pu.m.s = 1 + ku * 0.08 - kd * 0.03; cur.pu.m.o = 1 - kd * 0.35; paint(cur.pu); fade(cur.pu.aim, ku);
+      cur.pd.m.s = 1 + kd * 0.08 - ku * 0.03; cur.pd.m.o = 1 - ku * 0.35; paint(cur.pd); fade(cur.pd.aim, kd);
+    }
     function onDown(e) {
-      if (busy || !card || (e.button !== undefined && e.button > 0)) return;
-      drag = { y0: e.clientY, x0: e.clientX, dy: 0, t: performance.now(), vy: 0, ly: e.clientY, lt: performance.now(), target: e.target };
-      card.classList.remove('in', 'back');
+      if (busy || !cur || drag || (e.button !== undefined && e.button > 0)) return;
+      if (cur.snap) { stop(cur.snap); cur.snap = null; }
+      const now = clock();
+      // Grabbing a card that is still springing back starts from where it is.
+      drag = { y0: e.clientY - cur.card.m.y, x0: e.clientX, py: e.clientY, dy: cur.card.m.y, vy: 0, ly: e.clientY, lt: now, moved: 0, target: e.target, dirty: false };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     }
     function onMove(e) {
       if (!drag || busy) return;
-      const now = performance.now();
+      const now = clock();
       drag.dy = e.clientY - drag.y0;
-      if (now > drag.lt) { drag.vy = (e.clientY - drag.ly) / (now - drag.lt); drag.ly = e.clientY; drag.lt = now; }
-      const k = Math.max(-1, Math.min(1, drag.dy / 140));
-      card.style.transform = 'translateY(' + drag.dy + 'px) rotate(' + (k * 3) + 'deg) scale(' + (1 - Math.abs(k) * 0.08) + ')';
-      picUp.style.transform = 'scale(' + (1 + Math.max(0, -k) * 0.08) + ')';
-      picDn.style.transform = 'scale(' + (1 + Math.max(0, k) * 0.08) + ')';
+      drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.py) + Math.abs(e.clientX - drag.x0));
+      if (now > drag.lt) { drag.vy = drag.vy * 0.4 + 0.6 * (e.clientY - drag.ly) / (now - drag.lt); drag.ly = e.clientY; drag.lt = now; }
+      drag.dirty = true;
+      kick();
     }
-    function onUp(e) {
+    function onUp() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       const d = drag; drag = null;
-      if (!d || busy) return;
-      picUp.style.transform = picDn.style.transform = '';
-      const moved = Math.abs(d.dy) + Math.abs(e.clientX - d.x0);
-      if (moved < 10) {   // a tap: on a picture chooses it
-        if (picUp.contains(d.target)) return choose(true);
-        if (picDn.contains(d.target)) return choose(false);
-        card.style.transform = '';
-        return;
+      if (!d || busy || !cur) return;
+      if (d.moved < 10) {   // a tap: on a picture chooses it
+        if (cur.pu.contains(d.target)) return choose(true);
+        if (cur.pd.contains(d.target)) return choose(false);
       }
       if (Math.abs(d.dy) > 70 || (Math.abs(d.vy) > 0.5 && Math.abs(d.dy) > 20)) return choose(d.dy < 0);
-      card.classList.add('back');
-      card.style.transform = '';
+      // Too short: the card springs home.
+      const card = cur.card, m0 = { y: card.m.y, s: card.m.s, r: card.m.r };
+      const ms = still ? 160 : 420;
+      cur.snap = tween(ms, function (p) {
+        card.m.y = mix(m0.y, 0, p); card.m.s = mix(m0.s, 1, p); card.m.r = mix(m0.r, 0, p); paint(card);
+      }, null, still ? EASE.out : EASE.spring);
+      picsRest(still ? 160 : 300);
     }
     function onKey(e) {
       if (gone()) return;
@@ -276,9 +428,21 @@
     }
     stage.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey);
+    if (window.lazyTest) window.lazyGame = { state: function () { return { at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card }; } };
 
+    // The first card rises softly into place.
     showCombo();
-    next();
+    at = 0;
+    showCount();
+    ready(0, 500).then(function () {
+      if (gone()) return;
+      cur = makeSet(0);
+      cur.el.m.y = still ? 0 : 24; paint(cur.el);
+      tween(still ? 200 : 420, function (p, lin) {
+        cur.el.m.y = (still ? 0 : 24) * (1 - p); cur.el.m.o = Math.min(1, lin * 1.5); paint(cur.el);
+        cur.card.m.s = mix(0.9, 1, p); paint(cur.card);
+      }, settle, EASE.out);
+    });
   }
 
   (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start };

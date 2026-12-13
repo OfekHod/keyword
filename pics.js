@@ -45,7 +45,71 @@
     { f: 'b39_handshake', tags: ["man", "woman", "hello", "bicycle", "meet", "door", "wall"] },
     { f: 'b40_crossroads', tags: ["woman", "map", "sign", "road", "tourist", "hat", "mountain"] },
     { f: 'b41_classroom', tags: ["teacher", "school", "class", "students", "board", "desk", "speak", "window", "children"] },
-    { f: 'b42_friends_hug', tags: ["friend", "woman", "door", "flower", "bag", "come", "lamp", "house"] }
+    { f: 'b42_friends_hug', tags: ["friend", "woman", "door", "flower", "bag", "come", "lamp", "house"] },
+    { f: 'c01_face', tags: ["face", "eye", "nose", "mouth", "ear", "hair", "tooth", "boy", "head"] },
+    { f: 'c02_hand', tags: ["hand", "finger", "ring"] },
+    { f: 'c03_feet_beach', tags: ["beach", "sea", "island", "man", "leg", "foot", "sky", "cloud"] },
+    { f: 'c04_doctor_sick', tags: ["doctor", "sick", "girl", "bed", "fever", "woman"] },
+    { f: 'c05_clothes_rack', tags: ["clothing", "trousers", "shirt", "skirt", "jacket"] },
+    { f: 'c06_shoes_shelf', tags: ["shoe", "boot", "cap", "shelf", "plant"] },
+    { f: 'c07_coat_hallway', tags: ["man", "coat", "scarf", "sweater", "umbrella", "door"] },
+    { f: 'c08_glasses_newspaper', tags: ["glasses", "newspaper", "radio", "armchair", "old", "man", "read"] },
+    { f: 'c09_colours_street', tags: ["car", "house", "tree", "cat", "blue", "white", "green", "black", "roof"] },
+    { f: 'c10_get_up', tags: ["man", "bed", "clock", "morning", "get up", "window", "pillow"] },
+    { f: 'c11_mop_floor', tags: ["man", "clean", "kitchen", "fridge", "stove", "cupboard"] },
+    { f: 'c12_repair_bike', tags: ["man", "repair", "bicycle", "garage", "house"] },
+    { f: 'c13_lie_grass_book', tags: ["woman", "lie", "book", "read", "grass", "tree", "park"] },
+    { f: 'c14_birthday', tags: ["birthday", "cake", "girl", "present", "balloon", "party", "happy"] },
+    { f: 'c15_full_empty', tags: ["juice", "glass", "orange"] },
+    { f: 'c16_dirty_clean_dog', tags: ["dog", "white", "brown", "bathe", "garden"] },
+    { f: 'c17_restaurant', tags: ["restaurant", "waiter", "menu", "plate", "knife", "fork", "spoon", "wine", "glass", "table", "chair"] },
+    { f: 'c18_breakfast', tags: ["breakfast", "bread roll", "butter", "juice", "egg", "coffee", "cup", "knife"] },
+    { f: 'c19_meat_potatoes', tags: ["meat", "salad", "plate"] },
+    { f: 'c20_fish_rice', tags: ["fish", "rice", "lemon", "plate"] },
+    { f: 'c21_barbecue', tags: ["barbecue", "sausage", "man", "tree"] },
+    { f: 'c22_noodles', tags: ["boy", "noodle", "eat", "bowl", "glass", "water", "child"] },
+    { f: 'c23_fruits', tags: ["pear", "orange", "lemon", "strawberry", "fruit"] },
+    { f: 'c24_vegetables', tags: ["tomato", "onion", "cucumber", "carrot", "vegetables"] },
+    { f: 'c25_kitchen_cook', tags: ["kitchen", "fridge", "stove", "cupboard", "pot", "woman", "cook", "plant"] },
+    { f: 'c26_living_tv', tags: ["television", "shelf", "book", "picture", "sofa", "family", "living room", "watch tv", "window", "plant"] },
+    { f: 'c27_laundry', tags: ["washing machine", "laundry", "woman", "basket", "clock", "hang", "clothing", "t-shirt", "plant"] },
+    { f: 'c28_cinema', tags: ["cinema", "film", "ship", "sea", "man", "woman"] },
+    { f: 'c29_football', tags: ["football", "ball", "boy", "girl", "play", "grass", "children"] },
+    { f: 'c30_swimming_pool', tags: ["swimming pool", "swim", "children", "boy", "water"] },
+    { f: 'c31_dance', tags: ["dance", "man", "woman", "dress", "night", "party", "music"] },
+    { f: 'c33_hike', tags: ["hike", "mountain", "forest", "lake", "backpack", "tree", "walk"] },
+    { f: 'c34_museum', tags: ["museum", "picture", "flower", "woman", "girl", "child"] },
+    { f: 'c35_theater', tags: ["theater", "king", "princess"] },
+    { f: 'c36_key_door', tags: ["key", "door", "hand", "plant"] },
+    { f: 'c37_stairs_groceries', tags: ["woman", "stairs", "groceries", "bag", "window"] },
+    { f: 'c38_balcony', tags: ["balcony", "man", "flower", "chair", "city", "plant", "table"] },
+    { f: 'c39_hotel_reception', tags: ["reception", "hotel", "woman", "suitcase", "guest"] },
+    { f: 'c40_airport', tags: ["airport", "plane", "suitcase", "luggage", "window", "woman", "man"] },
+    { f: 'c41_supermarket', tags: ["supermarket", "man", "fruit", "vegetables", "shelf", "bottle"] },
+    { f: 'c42_checkout', tags: ["checkout", "credit card", "customer", "woman", "pay", "vegetables"] },
+    { f: 'c43_church_square', tags: ["church", "square", "bird", "house", "sky"] },
+    { f: 'c44_police', tags: ["police officer", "police", "car", "city", "man"] },
+    { f: 'c45_bakery', tags: ["bakery", "bread", "baker", "man", "woman", "customer"] },
+    { f: 'c46_traffic_light', tags: ["traffic light", "car", "street", "woman", "boy", "tree"] },
+    { f: 'c47_bridge_river', tags: ["bridge", "river", "boat", "tree", "house"] },
+    { f: 'c48_library', tags: ["library", "book", "girl", "lamp", "read", "shelf", "pupil"] },
+    { f: 'c49_homework', tags: ["homework", "boy", "pencil", "notebook", "book", "write", "desk", "pupil", "cup"] },
+    { f: 'c50_forest_lake', tags: ["forest", "lake", "animal", "tree", "mountain", "water"] },
+    { f: 'c51_campfire', tags: ["fire", "tent", "night", "forest", "star", "tree"] },
+    { f: 'c52_ship_sea', tags: ["ship", "sea", "bird", "sky", "cloud"] },
+    { f: 'c53_tram', tags: ["tram", "city", "street", "tree"] },
+    { f: 'c54_truck_highway', tags: ["truck", "highway", "car", "road"] },
+    { f: 'c55_windy_kite', tags: ["wind", "kite", "boy", "tree", "scarf"] },
+    { f: 'c56_spring_park', tags: ["spring", "tree", "flower", "bird", "woman", "park"] },
+    { f: 'c57_hot_summer', tags: ["hot", "summer", "beach", "sun", "sea", "children", "family", "ice cream", "woman"] },
+    { f: 'c58_chef_cook', tags: ["cook", "pot", "kitchen", "stove", "man", "vegetables"] },
+    { f: 'c59_office', tags: ["office", "computer", "printer", "colleague", "woman", "man", "plant", "work"] },
+    { f: 'c60_wedding', tags: ["wedding", "marry", "suit", "dress", "flower", "guest", "man", "woman"] },
+    { f: 'c61_camera_photo', tags: ["camera", "photo", "photograph", "castle", "woman", "backpack", "bench", "hill"] },
+    { f: 'c62_write_letter', tags: ["write", "old", "woman", "glasses", "lamp", "cup", "desk", "paper"] },
+    { f: 'c63_happy_sad', tags: ["sad", "cry", "boy", "girl", "sofa", "car", "children"] },
+    { f: 'c64_listen_music', tags: ["listen", "music", "guitar", "phone", "boy", "bed", "teenager"] },
+    { f: 'c65_bus_stop_wait', tags: ["bus", "stop", "wait", "sit", "stand", "bench", "man", "old", "street", "tree"] }
   ];
   // </pics>
 
@@ -202,6 +266,14 @@
   // A meaning as it is compared: lower case, "to " and articles off, (notes) off, one spelling (grey, gray)
   const SAME = { grey: 'gray', neighbour: 'neighbor', colour: 'color', children: 'child', people: 'person', telephone: 'phone', 'mobile phone': 'phone', 'cell phone': 'phone' };
   const NOT = { Star: 1 };   // German der Star is a celebrity (a star in the sky is der Stern)
+  // Words whose English matches a single picture's but means something else: time as an occasion (not a clock), his (not hi),
+  // right as correct or a legal right, a little as an amount (not small), a bathroom (the picture is a toilet), a country as a nation
+  // (the picture is countryside), home as homeland or homeward, to go, to play an instrument, a doctor's title, a meat dish
+  const NOT_SINGLE = {};
+  ('Mal|Heimat|Land|Bad|ein bisschen|פעם|שלו|נכון|קצת|מעט|חדר אמבטיה|מדינה|ארץ|הביתה|לנגן|דוקטור|בשרי|vez|su|poco|un poco|baño|país|ir|' +
+   'του|δικαίωμα|λίγο|λίγος|μπάνιο|χώρα|πάω|раз|право|мало|немного|ванная|страна|домой|jego|mało|trochę|łazienka|kraj')
+    .split('|').forEach(function (x) { NOT_SINGLE[x] = 1; });
+  NOT['działać'] = 1;   // Polish: to work, as a machine does (the picture shows people at work)
   function norm(s) {
     s = String(s).toLowerCase().replace(/\s*\([^)]*\)/g, ' ').replace(/^\s*(to|the|a|an)\s+/, '').replace(/\s+/g, ' ').trim();
     return SAME[s] || s;
@@ -213,19 +285,22 @@
     return out;
   }
   // The main sense of a word: its first meaning, split where it gives two (a, b / c). A verb is told by its "to ".
+  // The English meanings of a word: its en, or in the English course for German speakers (en is German there) its ens.
+  function ens(w) { return w.ens || w.en || []; }
   function senses(w) {
-    const first = String(w.en[0] || '');
+    const first = String(ens(w)[0] || '');
     // a note that makes it another thing than the pictures show: to go by car, a cold you catch, hello on the phone, glass the material, old of a thing
     if (NOT[w.id] || /\((by vehicle|illness|[^)]*phone|material|things?\b)/.test(first)) return { list: [], verb: /^\s*to\s/i.test(first) };
     return { list: first.split(/[,/]/).map(norm).filter(Boolean), verb: /^\s*to\s/i.test(first) };
   }
-  const VERBS = { eat: 1, drink: 1, talk: 1, speak: 1, pay: 1, buy: 1, go: 1, walk: 1, sleep: 1, work: 1, meet: 1, come: 1 };
+  const VERBS = { eat: 1, drink: 1, talk: 1, speak: 1, pay: 1, buy: 1, go: 1, walk: 1, sleep: 1, work: 1, meet: 1, come: 1,
+    read: 1, write: 1, swim: 1, dance: 1, play: 1, hike: 1, wait: 1, sit: 1, stand: 1, lie: 1, 'get up': 1, clean: 1, repair: 1, marry: 1, listen: 1, cry: 1, hang: 1, photograph: 1, bathe: 1, 'watch tv': 1 };
   // tag -> the ids of the words that show it; and every word's meanings (all of them), to keep wrong chips away from the picture
   function map(words) {
     const byTag = {}, want = {};
     KW_PICS.forEach(function (p) { p.tags.forEach(function (t) { const k = norm(t), l = want[k] || (want[k] = []); if (l.indexOf(t) < 0) l.push(t); }); });
     words.forEach(function (w) {
-      if (!w.en || !w.en.length) return;
+      if (!ens(w).length) return;
       const s = senses(w);
       s.list.forEach(function (m) {
         forms(m).forEach(function (f) {
@@ -242,7 +317,7 @@
   // Every meaning of a word (not only the main one), as compared: a wrong chip must not mean anything in the picture
   function allMeanings(w) {
     const out = [];
-    (w.en || []).forEach(function (e) { String(e).split(/[,/]/).forEach(function (m) { m = norm(m); if (m) out.push.apply(out, forms(m)); }); });
+    ens(w).forEach(function (e) { String(e).split(/[,/]/).forEach(function (m) { m = norm(m); if (m) out.push.apply(out, forms(m)); }); });
     return out;
   }
   // A single picture -> the ids of the words that are it, by their main English meaning (a doing to a verb, a thing to a noun)
@@ -250,7 +325,7 @@
     const want = {}, out = {};
     KW_SINGLES.forEach(function (p) { p.en.forEach(function (e) { const k = norm(e); (want[k] = want[k] || []).push(p); }); });
     words.forEach(function (w) {
-      if (!w.en || !w.en.length || w.fn) return;
+      if (!ens(w).length || w.fn || NOT_SINGLE[w.id]) return;
       const s = senses(w);
       s.list.forEach(function (m) {
         forms(m).forEach(function (f) {

@@ -208,6 +208,20 @@
     // Arcade Isles games
     'score': 'Punkte', 'moves': 'Züge', 'Moves': 'Züge', 'WORD CRUSH': 'WORT-CRUSH', 'Word Crush': 'Wort-Crush', 'Combo x2!': 'Kombo x2!', 'Combo x3!!': 'Kombo x3!!', 'WOW x4!!!': 'WOW x4!!!',
     'Meet a few more words first, then come back to the lagoon.': 'Lerne erst noch ein paar Wörter kennen und komm dann zurück zur Lagune.',
+    // the arcade's host (app.js) and its islets on the map
+    'Flip two cards: find each word and its picture.': 'Deck zwei Karten auf: Finde jedes Wort und sein Bild.',
+    'Swap pictures to line up three of a word. Pop!': 'Tausch Bilder, bis drei gleiche in einer Reihe sind. Plopp!',
+    'One word at a time: swipe it to its picture.': 'Ein Wort nach dem anderen: Wisch es zu seinem Bild.',
+    'Good try!': 'Guter Versuch!', 'Nice!': 'Schön!', 'Score {n}': '{n} Punkte', 'New best!': 'Neuer Rekord!',
+    'Play again': 'Nochmal spielen', 'Back to the map': 'Zurück zur Karte', 'This game could not start.': 'Dieses Spiel konnte nicht starten.',
+    // sentence ordering cards (the English course has them too)
+    'Sentences · {a}/{b} · {k}': 'Sätze · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'Sätze geschafft · {a} von {b} richtig.',
+    ' · {n} slips': ' · {n} Fehler', ' · {n} slip': ' · {n} Fehler', '✓ Done': '✓ Geschafft', '✓ Also possible{s}, but this sentence says:': '✓ Geht auch{s}, aber dieser Satz heißt:',
+    'It comes again in this round.': 'Er kommt in dieser Runde nochmal.', 'order': 'ordnen',
+    'Put the words in the order you hear them': 'Ordne die Wörter so, wie du sie hörst', 'Put the German words in order': 'Ordne die {La}en Wörter',
+    'Arcade Isles': 'Spiele-Inseln', 'Close the game': 'Spiel schließen', 'Arcade Isles · a mini-game': 'Spiele-Inseln · ein Minispiel', '{n} of 3 stars': '{n} von 3 Sternen',
+    'Coming soon': 'Kommt bald', 'Not played yet': 'Noch nicht gespielt', 'soon': 'bald', 'Play ▶': 'Spielen ▶',
+    'Your best · played {n} time': 'Dein Bestes · {n}-mal gespielt', 'Your best · played {n} times': 'Dein Bestes · {n}-mal gespielt',
     'Lazy Lagoon': 'Faule Lagune', 'Memory Cove': 'Memory-Bucht', 'Perfect!': 'Perfekt!', 'Great!': 'Super!', 'Done!': 'Geschafft!',
     // the beginner's steps (starter.js)
     'Step 1 · People': 'Schritt 1 · Leute', 'Step 2 · Travel words': 'Schritt 2 · Reisewörter', 'Step 3 · First sentences': 'Schritt 3 · Erste Sätze',
