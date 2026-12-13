@@ -3037,6 +3037,17 @@
     } catch (e) { /* no sound */ }
   }
   function sortDone() {
+    if (current.sort.match) {   // a group's matching: done, on to its cards
+      if (data.group) data.group.matched = true;
+      save();
+      chime();
+      mode = 'sorted';
+      setSub('All matched ✓');
+      $('sub').className = 'sub gold';
+      $('card').classList.add('is-correct');
+      goLabel('next');
+      return;
+    }
     const s = current.sort, st = vsortOf(s.id), allowed = /^tense3/.test(s.kind) && !/\./.test(s.kind) ? 2 : 1, tag = s.id + '|' + s.kind;
     const pass = s.miss <= allowed;
     let line;
@@ -3159,67 +3170,50 @@
     const t = groupTarget(info.kind), fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
   }
-  // ---- a group's opening: its words matched to their meanings (a soft first look, no score)
+  // ---- a group's opening: its words sorted into boxes named by their meanings (the tense board: drag, or tap then tap); no score
   function showMatch(info) {
     const ws = info.words.map(function (id) { return byId[id]; }).filter(Boolean);
     const en = function (w) {   // its meaning; two when both are short (la estación: season, station)
       const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); });
-      return m.length > 1 && (m[0] + ', ' + m[1]).length <= 18 ? m[0] + ', ' + m[1] : m[0];
+      return m.length > 1 && (m[0] + ', ' + m[1]).length <= 15 ? m[0] + ', ' + m[1] : m[0];   // one line in its box
     };
+    const shuffle = function (a2) { return a2.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
     slideCard(); setCard('is-sort'); $('feedback').hidden = true;
-    mode = 'match';
-    current = { match: true, word: null };
-    $('label').textContent = info.title + ' · match the pairs';
+    mode = 'sort';
     flag('de');
-    $('prompt').textContent = 'Match each word to its meaning';
+    $('label').textContent = info.title + ' · match the pairs';
+    $('prompt').textContent = 'Put each word on its meaning';
     $('prompt').classList.remove('listening', 'sentence');
-    setSub('Tap a word, then its meaning');
+    setSub('Drag a word onto its meaning, or tap one, then the other');
     $('sub').className = 'sub';
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
-    const box = $('verbSort'), grid = el('div', 'mt-grid'), left = el('div', 'mt-col'), right = el('div', 'mt-col');
+    const box = $('verbSort'), tiles = el('div', 'vs-tiles'), bins = el('div', 'vs-bins people');
     box.textContent = '';
-    grid.appendChild(left); grid.appendChild(right);
-    box.appendChild(grid);
-    let pick = null, left2 = ws.length;
-    const shuffle = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (a2, b) { return a2[0] - b[0]; }).map(function (x) { return x[1]; }); };
-    const tryPair = function (a, b) {
-      if (a.dataset.side === b.dataset.side) return false;
-      if (a.dataset.id === b.dataset.id || (a.dataset.side === 'en' ? a : b).textContent === en(byId[(a.dataset.side === 'en' ? b : a).dataset.id])) {
-        [a, b].forEach(function (x) { x.classList.remove('sel'); x.classList.add('ok'); x.disabled = true; });
-        if (a.dataset.side !== 'en') say(byId[a.dataset.id]); else say(byId[b.dataset.id]);
-        if (--left2 === 0) {
-          chime();
-          data.group.matched = true;
-          save();
-          setSub('All matched ✓');
-          setTimeout(function () { if (mode === 'match') next(); }, 900);
-        }
-      } else {
-        [a, b].forEach(function (x) { x.classList.remove('sel'); shake(x); });
-      }
-      return true;
-    };
-    const make = function (w, side) {
-      const b = el('button', 'vs-tile mt-item', side === 'en' ? en(w) : E.display(w));
-      b.type = 'button';
-      b.dir = 'auto';
-      b.dataset.id = w.id;
-      b.dataset.side = side;
-      b.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (mode !== 'match' || b.disabled) return;
-        if (pick === b) { b.classList.remove('sel'); pick = null; return; }
-        if (pick && tryPair(pick, b)) { pick = null; return; }
-        if (pick) pick.classList.remove('sel');
-        pick = b; b.classList.add('sel');
-        if (side !== 'en') say(w);
-      });
-      return b;
-    };
-    shuffle(ws).forEach(function (w) { left.appendChild(make(w, 'de')); });
-    shuffle(ws).forEach(function (w) { right.appendChild(make(w, 'en')); });
+    box.appendChild(tiles);
+    box.appendChild(bins);
+    const items = shuffle(ws.map(function (w) { return { text: E.display(w), ok: [], w: w }; }));
+    const places = shuffle(ws.map(function (w) { return { key: E.display(w), name: en(w) }; }));
+    current = { sort: { id: null, kind: 'match', match: true, miss: 0, left: items.length, pick: null, places: places, items: items }, word: null };
+    places.forEach(function (pl, k) {
+      const b = el('div', 'vs-bin');
+      b.dataset.k = k;   // a dragged word finds its box by this
+      b.appendChild(el('span', 'vs-name', pl.name));
+      b.appendChild(el('div', 'vs-in'));
+      pl.node = b;
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (current.sort && current.sort.pick) sortPlace(current.sort.pick, pl); });
+      bins.appendChild(b);
+    });
+    items.forEach(function (it) {
+      const t = el('button', 'vs-tile', it.text);
+      t.type = 'button';
+      t.dir = 'auto';
+      it.node = t;
+      sortDrag(t, it);
+      t.addEventListener('click', function () { if (!it.done) say(it.w); });
+      tiles.appendChild(t);
+    });
     box.hidden = false;
     document.body.classList.add('sorting');
     goLabel('skip');
@@ -5111,10 +5105,11 @@
     else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
     else if (mode === 'tiles') next();   // the sentence's tiles are skipped
-    else if (mode === 'match') { if (data.group) data.group.matched = true; next(); }   // the matching is skipped
+
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
+    else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
@@ -5122,7 +5117,7 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || mode === 'match') return 'Skip';
+    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles') return 'Skip';
     return guessing() ? 'Guess' : 'Continue';
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right
