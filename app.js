@@ -269,7 +269,9 @@
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
       out.ss = obj(saved.ss);
-      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0 };
+      if (Array.isArray(saved.heard)) { out.heard = saved.heard.filter(function (x) { return typeof x === 'string'; }); out.heardAt = +saved.heardAt || 0; }
+      if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
+      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
@@ -1281,6 +1283,7 @@
   });
   window.kwArt = function () { return JSON.stringify(data.art.due) + ' q' + data.state.q; };
   function next() {
+    $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
     $('groupCard').hidden = true;
     $('verbSort').hidden = true;
@@ -1294,6 +1297,7 @@
     closePreview();
     if (data.group && groupStep()) { renderStats(); return; }
     if (starterStep()) { renderStats(); return; }
+    if (heardStep()) { renderStats(); return; }
     const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode) : [];
     if (added.length) data.mom.valve = 0;
     flash = added.length && data.state.q > 0 ? added.length + ' new words added.' : '';
@@ -2640,9 +2644,9 @@
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
-    const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram;   // the beginner's steps guide like struggle mode
+    const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram && !current.noFade;   // the beginner's steps guide like struggle mode
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
-    const fade = on && (current.longFade || (!current.gram && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
+    const fade = on && (current.longFade || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     const fadeWas = !!kbFade.on;
     kbFade(fade);
     if (fadeWas !== !!kbFade.on) kbGray();   // the grey of wrong letters goes (or comes back) at once
@@ -3139,8 +3143,11 @@
           cards.push({ id: w, dir: d, v: Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
         });
       });
-      if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, then typed
-        ['tile', 'write'].forEach(function (part) { cards.push({ id: 'ss' + i, ss: i, part: part, dir: 'e2d', v: ssDone(id, i, part) ? t : ssPart(id, i, part).r ? t / 2 : 0 }); });
+      if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, typed, then (from step 4) understood by ear
+        ['tile', 'write'].concat(g.listen ? ['listen'] : []).forEach(function (part) { cards.push({ id: 'ss' + i, ss: String(i), part: part, dir: 'e2d', v: ssDone(id, i, part) ? t : ssPart(id, i, part).r ? t / 2 : 0 }); });
+      });
+      if (g.qa) g.qa.forEach(function (qa, j) {   // a question heard, answered from tiles
+        cards.push({ id: 'qa' + j, ss: 'q' + j, part: 'reply', dir: 'e2d', v: ssDone(id, 'q' + j, 'reply') ? t : ssPart(id, 'q' + j, 'reply').r ? t / 2 : 0 });
       });
       title = g.name;
       size = words.length + ' words' + (g.sents ? ' · ' + g.sents.length + ' sentences' : '');
@@ -3152,44 +3159,79 @@
     const t = groupTarget(info.kind), fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
   }
-  // ---- a beginner's sentence: tiles in the right order, or the whole sentence typed
-  function ssText(gid, i) { return groupById[gid].sents[i]; }
+  // ---- a beginner's sentence: tiles in the right order, the whole sentence typed, heard and understood, or a question heard and answered
+  function ssText(gid, i) {
+    const t = groupById[gid].sents[+i], me = data.me && data.me.name;
+    if (!me || gid !== 'starter7' || +i !== 0) return t;
+    return [t[0].replace(/\S+(?=[.!]?$)/, me + (/[.!]$/.test(t[0]) ? t[0].slice(-1) : '')), t[1].replace(/\b[A-Z][a-z]+(?=\.?$)/, me)];   // "My name is …" with the player's own name
+  }
   function ssTokens(text) { return text.replace(/[¿?¡!;.,]/g, '').trim().split(/\s+/); }
   function ssPlain(text) { return lo(text).replace(/[¿?¡!;.,·'"]/g, '').replace(/\s+/g, ' ').trim(); }
-  function ssResult(gid, i, part, right, text) {
+  function ssSay(text) {   // the sentence's recording, or the device's voice
+    const url = 'audio-sent/' + (FL === 'de' ? '' : FL + '-') + sentKey(text) + '.mp3';
+    if (data.muted && !voiceOn()) return Promise.resolve(false);
+    return playUrl(url).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+  }
+  // English typed for a sentence heard: right when most of its words are there (articles and contractions aside)
+  function enWords(text) {
+    return String(text).toLowerCase().replace(/[’`]/g, "'").replace(/\bi'm\b/g, 'i am').replace(/\bit's\b/g, 'it is').replace(/\bi'd\b/g, 'i would').replace(/\bdon't\b/g, 'do not')
+      .replace(/\bwhat's\b/g, 'what is').replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(function (w) { return w && !/^(a|an|the|please)$/.test(w); });
+  }
+  function enClose(typed, want) {
+    const t = enWords(typed), w = enWords(want);
+    if (!w.length) return false;
+    let hit = 0;
+    w.forEach(function (x) { if (t.some(function (y) { return y === x || (x.length > 3 && editDistance(x, y) <= 1); })) hit++; });
+    return hit / w.length >= 0.75 && t.length <= w.length + 3;
+  }
+  const SS_NEXT = { write: 'tile', listen: 'write' };   // a part comes once the one before it is done, two other cards later
+  function ssReady(gid, c) {
+    if (c.ss === undefined || c.part === 'tile') return 1;
+    const g = groupById[gid];
+    if (c.part === 'reply') return ssDone(gid, String(g.qa[+c.ss.slice(1)][1]), 'tile') ? 1 : 0;
+    const before = SS_NEXT[c.part];
+    if (!ssDone(gid, c.ss, before)) return 0;
+    return data.group.n - ssPart(gid, c.ss, before).at >= 3 ? 1 : 0.5;   // 0.5: done, but only just
+  }
+  function ssResult(gid, i, part, right, text, extra) {
     const p = ssPart(gid, i, part);
     p.w = (p.w || 0) + 1;   // times asked
     if (right) p.r++; else { p.m = 1; p.r = 0; }
+    if (right) p.at = data.group ? data.group.n || 0 : 0;
     if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
-    if (right && part === 'tile') p.at = data.group ? data.group.n || 0 : 0;
     mode = 'sorted';
     if (right) chime(); else nope();
     setSub('');   // the result on the card itself: the sentence, green
     $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
     $('sub').appendChild(el('span', 'ss-v', right ? '✓ Right' : '✗ Not quite · it is'));
     $('sub').appendChild(el('span', 'ss-right', text));
-    sayText(text, FL === 'de' ? 'de' : FL);
+    if (extra) $('sub').appendChild(el('span', 'ss-en', extra));
     goLabel('next');
     goSync();
     save();
     renderStats();
   }
-  function showTiles(gid, i) {
-    const t = ssText(gid, i), words = ssTokens(t[0]);
-    mode = 'tiles';
-    current = { ss: { gid: gid, i: i, part: 'tile', text: t[0] }, word: null, dir: 'e2d' };
-    setCard('is-sort');
-    flag('en');
-    $('label').textContent = groupById[gid].name + ' · build the sentence';
-    $('prompt').textContent = t[1];
-    setSub('Tap the words in order');
-    $('sub').className = 'sub';
+  function ssCard(gid, cls, label) {
+    setCard(cls); $('feedback').hidden = true;
+    $('label').textContent = groupById[gid].name + ' · ' + label;
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
-    // the words of the sentence and two others from the step's sentences, shuffled
-    const pool = [];
-    groupById[gid].sents.forEach(function (x, k) { if (k !== i) ssTokens(x[0]).forEach(function (w) { if (words.indexOf(w) < 0 && pool.indexOf(w) < 0) pool.push(w); }); });
+    $('prompt').classList.remove('listening', 'sentence');
+    $('prompt').title = '';
+  }
+  // the prompt as a speaker: tapped, the sentence is heard again
+  function ssEar(text) {
+    $('prompt').textContent = '🔊';
+    $('prompt').classList.add('listening');
+    $('prompt').title = 'Play it again';
+    $('prompt').onclick = function (e) { e.stopPropagation(); ssSay(text); };
+    setTimeout(function () { ssSay(text); }, 250);
+  }
+  // Tiles: the words of `answer` and two others, shuffled; tapped in order
+  function ssTiles(gid, key, part, answer) {
+    const words = ssTokens(answer), pool = [];
+    groupById[gid].sents.forEach(function (x) { ssTokens(x[0]).forEach(function (w) { if (words.indexOf(w) < 0 && pool.indexOf(w) < 0) pool.push(w); }); });
     const extra = pool.sort(function () { return Math.random() - 0.5; }).slice(0, 2);
     const all = words.concat(extra).map(function (w) { return [Math.random(), w]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     const box = $('verbSort'), line = el('div', 'ss-line'), tiles = el('div', 'vs-tiles');
@@ -3197,14 +3239,14 @@
     box.textContent = '';
     box.appendChild(line);
     box.appendChild(tiles);
-    const picked = [];
+    const picked = [], cur = current;
     all.forEach(function (w) {
       const b = el('button', 'vs-tile', w);
       b.type = 'button';
       b.dir = 'auto';
       b.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (mode !== 'tiles' || current.ss.gid !== gid) return;
+        if (mode !== 'tiles' || current !== cur) return;
         const at = picked.indexOf(b);
         if (at >= 0) { picked.splice(at, 1); tiles.appendChild(b); return; }   // tapped in the line: back to the tiles
         picked.push(b);
@@ -3213,7 +3255,8 @@
           const right = picked.map(function (x) { return x.textContent; }).join(' ') === words.join(' ');
           line.classList.add(right ? 'ok' : 'bad');
           if (!right) shake(line);
-          ssResult(gid, i, 'tile', right, t[0]);
+          ssResult(gid, key, part, right, answer);
+          ssSay(answer);
         }
       });
       tiles.appendChild(b);
@@ -3222,15 +3265,80 @@
     document.body.classList.add('sorting');
     goLabel('skip');
     goSync();
+  }
+  function showTiles(gid, i) {
+    const t = ssText(gid, i);
+    mode = 'tiles';
+    current = { ss: { gid: gid, i: i, part: 'tile', text: t[0] }, word: null, dir: 'e2d' };
+    ssCard(gid, 'is-sort', 'build the sentence');
+    flag('en');
+    $('prompt').textContent = t[1];
+    setSub('Tap the words in order');
+    $('sub').className = 'sub';
+    ssTiles(gid, i, 'tile', t[0]);
     sayText(t[1], 'en');
+  }
+  function showReply(gid, j) {
+    const g = groupById[gid], q = ssText(gid, g.qa[j][0]), a = ssText(gid, g.qa[j][1]);
+    mode = 'tiles';
+    current = { ss: { gid: gid, i: 'q' + j, part: 'reply', text: a[0] }, word: null, dir: 'e2d' };
+    ssCard(gid, 'is-sort', 'answer what you hear');
+    flag('de');
+    ssEar(q[0]);
+    setSub('Someone says this to you. Answer: ' + a[1]);
+    $('sub').className = 'sub';
+    ssTiles(gid, 'q' + j, 'reply', a[0]);
+  }
+  // Heard only: the meaning picked from three (steps 4 to 6) or typed in English
+  function showListen(gid, i, later) {
+    const g = groupById[gid], t = ssText(gid, i);
+    if (g.listen === 'type' || later) {
+      mode = 'question';
+      current = { ss: { gid: gid, i: i, part: later ? 'heard' : 'listen', text: t[1], heard: t[0] }, word: null, dir: 'd2e', noFade: true };
+      ssCard(gid, 'is-sent', later ? 'heard again' : 'listen');
+      flag('de');
+      ssEar(t[0]);
+      setSub('Type what you hear, in English');
+      goLabel('check');
+      showAnswerBox(false, '');
+      return;
+    }
+    mode = 'tiles';
+    current = { ss: { gid: gid, i: i, part: 'listen', text: t[1], heard: t[0] }, word: null, dir: 'd2e' };
+    ssCard(gid, 'is-sort', 'listen');
+    flag('de');
+    ssEar(t[0]);
+    setSub('What does it mean?');
+    $('sub').className = 'sub';
+    const others = g.sents.map(function (x, k) { return ssText(gid, k)[1]; }).filter(function (x) { return x !== t[1]; }).sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+    const opts = others.concat([t[1]]).sort(function () { return Math.random() - 0.5; });
+    const box = $('verbSort'), list = el('div', 'ss-picks'), cur = current;
+    box.textContent = '';
+    box.appendChild(list);
+    opts.forEach(function (o) {
+      const b = el('button', 'vs-tile ss-pick', o);
+      b.type = 'button';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (mode !== 'tiles' || current !== cur) return;
+        const right = o === t[1];
+        b.classList.add(right ? 'ok' : 'bad');
+        if (!right) shake(b);
+        ssResult(gid, i, 'listen', right, t[0], t[1]);
+      });
+      list.appendChild(b);
+    });
+    box.hidden = false;
+    document.body.classList.add('sorting');
+    goLabel('skip');
+    goSync();
   }
   function showSSWrite(gid, i) {
     const t = ssText(gid, i);
     mode = 'question';
     current = { ss: { gid: gid, i: i, part: 'write', text: t[0] }, word: null, dir: 'e2d' };
-    setCard('is-sent');
+    ssCard(gid, 'is-sent', 'write the sentence');
     flag('en');
-    $('label').textContent = groupById[gid].name + ' · write the sentence';
     $('prompt').textContent = t[1];
     $('prompt').classList.add('sentence');
     setSub('Type it in ' + LNAME);
@@ -3241,42 +3349,80 @@
   }
   function submitSS() {
     const c = current.ss, typed = (prefix + $('answer').value).trim();
-    if (!typed) { ssResult(c.gid, c.i, 'write', false, c.text); return; }
+    if (c.part === 'listen' || c.part === 'heard') {
+      const right = !!typed && enClose(typed, c.text);
+      if (!right) shake($('answer'));
+      $('answer').blur();
+      ssResult(c.gid, c.i, c.part, right, c.heard, c.text);
+      ssSay(c.heard);
+      return;
+    }
+    if (!typed) { ssResult(c.gid, c.i, 'write', false, c.text); ssSay(c.text); return; }
     const right = ssPlain(typed) === ssPlain(c.text);
     if (!right) shake($('answer'));
     $('answer').blur();
     ssResult(c.gid, c.i, 'write', right, c.text);
+    ssSay(c.text);
+  }
+
+  // A sentence of the steps, heard again in the free game: one every HEARD_EVERY cards, the one heard longest ago
+  const HEARD_EVERY = 15;
+  function heardStep() {
+    if (!data.heard || !data.heard.length || data.group || voiceOn() || data.muted) return false;
+    const n = data.state.cardsN || 0;
+    if (n - (data.heardAt || 0) < HEARD_EVERY) return false;
+    const key = data.heard.shift(), gid = key.split(':')[0], i = key.split(':')[1];
+    if (!groupById[gid] || !groupById[gid].sents || !groupById[gid].sents[+i]) return false;
+    data.heard.push(key);
+    data.heardAt = n;
+    data.state.cardsN = n + 1;
+    slideCard(); setCard(''); $('feedback').hidden = true;
+    showListen(gid, i, true);
+    save();
+    return true;
   }
 
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
   function starterOn() { return !!(data.starter && !data.starter.done && starterSteps().length); }
   function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
-  // The steps are over: each of their cards is set by how it went (no miss 80%, one 65%, more: what it earned, at least 45%),
-  // and the level follows the misses (none: level 1).
-  function starterFinish() {
+  // A step is over: each of its cards is set by how it went (no miss 80%, one 65%, more: what it earned, at least 45%).
+  // After the beginner's third step the level follows their misses (none: level 1); a warm-up leaves the level as chosen.
+  const STARTER_GAP = 30;   // from the fourth step on, a step comes after this many cards of the free game
+  function starterEase(g) {
     let misses = 0;
     const st = data.state;
     st.eased = st.eased || {};
-    starterSteps().forEach(function (g) {
-      g.words.forEach(function (id) {
-        st.eased[id] = true;
-        E.DIRS.forEach(function (d) {
-          const c = E.card(st, id, d);
-          if (!c) return;
-          const w = c.wrong || 0, now = E.conf(c, data.params);
-          misses += w;
-          c.c = Math.max(now, w === 0 ? 0.80 : w === 1 ? 0.65 : 0.45);
-          c.t = Date.now();
-        });
+    g.words.forEach(function (id) {
+      st.eased[id] = true;
+      E.DIRS.forEach(function (d) {
+        const c = E.card(st, id, d);
+        if (!c) return;
+        const w = c.wrong || 0, now = E.conf(c, data.params);
+        misses += w;
+        c.c = Math.max(now, w === 0 ? 0.80 : w === 1 ? 0.65 : 0.45);
+        c.t = Date.now();
       });
     });
-    if (!data.starter.lv) st.skill = Math.max(E.skillOf(st, data.params), Math.min(1, Math.max(0, 1 - 0.1 * misses)));   // a warm-up leaves the chosen level as it is
+    return misses;
   }
   function starterStep() {
     if (!starterOn() || data.group) return false;
-    const g = starterSteps().filter(function (x) { return !data.groupDone['words:' + x.id]; })[0];
-    if (!g) { starterFinish(); data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
+    const steps = starterSteps(), done = data.starter.eased || (data.starter.eased = {});
+    steps.forEach(function (x, k) {   // steps just finished: their words join the game
+      if (!data.groupDone['words:' + x.id] || done[x.id]) return;
+      done[x.id] = starterEase(x) + 1;
+      if (x.listen && x.sents) x.sents.forEach(function (t, i) { (data.heard || (data.heard = [])).push(x.id + ':' + i); });   // its sentences come back by ear in the free game
+      data.starter.endAt = data.state.cardsN || 0;
+      if (!data.starter.lv && k === 2) {
+        const misses = steps.slice(0, 3).reduce(function (n, y) { return n + (done[y.id] || 1) - 1; }, 0);
+        data.state.skill = Math.max(E.skillOf(data.state, data.params), Math.min(1, Math.max(0, 1 - 0.1 * misses)));
+        if (steps.length > 3) notice = 'The game opens up now · the next step comes in a while';
+      }
+    });
+    const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
+    if (!g) { data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
+    if (k >= 3 && (data.state.cardsN || 0) - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
     g.words.forEach(function (id) {
       E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
       data.state.shown[id] = true;
@@ -3286,12 +3432,44 @@
     data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
     save();
     // the round opens with its own screen: what it is, its words, how it goes
-    const steps = starterSteps(), k = steps.indexOf(g);
     if (window.KW_SUMMARY) setTimeout(function () {
       window.KW_SUMMARY({ title: g.name, sub: (g.about ? g.about + ' ' : '') + 'Type each word in ' + LNAME + ': only its letters are lit. Each comes up to three times, then it joins your game.' + (steps.length > 1 ? ' (' + (k + 1) + ' of ' + steps.length + ')' : ''),
-        ids: g.words, button: k > 0 ? 'Next step' : 'Start' });
+        ids: g.words, button: k > 0 ? 'Next step' : 'Start', done: g.id === 'starter7' && !data.me ? askName : null });
     }, 80);
     return groupStep();
+  }
+  // Step 7 ("About me"): the player's own name in "My name is …", if they like (kept on this device only)
+  function askName() {
+    if (document.querySelector('.kw-level')) return;
+    const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), inp = document.createElement('input');
+    over.className = 'round-end kw-level';
+    box.className = 're-box';
+    h.textContent = 'What is your name?';
+    sub.className = 're-sub';
+    sub.textContent = 'You will say "My name is …" with your own name.' + (HE || EL || RU ? ' Write it in ' + LNAME + ' letters.' : '') + ' It stays on this device.';
+    inp.type = 'text';
+    inp.className = 'kw-name';
+    inp.maxLength = 30;
+    inp.dir = HE ? 'rtl' : 'auto';
+    inp.lang = FL;
+    inp.setAttribute('autocomplete', 'off');
+    const row = el('div', 're-row'), ok = el('button', '', 'Use my name'), skip = el('button', 'quiet', 'Skip');
+    ok.type = skip.type = 'button';
+    const close = function (name) {
+      data.me = { name: String(name || '').trim().replace(/\s+/g, ' ').slice(0, 30) };
+      save();
+      over.remove();
+      focusAnswer();
+    };
+    ok.addEventListener('click', function (e) { e.stopPropagation(); close(inp.value); });
+    skip.addEventListener('click', function (e) { e.stopPropagation(); close(''); });
+    inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') close(inp.value); });
+    row.appendChild(ok); row.appendChild(skip);
+    box.appendChild(h); box.appendChild(sub); box.appendChild(inp); box.appendChild(row);
+    over.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    document.body.appendChild(over);
+    setTimeout(function () { try { inp.focus(); } catch (e) { /* no focus: fine */ } }, 100);
   }
   // ---- the level asked at the start of a new game: Beginner (level 0 and the steps), A1 (1) or A2 (2)
   window.KW_LEVEL_ASK = function (done) {
@@ -3779,8 +3957,8 @@
       if (first.length) open = first;
       data.group.n = data.group.n || 0;
       // a sentence is typed only once its tiles are done, and not right after them: two other cards come between
-      const ready = open.filter(function (c) { return c.ss === undefined || c.part === 'tile' || (ssDone(info.id, c.ss, 'tile') && data.group.n - ssPart(info.id, c.ss, 'tile').at >= 3); });
-      const done1 = open.filter(function (c) { return c.ss === undefined || c.part === 'tile' || ssDone(info.id, c.ss, 'tile'); });
+      const ready = open.filter(function (c) { return ssReady(info.id, c) === 1; });
+      const done1 = open.filter(function (c) { return ssReady(info.id, c) > 0; });
       open = ready.length ? ready : done1.length ? done1 : open;   // nothing else left: the gap gives way
     }
     const ws = open.map(function (c) { return Math.pow(1 - c.v / t, 2) + 0.1; });
@@ -3790,7 +3968,7 @@
     if (data.group.seen) data.group.seen[c.id] = true;
     if (inStarter()) data.group.n = (data.group.n || 0) + 1;
     save();
-    if (c.ss !== undefined) { slideCard(); setCard(''); $('feedback').hidden = true; if (c.part === 'tile') showTiles(info.id, c.ss); else showSSWrite(info.id, c.ss); return true; }
+    if (c.ss !== undefined) { slideCard(); setCard(''); $('feedback').hidden = true; $('prompt').onclick = null; if (c.part === 'tile') showTiles(info.id, c.ss); else if (c.part === 'listen') showListen(info.id, c.ss); else if (c.part === 'reply') showReply(info.id, +c.ss.slice(1)); else showSSWrite(info.id, c.ss); return true; }
     slideCard();
     setCard('');
     $('feedback').hidden = true;
@@ -6103,7 +6281,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.me = null; data.heard = []; data.heardAt = 0; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();
