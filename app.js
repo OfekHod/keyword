@@ -268,6 +268,7 @@
       out.vcoach = obj(saved.vcoach);
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
+      out.ss = obj(saved.ss);
       if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done };
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
@@ -2384,6 +2385,7 @@
   function answerTargets(forKeys) {
     // a tense card: the form it asks for (the colours, the key that glows after a pause, the guide while copying)
     if (current && current.gram && current.gram.verb && typing()) return [current.gram.gaps.join(' ')];
+    if (current && current.ss && typing()) return [current.ss.text.replace(/[¿?¡!;.,]/g, '')];   // a beginner's sentence, typed
     if (!current || !current.word || current.gram || current.sent || !typing()) return [];
     if (current.adv && mode === 'question' && !forKeys) return [];   // nothing shown gives an adventure word away; the keys still lean to its letters
     // Hebrew: the word as it is typed (no nikud, any accepted spelling), or as it sounds in Latin letters
@@ -2629,7 +2631,7 @@
   setInterval(function () {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
-    const on = mode === 'question' && current && (current.word || verbCard()) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
+    const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram;   // the beginner's steps guide like struggle mode
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || (!current.gram && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
@@ -3103,6 +3105,9 @@
     return { de: sl[0] + ' ' + form, show: sl[1] + ' ' + form, base: id, kind: sl[2],
       gaps: form.split(' '), en: byId[id] ? meanings(byId[id]) : '', ids: [], verb: { id: id, i: i } };
   }
+  // A beginner's sentence, one of its two parts: right answers, and whether it was missed (then two are needed)
+  function ssPart(gid, i, part) { const all = data.ss || (data.ss = {}), g = all[gid] || (all[gid] = {}), k = i + part; return g[k] || (g[k] = { r: 0, m: 0, at: -99 }); }
+  function ssDone(gid, i, part) { const p = ssPart(gid, i, part); return p.r >= (p.m ? 2 : 1); }
   // One group as the game handles it: its cards with what each is worth.
   function groupInfo(kind, id) {
     const t = groupTarget(kind);
@@ -3125,8 +3130,11 @@
           cards.push({ id: w, dir: d, v: Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
         });
       });
+      if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, then typed
+        ['tile', 'write'].forEach(function (part) { cards.push({ id: 'ss' + i, ss: i, part: part, dir: 'e2d', v: ssDone(id, i, part) ? t : ssPart(id, i, part).r ? t / 2 : 0 }); });
+      });
       title = g.name;
-      size = words.length + ' words';
+      size = words.length + ' words' + (g.sents ? ' · ' + g.sents.length + ' sentences' : '');
     }
     const progress = cards.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / cards.length;
     return { kind: kind, id: id, key: kind + ':' + id, title: title, size: size, cards: cards, progress: progress, words: words };
@@ -3135,6 +3143,100 @@
     const t = groupTarget(info.kind), fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
   }
+  // ---- a beginner's sentence: tiles in the right order, or the whole sentence typed
+  function ssText(gid, i) { return groupById[gid].sents[i]; }
+  function ssTokens(text) { return text.replace(/[¿?¡!;.,]/g, '').trim().split(/\s+/); }
+  function ssPlain(text) { return lo(text).replace(/[¿?¡!;.,·'"]/g, '').replace(/\s+/g, ' ').trim(); }
+  function ssResult(gid, i, part, right, text) {
+    const p = ssPart(gid, i, part);
+    if (right) p.r++; else { p.m = 1; p.r = 0; }
+    if (right && part === 'tile') p.at = data.group ? data.group.n || 0 : 0;
+    mode = 'sorted';
+    if (right) chime(); else nope();
+    setSub('');   // the result on the card itself: the sentence, green
+    $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
+    $('sub').appendChild(el('span', 'ss-v', right ? '✓ Right' : '✗ Not quite · it is'));
+    $('sub').appendChild(el('span', 'ss-right', text));
+    sayText(text, FL === 'de' ? 'de' : FL);
+    goLabel('next');
+    goSync();
+    save();
+    renderStats();
+  }
+  function showTiles(gid, i) {
+    const t = ssText(gid, i), words = ssTokens(t[0]);
+    mode = 'tiles';
+    current = { ss: { gid: gid, i: i, part: 'tile', text: t[0] }, word: null, dir: 'e2d' };
+    setCard('is-sort');
+    flag('en');
+    $('label').textContent = groupById[gid].name + ' · build the sentence';
+    $('prompt').textContent = t[1];
+    setSub('Tap the words in order');
+    $('sub').className = 'sub';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    // the words of the sentence and two others from the step's sentences, shuffled
+    const pool = [];
+    groupById[gid].sents.forEach(function (x, k) { if (k !== i) ssTokens(x[0]).forEach(function (w) { if (words.indexOf(w) < 0 && pool.indexOf(w) < 0) pool.push(w); }); });
+    const extra = pool.sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+    const all = words.concat(extra).map(function (w) { return [Math.random(), w]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    const box = $('verbSort'), line = el('div', 'ss-line'), tiles = el('div', 'vs-tiles');
+    line.dir = HE ? 'rtl' : 'ltr';
+    box.textContent = '';
+    box.appendChild(line);
+    box.appendChild(tiles);
+    const picked = [];
+    all.forEach(function (w) {
+      const b = el('button', 'vs-tile', w);
+      b.type = 'button';
+      b.dir = 'auto';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (mode !== 'tiles' || current.ss.gid !== gid) return;
+        const at = picked.indexOf(b);
+        if (at >= 0) { picked.splice(at, 1); tiles.appendChild(b); return; }   // tapped in the line: back to the tiles
+        picked.push(b);
+        line.appendChild(b);
+        if (picked.length === words.length) {
+          const right = picked.map(function (x) { return x.textContent; }).join(' ') === words.join(' ');
+          line.classList.add(right ? 'ok' : 'bad');
+          if (!right) shake(line);
+          ssResult(gid, i, 'tile', right, t[0]);
+        }
+      });
+      tiles.appendChild(b);
+    });
+    box.hidden = false;
+    document.body.classList.add('sorting');
+    goLabel('skip');
+    goSync();
+    sayText(t[1], 'en');
+  }
+  function showSSWrite(gid, i) {
+    const t = ssText(gid, i);
+    mode = 'question';
+    current = { ss: { gid: gid, i: i, part: 'write', text: t[0] }, word: null, dir: 'e2d' };
+    setCard('is-sent');
+    flag('en');
+    $('label').textContent = groupById[gid].name + ' · write the sentence';
+    $('prompt').textContent = t[1];
+    $('prompt').classList.add('sentence');
+    setSub('Type it in ' + LNAME);
+    goLabel('check');
+    showAnswerBox(true, '');
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+  }
+  function submitSS() {
+    const c = current.ss, typed = (prefix + $('answer').value).trim();
+    if (!typed) { ssResult(c.gid, c.i, 'write', false, c.text); return; }
+    const right = ssPlain(typed) === ssPlain(c.text);
+    if (!right) shake($('answer'));
+    $('answer').blur();
+    ssResult(c.gid, c.i, 'write', right, c.text);
+  }
+
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterOn() { return !!(data.starter && !data.starter.done && STARTER.length); }
   function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
@@ -3176,7 +3278,7 @@
         e.stopPropagation();
         data.state = freshState();
         data.state.skill = o[2];
-        data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {};
+        data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {}; data.ss = {};
         data.starter = o[2] === 0 && STARTER.length ? { done: false } : null;
         save();
         over.remove();
@@ -3636,13 +3738,20 @@
     if (inStarter()) {   // a beginner meets each word from English first: with the letters lit, it can be worked out
       const seen = data.group.seen || (data.group.seen = {}), first = open.filter(function (c) { return c.dir === 'e2d' || seen[c.id]; });
       if (first.length) open = first;
+      data.group.n = data.group.n || 0;
+      // a sentence is typed only once its tiles are done, and not right after them: two other cards come between
+      const ready = open.filter(function (c) { return c.ss === undefined || c.part === 'tile' || (ssDone(info.id, c.ss, 'tile') && data.group.n - ssPart(info.id, c.ss, 'tile').at >= 3); });
+      const done1 = open.filter(function (c) { return c.ss === undefined || c.part === 'tile' || ssDone(info.id, c.ss, 'tile'); });
+      open = ready.length ? ready : done1.length ? done1 : open;   // nothing else left: the gap gives way
     }
     const ws = open.map(function (c) { return Math.pow(1 - c.v / t, 2) + 0.1; });
     let r = Math.random() * ws.reduce(function (x, y) { return x + y; }, 0), c = open[open.length - 1];
     for (let k = 0; k < open.length; k++) { r -= ws[k]; if (r < 0) { c = open[k]; break; } }
     data.group.last = info.kind === 'verb' ? c.i : c.id;
     if (data.group.seen) data.group.seen[c.id] = true;
+    if (inStarter()) data.group.n = (data.group.n || 0) + 1;
     save();
+    if (c.ss !== undefined) { slideCard(); setCard(''); $('feedback').hidden = true; if (c.part === 'tile') showTiles(info.id, c.ss); else showSSWrite(info.id, c.ss); return true; }
     slideCard();
     setCard('');
     $('feedback').hidden = true;
@@ -4714,7 +4823,9 @@
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
     else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < 500) return;   // an Enter meant for the card before
+    else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
+    else if (mode === 'tiles') next();   // the sentence's tiles are skipped
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
@@ -4725,7 +4836,7 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    if (copying || mode === 'group' || mode === 'sort') return 'Skip';
+    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles') return 'Skip';
     return guessing() ? 'Guess' : 'Continue';
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right
@@ -5953,7 +6064,7 @@
     data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
-    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.starter = null; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
     data.art = { due: [] };
     rebuildWords();
     save();

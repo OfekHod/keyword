@@ -2,7 +2,7 @@
 // plays these three groups in order (as group rounds) before the game opens up.
 // Each list holds word ids of the course's words file.
 (function (root) {
-  const N = ['Step 1 · People', 'Step 2 · Travel words', 'Step 3 · First verbs'];
+  const N = ['Step 1 · People', 'Step 2 · Travel words', 'Step 3 · First sentences'];
   const S = {
     de: [['ich', 'du', 'er', 'sie', 'wir', 'ja', 'nein', 'hallo'], ['Wasser', 'Kaffee', 'Brot', 'Hotel', 'Bahnhof', 'Toilette', 'Fahrkarte', 'Straße'], ['sein', 'haben', 'möchten', 'gehen']],
     es: [['yo', 'tú', 'él', 'ella', 'nosotros', 'sí', 'no', 'hola'], ['agua', 'café', 'pan', 'hotel', 'estación', 'baño', 'billete', 'calle'], ['ser', 'tener', 'querer', 'ir']],
@@ -11,8 +11,17 @@
     ru: [['я', 'ты', 'он', 'она', 'мы', 'да', 'нет', 'привет'], ['вода', 'кофе', 'хлеб', 'гостиница', 'станция', 'туалет', 'билет', 'улица'], ['быть', 'у меня есть', 'хотеть', 'идти']],
     pl: [['ja', 'ty', 'on', 'ona', 'my', 'tak', 'nie', 'cześć'], ['woda', 'kawa', 'chleb', 'hotel', 'dworzec', 'toaleta', 'bilet', 'ulica'], ['być', 'mieć', 'chcieć', 'iść']]
   };
+  // Step 3 ends with short sentences of those words: built from tiles first, typed later. [sentence, English]
+  const T = {
+    de: [['Ich möchte Wasser', 'I want water'], ['Wir möchten Kaffee', 'We want coffee'], ['Ich habe eine Fahrkarte', 'I have a ticket'], ['Wo ist die Toilette?', 'Where is the toilet?']],
+    es: [['Yo quiero agua', 'I want water'], ['Nosotros queremos café', 'We want coffee'], ['Yo tengo un billete', 'I have a ticket'], ['¿Dónde está el baño?', 'Where is the bathroom?']],
+    he: [['אני רוצה מים', 'I want water'], ['אנחנו רוצים קפה', 'We want coffee'], ['יש לי כרטיס', 'I have a ticket'], ['איפה השירותים?', 'Where is the toilet?']],
+    el: [['Θέλω νερό', 'I want water'], ['Θέλουμε καφέ', 'We want coffee'], ['Έχω εισιτήριο', 'I have a ticket'], ['Πού είναι η τουαλέτα;', 'Where is the toilet?']],
+    ru: [['Я хочу воду', 'I want water'], ['Мы хотим кофе', 'We want coffee'], ['У меня есть билет', 'I have a ticket'], ['Где туалет?', 'Where is the toilet?']],
+    pl: [['Chcę wodę', 'I want water'], ['Chcemy kawę', 'We want coffee'], ['Mam bilet', 'I have a ticket'], ['Gdzie jest toaleta?', 'Where is the toilet?']]
+  };
   const out = {};
-  Object.keys(S).forEach(function (c) { out[c] = S[c].map(function (ids, i) { return { id: 'starter' + (i + 1), name: N[i], words: ids }; }); });
+  Object.keys(S).forEach(function (c) { out[c] = S[c].map(function (ids, i) { const g = { id: 'starter' + (i + 1), name: N[i], words: ids }; if (i === 2) g.sents = T[c]; return g; }); });
   root.KW_STARTER = out;
   if (typeof module !== 'undefined') module.exports = out;
 })(typeof self !== 'undefined' ? self : this);
