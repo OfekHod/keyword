@@ -93,6 +93,36 @@
   }
   function minutes(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m + (m === 1 ? ' minute' : ' minutes'); }
   function close() { if (over) { over.remove(); over = null; } }
+  // The end screen of a round, or of a group (the game calls root.KW_SUMMARY): a title, a line, the words with their meanings.
+  function screen(o) {
+    if (over) return;
+    over = document.createElement('div');
+    over.className = 'round-end';
+    over.setAttribute('role', 'dialog');
+    const box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), ul = document.createElement('ul'), row = document.createElement('div');
+    box.className = 're-box';
+    h.textContent = o.title;
+    sub.className = 're-sub';
+    sub.textContent = o.sub || '';
+    words(o.ids || []).forEach(function (w) {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = w.he || E.display(w);
+      s.textContent = (w.en || []).slice(0, 2).join(', ');
+      li.appendChild(b); li.appendChild(s); ul.appendChild(li);
+    });
+    row.className = 're-row';
+    const more = document.createElement('button');
+    more.type = 'button'; more.textContent = o.button || 'Play on';
+    more.addEventListener('click', function (e) { e.stopPropagation(); close(); if (o.done) o.done(); });
+    row.appendChild(more);
+    box.appendChild(h); box.appendChild(sub); if (ul.children.length) box.appendChild(ul); box.appendChild(row);
+    over.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    document.body.appendChild(over);
+    try { more.focus({ preventScroll: true }); } catch (e) { more.focus(); }
+  }
+  root.KW_SUMMARY = function (o) { screen(o); return true; };
+  root.KW_ROUND_MINUTES = minutes;
   function finish(list) {
     if (over) return;
     over = document.createElement('div');

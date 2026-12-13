@@ -272,7 +272,7 @@
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
       out.debug = !!saved.debug;
-      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null };
+      if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0 };
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
       if (!(saved.pv >= 9) && out.params.sentenceCap === 60) out.params.sentenceCap = 100;   // version 9: sentences follow the momentum; the cap is only a safety net
@@ -2708,7 +2708,7 @@
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
-  window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'group', id: id, last: null }; if (data.gclean) delete data.gclean['group:' + id]; next(); return groupInfo('group', id) && groupInfo('group', id).words; };   // for tests
+  window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
   // space) is left out so it is not there twice. A letter that the answer
@@ -3117,7 +3117,7 @@
       if (words.length < 2) return null;
       words.forEach(function (w) {
         (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
-          const c = E.card(data.state, w, d), clean = !!(data.gclean && data.gclean['group:' + id] && data.gclean['group:' + id][w + '|' + d]);
+          const c = E.card(data.state, w, d), clean = !!(data.gclean && data.gclean[kind + ':' + id] && data.gclean[kind + ':' + id][w + '|' + d]);
           cards.push({ id: w, dir: d, v: Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
         });
       });
@@ -3295,7 +3295,7 @@
       next();
       return;
     }
-    data.group = { kind: info.kind, id: info.id, last: null };
+    data.group = { kind: info.kind, id: info.id, last: null, at: Date.now() };
     if (data.gclean) delete data.gclean[info.key];   // a new round starts clean
     save();
     next();
@@ -3536,12 +3536,21 @@
     let open = info.cards.filter(function (c) { return c.v < t; });
     if (!open.length) {
       data.groupDone[info.key] = true;
+      const at = data.group && data.group.at;
       data.group = null;
       if (info.kind === 'verb') {   // a part done: the next one is offered later, like any tense offer
         const vp = vsplit(info.id);
         notice = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
         if (data.vmix) delete data.vmix[info.id];
-      } else notice = 'Group finished: ' + info.title + '.';
+      } else {
+        notice = 'Group finished: ' + info.title + '.';
+        const ids = info.words.slice();
+        if (window.KW_SUMMARY) {   // the end screen of the rounds: the group's words with their meanings
+          notice = '';
+          const sub = ids.length + ' words' + (at && window.KW_ROUND_MINUTES ? ' · done in ' + window.KW_ROUND_MINUTES(Date.now() - at) : '') + ' · they stay in your game';
+          setTimeout(function () { window.KW_SUMMARY({ title: info.title + ' done!', sub: sub, ids: ids }); }, 50);
+        }
+      }
       save();
       return false;
     }
