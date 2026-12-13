@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>dev: Memory Cove</title>
+<style>
+html,body{margin:0;height:100%;background:#000}
+#root{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,#3b1a8a,#1a0b45 60%,#0d0526);overflow:hidden}
+#x{position:fixed;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:18px;z-index:10}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,4,30,.85);color:#fff;font:700 22px system-ui;z-index:20}
+#res .s{font-size:48px;color:#ffd34d}
+#OUT{position:fixed;left:0;bottom:0;margin:0;font-size:9px;color:#8f8;opacity:.0;pointer-events:none}
+</style></head>
+<body>
+<div id="root"></div><button id="x">✕</button>
+<div id="res"><div class="s"></div><div class="t"></div><button onclick="location.reload()">Play again</button></div>
+<pre id="OUT"></pre>
+<script>
+// Tiny stub host so the game can be tried alone. ?auto=mid / ?auto=end plays by itself (for headless tests).
+const LOG = [];
+function log(s) { LOG.push(s); document.getElementById('OUT').textContent = LOG.join('\n'); }
+const WORDS = [
+  ['coffee', 'der Kaffee', 'coffee', 'g-der'], ['bread', 'das Brot', 'bread', 'g-das'], ['water', 'das Wasser', 'water', 'g-das'],
+  ['dog', 'der Hund', 'dog', 'g-der'], ['cat', 'die Katze', 'cat', 'g-die'], ['car', 'das Auto', 'car', 'g-das'],
+  ['house', 'das Haus', 'house', 'g-das'], ['apple', 'der Apfel', 'apple', 'g-der'], ['bus', 'der Bus', 'bus', 'g-der'],
+  ['tree', 'der Baum', 'tree', 'g-der'], ['sun', 'die Sonne', 'sun', 'g-die']
+].map(function (a) { return { id: a[0], text: a[1], en: a[2], pic: '../pics/s/' + a[0] + '.webp', cls: a[3] }; });
+const host = {
+  root: document.getElementById('root'),
+  words: function (n) { return WORDS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, n); },
+  say: function (id) { log('say ' + id); return Promise.resolve(); },
+  sfx: function (n) { log('sfx ' + n); },
+  credit: function (id, ok) { log('credit ' + id + ' ' + ok); },
+  end: function (r) {
+    log('end ' + JSON.stringify(r));
+    const res = document.getElementById('res');
+    res.querySelector('.s').textContent = '★★★'.slice(0, r.stars) + '☆☆☆'.slice(r.stars);
+    res.querySelector('.t').textContent = 'Score ' + r.score;
+    res.style.display = 'flex';
+  }
+};
+</script>
+<script src="memory.js"></script>
+<script>
+KW_GAMES.memory.start(host);
+const auto = new URLSearchParams(location.search).get('auto');
+if (auto) {
+  // Auto play: one mistake first, then matches. 'mid' stops half way with a mismatch showing.
+  const cards = function () { return Array.prototype.slice.call(document.querySelectorAll('.mem-card')); };
+  const steps = [];
+  const all = cards();
+  const a0 = all[0], wrong = all.filter(function (c) { return c.dataset.k !== a0.dataset.k; })[0];
+  steps.push(a0, wrong, null);
+  const ks = [];
+  all.forEach(function (c) { if (ks.indexOf(c.dataset.k) < 0) ks.push(c.dataset.k); });
+  const upto = auto === 'mid' ? 3 : ks.length;
+  ks.slice(0, upto).forEach(function (k) { all.filter(function (c) { return c.dataset.k === k; }).forEach(function (c) { steps.push(c); }); steps.push(null); });
+  if (auto === 'mid') { const r = all.filter(function (c) { return ks.indexOf(c.dataset.k) >= 3; }); steps.push(r[0], r.filter(function (c) { return c.dataset.k !== r[0].dataset.k; })[0]); }
+  let i = 0;
+  setTimeout(function next() {
+    if (i >= steps.length) return;
+    const c = steps[i++];
+    if (c) c.click();
+    setTimeout(next, c ? 250 : 1300);
+  }, 900);
+}
+</script>
+</body></html>
