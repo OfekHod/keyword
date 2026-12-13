@@ -3939,9 +3939,10 @@
     const cur = current;
     goLabel('next');
     chime();   // the sound first, then the word
-    Promise.race([voice ? wordSay(ch.w) : Promise.resolve(), wait(2200)]).then(function () {
+    // on as soon as the word is said (never longer than a moment); a single picture goes on at once, a scene keeps a short look
+    Promise.race([voice ? wordSay(ch.w) : wait(450), wait(s.single ? 1300 : 1700)]).then(function () {
       if (current !== cur) return;
-      setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 600 : 1000);
+      setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 80 : 300);
     });
   }
   window.kwPicGo = function (name) {   // for tests: this picture now (its words are brought into play first)
