@@ -218,7 +218,7 @@
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
     const out = { pv: 9, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
-      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
+      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
       groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V };
@@ -261,6 +261,9 @@
         out.sent.need = saved.sent.need >= 0 ? +saved.sent.need : -1;
         out.sent.recent = saved.sent.recent.map(String);
         out.sent.flagged = Array.isArray(saved.sent.flagged) ? saved.sent.flagged.map(String) : [];
+        // the ordering ladder, per sentence: 1 ordered right (may come typed), -1 went wrong (stays an ordering card)
+        const ord = saved.sent.ord && typeof saved.sent.ord === 'object' && !Array.isArray(saved.sent.ord) ? saved.sent.ord : {};
+        Object.keys(ord).forEach(function (k) { if (ord[k] === 1 || ord[k] === -1) out.sent.ord[k] = ord[k]; });
       }
       if (saved.adv && Array.isArray(saved.adv.queue)) {
         out.adv = { since: +saved.adv.since || 0, pending: !!saved.adv.pending, queue: saved.adv.queue.map(String), total: +saved.adv.total || 0,
@@ -1850,7 +1853,7 @@
   // miss changes nothing. Sentences are spoken by the device's own voice.
 
   const SENTENCES = window.SENTENCES || [];
-  const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak' };
+  const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak', order: 'order' };
 
   function sentenceTick(right) {
     if (ONE) return;   // no sentence rounds outside the German course
@@ -1866,9 +1869,10 @@
     if ((s.cool >= s.need && m !== null && m >= p.sentenceMomentum) || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;
   }
   // Sentences whose words are all mastered, the longest unseen first.
-  function eligibleSentences() {
+  // inPlay: every word met already is enough (the ordering cards).
+  function eligibleSentences(inPlay) {
     const known = {}, flagged = {}, at = {};
-    data.state.introduced.forEach(function (id) { if (E.isMastered(data.state, id, data.params)) known[id] = true; });
+    data.state.introduced.forEach(function (id) { if (inPlay || E.isMastered(data.state, id, data.params)) known[id] = true; });
     Object.keys(data.ignored).forEach(function (id) { known[id] = true; });   // ignored because known already
     data.sent.flagged.forEach(function (k) { flagged[k] = true; });
     data.sent.recent.forEach(function (k, i) { at[k] = i + 1; });
@@ -1886,19 +1890,39 @@
     const canHear = !data.muted && !!currentVoice();
     return r < 0.4 ? 'read' : r < 0.7 || !canHear ? 'write' : 'listen';
   }
+  const ORDER_MAX = 8;   // a sentence of 9 words or more stays a typing card
+  // A round: mostly ordering cards at first (the words in play are enough), one typed (mastered words only).
+  // A sentence comes typed once it was ordered right; as more pass, more of the round is typed.
+  function sentenceRound(size) {
+    if (voiceOn()) return eligibleSentences(false).slice(0, size).map(function (x) { return { i: x.i, kind: sentenceKind() }; });   // by voice: no tiles
+    const ord = data.sent.ord, canHear = !data.muted && !!currentVoice();
+    const passed = Object.keys(ord).filter(function (k) { return ord[k] === 1; }).length;
+    const short = function (x) { return orderTiles(SENTENCES[x.i][0]).length <= ORDER_MAX; };
+    const typed = eligibleSentences(false).filter(function (x) { return ord[SENTENCES[x.i][0]] === 1 || !short(x); });
+    const taken = {};
+    typed.forEach(function (x) { taken[x.i] = true; });
+    const order = eligibleSentences(true).filter(function (x) { return !taken[x.i] && short(x); });
+    const base = size * (1 + Math.min(1, passed / 120)) / 3;   // 1 of 3 typed at first, toward 2 of 3
+    let nT = Math.min(size, Math.floor(base) + (Math.random() < base - Math.floor(base) ? 1 : 0));
+    nT = Math.max(size - order.length, Math.min(nT, typed.length));   // one kind short: the other fills in
+    if (nT > typed.length || nT + order.length < size) return [];
+    const out = typed.slice(0, nT).map(function (x) { return { i: x.i, kind: sentenceKind() }; })
+      .concat(order.slice(0, size - nT).map(function (x) { return { i: x.i, kind: 'order', ear: canHear && Math.random() < 0.35 }; }));
+    return out.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+  }
   // The sentence card that is due now, if any.
   function sentenceCard() {
     const s = data.sent;
     if (!s.queue.length && s.pending) {
       s.pending = false;
       const size = Math.max(1, Math.round(data.params.sentenceCount));
-      const list = eligibleSentences();
-      // Too few sentences fit the mastered words: no round, and the count starts again.
+      // Too few sentences fit the words: no round, and the count starts again.
       s.since = 0;
       s.cool = 0;
       s.need = -1;   // picked anew
+      const list = sentenceRound(size);
       if (list.length < size) return null;
-      s.queue = list.slice(0, size).map(function (x) { return { i: x.i, kind: sentenceKind() }; });
+      s.queue = list;
       s.total = s.queue.length;
       s.right = 0;
     }
@@ -1924,6 +1948,7 @@
     return playUrl('audio-sent/' + sentKey(text) + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function showSentence(item) {
+    if (item.kind === 'order') { showOrder(item); return; }
     const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
     const toGerman = kind === 'write' || kind === 'speak';
     mode = 'question';
@@ -1944,7 +1969,193 @@
   }
   function sentenceReplay() {
     const c = current.sent;
-    if (mode === 'feedback' || c.kind === 'read' || c.kind === 'listen') sayText(c.de, 'de');
+    if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) sayText(c.de, 'de');
+  }
+
+  // ---- an ordering card: the sentence's German words as tiles, put in order on the line
+  // (dragged there, or tapped in order; a tile on the line tapped goes back). Checked when the line is full.
+  let capSet = null;   // words written with a capital inside a sentence: nouns and names
+  function ordClean(x) { return x.replace(/^[„“”"»«‚‘'(\[¿¡–-]+|[.,!?;:"“”»«‘’)\]…–-]+$/g, ''); }
+  function capWords() {
+    if (capSet) return capSet;
+    capSet = {};
+    BASE.forEach(function (w) { if (w.art) capSet[w.de] = true; });
+    SENTENCES.forEach(function (t) {
+      const parts = t[0].split(/\s+/);
+      for (let k = 1; k < parts.length; k++) {
+        const x = ordClean(parts[k]);
+        if (/^[A-ZÄÖÜ]/.test(x) && x !== 'Sie' && !/[.!?:]["“”»«]?$/.test(parts[k - 1])) capSet[x] = true;
+      }
+    });
+    return capSet;
+  }
+  // The tiles of a sentence: its words without punctuation, the first one small unless it is a noun or a name.
+  function orderTiles(de, en) {
+    const out = de.split(/\s+/).map(ordClean).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüß]/.test(x); });
+    if (out.length) {
+      const f = out[0];
+      const keep = capWords()[f] || (f === 'Sie' && en && /\byou\b/i.test(en)) || /^[A-ZÄÖÜ]{2,}$/.test(f);
+      if (!keep) out[0] = f.charAt(0).toLowerCase() + f.slice(1);
+    }
+    return out;
+  }
+  // A word of a sentence said at once: its recording when the game has one (not a noun: that one has its article), else the device's voice.
+  let formWord = null;
+  function tokenSay(text) {
+    if (data.muted || window.KW_QUIET) return Promise.resolve(false);
+    if (!formWord || formWord.src !== WORDS) {
+      formWord = { src: WORDS, map: {} };
+      WORDS.forEach(function (w) { const k = lo(w.de); if (!w.art && AUDIO[w.id] && !formWord.map[k]) formWord.map[k] = w; });
+    }
+    const w = formWord.map[lo(text)];
+    if (w) return playUrl(AUDIO_DIR + AUDIO[w.id] + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    if (playFin) playFin('stop');
+    try { player.pause(); } catch (e) { /* nothing playing */ }
+    return speakAsync(text, 'de');
+  }
+  // A word of the game said, to its end (the promise ends with it).
+  function wordSay(w) {
+    if (data.muted || window.KW_QUIET) return Promise.resolve(false);
+    const text = E.display(w), url = AUDIO[w.id] ? AUDIO_DIR + AUDIO[w.id] + '.mp3' : navigator.onLine !== false ? liveUrl(text, FL) : '';
+    if (!url) return speakAsync(text, 'de');
+    return playUrl(url).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+  }
+  function showOrder(item) {
+    const t = SENTENCES[item.i], s = data.sent, words = orderTiles(t[0], t[1]);
+    mode = 'sort';
+    setCard('is-sort is-order');
+    $('label').textContent = 'Sentences · ' + (s.total - s.queue.length + 1) + '/' + s.total + ' · ' + KIND_NAME.order;
+    flag(item.ear ? 'de' : 'en');
+    $('prompt').textContent = item.ear ? '🔊' : t[1];
+    $('prompt').classList.add(item.ear ? 'listening' : 'sentence');
+    $('prompt').title = item.ear ? 'Play it again' : '';
+    setSub(item.ear ? 'Put the words in the order you hear them' : 'Put the German words in order');
+    $('sub').className = 'sub';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('verbSort'), tiles = el('div', 'vs-tiles ord-tiles'), line = el('div', 'vs-bin ss-line ord-line');
+    line.dataset.k = 0;   // a dragged tile finds the line by this
+    box.textContent = '';
+    box.appendChild(tiles);
+    box.appendChild(line);
+    let items = words.map(function (w, k) { return { text: w, ok: [], k: k }; });
+    for (let n = 0; n < 6; n++) {   // shuffled, and not already in order
+      items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+      if (items.map(function (x) { return x.text; }).join(' ') !== words.join(' ')) break;
+    }
+    const pl = { key: 'line', name: '', many: true, line: true, node: line };
+    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, placed: [], tiles: tiles },
+      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again }, word: null, dir: 'e2d' };
+    items.forEach(function (it) {
+      const b = el('button', 'vs-tile', it.text);
+      b.type = 'button';
+      it.node = b;
+      sortDrag(b, it);
+      tiles.appendChild(b);
+    });
+    box.hidden = false;
+    document.body.classList.add('sorting');
+    goLabel('skip');
+    goSync();
+    if (item.ear) {
+      const de = t[0];
+      $('prompt').onclick = function (e) { e.stopPropagation(); sayText(de, 'de'); };
+      setTimeout(function () { if (current && current.sent && current.sent.de === de && mode === 'sort') sayText(de, 'de'); }, 250);
+    }
+  }
+  // A tile onto the line: where the finger let it go (x, y), or at the end
+  function orderPlace(it, x, y) {
+    const s = current && current.sort;
+    if (!s || !s.order || it.placed || s.checked) return;
+    let at = s.placed.length;
+    if (x != null) for (let k = 0; k < s.placed.length; k++) {
+      const r = s.placed[k].node.getBoundingClientRect();
+      if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { at = k; break; }
+    }
+    it.placed = true;
+    it.node.classList.remove('sel');
+    s.places[0].node.insertBefore(it.node, s.placed[at] ? s.placed[at].node : null);
+    s.placed.splice(at, 0, it);
+    if (s.placed.length === s.items.length) { orderCheck(false); return; }
+    if (!data.muted && !window.KW_QUIET) { tick(); tokenSay(it.text); } else tick();
+  }
+  function orderTap(it) {
+    const s = current && current.sort;
+    if (!s || !s.order || s.checked) return;
+    if (!it.placed) { orderPlace(it); return; }
+    it.placed = false;   // back to the tiles
+    s.placed.splice(s.placed.indexOf(it), 1);
+    s.tiles.appendChild(it.node);
+  }
+  // Another order that is right too: a time or place word moved to the front, with the verb before the subject
+  const ORD_FRONT = { heute: 1, morgen: 1, gestern: 1, jetzt: 1, gern: 1, gerne: 1, dort: 1, hier: 1, oft: 1, immer: 1, manchmal: 1, bald: 1,
+    dann: 1, später: 1, abends: 1, morgens: 1, mittags: 1, nachts: 1, nie: 1, selten: 1, sofort: 1, endlich: 1, leider: 1, zuerst: 1, danach: 1, montags: 1, sonntags: 1 };
+  function ordFronted(a, b) {   // b is a with b[0] moved to the front: [word, verb, subject (1-3 words), the rest]
+    const A = b[0];
+    if (!ORD_FRONT[A] || a[0] === A) return false;
+    for (let j = 1; j <= 3 && j + 1 < a.length; j++) {
+      const rest = a.slice(j + 1), k = rest.indexOf(A);
+      if (k < 0) continue;
+      rest.splice(k, 1);
+      if ([A, a[j]].concat(a.slice(0, j), rest).join(' ') === b.join(' ')) return true;
+    }
+    return false;
+  }
+  function orderAlt(de, want, got) {
+    if (/\?\s*$/.test(de) || want.length < 3 || want.length !== got.length) return false;   // a question keeps its order
+    const W = want.map(function (x) { return x.toLowerCase(); }), G = got.map(function (x) { return x.toLowerCase(); });
+    if (W.slice().sort().join(' ') !== G.slice().sort().join(' ')) return false;
+    return ordFronted(W, G) || ordFronted(G, W);
+  }
+  window.kwOrderAlt = orderAlt; window.kwOrderTiles = orderTiles;   // for tests
+  function orderCheck(gaveUp) {
+    const s = current.sort, c = current.sent, d = data.sent, want = s.words, got = s.placed.map(function (x) { return x.text; });
+    s.checked = true;
+    const same = !gaveUp && got.join(' ') === want.join(' ');
+    const alt = !gaveUp && !same && orderAlt(c.de, want, got);
+    const right = same || alt;
+    d.queue.shift();
+    d.recent = d.recent.filter(function (k) { return k !== c.de; });
+    d.recent.push(c.de);
+    if (d.recent.length > 600) d.recent = d.recent.slice(-600);
+    if (right) {
+      d.right++;
+      if (!c.again) d.ord[c.de] = 1;   // on the ladder: it may come typed later (not when it was just shown)
+      E.refresh(data.state, c.ids.filter(function (id) { return E.isMastered(data.state, id, data.params); }));
+    } else {
+      d.ord[c.de] = -1;   // it stays an ordering card
+      if (!c.again) { d.queue.push({ i: c.i, kind: 'order', ear: c.ear, again: true }); d.total++; }   // once more, later in the round
+    }
+    const over = !d.queue.length;
+    if (over) d.summary = 'Sentences done · ' + d.right + ' of ' + d.total + ' right.';
+    save();
+    mode = 'sorted';
+    const line = s.places[0].node;
+    line.classList.add(right ? 'ok' : 'bad');
+    if (!right) s.placed.forEach(function (x, k) { x.node.classList.add(x.text === want[k] ? 'ord-ok' : 'ord-miss'); });
+    if (right) $('card').classList.add('is-correct');
+    setSub('');
+    $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
+    $('sub').appendChild(el('span', 'ss-v', same ? '✓ Right' : alt ? '✓ Also possible, but this sentence says:' : gaveUp ? 'Here it is' : '✗ Not quite · it is'));
+    s.tiles.hidden = true;   // all on the line now: its room goes to the answer
+    const shown = el('span', 'ss-right');
+    let k = 0;
+    c.de.split(/\s+/).forEach(function (part, n) {   // the sentence as written; a word put in the wrong place is marked
+      const tile = /[0-9A-Za-zÄÖÜäöüß]/.test(ordClean(part));
+      const miss = tile && !right && !gaveUp && got[k] !== want[k];
+      if (tile) k++;
+      if (n) shown.appendChild(document.createTextNode(' '));
+      shown.appendChild(el('span', miss ? 'ord-miss' : '', part));
+    });
+    if (!same) $('sub').appendChild(shown);   // right: the green line says it already
+    const note = [c.ear ? c.en : '', over ? d.summary : !right && !c.again ? 'It comes again in this round.' : ''].filter(Boolean).join(' · ');   // the English is on the card already, unless it was heard
+    if (note) $('sub').appendChild(el('span', 'ss-en', note));
+    if (right) chime(); else { nope(); shake(line); }
+    sayText(c.de, 'de');
+    goLabel('next');
+    goSync();
+    renderStats();
   }
 
   // Sentences are compared word by word, without punctuation and capitals.
@@ -2740,6 +2951,11 @@
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
+  window.kwSortGo = function (key, kind) { showSort(key, kind); };   // for tests
+  window.kwSentGo = function (list) { data.group = null; if (list) { data.sent.queue = list; data.sent.total = list.length; data.sent.right = 0; } const c = sentenceCard(); if (!c) return false; setCard(''); $('feedback').hidden = true; showSentence(c); return true; };   // for tests: a round of these sentence cards, or its next card
+  window.kwSentRound = function (size) { return sentenceRound(size); };   // for tests
+  window.kwSentData = function () { return data.sent; };   // for tests
+  window.kwAdopt = function (ids, conf, proof) { ids.forEach(function (w) { if (byId[w]) { E.adopt(data.state, w, conf, !!byId[w].fn); E.DIRS.forEach(function (d) { const c = E.card(data.state, w, d); if (c) c.c = conf; }); } if (proof) (data.state.proof || (data.state.proof = {}))[w] = true; }); return data.state.introduced.length; };   // for tests
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
@@ -2957,13 +3173,13 @@
         if (!inRound(i)) return;
         [VSLOTS[i][2], twins[i]].forEach(function (t) {
           if (!t || tenses.indexOf(VSLOTS[i][2]) < 0 || tenses.indexOf(t) < 0) return;
-          if (!seen[f]) { items.push(seen[f] = { text: f, ok: [t] }); return; }
+          if (!seen[f]) { items.push(seen[f] = { text: f, ok: [t], i: i }); return; }
           if (seen[f].ok.indexOf(t) < 0) seen[f].ok.push(t);
         });
       });
       places = tenses.map(function (t) { return { key: t, name: VNAMES[t], many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [] }); places.push({ key: forms[i], name: VSLOTS[i][1], en: VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || '', many: false }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || '', many: false }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
@@ -2999,7 +3215,7 @@
     s.pick = s.pick === it ? null : it;
     if (s.pick) it.node.classList.add('sel');
   }
-  function sortFits(it, pl) { return pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken; }
+  function sortFits(it, pl) { if (pl.line) return !it.placed; return pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken; }
   function sortPlace(it, pl, shakeLater) {
     const s = current && current.sort;
     if (!s || it.done) return;
@@ -3038,7 +3254,10 @@
       setTimeout(function () { fly.remove(); twin.style.visibility = ''; }, 510);
     });
     if (s.match) matchFit();
-    if (--s.left) { chime(); return; }   // each form in its place: the sound of a right answer
+    // each word in its place is said at once (a light tick with it); without the voice, the sound of a right answer
+    const voice = !data.muted && !window.KW_QUIET;
+    if (--s.left) { if (voice) { tick(); dropSay(it, s); } else chime(); return; }
+    s.said = voice ? dropSay(it, s) : null;
     sortDone();
   }
   function tick() {   // a form in its place: a small, light tick
@@ -3053,11 +3272,22 @@
       osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.13);
     } catch (e) { /* no sound */ }
   }
+  // A word dropped in its box: the word itself (a group's matching), or the person with the form (ich gehe, היא משלמת)
+  function dropSay(it, s) {
+    if (it.w) return wordSay(it.w);
+    if (s.id && it.i >= 0) return formSay(verbItem(vsplit(s.id).v, it.i));
+    return null;
+  }
+  function ringAfter(said) {   // the last word is heard to its end, then the chime
+    if (!said) { chime(); return; }
+    const cur = current;
+    Promise.race([said, wait(1800)]).then(function () { if (current === cur) chime(); });
+  }
   function sortDone() {
     if (current.sort.match) {   // a group's matching: done, on to its cards
       if (data.group) data.group.matched = true;
       save();
-      chime();
+      ringAfter(current.sort.said);
       mode = 'sorted';
       setSub('All matched ✓');
       $('sub').className = 'sub gold';
@@ -3072,7 +3302,7 @@
     else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = s.miss + ' slips · this one comes again soon.'; }
     else { sortSkipped[tag] = true; line = s.miss + ' slips · moving on. This comes back next time.'; }
     save();
-    chime();
+    ringAfter(s.said);
     mode = 'sorted';
     setSub(line);
     $('sub').className = 'sub gold';
@@ -3089,7 +3319,7 @@
     });
     t.addEventListener('pointermove', function (e) {
       if (!start || e.pointerId !== start.id) return;
-      if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
+      if (!ghost && !it.placed && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
         ghost = t.cloneNode(true);
         ghost.classList.add('vs-ghost');
         document.body.appendChild(ghost);
@@ -3108,11 +3338,12 @@
       if (!start || e.pointerId !== start.id) return;
       const was = ghost;
       start = null;
-      if (!was) { sortPick(it); return; }
+      if (!was) { if (current && current.sort && current.sort.order) orderTap(it); else sortPick(it); return; }
       ghost = null;
       document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); });
       const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
       const pl = bin && current && current.sort && current.sort.places[+bin.dataset.k];
+      if (pl && pl.line) { was.remove(); t.classList.remove('lifted'); orderPlace(it, e.clientX, e.clientY); return; }   // an ordering card: into the line, where it was let go
       if (pl && sortFits(it, pl)) { was.remove(); t.classList.remove('lifted'); sortPlace(it, pl); return; }
       // not here: the tile glides back to its place (0.3 s), and then shakes its head
       if (pl) sortPlace(it, pl, 300);
@@ -3348,6 +3579,7 @@
         if (at >= 0) { picked.splice(at, 1); tiles.appendChild(b); return; }   // tapped in the line: back to the tiles
         picked.push(b);
         line.appendChild(b);
+        if (picked.length < words.length) tokenSay(w);   // each word as it is placed; the whole sentence when the line is full
         if (picked.length === words.length) {
           const right = picked.map(function (x) { return x.textContent; }).join(' ') === words.join(' ');
           line.classList.add(right ? 'ok' : 'bad');
@@ -5163,6 +5395,7 @@
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
+    else if (mode === 'sort' && current && current.sort && current.sort.order) orderCheck(true);   // an ordering card given up: its answer
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
@@ -5651,7 +5884,7 @@
       if (pick) { e.preventDefault(); if (!e.repeat) artPick(pick); return; }
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
     }
-    if (mode === 'sort' && !anyDialogOpen() && /^[1-9]$/.test(e.key) && current && current.sort) {
+    if (mode === 'sort' && !anyDialogOpen() && /^[1-9]$/.test(e.key) && current && current.sort && !current.sort.order) {
       e.preventDefault();
       const s = current.sort, pl = s.places[+e.key - 1];
       if (!s.pick) { const first = s.items.filter(function (x) { return !x.done; })[0]; if (first) sortPick(first); }   // nothing picked: the first form left
@@ -6396,7 +6629,7 @@
   function startOver() {
     data.state = freshState();
     data.adv = { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' };
-    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
+    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '', ord: {} };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
     data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.me = null; data.heard = []; data.heardAt = 0; data.resetV = RESET_V; data.needStart = false; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
