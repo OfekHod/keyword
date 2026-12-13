@@ -269,7 +269,7 @@
       out.vdoneAt = obj(saved.vdoneAt);
       out.gclean = obj(saved.gclean);
       out.ss = obj(saved.ss);
-      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done };
+      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0 };
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
@@ -1642,6 +1642,12 @@
       const gk = round.key;
       ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[word.id + '|' + dir] = true;
     }
+    // the starting rounds are soft: missed twice the same way, the card is let go (done for the round)
+    if (round && inStarter() && r.grade === 'wrong' && !current.second && !current.practice) {
+      const gk = round.key, mk = word.id + '|' + dir, miss = data.group.miss || (data.group.miss = {});
+      miss[mk] = (miss[mk] || 0) + 1;
+      if (miss[mk] >= 2) ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[mk] = true;
+    }
     if (!current.practice) {
       if (!round) {
         adventureTick();
@@ -1759,7 +1765,9 @@
     // practiced both ways in turn (the other side first, then this one, and
     // so on) until two answers in a row are right at the first try.
     const cG = E.card(data.state, word.id, 'e2d');
-    if (!current.practice && !voice && toGerman && r.grade === 'wrong' && cG && (cG.miss || 0) >= 3) {
+    if (inStarter() && !current.practice) {
+      drill = null;   // the starting rounds are soft: a miss shows the answer, the round goes on
+    } else if (!current.practice && !voice && toGerman && r.grade === 'wrong' && cG && (cG.miss || 0) >= 3) {
       // The German word missed three times running, whatever the word's name:
       // it is written three times. Now with the word in sight, then twice from memory.
       drill = { id: word.id, dir: 'e2d', write: true, n: 1 };
@@ -2762,8 +2770,9 @@
   const GROUPS = window.GROUPS || [], VERBS = window.VERBS || {};
   const groupById = {}, groupOf = {};
   GROUPS.forEach(function (g) { groupById[g.id] = g; g.words.forEach(function (id) { groupOf[id] = g; }); });
-  const STARTER = ((window.KW_STARTER || {})[CO.id || 'de'] || []).filter(function (g) { return g.words.every(function (id) { return byId[id]; }); });
-  STARTER.forEach(function (g) { groupById[g.id] = g; });   // the beginner's steps: rounds of their own, never offered under a card
+  const STARTER_ALL = (window.KW_STARTER || {})[CO.id || 'de'] || [], fits = function (g) { return g.words.every(function (id) { return byId[id]; }); };
+  const STARTER = STARTER_ALL.filter(fits), WARM = (STARTER_ALL.warm || []).filter(fits);   // the beginner's three steps; the A1 and A2 warm-ups
+  STARTER.concat(WARM).forEach(function (g) { groupById[g.id] = g; });   // rounds of their own, never offered under a card   // the beginner's steps: rounds of their own, never offered under a card
   WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
   WORDS.forEach(function (w) { if (VERBS[w.id]) w.vb = true; });   // a verb with tenses: the first wave holds one
   // The forms of a verb's tenses, per course: [who is typed with it, who is shown, the tense].
@@ -3149,7 +3158,7 @@
   function ssPlain(text) { return lo(text).replace(/[¿?¡!;.,·'"]/g, '').replace(/\s+/g, ' ').trim(); }
   function ssResult(gid, i, part, right, text) {
     const p = ssPart(gid, i, part);
-    if (right) p.r++; else { p.m = 1; p.r = 0; }
+    if (right) p.r++; else { p.m = 1; p.r = 0; p.w = (p.w || 0) + 1; if (p.w >= 2) p.r = 2; }   // missed twice: let go, done for the round
     if (right && part === 'tile') p.at = data.group ? data.group.n || 0 : 0;
     mode = 'sorted';
     if (right) chime(); else nope();
@@ -3238,7 +3247,8 @@
   }
 
   // ---- the beginner's steps: three group rounds in order, before anything else
-  function starterOn() { return !!(data.starter && !data.starter.done && STARTER.length); }
+  function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
+  function starterOn() { return !!(data.starter && !data.starter.done && starterSteps().length); }
   function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
   // The steps are over: each of their cards is set by how it went (no miss 80%, one 65%, more: what it earned, at least 45%),
   // and the level follows the misses (none: level 1).
@@ -3246,7 +3256,7 @@
     let misses = 0;
     const st = data.state;
     st.eased = st.eased || {};
-    STARTER.forEach(function (g) {
+    starterSteps().forEach(function (g) {
       g.words.forEach(function (id) {
         st.eased[id] = true;
         E.DIRS.forEach(function (d) {
@@ -3259,11 +3269,11 @@
         });
       });
     });
-    st.skill = Math.max(E.skillOf(st, data.params), Math.min(1, Math.max(0, 1 - 0.1 * misses)));
+    if (!data.starter.lv) st.skill = Math.max(E.skillOf(st, data.params), Math.min(1, Math.max(0, 1 - 0.1 * misses)));   // a warm-up leaves the chosen level as it is
   }
   function starterStep() {
     if (!starterOn() || data.group) return false;
-    const g = STARTER.filter(function (x) { return !data.groupDone['words:' + x.id]; })[0];
+    const g = starterSteps().filter(function (x) { return !data.groupDone['words:' + x.id]; })[0];
     if (!g) { starterFinish(); data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
     g.words.forEach(function (id) {
       E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
@@ -3288,7 +3298,7 @@
     sub.className = 're-sub';
     sub.textContent = 'The game starts at your level and adjusts as you play.';
     box.appendChild(h); box.appendChild(sub);
-    [['Beginner', 'New to it: three short first steps', 0], ['A1', 'I know the basics', 1], ['A2', 'I can manage simple talks', 2]].forEach(function (o) {
+    [['Beginner', 'New to it: three short first steps', 0], ['A1', 'I know the basics: a warm-up of ten everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of ten words', 2]].forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kw-lv';
@@ -3300,7 +3310,7 @@
         data.state = freshState();
         data.state.skill = o[2];
         data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {}; data.ss = {};
-        data.starter = o[2] === 0 && STARTER.length ? { done: false } : null;
+        data.starter = { done: false, lv: o[2] };   // every level starts with its own round: three steps, or a warm-up
         save();
         over.remove();
         current = null;

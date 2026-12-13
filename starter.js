@@ -20,8 +20,27 @@
     ru: [['Я хочу воду', 'I want water'], ['Мы хотим кофе', 'We want coffee'], ['У меня есть билет', 'I have a ticket'], ['Где туалет?', 'Where is the toilet?']],
     pl: [['Chcę wodę', 'I want water'], ['Chcemy kawę', 'We want coffee'], ['Mam bilet', 'I have a ticket'], ['Gdzie jest toaleta?', 'Where is the toilet?']]
   };
+  // A1 and A2 start with one warm-up round of ten words at their level
+  const W1 = {
+    de: ['Haus', 'Arbeit', 'Freund', 'Familie', 'heute', 'morgen', 'essen', 'trinken', 'billig', 'teuer'],
+    es: ['casa', 'trabajo', 'amigo', 'familia', 'hoy', 'mañana~tomorrow', 'comer', 'beber', 'barato', 'caro'],
+    he: ['בית', 'עבודה', 'חבר', 'משפחה', 'היום', 'מחר', 'לאכול', 'לשתות', 'זול', 'יקר'],
+    el: ['σπίτι', 'δουλειά', 'φίλος', 'οικογένεια', 'σήμερα', 'αύριο', 'τρώω', 'πίνω', 'φτηνός', 'ακριβός'],
+    ru: ['дом', 'работа', 'друг', 'семья', 'сегодня', 'завтра', 'есть', 'пить', 'дешёвый', 'дорогой'],
+    pl: ['dom', 'praca', 'przyjaciel', 'rodzina', 'dzisiaj', 'jutro', 'jeść', 'pić', 'tani', 'drogi']
+  };
+  const W2 = {
+    de: ['Termin', 'buchen', 'Rechnung', 'Verspätung', 'Nachbar', 'Wetter', 'ändern', 'bezahlen', 'früh', 'spät'],
+    es: ['cita', 'reservar', 'recibo', 'retraso', 'vecino', 'tiempo', 'cambiar', 'pagar', 'temprano', 'tarde~late'],
+    he: ['תור', 'להזמין', 'קבלה', 'חשבון', 'שכן', 'מזג אוויר', 'לשנות', 'לשלם', 'מוקדם', 'מאוחר'],
+    el: ['ραντεβού', 'κλείνω', 'απόδειξη', 'καθυστέρηση', 'γείτονας', 'καιρός', 'αλλάζω', 'πληρώνω', 'νωρίς', 'αργά'],
+    ru: ['приём', 'бронировать', 'чек', 'опаздывать', 'сосед', 'погода', 'менять', 'платить', 'рано', 'поздно'],
+    pl: ['wizyta', 'rezerwować', 'paragon', 'opóźnienie', 'sąsiad', 'pogoda', 'zmieniać', 'płacić', 'wcześnie', 'późno']
+  };
   const out = {};
-  Object.keys(S).forEach(function (c) { out[c] = S[c].map(function (ids, i) { const g = { id: 'starter' + (i + 1), name: N[i], words: ids }; if (i === 2) g.sents = T[c]; return g; }); });
+  Object.keys(S).forEach(function (c) { out[c] = S[c].map(function (ids, i) { const g = { id: 'starter' + (i + 1), name: N[i], words: ids }; if (i === 2) g.sents = T[c]; return g; });
+    out[c].warm = [{ id: 'starterA1', name: 'Warm-up · Everyday life', words: W1[c] }, { id: 'starterA2', name: 'Warm-up · Out and about', words: W2[c] }];
+  });
   root.KW_STARTER = out;
   if (typeof module !== 'undefined') module.exports = out;
 })(typeof self !== 'undefined' ? self : this);

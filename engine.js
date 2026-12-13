@@ -692,7 +692,11 @@
     let sum = 0, count = 0;
     ids.forEach(function (id) {
       if (state.introduced.indexOf(id) === -1) return;
-      dirsOf(state, id).forEach(function (d) { sum += conf(card(state, id, d), params); count++; });
+      dirsOf(state, id).forEach(function (d) {
+        const c = card(state, id, d);
+        if ((c.wrong || 0) >= 2) return;   // missed twice that way: it does not hold the next wave back
+        sum += conf(c, params); count++;
+      });
     });
     return count ? sum / count : null;
   }
