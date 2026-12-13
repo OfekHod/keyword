@@ -386,9 +386,20 @@
     $('voiceNote').textContent = voices.length ? '' :
       tx('No German voice was found in this browser, so words are not spoken. Adding German under Windows Settings → Time & language → Speech installs one.');
   }
+  // For tests: every try at saying a word or a sentence is written down in
+  // window.KW_SOUNDS, an array a test makes (the game itself never makes it).
+  function sndLog(via, text, url, id) {
+    const log = window.KW_SOUNDS;
+    if (!log || typeof log.push !== 'function') return null;
+    const e = { via: via, text: String(text || ''), url: url || '', id: id || '', at: Date.now(), mode: mode };
+    log.push(e);
+    return e;
+  }
   function speak(text) {
     const v = currentVoice();
-    if (!synth || !v || data.muted) return;
+    if (!synth || data.muted) return;
+    sndLog('speech', text);
+    if (!v) return;
     // Cancelling when nothing is playing only delays the next word.
     if (synth.speaking || synth.pending) synth.cancel();
     if (playing) playing.pause();
@@ -436,16 +447,17 @@
   function sayNow(word) {
     if (data.muted || window.KW_QUIET) return;
     if (!AUDIO[word.id] && navigator.onLine !== false) {
-      playUrl(liveUrl(E.display(word), FL)).then(function (ok) { if (ok === false) speak(E.display(word)); });
+      playUrl(liveUrl(E.display(word), FL), E.display(word), word.id).then(function (ok) { if (ok === false) speak(E.display(word)); });
       return;
     }
     // On a phone every clip goes through the one player a touch has started.
     if (COARSE && AUDIO[word.id]) {
-      playUrl(AUDIO_DIR + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(E.display(word)); });
+      playUrl(AUDIO_DIR + AUDIO[word.id] + '.mp3', E.display(word), word.id).then(function (ok) { if (ok === false) speak(E.display(word)); });
       return;
     }
     const a = clip(word), text = E.display(word);
     if (!a) { speak(text); return; }
+    sndLog('clip', text, a.src, word.id);
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
     if (playing && playing !== a) playing.pause();
     playing = a;
@@ -521,6 +533,7 @@
     try {
       if (name !== 'tick') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
+      sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
       fx.until = Date.now() + (name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : 520);   // a word spoken next waits for it: a phone plays one sound at a time
       return true;
@@ -535,7 +548,8 @@
       // the sound of the press that came just before this lift, if the phone did not let it start
       const pend = fx.pending;
       if (pend && Date.now() - pend.at < 900) {
-        if (fxEl(pend.name).paused) { fxStart(pend.name); fx.until = Date.now() + 520; }   // refused at the press: now
+        // refused at the press: now; but not over the answer already being said (a phone would stop the word for it)
+        if (fxEl(pend.name).paused && !(playFin && !player.paused)) { fxStart(pend.name); fx.until = Date.now() + 520; }
         else fx.pending = null;   // it is sounding
         return;
       }
@@ -1709,11 +1723,13 @@
     }
 
     mode = 'feedback';
-    if (toGerman && !voice) say(word); // first thing, so the voice starts with the key press
     setCard('is-' + r.grade);
     showIcon(word);
     if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) chime();
     if (r.grade === 'wrong') buzz();
+    // The answer is heard after every typed answer, either way, right or wrong. After the answer sound, never
+    // before it: on a phone the answer sound used to stop the word that had just started (nothing was heard).
+    if (!voice) say(word);
     $('typedKey').textContent = voice ? 'You said' : 'You typed';
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
@@ -1918,10 +1934,10 @@
   // A form of a verb (a tense card) has its own recording, per course; without one the device's voice reads it.
   function formSay(it) {
     if (!it.verb) return sentDe(it.de);
-    return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3').then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
+    return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   function sentDe(text) {
-    return playUrl('audio-sent/' + sentKey(text) + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function showSentence(item) {
     const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
@@ -2739,6 +2755,8 @@
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], hold: data.mom.hold, adv: !!(current && current.adv) }; };   // for tests
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
+  window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; verbConf(v); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
+  window.kwSentGo = function (kind, i) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
@@ -3267,7 +3285,7 @@
   function ssSay(text) {   // the sentence's recording, or the device's voice
     const url = 'audio-sent/' + (FL === 'de' ? '' : FL + '-') + sentKey(text) + '.mp3';
     if (data.muted && !voiceOn()) return Promise.resolve(false);
-    return playUrl(url).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    return playUrl(url, text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   // English typed for a sentence heard: right when most of its words are there (articles and contractions aside)
   function enWords(text) {
@@ -4377,6 +4395,7 @@
     $('label').textContent = label;
     showIcon(word);
     if (right) chime(); else buzz();
+    if (!voice) say(word);   // the word heard again, after the answer sound
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(right ? 'Correct' : (r.empty ? 'Here it is' : 'Not quite'));
@@ -4514,6 +4533,7 @@
       setPrefix('');
       current.hinted = hinted;
       revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? said : '');
+      say(word);   // the new word heard again with its meaning, after the answer sound
       E.relevel(data.state, WORDS, data.params, null, modeOnly());   // the next new words at the level just found
       save();
       return;
@@ -4604,7 +4624,8 @@
 
   // Plays one file to its end. Resolves true when done, false when it could
   // not play, and 'stop' when something else took over.
-  function playUrl(url) {
+  function playUrl(url, text, id) {
+    const log = sndLog('clip', text, url, id);
     return new Promise(function (resolve) {
       if (playFin) playFin('stop');
       let done = false;
@@ -4612,6 +4633,7 @@
         if (done) return;
         done = true;
         clearTimeout(t);
+        if (log) log.result = v;
         if (playFin === fin) { playFin = null; player.onended = player.onerror = null; }
         resolve(v);
       }
@@ -4621,21 +4643,26 @@
       if (playing) playing.pause();
       player.onended = function () { fin(true); };
       player.onerror = function () { fin(false); };
+      // On a phone a second sound cuts the first one off: the word waits until the answer sound has rung out
+      // (looked at again when the wait is over: a sound refused at the press may have started at the lift).
+      const asked = Date.now();
       const start = function () {
         if (done) return;
+        const wait = COARSE && fx.until ? fx.until - Date.now() : 0;
+        if (wait > 0 && Date.now() - asked < 1500) { setTimeout(start, Math.min(wait, 900) + 20); return; }
+        if (log) log.started = Date.now();
         player.src = url;
         const p = player.play();
         if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
       };
-      // On a phone a second sound cuts the first one off: the word waits until the answer sound has rung out.
-      const wait = COARSE && fx.until ? fx.until - Date.now() : 0;
-      if (wait > 0) setTimeout(start, Math.min(wait, 600)); else start();
+      start();
     });
   }
   // The browser's own voice, for a word without a recording.
   function speakAsync(text, lang) {
     return new Promise(function (resolve) {
       if (!synth) { resolve(false); return; }
+      sndLog('speech', text, '', lang);
       const u = new SpeechSynthesisUtterance(text);
       if (lang === 'de') {
         const v = currentVoice();
@@ -4660,19 +4687,19 @@
   }
   function sayDe(word) {
     const f = AUDIO[word.id], text = E.display(word);
-    if (!f) return navigator.onLine === false ? speakAsync(text, 'de') : playUrl(liveUrl(text, FL)).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
-    return playUrl(AUDIO_DIR + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    if (!f) return navigator.onLine === false ? speakAsync(text, 'de') : playUrl(liveUrl(text, FL), text, word.id).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    return playUrl(AUDIO_DIR + f + '.mp3', text, word.id).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
   function sayEn(word) {
     const f = AUDIO_EN[word.id], text = spokenEnglish(word);
-    if (!f) return navigator.onLine === false ? speakAsync(text, 'en') : playUrl(liveUrl(text, 'en')).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
-    return playUrl(AUDIO_EN_DIR + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
+    if (!f) return navigator.onLine === false ? speakAsync(text, 'en') : playUrl(liveUrl(text, 'en'), text, 'en:' + word.id).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
+    return playUrl(AUDIO_EN_DIR + f + '.mp3', text, 'en:' + word.id).then(function (ok) { return ok === false ? speakAsync(text, 'en') : ok; });
   }
   const PHRASES = { 'repeat-after-me': 'Repeat after me.', 'now-in-german': 'Now in German.', 'now-in-english': 'Now in English.', 'adventure': 'Adventure!' };
   function phrase(name) {
     // "Now in Hebrew." has no recording: an online voice says it, or the browser's.
-    if (ONE && name === 'now-in-german') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(tx(PHRASES[name]), 'en'))).then(function (ok) { return ok === false ? speakAsync(tx(PHRASES[name]), 'en') : ok; });
-    return playUrl('audio-en/_' + name + '.mp3').then(function (ok) { return ok === false ? speakAsync(PHRASES[name], 'en') : ok; });
+    if (ONE && name === 'now-in-german') return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(tx(PHRASES[name]), 'en'), tx(PHRASES[name]))).then(function (ok) { return ok === false ? speakAsync(tx(PHRASES[name]), 'en') : ok; });
+    return playUrl('audio-en/_' + name + '.mp3', PHRASES[name]).then(function (ok) { return ok === false ? speakAsync(PHRASES[name], 'en') : ok; });
   }
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
 
