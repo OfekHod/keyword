@@ -4055,7 +4055,10 @@
   window.kwSingleOf = function (id) { const p = singleTags()[id]; return p ? p.f : null; };   // for tests
   const SS_NEXT = { listen: 'tile' };   // a part comes once the one before it is done, two other cards later
   function ssReady(gid, c) {
-    if (c.ss === undefined || c.part === 'tile') return 1;
+    if (c.ss === undefined) return 1;
+    const own = ssPart(gid, c.ss, c.part);
+    if (own.m && data.group.n - own.at < 4) return 0.5;   // just missed: at least three other cards first
+    if (c.part === 'tile') return 1;
     const g = groupById[gid];
     if (c.part === 'reply') return ssDone(gid, String(g.qa[+c.ss.slice(1)][1]), 'tile') ? 1 : 0;
     const before = SS_NEXT[c.part];
@@ -4066,7 +4069,7 @@
     const p = ssPart(gid, i, part);
     p.w = (p.w || 0) + 1;   // times asked
     if (right) p.r++; else { p.m = 1; p.r = 0; }
-    if (right) p.at = data.group ? data.group.n || 0 : 0;
+    p.at = data.group ? data.group.n || 0 : 0;   // when it was last asked: a missed one waits a few cards before it comes again
     if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
     mode = 'sorted';
     if (right || (current && current.ssSlips)) chime(); else nope();
@@ -4136,7 +4139,7 @@
         line.classList.add('ok');
         cur.ssSlips = slips;   // a full line is a right one: its sound, also after slips
         const keep = $('sub').innerHTML, keepCls = $('sub').className;
-        ssResult(gid, key, part, !slips, answer);
+        ssResult(gid, key, part, slips <= 1, answer);   // one slip is forgiven
         // the verdict under the board, the line and the tiles left over stay where they are
         const ver = el('div', $('sub').className + ' ord-said');
         while ($('sub').firstChild) ver.appendChild($('sub').firstChild);
