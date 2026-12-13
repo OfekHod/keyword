@@ -203,6 +203,7 @@
   // card, the pool, settings, the chosen voice and the class words.
 
   let data = load();
+  if (HEB) HEB.points = !!(HE && data.points);
   rebuildWords();
 
   function cleanCustom(list) {
@@ -216,7 +217,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 9, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 9, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -249,6 +250,7 @@
       out.voiceURI = saved.voiceURI || '';
       out.muted = !!saved.muted;
       out.sound = saved.sound !== false;
+      out.points = saved.points === true;   // Hebrew: show vowel points (nikud) on the words
       if (typeof saved.voiceMode === 'boolean') out.voiceMode = saved.voiceMode;
       if (saved.gram && Array.isArray(saved.gram.recent)) {
         out.gram.since = +saved.gram.since || 0;
@@ -433,18 +435,20 @@
       if (current && current.word === word && !anyDialogOpen()) sayNow(word);   // still the card on screen
     }, 60);
   }
+  // What the voice reads: a Hebrew word with its nikud (the dictionary spelling), so it is said right.
+  function voiced(word) { return word.he || E.display(word); }
   function sayNow(word) {
     if (data.muted || window.KW_QUIET) return;
     if (!AUDIO[word.id] && navigator.onLine !== false) {
-      playUrl(liveUrl(E.display(word), FL)).then(function (ok) { if (ok === false) speak(E.display(word)); });
+      playUrl(liveUrl(voiced(word), FL)).then(function (ok) { if (ok === false) speak(voiced(word)); });
       return;
     }
     // On a phone every clip goes through the one player a touch has started.
     if (COARSE && AUDIO[word.id]) {
-      playUrl(AUDIO_DIR + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(E.display(word)); });
+      playUrl(AUDIO_DIR + AUDIO[word.id] + '.mp3').then(function (ok) { if (ok === false) speak(voiced(word)); });
       return;
     }
-    const a = clip(word), text = E.display(word);
+    const a = clip(word), text = voiced(word);
     if (!a) { speak(text); return; }
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
     if (playing && playing !== a) playing.pause();
@@ -1589,9 +1593,9 @@
     let r = heard || E.grade(word, dir, typed(), WORDS);
     // By ear, a word that sounds the same counts too (sie and Sie).
     if (current.listen && r.grade === 'wrong' && !r.empty) {
-      const sound = E.display(word).toLowerCase();
+      const sound = voiced(word).toLowerCase();
       WORDS.forEach(function (w) {
-        if (w.id === word.id || E.display(w).toLowerCase() !== sound || r.grade !== 'wrong') return;
+        if (w.id === word.id || voiced(w).toLowerCase() !== sound || r.grade !== 'wrong') return;
         const alt = E.grade(w, dir, typed(), WORDS);
         if (alt.grade === 'correct' || alt.grade === 'almost') r = alt;
       });
@@ -1732,10 +1736,11 @@
 
     const notes = $('notes');
     notes.textContent = '';
-    // Hebrew: how it is said (pointed, in Latin letters) stands right after the answer, not on a line of its own
+    // Hebrew: the word as shown on its cards (when the shorter spelling was typed, or with points) and how it is said
+    // (in Latin letters) stand right after the answer, not on a line of their own
     if (toGerman && HE) {
       const say = el('span', 'say');
-      if (word.he && word.he !== word.de) { const b = el('b', '', word.he); b.dir = 'rtl'; say.appendChild(b); say.appendChild(document.createTextNode(' ')); }
+      if (E.display(word) !== (r.translit ? word.de : r.target)) { const b = el('b', '', E.display(word)); b.dir = 'rtl'; say.appendChild(b); say.appendChild(document.createTextNode(' ')); }
       if (word.tr) say.appendChild(el('i', '', word.tr));
       if (say.childNodes.length) $('correctRow').appendChild(say);
     }
@@ -2739,6 +2744,7 @@
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], hold: data.mom.hold, adv: !!(current && current.adv) }; };   // for tests
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
+  window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
@@ -4659,7 +4665,7 @@
     return parts.join(', or ');
   }
   function sayDe(word) {
-    const f = AUDIO[word.id], text = E.display(word);
+    const f = AUDIO[word.id], text = voiced(word);
     if (!f) return navigator.onLine === false ? speakAsync(text, 'de') : playUrl(liveUrl(text, FL)).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
     return playUrl(AUDIO_DIR + f + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
@@ -4927,9 +4933,9 @@
     alts.forEach(function (a) { spoken(a, german).forEach(function (v) { consider(word, a, v); }); });
     // A German word that sounds the same as another one (sie and Sie): either meaning.
     if (!german && best && bestScore < 3) {
-      const sound = E.display(word).toLowerCase();
+      const sound = voiced(word).toLowerCase();
       WORDS.forEach(function (w) {
-        if (w.id === word.id || E.display(w).toLowerCase() !== sound) return;
+        if (w.id === word.id || voiced(w).toLowerCase() !== sound) return;
         alts.forEach(function (a) { spoken(a, false).forEach(function (v) { consider(w, a, v); }); });
       });
     }
@@ -6364,6 +6370,8 @@
     });
     $('muted').checked = data.muted;
     $('sound').checked = data.sound;
+    $('points').checked = !!data.points;
+    $('pointsRow').hidden = !HE;
   }
   function openSettings() {
     fillFields();
@@ -6432,6 +6440,14 @@
     data.sound = $('sound').checked;
     save();
     if (data.sound) chime();
+  });
+  // Hebrew: the shown words with or without nikud. The letters stay the same (the everyday spelling), only the points come and go.
+  $('points').addEventListener('change', function () {
+    const before = current && current.word ? E.display(current.word) : null;
+    data.points = $('points').checked;
+    if (HEB) HEB.points = !!(HE && data.points);
+    save();
+    if (before !== null && $('prompt').textContent === before) $('prompt').textContent = E.display(current.word);
   });
   $('testVoice').addEventListener('click', function () { speak(HE ? 'שלום! מה שלומך היום?' : ES ? '¡Buenos días! Hoy hace muy buen tiempo.' : EL ? 'Καλημέρα! Σήμερα ο καιρός είναι πολύ ωραίος.' : RU ? 'Доброе утро! Сегодня очень хорошая погода.' : PL ? 'Dzień dobry! Dzisiaj jest bardzo ładna pogoda.' : 'Guten Tag! Das Wetter ist heute schön.'); });
 
