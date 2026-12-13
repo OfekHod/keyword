@@ -28,6 +28,9 @@
     if (read(COURSES.de.store)) { id = 'de'; write(KEY, id); }
     else { id = 'de'; pending = true; }
   }
+  // A major version of the start (KW_RESET, starter.js) asks for the language again, once
+  const RESET = root.KW_RESET || 1;
+  if (!pending && (+read('keyword.reset') || 0) < RESET) pending = true;
   const course = Object.assign({ pending: pending }, COURSES[id]);
 
   const FLAG = {
@@ -93,6 +96,7 @@
     if (!COURSES[next]) return;
     const same = next === course.id && !course.pending;
     write(KEY, next);
+    write('keyword.reset', String(RESET));
     if (same) { close(); return; }
     location.reload();
   }
