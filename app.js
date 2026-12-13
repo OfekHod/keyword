@@ -1027,6 +1027,37 @@
     tick.style.left = Math.round(100 * mark) + '%';
     row.children[2].textContent = value;
   }
+  // A right answer in a group: a handful of blue sparks fly from the card into the end of the bar, and the bar glows once
+  let gbLast = { id: null, p: 0, w: 0 }, gbSparkT = null;
+  function gbSpark(fromW, toW) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const track = $('gbFill') && $('gbFill').parentNode, card = $('card');
+    if (!track || !card || !document.body.animate) return;
+    const tr = track.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    if (!tr.width || !cr.width) return;
+    const tx = tr.left + tr.width * Math.max(0.02, Math.min(1, toW / 100)), ty = tr.top + tr.height / 2;
+    const cols = ['#4aa3ff', '#34c8ff', '#7cc4ff', '#2f7bff', '#b9e3ff'];
+    for (let i = 0; i < 16; i++) {
+      const d = document.createElement('i'), sz = 4 + Math.random() * 5;
+      const sx = cr.left + cr.width * (0.2 + Math.random() * 0.6), sy = cr.top + cr.height * (0.35 + Math.random() * 0.4);
+      const mx = (sx + tx) / 2 + (Math.random() - 0.5) * 90, my = Math.min(sy, ty) - 30 - Math.random() * 60;
+      d.style.cssText = 'position:fixed;left:0;top:0;width:' + sz + 'px;height:' + sz + 'px;margin:' + (-sz / 2) + 'px 0 0 ' + (-sz / 2) + 'px;border-radius:50%;pointer-events:none;z-index:6;' +
+        'background:' + cols[i % cols.length] + ';box-shadow:0 0 6px 2px ' + cols[i % cols.length] + ';will-change:transform,opacity;';
+      document.body.appendChild(d);
+      const a = d.animate([
+        { transform: 'translate3d(' + sx + 'px,' + sy + 'px,0) scale(.4)', opacity: 0 },
+        { transform: 'translate3d(' + sx + 'px,' + (sy - 8) + 'px,0) scale(1)', opacity: 1, offset: 0.12 },
+        { transform: 'translate3d(' + mx + 'px,' + my + 'px,0) scale(1)', opacity: 1, offset: 0.55 },
+        { transform: 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(.5)', opacity: 0.9 }
+      ], { duration: 520 + Math.random() * 220, delay: i * 18, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' });
+      a.onfinish = a.oncancel = function () { d.remove(); };
+      setTimeout(function () { d.remove(); }, 1400);
+    }
+    gbSparkT = setTimeout(function () {   // the bar takes them in: one soft blue glow
+      track.animate([{ boxShadow: '0 0 0 0 rgba(74,163,255,0)' }, { boxShadow: '0 0 12px 3px rgba(74,163,255,.75)' }, { boxShadow: '0 0 0 0 rgba(74,163,255,0)' }], { duration: 480, easing: 'ease-out' });
+    }, 620);
+    return true;
+  }
   function renderMeters(s) {
     const p = data.params, note = $('mNote');
     $('meters').hidden = mode === 'idle';
@@ -1039,7 +1070,12 @@
       $('meters').hidden = true;
       $('gbName').textContent = T(g.title);
       $('gbPct').textContent = pct(g.progress);
-      $('gbFill').style.width = Math.round(100 * g.progress) + '%';
+      const gw = Math.round(100 * g.progress);
+      clearTimeout(gbLast.t);
+      const sparked = gbLast.id === g.id && g.progress > gbLast.p + 0.001 && gbSpark(gbLast.w, gw);   // a step forward: blue sparks fly into the bar
+      gbLast = { id: g.id, p: g.progress, w: gw };
+      if (sparked) gbLast.t = setTimeout(function () { $('gbFill').style.width = gw + '%'; }, 430);   // the bar grows as the sparks land
+      else $('gbFill').style.width = gw + '%';
       bar.classList.toggle('full', g.progress >= 1);
       const open = groupOpenCards(g).length;
       $('gbNote').textContent = (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
