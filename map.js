@@ -93,8 +93,8 @@
     M.steps.forEach(function (c) {
       const st = steps[c.id];
       if (!st) return;   // a step this course does not have
-      const m = st.name.match(/^Step (\d+)/);
-      items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: st.name.replace(/^Step \d+ · |^Warm-up · /, '') });
+      const m = st.name.match(/^(?:Step|Schritt) (\d+)/);
+      items.push({ kind: 'step', id: c.id, c: c, name: m ? m[1] : st.warm ? (c.id === 'starterA2' ? 'A2' : 'A1') : '', sub: st.name.replace(/^(Step|Schritt) \d+ · |^(Warm-up|Aufwärmen) · /, '') });
     });
     const tenses = api.tenses ? api.tenses() : [];
     (M.tenses || []).forEach(function (c) {

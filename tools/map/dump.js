@@ -6,11 +6,12 @@ const ROOT = path.join(__dirname, '..', '..');
 const ctx = { console: console };
 ctx.self = ctx; ctx.window = ctx;
 vm.createContext(ctx);
-['words.js', 'a1.js', 'a2.js', 'engine.js', 'hebrew.js', 'he-words.js', 'es-words.js', 'el-words.js', 'ru-words.js', 'pl-words.js', 'core.js', 'he-book.js', 'starter.js'].forEach(function (f) {
+['words.js', 'a1.js', 'a2.js', 'engine.js', 'hebrew.js', 'he-words.js', 'es-words.js', 'el-words.js', 'ru-words.js', 'pl-words.js', 'audio-en.js', 'groups.js', 'en-words.js', 'core.js', 'he-book.js', 'starter.js'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 });
 const E = ctx.Engine, out = {};
-['de', 'he', 'es', 'el', 'ru', 'pl'].forEach(function (c) {
+if (ctx.KW_CORE && ctx.KW_CORE.de) ctx.KW_CORE.en = ctx.KW_CORE.de;   // the English course: the German course's words (as course.js does)
+['de', 'he', 'es', 'el', 'ru', 'pl', 'en'].forEach(function (c) {
   const list = c === 'de' ? ctx.WORDS : ctx['WORDS_' + c.toUpperCase()];
   // the same level changes as app.js makes at start (core.js first/later words, the Hebrew class book)
   const core = (ctx.KW_CORE || {})[c] || {}, first = {}, later = {}, book = {};

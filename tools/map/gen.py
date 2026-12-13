@@ -22,6 +22,7 @@ LEVEL_FAR = 34.0        # grid cells further from home per level of difficulty
 CONTS = ['Basics', 'People', 'Food & home', 'Out & about', 'Life & society', 'Doing & describing', 'Grammar']
 # Grammar: one country per tense of the tense rounds (present nearest home), sized as if it held this many words
 TENSES = [('tense:0', 60, 1.0), ('tense:1', 66, 2.0), ('tense:2', 66, 2.5)]
+NO_GRAMMAR = {'en'}   # courses without tense rounds: no Grammar continent (English for German speakers)
 ANGLE = {'People': 205, 'Food & home': 335, 'Out & about': 150, 'Life & society': 28, 'Doing & describing': 88}   # degrees, 0 = east, 90 = south
 # A topic's family: the first rule that matches its name (A2 topics of German without their "A2 · ")
 RULES = [
@@ -51,7 +52,8 @@ def make(course, words, steps, attempt=0):
     T = {k: (v[0], v[1] / v[0]) for k, v in T.items()}
     fam = {c: [] for c in CONTS}
     for t in T: fam[family(t)].append(t)
-    for t, n, l in TENSES: T[t] = (n, l); fam['Grammar'].append(t)
+    if course not in NO_GRAMMAR:
+        for t, n, l in TENSES: T[t] = (n, l); fam['Grammar'].append(t)
     conts = [c for c in CONTS if fam[c]]
     cw = {c: sum(T[t][0] for t in fam[c]) for c in conts}
     clvl = {c: sum(T[t][0] * T[t][1] for t in fam[c]) / cw[c] for c in conts}
@@ -75,9 +77,10 @@ def make(course, words, steps, attempt=0):
         dist = rB + rad[c] + 26 + (clvl[c] - lo) * LEVEL_FAR
         pos[c] = np.array([math.cos(a), math.sin(a)]) * dist
     # Grammar: just beyond Doing & describing, a little to the east of it (a bridge joins them)
-    dv = pos['Doing & describing']; u = dv / (np.hypot(*dv) or 1); r35 = math.radians(-40)
-    u = np.array([u[0] * math.cos(r35) - u[1] * math.sin(r35), u[0] * math.sin(r35) + u[1] * math.cos(r35)])
-    pos['Grammar'] = dv + u * (rad['Doing & describing'] + rad['Grammar'] + 64)
+    if 'Grammar' in conts:
+        dv = pos['Doing & describing']; u = dv / (np.hypot(*dv) or 1); r35 = math.radians(-40)
+        u = np.array([u[0] * math.cos(r35) - u[1] * math.sin(r35), u[0] * math.sin(r35) + u[1] * math.cos(r35)])
+        pos['Grammar'] = dv + u * (rad['Doing & describing'] + rad['Grammar'] + 64)
     # push apart what overlaps (home and the arc stay put)
     obst = [(arc[i], hw + 10) for i in range(0, 201, 8)]
     for it in range(400):
@@ -195,11 +198,13 @@ def make(course, words, steps, attempt=0):
                 if ring.any(): country[part_] = np.bincount(country[ring]).argmax()
                 else: country[part_] = -1; land[part_] = False
     # the bridge: the shortest way over the sea from Doing & describing to Grammar
-    gi, di = conts.index('Grammar'), conts.index('Doing & describing')
-    mD = np.isin(country, [i for i, c in enumerate(info) if c['k'] == di]); mG = np.isin(country, [i for i, c in enumerate(info) if c['k'] == gi])
-    dist, ind = ndimage.distance_transform_edt(~mD, return_indices=True)
-    gy, gx = np.nonzero(mG); j = int(np.argmin(dist[gy, gx])); y2, x2 = gy[j], gx[j]; y1, x1 = ind[0][y2, x2], ind[1][y2, x2]
-    bridge = [int(x1 * S + 1.5), int(y1 * S + 1.5), int(x2 * S + 1.5), int(y2 * S + 1.5)]
+    bridge = None   # none without a Grammar continent
+    if 'Grammar' in conts:
+        gi, di = conts.index('Grammar'), conts.index('Doing & describing')
+        mD = np.isin(country, [i for i, c in enumerate(info) if c['k'] == di]); mG = np.isin(country, [i for i, c in enumerate(info) if c['k'] == gi])
+        dist, ind = ndimage.distance_transform_edt(~mD, return_indices=True)
+        gy, gx = np.nonzero(mG); j = int(np.argmin(dist[gy, gx])); y2, x2 = gy[j], gx[j]; y1, x1 = ind[0][y2, x2], ind[1][y2, x2]
+        bridge = [int(x1 * S + 1.5), int(y1 * S + 1.5), int(x2 * S + 1.5), int(y2 * S + 1.5)]
     out_c, out_s, out_t = [], [], []
     for i, c in enumerate(info):
         mm = country == i
@@ -294,7 +299,7 @@ if __name__ == '__main__':
             except NoLand as e: print('  ' + str(e) + ', trying again')
         topics = set(w['topic'] for w in src['words'][c] if w['topic'])
         have = set(x['t'] for x in m['countries'])
-        assert len(m['tenses']) == 3, c
+        assert len(m['tenses']) == (0 if c in NO_GRAMMAR else 3), c
         assert topics == have, (c, topics ^ have)
         js = '// KeyWord: the world map of this course (made by tools/map/gen.py; do not edit by hand)\n(self.KW_MAP = self.KW_MAP || {})[%s] = %s;\n' % (json.dumps(c), json.dumps(m, ensure_ascii=False, separators=(',', ':')))
         open(os.path.join(ROOT, 'map-%s.js' % c), 'w', encoding='utf-8', newline='\n').write(js)
