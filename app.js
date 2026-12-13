@@ -1181,6 +1181,23 @@
     if (EL) return /^(το|τα)$/.test(word.art) ? 'g-das' : word.fem ? 'g-die' : 'g-der';   // ο blue, η pink, το teal   // el and los blue, la and las pink (el agua is feminine: pink)
     return /^(der|die|das)$/.test(word.art) ? 'g-' + word.art : '';
   }
+  // German only: the same colour on every other place a noun stands (tiles, answer line, word lists, the map)
+  function nounCls(word) { return FL === 'de' ? gCls(word) : ''; }
+  window.kwNounCls = nounCls;   // rounds.js and map.js colour their word lists with it
+  // A tile of a sentence that is a known noun (its word without the article): its colour; one spelled the same with two genders stays plain
+  let nounTok = null;
+  function tokCls(text) {
+    if (FL !== 'de') return '';
+    if (!nounTok) {
+      nounTok = {};
+      WORDS.forEach(function (w) {
+        const g = gCls(w), k = w.art && w.de;
+        if (!g || !k || /\s/.test(k)) return;
+        nounTok[k] = nounTok[k] === undefined || nounTok[k] === g ? g : '';
+      });
+    }
+    return nounTok[text] || '';
+  }
   function wordWithSound(word, cls) {
     const b = el('b', gCls(word) || cls, E.display(word));
     if (!SCRIPT || !word.tr) return b;
@@ -1589,12 +1606,13 @@
     row.textContent = '';
     row.classList.remove('plain', 'one');
     if (toGerman && word.art) row.appendChild(el('span', ((r.articleWrong || r.articleMissing ? 'fix ' : '') + gCls(word)).trim(), word.art + ' '));
-    if (!showMarks || r.empty) row.appendChild(el('span', '', r.target));
+    const g = toGerman ? nounCls(word) : '';   // the noun in its article's colour too; the marked letters keep their marks
+    if (!showMarks || r.empty) row.appendChild(el('span', g, r.target));
     else r.ops.forEach(function (op) {
       if (op.kind === 'extra') return;
       if (op.kind === 'sub' || op.kind === 'swap' || op.kind === 'miss' || (op.kind === 'case' && r.caseWrong)) row.appendChild(el('span', 'fix', op.t));
       else if (op.kind === 'case' || op.kind === 'plain') row.appendChild(el('span', 'note', op.t));
-      else row.appendChild(el('span', '', op.t));
+      else row.appendChild(el('span', g, op.t));
     });
     // A meaning: the word's other meanings follow it on the same line, in the plain text colour.
     if (!toGerman) {
@@ -2073,7 +2091,7 @@
     current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, placed: [], tiles: tiles },
       sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
-      const b = el('button', 'vs-tile', it.text);
+      const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
       it.node = b;
       sortDrag(b, it);
@@ -3569,7 +3587,7 @@
       bins.appendChild(b);
     });
     items.forEach(function (it) {
-      const t = el('button', 'vs-tile', it.text);
+      const t = el('button', ('vs-tile ' + nounCls(it.w)).trim(), it.text);
       t.type = 'button';
       t.dir = 'auto';
       it.node = t;
@@ -3726,7 +3744,7 @@
     box.appendChild(tiles);
     const picked = [], cur = current;
     all.forEach(function (w) {
-      const b = el('button', 'vs-tile', w);
+      const b = el('button', ('vs-tile ' + tokCls(w)).trim(), w);
       b.type = 'button';
       b.dir = 'auto';
       b.addEventListener('click', function (e) {
@@ -4153,7 +4171,7 @@
       st.words = words;
       return st;
     },
-    word: function (id) { const w = byId[id]; return w ? { id: id, text: mapText(w), en: (w.en || [])[0] || '', state: mapWord(id) } : null; },
+    word: function (id) { const w = byId[id]; return w ? { id: id, text: mapText(w), en: (w.en || [])[0] || '', state: mapWord(id), g: nounCls(w) } : null; },
     practice: mapPractice,
     steps: mapSteps,
     tenses: function () { return [0, 1, 2].map(mapTense); },

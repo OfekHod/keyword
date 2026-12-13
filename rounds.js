@@ -111,6 +111,7 @@
     words(o.ids || []).forEach(function (w) {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
       b.textContent = E.display(w);
+      if (root.kwNounCls) b.className = root.kwNounCls(w);   // a German noun in its article's colour
       s.textContent = (w.en || []).slice(0, 2).join(', ');
       li.appendChild(b); li.appendChild(s); ul.appendChild(li);
     });
@@ -146,6 +147,7 @@
     words(list).forEach(function (w) {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
       b.textContent = E.display(w);
+      if (root.kwNounCls) b.className = root.kwNounCls(w);   // a German noun in its article's colour
       s.textContent = (w.en || []).slice(0, 2).join(', ');
       li.appendChild(b); li.appendChild(s); ul.appendChild(li);
     });

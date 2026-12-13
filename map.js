@@ -52,6 +52,8 @@
     '.kwm-chip.met { border-color: #4a8f5c; color: #d7e9dc; }' +
     '.kwm-chip.friend { background: #3f8a55; color: #fff; }' +
     '.kwm-chip.close { background: ' + GOLD + '; color: #1d1a10; }' +
+    // der, die, das on the dark map: lighter shades of the game's colours; a friend (green) or close (gold) chip keeps its own text colour
+    '.kwm-chip.new.g-der, .kwm-chip.met.g-der { color: #8fb6ff; } .kwm-chip.new.g-die, .kwm-chip.met.g-die { color: #ff8cc2; } .kwm-chip.new.g-das, .kwm-chip.met.g-das { color: #4fd6c4; }' +
     '.kwm-go { flex: none; padding: 13px 14px; border-radius: 12px; border: 0; background: #3b5bdb; color: #fff; font-weight: 700; font-size: 16px; }' +
     '.kwm-go[disabled] { background: #2b313b; color: #9aa6b8; cursor: default; }' +
     '.kwm-msg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: #aab6c8; }' +
@@ -335,7 +337,7 @@
     const chips = h('div', 'kwm-chips'), go = h('button', 'kwm-go');
     go.type = 'button';
     const chip = function (w) {
-      const c = h('span', 'kwm-chip ' + (w.state || 'new'), w.text);
+      const c = h('span', 'kwm-chip ' + (w.state || 'new') + (w.g ? ' ' + w.g : ''), w.text);   // a German noun: its article's colour
       c.dir = 'auto';
       c.title = w.en || '';
       chips.appendChild(c);

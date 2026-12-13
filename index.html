@@ -274,6 +274,12 @@ window.KW_V = '20261213202518';
   .prompt.listening:active { transform: scale(.94); }
   /* der, die, das: one colour each, wherever a German noun stands */
   :root { --g-der: #2563c9; --g-die: #d02f7a; --g-das: #0c8f83; }
+  @media (prefers-color-scheme: dark) { :root { --g-der: #7fa8ff; --g-die: #ff7fb8; --g-das: #3cc8b6; } }   /* lighter on the dark card */
+  /* tiles of a drag board: a noun keeps its colour, also once placed (green for a right line goes to the border); a word marked wrong stays red */
+  .vs-tile.g-der, body .vs-tile.ok.g-der, body.phone .vs-tile.ok.g-der, .ss-line.ok .vs-tile.g-der { color: var(--g-der); }
+  .vs-tile.g-die, body .vs-tile.ok.g-die, body.phone .vs-tile.ok.g-die, .ss-line.ok .vs-tile.g-die { color: var(--g-die); }
+  .vs-tile.g-das, body .vs-tile.ok.g-das, body.phone .vs-tile.ok.g-das, .ss-line.ok .vs-tile.g-das { color: var(--g-das); }
+  .verb-sort .ord-line .vs-tile.ord-miss { color: var(--bad); }
   .g-der, .notes b.g-der, .v span.g-der, .v span.fix.g-der, .prompt.g-der { color: var(--g-der); }
   .g-die, .notes b.g-die, .v span.g-die, .v span.fix.g-die, .prompt.g-die { color: var(--g-die); }
   .g-das, .notes b.g-das, .v span.g-das, .v span.fix.g-das, .prompt.g-das { color: var(--g-das); }
