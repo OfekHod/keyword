@@ -795,6 +795,27 @@ window.KW_V = '20261213205031';
     45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, #35a857 30%, transparent), 0 0 0 4px color-mix(in srgb, #35a857 40%, transparent); } }
   @keyframes kwKeyBad { 0%, 100% { box-shadow: inset 0 0 0 40px transparent, 0 0 0 0 transparent; }
     45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, #e2504c 30%, transparent), 0 0 0 4px color-mix(in srgb, #e2504c 40%, transparent); } }
+  /* a picture card: the picture, and the words under it (each one's meaning shows under it once tapped; its room is kept from the start) */
+  .card.is-pic #prompt, .card.is-pic #sub:empty { display: none; }
+  .pic-card { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; min-height: 0; flex: 0 1 auto; }
+  .pic-card[hidden] { display: none; }
+  .pic-frame { width: 100%; aspect-ratio: 3 / 2; max-height: 380px; min-height: 0; flex: 0 1 auto; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--line) 55%, var(--card)); }
+  .pic-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex: none; }
+  .pic-chip { font: inherit; display: inline-flex; flex-direction: column; align-items: center; min-width: 60px; padding: 6px 12px 4px; border-radius: 12px; cursor: pointer; user-select: none;
+    background: var(--card); color: var(--ink); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); transition: background .2s, border-color .2s, color .2s; position: relative; }
+  .pic-w { font-size: 19px; font-weight: 600; line-height: 1.25; }
+  .pic-en { font-size: 12px; line-height: 15px; height: 15px; color: var(--muted); visibility: hidden; white-space: nowrap; max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; direction: ltr; }
+  .pic-chip.shown .pic-en { visibility: visible; }
+  .pic-chip.ok { background: color-mix(in srgb, var(--good) 14%, var(--card)); border-color: var(--good); color: var(--good); box-shadow: none; }
+  .pic-chip.ok .pic-en { color: color-mix(in srgb, var(--good) 75%, var(--ink)); }
+  .pic-chip.tried { border-color: color-mix(in srgb, #e2504c 45%, var(--line)); }
+  .pic-chip.tried .pic-w { color: color-mix(in srgb, #e2504c 70%, var(--ink)); }
+  .pic-chip.pic-bad { animation: kwKeyBad .35s ease-in-out; z-index: 3; }
+  body.phone .pic-card { gap: 10px; margin-top: 6px; }
+  body.phone .pic-w { font-size: 17px; }
+  body.phone .pic-chip { padding: 5px 10px 3px; }
+  @media (max-height: 600px) { body.phone .pic-card { gap: 7px; margin-top: 4px; } body.phone .pic-chips { gap: 6px; } body.phone .pic-w { font-size: 16px; } body.phone .pic-chip { padding: 4px 9px 2px; } }
   .gkb button.was-wrong { opacity: .14; box-shadow: none; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
 </style>
 </head>
@@ -832,6 +853,7 @@ window.KW_V = '20261213205031';
 
     <div class="group-card" id="groupCard" hidden></div>
       <div class="verb-sort" id="verbSort" hidden></div>
+    <div class="pic-card" id="picCard" hidden></div>
     <div class="art-pick" id="artPick" hidden><button type="button" data-a="der" class="ap-der">der</button><button type="button" data-a="die" class="ap-die">die</button><button type="button" data-a="das" class="ap-das">das</button></div>
     <div class="answer-area" id="answerArea">
       <div class="umlauts" id="umlauts">
@@ -953,41 +975,42 @@ window.KW_V = '20261213205031';
   </div>
 </dialog>
 
-<script src="words.js?v=20261213205031"></script>
-<script src="a1.js?v=20261213205031"></script>
-<script src="a2.js?v=20261213205031"></script>
-<script src="icons.js?v=20261213205031"></script>
-<script src="audio.js?v=20261213205031"></script>
-<script src="audio-en.js?v=20261213205031"></script>
-<script src="sentences.js?v=20261213205031"></script>
-<script src="grammar.js?v=20261213205031"></script>
-<script src="groups.js?v=20261213205031"></script>
-<script src="verbs.js?v=20261213205031"></script>
-<script src="engine.js?v=20261213205031"></script>
-<script src="hebrew.js?v=20261213205031"></script>
-<script src="he-points.js?v=20261213205031"></script>
-<script src="he-words.js?v=20261213205031"></script>
-<script src="he-groups.js?v=20261213205031"></script><script src="he-verbs.js?v=20261213205031"></script>
-<script src="audio-he.js?v=20261213205031"></script>
-<script src="es-words.js?v=20261213205031"></script>
-<script src="es-groups.js?v=20261213205031"></script><script src="es-verbs.js?v=20261213205031"></script>
-<script src="audio-es.js?v=20261213205031"></script>
-<script src="el-words.js?v=20261213205031"></script>
-<script src="el-groups.js?v=20261213205031"></script><script src="el-verbs.js?v=20261213205031"></script>
-<script src="audio-el.js?v=20261213205031"></script>
-<script src="ru-words.js?v=20261213205031"></script>
-<script src="ru-groups.js?v=20261213205031"></script><script src="ru-verbs.js?v=20261213205031"></script>
-<script src="audio-ru.js?v=20261213205031"></script>
-<script src="pl-words.js?v=20261213205031"></script>
-<script src="pl-groups.js?v=20261213205031"></script><script src="pl-verbs.js?v=20261213205031"></script>
-<script src="audio-pl.js?v=20261213205031"></script>
-<script src="core.js?v=20261213205031"></script>
-<script src="he-book.js?v=20261213205031"></script>
-<script src="starter.js?v=20261213205031"></script>
-<script src="course.js?v=20261213205031"></script>
-<script src="intro.js?v=20261213205031"></script>
-<script src="app.js?v=20261213205031"></script>
-<script src="rounds.js?v=20261213205031"></script>
-<script src="map.js?v=20261213205031"></script>
+<script src="words.js?v=20261213202518"></script>
+<script src="a1.js?v=20261213202518"></script>
+<script src="a2.js?v=20261213202518"></script>
+<script src="icons.js?v=20261213202518"></script>
+<script src="audio.js?v=20261213202518"></script>
+<script src="audio-en.js?v=20261213202518"></script>
+<script src="sentences.js?v=20261213202518"></script>
+<script src="grammar.js?v=20261213202518"></script>
+<script src="groups.js?v=20261213202518"></script>
+<script src="verbs.js?v=20261213202518"></script>
+<script src="engine.js?v=20261213202518"></script>
+<script src="hebrew.js?v=20261213202518"></script>
+<script src="he-points.js?v=20261213202518"></script>
+<script src="he-words.js?v=20261213202518"></script>
+<script src="he-groups.js?v=20261213202518"></script><script src="he-verbs.js?v=20261213202518"></script>
+<script src="audio-he.js?v=20261213202518"></script>
+<script src="es-words.js?v=20261213202518"></script>
+<script src="es-groups.js?v=20261213202518"></script><script src="es-verbs.js?v=20261213202518"></script>
+<script src="audio-es.js?v=20261213202518"></script>
+<script src="el-words.js?v=20261213202518"></script>
+<script src="el-groups.js?v=20261213202518"></script><script src="el-verbs.js?v=20261213202518"></script>
+<script src="audio-el.js?v=20261213202518"></script>
+<script src="ru-words.js?v=20261213202518"></script>
+<script src="ru-groups.js?v=20261213202518"></script><script src="ru-verbs.js?v=20261213202518"></script>
+<script src="audio-ru.js?v=20261213202518"></script>
+<script src="pl-words.js?v=20261213202518"></script>
+<script src="pl-groups.js?v=20261213202518"></script><script src="pl-verbs.js?v=20261213202518"></script>
+<script src="audio-pl.js?v=20261213202518"></script>
+<script src="core.js?v=20261213202518"></script>
+<script src="he-book.js?v=20261213202518"></script>
+<script src="starter.js?v=20261213202518"></script>
+<script src="pics.js?v=20261213202518"></script>
+<script src="course.js?v=20261213202518"></script>
+<script src="intro.js?v=20261213202518"></script>
+<script src="app.js?v=20261213202518"></script>
+<script src="rounds.js?v=20261213202518"></script>
+<script src="map.js?v=20261213202518"></script>
 </body>
 </html>
