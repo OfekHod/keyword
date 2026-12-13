@@ -14,6 +14,8 @@ function check(words, groups) {
     if (typeof w.he !== 'string' || !/^[א-ת֑-ׇ׳ ]+$/.test(w.he)) say(w, 'the Hebrew field has other characters');
     else if (!/[ְ-ׇּׁׂ]/.test(w.he)) say(w, 'no nikud');
     if (typeof w.de !== 'string' || !/^[א-ת׳ ]+$/.test(w.de)) say(w, 'the typed form must be Hebrew letters without nikud');
+    // the shown word with points: exactly the typed spelling once the points are off
+    if (typeof w.hp !== 'string' || H.strip(w.hp) !== w.de) say(w, 'the pointed everyday spelling (he-points.js) is not the typed spelling with nikud: ' + w.hp);
     const plain = H.strip(w.he);
     if (w.de !== plain && (w.deAlt || []).indexOf(plain) < 0) say(w, 'the word without its nikud is not among the accepted spellings');
     [w.de].concat(w.deAlt || []).forEach(function (s) {

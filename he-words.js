@@ -2,7 +2,7 @@
 // One line per word:  Hebrew with nikud | transliteration | English meanings (";" between them, the main one first) | difficulty 1-3 | everyday spelling
 // The everyday spelling (ktiv male, as Hebrew is typed without nikud) is given only where it differs from the pointed word with
 // its nikud taken off (שֻׁלְחָן -> שולחן). Both spellings are accepted as an answer.
-// Each word becomes { id, he, de, deAlt, tr, en, topic, diff }: he is shown, de is what is typed (see hebrew.js).
+// Each word becomes { id, he, de, deAlt, hp, tr, en, topic, diff }: de is shown and typed, hp is de with nikud (see hebrew.js).
 // Check the list with: node he-check.js
 (function (root) {
   const list = [], ids = {};
@@ -2162,6 +2162,13 @@
       });
       if (near) { w.diff = 1; w.alike = true; }
     });
+  })();
+
+  // hp: the everyday spelling with nikud, for "Show vowel points" (he-points.js, made by he-points-make.js)
+  (function () {
+    let P = root.HE_POINTS;
+    if (!P && typeof require === 'function') { try { P = require('./he-points.js'); } catch (e) { P = null; } }
+    list.forEach(function (w) { w.hp = (P && P[w.id]) || w.de; });
   })();
 
   if (typeof module !== 'undefined' && module.exports) module.exports = list;

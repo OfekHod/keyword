@@ -3,8 +3,9 @@
 // spoken Hebrew answer. install(Engine) makes Engine.grade and Engine.display handle Hebrew words
 // (a word object with a `he` field); German words go through the engine exactly as before.
 //
-// A Hebrew word: { id, he: with nikud, de: as typed (no nikud, everyday spelling), deAlt: [other
-// accepted spellings], tr: transliteration, en: [meanings], topic, diff, art: '' }.
+// A Hebrew word: { id, he: with nikud (the dictionary spelling, heard by the voice), de: as typed and
+// shown (no nikud, everyday spelling), hp: de with nikud (he-points.js), deAlt: [other accepted
+// spellings], tr: transliteration, en: [meanings], topic, diff, art: '' }.
 // The foreign word sits in `de`, the field the engine and the interface already use for it.
 (function (root, factory) {
   const api = factory();
@@ -140,13 +141,17 @@
       if (word && word.he && dir === 'e2d') return gradeHebrew(word, typedRaw, allWords);
       return baseGrade(word, dir, typedRaw, allWords);
     };
-    // What is shown for a word: Hebrew with its nikud.
-    E.display = function (word) { return word && word.he ? word.he : baseDisplay(word); };
+    // What is shown for a word: the everyday spelling, the one that is typed (שולחן), so the letters on
+    // the card are the letters on the keys. With "Show vowel points" on: that same spelling with nikud (שׁוּלְחָן).
+    E.display = function (word) { return word && word.he ? shown(word) : baseDisplay(word); };
     return E;
   }
+  function shown(word) { return api.points && word.hp ? word.hp : word.de; }
 
   const api = {
     acceptTransliteration: ACCEPT_TRANSLITERATION,
+    points: false,   // the "Show vowel points" setting (app.js sets it)
+    shown: shown,
     strip: strip, clean: clean, fold: fold, unfinal: unfinal, trKey: trKey, tolerance: tolerance,
     isHebrew: isHebrew, isLatin: isLatin, spellings: spellings, translits: translits, install: install
   };

@@ -110,7 +110,7 @@
     sub.textContent = o.sub || '';
     words(o.ids || []).forEach(function (w) {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-      b.textContent = w.he || E.display(w);
+      b.textContent = E.display(w);
       s.textContent = (w.en || []).slice(0, 2).join(', ');
       li.appendChild(b); li.appendChild(s); ul.appendChild(li);
     });
@@ -139,7 +139,7 @@
     sub.textContent = 'Round ' + round.n + ' done in ' + minutes(Date.now() - round.at) + '.';
     words(list).forEach(function (w) {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-      b.textContent = w.he || E.display(w);
+      b.textContent = E.display(w);
       s.textContent = (w.en || []).slice(0, 2).join(', ');
       li.appendChild(b); li.appendChild(s); ul.appendChild(li);
     });
