@@ -35,6 +35,18 @@
       else if (later[w.id] && !w.alike) w.diff = Math.max(2, typeof w.diff === 'number' ? w.diff : E.difficulty(w));
     });
   })();
+  // The class textbook's words (he-book.js): A1 words, level 1 at the latest
+  (function () {
+    const book = (window.KW_BOOK || {})[CO.id || 'de'];
+    if (!book) return;
+    const has = {};
+    book.forEach(function (id) { has[id] = true; });
+    BASE.forEach(function (w) {
+      if (!has[w.id]) return;
+      w.book = true;
+      if (w.diff !== 0) w.diff = Math.min(1, typeof w.diff === 'number' ? w.diff : 1);
+    });
+  })();
   // A new game's level of new words: Greek and Polish start at the easiest words and moves from there.
   function freshState() { const st = E.newState(); if (EL || PL) st.skill = 0; return st; }
   const STORE = CO.store;
