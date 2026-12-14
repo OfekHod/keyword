@@ -50,6 +50,12 @@
   .lazy-tag.top { bottom: auto; top: 10px; }   /* the lower picture: its label at its top, where it is seen */
   .lazy-tag.on { opacity: 1; transform: translate(-50%, 0); }
   .lazy-tag b { font-weight: 900; } .lazy-tag i { font-style: normal; font-weight: 600; opacity: .8; }
+  /* a word check: two English words in place of the pictures, styled like the label after a swipe */
+  .lazy-pic.lazy-wt { height: min(13vh, 92px); width: min(66vw, 270px); }
+  .lazy-tag.lazy-wtag { position: absolute; inset: 0; top: 0; bottom: 0; transform: none; opacity: 1; display: flex; align-items: center; justify-content: center;
+    padding: 6px 12px; border-radius: 22px; font-size: 24px; white-space: normal; text-align: center; max-width: none; border: 4px solid rgba(255,255,255,.85); }
+  .lazy-tag.lazy-wtag.on { transform: none; }
+  .lazy-wt .lazy-halo { border-radius: 26px; }
   .lazy-halo.gold { box-shadow: 0 0 0 5px #ffd34d, 0 0 38px 8px rgba(255,211,77,.85); }
   .lazy-mid { position: relative; flex: none; width: 100%; display: flex; justify-content: center; z-index: 2; }
   .lazy-card { position: relative; max-width: 88vw; min-width: 58vw; box-sizing: border-box; padding: 16px 22px; border-radius: 24px; text-align: center;
@@ -157,6 +163,7 @@
       if (i in deck) return deck[i] || null;
       const w = feed.next({ known: streak + 1 >= TWO_AT });   // two-word cards ahead: a word the player already knows
       if (!w || !w.pic) { deck[i] = null; return null; }
+      if (w.check) { deck[i] = { w: w, check: w.check, up: Math.random() < 0.5 }; return deck[i]; }   // a word check: two English words
       // the wrong picture never shows the word (none of its meanings in it: a scene shows many things); another topic if there is one
       let others = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
       const away = others.filter(function (o) { return !w.topic || o.topic !== w.topic; });
@@ -260,7 +267,7 @@
       if (decoded[i]) return decoded[i];
       const c = cardAt(i);
       if (!c) return Promise.resolve();
-      decoded[i] = Promise.all([c.w.pic, c.wrong.pic].map(function (src) {
+      decoded[i] = Promise.all((c.check ? [] : [c.w.pic, c.wrong.pic]).map(function (src) {
         const im = new Image();
         im.src = src;
         return im.decode ? im.decode().catch(function () {}) : new Promise(function (r) { im.onload = im.onerror = r; });
@@ -282,6 +289,15 @@
       p.gold = el('div', 'lazy-halo gold', p);
       return p;
     }
+    // A word check's target: an English word (ok: the right one) where a picture would be
+    function makeWord(parent, text) {
+      const p = mover(el('div', 'lazy-pic lazy-wt', parent));
+      p.tag = el('div', 'lazy-tag lazy-wtag', p);
+      el('b', '', p.tag).textContent = text;
+      p.aim = el('div', 'lazy-halo aim', p);
+      p.gold = el('div', 'lazy-halo gold', p);
+      return p;
+    }
     // One word chip on the middle card (its long words shrink until they fit)
     function chip(mid, text, w, cls) {
       const card = mover(el('div', 'lazy-card' + (cls ? ' ' + cls : ''), mid));
@@ -297,13 +313,14 @@
     let spellWas = false;
     function makeSet(i) {
       const c = cardAt(i);
-      const spell = streak >= TWO_AT && !!c.w.decoy;
+      const spell = !c.check && streak >= TWO_AT && !!c.w.decoy;   // a word check is never a two-word card
       const set = mover(el('div', 'lazy-set', stage));
       set.m.o = 0; paint(set);
-      const pu = makePic(set, c.up ? c.w : c.wrong);
+      const target = function (ok) { return c.check ? makeWord(set, ok ? c.check.right : c.check.wrong) : makePic(set, ok ? c.w : c.wrong); };
+      const pu = target(c.up);
       const mid = el('div', 'lazy-mid' + (spell ? ' lazy-two' : ''), set);
-      const pd = makePic(set, c.up ? c.wrong : c.w);
-      pd.tag.classList.add('top');
+      const pd = target(!c.up);
+      if (!c.check) pd.tag.classList.add('top');
       let card, fake = null;
       if (spell) {
         const first = Math.random() < 0.5;   // the right word above or below the other one
@@ -316,6 +333,7 @@
         el('div', 'lazy-hint dn', card).textContent = '⌄';
       }
       if (spell && !spellWas) toast('👀 ' + T('Look closely!'));
+      if (c.check) toast('✅ ' + T('Word check'));
       spellWas = spell;
       return { el: set, pu: pu, pd: pd, card: card, fake: fake, no: card.firstChild, c: c, i: i, spell: spell };
     }
@@ -363,7 +381,7 @@
         return;
       }
       note('show', at);
-      if (!(streak >= TWO_AT && cardAt(at).w.decoy)) say(cardAt(at).w.id, at);   // its word now, while the card flows in (a two-word card stays silent: saying it would give the answer)
+      if (cardAt(at).check || !(streak >= TWO_AT && cardAt(at).w.decoy)) say(cardAt(at).w.id, at);   // its word now, while the card flows in (a two-word card stays silent: saying it would give the answer)
       ready(at, 400).then(function () {
         if (gone()) return;
         const nxt = makeSet(at);
@@ -547,7 +565,7 @@
     // in the app the game's box keeps keys to itself (they never reach window): listen there too, once
     keyBox = root.parentNode && root.parentNode !== document.body ? root.parentNode : window;
     keyBox.addEventListener('keydown', onKey);
-    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, times: function () { return tlog; }, fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); }, state: function () { return { id: cur ? cur.c.w.id : '', spell: !!(cur && cur.spell), two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played }; } };
+    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, times: function () { return tlog; }, fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); }, state: function () { return { id: cur ? cur.c.w.id : '', check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell), two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played }; } };
 
     // The first card rises softly into place.
     showCombo();

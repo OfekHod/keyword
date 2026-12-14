@@ -1,11 +1,15 @@
-// KeyWord: the lazy list and the lazy vocabulary (the Lazy Lagoon bonus round). Pure logic, no DOM: it runs in Node tests too.
-// The lazy list: 20 words with a picture, kept from one visit to the next. First the player's own words that are not
-// recognised yet (seeing the word, knowing its meaning: the engine's d2e card below 50%); then new words at the player's
-// level and above it (never below). A word leaves the list at 50%; a new one takes its place.
-// The lazy vocabulary (lazy.conf): the list's new words live there, outside the main vocabulary (not met, in no card or stat).
-// A new word has no confidence until its first swipe (right 45%, wrong 30%), then 5 points a swipe.
-// At 50% such a word joins the main vocabulary, marked as coming from the lagoon; its first written card then sets its
-// German side once (right 85%, almost 65%, wrong 50%).
+// KeyWord: the lagoon vocabulary (the Lazy Lagoon). Pure logic, no DOM: it runs in Node tests too.
+// The lagoon has its own words and its OWN confidence per word (one card each: seeing the word, knowing its meaning),
+// kept in an engine state of its own (lazy.lagoon) and run by the same engine rules as the regular cards: a right swipe
+// closes 35% of the gap, a wrong one halves it, and it fades over the days (slower after a right answer after a break,
+// faster after a miss). No quick-answer half gain, no rest before mastering, no bursts. Lagoon swipes never touch the
+// regular cards, and regular answers never touch the lagoon.
+// Words come in and stay for good (a strong word just comes rarely):
+// - new words (not in the main vocabulary): the player's level and up, at random within a level, English-like words last;
+// - the player's own words whose meaning side (the regular d2e card, as it is now) is below familiarAt (a stranger).
+// A word's first swipe ever: right 30%, wrong 0%. At 85% (not checked yet) its next card is a WORD CHECK: the word and
+// two English meanings. Right: a lagoon-only word joins the main vocabulary (its first regular card each way sets that
+// side once: right 85%, almost 40%, wrong 10%). Wrong: x0.75, and it climbs again.
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -13,21 +17,59 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const SIZE = 30, LEAVE = 0.15, STEP = 0.05, MINE_MAX = 10, NEAR_EN = 0.34;   // the bank: 30 words, at most 10 of the player's own; a word leaves (joins) at 15%
-  const NEW_RIGHT = 0.1, NEW_WRONG = 0;   // a new word's first swipe: right 10%, wrong 0% (no confidence before it)
+  const FIRST_RIGHT = 0.3, FIRST_WRONG = 0;   // a word's first swipe ever: right 30%, wrong 0%
+  const CHECK_AT = 0.85, CHECK_MISS = 0.75;   // a word check at 85%; a missed check keeps 75% of the confidence
+  const WEAK_AT = 0.5, NEW_WHEN = 8;          // new words come in while fewer than 8 lagoon-only words are below 50%
+  const MIN_SIZE = 12;                         // and while the lagoon has fewer than 12 words to play
+  const SPACE = 6;                             // at least 6 other cards between two cards of one word (when the pool allows)
+  const JOINED_MAX = 0.25;                     // words of the main vocabulary: at most a quarter of a round's cards
+  const NEAR_EN = 0.34;                        // a word this close to its English meaning (edits / length) comes last
   const FIRST = { correct: 0.85, almost: 0.4, wrong: 0.1 };   // the first regular card each way of a word that joined: set once
+  // the pick: weight (1 - confidence)^2 + WEIGHT_FLOOR; a word due for its check CHECK_W; the new (never swiped) words share
+  // NEW_SHARE (each at most NEW_MAX); each time asked this round x REPEAT_DAMP
+  const WEIGHT_FLOOR = 0.05, CHECK_W = 0.8, NEW_SHARE = 1.5, NEW_MAX = 0.6, REPEAT_DAMP = 0.8, KNOWN_BASE = 0.1;
   const LEVELS = { A1: 0, A2: 1, B1: 2, B2: 3, C1: 4, C2: 5 };
 
-  // The saved store, cleaned (an old save has none): list, lazy confidences, when each was last swiped,
-  // the words that joined from here (from) and still owe their first written card (first), the bonus card's count.
-  function clean(x) {
+  // the lagoon's engine rules: the regular ones without the quick-answer half gain, the rest before mastering, bursts,
+  // freezes and the faster relearning of a faded word
+  let lpBase = null, lp = null;
+  function lagoonParams(params) {
+    if (lpBase !== params) { lpBase = params; lp = Object.assign({}, params, { quickWindow: 0, masterGap: 0, burstCount: 0, freezeCards: 0, rustyBoost: 1 }); }
+    return lp;
+  }
+  function emptyLagoon() { return { v: 1, q: 0, introduced: [], shown: {}, cards: {}, recent: [], group: null, lastTopic: '', proof: {}, ever: {} }; }
+  function lcard(L, id) { return L.cards[id + '|d2e']; }   // a word's lagoon card (one per word: its meaning)
+  function newCard(c, t) { return { c: c, last: 0, right: 0, wrong: 0, t: t }; }
+
+  // The saved store, cleaned. A save from before the lagoon had its own confidences (no lagoon): its words become lagoon
+  // words — the list and the lazy confidences (doubled; 0: not swiped yet), the words that joined from it at 85%, checked.
+  function clean(x, now) {
     const obj = function (o) { return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
     x = obj(x);
-    const conf = {};
-    Object.keys(obj(x.conf)).forEach(function (id) { const v = +x.conf[id]; if (isFinite(v)) conf[id] = Math.min(1, Math.max(0, v)); });
+    now = now || Date.now();
+    let lagoon = obj(x.lagoon), checked = obj(x.checked);
+    if (!Array.isArray(lagoon.introduced) || !lagoon.cards) {
+      const old = obj(x.conf), from = obj(x.from), ids = [];
+      lagoon = emptyLagoon(); checked = {};
+      const put = function (id) { if (typeof id === 'string' && ids.indexOf(id) < 0) ids.push(id); };
+      Object.keys(from).forEach(put);
+      Object.keys(old).forEach(put);
+      (Array.isArray(x.list) ? x.list : []).forEach(put);
+      ids.forEach(function (id) {
+        lagoon.introduced.push(id);
+        const v = from[id] ? CHECK_AT : Math.min(1, Math.max(0, (+old[id] || 0) * 2));
+        if (from[id]) checked[id] = true;
+        if (v > 0) lagoon.cards[id + '|d2e'] = newCard(v, now);
+      });
+    } else {
+      const base = emptyLagoon();
+      Object.keys(base).forEach(function (k) { if (lagoon[k] === undefined) lagoon[k] = base[k]; });
+      lagoon.introduced = lagoon.introduced.filter(function (id) { return typeof id === 'string'; });
+    }
     return {
-      list: Array.isArray(x.list) ? x.list.filter(function (id) { return typeof id === 'string'; }) : [],
-      conf: conf, seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR), lv: typeof x.lv === 'string' ? x.lv : '',
+      lagoon: lagoon, checked: checked,
+      list: Array.isArray(x.list) ? x.list.filter(function (id) { return typeof id === 'string'; }) : [],   // the words to play now (build)
+      seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR), lv: typeof x.lv === 'string' ? x.lv : '',
       n: +x.n || 0,                      // swipes ever (the clock of seen)
       bn: +x.bn || 0,                    // regular cards answered since the last bonus card
       due: x.due >= 1 ? +x.due : 10,     // cards until the next one (the first time: 10)
@@ -45,180 +87,189 @@
 
   // In the main vocabulary: introduced and met.
   function isMain(state, id) { return state.introduced.indexOf(id) >= 0 && !!(state.shown && state.shown[id]); }
-  // How well a word is recognised now (0..1): the engine's d2e card for a word of the main vocabulary, else its lazy
-  // confidence; a new word never swiped yet has none (null).
+  function inLagoon(lazy, id) { return lazy.lagoon.introduced.indexOf(id) >= 0; }
+  // A word's lagoon confidence now (0..1, faded), or null before its first swipe
   function confOf(E, state, lazy, id, params) {
-    if (state.introduced.indexOf(id) >= 0) { const c = E.card(state, id, 'd2e'); return c ? E.conf(c, params) : 0; }
-    return typeof lazy.conf[id] === 'number' ? lazy.conf[id] : null;
+    const c = lcard(lazy.lagoon, id);
+    return c ? E.conf(c, lagoonParams(params)) : null;
+  }
+  // Due for its word check: 85% or more, not checked yet
+  function checkDue(E, lazy, id, params) {
+    const v = confOf(E, null, lazy, id, params);
+    return v !== null && v >= CHECK_AT - 1e-9 && !lazy.checked[id];
+  }
+  // A regular word whose meaning side is a stranger now: its d2e card (faded, as the engine has it now) below familiarAt.
+  // Only that side counts: a word weak in writing the German but known by its meaning is not one.
+  function stranger(E, state, id, params) {
+    const c = state.cards[id + '|d2e'];
+    return !!c && E.conf(c, params) < params.familiarAt;
   }
 
-  // The list brought up to date. o: { E, params, words, picOf(id) → picture key or '' (only words with one picture),
-  // ok(word) → may be used (not ignored, not a function word), level: the player's level index (courses with real levels),
-  // skill: E.skillOf, rng }. Words that left (50% or more, or no longer usable) go; the free places are filled.
-  // A word of the lazy vocabulary joins the main one: its meaning side at what it reached, its German side owed its first card
-  function join(E, state, lazy, id, after, params) {
-    E.adopt(state, id, after, false);
-    const g = E.card(state, id, 'e2d');
-    if (g) g.c = params.initialConfidence;
-    delete lazy.conf[id];
-    lazy.from[id] = true;
-    lazy.first[id] = true;
-    lazy.firstR[id] = true;
-  }
-  function build(state, lazy, o) {
-    const E = o.E, P = o.params, rng = o.rng || Math.random, byId = {}, intro = {};
-    // a lazy word already past the line (a save from when the line was higher): it joins now
-    Object.keys(lazy.conf).forEach(function (id) { if (state.introduced.indexOf(id) < 0 && lazy.conf[id] >= LEAVE - 1e-9) join(E, state, lazy, id, lazy.conf[id], P); });
-    o.words.forEach(function (w) { byId[w.id] = w; });
-    state.introduced.forEach(function (id) { intro[id] = true; });
-    // a word in play but not met yet waits for its first card: not here
-    const usable = function (id) { const w = byId[id]; return !!w && o.ok(w) && !!o.picOf(id) && !(intro[id] && !(state.shown && state.shown[id])); };
-    const pics = {}, inList = {};
-    // the level changed (a new start, another level): the new words not swiped yet go, the bank fills again for the level
-    const lvKey = hasLevels(o.words) ? 'L' + (typeof o.level === 'number' ? o.level : 0) : 'S' + Math.floor(typeof o.skill === 'number' ? o.skill : 1);
-    if (lazy.lv !== lvKey) {
-      lazy.list = lazy.list.filter(function (id) { return intro[id] || id in lazy.conf; });
-      lazy.lv = lvKey;
-    }
-    lazy.list = lazy.list.filter(function (id) {
-      const p = o.picOf(id);
-      if (inList[id] || !usable(id) || confOf(E, state, lazy, id, P) >= LEAVE || pics[p]) return false;
-      inList[id] = pics[p] = true;
-      return true;
-    });
-    // a word of the lazy vocabulary that came into the main game meanwhile: the main game's card is what counts now
-    Object.keys(lazy.conf).forEach(function (id) { if (intro[id]) delete lazy.conf[id]; });
-    const add = function (ids) {
-      ids.forEach(function (id) {
-        if (lazy.list.length >= SIZE || inList[id] || !usable(id)) return;
-        const p = o.picOf(id);
-        if (pics[p] || confOf(E, state, lazy, id, P) >= LEAVE) return;
-        inList[id] = pics[p] = true;
-        lazy.list.push(id);
+  // The new words in the order they come in (the player's level first, at random within a level, English-like last),
+  // worked out once per course and level
+  let rankFor = null, rankKey = '', ranked = [];
+  function freshOrder(E, o, lvKey, rng) {
+    if (rankFor === o.words && rankKey === lvKey) return ranked;
+    rankFor = o.words; rankKey = lvKey;
+    const leveled = hasLevels(o.words), skill = typeof o.skill === 'number' ? o.skill : 1;
+    const lv = leveled ? (typeof o.level === 'number' ? o.level : 0) : 0, floor = Math.floor(skill);
+    const fresh = o.words.filter(function (w) { return !!o.picOf(w.id) && (leveled ? levelOf(w) >= lv : E.difficulty(w) >= floor); });
+    // a word spelled almost like its English meaning (Training, Interview, Gitarre) teaches little: it waits at the end
+    const nearEn = function (w) {
+      const de = String(w.de || w.id || '').toLowerCase().replace(/^(der|die|das)\s+/, '');
+      return (w.en || []).some(function (m) {
+        const en = E.normEn(m).replace(/^to /, '');
+        return en && E.align(de, en).cost / Math.max(de.length, en.length) <= NEAR_EN;
       });
     };
-    const mix = function (ids) { return ids.map(function (id) { return [rng(), id]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }); };
-    // 1. the player's own words not recognised yet, the weakest first
-    const mine = state.introduced.filter(function (id) { return isMain(state, id); });
-    const own = lazy.list.filter(function (id) { return isMain(state, id); }).length;
-    add(mine.map(function (id) { return { id: id, v: confOf(E, state, lazy, id, P) }; }).sort(function (a, b) { return a.v - b.v; }).map(function (x) { return x.id; }).slice(0, Math.max(0, MINE_MAX - own)));
-    // 2. words of the lazy vocabulary already on their way (they had left the list some other way)
-    add(Object.keys(lazy.conf).sort(function (a, b) { return lazy.conf[a] - lazy.conf[b]; }));
-    // 3. new words: the player's level first, then the next one up; never below
-    if (lazy.list.length < SIZE) {
-      const leveled = hasLevels(o.words), skill = typeof o.skill === 'number' ? o.skill : 1;
-      const lv = leveled ? (typeof o.level === 'number' ? o.level : 0) : 0, floor = Math.floor(skill);
-      const fresh = o.words.filter(function (w) {
-        if (intro[w.id] || !o.picOf(w.id)) return false;
-        return leveled ? levelOf(w) >= lv : E.difficulty(w) >= floor;
-      });
-      // a word spelled almost like its English meaning (Training, Interview, Gitarre) teaches little: it waits at the end
-      const nearEn = function (w) {
-        const de = String(w.de || w.id || '').toLowerCase().replace(/^(der|die|das)\s+/, '');
-        return (w.en || []).some(function (m) {
-          const en = E.normEn(m).replace(/^to /, '');
-          return en && E.align(de, en).cost / Math.max(de.length, en.length) <= NEAR_EN;
-        });
-      };
-      // by level: the player's level first, then the next one; within a level at random (not the easiest first)
-      const key = function (w) {
-        const far = nearEn(w) ? 5 : 0;
-        if (leveled) return (levelOf(w) - lv) * 10 + far;
-        return Math.max(0, E.difficulty(w) - floor) * 0.5 + far;
-      };
-      const ranked = mix(fresh.map(function (w) { return w.id; })).map(function (id) { return { id: id, k: key(byId[id]) }; });
-      ranked.sort(function (a, b) { return a.k - b.k; });   // a stable sort: the same key stays shuffled
-      add(ranked.map(function (x) { return x.id; }));
+    const key = function (w) {
+      const far = nearEn(w) ? 5 : 0;
+      if (leveled) return (levelOf(w) - lv) * 10 + far;
+      return Math.max(0, E.difficulty(w) - floor) * 0.5 + far;
+    };
+    ranked = fresh.map(function (w) { return { id: w.id, r: rng(), k: key(w) }; })
+      .sort(function (a, b) { return a.k - b.k || a.r - b.r; }).map(function (x) { return x.id; });
+    return ranked;
+  }
+
+  // The lagoon brought up to date; returns the words to play now (lazy.list). o: { E, params, words, picOf(id) → picture
+  // key or '' (only words with a lagoon picture), ok(word) → may be used, level: the player's level index (courses with
+  // real levels), skill: E.skillOf, rng }.
+  function build(state, lazy, o) {
+    const E = o.E, P = o.params, rng = o.rng || Math.random, byId = {}, intro = {}, L = lazy.lagoon;
+    o.words.forEach(function (w) { byId[w.id] = w; });
+    state.introduced.forEach(function (id) { intro[id] = true; });
+    const main = function (id) { return intro[id] && !!(state.shown && state.shown[id]); };
+    // a word in play but not met yet waits for its first regular card: not now
+    const usable = function (id) { const w = byId[id]; return !!w && o.ok(w) && !!o.picOf(id) && !(intro[id] && !main(id)); };
+    // the level changed (a new start, another level): the new words not swiped yet go, new ones come for the level
+    const lvKey = hasLevels(o.words) ? 'L' + (typeof o.level === 'number' ? o.level : 0) : 'S' + Math.floor(typeof o.skill === 'number' ? o.skill : 1);
+    if (lazy.lv !== lvKey) {
+      L.introduced = L.introduced.filter(function (id) { return main(id) || !!lcard(L, id); });
+      lazy.lv = lvKey;
     }
+    const has = {}, pics = {};
+    L.introduced.forEach(function (id) { has[id] = true; const p = o.picOf(id); if (p) pics[p] = true; });
+    const add = function (id) { L.introduced.push(id); has[id] = true; const p = o.picOf(id); if (p) pics[p] = true; };
+    // the player's own words that are strangers by their meaning: in for good
+    state.introduced.forEach(function (id) { if (!has[id] && main(id) && usable(id) && stranger(E, state, id, P)) add(id); });
+    // new words while few lagoon-only words are weak (or the lagoon is small)
+    const pool = function () { return L.introduced.filter(usable); };
+    const weak = function () {
+      return L.introduced.filter(function (id) { if (main(id) || !usable(id)) return false; const v = confOf(E, state, lazy, id, P); return v === null || v < WEAK_AT; }).length;
+    };
+    let need = Math.max(NEW_WHEN - weak(), MIN_SIZE - pool().length);
+    if (need > 0) {
+      const order = freshOrder(E, o, lvKey, rng);
+      for (let k = 0; k < order.length && need > 0; k++) {
+        const id = order[k], p = o.picOf(id);
+        if (has[id] || intro[id] || !usable(id) || !p || pics[p]) continue;   // two words of one picture: one of them
+        add(id);
+        need--;
+      }
+    }
+    lazy.list = pool();
     return lazy.list;
   }
 
-  // A round (one minute in the game: as many swipes as fit) from the 20 words, each one drawn at random by weight, like the regular cards are:
-  // - a word the player recognises less weighs more: (1 - conf / 50%)^2 + WEIGHT_FLOOR (a missed word, lower, comes back sooner)
-  // - a new word (never swiped) has no confidence yet: the new words share NEW_SHARE between them (each at most NEW_MAX),
-  //   so they come in spread over the round, between the repeats, not all at the start
-  // - seen a moment ago: RECENT[age] (age 1 = the last word: never twice in a row; age 2 nearly never; from 3 on back to normal)
-  // - each time asked this round already: × REPEAT_DAMP, so no word takes over the round
-  // A word that reached 50% this round is out.
-  const KNOWN_BASE = 0.1;   // a spelling card's weight: (0.1 + confidence) x recency x repeats
-  const WEIGHT_FLOOR = 0.2, NEW_SHARE = 1.0, NEW_MAX = 0.35, RECENT = [1, 0, 0.06, 0.55, 0.9], REPEAT_DAMP = 0.7;
-  function recencyOf(round, id) {
-    const age = round.at[id] === undefined ? 99 : round.n - round.at[id];
-    return (age < RECENT.length ? RECENT[age] : 1) * Math.pow(REPEAT_DAMP, round.asked[id] || 0);
-  }
-  function newRound() { return { asked: {}, at: {}, seq: [], last: '', n: 0, start: {}, left: {}, joined: [], friends: [] }; }
+  // One card of a round (one minute in the game: as many swipes as fit), drawn at random by weight among the lagoon's words:
+  // - a weaker word weighs more: (1 - confidence)^2 + WEIGHT_FLOOR, so a faded word comes back and a strong one is rare;
+  //   a word due for its check weighs CHECK_W; the new words share NEW_SHARE between them (spread over the round)
+  // - at least SPACE other cards between two cards of one word, and words of the main vocabulary at most JOINED_MAX of the
+  //   round's cards (both relaxed only when nothing else is left)
+  function newRound() { return { asked: {}, at: {}, seq: [], last: '', n: 0, main: 0, start: {}, checks: {}, friends: [], joined: [] }; }
   function weights(E, state, lazy, round, params) {
-    const ids = lazy.list.filter(function (id) { return !round.left[id]; });
+    const ids = lazy.list;
     const fresh = ids.filter(function (id) { return confOf(E, state, lazy, id, params) === null; });
     const each = fresh.length ? Math.min(NEW_MAX, NEW_SHARE / fresh.length) : 0;
     return ids.map(function (id) {
-      const v = confOf(E, state, lazy, id, params), age = round.at[id] === undefined ? 99 : round.n - round.at[id];
-      let w = v === null ? each : Math.pow(Math.max(0, 1 - v / LEAVE), 2) + WEIGHT_FLOOR;
-      w *= age < RECENT.length ? RECENT[age] : 1;
+      const v = confOf(E, state, lazy, id, params), due = checkDue(E, lazy, id, params);
+      let w = v === null ? each : due ? CHECK_W : Math.pow(Math.max(0, 1 - v), 2) + WEIGHT_FLOOR;
       w *= Math.pow(REPEAT_DAMP, round.asked[id] || 0);
-      if (id === round.last && ids.length > 1) w = 0;   // the one hard rule: never the same word twice in a row
-      return { id: id, w: w };
+      const age = round.at[id] === undefined ? 1e9 : round.n - round.at[id];
+      return { id: id, w: w, v: v, due: due, age: age, main: isMain(state, id) };
     });
   }
-  // prefer: { known: true, ok(id) } for a spelling card: one of the 3 best-known words (that ok() allows), when there is one
+  // prefer: { known: true, ok(id) } for a two-word card: a word already swiped (that ok() allows), a better-known one weighted higher
   function next(E, state, lazy, round, params, rng, prefer) {
+    rng = rng || Math.random;
     const ws = weights(E, state, lazy, round, params);
     if (!ws.length) return null;
-    let total = ws.reduce(function (a, x) { return a + x.w; }, 0), id = ws[0].id;
-    // A spelling card: the same weighted pick among the words already met (recency and repeats count as always),
-    // with a better-known word weighted higher. No fixed top few, so a long combo keeps moving through the words.
-    const known = prefer && prefer.known ? ws.filter(function (x) { return x.w > 0 && x.id !== round.last && (!prefer.ok || prefer.ok(x.id)); })
-      .map(function (x) { const v = confOf(E, state, lazy, x.id, params); return { id: x.id, w: v === null ? 0 : recencyOf(round, x.id) * (KNOWN_BASE + v) }; })
-      .filter(function (x) { return x.w > 0; }) : [];
-    if (known.length) {
-      let r = (rng || Math.random)() * known.reduce(function (a, x) { return a + x.w; }, 0);
-      for (let k = 0; k < known.length; k++) { id = known[k].id; r -= known[k].w; if (r < 0) break; }
+    const capOk = (round.main + 1) <= JOINED_MAX * (round.n + 1) + 1e-9;
+    let cands = ws.filter(function (x) { return x.age > SPACE && (capOk || !x.main); });
+    if (!cands.length) cands = ws.filter(function (x) { return x.age > SPACE; });
+    if (!cands.length) {   // a small lagoon: the word seen longest ago
+      const far = Math.max.apply(null, ws.map(function (x) { return x.age; }));
+      cands = ws.filter(function (x) { return x.age === far; });
     }
-    else if (total <= 0) { const other = ws.filter(function (x) { return x.id !== round.last; }); id = (other[0] || ws[0]).id; }
-    else {
-      let r = (rng || Math.random)() * total;
-      for (let k = 0; k < ws.length; k++) { if (ws[k].w <= 0) continue; id = ws[k].id; r -= ws[k].w; if (r < 0) break; }
-    }
+    const draw = function (list, wf) {
+      const total = list.reduce(function (a, x) { return a + wf(x); }, 0);
+      if (total <= 0) return list[0].id;
+      let r = rng() * total, id = list[0].id;
+      for (let k = 0; k < list.length; k++) { const w = wf(list[k]); if (w <= 0) continue; id = list[k].id; r -= w; if (r < 0) break; }
+      return id;
+    };
+    const known = prefer && prefer.known ? cands.filter(function (x) { return x.v !== null && !x.due && (!prefer.ok || prefer.ok(x.id)); }) : [];
+    const id = known.length ? draw(known, function (x) { return (KNOWN_BASE + x.v) * Math.pow(REPEAT_DAMP, round.asked[x.id] || 0); }) : draw(cands, function (x) { return x.w; });
+    const pick = ws.filter(function (x) { return x.id === id; })[0];
     round.asked[id] = (round.asked[id] || 0) + 1;
     round.at[id] = round.n;
     round.seq.push(id);
     round.last = id;
     round.n++;
-    if (!(id in round.start)) round.start[id] = confOf(E, state, lazy, id, params);
+    if (pick.main) round.main++;
+    if (pick.due) round.checks[id] = true; else delete round.checks[id];
+    if (!(id in round.start)) round.start[id] = pick.v;
     return id;
   }
+  // Is this word's card (just drawn by next) a word check?
+  function isCheck(round, id) { return !!(round && round.checks[id]); }
 
-  // One swipe: right +5%, wrong -5%, on the recognition side only. At 50%: the word leaves the list, and a word of the
-  // lazy vocabulary joins the main one (its German side starts low; its first written card sets it).
-  function swipe(E, state, lazy, round, id, ok, params) {
-    const d = ok ? STEP : -STEP;
-    let before, after, joined = false;
-    lazy.n++;
-    lazy.seen[id] = lazy.n;
-    if (state.introduced.indexOf(id) >= 0) {
-      const r = E.nudge(state, id, 'd2e', d, params);
-      if (!r) return null;
-      before = r.before; after = r.after;
-    } else {
-      before = confOf(E, state, lazy, id, params);
-      after = before === null ? (ok ? NEW_RIGHT : NEW_WRONG) : Math.min(1, Math.max(0, Math.round((before + d) * 1000) / 1000));
-      lazy.conf[id] = after;
-      if (after >= LEAVE - 1e-9) { join(E, state, lazy, id, after, params); joined = true; }
-    }
-    const left = after >= LEAVE - 1e-9;
-    if (left) {
-      lazy.list = lazy.list.filter(function (x) { return x !== id; });
-      if (round) { round.left[id] = true; if (round.friends.indexOf(id) < 0) round.friends.push(id); if (joined) round.joined.push(id); }
-    }
-    return { before: before, after: after, left: left, joined: joined };
+  // A lagoon-only word that passed its check joins the main vocabulary: its meaning side at what it reached, its German
+  // side low; each side's first regular card sets it once (first()). It stays in the lagoon.
+  function join(E, state, lazy, id, after, params) {
+    if (!E.adopt(state, id, after, false)) { state.shown[id] = true; return false; }
+    const g = E.card(state, id, 'e2d');
+    if (g) g.c = params.initialConfidence;
+    lazy.from[id] = true;
+    lazy.first[id] = true;
+    lazy.firstR[id] = true;
+    return true;
   }
 
-  // The end of a round: the new friends (reached 50%) and the words that went up without getting there.
+  // One swipe (ok: right or wrong) on the lagoon card of a word; a word check when next() drew it as one (or, without
+  // a round, when it is due). Returns { before, after, check, passed, joined }.
+  function swipe(E, state, lazy, round, id, ok, params) {
+    const L = lazy.lagoon, LP = lagoonParams(params);
+    const check = round ? isCheck(round, id) : checkDue(E, lazy, id, params);
+    if (round) delete round.checks[id];
+    lazy.n++;
+    lazy.seen[id] = lazy.n;
+    if (!inLagoon(lazy, id)) L.introduced.push(id);
+    const c = lcard(L, id), before = c ? E.conf(c, LP) : null;
+    let passed = false, joined = false;
+    if (!c) {   // the first swipe ever
+      L.cards[id + '|d2e'] = newCard(0, 0);
+      E.nudge(L, id, 'd2e', 0, LP, ok ? FIRST_RIGHT : FIRST_WRONG);
+      L.cards[id + '|d2e'][ok ? 'right' : 'wrong'] = 1;
+    } else if (check && !ok) E.answer(L, id, 'd2e', 'wrong', Object.assign({}, LP, { wrongFactor: CHECK_MISS }));
+    else E.answer(L, id, 'd2e', ok ? 'correct' : 'wrong', LP);
+    const after = lcard(L, id).c;
+    if (check && ok) {
+      passed = true;
+      lazy.checked[id] = true;
+      if (!isMain(state, id)) joined = join(E, state, lazy, id, after, params);
+      if (round) { if (round.friends.indexOf(id) < 0) round.friends.push(id); if (joined) round.joined.push(id); }
+    }
+    return { before: before, after: after, check: check, passed: passed, joined: joined };
+  }
+
+  // The end of a round: the new friends (checked this round) and the words that went up.
   function summary(E, state, lazy, round, params) {
     const rising = Object.keys(round.start).filter(function (id) {
       const was = round.start[id], now = confOf(E, state, lazy, id, params);
       if (round.friends.indexOf(id) >= 0 || now === null) return false;
-      return was === null ? now >= NEW_RIGHT - 1e-9 : now > was + 1e-9;   // a new word: known at its first swipe
+      return was === null ? now > 1e-9 : now > was + 1e-9;   // a new word: right at its first swipe
     });
     return { friends: round.friends.slice(), rising: rising };
   }
@@ -317,8 +368,10 @@
   function due(lazy) { return lazy.bn >= lazy.due; }
   function taken(lazy, rng) { lazy.bn = 0; lazy.due = 10 + Math.floor((rng || Math.random)() * 21); }
 
-  return { SIZE: SIZE, MINE_MAX: MINE_MAX, LEAVE: LEAVE, STEP: STEP, NEW_RIGHT: NEW_RIGHT, NEW_WRONG: NEW_WRONG, FIRST: FIRST,
-    WEIGHT_FLOOR: WEIGHT_FLOOR, NEW_SHARE: NEW_SHARE, NEW_MAX: NEW_MAX, RECENT: RECENT, REPEAT_DAMP: REPEAT_DAMP, weights: weights,
+  return { FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, CHECK_AT: CHECK_AT, CHECK_MISS: CHECK_MISS, WEAK_AT: WEAK_AT, NEW_WHEN: NEW_WHEN,
+    MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
+    NEW_MAX: NEW_MAX, REPEAT_DAMP: REPEAT_DAMP, weights: weights, lagoonParams: lagoonParams, checkDue: checkDue, isCheck: isCheck, isMain: isMain,
+    inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
     counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, edits: edits, broadTopic: broadTopic,
     LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN };

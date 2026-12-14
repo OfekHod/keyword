@@ -3398,7 +3398,8 @@
     save();
     openGame('lazy', { bonus: true });
   }
-  // The lazy list, up to date (lazyvocab.js): words with a lagoon picture (lazyPicFor); the level: A1 or A2 (German), else the skill
+  // The lagoon, up to date (lazyvocab.js): its words to play now, all with a lagoon picture (lazyPicFor); new words come in at
+  // the level: A1 or A2 (German), else the skill; the player's own words whose meaning is a stranger come in too
   function lazyList() {
     return LZ.build(data.state, data.lazy, {
       E: E, params: data.params, words: WORDS,
@@ -3410,6 +3411,7 @@
   }
   window.kwLazy = function () { return data.lazy; };   // for tests
   window.kwLazyList = function () { return lazyList().slice(); };   // for tests
+  window.kwLazyConf = function (id) { return LZ.confOf(E, data.state, data.lazy, id, data.params); };   // for tests: a word's lagoon confidence
   window.kwLazyCard = function (id, dir) { const c = E.card(data.state, id, dir || 'e2d'); return c ? c.c : null; };   // for tests
   function groupCardGo() {
     if (mode !== 'group' || !current || !current.group) return;
@@ -4737,6 +4739,20 @@
     return decoyC[id];
   }
   function hasDecoy(id) { const c = decoyCands(id); return !!c && (c.look.length > 0 || c.topic.length > 0); }
+  // The word check's two English meanings: its own and a real other one (a look-alike's or a word of its topic: never one
+  // of its own meanings); none of those: another lagoon word's. { right, wrong } or null.
+  function checkPair(id) {
+    const w = byId[id];
+    if (!w) return null;
+    const right = picMeaning(w), mine = (w.en || []).map(function (m) { return E.normEn(m); });
+    const fine = function (x) { const m = x && picMeaning(x); return !!m && x.id !== id && E.normEn(m) !== E.normEn(right) && mine.indexOf(E.normEn(m)) < 0; };
+    const c = decoyCands(id);
+    let others = c ? c.look.concat(c.topic).filter(fine) : [];
+    if (!others.length) others = data.lazy.list.map(function (x) { return byId[x]; }).filter(fine);
+    if (!others.length) return null;
+    return { right: right, wrong: picMeaning(others[Math.floor(Math.random() * others.length)]) };
+  }
+  window.kwCheckPair = checkPair;   // for tests
   function gameItem(id, lazy) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor)
     const w = byId[id], p = lazy ? null : singleTags()[id];
     if (!w) return null;
@@ -4859,7 +4875,7 @@
         if (name === 'right') chime(); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop();
       },
       credit: function (id, ok) {   // a word found: a light review, once per game
-        if (round) {   // the Lazy Lagoon: every swipe moves the word's recognition by 5 points, right or wrong
+        if (round) {   // the Lazy Lagoon: every swipe moves the word's lagoon confidence (its own, apart from the regular cards)
           if (host.closed || !byId[id]) return null;
           const r = LZ.swipe(E, data.state, data.lazy, round, id, !!ok, data.params);
           if (r && r.joined) rebuildWords();   // in the main vocabulary now: its mode pools take it in
@@ -4882,7 +4898,7 @@
         g.best = Math.max(was, stars);
         data.games[key] = g;
         let lazy = null;
-        if (round) {   // what the round did: the words that reached 50% (with their pictures) and how many went up
+        if (round) {   // what the round did: the words that passed their word check (with their pictures) and how many went up
           const sm = LZ.summary(E, data.state, data.lazy, round, data.params);
           data.lazy.rounds++;
           lazy = { friends: sm.friends.map(function (id) { return gameItem(id, true); }).filter(Boolean), rising: sm.rising.length };
@@ -4899,8 +4915,14 @@
       host.lazy = {
         next: function (o) {   // o.known: a two-word card comes, a word the player knows (with another real word to pair) if there is one
           const prefer = o && o.known ? { known: true, ok: function (id) { return !!byId[id] && hasDecoy(id); } } : null;
+          lazyList();   // new words come in as the lagoon's weak words climb
           const id = LZ.next(E, data.state, data.lazy, round, data.params, null, prefer);
-          return id ? gameItem(id, true) : null;
+          const item = id ? gameItem(id, true) : null;
+          if (item && LZ.isCheck(round, id)) {   // 85%: a word check, two English meanings (no other meaning found: a picture card)
+            item.check = checkPair(id);
+            if (!item.check) delete round.checks[id];
+          }
+          return item;
         },
         pool: function () {   // the pictures a wrong one is taken from: the list's, a few more when it is short
           const out = data.lazy.list.map(function (id) { return gameItem(id, true); }).filter(function (x) { return x && x.pic; });
