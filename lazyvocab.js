@@ -55,8 +55,20 @@
   // The list brought up to date. o: { E, params, words, picOf(id) → picture key or '' (only words with one picture),
   // ok(word) → may be used (not ignored, not a function word), level: the player's level index (courses with real levels),
   // skill: E.skillOf, rng }. Words that left (50% or more, or no longer usable) go; the free places are filled.
+  // A word of the lazy vocabulary joins the main one: its meaning side at what it reached, its German side owed its first card
+  function join(E, state, lazy, id, after, params) {
+    E.adopt(state, id, after, false);
+    const g = E.card(state, id, 'e2d');
+    if (g) g.c = params.initialConfidence;
+    delete lazy.conf[id];
+    lazy.from[id] = true;
+    lazy.first[id] = true;
+    lazy.firstR[id] = true;
+  }
   function build(state, lazy, o) {
     const E = o.E, P = o.params, rng = o.rng || Math.random, byId = {}, intro = {};
+    // a lazy word already past the line (a save from when the line was higher): it joins now
+    Object.keys(lazy.conf).forEach(function (id) { if (state.introduced.indexOf(id) < 0 && lazy.conf[id] >= LEAVE - 1e-9) join(E, state, lazy, id, lazy.conf[id], P); });
     o.words.forEach(function (w) { byId[w.id] = w; });
     state.introduced.forEach(function (id) { intro[id] = true; });
     // a word in play but not met yet waits for its first card: not here
@@ -177,16 +189,7 @@
       before = confOf(E, state, lazy, id, params);
       after = before === null ? (ok ? NEW_RIGHT : NEW_WRONG) : Math.min(1, Math.max(0, Math.round((before + d) * 1000) / 1000));
       lazy.conf[id] = after;
-      if (after >= LEAVE - 1e-9) {
-        E.adopt(state, id, after, false);
-        const g = E.card(state, id, 'e2d');
-        if (g) g.c = params.initialConfidence;
-        delete lazy.conf[id];
-        lazy.from[id] = true;
-        lazy.first[id] = true;
-        lazy.firstR[id] = true;
-        joined = true;
-      }
+      if (after >= LEAVE - 1e-9) { join(E, state, lazy, id, after, params); joined = true; }
     }
     const left = after >= LEAVE - 1e-9;
     if (left) {
