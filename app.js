@@ -515,7 +515,7 @@
         const t = (i - from) / rate, ph = t * note[0];
         const wave = shape === 'triangle' ? 4 * Math.abs(ph - Math.floor(ph + 0.5)) - 1 : Math.sin(2 * Math.PI * ph);
         const env = t < 0.012 ? t / 0.012 : Math.pow(0.001, (t - 0.012) / dur);   // quick in, long fade
-        pcm[i] = Math.max(-32767, Math.min(32767, pcm[i] + wave * env * peak * 32767));
+        pcm[i] = Math.max(-32767, Math.min(32767, pcm[i] + wave * env * peak * (note[2] || 1) * 32767));   // note[2]: its own loudness (1 if not given)
       }
     });
     const head = new DataView(new ArrayBuffer(44)), put = function (at, s) { for (let i = 0; i < s.length; i++) head.setUint8(at + i, s.charCodeAt(i)); };
@@ -540,7 +540,7 @@
     const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
       : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
-      : name === 'win' ? fxClip(WIN_NOTES, 'triangle', 0.95, 0.36) : name === 'joined' ? fxClip(JOIN_NOTES, 'triangle', 1.45, 0.24) : name === 'pop' ? fxClip(POP_NOTES, 'sine', 0.16, 0.34)   // the arcade: a game won, a tile burst
+      : name === 'win' ? fxClip(WIN_NOTES, 'triangle', 0.95, 0.36) : name === 'joined' ? fxClip(JOIN_NOTES, 'triangle', 2.6, 0.13) : name === 'pop' ? fxClip(POP_NOTES, 'sine', 0.16, 0.34)   // the arcade: a game won, a tile burst
       : name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
     let src = uri;
     try {
@@ -563,10 +563,10 @@
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
-  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 1100 : 520; }
+  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 2300 : 520; }
   function afterFx(fn) {
     const w = (fx.until || 0) - Date.now();
-    if (w > 0) setTimeout(fn, Math.min(w, 900) + 20); else fn();
+    if (w > 0) setTimeout(fn, Math.min(w, 2400) + 20); else fn();
   }
   function fxPlay(name) {
     fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
@@ -596,7 +596,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss'].forEach(function (name) {
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -642,9 +642,10 @@
 
   // The arcade's own sounds: a little fanfare for a game won, a short bright pop for a burst
   const WIN_NOTES = [[523.25, 0], [659.25, 0.1], [783.99, 0.2], [1046.5, 0.32], [1318.5, 0.44]], POP_NOTES = [[1567.98, 0], [2349.3, 0.025]];
-  // a rising run (C E G C E G) and a sparkle of high notes on top: about 1.4 s
-  const JOIN_NOTES = [[523.25, 0], [659.25, 0.08], [783.99, 0.16], [1046.5, 0.24], [1318.5, 0.32], [1567.98, 0.4],
-    [2093, 0.56], [2637, 0.64], [3136, 0.72], [2637, 0.82], [3520, 0.94]];
+  // A word check passed: a rising run (C E G C E G), a full chord held over a low C, and a long sparkle of high notes: about 2.6 s
+  const JOIN_NOTES = [[523.25, 0], [659.25, 0.09], [783.99, 0.18], [1046.5, 0.27], [1318.5, 0.36, 0.9], [1567.98, 0.45, 0.9],
+    [261.63, 0.6, 0.7], [523.25, 0.6, 0.8], [659.25, 0.6, 0.7], [783.99, 0.6, 0.7], [1046.5, 0.6, 0.8],
+    [2093, 0.7, 0.5], [3136, 0.82, 0.4], [2637, 0.95, 0.45], [4186, 1.08, 0.3], [3136, 1.22, 0.35], [2637, 1.38, 0.3], [3520, 1.55, 0.25], [4186, 1.75, 0.2]];
   function tones(name, notes, shape, peak, len) {
     if (!data.sound || fxPlay(name)) return;
     try {
@@ -658,7 +659,7 @@
         osc.type = shape;
         osc.frequency.value = note[0];
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(peak * (note[2] || 1), t + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
         osc.connect(gain);
         gain.connect(audio.destination);
@@ -668,7 +669,7 @@
     } catch (e) { /* no sound available */ }
   }
   function fanfare() { tones('win', WIN_NOTES, 'triangle', 0.2, 0.5); }
-  function joinedFx() { tones('joined', JOIN_NOTES, 'triangle', 0.15, 0.45); }   // a word check passed (the lagoon): the word joins the vocabulary
+  function joinedFx() { tones('joined', JOIN_NOTES, 'triangle', 0.09, 1.6); }   // a word check passed (the lagoon): the word joins the vocabulary
   function pop() { tones('pop', POP_NOTES, 'sine', 0.16, 0.1); }
 
   // A soft, low two-note tone for a wrong answer.
