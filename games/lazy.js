@@ -12,6 +12,15 @@
   const LISTEN_AT = 0.55, LISTEN_SHARE = 1 / 3;   // words at 55% or more: one card in three is a listening card
   const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
+  // The grammar cards' targets: the doors, the timeline, the persons (a hand: who; one figure or a group)
+  const DOORS = ['der', 'die', 'das'];
+  const G = 'pics/g/';   // the grammar cards' own pictures
+  const TIMES = [['⏪', 'gestern', G + 't_gestern.webp'], ['⏺', 'jetzt', G + 't_jetzt.webp'], ['⏩', 'morgen', G + 't_morgen.webp']];
+  const PERS = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
+  // The persons: [picture, German, English]. He / she / it share one place (one form), one of them at random per card;
+  // they and the polite Sie too.
+  const WHO = [[['p_ich', 'ich', 'I']], [['p_du', 'du', 'you']], [['p_er', 'er', 'he'], ['p_sie', 'sie', 'she'], ['p_es', 'es', 'it']],
+    [['p_wir', 'wir', 'we']], [['p_ihr', 'ihr', 'you all']], [['p_sie_pl', 'sie', 'they'], ['p_formal', 'Sie', 'you (polite)']]];
 
   const CSS = `
   .lazy-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -101,6 +110,40 @@
   .lazy-trail.gold { background: radial-gradient(circle, rgba(255,211,77,.65) 0%, rgba(255,211,77,0) 70%); }
   .lazy-flash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(255,255,255,.35) 60%, rgba(255,255,255,0) 100%); }
   .lazy-plus { z-index: 6; font-weight: 900; font-size: 24px; color: #ffd34d; white-space: nowrap; text-shadow: 0 0 10px rgba(255,211,77,.8), 0 2px 0 rgba(0,0,0,.4); opacity: 0; }
+  /* the grammar cards: doors (der / die / das), a pile (many), a timeline (yesterday / now / tomorrow), persons */
+  .lazy-gsp { flex: none; height: 0; }
+  .lazy-g .lazy-row { gap: 10px; }
+  .lazy-door { --d: min(26vw, 100px); width: var(--d); height: calc(var(--d) * 1.3); }
+  .lazy-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; line-height: 1.1; }
+  .lazy-door .lazy-face { border-radius: 50% 50% 10px 10px / 32% 32% 10px 10px; border: 4px solid rgba(255,255,255,.85); font-weight: 900; font-size: 26px; color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,.3); box-shadow: inset 0 -14px 0 rgba(0,0,0,.12), 0 8px 20px rgba(0,0,0,.4); }
+  .lazy-door .lazy-face::after { content: ""; position: absolute; right: 14%; top: 56%; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  .lazy-door.d-der .lazy-face { background: linear-gradient(180deg, #5b8cff, #2f56d6); }
+  .lazy-door.d-die .lazy-face { background: linear-gradient(180deg, #ff5f7a, #d42f4c); }
+  .lazy-door.d-das .lazy-face { background: linear-gradient(180deg, #3fd08f, #1f9a63); }
+  .lazy-door .lazy-halo, .lazy-who .lazy-halo, .lazy-seg .lazy-halo { border-radius: 22px; }
+  .lazy-card.lazy-gcard { min-width: 0; padding: 8px 8px 6px; border-color: rgba(255,255,255,.8); }
+  .lazy-gcard img { display: block; width: min(22vh, 40vw, 160px); height: min(22vh, 40vw, 160px); object-fit: cover; border-radius: 16px; background: #fff; pointer-events: none; -webkit-user-drag: none; }
+  .lazy-gcard .lazy-word { font-size: 24px; margin-top: 4px; }
+  .lazy-pile { background: #fff; }
+  .lazy-pile img { position: absolute; width: 64%; height: 64%; object-fit: cover; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  .lazy-pile img:nth-child(1) { left: 4%; top: 6%; transform: rotate(-8deg); }
+  .lazy-pile img:nth-child(2) { right: 4%; top: 10%; transform: rotate(7deg); }
+  .lazy-pile img:nth-child(3) { left: 18%; bottom: 4%; transform: rotate(-2deg); }
+  .lazy-g-gtense .lazy-row { gap: 4px; }
+  .lazy-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+  .lazy-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px; font-weight: 800; font-size: 15px; line-height: 1.15; color: #fff; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; background: rgba(20,8,48,.72); }
+  .lazy-cap b { font-weight: 900; } .lazy-cap i { font-style: normal; font-weight: 600; font-size: 12px; color: #cfc6ff; }
+  .lazy-seg { width: min(29vw, 118px); height: min(15vh, 96px); }
+  @media (max-width: 360px) { .lazy-seg .lazy-em { display: none; } }
+  .lazy-seg .lazy-face, .lazy-who .lazy-face { overflow: hidden; border: 3px solid rgba(255,255,255,.85); background: #fff; }
+  .lazy-seg.t0 .lazy-face { border-radius: 22px 6px 6px 22px; border-color: #8a5cf0; }
+  .lazy-seg.t1 .lazy-face { border-radius: 6px; border-color: #34e7ff; }
+  .lazy-seg.t2 .lazy-face { border-radius: 6px 22px 22px 6px; border-color: #ffd34d; }
+  .lazy-who { width: min(29vw, 110px); height: min(15vh, 100px); }
+  .lazy-who .lazy-face { border-radius: 18px; }
+  .lazy-g .lazy-tag { font-size: 15px; }
   @media (prefers-reduced-motion: reduce) {
     .lazy-hud.warm .lazy-count, .lazy-hud.warm .lazy-bar::after { animation: none; }
     .lazy-fx { display: none; }
@@ -182,7 +225,10 @@
     const share = typeof window !== 'undefined' && typeof window.lazyListen === 'number' ? window.lazyListen : LISTEN_SHARE;
     return typeof w.conf === 'number' && w.conf >= LISTEN_AT && r < share;
   }
+  // A grammar card (host.lazy: item.gram) is what its grammar says, whatever the combo: 'gart' (doors), 'gpl' (one or many),
+  // 'gplear' (one or many, only heard), 'gtense' (timeline), 'gperson' (who)
   function kindOf(c, streak) {
+    if (c.gram) return c.gram.kind === 'pl' ? (c.gram.listen ? 'gplear' : 'gpl') : 'g' + c.gram.kind;
     if (c.check) return 'check';
     const four = !!c.four && c.four.length >= 3, two = !!c.w.decoy;
     if (streak >= FOUR_AT && four && (streak % 2 === 0 || !two)) return 'four';
@@ -233,6 +279,7 @@
       // the card after this one: two-word or 4-way if this swipe is right (a word the player already knows)
       const s1 = streak + 1, four = s1 >= FOUR_AT && s1 % 2 === 0;
       const w = feed.next({ known: s1 >= TWO_AT, four: four });
+      if (w && w.gram) { deck[i] = { w: w, gram: w.gram, up: Math.random() < 0.5 }; return deck[i]; }   // a grammar card (lazygram.js)
       if (!w || !w.pic) { deck[i] = null; return null; }
       if (w.check) { deck[i] = { w: w, check: w.check, up: Math.random() < 0.5 }; return deck[i]; }   // a word check: English words
       // the wrong pictures never show the word (none of its meanings in them: a scene shows many things); another topic if there is one
@@ -273,6 +320,22 @@
       if (gone() || idx !== at) return;
       note('say', idx);
       speak(id);
+    }
+    // A text said (grammar cards): a verb form with its person (verb) or a plural; the host's own say() without sayText
+    function speakText(text, verb, id) {
+      const p = talk = Promise.resolve(typeof host.sayText === 'function' ? host.sayText(text, verb) : host.say(id)).catch(function () {});
+      talkDone = false;
+      p.then(function () { if (talk === p) talkDone = true; });
+    }
+    // A card coming in: its word said (a two-word card stays silent: that would give the answer). Grammar cards: only one
+    // or many says its word now; the doors, the timeline and the persons say theirs after the answer.
+    function sayCard(c, kind, idx) {
+      if (kind === 'two') return;
+      if (c.gram) {
+        if ((kind === 'gpl' || kind === 'gplear') && !gone() && idx === at) { note('say', idx); speakText(c.gram.text, false, c.w.id); }
+        return;
+      }
+      say(c.w.id, idx);
     }
     // How much of the word being said is left (ms): the host knows from the recording's own clock
     function talkLeft() {
@@ -367,7 +430,13 @@
     }
 
     // The next card's pictures are loaded and decoded before it slides in, so nothing pops in late.
-    function picsOf(c) { return c.check ? [] : [c.w.pic, c.wrong.pic].concat((c.four || []).map(function (o) { return o.pic; })); }
+    function picsOf(c) {
+      if (c.gram) {
+        const k = c.gram.kind;
+        if (k === 'person') { c.who = c.who || WHO.map(function (o) { return o[Math.floor(Math.random() * o.length)]; }); return c.who.map(function (o) { return G + o[0] + '.webp'; }); }
+        if (k === 'tense') return TIMES.map(function (t) { return t[2]; });
+        return [c.w.pic].concat(c.gram.manyPic ? [c.gram.manyPic] : []).filter(Boolean);
+      } return c.check ? [] : [c.w.pic, c.wrong.pic].concat((c.four || []).map(function (o) { return o.pic; })); }
     function preload(i) {
       if (decoded[i]) return decoded[i];
       const c = cardAt(i);
@@ -381,12 +450,14 @@
 
     function makePic(parent, w, low) {
       const p = mover(el('div', 'lazy-pic', parent));
-      const frame = el('div', 'lazy-frame', p);
-      const ready = image(w.pic).im;
-      const img = ready.parentNode ? new Image() : ready;   // the decoded picture itself (a copy if another card still shows it)
-      img.alt = ''; img.draggable = false;
-      if (img !== ready) img.src = w.pic;
-      frame.appendChild(img);
+      const frame = el('div', 'lazy-frame' + (w.pile ? ' lazy-pile' : ''), p);
+      for (let n = 0; n < (w.pile ? 3 : 1); n++) {   // many: the same picture three times, a little pile
+        const ready = image(w.pic).im;
+        const img = ready.parentNode ? new Image() : ready;   // the decoded picture itself (a copy if another card still shows it)
+        img.alt = ''; img.draggable = false;
+        if (img !== ready) img.src = w.pic;
+        frame.appendChild(img);
+      }
       // After the answer: what this picture is, in the player's own language
       p.tag = el('div', 'lazy-tag' + (low ? ' top' : ''), p);
       el('b', '', p.tag).textContent = w.en || w.text;   // only its meaning: the word itself was just on the card
@@ -416,9 +487,94 @@
     // One set: the targets (a picture above and below; four in a 2x2 for a 4-way card or a word check with four words) and
     // the word card. A two-word card (combo 4): two chips in the middle, the word and another real word (a look-alike or
     // one of its topic); only the right one goes to its picture. Built ahead, unseen, while the card before is still on.
-    let kindWas = '';
+    // A grammar card's target: a door, a piece of the timeline or a person (face: its look; tag: shown after the answer)
+    function makeTarget(parent, cls, low, tagText) {
+      const p = mover(el('div', 'lazy-pic ' + cls, parent));
+      p.face = el('div', 'lazy-face', p);
+      p.tag = el('div', 'lazy-tag' + (low ? ' top' : ''), p);
+      if (tagText) el('b', '', p.tag).textContent = tagText;
+      p.aim = el('div', 'lazy-halo aim', p);
+      p.gold = el('div', 'lazy-halo gold', p);
+      return p;
+    }
+    // A decoded picture put into a box (a copy when another card still shows it)
+    function picIn(box, src) {
+      const ready = image(src).im, img = ready.parentNode ? new Image() : ready;
+      img.alt = ''; img.draggable = false;
+      if (img !== ready) img.src = src;
+      box.appendChild(img);
+      return img;
+    }
+    // One grammar set (lazygram.js cards). oks: every right target (a verb form of two persons: both).
+    // - doors: three doors on top (der blue, die red, das green, always in that order), the picture with its word below
+    // - one or many: as a one-word card, the single picture and a pile of it above and below (listening: a speaker)
+    // - timeline: the verb form, the strip yesterday / now / tomorrow below it
+    // - who: I, you, he/she on top, we, you all, they below, the verb form between them
+    function makeGram(i, c, kind) {
+      const g = c.gram, set = mover(el('div', 'lazy-set lazy-g lazy-g-' + kind, stage));
+      set.m.o = 0; paint(set);
+      const ts = [];
+      let card, ans = 0, oks, grid = true;
+      const mid = function () { return el('div', 'lazy-mid', set); };
+      if (kind === 'gpl' || kind === 'gplear') {
+        grid = false;
+        const one = { pic: c.w.pic, en: g.one }, many = g.manyPic ? { pic: g.manyPic, en: g.many } : { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
+        ans = c.up ? 0 : 1;
+        ts[0] = makePic(set, c.up ? right : other, false);
+        const m = mid();
+        ts[1] = makePic(set, c.up ? other : right, true);
+        card = kind === 'gplear' ? chip(m, '🔊', {}, 'lazy-ear') : chip(m, g.text, {}, '');
+        el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
+      } else if (kind === 'gart') {
+        const row = el('div', 'lazy-row', set);
+        DOORS.forEach(function (a, k) { const d = makeTarget(row, 'lazy-door d-' + a, false, a === g.art ? g.full : ''); d.face.textContent = a; ts.push(d); });
+        ans = DOORS.indexOf(g.art);
+        const m = mid();
+        card = mover(el('div', 'lazy-card lazy-gcard', m));
+        el('div', 'lazy-no', card);
+        const ready = image(c.w.pic).im, img = ready.parentNode ? new Image() : ready;
+        img.alt = ''; img.draggable = false;
+        if (img !== ready) img.src = c.w.pic;
+        card.appendChild(img);
+        el('div', 'lazy-word', card).textContent = g.bare;
+        el('div', 'lazy-gsp', set);
+      } else if (kind === 'gtense') {
+        el('div', 'lazy-gsp', set);
+        const m = mid();
+        card = chip(m, g.form, {}, '');
+        const row = el('div', 'lazy-row', set);
+        TIMES.forEach(function (t, k) {
+          const s = makeTarget(row, 'lazy-seg t' + k, true, (g.forms || [])[k] || '');
+          picIn(s.face, t[2]);
+          const cap = el('div', 'lazy-cap', s.face);
+          el('span', 'lazy-em', cap).textContent = t[0] + ' ';
+          cap.appendChild(document.createTextNode(t[1]));
+          ts.push(s);
+        });
+        ans = g.ans;
+      } else {   // gperson
+        const top = el('div', 'lazy-row', set), m = mid(), low = el('div', 'lazy-row', set);
+        const who = c.who || WHO.map(function (o) { return o[0]; });
+        who.forEach(function (o, k) {
+          const forms = g.forms || [];
+          const s = makeTarget(k < 3 ? top : low, 'lazy-who', k >= 3, forms[k] ? o[1] + ' ' + forms[k] : '');
+          picIn(s.face, G + o[0] + '.webp');
+          const cap = el('div', 'lazy-cap', s.face);
+          el('b', '', cap).textContent = o[1];
+          el('i', '', cap).textContent = ' ' + o[2];
+          ts.push(s);
+        });
+        card = chip(m, g.form, {}, '');
+        ans = g.p;
+        oks = (g.oks || [g.p]).slice();
+      }
+      if (!oks) oks = [ans];
+      return { el: set, ts: ts, ans: ans, oks: oks, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: null, no: card.firstChild, c: c, i: i, spell: false };
+    }
+    let kindWas = '', gramWas = '';
     function makeSet(i, kind) {
       const c = cardAt(i);
+      if (c.gram) return makeGram(i, c, kind);
       let opts, ok;
       if (kind === 'check') {
         const ws = (c.check.wrongs && c.check.wrongs.length ? c.check.wrongs : [c.check.wrong]).slice(0, 3);
@@ -457,7 +613,14 @@
       return { el: set, ts: ts, ans: ok, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: fake, no: card.firstChild, c: c, i: i, spell: kind === 'two' };
     }
     // The set is on: a toast when a new kind of card begins
+    const GRAM_TOAST = { gart: '🚪 der · die · das', gpl: '🍎 ' + T('One or many?'), gplear: '🍎 ' + T('One or many?'), gtense: '⏳ ' + T('When?'), gperson: '🙋 ' + T('Who?') };
     function greet(s) {
+      if (s.c.gram) {   // a grammar card: a toast when its kind changes (the word cards' own toasts go on as they were)
+        const gk = s.kind === 'gplear' ? 'gpl' : s.kind;
+        if (gk !== gramWas) toast(GRAM_TOAST[s.kind]);
+        gramWas = gk;
+        return;
+      }
       if (s.kind === 'check') toast('✅ ' + T('Word check'));
       else if (s.kind === 'two' && kindWas !== 'two' && kindWas !== 'four') toast('👀 ' + T('Look closely!'));
       else if (s.kind === 'four' && kindWas !== 'four' && kindWas !== 'two') toast('🔥 ' + T('Four pictures!'));
@@ -529,7 +692,7 @@
       pre = null;
       const kind = built ? built.kind : kindOf(cardAt(at), streak);
       note('show', at, kind);
-      if (kind !== 'two') say(cardAt(at).w.id, at);   // its word now, while the card flows in (a two-word card stays silent: saying it would give the answer)
+      sayCard(cardAt(at), kind, at);   // its word now, while the card flows in (a two-word card stays silent: saying it would give the answer)
       ready(at, 400).then(function () {
         if (gone()) return;
         const nxt = built || makeSet(at, kind);
@@ -611,6 +774,7 @@
       word.textContent = s.c.w.text;
       word.className = 'lazy-word' + (s.c.w.cls ? ' ' + s.c.w.cls : '');
       s.card.classList.remove('lazy-ear');
+      if (s.c.gram) return;   // one or many: its pictures' labels already say "der Apfel" / "die Äpfel"
       const tag = s.ts[s.ans].tag;
       tag.textContent = '';
       el('b', '', tag).textContent = s.c.w.text;
@@ -644,21 +808,31 @@
       if (busy || gone() || !cur || !cur.ts[k]) return;
       busy = true;
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
-      const c = cur.c, card = cur.card, s = cur, pic = s.ts[k], good = s.ts[s.ans];
+      const c = cur.c, card = cur.card, s = cur, pic = s.ts[k], g = c.gram;
+      const isOk = function (j) { return s.oks ? s.oks.indexOf(j) >= 0 : j === s.ans; };
+      // a grammar card: its own item's confidence moves (never the word's); its word said after the answer
+      const credit = function (ok) { return g ? host.lazy.gram(g.key, ok) : host.credit(c.w.id, ok); };
+      const sayAfter = function (j) {
+        if (!g) return;
+        if (g.kind === 'art') speak(c.w.id);   // "der Hund"
+        else if (g.kind === 'tense') speakText(g.say, true, c.w.id);   // "er hat gespielt"
+        else if (g.kind === 'person') { const p = isOk(j) ? j : g.p; speakText((c.who ? c.who[p][1] : PERS[p]) + ' ' + g.form, true, c.w.id); }   // "sie spielen" (the person chosen, when right)
+      };
       played++;
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
       const a0 = s.ts.map(function (t) { return { s: t.m.s, o: t.m.o, a: +t.aim.style.opacity || 0 }; });
       const dirOf = function (j) { return s.vecs[j].y < 0 ? -1 : 1; };
-      if (s.kind === 'listen') reveal(s);
+      if (s.kind === 'listen' || s.kind === 'gplear') reveal(s);
       if (s.fake) { const f = s.fake; tween(260, function (p) { f.m.o = 1 - 0.7 * p; paint(f); }, null, EASE.out); }   // the other word steps back
-      if (k === s.ans) {
+      if (isOk(k)) {
         right++; streak++; best = Math.max(best, streak);
         const pts = 10 + 2 * Math.min(streak - 1, 10);
         score += pts;
-        const r = host.credit(c.w.id, true);
+        const r = credit(true);
         const joined = s.kind === 'check' && !!(r && (r.passed || r.joined));   // a word check passed: the word joins the player's words
         host.sfx(joined ? 'joined' : 'right', true, streak - 1);   // the chime climbs with the combo
         if (s.kind === 'two') setTimeout(function () { if (!gone()) speak(c.w.id); }, 280);   // a two-word card: its word only now, after the right pick
+        sayAfter(k);
         showCombo(true);
         pic.tag.classList.add('on');
         // The card glides into its picture (carrying on with the flick's speed), shrinking and fading into it.
@@ -696,16 +870,17 @@
         streak = 0;
         showCombo();
         host.sfx('wrong', true);
-        if (feed) host.credit(c.w.id, false);   // the lazy list: a miss takes a little off too
-        good.tag.classList.add('on');
-        pic.tag.classList.add('on', 'bad');
+        if (feed) credit(false);   // the lazy list: a miss takes a little off too
+        sayAfter(k);
+        s.ts.forEach(function (t, j) { if (isOk(j) && t.tag.textContent) t.tag.classList.add('on'); });   // every right one (a word card: its one picture)
+        if (pic.tag.textContent) pic.tag.classList.add('on', 'bad');
         // The card springs home with one soft, fading sideways shake; the right picture glows.
         springHome(card, v, true);
         const no = s.no;
         tween(still ? 160 : 260, function (p) {
           fade(no, p);
           s.ts.forEach(function (t, j) {
-            if (j === s.ans) { t.m.s = mix(a0[j].s, 1.06, p); t.m.o = mix(a0[j].o, 1, p); fade(t.gold, p); }
+            if (isOk(j)) { t.m.s = mix(a0[j].s, 1.06, p); t.m.o = mix(a0[j].o, 1, p); fade(t.gold, p); }
             else if (j === k) { t.m.s = mix(a0[j].s, 0.95, p); t.m.o = mix(a0[j].o, 0.8, p); }
             else { t.m.s = mix(a0[j].s, 0.95, p); t.m.o = mix(a0[j].o, 0.6, p); }
             fade(t.aim, mix(a0[j].a, 0, p));
@@ -820,6 +995,7 @@
       if (d.moved < 10) {   // a tap: on a target chooses it
         for (let i = 0; i < cur.ts.length; i++) if (cur.ts[i].contains(d.target)) return choose(i, null);
         if (cur.kind === 'listen' && cur.card.contains(d.target)) { note('replay', at); speak(cur.c.w.id); }   // the speaker tapped: once more
+        if (cur.kind === 'gplear' && cur.card.contains(d.target)) { note('replay', at); speakText(cur.c.gram.text, false, cur.c.w.id); }
       }
       const card = cur.card, x = card.m.x, y = card.m.y, dist = Math.hypot(x, y), sp = Math.hypot(v.x, v.y);
       // where the flick would carry it: that target, if the pull was long enough or the flick quick enough
@@ -835,7 +1011,7 @@
       const n = cur.ts.length;
       if (e.key === 'ArrowUp' && n === 2) { e.preventDefault(); choose(0); }
       else if (e.key === 'ArrowDown' && n === 2) { e.preventDefault(); choose(1); }
-      else if (/^[1-4]$/.test(e.key) && +e.key <= n) { e.preventDefault(); choose(+e.key - 1); }
+      else if (/^[1-6]$/.test(e.key) && +e.key <= n) { e.preventDefault(); choose(+e.key - 1); }
     }
     stage.addEventListener('pointerdown', onDown);
     // in the app the game's box keeps keys to itself (they never reach window): listen there too, once
@@ -843,12 +1019,18 @@
     keyBox.addEventListener('keydown', onKey);
     if (window.lazyTest) {
       window.lazyGame = {
-        choose: function (up) { if (cur) choose(cur.ts.length === 2 ? (up ? 0 : 1) : up ? cur.ans : (cur.ans + 1) % cur.ts.length); },   // 2 targets: up / down; 4: true = the right one
+        choose: function (up) {   // 2 targets: up / down; more: true = the right one, false = a wrong one
+          if (!cur) return;
+          if (cur.ts.length === 2) { choose(up ? 0 : 1); return; }
+          let k = cur.ans;
+          if (!up) for (k = 0; k < cur.ts.length; k++) if ((cur.oks || [cur.ans]).indexOf(k) < 0) break;
+          choose(k);
+        },
         pick: function (k) { choose(k); },
         times: function () { return tlog; },
         fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); },
         state: function () {
-          return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
+          return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, gram: cur && cur.c.gram ? cur.c.gram : null, oks: cur && cur.oks ? cur.oks : null, n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
             two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? (cur.ts.length === 2 ? cur.ans === 0 : true) : null,
             card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played, score: score };
         }
@@ -859,7 +1041,7 @@
     showCombo();
     at = 0;
     showTime();
-    if (cardAt(0)) { note('show', 0, 'one'); say(cardAt(0).w.id, 0); }   // the first word at once
+    if (cardAt(0)) { note('show', 0, kindOf(cardAt(0), 0)); sayCard(cardAt(0), kindOf(cardAt(0), 0), 0); }   // the first word at once
     ready(0, 500).then(function () {
       if (gone()) return;
       if (!cardAt(0)) { finish(); return; }
@@ -874,5 +1056,5 @@
     });
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, listens: listens, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT };
+  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, listens: listens, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
 })();

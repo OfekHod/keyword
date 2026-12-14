@@ -66,8 +66,16 @@
       Object.keys(base).forEach(function (k) { if (lagoon[k] === undefined) lagoon[k] = base[k]; });
       lagoon.introduced = lagoon.introduced.filter(function (id) { return typeof id === 'string'; });
     }
+    // the grammar cards' own items and confidences (lazygram.js), an engine state of their own; an older save: a new one
+    let gram = obj(x.gram);
+    if (!gram.cards || typeof gram.cards !== 'object' || Array.isArray(gram.cards)) gram = emptyLagoon();
+    else {
+      const base = emptyLagoon();
+      Object.keys(base).forEach(function (k) { if (gram[k] === undefined) gram[k] = base[k]; });
+      if (!Array.isArray(gram.introduced)) gram.introduced = [];
+    }
     return {
-      lagoon: lagoon, checked: checked,
+      lagoon: lagoon, checked: checked, gram: gram,
       list: Array.isArray(x.list) ? x.list.filter(function (id) { return typeof id === 'string'; }) : [],   // the words to play now (build)
       seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR), lv: typeof x.lv === 'string' ? x.lv : '',
       n: +x.n || 0,                      // swipes ever (the clock of seen)

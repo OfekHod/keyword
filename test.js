@@ -1329,6 +1329,101 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('stickers: the day is the local date, padded', SK.day(new Date(2026, 0, 5)), '2026-01-05');
 })();
 
+// ---- the lagoon's grammar cards (lazygram.js): doors, one or many, the timeline, who is doing it
+(function () {
+  const LG = require('./lazygram.js'), LZ = require('./lazyvocab.js'), PX = require('./pics.js');
+  const W = require('./a2.js'), GR = require('./grammar.js').GRAMMAR, VB = require('./verbs.js').VERBS;
+  const D = Object.assign({}, E.DEFAULTS, { masterGap: 0 }), LP = LZ.lagoonParams(D), by = {};
+  W.forEach(function (w) { by[w.id] = w; });
+  let NOW = 1.75e12;
+  E.setClock(function () { return NOW; });
+  const pc = function (v) { return v === null ? null : Math.round(v * 1000) / 10; };
+  const tb = LG.tables(W, GR, VB), lm = PX.lazyMap(W), single = function (id) { return !!(lm[id] && lm[id].single); };
+  // eligibility: 55% of the word's own lagoon confidence (as the listening cards), never a word not swiped yet
+  check('grammar cards: only words at 55% or more', [LG.eligible(0.549), LG.eligible(0.55), LG.eligible(0.9), LG.eligible(null), LG.KNOWN_AT], [false, true, true, false, 0.55]);
+  // the items of a word, each with its own key
+  check('grammar items: a noun with a picture and a plural, a noun with no plural, a verb (one person item per different form)',
+    [LG.itemsOf('Mann', by.Mann, tb, true), LG.itemsOf('Hund', by.Hund, tb, true), LG.itemsOf('Hund', by.Hund, tb, false), LG.itemsOf('arbeiten', by.arbeiten, tb, false)],
+    [['art:Mann', 'pl:Mann'], ['art:Hund'], [], ['tense:arbeiten:past', 'tense:arbeiten:now', 'tense:arbeiten:future', 'person:arbeiten:ich', 'person:arbeiten:du', 'person:arbeiten:er', 'person:arbeiten:wir']]);
+  check('grammar keys parse back', [LG.parse('tense:arbeiten:past'), LG.parse('pl:Mann'), LG.parse('person:leidtun:wir').id], [{ kind: 'tense', id: 'arbeiten', x: 'past' }, { kind: 'pl', id: 'Mann', x: '' }, 'leidtun']);
+  const cd = function (k) { return LG.card(k, by[LG.parse(k).id], tb); };
+  check('grammar cards: der Mann / die Männer; arbeiten yesterday / now / tomorrow',
+    [cd('art:Mann').full, cd('pl:Mann').one, cd('pl:Mann').many, cd('tense:arbeiten:past').forms, cd('tense:arbeiten:future').ans, cd('tense:arbeiten:past').say],
+    ['der Mann', 'der Mann', 'die Männer', ['hat gearbeitet', 'arbeitet', 'wird arbeiten'], 2, 'er hat gearbeitet']);
+  // ambiguous forms: every right person is accepted
+  check('who: arbeitet is er and ihr, arbeiten wir and sie, kann ich and er, arbeitest only du',
+    [cd('person:arbeiten:er').oks, cd('person:arbeiten:wir').oks, cd('person:können:ich').oks, cd('person:arbeiten:du').oks, cd('person:arbeiten:er').form],
+    [[2, 4], [3, 5], [0, 2], [1], 'arbeitet']);
+  let amb = 0, miss = 0;
+  Object.keys(tb.verbs).forEach(function (v) {
+    LG.itemsOf(v, by[v], tb, false).filter(function (k) { return /^person/.test(k); }).forEach(function (k) {
+      const c = cd(k);
+      VB[v][0].forEach(function (f, i) { if (f === c.form && c.oks.indexOf(i) < 0) miss++; });
+      if (c.oks.length > 1) amb++;
+    });
+  });
+  check('who: over every verb, no person with the same form is ever left out (' + amb + ' ambiguous forms, all accepted)', [miss, amb > 200], [0, true]);
+  // grammar confidence is its own: the word's lagoon and regular confidences never move
+  const s = E.newState(), z = LZ.clean();
+  E.adopt(s, 'Mann', 0.7, false); s.shown.Mann = true;
+  z.lagoon.introduced.push('Mann'); z.lagoon.cards['Mann|d2e'] = { c: 0.7, last: 0, right: 3, wrong: 0, t: NOW };
+  const w0 = [pc(LZ.confOf(E, s, z, 'Mann', D)), pc(E.card(s, 'Mann', 'd2e').c), pc(E.card(s, 'Mann', 'e2d').c)];
+  const a1 = LG.answer(E, z.gram, 'art:Mann', true, LP), a2 = LG.answer(E, z.gram, 'art:Mann', true, LP), p1 = LG.answer(E, z.gram, 'pl:Mann', false, LP), p2 = LG.answer(E, z.gram, 'pl:Mann', true, LP);
+  const w1 = [pc(LZ.confOf(E, s, z, 'Mann', D)), pc(E.card(s, 'Mann', 'd2e').c), pc(E.card(s, 'Mann', 'e2d').c)];
+  check('grammar confidence: its own per item (first right 30%, then +35% of the gap; first wrong 0%), the word untouched',
+    [a1.before, pc(a1.after), pc(a2.after), pc(p1.after), pc(p2.after), w1, w0, z.lagoon.cards['art:Mann|d2e'], s.cards['art:Mann|d2e'], z.gram.introduced], [null, 30, 54.5, 0, 35, [70, 70, 70], [70, 70, 70], undefined, undefined, ['art:Mann', 'pl:Mann']]);
+  const a3 = LG.answer(E, z.gram, 'art:Mann', false, LP);
+  check('grammar miss: halves the item (54.5% → 27.2%), the plural item and the word stay', [pc(a3.after), pc(LG.confOf(E, z.gram, 'pl:Mann', LP)), pc(LZ.confOf(E, s, z, 'Mann', D))], [27.2, 35, 70]);
+  // saved and loaded: an old save without grammar gets an empty one; a save with it keeps it
+  const old = LZ.clean(JSON.parse(JSON.stringify({ lagoon: z.lagoon, checked: {}, list: ['Mann'] })));
+  const kept = LZ.clean(JSON.parse(JSON.stringify(z)));
+  check('grammar state: an old save loads with an empty one, a save keeps it', [Object.keys(old.gram.cards).length, Array.isArray(old.gram.introduced), pc(LG.confOf(E, kept.gram, 'art:Mann', LP)), pc(LZ.confOf(E, s, kept, 'Mann', D)), LZ.clean({ gram: 'junk' }).gram.q], [0, true, 27.2, 70, 0]);
+  // the pick leans to weak items; the last cards' words wait
+  const g = LG.clean(null);
+  g.cards['art:Hund|d2e'] = { c: 0.95, last: 0, right: 5, wrong: 0, t: NOW };
+  g.cards['art:Katze|d2e'] = { c: 0.1, last: 0, right: 0, wrong: 2, t: NOW };
+  let sd = 5, weak = 0;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let i = 0; i < 1000; i++) if (LG.pick(E, g, ['art:Hund', 'art:Katze'], LP, [], rng) === 'art:Katze') weak++;
+  check('grammar pick: a weak item (10%) far more often than a strong one (95%), a recent word waits', [weak > 900, LG.pick(E, g, ['art:Hund', 'art:Katze'], LP, ['pl:Katze'], rng)], [true, 'art:Hund']);
+  // data sanity: every plural and verb form used is in the data, word for word
+  const gramPl = {};
+  GR.forEach(function (x) { if (x[2] === 'plural') (gramPl[x[1]] = gramPl[x[1]] || []).push(x[3][0]); });
+  const plBad = Object.keys(tb.plural).filter(function (id) { const k = by[id].art + ' ' + id; return !gramPl[k] || gramPl[k].some(function (f) { return f !== tb.plural[id]; }); });
+  const plPic = Object.keys(tb.plural).filter(single);
+  let formBad = 0, timeBad = 0, nItems = 0;
+  Object.keys(tb.verbs).forEach(function (v) {
+    LG.itemsOf(v, by[v], tb, false).forEach(function (k) {
+      nItems++;
+      const c = cd(k);
+      if (c.kind === 'person' && VB[v][0][c.p] !== c.form) formBad++;
+      if (c.kind === 'tense') {
+        if ([VB[v][1], VB[v][0][2], VB[v][2]][c.ans] !== c.form) formBad++;
+        if (new Set(c.forms).size !== 3) timeBad++;
+      }
+    });
+  });
+  const nouns = W.filter(function (w) { return !w.fn && /^(der|die|das)$/.test(w.art) && single(w.id); }).length;
+  check('grammar data: plurals from the grammar sentences (one form each), every verb form from the tense tables, three different times',
+    [plBad, formBad, timeBad, Object.keys(tb.plural).length >= 30, plPic.length >= 20, Object.keys(tb.verbs).length >= 250, nouns > 400, cd('pl:Nacht').many, cd('pl:Dorf').many], [[], 0, 0, true, true, true, true, 'die Nächte', 'die Dörfer']);
+  const fs = require('fs'), gp = function (f) { return fs.existsSync(__dirname + '/' + f); };
+  const gpics = ['p_ich', 'p_du', 'p_er', 'p_sie', 'p_es', 'p_wir', 'p_ihr', 'p_sie_pl', 'p_formal', 't_gestern', 't_jetzt', 't_morgen'].filter(function (f) { return !gp('pics/g/' + f + '.webp'); });
+  check('grammar pictures: every person and time picture is there; every real "many" picture belongs to a noun with a plural and a picture',
+    [gpics, LG.MANY.filter(function (id) { const c = cd('pl:' + id); return !c || !gp(c.manyPic) || !single(id); })], [[], []]);
+  console.log('     (German: ' + nouns + ' nouns with a picture for the doors, ' + plPic.length + ' with a plural and a picture, ' + Object.keys(tb.verbs).length + ' verbs, ' + nItems + ' verb items)');
+  // the game: a grammar card is what its grammar says, at any combo
+  const was = global.window;
+  global.window = {};
+  delete require.cache[require.resolve('./games/lazy.js')];
+  require('./games/lazy.js');
+  const G = global.window.KW_GAMES.lazy;
+  global.window = was;
+  const gk = function (kind, listen, st) { return G.kindOf({ w: { decoy: { text: 'x' } }, four: [{}, {}, {}], gram: { kind: kind, listen: listen } }, st); };
+  check('lagoon grammar cards: doors, one or many (and heard), timeline, who; the combo does not change them',
+    [gk('art', false, 0), gk('pl', false, 5), gk('pl', true, 8), gk('tense', false, 9), gk('person', false, 4), G.DOORS, G.PERS], ['gart', 'gpl', 'gplear', 'gtense', 'gperson', ['der', 'die', 'das'], LG.PERSONS]);
+  E.setClock(null);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 
