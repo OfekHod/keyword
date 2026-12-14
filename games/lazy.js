@@ -579,17 +579,17 @@
     function fireworks(x, y) {
       if (still || !wrap.animate) return;
       const colors = [['#ffd34d', '#fff3b0'], ['#ff4fd8', '#ffc2f2'], ['#34e7ff', '#b6ff3c']];
-      for (let b = 0; b < 3; b++) {
-        const bx = x + (b - 1) * 80 + (Math.random() - 0.5) * 30, by = y - 70 - Math.random() * 70, delay = b * 230, n = 18;
+      for (let b = 0; b < 5; b++) {   // five bursts over about 1.2 s, with the celebration's sound
+        const bx = x + ((b % 3) - 1) * 80 + (Math.random() - 0.5) * 40, by = y - 60 - Math.random() * 90, delay = b * 280, n = 18;
         const flash = el('div', 'lazy-fx lazy-ring', wrap);
-        flash.style.borderColor = colors[b][0];
+        flash.style.borderColor = colors[b % 3][0];
         const f0 = 'translate3d(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px,0) ';
         anim(flash, [{ transform: f0 + 'scale(.1)', opacity: 1 }, { transform: f0 + 'scale(1.3)', opacity: 0 }], 600, 'cubic-bezier(.2,.8,.3,1)', function () { flash.remove(); }, delay);
         for (let i = 0; i < n; i++) {
           const s = el('div', 'lazy-fx lazy-spark', wrap);
           const a = (i / n) * Math.PI * 2 + Math.random() * 0.3, d = 60 + Math.random() * 45;
           const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
-          s.style.background = colors[b][i % 2];
+          s.style.background = colors[b % 3][i % 2];
           const pos = function (k, fall) { return 'translate3d(' + (bx + dx * k).toFixed(1) + 'px,' + (by + dy * k + fall).toFixed(1) + 'px,0) '; };
           anim(s, [
             { transform: pos(0, 0) + 'scale(1.2)', opacity: 1 },
@@ -680,7 +680,7 @@
           if (joined) { note('joined', at); fireworks(s.home.x, s.home.y); toast('🎉 ' + T('In your words now!')); }
           if (!still) tween(420, function (p, lin) { pic.m.s = 1.05 + 0.1 * Math.sin(Math.PI * Math.min(1, lin * 1.6)) * (1 - lin) - 0.05 * p; paint(pic); }, null, EASE.line);
           wait(30, prebuild);
-          afterTalk(still ? 650 : joined ? 950 : 700, function () { flow(dirOf(k)); });   // (fireworks: the main burst first)   // a moment to read the word and its meaning
+          afterTalk(still ? 650 : joined ? 1900 : 700, function () { flow(dirOf(k)); });   // (fireworks: the main burst first)   // a moment to read the word and its meaning
         }, EASE.line);
       } else {
         streak = 0;
