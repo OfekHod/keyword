@@ -363,7 +363,7 @@
         return;
       }
       note('show', at);
-      say(cardAt(at).w.id, at);   // its word now, while the card flows in
+      if (!(streak >= TWO_AT && cardAt(at).w.decoy)) say(cardAt(at).w.id, at);   // its word now, while the card flows in (a two-word card stays silent: saying it would give the answer)
       ready(at, 400).then(function () {
         if (gone()) return;
         const nxt = makeSet(at);
@@ -424,6 +424,7 @@
         right++; streak++; best = Math.max(best, streak);
         score += 10 + 2 * Math.min(streak - 1, 10);
         host.sfx('right');
+        if (cur.fake) setTimeout(function () { if (!gone()) talk = Promise.resolve(host.say(c.w.id)).catch(function () {}); }, 280);   // a two-word card: its word only now, after the right pick
         host.credit(c.w.id, true);
         showCombo();
         pic.tag.classList.add('on');
