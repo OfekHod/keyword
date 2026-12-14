@@ -14,9 +14,13 @@
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
   // The grammar cards' targets: the doors, the timeline, the persons (a hand: who; one figure or a group)
   const DOORS = ['der', 'die', 'das'];
-  const TIMES = [['⏪', 'gestern'], ['⏺', 'jetzt'], ['⏩', 'morgen']];
+  const G = 'pics/g/';   // the grammar cards' own pictures
+  const TIMES = [['⏪', 'gestern', G + 't_gestern.webp'], ['⏺', 'jetzt', G + 't_jetzt.webp'], ['⏩', 'morgen', G + 't_morgen.webp']];
   const PERS = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
-  const WHO = [['🙋', 'ich', 'I'], ['🫵', 'du', 'you'], ['👉🧑', 'er / sie', 'he / she'], ['🙋👥', 'wir', 'we'], ['🫵👥', 'ihr', 'you all'], ['👉👥', 'sie', 'they']];
+  // The persons: [picture, German, English]. He / she / it share one place (one form), one of them at random per card;
+  // they and the polite Sie too.
+  const WHO = [[['p_ich', 'ich', 'I']], [['p_du', 'du', 'you']], [['p_er', 'er', 'he'], ['p_sie', 'sie', 'she'], ['p_es', 'es', 'it']],
+    [['p_wir', 'wir', 'we']], [['p_ihr', 'ihr', 'you all']], [['p_sie_pl', 'sie', 'they'], ['p_formal', 'Sie', 'you (polite)']]];
 
   const CSS = `
   .lazy-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -123,17 +127,18 @@
   .lazy-pile img:nth-child(2) { right: 4%; top: 10%; transform: rotate(7deg); }
   .lazy-pile img:nth-child(3) { left: 18%; bottom: 4%; transform: rotate(-2deg); }
   .lazy-g-gtense .lazy-row { gap: 4px; }
-  .lazy-seg { width: min(29vw, 118px); height: min(13vh, 84px); }
-  .lazy-seg .lazy-face { border: 3px solid rgba(255,255,255,.8); color: #fff; font-weight: 800; font-size: 18px; gap: 2px; }
-  .lazy-seg .lazy-face span { font-size: 24px; }
-  .lazy-seg.t0 .lazy-face { border-radius: 22px 6px 6px 22px; background: linear-gradient(90deg, #6a3fd6, #8a5cf0); }
-  .lazy-seg.t1 .lazy-face { border-radius: 6px; background: linear-gradient(90deg, #1fb5d6, #34e7ff); color: #10233a; }
-  .lazy-seg.t2 .lazy-face { border-radius: 6px 22px 22px 6px; background: linear-gradient(90deg, #f0a52f, #ffd34d); color: #3a230a; }
-  .lazy-who { width: min(28vw, 104px); height: min(13vh, 92px); }
-  .lazy-who .lazy-face { border-radius: 20px; border: 3px solid rgba(255,255,255,.75); background: linear-gradient(180deg, #4a2a9a, #2c1670); gap: 1px; }
-  .lazy-who .lazy-face span { font-size: min(4.4vh, 28px); line-height: 1.15; white-space: nowrap; }
-  .lazy-who .lazy-face b { font-size: 17px; font-weight: 900; color: #fff; }
-  .lazy-who .lazy-face i { font-size: 12px; font-style: normal; color: #cfc6ff; }
+  .lazy-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+  .lazy-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px; font-weight: 800; font-size: 15px; line-height: 1.15; color: #fff; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; background: rgba(20,8,48,.72); }
+  .lazy-cap b { font-weight: 900; } .lazy-cap i { font-style: normal; font-weight: 600; font-size: 12px; color: #cfc6ff; }
+  .lazy-seg { width: min(29vw, 118px); height: min(15vh, 96px); }
+  @media (max-width: 360px) { .lazy-seg .lazy-em { display: none; } }
+  .lazy-seg .lazy-face, .lazy-who .lazy-face { overflow: hidden; border: 3px solid rgba(255,255,255,.85); background: #fff; }
+  .lazy-seg.t0 .lazy-face { border-radius: 22px 6px 6px 22px; border-color: #8a5cf0; }
+  .lazy-seg.t1 .lazy-face { border-radius: 6px; border-color: #34e7ff; }
+  .lazy-seg.t2 .lazy-face { border-radius: 6px 22px 22px 6px; border-color: #ffd34d; }
+  .lazy-who { width: min(29vw, 110px); height: min(15vh, 100px); }
+  .lazy-who .lazy-face { border-radius: 18px; }
   .lazy-g .lazy-tag { font-size: 15px; }
   @media (prefers-reduced-motion: reduce) {
     .lazy-hud.warm .lazy-count, .lazy-hud.warm .lazy-bar::after { animation: none; }
@@ -420,7 +425,13 @@
     }
 
     // The next card's pictures are loaded and decoded before it slides in, so nothing pops in late.
-    function picsOf(c) { if (c.gram) return c.w.pic ? [c.w.pic] : []; return c.check ? [] : [c.w.pic, c.wrong.pic].concat((c.four || []).map(function (o) { return o.pic; })); }
+    function picsOf(c) {
+      if (c.gram) {
+        const k = c.gram.kind;
+        if (k === 'person') { c.who = c.who || WHO.map(function (o) { return o[Math.floor(Math.random() * o.length)]; }); return c.who.map(function (o) { return G + o[0] + '.webp'; }); }
+        if (k === 'tense') return TIMES.map(function (t) { return t[2]; });
+        return [c.w.pic].concat(c.gram.manyPic ? [c.gram.manyPic] : []).filter(Boolean);
+      } return c.check ? [] : [c.w.pic, c.wrong.pic].concat((c.four || []).map(function (o) { return o.pic; })); }
     function preload(i) {
       if (decoded[i]) return decoded[i];
       const c = cardAt(i);
@@ -481,6 +492,14 @@
       p.gold = el('div', 'lazy-halo gold', p);
       return p;
     }
+    // A decoded picture put into a box (a copy when another card still shows it)
+    function picIn(box, src) {
+      const ready = image(src).im, img = ready.parentNode ? new Image() : ready;
+      img.alt = ''; img.draggable = false;
+      if (img !== ready) img.src = src;
+      box.appendChild(img);
+      return img;
+    }
     // One grammar set (lazygram.js cards). oks: every right target (a verb form of two persons: both).
     // - doors: three doors on top (der blue, die red, das green, always in that order), the picture with its word below
     // - one or many: as a one-word card, the single picture and a pile of it above and below (listening: a speaker)
@@ -494,7 +513,7 @@
       const mid = function () { return el('div', 'lazy-mid', set); };
       if (kind === 'gpl' || kind === 'gplear') {
         grid = false;
-        const one = { pic: c.w.pic, en: g.one }, many = { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
+        const one = { pic: c.w.pic, en: g.one }, many = g.manyPic ? { pic: g.manyPic, en: g.many } : { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
         ans = c.up ? 0 : 1;
         ts[0] = makePic(set, c.up ? right : other, false);
         const m = mid();
@@ -521,19 +540,23 @@
         const row = el('div', 'lazy-row', set);
         TIMES.forEach(function (t, k) {
           const s = makeTarget(row, 'lazy-seg t' + k, true, (g.forms || [])[k] || '');
-          el('span', '', s.face).textContent = t[0];
-          el('div', '', s.face).textContent = t[1];
+          picIn(s.face, t[2]);
+          const cap = el('div', 'lazy-cap', s.face);
+          el('span', 'lazy-em', cap).textContent = t[0] + ' ';
+          cap.appendChild(document.createTextNode(t[1]));
           ts.push(s);
         });
         ans = g.ans;
       } else {   // gperson
         const top = el('div', 'lazy-row', set), m = mid(), low = el('div', 'lazy-row', set);
-        WHO.forEach(function (who, k) {
+        const who = c.who || WHO.map(function (o) { return o[0]; });
+        who.forEach(function (o, k) {
           const forms = g.forms || [];
-          const s = makeTarget(k < 3 ? top : low, 'lazy-who', k >= 3, forms[k] ? PERS[k] + ' ' + forms[k] : '');
-          el('span', '', s.face).textContent = who[0];
-          el('b', '', s.face).textContent = who[1];
-          el('i', '', s.face).textContent = who[2];
+          const s = makeTarget(k < 3 ? top : low, 'lazy-who', k >= 3, forms[k] ? o[1] + ' ' + forms[k] : '');
+          picIn(s.face, G + o[0] + '.webp');
+          const cap = el('div', 'lazy-cap', s.face);
+          el('b', '', cap).textContent = o[1];
+          el('i', '', cap).textContent = ' ' + o[2];
           ts.push(s);
         });
         card = chip(m, g.form, {}, '');
@@ -788,7 +811,7 @@
         if (!g) return;
         if (g.kind === 'art') speak(c.w.id);   // "der Hund"
         else if (g.kind === 'tense') speakText(g.say, true, c.w.id);   // "er hat gespielt"
-        else if (g.kind === 'person') speakText(PERS[isOk(j) ? j : g.p] + ' ' + g.form, true, c.w.id);   // "sie spielen" (the person chosen, when right)
+        else if (g.kind === 'person') { const p = isOk(j) ? j : g.p; speakText((c.who ? c.who[p][1] : PERS[p]) + ' ' + g.form, true, c.w.id); }   // "sie spielen" (the person chosen, when right)
       };
       played++;
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };

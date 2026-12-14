@@ -1369,6 +1369,10 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const nouns = W.filter(function (w) { return !w.fn && /^(der|die|das)$/.test(w.art) && single(w.id); }).length;
   check('grammar data: plurals from the grammar sentences (one form each), every verb form from the tense tables, three different times',
     [plBad, formBad, timeBad, Object.keys(tb.plural).length >= 30, plPic.length >= 20, Object.keys(tb.verbs).length >= 250, nouns > 400, cd('pl:Nacht').many, cd('pl:Dorf').many], [[], 0, 0, true, true, true, true, 'die Nächte', 'die Dörfer']);
+  const fs = require('fs'), gp = function (f) { return fs.existsSync(__dirname + '/' + f); };
+  const gpics = ['p_ich', 'p_du', 'p_er', 'p_sie', 'p_es', 'p_wir', 'p_ihr', 'p_sie_pl', 'p_formal', 't_gestern', 't_jetzt', 't_morgen'].filter(function (f) { return !gp('pics/g/' + f + '.webp'); });
+  check('grammar pictures: every person and time picture is there; every real "many" picture belongs to a noun with a plural and a picture',
+    [gpics, LG.MANY.filter(function (id) { const c = cd('pl:' + id); return !c || !gp(c.manyPic) || !single(id); })], [[], []]);
   console.log('     (German: ' + nouns + ' nouns with a picture for the doors, ' + plPic.length + ' with a plural and a picture, ' + Object.keys(tb.verbs).length + ' verbs, ' + nItems + ' verb items)');
   // the game: a grammar card is what its grammar says, at any combo
   const was = global.window;

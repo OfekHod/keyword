@@ -25,6 +25,9 @@
   const PERSONS = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
   const TENSES = ['past', 'now', 'future'];
   const ARTS = { der: 1, die: 1, das: 1 };
+  // Nouns with a real "many" picture of their own (pics/g/pl_<word>.webp, drawn for the grammar cards); the others show
+  // their single picture three times, a little pile
+  const MANY = ['Wolke', 'Bauer', 'Uhr', 'Dorf', 'Frau', 'Mann', 'Flugzeug', 'Dach', 'Familie', 'Schwester', 'Geschenk'];
 
   // The data for the cards, worked out once: { plural: { id: 'Äpfel' }, verbs: { id: { p: [6 forms], past, future } } }
   function tables(words, grammar, verbs) {
@@ -94,6 +97,7 @@
       const p = tb.plural[k.id];
       if (!p || !ARTS[w.art]) return null;
       out.one = w.art + ' ' + w.de; out.many = 'die ' + p;
+      if (MANY.indexOf(k.id) >= 0) out.manyPic = 'pics/g/pl_' + k.id + '.webp';
       return out;
     }
     const v = tb.verbs[k.id];
@@ -157,7 +161,7 @@
   // Does a word get grammar cards? known: its lagoon confidence (a word only in the main vocabulary: its meaning side), or null
   function eligible(known) { return typeof known === 'number' && known >= KNOWN_AT - 1e-9; }
 
-  return { KNOWN_AT: KNOWN_AT, SHARE: SHARE, FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, PERSONS: PERSONS, TENSES: TENSES, SPACE: SPACE,
+  return { MANY: MANY, KNOWN_AT: KNOWN_AT, SHARE: SHARE, FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, PERSONS: PERSONS, TENSES: TENSES, SPACE: SPACE,
     tables: tables, itemsOf: itemsOf, parse: parse, card: card, clean: clean, confOf: confOf, answer: answer, pick: pick, eligible: eligible,
     tenseForm: tenseForm, personsOf: personsOf };
 });
