@@ -557,6 +557,8 @@
     const el = fxEl(name);
     el.real = true;
     el.muted = false;
+    const rate = name === 'chime' ? fx.rate || 1 : 1;   // the lagoon's combo: the chime a little higher with each right swipe
+    try { el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = false; el.playbackRate = rate; } catch (e) { /* a plain chime */ }
     try { el.currentTime = 0; } catch (e) { /* not loaded yet */ }
     const p = el.play();
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
@@ -614,9 +616,13 @@
     } catch (e) { /* no sound available */ }
   }
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, fxWake, true); });
-  function chime() {
+  // step: the lagoon's combo (0 = the first right swipe): each one a note higher on a major scale, up to a fifth
+  const CHIME_STEPS = [0, 2, 4, 5, 7];
+  function chime(step) {
     if (!data.sound) return;
-    if (fxPlay('chime')) return;
+    const rate = step > 0 ? Math.pow(2, CHIME_STEPS[Math.min(step, CHIME_STEPS.length - 1)] / 12) : 1;
+    fx.rate = rate;
+    try { if (fxPlay('chime')) return; } finally { fx.rate = 1; }
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -626,7 +632,7 @@
       [[880, 0], [1318.5, 0.07]].forEach(function (note) {   // A5, then E6
         const osc = audio.createOscillator(), gain = audio.createGain();
         osc.type = 'sine';
-        osc.frequency.value = note[0];
+        osc.frequency.value = note[0] * rate;
         const t = now + note[1];
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(0.25, t + 0.012);
@@ -4964,11 +4970,11 @@
         }
         return Date.now() - s.at < 4000 ? 1000 : 0;
       },
-      sfx: function (name, keep) {   // keep: the word being said goes on under the sound (the lagoon)
+      sfx: function (name, keep, step) {   // keep: the word being said goes on under the sound (the lagoon); step: its combo, for a rising chime
         if (host.closed) return;
         fx.keep = !!keep;
         try {
-          if (name === 'right') chime(); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop(); else if (name === 'joined') joinedFx();
+          if (name === 'right') chime(step || 0); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop(); else if (name === 'joined') joinedFx();
         } finally { fx.keep = false; }
       },
       credit: function (id, ok) {   // a word found: a light review, once per game
