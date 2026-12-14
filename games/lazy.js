@@ -325,11 +325,11 @@
       lastT = now;
       if (!document.hidden) left = Math.max(0, left - Math.min(dt, 250));   // a long gap (the page was away): not counted
       showTime();
-      if (left <= 0) { ticking = false; timeUp = true; hud.classList.remove('warm'); endNow(); }
+      if (left <= 0) { ticking = false; timeUp = true; hud.classList.remove('warm'); if (!busy && cur && !gone()) toast('⏱ ' + T('Last swipe!')); }   // the card on screen still gets its swipe; the round ends after it
     }
     function onVisible() { lastT = clock(); if (ticking) kick(); }
     document.addEventListener('visibilitychange', onVisible);
-    // Time is up: a swipe on its way finishes first (flow ends the round then); a card waiting for its swipe ends it now.
+    // Time is up: the card on screen is still swiped (flow ends the round then); a card that only arrives after the time is up ends it.
     function endNow() {
       if (!timeUp || busy || drag || !cur || gone()) return;
       busy = true;
@@ -806,7 +806,6 @@
       cur.snap = springHome(card, v, false);
       picsRest(still ? 160 : 300);
       cur.ts.forEach(function (t) { t.lit = 0; });
-      if (timeUp) endNow();   // the minute ran out during this short drag
     }
     function onKey(e) {
       if (gone() || !cur) return;
