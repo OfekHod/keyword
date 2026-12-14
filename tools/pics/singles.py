@@ -3,6 +3,8 @@
 # usage: python tools/pics/singles.py <folder with the pictures> [manifest, default <folder>/singles.json]
 #        python tools/pics/singles.py --lazy <folder> [manifest, default <folder>/lazy.json]
 #   --lazy: the looser pictures only the Lazy Lagoon uses: pics/s/l_<concept>.webp and the KW_LAZY_SINGLES list.
+#        python tools/pics/singles.py --gram <folder> [manifest, default <folder>/gram.json]
+#   --gram: the lagoon's grammar cards (persons, the timeline, piles for plurals): pics/g/<concept>.webp, no list (lazygram.js names them).
 # "same_image_as": <other concept> reuses that concept's picture.
 # The manifest: {"coffee": {"en": ["coffee"], "kind": "thing", "step": 2, "file": "S_coffee.jpg"}, ...}
 # "file" is optional: else <concept>.jpg/.png/.webp is used, or S_<concept> / D_<concept> (in that order).
@@ -11,11 +13,12 @@ import sys, os, io, json
 from PIL import Image
 args = sys.argv[1:]
 lazy = args[:1] == ['--lazy']
-if lazy: args = args[1:]
+gram = args[:1] == ['--gram']
+if lazy or gram: args = args[1:]
 src = args[0]
-man = args[1] if len(args) > 1 else os.path.join(src, 'lazy.json' if lazy else 'singles.json')
+man = args[1] if len(args) > 1 else os.path.join(src, 'gram.json' if gram else 'lazy.json' if lazy else 'singles.json')
 here = os.path.dirname(os.path.abspath(__file__)); repo = os.path.dirname(os.path.dirname(here))
-out = os.path.join(repo, 'pics', 's'); os.makedirs(out, exist_ok=True)
+out = os.path.join(repo, 'pics', 'g' if gram else 's'); os.makedirs(out, exist_ok=True)
 data = json.load(open(man, encoding='utf-8'))
 W, H = 512, 341
 def find(c, e):
@@ -41,7 +44,10 @@ for c in sorted(data):
     kind = 'action' if e.get('kind') in ('action', 'verb', 'doing') else 'thing'
     en = e.get('en') or [c]
     if isinstance(en, str): en = [en]
+    if gram: done.append(name); continue
     done.append("    { f: %s, en: %s, kind: '%s'%s }" % (json.dumps(name), json.dumps(en, ensure_ascii=False), kind, ", step: %d" % e['step'] if isinstance(e.get('step'), int) else ''))
+if gram:
+    print(len(done), 'grammar pictures in pics/g'); sys.exit(0)
 p = os.path.join(repo, 'pics.js')
 js = open(p, encoding='utf-8').read()
 a, z = ('// <lazysingles>', '// </lazysingles>') if lazy else ('// <singles>', '// </singles>')
