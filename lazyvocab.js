@@ -113,8 +113,12 @@
   // - seen a moment ago: RECENT[age] (age 1 = the last word: never twice in a row; age 2 nearly never; from 3 on back to normal)
   // - each time asked this round already: × REPEAT_DAMP, so no word takes over the round
   // A word that reached 50% this round is out.
-  const KNOWN_TOP = 3;   // a spelling card: one of the 3 best-known words
-  const WEIGHT_FLOOR = 0.2, NEW_SHARE = 0.3, NEW_MAX = 0.35, RECENT = [1, 0, 0.06, 0.55, 0.9], REPEAT_DAMP = 0.7;
+  const KNOWN_BASE = 0.1;   // a spelling card's weight: (0.1 + confidence) x recency x repeats
+  const WEIGHT_FLOOR = 0.2, NEW_SHARE = 1.0, NEW_MAX = 0.35, RECENT = [1, 0, 0.06, 0.55, 0.9], REPEAT_DAMP = 0.7;
+  function recencyOf(round, id) {
+    const age = round.at[id] === undefined ? 99 : round.n - round.at[id];
+    return (age < RECENT.length ? RECENT[age] : 1) * Math.pow(REPEAT_DAMP, round.asked[id] || 0);
+  }
   function newRound() { return { asked: {}, at: {}, seq: [], last: '', n: 0, start: {}, left: {}, joined: [], friends: [] }; }
   function weights(E, state, lazy, round, params) {
     const ids = lazy.list.filter(function (id) { return !round.left[id]; });
@@ -134,10 +138,15 @@
     const ws = weights(E, state, lazy, round, params);
     if (!ws.length) return null;
     let total = ws.reduce(function (a, x) { return a + x.w; }, 0), id = ws[0].id;
+    // A spelling card: the same weighted pick among the words already met (recency and repeats count as always),
+    // with a better-known word weighted higher. No fixed top few, so a long combo keeps moving through the words.
     const known = prefer && prefer.known ? ws.filter(function (x) { return x.w > 0 && x.id !== round.last && (!prefer.ok || prefer.ok(x.id)); })
-      .map(function (x) { return { id: x.id, v: confOf(E, state, lazy, x.id, params) }; }).filter(function (x) { return x.v !== null; })
-      .sort(function (a, b) { return b.v - a.v; }).slice(0, KNOWN_TOP) : [];
-    if (known.length) id = known[Math.floor((rng || Math.random)() * known.length)].id;
+      .map(function (x) { const v = confOf(E, state, lazy, x.id, params); return { id: x.id, w: v === null ? 0 : recencyOf(round, x.id) * (KNOWN_BASE + v) }; })
+      .filter(function (x) { return x.w > 0; }) : [];
+    if (known.length) {
+      let r = (rng || Math.random)() * known.reduce(function (a, x) { return a + x.w; }, 0);
+      for (let k = 0; k < known.length; k++) { id = known[k].id; r -= known[k].w; if (r < 0) break; }
+    }
     else if (total <= 0) { const other = ws.filter(function (x) { return x.id !== round.last; }); id = (other[0] || ws[0]).id; }
     else {
       let r = (rng || Math.random)() * total;

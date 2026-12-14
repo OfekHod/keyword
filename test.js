@@ -1152,8 +1152,13 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   LZ.build(sk, zk, opts(DE, 0, 1));
   zk.list.slice(0, 6).forEach(function (id, i) { zk.conf[id] = [0.45, 0.3, 0.44, 0.31, 0.43, 0.32][i]; });
   const rk = LZ.newRound(), picks = {};
-  for (let i = 0; i < 60; i++) { rk.last = ''; picks[LZ.next(E, sk, zk, rk, D, rng, { known: true })] = 1; rk.at = {}; rk.asked = {}; }
-  check('a spelling card takes one of the 3 best-known words', Object.keys(picks).sort(), [zk.list[0], zk.list[2], zk.list[4]].sort());
+  for (let i = 0; i < 600; i++) { rk.last = ''; const id = LZ.next(E, sk, zk, rk, D, rng, { known: true }); picks[id] = (picks[id] || 0) + 1; rk.at = {}; rk.asked = {}; }
+  const hi = [0, 2, 4].reduce(function (a, i) { return a + (picks[zk.list[i]] || 0); }, 0), lo = [1, 3, 5].reduce(function (a, i) { return a + (picks[zk.list[i]] || 0); }, 0);
+  check('a spelling card: only words already met, better-known ones more often, but not only the top few', [Object.keys(picks).every(function (id) { return zk.list.indexOf(id) < 6; }), hi > lo, Object.keys(picks).length], [true, true, 6]);
+  // in a long combo the spelling cards keep moving: 20 spelling cards in a row over 6 met words, none more than 6 times
+  const rs = LZ.newRound(), runs = {};
+  for (let i = 0; i < 20; i++) { const id = LZ.next(E, sk, zk, rs, D, rng, { known: true }); runs[id] = (runs[id] || 0) + 1; }
+  check('a long spelling stretch is spread over the met words', [Math.max.apply(null, Object.values(runs)) <= 6, Object.keys(runs).length >= 5], [true, true]);
   const small = LZ.clean(); small.list = ['Hund', lid]; small.conf = {};
   const r3 = LZ.newRound(), seq = [];
   for (let i = 0; i < 6; i++) seq.push(LZ.next(E, s, small, r3, D));
