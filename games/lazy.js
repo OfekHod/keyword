@@ -105,6 +105,10 @@
   .lazy-spark { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; opacity: 0; }
   .lazy-ring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 4px solid #b6ff3c; box-sizing: border-box; opacity: 0;
     box-shadow: 0 0 18px rgba(182,255,60,.7), inset 0 0 14px rgba(182,255,60,.5); }
+  .lazy-trail { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; opacity: 0; z-index: 1; background: radial-gradient(circle, rgba(52,231,255,.55) 0%, rgba(52,231,255,0) 70%); }
+  .lazy-trail.hot { background: radial-gradient(circle, rgba(190,110,255,.6) 0%, rgba(190,110,255,0) 70%); }
+  .lazy-trail.gold { background: radial-gradient(circle, rgba(255,211,77,.65) 0%, rgba(255,211,77,0) 70%); }
+  .lazy-flash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(255,255,255,.35) 60%, rgba(255,255,255,0) 100%); }
   .lazy-plus { z-index: 6; font-weight: 900; font-size: 24px; color: #ffd34d; white-space: nowrap; text-shadow: 0 0 10px rgba(255,211,77,.8), 0 2px 0 rgba(0,0,0,.4); opacity: 0; }
   /* the grammar cards: doors (der / die / das), a pile (many), a timeline (yesterday / now / tomorrow), persons */
   .lazy-gsp { flex: none; height: 0; }
@@ -403,7 +407,8 @@
     function mover(node) { node.m = { x: 0, y: 0, s: 1, r: 0, o: 1 }; return node; }
     function paint(node) {
       const m = node.m;
-      node.style.transform = 'translate3d(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px,0) rotate(' + m.r.toFixed(2) + 'deg) scale(' + m.s.toFixed(4) + ')';
+      const q = m.q || 0;   // a jelly squash: wider and flatter (or narrower and taller), the same size
+      node.style.transform = 'translate3d(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px,0) rotate(' + m.r.toFixed(2) + 'deg) scale(' + (m.s * (1 + q)).toFixed(4) + ',' + (m.s * (1 - q)).toFixed(4) + ')';
       node.style.opacity = clamp(m.o, 0, 1).toFixed(3);
     }
     function fade(node, o) { node.style.opacity = clamp(o, 0, 1).toFixed(3); }
@@ -825,7 +830,7 @@
         score += pts;
         const r = credit(true);
         const joined = s.kind === 'check' && !!(r && (r.passed || r.joined));   // a word check passed: the word joins the player's words
-        host.sfx(joined ? 'joined' : 'right', true);
+        host.sfx(joined ? 'joined' : 'right', true, streak - 1);   // the chime climbs with the combo
         if (s.kind === 'two') setTimeout(function () { if (!gone()) speak(c.w.id); }, 280);   // a two-word card: its word only now, after the right pick
         sayAfter(k);
         showCombo(true);
@@ -852,7 +857,11 @@
           // The picture swallows the word with a springy pulse; the burst; and the set flows on once the word is (nearly) said.
           burst(s.home.x + to.x, s.home.y + to.y, pts);
           if (joined) { note('joined', at); fireworks(s.home.x, s.home.y); toast('🎉 ' + T('In your words now!')); }
-          if (!still) tween(420, function (p, lin) { pic.m.s = 1.05 + 0.1 * Math.sin(Math.PI * Math.min(1, lin * 1.6)) * (1 - lin) - 0.05 * p; paint(pic); }, null, EASE.line);
+          if (!still) {   // the picture catches the word like jelly: a soft squash that wobbles out, and a quick light flash
+            tween(560, function (p, lin) { pic.m.s = 1.05 + 0.06 * Math.sin(Math.PI * Math.min(1, lin * 1.6)) * (1 - lin) - 0.05 * p; pic.m.q = 0.09 * Math.exp(-4.5 * lin) * Math.cos(lin * Math.PI * 5.5) * Math.min(1, lin * 12); paint(pic); }, function () { pic.m.q = 0; paint(pic); }, EASE.line);
+            const fl = el('div', 'lazy-flash', pic);
+            anim(fl, [{ opacity: 0 }, { opacity: 0.42, offset: 0.25 }, { opacity: 0 }], 380, 'ease-out', function () { fl.remove(); });
+          }
           wait(30, prebuild);
           afterTalk(still ? 650 : joined ? 1900 : 700, function () { flow(dirOf(k)); });   // (fireworks: the main burst first)   // a moment to read the word and its meaning
         }, EASE.line);
@@ -923,11 +932,24 @@
       card.m.r = cur.grid ? clamp(p.x * 0.06, -8, 8) : clamp(p.y / 120, -1, 1) * 3 + p.x * 0.08;
       card.m.s = 1 - a.k * (cur.grid ? 0.12 : 0.06);
       paint(card);
+      trail(card);
       cur.ts.forEach(function (t, i) {
         const on = i === a.i ? a.k : 0, off = i === a.i ? 0 : a.k;
         t.m.s = 1 + on * 0.08 - off * 0.03; t.m.o = 1 - off * 0.35; paint(t);
         if (t.lit !== on) { t.lit = on; fade(t.aim, on); }
       });
+    }
+    // A fast drag leaves a soft glowing trail behind the card, its colour by the combo: blue, then purple, then gold
+    let trailAt = 0, trails = 0;
+    function trail(card) {
+      if (still || !wrap.animate || !cur.home || trails >= 14) return;
+      const pts = drag.pts, a = pts[0], b = pts[pts.length - 1], now = clock();
+      if (pts.length < 2 || b.t - a.t < 8 || now - trailAt < 28) return;
+      if (Math.hypot(b.x - a.x, b.y - a.y) / (b.t - a.t) < 0.45) return;   // only a quick move
+      trailAt = now; trails++;
+      const d = el('div', 'lazy-fx lazy-trail' + (streak >= 8 ? ' gold' : streak >= 4 ? ' hot' : ''), wrap);
+      const at0 = 'translate3d(' + (cur.home.x + card.m.x).toFixed(1) + 'px,' + (cur.home.y + card.m.y).toFixed(1) + 'px,0) ';
+      anim(d, [{ transform: at0 + 'scale(1)', opacity: 0.5 }, { transform: at0 + 'scale(.35)', opacity: 0 }], 420, 'ease-out', function () { d.remove(); trails--; });
     }
     function onDown(e) {
       if (busy || !cur || drag || (e.button !== undefined && e.button > 0)) return;
