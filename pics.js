@@ -519,12 +519,11 @@
     KW_PICS.forEach(function (p) { p.tags.forEach(function (t) { const k = norm(t); (tw[k] = tw[k] || []).push({ f: p.f, verb: !!VERBS[t] }); }); });
     words.forEach(function (w) {
       if (!ens(w).length || w.fn || NOT[w.id]) return;
-      const ms = [];
+      const ms = [], verb = /^\s*to\s/i.test(String(ens(w)[0] || ''));   // a doing or a thing: the word's first meaning says (einsteigen "board" is not a blackboard)
       ens(w).forEach(function (e) {
         e = String(e);
         if (/\((by vehicle|illness|[^)]*phone|material|things?\b)/.test(e)) return;   // another thing than the pictures show
-        const verb = /^\s*to\s/i.test(e);
-        e.split(/[,/]/).forEach(function (m) { const v = verb || /^\s*to\s/i.test(m); m = norm(m); if (m) forms(m).forEach(function (f) { ms.push({ m: f, verb: v }); }); });
+        e.split(/[,/]/).forEach(function (m) { m = norm(m); if (m) forms(m).forEach(function (f) { ms.push({ m: f, verb: verb }); }); });
       });
       let single = '';
       const scenes = [];

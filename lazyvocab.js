@@ -13,7 +13,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const SIZE = 20, LEAVE = 0.5, STEP = 0.05, ROUND = 30;
+  const SIZE = 20, LEAVE = 0.5, STEP = 0.05;
   const NEW_RIGHT = 0.45, NEW_WRONG = 0.3;   // a new word's first swipe: right 45%, wrong 30% (no confidence before it)
   const FIRST = { correct: 0.85, almost: 0.65, wrong: 0.5 };
   const LEVELS = { A1: 0, A2: 1, B1: 2, B2: 3, C1: 4, C2: 5 };
@@ -106,13 +106,14 @@
     return lazy.list;
   }
 
-  // A round: 30 swipes from the 20 words, each one drawn at random by weight, like the regular cards are:
+  // A round (one minute in the game: as many swipes as fit) from the 20 words, each one drawn at random by weight, like the regular cards are:
   // - a word the player recognises less weighs more: (1 - conf / 50%)^2 + WEIGHT_FLOOR (a missed word, lower, comes back sooner)
   // - a new word (never swiped) has no confidence yet: the new words share NEW_SHARE between them (each at most NEW_MAX),
   //   so they come in spread over the round, between the repeats, not all at the start
   // - seen a moment ago: RECENT[age] (age 1 = the last word: never twice in a row; age 2 nearly never; from 3 on back to normal)
   // - each time asked this round already: × REPEAT_DAMP, so no word takes over the round
   // A word that reached 50% this round is out.
+  const KNOWN_TOP = 3;   // a spelling card: one of the 3 best-known words
   const WEIGHT_FLOOR = 0.2, NEW_SHARE = 0.3, NEW_MAX = 0.35, RECENT = [1, 0, 0.06, 0.55, 0.9], REPEAT_DAMP = 0.7;
   function newRound() { return { asked: {}, at: {}, seq: [], last: '', n: 0, start: {}, left: {}, joined: [], friends: [] }; }
   function weights(E, state, lazy, round, params) {
@@ -128,12 +129,16 @@
       return { id: id, w: w };
     });
   }
-  function next(E, state, lazy, round, params, rng) {
-    if (round.n >= ROUND) return null;
+  // prefer: { known: true, ok(id) } for a spelling card: one of the 3 best-known words (that ok() allows), when there is one
+  function next(E, state, lazy, round, params, rng, prefer) {
     const ws = weights(E, state, lazy, round, params);
     if (!ws.length) return null;
     let total = ws.reduce(function (a, x) { return a + x.w; }, 0), id = ws[0].id;
-    if (total <= 0) { const other = ws.filter(function (x) { return x.id !== round.last; }); id = (other[0] || ws[0]).id; }
+    const known = prefer && prefer.known ? ws.filter(function (x) { return x.w > 0 && x.id !== round.last && (!prefer.ok || prefer.ok(x.id)); })
+      .map(function (x) { return { id: x.id, v: confOf(E, state, lazy, x.id, params) }; }).filter(function (x) { return x.v !== null; })
+      .sort(function (a, b) { return b.v - a.v; }).slice(0, KNOWN_TOP) : [];
+    if (known.length) id = known[Math.floor((rng || Math.random)() * known.length)].id;
+    else if (total <= 0) { const other = ws.filter(function (x) { return x.id !== round.last; }); id = (other[0] || ws[0]).id; }
     else {
       let r = (rng || Math.random)() * total;
       for (let k = 0; k < ws.length; k++) { if (ws[k].w <= 0) continue; id = ws[k].id; r -= ws[k].w; if (r < 0) break; }
@@ -205,7 +210,7 @@
   function due(lazy) { return lazy.bn >= lazy.due; }
   function taken(lazy, rng) { lazy.bn = 0; lazy.due = 10 + Math.floor((rng || Math.random)() * 21); }
 
-  return { SIZE: SIZE, LEAVE: LEAVE, STEP: STEP, ROUND: ROUND, NEW_RIGHT: NEW_RIGHT, NEW_WRONG: NEW_WRONG, FIRST: FIRST,
+  return { SIZE: SIZE, LEAVE: LEAVE, STEP: STEP, NEW_RIGHT: NEW_RIGHT, NEW_WRONG: NEW_WRONG, FIRST: FIRST,
     WEIGHT_FLOOR: WEIGHT_FLOOR, NEW_SHARE: NEW_SHARE, NEW_MAX: NEW_MAX, RECENT: RECENT, REPEAT_DAMP: REPEAT_DAMP, weights: weights,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
     counted: counted, due: due, taken: taken };

@@ -1123,7 +1123,7 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     const zs = LZ.clean(), ss = E.newState();
     LZ.build(ss, zs, opts(DE, 0, 1));
     const rd = LZ.newRound(), seq = [], okAt = [];
-    for (let i = 0; i < 40; i++) { const id = LZ.next(E, ss, zs, rd, D, rng); if (!id) break; const ok = rng() < 0.7; seq.push(id); okAt.push(ok); LZ.swipe(E, ss, zs, rd, id, ok, D); }
+    for (let i = 0; i < 30; i++) { const id = LZ.next(E, ss, zs, rd, D, rng); if (!id) break; const ok = rng() < 0.7; seq.push(id); okAt.push(ok); LZ.swipe(E, ss, zs, rd, id, ok, D); }
     len += seq.length;
     seq.forEach(function (id, i) {
       if (i && seq[i - 1] === id) b2b++;
@@ -1133,6 +1133,11 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     });
   }
   check('round order: 30 swipes a round, never one word twice in a row', [len / N, b2b], [30, 0]);
+  const zu = LZ.clean(), su = E.newState(), ru = LZ.newRound();
+  LZ.build(su, zu, opts(DE, 0, 1));
+  let un = 0;
+  for (let i = 0; i < 120; i++) { const id = LZ.next(E, su, zu, ru, D, rng); if (!id) break; un++; LZ.swipe(E, su, zu, ru, id, false, D); }
+  check('a timed round has no swipe limit: 120 swipes of a bank of misses', un, 120);
   check('round order: a missed word comes back sooner than one swiped right', gapW[0] / gapW[1] < gapR[0] / gapR[1], true);
   check('round order: new words spread over the round (fewer than 9 of the first 10, more than 1 in the last third)', [newEarly / N < 9, newLate / N > 1], [true, true]);
   // a word that reached 50% is not asked again this round
@@ -1142,6 +1147,13 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   let again = 0;
   for (let i = 0; i < 30; i++) { const id = LZ.next(E, s3, z3, r4, D); if (!id) break; if (got[id]) again++; const x = LZ.swipe(E, s3, z3, r4, id, true, D); if (x.left) got[id] = 1; }
   check('a new friend (two rights) is not asked again in the round', [again, Object.keys(got).length >= 5], [0, true]);
+  // a spelling card (combo 5): one of the best-known words of the bank
+  const zk = LZ.clean(), sk = E.newState();
+  LZ.build(sk, zk, opts(DE, 0, 1));
+  zk.list.slice(0, 6).forEach(function (id, i) { zk.conf[id] = [0.45, 0.3, 0.44, 0.31, 0.43, 0.32][i]; });
+  const rk = LZ.newRound(), picks = {};
+  for (let i = 0; i < 60; i++) { rk.last = ''; picks[LZ.next(E, sk, zk, rk, D, rng, { known: true })] = 1; rk.at = {}; rk.asked = {}; }
+  check('a spelling card takes one of the 3 best-known words', Object.keys(picks).sort(), [zk.list[0], zk.list[2], zk.list[4]].sort());
   const small = LZ.clean(); small.list = ['Hund', lid]; small.conf = {};
   const r3 = LZ.newRound(), seq = [];
   for (let i = 0; i < 6; i++) seq.push(LZ.next(E, s, small, r3, D));
@@ -1157,6 +1169,34 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const PX = require('./pics.js'), lm = PX.lazyMap(DE), n = Object.keys(lm).length;
   check('German words with a picture for the lagoon: about 500 (single or scene)', [n > 450, n < 700, Object.keys(lm).filter(function (id) { return lm[id].single; }).length > 200], [true, true, true]);
   check('bonus card: due at the 10th card, then in 10 to 30', [before, at10, bz.bn, bz.due >= 10 && bz.due <= 30], [false, true, 0, true]);
+})();
+
+// ---- the spelling cards of the Lazy Lagoon (spellmiss.js): a near-miss worth remembering, never the word, never a real word
+(function () {
+  const S = require('./spellmiss.js');
+  const sets = { de: require('./a2.js'), es: require('./es-words.js'), he: require('./he-words.js'), el: require('./el-words.js'), ru: require('./ru-words.js'), pl: require('./pl-words.js'), en: require('./en-words.js') };
+  const realOf = function (W) { const all = []; W.forEach(function (w) { all.push(E.display(w), w.de); (w.deAlt || []).forEach(function (a) { all.push(a); }); }); return S.realOf(all); };
+  Object.keys(sets).forEach(function (c) {
+    const W = sets[c], real = realOf(W);
+    let made = 0, same = 0, isReal = 0, unstable = 0;
+    W.forEach(function (w) {
+      const t = E.display(w), m = S.miss(t, c, real);
+      if (!m) return;
+      made++;
+      if (m === t) same++;
+      if (m.toLowerCase() !== t.toLowerCase() && real[m.toLowerCase()]) isReal++;
+      if (S.miss(t, c, real) !== m) unstable++;
+    });
+    check('spelling miss (' + c + '): for most words, never the word, never a real word, always the same', [made > W.length * 0.9, same, isReal, unstable], [true, 0, 0, 0]);
+  });
+  const de = realOf(sets.de), m = function (t) { return S.miss(t, 'de', de); };
+  check('German misses worth remembering (h, double letters, ß, sch, tz, ck), the article kept',
+    [m('das Fahrrad'), m('die Schule'), m('der Teller'), m('die Straße'), m('schreiben'), m('die Katze'), m('der Zucker')],
+    ['das Fahrad', 'die Schuhle', 'der Teler', 'die Strasse', 'shreiben', 'die Kaze', 'der Zuker']);
+  const he = realOf(sets.he), es = realOf(sets.es);
+  check('Hebrew ט/ת and כ/ק, Spanish b/v and ll/y', [S.miss('תודה', 'he', he), S.miss('כלב', 'he', he), S.miss('el vaso', 'es', es), S.miss('la llave', 'es', es)], ['טודה', 'קלב', 'el vazo', 'la yave']);
+  check('spelling cards from a combo of 5, back to pictures after a miss (combo 0), none for a word with no miss',
+    [S.spellOn(4, 'x'), S.spellOn(5, 'x'), S.spellOn(9, 'x'), S.spellOn(0, 'x'), S.spellOn(7, '')], [false, true, true, false, false]);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

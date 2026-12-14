@@ -1,7 +1,11 @@
 // Lazy Lagoon: one word at a time, flick it up or down into its picture. Nearly no thinking.
 // All motion is drawn by one small animation loop that only changes transform and opacity, so it stays smooth on a phone.
 (function () {
-  const CARDS = 15;   // cards in one session
+  const ROUND_MS = 60000;   // a round lasts one minute: as many swipes as fit in it
+  const WARM_MS = 10000;    // the last seconds: the timer turns warm and pulses
+  const STARS_3 = 25, STARS_2 = 16, STARS_1 = 8;   // right swipes for 3, 2, 1 stars
+  const SPELL_AT = 5;       // a combo of 5: the cards ask for the spelling (the picture in the middle, two spellings), until a miss
+  const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
 
   const CSS = `
@@ -10,10 +14,21 @@
     touch-action: none; -webkit-touch-callout: none;
     background: radial-gradient(120% 70% at 50% 50%, rgba(52,231,255,.13), rgba(0,0,0,0) 70%); }
   .lazy-hud { flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 60px 0 14px; }
-  .lazy-count { font-weight: 800; font-size: 15px; letter-spacing: .04em; color: #cfc6ff; min-width: 42px; }
-  .lazy-bar { flex: 1; height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .lazy-count { font-weight: 800; font-size: 16px; letter-spacing: .02em; color: #cfc6ff; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .lazy-bar { flex: 1; height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
   .lazy-fill { height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #34e7ff, #b6ff3c);
-    transform-origin: 0 50%; transform: scaleX(0); transition: transform .35s ease; }
+    transform-origin: 0 50%; transform: scaleX(1); will-change: transform; transition: background .6s; }
+  .lazy-hud.warm .lazy-fill { background: linear-gradient(90deg, #ff4f6d, #ffb34d); }
+  .lazy-hud.warm .lazy-count { color: #ffb34d; animation: lazy-pulse 1s ease-in-out infinite; }
+  .lazy-hud.warm .lazy-bar { animation: lazy-glow 1s ease-in-out infinite; }
+  .lazy-mid.lazy-two { flex-direction: column; align-items: center; gap: 8px; }
+  .lazy-two .lazy-card { padding: 8px 18px; min-width: 52vw; }
+  .lazy-two .lazy-word { font-size: 28px; }
+  .lazy-card.lazy-fake { cursor: not-allowed; }
+  .lazy-toast { position: absolute; left: 50%; top: 58px; z-index: 6; padding: 6px 16px; border-radius: 16px; font-weight: 900; font-size: 18px; color: #1a0a3a;
+    background: linear-gradient(90deg, #ffd34d, #b6ff3c); box-shadow: 0 0 18px rgba(255,211,77,.7); pointer-events: none; white-space: nowrap; will-change: transform, opacity; }
+  @keyframes lazy-pulse { 50% { transform: scale(1.14); } }
+  @keyframes lazy-glow { 50% { box-shadow: 0 0 12px rgba(255,140,77,.7); } }
   .lazy-combo { font-weight: 900; font-size: 15px; padding: 3px 9px; border-radius: 12px; color: #ffd34d;
     border: 2px solid rgba(255,211,77,.55); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3,1.8,.5,1), box-shadow .3s; }
   .lazy-combo.on { opacity: 1; transform: scale(1); }
@@ -32,6 +47,7 @@
     padding: 5px 12px; border-radius: 14px; font-weight: 800; font-size: 16px; line-height: 1.15; color: #10233a; background: #b6ff3c;
     box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: opacity .22s ease, transform .3s cubic-bezier(.3,1.6,.5,1); max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
   .lazy-tag.bad { background: #ff9a9a; }
+  .lazy-tag.top { bottom: auto; top: 10px; }   /* the lower picture: its label at its top, where it is seen */
   .lazy-tag.on { opacity: 1; transform: translate(-50%, 0); }
   .lazy-tag b { font-weight: 900; } .lazy-tag i { font-style: normal; font-weight: 600; opacity: .8; }
   .lazy-halo.gold { box-shadow: 0 0 0 5px #ffd34d, 0 0 38px 8px rgba(255,211,77,.85); }
@@ -50,6 +66,7 @@
   @keyframes lazy-bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
   @media (prefers-reduced-motion: reduce) {
     .lazy-combo.bump { animation-duration: .01s; }
+    .lazy-hud.warm .lazy-count, .lazy-hud.warm .lazy-bar { animation: none; }
     .lazy-spark { display: none; }
   }`;
 
@@ -113,9 +130,8 @@
   function start(host) {
     addCss();
     const root = host.root;
-    // host.lazy (the app's lazy list): its own words one by one (feed.next()), 30 of them, and every swipe counts, right or wrong
+    // host.lazy (the app's lazy list): its own words one by one (feed.next()), as many as fit in the minute; every swipe counts, right or wrong
     const feed = host.lazy && typeof host.lazy.next === 'function' ? host.lazy : null;
-    const total = feed ? Math.max(1, feed.size || CARDS) : CARDS;
     const words = ((feed ? feed.pool() : host.words(CARDS, { pic: true, level: true })) || []).filter(function (w) { return w && w.pic; });
     const wrap = el('div', 'lazy-wrap', root);
     if (words.length < 2) {
@@ -126,19 +142,20 @@
 
     // Layout: a slim bar on top, then the stage with one "set" (picture / word / picture) per card.
     const hud = el('div', 'lazy-hud', wrap);
-    const count = el('div', 'lazy-count', hud);
     const fill = el('div', 'lazy-fill', el('div', 'lazy-bar', hud));
+    const count = el('div', 'lazy-count', hud);   // seconds left
     const combo = el('div', 'lazy-combo', hud);
     const stage = el('div', 'lazy-stage', wrap);
 
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const clock = window.lazyClock || function () { return performance.now(); };   // tests may step time by hand
     const nextFrame = window.lazyFrame || function (fn) { return requestAnimationFrame(fn); };
-    const deck = feed ? [] : makeDeck(words);
+    let deck = feed ? [] : makeDeck(words);
     // a card of the lazy list is made when it is first needed (the word asked next depends on the swipes before it); none left: null
     function cardAt(i) {
-      if (!feed || i in deck) return deck[i] || null;
-      const w = feed.next();
+      if (!feed) { while (i >= deck.length) deck = deck.concat(makeDeck(words)); return deck[i]; }   // no list: the deck goes on and on
+      if (i in deck) return deck[i] || null;
+      const w = feed.next({ known: streak + 1 >= SPELL_AT });   // spelling cards ahead: a word the player already knows
       if (!w || !w.pic) { deck[i] = null; return null; }
       // the wrong picture never shows the word (none of its meanings in it: a scene shows many things); another topic if there is one
       let others = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
@@ -148,19 +165,23 @@
       return deck[i];
     }
     let at = -1, right = 0, streak = 0, best = 0, score = 0, played = 0;
+    // the minute: it starts once the first card has settled, and stands still while the page is hidden
+    let left = ROUND_MS, ticking = false, timeUp = false, lastT = 0, shownSec = -1;
     let cur = null, busy = true, alive = true, keyBox = window;
-    let talk = Promise.resolve();   // words are said one after another, never on top of each other
+    let talk = Promise.resolve();   // the word being said (the end screen waits for it)
+    const tlog = window.lazyTest ? [] : null;   // tests: when each card was shown, said and ready
+    function note(ev, i) { if (tlog) tlog.push({ ev: ev, i: i, t: Math.round(performance.now()) }); }
     const decoded = {};             // card index -> promise that its two pictures are ready
 
     function gone() {
       if (alive && !document.body.contains(root)) { alive = false; keyBox.removeEventListener('keydown', onKey); }
       return !alive;
     }
+    // A card's word is said the moment the card comes in: not after an earlier word (a newer word goes first), never again on its swipe
     function say(id, idx) {
-      talk = talk.then(function () {
-        if (gone() || idx !== at) return;   // a word of a card already gone is skipped
-        return host.say(id);
-      }).catch(function () {});
+      if (gone() || idx !== at) return;
+      note('say', idx);
+      talk = Promise.resolve(host.say(id)).catch(function () {});
     }
 
     // ---- The animation loop: tweens run on requestAnimationFrame and write only transform / opacity. ----
@@ -180,6 +201,7 @@
       raf = 0;
       if (gone()) return;
       const now = clock();
+      if (ticking) tick(now);
       if (drag && drag.dirty) dragPaint();
       const list = tweens.slice();
       for (let i = 0; i < list.length; i++) {
@@ -189,7 +211,29 @@
         if (t.fn) t.fn(t.ease(p), p);
         if (p >= 1) { stop(t); if (t.done) t.done(); }
       }
-      if (tweens.length) kick();
+      if (tweens.length || ticking) kick();
+    }
+    // The timer: a bar that drains (only its transform changes) and the seconds left; warm in the last ten seconds.
+    function showTime() {
+      fill.style.transform = 'scaleX(' + (left / ROUND_MS).toFixed(4) + ')';
+      const sec = Math.ceil(left / 1000);
+      if (sec !== shownSec) { shownSec = sec; count.textContent = sec + 's'; hud.classList.toggle('warm', left <= WARM_MS && left > 0); }
+    }
+    function tick(now) {
+      const dt = now - lastT;
+      lastT = now;
+      if (!document.hidden) left = Math.max(0, left - Math.min(dt, 250));   // a long gap (the page was away): not counted
+      showTime();
+      if (left <= 0) { ticking = false; timeUp = true; hud.classList.remove('warm'); endNow(); }
+    }
+    function onVisible() { lastT = clock(); if (ticking) kick(); }
+    document.addEventListener('visibilitychange', onVisible);
+    // Time is up: a swipe on its way finishes first (flow ends the round then); a card waiting for its swipe ends it now.
+    function endNow() {
+      if (!timeUp || busy || drag || !cur || gone()) return;
+      busy = true;
+      const old = cur;
+      tween(still ? 180 : 340, function (p) { old.el.m.o = 1 - p; paint(old.el); }, function () { old.el.remove(); finish(); }, EASE.inOut);
     }
     // Every moving thing keeps its own x, y, scale, rotation and opacity.
     function mover(node) { node.m = { x: 0, y: 0, s: 1, r: 0, o: 1 }; return node; }
@@ -210,14 +254,10 @@
       // The whole lagoon warms up with a long combo.
       wrap.style.boxShadow = streak >= 3 ? 'inset 0 0 ' + (10 + g * 5) + 'px rgba(182,255,60,' + Math.min(0.08 + g * 0.03, 0.4) + ')' : 'none';
     }
-    function showCount() {
-      count.textContent = Math.min(at + 1, total) + '/' + total;
-      fill.style.transform = 'scaleX(' + Math.min(1, at / total) + ')';
-    }
 
     // The next card's pictures are loaded and decoded before it slides in, so nothing pops in late.
     function preload(i) {
-      if (i >= total || decoded[i]) return decoded[i];
+      if (decoded[i]) return decoded[i];
       const c = cardAt(i);
       if (!c) return Promise.resolve();
       decoded[i] = Promise.all([c.w.pic, c.wrong.pic].map(function (src) {
@@ -242,31 +282,71 @@
       p.gold = el('div', 'lazy-halo gold', p);
       return p;
     }
-    // One set: picture above, the word card, picture below.
+    // One word chip on the middle card (its long words shrink until they fit)
+    function chip(mid, text, w, cls) {
+      const card = mover(el('div', 'lazy-card' + (cls ? ' ' + cls : ''), mid));
+      el('div', 'lazy-no', card);
+      const word = el('div', 'lazy-word' + (w.cls ? ' ' + w.cls : ''), card);
+      word.textContent = text;
+      let fs = parseInt(getComputedStyle(word).fontSize, 10) || 36;
+      while (fs > 16 && word.scrollWidth > card.clientWidth - 30) { fs -= 2; word.style.fontSize = fs + 'px'; }
+      return card;
+    }
+    // One set: picture above, the word card, picture below. From a combo of 5 (a word with a near-miss): a spelling card,
+    // two chips in the middle, the word spelled right and spelled wrong; only the right one goes to its picture.
+    let spellWas = false;
     function makeSet(i) {
       const c = cardAt(i);
+      const spell = streak >= SPELL_AT && !!c.w.spell;
       const set = mover(el('div', 'lazy-set', stage));
       set.m.o = 0; paint(set);
       const pu = makePic(set, c.up ? c.w : c.wrong);
-      const mid = el('div', 'lazy-mid', set);
+      const mid = el('div', 'lazy-mid' + (spell ? ' lazy-two' : ''), set);
       const pd = makePic(set, c.up ? c.wrong : c.w);
-      const card = mover(el('div', 'lazy-card', mid));
-      el('div', 'lazy-no', card);
-      el('div', 'lazy-hint up', card).textContent = '⌃';
-      const word = el('div', 'lazy-word' + (c.w.cls ? ' ' + c.w.cls : ''), card);
-      word.textContent = c.w.text;
-      el('div', 'lazy-hint dn', card).textContent = '⌄';
-      // Long words shrink until they fit on the card.
-      let fs = 36;
-      while (fs > 18 && word.scrollWidth > card.clientWidth - 30) { fs -= 2; word.style.fontSize = fs + 'px'; }
-      return { el: set, pu: pu, pd: pd, card: card, no: card.firstChild, c: c, i: i };
+      pd.tag.classList.add('top');
+      let card, fake = null;
+      if (spell) {
+        const first = Math.random() < 0.5;   // the right spelling above or below the wrong one
+        if (!first) fake = chip(mid, c.w.spell, c.w, 'lazy-fake');
+        card = chip(mid, c.w.text, c.w, '');
+        if (first) fake = chip(mid, c.w.spell, c.w, 'lazy-fake');
+      } else {
+        card = chip(mid, c.w.text, c.w, '');
+        el('div', 'lazy-hint up', card).textContent = '⌃';
+        el('div', 'lazy-hint dn', card).textContent = '⌄';
+      }
+      if (spell && !spellWas) toast('✍️ ' + T('Spelling!'));
+      spellWas = spell;
+      return { el: set, pu: pu, pd: pd, card: card, fake: fake, no: card.firstChild, c: c, i: i, spell: spell };
+    }
+    // The wrong spelling touched: it shakes red and stays, and the combo is lost (the next card has one word again);
+    // the card waits for the right spelling, whose right swipe still counts (without a combo bonus)
+    function fakeNo() {
+      const f = cur.fake, no = f.firstChild;
+      if (f.shaking) return;
+      f.shaking = true;
+      host.sfx('wrong');
+      if (streak) { streak = 0; showCombo(); }
+      tween(still ? 200 : 480, function (p, lin) { f.m.x = still ? 0 : 10 * Math.sin(lin * Math.PI * 4) * (1 - lin); paint(f); fade(no, Math.sin(Math.PI * lin)); }, function () { f.shaking = false; }, EASE.line);
+    }
+    // A short word on top (the spelling cards begin): it pops in, stays a moment and fades
+    function toast(text) {
+      const n = mover(el('div', 'lazy-toast', wrap));
+      n.textContent = text;
+      n.m.x = -n.offsetWidth / 2;
+      n.m.s = 0.6; n.m.o = 0; paint(n);
+      tween(still ? 1 : 320, function (p) { n.m.s = mix(0.6, 1, p); n.m.o = p; paint(n); }, function () {
+        wait(1100, function () { tween(380, function (p) { n.m.o = 1 - p; n.m.y = -10 * p; paint(n); }, function () { n.remove(); }, EASE.inOut); });
+      }, still ? EASE.out : EASE.spring);
     }
 
-    // The new set has landed: only now is the word said, and the player may swipe.
+    // The new set has landed: the player may swipe (its word started when it came in).
     function settle() {
       if (gone()) return;
       busy = false;
-      say(cur.c.w.id, at);
+      note('ready', at);
+      if (!ticking && !timeUp) { ticking = true; lastT = clock(); kick(); }   // the minute starts with the first card in place
+      if (timeUp) { endNow(); return; }
       preload(at + 1);
     }
 
@@ -275,14 +355,15 @@
     function flow(dir) {
       const old = cur;
       at++;
-      showCount();
       const D = still ? 0 : stage.clientHeight * 0.3;
       const OUT = still ? 180 : 340, IN = still ? 200 : 380, GAP = still ? 0 : 70;
       function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-      if (at >= total || !cardAt(at)) {
+      if (timeUp || !cardAt(at)) {   // the minute is over (the swipe was let finish), or no word is left
         tween(OUT, function (p) { old.el.m.y = dir * D * p; old.el.m.o = 1 - p; paint(old.el); }, function () { old.el.remove(); finish(); }, EASE.inOut);
         return;
       }
+      note('show', at);
+      say(cardAt(at).w.id, at);   // its word now, while the card flows in
       ready(at, 400).then(function () {
         if (gone()) return;
         const nxt = makeSet(at);
@@ -338,6 +419,7 @@
       played++;
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
       const ps0 = pic.m.s, os0 = other.m.s, oo0 = other.m.o, a0 = +pic.aim.style.opacity || 0;
+      if (cur.fake) { const f = cur.fake; tween(260, function (p) { f.m.o = 1 - 0.7 * p; paint(f); }, null, EASE.out); }   // the wrong spelling steps back
       if (up === c.up) {
         right++; streak++; best = Math.max(best, streak);
         score += 10 + 2 * Math.min(streak - 1, 10);
@@ -390,9 +472,10 @@
     function finish() {
       busy = true;
       cur = null;
-      showCount();
-      const k = right / Math.max(1, played);
-      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: k >= 0.93 ? 3 : k >= 0.73 ? 2 : k >= 0.45 ? 1 : 0 }); }); });
+      ticking = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      const stars = right >= STARS_3 ? 3 : right >= STARS_2 ? 2 : right >= STARS_1 ? 1 : 0;
+      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: stars, right: right, swipes: played }); }); });
     }
 
     // ---- Drag: the card follows the finger 1:1 (soft resistance near the pictures); the aimed picture grows and lights up. ----
@@ -416,6 +499,7 @@
     }
     function onDown(e) {
       if (busy || !cur || drag || (e.button !== undefined && e.button > 0)) return;
+      if (cur.fake && cur.fake.contains(e.target)) { fakeNo(); return; }   // the wrong spelling does not move
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
       const now = clock();
       // Grabbing a card that is still springing back starts from where it is.
@@ -451,6 +535,7 @@
         card.m.y = mix(m0.y, 0, p); card.m.s = mix(m0.s, 1, p); card.m.r = mix(m0.r, 0, p); paint(card);
       }, null, still ? EASE.out : EASE.spring);
       picsRest(still ? 160 : 300);
+      if (timeUp) endNow();   // the minute ran out during this short drag
     }
     function onKey(e) {
       if (gone()) return;
@@ -461,12 +546,13 @@
     // in the app the game's box keeps keys to itself (they never reach window): listen there too, once
     keyBox = root.parentNode && root.parentNode !== document.body ? root.parentNode : window;
     keyBox.addEventListener('keydown', onKey);
-    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, state: function () { return { at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card }; } };
+    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, times: function () { return tlog; }, fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); }, state: function () { return { id: cur ? cur.c.w.id : '', spell: !!(cur && cur.spell), fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played }; } };
 
     // The first card rises softly into place.
     showCombo();
     at = 0;
-    showCount();
+    showTime();
+    if (cardAt(0)) { note('show', 0); say(cardAt(0).w.id, 0); }   // the first word at once
     ready(0, 500).then(function () {
       if (gone()) return;
       if (!cardAt(0)) { finish(); return; }

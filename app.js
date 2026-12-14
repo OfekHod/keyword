@@ -3369,7 +3369,7 @@
     setCard('is-group is-bonus');
     $('label').textContent = T('Lazy Lagoon');
     $('prompt').textContent = '🏝️ ' + T('Bonus round!');
-    setSub(T('{n} quick swipes · new words', { n: LZ.ROUND }));
+    setSub(T('1 minute of quick swipes · new words'));
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -4743,6 +4743,18 @@
     return { src: 'pics/' + f + '.webp', kind: 'scene', f: f };
   }
   window.kwLazyPicFor = lazyPicFor;   // for tests
+  // A word spelled wrong in a way worth remembering (spellmiss.js), never another word of the course
+  let spellRealOf = null, spellReal = {};
+  function spellMiss(text) {
+    if (!window.KW_SPELL) return '';
+    if (spellRealOf !== WORDS) {
+      spellRealOf = WORDS;
+      const all = [];
+      WORDS.forEach(function (w) { all.push(E.display(w), w.de); (w.deAlt || []).forEach(function (a) { all.push(a); }); });
+      spellReal = window.KW_SPELL.realOf(all);
+    }
+    return window.KW_SPELL.miss(text, CO.id || 'de', spellReal);
+  }
   function gameItem(id, lazy) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor)
     const w = byId[id], p = lazy ? null : singleTags()[id];
     if (!w) return null;
@@ -4754,6 +4766,7 @@
       out.shows = lp && window.KW_PIC_SHOWS ? window.KW_PIC_SHOWS(lp.f) : [];
       out.means = window.KW_PIC_MEANS ? window.KW_PIC_MEANS(w) : [];
       out.topic = w.topic || '';
+      out.spell = spellMiss(out.text);   // the near-miss spelling for the spelling cards (combo 5), '' when none fits
     }
     return out;
   }
@@ -4895,14 +4908,17 @@
         gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0, lazy: lazy });
       }
     };
-    // the Lazy Lagoon plays the lazy list: 30 swipes, its words one by one (lazyvocab.js)
+    // the Lazy Lagoon plays the lazy list: one minute of swipes, its words one by one (lazyvocab.js)
     if (key === 'lazy' && LZ) {
       round = LZ.newRound();
       lazyList();
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
       host.lazy = {
-        size: LZ.ROUND,
-        next: function () { const id = LZ.next(E, data.state, data.lazy, round, data.params); return id ? gameItem(id, true) : null; },
+        next: function (o) {   // o.known: a spelling card comes, a word the player knows (with a near-miss spelling) if there is one
+          const prefer = o && o.known ? { known: true, ok: function (id) { return !!byId[id] && !!spellMiss(E.display(byId[id])); } } : null;
+          const id = LZ.next(E, data.state, data.lazy, round, data.params, null, prefer);
+          return id ? gameItem(id, true) : null;
+        },
         pool: function () {   // the pictures a wrong one is taken from: the list's, a few more when it is short
           const out = data.lazy.list.map(function (id) { return gameItem(id, true); }).filter(function (x) { return x && x.pic; });
           if (out.length < 6) gameWords(8, { pic: true }).forEach(function (x) { if (!out.some(function (y) { return y.id === x.id || y.pic === x.pic; })) out.push(gameItem(x.id, true) || x); });
