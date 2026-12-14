@@ -3597,22 +3597,6 @@
       osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.13);
     } catch (e) { /* no sound */ }
   }
-  function keyMiss() {   // a wrong letter on the faded keyboard: a short, soft low tone
-    if (!data.sound || fxPlay('miss')) return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
-      const now = audio.currentTime;
-      [[261.6, 0], [207.7, 0.05]].forEach(function (note) {   // C4, then A flat 3
-        const osc = audio.createOscillator(), g = audio.createGain(), t = now + note[1];
-        osc.type = 'sine'; osc.frequency.value = note[0];
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-        osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.15);
-      });
-    } catch (e) { /* no sound */ }
-  }
   // A word dropped in its box: the word itself (a group's matching), or the person with the form (ich gehe, היא משלמת)
   function dropSay(it, s) {
     if (it.w) return wordSay(it.w);
@@ -4035,7 +4019,7 @@
       b.classList.remove('pic-bad'); void b.offsetWidth; b.classList.add('pic-bad');
       clearTimeout(b.breathT);
       b.breathT = setTimeout(function () { b.classList.remove('pic-bad'); }, 380);
-      keyMiss();
+      nope();   // the same soft "nope" as every red shake
       if (voice) sayNow(ch.w);
       return;
     }
@@ -6769,7 +6753,7 @@
     }
     // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red
     const right = kbJudge(k);
-    if (right === false) { kbBreath(k, false); keyMiss(); return; }
+    if (right === false) { kbBreath(k, false); nope(); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
     if (right) kbBreath(k, true);
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
     if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
