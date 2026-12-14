@@ -3182,6 +3182,7 @@
   window.kwSentRound = function (size) { return sentenceRound(size); };   // for tests
   window.kwSentData = function () { return data.sent; };   // for tests
   window.kwAdopt = function (ids, conf, proof) { ids.forEach(function (w) { if (byId[w]) { E.adopt(data.state, w, conf, !!byId[w].fn); E.DIRS.forEach(function (d) { const c = E.card(data.state, w, d); if (c) c.c = conf; }); } if (proof) (data.state.proof || (data.state.proof = {}))[w] = true; }); return data.state.introduced.length; };   // for tests
+  window.kwGroupInfo = function (kind, id) { return groupInfo(kind, id); };   // for tests
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
@@ -3426,6 +3427,7 @@
     sub.textContent = T('Lazy Lagoon · quick swipes · new words');
     const row = el('div', 're-row'), yes = el('button', '', T('Yes')), later = el('button', 'quiet', T('Not now'));
     yes.type = later.type = 'button';
+    yes.style.flexBasis = later.style.flexBasis = '90px';   // side by side on a 320 px phone too
     const close = function (play) {
       if (!over.parentNode) return;
       over.remove();
