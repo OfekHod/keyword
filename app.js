@@ -505,7 +505,7 @@
   // played by an audio element of their own: a phone lets that sound once a
   // touch has started it, and keeps it sounding where tones made live are
   // silenced (the ring switch of an iPhone mutes those).
-  const fx = { els: {}, pending: null, until: 0 };
+  const fx = { els: {}, pending: null, until: 0, keep: false };   // keep: a game's answer sound leaves the word being said alone
   function fxClip(notes, shape, len, peak) {
     const rate = 22050, n = Math.floor(rate * len), pcm = new Int16Array(n);
     notes.forEach(function (note) {
@@ -539,7 +539,7 @@
     const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
       : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
-      : name === 'win' ? fxClip(WIN_NOTES, 'triangle', 0.95, 0.36) : name === 'pop' ? fxClip(POP_NOTES, 'sine', 0.16, 0.34)   // the arcade: a game won, a tile burst
+      : name === 'win' ? fxClip(WIN_NOTES, 'triangle', 0.95, 0.36) : name === 'joined' ? fxClip(JOIN_NOTES, 'triangle', 1.45, 0.24) : name === 'pop' ? fxClip(POP_NOTES, 'sine', 0.16, 0.34)   // the arcade: a game won, a tile burst
       : name === 'chime' ? fxClip([[880, 0], [1318.5, 0.07]], 'sine', 0.42, 0.42) : name === 'nope' ? fxClip([[392, 0], [293.7, 0.07]], 'sine', 0.3, 0.3) : fxClip([[311.1, 0], [233.1, 0.14]], 'triangle', 0.5, 0.4);
     let src = uri;
     try {
@@ -562,7 +562,7 @@
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
-  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : 520; }
+  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 1100 : 520; }
   function afterFx(fn) {
     const w = (fx.until || 0) - Date.now();
     if (w > 0) setTimeout(fn, Math.min(w, 900) + 20); else fn();
@@ -571,7 +571,7 @@
     fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
     if (!COARSE) return false;
     try {
-      if (name !== 'tick' && name !== 'miss' && name !== 'pop') { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
+      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
@@ -641,6 +641,9 @@
 
   // The arcade's own sounds: a little fanfare for a game won, a short bright pop for a burst
   const WIN_NOTES = [[523.25, 0], [659.25, 0.1], [783.99, 0.2], [1046.5, 0.32], [1318.5, 0.44]], POP_NOTES = [[1567.98, 0], [2349.3, 0.025]];
+  // a rising run (C E G C E G) and a sparkle of high notes on top: about 1.4 s
+  const JOIN_NOTES = [[523.25, 0], [659.25, 0.08], [783.99, 0.16], [1046.5, 0.24], [1318.5, 0.32], [1567.98, 0.4],
+    [2093, 0.56], [2637, 0.64], [3136, 0.72], [2637, 0.82], [3520, 0.94]];
   function tones(name, notes, shape, peak, len) {
     if (!data.sound || fxPlay(name)) return;
     try {
@@ -664,6 +667,7 @@
     } catch (e) { /* no sound available */ }
   }
   function fanfare() { tones('win', WIN_NOTES, 'triangle', 0.2, 0.5); }
+  function joinedFx() { tones('joined', JOIN_NOTES, 'triangle', 0.15, 0.45); }   // a word check passed (the lagoon): the word joins the vocabulary
   function pop() { tones('pop', POP_NOTES, 'sine', 0.16, 0.1); }
 
   // A soft, low two-note tone for a wrong answer.
@@ -4793,21 +4797,42 @@
     return decoyC[id];
   }
   function hasDecoy(id) { const c = decoyCands(id); return !!c && (c.look.length > 0 || c.topic.length > 0); }
-  // The word check's two English meanings: its own and a real other one (a look-alike's or a word of its topic: never one
-  // of its own meanings); none of those: another lagoon word's. { right, wrong } or null.
+  // The word check's English meanings: its own and three real other ones (look-alikes' or words of its topic, then other
+  // lagoon words: never one of its own meanings, never two alike). { right, wrong, wrongs: [up to 3] } or null.
   function checkPair(id) {
     const w = byId[id];
     if (!w) return null;
-    const right = picMeaning(w), mine = (w.en || []).map(function (m) { return E.normEn(m); });
-    const fine = function (x) { const m = x && picMeaning(x); return !!m && x.id !== id && E.normEn(m) !== E.normEn(right) && mine.indexOf(E.normEn(m)) < 0; };
-    const c = decoyCands(id);
-    let others = c ? c.look.concat(c.topic).filter(fine) : [];
-    if (!others.length) others = data.lazy.list.map(function (x) { return byId[x]; }).filter(fine);
-    if (!others.length) return null;
-    return { right: right, wrong: picMeaning(others[Math.floor(Math.random() * others.length)]) };
+    const right = picMeaning(w), mine = (w.en || []).map(function (m) { return E.normEn(m); }).concat([E.normEn(right)]);
+    const fine = function (x, taken) {
+      const m = x && picMeaning(x);
+      if (!m || x.id === id || (x.en || []).some(function (e) { return mine.indexOf(E.normEn(e)) >= 0; })) return false;   // no synonym of the answer
+      return !taken.some(function (t) { return E.normEn(picMeaning(t)) === E.normEn(m); });
+    };
+    const out = LZ.several(decoyCands(id), 3, fine);
+    if (out.length < 3) LZ.several({ topic: data.lazy.list.map(function (x) { return byId[x]; }) }, 3 - out.length, function (x, t) { return out.indexOf(x) < 0 && fine(x, out.concat(t)); }).forEach(function (x) { out.push(x); });
+    if (!out.length) return null;
+    const wrongs = out.map(picMeaning);
+    return { right: right, wrong: wrongs[0], wrongs: wrongs };
+  }
+  // The other pictures of a 4-way card (combo 8): up to 3 words of the same decoys (look-alikes, then its topic), each with a
+  // lagoon picture of its own that does not show the word
+  function fourOf(me) {
+    const got = [];
+    if (!me || !me.pic) return got;
+    const stem = function (w) { return String(w && w.de || '').toLowerCase().replace(/^(der|die|das|to) /, ''); }, mine = stem(byId[me.id]);
+    LZ.several(decoyCands(me.id), 3, function (x) {
+      const st = stem(x);   // a word made from the same word (Kleid / Kleidung): its picture may show this one too
+      if (mine.length >= 4 && st.length >= 4 && (st.indexOf(mine) >= 0 || mine.indexOf(st) >= 0)) return false;
+      const it = gameItem(x.id, true, true);
+      if (!it || !it.pic || it.pic === me.pic || got.some(function (g) { return g.pic === it.pic; })) return false;
+      if ((it.shows || []).some(function (t) { return (me.means || []).indexOf(t) >= 0; })) return false;
+      got.push(it);
+      return true;
+    });
+    return got;
   }
   window.kwCheckPair = checkPair;   // for tests
-  function gameItem(id, lazy) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor)
+  function gameItem(id, lazy, bare) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor); bare: no other word looked for
     const w = byId[id], p = lazy ? null : singleTags()[id];
     if (!w) return null;
     const out = { id: id, text: E.display(w), en: picMeaning(w), pic: p && !picFailed['s/' + p.f] ? 'pics/s/' + p.f + '.webp' : null, cls: nounCls(w) || '' };
@@ -4818,7 +4843,7 @@
       out.shows = lp && window.KW_PIC_SHOWS ? window.KW_PIC_SHOWS(lp.f) : [];
       out.means = window.KW_PIC_MEANS ? window.KW_PIC_MEANS(w) : [];
       out.topic = w.topic || '';
-      const d = LZ ? LZ.decoy(decoyCands(id)) : null;   // the other real word for the two-word cards (combo 5), null when none fits
+      const d = LZ && !bare ? LZ.decoy(decoyCands(id)) : null;   // the other real word for the two-word cards (combo 4), null when none fits
       out.decoy = d ? { id: d.w.id, text: E.display(d.w), cls: nounCls(d.w) || '', kind: d.kind } : null;
     }
     return out;
@@ -4908,7 +4933,7 @@
     x.setAttribute('aria-label', T('Close the game'));
     box.appendChild(root);
     box.appendChild(x);
-    let done = false, round = null;
+    let done = false, round = null, saying = null;
     const host = {
       key: key,
       root: root,
@@ -4917,16 +4942,33 @@
       say: function (id) {
         const w = byId[id];
         if (!w || host.closed) return Promise.resolve(false);
+        const s = saying = { at: Date.now(), done: false };
         return new Promise(function (res) {
           afterFx(function () {
             if (host.closed) { res(false); return; }
             Promise.race([wordSay(w), wait(5000)]).then(res, function () { res(false); });
           });
-        });
+        }).then(function (v) { s.done = true; return v; });
       },
-      sfx: function (name) {
+      // How long the word said last still has to go, in ms (0: it is over): from its recording's own clock; the device's
+      // voice, or a word not started yet: 1000 until it ends (the game caps its wait)
+      sayLeft: function () {
+        const s = saying;
+        if (!s || s.done || host.closed) return 0;
+        if (synth && synth.speaking) return 1000;
+        if ((player.kwAt || 0) >= s.at) {
+          if (player.paused) return 0;   // over, or cut off
+          const d = player.duration;
+          return isFinite(d) && d > 0 ? Math.max(0, (d - player.currentTime) * 1000) : 1000;
+        }
+        return Date.now() - s.at < 4000 ? 1000 : 0;
+      },
+      sfx: function (name, keep) {   // keep: the word being said goes on under the sound (the lagoon)
         if (host.closed) return;
-        if (name === 'right') chime(); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop();
+        fx.keep = !!keep;
+        try {
+          if (name === 'right') chime(); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop(); else if (name === 'joined') joinedFx();
+        } finally { fx.keep = false; }
       },
       credit: function (id, ok) {   // a word found: a light review, once per game
         if (round) {   // the Lazy Lagoon: every swipe moves the word's lagoon confidence (its own, apart from the regular cards)
@@ -4967,8 +5009,9 @@
       lazyList();
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
       host.lazy = {
-        next: function (o) {   // o.known: a two-word card comes, a word the player knows (with another real word to pair) if there is one
-          const prefer = o && o.known ? { known: true, ok: function (id) { return !!byId[id] && hasDecoy(id); } } : null;
+        next: function (o) {   // o.known: a two-word card comes, a word the player knows (with another real word to pair) if there is one;
+          // o.four: a 4-way card may come (combo 8): a word the player knows, with the 3 other pictures (item.four)
+          const prefer = o && o.four ? { known: true } : o && o.known ? { known: true, ok: function (id) { return !!byId[id] && hasDecoy(id); } } : null;
           lazyList();   // new words come in as the lagoon's weak words climb
           const id = LZ.next(E, data.state, data.lazy, round, data.params, null, prefer);
           const item = id ? gameItem(id, true) : null;
@@ -4976,6 +5019,8 @@
             item.check = checkPair(id);
             if (!item.check) delete round.checks[id];
           }
+          if (item && o && o.four && !item.check) item.four = fourOf(item);
+          if (item) item.conf = LZ.confOf(E, data.state, data.lazy, id, data.params);   // its lagoon confidence (well known: some cards only heard)
           return item;
         },
         pool: function () {   // the pictures a wrong one is taken from: the list's, a few more when it is short
@@ -6145,6 +6190,7 @@
         const wait = fx.until ? fx.until - Date.now() : 0;
         if (wait > 0 && Date.now() - asked < 1500) { setTimeout(start, Math.min(wait, 900) + 20); return; }
         if (log) log.started = Date.now();
+        player.kwAt = Date.now();   // when this clip started (a game's host.sayLeft)
         player.src = url;
         const p = player.play();
         if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });

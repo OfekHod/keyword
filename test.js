@@ -1257,6 +1257,39 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     [kinds(fake([W[0]], [], false)), kinds(fake([], [W[1]], false)), kinds(fake([W[0]], [W[1]], true)), kinds(fake([], [W[1]], true)), kinds(fake([], [], false)), kinds(fake([W[0]], [W[1]], false))],
     ['look', 'topic', 'look', 'topic', 'none', 'look,topic']);
   check('two-word cards: a function word gets none', [L.decoy(L.decoys(E, W.filter(function (w) { return w.fn; })[0], W), rng)], [null]);
+  // several(): the 4-way cards' and the 4-way word checks' other words: look-alikes first, then the topic, each once, as ok allows
+  const sv = function (c, n, ok) { return L.several(c, n, ok, rng).map(function (x) { return x.de; }); };
+  const A = W[0], B = W[1], C = W[2], D = W[3];
+  check('4-way others: look-alikes first, then the topic, no word twice, at most n, ok() can refuse (and sees the ones taken)',
+    [sv(fake([A], [B, C, D], false), 3).length, sv(fake([A], [B], false), 3)[0], sv(fake([A], [B], false), 3).length, sv(fake([A, B], [A, B], false), 4).length,
+      sv(fake([A], [B, C], false), 3, function (x) { return x !== B; }), sv(fake([], [A, B, C], false), 3, function (x, taken) { return taken.length < 1; }).length, sv(null, 3).length],
+    [3, A.de, 2, 2, [A.de, C.de], 1, 0]);
+  // the real lists: Lied's 4-way others start with its look-alike Leid, none of them means what Lied means
+  const lied = L.several(L.decoys(E, by.Lied, W), 3, null, rng);
+  check('4-way others of Lied: Leid first, three of them, never a word of its meaning', [lied[0].de, lied.length, lied.some(function (x) { return means(x).some(function (m) { return means(by.Lied).indexOf(m) >= 0; }); })], [ 'Leid', 3, false]);
+})();
+
+// ---- the Lazy Lagoon's cards by the combo (games/lazy.js kindOf): two words from 4, from 8 4-way and two-word take turns
+(function () {
+  const was = global.window;
+  global.window = {};
+  require('./games/lazy.js');
+  const G = global.window.KW_GAMES.lazy;
+  global.window = was;
+  const w = { decoy: { text: 'x' } }, w0 = {}, four = [{}, {}, {}];
+  const k = function (c, s) { return G.kindOf(c, s); };
+  check('lagoon cards: combo 3 one word, 4 two words, 7 two words, 8 4-way, 9 two words, 10 4-way',
+    [k({ w: w, four: four }, 3), k({ w: w, four: four }, 4), k({ w: w, four: four }, 7), k({ w: w, four: four }, 8), k({ w: w, four: four }, 9), k({ w: w, four: four }, 10)],
+    ['one', 'two', 'two', 'four', 'two', 'four']);
+  check('lagoon cards: no other word → 4-way from 8 at every combo; no 3 other pictures → two words; a word check stays a word check',
+    [k({ w: w0, four: four }, 9), k({ w: w0, four: four }, 5), k({ w: w, four: [{}, {}] }, 8), k({ w: w, check: { right: 'a' }, four: four }, 8), G.TWO_AT, G.FOUR_AT],
+    ['four', 'one', 'two', 'check', 4, 8]);
+  check('listening cards: only a plain one-word card (a two-word, 4-way or check card stays what it is)',
+    [k({ w: w, listen: true }, 2), k({ w: w, four: four, listen: true }, 5), k({ w: w, four: four, listen: true }, 8), k({ w: w, check: { right: 'a' }, listen: true }, 0), k({ w: w0, listen: true }, 6)],
+    ['listen', 'two', 'four', 'check', 'listen']);
+  const L1 = function (conf, r) { return G.listens({ conf: conf }, r); };
+  check('listening cards: a word at 55% or more, one card in three; below 55% or new (no confidence) never',
+    [L1(0.55, 0.1), L1(0.9, 0.32), L1(0.9, 0.34), L1(0.54, 0), L1(null, 0), G.listens({}, 0)], [true, true, false, false, false, false]);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

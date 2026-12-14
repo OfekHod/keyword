@@ -227,7 +227,7 @@
     'Bonus round!': 'Bonusrunde!', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': '1 Minute Lagune zum Start?', 'Lazy Lagoon · quick swipes · new words': 'Faule Lagune · schnell wischen · neue Wörter', 'Yes': 'Ja', 'Not now': 'Jetzt nicht',
-    'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}', 'Word check': 'Wortcheck',
+    'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}', 'Word check': 'Wortcheck', 'Four pictures!': 'Vier Bilder!', 'In your words now!': 'Jetzt in deinen Wörtern!',
     // the beginner's steps (starter.js)
     'Step 1 · People': 'Schritt 1 · Leute', 'Step 2 · Travel words': 'Schritt 2 · Reisewörter', 'Step 3 · First sentences': 'Schritt 3 · Erste Sätze',
     'Step 4 · Numbers & prices': 'Schritt 4 · Zahlen & Preise', 'Step 5 · At the café': 'Schritt 5 · Im Café', 'Step 6 · Finding your way': 'Schritt 6 · Den Weg finden',
