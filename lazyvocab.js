@@ -362,6 +362,18 @@
     const list = c[kind];
     return { w: list[Math.floor(rng() * list.length)], kind: kind };
   }
+  // Up to n other words of one card (the 4-way cards and the 4-way word checks): look-alikes first, then words of the topic
+  // (each list shuffled), every word once, only those ok(word) takes (ok sees the ones taken so far: no two alike).
+  function several(c, n, ok, rng) {
+    rng = rng || Math.random;
+    const out = [];
+    if (!c) return out;
+    const mixed = function (a) { return a.map(function (x) { return [rng(), x]; }).sort(function (p, q) { return p[0] - q[0]; }).map(function (x) { return x[1]; }); };
+    mixed(c.look || []).concat(mixed(c.topic || [])).forEach(function (w) {
+      if (out.length < n && w && out.indexOf(w) < 0 && (!ok || ok(w, out))) out.push(w);
+    });
+    return out;
+  }
 
   // The bonus card: due after 10 regular cards the first time, then after 10 to 30.
   function counted(lazy) { lazy.bn++; }
@@ -373,6 +385,6 @@
     NEW_MAX: NEW_MAX, REPEAT_DAMP: REPEAT_DAMP, weights: weights, lagoonParams: lagoonParams, checkDue: checkDue, isCheck: isCheck, isMain: isMain,
     inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
-    counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, edits: edits, broadTopic: broadTopic,
+    counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, several: several, edits: edits, broadTopic: broadTopic,
     LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN };
 });
