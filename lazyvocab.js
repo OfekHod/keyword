@@ -223,7 +223,7 @@
   //   topic (describing words, question words, phrases ...) is weak: used only when there is no good look-alike.
   // Both good: half the time each; one good: that one; none: the card keeps one word. Never a word with one of its meanings
   // (nor a related one: Einladung / einladen).
-  const LOOK_MAX = 2, LOOK_LEN = 2, LOOK_SHARE = 0.34, LOOK_MIN = 3;
+  const LOOK_MAX = 2, LOOK_LEN = 2, LOOK_SHARE = 0.26, LOOK_MIN = 3;
   const BROAD = /describ|question|linking|little words|function|pronoun|phrases|ideas|opinion|^more |^verbs$|everyday verbs|action verbs|modal|^adjectives|adverbs|prepositions|conjunctions|quantities|character|feelings|qualities|doing things|being|thinking|talking|who & how|when & how|everyday actions|general|society|culture|personal details|want, may/i;
   function broadTopic(t) { return !t || BROAD.test(String(t).replace(/^A2 · /, '')); }
   // kindOf: 'noun' | 'verb' | '' (anything else)
