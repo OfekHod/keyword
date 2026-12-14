@@ -339,6 +339,9 @@ window.KW_V = '20261214013143';
   body.phone .gc-chip { font-size: 13px; }
   .gc-chip.gc-done { color: var(--good); font-weight: 600; }
   .gc-chip.gc-now { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 25%, transparent); font-weight: 600; }
+  .gc-pics { justify-content: center; gap: 8px; }
+  .gc-pics img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: #fff; border: 1px solid var(--line); }
+  @media (max-height: 600px) { .gc-pics img { width: 40px; height: 40px; } }
   /* sorting a verb's forms */
   .verb-sort { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
   .verb-sort[hidden] { display: none; }
@@ -1006,6 +1009,7 @@ window.KW_V = '20261214013143';
 <script src="groups.js?v=20261214013143"></script>
 <script src="verbs.js?v=20261214013143"></script>
 <script src="engine.js?v=20261214013143"></script>
+<script src="lazyvocab.js?v=20261214013143"></script>
 <script src="hebrew.js?v=20261214013143"></script>
 <script src="he-points.js?v=20261214013143"></script>
 <script src="he-words.js?v=20261214013143"></script>

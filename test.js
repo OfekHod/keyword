@@ -1049,6 +1049,116 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('english course: pictures find their words by the English word', [PIC.map(EN).train, PIC.singleMap(EN).coffee], [['Zug'], ['Kaffee']]);
 })();
 
+// ---- the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
+(function () {
+  const LZ = require('./lazyvocab.js');
+  const DE = require('./a2.js').filter(function (w) { return !w.fn; });
+  const D = Object.assign({}, E.DEFAULTS, { masterGap: 0 });
+  let sd = 3;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const opts = function (words, level, skill) { return { E: E, params: D, words: words, picOf: function (id) { return 'p-' + id; }, ok: function (w) { return !w.fn; }, level: level, skill: skill, rng: rng }; };
+  const lv = function (w) { return { A1: 0, A2: 1, B1: 2 }[w.lvl || 'A1']; };
+  const by = {};
+  DE.forEach(function (w) { by[w.id] = w; });
+  // the fill: at the player's level and above it, never below; the player's level first
+  let s = E.newState(), lz = LZ.clean();
+  LZ.build(s, lz, opts(DE, 1, 2));
+  check('lazy list: 20 words, all A2 or above for an A2 player', [lz.list.length, lz.list.every(function (id) { return lv(by[id]) >= 1; })], [20, true]);
+  lz = LZ.clean();
+  LZ.build(s, lz, opts(DE, 0, 1));
+  check('lazy list: an A1 player gets A1 words first', lz.list.every(function (id) { return lv(by[id]) === 0; }), true);
+  check('lazy list: its new words have no confidence before their first swipe, and are not in the main vocabulary', [lz.list[0] in lz.conf, LZ.confOf(E, s, lz, lz.list[0], D), s.introduced.length], [false, null, 0]);
+  // the player's own words not recognised yet come first; known ones (50% and more) not at all
+  s = E.newState();
+  ['Hund', 'Katze', 'Apfel'].forEach(function (id, i) { if (by[id]) { E.adopt(s, id, [0.1, 0.3, 0.7][i], false); } });
+  lz = LZ.clean();
+  LZ.build(s, lz, opts(DE, 0, 1));
+  check('lazy list: own weak words first (weakest first), a known one left out', [lz.list.slice(0, 2), lz.list.indexOf('Apfel')], [['Hund', 'Katze'], -1]);
+  // no real levels (Spanish): by difficulty from the player's skill up, never below
+  const ES = require('./es-words.js').filter(function (w) { return !w.fn; });
+  const ls = LZ.clean();
+  LZ.build(E.newState(), ls, opts(ES, 0, 2.3));
+  check('lazy list without levels: difficulty 2 and up for skill 2.3', [LZ.hasLevels(ES), LZ.hasLevels(DE), ls.list.every(function (id) { return E.difficulty(ES.filter(function (w) { return w.id === id; })[0]) >= 2; })], [false, true, true]);
+  // swipes: +5 / -5 points, on the recognition side only
+  const r = LZ.newRound();
+  const a = LZ.swipe(E, s, lz, r, 'Hund', true, D), b = LZ.swipe(E, s, lz, r, 'Hund', false, D);
+  const lid = lz.list[5], c = LZ.swipe(E, s, lz, r, lid, true, D);
+  const nw = lz.list[6], c2 = LZ.swipe(E, s, lz, r, nw, false, D), c3 = LZ.swipe(E, s, lz, r, nw, true, D);
+  check('swipe: own word 10% → 15% → 10%, German side untouched; a new word: first right 45%, first wrong 30% → 35%',
+    [Math.round(a.after * 100), Math.round(b.after * 100), Math.round(E.card(s, 'Hund', 'e2d').c * 100), Math.round(c.after * 100), s.introduced.indexOf(lid), Math.round(c2.after * 100), Math.round(c3.after * 100)], [15, 10, 10, 45, -1, 30, 35]);
+  const lid2 = lz.list[7], g1 = LZ.swipe(E, s, lz, r, lid2, true, D), g2 = LZ.swipe(E, s, lz, r, lid2, true, D);
+  check('a new word right at its first swipe and once more: in the main vocabulary', [g1.joined, g2.joined, s.introduced.indexOf(lid2) >= 0], [false, true, true]);
+  // a lazy word at 50% joins the main vocabulary, marked as from the lagoon, and leaves the list
+  lz.conf[lid] = 0.45;
+  const j = LZ.swipe(E, s, lz, r, lid, true, D);
+  check('graduation: in the main vocabulary at 50%, from the lagoon, out of the list and the lazy store',
+    [j.joined, j.left, s.introduced.indexOf(lid) >= 0, !!s.shown[lid], Math.round(E.card(s, lid, 'd2e').c * 100), !!lz.from[lid], !!lz.first[lid], lz.list.indexOf(lid), lid in lz.conf, r.friends],
+    [true, true, true, true, 50, true, true, -1, false, [lid2, lid]]);
+  // an own word reaching 50% leaves the list too (it was there already)
+  E.card(s, 'Katze', 'd2e').c = 0.46;
+  const k = LZ.swipe(E, s, lz, r, 'Katze', true, D);
+  check('an own word at 50% leaves the list (a new friend), with no second entry', [k.left, k.joined, lz.list.indexOf('Katze'), LZ.summary(E, s, lz, r, D).friends], [true, false, -1, [lid2, lid, 'Katze']]);
+  // its first written card: right 85%, almost 65%, wrong 50%; once only
+  const first = function (g) {
+    const st = E.newState(), z = LZ.clean();
+    E.adopt(st, 'Hund', 0.5, false); z.first.Hund = true;
+    const v = LZ.first(E, st, z, 'Hund', 'e2d', g, D), again = LZ.first(E, st, z, 'Hund', 'e2d', 'correct', D);
+    return [Math.round(v * 100), Math.round(E.card(st, 'Hund', 'e2d').c * 100), again];
+  };
+  check('first written card of a word from the lagoon: 85 / 65 / 50, then the usual rules', [first('correct'), first('almost'), first('wrong')], [[85, 85, null], [65, 65, null], [50, 50, null]]);
+  const st2 = E.newState(), z2 = LZ.clean();
+  E.adopt(st2, 'Hund', 0.5, false); z2.first.Hund = true;
+  check('the other side (d2e) does not use up the first written card', [LZ.first(E, st2, z2, 'Hund', 'd2e', 'correct', D), !!z2.first.Hund], [null, true]);
+  // the list is kept: saved and loaded, it is the same; a word that left is replaced and the rest stay in place
+  const was = lz.list.slice();
+  const back = LZ.clean(JSON.parse(JSON.stringify(lz)));
+  LZ.build(s, back, opts(DE, 0, 1));
+  check('lazy list kept over a reload: same words, same order, the places of the words that left filled', [back.list.slice(0, was.length), back.list.length], [was, 20]);
+  // a round: 30 swipes, the least asked, weakest first, never one word twice in a row
+  // the round order, by weighted chance (many simulated rounds): never one word twice in a row; a missed word comes back
+  // sooner than one swiped right; the new words come in spread over the round, not all at its start
+  let b2b = 0, len = 0, newEarly = 0, newLate = 0;
+  const gapW = [0, 0], gapR = [0, 0], N = 200;
+  for (let t = 0; t < N; t++) {
+    const zs = LZ.clean(), ss = E.newState();
+    LZ.build(ss, zs, opts(DE, 0, 1));
+    const rd = LZ.newRound(), seq = [], okAt = [];
+    for (let i = 0; i < 40; i++) { const id = LZ.next(E, ss, zs, rd, D, rng); if (!id) break; const ok = rng() < 0.7; seq.push(id); okAt.push(ok); LZ.swipe(E, ss, zs, rd, id, ok, D); }
+    len += seq.length;
+    seq.forEach(function (id, i) {
+      if (i && seq[i - 1] === id) b2b++;
+      const k = seq.indexOf(id, i + 1);
+      if (k > 0) { const g = okAt[i] ? gapR : gapW; g[0] += k - i; g[1]++; }
+      if (seq.indexOf(id) === i) { if (i < 10) newEarly++; else if (i >= 20) newLate++; }
+    });
+  }
+  check('round order: 30 swipes a round, never one word twice in a row', [len / N, b2b], [30, 0]);
+  check('round order: a missed word comes back sooner than one swiped right', gapW[0] / gapW[1] < gapR[0] / gapR[1], true);
+  check('round order: new words spread over the round (fewer than 9 of the first 10, more than 1 in the last third)', [newEarly / N < 9, newLate / N > 1], [true, true]);
+  // a word that reached 50% is not asked again this round
+  const z3 = LZ.clean(), s3 = E.newState();
+  LZ.build(s3, z3, opts(DE, 0, 1));
+  const r4 = LZ.newRound(), got = {};
+  let again = 0;
+  for (let i = 0; i < 30; i++) { const id = LZ.next(E, s3, z3, r4, D); if (!id) break; if (got[id]) again++; const x = LZ.swipe(E, s3, z3, r4, id, true, D); if (x.left) got[id] = 1; }
+  check('a new friend (two rights) is not asked again in the round', [again, Object.keys(got).length >= 5], [0, true]);
+  const small = LZ.clean(); small.list = ['Hund', lid]; small.conf = {};
+  const r3 = LZ.newRound(), seq = [];
+  for (let i = 0; i < 6; i++) seq.push(LZ.next(E, s, small, r3, D));
+  check('a short list repeats its words, never twice in a row', seq.every(function (x, i) { return !i || x !== seq[i - 1]; }) && seq.length === 6, true);
+  // the bonus card: after 10 regular cards the first time, then after 10 to 30
+  const bz = LZ.clean();
+  for (let i = 0; i < 9; i++) LZ.counted(bz);
+  const before = LZ.due(bz);
+  LZ.counted(bz);
+  const at10 = LZ.due(bz);
+  LZ.taken(bz, rng);
+  // the lagoon's pictures: a single picture or a scene, by any meaning of the word (about 500 German words)
+  const PX = require('./pics.js'), lm = PX.lazyMap(DE), n = Object.keys(lm).length;
+  check('German words with a picture for the lagoon: about 500 (single or scene)', [n > 450, n < 700, Object.keys(lm).filter(function (id) { return lm[id].single; }).length > 200], [true, true, true]);
+  check('bonus card: due at the 10th card, then in 10 to 30', [before, at10, bz.bn, bz.due >= 10 && bz.due <= 30], [false, true, 0, true]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 
@@ -1098,3 +1208,4 @@ process.exit(failed ? 1 : 0);
   };
   check('mastered with no misses: 1 → 1.05; with 4 misses: 1 → 0.95', [run(0), run(4)], [105, 95]);
 })();
+

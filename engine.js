@@ -1070,6 +1070,18 @@
     return true;
   }
 
+  // A small step of one card's confidence from outside a typed answer (the lazy swipes: +0.05 / -0.05), or (to) set
+  // to a value. What it is worth now is the base, and its fading starts again from now. Nothing else of the card changes.
+  function nudge(state, wordId, dir, delta, params, to) {
+    const c = card(state, wordId, dir);
+    if (!c) return null;
+    const before = conf(c, params);
+    c.c = Math.min(1, Math.max(0, typeof to === 'number' ? to : before + delta));
+    c.t = clock();
+    if (params.halfLifeStart > 0 && !c.h) c.h = params.halfLifeStart;
+    return { before: before, after: c.c };
+  }
+
   // A sentence got right counts as having seen its words: their fading
   // starts again from now. Nothing else about the cards changes.
   function refresh(state, ids) {
@@ -1293,6 +1305,6 @@
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
     focusSize: focusSize, weakest: weakest, rank: rank, friends: friends, difficulty: difficulty, introduce: introduce, skillMove: skillMove, relevel: relevel, tenseTwins: tenseTwins, skillOf: skillOf,
-    conf: conf, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
+    conf: conf, nudge: nudge, upgrade: upgrade, setClock: setClock, isPending: isPending, isDue: isDue
   };
 });

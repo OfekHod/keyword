@@ -113,7 +113,10 @@
   function start(host) {
     addCss();
     const root = host.root;
-    const words = (host.words(CARDS, { pic: true, level: true }) || []).filter(function (w) { return w && w.pic; });
+    // host.lazy (the app's lazy list): its own words one by one (feed.next()), 30 of them, and every swipe counts, right or wrong
+    const feed = host.lazy && typeof host.lazy.next === 'function' ? host.lazy : null;
+    const total = feed ? Math.max(1, feed.size || CARDS) : CARDS;
+    const words = ((feed ? feed.pool() : host.words(CARDS, { pic: true, level: true })) || []).filter(function (w) { return w && w.pic; });
     const wrap = el('div', 'lazy-wrap', root);
     if (words.length < 2) {
       wrap.innerHTML = '<div style="margin:auto;padding:24px;text-align:center;font-size:18px">' + T('Meet a few more words first, then come back to the lagoon.') + '</div>';
@@ -131,8 +134,20 @@
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const clock = window.lazyClock || function () { return performance.now(); };   // tests may step time by hand
     const nextFrame = window.lazyFrame || function (fn) { return requestAnimationFrame(fn); };
-    const deck = makeDeck(words);
-    let at = -1, right = 0, streak = 0, best = 0, score = 0;
+    const deck = feed ? [] : makeDeck(words);
+    // a card of the lazy list is made when it is first needed (the word asked next depends on the swipes before it); none left: null
+    function cardAt(i) {
+      if (!feed || i in deck) return deck[i] || null;
+      const w = feed.next();
+      if (!w || !w.pic) { deck[i] = null; return null; }
+      // the wrong picture never shows the word (none of its meanings in it: a scene shows many things); another topic if there is one
+      let others = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
+      const away = others.filter(function (o) { return !w.topic || o.topic !== w.topic; });
+      if (away.length) others = away;
+      deck[i] = others.length ? { w: w, wrong: others[Math.floor(Math.random() * others.length)], up: Math.random() < 0.5 } : null;
+      return deck[i];
+    }
+    let at = -1, right = 0, streak = 0, best = 0, score = 0, played = 0;
     let cur = null, busy = true, alive = true, keyBox = window;
     let talk = Promise.resolve();   // words are said one after another, never on top of each other
     const decoded = {};             // card index -> promise that its two pictures are ready
@@ -196,14 +211,15 @@
       wrap.style.boxShadow = streak >= 3 ? 'inset 0 0 ' + (10 + g * 5) + 'px rgba(182,255,60,' + Math.min(0.08 + g * 0.03, 0.4) + ')' : 'none';
     }
     function showCount() {
-      count.textContent = Math.min(at + 1, CARDS) + '/' + CARDS;
-      fill.style.transform = 'scaleX(' + Math.min(1, at / CARDS) + ')';
+      count.textContent = Math.min(at + 1, total) + '/' + total;
+      fill.style.transform = 'scaleX(' + Math.min(1, at / total) + ')';
     }
 
     // The next card's pictures are loaded and decoded before it slides in, so nothing pops in late.
     function preload(i) {
-      if (i >= CARDS || decoded[i]) return decoded[i];
-      const c = deck[i];
+      if (i >= total || decoded[i]) return decoded[i];
+      const c = cardAt(i);
+      if (!c) return Promise.resolve();
       decoded[i] = Promise.all([c.w.pic, c.wrong.pic].map(function (src) {
         const im = new Image();
         im.src = src;
@@ -229,7 +245,7 @@
     }
     // One set: picture above, the word card, picture below.
     function makeSet(i) {
-      const c = deck[i];
+      const c = cardAt(i);
       const set = mover(el('div', 'lazy-set', stage));
       set.m.o = 0; paint(set);
       const pu = makePic(set, c.up ? c.w : c.wrong);
@@ -264,7 +280,7 @@
       const D = still ? 0 : stage.clientHeight * 0.3;
       const OUT = still ? 180 : 340, IN = still ? 200 : 380, GAP = still ? 0 : 70;
       function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-      if (at >= CARDS) {
+      if (at >= total || !cardAt(at)) {
         tween(OUT, function (p) { old.el.m.y = dir * D * p; old.el.m.o = 1 - p; paint(old.el); }, function () { old.el.remove(); finish(); }, EASE.inOut);
         return;
       }
@@ -320,6 +336,7 @@
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
       const c = cur.c, card = cur.card;
       const pic = up ? cur.pu : cur.pd, other = up ? cur.pd : cur.pu;
+      played++;
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
       const ps0 = pic.m.s, os0 = other.m.s, oo0 = other.m.o, a0 = +pic.aim.style.opacity || 0;
       if (up === c.up) {
@@ -350,6 +367,7 @@
         streak = 0;
         showCombo();
         host.sfx('wrong');
+        if (feed) host.credit(c.w.id, false);   // the lazy list: a miss takes a little off too
         const good = c.up ? cur.pu : cur.pd;
         good.tag.classList.add('on');
         pic.tag.classList.add('on', 'bad');
@@ -374,7 +392,8 @@
       busy = true;
       cur = null;
       showCount();
-      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: right / CARDS >= 0.93 ? 3 : right / CARDS >= 0.73 ? 2 : right / CARDS >= 0.45 ? 1 : 0 }); }); });
+      const k = right / Math.max(1, played);
+      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: k >= 0.93 ? 3 : k >= 0.73 ? 2 : k >= 0.45 ? 1 : 0 }); }); });
     }
 
     // ---- Drag: the card follows the finger 1:1 (soft resistance near the pictures); the aimed picture grows and lights up. ----
@@ -451,6 +470,7 @@
     showCount();
     ready(0, 500).then(function () {
       if (gone()) return;
+      if (!cardAt(0)) { finish(); return; }
       cur = makeSet(0);
       cur.el.m.y = still ? 0 : 24; paint(cur.el);
       tween(still ? 200 : 420, function (p, lin) {

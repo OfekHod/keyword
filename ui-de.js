@@ -223,6 +223,9 @@
     'Coming soon': 'Kommt bald', 'Not played yet': 'Noch nicht gespielt', 'soon': 'bald', 'Play ▶': 'Spielen ▶',
     'Your best · played {n} time': 'Dein Bestes · {n}-mal gespielt', 'Your best · played {n} times': 'Dein Bestes · {n}-mal gespielt',
     'Lazy Lagoon': 'Faule Lagune', 'Memory Cove': 'Memory-Bucht', 'Perfect!': 'Perfekt!', 'Great!': 'Super!', 'Done!': 'Geschafft!',
+    // the bonus card and the lagoon's round of the lazy list
+    'Bonus round!': 'Bonusrunde!', '{n} quick swipes · new words': '{n} schnelle Wischer · neue Wörter', 'Go!': 'Los!',
+    'New friends: {n}': 'Neue Freunde: {n}', 'Rising: {n}': 'Im Kommen: {n}',
     // the beginner's steps (starter.js)
     'Step 1 · People': 'Schritt 1 · Leute', 'Step 2 · Travel words': 'Schritt 2 · Reisewörter', 'Step 3 · First sentences': 'Schritt 3 · Erste Sätze',
     'Step 4 · Numbers & prices': 'Schritt 4 · Zahlen & Preise', 'Step 5 · At the café': 'Schritt 5 · Im Café', 'Step 6 · Finding your way': 'Schritt 6 · Den Weg finden',

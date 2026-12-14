@@ -28,6 +28,7 @@
   const LNAME = CO.name || 'German';
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   const E = window.Engine, BASE = window.WORDS;
+  const LZ = window.KW_LAZY;   // the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
   // The first words of the course (core.js): level 0. Abstract words a beginner cannot picture: level 2 at least.
   (function () {
     const core = (window.KW_CORE || {})[CO.id || 'de'];
@@ -230,7 +231,7 @@
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
-      groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V };
+      groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V, lazy: LZ ? LZ.clean() : {} };
     if (saved && saved.state && saved.state.cards) {
       out.custom = cleanCustom(saved.custom);
       out.classIds = saved.classIds && typeof saved.classIds === 'object' ? saved.classIds : {};
@@ -297,6 +298,7 @@
       out.games = {};   // the arcade's mini-games: best stars and plays, per game
       Object.keys(obj(saved.games)).forEach(function (k) { const g = saved.games[k]; if (g && typeof g === 'object') out.games[k] = { best: Math.max(0, Math.min(3, +g.best || 0)), plays: +g.plays || 0 }; });
       out.matchHint = !!saved.matchHint;
+      if (LZ) out.lazy = LZ.clean(saved.lazy);   // the lazy list, the lazy vocabulary and the bonus card's count
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
       out.resetV = +saved.resetV || 0;
       if (out.resetV < RESET_V || saved.needStart) out.needStart = true;   // a major version: the words stay, the start (level and steps) comes again
@@ -356,14 +358,15 @@
     byId = {}; prio = {}; a1Pool = {}; a2Pool = {}; literal = null;
     WORDS.forEach(function (w) {
       byId[w.id] = w;
-      w.priority = !!(w.mine || w.core || data.classIds[w.id] || data.groupIds[w.id]);   // a practiced group stays in the vocabulary
+      const lagoon = !!(data.lazy && data.lazy.from && data.lazy.from[w.id]);   // a word that joined from the Lazy Lagoon: asked in every mode
+      w.priority = !!(w.mine || w.core || data.classIds[w.id] || data.groupIds[w.id] || lagoon);   // a practiced group stays in the vocabulary
       // An ignored word ("I know it already") is in no mode: never asked, never brought in.
       const out = !!data.ignored[w.id];
       if (w.priority && !out) prio[w.id] = true;
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
       if ((!w.a2new || w.priority) && !out) a1Pool[w.id] = true;
-      if (w.a2 && !out) a2Pool[w.id] = true;
+      if ((w.a2 || lagoon) && !out) a2Pool[w.id] = true;
       // A function word is asked German -> English only: a card the other way, from before, goes.
       if (w.fn && data.state && data.state.cards) delete data.state.cards[w.id + '|e2d'];
     });
@@ -1432,6 +1435,7 @@
   });
   window.kwArt = function () { return JSON.stringify(data.art.due) + ' q' + data.state.q; };
   function next() {
+    if (mode === 'bonus') { if (LZ) LZ.taken(data.lazy); mode = 'idle'; }   // the bonus card played or skipped: the next one in 10 to 30 cards
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
     $('groupCard').hidden = true;
@@ -1460,6 +1464,15 @@
       setCard('');
       $('feedback').hidden = true;
       showAdventure(quest.word, quest.tries);
+      renderStats();
+      return;
+    }
+    if (bonusDue()) {
+      save();
+      slideCard();
+      setCard('');
+      $('feedback').hidden = true;
+      showBonusCard();
       renderStats();
       return;
     }
@@ -1829,6 +1842,12 @@
       const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : (secondTry || hinted) && r.grade === 'correct' ? 'almost' : r.grade, rules, current.listen,
         (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1) * hintGain,
         (current.backs || 0) * Math.max(0, data.params.backspaceCost));
+      // a word from the lagoon: its first written card sets its German side once (right 85%, almost 65%, wrong 50%)
+      if (LZ && data.lazy.first[word.id] && dir === 'e2d') {
+        const set = LZ.first(E, data.state, data.lazy, word.id, dir, current.second || r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !articleSlip && !hinted ? 'correct' : 'almost', data.params);
+        if (set !== null) change.after = set;
+      }
+      if (!round && LZ && !starterOn()) LZ.counted(data.lazy);   // a regular card answered: the bonus card comes after 10 to 30 of them
       if (!round) recordMomentum(r.grade === 'correct' && !current.second && !current.hint);
       else roundDone = !groupOpenCards(round).length;
       const nowMastered = E.isMastered(data.state, word.id, data.params);
@@ -3336,6 +3355,62 @@
     box.hidden = false;
     goLabel('skip');
   }
+  // ---- the bonus card: now and then (10 to 30 regular cards), the Lazy Lagoon with the lazy list. Never in the beginner's steps,
+  // in a round or by voice: then it waits for the next card that may have it. Skipping it costs nothing.
+  function bonusDue() {
+    if (!LZ || !LZ.due(data.lazy) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
+    if (data.adv.queue.length || data.adv.retry || data.sent.queue.length || data.gram.queue.length) return false;   // a short round of its own is on
+    return lazyList().length >= 2;
+  }
+  function showBonusCard() {
+    mode = 'bonus';
+    current = { bonus: true };
+    flag('');
+    setCard('is-group is-bonus');
+    $('label').textContent = T('Lazy Lagoon');
+    $('prompt').textContent = '🏝️ ' + T('Bonus round!');
+    setSub(T('{n} quick swipes · new words', { n: LZ.ROUND }));
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('groupCard');
+    box.textContent = '';
+    const list = el('div', 'gc-words gc-pics');
+    data.lazy.list.slice(0, 6).forEach(function (id) {   // a few of its pictures
+      const p = lazyPicFor(id);
+      if (!p) return;
+      const img = el('img');
+      img.src = p.src;
+      img.alt = '';
+      list.appendChild(img);
+    });
+    box.appendChild(list);
+    const go = el('button', 'gc-go', T('Go!'));
+    go.type = 'button';
+    go.addEventListener('click', function (e) { e.stopPropagation(); bonusGo(); });
+    box.appendChild(go);
+    box.hidden = false;
+    goLabel('skip');
+  }
+  function bonusGo() {
+    if (mode !== 'bonus' || $('groupCard').hidden) return;
+    LZ.taken(data.lazy);
+    save();
+    openGame('lazy', { bonus: true });
+  }
+  // The lazy list, up to date (lazyvocab.js): words with a lagoon picture (lazyPicFor); the level: A1 or A2 (German), else the skill
+  function lazyList() {
+    return LZ.build(data.state, data.lazy, {
+      E: E, params: data.params, words: WORDS,
+      picOf: function (id) { const p = lazyPicFor(id); return !p ? '' : p.kind === 'single' ? p.f : 'scene:' + id; },   // two words of one single picture: one of them; a scene has room for many
+      ok: function (w) { return !w.fn && !w.custom && !data.ignored[w.id]; },
+      level: data.starter && data.starter.lv >= 2 || data.mode === 'a2' ? 1 : 0,
+      skill: E.skillOf(data.state, data.params)
+    });
+  }
+  window.kwLazy = function () { return data.lazy; };   // for tests
+  window.kwLazyList = function () { return lazyList().slice(); };   // for tests
+  window.kwLazyCard = function (id, dir) { const c = E.card(data.state, id, dir || 'e2d'); return c ? c.c : null; };   // for tests
   function groupCardGo() {
     if (mode !== 'group' || !current || !current.group) return;
     preview = current.group;
@@ -4654,6 +4729,34 @@
   }
   // Up to n words for a game: the words in play (the ones met last first), with their single picture if they have one,
   // topped up with easy words of the course that have a picture. No two with the same text or the same picture.
+  // The Lazy Lagoon's picture of a word (pics.js KW_LAZY_PICS: by any of its meanings): its single picture, else one of the
+  // scenes it is in. { src, kind: 'single' | 'scene', f } or null. Worked out from the picture lists, so new pictures count at once.
+  let lazyPicsOf = null, lazyPics = {};
+  function lazyPicFor(id, pick) {
+    if (lazyPicsOf !== WORDS) { lazyPicsOf = WORDS; lazyPics = window.KW_LAZY_PICS ? window.KW_LAZY_PICS(WORDS) : {}; }
+    const m = lazyPics[id];
+    if (!m) return null;
+    if (m.single && !picFailed['s/' + m.single]) return { src: 'pics/s/' + m.single + '.webp', kind: 'single', f: m.single };
+    const sc = m.scenes.filter(function (f) { return !picFailed[f]; });
+    if (!sc.length) return null;
+    const f = sc[pick ? Math.floor(Math.random() * sc.length) : 0];
+    return { src: 'pics/' + f + '.webp', kind: 'scene', f: f };
+  }
+  window.kwLazyPicFor = lazyPicFor;   // for tests
+  function gameItem(id, lazy) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor)
+    const w = byId[id], p = lazy ? null : singleTags()[id];
+    if (!w) return null;
+    const out = { id: id, text: E.display(w), en: picMeaning(w), pic: p && !picFailed['s/' + p.f] ? 'pics/s/' + p.f + '.webp' : null, cls: nounCls(w) || '' };
+    if (lazy) {   // what the picture shows and what the word means: a wrong picture never shows the word; and its topic
+      const lp = lazyPicFor(id, true);
+      out.pic = lp ? lp.src : null;
+      out.kind = lp ? lp.kind : '';
+      out.shows = lp && window.KW_PIC_SHOWS ? window.KW_PIC_SHOWS(lp.f) : [];
+      out.means = window.KW_PIC_MEANS ? window.KW_PIC_MEANS(w) : [];
+      out.topic = w.topic || '';
+    }
+    return out;
+  }
   function gameWords(n, opts) {
     opts = opts || {};
     n = Math.max(0, Math.floor(+n || 0));
@@ -4710,6 +4813,18 @@
     '.kwg-again:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a2a86; }' +
     '.kwg-back { border: 2px solid rgba(52,231,255,.6); color: #dff9ff; background: rgba(52,231,255,.08); }' +
     '.kwg-bit { position: absolute; left: 50%; top: 38%; width: 9px; height: 9px; border-radius: 2px; pointer-events: none; animation: kwgBit 1.1s cubic-bezier(.15,.7,.4,1) forwards; }' +
+    '.kwg-lzs { margin-top: 10px; text-align: left; }' +
+    '.kwg-lzh { font-size: 17px; font-weight: 800; color: #b6ff3c; text-shadow: 0 0 10px rgba(182,255,60,.5); text-align: center; }' +
+    '.kwg-lzh.kwg-lzup { margin-top: 8px; font-size: 15px; color: #34e7ff; text-shadow: 0 0 10px rgba(52,231,255,.5); }' +
+    '.kwg-lzl { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 30vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }' +
+    '.kwg-lzw { display: flex; align-items: center; gap: 10px; padding: 5px 8px 5px 5px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(182,255,60,.35); animation: kwgPop .45s cubic-bezier(.2,1.6,.4,1) both; }' +
+    '.kwg-lzw img { flex: none; width: 42px; height: 42px; border-radius: 10px; object-fit: cover; background: #fff; }' +
+    '.kwg-lzt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }' +
+    '.kwg-lzt b { font-size: 17px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+    '.kwg-lzt b.kwg-g-der { color: #7fa8ff; } .kwg-lzt b.kwg-g-die { color: #ff7fb8; } .kwg-lzt b.kwg-g-das { color: #3cc8b6; }' +
+    '.kwg-lzt span { font-size: 14px; color: #b9a8e8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+    '.kwg-panel.kwg-lz { max-height: calc(100% - 8px); overflow: hidden; display: flex; flex-direction: column; }' +
+    '@media (max-height: 600px) { .kwg-panel.kwg-lz { padding: 14px 14px 14px; } .kwg-lz h2 { font-size: 24px; } .kwg-lz .kwg-stars { font-size: 36px; margin: 8px 0 4px; } .kwg-lz .kwg-row { margin-top: 10px; } .kwg-lzl { max-height: 24vh; } }' +
     '.kwg-msg { position: absolute; left: 20px; right: 20px; top: 42%; text-align: center; color: #b9a8e8; font-size: 16px; }' +
     '@keyframes kwgFade { from { opacity: 0; } }' +
     '@keyframes kwgPop { from { transform: scale(.6); opacity: 0; } }' +
@@ -4727,7 +4842,7 @@
     x.setAttribute('aria-label', T('Close the game'));
     box.appendChild(root);
     box.appendChild(x);
-    let done = false;
+    let done = false, round = null;
     const host = {
       key: key,
       root: root,
@@ -4748,6 +4863,13 @@
         if (name === 'right') chime(); else if (name === 'wrong') nope(); else if (name === 'tick') tick(); else if (name === 'win') fanfare(); else if (name === 'pop') pop();
       },
       credit: function (id, ok) {   // a word found: a light review, once per game
+        if (round) {   // the Lazy Lagoon: every swipe moves the word's recognition by 5 points, right or wrong
+          if (host.closed || !byId[id]) return null;
+          const r = LZ.swipe(E, data.state, data.lazy, round, id, !!ok, data.params);
+          if (r && r.joined) rebuildWords();   // in the main vocabulary now: its mode pools take it in
+          save();
+          return r;
+        }
         if (!ok || host.closed || credited[id] || !byId[id]) return;
         credited[id] = true;
         picCredit(byId[id]);
@@ -4763,10 +4885,31 @@
         g.plays = (g.plays || 0) + 1;
         g.best = Math.max(was, stars);
         data.games[key] = g;
+        let lazy = null;
+        if (round) {   // what the round did: the words that reached 50% (with their pictures) and how many went up
+          const sm = LZ.summary(E, data.state, data.lazy, round, data.params);
+          data.lazy.rounds++;
+          lazy = { friends: sm.friends.map(function (id) { return gameItem(id, true); }).filter(Boolean), rising: sm.rising.length };
+        }
         save();
-        gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0 });
+        gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0, lazy: lazy });
       }
     };
+    // the Lazy Lagoon plays the lazy list: 30 swipes, its words one by one (lazyvocab.js)
+    if (key === 'lazy' && LZ) {
+      round = LZ.newRound();
+      lazyList();
+      window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
+      host.lazy = {
+        size: LZ.ROUND,
+        next: function () { const id = LZ.next(E, data.state, data.lazy, round, data.params); return id ? gameItem(id, true) : null; },
+        pool: function () {   // the pictures a wrong one is taken from: the list's, a few more when it is short
+          const out = data.lazy.list.map(function (id) { return gameItem(id, true); }).filter(function (x) { return x && x.pic; });
+          if (out.length < 6) gameWords(8, { pic: true }).forEach(function (x) { if (!out.some(function (y) { return y.id === x.id || y.pic === x.pic; })) out.push(gameItem(x.id, true) || x); });
+          return out;
+        }
+      };
+    }
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;
@@ -4774,6 +4917,7 @@
       if (!document.querySelector('.kwg')) document.body.classList.remove('kwg-on');
       window.removeEventListener('keydown', host.keys, true);
       if (gameOn === host) gameOn = null;
+      if (host.bonus) { next(); return; }   // from the bonus card: back to the cards
       if (toMap !== false && window.KW_MAP_OPEN) { mapGame = key; window.KW_MAP_OPEN(function () { if (window.kwMapTap) window.kwMapTap(key); }); }
     };
     // keys stay in the game: Escape closes it, the rest goes to the game and never to the card behind
@@ -4800,15 +4944,35 @@
     panel.appendChild(row);
     panel.appendChild(el('div', 'kwg-score', T('Score {n}', { n: r.score })));
     if (r.newBest) panel.appendChild(el('div', 'kwg-best', T('New best!')));
-    else if (r.best) panel.appendChild(el('div', 'kwg-old', 'Best: ' + '★★★'.slice(0, r.best) + '☆☆☆'.slice(r.best)));
-    const btns = el('div', 'kwg-row'), again = el('button', 'kwg-again', T('Play again')), back = el('button', 'kwg-back', T('Back to the map'));
+    else if (r.best && !r.lazy) panel.appendChild(el('div', 'kwg-old', 'Best: ' + '★★★'.slice(0, r.best) + '☆☆☆'.slice(r.best)));
+    if (r.lazy) {   // the lagoon's new friends, each with its picture, word and meaning; then how many are rising
+      panel.classList.add('kwg-lz');
+      const sm = el('div', 'kwg-lzs');
+      sm.appendChild(el('div', 'kwg-lzh', T('New friends: {n}', { n: r.lazy.friends.length })));
+      if (r.lazy.friends.length) {
+        const list = el('div', 'kwg-lzl');
+        r.lazy.friends.forEach(function (w) {
+          const row = el('div', 'kwg-lzw');
+          if (w.pic) { const img = el('img'); img.src = w.pic; img.alt = ''; row.appendChild(img); }
+          const t = el('div', 'kwg-lzt');
+          t.appendChild(el('b', w.cls ? 'kwg-' + w.cls : '', w.text));
+          t.appendChild(el('span', '', w.en));
+          row.appendChild(t);
+          list.appendChild(row);
+        });
+        sm.appendChild(list);
+      }
+      sm.appendChild(el('div', 'kwg-lzh kwg-lzup', '↗ ' + T('Rising: {n}', { n: r.lazy.rising })));
+      panel.appendChild(sm);
+    }
+    const btns = el('div', 'kwg-row'), again = el('button', 'kwg-again', T(host.bonus ? 'Continue' : 'Play again')), back = el('button', 'kwg-back', T('Back to the map'));
     again.type = back.type = 'button';
     btns.appendChild(again);
-    btns.appendChild(back);
+    if (!host.bonus) btns.appendChild(back);   // from the bonus card: only on, back to the cards
     panel.appendChild(btns);
     end.appendChild(panel);
     box.appendChild(end);
-    again.addEventListener('click', function () { host.close(false); openGame(host.key); });
+    again.addEventListener('click', function () { if (host.bonus) { host.close(); return; } host.close(false); openGame(host.key); });
     back.addEventListener('click', function () { host.close(); });
     if (r.stars) host.sfx('win');
     stars.forEach(function (s, i) {
@@ -4832,7 +4996,7 @@
     }
   }
   // A game opened: its host, then the game itself (a game file not there yet: false)
-  function openGame(key) {
+  function openGame(key, opts) {
     const g = (window.KW_GAMES || {})[key];
     if (!g || typeof g.start !== 'function') return false;
     if (gameOn) gameOn.close(false);
@@ -4840,6 +5004,7 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     endHold();
     const host = gameOn = window.KW_GAME_HOST(key);
+    host.bonus = !!(opts && opts.bonus);   // opened from the bonus card: it ends back on the cards
     try { g.start(host); } catch (e) {
       host.root.appendChild(el('div', 'kwg-msg', T('This game could not start.')));
       if (window.console) console.error(e);
@@ -5188,7 +5353,7 @@
     save();
     next();
   }
-  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (data.group) leaveRound(); else openSettings(); }
+  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (mode === 'bonus') next(); else if (data.group) leaveRound(); else openSettings(); }
   function leaveRound() {
     if (!data.group) return;
     data.group = null;
@@ -6430,7 +6595,7 @@
       return true;
     }
     // a word card, typed or spoken: left as it is, nothing counted
-    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic') { next(); return true; }
+    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic' || mode === 'bonus') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     return false;
   }
@@ -6445,7 +6610,7 @@
 
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
-    else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
+    else if (mode === 'group' || mode === 'bonus') next();   // Enter skips the group card (or the bonus card); its button starts the round
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
@@ -6455,7 +6620,7 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FL && !$('answerArea').hidden;
-    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
+    if (copying || mode === 'group' || mode === 'bonus' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     return guessing() ? 'Guess' : 'Continue';
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right

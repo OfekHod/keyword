@@ -510,11 +510,46 @@
     });
     return out;
   }
+  // The Lazy Lagoon's softer rule: a word's picture by ANY of its meanings (not only the main one), a doing to a doing and a thing
+  // to a thing, NOT and NOT_SINGLE still kept. Its single picture first, else the scenes it is tagged in.
+  // Returns { id: { single: file or '', scenes: [scene files] } } for the words that have one.
+  function lazyMap(words) {
+    const sw = {}, tw = {}, out = {};
+    KW_SINGLES.forEach(function (p) { p.en.forEach(function (e) { const k = norm(e); (sw[k] = sw[k] || []).push(p); }); });
+    KW_PICS.forEach(function (p) { p.tags.forEach(function (t) { const k = norm(t); (tw[k] = tw[k] || []).push({ f: p.f, verb: !!VERBS[t] }); }); });
+    words.forEach(function (w) {
+      if (!ens(w).length || w.fn || NOT[w.id]) return;
+      const ms = [];
+      ens(w).forEach(function (e) {
+        e = String(e);
+        if (/\((by vehicle|illness|[^)]*phone|material|things?\b)/.test(e)) return;   // another thing than the pictures show
+        const verb = /^\s*to\s/i.test(e);
+        e.split(/[,/]/).forEach(function (m) { const v = verb || /^\s*to\s/i.test(m); m = norm(m); if (m) forms(m).forEach(function (f) { ms.push({ m: f, verb: v }); }); });
+      });
+      let single = '';
+      const scenes = [];
+      ms.forEach(function (x) {
+        if (!single && !NOT_SINGLE[w.id]) (sw[x.m] || []).forEach(function (p) { if (!single && (p.kind === 'action') === x.verb) single = p.f; });
+        (tw[x.m] || []).forEach(function (s) { if (s.verb === x.verb && scenes.indexOf(s.f) < 0) scenes.push(s.f); });
+      });
+      if (single || scenes.length) out[w.id] = { single: single, scenes: scenes };
+    });
+    return out;
+  }
+  // What a picture shows, as compared (its tags or its names): a wrong picture must show nothing the word means
+  function shows(f) {
+    const p = KW_PICS.filter(function (x) { return x.f === f; })[0] || KW_SINGLES.filter(function (x) { return x.f === f; })[0];
+    const out = [];
+    if (p) (p.tags || p.en).forEach(function (t) { out.push.apply(out, forms(norm(t))); });
+    return out;
+  }
+  root.KW_LAZY_PICS = lazyMap;
+  root.KW_PIC_SHOWS = shows;
   root.KW_PICS = KW_PICS;
   root.KW_SINGLES = KW_SINGLES;
   root.KW_PIC_MAP = map;
   root.KW_SINGLE_MAP = singleMap;
   root.KW_PIC_MEANS = allMeanings;
   root.KW_PIC_NORM = norm;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { pics: KW_PICS, singles: KW_SINGLES, map: map, singleMap: singleMap, meanings: allMeanings, norm: norm };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { pics: KW_PICS, singles: KW_SINGLES, map: map, singleMap: singleMap, meanings: allMeanings, norm: norm, lazyMap: lazyMap, shows: shows };
 })(typeof self !== 'undefined' ? self : this);
