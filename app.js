@@ -1842,8 +1842,8 @@
       const change = E.answer(data.state, word.id, dir, articleSlip ? 'article' : (secondTry || hinted) && r.grade === 'correct' ? 'almost' : r.grade, rules, current.listen,
         (fast && r.grade === 'correct' && !articleSlip ? data.params.fastBonus : 1) * (word.fn ? Math.max(1, data.params.functionBoost) : 1) * hintGain,
         (current.backs || 0) * Math.max(0, data.params.backspaceCost));
-      // a word from the lagoon: its first written card sets its German side once (right 85%, almost 65%, wrong 50%)
-      if (LZ && data.lazy.first[word.id] && dir === 'e2d') {
+      // a word from the lagoon: its first card each way sets that side once (right 85%, almost 40%, wrong 10%)
+      if (LZ && ((dir === 'e2d' && data.lazy.first[word.id]) || (dir === 'd2e' && data.lazy.firstR && data.lazy.firstR[word.id]))) {
         const set = LZ.first(E, data.state, data.lazy, word.id, dir, current.second || r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !articleSlip && !hinted ? 'correct' : 'almost', data.params);
         if (set !== null) change.after = set;
       }

@@ -13,9 +13,9 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const SIZE = 20, LEAVE = 0.5, STEP = 0.05;
-  const NEW_RIGHT = 0.45, NEW_WRONG = 0.3;   // a new word's first swipe: right 45%, wrong 30% (no confidence before it)
-  const FIRST = { correct: 0.85, almost: 0.65, wrong: 0.5 };
+  const SIZE = 30, LEAVE = 0.15, STEP = 0.05, MINE_MAX = 10;   // the bank: 30 words, at most 10 of the player's own; a word leaves (joins) at 15%
+  const NEW_RIGHT = 0.1, NEW_WRONG = 0;   // a new word's first swipe: right 10%, wrong 0% (no confidence before it)
+  const FIRST = { correct: 0.85, almost: 0.4, wrong: 0.1 };   // the first regular card each way of a word that joined: set once
   const LEVELS = { A1: 0, A2: 1, B1: 2, B2: 3, C1: 4, C2: 5 };
 
   // The saved store, cleaned (an old save has none): list, lazy confidences, when each was last swiped,
@@ -27,7 +27,7 @@
     Object.keys(obj(x.conf)).forEach(function (id) { const v = +x.conf[id]; if (isFinite(v)) conf[id] = Math.min(1, Math.max(0, v)); });
     return {
       list: Array.isArray(x.list) ? x.list.filter(function (id) { return typeof id === 'string'; }) : [],
-      conf: conf, seen: obj(x.seen), from: obj(x.from), first: obj(x.first),
+      conf: conf, seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR),
       n: +x.n || 0,                      // swipes ever (the clock of seen)
       bn: +x.bn || 0,                    // regular cards answered since the last bonus card
       due: x.due >= 1 ? +x.due : 10,     // cards until the next one (the first time: 10)
@@ -82,7 +82,8 @@
     const mix = function (ids) { return ids.map(function (id) { return [rng(), id]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }); };
     // 1. the player's own words not recognised yet, the weakest first
     const mine = state.introduced.filter(function (id) { return isMain(state, id); });
-    add(mine.map(function (id) { return { id: id, v: confOf(E, state, lazy, id, P) }; }).sort(function (a, b) { return a.v - b.v; }).map(function (x) { return x.id; }));
+    const own = lazy.list.filter(function (id) { return isMain(state, id); }).length;
+    add(mine.map(function (id) { return { id: id, v: confOf(E, state, lazy, id, P) }; }).sort(function (a, b) { return a.v - b.v; }).map(function (x) { return x.id; }).slice(0, Math.max(0, MINE_MAX - own)));
     // 2. words of the lazy vocabulary already on their way (they had left the list some other way)
     add(Object.keys(lazy.conf).sort(function (a, b) { return lazy.conf[a] - lazy.conf[b]; }));
     // 3. new words: the player's level first, then the next one up; never below
@@ -183,6 +184,7 @@
         delete lazy.conf[id];
         lazy.from[id] = true;
         lazy.first[id] = true;
+        lazy.firstR[id] = true;
         joined = true;
       }
     }
@@ -204,13 +206,15 @@
     return { friends: round.friends.slice(), rising: rising };
   }
 
-  // The first written card (the German side, e2d) of a word that came from the lagoon: set once by its first answer.
+  // The first regular card each way (e2d: writing the German, d2e: its meaning) of a word that came from the lagoon:
+  // set once by its first answer.
   // grade: 'correct' | 'almost' | 'wrong'. Returns the new confidence, or null when nothing is owed.
   function first(E, state, lazy, id, dir, grade, params) {
-    if (dir !== 'e2d' || !lazy.first[id]) return null;
-    delete lazy.first[id];
+    const owed = dir === 'e2d' ? lazy.first : dir === 'd2e' ? lazy.firstR : null;
+    if (!owed || !owed[id]) return null;
+    delete owed[id];
     const v = FIRST[grade] || FIRST.wrong;
-    const r = E.nudge(state, id, 'e2d', 0, params, v);
+    const r = E.nudge(state, id, dir, 0, params, v);
     return r ? r.after : null;
   }
 
@@ -296,7 +300,7 @@
   function due(lazy) { return lazy.bn >= lazy.due; }
   function taken(lazy, rng) { lazy.bn = 0; lazy.due = 10 + Math.floor((rng || Math.random)() * 21); }
 
-  return { SIZE: SIZE, LEAVE: LEAVE, STEP: STEP, NEW_RIGHT: NEW_RIGHT, NEW_WRONG: NEW_WRONG, FIRST: FIRST,
+  return { SIZE: SIZE, MINE_MAX: MINE_MAX, LEAVE: LEAVE, STEP: STEP, NEW_RIGHT: NEW_RIGHT, NEW_WRONG: NEW_WRONG, FIRST: FIRST,
     WEIGHT_FLOOR: WEIGHT_FLOOR, NEW_SHARE: NEW_SHARE, NEW_MAX: NEW_MAX, RECENT: RECENT, REPEAT_DAMP: REPEAT_DAMP, weights: weights,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
     counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, edits: edits, broadTopic: broadTopic,
