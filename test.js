@@ -1292,6 +1292,43 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     [L1(0.55, 0.1), L1(0.9, 0.32), L1(0.9, 0.34), L1(0.54, 0), L1(null, 0), G.listens({}, 0)], [true, true, false, false, false, false]);
 })();
 
+// ---- the sticker book (stickers.js): a sticker per word of a map country, collected for good
+(function () {
+  const SK = require('./stickers.js');
+  const known = function (id) { return id === 'Hund'; }, checked = { Katze: true };
+  check('stickers: collected when a friend (or more) in the cards, or its lagoon word check passed; else not',
+    [SK.qualifies('Hund', known, checked), SK.qualifies('Katze', known, checked), SK.qualifies('Maus', known, checked), SK.qualifies('Maus', null, null)], [true, true, false, false]);
+  // an old save (from before the book): the first sweep fills it from what is known, quietly; later ones get the "new" dot
+  const ids = ['Hund', 'Katze', 'Maus'], old = SK.clean(undefined, true), fresh = SK.clean(undefined, false);
+  check('stickers: an old save is marked for a quiet back-fill, a new game is not', [!!old.back, !!fresh.back, SK.total(fresh)], [true, false, 0]);
+  const first = SK.sweep(old, ids, known, checked, '2026-12-14');
+  check('stickers: the back-fill takes the known and the checked words, with no dot, once', [first, old.got, SK.freshN(old), !!old.back], [['Hund', 'Katze'], { Hund: '2026-12-14', Katze: '2026-12-14' }, 0, false]);
+  const later = SK.sweep(old, ids, function (id) { return id === 'Hund' || id === 'Maus'; }, checked, '2026-12-15');
+  check('stickers: a word known well later comes in with a dot (no showcase); the ones in already stay as they were', [later, old.got.Maus, old.fresh, old.got.Hund], [['Maus'], '2026-12-15', { Maus: 1 }, '2026-12-14']);
+  SK.sweep(old, ids, function () { return false; }, {}, '2026-12-16');
+  check('stickers: kept for good (a word forgotten later keeps its sticker)', SK.total(old), 3);
+  check('stickers: the dot goes once the book was looked at', (SK.seen(old), SK.freshN(old)), 0);
+  // persistence: what is saved comes back the same; anything broken is cleaned
+  check('stickers: saved and loaded, the same', SK.clean(JSON.parse(JSON.stringify(old))), old);
+  check('stickers: a broken save is cleaned (days cut to the date, unknown days kept as collected, dots only for collected ones)',
+    SK.clean({ got: { a: '2026-01-02T10:00', b: 5, c: null, d: {} }, fresh: { a: 1, zz: 1 }, back: 'yes' }), { v: 1, got: { a: '2026-01-02', b: '' }, fresh: { a: 1 } });
+  check('stickers: junk instead of a collection: an empty one', [SK.clean('junk'), SK.clean([1, 2])], [{ v: 1, got: {}, fresh: {}, back: false }, { v: 1, got: {}, fresh: {}, back: false }]);
+  // the lagoon's path: a new sticker once, no dot (it is shown at the end of the round)
+  const st = SK.clean(null);
+  check('stickers: a passed word check adds its sticker once, without a dot', [SK.add(st, 'Hund', '2026-12-14', false), SK.add(st, 'Hund', '2026-12-15', false), st.got.Hund, SK.freshN(st)], [true, false, '2026-12-14', 0]);
+  // per country: its words' stickers, collected of them, full (gold frame) only with every one
+  const W = require('./a2.js'), by = {};
+  W.forEach(function (w) { if (w.topic) (by[w.topic] = by[w.topic] || []).push(w.id); });
+  const t = Object.keys(by).find(function (k) { return by[k].length >= 6; }), page = by[t], book = SK.clean(null);
+  page.slice(0, 3).forEach(function (id) { SK.add(book, id, '2026-12-14'); });
+  SK.add(book, 'not-in-this-country', '2026-12-14');
+  check('stickers: a country counts only its own words (' + t + ')', SK.count(book, page), { n: page.length, got: 3, full: false });
+  page.forEach(function (id) { SK.add(book, id, '2026-12-14'); });
+  check('stickers: every word of the country collected: the page is full (gold frame)', SK.count(book, page), { n: page.length, got: page.length, full: true });
+  check('stickers: one missing is not full; a country with no words is never full', [SK.count(book, page.concat(['x'])).full, SK.count(book, []).full], [false, false]);
+  check('stickers: the day is the local date, padded', SK.day(new Date(2026, 0, 5)), '2026-01-05');
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 

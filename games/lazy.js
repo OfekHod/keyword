@@ -678,6 +678,7 @@
           // The picture swallows the word with a springy pulse; the burst; and the set flows on once the word is (nearly) said.
           burst(s.home.x + to.x, s.home.y + to.y, pts);
           if (joined) { note('joined', at); fireworks(s.home.x, s.home.y); toast('🎉 ' + T('In your words now!')); }
+          if (joined && r && r.sticker && window.KW_STICKERS && window.KW_STICKERS.fly) window.KW_STICKERS.fly(wrap, r.sticker, s.home.x, s.home.y, { still: still });   // after the fireworks: its sticker to the corner book
           if (!still) tween(420, function (p, lin) { pic.m.s = 1.05 + 0.1 * Math.sin(Math.PI * Math.min(1, lin * 1.6)) * (1 - lin) - 0.05 * p; paint(pic); }, null, EASE.line);
           wait(30, prebuild);
           afterTalk(still ? 650 : joined ? 1900 : 700, function () { flow(dirOf(k)); });   // (fireworks: the main burst first)   // a moment to read the word and its meaning

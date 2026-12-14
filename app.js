@@ -335,6 +335,8 @@
       }
     }
     if (ONE) out.mode = 'he';   // one mode: the whole list of the course
+    // the sticker book (stickers.js), kept for good; a save from before it is filled from what the player knows, quietly
+    out.stickers = window.KW_STICKERS ? window.KW_STICKERS.clean(saved && saved.stickers, !!(saved && saved.state && saved.state.cards)) : null;
     return out;
   }
   function save() {
@@ -537,6 +539,7 @@
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
     const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
+      : name === 'sticker' ? fxClip(STICKER_NOTES, 'sine', 0.62, 0.3)   // a new sticker in the book (the lagoon's showcase)
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
       : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
       : name === 'win' ? fxClip(WIN_NOTES, 'triangle', 0.95, 0.36) : name === 'joined' ? fxClip(JOIN_NOTES, 'triangle', 2.6, 0.13) : name === 'pop' ? fxClip(POP_NOTES, 'sine', 0.16, 0.34)   // the arcade: a game won, a tile burst
@@ -595,7 +598,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -670,6 +673,9 @@
   function fanfare() { tones('win', WIN_NOTES, 'triangle', 0.2, 0.5); }
   function joinedFx() { tones('joined', JOIN_NOTES, 'triangle', 0.09, 1.6); }   // a word check passed (the lagoon): the word joins the vocabulary
   function pop() { tones('pop', POP_NOTES, 'sine', 0.16, 0.1); }
+  // A new sticker: a soft bell-like G, D, G with a little sparkle on top (about half a second)
+  const STICKER_NOTES = [[783.99, 0, 0.8], [1174.66, 0.06], [1567.98, 0.12, 0.8], [2349.32, 0.2, 0.35], [3135.96, 0.26, 0.2]];
+  function stickerFx() { tones('sticker', STICKER_NOTES, 'sine', 0.13, 0.45); }
 
   // A soft, low two-note tone for a wrong answer.
   function buzz() {
@@ -4760,6 +4766,55 @@
   };
   function openMap() { if (window.KW_MAP_OPEN) window.KW_MAP_OPEN(); }
 
+  // ---- the sticker book (stickers.js): every word of a map country is a sticker (its lagoon picture, else its word).
+  // Collected when it passed its lagoon word check, or once it is a friend (or more) in the regular cards: the same
+  // words that make a country gold. Kept for good in data.stickers (id -> day collected).
+  const SK = window.KW_STICKERS || null;
+  let stickerIds = null;
+  function stickerWords() {   // the words of every country, once
+    if (!stickerIds) { stickerIds = []; Object.keys(topicGroups).forEach(function (t) { stickerIds = stickerIds.concat(stickerTopic(t)); }); }
+    return stickerIds;
+  }
+  function stickerTopic(t) { const out = []; (topicGroups[t] || []).forEach(function (g) { g.words.forEach(function (id) { out.push(id); }); }); return out; }
+  function stickerKnown(id) { const s = mapWord(id); return s === 'friend' || s === 'close'; }
+  // Words known well since the last look go in (a "new" dot on the map's book button); the first time after an old save, quietly
+  function stickerSweep() {
+    if (!SK || !data.stickers) return [];
+    const back = !!data.stickers.back, got = SK.sweep(data.stickers, stickerWords(), stickerKnown, data.lazy && data.lazy.checked, SK.day());
+    if (got.length || back) save();
+    return got;
+  }
+  function stickerItem(id) {
+    const w = byId[id], p = lazyPicFor(id, false);
+    return { id: id, text: mapText(w), en: picMeaning(w), pic: p ? p.src : null, cls: nounCls(w) || '', got: SK.has(data.stickers, id), fresh: !!data.stickers.fresh[id] };
+  }
+  // A lagoon word check passed: its sticker, if it is new (shown at the end of the round, and flying to the corner book now)
+  function stickerFromCheck(round, id, r) {
+    if (!SK || !data.stickers || !byId[id] || stickerWords().indexOf(id) < 0) return;
+    if (!SK.add(data.stickers, id, SK.day(), false)) return;
+    const it = stickerItem(id);
+    it.total = SK.total(data.stickers);
+    (round.stickers = round.stickers || []).push(it);
+    r.sticker = it;
+  }
+  window.kwStickers = function () { return data.stickers; };   // for tests
+  if (SK) Object.assign(window.KW_MAP_API, {
+    // every country's page: which are full (a gold frame on the map), how many in all, how many new since the last look
+    stickers: function () {
+      stickerSweep();
+      const full = {};
+      Object.keys(topicGroups).forEach(function (t) { if (SK.count(data.stickers, stickerTopic(t)).full) full[t] = true; });
+      return { got: SK.total(data.stickers), n: stickerWords().length, full: full, fresh: SK.freshN(data.stickers) };
+    },
+    stickerPage: function (t) {
+      if (!topicGroups[t]) return null;
+      const ids = stickerTopic(t), c = SK.count(data.stickers, ids);
+      c.words = ids.filter(function (id) { return byId[id]; }).map(stickerItem);
+      return c;
+    },
+    stickersSeen: function () { if (SK.freshN(data.stickers)) { SK.seen(data.stickers); save(); } }
+  });
+
   // ---- the arcade (Arcade Isles on the map): mini-games, one file each (games/<key>.js registers window.KW_GAMES[key]).
   // A game gets a host (KW_GAME_HOST): a full-screen box of its own with a close button, the player's words with their pictures,
   // the game's sounds and the words said, a light review of a word found, and the end screen with stars (the best kept in data.games).
@@ -4975,6 +5030,7 @@
         if (round) {   // the Lazy Lagoon: every swipe moves the word's lagoon confidence (its own, apart from the regular cards)
           if (host.closed || !byId[id]) return null;
           const r = LZ.swipe(E, data.state, data.lazy, round, id, !!ok, data.params);
+          if (r && r.passed) stickerFromCheck(round, id, r);   // a new sticker for the book (r.sticker)
           if (r && r.joined) rebuildWords();   // in the main vocabulary now: its mode pools take it in
           save();
           return r;
@@ -4998,7 +5054,7 @@
         if (round) {   // what the round did: the words that passed their word check (with their pictures) and how many went up
           const sm = LZ.summary(E, data.state, data.lazy, round, data.params);
           data.lazy.rounds++;
-          lazy = { friends: sm.friends.map(function (id) { return gameItem(id, true); }).filter(Boolean), rising: sm.rising.length };
+          lazy = { friends: sm.friends.map(function (id) { return gameItem(id, true); }).filter(Boolean), rising: sm.rising.length, stickers: round.stickers || [] };
         }
         save();
         gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0, lazy: lazy });
@@ -5007,6 +5063,7 @@
     // the Lazy Lagoon plays the lazy list: one minute of swipes, its words one by one (lazyvocab.js)
     if (key === 'lazy' && LZ) {
       round = LZ.newRound();
+      stickerSweep();   // words known well in the cards are in the book already: a word check of one of them brings no new sticker
       lazyList();
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
       host.lazy = {
@@ -5057,6 +5114,12 @@
   };
   // The end of a game: its stars one by one, the score, a new best; play again or back to the map
   function gameEnd(host, box, r) {
+    if (r.lazy && r.lazy.stickers && r.lazy.stickers.length && SK && SK.showcase && !r.shown) {   // the lagoon: the round's new stickers first, one by one into the book
+      r.shown = true;
+      SK.showcase(box, r.lazy.stickers, { total: SK.total(data.stickers) - r.lazy.stickers.length, still: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+        sound: function () { if (!host.closed) stickerFx(); }, closed: function () { return host.closed; } }, function () { gameEnd(host, box, r); });
+      return;
+    }
     const st = gameState(host.key), end = el('div', 'kwg-end'), panel = el('div', 'kwg-panel');
     panel.appendChild(el('h2', '', T(['Good try!', 'Nice!', 'Great!', 'Perfect!'][r.stars])));
     panel.appendChild(el('p', 'kwg-game', st.icon + ' ' + st.name));

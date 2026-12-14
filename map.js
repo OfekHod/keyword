@@ -83,11 +83,16 @@
     '.kwm-go.kwm-play:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a2a86; }' +
     '.kwm-go.kwm-play[disabled] { background: #3a2a5e; color: #b9a8e8; box-shadow: none; }' +
     '@media (prefers-reduced-motion: reduce) { .kwm-bulbs, .kwm-glow, .kwm-arcade-name { animation: none; } }' +
+    // the sticker book's button (a dot: stickers collected in the cards since the last look) and a country's sticker page on its card
+    '.kwm-book { position: relative; }' +
+    '.kwm-book i { position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ff4f6d; border: 2px solid #14283d; display: none; }' +
+    '.kwm-book.dot i { display: block; }' +
+    '.kwm-card .kws-page { flex: 1 1 auto; min-height: 70px; overflow-y: auto; margin-bottom: 10px; touch-action: pan-y; }' +
     '.kwm text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }';
   doc.head.appendChild(css);
 
   let api = null, M = null, box = null, svg = null, world = null, selPath = null, card = null, sum = null;
-  let bridge = null, mist = null, mistText = null;
+  let bridge = null, mist = null, mistText = null, frames = null, bookBtn = null, bk = null;
   let items = [], conts = [], view = { s: 1, x: 0, y: 0 }, sel = null, vw = 0, vh = 0;
 
   // ---- the data file of the course, once
@@ -168,6 +173,16 @@
         labels.appendChild(it.iconT);
       }
     });
+    // a gold frame round a country whose sticker page is full
+    frames = s('g', { 'pointer-events': 'none' });
+    items.forEach(function (it) {
+      if (it.kind !== 'topic') return;
+      it.frame = s('g', { display: 'none' });
+      it.frame.appendChild(s('path', { d: it.c.d, fill: 'none', stroke: '#ffd34d', 'stroke-width': 7, opacity: 0.35, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+      it.frame.appendChild(s('path', { d: it.c.d, fill: 'none', stroke: '#ffe27a', 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+      frames.appendChild(it.frame);
+    });
+    world.appendChild(frames);
     selPath = s('g', { display: 'none' });
     selPath.appendChild(s('path', { fill: 'none', stroke: '#8fa2ff', 'stroke-width': 7, opacity: 0.35, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
     selPath.appendChild(s('path', { fill: 'none', stroke: '#b3c0ff', 'stroke-width': 2.4, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
@@ -196,6 +211,14 @@
     top.appendChild(h('span', 'kwm-title', T('{l} map', { l: T(api.name) })));
     sum = h('span', 'kwm-sum');
     top.appendChild(sum);
+    if (api.stickers) {   // the sticker book
+      bookBtn = h('button', 'kwm-x kwm-book', '📒');
+      bookBtn.type = 'button';
+      bookBtn.setAttribute('aria-label', T('Open the sticker book'));
+      bookBtn.appendChild(h('i'));
+      bookBtn.addEventListener('click', function () { openBook(); });
+      top.appendChild(bookBtn);
+    }
     const x = h('button', 'kwm-x', '×');
     x.type = 'button';
     x.setAttribute('aria-label', T('Close the map'));
@@ -244,12 +267,15 @@
     api.topics().forEach(function (x) { st[x.t] = x; });
     api.steps().forEach(function (x) { steps[x.id] = x; });
     let n = 0, got = 0, gold = 0, open = true, have = 0, need = 0;
+    const sk = api.stickers ? api.stickers() : null;
+    if (bookBtn) bookBtn.classList.toggle('dot', !!(sk && sk.fresh));
     items.forEach(function (it) {
       if (it.kind === 'topic') {
         const x = st[it.t] || { progress: 0, n: it.c.n };
         it.state = x;
         n += x.n; got += x.progress * x.n; if (x.progress >= 0.999) gold++;
         it.path.setAttribute('fill', fill(x.progress));
+        if (it.frame) it.frame.setAttribute('display', sk && sk.full[it.t] ? 'inline' : 'none');
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
         it.small.textContent = x.progress > 0 ? pct(x.progress) : x.n + ' words';
         it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
@@ -464,8 +490,14 @@
       const done = x.lastDone ? T('Group {n} done', { n: x.lastDone }) : x.done ? T('{n} done', { n: x.done }) : '';
       const nx = x.next ? T('next: group {n} (+{p}%)', { n: x.next.n, p: Math.max(1, Math.floor((x.progress + x.next.gain) * 100 + 1e-9) - Math.floor(x.progress * 100 + 1e-9)) }) : T('every group done ✓');
       card.appendChild(h('p', 'kwm-next', done ? done + ' · ' + nx : nx.charAt(0).toUpperCase() + nx.slice(1)));
-      x.words.forEach(chip);
-      card.appendChild(chips);
+      const sp = api.stickerPage && root.KW_STICKERS ? api.stickerPage(it.t) : null;
+      if (sp) {   // its sticker page: collected in colour, the rest as grey slots
+        card.appendChild(root.KW_STICKERS.countLine(sp));
+        card.appendChild(root.KW_STICKERS.page(sp));
+      } else {
+        x.words.forEach(chip);
+        card.appendChild(chips);
+      }
       if (x.next) {
         go.textContent = T('Practice {t} · group {n}', { t: short(it.t), n: x.next.n });
         go.addEventListener('click', function () { close(); api.practice(it.t); });
@@ -511,13 +543,30 @@
   function keys(e) {
     if (!box || !box.isConnected) return;
     e.stopPropagation();
+    if (bk && bk.open()) { if (bk.key(e)) e.preventDefault(); return; }
     if (e.key === 'Escape') { e.preventDefault(); if (sel) select(null); else close(); }
     else if (e.key === '+' || e.key === '=') zoomAt(1.5, vw / 2, vh / 2);
     else if (e.key === '-') zoomAt(1 / 1.5, vw / 2, vh / 2);
   }
   function resize() { if (!box || !box.isConnected) return; const cx = (vw / 2 - view.x) / view.s, cy = (vh / 2 - view.y) / view.s; size(); view.x = vw / 2 - cx * view.s; view.y = vh / 2 - cy * view.s; apply(); }
+  // ---- the sticker book: one page per country (the continents in their order), opened at the country of the card if one is up
+  function openBook() {
+    if (!root.KW_STICKERS || !api.stickerPage || (bk && bk.open())) return;
+    const tops = items.filter(function (it) { return it.kind === 'topic'; }).sort(function (a, b) { return a.c.k - b.c.k; });
+    const sk = api.stickers(), key = sel && sel.kind === 'topic' ? sel.t : api.focus ? api.focus() : '';
+    let start = tops.findIndex(function (it) { return it.t === key; });
+    if (start < 0) start = Math.max(0, tops.findIndex(function (it) { const p = api.stickerPage(it.t); return p && p.words.some(function (w) { return w.fresh; }); }));
+    bk = root.KW_STICKERS.book(box, {
+      pages: tops.map(function (it) { return { t: it.t, title: full(it.t), sub: T((M.conts[it.c.k] || {}).name || '') }; }),
+      get: function (i) { return api.stickerPage(tops[i].t); },
+      start: start,
+      sum: T('{a} / {b} stickers', { a: sk.got, b: sk.n }),
+      onClose: function () { bk = null; if (api.stickersSeen) api.stickersSeen(); if (box && box.isConnected) { paint(); if (sel) fillCard(sel); } }
+    });
+  }
   function close() {
     if (!box) return;
+    if (bk) bk.close();
     select(null);
     box.remove();
     root.removeEventListener('keydown', keys, true);
@@ -547,5 +596,6 @@
   };
   root.KW_MAP_CLOSE = close;
   root.kwMap = function () { return { open: !!(box && box.isConnected), view: view, sel: sel ? (sel.t || sel.id) : '', items: items.map(function (it) { return { t: it.t || it.id, kind: it.kind, fill: it.path.getAttribute('fill') }; }) }; };   // for tests
+  root.kwMapBook = function () { openBook(); return bk; };   // for tests
   root.kwMapTap = function (key) { const it = items.find(function (x) { return (x.t || x.id) === key; }); if (it) select(it); return !!it; };   // for tests
 })(typeof self !== 'undefined' ? self : this);
