@@ -219,10 +219,9 @@
       const p = mover(el('div', 'lazy-pic', parent));
       const img = el('img', '', el('div', 'lazy-frame', p));
       img.alt = ''; img.draggable = false; img.src = w.pic;
-      // After the answer: what this picture is, the word and its meaning
+      // After the answer: what this picture is, in the player's own language
       p.tag = el('div', 'lazy-tag', p);
-      el('b', '', p.tag).textContent = w.text;
-      if (w.en) { p.tag.appendChild(document.createTextNode(' · ')); el('i', '', p.tag).textContent = w.en; }
+      el('b', '', p.tag).textContent = w.en || w.text;   // only its meaning: the word itself was just on the card
       p.aim = el('div', 'lazy-halo aim', p);
       p.gold = el('div', 'lazy-halo gold', p);
       return p;
