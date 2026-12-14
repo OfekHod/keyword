@@ -15,17 +15,16 @@
 .cr-stage{position:relative;margin-bottom:auto;flex:none}
 .cr-board{position:absolute;inset:0;overflow:hidden;border-radius:16px;background:rgba(10,0,40,.55);box-shadow:inset 0 0 0 2px rgba(255,79,216,.35),0 0 24px rgba(255,79,216,.2)}
 .cr-tile{position:absolute;left:0;top:0;will-change:transform}
-.cr-in{position:absolute;inset:3px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 8px var(--g);transition:transform .15s}
-.cr-in img{width:86%;height:74%;border-radius:8px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
-.cr-in i{font-style:normal;font-size:9px;line-height:1;opacity:.85;max-width:94%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:1px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.cr-in u{text-decoration:none;font-weight:800;font-size:13px;text-align:center;padding:2px}
-.cr-sel .cr-in{transform:scale(1.1);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 0 0 3px #fff,0 0 16px #fff}
+.cr-in{position:absolute;inset:3px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .15s;will-change:transform,opacity}
+.cr-in img{width:100%;height:100%;object-fit:cover;pointer-events:none;display:block}
+.cr-in u{text-decoration:none;font-weight:800;font-size:14px;text-align:center;padding:2px}
+.cr-sel .cr-in{transform:scale(1.08);box-shadow:0 0 0 3px #fff,0 0 16px #fff}
 .cr-hint .cr-in{animation:cr-wig .6s ease-in-out 2}
 @keyframes cr-wig{25%{transform:rotate(-8deg) scale(1.06)}75%{transform:rotate(8deg) scale(1.06)}}
-.cr-pop .cr-in{animation:cr-pop .28s ease-in forwards}
-@keyframes cr-pop{30%{transform:scale(1.3);filter:brightness(1.8)}100%{transform:scale(0);opacity:0}}
+.cr-pop .cr-in{animation:cr-pop .56s cubic-bezier(.22,.8,.36,1) forwards}
+@keyframes cr-pop{0%{transform:scale(1);opacity:1}28%{transform:scale(1.22) rotate(4deg);opacity:1}100%{transform:scale(.05) rotate(-8deg);opacity:0}}
 .cr-fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.cr-pt{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:cr-pt .6s ease-out forwards}
+.cr-pt{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:cr-pt 1.2s cubic-bezier(.2,.75,.35,1) forwards}
 @keyframes cr-pt{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 .cr-float{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:26px;white-space:nowrap;color:#fff;text-shadow:0 0 6px var(--c),0 0 14px var(--c),0 2px 2px rgba(0,0,0,.6);animation:cr-float 1.1s ease-out forwards;z-index:3}
 .cr-float small{display:block;text-align:center;font-size:13px;font-weight:700;color:#ffd34d}
@@ -39,6 +38,7 @@
   const COLORS = ['#ff4fd8', '#34e7ff', '#b6ff3c', '#ffd34d', '#9b6bff'];
   const DARK = ['#a3238a', '#137f96', '#5f8f13', '#a8801a', '#5a32b5'];
   const MOVES = 20;
+  const FALL = 240, FALL_ROW = 70;   // a tile's fall: 240 ms + 70 ms a row
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,8 +54,8 @@
 
     const root = host.root;
     const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
-    const COLS = W >= 360 ? 6 : 5, ROWS = 6;
-    const size = Math.floor(Math.min((W - 20) / COLS, (H - 150) / ROWS, 72));
+    const COLS = 5, ROWS = 5;   // 5x5: fewer, bigger pictures
+    const size = Math.floor(Math.min((W - 20) / COLS, (H - 150) / ROWS, 92));
 
     const wrap = document.createElement('div'); wrap.className = 'cr-wrap';
     wrap.innerHTML = '<div class="cr-top"><div class="cr-stat cr-sc"><b>0</b><span>' + T('score') + '</span></div><div class="cr-stat cr-mv"><b>' + MOVES + '</b><span>' + T('moves') + '</span></div></div>' +
@@ -74,11 +74,9 @@
       el.style.width = el.style.height = size + 'px';
       const w = words[k];
       const inner = document.createElement('div'); inner.className = 'cr-in';
-      inner.style.setProperty('--c', 'radial-gradient(circle at 35% 30%,' + COLORS[k] + ',' + DARK[k] + ')');
-      inner.style.setProperty('--g', COLORS[k] + '66');
-      if (w && w.pic) inner.innerHTML = '<img src="' + w.pic + '" alt=""><i></i>';
-      else inner.innerHTML = '<u></u>';
-      const t = inner.querySelector('i,u'); if (t) t.textContent = w ? w.text : '';
+      // only the picture: no word, no coloured fill (a word without a picture, rare, shows its word in its colour)
+      if (w && w.pic) inner.innerHTML = '<img src="' + w.pic + '" alt="">';
+      else { inner.innerHTML = '<u></u>'; inner.style.background = DARK[k]; inner.firstChild.textContent = w ? w.text : ''; }
       el.appendChild(inner); board.appendChild(el);
       return { k: k, el: el };
     }
@@ -166,7 +164,7 @@
         p.style.left = x + 'px'; p.style.top = y + 'px';
         p.style.setProperty('--c', i % 3 ? COLORS[k] : '#fff');
         p.style.setProperty('--dx', Math.cos(a) * d + 'px'); p.style.setProperty('--dy', Math.sin(a) * d + 'px');
-        fx.appendChild(p); setTimeout(function () { p.remove(); }, 650);
+        fx.appendChild(p); setTimeout(function () { p.remove(); }, 1250);
       }
     }
     function floatText(x, y, k, pts) {
@@ -212,7 +210,7 @@
           particles((rc[1] + 0.5) * size, (rc[0] + 0.5) * size, t.k);
         });
         setScore(score + pts);
-        await wait(RM ? 120 : 290);
+        await wait(RM ? 160 : 580);   // the burst plays out (its animation is .56 s)
         Object.keys(hit).forEach(function (key) {
           const rc = key.split(',').map(Number);
           grid[rc[0]][rc[1]].el.remove(); grid[rc[0]][rc[1]] = null;
@@ -224,7 +222,7 @@
           for (let r = ROWS - 1; r >= 0; r--) {
             const t = grid[r][c];
             if (t) {
-              if (write !== r) { grid[write][c] = t; grid[r][c] = null; const d = write - r; place(t, write, c, 180 + d * 60); longest = Math.max(longest, d); }
+              if (write !== r) { grid[write][c] = t; grid[r][c] = null; const d = write - r; place(t, write, c, FALL + d * FALL_ROW); longest = Math.max(longest, d); }
               write--;
             }
           }
@@ -236,11 +234,11 @@
           }
           if (missing) {
             void board.offsetWidth;
-            for (let r = 0; r < missing; r++) place(grid[r][c], r, c, 180 + missing * 60);
+            for (let r = 0; r < missing; r++) place(grid[r][c], r, c, FALL + missing * FALL_ROW);
             longest = Math.max(longest, missing);
           }
         }
-        await wait(RM ? 150 : 220 + longest * 60);
+        await wait(RM ? 150 : FALL + 40 + longest * FALL_ROW);
       }
       return combo;
     }

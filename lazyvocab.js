@@ -221,7 +221,8 @@
   //   The closest ones, of the same kind when there are any.
   // - a word of the same topic and the same kind (a noun with a noun, a verb with a verb), with another meaning. A broad, mixed
   //   topic (describing words, question words, phrases ...) is weak: used only when there is no good look-alike.
-  // Both good: half the time each; one good: that one; none: the card keeps one word. Never a word with one of its meanings.
+  // Both good: half the time each; one good: that one; none: the card keeps one word. Never a word with one of its meanings
+  // (nor a related one: Einladung / einladen).
   const LOOK_MAX = 2, LOOK_LEN = 2, LOOK_SHARE = 0.34, LOOK_MIN = 3;
   const BROAD = /describ|question|linking|little words|function|pronoun|phrases|ideas|opinion|^more |^verbs$|everyday verbs|action verbs|modal|^adjectives|adverbs|prepositions|conjunctions|quantities|character|feelings|qualities|doing things|being|thinking|talking|who & how|when & how|everyday actions|general|society|culture|personal details|want, may/i;
   function broadTopic(t) { return !t || BROAD.test(String(t).replace(/^A2 · /, '')); }
@@ -256,8 +257,14 @@
     const out = { look: [], topic: [], broad: broadTopic(w && w.topic) };
     if (!w || w.fn) return out;
     const mine = meanings(E, w), me = bare(w), kind = kindOf(w);
-    const fit = function (x) {   // a real other word, with none of w's meanings
-      return x && x !== w && !x.fn && bare(x) !== me && !meanings(E, x).some(function (m) { return mine.indexOf(m) >= 0; });
+    // the roots of its meanings (the first 5 letters of each longer English word): invitation / to invite share "invit",
+    // so die Einladung is never the other word of einladen (the picture would fit both)
+    const roots = function (ms) { const o = []; ms.forEach(function (m) { m.split(' ').forEach(function (t) { if (t.length >= 5) o.push(t.slice(0, 5)); }); }); return o; };
+    const myRoots = roots(mine);
+    const fit = function (x) {   // a real other word, with none of w's meanings, nor a meaning of the same root
+      if (!x || x === w || x.fn || bare(x) === me) return false;
+      const ms = meanings(E, x);
+      return !ms.some(function (m) { return mine.indexOf(m) >= 0; }) && !roots(ms).some(function (r) { return myRoots.indexOf(r) >= 0; });
     };
     let best = LOOK_MAX + 1, near = [];
     words.forEach(function (x) {

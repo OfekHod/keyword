@@ -1209,6 +1209,8 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('look-alikes truly close: Lied → Leid, schön → schon; Apfel (no close one) → a fruit',
     [pick('Lied', 'look'), pick('schön', 'look'), pick('Apfel', 'look').length, pick('Apfel', 'topic').indexOf('Birne') >= 0],
     [['Leid'], ['schon'], 0, true]);
+  check('never a related meaning: einladen and die Einladung (invite / invitation) are not each other\'s other word',
+    [pick('einladen', 'look').indexOf('Einladung'), pick('Einladung', 'topic').indexOf('einladen')], [-1, -1]);
   check('edits: a swap of two neighbours counts once', [L.edits('lied', 'leid'), L.edits('schule', 'schnee'), L.edits('abc', 'abc')], [1, 2, 0]);
   // fallback: only one kind good → that one; a broad topic gives way to a good look-alike; none → a one-word card
   const fake = function (look, topic, broad) { return { look: look, topic: topic, broad: broad }; };

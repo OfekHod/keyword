@@ -546,7 +546,7 @@
     // in the app the game's box keeps keys to itself (they never reach window): listen there too, once
     keyBox = root.parentNode && root.parentNode !== document.body ? root.parentNode : window;
     keyBox.addEventListener('keydown', onKey);
-    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, times: function () { return tlog; }, fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); }, state: function () { return { id: cur ? cur.c.w.id : '', spell: !!(cur && cur.spell), fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played }; } };
+    if (window.lazyTest) window.lazyGame = { choose: function (up) { choose(up); }, times: function () { return tlog; }, fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); }, state: function () { return { id: cur ? cur.c.w.id : '', spell: !!(cur && cur.spell), two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? cur.c.up : null, card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played }; } };
 
     // The first card rises softly into place.
     showCombo();
