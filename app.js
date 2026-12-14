@@ -4539,6 +4539,7 @@
         data.state = freshState();
         data.state.skill = o[2];
         data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {}; data.ss = {};
+        if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
         data.starter = { done: false, lv: o[2] };   // every level starts with its own round: three steps, or a warm-up
         save();
         over.remove();

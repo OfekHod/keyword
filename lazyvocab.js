@@ -13,7 +13,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const SIZE = 30, LEAVE = 0.15, STEP = 0.05, MINE_MAX = 10;   // the bank: 30 words, at most 10 of the player's own; a word leaves (joins) at 15%
+  const SIZE = 30, LEAVE = 0.15, STEP = 0.05, MINE_MAX = 10, NEAR_EN = 0.34;   // the bank: 30 words, at most 10 of the player's own; a word leaves (joins) at 15%
   const NEW_RIGHT = 0.1, NEW_WRONG = 0;   // a new word's first swipe: right 10%, wrong 0% (no confidence before it)
   const FIRST = { correct: 0.85, almost: 0.4, wrong: 0.1 };   // the first regular card each way of a word that joined: set once
   const LEVELS = { A1: 0, A2: 1, B1: 2, B2: 3, C1: 4, C2: 5 };
@@ -27,7 +27,7 @@
     Object.keys(obj(x.conf)).forEach(function (id) { const v = +x.conf[id]; if (isFinite(v)) conf[id] = Math.min(1, Math.max(0, v)); });
     return {
       list: Array.isArray(x.list) ? x.list.filter(function (id) { return typeof id === 'string'; }) : [],
-      conf: conf, seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR),
+      conf: conf, seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR), lv: typeof x.lv === 'string' ? x.lv : '',
       n: +x.n || 0,                      // swipes ever (the clock of seen)
       bn: +x.bn || 0,                    // regular cards answered since the last bonus card
       due: x.due >= 1 ? +x.due : 10,     // cards until the next one (the first time: 10)
@@ -74,6 +74,12 @@
     // a word in play but not met yet waits for its first card: not here
     const usable = function (id) { const w = byId[id]; return !!w && o.ok(w) && !!o.picOf(id) && !(intro[id] && !(state.shown && state.shown[id])); };
     const pics = {}, inList = {};
+    // the level changed (a new start, another level): the new words not swiped yet go, the bank fills again for the level
+    const lvKey = hasLevels(o.words) ? 'L' + (typeof o.level === 'number' ? o.level : 0) : 'S' + Math.floor(typeof o.skill === 'number' ? o.skill : 1);
+    if (lazy.lv !== lvKey) {
+      lazy.list = lazy.list.filter(function (id) { return intro[id] || id in lazy.conf; });
+      lazy.lv = lvKey;
+    }
     lazy.list = lazy.list.filter(function (id) {
       const p = o.picOf(id);
       if (inList[id] || !usable(id) || confOf(E, state, lazy, id, P) >= LEAVE || pics[p]) return false;
@@ -106,11 +112,19 @@
         if (intro[w.id] || !o.picOf(w.id)) return false;
         return leveled ? levelOf(w) >= lv : E.difficulty(w) >= floor;
       });
+      // a word spelled almost like its English meaning (Training, Interview, Gitarre) teaches little: it waits at the end
+      const nearEn = function (w) {
+        const de = String(w.de || w.id || '').toLowerCase().replace(/^(der|die|das)\s+/, '');
+        return (w.en || []).some(function (m) {
+          const en = E.normEn(m).replace(/^to /, '');
+          return en && E.align(de, en).cost / Math.max(de.length, en.length) <= NEAR_EN;
+        });
+      };
+      // by level: the player's level first, then the next one; within a level at random (not the easiest first)
       const key = function (w) {
-        const d = E.difficulty(w);
-        // by level: the level, then the difficulty from the player's own up (easier ones of the level after them)
-        if (leveled) return (levelOf(w) - lv) * 10 + (d >= floor ? d - floor : 4 + floor - d);
-        return d - floor;
+        const far = nearEn(w) ? 5 : 0;
+        if (leveled) return (levelOf(w) - lv) * 10 + far;
+        return Math.max(0, E.difficulty(w) - floor) * 0.5 + far;
       };
       const ranked = mix(fresh.map(function (w) { return w.id; })).map(function (id) { return { id: id, k: key(byId[id]) }; });
       ranked.sort(function (a, b) { return a.k - b.k; });   // a stable sort: the same key stays shuffled
