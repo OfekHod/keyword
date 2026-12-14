@@ -87,7 +87,7 @@
     '.kwm-book { position: relative; }' +
     '.kwm-book i { position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ff4f6d; border: 2px solid #14283d; display: none; }' +
     '.kwm-book.dot i { display: block; }' +
-    '.kwm-card .kws-page { flex: 1 1 auto; min-height: 70px; overflow-y: auto; margin-bottom: 10px; touch-action: pan-y; }' +
+    '.kwm-card .kws-page { flex: 1 1 auto; min-height: 70px; overflow-y: auto; overflow-x: hidden; margin-bottom: 10px; touch-action: pan-y; }' +
     '.kwm text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }';
   doc.head.appendChild(css);
 

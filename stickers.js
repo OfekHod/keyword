@@ -79,7 +79,7 @@
     '.kws-face { position: relative; width: 100%; aspect-ratio: 1; box-sizing: border-box; border-radius: 13px; overflow: hidden; background: #fff; border: 3px solid #fff; box-shadow: 0 2px 5px rgba(60,40,10,.35), 0 0 0 1px rgba(60,40,10,.08); font-size: 16px; }' +
     '.kws-face img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }' +
     '.kws-face.kws-wo { display: flex; align-items: center; justify-content: center; padding: 4px; color: #fff; background: linear-gradient(150deg, #7b5cff, #3a2a9e); }' +
-    '.kws-face.kws-wo b { display: block; max-width: 100%; text-align: center; line-height: 1.1; font-weight: 900; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgba(0,0,0,.3); }' +
+    '.kws-face.kws-wo b { display: block; max-width: 100%; text-align: center; line-height: 1.1; font-weight: 900; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; text-shadow: 0 1px 0 rgba(0,0,0,.3); }' +
     '.kws-face.kws-g-der { background: linear-gradient(150deg, #5d8dff, #2747b8); } .kws-face.kws-g-die { background: linear-gradient(150deg, #ff7fb8, #c02a72); } .kws-face.kws-g-das { background: linear-gradient(150deg, #3fd3bf, #127a6e); }' +
     '.kws-cap { max-width: 100%; font-size: 12px; line-height: 1.2; font-weight: 700; color: #3b2f1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
     '.kws-cap.kws-g-der { color: #2747b8; } .kws-cap.kws-g-die { color: #b0246a; } .kws-cap.kws-g-das { color: #0f7166; }' +
@@ -113,7 +113,7 @@
     '.kws-leaf h3 { margin: 2px 4px 0; font-size: 20px; line-height: 1.2; color: #3b2f1a; }' +
     '.kws-leaf .kws-lsub { margin: 2px 4px 8px; font-size: 13px; color: #7d6c4c; display: flex; gap: 8px; align-items: center; }' +
     '.kws-leaf .kws-lsub b { color: #3b2f1a; } .kws-leaf .kws-lsub .kws-full { color: #b08419; font-weight: 800; }' +
-    '.kws-leaf .kws-grid { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 4px 10px; align-content: start; touch-action: pan-y; -webkit-overflow-scrolling: touch; }' +
+    '.kws-leaf .kws-grid { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 4px 10px; align-content: start; touch-action: pan-y; -webkit-overflow-scrolling: touch; }' +
     '.kws-bk-nav { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 12px max(10px, env(safe-area-inset-bottom)); }' +
     '.kws-bk-n { min-width: 70px; text-align: center; font-size: 14px; font-weight: 700; color: #d9c49a; font-variant-numeric: tabular-nums; }' +
     '.kws-bk-hint { margin: 0 4px 6px; font-size: 13px; color: #7d6c4c; }' +
@@ -164,7 +164,7 @@
       const b = h('b', '', w.text);
       b.dir = 'auto';
       const n = String(w.text || '').length;
-      b.style.fontSize = (n <= 5 ? 1.3 : n <= 8 ? 1.05 : n <= 12 ? 0.86 : n <= 18 ? 0.72 : 0.62) + 'em';
+      b.style.fontSize = (n <= 4 ? 1.3 : n <= 6 ? 1.02 : n <= 8 ? 0.8 : n <= 12 ? 0.7 : 0.6) + 'em';
       face.appendChild(b);
     };
     if (w.pic) {
@@ -259,19 +259,24 @@
       next.disabled = idx >= N - 1;
     }
     function render() { fillSlot(slots[0], idx - 1); fillSlot(slots[1], idx); fillSlot(slots[2], idx + 1); off = 0; place(); label(); }
-    // the track glides to a place (px), then fn
+    // the track glides to a place (px), then fn: the browser's own animation, ended on a timer (sure to come)
+    const tx = function (v) { return 'translate3d(' + v.toFixed(1) + 'px,0,0)'; };
+    function halt() {   // a glide stopped where it is (a finger caught the page)
+      if (!anim) return;
+      clearTimeout(anim.t);
+      try { const m = new DOMMatrix(getComputedStyle(track).transform); off = m.m41; } catch (e) { /* keep off */ }
+      if (anim.a) anim.a.cancel();
+      anim = null;
+      track.style.transform = tx(off);
+    }
     function glide(to, ms, fn) {
-      if (anim) cancelAnimationFrame(anim.raf);
-      const from = off, t0 = performance.now();
-      if (still || ms <= 0) { off = to; place(); if (fn) fn(); return; }
-      anim = {};
-      const step = function (now) {
-        const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
-        off = from + (to - from) * e;
-        track.style.transform = 'translate3d(' + off.toFixed(1) + 'px,0,0)';
-        if (p < 1) anim.raf = requestAnimationFrame(step); else { anim = null; if (fn) fn(); }
-      };
-      anim.raf = requestAnimationFrame(step);
+      halt();
+      const from = off;
+      off = to;
+      if (still || ms <= 0 || !track.animate) { place(); if (fn) fn(); return; }
+      track.style.transform = tx(to);
+      anim = { a: track.animate([{ transform: tx(from) }, { transform: tx(to) }], { duration: ms, easing: 'cubic-bezier(.2,.75,.3,1)' }) };
+      anim.t = setTimeout(function () { if (anim && anim.a) anim.a.cancel(); anim = null; if (fn) fn(); }, ms);
     }
     function go(dir, ms) {
       const to = idx + dir;
@@ -289,7 +294,7 @@
     let drag = null;
     view.addEventListener('pointerdown', function (e) {
       if (e.button > 0) return;
-      if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+      halt();
       drag = { x: e.clientX, y: e.clientY, off: off, side: null, id: e.pointerId, pts: [{ t: performance.now(), x: e.clientX }] };
     });
     view.addEventListener('pointermove', function (e) {
@@ -325,7 +330,7 @@
     function close() {
       if (closed) return;
       closed = true;
-      if (anim) cancelAnimationFrame(anim.raf);
+      halt();
       root.removeEventListener('resize', size);
       box.remove();
       if (o.onClose) o.onClose();
@@ -363,6 +368,7 @@
     if (!still) ov.appendChild(h('div', 'kws-rays'));
     ov.appendChild(head); ov.appendChild(stage); ov.appendChild(bk); ov.appendChild(skip);
     box.appendChild(ov);
+    Array.prototype.forEach.call(box.querySelectorAll('.kws-mini'), function (m) { m.style.visibility = 'hidden'; });   // the game's corner book: this one takes its place
     const alive = function () { return !over && ov.isConnected && !(o.closed && o.closed()); };
     const a = function (node, frames, opts) { return node.animate ? node.animate(frames, opts) : null; };
     if (!still) a(ov, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
@@ -424,8 +430,9 @@
         frames.push({ transform: 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + (-1 + 24 * u).toFixed(1) + 'deg) scale(' + (1 + (end - 1) * u * u * (3 - 2 * u)).toFixed(3) + ')', opacity: u < 0.86 ? 1 : 1 - (u - 0.86) / 0.14 * 0.85, offset: u });
       }
       flying++;
-      const f = c.st.animate(frames, { duration: fast ? 320 : FLY, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'forwards' });
-      f.onfinish = function () { c.one.remove(); bump(); };
+      const ms = fast ? 320 : FLY;
+      c.st.animate(frames, { duration: ms, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'forwards' });
+      setTimeout(function () { c.one.remove(); bump(); }, ms);
     }
     function bump() {
       flying = Math.max(0, flying - 1);
@@ -451,7 +458,7 @@
       if (cur) clearTimeout(cur.t);
       const out = function () { ov.remove(); if (!(o.closed && o.closed())) done(); };
       const fa = still ? null : a(ov, [{ opacity: 1 }, { opacity: 0 }], { duration: quick ? 160 : 260, easing: 'ease-in', fill: 'forwards' });
-      if (fa) fa.onfinish = out; else out();
+      if (fa) setTimeout(out, quick ? 160 : 260); else out();
     }
     ov.addEventListener('click', function (e) {
       if (e.target === skip) return;
@@ -501,8 +508,8 @@
         const q = k / 10, u = q * q * (3 - 2 * q), x2 = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * cx + u * u * x1, y2 = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * cy + u * u * y1;
         frames.push({ transform: 'translate3d(' + x2.toFixed(1) + 'px,' + y2.toFixed(1) + 'px,0) scale(' + (1 - 0.6 * u).toFixed(3) + ') rotate(' + (-3 + 20 * u).toFixed(1) + 'deg)', opacity: u < 0.9 ? 1 : 0.3, offset: 0.3 + 0.7 * u });
       }
-      const f = st.animate(frames, { duration: 1100, easing: 'linear', fill: 'forwards' });
-      f.onfinish = function () { st.remove(); tick(); };
+      st.animate(frames, { duration: 1100, easing: 'linear', fill: 'forwards' });
+      setTimeout(function () { st.remove(); tick(); }, 1100);
     }, o.delay === undefined ? 950 : o.delay);
   }
 
