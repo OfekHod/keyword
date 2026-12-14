@@ -996,6 +996,19 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('an answer that was not clean does not master it yet', E.isMastered(st, 'Haus', P2), false);
 })();
 
+// ---- group rounds, twice as fast: one right answer (or an "almost") per card, and only German → English counts
+(function () {
+  check('a card is done for the round by a right answer or an "almost", never by a wrong one or a practice retype',
+    [E.groupHit('correct'), E.groupHit('almost'), E.groupHit('wrong'), E.groupHit('correct', true), E.groupHit('almost', true)], [true, true, false, false, false]);
+  const t = 0.55, cards = [{ id: 'a', dir: 'd2e', v: t }, { id: 'a', dir: 'e2d', v: 0 }, { id: 'b', dir: 'd2e', v: t }, { id: 'b', dir: 'e2d', v: 0 }];
+  check('only German → English counts: one right meaning per word is 100%, English → German left at 0',
+    [E.groupProgress(cards, t), E.groupCounts(cards[1]), E.groupCounts(cards[0])], [1, false, true]);
+  check('half the meanings done: 50%, whatever the other way shows', E.groupProgress([{ dir: 'd2e', v: t }, { dir: 'e2d', v: t }, { dir: 'd2e', v: 0 }, { dir: 'e2d', v: t }], t), 0.5);
+  check('the beginner\'s steps keep both ways', [E.groupProgress(cards, t, true), E.groupCounts(cards[1], true)], [0.5, true]);
+  check('sentence parts (all e2d) and tense forms (no direction) still count',
+    [E.groupCounts({ id: 'ss0', ss: '0', part: 'tile', dir: 'e2d' }), E.groupCounts({ i: 3, v: 0 }), E.groupProgress([{ i: 0, v: t }, { i: 1, v: 0 }], t)], [true, true, 0.5]);
+})();
+
 check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED.wave1, SHIPPED.wave2, SHIPPED.wave3, SHIPPED.waveThreshold, SHIPPED.expansionThreshold, SHIPPED.wordsPerExpansion, SHIPPED.maxLearning, SHIPPED.cooldown], [8, 4, 4, 0.4, 0.45, 4, 25, 5]);
 (function () {   // a fresh start with the shipped numbers: 16 words chosen, 8 shown
   const st = E.newState(), got = E.expandIfReady(st, WORDS, Object.assign({}, SHIPPED, { byDifficulty: 0 }), Math.random);

@@ -1298,7 +1298,24 @@
     };
   }
 
+  // ---- group rounds (app.js groupInfo): when a card is done for the round, and which cards count toward its 100%.
+  // Not part of the confidence maths: a card done for the round keeps its own confidence.
+  // One answer right in the round is enough, also after misses, and an "almost" too (a near miss, a second try, a hint).
+  // A practice retype never counts.
+  function groupHit(grade, practice) { return !practice && (grade === 'correct' || grade === 'almost'); }
+  // Only German → English (d2e) counts toward a word group's 100%: the other way may still come, it never holds the group up.
+  // Sentence parts and tense forms always count. The beginner's steps (starter) keep both ways: they meet each word from English first.
+  function groupCounts(c, starter) { return !!starter || c.ss !== undefined || c.dir !== 'e2d'; }
+  // How far a group is (0..1): its counted cards, each up to the target t
+  function groupProgress(cards, t, starter) {
+    let use = cards.filter(function (c) { return groupCounts(c, starter); });
+    if (!use.length) use = cards;
+    if (!use.length) return 0;
+    return use.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / use.length;
+  }
+
   return {
+    groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,

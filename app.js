@@ -1081,7 +1081,7 @@
       else $('gbFill').style.width = gw + '%';
       bar.classList.toggle('full', g.progress >= 1);
       const open = groupOpenCards(g).length;
-      $('gbNote').textContent = (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
+      $('gbNote').textContent = (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.filter(function (c) { return !c.side; }).length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
       return;
     }
     const l = lights(s);
@@ -1808,7 +1808,8 @@
     const hf = Math.max(0, keyed ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
     const round = activeGroup();
     let roundDone = false, rankWas = '';
-    if (round && round.kind !== 'verb' && r.grade === 'correct' && !current.second && !current.hint && !keyed && !current.practice) {
+    // one answer right in the round (also after misses, also an "almost") marks the card done for the round (E.groupHit)
+    if (round && round.kind !== 'verb' && E.groupHit(r.grade, current.practice)) {
       const gk = round.key;
       ((data.gclean || (data.gclean = {}))[gk] || (data.gclean[gk] = {}))[word.id + '|' + dir] = true;
     }
@@ -3398,6 +3399,55 @@
     save();
     openGame('lazy', { bonus: true });
   }
+  // ---- the daily lagoon: the first time the game opens each day (per course, local date), "1-minute lagoon to start?".
+  // Yes opens the Lazy Lagoon like the bonus card does; Not now leaves it for the day. Never over the beginner's steps,
+  // the first-minute tips or the level question, and only when the lagoon has words to play.
+  const LAGOON_DAY = 'keyword.lagoonDay.' + CO.id;
+  function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dailyLagoonDue() {
+    let seen = null;
+    try { seen = localStorage.getItem(LAGOON_DAY); } catch (e) { return false; }
+    if (seen === today()) return false;
+    if (!LZ || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.needStart || gameOn || preview || anyDialogOpen()) return false;
+    if (window.KW_QUIET || document.querySelector('.kw-intro, .kw-intro-full, .kw-level, .round-end, .kwg')) return false;   // the tips, the level question, a summary screen or a game is up
+    if (!(data.state.q > 1)) return false;   // a new game: the level question comes first
+    return lazyList().length >= 2;
+  }
+  function dailyLagoon() {
+    if (!dailyLagoonDue()) return false;
+    try { localStorage.setItem(LAGOON_DAY, today()); } catch (e) { /* storage unavailable */ }
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p');
+    over.className = 'round-end kw-level kw-lagoon';
+    over.setAttribute('role', 'dialog');
+    box.className = 're-box';
+    h.textContent = '🏝️ ' + T('1-minute lagoon to start?');
+    sub.className = 're-sub';
+    sub.textContent = T('Lazy Lagoon · quick swipes · new words');
+    const row = el('div', 're-row'), yes = el('button', '', T('Yes')), later = el('button', 'quiet', T('Not now'));
+    yes.type = later.type = 'button';
+    const close = function (play) {
+      if (!over.parentNode) return;
+      over.remove();
+      window.removeEventListener('keydown', keys, true);
+      if (play) { LZ.taken(data.lazy); save(); openGame('lazy', { bonus: true }); }   // as from the bonus card: it ends back on the cards
+      else focusAnswer();
+    };
+    const keys = function (e) {   // Enter: yes, Escape: not now; no key reaches the card behind
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === 'Enter') close(true); else if (e.key === 'Escape') close(false);
+    };
+    yes.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
+    later.addEventListener('click', function (e) { e.stopPropagation(); close(false); });
+    row.appendChild(yes); row.appendChild(later);
+    box.appendChild(h); box.appendChild(sub); box.appendChild(row);
+    over.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    window.addEventListener('keydown', keys, true);
+    document.body.appendChild(over);
+    return true;
+  }
+  window.kwDailyLagoon = dailyLagoon;   // for tests
   // The lagoon, up to date (lazyvocab.js): its words to play now, all with a lagoon picture (lazyPicFor); new words come in at
   // the level: A1 or A2 (German), else the skill; the player's own words whose meaning is a stranger come in too
   function lazyList() {
@@ -3713,7 +3763,7 @@
   function ssDone(gid, i, part) { const p = ssPart(gid, i, part); return p.r >= (p.m ? 2 : 1); }
   // One group as the game handles it: its cards with what each is worth.
   function groupInfo(kind, id) {
-    const t = groupTarget(kind);
+    const t = groupTarget(kind), starter = kind !== 'verb' && /^starter/.test(id);   // the beginner's steps: both ways count
     let cards = [], title = '', size = '', words = [id];
     if (kind === 'verb') {
       const vp = vsplit(id);
@@ -3731,7 +3781,9 @@
         (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
           const c = E.card(data.state, w, d), clean = !!(data.gclean && data.gclean[kind + ':' + id] && data.gclean[kind + ':' + id][w + '|' + d]);
           const again = data.group && data.group.replay && data.group.id === id;   // a step played again: each card counts once answered right in this round
-          cards.push({ id: w, dir: d, v: again ? (data.group.got && data.group.got[w + '|' + d] ? t : 0) : Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) });   // right at once in the round, with no help: done for the round (like a tense form)
+          const card = { id: w, dir: d, v: again ? (data.group.got && data.group.got[w + '|' + d] ? t : 0) : Math.max(c ? E.conf(c, data.params) : 0, clean ? t : 0) };   // right once in the round (an "almost" too): done for the round
+          if (!E.groupCounts(card, starter)) card.side = true;   // English → German: may come, never holds the group up (E.groupCounts)
+          cards.push(card);
         });
       });
       if (g.sents) g.sents.forEach(function (sent, i) {   // a beginner's sentences: built from tiles, then (from step 4) understood by ear; never typed in a group
@@ -3743,12 +3795,12 @@
       title = g.name;
       size = T('{n} words', { n: words.length }) + (g.sents ? T(' · {n} sentences', { n: g.sents.length }) : '');
     }
-    const progress = cards.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / cards.length;
+    const progress = E.groupProgress(cards, t, starter);   // side cards (marked above) left out
     return { kind: kind, id: id, key: kind + ':' + id, title: title, size: size, cards: cards, progress: progress, words: words };
   }
   function groupOpenCards(info) {
     const t = groupTarget(info.kind), fresh = groupInfo(info.kind, info.id);
-    return fresh ? fresh.cards.filter(function (c) { return c.v < t; }) : [];
+    return fresh ? fresh.cards.filter(function (c) { return c.v < t && !c.side; }) : [];   // a side card (English → German) never holds a group up
   }
   // ---- a group's opening: its words sorted into boxes named by their meanings (the tense board: drag, or tap then tap); no score
   function showMatch(info, ids, part) {   // ids: the words of this board (a wave), part: ' · match 1/2'
@@ -5122,7 +5174,7 @@
       preview.cards.forEach(function (c, n) { const it = verbItem(vsplit(preview.id).v, c.i); add(n, '', it.show, it.kind, c.v); });
     } else {
       preview.words.forEach(function (id, n) {
-        const w = byId[id], vs = preview.cards.filter(function (c) { return c.id === id; }).map(function (c) { return c.v; });
+        const w = byId[id], vs = preview.cards.filter(function (c) { return c.id === id && !c.side; }).map(function (c) { return c.v; });   // what counts: German → English
         add(n, iconOf(id), E.display(w), meanings(w), Math.min.apply(null, vs), gCls(w));
       });
     }
@@ -5433,7 +5485,7 @@
   function waveLater(info) { const w1 = data.group.w1 || []; return info.words.filter(function (id) { return w1.indexOf(id) < 0; }); }
   // the second board is due: the group's word cards ~30% done, or nothing left of the first wave
   function waveTwo(info, t) {
-    const w1 = data.group.w1 || [], wc = info.cards.filter(function (c) { return c.ss === undefined; });
+    const w1 = data.group.w1 || [], wc = info.cards.filter(function (c) { return c.ss === undefined && !c.side; });
     const done = wc.reduce(function (s, c) { return s + Math.min(c.v, t) / t; }, 0) / Math.max(1, wc.length);
     return done >= 0.3 || !wc.some(function (c) { return c.v < t && w1.indexOf(c.id) >= 0; });
   }
@@ -5442,7 +5494,7 @@
     if (!info) return false;
     if (info.kind === 'verb') { (data.vmix || (data.vmix = {}))[info.id] = true; data.group = null; save(); return false; }   // tenses are never a round of their own now
     const t = groupTarget(info.kind);
-    let open = info.cards.filter(function (c) { return c.v < t; });
+    let open = info.cards.filter(function (c) { return c.v < t && !c.side; });
     if (!open.length) {
       data.groupDone[info.key] = true;
       const at = data.group && data.group.at;
@@ -5517,6 +5569,9 @@
     }
     const last = data.group.last, same = function (c) { return (info.kind === 'verb' ? c.i : c.id) === last; };
     if (open.some(function (c) { return !same(c); })) open = open.filter(function (c) { return !same(c); });
+    // now and then (one card in five) the other way round: English → German of a word already done German → English. It does not count.
+    const side = info.cards.filter(function (c) { return c.side && c.v < t && !same(c) && info.cards.some(function (d) { return d.id === c.id && !d.side && d.v >= t; }); });
+    if (side.length && Math.random() < 0.2) open = side;
     if (inStarter()) {   // a beginner meets each word from English first: with the letters lit, it can be worked out
       const seen = data.group.seen || (data.group.seen = {}), first = open.filter(function (c) { return c.dir === 'e2d' || seen[c.id]; });
       if (first.length) open = first;
@@ -5637,10 +5692,9 @@
     if (!practice && it.verb) {   // a form of a verb group: its own confidence moves
       const list = verbConf(it.verb.id), p = data.params, was = list[it.verb.i];
       const vm = data.vmiss || (data.vmiss = {}), missed = vm[it.verb.id] || (vm[it.verb.id] = {});
-      const clean = right && !secondTry && !current.hint && !current.keyHelp && !missed[it.verb.i];
-      if (!right || secondTry || current.hint) missed[it.verb.i] = 1;   // a form that was missed once earns its way up step by step
-      // right at once and never missed: this form is done after one answer
-      list[it.verb.i] = clean ? Math.max(was, groupTarget('verb')) : right ? was + p.gain * (secondTry ? p.almostFactor : 1) * (1 - was) : was * p.wrongFactor;
+      if (!right || secondTry || current.hint) missed[it.verb.i] = 1;   // (kept: which forms were missed)
+      // right once, also after misses, on the second try or with the hint (like a word group's card, E.groupHit): this form is done
+      list[it.verb.i] = right ? Math.max(was, groupTarget('verb'), was + p.gain * (secondTry ? p.almostFactor : 1) * (1 - was)) : was * p.wrongFactor;
       verbNote = 'This form ' + pct(was) + ' → ' + pct(list[it.verb.i]);
       const round = activeGroup();
       roundDone = !!round && !groupOpenCards(round).length;
@@ -7988,4 +8042,7 @@
   loadVoices();
   if (synth) synth.addEventListener('voiceschanged', loadVoices);
   next();
+  // the daily lagoon: once the page (and its games) are loaded, and when the app comes back on a new day
+  window.addEventListener('load', function () { setTimeout(dailyLagoon, 700); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(dailyLagoon, 700); });
 })();
