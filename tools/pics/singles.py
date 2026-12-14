@@ -1,18 +1,25 @@
 # Makes pics/s/<concept>.webp (512x341, at most 35 KB each) and the KW_SINGLES list in pics.js
 # from the single-word pictures and their manifest.
 # usage: python tools/pics/singles.py <folder with the pictures> [manifest, default <folder>/singles.json]
+#        python tools/pics/singles.py --lazy <folder> [manifest, default <folder>/lazy.json]
+#   --lazy: the looser pictures only the Lazy Lagoon uses: pics/s/l_<concept>.webp and the KW_LAZY_SINGLES list.
+# "same_image_as": <other concept> reuses that concept's picture.
 # The manifest: {"coffee": {"en": ["coffee"], "kind": "thing", "step": 2, "file": "S_coffee.jpg"}, ...}
 # "file" is optional: else <concept>.jpg/.png/.webp is used, or S_<concept> / D_<concept> (in that order).
 # A concept without a picture is left out (and said so).
 import sys, os, io, json
 from PIL import Image
-src = sys.argv[1]
-man = sys.argv[2] if len(sys.argv) > 2 else os.path.join(src, 'singles.json')
+args = sys.argv[1:]
+lazy = args[:1] == ['--lazy']
+if lazy: args = args[1:]
+src = args[0]
+man = args[1] if len(args) > 1 else os.path.join(src, 'lazy.json' if lazy else 'singles.json')
 here = os.path.dirname(os.path.abspath(__file__)); repo = os.path.dirname(os.path.dirname(here))
 out = os.path.join(repo, 'pics', 's'); os.makedirs(out, exist_ok=True)
 data = json.load(open(man, encoding='utf-8'))
 W, H = 512, 341
 def find(c, e):
+    if e.get('same_image_as'): c = e['same_image_as']
     names = [e['file']] if e.get('file') else [p + c + x for p in ('', 'S_', 'D_') for x in ('.jpg', '.png', '.webp', '.jpeg')]
     for n in names:
         if os.path.exists(os.path.join(src, n)): return os.path.join(src, n)
@@ -28,7 +35,7 @@ for c in sorted(data):
     for q in range(86, 20, -4):
         b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6)
         if b.tell() <= 35 * 1024: break
-    name = c.replace(' ', '_')
+    name = ('l_' if lazy else '') + c.replace(' ', '_')
     open(os.path.join(out, name + '.webp'), 'wb').write(b.getvalue())
     print(name, q, b.tell())
     kind = 'action' if e.get('kind') in ('action', 'verb', 'doing') else 'thing'
@@ -37,8 +44,8 @@ for c in sorted(data):
     done.append("    { f: %s, en: %s, kind: '%s'%s }" % (json.dumps(name), json.dumps(en, ensure_ascii=False), kind, ", step: %d" % e['step'] if isinstance(e.get('step'), int) else ''))
 p = os.path.join(repo, 'pics.js')
 js = open(p, encoding='utf-8').read()
-a, z = '// <singles>', '// </singles>'
-block = a + '\n  const KW_SINGLES = [\n' + ',\n'.join(done) + '\n  ];\n  ' + z
+a, z = ('// <lazysingles>', '// </lazysingles>') if lazy else ('// <singles>', '// </singles>')
+block = a + '\n  const ' + ('KW_LAZY_SINGLES' if lazy else 'KW_SINGLES') + ' = [\n' + ',\n'.join(done) + '\n  ];\n  ' + z
 js = js[:js.index(a)] + block + js[js.index(z) + len(z):]
 open(p, 'w', encoding='utf-8', newline='\n').write(js)
 print(len(done), 'single pictures')

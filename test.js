@@ -1165,9 +1165,9 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   LZ.counted(bz);
   const at10 = LZ.due(bz);
   LZ.taken(bz, rng);
-  // the lagoon's pictures: a single picture or a scene, by any meaning of the word (about 500 German words)
+  // the lagoon's pictures: a single picture or a scene, by any meaning of the word (about 780 German words with the lazy pictures)
   const PX = require('./pics.js'), lm = PX.lazyMap(DE), n = Object.keys(lm).length;
-  check('German words with a picture for the lagoon: about 500 (single or scene)', [n > 450, n < 700, Object.keys(lm).filter(function (id) { return lm[id].single; }).length > 200], [true, true, true]);
+  check('German words with a picture for the lagoon: about 780 (single, lazy or scene)', [n > 700, n < 1200, Object.keys(lm).filter(function (id) { return lm[id].single; }).length > 200], [true, true, true]);
   check('bonus card: due at the 10th card, then in 10 to 30', [before, at10, bz.bn, bz.due >= 10 && bz.due <= 30], [false, true, 0, true]);
 })();
 
