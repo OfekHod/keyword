@@ -55,5 +55,12 @@
   A('Question words', 'wieso=how come|why; wessen=whose; womit=with what|what with');
   list.forEach(function (w) { if (w.topic === 'A2 · Linking words' || w.topic === 'A2 · Question words') { w.core = true; w.early = true; } });
 
+  // Words spelled almost like their English meaning (Pizza, Training, Interview): easy for a learner whatever list they
+  // come from, so they are A1 here and in play in the normal mode like the A1 words (found by engine.align, at most 34% apart).
+  const LIKE_EN = ["Figur", "trank", "packen", "hängen", "fallen", "parken", "backen", "surfen", "planen", "organisieren", "aktiv", "blond", "dumm", "intelligent", "nervös", "reich", "fit", "fantastisch", "frisch", "hart", "modern", "privat", "romantisch", "rund", "scharf", "stressig", "super", "online", "direkt", "total", "windig", "vorwärts", "Tablette", "Kosmetik", "Parfüm", "Stress", "Mineralwasser", "Hamburger", "Pizza", "Portion", "Schokolade", "Rest", "Keller", "Garage", "Kalender", "Apparat", "Rose", "Ring", "Rucksack", "Jeans", "E-Book", "Tablet", "Passwort", "Homepage", "Webseite", "Link", "Mailbox", "Kamera", "Programm", "Artikel", "Titel", "Interview", "Poster", "Festival", "Konzert", "Instrument", "Band", "Star", "Fan", "Club", "Quiz", "Zirkus", "Zoo", "Ski", "Tennis", "Basketball", "Volleyball", "Team", "Training", "Motor", "Wagen", "Tour", "Landschaft", "Cafeteria", "Kredit", "Projekt", "Produkt", "Qualität", "Service", "Workshop", "Babysitter", "Partnerin", "Person", "Kontakt", "Interesse", "Tipp", "Kultur", "Situation"];
+  const likeEn = {};
+  LIKE_EN.forEach(function (id) { likeEn[id] = true; });
+  list.forEach(function (w) { if (likeEn[w.id] && w.a2new) { w.lvl = 'A1'; w.a2new = false; w.likeEn = true; } });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = list;
 })(typeof self !== 'undefined' ? self : this);

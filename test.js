@@ -1064,7 +1064,7 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   let s = E.newState(), lz = LZ.clean();
   LZ.build(s, lz, opts(DE, 1, 2));
   check('lazy list: 30 words, all A2 or above for an A2 player', [lz.list.length, lz.list.every(function (id) { return lv(by[id]) >= 1; })], [30, true]);
-  check('lazy list: words spelled like their English meaning wait (no Training, Interview, Gitarre, Schokolade first)', ['Training', 'Interview', 'Gitarre', 'Schokolade', 'Cafeteria'].filter(function (id) { return lz.list.indexOf(id) >= 0; }), []);
+  check('lazy list: words spelled like their English meaning wait (no Training, Interview, Pizza, Schokolade first)', ['Training', 'Interview', 'Pizza', 'Schokolade', 'Cafeteria'].filter(function (id) { return lz.list.indexOf(id) >= 0; }), []);
   const lvWas = lz.list.slice();
   LZ.build(s, lz, opts(DE, 0, 1));
   check('lazy list: another level, the unswiped new words make room for that level', [lz.list.filter(function (id) { return lvWas.indexOf(id) >= 0; }).length, lz.list.every(function (id) { return lv(by[id]) === 0; })], [0, true]);
