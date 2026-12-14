@@ -29,6 +29,7 @@
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   const E = window.Engine, BASE = window.WORDS;
   const LZ = window.KW_LAZY;   // the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
+  const LG = FL === 'de' ? window.KW_LAZYGRAM : null;   // the lagoon's grammar cards (lazygram.js): German only
   // The first words of the course (core.js): level 0. Abstract words a beginner cannot picture: level 2 at least.
   (function () {
     const core = (window.KW_CORE || {})[CO.id || 'de'];
@@ -4922,6 +4923,62 @@
     '@keyframes kwgWiggle { 25% { transform: rotate(-5deg) scale(1.08); } 75% { transform: rotate(5deg) scale(1.08); } }' +
     '@keyframes kwgBit { from { transform: translate(-50%, -50%) rotate(0); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)); opacity: 0; } }' +
     '@media (prefers-reduced-motion: reduce) { .kwg-panel, .kwg-best, .kwg-end { animation: none; } .kwg-bit { display: none; } }';
+  // ---- the lagoon's grammar cards (lazygram.js): der/die/das doors, one or many, yesterday/now/tomorrow, who is doing it.
+  // Only words the player knows (lagoon confidence 55%+, as the listening cards; a word only in the main vocabulary: its
+  // meaning side). Each grammar item has its own confidence (data.lazy.gram): the word's own never moves.
+  let gramTb = null, gramTbOf = null;
+  function gramTables() {
+    if (gramTbOf !== WORDS) { gramTbOf = WORDS; gramTb = LG.tables(WORDS, GRAMMAR, VERBS); }
+    return gramTb;
+  }
+  function gramKnown(id) {
+    const v = LZ.confOf(E, data.state, data.lazy, id, data.params);
+    if (v !== null) return v;
+    if (!LZ.isMain(data.state, id)) return null;
+    const c = E.card(data.state, id, 'd2e');
+    return c ? E.conf(c, data.params) : null;
+  }
+  function gramPic(id) { const p = lazyPicFor(id); return p && p.kind === 'single' ? p : null; }   // the doors and the pile: a picture of the thing itself
+  // Every grammar item the player may get now
+  function gramKeys() {
+    if (!LG || !LZ || !data.lazy || !data.lazy.gram) return [];
+    const tb = gramTables(), seen = {}, out = [];
+    data.lazy.list.concat(data.state.introduced).forEach(function (id) {
+      if (seen[id]) return;
+      seen[id] = true;
+      const w = byId[id];
+      if (!w || w.fn || data.ignored[id] || !LG.eligible(gramKnown(id))) return;
+      LG.itemsOf(id, w, tb, !!gramPic(id)).forEach(function (k) { out.push(k); });
+    });
+    const force = window.kwGramForce;   // tests: only this kind ('art', 'pl', 'tense', 'person')
+    return force ? out.filter(function (k) { return LG.parse(k).kind === force; }) : out;
+  }
+  window.kwGramKeys = gramKeys;   // for tests
+  window.kwGramConf = function (key) { return LG ? LG.confOf(E, data.lazy.gram, key, LZ.lagoonParams(data.params)) : null; };   // for tests
+  // One grammar card for the game: { id, text, pic, gram: lazygram card + what the game shows }
+  function gramItem(key) {
+    const k = LG.parse(key), w = byId[k.id], g = w && LG.card(key, w, gramTables());
+    if (!g) return null;
+    const p = gramPic(k.id);
+    const item = { id: k.id, text: '', en: picMeaning(w), pic: p ? p.src : null, cls: '', gram: g };
+    if (g.kind === 'art') item.text = g.bare;
+    else if (g.kind === 'pl') {
+      g.isMany = Math.random() < 0.5;
+      g.text = g.isMany ? g.many : g.one;
+      g.listen = Math.random() < (typeof window.lazyListen === 'number' ? window.lazyListen : 1 / 3);   // a listening card: only heard
+      item.text = g.text;
+    } else item.text = g.form;
+    if ((g.kind === 'art' || g.kind === 'pl') && !item.pic) return null;
+    item.conf = LG.confOf(E, data.lazy.gram, key, LZ.lagoonParams(data.params));
+    return item;
+  }
+  // The online voice (or the device's) for a text with no recording (a plural: "die Äpfel")
+  function freeSay(text) {
+    if (data.muted || window.KW_QUIET) return Promise.resolve(false);
+    if (navigator.onLine === false) return speakAsync(text, 'de');
+    return playUrl(liveUrl(text, FL), text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+  }
+
   // The host of one game: everything a game may use of the app
   window.KW_GAME_HOST = function (key) {
     if (!document.getElementById('kwgCss')) { const st = el('style'); st.id = 'kwgCss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
@@ -4947,6 +5004,18 @@
           afterFx(function () {
             if (host.closed) { res(false); return; }
             Promise.race([wordSay(w), wait(5000)]).then(res, function () { res(false); });
+          });
+        }).then(function (v) { s.done = true; return v; });
+      },
+      // A text said (the grammar cards): verb: a verb form with its person ("du spielst", its recording); else a plural
+      sayText: function (text, verb) {
+        if (!text || host.closed) return Promise.resolve(false);
+        const s = saying = { at: Date.now(), done: false };
+        return new Promise(function (res) {
+          afterFx(function () {
+            if (host.closed) { res(false); return; }
+            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? formSay({ verb: true, de: text }) : freeSay(text);
+            Promise.race([p, wait(5000)]).then(res, function () { res(false); });
           });
         }).then(function (v) { s.done = true; return v; });
       },
@@ -5008,9 +5077,30 @@
       round = LZ.newRound();
       lazyList();
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
+      let gramLast = false;
+      const gramRecent = [];
       host.lazy = {
+        // A grammar answer: its own item's confidence (the word's never moves). Returns { before, after }.
+        gram: function (key, ok) {
+          if (host.closed || !LG) return null;
+          const r = LG.answer(E, data.lazy.gram, key, !!ok, LZ.lagoonParams(data.params));
+          save();
+          return r;
+        },
         next: function (o) {   // o.known: a two-word card comes, a word the player knows (with another real word to pair) if there is one;
           // o.four: a 4-way card may come (combo 8): a word the player knows, with the 3 other pictures (item.four)
+          // Now and then a grammar card (one in four when one fits, never two in a row), weighted toward the weak items
+          const share = typeof window.kwGramShare === 'number' ? window.kwGramShare : LG ? LG.SHARE : 0;
+          if (LG && !gramLast && Math.random() < share) {
+            const keys = gramKeys();
+            for (let t = 0; t < 3 && keys.length; t++) {
+              const gk = LG.pick(E, data.lazy.gram, keys, LZ.lagoonParams(data.params), gramRecent);
+              const gi = gk && gramItem(gk);
+              if (gi) { gramLast = true; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
+              keys.splice(keys.indexOf(gk), 1);
+            }
+          }
+          gramLast = false;
           const prefer = o && o.four ? { known: true } : o && o.known ? { known: true, ok: function (id) { return !!byId[id] && hasDecoy(id); } } : null;
           lazyList();   // new words come in as the lagoon's weak words climb
           const id = LZ.next(E, data.state, data.lazy, round, data.params, null, prefer);
