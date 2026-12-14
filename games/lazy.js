@@ -4,7 +4,7 @@
   const ROUND_MS = 60000;   // a round lasts one minute: as many swipes as fit in it
   const WARM_MS = 10000;    // the last seconds: the timer turns warm and pulses
   const STARS_3 = 25, STARS_2 = 16, STARS_1 = 8;   // right swipes for 3, 2, 1 stars
-  const SPELL_AT = 5;       // a combo of 5: the cards ask for the spelling (the picture in the middle, two spellings), until a miss
+  const TWO_AT = 5;         // a combo of 5: two real words on the card (the right one and a look-alike or a word of its topic), until a miss
   const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
 
@@ -155,7 +155,7 @@
     function cardAt(i) {
       if (!feed) { while (i >= deck.length) deck = deck.concat(makeDeck(words)); return deck[i]; }   // no list: the deck goes on and on
       if (i in deck) return deck[i] || null;
-      const w = feed.next({ known: streak + 1 >= SPELL_AT });   // spelling cards ahead: a word the player already knows
+      const w = feed.next({ known: streak + 1 >= TWO_AT });   // two-word cards ahead: a word the player already knows
       if (!w || !w.pic) { deck[i] = null; return null; }
       // the wrong picture never shows the word (none of its meanings in it: a scene shows many things); another topic if there is one
       let others = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
@@ -292,12 +292,12 @@
       while (fs > 16 && word.scrollWidth > card.clientWidth - 30) { fs -= 2; word.style.fontSize = fs + 'px'; }
       return card;
     }
-    // One set: picture above, the word card, picture below. From a combo of 5 (a word with a near-miss): a spelling card,
-    // two chips in the middle, the word spelled right and spelled wrong; only the right one goes to its picture.
+    // One set: picture above, the word card, picture below. From a combo of 5 (a word with another real word to pair):
+    // two chips in the middle, the word and another real word (a look-alike or one of its topic); only the right one goes to its picture.
     let spellWas = false;
     function makeSet(i) {
       const c = cardAt(i);
-      const spell = streak >= SPELL_AT && !!c.w.spell;
+      const spell = streak >= TWO_AT && !!c.w.decoy;
       const set = mover(el('div', 'lazy-set', stage));
       set.m.o = 0; paint(set);
       const pu = makePic(set, c.up ? c.w : c.wrong);
@@ -306,21 +306,21 @@
       pd.tag.classList.add('top');
       let card, fake = null;
       if (spell) {
-        const first = Math.random() < 0.5;   // the right spelling above or below the wrong one
-        if (!first) fake = chip(mid, c.w.spell, c.w, 'lazy-fake');
+        const first = Math.random() < 0.5;   // the right word above or below the other one
+        if (!first) fake = chip(mid, c.w.decoy.text, c.w.decoy, 'lazy-fake');
         card = chip(mid, c.w.text, c.w, '');
-        if (first) fake = chip(mid, c.w.spell, c.w, 'lazy-fake');
+        if (first) fake = chip(mid, c.w.decoy.text, c.w.decoy, 'lazy-fake');
       } else {
         card = chip(mid, c.w.text, c.w, '');
         el('div', 'lazy-hint up', card).textContent = '⌃';
         el('div', 'lazy-hint dn', card).textContent = '⌄';
       }
-      if (spell && !spellWas) toast('✍️ ' + T('Spelling!'));
+      if (spell && !spellWas) toast('👀 ' + T('Look closely!'));
       spellWas = spell;
       return { el: set, pu: pu, pd: pd, card: card, fake: fake, no: card.firstChild, c: c, i: i, spell: spell };
     }
-    // The wrong spelling touched: it shakes red and stays, and the combo is lost (the next card has one word again);
-    // the card waits for the right spelling, whose right swipe still counts (without a combo bonus)
+    // The other word touched: it shakes red and stays, and the combo is lost (the next card has one word again);
+    // the card waits for the right word, whose right swipe still counts (without a combo bonus)
     function fakeNo() {
       const f = cur.fake, no = f.firstChild;
       if (f.shaking) return;
@@ -329,7 +329,7 @@
       if (streak) { streak = 0; showCombo(); }
       tween(still ? 200 : 480, function (p, lin) { f.m.x = still ? 0 : 10 * Math.sin(lin * Math.PI * 4) * (1 - lin); paint(f); fade(no, Math.sin(Math.PI * lin)); }, function () { f.shaking = false; }, EASE.line);
     }
-    // A short word on top (the spelling cards begin): it pops in, stays a moment and fades
+    // A short word on top (the two-word cards begin): it pops in, stays a moment and fades
     function toast(text) {
       const n = mover(el('div', 'lazy-toast', wrap));
       n.textContent = text;
@@ -419,7 +419,7 @@
       played++;
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
       const ps0 = pic.m.s, os0 = other.m.s, oo0 = other.m.o, a0 = +pic.aim.style.opacity || 0;
-      if (cur.fake) { const f = cur.fake; tween(260, function (p) { f.m.o = 1 - 0.7 * p; paint(f); }, null, EASE.out); }   // the wrong spelling steps back
+      if (cur.fake) { const f = cur.fake; tween(260, function (p) { f.m.o = 1 - 0.7 * p; paint(f); }, null, EASE.out); }   // the other word steps back
       if (up === c.up) {
         right++; streak++; best = Math.max(best, streak);
         score += 10 + 2 * Math.min(streak - 1, 10);
@@ -499,7 +499,7 @@
     }
     function onDown(e) {
       if (busy || !cur || drag || (e.button !== undefined && e.button > 0)) return;
-      if (cur.fake && cur.fake.contains(e.target)) { fakeNo(); return; }   // the wrong spelling does not move
+      if (cur.fake && cur.fake.contains(e.target)) { fakeNo(); return; }   // the other word does not move
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
       const now = clock();
       // Grabbing a card that is still springing back starts from where it is.

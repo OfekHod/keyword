@@ -4743,18 +4743,15 @@
     return { src: 'pics/' + f + '.webp', kind: 'scene', f: f };
   }
   window.kwLazyPicFor = lazyPicFor;   // for tests
-  // A word spelled wrong in a way worth remembering (spellmiss.js), never another word of the course
-  let spellRealOf = null, spellReal = {};
-  function spellMiss(text) {
-    if (!window.KW_SPELL) return '';
-    if (spellRealOf !== WORDS) {
-      spellRealOf = WORDS;
-      const all = [];
-      WORDS.forEach(function (w) { all.push(E.display(w), w.de); (w.deAlt || []).forEach(function (a) { all.push(a); }); });
-      spellReal = window.KW_SPELL.realOf(all);
-    }
-    return window.KW_SPELL.miss(text, CO.id || 'de', spellReal);
+  // The other real word of the lagoon's two-word cards (lazyvocab.js decoys: a look-alike or a word of the same topic),
+  // its candidates worked out once per word
+  let decoyOf = null, decoyC = {};
+  function decoyCands(id) {
+    if (decoyOf !== WORDS) { decoyOf = WORDS; decoyC = {}; }
+    if (!(id in decoyC)) decoyC[id] = LZ && byId[id] ? LZ.decoys(E, byId[id], WORDS.filter(function (w) { return !data.ignored[w.id]; })) : null;
+    return decoyC[id];
   }
+  function hasDecoy(id) { const c = decoyCands(id); return !!c && (c.look.length > 0 || c.topic.length > 0); }
   function gameItem(id, lazy) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor)
     const w = byId[id], p = lazy ? null : singleTags()[id];
     if (!w) return null;
@@ -4766,7 +4763,8 @@
       out.shows = lp && window.KW_PIC_SHOWS ? window.KW_PIC_SHOWS(lp.f) : [];
       out.means = window.KW_PIC_MEANS ? window.KW_PIC_MEANS(w) : [];
       out.topic = w.topic || '';
-      out.spell = spellMiss(out.text);   // the near-miss spelling for the spelling cards (combo 5), '' when none fits
+      const d = LZ ? LZ.decoy(decoyCands(id)) : null;   // the other real word for the two-word cards (combo 5), null when none fits
+      out.decoy = d ? { id: d.w.id, text: E.display(d.w), cls: nounCls(d.w) || '', kind: d.kind } : null;
     }
     return out;
   }
@@ -4914,8 +4912,8 @@
       lazyList();
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
       host.lazy = {
-        next: function (o) {   // o.known: a spelling card comes, a word the player knows (with a near-miss spelling) if there is one
-          const prefer = o && o.known ? { known: true, ok: function (id) { return !!byId[id] && !!spellMiss(E.display(byId[id])); } } : null;
+        next: function (o) {   // o.known: a two-word card comes, a word the player knows (with another real word to pair) if there is one
+          const prefer = o && o.known ? { known: true, ok: function (id) { return !!byId[id] && hasDecoy(id); } } : null;
           const id = LZ.next(E, data.state, data.lazy, round, data.params, null, prefer);
           return id ? gameItem(id, true) : null;
         },

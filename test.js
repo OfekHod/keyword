@@ -1176,32 +1176,47 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('bonus card: due at the 10th card, then in 10 to 30', [before, at10, bz.bn, bz.due >= 10 && bz.due <= 30], [false, true, 0, true]);
 })();
 
-// ---- the spelling cards of the Lazy Lagoon (spellmiss.js): a near-miss worth remembering, never the word, never a real word
+// ---- the two-word cards of the Lazy Lagoon (lazyvocab.js decoys): another REAL word of the course, a look-alike or one of the topic
 (function () {
-  const S = require('./spellmiss.js');
-  const sets = { de: require('./a2.js'), es: require('./es-words.js'), he: require('./he-words.js'), el: require('./el-words.js'), ru: require('./ru-words.js'), pl: require('./pl-words.js'), en: require('./en-words.js') };
-  const realOf = function (W) { const all = []; W.forEach(function (w) { all.push(E.display(w), w.de); (w.deAlt || []).forEach(function (a) { all.push(a); }); }); return S.realOf(all); };
-  Object.keys(sets).forEach(function (c) {
-    const W = sets[c], real = realOf(W);
-    let made = 0, same = 0, isReal = 0, unstable = 0;
-    W.forEach(function (w) {
-      const t = E.display(w), m = S.miss(t, c, real);
-      if (!m) return;
+  const L = require('./lazyvocab.js'), PX = require('./pics.js');
+  const W = require('./a2.js'), by = {};
+  W.forEach(function (w) { by[w.id] = w; });
+  const lazyIds = Object.keys(PX.lazyMap(W));
+  let seed = 11;
+  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const means = function (w) { return w.en.map(E.normEn); };
+  let made = 0, notReal = 0, same = 0, sameMeaning = 0, look = 0, topic = 0, none = 0, bothCards = 0, bothLook = 0, broadTopic = 0;
+  const real = {};
+  W.forEach(function (w) { real[E.display(w)] = true; });
+  lazyIds.forEach(function (id) {
+    const w = by[id], c = L.decoys(E, w, W);
+    for (let k = 0; k < 6; k++) {
+      const d = L.decoy(c, rng);
+      if (!d) { none++; continue; }
       made++;
-      if (m === t) same++;
-      if (m.toLowerCase() !== t.toLowerCase() && real[m.toLowerCase()]) isReal++;
-      if (S.miss(t, c, real) !== m) unstable++;
-    });
-    check('spelling miss (' + c + '): for most words, never the word, never a real word, always the same', [made > W.length * 0.9, same, isReal, unstable], [true, 0, 0, 0]);
+      if (!real[E.display(d.w)] || W.indexOf(d.w) < 0) notReal++;
+      if (d.w === w || d.w.de.toLowerCase() === w.de.toLowerCase()) same++;
+      if (means(d.w).some(function (m) { return means(w).indexOf(m) >= 0; })) sameMeaning++;
+      if (d.kind === 'look') look++; else topic++;
+      if (d.kind === 'topic' && c.broad && c.look.length) broadTopic++;
+      if (c.look.length && c.topic.length && !c.broad) { bothCards++; if (d.kind === 'look') bothLook++; }
+    }
   });
-  const de = realOf(sets.de), m = function (t) { return S.miss(t, 'de', de); };
-  check('German misses worth remembering (h, double letters, ß, sch, tz, ck), the article kept',
-    [m('das Fahrrad'), m('die Schule'), m('der Teller'), m('die Straße'), m('schreiben'), m('die Katze'), m('der Zucker')],
-    ['das Fahrad', 'die Schuhle', 'der Teler', 'die Strasse', 'shreiben', 'die Kaze', 'der Zuker']);
-  const he = realOf(sets.he), es = realOf(sets.es);
-  check('Hebrew ט/ת and כ/ק, Spanish b/v and ll/y', [S.miss('תודה', 'he', he), S.miss('כלב', 'he', he), S.miss('el vaso', 'es', es), S.miss('la llave', 'es', es)], ['טודה', 'קלב', 'el vazo', 'la yave']);
-  check('spelling cards from a combo of 5, back to pictures after a miss (combo 0), none for a word with no miss',
-    [S.spellOn(4, 'x'), S.spellOn(5, 'x'), S.spellOn(9, 'x'), S.spellOn(0, 'x'), S.spellOn(7, '')], [false, true, true, false, false]);
+  check('two-word cards: a real course word, never the word, never one of its meanings, nearly every lagoon word has one',
+    [made > lazyIds.length * 6 * 0.95, notReal, same, sameMeaning, broadTopic], [true, 0, 0, 0, 0]);
+  check('two-word cards: both kinds good → about half look-alikes (' + bothLook + ' of ' + bothCards + ')', [bothCards > 1000, Math.abs(bothLook / bothCards - 0.5) < 0.05], [true, true]);
+  const pick = function (id, kind) { const c = L.decoys(E, by[id], W); return (c[kind] || []).map(function (x) { return x.de; }); };
+  check('look-alikes truly close: Lied → Leid, schön → schon; Apfel (no close one) → a fruit',
+    [pick('Lied', 'look'), pick('schön', 'look'), pick('Apfel', 'look').length, pick('Apfel', 'topic').indexOf('Birne') >= 0],
+    [['Leid'], ['schon'], 0, true]);
+  check('edits: a swap of two neighbours counts once', [L.edits('lied', 'leid'), L.edits('schule', 'schnee'), L.edits('abc', 'abc')], [1, 2, 0]);
+  // fallback: only one kind good → that one; a broad topic gives way to a good look-alike; none → a one-word card
+  const fake = function (look, topic, broad) { return { look: look, topic: topic, broad: broad }; };
+  const kinds = function (c) { const o = {}; for (let k = 0; k < 40; k++) { const d = L.decoy(c, rng); o[d ? d.kind : 'none'] = 1; } return Object.keys(o).sort().join(); };
+  check('two-word fallback: one kind → that one, broad topic only without a look-alike, none → one word',
+    [kinds(fake([W[0]], [], false)), kinds(fake([], [W[1]], false)), kinds(fake([W[0]], [W[1]], true)), kinds(fake([], [W[1]], true)), kinds(fake([], [], false)), kinds(fake([W[0]], [W[1]], false))],
+    ['look', 'topic', 'look', 'topic', 'none', 'look,topic']);
+  check('two-word cards: a function word gets none', [L.decoy(L.decoys(E, W.filter(function (w) { return w.fn; })[0], W), rng)], [null]);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

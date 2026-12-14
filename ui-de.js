@@ -225,7 +225,7 @@
     'Lazy Lagoon': 'Faule Lagune', 'Memory Cove': 'Memory-Bucht', 'Perfect!': 'Perfekt!', 'Great!': 'Super!', 'Done!': 'Geschafft!',
     // the bonus card and the lagoon's round of the lazy list
     'Bonus round!': 'Bonusrunde!', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
-    'New friends: {n}': 'Neue Freunde: {n}', 'Spelling!': 'Rechtschreibung!', 'Rising: {n}': 'Im Kommen: {n}',
+    'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}',
     // the beginner's steps (starter.js)
     'Step 1 · People': 'Schritt 1 · Leute', 'Step 2 · Travel words': 'Schritt 2 · Reisewörter', 'Step 3 · First sentences': 'Schritt 3 · Erste Sätze',
     'Step 4 · Numbers & prices': 'Schritt 4 · Zahlen & Preise', 'Step 5 · At the café': 'Schritt 5 · Im Café', 'Step 6 · Finding your way': 'Schritt 6 · Den Weg finden',

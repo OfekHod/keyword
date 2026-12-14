@@ -214,6 +214,76 @@
     return r ? r.after : null;
   }
 
+  // The two-word cards (a combo of 5): the right word and ANOTHER REAL WORD of the course, never a made-up spelling.
+  // Only a GOOD other word is used:
+  // - a look-alike: truly close (Lied/Leid, schon/schön): at most LOOK_MAX edits (two letters next to each other swapped
+  //   count as one), lengths at most LOOK_LEN apart, edits / length at most LOOK_SHARE; words shorter than LOOK_MIN are skipped.
+  //   The closest ones, of the same kind when there are any.
+  // - a word of the same topic and the same kind (a noun with a noun, a verb with a verb), with another meaning. A broad, mixed
+  //   topic (describing words, question words, phrases ...) is weak: used only when there is no good look-alike.
+  // Both good: half the time each; one good: that one; none: the card keeps one word. Never a word with one of its meanings.
+  const LOOK_MAX = 2, LOOK_LEN = 2, LOOK_SHARE = 0.34, LOOK_MIN = 3;
+  const BROAD = /describ|question|linking|little words|function|pronoun|phrases|ideas|opinion|^more |^verbs$|everyday verbs|action verbs|modal|^adjectives|adverbs|prepositions|conjunctions|quantities|character|feelings|qualities|doing things|being|thinking|talking|who & how|when & how|everyday actions|general|society|culture|personal details|want, may/i;
+  function broadTopic(t) { return !t || BROAD.test(String(t).replace(/^A2 · /, '')); }
+  // kindOf: 'noun' | 'verb' | '' (anything else)
+  function kindOf(w) {
+    if (w.art) return 'noun';
+    return /^to /i.test(String((w.en || [])[0] || '')) || (w.ml === 'de' && /^to /i.test(w.de)) ? 'verb' : '';
+  }
+  function meanings(E, w) { return (w.en || []).map(w.ml === 'de' ? E.normDe : E.normEn).filter(Boolean); }
+  function bare(w) { return String(w.de).toLowerCase().replace(/^(der|die|das|the|a|an|to|el|la|los|las|un|una|ο|η|το|οι|τα) /, ''); }
+  // Edits between two words (a letter changed, added or left out; two neighbours swapped counts once)
+  function edits(a, b) {
+    a = Array.from(a); b = Array.from(b);
+    const n = a.length, m = b.length, d = [];
+    for (let i = 0; i <= n; i++) { d.push([i]); for (let j = 1; j <= m; j++) d[i].push(i ? 0 : j); }
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[n][m];
+  }
+  // How close a look-alike is (its edits), or -1 when it is not close enough
+  function lookDist(a, b) {
+    const la = Array.from(a).length, lb = Array.from(b).length;
+    if (Math.min(la, lb) < LOOK_MIN || Math.abs(la - lb) > LOOK_LEN) return -1;
+    const e = edits(a, b);
+    return e >= 1 && e <= LOOK_MAX && e / Math.max(la, lb) <= LOOK_SHARE ? e : -1;
+  }
+  // The good candidates for word w among words (the whole course): { look: [words], topic: [words], broad: true when the
+  // topic is a weak one }
+  function decoys(E, w, words) {
+    const out = { look: [], topic: [], broad: broadTopic(w && w.topic) };
+    if (!w || w.fn) return out;
+    const mine = meanings(E, w), me = bare(w), kind = kindOf(w);
+    const fit = function (x) {   // a real other word, with none of w's meanings
+      return x && x !== w && !x.fn && bare(x) !== me && !meanings(E, x).some(function (m) { return mine.indexOf(m) >= 0; });
+    };
+    let best = LOOK_MAX + 1, near = [];
+    words.forEach(function (x) {
+      if (!x || x.fn) return;
+      const e = lookDist(me, bare(x));
+      if (e < 0 || e > best || !fit(x)) return;
+      if (e < best) { best = e; near = []; }
+      near.push(x);
+    });
+    const nearKind = near.filter(function (x) { return kindOf(x) === kind; });
+    out.look = nearKind.length ? nearKind : near;
+    if (w.topic) out.topic = words.filter(function (x) { return x && x.topic === w.topic && kindOf(x) === kind && fit(x); });
+    return out;
+  }
+  // The other word of one card: { w, kind: 'look' | 'topic' } or null (then the card has one word, as usual).
+  // c: the candidates from decoys()
+  function decoy(c, rng) {
+    rng = rng || Math.random;
+    if (!c) return null;
+    const look = c.look.length > 0, topic = c.topic.length > 0 && !(c.broad && look);
+    if (!look && !topic) return null;
+    const kind = look && topic ? (rng() < 0.5 ? 'look' : 'topic') : look ? 'look' : 'topic';
+    const list = c[kind];
+    return { w: list[Math.floor(rng() * list.length)], kind: kind };
+  }
+
   // The bonus card: due after 10 regular cards the first time, then after 10 to 30.
   function counted(lazy) { lazy.bn++; }
   function due(lazy) { return lazy.bn >= lazy.due; }
@@ -222,5 +292,6 @@
   return { SIZE: SIZE, LEAVE: LEAVE, STEP: STEP, NEW_RIGHT: NEW_RIGHT, NEW_WRONG: NEW_WRONG, FIRST: FIRST,
     WEIGHT_FLOOR: WEIGHT_FLOOR, NEW_SHARE: NEW_SHARE, NEW_MAX: NEW_MAX, RECENT: RECENT, REPEAT_DAMP: REPEAT_DAMP, weights: weights,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
-    counted: counted, due: due, taken: taken };
+    counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, edits: edits, broadTopic: broadTopic,
+    LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN };
 });
