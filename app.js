@@ -2104,7 +2104,7 @@
     nT = Math.max(size - order.length, Math.min(nT, typed.length));   // one kind short: the other fills in
     if (nT > typed.length || nT + order.length < size) return [];
     const out = typed.slice(0, nT).map(function (x) { return { i: x.i, kind: sentenceKind() }; })
-      .concat(order.slice(0, size - nT).map(function (x) { return { i: x.i, kind: 'order', ear: canHear && Math.random() < 0.35 }; }));
+      .concat(order.slice(0, size - nT).map(function (x) { return { i: x.i, kind: 'order', ear: canHear && Math.random() < 0.6 }; }));
     return out.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
   }
   // The sentence card that is due now, if any.
@@ -2263,7 +2263,7 @@
     kfHint(box);
     // the tile area keeps room for the verdict that takes its place at the end (the longest one it can be)
     const probe = el('div', 'sub ss-verdict ord-said bad');
-    probe.appendChild(el('span', 'ss-v', '✓ Also possible · 9 slips, but this sentence says:'));
+    probe.appendChild(el('span', 'ss-v', '✓ Also possible · 9 slips'));
     probe.appendChild(el('span', 'ss-right', t[0]));
     probe.appendChild(el('span', 'ss-en', [item.ear ? t[1] : '', 'It comes again in this round.'].filter(Boolean).join(' · ')));
     probe.style.width = '100%';
@@ -2409,12 +2409,12 @@
     // the verdict where the tiles were (that room was made big enough for it when the board was made): the line stays where it is
     const ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = s.miss ? T(s.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: s.miss }) : '';
-    ver.appendChild(el('span', 'ss-v', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}, but this sentence says:', { s: slips })));
+    ver.appendChild(el('span', 'ss-v', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips })));
     s.tiles.textContent = '';
     s.tiles.classList.add('ord-said-box');
     s.tiles.appendChild(ver);
-    if (!same) ver.appendChild(el('span', 'ss-right', c.de));   // right as it stands: the green line says it already
-    const note = [c.ear ? c.en : '', over ? d.summary : again ? T('It comes again in this round.') : ''].filter(Boolean).join(' · ');   // the English is on the card already, unless it was heard
+    if (c.ear) ver.appendChild(el('span', 'ss-en ss-heard', c.en));   // a heard sentence: its English now, in green (the words can be tapped for theirs)
+    const note = over ? d.summary : again ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     chime();
     sayText(c.de, 'de');

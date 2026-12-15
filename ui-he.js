@@ -214,7 +214,7 @@
     'Play again': 'לשחק שוב', 'Back to the map': 'חזרה למפה', 'This game could not start.': 'המשחק הזה לא הצליח להתחיל.',
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'משפטים · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'המשפטים הושלמו · {a} מתוך {b} נכונים.',
-    ' · {n} slips': ' · {n} טעויות', ' · {n} slip': ' · טעות {n}', '✓ Done': '✓ הושלם', '✓ Also possible{s}, but this sentence says:': '✓ אפשר גם{s}, אבל המשפט הזה אומר:',
+    ' · {n} slips': ' · {n} טעויות', ' · {n} slip': ' · טעות {n}', '✓ Done': '✓ הושלם', '✓ Also possible{s}': '✓ אפשר גם{s}',
     'It comes again in this round.': 'הוא יחזור בסבב הזה.', 'order': 'סידור',
     'Put the words in the order you hear them': 'סדרו את המילים לפי מה ששמעתם', 'Put the German words in order': 'סדרו את המילים ב{L}',
     'Arcade Isles': 'איי המשחקים', 'Close the game': 'לסגור את המשחק', 'Arcade Isles · a mini-game': 'איי המשחקים · משחקון', '{n} of 3 stars': '{n} מתוך 3 כוכבים',
