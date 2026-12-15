@@ -2259,8 +2259,7 @@
     // at random in a range so that it does not come like clockwork. Then it
     // comes as soon as the momentum is high enough; a long time without one brings it anyway.
     if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
-    const m = momentum();
-    if ((s.cool >= s.need && m !== null && m >= p.sentenceMomentum) || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;
+    if (s.cool >= s.need || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;   // 3 to 10 right answers, whatever the momentum
   }
   // Sentences whose words are all mastered, the longest unseen first.
   // inPlay: every word met already is enough (the ordering cards).
