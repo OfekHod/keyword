@@ -119,7 +119,7 @@
     'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
-    'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
+    'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the word parts in order': 'בחרו את חלקי המילה לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
     'Type what you hear, in English': 'הקלידו ב{N} את מה ששמעתם', 'What does it mean?': 'מה זה אומר?',
     // start: steps, name, level
     'The game opens up now · the next step comes in a while': 'עכשיו המשחק נפתח · השלב הבא יגיע עוד מעט',

@@ -1137,21 +1137,46 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('letter tiles card: slips → grade', [0, 1, 2, 3, 7].map(function (n) { return LZ.tilesGrade(n, false); }).concat(LZ.tilesGrade(0, true)), ['correct', 'almost', 'almost', 'wrong', 'wrong', 'wrong']);
   check('letter tiles card: sets English → German once (60 / 40 / 40 / 10 / 10 skipped), its owed flag cleared, the other way still owed',
     [tilesSet(0), tilesSet(1), tilesSet(2), tilesSet(3), tilesSet(0, true)], [[60, false, true, null], [40, false, true, null], [40, false, true, null], [10, false, true, null], [10, false, true, null]]);
-  const plan = function (t) { const p = LZ.tilesPlan(t); return [p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join(''), p.tiles.length, p.cells.filter(function (c) { return c.fixed && !c.pre; }).map(function (c) { return c.ch; }).join('')]; };
-  check('letter tiles card: a long word (> 12 letters) has its first letters written, 10 tiles left; spaces and hyphens fixed',
-    [plan('Zelt'), plan('Kühlschrank'), plan('Sehenswürdigkeit'), plan('Geschirrspülmaschine'), plan('spazieren gehen'), plan('U-Bahn'), plan('מברשת שיניים')],
-    [['', 4, ''], ['', 11, ''], ['Sehens', 10, ''], ['Geschirrsp', 10, ''], ['spaz', 10, ' '], ['', 5, '-'], ['', 11, ' ']]);
+  // word part tiles: a word of more than 7 letters (the article not counted) is tiled in parts, a shorter one in letters
+  const plan = function (t, lang) { const p = LZ.tilesPlan(t, null, lang || 'de'); return [p.parts, p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join(''), p.tiles.length, p.cells.filter(function (c) { return c.fixed && !c.pre; }).map(function (c) { return c.ch; }).join('')]; };
+  check('letter tiles card: up to 7 letters in letters, longer in word parts (spaces and hyphens fixed, nothing written; one part only: letters)',
+    [plan('Zelt'), plan('Fahrrad'), plan('Kühlschrank'), plan('Sehenswürdigkeit'), plan('spazieren gehen'), plan('U-Bahn'), plan('Kinder-Arzt'), plan('ab und zu'), plan('מברשת שיניים', 'he'), plan('student', 'en'), plan('breakfast', 'en'), plan('schlecht')],
+    [[false, '', 4, ''], [false, '', 7, ''], [true, '', 2, ''], [true, '', 5, ''], [true, '', 5, ' '], [false, '', 5, '-'], [true, '', 3, '-'], [false, '', 7, '  '], [true, '', 4, ' '], [false, '', 7, ''], [true, '', 2, ''], [false, '', 8, '']]);
+  const parts = function (w, lang) { return w.split(' ').map(function (x) { return LZ.partsOf(x, lang || 'de').join('|'); }).join(' '); };
+  const deWords = ['Sehenswürdigkeit', 'Einkaufszentrum', 'spazieren gehen', 'Geschirrspülmaschine', 'Krankenhaus', 'Bücherregal', 'Wohnzimmer',
+    'Entschuldigung', 'Hausaufgaben', 'Staatsangehörigkeit', 'Kugelschreiber', 'Taschenlampe', 'Platzkarte', 'Straßenbahn', 'Apotheke', 'Situation', 'ein bisschen', 'Kunststoff'];
+  check('word parts: German at its joints and syllables', deWords.map(function (w) { return parts(w); }),
+    ['Se|hens|wür|dig|keit', 'Ein|kaufs|zen|trum', 'spa|zie|ren ge|hen', 'Ge|schirr|spül|ma|schi|ne', 'Kran|ken|haus', 'Bü|cher|re|gal', 'Wohn|zim|mer',
+      'Ent|schul|di|gung', 'Haus|auf|ga|ben', 'Staats|an|ge|hö|rig|keit', 'Ku|gel|schrei|ber', 'Ta|schen|lam|pe', 'Platz|kar|te', 'Stra|ßen|bahn', 'Apo|the|ke', 'Si|tua|ti|on', 'ein bis|schen', 'Kunst|stoff']);
+  const enWords = ['computer', 'important', 'beautiful', 'toothbrush', 'umbrella', 'grandmother', 'chocolate', 'afternoon'];
+  check('word parts: English', enWords.map(function (w) { return parts(w, 'en'); }),
+    ['com|pu|ter', 'im|por|tant', 'beau|ti|ful', 'tooth|brush', 'um|brel|la', 'grand|mo|ther', 'cho|co|late', 'af|ter|noon']);
+  const heWords = ['מברשת', 'שיניים', 'אוניברסיטה', 'תלמידה', 'בית'];
+  check('word parts: Hebrew, 2-3 letters each', heWords.map(function (w) { return parts(w, 'he'); }), ['מבר|שת', 'שינ|יים', 'אונ|יבר|סי|טה', 'תלמ|ידה', 'בית']);
+  // every word of the courses: its parts join back to it, none of one letter (unless the word is), German parts 2-7 letters
+  const partBad = [];
+  [['de', deWords.concat(['Fahrrad', 'Frühstück', 'Theater', 'Feuerwehr', 'Universität', 'Idee', 'Oase', 'Geburtstag'])], ['en', enWords.concat(['elephant', 'idea', 'everything', 'yesterday'])], ['he', heWords.concat(['אבא', 'ים'])]].forEach(function (g) {
+    g[1].forEach(function (t) {
+      t.split(' ').forEach(function (w) {
+        const p = LZ.partsOf(w, g[0]);
+        if (p.join('') !== w) partBad.push(w + ': joins to ' + p.join(''));
+        if (Array.from(w).length > 1 && p.some(function (x) { return Array.from(x).length < 2; })) partBad.push(w + ': a one-letter part ' + p.join('|'));
+      });
+    });
+  });
+  check('word parts: join back to the word, never a one-letter part', partBad, []);
+  check('word parts: more than 7 parts: the first ones written, 7 tiles left', (function () { const p = LZ.tilesPlan('Sehenswürdigkeit Einkaufszentrum', null, 'de'); return [p.pre, p.tiles.length, p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join('|')]; })(), [2, 7, 'Se|hens']);
   let solved = [];
-  ['Hund', 'Zelt', 'Apfel', 'Fahrrad', 'Kühlschrank', 'Sehenswürdigkeit', 'ein bisschen', 'מברשת שיניים', 'student', 'Ei', 'Tee', 'Kaffee'].forEach(function (t) {
+  ['Hund', 'Zelt', 'Apfel', 'Fahrrad', 'Kühlschrank', 'Sehenswürdigkeit', 'ein bisschen', 'מברשת שיניים', 'student', 'Ei', 'Tee', 'Kaffee', 'spazieren gehen', 'Frühstück'].forEach(function (t) {
     for (let k = 0; k < 300; k++) {
       let r = k / 300;   // a few of the random numbers that leave a list as it was (always the last place), and plain random ones
       const rng = k % 3 === 0 ? function () { return 0.999; } : k % 3 === 1 ? function () { r = (r * 9301 + 0.49297) % 1; return r; } : Math.random;
-      const p = LZ.tilesPlan(t, rng), want = p.cells.filter(function (c) { return !c.fixed; }).map(function (c) { return c.ch; });
-      if (p.tiles.slice().sort().join('') !== want.slice().sort().join('')) solved.push(t + ': other letters');
-      if (want.length >= 3 && new Set(want).size > 1 && p.tiles.join('') === want.join('')) solved.push(t + ': already in order');
+      const p = LZ.tilesPlan(t, rng, /[א-ת]/.test(t) ? 'he' : 'de'), want = p.cells.filter(function (c) { return !c.fixed; }).map(function (c) { return c.ch; });
+      if (p.tiles.slice().sort().join('|') !== want.slice().sort().join('|')) solved.push(t + ': other tiles');
+      if (want.length >= 2 && new Set(want).size > 1 && p.tiles.join('|') === want.join('|')) solved.push(t + ': already in order');
     }
   });
-  check('letter tiles card: the tiles are the word\'s letters, shuffled, never already in order (3 or more)', solved.filter(function (x, i, a) { return a.indexOf(x) === i; }), []);
+  check('letter tiles card: the tiles are the word\'s letters or parts, shuffled, never already in order (2 or more different)', solved.filter(function (x, i, a) { return a.indexOf(x) === i; }), []);
   check('letter tiles card: a word of one letter repeated cannot be shuffled (kept as it is)', LZ.tilesPlan('aaa').tiles.join(''), 'aaa');
   // the player's own words: only the MEANING side (d2e, as it is now) decides; below familiarAt (25%) they join, for good
   const ss = E.newState(), zs = LZ.clean();

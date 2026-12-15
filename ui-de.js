@@ -123,7 +123,7 @@
     'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
-    'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
+    'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the word parts in order': 'Tippe die Wortteile der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
     'Type what you hear, in English': 'Tippe auf {N}, was du hörst', 'What does it mean?': 'Was bedeutet das?',
     // start: steps, name, level
     'The game opens up now · the next step comes in a while': 'Jetzt geht das Spiel richtig los · der nächste Schritt kommt bald',

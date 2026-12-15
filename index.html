@@ -458,10 +458,11 @@ window.KW_V = '20261215220626';
   .word-icon.lt-pic { object-fit: cover; border-radius: 14px; }
   .lt-word { --lt: 36px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; padding: 6px 0 4px; min-height: calc(var(--lt) * 1.2); }
   .lt-word.no { animation: kwBinNo .42s ease; }
-  .lt-art { font-size: calc(var(--lt) * .62); font-weight: 650; margin: 0 6px; align-self: center; }
-  .lt-grp { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .lt-art { font-size: calc(var(--lt) * .62); font-weight: 650; margin: 0 calc(var(--lt) * .15); align-self: center; }
+  .lt-grp { display: inline-flex; flex-wrap: nowrap; justify-content: center; gap: max(2px, calc(var(--lt) * .1)); }   /* a word never breaks: the line wraps only at a space */
   .lt-cell { box-sizing: border-box; width: var(--lt); height: calc(var(--lt) * 1.2); display: inline-flex; align-items: center; justify-content: center;
-    font-size: calc(var(--lt) * .62); font-weight: 650; line-height: 1; border-radius: 8px; }
+    font-size: calc(var(--lt) * .62); font-weight: 650; line-height: 1; border-radius: 8px; flex: none; }
+  .lt-cell.lt-part { width: calc(var(--lt) * (.42 * var(--n, 1) + .5)); white-space: nowrap; }   /* a word part's cell: as wide as its letters */
   .lt-slot { border: 0; border-bottom: 2.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 4px; background: color-mix(in srgb, var(--accent) 5%, transparent); transition: background .25s, border-color .25s; }
   .lt-fix { color: var(--ink); opacity: .85; }
   .lt-fix.g-der, .lt-fix.g-die, .lt-fix.g-das { opacity: 1; }
@@ -470,6 +471,7 @@ window.KW_V = '20261215220626';
   .lt-tiles { justify-content: center; gap: 8px; margin-top: 6px; }
   .lt-tiles .vs-tile, body.phone .lt-tiles .vs-tile { width: 46px; height: 50px; padding: 0; font-size: 23px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .lt-tiles .vs-slot { width: 46px; height: 50px; }
+  .lt-tiles .vs-tile.lt-part, body.phone .lt-tiles .vs-tile.lt-part { width: auto; min-width: 46px; padding: 0 12px; white-space: nowrap; }   /* a word part tile */
   .lt-cell .vs-tile.lt-in, body.phone .lt-cell .vs-tile.lt-in { width: 100%; height: 100%; padding: 0; font-size: inherit; font-weight: inherit; color: inherit; border-radius: 6px;
     background: color-mix(in srgb, var(--good) 10%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--good) 55%, var(--line)); box-shadow: none; cursor: default; }
   .lt-word.ok .lt-cell { color: var(--good); }
@@ -479,7 +481,9 @@ window.KW_V = '20261215220626';
   .sub.lt-said.ok { color: var(--good); font-weight: 650; }
   body.phone .lt-tiles { gap: 7px; }
   body.phone .lt-tiles .vs-tile, body.phone .lt-tiles .vs-slot { width: 42px; height: 46px; font-size: 21px; }
-  @media (max-width: 340px) { body.phone .lt-tiles .vs-tile, body.phone .lt-tiles .vs-slot { width: 38px; height: 42px; font-size: 19px; } body.phone .lt-tiles { gap: 6px; } }
+  body.phone .lt-tiles .vs-tile.lt-part { min-width: 42px; padding: 0 11px; }
+  @media (max-width: 340px) { body.phone .lt-tiles .vs-tile, body.phone .lt-tiles .vs-slot { width: 38px; height: 42px; font-size: 19px; } body.phone .lt-tiles { gap: 6px; }
+    body.phone .lt-tiles .vs-tile.lt-part { min-width: 38px; padding: 0 9px; } }
   body.phone .vs-bins.people { grid-template-columns: repeat(3, 1fr); }
   .vs-bins.two, body.phone .vs-bins.people.four { grid-template-columns: repeat(2, 1fr); }
   /* A phone with round screen corners (it has a home-bar strip): the outer keys of the bottom row follow the curve */

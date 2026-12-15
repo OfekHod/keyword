@@ -1754,14 +1754,14 @@
   window.kwLettersText = function (id) { return byId[id] ? lettersText(byId[id]) : null; };   // for tests
   function showLetters(word) {
     mode = 'tiles';
-    const plan = LZ.tilesPlan(lettersText(word));
-    current = { word: word, dir: 'e2d', lt: { plan: plan, slips: 0, at: 0, cells: [], tiles: [], done: false }, since: performance.now() };
+    const plan = LZ.tilesPlan(lettersText(word), null, FL);   // a long word: its parts as tiles (Ein|kaufs|zen|trum), not letters
+    current = { word: word, dir: 'e2d', lt: { plan: plan, slips: 0, at: 0, cells: [], tiles: [], done: false, typed: '', rest: '' }, since: performance.now() };
     const lt = current.lt, cur = current;
     flag('en');
     $('label').textContent = tx('English → German');
     rankTab(E.rank(data.state, word.id, 'e2d', data.params));
     $('prompt').textContent = meanings(word);
-    setSub('Tap the letters in order');
+    setSub(plan.parts ? 'Tap the word parts in order' : 'Tap the letters in order');
     $('sub').className = 'sub';
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
@@ -1791,12 +1791,13 @@
     plan.cells.forEach(function (c) {
       if (c.ch === ' ') { grp = null; return; }   // a space: the next word of it
       if (!grp) { grp = el('span', 'lt-grp'); line.appendChild(grp); }
-      const n = el('span', ('lt-cell ' + (c.pre ? 'lt-fix lt-pre' : c.fixed ? 'lt-fix' : 'lt-slot') + ' ' + nounCls(word)).trim(), c.fixed ? c.ch : '');
+      const n = el('span', ('lt-cell ' + (c.pre ? 'lt-fix lt-pre' : c.fixed ? 'lt-fix' : 'lt-slot') + (plan.parts && c.ch !== '-' ? ' lt-part' : '') + ' ' + nounCls(word)).trim(), c.fixed ? c.ch : '');
+      if (plan.parts) n.style.setProperty('--n', Array.from(c.ch).length);   // a part's cell: as wide as its letters
       if (!c.fixed) lt.cells.push({ ch: c.ch, node: n });
       grp.appendChild(n);
     });
     plan.tiles.forEach(function (ch) {
-      const b = el('button', 'vs-tile lt-tile', ch), it = { ch: ch, node: b };
+      const b = el('button', 'vs-tile lt-tile' + (plan.parts ? ' lt-part' : ''), ch), it = { ch: ch, node: b };
       b.type = 'button';
       b.kwTry = function () { lettersTry(it); };
       b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) lettersTry(it); });
@@ -1811,12 +1812,21 @@
     goSync();
     clip(word);   // its sound made ready for the end
   }
-  // The cells as big as the line allows (a long word: smaller cells; a word of several parts may take two lines)
+  // The cells as big as the line allows: the whole word on one line when it fits (a word of up to 12 letter cells always
+  // does); else a line per word of it (it wraps only at a space), never inside a word
   function lettersFit(line) {
-    const W = line.clientWidth, cells = line.querySelectorAll('.lt-cell').length, art = line.querySelector('.lt-art'), groups = line.querySelectorAll('.lt-grp').length;
-    if (!W || !cells) return;
-    const room = W - (art ? art.offsetWidth + 10 : 0) - Math.max(0, groups - 1) * 12 - cells * 4;
-    const size = Math.max(24, Math.min(40, Math.floor(room / cells)));
+    const W = line.clientWidth, grps = Array.prototype.slice.call(line.querySelectorAll('.lt-grp'));
+    if (!W || !grps.length) return;
+    const fits = function (size, oneLine) {
+      line.style.setProperty('--lt', size + 'px');
+      const ws = grps.map(function (g) { return g.getBoundingClientRect().width; });
+      if (oneLine) return ws.reduce(function (a, b) { return a + b; }, 0) + (ws.length - 1) * 12 <= W;
+      return ws.every(function (w) { return w <= W; });
+    };
+    let size = 40;
+    while (size > 26 && !fits(size, true)) size--;   // one line, the cells at least 26 px
+    if (!fits(size, true) && grps.length > 1) { size = 40; while (size > 16 && !fits(size, false)) size--; }   // a line per word
+    else while (size > 16 && !fits(size, true)) size--;   // one word: smaller cells still
     line.style.setProperty('--lt', size + 'px');
   }
   function lettersTry(it) {
@@ -1841,6 +1851,7 @@
     const glide = glideFrom(box, it.node);   // it glides into its place
     it.placed = true;
     lt.at++;
+    lt.typed = ''; lt.rest = '';
     tileOut(it.node);   // its slot stays among the tiles: the others do not move
     it.node.disabled = true;
     it.node.classList.add('lt-in');
@@ -1850,15 +1861,30 @@
     glide();
     kfSync();
   }
-  // A letter typed on a computer: a tile of that letter (the right next one if there is one); no such tile: a slip
+  // A letter typed on a computer. Letter tiles: a tile of that letter (the right next one if there is one). Word parts: the
+  // letters typed must start the next part; once only that part fits (or it is typed whole) its tile goes in, and the rest
+  // of its letters, typed on, are taken quietly. A letter that starts no tile left: a slip.
   function lettersKey(e) {
     const lt = current && current.lt;
     if (mode !== 'tiles' || !lt || lt.done || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || !/\S/.test(e.key) || anyDialogOpen()) return false;
     e.preventDefault();
     if (e.repeat) return true;
-    const k = e.key.toLocaleLowerCase(), cell = lt.cells[lt.at], left = lt.tiles.filter(function (t) { return !t.placed && t.ch.toLocaleLowerCase() === k; });
-    const pick = left.find(function (t) { return cell && t.ch === cell.ch; }) || left[0];
-    if (pick) { lettersTry(pick); kfSync(); return true; }
+    const k = e.key.toLocaleLowerCase(), low = function (x) { return x.toLocaleLowerCase(); };
+    if (lt.rest && low(lt.rest.charAt(0)) === k) { lt.rest = lt.rest.slice(1); return true; }   // the placed part, typed on
+    lt.rest = '';
+    const cell = lt.cells[lt.at], left = lt.tiles.filter(function (t) { return !t.placed; });
+    const typed = lt.typed + k, starts = left.filter(function (t) { return low(t.ch).indexOf(typed) === 0; });
+    if (cell && low(cell.ch).indexOf(typed) === 0) {   // the next part goes on
+      const right = left.find(function (t) { return t.ch === cell.ch; });
+      if (right && (typed.length >= cell.ch.length || starts.every(function (t) { return t.ch === cell.ch; }))) {
+        lettersTry(right);
+        lt.rest = cell.ch.slice(typed.length);
+      } else lt.typed = typed;
+      kfSync();
+      return true;
+    }
+    lt.typed = '';
+    if (starts.length) { lettersTry(starts[0]); kfSync(); return true; }   // another tile: a slip, it shakes its head
     if (!/[\-'’.]/.test(e.key)) {   // a letter on no tile: a slip, the line shakes its head
       lt.slips++;
       nope();
@@ -1916,7 +1942,7 @@
     goSync();
     renderStats();
   }
-  window.kwLetters = function () { const lt = current && current.lt; return lt ? { at: lt.at, n: lt.cells.length, slips: lt.slips, done: lt.done, tiles: lt.tiles.map(function (t) { return t.ch; }).join(''), want: lt.cells.map(function (c) { return c.ch; }).join('') } : null; };   // for tests
+  window.kwLetters = function () { const lt = current && current.lt; return lt ? { at: lt.at, n: lt.cells.length, slips: lt.slips, done: lt.done, tiles: lt.tiles.map(function (t) { return t.ch; }).join(''), want: lt.cells.map(function (c) { return c.ch; }).join(''), parts: !!lt.plan.parts, cells: lt.cells.map(function (c) { return c.ch; }), tileList: lt.tiles.map(function (t) { return t.ch; }) } : null; };   // for tests
 
   // The typed answer with wrong, extra and missing letters marked.
   function typedRow(r, showMarks) {
