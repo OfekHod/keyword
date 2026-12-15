@@ -31,6 +31,10 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
    if(alt<0)log.push('ORDER no sentence with another order');}
   if(cur&&cur.sort&&cur.sort.order){var so=cur.sort,plan=so.kwPlan||(so.kwPlan={alt:on===1&&so.orders.length>1,wrong:on===2?2:0,drag:on===3,taps:0});
    var o=so.en||so;if(so.en&&!plan.en){plan.en=1;bsnap=kwBoardSnap();plan.wrong=cur.sent.ear&&on===2?1:0;fit('order-en-'+o.words.length+'w');}
+   if(so.en&&so.en.choice&&c.mode==='sort'){var opts=[].slice.call(so.en.tiles.querySelectorAll('.en-opt'));fit('order-en-choice');
+    if(opts.length!==2)log.push('ORDER English choice: '+opts.length+' options');
+    if(plan.wrong>0){plan.wrong=0;var wb=opts.find(function(b){return !b.dataset.right});if(wb){var m5=so.en.miss;wb.click();var rb=opts.find(function(b){return b.dataset.right});log.push('ORDER English wrong choice: '+(so.en.miss===m5+1&&!so.checked?'stayed, slip counted':'ENDED or no slip')+(rb&&rb.classList.contains('yes')?', the right one nods':', NO NOD'));return setTimeout(tick,500);}}
+    var rb2=opts.find(function(b){return b.dataset.right});if(rb2)rb2.click();else{log.push('ORDER English choice: no right option');return out();}return setTimeout(tick,400);}
    var path=plan.alt&&o===so?so.orders[1]:o.words,nx=o.placed.length;
    if(c.mode==='sort'){if(!still('order-'+oi))return setTimeout(tick,200);fit('order-'+o.words.length+'w');
     var pick;

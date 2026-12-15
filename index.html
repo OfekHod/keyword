@@ -369,7 +369,10 @@ window.KW_V = '20261216004424';
   @keyframes kwBinNo { 0%, 100% { transform: translateX(0); background: transparent; } 20% { transform: translateX(-3px); background: color-mix(in srgb, var(--bad) 9%, transparent); } 45% { transform: translateX(3px); } 70% { transform: translateX(-1.5px); background: color-mix(in srgb, var(--bad) 5%, transparent); } }
   .vs-bin.got { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: var(--good); }
   .vs-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-  .gkb button.kb-fade { opacity: .22; }
+  .gkb button.kb-fade { opacity: .11; }
+  .en-choice { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .en-choice .en-opt { width: 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 12px 14px; font-weight: 500; }
+  .en-choice .en-opt:disabled { opacity: .45; }
   .ss-line { min-height: 54px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 4px 12px; margin-bottom: 14px; border-bottom: 2px dashed var(--line); }
   .ss-line.ok { border-color: var(--good); }
   .ss-line.ok .vs-tile { border-color: var(--good); color: var(--good); }

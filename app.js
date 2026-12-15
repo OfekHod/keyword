@@ -2675,22 +2675,36 @@
     s.line.classList.add('ok');
     s.line.style.height = '';
     if (s.tiles.parentNode) s.tiles.remove();
-    const line = el('div', 'vs-bin ss-line ord-line en-line'), tiles = el('div', 'vs-tiles ord-tiles en-tiles');
-    line.dataset.k = 0;
+    // which is its English? two choices: the sentence's, and another sentence's of about its length
+    const line = el('div', 'en-line'), tiles = el('div', 'en-choice');
     box.insertBefore(line, s.line.nextSibling);
     box.insertBefore(tiles, line.nextSibling);
-    const items = ordShuffle(c.enWords);
-    s.en = { items: items, words: c.enWords, orders: [c.enWords], placed: [], line: line, tiles: tiles, miss: 0 };
-    items.forEach(function (it) {
-      const b = el('button', 'vs-tile', it.text);
+    const n = c.en.split(/\s+/).length, others = [];
+    SENTENCES.forEach(function (t) { if (t[1] && t[1] !== c.en && t[0] !== c.de) others.push([Math.abs(t[1].split(/\s+/).length - n) + Math.random() * 1.5, t[1]]); });
+    others.sort(function (x, y) { return x[0] - y[0]; });
+    const wrong = others.length ? others[Math.floor(Math.random() * Math.min(8, others.length))][1] : '';
+    s.en = { items: [], words: [], orders: [[]], placed: [], line: line, tiles: tiles, miss: 0, choice: true };
+    const opts = [c.en].concat(wrong ? [wrong] : []);
+    if (Math.random() < 0.5) opts.reverse();
+    const pick = function (b, text) {
+      if (!current || current.sort !== s || s.checked) return;
+      if (text === c.en) { b.classList.add('ok'); orderCheck(); orderDoneKeys(); return; }
+      s.en.miss++;
+      fx.keep = true; try { nope(); } finally { fx.keep = false; }
+      shake(b);
+      b.disabled = true;
+      const r = tiles.querySelector('[data-right]');
+      if (r) { r.classList.remove('yes'); void r.offsetWidth; r.classList.add('yes'); setTimeout(function () { r.classList.remove('yes'); }, 900); }
+    };
+    opts.forEach(function (text) {
+      const b = el('button', 'vs-tile en-opt', text);
       b.type = 'button';
       b.lang = 'en';
-      it.node = b;
-      sortDrag(b, it);
+      if (text === c.en) b.dataset.right = '1';
+      b.addEventListener('click', function (e) { e.stopPropagation(); pick(b, text); });
       tiles.appendChild(b);
     });
-    lineHold(line, c.enWords);
-    setSub('Now the English: put it in order');
+    setSub('Which is its English?');
   }
   // The orders a line may follow: the sentence, and those with a time or place word moved (see orderAlt)
   function orderOrders(de, want) {
