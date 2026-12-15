@@ -1611,6 +1611,51 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('half hint: Hebrew end, rounded up', [hh.pre, hh.post], ['', 'לחן']);
   check('half hint: Hebrew start + end is right', E.grade(hw, 'e2d', 'שו' + hh.post, HW).grade, 'correct');
 })();
+// A sentence's own confidence picks its card form: heard ordering → seen ordering → read → listen → write.
+(function () {
+  const fs = require('fs'), T0 = 1e12, DAYMS = 864e5;
+  const on = { hear: true, typed: true }, form = function (v, o) { const f = E.sentForm(v, Object.assign({}, on, o)); return f ? f.kind + (f.ear ? ' heard' : '') : null; };
+  check('sentence bands: heard ordering, seen ordering, read, listen, write',
+    [form(0.1), form(0.34), form(0.35), form(0.59), form(0.6), form(0.71), form(0.72), form(0.83), form(0.84), form(1)],
+    ['order heard', 'order heard', 'order', 'order', 'read', 'read', 'listen', 'listen', 'write', 'write']);
+  check('sentence bands: no sound → seen ordering and no listen; words not mastered → ordering; English course too',
+    [form(0.1, { hear: false }), form(0.75, { hear: false }), form(0.9, { typed: false }), form(0.2, { typed: false })], ['order', 'read', 'order', 'order heard']);
+  check('sentence bands: too long to order → waits, then read at least; by voice → read, from listen on speak',
+    [form(0.2, { long: true, typed: false }), form(0.2, { long: true }), form(0.9, { long: true }), form(0.5, { voice: true }), form(0.8, { voice: true }), form(0.8, { voice: true, typed: false })],
+    [null, 'read', 'write', 'read', 'speak', null]);
+  check('a new sentence starts at heard ordering (seen without sound); a long one at read',
+    [form(E.sentNew(false).v), form(E.sentNew(false).v, { hear: false }), form(E.sentNew(true).v, { long: true })], ['order heard', 'order', 'read']);
+  const at = function (v) { return { v: v, last: T0, n: 3, h: 7 }; };
+  check('sentence gains: ordering clean +10, 1-2 slips +4, 3 slips −8; capped at 65 by ordering',
+    [E.sentAnswer(at(0.2), E.sentHow(0), true, T0).v, E.sentAnswer(at(0.2), E.sentHow(2), true, T0).v, E.sentAnswer(at(0.2), E.sentHow(3), true, T0).v,
+      E.sentAnswer(at(0.6), 'clean', true, T0).v, E.sentAnswer(at(0.7), 'clean', true, T0).v], [0.3, 0.24, 0.12, 0.65, 0.7]);
+  check('sentence gains: typed right +6, close +3, wrong −12; never above 1 or below 0',
+    [E.sentAnswer(at(0.7), 'clean', false, T0).v, E.sentAnswer(at(0.7), 'slip', false, T0).v, E.sentAnswer(at(0.7), 'miss', false, T0).v,
+      E.sentAnswer(at(0.98), 'clean', false, T0).v, E.sentAnswer(at(0.05), 'miss', true, T0).v], [0.76, 0.73, 0.58, 1, 0]);
+  const r1 = E.sentAnswer(at(0.5), 'clean', true, T0), r2 = E.sentAnswer(at(0.5), 'miss', true, T0);
+  check('sentence half-life: grows on a clean pass, shrinks on a miss; answers counted', [r1.h > 7, r2.h < 7, r1.n, r1.last], [true, true, 4, T0]);
+  check('sentence fading: none at once, half the way to 35% after a half-life, never below 35%',
+    [E.sentConf(at(0.9), T0), Math.round(E.sentConf(at(0.9), T0 + 7 * DAYMS) * 1000) / 1000, E.sentConf(at(0.3), T0 + 70 * DAYMS)], [0.9, 0.625, 0.3]);
+  // the ladder climbed: from a new sentence, clean passes only (typing allowed once the words are mastered)
+  let rec = null, now = T0;
+  const seq = [];
+  for (let k = 0; k < 12; k++) {
+    const v = rec ? E.sentConf(rec, now) : E.sentNew(false).v, f = E.sentForm(v, on);
+    seq.push(f.kind + (f.ear ? '+' : ''));
+    rec = E.sentAnswer(rec, 'clean', f.kind === 'order', now);
+    now += 10 * 60e3;   // ten minutes between rounds
+  }
+  check('repeated clean passes move the form up, easy to hard',
+    seq.join(' '), 'order+ order+ order order order read read listen listen write write write');
+  const down = E.sentAnswer({ v: 0.86, last: now, n: 9, h: 20 }, 'miss', false, now);
+  check('a missed written sentence comes back one form down (listen)', E.sentForm(down.v, on).kind, 'listen');
+  const m = E.sentMigrate({ a: 1, b: -1, c: 0, d: 'x' }, T0);
+  check('migration: ordered right → read (60%), went wrong → the start (15%), anything else dropped',
+    [Object.keys(m).sort(), m.a.v, m.b.v, form(m.a.v), form(m.b.v), form(m.a.v, { typed: false })], [['a', 'b'], 0.6, 0.15, 'read', 'order heard', 'order']);
+  check('saved records are checked', [E.sentClean(null), E.sentClean({ v: 'x' }), E.sentClean({ v: 1.5, last: 5 })], [null, null, { v: 1, last: 5, n: 0, h: 7 }]);
+  const app = fs.readFileSync('app.js', 'utf8');
+  check('saved data is version 13 and migrates the ladder', [/const out = \{ pv: 13,/.test(app), /!\(saved\.pv >= 13\)[^\n]*sentMigrate/.test(app)], [true, true]);
+})();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

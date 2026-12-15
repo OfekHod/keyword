@@ -215,7 +215,7 @@
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'משפטים · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'המשפטים הושלמו · {a} מתוך {b} נכונים.',
     ' · {n} slips': ' · {n} טעויות', ' · {n} slip': ' · טעות {n}', '✓ Done': '✓ הושלם', '✓ Also possible{s}': '✓ אפשר גם{s}',
-    'It comes again in this round.': 'הוא יחזור בסבב הזה.', 'order': 'סידור',
+    'It comes again in this round.': 'הוא יחזור בסבב הזה.', 'order': 'סידור', 'Sentence · {p}%': 'משפט · {p}%',
     'Put the words in the order you hear them': 'סדרו את המילים לפי מה ששמעתם', 'Put the German words in order': 'סדרו את המילים ב{L}',
     'Arcade Isles': 'איי המשחקים', 'Close the game': 'לסגור את המשחק', 'Arcade Isles · a mini-game': 'איי המשחקים · משחקון', '{n} of 3 stars': '{n} מתוך 3 כוכבים',
     'Coming soon': 'בקרוב', 'Not played yet': 'עוד לא שיחקתם', 'soon': 'בקרוב', 'Play ▶': '◀ לשחק',
