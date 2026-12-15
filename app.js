@@ -2701,7 +2701,9 @@
   let ordQ = [], ordBusy = false;
   function ordSpeak(text, en) {
     ordQ.push({ t: text, en: en, cur: current });
-    if (!ordBusy) ordRun();
+    if (ordBusy) return;
+    ordBusy = true;
+    requestAnimationFrame(function () { setTimeout(ordRun, 0); });   // the tile moves first; the voice starts after that frame
   }
   function ordRun() {
     ordQ = ordQ.filter(function (x) { return x.cur === current; });
@@ -2893,8 +2895,7 @@
     o.line.appendChild(it.node);
     o.placed.push(it);
     const line = o.line;
-    line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');   // the green flash of a right drop
-    setTimeout(function () { line.classList.remove('got'); }, 400);
+    if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }   // the green flash of a right drop (taps in a row: one flash, no relayout each tap)
     const full = o.placed.length === o.items.length;
     if (full && (en || !current.sent.enWords)) { orderCheck(); glide(); orderDoneKeys(); return; }
     if (full) orderEnglish();   // the German in order: now its English, under it
@@ -4220,7 +4221,7 @@
       });
       box.appendChild(list);
     }
-    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '')), go = el('button', 'gc-go', o.button || T('Play on'));
+    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '')), go = el('button', 'gc-go', o.button || T(o.again ? 'Continue' : 'Play on'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); noteGo(); });
     if (o.again) {   // a group's end: Practice again on the left, Play on (the main one, Enter) on the right
@@ -4389,7 +4390,9 @@
       if (when === 'skip') { E.picRoundReset(pr, done); save(); }   // let go: the next one after the next cycle
       return false;   // not due, or a card first
     }
-    const pics = picRoundSingles(k);
+    const scene = k >= 2 ? picChoose(null, 3) || picChoose(null, 2) : null;   // one picture with several words to find, among the singles
+    const pics = picRoundSingles(scene ? k - 1 : k);
+    if (scene) pics.splice(Math.min(1, pics.length), 0, scene);
     E.picRoundReset(pr, done);   // the count starts again, with or without pictures
     save();
     if (pics.length < Math.min(2, k)) return false;   // a round of one is not a round: wait for the next cycle
@@ -4466,9 +4469,13 @@
   // Tiles glide to their new places (FLIP): glideFrom() takes where the board's tiles are before a change; the function it
   // gives, called after it, lets each tile that moved glide from there (a soft 0.3 s, transform only). `from`: where the moved
   // tile really starts (the dragged copy under the finger).
+  let glideAt = 0;
   function glideFrom(box, moved, from) {
     if (!box || !document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return function () {};
     const nodes = Array.prototype.slice.call(box.querySelectorAll('.vs-tile'));
+    const quick = performance.now() - glideAt < 320;   // tapped again while the last one is still moving: everything moves faster
+    glideAt = performance.now();
+    if (quick) nodes.forEach(function (n) { if (n.getAnimations) n.getAnimations().forEach(function (a) { if (a.effect && a.effect.getKeyframes && /translate/.test(JSON.stringify(a.effect.getKeyframes()))) a.finish(); }); });
     const first = nodes.map(function (n) { return n === moved && from ? from : n.getBoundingClientRect(); });
     return function () {
       nodes.forEach(function (n, k) {
@@ -4482,7 +4489,7 @@
         if (main) { n.style.position = 'relative'; n.style.zIndex = '5'; }   // over the tiles it passes
         if (bin) bin.style.overflow = 'visible';   // not cut off by its box on the way in
         const an = n.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' }, { transform: 'none' }],
-          { duration: main ? 300 : 260, easing: 'cubic-bezier(.25, .8, .3, 1)' });
+          { duration: quick ? 150 : main ? 300 : 260, easing: 'cubic-bezier(.25, .8, .3, 1)' });
         an.onfinish = an.oncancel = function () { if (main) { n.style.position = ''; n.style.zIndex = ''; } if (bin) bin.style.overflow = ''; };
       });
     };
