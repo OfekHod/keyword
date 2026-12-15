@@ -4655,7 +4655,7 @@
     });
     const k = done.indexOf(false), nx = k >= 0 ? gs[k] : null;
     const gain = nx ? nx.words.filter(function (id) { return !counted[id]; }).length / Math.max(1, n) : 0;
-    return { t: t, n: n, progress: n ? got / n : 0, groups: gs.length, done: done.filter(Boolean).length, lastDone: done.lastIndexOf(true) + 1, next: nx ? { n: nx.n, gain: gain, size: nx.words.length } : null };
+    return { t: t, n: n, progress: n ? got / n : 0, known: Object.keys(counted), groups: gs.length, done: done.filter(Boolean).length, lastDone: done.lastIndexOf(true) + 1, next: nx ? { n: nx.n, gain: gain, size: nx.words.length } : null };
   }
   function mapText(w) { return HE ? w.de : E.display(w); }   // Hebrew as it is typed: no nikud
   // A round's place on the map: a first step, a tense, or the topic of its words
@@ -5032,6 +5032,9 @@
     } else item.text = g.form;
     if ((g.kind === 'art' || g.kind === 'pl') && !item.pic) return null;
     item.conf = LG.confOf(E, data.lazy.gram, key, LZ.lagoonParams(data.params));
+    // the choices shown grow with the item's confidence: 2 while it is weak, every one once it is known (lazygram.js)
+    const forced = window.kwGramConfAs;   // tests: as if the item were this sure
+    if (g.kind !== 'pl') g.show = LG.choices(g, typeof forced === 'number' ? forced : item.conf);
     return item;
   }
   // The online voice (or the device's) for a text with no recording (a plural: "die Äpfel")

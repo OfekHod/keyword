@@ -144,6 +144,19 @@
   .lazy-who { width: min(29vw, 110px); height: min(15vh, 100px); }
   .lazy-who .lazy-face { border-radius: 18px; }
   .lazy-g .lazy-tag { font-size: 15px; }
+  /* fewer choices (a weak item): bigger persons and times */
+  .lazy-wn2 .lazy-who { width: min(46vw, 176px); height: min(23vh, 150px); }
+  .lazy-wn3 .lazy-who, .lazy-wn4 .lazy-who { width: min(40vw, 150px); height: min(19vh, 128px); }
+  .lazy-g-gtense .lazy-row.lazy-few { gap: 10px; }
+  .lazy-few .lazy-seg { width: min(40vw, 150px); height: min(17vh, 110px); }
+  /* after a who or timeline match: the whole phrase and its English, where the card was */
+  .lazy-say { position: absolute; left: 50%; top: 50%; z-index: 4; width: max-content; max-width: 92vw; box-sizing: border-box; padding: 6px 14px;
+    border-radius: 16px; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.2; color: #10233a; background: #b6ff3c;
+    box-shadow: 0 4px 14px rgba(0,0,0,.45); opacity: 0; transform: translate(-50%, -50%) scale(.9); pointer-events: none;
+    transition: opacity .22s ease, transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .lazy-say.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .lazy-say b { font-weight: 900; } .lazy-say span { font-weight: 700; }
+  .lazy-say i { display: block; margin-top: 2px; font-style: normal; font-weight: 700; font-size: 14px; color: #2c4a12; }
   @media (prefers-reduced-motion: reduce) {
     .lazy-hud.warm .lazy-count, .lazy-hud.warm .lazy-bar::after { animation: none; }
     .lazy-fx { display: none; }
@@ -513,9 +526,9 @@
     function makeGram(i, c, kind) {
       const g = c.gram, set = mover(el('div', 'lazy-set lazy-g lazy-g-' + kind, stage));
       set.m.o = 0; paint(set);
-      const ts = [];
-      let card, ans = 0, oks, grid = true;
-      const mid = function () { return el('div', 'lazy-mid', set); };
+      const ts = [], ix = [];   // ix: what each target is (a person 0-5, a time 0-2, a door 0-2): fewer are shown while the item is weak
+      let card, ans = 0, oks, grid = true, midEl = null;
+      const mid = function () { midEl = el('div', 'lazy-mid', set); return midEl; };
       if (kind === 'gpl' || kind === 'gplear') {
         grid = false;
         const one = { pic: c.w.pic, en: g.one }, many = g.manyPic ? { pic: g.manyPic, en: g.many } : { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
@@ -527,8 +540,8 @@
         el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
       } else if (kind === 'gart') {
         const row = el('div', 'lazy-row', set);
-        DOORS.forEach(function (a, k) { const d = makeTarget(row, 'lazy-door d-' + a, false, a === g.art ? g.full : ''); d.face.textContent = a; ts.push(d); });
-        ans = DOORS.indexOf(g.art);
+        (g.show || [0, 1, 2]).forEach(function (k) { const a = DOORS[k]; const d = makeTarget(row, 'lazy-door d-' + a, false, a === g.art ? g.full : ''); d.face.textContent = a; ts.push(d); ix.push(k); });
+        ans = ix.indexOf(DOORS.indexOf(g.art));
         const m = mid();
         card = mover(el('div', 'lazy-card lazy-gcard', m));
         el('div', 'lazy-no', card);
@@ -542,34 +555,41 @@
         el('div', 'lazy-gsp', set);
         const m = mid();
         card = chip(m, g.form, {}, '');
-        const row = el('div', 'lazy-row', set);
-        TIMES.forEach(function (t, k) {
+        const show = g.show || [0, 1, 2];
+        const row = el('div', 'lazy-row' + (show.length < 3 ? ' lazy-few' : ''), set);
+        show.forEach(function (k) {
+          const t = TIMES[k];
           const s = makeTarget(row, 'lazy-seg t' + k, true, (g.forms || [])[k] || '');
           picIn(s.face, t[2]);
           const cap = el('div', 'lazy-cap', s.face);
           el('span', 'lazy-em', cap).textContent = t[0] + ' ';
           cap.appendChild(document.createTextNode(t[1]));
-          ts.push(s);
+          ts.push(s); ix.push(k);
         });
-        ans = g.ans;
-      } else {   // gperson
+        ans = ix.indexOf(g.ans);
+      } else {   // gperson: 2 (one above, one below), 3 (two above), 4 (two and two) or all 6 (three and three)
+        const show = g.show || [0, 1, 2, 3, 4, 5], n = show.length, up = n === 2 ? 1 : Math.ceil(n / 2);
+        set.classList.add('lazy-wn' + n);
         const top = el('div', 'lazy-row', set), m = mid(), low = el('div', 'lazy-row', set);
         const who = c.who || WHO.map(function (o) { return o[0]; });
-        who.forEach(function (o, k) {
-          const forms = g.forms || [];
-          const s = makeTarget(k < 3 ? top : low, 'lazy-who', k >= 3, forms[k] ? o[1] + ' ' + forms[k] : '');
+        show.forEach(function (k, q) {
+          const o = who[k], forms = g.forms || [];
+          const s = makeTarget(q < up ? top : low, 'lazy-who', q >= up, forms[k] ? o[1] + ' ' + forms[k] : '');
           picIn(s.face, G + o[0] + '.webp');
           const cap = el('div', 'lazy-cap', s.face);
           el('b', '', cap).textContent = o[1];
           el('i', '', cap).textContent = ' ' + o[2];
-          ts.push(s);
+          ts.push(s); ix.push(k);
         });
         card = chip(m, g.form, {}, '');
-        ans = g.p;
-        oks = (g.oks || [g.p]).slice();
+        ans = ix.indexOf(g.p);
+        oks = [];
+        ix.forEach(function (k, q) { if ((g.oks || [g.p]).indexOf(k) >= 0) oks.push(q); });
       }
       if (!oks) oks = [ans];
-      return { el: set, ts: ts, ans: ans, oks: oks, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: null, no: card.firstChild, c: c, i: i, spell: false };
+      // the phrase shown after a who or timeline match (filled then)
+      const sayEl = (kind === 'gperson' || kind === 'gtense') && midEl ? el('div', 'lazy-say', midEl) : null;
+      return { el: set, ts: ts, ix: ix, ans: ans, oks: oks, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: null, no: card.firstChild, c: c, i: i, spell: false, sayEl: sayEl };
     }
     let kindWas = '', gramWas = '';
     function makeSet(i, kind) {
@@ -803,6 +823,27 @@
       }, null, EASE.line);
     }
 
+    // After a who or timeline match: "er trinkt · he drinks" (and "trinkt = er · ihr" when the form fits more persons),
+    // "hat getrunken · drank" (lazygram.js builds the English). Returns true when shown.
+    function phrase(s, k) {
+      const LG = window.KW_LAZYGRAM, g = s.c.gram;
+      if (!s.sayEl || !LG || !g) return false;
+      let line = '', more = '';
+      if (g.kind === 'person') {
+        const p = s.ix[k], o = s.c.who ? s.c.who[p] : WHO[p][0];
+        line = LG.whoLine(g, p, o[1], o[2]);
+        more = LG.whoAll(g);
+      } else if (g.kind === 'tense') line = LG.timeLine(g);
+      if (!line) return false;
+      const cut = line.indexOf(' · '), box = s.sayEl;
+      box.textContent = '';
+      el('b', '', box).textContent = cut > 0 ? line.slice(0, cut) : line;
+      if (cut > 0) el('span', '', box).textContent = ' · ' + line.slice(cut + 3);
+      if (more) el('i', '', box).textContent = more;
+      box.classList.add('on');
+      note('phrase', at, box.textContent);
+      return true;
+    }
     // The player chose target k (0 = the upper one; a 4-way card: 0 1 above, 2 3 below). v: the flick's speed (px/ms).
     function choose(k, v) {
       if (busy || gone() || !cur || !cur.ts[k]) return;
@@ -816,7 +857,7 @@
         if (!g) return;
         if (g.kind === 'art') speak(c.w.id);   // "der Hund"
         else if (g.kind === 'tense') speakText(g.say, true, c.w.id);   // "er hat gespielt"
-        else if (g.kind === 'person') { const p = isOk(j) ? j : g.p; speakText((c.who ? c.who[p][1] : PERS[p]) + ' ' + g.form, true, c.w.id); }   // "sie spielen" (the person chosen, when right)
+        else if (g.kind === 'person') { const p = isOk(j) ? s.ix[j] : g.p; speakText((c.who ? c.who[p][1] : PERS[p]) + ' ' + g.form, true, c.w.id); }   // "sie spielen" (the person chosen, when right)
       };
       played++;
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
@@ -834,7 +875,9 @@
         if (s.kind === 'two') setTimeout(function () { if (!gone()) speak(c.w.id); }, 280);   // a two-word card: its word only now, after the right pick
         sayAfter(k);
         showCombo(true);
-        pic.tag.classList.add('on');
+        const said = phrase(s, k);   // a who or timeline card: the whole phrase and its English where the card was
+        if (!said) pic.tag.classList.add('on');
+        s.ts.forEach(function (t, j) { if (j !== k && isOk(j) && t.tag.textContent) t.tag.classList.add('on'); });   // the other right persons (spielt: er and ihr)
         // The card glides into its picture (carrying on with the flick's speed), shrinking and fading into it.
         const to = s.vecs[k];
         let vx = v ? v.x : 0, vy = v ? v.y : 0;
@@ -850,6 +893,7 @@
           paint(card);
           s.ts.forEach(function (t, j) {
             if (j === k) { t.m.s = mix(a0[j].s, 1.05, p); t.m.o = mix(a0[j].o, 1, p); fade(t.aim, mix(a0[j].a, 1, p)); }
+            else if (isOk(j)) { t.m.s = mix(a0[j].s, 1.03, p); t.m.o = mix(a0[j].o, 1, p); fade(t.aim, mix(a0[j].a, 0, p)); fade(t.gold, p); }   // right too: it glows
             else { t.m.s = mix(a0[j].s, 0.96, p); t.m.o = mix(a0[j].o, 0.55, p); fade(t.aim, mix(a0[j].a, 0, p)); }
             paint(t);
           });
@@ -864,7 +908,7 @@
             anim(fl, [{ opacity: 0 }, { opacity: 0.42, offset: 0.25 }, { opacity: 0 }], 380, 'ease-out', function () { fl.remove(); });
           }
           wait(30, prebuild);
-          afterTalk(still ? 650 : joined ? 1900 : 700, function () { flow(dirOf(k)); });   // (fireworks: the main burst first)   // a moment to read the word and its meaning
+          afterTalk(still ? (said ? 1300 : 650) : joined ? 1900 : said ? 1500 : 700, function () { flow(dirOf(k)); });   // a phrase: a moment longer to read it   // (fireworks: the main burst first)   // a moment to read the word and its meaning
         }, EASE.line);
       } else {
         streak = 0;
@@ -1030,7 +1074,7 @@
         times: function () { return tlog; },
         fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); },
         state: function () {
-          return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, gram: cur && cur.c.gram ? cur.c.gram : null, oks: cur && cur.oks ? cur.oks : null, n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
+          return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, gram: cur && cur.c.gram ? cur.c.gram : null, oks: cur && cur.oks ? cur.oks : null, ix: cur && cur.ix ? cur.ix : null, phrase: cur && cur.sayEl && cur.sayEl.classList.contains('on') ? cur.sayEl.textContent : '', n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
             two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? (cur.ts.length === 2 ? cur.ans === 0 : true) : null,
             card: cur && cur.card, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played, score: score };
         }

@@ -58,7 +58,12 @@
     const p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
-  const API = { clean: clean, qualifies: qualifies, has: has, add: add, sweep: sweep, count: count, total: total, freshN: freshN, seen: seen, day: day };
+  // A page's order: the stickers collected first (the new ones first of those), then the empty slots; else as listed
+  function order(ws) {
+    return (ws || []).map(function (w, i) { return { w: w, i: i, k: w.got ? (w.fresh ? 0 : 1) : 2 }; })
+      .sort(function (a, b) { return a.k - b.k || a.i - b.i; }).map(function (x) { return x.w; });
+  }
+  const API = { order: order, clean: clean, qualifies: qualifies, has: has, add: add, sweep: sweep, count: count, total: total, freshN: freshN, seen: seen, day: day };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.KW_STICKERS = API;
   if (typeof document === 'undefined') return;
@@ -189,7 +194,7 @@
   function page(info, cls) {
     addCss();
     const p = h('div', 'kws-page' + (info.full ? ' full' : '') + (cls ? ' ' + cls : '')), grid = h('div', 'kws-grid');
-    (info.words || []).forEach(function (w) { grid.appendChild(tile(w)); });
+    order(info.words).forEach(function (w) { grid.appendChild(tile(w)); });   // collected first, the new ones first of all
     p.appendChild(grid);
     return p;
   }

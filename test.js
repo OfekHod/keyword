@@ -1327,6 +1327,10 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('stickers: every word of the country collected: the page is full (gold frame)', SK.count(book, page), { n: page.length, got: page.length, full: true });
   check('stickers: one missing is not full; a country with no words is never full', [SK.count(book, page.concat(['x'])).full, SK.count(book, []).full], [false, false]);
   check('stickers: the day is the local date, padded', SK.day(new Date(2026, 0, 5)), '2026-01-05');
+  // a page's order: collected first (the new ones first of those), then the empty slots; each group as listed
+  const ws = [{ id: 'a' }, { id: 'b', got: true }, { id: 'c', got: true, fresh: true }, { id: 'd' }, { id: 'e', got: true }, { id: 'f', got: true, fresh: true }];
+  check('stickers: a page shows the new stickers, then the other collected ones, then the empty slots', SK.order(ws).map(function (w) { return w.id; }), ['c', 'f', 'b', 'e', 'a', 'd']);
+  check('stickers: the order leaves the list itself as it was; no words: none', [ws.map(function (w) { return w.id; }).join(''), SK.order(undefined)], ['abcdef', []]);
 })();
 
 // ---- the lagoon's grammar cards (lazygram.js): doors, one or many, the timeline, who is doing it
@@ -1411,6 +1415,65 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('grammar pictures: every person and time picture is there; every real "many" picture belongs to a noun with a plural and a picture',
     [gpics, LG.MANY.filter(function (id) { const c = cd('pl:' + id); return !c || !gp(c.manyPic) || !single(id); })], [[], []]);
   console.log('     (German: ' + nouns + ' nouns with a picture for the doors, ' + plPic.length + ' with a plural and a picture, ' + Object.keys(tb.verbs).length + ' verbs, ' + nItems + ' verb items)');
+  // the choices grow with the item's own confidence: 2 below 30%, 3 to 60%, 4 to 85%, then all (6 persons; 3 times, 3 doors)
+  check('grammar choices: how many by confidence (never answered: as 0)',
+    [null, 0, 0.29, 0.3, 0.59, 0.6, 0.85, 0.86, 1].map(function (c) { return LG.optCount(c, 6); }).concat([null, 0.29, 0.3, 0.9].map(function (c) { return LG.optCount(c, 3); })),
+    [2, 2, 2, 3, 3, 4, 4, 6, 6, 2, 2, 3, 3]);
+  // exactly one right person among those shown (fewer than all); the wrong ones have another form; all six once it is known
+  let oneBad = 0, sizeBad = 0, allBad = 0, nCards = 0, distinctBad = 0;
+  Object.keys(tb.verbs).forEach(function (v) {
+    LG.itemsOf(v, by[v], tb, false).filter(function (k) { return /^person/.test(k); }).forEach(function (k) {
+      const c = cd(k), wrongForms = new Set(c.forms.filter(function (f) { return f !== c.form; })).size;
+      [0, 0.4, 0.7].forEach(function (conf, q) {
+        for (let r = 0; r < 4; r++) {
+          nCards++;
+          const sh = LG.choices(c, conf, rng), want = Math.min([2, 3, 4][q], 1 + c.forms.filter(function (f) { return f !== c.form; }).length);
+          if (sh.filter(function (i) { return c.forms[i] === c.form; }).length !== 1 || sh.indexOf(c.p) < 0) oneBad++;
+          if (sh.length !== want || sh.some(function (i, j) { return j && sh[j - 1] >= i; })) sizeBad++;
+          const wf = sh.filter(function (i) { return i !== c.p; }).map(function (i) { return c.forms[i]; });
+          if (new Set(wf).size < Math.min(wf.length, wrongForms)) distinctBad++;   // different wrong forms first
+        }
+      });
+      if (JSON.stringify(LG.choices(c, 0.9, rng)) !== '[0,1,2,3,4,5]') allBad++;
+    });
+  });
+  check('grammar choices: who, over every verb (' + nCards + ' cards): one right person shown, 2 / 3 / 4 in order, different wrong forms, all 6 at 90%',
+    [oneBad, sizeBad, distinctBad, allBad], [0, 0, 0, 0]);
+  const tc = cd('tense:arbeiten:future'), ac = cd('art:Mann');
+  const t2 = LG.choices(tc, 0.1, rng), d2 = LG.choices(ac, null, rng);
+  check('grammar choices: the timeline and the doors show 2 (the right one and one other) below 30%, then all 3',
+    [t2.length, t2.indexOf(2) >= 0, LG.choices(tc, 0.3, rng), d2.length, d2.indexOf(0) >= 0, LG.choices(ac, 0.5, rng), LG.choices(cd('pl:Mann'), 0, rng)], [2, true, [0, 1, 2], 2, true, [0, 1, 2], null]);
+  // the label after a match: the phrase with its English, or what the verb means; never made-up English
+  check('grammar phrase: who and timeline, with the English built from the meaning',
+    [LG.whoLine(cd('person:trinken:er'), 2), LG.whoLine(cd('person:trinken:er'), 2, 'sie', 'she'), LG.whoLine(cd('person:trinken:wir'), 5, 'Sie', 'you (polite)'), LG.whoLine(cd('person:sein:ich'), 0),
+      LG.whoLine(cd('person:studieren:er'), 2), LG.whoLine(cd('person:können:ich'), 4), LG.whoAll(cd('person:spielen:er')), LG.whoAll(cd('person:spielen:du')),
+      LG.timeLine(cd('tense:arbeiten:past')), LG.timeLine(cd('tense:trinken:past')), LG.timeLine(cd('tense:planen:past')), LG.timeLine(cd('tense:können:future')), LG.timeLine(cd('tense:sehen:now'))],
+    ['er trinkt · he drinks', 'sie trinkt · she drinks', 'Sie trinken · you drink', 'ich bin · I am', 'er studiert · he studies', 'ihr könnt · you all can', 'spielt = er · ihr', '',
+      'hat gearbeitet · worked', 'hat getrunken · drank', 'hat geplant · planned', 'wird können · will be able to', 'sieht · sees']);
+  check('grammar phrase: what it cannot build surely, it explains',
+    [LG.whoLine(cd('person:ansehen:er'), 2), LG.whoLine(cd('person:leidtun:ich'), 0), LG.timeLine(cd('tense:dürfen:past')), LG.timeLine(cd('tense:ansehen:past'))],
+    ['er sieht an · ansehen = to look at', 'ich tue leid · leidtun = to be sorry', 'durfte · past of dürfen (may)', 'hat angesehen · past of ansehen (to look at)']);
+  let phraseBad = [], fallbacks = 0, lines = 0;
+  const EN = /^(I|you|he|she|it|we|you all|they) [a-z][A-Za-z' ]*$/, TEN = /^[a-z][A-Za-z' ]*$/;
+  Object.keys(tb.verbs).forEach(function (v) {
+    const c = cd('person:' + v + ':ich');
+    [0, 1, 2, 3, 4, 5].forEach(function (j) {
+      lines++;
+      const l = LG.whoLine(c, j), cut = l.indexOf(' · '), de = l.slice(0, cut), en = l.slice(cut + 3);
+      if (de !== LG.PERSONS[j] + ' ' + VB[v][0][j]) phraseBad.push(l);
+      else if (en === v + ' = ' + c.mean) fallbacks++;
+      else if (!EN.test(en) || (j === 2 && !/^he (is|has|can|must|may|should|would like|[a-z]+s)( |$)/.test(en))) phraseBad.push(l);
+    });
+    if (!tb.verbs[v].timeOk) return;
+    ['past', 'now', 'future'].forEach(function (x, t) {
+      lines++;
+      const tcd = cd('tense:' + v + ':' + x), l = LG.timeLine(tcd), en = l.slice(l.indexOf(' · ') + 3);
+      if (l.indexOf(tcd.form + ' · ') !== 0) phraseBad.push(l);
+      else if (en === ['past', 'present', 'future'][t] + ' of ' + v + ' (' + tcd.mean + ')') fallbacks++;
+      else if (!TEN.test(en) || (t === 2 && !/^will /.test(en))) phraseBad.push(l);
+    });
+  });
+  check('grammar phrase: every verb (' + lines + ' labels) gives a phrase of person + verb or the explanation (' + fallbacks + ' explained)', [phraseBad.slice(0, 5), fallbacks <= 45], [[], true]);
   // the game: a grammar card is what its grammar says, at any combo
   const was = global.window;
   global.window = {};
