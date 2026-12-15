@@ -30,20 +30,21 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
    var L=S.map(function(x,i){return [i,x[0].split(/\s+/).length]});oq=(alt>=0?[alt]:[]).concat([5,6],L.slice().sort(function(a,b){return b[1]-a[1]}).slice(0,3).map(function(x){return x[0]}),[0,1,2]);
    if(alt<0)log.push('ORDER no sentence with another order');}
   if(cur&&cur.sort&&cur.sort.order){var so=cur.sort,plan=so.kwPlan||(so.kwPlan={alt:on===1&&so.orders.length>1,wrong:on===2?2:0,drag:on===3,taps:0});
-   var path=plan.alt?so.orders[1]:so.words,nx=so.placed.length;
-   if(c.mode==='sort'){if(!still('order-'+oi))return setTimeout(tick,200);fit('order-'+so.words.length+'w');
+   var o=so.en||so;if(so.en&&!plan.en){plan.en=1;bsnap=kwBoardSnap();plan.wrong=cur.sent.ear&&on===2?1:0;fit('order-en-'+o.words.length+'w');}
+   var path=plan.alt&&o===so?so.orders[1]:o.words,nx=o.placed.length;
+   if(c.mode==='sort'){if(!still('order-'+oi))return setTimeout(tick,200);fit('order-'+o.words.length+'w');
     var pick;
-    if(plan.wrong>0){pick=so.items.find(function(x){return !x.placed&&!so.orders.some(function(o){return o.slice(0,nx).join(' ')===so.placed.map(function(y){return y.text}).join(' ')&&o[nx]===x.text})});plan.wrong--;
-     if(pick){var b4=so.placed.length,m4=so.miss;pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));
-      log.push('ORDER wrong tap "'+pick.text+'": '+(so.placed.length===b4&&so.miss===m4+1&&pick.node.parentNode===so.tiles?'stayed, slip counted':'LANDED or no slip')+' (slips '+so.miss+')');return setTimeout(tick,500);}}
-    pick=so.items.find(function(x){return !x.placed&&x.text===path[nx]});
+    if(plan.wrong>0){pick=o.items.find(function(x){return !x.placed&&!o.orders.some(function(w){return w.slice(0,nx).join(' ')===o.placed.map(function(y){return y.text}).join(' ')&&w[nx]===x.text})});plan.wrong--;
+     if(pick){var b4=o.placed.length,m4=o.miss;pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));
+      var nod=o!==so&&o.items.some(function(x){return x.node.classList.contains('yes')});log.push('ORDER '+(o!==so?'English ':'')+'wrong tap "'+pick.text+'": '+(o.placed.length===b4&&o.miss===m4+1&&pick.node.parentNode===o.tiles?'stayed, slip counted':'LANDED or no slip')+' (slips '+o.miss+')'+(o!==so?(nod?', the right one nods':', NO NOD'):''));return setTimeout(tick,500);}}
+    pick=o.items.find(function(x){return !x.placed&&x.text===path[nx]});
     if(!pick){log.push('ORDER no tile for "'+path[nx]+'"');return out();}
     if(plan.drag){var r=pick.node.getBoundingClientRect(),X=r.left+5,Y=r.top+5;pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:X,clientY:Y}));pick.node.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:1,clientX:X+40,clientY:Y-60}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:X+40,clientY:Y-60}));}
     else{pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));}
     if(!pick.placed){log.push('ORDER right '+(plan.drag?'drag':'tap')+' "'+pick.text+'" did not land');return out();}
-    still('order-'+oi);return setTimeout(tick,200);}
-   if(!plan.said){plan.said=1;fit('order-said');var vb=document.querySelector('.ord-said-box');log.push('ORDER card '+on+(plan.alt?' (other order)':plan.wrong===0&&on===2?' (2 wrong taps)':plan.drag?' (dragged)':'')+': "'+(vb?vb.innerText.replace(/\n/g,' | '):'')+'" slips '+so.miss+' line '+so.places[0].node.className+' ladder '+JSON.stringify((function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){var d=JSON.parse(localStorage.getItem(k));if(d.sent)return d.sent.conf&&d.sent.conf[cur.sent.de];}}}catch(e){}return '?'})()));}}
-  if(!cur||!cur.sort||!cur.sort.order||c.mode!=='sort'){if(!oq.length){log.push('ORDER done '+on+' cards');return out();}oi=oq.shift();on++;var ok=kwSentGo('order',oi);if(!ok){log.push('ORDER no sentence '+oi);return out();}return setTimeout(tick,500);}}
+    if(kwCur().mode==='sort'&&!(so.en&&!so.en.placed.length))still('order-'+oi);return setTimeout(tick,kwCur().mode==='sort'?200:400);}
+   if(!plan.said){plan.said=1;fit('order-said');var vb=document.querySelector('.ord-said-box');log.push('ORDER card '+on+(plan.alt?' (other order)':on===2?' (2 wrong taps)':plan.drag?' (dragged)':'')+(cur.sent.ear?' heard':'')+': "'+(vb?vb.innerText.replace(/\n/g,' | '):'')+'" slips '+so.miss+' line '+so.places[0].node.className+' ladder '+JSON.stringify((function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){var d=JSON.parse(localStorage.getItem(k));if(d.sent)return d.sent.conf&&d.sent.conf[cur.sent.de];}}}catch(e){}return '?'})()));}}
+  if(!cur||!cur.sort||!cur.sort.order||c.mode!=='sort'){if(!oq.length){log.push('ORDER done '+on+' cards');return out();}oi=oq.shift();on++;var ok=kwSentGo('order',oi,on%2===0);if(!ok){log.push('ORDER no sentence '+oi);return out();}return setTimeout(tick,500);}}
  if(MATCH&&mst){
   if(!mq)mq=(window.GROUPS||[]).filter(function(x){return x.words.length>=6}).sort(function(a,b){return b.words.length-a.words.length||b.words.join('').length-a.words.join('').length}).slice(0,8).map(function(x){return x.id});
   if(mst===1||(cur&&cur.sort&&cur.sort.match&&c.mode==='sorted')||(mst===2&&!(cur&&cur.sort&&cur.sort.match)&&++mwait>8)){

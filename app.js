@@ -2495,6 +2495,29 @@
     if (!url) return speakAsync(text, 'de');
     return playUrl(url).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
+  // A sentence's words as tiles' items, shuffled, and not already in order
+  function ordShuffle(words) {
+    let items = words.map(function (w, k) { return { text: w, ok: [], k: k }; });
+    for (let n = 0; n < 6; n++) {
+      items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+      if (items.map(function (x) { return x.text; }).join(' ') !== words.join(' ')) break;
+    }
+    return items;
+  }
+  // English words written with a capital inside a sentence (names): the first English tile keeps its capital then
+  let enCapSet = null;
+  function enCaps() {
+    if (enCapSet && enCapSet.src === SENTENCES) return enCapSet.map;
+    enCapSet = { src: SENTENCES, map: {} };
+    SENTENCES.forEach(function (t) {
+      const parts = String(t[1] || '').split(/\s+/);
+      for (let k = 1; k < parts.length; k++) {
+        const x = parts[k].replace(/^[„“”"»«‚‘'(\[–-]+|[.,!?;:"“”»«‘’')\]…–-]+$/g, '');
+        if (/^[A-Z]/.test(x) && !/^I('|$)/.test(x) && !/[.!?:]["“”»«']?$/.test(parts[k - 1])) enCapSet.map[x] = true;
+      }
+    });
+    return enCapSet.map;
+  }
   function showOrder(item) {
     const t = SENTENCES[item.i], s = data.sent, words = orderTiles(t[0], t[1]);
     mode = 'sort';
@@ -2515,14 +2538,12 @@
     box.textContent = '';
     box.appendChild(tiles);
     box.appendChild(line);
-    let items = words.map(function (w, k) { return { text: w, ok: [], k: k }; });
-    for (let n = 0; n < 6; n++) {   // shuffled, and not already in order
-      items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
-      if (items.map(function (x) { return x.text; }).join(' ') !== words.join(' ')) break;
-    }
+    const items = ordShuffle(words);
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
-    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: orderOrders(t[0], words), placed: [], tiles: tiles },
-      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again }, word: null, dir: 'e2d' };
+    // a heard card has a second part: its English, put in order the same way (only where the meanings are English)
+    const enWords = item.ear && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
+    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: orderOrders(t[0], words), placed: [], tiles: tiles, line: line },
+      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
@@ -2539,16 +2560,6 @@
     document.body.classList.add('sorting');
     lineHold(line, words);
     kfHint(box);
-    // the tile area keeps room for the verdict that takes its place at the end (the longest one it can be)
-    const probe = el('div', 'sub ss-verdict ord-said bad');
-    probe.appendChild(el('span', 'ss-v', '✓ Also possible · 9 slips'));
-    probe.appendChild(el('span', 'ss-right', t[0]));
-    probe.appendChild(el('span', 'ss-en', [item.ear ? t[1] : '', 'It comes again in this round.'].filter(Boolean).join(' · ')));
-    probe.style.width = '100%';
-    tiles.appendChild(probe);
-    const room = Math.max(probe.getBoundingClientRect().height, 0);
-    probe.remove();
-    tiles.style.minHeight = Math.ceil(Math.max(room, tiles.getBoundingClientRect().height)) + 'px';
     goLabel('skip');
     goSync();
     if (item.ear) {
@@ -2560,44 +2571,65 @@
   // Word by word, like the matching board: a tile tapped (or dragged anywhere) is "my next word". The right next word lands
   // at the end of the line, said at once; a wrong one stays where it is and shakes its head, with a slip counted.
   // Right next: the line so far and this word begin one of the accepted orders (the sentence, or a moved time word).
+  // A heard card has a second part: once its German is in order, its English is put in order the same way (s.en).
+  function ordSet(s) { return s.en || s; }   // the words being put in order now
   function orderFits(it) {
     const s = current && current.sort;
     if (!s || !s.order || it.placed || s.checked) return false;
-    const got = s.placed.map(function (x) { return x.text; }).concat(it.text), n = got.length;
-    return s.orders.some(function (o) { for (let k = 0; k < n; k++) if (o[k] !== got[k]) return false; return true; });
+    const o = ordSet(s);
+    if (o.items.indexOf(it) < 0) return false;
+    const got = o.placed.map(function (x) { return x.text; }).concat(it.text), n = got.length;
+    return o.orders.some(function (w) { for (let k = 0; k < n; k++) if (w[k] !== got[k]) return false; return true; });
   }
   function orderPlace(it, from) {
     const s = current && current.sort;
     if (!s || !s.order || it.placed || s.checked) return;
+    const o = ordSet(s), en = o !== s;
+    if (o.items.indexOf(it) < 0) return;
     const glide = glideFrom($('verbSort'), it.node, from);   // it glides into its place (and any tile that moves with it)
     it.placed = true;
-    it.node.classList.remove('sel');
+    it.node.classList.remove('sel', 'yes');
     tileOut(it.node);
-    s.places[0].node.appendChild(it.node);
-    s.placed.push(it);
-    const line = s.places[0].node;
+    o.line.appendChild(it.node);
+    o.placed.push(it);
+    const line = o.line;
     line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');   // the green flash of a right drop
     setTimeout(function () { line.classList.remove('got'); }, 400);
-    if (s.placed.length === s.items.length) { orderCheck(); glide(); orderDoneKeys(); return; }
+    const full = o.placed.length === o.items.length;
+    if (full && (en || !current.sent.enWords)) { orderCheck(); glide(); orderDoneKeys(); return; }
+    if (full) orderEnglish();   // the German in order: now its English, under it
     glide();
     kfSync();
-    // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on
-    if (!data.muted && !window.KW_QUIET && !sentTalking) { tick(); const cur = current, t = it.text; ordSay = ordSay.then(function () { return current === cur && !sentTalking ? tokenSay(t) : null; }); } else tick();
+    // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on.
+    // An English word: said in English, by the device's voice
+    if (!data.muted && !window.KW_QUIET && !sentTalking) {
+      tick();
+      const cur = current, t = it.text;
+      ordSay = ordSay.then(function () { return current === cur && !sentTalking ? (en ? speakAsync(t, 'en') : tokenSay(t)) : null; });
+    } else tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
     const s = current && current.sort;
     if (!s || s.checked) return;
-    s.miss++;
+    const o = ordSet(s);
+    if (o.items.indexOf(it) < 0) return;
+    o.miss++;
     it.node.classList.remove('sel');
     fx.keep = true; try { nope(); } finally { fx.keep = false; }   // a wrong word does not cut off the words being said
     if (later) setTimeout(function () { shake(it.node); }, later); else shake(it.node);
-    const line = s.places[0].node;
+    const line = o.line;
     line.classList.remove('no'); void line.offsetWidth; line.classList.add('no');
     setTimeout(function () { line.classList.remove('no'); }, 450);
+    if (o === s) return;
+    // the English: the right next word nods softly in green, as the right box does on a sort board
+    const right = o.items.find(function (x) { return orderFits(x); });
+    if (!right) return;
+    const nod = function () { const b = right.node; if (right.placed) return; b.classList.remove('yes'); void b.offsetWidth; b.classList.add('yes'); setTimeout(function () { b.classList.remove('yes'); }, 900); };
+    if (later) setTimeout(nod, later); else nod();
   }
   function orderTry(it, later) {
     const s = current && current.sort;
-    if (!s || !s.order || it.placed || s.checked) return true;
+    if (!s || !s.order || it.placed || s.checked || ordSet(s).items.indexOf(it) < 0) return true;
     if (orderFits(it)) { orderPlace(it); return true; }
     orderMiss(it, later);
     return false;
@@ -2614,10 +2646,35 @@
   function orderHint() {
     const s = current && current.sort;
     if (!s || !s.order || s.checked) return;
-    const it = s.items.find(function (x) { return orderFits(x); });
+    const o = ordSet(s), it = o.items.find(function (x) { return orderFits(x); });
     if (!it) return;
-    s.miss++;
+    o.miss++;
     orderPlace(it);
+  }
+  // A heard card, its German in order: the sentence is counted now (its confidence is the German's alone), the German
+  // tiles' room goes, and the English words come right under the German line, shuffled, to be put in order on their own line.
+  function orderEnglish() {
+    const s = current.sort, c = current.sent, box = $('verbSort');
+    orderScore();
+    s.line.classList.add('ok');
+    s.line.style.height = '';
+    if (s.tiles.parentNode) s.tiles.remove();
+    const line = el('div', 'vs-bin ss-line ord-line en-line'), tiles = el('div', 'vs-tiles ord-tiles en-tiles');
+    line.dataset.k = 0;
+    box.insertBefore(line, s.line.nextSibling);
+    box.insertBefore(tiles, line.nextSibling);
+    const items = ordShuffle(c.enWords);
+    s.en = { items: items, words: c.enWords, orders: [c.enWords], placed: [], line: line, tiles: tiles, miss: 0 };
+    items.forEach(function (it) {
+      const b = el('button', 'vs-tile', it.text);
+      b.type = 'button';
+      b.lang = 'en';
+      it.node = b;
+      sortDrag(b, it);
+      tiles.appendChild(b);
+    });
+    lineHold(line, c.enWords);
+    setSub('Now the English: put it in order');
   }
   // The orders a line may follow: the sentence, and those with a time or place word moved (see orderAlt)
   function orderOrders(de, want) {
@@ -2661,10 +2718,11 @@
   window.kwOrderAlt = orderAlt; window.kwOrderTiles = orderTiles; window.kwOrderOrders = orderOrders;   // for tests
   // The last word in: the line is right (each word was checked as it came). No slip: a right sentence, its confidence
   // goes up; 1-2 slips: up a little; 3 or more: down (engine.js: sentAnswer). Two or more slips: it also comes once more later in this round.
-  function orderCheck() {
-    const s = current.sort, c = current.sent, d = data.sent, want = s.words, got = s.placed.map(function (x) { return x.text; });
-    s.checked = true;
-    const same = got.join(' ') === want.join(' ');
+  // Only the German slips count: the English of a heard card is a check that it was understood, and English often has
+  // more than one good order where the game takes only one, so its slips are shown but leave the confidence alone.
+  function orderScore() {
+    const s = current.sort, c = current.sent, d = data.sent;
+    if (s.score) return s.score;
     const right = !s.miss, again = s.miss >= 2 && !c.again;
     d.queue.shift();
     d.recent = d.recent.filter(function (k) { return k !== c.de; });
@@ -2678,20 +2736,31 @@
     const over = !d.queue.length;
     if (over) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
     save();
+    return (s.score = { right: right, again: again, over: over });
+  }
+  function orderCheck() {
+    const s = current.sort, c = current.sent, d = data.sent, want = s.words, got = s.placed.map(function (x) { return x.text; });
+    const sc = orderScore(), right = sc.right;
+    s.checked = true;
+    const same = got.join(' ') === want.join(' ');
     mode = 'sorted';
-    const line = s.places[0].node;
-    line.classList.add('ok');
+    s.line.classList.add('ok');
+    s.line.style.height = '';   // the line fits its words now (they step down a size on a phone)
     if (right) $('card').classList.add('is-correct');
     sentTab(c.de);
-    // the verdict where the tiles were (that room was made big enough for it when the board was made): the line stays where it is
+    // the words' room goes; under the German line: a heard sentence's English in green (put in order by the player), then the verdict
+    if (s.tiles.parentNode) s.tiles.remove();
+    if (s.en) { s.en.line.remove(); s.en.tiles.remove(); setSub('Put the words in the order you hear them'); }
+    const said = el('div', 'ord-said-box'), box = $('verbSort');
+    box.insertBefore(said, s.line.nextSibling);
+    if (c.ear) { const h = el('div', 'ord-heard', c.en); h.lang = 'en'; said.appendChild(h); }   // (the German words can be tapped for theirs)
     const ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = s.miss ? T(s.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: s.miss }) : '';
     ver.appendChild(el('span', 'ss-v', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips })));
-    s.tiles.textContent = '';
-    s.tiles.classList.add('ord-said-box');
-    s.tiles.appendChild(ver);
-    if (c.ear) ver.appendChild(el('span', 'ss-en ss-heard', c.en));   // a heard sentence: its English now, in green (the words can be tapped for theirs)
-    const note = over ? d.summary : again ? T('It comes again in this round.') : '';
+    said.appendChild(ver);
+    const enMiss = s.en ? s.en.miss : 0;
+    if (enMiss) ver.appendChild(el('span', 'ss-en', T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })));
+    const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     chime();
     sayText(c.de, 'de');
@@ -4145,12 +4214,14 @@
     tip.textContent = '';
     if (m.base) tip.appendChild(el('span', 'ord-tip-base', m.base));
     tip.appendChild(el('span', 'ord-tip-en', m.en));
-    // under its word (positions in the line, not on screen: a word still gliding has its place already), inside the line
+    // over its word (positions in the line, not on screen: a word still gliding has its place already), inside the line:
+    // under the line come the English and the verdict, which it would cover
     const t = it.node, W = line.clientWidth, w = Math.min(tip.offsetWidth, W);
     let x = t.offsetLeft + t.offsetWidth / 2 - w / 2;
     x = Math.max(0, Math.min(W - w, x));
     tip.style.left = x + 'px';
-    tip.style.top = (t.offsetTop + t.offsetHeight + 6) + 'px';
+    tip.classList.add('up');
+    tip.style.top = (t.offsetTop - tip.offsetHeight - 6) + 'px';
     tip.style.setProperty('--ar', (t.offsetLeft + t.offsetWidth / 2 - x) + 'px');   // its little arrow points at the word
   }
   function tileBack(t, tiles) {   // back to its own slot
