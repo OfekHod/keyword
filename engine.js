@@ -1503,6 +1503,20 @@
   }
   // An ordering card's slips to how it went
   function sentHow(slips) { return !slips ? 'clean' : slips <= 2 ? 'slip' : 'miss'; }
+  // A heard ordering card's second part: the English sentence as tiles. Its words without the punctuation around them
+  // (don't, it's, o'clock and well-known stay one tile); the first one small, unless it is I (I'm, I'll) or a name.
+  // caps: { word: true } of words written with a capital inside a sentence (names).
+  function enTiles(en, caps) {
+    const out = String(en || '').split(/\s+/).map(function (x) {
+      return x.replace(/^[„“”"»«‚‘’'(\[¿¡–—-]+|[.,!?;:"“”»«‘’')\]…–—-]+$/g, '');
+    }).filter(function (x) { return /[0-9A-Za-zÀ-ÿ]/.test(x); });
+    if (out.length) {
+      const f = out[0];
+      const keep = /^I(['’]|$)/.test(f) || (caps && caps[f]) || /^[A-Z]{2,}$/.test(f);
+      if (!keep) out[0] = f.charAt(0).toLowerCase() + f.slice(1);
+    }
+    return out;
+  }
   // A sentence answered: how 'clean' | 'slip' | 'miss'; order: it was an ordering card. Returns the new record.
   function sentAnswer(rec, how, order, now) {
     now = now === undefined ? clock() : now;
@@ -1532,7 +1546,7 @@
   }
 
   return {
-    SENT: SENT, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
+    SENT: SENT, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, enTiles: enTiles, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
     tokenWord: tokenWord, easeClean: easeClean, easeDue: easeDue, easeRecord: easeRecord, easePick: easePick, easeTaken: easeTaken,
     picRoundClean: picRoundClean, picRoundDue: picRoundDue, picRoundReset: picRoundReset, picRoundWhen: picRoundWhen, picFresh: picFresh, picRoundPick: picRoundPick,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,

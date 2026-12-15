@@ -437,6 +437,7 @@ window.KW_V = '20261216000016';
   .ord-tip { position: absolute; z-index: 20; max-width: 100%; box-sizing: border-box; padding: 5px 10px; border-radius: 9px; background: var(--ink); color: var(--card);
     font-size: 14.5px; font-weight: 600; line-height: 1.3; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,.2); animation: kwTipIn .18s ease-out; }
   .ord-tip::before { content: ''; position: absolute; top: -5px; left: calc(var(--ar, 50%) - 5px); border: 5px solid transparent; border-top: 0; border-bottom-color: var(--ink); }
+  .ord-tip.up::before { top: auto; bottom: -5px; border-bottom: 0; border-top: 5px solid var(--ink); }   /* over its word: the arrow points down */
   .ord-tip-base { font-weight: 500; opacity: .7; margin-right: 6px; }
   @keyframes kwTipIn { from { opacity: 0; transform: translateY(-3px); } }
   @media (prefers-reduced-motion: reduce) { .ord-tip { animation: none; } }
@@ -446,8 +447,17 @@ window.KW_V = '20261216000016';
   .verb-sort .vs-bin.ord-line.ok { border-color: var(--good); }
   .ord-tiles { min-height: 0; align-content: flex-start; align-items: flex-start; }   /* the room kept for the verdict does not stretch the tiles */
   .sub.ss-verdict.ord-said { margin: 8px 0 0; min-height: 0; }   /* a beginner's sentence: the verdict under the board */
-  .vs-tiles.ord-said-box { display: block; }   /* an ordering card: the verdict where the tiles were */
+  .ord-said-box { display: flex; flex-direction: column; gap: 6px; margin-top: -4px; }   /* an ordering card done: under the German line, the English in green, then the verdict */
   .ord-said-box .sub.ss-verdict.ord-said { margin: 0; }
+  .ord-heard { font-size: 19px; font-weight: 650; line-height: 1.3; color: var(--good); animation: kwTipIn .25s ease-out; }
+  body.phone .ord-heard { font-size: 17px; }
+  /* a heard card's second part: the English words, put in order on their own line under the German */
+  .vs-tile.yes { animation: kwTileYes .8s ease; }   /* a wrong English word tried: the right next one nods softly in green */
+  @keyframes kwTileYes { 0% { transform: translateX(0); border-color: var(--good); box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 0%, transparent); }
+    20% { transform: translateX(-2px); border-color: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 45%, transparent); }
+    40% { transform: translateX(2px); border-color: var(--good); } 60% { transform: translateX(-1px); } 80% { transform: translateX(0); }
+    100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 0%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .vs-tile.yes { animation: none; border-color: var(--good); } }
   body.phone .ord-tiles .vs-tile, body.phone .ord-line .vs-tile { font-size: 16px; padding: 6px 10px; }
   body.phone .card.is-order .ss-right { font-size: 18px; }
   /* checked: the line's tiles step down a size, so the right sentence fits above them on a small phone */
