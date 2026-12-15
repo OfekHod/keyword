@@ -1,7 +1,7 @@
 var P=document.createElement('pre');P.id='OUT';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,types={},free=0,cnt=0;
 window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
 function go(){document.getElementById('gkGo').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}
-function type(v){var a=document.getElementById('answer');a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
+function type(v){var a=document.getElementById('answer'),pf=document.getElementById('hintPrefix'),px=pf?pf.textContent:'';if(px&&v&&v.toLowerCase().indexOf(px.toLowerCase())===0)v=v.slice(px.length);a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
 function out(){P.textContent=log.join('\n');}
 function tick(){n++;out();if(n>2500){log.push('stop');return out();}
  if(phase===0){var sk=document.querySelector('.kw-intro-full .kw-skip');if(sk){sk.click();phase=1;}return setTimeout(tick,400);}

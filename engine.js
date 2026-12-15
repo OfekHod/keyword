@@ -61,7 +61,7 @@
     valveRight: 40,            // right answers after which new words come although the momentum is short (0 = never)
     quickNext: 0.5,            // seconds a plain right answer stays before the next card comes by itself
     familiarAt: 0.25,          // ladder of a card: a "stranger" below this confidence, then a "familiar face"
-    friendAt: 0.65,            // a "friend" from here on, until the word is mastered (a "close friend")
+    friendAt: 0.5,             // a "friend" from here on (its meaning), until the word is mastered (a "close friend")
     oldFriendDays: 7,
     rustyBoost: 1.7,           // a word that was mastered once comes back faster: its gain times this          // a mastered word whose half-life has grown to this many days is an "old friend"
     groupTarget: 0.55,         // confidence every card of a group must reach to finish its round (two right answers from new)

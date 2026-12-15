@@ -232,7 +232,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 9, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 10, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -326,6 +326,7 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 10) && out.params.friendAt === 0.65) out.params.friendAt = 0.5;   // version 10: a friend from 50% (its meaning)
       if (!(saved.pv >= 9) && out.params.sentenceCap === 60) out.params.sentenceCap = 100;   // version 9: sentences follow the momentum; the cap is only a safety net
       if (!(saved.pv >= 8) && out.params.knownConfidence === 0.70) out.params.knownConfidence = 0.80;   // version 8: a word known at first sight starts at 80%
       if (!(saved.pv >= 7) && out.params.friendAt === 0.55) out.params.friendAt = 0.65;   // version 7: a friend from 65%
@@ -1716,6 +1717,9 @@
     nudge(!voiceOn());
     // A drifting word comes with its hint already written, at no cost.
     if (rk === 'trouble' && !listen && !practice && !voiceOn()) { current.freeHint = true; wordHint(); nudge(true); }
+    // A card still a stranger this way (below the familiar line): it starts with half its letters written (rounded up).
+    // A right answer counts like a hinted one.
+    else if (!listen && !practice && !voiceOn() && E.conf(E.card(data.state, word.id, dir), data.params) < data.params.familiarAt) { current.freeHint = true; current.halfHint = true; wordHint(); nudge(true); }
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -1840,7 +1844,7 @@
     let backLine = '', conf = 'Practice round · confidence unchanged', justMastered = false, fadeNote = '', wasFast = false;
     // The hint leaves a share of whatever the answer would have earned.
     const keyed = !inStarter() && (!!current.keyHelp || !!current.fadeUsed);   // (the beginner's steps have the keyboard's help built in: no cut)   // the keyboard helped: a lit key, or only the answer's letters lit
-    const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
+    const hinted = ((!!current.hint && !current.freeHint) || keyed || !!current.halfHint) && (r.grade === 'correct' || r.grade === 'almost');
     // keyboard help leaves half the gain (keyHelpFactor), the letter hint a half
     const hf = Math.max(0, keyed ? Math.min(data.params.hintFactor, data.params.keyHelpFactor) : data.params.hintFactor);
     const round = activeGroup();
@@ -2796,10 +2800,11 @@
       box.focus();
       return;
     }
-    const more = !!current.hint && !coloured, n = more ? 3 : 2, again = !!current.hint && !current.freeHint;
+    const more = !!current.hint && !coloured, again = !!current.hint && !current.freeHint;
+    const n = current.halfHint ? null : more ? 3 : 2;   // null: half the word (a stranger's card), one more each time asked
     const w = current.word, input = $('answer');
     let text;
-    const upto = function (a) { return a.slice(0, Math.max(1, Math.min(n, a.length - 1))).join(''); };   // two letters (three the second time), never the whole word
+    const upto = function (a) { const k = n === null ? Math.ceil(a.length / 2) + (current.hint ? 1 : 0) : n; return a.slice(0, Math.max(1, Math.min(k, a.length - 1))).join(''); };   // two letters (three the second time; a stranger: half), never the whole word
     if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + upto(Array.from(w.de));
     else {
       const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);

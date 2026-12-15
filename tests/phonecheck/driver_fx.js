@@ -8,7 +8,7 @@ var SHOTK=(location.search.match(/shot=(look|topic)/)||[])[1];var LZT0=performan
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,free=0,bonusSeen=0,skipped=0,swipes=0,ended=0;
 window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
 function go(){document.getElementById('gkGo').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}
-function type(v){var a=document.getElementById('answer');a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
+function type(v){var a=document.getElementById('answer'),pf=document.getElementById('hintPrefix'),px=pf?pf.textContent:'';if(px&&v&&v.toLowerCase().indexOf(px.toLowerCase())===0)v=v.slice(px.length);a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
 function out(){P.textContent=log.join('\n');}
 function fitLog(tag){if(window.kwFit){var r=kwFit(tag);log.push(r||'ok '+tag);}}
 function tick(){n++;out();if(n>4000){log.push('stop');return out();}

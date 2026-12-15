@@ -761,8 +761,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   E.answer(st, 'd', 'd2e', 'wrong', D);
   check('a miss while catching up: rusty again', E.rank(st, 'd', 'd2e', D), 'rusty');
   const fr0 = E.friends(st, D);
-  E.adopt(st, 'g', 0.9); E.adopt(st, 'h', 0.5);
-  check('friends: words with every direction at the friend confidence', E.friends(st, D) - fr0, 1);
+  E.adopt(st, 'g', 0.9); E.adopt(st, 'h', 0.4);
+  check('friends: words with their meaning at the friend confidence', E.friends(st, D) - fr0, 1);
   E.setClock(null);
 })();
 

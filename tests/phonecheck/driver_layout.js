@@ -13,7 +13,7 @@ var bcur=null,bsnap=null,stillSeen={};function still(tag){var c=kwCurObj();if(c!
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,types={},free=0,cnt=0;
 window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
 function go(){document.getElementById('gkGo').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}
-function type(v){var a=document.getElementById('answer');a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
+function type(v){var a=document.getElementById('answer'),pf=document.getElementById('hintPrefix'),px=pf?pf.textContent:'';if(px&&v&&v.toLowerCase().indexOf(px.toLowerCase())===0)v=v.slice(px.length);a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}));}
 function out(){P.textContent=log.join('\n');}
 var fitSeen={};function fit(tag){if(fitSeen[tag])return;fitSeen[tag]=1;var r=kwFit(tag);if(r)r+=' [card pad '+getComputedStyle(document.getElementById('card')).paddingTop+' h'+Math.round(document.getElementById('card').getBoundingClientRect().height)+' kb'+Math.round((document.querySelector('.gkb')||{getBoundingClientRect:function(){return{height:0}}}).getBoundingClientRect().height)+' mq'+matchMedia('(max-height: 600px)').matches+']';log.push(r||'ok '+tag);}
 function tick(){n++;out();if(n>2500){log.push('stop');return out();}
