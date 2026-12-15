@@ -3789,6 +3789,12 @@
       if (shakeLater) setTimeout(function () { shake(it.node); }, shakeLater); else shake(it.node);
       pl.node.classList.remove('no'); void pl.node.offsetWidth; pl.node.classList.add('no');   // the box shakes its head, softly
       setTimeout(function () { pl.node.classList.remove('no'); }, 450);
+      // and the right box nods, softly green: the next try can be right
+      s.places.forEach(function (p2) {
+        if (p2 === pl || p2.line || !sortFits(it, p2)) return;
+        p2.node.classList.remove('yes'); void p2.node.offsetWidth; p2.node.classList.add('yes');
+        setTimeout(function () { p2.node.classList.remove('yes'); }, 900);
+      });
       return;
     }
     it.done = true;
@@ -4285,7 +4291,8 @@
     goLabel('next');
     chime();   // the sound first, then the word
     // on as soon as the word is said (never longer than a moment); a single picture goes on at once, a scene keeps a short look
-    Promise.race([voice ? wordSay(ch.w) : wait(450), wait(s.single ? 1300 : 1700)]).then(function () {
+    // the chime, then the word said to its end (a moment for the chime first; never longer than ~3 s)
+    Promise.race([voice ? wait(300).then(function () { return wordSay(ch.w); }) : wait(450), wait(voice ? 3200 : s.single ? 1300 : 1700)]).then(function () {
       if (current !== cur) return;
       setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 80 : 300);
     });
