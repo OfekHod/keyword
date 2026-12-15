@@ -232,7 +232,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 11, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 12, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -326,6 +326,10 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 12)) {   // version 12: a sentence round after 3 to 10 right answers
+        if (out.params.sentenceCoolMin === 12 || out.params.sentenceCoolMin === 20) out.params.sentenceCoolMin = 3;
+        if (out.params.sentenceCoolMax === 18 || out.params.sentenceCoolMax === 30) out.params.sentenceCoolMax = 10;
+      }
       if (!(saved.pv >= 11)) {   // version 11: sentence rounds come more often
         if (out.params.sentenceMomentum === 0.75) out.params.sentenceMomentum = 0.65;
         if (out.params.sentenceCoolMin === 20) out.params.sentenceCoolMin = 12;
@@ -3151,12 +3155,12 @@
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram && !current.noFade;   // the beginner's steps guide like struggle mode
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
-    const fade = on && (current.longFade || current.halfHint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
+    const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     const fadeWas = !!kbFade.on;
     kbFade(fade);
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
-    if (fade && !current.fadeTold && !inStarter() && !current.halfHint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
+    if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
     const wait = keyIdle.last || keyIdle.guided ? 1000 : hard ? 5000 : val ? 4000 : 10000;   // once a key was lit, the next ones follow every second; stuck in the middle of a word: 4 s
@@ -7279,7 +7283,7 @@
     if (k === ' ') {
       // a space where one already stands (or at the very start) does nothing, and the capital that waits stays
       const b = kbBox(), s = b ? (b.selectionStart === null ? b.value.length : b.selectionStart) : 0;
-      if (b && b.selectionEnd === s && (s === 0 || b.value.charAt(s - 1) === ' ')) return;
+      if (b && b.selectionEnd === s && (s === 0 ? !prefix || / $/.test(prefix) : b.value.charAt(s - 1) === ' ')) return;   // after a hint ("to look") a first space is fine
     }
     // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red
     const right = kbJudge(k);
@@ -7926,8 +7930,9 @@
     if (current) current.backRun = false;   // a letter was typed: the next backspace is a new one
     if (dupSwallow(box)) return;
     let v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart;
-    if (/ {2,}/.test(v) || /^ /.test(v)) {
-      const left = v.slice(0, at).replace(/ {2,}/g, ' ').replace(/^ /, '');
+    const lead = !prefix || / $/.test(prefix);   // a space may start the box when a hint stands before it ("to look" + " at")
+    if (/ {2,}/.test(v) || (lead && /^ /.test(v))) {
+      const left = v.slice(0, at).replace(/ {2,}/g, ' ').replace(lead ? /^ / : /^$/, '');
       v = (left + v.slice(at)).replace(/ {2,}/g, ' ');
       at = left.length;
       box.value = v;
