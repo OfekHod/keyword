@@ -2691,7 +2691,26 @@
     if (!it.verb) return sentDe(it.de);
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
-  let sentTalking = 0, ordSay = Promise.resolve();   // a sentence being said: a word placed meanwhile does not cut it off
+  let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
+  // Words placed in a sentence are said in turn and join up into it. Placed faster than they are said, the ones waiting are
+  // said together as one phrase (one fluent run, the voice catches up), never one by one behind; a word never waits more than
+  // a moment for the one before (a clip cut off on a phone does not hold the line up).
+  let ordQ = [], ordBusy = false;
+  function ordSpeak(text, en) {
+    ordQ.push({ t: text, en: en, cur: current });
+    if (!ordBusy) ordRun();
+  }
+  function ordRun() {
+    ordQ = ordQ.filter(function (x) { return x.cur === current; });
+    if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
+    ordBusy = true;
+    let n = 1;
+    while (n < ordQ.length && ordQ[n].en === ordQ[0].en) n++;
+    const batch = ordQ.splice(0, n), en = batch[0].en, text = batch.map(function (x) { return x.t; }).join(' ');
+    if (batch.length > 1) { if (playFin) playFin('stop'); try { player.pause(); } catch (e) { /* nothing playing */ } }   // a clip still ringing out gives way to the phrase
+    const say = batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : speakAsync(text, en ? 'en' : 'de');
+    Promise.race([say, wait(batch.length === 1 ? 1600 : 900 + 450 * batch.length)]).then(ordRun, ordRun);
+  }
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
@@ -2881,9 +2900,8 @@
     // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on.
     // An English word: said in English, by the device's voice
     if (!data.muted && !window.KW_QUIET && !sentTalking) {
-      tick();
-      const cur = current, t = it.text;
-      ordSay = ordSay.then(function () { return current === cur && !sentTalking ? (en ? speakAsync(t, 'en') : tokenSay(t)) : null; });
+      if (!COARSE) tick();   // a phone plays one sound at a time: a tick there would cut off the word being said (the word is the feedback)
+      ordSpeak(it.text, !!en);
     } else tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
@@ -4117,10 +4135,11 @@
   // ---- the bonus card: now and then (10 to 30 regular cards), the Lazy Lagoon with the lazy list. Never in the beginner's steps,
   // in a round or by voice: then it waits for the next card that may have it. Skipping it costs nothing.
   function bonusDue() {
-    if (!LZ || !LZ.due(data.lazy) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
+    if (!LZ || !(lagoonToday || LZ.due(data.lazy)) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
     if (data.adv.queue.length || data.adv.retry || data.sent.queue.length || data.gram.queue.length) return false;   // a short round of its own is on
     return lazyList().length >= 2;
   }
+  let lagoonToday = false;   // the day's first lagoon offer: it comes as the next card, the bonus card
   let bonusAt = 0;   // when the bonus card came: an Enter meant for the card before does not start it
   function showBonusCard() {
     mode = 'bonus';
@@ -4129,8 +4148,9 @@
     flag('');
     setCard('is-group is-bonus');
     $('label').textContent = T('Lazy Lagoon');
-    $('prompt').textContent = '🏝️ ' + T('Bonus round!');
+    $('prompt').textContent = '🏝️ ' + T(lagoonToday ? '1-minute lagoon to start?' : 'Bonus round!');
     setSub(T('1 minute of quick swipes · new words'));
+    lagoonToday = false;
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -4378,36 +4398,7 @@
   function dailyLagoon() {
     if (!dailyLagoonDue()) return false;
     try { localStorage.setItem(LAGOON_DAY, today()); } catch (e) { /* storage unavailable */ }
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p');
-    over.className = 'round-end kw-level kw-lagoon';
-    over.setAttribute('role', 'dialog');
-    box.className = 're-box';
-    h.textContent = '🏝️ ' + T('1-minute lagoon to start?');
-    sub.className = 're-sub';
-    sub.textContent = T('Lazy Lagoon · quick swipes · new words');
-    const row = el('div', 're-row'), yes = el('button', '', T('Yes')), later = el('button', 'quiet', T('Not now'));
-    yes.type = later.type = 'button';
-    yes.style.flexBasis = later.style.flexBasis = '90px';   // side by side on a 320 px phone too
-    const close = function (play) {
-      if (!over.parentNode) return;
-      over.remove();
-      window.removeEventListener('keydown', keys, true);
-      if (play) { LZ.taken(data.lazy); save(); openGame('lazy', { bonus: true }); }   // as from the bonus card: it ends back on the cards
-      else focusAnswer();
-    };
-    const keys = function (e) {   // Enter: yes, Escape: not now; no key reaches the card behind
-      e.preventDefault(); e.stopPropagation();
-      if (e.key === 'Enter') close(true); else if (e.key === 'Escape') close(false);
-    };
-    yes.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
-    later.addEventListener('click', function (e) { e.stopPropagation(); close(false); });
-    row.appendChild(yes); row.appendChild(later);
-    box.appendChild(h); box.appendChild(sub); box.appendChild(row);
-    over.appendChild(box);
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    window.addEventListener('keydown', keys, true);
-    document.body.appendChild(over);
+    lagoonToday = true;   // no popup: the bonus card comes as the next card (Go! or Skip)
     return true;
   }
   window.kwDailyLagoon = dailyLagoon;   // for tests
@@ -8245,7 +8236,7 @@
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
-    if (k === 'go') { if (!voiceOn()) enterAction(); kbCaps(false); return; }
+    if (k === 'go') { if (!voiceOn()) { if (mode === 'bonus' || mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a bonus or group card the wide button reads Skip: it skips (Go! is on the card)
     if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
     if (k === 'back') { historyBack(); return; }
     if (k === 'hear') { $('touchHear').click(); return; }
