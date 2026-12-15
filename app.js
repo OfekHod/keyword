@@ -1928,6 +1928,7 @@
     const grade = LZ.tilesGrade(lt.slips, skipped);
     adventureTick();
     sentenceTick(grade !== 'wrong');
+    qaTick(grade !== 'wrong');
     grammarTick();
     const rankWas = E.rank(data.state, id, 'e2d', data.params);
     const change = E.answer(data.state, id, 'e2d', grade, data.params, false, 1, 0);   // the card's own bookkeeping (when, how often)
@@ -2102,6 +2103,7 @@
       if (!round) {
         adventureTick();
         sentenceTick(r.grade !== 'wrong');
+        qaTick(r.grade !== 'wrong');
         grammarTick();
       }
       rankWas = E.rank(data.state, word.id, dir, data.params);
@@ -2304,6 +2306,15 @@
     if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
     if (s.cool >= s.need || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;   // 3 to 10 right answers, whatever the momentum
   }
+  // Questions come on top of the sentences, on a count of their own (the same 3 to 10 right answers, picked anew each time)
+  function qaTick(right) {
+    if (!QAX || (ONE && ML !== 'de')) return;
+    const q = qaData(), p = data.params;
+    if (right) q.cool = (q.cool || 0) + 1;
+    if (q.pending || data.sent.queue.length) return;
+    if (!(q.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); q.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    if (q.cool >= q.need) q.pending = true;
+  }
   // Sentences whose words are all mastered, the longest unseen first.
   // inPlay: every word met already is enough (the ordering cards).
   function eligibleSentences(inPlay) {
@@ -2384,18 +2395,17 @@
   // The sentence card that is due now, if any.
   function sentenceCard() {
     const s = data.sent;
-    if (!s.queue.length && s.pending) {
-      s.pending = false;
+    const q = qaData();
+    if (!s.queue.length && (s.pending || q.pending)) {
       const size = Math.max(1, Math.round(data.params.sentenceCount));
-      // Too few sentences fit the words: no round, and the count starts again.
-      s.since = 0;
-      s.cool = 0;
-      s.need = -1;   // picked anew
-      // questions and answers take turns with the sentences (qa.js: roundKind); either one fills in when the other cannot
-      const qa = qaRound(size), sent = sentenceRound(size), kind = QAX ? QAX.roundKind(qaData().last, qa.length >= size, sent.length >= size) : 'sent';
-      const list = kind === 'qa' ? qa : sent;
+      // both due: either may come first (the other comes after it); each has its own count, so questions come on top of sentences
+      const kind = s.pending && q.pending ? (Math.random() < 0.5 ? 'qa' : 'sent') : q.pending ? 'qa' : 'sent';
+      // Too few fit the words: no round, and its count starts again.
+      if (kind === 'sent') { s.pending = false; s.since = 0; s.cool = 0; s.need = -1; }
+      else { q.pending = false; q.cool = 0; q.need = -1; }
+      const list = kind === 'qa' ? qaRound(size) : sentenceRound(size);
       if (list.length < size) return null;
-      qaData().last = kind;
+      q.last = kind;
       s.queue = list;
       s.total = s.queue.length;
       s.right = 0;
@@ -2411,7 +2421,7 @@
   // confidence like a sentence (engine.js: sentAnswer), kept inside: tiles → its template filled from tiles → the
   // template's gap words typed → the whole answer typed.
   const QAX = window.KW_QA || null;
-  function qaFresh() { return { conf: {}, recent: [], last: '' }; }
+  function qaFresh() { return { conf: {}, recent: [], last: '', cool: 0, need: -1, pending: false }; }
   function qaLoad(x) {
     const out = qaFresh();
     if (!x || typeof x !== 'object') return out;
@@ -2419,6 +2429,7 @@
     Object.keys(cf).forEach(function (k) { const r = E.sentClean(cf[k]); if (r) out.conf[k] = r; });
     out.recent = Array.isArray(x.recent) ? x.recent.map(String).slice(-200) : [];
     out.last = x.last === 'qa' || x.last === 'sent' ? x.last : '';
+    out.cool = +x.cool || 0; out.need = Number.isFinite(+x.need) ? +x.need : -1; out.pending = !!x.pending;
     return out;
   }
   function qaData() { return data.sent.qa || (data.sent.qa = qaFresh()); }
