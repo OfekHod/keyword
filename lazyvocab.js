@@ -403,7 +403,7 @@
       const flush = function () { if (run) partsOf(run, lang).forEach(function (p) { cells.push({ ch: p, fixed: false }); }); run = ''; };
       chars.forEach(function (ch) { if (isL(ch)) run += ch; else { flush(); cells.push({ ch: ch, fixed: true }); } });
       flush();
-      if (cells.filter(function (c) { return !c.fixed; }).length < 2) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }   // one part only (schlecht): letters
+      if (cells.filter(function (c) { return !c.fixed; }).length < 3) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }   // one or two parts only (schlecht, Kühl|schrank): letters (two tiles would just be swapped)
     }
     const open = cells.filter(function (c) { return !c.fixed; });
     const pre = byParts && open.length > PARTS_MAX ? open.length - PARTS_MAX : 0;

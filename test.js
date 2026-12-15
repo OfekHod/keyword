@@ -1139,9 +1139,9 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     [tilesSet(0), tilesSet(1), tilesSet(2), tilesSet(3), tilesSet(0, true)], [[60, false, true, null], [40, false, true, null], [40, false, true, null], [10, false, true, null], [10, false, true, null]]);
   // word part tiles: a word of more than 7 letters (the article not counted) is tiled in parts, a shorter one in letters
   const plan = function (t, lang) { const p = LZ.tilesPlan(t, null, lang || 'de'); return [p.parts, p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join(''), p.tiles.length, p.cells.filter(function (c) { return c.fixed && !c.pre; }).map(function (c) { return c.ch; }).join('')]; };
-  check('letter tiles card: up to 7 letters in letters, longer in word parts (spaces and hyphens fixed, nothing written; one part only: letters)',
+  check('letter tiles card: up to 7 letters in letters, longer in word parts (spaces and hyphens fixed, nothing written; one or two parts only: letters)',
     [plan('Zelt'), plan('Fahrrad'), plan('Kühlschrank'), plan('Sehenswürdigkeit'), plan('spazieren gehen'), plan('U-Bahn'), plan('Kinder-Arzt'), plan('ab und zu'), plan('מברשת שיניים', 'he'), plan('student', 'en'), plan('breakfast', 'en'), plan('schlecht')],
-    [[false, '', 4, ''], [false, '', 7, ''], [true, '', 2, ''], [true, '', 5, ''], [true, '', 5, ' '], [false, '', 5, '-'], [true, '', 3, '-'], [false, '', 7, '  '], [true, '', 4, ' '], [false, '', 7, ''], [true, '', 2, ''], [false, '', 8, '']]);
+    [[false, '', 4, ''], [false, '', 7, ''], [false, '', 11, ''], [true, '', 5, ''], [true, '', 5, ' '], [false, '', 5, '-'], [true, '', 3, '-'], [false, '', 7, '  '], [true, '', 4, ' '], [false, '', 7, ''], [false, '', 9, ''], [false, '', 8, '']]);
   const parts = function (w, lang) { return w.split(' ').map(function (x) { return LZ.partsOf(x, lang || 'de').join('|'); }).join(' '); };
   const deWords = ['Sehenswürdigkeit', 'Einkaufszentrum', 'spazieren gehen', 'Geschirrspülmaschine', 'Krankenhaus', 'Bücherregal', 'Wohnzimmer',
     'Entschuldigung', 'Hausaufgaben', 'Staatsangehörigkeit', 'Kugelschreiber', 'Taschenlampe', 'Platzkarte', 'Straßenbahn', 'Apotheke', 'Situation', 'ein bisschen', 'Kunststoff'];
