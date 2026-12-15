@@ -6476,9 +6476,11 @@
     const st = vsortOf(id);
     return vsteps(vsplit(id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[id + '|' + k]; })[0] || '';
   }
+  const mixHold = {};   // this sitting: a verb part whose warm-up was skipped rests until this card count
   function mixOpen() {
     const out = [];
     Object.keys(data.vmix || {}).forEach(function (id) {
+      if (mixHold[id] > (data.state.cardsN || 0)) return;
       const info = groupInfo('verb', id);
       if (!info) { delete data.vmix[id]; return; }
       const step = mixStep(id);
@@ -7761,7 +7763,7 @@
     else if (mode === 'group') { if (performance.now() - groupCardAt >= 500) groupCardGo(); }   // Enter: yes, practice it (Esc skips)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
-    else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
+    else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) mixHold[current.sort.id] = (data.state.cardsN || 0) + 15; next(); }   // a sort skipped: that verb's tenses rest for 15 cards (its warm-up comes back then, not the typing); or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
   // The label of the Enter key, which a phone shows as a button.
