@@ -232,7 +232,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 10, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 11, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -326,6 +326,11 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 11)) {   // version 11: sentence rounds come more often
+        if (out.params.sentenceMomentum === 0.75) out.params.sentenceMomentum = 0.65;
+        if (out.params.sentenceCoolMin === 20) out.params.sentenceCoolMin = 12;
+        if (out.params.sentenceCoolMax === 30) out.params.sentenceCoolMax = 18;
+      }
       if (!(saved.pv >= 10) && out.params.friendAt === 0.65) out.params.friendAt = 0.5;   // version 10: a friend from 50% (its meaning)
       if (!(saved.pv >= 9) && out.params.sentenceCap === 60) out.params.sentenceCap = 100;   // version 9: sentences follow the momentum; the cap is only a safety net
       if (!(saved.pv >= 8) && out.params.knownConfidence === 0.70) out.params.knownConfidence = 0.80;   // version 8: a word known at first sight starts at 80%
@@ -2103,7 +2108,7 @@
     const taken = {};
     typed.forEach(function (x) { taken[x.i] = true; });
     const order = eligibleSentences(true).filter(function (x) { return !taken[x.i] && short(x); });
-    const base = size * (1 + Math.min(1, passed / 120)) / 3;   // 1 of 3 typed at first, toward 2 of 3
+    const base = size * (1 + 0.5 * Math.min(1, passed / 120)) / 3;   // 1 of 3 typed at first, toward 1 of 2: ordering stays at least half
     let nT = Math.min(size, Math.floor(base) + (Math.random() < base - Math.floor(base) ? 1 : 0));
     nT = Math.max(size - order.length, Math.min(nT, typed.length));   // one kind short: the other fills in
     if (nT > typed.length || nT + order.length < size) return [];
@@ -2801,7 +2806,7 @@
       return;
     }
     const more = !!current.hint && !coloured, again = !!current.hint && !current.freeHint;
-    const n = current.halfHint ? null : more ? 3 : 2;   // null: half the word (a stranger's card), one more each time asked
+    const n = null;   // half the word (rounded up); one more letter when asked again
     const w = current.word, input = $('answer');
     let text;
     const upto = function (a) { const k = n === null ? Math.ceil(a.length / 2) + (current.hint ? 1 : 0) : n; return a.slice(0, Math.max(1, Math.min(k, a.length - 1))).join(''); };   // two letters (three the second time; a stranger: half), never the whole word
@@ -2856,7 +2861,7 @@
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
       $('gkIdk').classList.add('hint-glow');   // on a phone: the Hint button lights up and breathes
-    }, 5000);
+    }, 3500);
   }
   // The hint is not part of the text box: it stands in front of what is
   // typed, in blue, and the answer is read as the two together.
@@ -3146,12 +3151,12 @@
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram && !current.noFade;   // the beginner's steps guide like struggle mode
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
-    const fade = on && (current.longFade || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
+    const fade = on && (current.longFade || current.halfHint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     const fadeWas = !!kbFade.on;
     kbFade(fade);
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
-    if (fade && !current.fadeTold && !inStarter()) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
+    if (fade && !current.fadeTold && !inStarter() && !current.halfHint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
     const wait = keyIdle.last || keyIdle.guided ? 1000 : hard ? 5000 : val ? 4000 : 10000;   // once a key was lit, the next ones follow every second; stuck in the middle of a word: 4 s
@@ -3164,7 +3169,6 @@
     keyIdle.last = now;
     keyIdle.guided = true;
     current.keyHelp = true;
-    if (hard && data.struggle && !data.struggle.told) { data.struggle.told = true; setSub('Guiding you letter by letter'); }
     b.classList.remove('key-help'); void b.offsetWidth; b.classList.add('key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 1900);
   }, 250);
