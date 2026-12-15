@@ -210,13 +210,24 @@
     return out;
   }
 
-  // The answers for the word itself. An English word to learn (word.ml 'de') is compared like an
+  // Hebrew meanings (the English course for Hebrew speakers, word.ml 'he'): no nikud, no punctuation,
+  // and a final letter counts as its regular one (and the other way round): finals are put where they belong.
+  const HE_FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }, HE_TO_FINAL = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
+  function normHe(s) {
+    let out = String(s).replace(/\([^)]*\)/g, ' ').replace(/\u05BE/g, ' ').replace(/[\u0591-\u05C7]/g, '');
+    out = out.replace(/[׳״'"`´’‘“”.,!?;:]/g, '').replace(/-/g, ' ');
+    out = tidy(out).replace(/[ךםןףץ]/g, function (c) { return HE_FINAL[c]; });
+    return out.replace(/[כמנפצ](?=\s|$)/g, function (c) { return HE_TO_FINAL[c]; }).toLowerCase();
+  }
+
+  // The answers for the word itself. An English word to learn (word.ml 'de' or 'he') is compared like an
   // English meaning: "to", "the", "a" and capitals do not matter.
+  function plainWord(word) { return word.ml === 'de' || word.ml === 'he'; }
   function germanAnswers(word) {
     const all = [word.de].concat(word.deAlt || []);
-    return word.ml === 'de' ? all.map(normEn).filter(Boolean) : all;
+    return plainWord(word) ? all.map(normEn).filter(Boolean) : all;
   }
-  function englishAnswers(word) { return word.en.map(word.ml === 'de' ? normDe : normEn).filter(Boolean); }
+  function englishAnswers(word) { return word.en.map(word.ml === 'de' ? normDe : word.ml === 'he' ? normHe : normEn).filter(Boolean); }
 
   function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
 
@@ -232,7 +243,7 @@
     if (result.empty) return result;
 
     let candidates;
-    const plainTarget = german && word.ml === 'de';   // an English word to learn: no article, no capitals
+    const plainTarget = german && plainWord(word);   // an English word to learn: no article, no capitals
     if (plainTarget) {
       typed = normEn(typed);
       if (typed === '') return result;
@@ -244,7 +255,7 @@
       }
       candidates = germanAnswers(word);
     } else {
-      typed = word.ml === 'de' ? normDe(typed) : normEn(typed);
+      typed = word.ml === 'de' ? normDe(typed) : word.ml === 'he' ? normHe(typed) : normEn(typed);
       if (typed === '') return result;
       candidates = englishAnswers(word);
     }
@@ -291,11 +302,11 @@
     }
     // The same for the English course of German speakers the other way: "number" asked, die Nummer
     // typed where die Zahl is wanted. Both are "number": try again.
-    if (!german && word.ml === 'de' && result.grade !== 'correct' && allWords) {
+    if (!german && plainWord(word) && result.grade !== 'correct' && allWords) {   // (and the same for Hebrew speakers)
       const mine = germanAnswers(word);
       for (let k = 0; k < allWords.length; k++) {
         const other = allWords[k];
-        if (other.id === word.id || other.ml !== 'de' || !englishAnswers(other).some(function (e) { return align(e, typed).cost === 0; })) continue;
+        if (other.id === word.id || other.ml !== word.ml || !englishAnswers(other).some(function (e) { return align(e, typed).cost === 0; })) continue;
         if (germanAnswers(other).some(function (e) { return mine.indexOf(e) !== -1; })) {
           result.grade = 'retry'; result.synonym = other; result.confusedWith = null;
           return result;
@@ -1343,7 +1354,7 @@
     tokenWord: tokenWord,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
-    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, grade: grade, display: display,
+    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
