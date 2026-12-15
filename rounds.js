@@ -8,6 +8,14 @@
 // its <script> line in index.html: the momentum bar is back by itself.
 (function (root) {
   'use strict';
+  // The pure part (test.js): a round is done when the friends made in it reach its goal; the game's own notes come first.
+  const LOGIC = {
+    due: function (r, gained) { return !!(r && Array.isArray(r.base) && r.goal > 0 && gained >= r.goal); },
+    take: function (queue, round) { return queue.length ? queue.shift() : round ? round() || null : null; }
+  };
+  root.KW_ROUND_LOGIC = LOGIC;
+  if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
+  if (typeof document === 'undefined') return;
   const CO = root.KW_COURSE || { id: 'de', name: 'German', store: 'keyword.v1' };
   if (CO.pending) return;
   const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
@@ -74,7 +82,23 @@
     '.round-end li span { color: var(--muted, #777); text-align: right; }' +
     '.round-end .re-row { display: flex; gap: 10px; flex-wrap: wrap; }' +
     '.round-end button { flex: 1 1 150px; font: inherit; font-size: 17px; font-weight: 650; padding: 13px 10px; border-radius: 12px; border: 2px solid var(--accent, #3b5bdb); background: var(--accent, #3b5bdb); color: #fff; cursor: pointer; }' +
-    '.round-end button.quiet { background: none; color: var(--accent, #3b5bdb); }';
+    '.round-end button.quiet { background: none; color: var(--accent, #3b5bdb); }' +
+    /* a note card (app.js showNoteCard): the card's own label, title and line, then the words (scrolling inside) and two buttons */
+    '.card.is-note .group-card { gap: 10px; margin-top: 8px; }' +
+    '.nc-list { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid var(--line, #e5e5e5); }' +
+    'body.phone:has(.card.is-note) .gkb { display: none; }' +   /* nothing to type on a note: the card gets the room (as while sorting) */
+    '.nc-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--line, #e5e5e5); font-size: 17px; cursor: pointer; }' +
+    '.nc-list li b { flex: 0 0 auto; max-width: 62%; font-weight: 650; unicode-bidi: isolate; }' +
+    '.nc-list li span { color: var(--muted, #777); text-align: end; unicode-bidi: isolate; }' +
+    '.nc-list li:active b { color: var(--good, #2f9e44); }' +
+    '.nc-row { display: flex; gap: 10px; flex-wrap: wrap; flex: none; }' +
+    '.nc-row .gc-go { flex: 1 1 150px; margin: 0; }' +
+    '.nc-row .nc-quiet { flex: 1 1 150px; font: inherit; font-size: 17px; font-weight: 650; padding: 12px 10px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--accent, #3b5bdb) 35%, var(--line, #ddd)); background: none; color: var(--accent, #3b5bdb); cursor: pointer; }' +
+    'body.phone .nc-list li { font-size: 15px; padding: 6px 2px; }' +
+    'body.phone .nc-row .gc-go, body.phone .nc-row .nc-quiet { flex-basis: 120px; padding: 11px 8px; font-size: 16px; }' +
+    '@media (max-width: 340px) { body.phone .nc-row .gc-go, body.phone .nc-row .nc-quiet { font-size: 14.5px; padding: 11px 4px; } }' +
+    '.card.is-note.note-cheer .prompt { animation: kwNotePop .6s ease; transform-origin: center; }' +
+    '@keyframes kwNotePop { 0% { transform: scale(.92); opacity: .3; } 45% { transform: scale(1.06); opacity: 1; color: var(--good, #2f9e44); } 100% { transform: scale(1); } }';
   document.head.appendChild(css);
 
   let bar = null, shownCount = -1, over = null;
@@ -98,7 +122,8 @@
     if (over) { over.remove(); over = null; }
     if (queue.length) screen(queue.shift());
   }
-  // The end screen of a round, or of a group (the game calls root.KW_SUMMARY): a title, a line, the words with their meanings.
+  // A screen over everything (root.KW_SUMMARY): a title, a line, the words with their meanings. The game itself now puts its notes
+  // in the card flow (KW_NOTE, below); this stays for a caller that needs a screen over the page.
   function screen(o) {
     if (over) { queue.push(o); return; }
     over = document.createElement('div');
@@ -135,43 +160,24 @@
   }
   root.KW_SUMMARY = function (o) { screen(o); return true; };
   root.KW_ROUND_MINUTES = minutes;
-  function finish(list) {
-    if (over) return;
-    over = document.createElement('div');
-    over.className = 'round-end';
-    over.setAttribute('role', 'dialog');
-    const box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), ul = document.createElement('ul'), row = document.createElement('div');
-    box.className = 're-box';
-    h.textContent = T('{n} new friends!', { n: list.length });
-    sub.className = 're-sub';
-    sub.textContent = T('Round {n} done in {t}.', { n: round.n, t: minutes(round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000)) });
-    words(list).forEach(function (w) {
-      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-      b.textContent = E.display(w);
-      if (root.kwNounCls) b.className = root.kwNounCls(w);   // a German noun in its article's colour
-      s.textContent = (w.en || []).slice(0, 2).join(', ');
-      li.appendChild(b); li.appendChild(s); ul.appendChild(li);
-    });
-    row.className = 're-row';
-    const more = document.createElement('button'), stop = document.createElement('button');
-    more.type = 'button'; more.textContent = T('Meet {n} more', { n: NEXT_GOAL });
-    stop.type = 'button'; stop.className = 'quiet'; stop.textContent = T('Done for today');
-    more.addEventListener('click', function (e) { e.stopPropagation(); begin(NEXT_GOAL); close(); tick(); });
-    stop.addEventListener('click', function (e) {
-      e.stopPropagation();
-      begin(NEXT_GOAL);
-      h.textContent = T('See you tomorrow');
-      sub.textContent = T('Your {n} new friends will be waiting. The next round is ready whenever you are.', { n: list.length });
-      ul.remove(); stop.remove();
-      more.textContent = T('Play on');
-    });
-    row.appendChild(more); row.appendChild(stop);
-    box.appendChild(h); box.appendChild(sub); box.appendChild(ul); box.appendChild(row);
-    over.appendChild(box);
-    // while the screen is up, nothing reaches the game under it
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    document.body.appendChild(over);
-    try { more.focus({ preventScroll: true }); } catch (e) { more.focus(); }
+  // ---- notes: the end of a round, and the game's own notes (a group done, a step to start), come as a card of their own
+  // in the card flow (app.js next() takes them first, kwNote), never over a card: the next card waits for them.
+  const notes = [];
+  root.KW_NOTE = function (o) { notes.push(o); return true; };
+  root.KW_NOTE_NEXT = function () { return LOGIC.take(notes, roundNote); };
+  function roundNote() {   // the round reached its goal: its card, with the friends made
+    if (!round || !Array.isArray(round.base)) return null;
+    const list = gained();
+    if (!LOGIC.due(round, list.length)) return null;
+    const label = T('Round {n} · done', { n: round.n });
+    return { kind: 'round', label: label, title: T('{n} new friends!', { n: list.length }), chime: true, ids: list,
+      sub: T('Round {n} done in {t}.', { n: round.n, t: minutes(round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000)) }),
+      button: T('Meet {n} more', { n: NEXT_GOAL }), onGo: function () { begin(NEXT_GOAL); tick(); },
+      quiet: T('Done for today'), onQuiet: function () {   // the card stays, now saying goodbye; Play on goes on
+        begin(NEXT_GOAL); tick();
+        return { kind: 'round', label: label, title: T('See you tomorrow'), ids: [], button: T('Play on'),
+          sub: T('Your {n} new friends will be waiting. The next round is ready whenever you are.', { n: list.length }) };
+      } };
   }
   root.addEventListener('keydown', function (e) {
     if (!over) return;
@@ -237,23 +243,10 @@
       fill.style.width = (100 * n / round.goal) + '%';
     }
     shownCount = n;
-    // The end of the round waits for the answer to be seen: it comes with the next card.
-    if (list.length >= round.goal && !over && !pendingEnd) {
-      pendingEnd = true;
-      const label = $('label') ? $('label').textContent : '', prompt = $('prompt') ? $('prompt').textContent : '';
-      const wait = setInterval(function () {
-        const moved = ($('label') ? $('label').textContent : '') !== label || ($('prompt') ? $('prompt').textContent : '') !== prompt;
-        if (!moved) return;
-        clearInterval(wait);
-        pendingEnd = false;
-        const g = gained();
-        if (g.length >= round.goal) finish(g);
-      }, 250);
-    }
+    // The end of the round is a card of its own: app.js next() asks KW_NOTE_NEXT before every card.
   }
-  let pendingEnd = false;
   // "Start over" in the game: the rounds begin again, with the first goal.
-  root.addEventListener('kw-start-over', function () { close(); round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
+  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
   function start() { tick(); setInterval(tick, 700); }
   if (document.readyState === 'complete') setTimeout(start, 400);
   else root.addEventListener('load', function () { setTimeout(start, 400); });

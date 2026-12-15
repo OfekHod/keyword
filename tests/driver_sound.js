@@ -113,7 +113,7 @@ function tick() {
   if (phase === 0) { var sk = document.querySelector('.kw-intro-full .kw-skip'); if (sk) { sk.click(); phase = 1; } else if (n > 8) phase = 1; return setTimeout(tick, 400); }
   if (phase === 1) { var lv = document.querySelectorAll('.kw-level button.kw-lv'); if (lv.length) { lv[LV].click(); phase = 2; } else if (n > 16) phase = 2; return setTimeout(tick, 400); }
   var nm = document.querySelector('.kw-level input.kw-name'); if (nm) { nm.value = 'Lina'; document.querySelector('.kw-level .re-row button').click(); return setTimeout(tick, 400); }
-  var o = document.querySelector('.round-end'); if (o) { if (o !== lastS) { lastS = o; var h = o.querySelector('h2'); log.push('SCREEN ' + (h ? h.textContent : '')); if (T === 'beg' && h && /Step 6 .*done/.test(h.textContent)) return finish(); if (T === 'a1' && stage === 'warm') { stage = 'free'; stageN = 0; } } var ob = o.querySelector('button'); if (ob) ob.click(); return setTimeout(tick, 500); }
+  var o = (document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl())); if (o) { if (o !== lastS) { lastS = o; var h = o.querySelector('h2'); log.push('SCREEN ' + (h ? h.textContent : '')); if (T === 'beg' && h && /Step 6 .*done/.test(h.textContent)) return finish(); if (T === 'a1' && stage === 'warm') { stage = 'free'; stageN = 0; } } var ob = o.querySelector('button'); if (ob) ob.click(); return setTimeout(tick, 500); }
   var c = kwCur(), cur = kwCurObj(), g = kwVerb().group;
   if (!cur) { go(); return setTimeout(tick, 300); }
   if (T === 'a1' && stage === 'warm' && !(g && /^starter/.test(g.id)) && typedN > 3) stage = 'free';

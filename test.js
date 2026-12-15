@@ -1684,6 +1684,13 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
       E.easePick('lagoon', false, true), E.easePick('pics', true, false), E.easePick('', false, false)], ['pics', 'lagoon', 'lagoon', 'pics', 'pics', 'lagoon', '']);
 })();
 
+// The note cards (rounds.js): a round is done when the friends made in it reach its goal; the game's own notes come before it, in turn.
+(function () {
+  const R = require('./rounds.js');
+  check('rounds: done at the goal, not before, not without a round', [R.due({ base: [], goal: 5 }, 5), R.due({ base: [], goal: 5 }, 6), R.due({ base: [], goal: 5 }, 4), R.due(null, 9), R.due({ goal: 5 }, 9)], [true, true, false, false, false]);
+  const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
+  check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
+})();
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 
