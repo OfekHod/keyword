@@ -2360,6 +2360,7 @@
   // The sentence's confidence in the card's corner, like a word's name: "Sentence · 45%"
   function sentTab(de) {
     rankTab('');
+    return;   // the sentence's % is kept inside: no tab on the card
     const tab = $('rankTab'), val = sentValue(sentByDe(de)), S = E.SENT;
     tab.hidden = false;
     tab.className = 'rank-tab rank-sent ' + (val < S.seenAt ? 'rank-stranger' : val < S.readAt ? 'rank-familiar' : val < S.writeAt ? 'rank-friend' : 'rank-close');

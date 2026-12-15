@@ -29,7 +29,7 @@
   const FIRST_TILES = { correct: 0.6, almost: 0.4, wrong: 0.1 };
   // a word of more than PARTS_FROM letters (the article not counted) is tiled in word parts (partsOf), not letters;
   // more than PARTS_MAX parts: the first parts are written, PARTS_MAX tiles are left
-  const PARTS_FROM = 7, PARTS_MAX = 7;
+  const PARTS_FROM = 3, PARTS_MAX = 7;   // letters for words of up to 3 letters, parts from 4
   // the pick: weight (1 - confidence)^2 + WEIGHT_FLOOR; a word due for its check CHECK_W; the new (never swiped) words share
   // NEW_SHARE (each at most NEW_MAX); each time asked this round x REPEAT_DAMP
   const WEIGHT_FLOOR = 0.05, CHECK_W = 0.8, NEW_SHARE = 1.5, NEW_MAX = 0.6, REPEAT_DAMP = 0.8, KNOWN_BASE = 0.1;
@@ -403,7 +403,7 @@
       const flush = function () { if (run) partsOf(run, lang).forEach(function (p) { cells.push({ ch: p, fixed: false }); }); run = ''; };
       chars.forEach(function (ch) { if (isL(ch)) run += ch; else { flush(); cells.push({ ch: ch, fixed: true }); } });
       flush();
-      if (cells.filter(function (c) { return !c.fixed; }).length < 3) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }   // one or two parts only (schlecht, Kühl|schrank): letters (two tiles would just be swapped)
+      if (cells.filter(function (c) { return !c.fixed; }).length < 2) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }   // one part only (Zelt, schlecht): letters
     }
     const open = cells.filter(function (c) { return !c.fixed; });
     const pre = byParts && open.length > PARTS_MAX ? open.length - PARTS_MAX : 0;
