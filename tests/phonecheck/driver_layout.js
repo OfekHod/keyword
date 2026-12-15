@@ -8,6 +8,11 @@ var MATCH=/lv=m/.test(location.search),mst=0,mq=null,mg='',mwait=0;
 var PIC=/lv=[ps]/.test(location.search),SING=/lv=s/.test(location.search),pst=0,pq=null,pnow=null,SHOT=(location.search.match(/shot=(\w+)/)||[])[1]||'';
 // lv=o: the A1 warm-up, then sentence ordering cards (the longest sentences and a few short ones; one put in a wrong order).
 var ORDER=/lv=o/.test(location.search),ost=0,oq=null,oi=-1,on=0,ssWrong=0,ssWrongCard=null;
+// lv=q: the A1 warm-up, then question and answer cards (kwQaGo): each form (tiles, pick, type, free) of a short and a long pair,
+// checked at its start, half-way and done; one wrong tile on a pick card, one wrong typed answer. First, a round as the game
+// brings it: the first words made friends (kwAdopt), a sentence round due, the questions' turn; then the next round is sentences.
+// SHOT=tiles|pick|type|free|pickdone|typedone: one card (of a middle pair, or pair=N of qa.js), stopped there for a screenshot.
+var QAC=/lv=q/.test(location.search),qst=0,qq=null,qcur=null,qstep=0,qnat=0,QPAIR=(location.search.match(/pair=(\d+)/)||[])[1];
 // every drag board must hold still from before the first drop to after the last one (kwBoardMoved, layout.js)
 var bcur=null,bsnap=null,stillSeen={};function still(tag){var c=kwCurObj();if(c!==bcur){bcur=c;bsnap=kwBoardSnap();return true;}var m=kwBoardMoved(bsnap);if(m.length&&!stillSeen[tag]){stillSeen[tag]=1;log.push('MOVED '+tag+' @'+innerWidth+'x'+innerHeight+': '+m.slice(0,3).join(' ; ')+(m.length>3?' (+'+(m.length-3)+')':''));}return true;}
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,types={},free=0,cnt=0;
@@ -18,10 +23,11 @@ function out(){P.textContent=log.join('\n');}
 var fitSeen={};function fit(tag){if(fitSeen[tag])return;fitSeen[tag]=1;var r=kwFit(tag);if(r)r+=' [card pad '+getComputedStyle(document.getElementById('card')).paddingTop+' h'+Math.round(document.getElementById('card').getBoundingClientRect().height)+' kb'+Math.round((document.querySelector('.gkb')||{getBoundingClientRect:function(){return{height:0}}}).getBoundingClientRect().height)+' mq'+matchMedia('(max-height: 600px)').matches+']';log.push(r||'ok '+tag);}
 function tick(){n++;out();if(n>2500){log.push('stop');return out();}
  if(phase===0){var sk0=document.querySelector('.kw-intro-full');if(sk0)fit('intro');var sk=document.querySelector('.kw-intro-full .kw-skip');if(sk){sk.click();phase=1;}return setTimeout(tick,400);}
- if(phase===1){var lv=document.querySelectorAll('.kw-level button.kw-lv');if(lv.length){fit('level');lv[TENSE||MATCH||PIC||ORDER?1:+(location.search.match(/lv=(\d)/)||[0,0])[1]].click();phase=2;}return setTimeout(tick,400);}
+ if(phase===1){var lv=document.querySelectorAll('.kw-level button.kw-lv');if(lv.length){fit('level');lv[TENSE||MATCH||PIC||ORDER||QAC?1:+(location.search.match(/lv=(\d)/)||[0,0])[1]].click();phase=2;}return setTimeout(tick,400);}
  var nm=document.querySelector('.kw-level input.kw-name');if(nm){nm.value='Lina';log.push('NAME asked');document.querySelector('.kw-level .re-row button').click();return setTimeout(tick,400);}
- var o=(document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl()));if(o){if(o!==lastS){lastS=o;var t=o.querySelector('h2').textContent;fit('screen:'+(/done|הושלם/.test(t)?'end':'intro'));log.push('SCREEN '+t+(free?' (after '+free+' free cards)':''));free=0;if((TENSE||MATCH||PIC||ORDER)&&/(Warm-up|Aufwärmen).* done|חימום.* הושלם/.test(t)&&!tst&&!mst&&!pst&&!ost){if(PIC)pst=1;else if(MATCH)mst=1;else if(ORDER)ost=1;else tst=1;o.querySelector('button').click();return setTimeout(tick,500);}if(/(Step 4|Warm-up).* done|(שלב 4|חימום).* הושלם/.test(t)&&!TENSE&&!MATCH){log.push('types seen: '+JSON.stringify(types)+' answers '+cnt+' free '+free+' mode '+(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){try{return JSON.parse(localStorage.getItem(k)).mode}catch(e){}}}})());return out();}}o.querySelector('button').click();return setTimeout(tick,500);}
+ var o=(document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl()));if(o){if(o!==lastS){lastS=o;var t=o.querySelector('h2').textContent;fit('screen:'+(/done|הושלם/.test(t)?'end':'intro'));log.push('SCREEN '+t+(free?' (after '+free+' free cards)':''));free=0;if((TENSE||MATCH||PIC||ORDER||QAC)&&/(Warm-up|Aufwärmen).* done|חימום.* הושלם/.test(t)&&!tst&&!mst&&!pst&&!ost&&!qst){if(PIC)pst=1;else if(MATCH)mst=1;else if(ORDER)ost=1;else if(QAC)qst=1;else tst=1;o.querySelector('button').click();return setTimeout(tick,500);}if(/(Step 4|Warm-up).* done|(שלב 4|חימום).* הושלם/.test(t)&&!TENSE&&!MATCH){log.push('types seen: '+JSON.stringify(types)+' answers '+cnt+' free '+free+' mode '+(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){try{return JSON.parse(localStorage.getItem(k)).mode}catch(e){}}}})());return out();}}o.querySelector('button').click();return setTimeout(tick,500);}
  var c=kwCur(),cur=kwCurObj(),g=kwVerb().group;
+ if(QAC&&qst){var rq=qaTick(c,cur);if(rq<0)return out();if(rq)return setTimeout(tick,rq);}
  if(PIC&&pst){var r0=picTick(c,cur);if(r0<0)return out();if(r0)return setTimeout(tick,r0);}
  if(cur&&cur.pic&&cur.pic.single&&!pst){if(cur!==last){last=cur;fit('single-'+cur.pic.f);log.push('SINGLE '+cur.pic.f+(g?' in '+g.id:' free')+': '+cur.pic.chips.map(function(x){return x.w.id+(x.ok?'+':'')}).join(','));picTap(false);picTap(true);}return setTimeout(tick,600);}
  if(ORDER&&ost){
@@ -94,3 +100,37 @@ function picTick(c,cur){
  if(pst===5){log.push('  then '+kwCur().mode+(kwCurObj()&&kwCurObj().pic?' (still the picture)':''));pst=2;return 100;}
  return -1;}
 setTimeout(tick,1500);
+// one step of the question and answer cards; returns the wait before the next tick, -1 when done
+function qaTap(n){n.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));n.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));}
+// a card done: in the game's own round, on to its next card (then the next round should be sentences); else the next forced card
+function qaNext(){if(!qnat){qst=2;return 400;}var d=kwSentData();go();
+ if(d.queue.length){var c2=kwCurObj();qstep=0;qcur=['round',c2&&c2.qa?c2.qa.p.key:'?'];return 800;}
+ qnat=0;d.pending=true;d.queue=[];kwSentList();var c3=kwCurObj();log.push('QA the round after: '+(c3&&c3.qa?'questions again (WRONG)':c3&&c3.sent?'sentences ('+document.getElementById('label').textContent+')':'none')+', last '+d.qa.last);qst=2;return 600;}
+function qaStop(){log.push('SHOT ready');window.setTimeout=function(){};qst=9;return -1;}
+function qaTick(c,cur){
+ if(qst===9)return -1;
+ if(qst===1){var S0=['Wo ist der Bahnhof?'].concat(KW_QA.PAIRS.slice().sort(function(a,b){return (b.q+b.a+b.aen).length-(a.q+a.a+a.aen).length;}).slice(0,2).map(function(x){return x.key;}));qq=[];
+  if(SHOT)qq=[[SHOT.replace(/done$/,''),QPAIR?KW_QA.PAIRS[+QPAIR].key:'Wann beginnt der Kurs?']];else{['tiles','pick','type','free'].forEach(function(k){S0.forEach(function(x){qq.push([k,x]);});});qq.push(['type','Wie alt bist du?','wrong']);}
+  if(!SHOT){var fw=KW_CORE.de.first.concat(['heißen','wohnen','Uhr','Wetter','dort','Bahnhof','Toilette','links','gern','fahren','Stadt','Fahrrad']);kwAdopt(fw,0.6);
+   log.push('QA round now: '+JSON.stringify(kwQaRound(3)));var d=kwSentData();d.pending=true;d.queue=[];d.qa.last='sent';kwSentList();var c1=kwCurObj();
+   log.push('QA natural round: '+(c1&&c1.qa?d.queue.map(function(x){return x.kind+' '+x.qa;}).join(' / '):'NOT QUESTIONS')+' · label "'+document.getElementById('label').textContent+'"');
+   if(c1&&c1.qa){qnat=1;qcur=['round',c1.qa.p.key];qstep=0;qst=3;return 800;}}
+  qst=2;return 2000;}
+ if(qst===2){if(!qq.length){log.push('QA done');return -1;}qcur=qq.shift();qstep=0;if(!kwQaGo(qcur[0],qcur[1])){log.push('QA none '+qcur[1]);return 100;}qst=3;return 700;}
+ var q=cur&&cur.qa;if(!q){log.push('QA lost the card ('+c.mode+')');qst=2;return 100;}
+ var tag='qa-'+qcur[0]+'-p'+KW_QA.PAIRS.indexOf(q.p)+(qcur[2]?'-wrong':''),conf=function(){var r=kwSentData().qa.conf[q.p.key];return r?r.v:'-';};
+ if(q.kind==='tiles'){var so=cur.sort;
+  if(c.mode==='sort'){fit(tag);if(!still(tag))return 200;var nx=so.placed.length,pk=so.items.find(function(x){return !x.placed&&x.text===so.words[nx];});if(!pk){log.push('QA no tile '+so.words[nx]);qst=2;return 100;}qaTap(pk.node);if(kwCur().mode==='sort')still(tag);
+   if(so.placed.length===Math.ceil(so.words.length/2)){fit(tag+'-half');if(SHOT==='tiles')return qaStop();}return 200;}
+  fit(tag+'-done');var vb=document.querySelector('.ord-said-box');log.push('QA tiles "'+q.p.a+'": '+(vb?vb.innerText.replace(/\n/g,' | '):'')+' · conf '+conf());return qaNext();}
+ if(q.kind==='pick'){var st=q.pick;
+  if(c.mode==='sort'){fit(tag);if(!still(tag))return 200;
+   if(!qstep){qstep=1;var w=st.items.find(function(x){return !x.used&&x.text.toLowerCase()!==st.gaps[st.n].w.toLowerCase();});w.node.click();log.push('QA pick wrong tile "'+w.text+'": '+(w.used?'USED':'stayed')+', slips '+st.miss);return 300;}
+   var it=st.items.find(function(x){return !x.used&&x.text.toLowerCase()===st.gaps[st.n].w.toLowerCase();});it.node.click();if(kwCur().mode==='sort')still(tag);
+   if(st.n===Math.ceil(st.gaps.length/2)){fit(tag+'-half');if(SHOT==='pick')return qaStop();}return 200;}
+  fit(tag+'-done');var vp=document.querySelector('.ord-said-box');log.push('QA pick "'+q.p.a+'": '+(vp?vp.innerText.replace(/\n/g,' | '):'')+' · line "'+st.line.innerText.replace(/\n/g,' ')+'" · conf '+conf());if(SHOT==='pickdone')return qaStop();return qaNext();}
+ if(c.mode==='question'){fit(tag);var want=q.gaps.map(function(g){return g.w;});
+  if(!qstep){qstep=1;type(want.slice(0,Math.ceil(want.length/2)).join(' '));fit(tag+'-half');log.push('QA '+q.kind+' half typed: gaps "'+q.gaps.map(function(g){return g.node.textContent||'_';}).join(' ')+'"');if(SHOT===q.kind)return qaStop();return 300;}
+  type(qcur[2]?'falsch falsch':want.join(' '));fit(tag+'-typed');go();return 500;}
+ if(c.mode==='feedback'){fit(tag+'-checked');log.push('QA '+q.kind+(qcur[2]?' (wrong)':'')+' "'+q.p.a+'": '+(document.getElementById('card').classList.contains('is-correct')?'right':'wrong')+' · '+document.getElementById('correctRow').textContent+' · conf '+conf());if(SHOT==='typedone')return qaStop();return qaNext();}
+ return 300;}

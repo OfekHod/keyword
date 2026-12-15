@@ -1942,6 +1942,72 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
   check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
 })();
+
+// Question and answer cards (qa.js): the bank, which pairs may come, the form each comes in, how a round is made.
+(function () {
+  const QA = require('./qa.js'), S = E.SENT, all = {};
+  require('./a2.js').forEach(function (w) { all[w.id] = w; });
+  const P = QA.PAIRS;
+  check('qa: unique questions', new Set(P.map(function (p) { return p.key; })).size, P.length);
+  check('qa: every listed word is a word of the German course', P.filter(function (p) { return !p.qids.concat(p.aids).every(function (id) { return all[id]; }); }).map(function (p) { return p.key; }), []);
+  check('qa: every answer has key words (gaps), and ends like a sentence', P.filter(function (p) { return !p.gaps.length || !/[.!?]$/.test(p.a) || /[\[\]]/.test(p.a); }).map(function (p) { return p.key; }), []);
+  check('qa: every level 1-5 has pairs, and the answers grow longer with the level', [1, 2, 3, 4, 5].map(function (l) { return P.some(function (p) { return p.lvl === l; }); }).concat(
+    P.filter(function (p) { return p.lvl === 1; }).reduce(function (n, p) { return n + p.toks.length; }, 0) / P.filter(function (p) { return p.lvl === 1; }).length <
+    P.filter(function (p) { return p.lvl === 5; }).reduce(function (n, p) { return n + p.toks.length; }, 0) / P.filter(function (p) { return p.lvl === 5; }).length), [true, true, true, true, true, true]);
+  const bf = QA.byKey['Wo ist der Bahnhof?'];
+  check('qa: a pair parsed (answer, gaps, template)', [bf.a, QA.gapWords(bf), QA.template(bf).map(function (t) { return t.gap ? '_' + t.w + '_' + (t.post || '') : t.w; }).join(' ')],
+    ['Der Bahnhof ist dort.', ['Bahnhof', 'dort'], 'Der _Bahnhof_ ist _dort_.']);
+  check('qa: free: every word a gap, the punctuation stays outside', QA.template(bf, true).map(function (t) { return t.gap + ':' + t.w + (t.post || ''); }), ['true:Der', 'true:Bahnhof', 'true:ist', 'true:dort.']);
+  const dc = QA.decoys(bf, 2, function () { return 0.5; });
+  check('qa: two tiles that do not belong, not words of the answer', [dc.length, dc.some(function (w) { return /^(der|bahnhof|ist|dort)$/i.test(w); })], [2, false]);
+
+  // the share of the question in play; the level open
+  const set = function (ids) { const o = {}; ids.forEach(function (i) { o[i] = true; }); return function (id) { return !!o[id]; }; };
+  check('qa: share of the question in play', [QA.share(bf, set(['wo', 'Bahnhof'])), QA.share(bf, set(['wo'])), QA.share(bf, set([]))], [1, 0.5, 0]);
+  check('qa: levels open with friends, or half of them after good answers on the level below',
+    [QA.level(0, {}), QA.level(40, {}), QA.level(20, { 1: 3 }), QA.level(20, { 1: 2 }), QA.level(100, {}), QA.level(1000, {}), QA.level(50, { 1: 3, 2: 3 })], [1, 2, 2, 1, 3, 5, 3]);
+  // eligible: the answer all friends, most of the question in play, the level open
+  const friends = ['Bahnhof', 'dort', 'heißen', 'kommen'], play = friends.concat(['wo', 'wie', 'woher']);
+  const el = QA.eligible({ inPlay: set(play), friend: set(friends), level: 1, flagged: {} }).map(function (x) { return x.p.key; });
+  check('qa: eligible: answers of friends only, questions mostly in play', el.sort(), ['Wie heißt du?', 'Wo ist der Bahnhof?', 'Woher kommst du?']);
+  check('qa: eligible: half the question in play is enough, less is not', [
+    QA.eligible({ inPlay: set(['Bahnhof']), friend: set(friends), level: 1 }).map(function (x) { return x.p.key + ' ' + x.share; }),
+    QA.eligible({ inPlay: set([]), friend: set(friends), level: 1 }).length], [['Wo ist der Bahnhof? 0.5'], 0]);
+  check('qa: eligible: a reported pair, or a level not open yet, does not come', [
+    QA.eligible({ inPlay: set(play), friend: set(friends), level: 1, flagged: { 'Wo ist der Bahnhof?': true } }).length,
+    QA.eligible({ inPlay: function () { return true; }, friend: function () { return true; }, level: 1 }).every(function (x) { return x.p.lvl === 1; }),
+    QA.eligible({ inPlay: function () { return true; }, friend: function () { return true; }, level: 5 }).length], [2, true, P.length]);
+
+  // the ladder: tiles → pick → type → free, from the pair's confidence (the sentences' numbers)
+  const f = function (v, typed, mastered) { return QA.form(v, { typed: typed, mastered: mastered }, S); };
+  check('qa: forms by confidence', [f(0.15, true, true), f(0.4, true, true), f(0.65, true, true), f(0.65, false, true), f(0.9, true, false), f(0.9, true, true)],
+    ['tiles', 'pick', 'type', 'pick', 'type', 'free']);
+  check('qa: an answer too long to order starts at its template', [QA.form(0.15, { typed: true, long: true }, S), QA.form(0.4, { typed: true, long: true }, S)], ['pick', 'pick']);
+  // played clean from new: how many cards each form takes (a new pair starts at tiles)
+  (function () {
+    let rec = E.sentNew(false), t = 1e12;
+    const seen = [];
+    for (let k = 0; k < 14; k++) {
+      const v = E.sentConf(rec, t), fm = f(v, true, true);
+      seen.push(fm[0]);
+      rec = E.sentAnswer(rec, 'clean', fm === 'tiles' || fm === 'pick', t);
+      t += 60000;
+    }
+    check('qa: played clean, a new pair goes tiles ×2, pick ×3, type ×4, then free', seen.join(''), 'ttpppttttfffff');
+  })();
+  // a round: one known, one being learned, one new (the most of the question in play first); easiest card first
+  const mk = function (key, v, fresh, sh, seen) { return { p: QA.byKey[key], v: v, fresh: fresh, share: sh, seen: seen || 0, late: 0 }; };
+  const pool = [mk('Wie heißt du?', 0.7, false, 1), mk('Woher kommst du?', 0.3, false, 1), mk('Wo wohnst du?', 0.15, true, 0.5),
+    mk('Wo ist der Bahnhof?', 0.15, true, 1), mk('Wann beginnt der Kurs?', 0.15, true, 1)];
+  const r1 = QA.round(pool.slice(), 3, 0, S, function () { return 0; });
+  check('qa: a round mixes known, learned and new (most words in play, then the easiest level)', r1.map(function (x) { return x.p.key; }), ['Wo ist der Bahnhof?', 'Woher kommst du?', 'Wie heißt du?']);
+  const r2 = QA.round(pool.map(function (x) { return Object.assign({}, x, { seen: x.p.key === 'Wo ist der Bahnhof?' ? 9 : 0 }); }), 3, 10, S, function () { return 0; });
+  check('qa: a pair of the last rounds waits', r2.map(function (x) { return x.p.key; }).indexOf('Wo ist der Bahnhof?'), -1);
+  check('qa: rounds take turns with the sentences; either fills in for the other', [QA.roundKind('', true, true), QA.roundKind('qa', true, true), QA.roundKind('sent', true, true), QA.roundKind('qa', true, false), QA.roundKind('sent', false, true), QA.roundKind('', false, false)],
+    ['qa', 'sent', 'qa', 'qa', 'sent', '']);
+  // good answers open the next level sooner: pairs at the typed forms count, per level
+  check('qa: good answers per level', QA.goodByLevel({ 'Wie heißt du?': 0.7, 'Woher kommst du?': 0.65, 'Wo wohnst du?': 0.4, 'Wann beginnt der Kurs?': 0.9, nope: 1 }, S), { 1: 2, 2: 1 });
+})();
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 

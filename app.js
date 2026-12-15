@@ -239,7 +239,7 @@
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
     const out = { pv: 14, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
-      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', conf: {} },
+      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', conf: {}, qa: qaFresh() },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
       groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V, lazy: LZ ? LZ.clean() : {} };
@@ -289,6 +289,7 @@
         // version 13: the earlier ladder (1 ordered right, -1 went wrong) becomes a confidence
         const ord = !(saved.pv >= 13) && saved.sent.ord && typeof saved.sent.ord === 'object' && !Array.isArray(saved.sent.ord) ? E.sentMigrate(saved.sent.ord, Date.now()) : {};
         Object.keys(ord).forEach(function (k) { if (!out.sent.conf[k]) out.sent.conf[k] = ord[k]; });
+        out.sent.qa = qaLoad(saved.sent.qa);   // the question and answer cards: each pair's confidence, the last ones shown
       }
       if (saved.adv && Array.isArray(saved.adv.queue)) {
         out.adv = { since: +saved.adv.since || 0, pending: !!saved.adv.pending, queue: saved.adv.queue.map(String), total: +saved.adv.total || 0,
@@ -2006,6 +2007,7 @@
   function submit(heard) {
     if (current.adv) { submitAdventure(heard); return; }
     if (current.gram) { submitGrammar(); return; }
+    if (current.qa) { submitQA(); return; }
     if (current.sent) { submitSentence(); return; }
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
     const voice = voiceOn();
@@ -2389,14 +2391,290 @@
       s.since = 0;
       s.cool = 0;
       s.need = -1;   // picked anew
-      const list = sentenceRound(size);
+      // questions and answers take turns with the sentences (qa.js: roundKind); either one fills in when the other cannot
+      const qa = qaRound(size), sent = sentenceRound(size), kind = QAX ? QAX.roundKind(qaData().last, qa.length >= size, sent.length >= size) : 'sent';
+      const list = kind === 'qa' ? qa : sent;
       if (list.length < size) return null;
+      qaData().last = kind;
       s.queue = list;
       s.total = s.queue.length;
       s.right = 0;
     }
-    while (s.queue.length && !SENTENCES[s.queue[0].i]) s.queue.shift();
+    while (s.queue.length && !(s.queue[0].qa ? qaPair(s.queue[0].qa) : SENTENCES[s.queue[0].i])) s.queue.shift();
     return s.queue.length ? s.queue[0] : null;
+  }
+
+  // -------------------------------------------------------- question and answer cards
+  // A round of three now and then, in turn with the sentence rounds (the same trigger): a German question, heard and
+  // shown, and its answer built or written. qa.js: the pairs, which may come (most of the question's words in play, every
+  // answer word a friend, longer pairs as friends and good answers grow) and the form each comes in. Each pair keeps its own
+  // confidence like a sentence (engine.js: sentAnswer), kept inside: tiles → its template filled from tiles → the
+  // template's gap words typed → the whole answer typed.
+  const QAX = window.KW_QA || null;
+  function qaFresh() { return { conf: {}, recent: [], last: '' }; }
+  function qaLoad(x) {
+    const out = qaFresh();
+    if (!x || typeof x !== 'object') return out;
+    const cf = x.conf && typeof x.conf === 'object' && !Array.isArray(x.conf) ? x.conf : {};
+    Object.keys(cf).forEach(function (k) { const r = E.sentClean(cf[k]); if (r) out.conf[k] = r; });
+    out.recent = Array.isArray(x.recent) ? x.recent.map(String).slice(-200) : [];
+    out.last = x.last === 'qa' || x.last === 'sent' ? x.last : '';
+    return out;
+  }
+  function qaData() { return data.sent.qa || (data.sent.qa = qaFresh()); }
+  function qaPair(key) { return (QAX && QAX.byKey[key]) || null; }
+  function qaValue(p) { const r = qaData().conf[p.key]; return r ? E.sentConf(r, Date.now()) : E.sentNew(false).v; }
+  function qaLong(p) { return orderTiles(p.a).length > ORDER_MAX; }   // too many words to order: its template instead
+  function qaMastered(p) { return p.aids.every(function (id) { return !!data.ignored[id] || E.isMastered(data.state, id, data.params); }); }
+  // The highest level open now: friends, and pairs answered well (qa.js: level)
+  function qaLevel() {
+    const d = qaData(), vals = {}, now = Date.now();
+    Object.keys(d.conf).forEach(function (k) { vals[k] = E.sentConf(d.conf[k], now); });
+    return QAX.level(E.friends(data.state, data.params) + Object.keys(data.ignored).length, QAX.goodByLevel(vals, E.SENT));
+  }
+  // A round: [{ qa: key, kind }] (qa.js: eligible, round, form); empty outside the German course and by voice
+  function qaRound(size) {
+    if (!QAX || ONE || voiceOn()) return [];
+    const d = qaData(), now = Date.now(), DAY = 864e5, inPlay = {}, at = {}, flagged = {};
+    data.state.introduced.forEach(function (id) { inPlay[id] = true; });
+    Object.keys(data.ignored).forEach(function (id) { inPlay[id] = true; });   // ignored because known already
+    data.sent.flagged.forEach(function (k) { flagged[k] = true; });
+    d.recent.forEach(function (k, i) { at[k] = i + 1; });
+    const friend = function (id) { return !!data.ignored[id] || (!!inPlay[id] && E.isFriend(data.state, id, data.params)); };
+    const pool = QAX.eligible({ inPlay: function (id) { return !!inPlay[id]; }, friend: friend, level: qaLevel(), flagged: flagged }).map(function (x) {
+      const rec = d.conf[x.p.key];
+      return { p: x.p, share: x.share, v: qaValue(x.p), fresh: !rec, seen: at[x.p.key] || 0, late: rec && rec.last ? Math.min(1, (now - rec.last) / DAY / (rec.h || 7)) : 0 };
+    });
+    return QAX.round(pool, size, d.recent.length, E.SENT).map(function (x) {
+      return { qa: x.p.key, kind: QAX.form(x.v, { typed: true, mastered: qaMastered(x.p), long: qaLong(x.p) }, E.SENT) };
+    });
+  }
+  // The card's top: the round's count, the German question (tapped: heard again)
+  function qaHead(p) {
+    const s = data.sent;
+    $('label').textContent = T('Questions · {a}/{b}', { a: s.total - s.queue.length + 1, b: s.total });
+    flag('de');
+    rankTab('');
+    $('prompt').textContent = p.q;
+    $('prompt').classList.remove('listening');
+    $('prompt').classList.add('sentence');
+    $('prompt').title = T('Play it again');
+    $('prompt').onclick = function (e) { e.stopPropagation(); sayText(p.q, 'de'); };
+  }
+  // Under it, the helps: the question's English on the first form only; the answer's meaning always (it says what to answer)
+  function qaSub(p, kind) {
+    const sub = $('sub');
+    sub.textContent = '';
+    sub.className = 'sub qa-sub';
+    if (kind === 'tiles') { const q = el('span', 'qa-qen', p.qen); q.lang = 'en'; sub.appendChild(q); }
+    const a = el('span', 'qa-hint', T('Answer: {a}', { a: p.aen }));
+    a.lang = 'en';
+    sub.appendChild(a);
+  }
+  function showQA(item) {
+    const p = qaPair(item.qa);
+    if (!p) return;
+    if (item.kind === 'tiles' && !qaLong(p)) qaTiles(p, item);
+    else if (item.kind === 'tiles') qaPick(p, item);
+    else if (item.kind === 'pick') qaPick(p, item);
+    else qaTyped(p, item);
+    const cur = current;
+    setTimeout(function () { if (current === cur) sayText(p.q, 'de'); }, 250);
+  }
+  // Tiles: the answer's words put in order, as an ordering card (showOrder; orderScore counts it through qaDone)
+  function qaTiles(p, item) {
+    showOrder({ t: [p.a, p.aen, p.aids], ear: false, again: !!item.again });
+    current.qa = { p: p, kind: 'tiles', again: !!item.again };
+    $('card').classList.add('is-qa');
+    qaHead(p);
+    qaSub(p, 'tiles');
+  }
+  // The answer's template on a line: its fixed words, and a gap for each key word (every word when free). An empty gap
+  // holds its word unseen, so the line holds still as it fills. Returns the gaps [{ node, w }].
+  function qaLine(line, p, free) {
+    const gaps = [];
+    QAX.template(p, free).forEach(function (t) {
+      if (!t.gap) { line.appendChild(el('span', 'qa-fix', t.w)); return; }
+      const tok = el('span', 'qa-tok'), g = el('span', 'qa-gap qa-blank', t.w);
+      if (t.pre) tok.appendChild(document.createTextNode(t.pre));
+      tok.appendChild(g);
+      if (t.post) tok.appendChild(document.createTextNode(t.post));
+      line.appendChild(tok);
+      gaps.push({ node: g, w: t.w });
+    });
+    return gaps;
+  }
+  // Pick: the template's gaps filled in order from tiles (the key words and two that do not belong). A tile that is not the
+  // next gap's word stays and shakes its head, a slip. All filled: done (no slip: clean; engine.js: sentHow).
+  function qaPick(p, item) {
+    mode = 'sort';
+    setCard('is-sort is-order is-qa');
+    qaHead(p);
+    qaSub(p, 'pick');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('verbSort'), line = el('div', 'vs-bin ss-line ord-line qa-line'), tiles = el('div', 'vs-tiles ord-tiles qa-tiles');
+    box.textContent = '';
+    box.appendChild(line);
+    box.appendChild(tiles);
+    box.hidden = false;
+    document.body.classList.add('sorting');
+    const st = { gaps: qaLine(line, p, false), n: 0, miss: 0, done: false, line: line, tiles: tiles, items: [] };
+    current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'pick' }, qa: { p: p, kind: 'pick', again: !!item.again, pick: st }, word: null, dir: 'e2d' };
+    const cur = current;
+    ordShuffle(QAX.gapWords(p).concat(QAX.decoys(p, 2))).forEach(function (it) {
+      const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
+      b.type = 'button';
+      it.node = b;
+      st.items.push(it);
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) qaPickTap(it); });
+      tiles.appendChild(b);
+    });
+    goLabel('skip');
+    goSync();
+  }
+  function qaPickTap(it) {
+    const st = current.qa.pick;
+    if (mode !== 'sort' || st.done || it.used) return;
+    const g = st.gaps[st.n];
+    if (it.text.toLowerCase() !== g.w.toLowerCase()) {   // not the next gap's word
+      st.miss++;
+      fx.keep = true; try { nope(); } finally { fx.keep = false; }
+      shake(it.node);
+      st.line.classList.remove('no'); void st.line.offsetWidth; st.line.classList.add('no');
+      setTimeout(function () { st.line.classList.remove('no'); }, 450);
+      return;
+    }
+    it.used = true;
+    tileOut(it.node);   // its place among the tiles stays, empty
+    g.node.classList.remove('qa-blank');
+    g.node.classList.add('on');
+    st.n++;
+    st.line.classList.remove('got'); void st.line.offsetWidth; st.line.classList.add('got');
+    setTimeout(function () { st.line.classList.remove('got'); }, 400);
+    if (st.n < st.gaps.length) { tick(); if (!sentTalking) tokenSay(g.w); return; }
+    qaPickDone();
+  }
+  // Enter on a computer: the next gap is filled for you (a slip)
+  function qaPickHint() {
+    const st = current.qa.pick, g = st && st.gaps[st.n];
+    if (!g || st.done) return;
+    const it = st.items.find(function (x) { return !x.used && x.text.toLowerCase() === g.w.toLowerCase(); });
+    if (!it) return;
+    st.miss++;
+    qaPickTap(it);
+  }
+  function qaPickDone() {
+    const st = current.qa.pick, p = current.qa.p;
+    st.done = true;
+    const sc = qaDone(E.sentHow(st.miss), true, !st.miss, st.miss >= 2);
+    mode = 'sorted';
+    st.line.classList.add('ok');
+    if (sc.right) $('card').classList.add('is-correct');
+    if (st.tiles.parentNode) st.tiles.remove();   // the tiles' room goes; under the line, the verdict
+    const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
+    const slips = st.miss ? T(st.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: st.miss }) : '';
+    ver.appendChild(el('span', 'ss-v', T(st.miss ? '✓ Done' : '✓ Right') + slips));
+    const note = sc.over ? data.sent.summary : sc.again ? T('It comes again in this round.') : '';
+    if (note) ver.appendChild(el('span', 'ss-en', note));
+    said.appendChild(ver);
+    $('verbSort').appendChild(said);
+    chime();
+    sayText(p.a, 'de');
+    goLabel('next');
+    goSync();
+    renderStats();
+  }
+  // Type: the template's gap words typed in order (they fill the gaps as they are typed); free: the whole answer typed.
+  // On a phone the template is the answer box: the words typed show only in its gaps (the box itself is kept out of sight).
+  function qaTyped(p, item) {
+    const free = item.kind === 'free';
+    mode = 'question';
+    setCard('is-sent is-qa qa-typing');
+    qaHead(p);
+    qaSub(p, item.kind);
+    $('keyTab').hidden = true;
+    const box = $('verbSort'), line = el('div', 'ss-line qa-line qa-typed');
+    box.textContent = '';
+    box.appendChild(line);
+    box.hidden = false;
+    current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'write' }, qa: { p: p, kind: item.kind, again: !!item.again }, word: null, dir: 'e2d' };
+    current.qa.gaps = qaLine(line, p, free);
+    goLabel('check');
+    showAnswerBox(true, '');
+    qaFill();
+  }
+  // The typed words into the gaps, in order; the gap being typed (or the next one) is marked
+  function qaFill() {
+    const v = $('answer').value, words = v.trim().split(/\s+/).filter(Boolean), at = !words.length ? 0 : /\s$/.test(v) ? words.length : words.length - 1;
+    current.qa.gaps.forEach(function (g, k) {
+      g.node.textContent = words[k] || g.w;
+      g.node.classList.toggle('on', !!words[k]);
+      g.node.classList.toggle('qa-blank', !words[k]);
+      g.node.classList.toggle('cur', k === Math.min(at, current.qa.gaps.length - 1));
+    });
+  }
+  $('answer').addEventListener('input', function () { if (mode === 'question' && current && current.qa && current.qa.gaps) qaFill(); });
+  // A card done: its pair's confidence moves (engine.js: sentAnswer; how: 'clean' | 'slip' | 'miss'; order: built from tiles)
+  // and it leaves the round. right: counted right; again: it comes once more at the round's end, as tiles (not counted then).
+  function qaDone(how, order, right, again) {
+    const q = current.qa, d = data.sent, x = qaData();
+    d.queue.shift();
+    x.recent = x.recent.filter(function (k) { return k !== q.p.key; });
+    x.recent.push(q.p.key);
+    if (x.recent.length > 200) x.recent = x.recent.slice(-200);
+    if (!q.again) x.conf[q.p.key] = E.sentAnswer(x.conf[q.p.key] || E.sentNew(false), how, order, Date.now());
+    again = !!again && !q.again && !right;
+    if (right) {
+      d.right++;
+      E.refresh(data.state, q.p.qids.concat(q.p.aids).filter(function (id) { return byId[id] && E.isMastered(data.state, id, data.params); }));
+    } else if (again) { d.queue.push({ qa: q.p.key, kind: 'tiles', again: true }); d.total++; }
+    const over = !d.queue.length;
+    if (over) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });
+    save();
+    return { right: right, again: again, over: over };
+  }
+  // The template with the typed gap words in it (a gap left empty: …)
+  function qaTypedAnswer(p, typedText) {
+    const words = typedText.trim().split(/\s+/).filter(Boolean);
+    let k = 0;
+    return QAX.template(p).map(function (t) { return t.gap ? t.pre + (words[k++] || '…') + t.post : t.w; }).join(' ') + (words.length > k ? ' ' + words.slice(k).join(' ') : '');
+  }
+  function submitQA() {
+    const q = current.qa, p = q.p, free = q.kind === 'free', typedText = $('answer').value, empty = !typedText.trim();
+    const g = empty ? 'wrong' : gradeGerman(free ? p.a : QAX.gapWords(p).join(' '), typedText);
+    const right = g !== 'wrong';
+    const sc = qaDone(g === 'correct' ? 'clean' : right ? 'slip' : 'miss', false, right, false);
+    mode = 'feedback';
+    setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent is-qa');
+    $('verbSort').hidden = true;
+    $('prompt').classList.add('sentence');
+    $('prompt').textContent = p.q;
+    setSub(p.qen);
+    $('sub').className = 'sub gold';
+    if (right) chime(); else buzz();
+    $('answerArea').hidden = true;
+    $('feedback').hidden = false;
+    setVerdict(g === 'correct' ? 'Correct' : g === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
+    $('typedKey').textContent = 'You typed';
+    const row = $('typedRow');
+    row.textContent = '';
+    row.appendChild(el('span', '', free ? typedText.trim() : qaTypedAnswer(p, typedText)));   // the gap words typed, in their answer
+    row.hidden = $('typedKey').hidden = empty || g === 'correct';   // right: the answer in green says it all (it fits a small phone over the keys)
+    $('correctRow').textContent = p.a;
+    $('correctRow').classList.remove('plain', 'one');
+    const notes = $('notes');
+    notes.textContent = '';
+    const en = el('div', '', p.aen);
+    en.lang = 'en';
+    notes.appendChild(en);
+    if (sc.over) notes.appendChild(el('div', '', data.sent.summary));
+    goLabel('next');
+    $('keyTab').hidden = false;
+    renderStats();
+    if (!right && !empty) shake($('card'));
+    sayText(p.a, 'de');
   }
   function sayText(text, lang) {
     if (data.muted && !voiceOn()) return Promise.resolve(false);
@@ -2420,6 +2698,7 @@
     return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; }).then(end, end);
   }
   function showSentence(item) {
+    if (item.qa) { showQA(item); return; }
     if (item.kind === 'order') { showOrder(item); return; }
     const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
     const toGerman = kind === 'write' || kind === 'speak';
@@ -2442,6 +2721,7 @@
   }
   function sentenceReplay() {
     const c = current.sent;
+    if (current.qa) { sayText(mode === 'feedback' || mode === 'sorted' ? current.qa.p.a : current.qa.p.q, 'de'); return; }   // a question card: its question (once answered, the answer)
     if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) sayText(c.de, 'de');
   }
 
@@ -2517,7 +2797,7 @@
     return enCapSet.map;
   }
   function showOrder(item) {
-    const t = SENTENCES[item.i], s = data.sent, words = orderTiles(t[0], t[1]);
+    const t = item.t || SENTENCES[item.i], s = data.sent, words = orderTiles(t[0], t[1]);   // item.t: a question card's answer [German, English, ids]
     mode = 'sort';
     setCard('is-sort is-order');
     $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.total - s.queue.length + 1, b: s.total, k: T(KIND_NAME.order) });
@@ -2721,6 +3001,7 @@
   function orderScore() {
     const s = current.sort, c = current.sent, d = data.sent;
     if (s.score) return s.score;
+    if (current.qa) return (s.score = qaDone(E.sentHow(s.miss), true, !s.miss, s.miss >= 2));   // a question card's answer built from tiles
     const right = !s.miss, again = s.miss >= 2 && !c.again;
     d.queue.shift();
     d.recent = d.recent.filter(function (k) { return k !== c.de; });
@@ -3636,6 +3917,8 @@
   window.kwSentList = function (list) { data.group = null; if (list) { data.sent.queue = list; data.sent.total = list.length; data.sent.right = 0; } const c = sentenceCard(); if (!c) return false; setCard(''); $('feedback').hidden = true; showSentence(c); return true; };   // for tests: a round of these sentence cards, or its next card
   window.kwSentRound = function (size) { return sentenceRound(size); };   // for tests
   window.kwSentData = function () { return data.sent; };   // for tests
+  window.kwQaGo = function (kind, key) { const p = qaPair(key || (QAX && QAX.PAIRS[0].key)); if (!p) return false; const s = data.sent; data.group = null; s.queue = [{ qa: p.key, kind: kind || 'tiles' }]; s.total = 1; s.right = 0; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); $('prompt').onclick = null; slideCard(); setCard(''); $('feedback').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a question card in this form
+  window.kwQaRound = function (n) { return qaRound(n || 3); };   // for tests: the round that would come now
   window.kwSentForm = function (i) { const t = SENTENCES[i]; return t ? { v: sentValue(t), form: sentFormOf(t, eligibleSentences(false).some(function (x) { return x.i === i; })) } : null; };   // for tests: a sentence's value and form now
   window.kwAdopt = function (ids, conf, proof) { ids.forEach(function (w) { if (byId[w]) { E.adopt(data.state, w, conf, !!byId[w].fn); E.DIRS.forEach(function (d) { const c = E.card(data.state, w, d); if (c) c.c = conf; }); } if (proof) (data.state.proof || (data.state.proof = {}))[w] = true; }); return data.state.introduced.length; };   // for tests
   window.kwGroupInfo = function (kind, id) { return groupInfo(kind, id); };   // for tests
@@ -7839,6 +8122,7 @@
     else if (mode === 'note') { if (performance.now() - noteAt >= 500) noteGo(); }   // a note card: its main button
     else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
     else if (mode === 'group') { if (performance.now() - groupCardAt >= 500) groupCardGo(); }   // Enter: yes, practice it (Esc skips)
+    else if (mode === 'sort' && current && current.qa && current.qa.pick) qaPickHint();   // a question's template: the next gap is filled for you (a slip)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) mixHold[current.sort.id] = (data.state.cardsN || 0) + 15; next(); }   // a sort skipped: that verb's tenses rest for 15 cards (its warm-up comes back then, not the typing); or done
@@ -9144,7 +9428,7 @@
   function startOver() {
     data.state = freshState();
     data.adv = { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' };
-    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '', conf: {} };
+    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '', conf: {}, qa: qaFresh() };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
     data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.me = null; data.heard = []; data.heardAt = 0; data.resetV = RESET_V; data.needStart = false; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};
