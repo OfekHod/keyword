@@ -3953,7 +3953,7 @@
   // ---- the picture round (engine.js picRoundDue): after each cycle, a run one way and a run the other, a few single
   // pictures of words in play ("Picture · which word is it? · 1/3"). Never in a group round, the beginner's steps, by
   // voice or right after an ease break (then it is let go); after a sentence round it waits a card. A picture shown in
-  // the last picGap cards does not come in it; none fresh: no round.
+  // the last picGap cards does not come in it; fewer than 2 fresh: no round this cycle.
   let picRound = [], picRoundN = 0;   // the round's pictures still to come (in memory: a reload ends the round)
   function picr() { return data.picr || (data.picr = E.picRoundClean(null)); }
   function picrSeen(f) {
@@ -3992,7 +3992,7 @@
     const pics = picRoundSingles(k);
     E.picRoundReset(pr, done);   // the count starts again, with or without pictures
     save();
-    if (!pics.length) return false;
+    if (pics.length < Math.min(2, k)) return false;   // a round of one is not a round: wait for the next cycle
     picRound = pics; picRoundN = pics.length;
     debugLog('Picture round', [pics.length + ' pictures after a cycle of both directions']);
     return picRoundStep(was);
@@ -4906,7 +4906,8 @@
     if (!SINGLES.length || voiceOn() || (current && current.pic) || Math.random() >= 1 / 10) return null;
     const live = picLive(), map = singleTags();
     let ids = Object.keys(live).filter(function (id) { return map[id] && !picFailed['s/' + map[id].f]; });
-    const fresh = ids.filter(function (id) { return singleRecent.indexOf(map[id].f) < 0; });
+    const now = data.state.cardsN || 0, gap = Math.max(0, Math.round(data.params.picGap || 0)), seen = picr().seen;
+    const fresh = ids.filter(function (id) { return singleRecent.indexOf(map[id].f) < 0 && E.picFresh(seen, map[id].f, now, gap); });   // not one seen lately (the picture rounds' gap too)
     if (!fresh.length) return null;
     return singleFor(fresh[Math.floor(Math.random() * fresh.length)], null);
   }
