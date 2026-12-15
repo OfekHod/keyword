@@ -1243,6 +1243,37 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const rk = LZ.newRound(), picks = {};
   for (let i = 0; i < 50; i++) { const id = LZ.next(E, su, zu, rk, D, rng, { known: true }); picks[id] = 1; }
   check('a two-word card: only words already swiped', Object.keys(picks).every(function (id) { return lc(zu, id) !== null; }), true);
+  // heard cards: about a quarter of each round, only words seen before, the better-known ones more often
+  const et = LZ.earTally();
+  check('heard cards: never the first card; behind the share: maybe, half a card behind or more: surely; ahead: never; 2 in a row at most; a share of 0 none, 1 every card',
+    [LZ.earWanted({ n: 0, heard: 0, run: 0 }, 0), LZ.earWanted({ n: 3, heard: 0, run: 0 }, 0.99), LZ.earWanted({ n: 4, heard: 1, run: 0 }, 0.49), LZ.earWanted({ n: 4, heard: 1, run: 0 }, 0.51),
+      LZ.earWanted({ n: 4, heard: 2, run: 0 }, 0), LZ.earWanted({ n: 20, heard: 0, run: 2 }, 0), LZ.earWanted({ n: 5, heard: 0, run: 0 }, 0, 0), LZ.earWanted({ n: 0, heard: 0, run: 0 }, 0.99, 1)],
+    [false, true, true, false, false, false, false, true]);
+  LZ.earCount(et, true); LZ.earCount(et, true); LZ.earCount(et, false);
+  check('heard cards: the tally counts every card, heard ones and the run', [et.n, et.heard, et.run, LZ.earOk(null), LZ.earOk(0), LZ.earOk(0.9, { right: 'a' })], [3, 2, 0, false, true, false]);
+  // a simulated player from a brand-new lagoon: 12 rounds of 25 cards, 80% right
+  const ze = LZ.clean(), se = E.newState(), swiped = {}, shares = [];
+  let heardFirst = 0, heardN = 0, cardsN = 0, confH = 0, confS = 0, shownN = 0;
+  LZ.build(se, ze, opts(DE, 0, 1));
+  for (let r = 0; r < 12; r++) {
+    const ro = LZ.newRound(), tl = LZ.earTally();
+    let h = 0;
+    for (let i = 0; i < 25; i++) {
+      LZ.build(se, ze, opts(DE, 0, 1));
+      const want = LZ.earWanted(tl, rng());
+      const id = LZ.next(E, se, ze, ro, D, rng, want ? { known: true } : null), v = lc(ze, id);
+      const ear = want && LZ.earOk(v, LZ.isCheck(ro, id));
+      if (ear && !swiped[id]) heardFirst++;
+      LZ.earCount(tl, ear);
+      if (ear) { h++; confH += v; } else if (v !== null) { shownN++; confS += v; }
+      swiped[id] = true;
+      LZ.swipe(E, se, ze, ro, id, rng() < 0.8, D);
+    }
+    shares.push(h / 25); heardN += h; cardsN += 25;
+  }
+  console.log('  heard share per round:', shares.map(function (x) { return Math.round(x * 100) + '%'; }).join(' '), '| heard conf avg', pc(confH / heardN), 'shown (seen) conf avg', pc(confS / shownN));
+  check('heard cards: about 25% over the rounds (each round 16% to 32%), never a word before it was seen, the heard ones better known',
+    [Math.abs(heardN / cardsN - 0.25) < 0.03, shares.every(function (x) { return x >= 0.16 && x <= 0.32; }), heardFirst, confH / heardN > confS / shownN], [true, true, 0, true]);
   // migration from the old lazy bank
   const old = { list: ['Hund', 'Baum', 'Tisch'], conf: { Baum: 0.1, Tisch: 0 }, from: { Katze: true }, first: { Katze: true }, firstR: { Katze: true }, lv: 'L0', n: 7, bn: 3, due: 12, rounds: 2 };
   const mg = LZ.clean(JSON.parse(JSON.stringify(old)), NOW);
@@ -1335,12 +1366,11 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('lagoon cards: no other word → 4-way from 8 at every combo; no 3 other pictures → two words; a word check stays a word check',
     [k({ w: w0, four: four }, 9), k({ w: w0, four: four }, 5), k({ w: w, four: [{}, {}] }, 8), k({ w: w, check: { right: 'a' }, four: four }, 8), G.TWO_AT, G.FOUR_AT],
     ['four', 'one', 'two', 'check', 4, 8]);
-  check('listening cards: only a plain one-word card (a two-word, 4-way or check card stays what it is)',
-    [k({ w: w, listen: true }, 2), k({ w: w, four: four, listen: true }, 5), k({ w: w, four: four, listen: true }, 8), k({ w: w, check: { right: 'a' }, listen: true }, 0), k({ w: w0, listen: true }, 6)],
-    ['listen', 'two', 'four', 'check', 'listen']);
-  const L1 = function (conf, r) { return G.listens({ conf: conf }, r); };
-  check('listening cards: a word at 55% or more, one card in three; below 55% or new (no confidence) never',
-    [L1(0.55, 0.1), L1(0.9, 0.32), L1(0.9, 0.34), L1(0.54, 0), L1(null, 0), G.listens({}, 0)], [true, true, false, false, false, false]);
+  check('heard cards: two pictures, or four where the combo has a 4-way card; on a two-word slot two pictures; a word check never heard',
+    [k({ w: w, listen: true }, 2), k({ w: w, four: four, listen: true }, 5), k({ w: w, four: four, listen: true }, 8), k({ w: w, four: four, listen: true }, 9), k({ w: w0, four: four, listen: true }, 9), k({ w: w, check: { right: 'a' }, listen: true }, 0), k({ w: w0, listen: true }, 6)],
+    ['listen', 'listen', 'listen4', 'listen', 'listen4', 'check', 'listen']);
+  check('heard kinds (a heard one or many too); a heard right swipe earns a few more points',
+    [G.heard('listen'), G.heard('listen4'), G.heard('gplear'), G.heard('four'), G.heard('two'), G.EAR_BONUS > 0], [true, true, true, false, false, true]);
   // a grammar card with two choices only (a weak item: "gestern / morgen") is laid out as a word card: one above, one below
   check('lagoon grammar cards: two choices (timeline, doors, persons) up / down as a word card; three or more keep their rows; one or many is a word card anyway',
     [G.duoOf('gtense', [0, 2]), G.duoOf('gart', [1, 2]), G.duoOf('gperson', [0, 3]), G.duoOf('gtense', [0, 1, 2]), G.duoOf('gart', undefined), G.duoOf('gperson', [0, 1, 2, 3]), G.duoOf('gpl', [0, 1]), G.duoOf('two', [0, 1])],

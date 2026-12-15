@@ -10,7 +10,10 @@
   const TALK_TAIL = 500;    // the next card comes when the word being said has at most this much left (ms) ...
   const TALK_CAP = 2500;
   const SAID_CAP = 4500;    // a grammar card's word, said after the answer, is waited for to its very end, but never longer than this    // ... but never waits longer than this (counted from the end of the swipe's own animation)
-  const LISTEN_AT = 0.55, LISTEN_SHARE = 1 / 3;   // words at 55% or more: one card in three is a listening card
+  // Heard cards (listening): about a quarter of the round's cards, of words seen before (lazyvocab.js earWanted / earOk).
+  // A right one by ear: EAR_BONUS more points; a miss by ear takes nothing off the word's lagoon confidence (it may well be
+  // known by sight: a heard card asks more), but the combo goes as with any miss.
+  const EAR_BONUS = 5;
   const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
   // The grammar cards' targets: the doors, the timeline, the persons (a hand: who; one figure or a group)
@@ -305,23 +308,22 @@
   }
 
   // What a card is, by the combo: 'check' (a word check), 'four' (one word, four pictures), 'two' (two words), 'one';
-  // 'listen': a plain card of a word the lagoon knows well (c.listen), the word only heard (a speaker), written after the swipe.
+  // A heard card (c.listen: the word only heard, a speaker; written after the swipe): 'listen' (two pictures) or 'listen4'
+  // (a heard 4-way card: four pictures, where the combo has a 4-way card). Where the combo has a two-word card, a heard
+  // card has two pictures: two written words are a reading task (which spelling is the word?), so heard it is the word's
+  // picture and its look-alike's picture when the lagoon has one (Lied / Leid: which did you hear?), set in cardAt.
   // From a combo of 8 the 4-way and two-word cards take turns (even combos 4-way); a word with no other word: 4-way.
-  // A listening card for this word? r: a random number 0..1 (tests: window.lazyListen sets the share)
-  function listens(w, r) {
-    const share = typeof window !== 'undefined' && typeof window.lazyListen === 'number' ? window.lazyListen : LISTEN_SHARE;
-    return typeof w.conf === 'number' && w.conf >= LISTEN_AT && r < share;
-  }
   // A grammar card (host.lazy: item.gram) is what its grammar says, whatever the combo: 'gart' (doors), 'gpl' (one or many),
-  // 'gplear' (one or many, only heard), 'gtense' (timeline), 'gperson' (who)
+  // 'gplear' (one or many, only heard), 'gtense' (timeline), 'gperson' (who). A word check is never heard.
   function kindOf(c, streak) {
     if (c.gram) return c.gram.kind === 'pl' ? (c.gram.listen ? 'gplear' : 'gpl') : 'g' + c.gram.kind;
     if (c.check) return 'check';
     const four = !!c.four && c.four.length >= 3, two = !!c.w.decoy;
-    if (streak >= FOUR_AT && four && (streak % 2 === 0 || !two)) return 'four';
-    if (streak >= TWO_AT && two) return 'two';
+    if (streak >= FOUR_AT && four && (streak % 2 === 0 || !two)) return c.listen ? 'listen4' : 'four';
+    if (streak >= TWO_AT && two) return c.listen ? 'listen' : 'two';
     return c.listen ? 'listen' : 'one';
   }
+  function heard(kind) { return kind === 'listen' || kind === 'listen4' || kind === 'gplear'; }
   // A grammar card with only two choices (a weak item: "gestern / morgen", two doors, two persons) is laid out as a word
   // card: one choice above the word, one below (a wide screen: left and right), the same up / down swipe and keys.
   // show: the choices shown, in their usual order (the earlier time, the first door, the first person goes on top).
@@ -414,23 +416,36 @@
     const clock = window.lazyClock || function () { return performance.now(); };   // tests may step time by hand
     const nextFrame = window.lazyFrame || function (fn) { return requestAnimationFrame(fn); };
     let deck = feed ? [] : makeDeck(words);
+    // the round's heard cards (the lazy list only: lazyvocab.js keeps the share); tests: window.lazyListen sets the share
+    const LZV = window.KW_LAZY && typeof window.KW_LAZY.earWanted === 'function' ? window.KW_LAZY : null;
+    const ears = feed && LZV ? LZV.earTally() : null;
+    const earShare = typeof window.lazyListen === 'number' ? window.lazyListen : undefined;
+    function earDone(h) { if (ears) { LZV.earCount(ears, h); note('ear', ears.n - 1, h ? 1 : 0); } }
     // a card of the lazy list is made when it is first needed (the word asked next depends on the swipes before it); none left: null
     function cardAt(i) {
       if (!feed) { while (i >= deck.length) deck = deck.concat(makeDeck(words)); return deck[i]; }   // no list: the deck goes on and on
       if (i in deck) return deck[i] || null;
       // the card after this one: two-word or 4-way if this swipe is right (a word the player already knows)
       const s1 = streak + 1, four = s1 >= FOUR_AT && s1 % 2 === 0;
-      const w = feed.next({ known: s1 >= TWO_AT, four: four });
-      if (w && w.gram) { deck[i] = { w: w, gram: w.gram, up: Math.random() < 0.5 }; return deck[i]; }   // a grammar card (lazygram.js)
+      // a heard card due (the round behind its quarter): the word asked as a known one, a better-known one more likely
+      const ear = !!ears && LZV.earWanted(ears, Math.random(), earShare);
+      const w = feed.next({ known: s1 >= TWO_AT || ear, four: four });
+      if (w && w.gram) { deck[i] = { w: w, gram: w.gram, up: Math.random() < 0.5 }; earDone(w.gram.kind === 'pl' && !!w.gram.listen); return deck[i]; }   // a grammar card (lazygram.js)
       if (!w || !w.pic) { deck[i] = null; return null; }
-      if (w.check) { deck[i] = { w: w, check: w.check, up: Math.random() < 0.5 }; return deck[i]; }   // a word check: English words
+      if (w.check) { deck[i] = { w: w, check: w.check, up: Math.random() < 0.5 }; earDone(false); return deck[i]; }   // a word check: English words
       // the wrong pictures never show the word (none of its meanings in them: a scene shows many things); another topic if there is one
-      let others = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
-      const away = others.filter(function (o) { return !w.topic || o.topic !== w.topic; });
-      if (away.length) others = away;
+      const fits = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
+      const away = fits.filter(function (o) { return !w.topic || o.topic !== w.topic; });
+      const others = away.length ? away : fits;
       if (!others.length) { deck[i] = null; return null; }
       const c = { w: w, wrong: others[Math.floor(Math.random() * others.length)], up: Math.random() < 0.5 };
-      c.listen = listens(w, Math.random());
+      // heard only a word seen before (a lagoon confidence); its look-alike's picture as the wrong one when the lagoon has it
+      c.listen = ear && LZV.earOk(w.conf, w.check);
+      if (c.listen && w.decoy && w.decoy.kind === 'look') {
+        const alike = fits.filter(function (o) { return o.id === w.decoy.id; })[0];
+        if (alike) { c.wrong = alike; c.alike = true; }
+      }
+      earDone(c.listen);
       if (four) {   // the 4-way card's other three: the host's look-alikes and topic words, topped up from the other pictures
         const f = (w.four || []).filter(function (o) { return o && o.pic && o.pic !== w.pic; }).slice(0, 3);
         shuffle(others.slice()).forEach(function (o) { if (f.length < 3 && !f.some(function (x) { return x.pic === o.pic || x.id === o.id; })) f.push(o); });
@@ -770,7 +785,7 @@
         const ws = (c.check.wrongs && c.check.wrongs.length ? c.check.wrongs : [c.check.wrong]).slice(0, 3);
         opts = ws.length >= 3 ? shuffle([c.check.right].concat(ws)) : c.up ? [c.check.right, ws[0]] : [ws[0], c.check.right];
         ok = opts.indexOf(c.check.right);
-      } else if (kind === 'four') {
+      } else if (kind === 'four' || kind === 'listen4') {
         opts = shuffle([c.w].concat(c.four.slice(0, 3)));
         ok = opts.indexOf(c.w);
       } else {
@@ -794,9 +809,9 @@
         card = chip(mid, c.w.text, c.w, '');
         if (first) fake = chip(mid, c.w.decoy.text, c.w.decoy, 'lazy-fake');
         chips = first ? [card, fake] : [fake, card];   // in their order on the card (Tab goes from the upper one)
-      } else if (kind === 'listen') {   // only heard: a speaker (a tap says it again); the word is written once it is swiped
+      } else if (kind === 'listen' || kind === 'listen4') {   // only heard: a speaker (a tap says it again); the word is written once it is swiped
         card = chip(mid, '🔊', {}, 'lazy-ear');
-        el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
+        if (!grid) { el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄'; }
       } else {
         card = chip(mid, c.w.text, c.w, '');
         if (!grid) { el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄'; }
@@ -812,11 +827,12 @@
         gramWas = gk;
         return;
       }
-      if (s.kind === 'check') toast('✅ ' + T('Word check'));
-      else if (s.kind === 'two' && kindWas !== 'two' && kindWas !== 'four') toast('👀 ' + T('Look closely!'));
-      else if (s.kind === 'four' && kindWas !== 'four' && kindWas !== 'two') toast('🔥 ' + T('Four pictures!'));
-      else if (s.kind === 'four' && kindWas === 'two' && streak === FOUR_AT) toast('🔥 ' + T('Four pictures!'));
-      if (s.kind !== 'check') kindWas = s.kind;
+      const k = s.kind === 'listen4' ? 'four' : s.kind;   // a heard 4-way card: as a 4-way card
+      if (k === 'check') toast('✅ ' + T('Word check'));
+      else if (k === 'two' && kindWas !== 'two' && kindWas !== 'four') toast('👀 ' + T('Look closely!'));
+      else if (k === 'four' && kindWas !== 'four' && kindWas !== 'two') toast('🔥 ' + T('Four pictures!'));
+      else if (k === 'four' && kindWas === 'two' && streak === FOUR_AT) toast('🔥 ' + T('Four pictures!'));
+      if (k !== 'check' && k !== 'listen') kindWas = k;   // a heard card between keeps the combo's run of kinds
     }
     // Where each target is from the word card's home (read once, when the set has landed: never while dragging)
     function measure(s) {
@@ -1040,11 +1056,11 @@
       const axOf = function (j) { const t = s.vecs[j]; return WIDE && Math.abs(t.x) > Math.abs(t.y) ? 'x' : 'y'; };   // a picture beside the word: the set flows sideways
       const flowTo = function (j) { const ax = axOf(j); flow(ax === 'x' ? (s.vecs[j].x < 0 ? -1 : 1) : dirOf(j), ax); };
       kf = -1; rings(true);   // the choice is made: no focus ring
-      if (s.kind === 'listen' || s.kind === 'gplear') reveal(s);
+      if (heard(s.kind)) reveal(s);
       if (s.fake) { const f = s.fake; tween(260, function (p) { f.m.o = 1 - 0.7 * p; paint(f); }, null, EASE.out); }   // the other word steps back
       if (isOk(k)) {
         right++; streak++; best = Math.max(best, streak);
-        const pts = 10 + 2 * Math.min(streak - 1, 10);
+        const pts = 10 + 2 * Math.min(streak - 1, 10) + (heard(s.kind) ? EAR_BONUS : 0);   // by ear: a few more
         score += pts;
         const r = credit(true);
         const joined = s.kind === 'check' && !!(r && (r.passed || r.joined));   // a word check passed: the word joins the player's words
@@ -1091,7 +1107,7 @@
         streak = 0;
         showCombo();
         host.sfx('wrong', true);
-        if (feed) credit(false);   // the lazy list: a miss takes a little off too
+        if (feed && (g || !heard(s.kind))) credit(false);   // the lazy list: a miss takes a little off too (a word by ear: nothing, see EAR_BONUS)
         sayAfter(k);
         s.ts.forEach(function (t, j) { if (isOk(j) && t.tag.textContent) t.tag.classList.add('on'); });   // every right one (a word card: its one picture)
         if (pic.tag.textContent) pic.tag.classList.add('on', 'bad');
@@ -1222,7 +1238,7 @@
       if (busy || !cur) return;
       if (d.moved < 10) {   // a tap: on a target chooses it
         for (let i = 0; i < cur.ts.length; i++) if (cur.ts[i].contains(d.target)) return choose(i, null);
-        if (cur.kind === 'listen' && cur.card.contains(d.target)) { note('replay', at); speak(cur.c.w.id); }   // the speaker tapped: once more
+        if ((cur.kind === 'listen' || cur.kind === 'listen4') && cur.card.contains(d.target)) { note('replay', at); speak(cur.c.w.id); }   // the speaker tapped: once more
         if (cur.kind === 'gplear' && cur.card.contains(d.target)) { note('replay', at); speakText(cur.c.gram.text, false, cur.c.w.id); }
       }
       const card = cur.card, x = card.m.x, y = card.m.y, dist = Math.hypot(x, y), sp = Math.hypot(v.x, v.y);
@@ -1311,7 +1327,8 @@
         state: function () {
           return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, gram: cur && cur.c.gram ? cur.c.gram : null, oks: cur && cur.oks ? cur.oks : null, ix: cur && cur.ix ? cur.ix : null, phrase: cur && cur.sayEl && cur.sayEl.classList.contains('on') ? cur.sayEl.textContent : '', n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
             two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? (cur.ts.length === 2 ? cur.ans === 0 : true) : null,
-            card: cur && cur.card, kf: kf, kc: kc, wide: WIDE, vecs: cur && cur.vecs ? cur.vecs : null, chips: cur && cur.chips ? cur.chips.map(function (x) { return x === cur.fake ? 'fake' : 'word'; }) : null, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played, score: score };
+            card: cur && cur.card, kf: kf, kc: kc, wide: WIDE, vecs: cur && cur.vecs ? cur.vecs : null, chips: cur && cur.chips ? cur.chips.map(function (x) { return x === cur.fake ? 'fake' : 'word'; }) : null, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played, score: score,
+            ears: ears ? { n: ears.n, heard: ears.heard } : null, alike: !!(cur && cur.c.alike), conf: cur && cur.c.w ? cur.c.w.conf : null };
         }
       };
     }
@@ -1335,5 +1352,5 @@
     });
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, duoOf: duoOf, trioOf: trioOf, listens: listens, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
+  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, heard: heard, duoOf: duoOf, trioOf: trioOf, EAR_BONUS: EAR_BONUS, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
 })();

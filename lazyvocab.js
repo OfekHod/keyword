@@ -519,6 +519,30 @@
     return out;
   }
 
+  // The heard cards (listening): about a quarter of a round's cards, the word only heard (a speaker), the picture picked.
+  // The round keeps a tally: cards so far (every card, grammar and word checks too) and heard so far. Before a card's word
+  // is drawn, earWanted() says whether it should be a heard one: only while the round is behind its share (the share of
+  // all cards so far plus this one, minus those heard), more surely the further behind (half way behind for half a card,
+  // surely from half a card behind); never the round's first card, never more than EAR_RUN heard in a row. Then the word
+  // is drawn as a known one (next() with prefer.known: a word swiped before, a better-known one weighted higher) and it is
+  // heard only if earOk(): it has a lagoon confidence, so it was seen at least once (a brand-new word is never heard
+  // before it was seen). Not heard: a word card as usual, and the next card tries again.
+  const EAR_SHARE = 0.25, EAR_RUN = 2;
+  function earTally() { return { n: 0, heard: 0, run: 0 }; }
+  // r: a random number 0..1; share: another share (tests); 1 or more: every card that can be
+  function earWanted(t, r, share) {
+    share = typeof share === 'number' ? share : EAR_SHARE;
+    if (share <= 0) return false;
+    if (share >= 1) return true;
+    if (!t.n || t.run >= EAR_RUN) return false;
+    const want = share * (t.n + 1) - t.heard;   // how far behind the round is, this card counted
+    return want > 0 && r < Math.min(1, 2 * want);
+  }
+  // May this word be heard: seen at least once in the lagoon (a confidence: swiped before), not a word check
+  function earOk(conf, check) { return typeof conf === 'number' && !check; }
+  // A card shown: counted in the tally (heard or not)
+  function earCount(t, heard) { t.n++; if (heard) { t.heard++; t.run++; } else t.run = 0; }
+
   // The bonus card: due after 10 regular cards the first time, then after 10 to 30.
   function counted(lazy) { lazy.bn++; }
   function due(lazy) { return lazy.bn >= lazy.due; }
@@ -531,5 +555,6 @@
     inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
     counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, several: several, edits: edits, broadTopic: broadTopic,
-    LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN };
+    LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN,
+    EAR_SHARE: EAR_SHARE, EAR_RUN: EAR_RUN, earTally: earTally, earWanted: earWanted, earOk: earOk, earCount: earCount };
 });
