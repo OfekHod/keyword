@@ -2553,7 +2553,10 @@
     st.n++;
     st.line.classList.remove('got'); void st.line.offsetWidth; st.line.classList.add('got');
     setTimeout(function () { st.line.classList.remove('got'); }, 400);
-    if (st.n < st.gaps.length) { tick(); if (!sentTalking) tokenSay(g.w); return; }
+    if (st.n < st.gaps.length) {   // said in turn, as on an ordering card (ordSpeak); a phone has no tick over the word
+      if (!data.muted && !window.KW_QUIET && !sentTalking) { if (!COARSE) tick(); ordSpeak(g.w, false); } else tick();
+      return;
+    }
     qaPickDone();
   }
   // Enter on a computer: the next gap is filled for you (a slip)
