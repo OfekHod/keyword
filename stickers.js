@@ -366,7 +366,7 @@
   // ---- the lagoon's end of round: each new sticker big in the middle, one by one (a springy pop, a shine, its word and
   // meaning, a soft sound), then it swoops into the book in the corner, which bounces and counts up. A tap: the next one now.
   // box: the game's box; items: the stickers; o = { total (the count before), still, sound(), closed() }; done(): the summary
-  const HOLD = 640, NEXT = 300, FLY = 520;
+  const HOLD = 1280, NEXT = 300, FLY = 520;   // each sticker held about 1.3 s before it flies
   function showcase(box, items, o, done) {
     addCss();
     o = o || {};
@@ -405,7 +405,7 @@
         a(txt, [{ transform: 'translate3d(0,14px,0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 140, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
         sparkle(one);
       }
-      cur = { one: one, st: st, txt: txt, t: setTimeout(function () { away(false); }, still ? 900 : HOLD) };
+      cur = { one: one, st: st, txt: txt, t: setTimeout(function () { away(false); }, still ? 1800 : HOLD) };
     }
     function sparkle(one) {
       const cols = ['#ffd34d', '#fff3b0', '#ff8fe6', '#8ff3ff'];

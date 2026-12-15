@@ -144,7 +144,7 @@
     box.className = 're-box';
     h.textContent = T('{n} new friends!', { n: list.length });
     sub.className = 're-sub';
-    sub.textContent = T('Round {n} done in {t}.', { n: round.n, t: minutes(Date.now() - round.at) });
+    sub.textContent = T('Round {n} done in {t}.', { n: round.n, t: minutes(round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000)) });
     words(list).forEach(function (w) {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
       b.textContent = E.display(w);
@@ -216,6 +216,11 @@
       round = null;
       begin(now.length ? NEXT_GOAL : FIRST_GOAL);   // a first game starts with the bigger goal
     }
+    // the round's playing time: gaps of over 5 minutes (the game left for a while) do not count
+    const tNow = Date.now(), gap = tNow - (round.last || round.at);
+    round.play = (round.play || 0) + (gap > 0 && gap < 300000 ? gap : 0);
+    round.last = tNow;
+    write(KEY, JSON.stringify(round));
     const list = gained(), n = Math.min(list.length, round.goal);
     bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
     bar.querySelector('b').textContent = T(round.goal === FIRST_GOAL && round.n === 1 ? 'Make {n} friends' : 'Make {n} new friends', { n: round.goal });

@@ -5901,7 +5901,7 @@
         const ids = info.words.slice();
         if (window.KW_SUMMARY) {   // the end screen of the rounds: the group's words with their meanings
           notice = '';
-          const sub = T('{n} words', { n: ids.length }) + (at && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
+          const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
           // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
           const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
           window.KW_SUMMARY({ title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, extra: end && window.KW_MAP_OPEN ? { text: T('Explore the map'), fn: openMap } : null });   // at once: the next card is never seen before it
