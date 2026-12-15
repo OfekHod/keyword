@@ -3633,16 +3633,6 @@
     $('keyTab').hidden = true;
     const box = $('groupCard');
     box.textContent = '';
-    const list = el('div', 'gc-words gc-pics');
-    data.lazy.list.slice(0, 6).forEach(function (id) {   // a few of its pictures
-      const p = lazyPicFor(id);
-      if (!p) return;
-      const img = el('img');
-      img.src = p.src;
-      img.alt = '';
-      list.appendChild(img);
-    });
-    box.appendChild(list);
     const go = el('button', 'gc-go', T('Go!'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); bonusGo(); });
@@ -5397,7 +5387,7 @@
   window.kwGramKeys = gramKeys;   // for tests
   window.kwGramConf = function (key) { return LG ? LG.confOf(E, data.lazy.gram, key, LZ.lagoonParams(data.params)) : null; };   // for tests
   // One grammar card for the game: { id, text, pic, gram: lazygram card + what the game shows }
-  function gramItem(key) {
+  function lagoonGramItem(key) {
     const k = LG.parse(key), w = byId[k.id], g = w && LG.card(key, w, gramTables());
     if (!g) return null;
     const p = gramPic(k.id);
@@ -5541,7 +5531,7 @@
             const keys = gramKeys();
             for (let t = 0; t < 3 && keys.length; t++) {
               const gk = LG.pick(E, data.lazy.gram, keys, LZ.lagoonParams(data.params), gramRecent);
-              const gi = gk && gramItem(gk);
+              const gi = gk && lagoonGramItem(gk);
               if (gi) { gramLast = true; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
               keys.splice(keys.indexOf(gk), 1);
             }
