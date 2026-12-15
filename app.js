@@ -232,9 +232,9 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 12, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 13, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
-      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
+      sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', conf: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
       mom: { hist: [], valve: 0, focus: null, tick: 0 },
       groupIds: {}, groupDone: {}, verbs: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V, lazy: LZ ? LZ.clean() : {} };
@@ -278,9 +278,12 @@
         out.sent.need = saved.sent.need >= 0 ? +saved.sent.need : -1;
         out.sent.recent = saved.sent.recent.map(String);
         out.sent.flagged = Array.isArray(saved.sent.flagged) ? saved.sent.flagged.map(String) : [];
-        // the ordering ladder, per sentence: 1 ordered right (may come typed), -1 went wrong (stays an ordering card)
-        const ord = saved.sent.ord && typeof saved.sent.ord === 'object' && !Array.isArray(saved.sent.ord) ? saved.sent.ord : {};
-        Object.keys(ord).forEach(function (k) { if (ord[k] === 1 || ord[k] === -1) out.sent.ord[k] = ord[k]; });
+        // each sentence's own confidence (engine.js, sentConf): it picks the card form, from heard ordering up to writing
+        const cf = saved.sent.conf && typeof saved.sent.conf === 'object' && !Array.isArray(saved.sent.conf) ? saved.sent.conf : {};
+        Object.keys(cf).forEach(function (k) { const r = E.sentClean(cf[k]); if (r) out.sent.conf[k] = r; });
+        // version 13: the earlier ladder (1 ordered right, -1 went wrong) becomes a confidence
+        const ord = !(saved.pv >= 13) && saved.sent.ord && typeof saved.sent.ord === 'object' && !Array.isArray(saved.sent.ord) ? E.sentMigrate(saved.sent.ord, Date.now()) : {};
+        Object.keys(ord).forEach(function (k) { if (!out.sent.conf[k]) out.sent.conf[k] = ord[k]; });
       }
       if (saved.adv && Array.isArray(saved.adv.queue)) {
         out.adv = { since: +saved.adv.since || 0, pending: !!saved.adv.pending, queue: saved.adv.queue.map(String), total: +saved.adv.total || 0,
@@ -2277,32 +2280,65 @@
     out.sort(function (a, b) { return a.seen - b.seen || a.r - b.r; });
     return out;
   }
-  function sentenceKind() {
-    const r = Math.random();
-    if (voiceOn()) return r < 0.5 ? 'read' : 'speak';
-    const canHear = !data.muted && !!currentVoice();
-    return r < 0.4 ? 'read' : r < 0.7 || !canHear ? 'write' : 'listen';
-  }
-  const ORDER_MAX = 8;   // a sentence of 9 words or more stays a typing card
-  // A round: mostly ordering cards at first (the words in play are enough), one typed (mastered words only).
-  // A sentence comes typed once it was ordered right; as more pass, more of the round is typed.
+  const ORDER_MAX = 8;   // a sentence of 9 words or more cannot be ordered: it waits until its words are mastered, then comes typed (read first)
+  function sentHear() { return !data.muted && !!currentVoice(); }
+  function sentLong(t) { return orderTiles(t[0]).length > ORDER_MAX; }
+  // A sentence's confidence now (engine.js: sentConf), a new one at its start
+  function sentValue(t) { const r = data.sent.conf[t[0]]; return r ? E.sentConf(r, Date.now()) : E.sentNew(sentLong(t)).v; }
+  // The form a sentence comes in now, from its confidence (engine.js: sentForm): easy ones as tiles, known ones typed.
+  // typed: its words are all mastered (the English course never types).
+  function sentFormOf(t, typed) { return E.sentForm(sentValue(t), { hear: sentHear(), typed: typed && !ONE, long: sentLong(t), voice: voiceOn() }); }
+  // A round: each sentence in the form its own confidence asks for. A mix of one known sentence (a typed form),
+  // one being learned (the lowest and longest unseen first) and one new; any kind short, another fills in.
+  // The round goes from the easiest card to the hardest. Sentences of the last two rounds wait.
   function sentenceRound(size) {
     if (ONE && voiceOn()) return [];   // the English course: ordering cards only, and those have tiles
-    if (voiceOn()) return eligibleSentences(false).slice(0, size).map(function (x) { return { i: x.i, kind: sentenceKind() }; });   // by voice: no tiles
-    const ord = data.sent.ord, canHear = !data.muted && !!currentVoice();
-    const passed = Object.keys(ord).filter(function (k) { return ord[k] === 1; }).length;
-    const short = function (x) { return orderTiles(SENTENCES[x.i][0]).length <= ORDER_MAX; };
-    const typed = ONE ? [] : eligibleSentences(false).filter(function (x) { return ord[SENTENCES[x.i][0]] === 1 || !short(x); });   // the English course: no typed sentences
-    const taken = {};
-    typed.forEach(function (x) { taken[x.i] = true; });
-    const order = eligibleSentences(true).filter(function (x) { return !taken[x.i] && short(x); });
-    const base = size * (1 + 0.5 * Math.min(1, passed / 120)) / 3;   // 1 of 3 typed at first, toward 1 of 2: ordering stays at least half
-    let nT = Math.min(size, Math.floor(base) + (Math.random() < base - Math.floor(base) ? 1 : 0));
-    nT = Math.max(size - order.length, Math.min(nT, typed.length));   // one kind short: the other fills in
-    if (nT > typed.length || nT + order.length < size) return [];
-    const out = typed.slice(0, nT).map(function (x) { return { i: x.i, kind: sentenceKind() }; })
-      .concat(order.slice(0, size - nT).map(function (x) { return { i: x.i, kind: 'order', ear: canHear && Math.random() < 0.6 }; }));
-    return out.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    const s = data.sent, now = Date.now(), DAY = 864e5, mastered = {};
+    eligibleSentences(false).forEach(function (x) { mastered[x.i] = true; });
+    const pool = (voiceOn() ? eligibleSentences(false) : eligibleSentences(true)).map(function (x) {
+      const t = SENTENCES[x.i], rec = s.conf[t[0]], f = sentFormOf(t, !!mastered[x.i]);
+      if (!f) return null;
+      const v = sentValue(t), late = rec && rec.last ? Math.min(1, (now - rec.last) / DAY / (rec.h || 7)) : 0;
+      return { i: x.i, kind: f.kind, ear: f.ear, v: v, fresh: !rec, seen: x.seen, score: v - 0.2 * late + 0.05 * Math.random() };
+    }).filter(Boolean);
+    const lately = s.recent.length - 2 * size;   // seen in the last rounds
+    let use = pool.filter(function (x) { return !x.seen || x.seen <= lately; });
+    if (use.length < size) use = pool;
+    const byScore = function (a, b) { return a.score - b.score; };
+    const fresh = use.filter(function (x) { return x.fresh; });   // in the order of eligibleSentences: the longest unseen first
+    const low = use.filter(function (x) { return !x.fresh && x.v < E.SENT.readAt; }).sort(byScore);
+    const high = use.filter(function (x) { return !x.fresh && x.v >= E.SENT.readAt; }).sort(byScore);
+    const groups = { high: high, low: low, fresh: low.length >= 12 ? [] : fresh };   // many still being learned: no new ones for now
+    const plan = ['high', 'low', 'fresh', 'low', 'fresh', 'high'], fill = ['low', 'fresh', 'high'], out = [];
+    for (let k = 0; out.length < size && k < size * 3; k++) {
+      let g = groups[plan[k % plan.length]];
+      if (!g.length) g = groups[fill.find(function (n) { return groups[n].length; }) || 'low'];
+      if (!g.length) g = fresh;   // the new ones held back, as the last resort
+      const x = g.shift();
+      if (!x) break;
+      if (out.indexOf(x) < 0) out.push(x);
+    }
+    out.sort(function (a, b) { return a.v - b.v; });
+    return out.map(function (x) { return x.kind === 'order' ? { i: x.i, kind: 'order', ear: !!x.ear } : { i: x.i, kind: x.kind }; });
+  }
+  // The sentence's confidence in the card's corner, like a word's name: "Sentence · 45%"
+  function sentTab(de) {
+    rankTab('');
+    const tab = $('rankTab'), val = sentValue(sentByDe(de)), S = E.SENT;
+    tab.hidden = false;
+    tab.className = 'rank-tab rank-sent ' + (val < S.seenAt ? 'rank-stranger' : val < S.readAt ? 'rank-familiar' : val < S.writeAt ? 'rank-friend' : 'rank-close');
+    tab.textContent = T('Sentence · {p}%', { p: Math.round(val * 100) });
+    tab.title = '';
+  }
+  let sentIdx = null;
+  function sentByDe(de) {
+    if (!sentIdx) { sentIdx = {}; SENTENCES.forEach(function (t) { sentIdx[t[0]] = t; }); }
+    return sentIdx[de] || [de, '', []];
+  }
+  // A sentence answered: its confidence moves (how: 'clean' | 'slip' | 'miss'), the corner shows the new value
+  function sentScore(de, how, order) {
+    const t = sentByDe(de), d = data.sent;
+    d.conf[de] = E.sentAnswer(d.conf[de] || E.sentNew(sentLong(t)), how, order, Date.now());
   }
   // The sentence card that is due now, if any.
   function sentenceCard() {
@@ -2351,6 +2387,7 @@
     setCard('is-sent');
     $('label').textContent = 'Sentences · ' + (s.total - s.queue.length + 1) + '/' + s.total + ' · ' + KIND_NAME[kind];
     flag(toGerman ? 'en' : 'de');
+    sentTab(t[0]);
     $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
     $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
     $('prompt').title = kind === 'listen' ? 'Play it again' : '';
@@ -2421,6 +2458,7 @@
     setCard('is-sort is-order');
     $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.total - s.queue.length + 1, b: s.total, k: T(KIND_NAME.order) });
     flag(item.ear ? 'de' : 'en');
+    sentTab(t[0]);
     $('prompt').textContent = item.ear ? '🔊' : t[1];
     $('prompt').classList.add(item.ear ? 'listening' : 'sentence');
     $('prompt').title = item.ear ? T('Play it again') : '';
@@ -2577,8 +2615,8 @@
     return ordFronted(W, G) || ordFronted(G, W);
   }
   window.kwOrderAlt = orderAlt; window.kwOrderTiles = orderTiles; window.kwOrderOrders = orderOrders;   // for tests
-  // The last word in: the line is right (each word was checked as it came). No slip: a right sentence, up its ladder;
-  // a slip: it stays an ordering card; two or more: it also comes once more later in this round.
+  // The last word in: the line is right (each word was checked as it came). No slip: a right sentence, its confidence
+  // goes up; 1-2 slips: up a little; 3 or more: down (engine.js: sentAnswer). Two or more slips: it also comes once more later in this round.
   function orderCheck() {
     const s = current.sort, c = current.sent, d = data.sent, want = s.words, got = s.placed.map(function (x) { return x.text; });
     s.checked = true;
@@ -2588,14 +2626,11 @@
     d.recent = d.recent.filter(function (k) { return k !== c.de; });
     d.recent.push(c.de);
     if (d.recent.length > 600) d.recent = d.recent.slice(-600);
+    if (!c.again) sentScore(c.de, E.sentHow(s.miss), true);   // not when it was just shown
     if (right) {
       d.right++;
-      if (!c.again) d.ord[c.de] = 1;   // on the ladder: it may come typed later (not when it was just shown)
       E.refresh(data.state, c.ids.filter(function (id) { return E.isMastered(data.state, id, data.params); }));
-    } else {
-      d.ord[c.de] = -1;   // it stays an ordering card
-      if (again) { d.queue.push({ i: c.i, kind: 'order', ear: c.ear, again: true }); d.total++; }   // once more, later in the round
-    }
+    } else if (again) { d.queue.push({ i: c.i, kind: 'order', ear: c.ear, again: true }); d.total++; }   // once more, later in the round
     const over = !d.queue.length;
     if (over) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
     save();
@@ -2603,6 +2638,7 @@
     const line = s.places[0].node;
     line.classList.add('ok');
     if (right) $('card').classList.add('is-correct');
+    sentTab(c.de);
     // the verdict where the tiles were (that room was made big enough for it when the board was made): the line stays where it is
     const ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = s.miss ? T(s.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: s.miss }) : '';
@@ -2692,12 +2728,14 @@
     s.recent.push(c.de);
     if (s.recent.length > 600) s.recent = s.recent.slice(-600);
     if (right) { s.right++; E.refresh(data.state, c.ids); }
+    sentScore(c.de, r.grade === 'correct' ? 'clean' : right ? 'slip' : 'miss', false);
     const over = !s.queue.length;
     if (over) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
     save();
 
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
+    sentTab(c.de);
     $('prompt').classList.add('sentence');
     $('prompt').textContent = c.de;
     setSub(c.en);
@@ -2717,7 +2755,7 @@
     $('correctRow').classList.remove('plain', 'one');
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · nothing changes'));
+    notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Only this sentence goes down · its words do not change'));
     if (over) notes.appendChild(el('div', '', s.summary));
     const flag = el('button', 'flag', 'Report this sentence');
     flag.type = 'button';
@@ -3418,7 +3456,7 @@
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; verbConf(v); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir) { const w = byId[id]; if (!w) return false; E.adopt(data.state, id, data.params.initialConfidence, !!w.fn); data.state.shown[id] = true; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showQuestion(w, dir || 'e2d'); return true; };   // for tests: a word card now
-  window.kwSentGo = function (kind, i) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
+  window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwTenseCard = function (v, p) {   // for tests: the tense chooser of a verb's part (the first verb with tenses if none is named)
     v = v || Object.keys(VERBS).filter(function (id) { return byId[id] && verbForms(id); })[0];
@@ -3433,6 +3471,7 @@
   window.kwSentList = function (list) { data.group = null; if (list) { data.sent.queue = list; data.sent.total = list.length; data.sent.right = 0; } const c = sentenceCard(); if (!c) return false; setCard(''); $('feedback').hidden = true; showSentence(c); return true; };   // for tests: a round of these sentence cards, or its next card
   window.kwSentRound = function (size) { return sentenceRound(size); };   // for tests
   window.kwSentData = function () { return data.sent; };   // for tests
+  window.kwSentForm = function (i) { const t = SENTENCES[i]; return t ? { v: sentValue(t), form: sentFormOf(t, eligibleSentences(false).some(function (x) { return x.i === i; })) } : null; };   // for tests: a sentence's value and form now
   window.kwAdopt = function (ids, conf, proof) { ids.forEach(function (w) { if (byId[w]) { E.adopt(data.state, w, conf, !!byId[w].fn); E.DIRS.forEach(function (d) { const c = E.card(data.state, w, d); if (c) c.c = conf; }); } if (proof) (data.state.proof || (data.state.proof = {}))[w] = true; }); return data.state.introduced.length; };   // for tests
   window.kwGroupInfo = function (kind, id) { return groupInfo(kind, id); };   // for tests
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { E.adopt(data.state, w, data.params.initialConfidence, !!byId[w].fn); data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; if (data.gclean) delete data.gclean['words:' + id]; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
@@ -8630,7 +8669,7 @@
   function startOver() {
     data.state = freshState();
     data.adv = { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' };
-    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '', ord: {} };
+    data.sent = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '', conf: {} };
     data.gram = { since: 0, pending: false, queue: [], total: 0, right: 0, recent: data.gram.recent, miss: {}, summary: '' };
     data.mom = { hist: [], valve: 0, focus: null, tick: 0 };
     data.groupIds = {}; data.groupDone = {}; data.verbs = {}; data.vsort = {}; data.vmiss = {}; data.vmix = {}; data.vcoach = {}; data.vdoneAt = {}; data.gclean = {}; data.ss = {}; data.starter = null; data.me = null; data.heard = []; data.heardAt = 0; data.resetV = RESET_V; data.needStart = false; data.struggle = null; data.gcard = { last: -1e9, seen: {} }; data.group = null; data.ignored = {};

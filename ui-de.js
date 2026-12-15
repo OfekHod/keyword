@@ -219,7 +219,7 @@
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'Sätze · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'Sätze geschafft · {a} von {b} richtig.',
     ' · {n} slips': ' · {n} Fehler', ' · {n} slip': ' · {n} Fehler', '✓ Done': '✓ Geschafft', '✓ Also possible{s}': '✓ Geht auch{s}',
-    'It comes again in this round.': 'Er kommt in dieser Runde nochmal.', 'order': 'ordnen',
+    'It comes again in this round.': 'Er kommt in dieser Runde nochmal.', 'order': 'ordnen', 'Sentence · {p}%': 'Satz · {p}%',
     'Put the words in the order you hear them': 'Ordne die Wörter so, wie du sie hörst', 'Put the German words in order': 'Ordne die {La}en Wörter',
     'Arcade Isles': 'Spiele-Inseln', 'Close the game': 'Spiel schließen', 'Arcade Isles · a mini-game': 'Spiele-Inseln · ein Minispiel', '{n} of 3 stars': '{n} von 3 Sternen',
     'Coming soon': 'Kommt bald', 'Not played yet': 'Noch nicht gespielt', 'soon': 'bald', 'Play ▶': 'Spielen ▶',

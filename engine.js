@@ -1356,7 +1356,79 @@
     return hit || null;
   }
 
+  // ---- a sentence's own confidence, and the card form it brings (easy to hard):
+  // heard ordering (🔊, tiles) → seen ordering (English shown, tiles) → read (German → English typed)
+  // → listen (heard German → English typed) → write (English → German typed, the hardest).
+  // A sentence keeps { v, last, n, h }: the value at its last answer, that time, its answers, and its half-life in days.
+  const SENT = {
+    start: 0.15,      // a new sentence: heard ordering
+    seenAt: 0.35,     // from here: seen ordering (two clean passes from the start)
+    readAt: 0.6,      // from here: typed, read (all its words mastered); a saved "ordered right" starts here
+    listenAt: 0.72,   // from here: listen
+    writeAt: 0.84,    // from here: write
+    gainOrder: 0.1, gainOrderSlip: 0.04, lossOrder: 0.08,   // an ordering card: no slip, 1-2 slips, 3 or more slips
+    gainTyped: 0.06, gainTypedAlmost: 0.03, lossTyped: 0.12, // a typed card: right, close enough, wrong (about one form down)
+    orderCap: 0.65,   // ordering alone lifts a sentence only just into the typed forms
+    floor: 0.35,      // fading with time stops here: a sentence forgotten comes back as seen ordering, not lower
+    h0: 7, hGrow: 1.3, hMin: 3, hMax: 120   // half-life in days: grows on a clean pass, shrinks on a miss
+  };
+  function sentRound(x) { return Math.round(x * 1000) / 1000; }
+  // A sentence met for the first time. long: too many words to order: it starts at the first typed form.
+  function sentNew(long) { return { v: long ? SENT.readAt : SENT.start, last: 0, n: 0, h: SENT.h0 }; }
+  // What a sentence is worth now: above the floor it fades with time, like a word.
+  function sentConf(rec, now) {
+    if (!rec) return 0;
+    const v = rec.v, h = Math.max(0.01, rec.h || SENT.h0);
+    if (!rec.last || v <= SENT.floor) return v;
+    const days = Math.max(0, ((now === undefined ? clock() : now) - rec.last) / DAY);
+    return SENT.floor + (v - SENT.floor) * Math.pow(0.5, days / h);
+  }
+  // The card form for a value. o.hear: sound is on and there is a voice; o.typed: typing allowed (all words mastered,
+  // not the English course); o.long: too long to order; o.voice: by voice (spoken cards, no tiles).
+  // { kind: 'order' | 'read' | 'listen' | 'write' | 'speak', ear } or null (not now).
+  function sentForm(v, o) {
+    o = o || {};
+    if (o.voice) return o.typed ? { kind: v >= SENT.listenAt ? 'speak' : 'read', ear: false } : null;   // by voice: German said → English said; from listen on, the other way
+    if ((o.long || v >= SENT.readAt) && o.typed) {
+      if (v >= SENT.writeAt) return { kind: 'write', ear: false };
+      if (v >= SENT.listenAt && o.hear) return { kind: 'listen', ear: false };
+      return { kind: 'read', ear: false };   // also listen without sound, and a long sentence below the typed forms
+    }
+    if (o.long) return null;   // too long to order, its words not all mastered yet: it waits
+    return { kind: 'order', ear: v < SENT.seenAt && !!o.hear };   // without sound heard ordering is seen ordering
+  }
+  // An ordering card's slips to how it went
+  function sentHow(slips) { return !slips ? 'clean' : slips <= 2 ? 'slip' : 'miss'; }
+  // A sentence answered: how 'clean' | 'slip' | 'miss'; order: it was an ordering card. Returns the new record.
+  function sentAnswer(rec, how, order, now) {
+    now = now === undefined ? clock() : now;
+    rec = rec || sentNew(false);
+    let v = sentConf(rec, now), h = Math.max(0.01, rec.h || SENT.h0);
+    if (order) {
+      const up = how === 'clean' ? SENT.gainOrder : how === 'slip' ? SENT.gainOrderSlip : 0;
+      if (up) { if (v < SENT.orderCap) v = Math.min(SENT.orderCap, v + up); } else v -= SENT.lossOrder;
+    } else v += how === 'clean' ? SENT.gainTyped : how === 'slip' ? SENT.gainTypedAlmost : -SENT.lossTyped;
+    if (how === 'clean') h = Math.min(SENT.hMax, h * SENT.hGrow);
+    if (how === 'miss') h = Math.max(SENT.hMin, h / SENT.hGrow);
+    return { v: sentRound(Math.max(0, Math.min(1, v))), last: now, n: (rec.n || 0) + 1, h: sentRound(h) };
+  }
+  // A saved record, checked (null: not one)
+  function sentClean(r) {
+    if (!r || typeof r !== 'object' || typeof r.v !== 'number' || !isFinite(r.v)) return null;
+    return { v: Math.max(0, Math.min(1, r.v)), last: +r.last || 0, n: +r.n || 0, h: +r.h > 0 ? +r.h : SENT.h0 };
+  }
+  // The earlier ladder (ord: 1 ordered right, -1 went wrong) to confidences: 1 at the first typed form, -1 at the start.
+  function sentMigrate(ord, now) {
+    const out = {};
+    Object.keys(ord || {}).forEach(function (k) {
+      if (ord[k] === 1) out[k] = { v: SENT.readAt, last: now, n: 1, h: SENT.h0 };
+      else if (ord[k] === -1) out[k] = { v: SENT.start, last: now, n: 1, h: SENT.h0 };
+    });
+    return out;
+  }
+
   return {
+    SENT: SENT, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
     tokenWord: tokenWord,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
