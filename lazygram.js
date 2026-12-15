@@ -87,10 +87,8 @@
       const e = enForms(w.de);
       if (!e || !e.t[0] || !/^to [a-z]/.test(String(w.de))) return null;
       // "to wash oneself": he washes himself, she washes herself, they wash themselves
-      const own = function (s, x) { return s.replace(/\boneself\b/g, x[0]).replace(/\bone's\b/g, x[1]); };
-      const HIM = ['himself', 'his'], HER = ['herself', 'her'], THEM = ['themselves', 'their'];
-      v.sets.n = [own(e.p[2], HIM), own(e.p[2], HER), own(e.p[5], THEM)];
-      v.past = own(e.t[0], HIM); v.now = own(e.t[1], HIM); v.future = own(e.t[2], HIM);
+      v.sets.n = [own(e.p[2], 'he'), own(e.p[2], 'she'), own(e.p[5], 'they')];
+      v.past = own(e.t[0], 'he'); v.now = own(e.t[1], 'he'); v.future = own(e.t[2], 'he');
       v.heb = { n: [f[0], f[1], f[2]], t: spec.heT.map(function (i) { return 'הוא ' + f[i]; }) };
     } else {
       Object.keys(spec.sets).forEach(function (k) { v.sets[k] = spec.sets[k].map(function (p) { return f[p.i]; }); });
@@ -255,13 +253,20 @@
     if (spec.en) { out.mean = ''; out.enP = set ? v.heb.n.slice() : null; out.enT = v.heb.t.slice(); return; }
     out.mean = String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '').trim();
     const f = out.mean ? enForms(out.mean) : null;
-    out.enT = f ? f.t : null;
+    out.enT = f ? f.t.map(function (x) { return x && own(x, 'he'); }) : null;
     if (!set) return;
     if (out.set === 'p') {   // the past: one English form (were for you / we / they)
       const past = f && f.t[0];
       out.enP6 = past ? [0, 1, 2, 3, 4, 5].map(function (i) { return /^was( |$)/.test(past) && i !== 0 && i !== 2 ? past.replace(/^was/, 'were') : past; }) : null;
     } else out.enP6 = f ? f.p : null;
-    out.enP = out.enP6 ? set.map(function (p) { return out.enP6[EN_AT[p.codes[0]]]; }) : null;
+    out.enP = out.enP6 ? set.map(function (p) { return own(out.enP6[EN_AT[p.codes[0]]], p.who[0][2]); }) : null;
+  }
+  // "oneself" / "one's" in an English phrase, for the person: he washes himself, we wash ourselves
+  const OWN = { I: ['myself', 'my'], you: ['yourself', 'your'], 'you (polite)': ['yourself', 'your'], he: ['himself', 'his'], she: ['herself', 'her'],
+    it: ['itself', 'its'], we: ['ourselves', 'our'], 'you all': ['yourselves', 'your'], they: ['themselves', 'their'] };
+  function own(s, who) {
+    const x = OWN[who];
+    return x && s ? String(s).replace(/\boneself\b/g, x[0]).replace(/\bone's\b/g, x[1]) : s;
   }
 
   // ---- how many choices a card shows: they grow with the item's own confidence (never answered: 0).
@@ -368,7 +373,7 @@
     if (cd.one) {   // another course: the place's pronoun (or the look shown: ella, usted) and its gloss
       const o = cd.who[j][0], d = (de || o[1]) + ' ' + cd.forms[j], g = String(en || o[2]);
       let e = cd.enP && cd.enP[j];
-      if (cd.enP6 && EN_GLOSS[g] !== undefined) e = cd.enP6[EN_GLOSS[g]];   // usted: "you eat", not "you eats"
+      if (cd.enP6 && EN_GLOSS[g] !== undefined) e = own(cd.enP6[EN_GLOSS[g]], g);   // usted: "you eat", not "you eats"
       if (e) return d + ' · ' + g.replace(/\s*\(.*\)$/, '') + ' ' + e;
       return d + ' · ' + cd.id + ' = ' + (cd.mean || '?');
     }
