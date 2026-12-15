@@ -922,6 +922,7 @@
   }
   function focusAnswer() { if (typing() && !anyDialogOpen()) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
 
+  let friendsShown = null;   // the friends count last shown (a new friend: a small "+1")
   function renderStats() {
     const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode);
     const box = $('stats');
@@ -937,8 +938,14 @@
       return d;
     };
     const fr = E.friends(data.state, data.params);
+    const grew = friendsShown !== null && fr > friendsShown;
+    friendsShown = fr;
     tile('★ ' + s.mastered, T(s.mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
-    tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words you know at {p} or more in every direction, close friends and lost-touch words included: the size of your vocabulary', { p: pct(data.params.friendAt) }));
+    const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary', { p: pct(data.params.friendAt) }));
+    if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it
+      ft.classList.add('grew');
+      ft.appendChild(el('i', 'plus1', '+1'));
+    }
     if (s.refresh > 0) tile(s.refresh, T('lost touch'), 's-rusty', T('Close friends once, faded with time since.'));
     // How far the vocabulary of the current mode is mastered: only that one.
     // How far the vocabulary of the current mode is known: friends and above, in that mode only.

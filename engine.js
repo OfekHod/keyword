@@ -1219,17 +1219,23 @@
       const back = ds.some(function (d) { const c = card(state, wordId, d); return c.back && (!(params.halfLifeStart > 0) || daysSince(c) < halfLife(c, params)); });
       return back ? 'catching' : 'rusty';
     }
+    if (isFriend(state, wordId, params)) return 'friend';   // its meaning known: the same rule as the friends count
     let v = 1;
     ds.forEach(function (d) { v = Math.min(v, conf(card(state, wordId, d), params)); });
-    return v < params.familiarAt ? 'stranger' : v < params.friendAt ? 'familiar' : 'friend';
+    return v < params.familiarAt ? 'stranger' : 'familiar';
   }
 
   // How many words are friends or more: every direction at the friend
   // confidence. The size of the vocabulary that is really known.
   // A friend or more: a close friend always counts, also while its confidence fades during a rest.
   // A word that lost touch (a close friend once, faded since) stays a friend too: it is still counted while it comes back.
+  // A friend: its meaning known (German → English at the friend confidence). The other way only matters for a close friend.
   function isFriend(state, id, params) {
-    return isMastered(state, id, params) || !!(state.ever && state.ever[id]) || dirsOf(state, id).every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; });
+    if (isMastered(state, id, params) || (state.ever && state.ever[id])) return true;
+    const m = card(state, id, 'd2e');
+    if (m) return conf(m, params) >= params.friendAt;
+    const ds = dirsOf(state, id);
+    return ds.length > 0 && ds.every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; });
   }
   function tier(v, params) { return v >= params.masteredAt ? 3 : v >= params.friendAt ? 2 : v >= params.familiarAt ? 1 : 0; }
   function friends(state, params) {
