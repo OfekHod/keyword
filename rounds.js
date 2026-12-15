@@ -97,6 +97,18 @@
     'body.phone .nc-list li { font-size: 15px; padding: 6px 2px; }' +
     'body.phone .nc-row .gc-go, body.phone .nc-row .nc-quiet { flex-basis: 120px; padding: 11px 8px; font-size: 16px; }' +
     '@media (max-width: 340px) { body.phone .nc-row .gc-go, body.phone .nc-row .nc-quiet { font-size: 14.5px; padding: 11px 4px; } }' +
+    /* a group's end card: Practice again | Play on side by side (always one line), the map as a quiet link under them */
+    '.nc-row.nc-two { flex-wrap: wrap; }' +
+    '.nc-row .nc-again { font: inherit; font-size: 17px; font-weight: 650; padding: 12px 10px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--accent, #3b5bdb) 35%, var(--line, #ddd)); background: none; color: var(--accent, #3b5bdb); cursor: pointer; }' +
+    '.nc-row.nc-two .nc-again, body.phone .nc-row.nc-two .gc-go, .nc-row.nc-two .gc-go { flex: 1 1 0; min-width: 0; }' +
+    'body.phone .nc-row .nc-again { padding: 11px 6px; font-size: 16px; }' +
+    '.nc-row.nc-two .nc-quiet.nc-link, body.phone .nc-row.nc-two .nc-quiet.nc-link { flex: 1 1 100%; border: none; padding: 2px 4px 0; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent, #3b5bdb) 40%, transparent); }' +
+    '@media (max-width: 340px) { body.phone .nc-row .nc-again { font-size: 14.5px; padding: 11px 4px; } body.phone .nc-row.nc-two .nc-quiet.nc-link { font-size: 14px; } }' +
+    /* the blue sparks of a group's bar, and its glow as they land */
+    '.kw-spark.blue { background: radial-gradient(circle, #fff 0 22%, #d0ebff 38%, #4dabf7 62%, var(--accent, #1c7ed6) 80%); box-shadow: 0 0 12px 4px rgba(77, 171, 247, .6); }' +
+    '.group-bar.gb-land .gb-track { animation: kwGbLand .7s ease-out; }' +
+    '@keyframes kwGbLand { 0% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 14px 3px color-mix(in srgb, var(--accent, #1c7ed6) 60%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }' +
+    '@media (prefers-reduced-motion: reduce) { .group-bar.gb-land .gb-track { animation: none; } }' +
     '.card.is-note.note-cheer .prompt { animation: kwNotePop .6s ease; transform-origin: center; }' +
     '@keyframes kwNotePop { 0% { transform: scale(.92); opacity: .3; } 45% { transform: scale(1.06); opacity: 1; color: var(--good, #2f9e44); } 100% { transform: scale(1); } }';
   document.head.appendChild(css);
@@ -181,23 +193,29 @@
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const b = over.querySelector('button'); if (b && !e.repeat) b.click(); }
   }, true);
 
-  // ---- sparks: a burst of green light from the word on the card, curving into the end of the bar's fill
-  function sparks(share) {
-    const track = bar.querySelector('.gb-track'), from = $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');
-    if (!track || !from || !document.body.animate) return;
-    if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // ---- sparks: a burst of light from the word on the card, curving into the end of a bar's fill (track: the bar's .gb-track,
+  // share: where its fill will end, 0..1). o.tone: 'blue' (a group's bar) or green; o.small: a few only (a right answer that
+  // did not move the bar); o.quick: faster (a group's cards come quickly). Gives the time in ms until most of them have landed
+  // (0: none flew, e.g. the reduced-motion setting), for the bar to grow as they land.
+  function sparks(track, share, o) {
+    o = o || {};
+    const from = $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');
+    if (!track || !from || !document.body.animate) return 0;
+    if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
     const a = from.getBoundingClientRect(), t = track.getBoundingClientRect();
+    if (!t.width || !a.width) return 0;
     const sx = a.left + Math.min(a.width, 220) / 2, sy = a.top + a.height / 2;
-    const tx = t.left + Math.max(10, t.width * share - 6), ty = t.top + t.height / 2;
-    const phone = document.body.classList.contains('phone'), N = phone ? 16 : 22;
+    const tx = t.left + Math.max(10, t.width * Math.max(0, Math.min(1, share)) - 6), ty = t.top + t.height / 2;
+    const phone = document.body.classList.contains('phone'), N = o.small ? (phone ? 6 : 8) : phone ? 16 : 22;
+    const spread = o.quick ? 200 : 320, base = o.quick ? 760 : 1050, vary = o.quick ? 220 : 350;
     for (let i = 0; i < N; i++) {
-      const p = document.createElement('i'), size = 8 + Math.random() * 8;
-      p.className = 'kw-spark';
+      const p = document.createElement('i'), size = (o.small ? 6 : 8) + Math.random() * (o.small ? 5 : 8);
+      p.className = 'kw-spark' + (o.tone === 'blue' ? ' blue' : '');
       p.style.width = p.style.height = size + 'px';
       document.body.appendChild(p);
       const ox = sx + (Math.random() - 0.5) * 60, oy = sy + (Math.random() - 0.5) * 30;
       const side = Math.random() < 0.5 ? -1 : 1, mx = (ox + tx) / 2 + side * (60 + Math.random() * 120), my = oy + (ty - oy) * (0.35 + Math.random() * 0.3);   // a swirl out to the side, then into the bar
-      const delay = Math.random() * 320, dur = 1050 + Math.random() * 350;   // unhurried: about 1.2 s each, spread out
+      const delay = Math.random() * spread, dur = base + Math.random() * vary;   // unhurried: about 1.2 s each, spread out (quick: 0.85 s)
       const anim = p.animate([
         { transform: 'translate(' + ox + 'px,' + oy + 'px) scale(.2)', opacity: 0, easing: 'ease-out' },
         { transform: 'translate(' + ox + 'px,' + (oy - 10) + 'px) scale(1)', opacity: 1, offset: 0.16, easing: 'ease-in-out' },
@@ -208,7 +226,9 @@
       anim.onfinish = anim.oncancel = function () { p.remove(); };
       setTimeout(function () { p.remove(); }, delay + dur + 200);
     }
+    return Math.round(spread / 2 + (base + vary / 2) * 0.85);
   }
+  root.KW_SPARKS = sparks;
   function tick() {
     build();
     const mom = $('momBar');
@@ -229,7 +249,7 @@
     const fill = bar.querySelector('i'), count = bar.querySelector('span'), text = n + ' / ' + round.goal;
     if (shownCount >= 0 && n > shownCount && !bar.hidden) {
       // a new friend: green sparks fly from the card into the bar, and the bar fills as they land
-      sparks(n / round.goal);
+      sparks(bar.querySelector('.gb-track'), n / round.goal);
       fill.style.transitionDelay = '1.15s';
       fill.style.width = (100 * n / round.goal) + '%';
       clearTimeout(tick.land);

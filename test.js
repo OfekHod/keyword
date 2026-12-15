@@ -1009,6 +1009,41 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [E.groupCounts({ id: 'ss0', ss: '0', part: 'tile', dir: 'e2d' }), E.groupCounts({ i: 3, v: 0 }), E.groupProgress([{ i: 0, v: t }, { i: 1, v: 0 }], t)], [true, true, 0.5]);
 })();
 
+// ---- a finished group practised again: each card once, shuffled, the bar by cards answered
+(function () {
+  let seed = 7;
+  const rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const cards = [];
+  ['a', 'b', 'c', 'd'].forEach(function (id) { cards.push({ id: id, dir: 'd2e', v: 1 }, { id: id, dir: 'e2d', v: 1 }); });
+  cards.push({ id: 'e', dir: 'd2e', v: 1 });   // a function word: one way only
+  const run = E.againRun(cards, rnd), key = function (c) { return c.id + '|' + c.dir; };
+  check('again: every card of the group once, nothing else', [run.n, run.done, run.q.map(key).sort().join(' ')], [9, 0, cards.map(key).sort().join(' ')]);
+  check('again: never the same word twice in a row', run.q.some(function (c, i) { return i && c.id === run.q[i - 1].id; }), false);
+  check('again: the cards are copies (the group\'s own list untouched)', [run.q[0].v, cards.length], [undefined, 9]);
+  let n = 0, firsts = {};
+  for (let k = 0; k < 40; k++) { seed = k + 1; firsts[key(E.againRun(cards, rnd).q[0])] = 1; }
+  check('again: the order is shuffled (many different first cards)', Object.keys(firsts).length >= 5, true);
+  const shares = [];
+  for (let c = E.againNext(run); c; c = E.againNext(run)) { n++; E.againAnswered(run); shares.push(Math.round(E.againShare(run) * 100)); }
+  check('again: taken one by one, the bar fills by cards answered and the run ends', [n, shares[0], shares[8], E.againOver(run), E.againNext(run)], [9, 11, 100, true, null]);
+  E.againAnswered(run);
+  check('again: never past full, and an empty run is over', [E.againShare(run), E.againOver(E.againRun([], rnd)), E.againShare(null)], [1, true, 0]);
+  const one = E.againRun([{ id: 'x', dir: 'd2e' }, { id: 'x', dir: 'e2d' }], rnd);
+  check('again: a single word keeps both its cards (back to back is all there is)', one.q.length, 2);
+})();
+
+// ---- the group bar: every step forward is seen, but it never runs far ahead of the real share
+(function () {
+  const r3 = function (x) { return Math.round(x * 1000) / 1000; };
+  check('bar: drawn as it is the first time', E.barShow(null, 0.3), 0.3);
+  check('bar: a big step is the real share', r3(E.barShow({ show: 0.3, real: 0.3 }, 0.4)), 0.4);
+  check('bar: a tiny step still moves it a visible bit', r3(E.barShow({ show: 0.3, real: 0.3 }, 0.302)), 0.325);
+  check('bar: tiny steps never take it more than 4% ahead', r3(E.barShow({ show: 0.34, real: 0.302 }, 0.304)), 0.344);
+  check('bar: no step, it holds (a lost bit goes quietly, never below the real share nor 4% above it)',
+    [r3(E.barShow({ show: 0.325, real: 0.302 }, 0.302)), r3(E.barShow({ show: 0.325, real: 0.302 }, 0.28)), r3(E.barShow({ show: 0.2, real: 0.2 }, 0.1))], [0.325, 0.32, 0.14]);
+  check('bar: full only when the group is', [E.barShow({ show: 0.98, real: 0.975 }, 0.98), E.barShow({ show: 0.9, real: 0.9 }, 1)], [0.99, 1]);
+})();
+
 check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED.wave1, SHIPPED.wave2, SHIPPED.wave3, SHIPPED.waveThreshold, SHIPPED.expansionThreshold, SHIPPED.wordsPerExpansion, SHIPPED.maxLearning, SHIPPED.cooldown], [8, 4, 4, 0.4, 0.45, 4, 25, 5]);
 (function () {   // a fresh start with the shipped numbers: 16 words chosen, 8 shown
   const st = E.newState(), got = E.expandIfReady(st, WORDS, Object.assign({}, SHIPPED, { byDifficulty: 0 }), Math.random);

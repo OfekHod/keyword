@@ -1077,37 +1077,11 @@
     tick.style.left = Math.round(100 * mark) + '%';
     row.children[2].textContent = value;
   }
-  // A right answer in a group: a handful of blue sparks fly from the card into the end of the bar, and the bar glows once
-  let gbLast = { id: null, p: 0, w: 0 }, gbSparkT = null;
-  function gbSpark(fromW, toW) {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const track = $('gbFill') && $('gbFill').parentNode, card = $('card');
-    if (!track || !card || !document.body.animate) return;
-    const tr = track.getBoundingClientRect(), cr = card.getBoundingClientRect();
-    if (!tr.width || !cr.width) return;
-    const tx = tr.left + tr.width * Math.max(0.02, Math.min(1, toW / 100)), ty = tr.top + tr.height / 2;
-    const cols = ['#4aa3ff', '#34c8ff', '#7cc4ff', '#2f7bff', '#b9e3ff'];
-    for (let i = 0; i < 16; i++) {
-      const d = document.createElement('i'), sz = 4 + Math.random() * 5;
-      const sx = cr.left + cr.width * (0.2 + Math.random() * 0.6), sy = cr.top + cr.height * (0.35 + Math.random() * 0.4);
-      const mx = (sx + tx) / 2 + (Math.random() - 0.5) * 90, my = Math.min(sy, ty) - 30 - Math.random() * 60;
-      d.style.cssText = 'position:fixed;left:0;top:0;width:' + sz + 'px;height:' + sz + 'px;margin:' + (-sz / 2) + 'px 0 0 ' + (-sz / 2) + 'px;border-radius:50%;pointer-events:none;z-index:6;' +
-        'background:' + cols[i % cols.length] + ';box-shadow:0 0 6px 2px ' + cols[i % cols.length] + ';will-change:transform,opacity;';
-      document.body.appendChild(d);
-      const a = d.animate([
-        { transform: 'translate3d(' + sx + 'px,' + sy + 'px,0) scale(.4)', opacity: 0 },
-        { transform: 'translate3d(' + sx + 'px,' + (sy - 8) + 'px,0) scale(1)', opacity: 1, offset: 0.12 },
-        { transform: 'translate3d(' + mx + 'px,' + my + 'px,0) scale(1)', opacity: 1, offset: 0.55 },
-        { transform: 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(.5)', opacity: 0.9 }
-      ], { duration: 520 + Math.random() * 220, delay: i * 18, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' });
-      a.onfinish = a.oncancel = function () { d.remove(); };
-      setTimeout(function () { d.remove(); }, 1400);
-    }
-    gbSparkT = setTimeout(function () {   // the bar takes them in: one soft blue glow
-      track.animate([{ boxShadow: '0 0 0 0 rgba(74,163,255,0)' }, { boxShadow: '0 0 12px 3px rgba(74,163,255,.75)' }, { boxShadow: '0 0 0 0 rgba(74,163,255,0)' }], { duration: 480, easing: 'ease-out' });
-    }, 620);
-    return true;
-  }
+  // The group bar under the card. Every right answer in a group round (a word, a picture's word, a sentence) sends a burst of
+  // blue sparks from the card into the end of the bar's fill (rounds.js KW_SPARKS), and the bar grows as they land; a right
+  // answer that did not move it (a card already done for the round) still sends a few. No number is shown: the bar is the feedback.
+  let gbLast = { id: null, show: 0, real: 0, t: null }, gbHit = false;
+  function groupHitMark() { if (data.group) gbHit = true; }   // a right answer: the next drawing of the bar sparks
   function renderMeters(s) {
     const p = data.params, note = $('mNote');
     $('meters').hidden = mode === 'idle';
@@ -1116,19 +1090,25 @@
     bar.hidden = !g;
     $('momBar').hidden = !!g || mode === 'idle';
     if (matchOn()) matchFit();   // the bar under the card takes room from a matching board
+    const hit = gbHit;
+    gbHit = false;
     if (g) {   // a group round: how close it is to its end, in a bar of its own under the card
       $('meters').hidden = true;
       $('gbName').textContent = T(g.title);
-      $('gbPct').textContent = pct(g.progress);
-      const gw = Math.round(100 * g.progress);
+      $('gbPct').textContent = '';   // no number: the bar says it
+      const run = data.group && data.group.again, real = run ? E.againShare(run) : g.progress, key = g.key + (run ? '|again' : '');
+      const same = gbLast.id === key, show = E.barShow(same ? gbLast : null, real), grew = same && show > gbLast.show + 0.001;
+      const fill = $('gbFill'), w = (100 * show).toFixed(1) + '%';
       clearTimeout(gbLast.t);
-      const sparked = gbLast.id === g.id && g.progress > gbLast.p + 0.001 && gbSpark(gbLast.w, gw);   // a step forward: blue sparks fly into the bar
-      gbLast = { id: g.id, p: g.progress, w: gw };
-      if (sparked) gbLast.t = setTimeout(function () { $('gbFill').style.width = gw + '%'; }, 430);   // the bar grows as the sparks land
-      else $('gbFill').style.width = gw + '%';
-      bar.classList.toggle('full', g.progress >= 1);
+      const land = hit && same && window.KW_SPARKS ? window.KW_SPARKS(fill.parentNode, show, { tone: 'blue', quick: true, small: !grew }) : 0;
+      gbLast = { id: key, show: show, real: real, t: null };
+      if (land) {   // the bar grows as the sparks land, then glows once
+        if (grew) gbLast.t = setTimeout(function () { fill.style.width = w; }, Math.round(land * 0.55));
+        setTimeout(function () { bar.classList.remove('gb-land'); void bar.offsetWidth; bar.classList.add('gb-land'); }, land);
+      } else fill.style.width = w;
+      bar.classList.toggle('full', real >= 1);
       const open = groupOpenCards(g).length;
-      $('gbNote').textContent = (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.filter(function (c) { return !c.side; }).length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
+      $('gbNote').textContent = run ? T('Each card once more') + T(' · Esc leaves, progress is kept') : (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.filter(function (c) { return !c.side; }).length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
       return;
     }
     const l = lights(s);
@@ -2092,6 +2072,8 @@
     }
     if (round && data.group.replay && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) (data.group.got || (data.group.got = {}))[word.id + '|' + dir] = true;
     if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) (data.group.ok || (data.group.ok = {}))[word.id] = 1;   // a word answered right in the round: its sentences may come
+    if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) groupHitMark();   // the bar under the card sparks
+    if (round && data.group.again && !current.practice) E.againAnswered(data.group.again);   // practised again: each card counts once answered, right or not
     // the starting rounds are soft: a card asked three times is let go (done for the round), whatever the answers
     if (round && inStarter() && !current.second && !current.practice) {
       const gk = round.key, mk = word.id + '|' + dir, asked = data.group.miss || (data.group.miss = {});
@@ -2128,7 +2110,7 @@
       if (!round && LZ && !starterOn()) LZ.counted(data.lazy);   // a regular card answered: the bonus card comes after 10 to 30 of them
       if (!round && !starterOn() && !voice) easeAnswered(r.grade !== 'wrong' && !current.second);   // the ease break's window: right at the first try (an "almost" too)
       if (!round) recordMomentum(r.grade === 'correct' && !current.second && !current.hint);
-      else roundDone = !groupOpenCards(round).length;
+      else roundDone = data.group.again ? E.againOver(data.group.again) : !groupOpenCards(round).length;
       const nowMastered = E.isMastered(data.state, word.id, data.params);
       save();
       conf = 'Confidence ' + pct(change.before) + ' → ' + pct(change.after);
@@ -3824,12 +3806,18 @@
       });
       box.appendChild(list);
     }
-    const row = el('div', 'nc-row'), go = el('button', 'gc-go', o.button || T('Play on'));
+    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '')), go = el('button', 'gc-go', o.button || T('Play on'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); noteGo(); });
+    if (o.again) {   // a group's end: Practice again on the left, Play on (the main one, Enter) on the right
+      const a = el('button', 'nc-again', o.again);
+      a.type = 'button';
+      a.addEventListener('click', function (e) { e.stopPropagation(); noteAgain(); });
+      row.appendChild(a);
+    }
     row.appendChild(go);
-    if (o.quiet) {
-      const q = el('button', 'nc-quiet', o.quiet);
+    if (o.quiet) {   // with Practice again: a quiet link on a line of its own under the two
+      const q = el('button', 'nc-quiet' + (o.again ? ' nc-link' : ''), o.quiet);
       q.type = 'button';
       q.addEventListener('click', function (e) { e.stopPropagation(); noteQuiet(); });
       row.appendChild(q);
@@ -3869,10 +3857,19 @@
     if (o.onGo) o.onGo();
     next();
   }
-  function noteQuiet() {   // the quiet button, Esc (Esc without one goes on)
+  function noteAgain() {   // Practice again (a group's end card): the same group once more, its first card next
+    const o = mode === 'note' && current && current.note;
+    if (!o || o.gone || !o.onAgain) return;
+    o.gone = true;
+    o.onAgain();
+    next();
+  }
+  // The quiet button, Esc (Esc without one goes on). A group's end card without the map: Esc does nothing. Esc means
+  // "leave", never "the whole group again" (a slip would start a long run), and Enter already plays on.
+  function noteQuiet() {
     const o = mode === 'note' && current && current.note;
     if (!o || o.gone) return;
-    if (!o.quiet) { noteGo(); return; }
+    if (!o.quiet) { if (!o.again) noteGo(); return; }
     const r = o.onQuiet ? o.onQuiet() : null;
     if (r === true) return;   // it stays (the map opened over it)
     o.gone = true;
@@ -4758,6 +4755,7 @@
     b.classList.add('ok');
     picCredit(ch.w);
     save();
+    if (data.group) { groupHitMark(); renderStats(); }   // a word found in a group's picture: the bar sparks too
     if (--s.left > 0) { if (voice) { tick(); wordSay(ch.w); } else chime(); return; }
     // all found: the last word to its end, the chime, a moment to look, the next card
     s.done = true;
@@ -4936,7 +4934,7 @@
   function ssResult(gid, i, part, right, text, extra) {
     const p = ssPart(gid, i, part);
     p.w = (p.w || 0) + 1;   // times asked
-    if (right) p.r++; else { p.m = 1; p.r = 0; }
+    if (right) { p.r++; groupHitMark(); } else { p.m = 1; p.r = 0; }
     p.at = data.group ? data.group.n || 0 : 0;   // when it was last asked: a missed one waits a few cards before it comes again
     if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
     mode = 'sorted';
@@ -6383,12 +6381,40 @@
     const done = wc.reduce(function (s, c) { return s + Math.min(c.v, t) / t; }, 0) / Math.max(1, wc.length);
     return done >= 0.3 || !wc.some(function (c) { return c.v < t && w1.indexOf(c.id) >= 0; });
   }
+  // "Practice again" on a group's end card: the group once more as a fresh run of its own. Its cards are all done for the
+  // round by now, so the usual round would end at once: here each word card (each way it has) comes once, shuffled
+  // (E.againRun), right or wrong, and the run ends when all are answered. Scoring stays as on any card; no matching,
+  // pictures or sentences. The bar fills by cards answered.
+  function groupAgain(id) {
+    const info = groupInfo('words', id);
+    if (!info) return false;
+    const cards = info.cards.filter(function (c) { return c.ss === undefined && byId[c.id]; });
+    if (!cards.length) return false;
+    data.group = { kind: 'words', id: id, last: null, at: Date.now(), seen: {}, again: E.againRun(cards) };
+    save();
+    return true;
+  }
+  function againStep(info) {
+    const run = data.group.again;
+    let c = E.againNext(run);
+    while (c && !(byId[c.id] && info.cards.some(function (x) { return x.id === c.id && x.dir === c.dir; }))) { E.againAnswered(run); c = E.againNext(run); }   // a word put aside meanwhile: skipped
+    if (!c) return false;   // all answered: the group's end card (groupStep)
+    data.group.last = c.id;
+    save();
+    slideCard();
+    setCard('');
+    $('feedback').hidden = true;
+    showQuestion(byId[c.id], c.dir, false);
+    return true;
+  }
+  window.kwGroupAgain = function () { return data.group && data.group.again ? { left: data.group.again.q.length, n: data.group.again.n, done: data.group.again.done } : null; };   // for tests
   function groupStep() {
     const info = activeGroup();
     if (!info) return false;
     if (info.kind === 'verb') { (data.vmix || (data.vmix = {}))[info.id] = true; data.group = null; save(); return false; }   // tenses are never a round of their own now
+    if (data.group.again && againStep(info)) return true;   // a finished group practised again: its own simple run (its end: below)
     const t = groupTarget(info.kind);
-    let open = info.cards.filter(function (c) { return c.v < t && !c.side; });
+    let open = data.group.again ? [] : info.cards.filter(function (c) { return c.v < t && !c.side; });
     if (!open.length) {
       data.groupDone[info.key] = true;
       const at = data.group && data.group.at;
@@ -6407,6 +6433,7 @@
           // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
           const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
           window.KW_NOTE({ label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,
+            again: T('Practice again'), onAgain: function () { groupAgain(info.id); },   // the same words once more (left), Play on (right, Enter)
             quiet: end && window.KW_MAP_OPEN ? T('Explore the map') : '', onQuiet: function () { openMap(); return true; } });   // the map opens over the card; Play on goes on after
           save();
           return noteCard();

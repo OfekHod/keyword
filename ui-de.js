@@ -118,7 +118,7 @@
     'Enter starts · ↑ folds it back': 'Enter startet · ↑ klappt zu', 'Enter starts · ↑ folds it back · the words join your vocabulary': 'Enter startet · ↑ klappt zu · die Wörter kommen in deinen Wortschatz',
     'Press ': 'Drück ', ' to practice these tenses': ', um diese Zeiten zu üben', ' to practice the group': ', um die Gruppe zu üben',
     '{t} of {v} done ✓': '{t} von {v} geschafft ✓', 'Group finished: {t}.': 'Gruppe geschafft: {t}.', 'Group round left · its progress is kept.': 'Gruppenrunde verlassen · der Fortschritt bleibt.',
-    ' · done in {t}': ' · geschafft in {t}', ' · they stay in your game': ' · sie bleiben in deinem Spiel', '{t} done!': '{t} geschafft!', 'Explore the map': 'Karte erkunden',
+    ' · done in {t}': ' · geschafft in {t}', ' · they stay in your game': ' · sie bleiben in deinem Spiel', '{t} done!': '{t} geschafft!', 'Explore the map': 'Karte erkunden', 'Practice again': 'Nochmal üben', 'Each card once more': 'Jede Karte noch einmal',
     // pictures, beginner sentences
     'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
