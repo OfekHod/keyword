@@ -6549,11 +6549,12 @@
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
     const whoEn = it.verb ? VSLOTS[it.verb.i][3] || PRON_EN[VSLOTS[it.verb.i][0]] || '' : '';
     const gapped = $('prompt').textContent, who = VSLOTS[it.verb ? it.verb.i : 0][1];
-    if (whoEn && gapped.indexOf(who) === 0) {   // the person in English, small, next to it: "er / sie / es (he / she / it) ___"
-      $('prompt').textContent = who + ' ';
-      const g = el('span', 'vwho', '(' + T(whoEn).replace(/\s*\(([^)]*)\)$/, ', $1') + ')');   // "you (m.)": (you, m.)
+    if (whoEn && gapped.indexOf(who) === 0) {   // the person in English, small, right under it (ruby: no room taken on the line): er / sie / es over "he / she / it"
+      $('prompt').textContent = '';
+      const r = el('ruby', 'vwho', who), g = el('rt', '', T(whoEn));
       g.dir = 'ltr';
-      $('prompt').appendChild(g);
+      r.appendChild(g);
+      $('prompt').appendChild(r);
       $('prompt').appendChild(document.createTextNode(gapped.slice(who.length)));
     }
     const mean = it.verb && it.en ? String(it.en).split(/[,;·]/)[0].trim() : '';

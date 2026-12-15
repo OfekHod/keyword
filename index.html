@@ -513,7 +513,8 @@ window.KW_V = '20261215233527';
   .sub { color: var(--muted); min-height: 30px; }
   .sub.coach { color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font-style: italic; }
   .prompt .vmean { font-size: .62em; font-weight: 500; color: var(--muted); }   /* a tense card: the verb and its meaning after the gap */
-  .prompt .vwho { font-size: .62em; font-weight: 500; color: var(--muted); unicode-bidi: isolate; }   /* a tense card: the person in English, next to it */
+  .prompt .vwho { ruby-position: under; -webkit-ruby-position: after; ruby-align: center; }   /* a tense card: the person in English, small, under it */
+  .prompt .vwho rt { font-size: .55em; ruby-align: center; font-weight: 500; color: var(--muted); letter-spacing: .1px; unicode-bidi: isolate; }
   .prompt .vform { color: var(--good); }   /* a tense card answered: the right form in the gap */
   .prompt .vform.was { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 2px; margin-inline-end: .35em; }   /* and a wrong one, struck through before it */
   .sub .vcoach { display: block; margin-top: 4px; color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font-style: italic; font-size: .9em; }
