@@ -66,9 +66,9 @@
     rustyBoost: 1.7,           // a word that was mastered once comes back faster: its gain times this          // a mastered word whose half-life has grown to this many days is an "old friend"
     groupTarget: 0.55,         // confidence every card of a group must reach to finish its round (two right answers from new)
     verbTarget: 0.55,          // the same for a part of a verb's tenses: two right answers per form
-    sentenceMomentum: 0.75,    // momentum from which a round of sentences comes (0 = never)
-    sentenceCoolMin: 20,       // right answers between two rounds: a number picked at random from this
-    sentenceCoolMax: 30,       // to this
+    sentenceMomentum: 0.65,    // momentum from which a round of sentences comes (0 = never)
+    sentenceCoolMin: 12,       // right answers between two rounds: a number picked at random from this
+    sentenceCoolMax: 18,       // to this
     sentenceCap: 100,          // answers without such a round after which one is due anyway (0 = no cap)
     sentenceCount: 3,          // sentences in one round
     grammarChance: 0.03,       // chance after each answer that a grammar round starts (0 = never)
