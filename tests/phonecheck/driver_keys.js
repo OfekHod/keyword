@@ -16,7 +16,7 @@ function tick(){n++;P.setAttribute("data-st",phase+"|"+n+"|"+(window.kwCur?kwCur
  if(phase===0){if(document.querySelector('.kw-level button.kw-lv'))phase=1;else if(n>4&&!document.querySelector('.kw-intro-full,.kw-intro'))phase=2;var sk=document.querySelector('.kw-intro-full .kw-skip, .kw-intro .kw-skip');if(sk){sk.click();phase=1;}return setTimeout(tick,400);}
  if(phase===1){var lv=document.querySelectorAll('.kw-level button.kw-lv');if(lv.length){lv[1].click();phase=2;}return setTimeout(tick,400);}
  var nm=document.querySelector('.kw-level input.kw-name');if(nm){nm.value='Lina';document.querySelector('.kw-level .re-row button').click();return setTimeout(tick,400);}
- var o=document.querySelector('.round-end');if(o){o.querySelector('button').click();return setTimeout(tick,500);}
+ var o=(document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl()));if(o){o.querySelector('button').click();return setTimeout(tick,500);}
  if(phase===2){var sk2=document.querySelector('.kw-skip');if(sk2){sk2.click();return setTimeout(tick,400);}phase=3;kwSentGo('order',cards[cn]);log.push('CARD '+cn+': '+kwCurObj().sent.de+' | hint shown: '+!!document.querySelector('#verbSort .kf-hint'));return setTimeout(tick,600);}
  var sk3=document.querySelector('.kw-skip');if(sk3){sk3.click();return setTimeout(tick,300);}if(SHOT==='hint'&&phase===3)return stop('hint');
  var cur=kwCurObj(),c=kwCur(),so=cur&&cur.sort;

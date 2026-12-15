@@ -1491,6 +1491,7 @@
     if (mode === 'history') historyClose();
     keepCard();
     closePreview();
+    if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
     if (data.group && groupStep()) { renderStats(); return; }
     if (starterStep()) { renderStats(); return; }
     if (heardStep()) { renderStats(); return; }
@@ -3650,6 +3651,84 @@
     box.hidden = false;
     goLabel('skip');
   }
+  // ---- a note card: the end of a round (rounds.js), a group done, a step to start. It comes in the place of the next card
+  // (next() asks first), so nothing is said or shown under it. o: label, title, sub, ids (the words, said when tapped),
+  // button + onGo (Enter), quiet + onQuiet (Esc; it may give a note to show in its place), wait (takes over going on), chime.
+  let noteAt = 0;
+  function noteCard() {
+    const o = window.KW_NOTE_NEXT ? window.KW_NOTE_NEXT() : null;
+    if (!o) return false;
+    save();
+    slideCard();
+    setCard('');
+    $('feedback').hidden = true;
+    showNoteCard(o);
+    return true;
+  }
+  function showNoteCard(o) {
+    mode = 'note';
+    noteAt = performance.now();
+    current = { note: o };
+    flag('');
+    setCard('is-group is-note' + (o.chime ? ' note-cheer' : ''));
+    $('label').textContent = o.label || '';
+    $('prompt').textContent = o.title || '';
+    setSub(o.sub || '');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('groupCard');
+    box.textContent = '';
+    const ws = (o.ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (ws.length) {
+      const list = el('ul', 'nc-list');
+      ws.forEach(function (w) {
+        const li = el('li');
+        li.appendChild(el('b', nounCls(w), E.display(w)));
+        li.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
+        li.addEventListener('click', function (e) { e.stopPropagation(); say(w); });   // a tap says the word
+        list.appendChild(li);
+      });
+      box.appendChild(list);
+    }
+    const row = el('div', 'nc-row'), go = el('button', 'gc-go', o.button || T('Play on'));
+    go.type = 'button';
+    go.addEventListener('click', function (e) { e.stopPropagation(); noteGo(); });
+    row.appendChild(go);
+    if (o.quiet) {
+      const q = el('button', 'nc-quiet', o.quiet);
+      q.type = 'button';
+      q.addEventListener('click', function (e) { e.stopPropagation(); noteQuiet(); });
+      row.appendChild(q);
+    }
+    box.appendChild(row);
+    box.hidden = false;
+    goLabel('continue');
+    if (o.chime) { o.chime = false; chime(); }   // the celebration rings when the card comes, once
+  }
+  function noteGo() {   // the main button, Enter
+    const o = mode === 'note' && current && current.note;
+    if (!o || o.gone) return;
+    o.gone = true;
+    if (o.wait) { o.wait(function () { if (current && current.note === o) next(); }); return; }
+    if (o.onGo) o.onGo();
+    next();
+  }
+  function noteQuiet() {   // the quiet button, Esc (Esc without one goes on)
+    const o = mode === 'note' && current && current.note;
+    if (!o || o.gone) return;
+    if (!o.quiet) { noteGo(); return; }
+    const r = o.onQuiet ? o.onQuiet() : null;
+    if (r === true) return;   // it stays (the map opened over it)
+    o.gone = true;
+    if (r) showNoteCard(r); else next();
+  }
+  window.kwNote = function () { return mode === 'note' && current ? current.note : null; };   // for tests
+  window.kwNoteEl = function () {   // for tests: the note card as the old screens were read (h2: its title, button: its main button), one per note
+    const o = window.kwNote();
+    if (!o || o.gone) return null;
+    return o.testEl || (o.testEl = { querySelector: function (q) { return q === 'h2' ? $('prompt') : $('groupCard').querySelector(q === 'button' ? '.gc-go' : q); } });
+  };
   function bonusGo() {
     if (mode !== 'bonus' || $('groupCard').hidden) return;
     LZ.taken(data.lazy);
@@ -3666,7 +3745,7 @@
     try { seen = localStorage.getItem(LAGOON_DAY); } catch (e) { return false; }
     if (seen === today()) return false;
     if (!LZ || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.needStart || gameOn || preview || anyDialogOpen()) return false;
-    if (window.KW_QUIET || document.querySelector('.kw-intro, .kw-intro-full, .kw-level, .round-end, .kwg')) return false;   // the tips, the level question, a summary screen or a game is up
+    if (window.KW_QUIET || mode === 'note' || document.querySelector('.kw-intro, .kw-intro-full, .kw-level, .round-end, .kwg')) return false;   // the tips, the level question, a note, a summary screen or a game is up
     if (!(data.state.q > 1)) return false;   // a new game: the level question comes first
     return lazyList().length >= 2;
   }
@@ -4893,16 +4972,17 @@
     rebuildWords();
     data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
     save();
-    // the round opens with its own screen: what it is, its words, how it goes
-    if (window.KW_SUMMARY) {   // at once, before its first card shows
-      window.KW_SUMMARY({ title: T(g.name), sub: T(g.about || '') + (steps.length > 1 ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''),
-        ids: g.words, button: T(k > 0 ? 'Next step' : 'Start'), done: g.id === 'starter7' && !data.me ? askName : null });
+    // the round opens with its own card: what it is, its words, how it goes; its first card comes after it
+    if (window.KW_NOTE) {
+      window.KW_NOTE({ label: T('Coming up'), title: T(g.name), sub: T(g.about || '') + (steps.length > 1 ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''),
+        ids: g.words, button: T(k > 0 ? 'Next step' : 'Start'), wait: g.id === 'starter7' && !data.me ? askName : null });
+      if (noteCard()) return true;
     }
     return groupStep();
   }
   // Step 7 ("About me"): the player's own name in "My name is …", if they like (kept on this device only)
-  function askName() {
-    if (document.querySelector('.kw-level')) return;
+  function askName(then) {   // then: the game goes on (the step's first card) once the name is given or skipped
+    if (document.querySelector('.kw-level')) { if (then) then(); return; }
     const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), inp = document.createElement('input');
     over.className = 'round-end kw-level';
     box.className = 're-box';
@@ -4921,7 +5001,7 @@
       data.me = { name: String(name || '').trim().replace(/\s+/g, ' ').slice(0, 30) };
       save();
       over.remove();
-      focusAnswer();
+      if (then) then(); else focusAnswer();
     };
     ok.addEventListener('click', function (e) { e.stopPropagation(); close(inp.value); });
     skip.addEventListener('click', function (e) { e.stopPropagation(); close(''); });
@@ -5090,8 +5170,8 @@
     if (st.done) { data.group.replay = true; if (data.ss) delete data.ss[g.id]; }   // played again: every card once more, the sentences too
     if (data.gclean) delete data.gclean['words:' + g.id];
     save();
-    if (window.KW_SUMMARY) window.KW_SUMMARY({ title: T(g.name) + (st.done ? T(' · again') : ''), sub: T(g.about || ''), ids: g.words, button: T('Start') });
-    if (!groupStep()) next();
+    if (window.KW_NOTE) { window.KW_NOTE({ label: T('Coming up'), title: T(g.name) + (st.done ? T(' · again') : ''), sub: T(g.about || ''), ids: g.words, button: T('Start') }); next(); }   // its card first, then its first card
+    else if (!groupStep()) next();
     return true;
   }
   // ---- Grammar on the map: a country per tense. A tense is done for a verb when its part of the tense rounds is.
@@ -6035,7 +6115,7 @@
     save();
     next();
   }
-  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (mode === 'bonus' || mode === 'group') next(); else if (data.group) leaveRound(); else openSettings(); }
+  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (mode === 'note') { if (performance.now() - noteAt >= 500) noteQuiet(); } else if (mode === 'bonus' || mode === 'group') next(); else if (data.group) leaveRound(); else openSettings(); }
   function leaveRound() {
     if (!data.group) return;
     data.group = null;
@@ -6116,12 +6196,15 @@
       } else {
         notice = T('Group finished: {t}.', { t: T(info.title) });
         const ids = info.words.slice();
-        if (window.KW_SUMMARY) {   // the end screen of the rounds: the group's words with their meanings
+        if (window.KW_NOTE) {   // the end card of the rounds: the group's words with their meanings (the next card comes after it)
           notice = '';
           const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
           // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
           const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
-          window.KW_SUMMARY({ title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, extra: end && window.KW_MAP_OPEN ? { text: T('Explore the map'), fn: openMap } : null });   // at once: the next card is never seen before it
+          window.KW_NOTE({ label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,
+            quiet: end && window.KW_MAP_OPEN ? T('Explore the map') : '', onQuiet: function () { openMap(); return true; } });   // the map opens over the card; Play on goes on after
+          save();
+          return noteCard();
         }
       }
       save();
@@ -7329,6 +7412,7 @@
 
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
+    else if (mode === 'note') { if (performance.now() - noteAt >= 500) noteGo(); }   // a note card: its main button
     else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
     else if (mode === 'group') { if (performance.now() - groupCardAt >= 500) groupCardGo(); }   // Enter: yes, practice it (Esc skips)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
@@ -7352,7 +7436,7 @@
     $('gkGo').textContent = T(goName());
     const b = $('gkIdk'), name = T(hintReady() ? '💡 Hint' : "I don't know");
     b.hidden = !guessing();
-    $('gkGo').hidden = mode === 'sort' || mode === 'pic';   // no Skip while sorting or on a picture: they end by themselves
+    $('gkGo').hidden = mode === 'sort' || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (b.textContent !== name) b.textContent = name;
     if (!hintReady()) b.classList.remove('hint-glow');
@@ -7930,6 +8014,7 @@
       addAdventureWord();
       return;
     }
+    if (mode === 'note' && voiceOn() && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) enterAction(); return; }   // a note card: Enter is its button
     // Voice mode: Space or Enter is the tap that starts the answer, Tab says the prompt again.
     if (voiceOn()) {
       if (e.key === 'Tab') { e.preventDefault(); if (vs.phase === 'ready' && vs.replay) chain([vs.replay]); }

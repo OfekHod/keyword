@@ -25,7 +25,7 @@ function tick(){n++;out();if(n>4000){log.push('stop');return out();}
    if(!/shot=/.test(location.search)){var cf=function(id){return kwLazyConf(id)||0;},c0=cf(af.id);swipes++;lazyGame.choose(af.up);var a2=lazyGame.state();log.push('  then the right word to its picture: '+(a2.right===af.right+1&&a2.streak===1&&a2.played===af.played+1?'a right swipe, combo starts again at 1':'NOT COUNTED AS RIGHT')+', recognition '+Math.round(c0*100)+'% → '+Math.round(cf(af.id)*100)+'%');return setTimeout(tick,120);}}if(s.spell&&/shot=spell/.test(location.search)){LZFROZEN=lazyClock();log.push('DONE (clock held for the screenshot)');return out();}}
    if(/shot=down/.test(location.search)&&swipes>=2&&!s.up){lazyGame.choose(false);setTimeout(function(){LZFROZEN=lazyClock();log.push('DOWN swipe: the label "'+document.querySelector('.lazy-tag.on').textContent+'" on the lower picture');log.push('DONE (clock held for the screenshot)');out();},200);return;}
    swipes++;var bad=swipes%9===0;lazyGame.choose(bad?!s.up:s.up);}return setTimeout(tick,120);}
- var o=document.querySelector('.round-end');if(o){if(o!==lastS){lastS=o;log.push('SCREEN '+o.querySelector('h2').textContent);}o.querySelector('button').click();return setTimeout(tick,500);}
+ var o=(document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl()));if(o){if(o!==lastS){lastS=o;log.push('SCREEN '+o.querySelector('h2').textContent);}o.querySelector('button').click();return setTimeout(tick,500);}
  var c=kwCur(),cur=kwCurObj(),g=kwVerb().group;
  if(c.mode==='bonus'&&ended===2){log.push('BONUS again after '+after+' cards: skipped (Esc)');document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return setTimeout(tick,500);}
  if(c.mode==='bonus'){
