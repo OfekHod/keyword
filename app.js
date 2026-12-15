@@ -3054,6 +3054,7 @@
     setPrefix(h.pre, h.post);
     const had = lo(prefix + input.value);
     if (input.value && !answerTargets().some(function (t) { return lo(t).indexOf(had) === 0; })) input.value = '';
+    if (FL === 'de' && current.dir === 'e2d' && h.pre && !input.value && document.body.classList.contains('phone')) setTimeout(function () { kbCaps(true); }, 0);   // after the written article the noun starts with a capital
     paintMarks();
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -3086,6 +3087,7 @@
     const input = $('answer'), tag = $('hintPrefix');
     if (basePad === null) { const cs0 = getComputedStyle(input); basePad = Math.min(parseFloat(cs0.paddingLeft) || 14, parseFloat(cs0.paddingRight) || 14); }   // the side without the flag
     if ((end || '') !== suffix && current) current.fadeText = undefined;   // the letters still to type are counted again
+    prefix = text || '';
     suffix = end || '';
     tag.textContent = prefix;
     const cs = getComputedStyle(input);
@@ -3527,7 +3529,13 @@
     return true;
   }
   // the hint alone is no answer; a card given its end: what was typed and that end (the whole word typed anyway is taken as it is)
-  function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v + (suffix && !(v.trim().length > suffix.length && lo(v.trim()).slice(-suffix.length) === lo(suffix)) ? suffix : ''); }
+  // (a space typed before an end that starts with one is not two spaces)
+  function typed() {
+    const v = $('answer').value;
+    if (v.trim() === '') return '';
+    if (!suffix || (v.trim().length > suffix.length && lo(v.trim()).slice(-suffix.length) === lo(suffix))) return prefix + v;
+    return prefix + (/ $/.test(v) && /^ /.test(suffix) ? v.slice(0, -1) : v) + suffix;
+  }
   function hintKey() {
     if (!current || $('keyHint').hidden) return;
     nudge(false);
