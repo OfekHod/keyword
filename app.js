@@ -3834,10 +3834,11 @@
   // ---- the bonus card: now and then (10 to 30 regular cards), the Lazy Lagoon with the lazy list. Never in the beginner's steps,
   // in a round or by voice: then it waits for the next card that may have it. Skipping it costs nothing.
   function bonusDue() {
-    if (!LZ || !LZ.due(data.lazy) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
+    if (!LZ || !(lagoonToday || LZ.due(data.lazy)) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
     if (data.adv.queue.length || data.adv.retry || data.sent.queue.length || data.gram.queue.length) return false;   // a short round of its own is on
     return lazyList().length >= 2;
   }
+  let lagoonToday = false;   // the day's first lagoon offer: it comes as the next card, the bonus card
   let bonusAt = 0;   // when the bonus card came: an Enter meant for the card before does not start it
   function showBonusCard() {
     mode = 'bonus';
@@ -3846,8 +3847,9 @@
     flag('');
     setCard('is-group is-bonus');
     $('label').textContent = T('Lazy Lagoon');
-    $('prompt').textContent = '🏝️ ' + T('Bonus round!');
+    $('prompt').textContent = '🏝️ ' + T(lagoonToday ? '1-minute lagoon to start?' : 'Bonus round!');
     setSub(T('1 minute of quick swipes · new words'));
+    lagoonToday = false;
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -4095,36 +4097,7 @@
   function dailyLagoon() {
     if (!dailyLagoonDue()) return false;
     try { localStorage.setItem(LAGOON_DAY, today()); } catch (e) { /* storage unavailable */ }
-    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p');
-    over.className = 'round-end kw-level kw-lagoon';
-    over.setAttribute('role', 'dialog');
-    box.className = 're-box';
-    h.textContent = '🏝️ ' + T('1-minute lagoon to start?');
-    sub.className = 're-sub';
-    sub.textContent = T('Lazy Lagoon · quick swipes · new words');
-    const row = el('div', 're-row'), yes = el('button', '', T('Yes')), later = el('button', 'quiet', T('Not now'));
-    yes.type = later.type = 'button';
-    yes.style.flexBasis = later.style.flexBasis = '90px';   // side by side on a 320 px phone too
-    const close = function (play) {
-      if (!over.parentNode) return;
-      over.remove();
-      window.removeEventListener('keydown', keys, true);
-      if (play) { LZ.taken(data.lazy); save(); openGame('lazy', { bonus: true }); }   // as from the bonus card: it ends back on the cards
-      else focusAnswer();
-    };
-    const keys = function (e) {   // Enter: yes, Escape: not now; no key reaches the card behind
-      e.preventDefault(); e.stopPropagation();
-      if (e.key === 'Enter') close(true); else if (e.key === 'Escape') close(false);
-    };
-    yes.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
-    later.addEventListener('click', function (e) { e.stopPropagation(); close(false); });
-    row.appendChild(yes); row.appendChild(later);
-    box.appendChild(h); box.appendChild(sub); box.appendChild(row);
-    over.appendChild(box);
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    window.addEventListener('keydown', keys, true);
-    document.body.appendChild(over);
+    lagoonToday = true;   // no popup: the bonus card comes as the next card (Go! or Skip)
     return true;
   }
   window.kwDailyLagoon = dailyLagoon;   // for tests
