@@ -1559,6 +1559,93 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   E.setClock(null);
 })();
 
+// ---- the lagoon's grammar cards in the other courses (lazygram.js COURSES): es, el, ru, pl, he, eh
+(function () {
+  const LG = require('./lazygram.js'), HV = require('./he-verbs.js');
+  const C = {
+    es: [require('./es-words.js'), require('./es-verbs.js')], el: [require('./el-words.js'), require('./el-verbs.js')],
+    ru: [require('./ru-words.js'), require('./ru-verbs.js')], pl: [require('./pl-words.js'), require('./pl-verbs.js')],
+    he: [require('./he-words.js'), HV], eh: [require('./eh-words.js'), HV]
+  };
+  let sd = 11;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const kinds = {};
+  const T = {};
+  Object.keys(C).forEach(function (L) {
+    const W = C[L][0], V = C[L][1], tb = LG.tables(W, [], V, L), by = {}, k = {};
+    W.forEach(function (w) { by[w.id] = w; });
+    T[L] = { tb: tb, by: by, cd: function (key) { return LG.card(key, by[LG.parse(key).id], tb); } };
+    let none = 0, oneBad = 0, sizeBad = 0, formBad = 0, n = 0, timeBad = 0;
+    W.forEach(function (w) {
+      LG.itemsOf(w.id, w, tb, true).forEach(function (key) {
+        const c = T[L].cd(key);
+        k[c ? c.kind : 'none'] = (k[c ? c.kind : 'none'] || 0) + 1;
+        if (!c) { none++; return; }
+        if (c.kind === 'tense' && new Set(c.forms).size !== 3) timeBad++;
+        if (c.kind === 'person' && L !== 'eh') {   // the form is the table's, word for word
+          const spec = LG.COURSES[L], f = V[c.id][spec.sets[c.set][c.p].i];
+          if (f !== c.form) formBad++;
+        }
+        if (c.kind === 'art' || c.kind === 'tense' || c.kind === 'person') {
+          [null, 0.1, 0.4, 0.7, 0.95].forEach(function (conf) {
+            for (let r = 0; r < 3; r++) {
+              n++;
+              const sh = LG.choices(c, conf, rng), all = c.kind === 'person' ? c.forms.length : c.kind === 'art' ? c.doors.length : 3;
+              const rights = sh.filter(function (i) { return c.kind === 'person' ? c.oks.indexOf(i) >= 0 : c.kind === 'art' ? c.doors[i] === c.art : i === c.ans; });
+              if (rights.length !== 1 || sh.indexOf(c.kind === 'art' ? c.doors.indexOf(c.art) : c.kind === 'tense' ? c.ans : c.p) < 0) oneBad++;
+              const wrongs = c.kind === 'person' ? all - c.oks.length : all - 1;
+              if (sh.length !== Math.min(LG.optCount(conf, all), 1 + wrongs) || sh.length < 2) sizeBad++;
+            }
+          });
+        }
+      });
+    });
+    kinds[L] = Object.keys(k).sort().join(' ');
+    check('lagoon grammar ' + L + ': every item makes a card, forms from the tables, three different times, exactly one right choice shown, 2 / 3 / 4 / all as German (' + n + ' cards)',
+      [none, formBad, timeBad, oneBad, sizeBad], [0, 0, 0, 0, 0]);
+  });
+  check('lagoon grammar: which card kinds each course gets (doors where the course has articles)', kinds,
+    { es: 'art person tense', el: 'art person tense', ru: 'person tense', pl: 'person tense', he: 'person tense', eh: 'person tense' });
+  check('lagoon grammar: German stays as it was, the English course for German speakers has none', [LG.has('de'), LG.has('es'), LG.has('eh'), LG.has('en')], [true, true, true, false]);
+  // doors: es el / la (two: always two doors), el ο / η / το
+  const es = T.es, el = T.el, he = T.he, eh = T.eh, ru = T.ru;
+  const esArt = es.cd('art:' + Object.keys(es.by).find(function (id) { return es.by[id].art === 'la' && !es.by[id].fn; }));
+  check('lagoon doors: Spanish la / el, two doors at any confidence; Greek ο / η / το',
+    [esArt.doors, esArt.doorCls, LG.choices(esArt, 0.95, rng).length, LG.choices(esArt, null, rng).length, el.cd('art:εκατομμύριο').full, el.cd('art:εκατομμύριο').doors,
+      LG.itemsOf('los', { id: 'x', art: 'los', de: 'x' }, es.tb, true), LG.itemsOf('x', { id: 'x', art: 'τα', de: 'x' }, el.tb, true)],
+    [['el', 'la'], ['der', 'die'], 2, 2, 'το εκατομμύριο', ['ο', 'η', 'το'], [], []]);
+  // Hebrew: the present by gender and number, the past by person; RTL
+  const h0 = he.cd('person:לאכול:n0'), h1 = he.cd('person:לאכול:n1'), h2 = he.cd('person:לאכול:n2');
+  check('lagoon who, Hebrew: הוא אוכל / היא אוכלת / הם אוכלים, one right each, right to left, the phrase in English',
+    [h0.form, h1.form, h2.form, h0.oks, h1.oks, h2.oks, h0.rtl, h0.who.map(function (o) { return o[0][1]; }), LG.whoLine(h1, 1), LG.whoLine(h2, 2), h0.say, LG.whoAll(h0)],
+    ['אוכל', 'אוכלת', 'אוכלים', [0], [1], [2], true, ['הוא', 'היא', 'הם'], 'היא אוכלת · she eats', 'הם אוכלים · they eat', 'הוא אוכל', '']);
+  // שותה is הוא and היא: one item, the other never shown with it, both named after; the past of אתה and את is one form
+  const sh = he.cd('person:לשתות:n0'), hp = he.cd('person:לאכול:p1');
+  const shShown = [0.1, 0.5, 0.95].map(function (c) { return LG.choices(sh, c, rng); });
+  check('lagoon who, Hebrew: שותה (he and she) shows one of them only and names both; אכלת = אתה · את',
+    [LG.itemsOf('לשתות', he.by['לשתות'], he.tb, false).filter(function (k) { return /^person:[^:]+:n/.test(k); }), sh.oks, shShown.every(function (s) { return s.indexOf(1) < 0 && s.indexOf(0) >= 0; }), LG.whoAll(sh),
+      hp.form, LG.whoAll(hp), LG.whoLine(hp, 1), LG.whoLine(he.cd('person:לאכול:p2'), 2)],
+    [['person:לשתות:n0', 'person:לשתות:n2'], [0, 1], true, 'שותה = הוא · היא', 'אכלת', 'אכלת = אתה · את', 'אתה אכלת · you ate', 'הוא אכל · he ate']);
+  check('lagoon timeline, Hebrew: אכל / אוכל / יאכל said with הוא; ישן / ישן (the same past and present): no timeline',
+    [he.cd('tense:לאכול:past').forms, he.cd('tense:לאכול:future').say, he.cd('tense:לאכול:past').times, LG.timeLine(he.cd('tense:לאכול:past')), LG.itemsOf('לישון', he.by['לישון'], he.tb, false).filter(function (k) { return /^tense/.test(k); })],
+    [['אכל', 'אוכל', 'יאכל'], 'הוא יאכל', ['אתמול', 'עכשיו', 'מחר'], 'אכל · ate', []]);
+  // Spanish usted / él: one place, named after the answer; usted gets the English of "you"
+  const ec = es.cd('person:respirar:n2');
+  check('lagoon who, Spanish: respira is él / ella / usted (one place), its English per look',
+    [ec.form, ec.oks, LG.whoAll(ec), LG.whoLine(ec, 2), LG.whoLine(ec, 2, 'ella', 'she'), LG.whoLine(ec, 2, 'usted', 'you (polite)'), LG.whoAll(es.cd('person:respirar:n5')), LG.whoAll(es.cd('person:respirar:n0'))],
+    ['respira', [2], 'respira = él · ella · usted', 'él respira · he breathes', 'ella respira · she breathes', 'usted respira · you breathe', 'respiran = ellos · ellas · ustedes', '']);
+  // Russian: the past by gender; они is мы and вы too
+  const rp = ru.cd('person:болеть:p1');
+  check('lagoon who, Russian past: болела is она; болели они · мы · вы',
+    [rp.form, rp.oks, LG.whoLine(rp, 1), LG.whoAll(ru.cd('person:болеть:p2'))], ['болела', [1], 'она болела · she was ill', 'болели = они · мы · вы']);
+  // eh: he / she / they with the English forms, glossed in Hebrew; eats is he and she
+  const e0 = eh.cd('person:לאכול:n0'), e2 = eh.cd('person:לאכול:n2'), ew = eh.cd('person:להתרחץ:n1');
+  check('lagoon who, English for Hebrew speakers: he eats / they eat, the gloss in Hebrew, eats never shown twice',
+    [e0.form, e0.oks, e2.form, LG.whoLine(e0, 0), LG.whoLine(e2, 2), LG.whoAll(e0), [0.1, 0.5, 0.95].every(function (c) { const s = LG.choices(e0, c, rng); return s.indexOf(1) < 0 && s.length === 2; }),
+      ew.form, LG.timeLine(eh.cd('tense:לאכול:past')), eh.cd('tense:לאכול:future').form],
+    ['eats', [0, 1], 'eat', 'he eats · הוא אוכל', 'they eat · הם אוכלים', 'eats = he · she', true, 'washes herself', 'ate · הוא אכל', 'will eat']);
+})();
+
 // An ordering card done: each word of the sentence finds the game's word for its meaning (höre → hören, Tage → Tag).
 (function () {
   const WS = require('./words.js'), VB = require('./verbs.js').VERBS, all = {};
