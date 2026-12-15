@@ -7641,7 +7641,11 @@
       if (Date.now() - since >= 5000) b.classList.add('kb-breathe');
     }, 400);
   })();
-  $('touchGo').addEventListener('click', function () { if (!anyDialogOpen() && !voiceOn()) enterAction(); });
+  $('touchGo').addEventListener('click', function () {
+    if (anyDialogOpen() || voiceOn()) return;
+    if (mode === 'bonus' || mode === 'group') { next(); return; }   // under a bonus or group card this button reads Skip: it skips (Go! is on the card)
+    enterAction();
+  });
   // The wide Continue button under the box (phone): it acts the moment it is touched, like a key, and keeps the caret in the box.
   $('gkGo').addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
