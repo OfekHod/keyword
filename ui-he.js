@@ -34,7 +34,7 @@
     ' · on this PC, starts at once': ' · במכשיר הזה, מיידי', ' · online, short delay': ' · ברשת, השהיה קצרה',
     'close friend': 'חבר קרוב', 'close friends': 'חברים קרובים', 'friend': 'חבר', 'friends': 'חברים', 'lost touch': 'התרחקו',
     'Words you know in both directions. Open the list': 'מילים שאתם יודעים בשני הכיוונים. לפתיחת הרשימה',
-    'Words you know at {p} or more in every direction, close friends and lost-touch words included: the size of your vocabulary': 'מילים שאתם יודעים ב־{p} ומעלה בכל כיוון, כולל חברים קרובים ומילים שהתרחקו: גודל אוצר המילים שלכם',
+    'Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary': 'מילים שאתם יודעים את הפירוש שלהן ב־{p} ומעלה, כולל חברים קרובים ומילים שהתרחקו: גודל אוצר המילים שלכם',
     'Close friends once, faded with time since.': 'היו חברים קרובים, ודהו עם הזמן.',
     'of vocabulary': 'מאוצר המילים', 'of A1 vocabulary': 'מ־A1', 'of A2 vocabulary': 'מ־A2', 'of class vocabulary': 'ממילות השיעור',
     'Friends and close friends out of all words of this mode': 'חברים וחברים קרובים מתוך כל המילים',
@@ -323,9 +323,17 @@
     // the phone keyboard and the typing box: as on any keyboard (the Hebrew box is right to left by its own dir)
     '.gkb, .gkb .r { direction: ltr; }',
     // a word of the language learned, alone on a line: left to right, the punctuation where it belongs
-    'html[dir="rtl"] .prompt, html[dir="rtl"] #typedRow, html[dir="rtl"] #correctRow { unicode-bidi: plaintext; }',
+    'html[dir="rtl"] .prompt, html[dir="rtl"] #typedRow, html[dir="rtl"] #correctRow { unicode-bidi: plaintext; text-align: right; }',
     'html[dir="rtl"] input.answer:not([dir="rtl"]) { direction: ltr; text-align: left; }',
     'html[dir="rtl"] .type-marks:not([dir="rtl"]) { direction: ltr; }',
+    // the end screen of a round: the English word on the right, its Hebrew meaning across from it
+    'html[dir="rtl"] .round-end ul { text-align: right; }',
+    'html[dir="rtl"] .round-end li span { text-align: left; }',
+    // an English word or sentence inside Hebrew text keeps its own order (its punctuation stays at its end)
+    'html[dir="rtl"] .round-end li b, html[dir="rtl"] .gcard b, html[dir="rtl"] .wordlist .row > span:first-child { unicode-bidi: isolate; }',
+    // ordering cards and the beginner's sentences: the English sentence is built left to right
+    'html[dir="rtl"] .ss-line, html[dir="rtl"] .ord-tiles, html[dir="rtl"] .ss-tiles { direction: ltr; }',
+    'html[dir="rtl"] .ord-said-box, html[dir="rtl"] .ord-said-box *, html[dir="rtl"] .ss-en, html[dir="rtl"] .ord-tip { unicode-bidi: plaintext; }',
     // the Hebrew font for the interface
     'html[dir="rtl"] body { font-family: system-ui, -apple-system, "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif; }'
   ].join('\n');

@@ -4,7 +4,7 @@
 // Same ids, levels, topics and groups as the Hebrew course, so the first words (core.js), the class book,
 // the beginner steps, the map and the pictures all fit.
 // Loaded after the Hebrew words (he-words.js), the recordings (audio-*.js), en-words.js and engine.js.
-// Each word: { id, de: the English word, art: '', en: [Hebrew meanings], ens: [its English meanings], ml: 'he', mh: the Hebrew with nikud, … }
+// Each word: { id, de: the English word, art: '', en: [the Hebrew word], enAlt: [its other spellings], ens: [its English meanings], ml: 'he', mh: the Hebrew with nikud, … }
 // (de and en keep their names: the game calls the side learned "de" and the meaning "en" in every course).
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports;
@@ -58,8 +58,8 @@
     const alt = [];
     ens.slice(1).concat(spellings(ens[0])).forEach(function (m) { if (alt.indexOf(m) < 0 && m !== ens[0]) alt.push(m); });
     ens.slice(1).forEach(function (m) { spellings(m).forEach(function (v) { if (alt.indexOf(v) < 0 && v !== ens[0]) alt.push(v); }); });
-    const mean = [h.de].concat(h.deAlt || []);
-    const w = { id: h.id, de: ens[0], art: '', en: mean, ens: ens.slice(), ml: 'he', mh: h.he, mt: h.tr, lvl: h.lvl, deAlt: alt, topic: h.topic, diff: h.diff };
+    // its meaning: the Hebrew word as typed; its other spellings (ktiv chaser) count too, but are not shown as more meanings
+    const w = { id: h.id, de: ens[0], art: '', en: [h.de], enAlt: (h.deAlt || []).filter(function (a) { return a !== h.de; }), ens: ens.slice(), ml: 'he', mh: h.he, mt: h.tr, lvl: h.lvl, deAlt: alt, topic: h.topic, diff: h.diff };
     if (h.alike) w.alike = true;
     list.push(w);
     has[w.id] = true;

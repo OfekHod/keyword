@@ -227,7 +227,7 @@
     const all = [word.de].concat(word.deAlt || []);
     return plainWord(word) ? all.map(normEn).filter(Boolean) : all;
   }
-  function englishAnswers(word) { return word.en.map(word.ml === 'de' ? normDe : word.ml === 'he' ? normHe : normEn).filter(Boolean); }
+  function englishAnswers(word) { return (word.enAlt ? word.en.concat(word.enAlt) : word.en).map(word.ml === 'de' ? normDe : word.ml === 'he' ? normHe : normEn).filter(Boolean); }   // enAlt: other spellings of a meaning (eh-words.js)
 
   function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
 
