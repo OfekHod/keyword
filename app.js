@@ -6551,7 +6551,7 @@
     const gapped = $('prompt').textContent, who = VSLOTS[it.verb ? it.verb.i : 0][1];
     if (whoEn && gapped.indexOf(who) === 0) {   // the person in English, small, next to it: "er / sie / es (he / she / it) ___"
       $('prompt').textContent = who + ' ';
-      const g = el('span', 'vwho', '(' + T(whoEn) + ')');
+      const g = el('span', 'vwho', '(' + T(whoEn).replace(/\s*\(([^)]*)\)$/, ', $1') + ')');   // "you (m.)": (you, m.)
       g.dir = 'ltr';
       $('prompt').appendChild(g);
       $('prompt').appendChild(document.createTextNode(gapped.slice(who.length)));
