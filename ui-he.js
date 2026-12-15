@@ -114,7 +114,7 @@
     'Enter starts · ↑ folds it back': 'Enter מתחיל · ↑ מקפל', 'Enter starts · ↑ folds it back · the words join your vocabulary': 'Enter מתחיל · ↑ מקפל · המילים מצטרפות לאוצר המילים',
     'Press ': 'לחצו ', ' to practice these tenses': ' כדי לתרגל את הזמנים', ' to practice the group': ' כדי לתרגל את הקבוצה',
     '{t} of {v} done ✓': '{t} של {v} הושלם ✓', 'Group finished: {t}.': 'הקבוצה הושלמה: {t}.', 'Group round left · its progress is kept.': 'יצאתם מסבב הקבוצה · ההתקדמות נשמרת.',
-    ' · done in {t}': ' · הושלם ב־{t}', ' · they stay in your game': ' · הן נשארות במשחק', '{t} done!': '{t} הושלם!', 'Explore the map': 'לסייר במפה',
+    ' · done in {t}': ' · הושלם ב־{t}', ' · they stay in your game': ' · הן נשארות במשחק', '{t} done!': '{t} הושלם!', 'Explore the map': 'לסייר במפה', 'Practice again': 'לתרגל שוב', 'Each card once more': 'כל כרטיס עוד פעם אחת',
     // pictures, beginner sentences
     'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',

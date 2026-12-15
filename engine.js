@@ -1360,6 +1360,36 @@
     if (!use.length) return 0;
     return use.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / use.length;
   }
+  // ---- a group practised again (the "Practice again" button of its end card): each of its cards ({ id, dir }) asked once,
+  // in a shuffled order, never the same word twice in a row when it can be helped. rnd: a random source (Math.random).
+  // The run: { q: the cards still to come, n: how many in all, done: how many answered }.
+  function againRun(cards, rnd) {
+    const r = rnd || Math.random, q = cards.map(function (c) { return { id: c.id, dir: c.dir }; });
+    for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), x = q[i]; q[i] = q[j]; q[j] = x; }
+    for (let i = 1; i < q.length; i++) {   // the same word as the one before: swap in the next card of another word
+      if (q[i].id !== q[i - 1].id) continue;
+      for (let j = i + 1; j < q.length; j++) if (q[j].id !== q[i - 1].id) { const x = q[i]; q[i] = q[j]; q[j] = x; break; }
+    }
+    return { q: q, n: q.length, done: 0 };
+  }
+  // The next card of the run (taken off its list), or null when none is left
+  function againNext(run) { return run && run.q.length ? run.q.shift() : null; }
+  // A card of the run answered (right or not: each is asked once)
+  function againAnswered(run) { if (run) run.done = Math.min(run.n, (run.done || 0) + 1); }
+  // How far the run is (0..1): the cards answered
+  function againShare(run) { return run && run.n ? Math.min(1, (run.done || 0) / run.n) : 0; }
+  // The run is over: nothing left to ask
+  function againOver(run) { return !run || !run.q.length; }
+  // The group bar's fill (0..1) after a change: the real share, but a step forward is never thinner than `step`
+  // (so each one is seen), and the bar never runs more than `lead` ahead of the real share; full only when it is.
+  // prev: { show, real } as last drawn (null: draw it as it is).
+  function barShow(prev, real, step, lead) {
+    if (real >= 1) return 1;
+    if (!prev) return real;
+    const s = step === undefined ? 0.025 : step, l = lead === undefined ? 0.04 : lead;
+    const want = real > prev.real + 1e-6 ? Math.max(real, prev.show + s) : prev.show;   // forward: at least a step; else it holds
+    return Math.max(real, Math.min(want, real + l, 0.99));
+  }
 
   // ---- the ease break: a hard stretch gets a short rest. The regular word cards answered are looked at in blocks of 4:
   // a block with fewer than 2 right (an "almost" counts as right) makes the next card a break, but never sooner than
@@ -1550,6 +1580,7 @@
     tokenWord: tokenWord, easeClean: easeClean, easeDue: easeDue, easeRecord: easeRecord, easePick: easePick, easeTaken: easeTaken,
     picRoundClean: picRoundClean, picRoundDue: picRoundDue, picRoundReset: picRoundReset, picRoundWhen: picRoundWhen, picFresh: picFresh, picRoundPick: picRoundPick,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
+    againRun: againRun, againNext: againNext, againAnswered: againAnswered, againShare: againShare, againOver: againOver, barShow: barShow,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
