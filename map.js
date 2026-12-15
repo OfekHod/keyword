@@ -39,8 +39,9 @@
     '.kwm svg.kwm-svg.drag { cursor: grabbing; }' +
     '.kwm-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 10px 16px; background: linear-gradient(rgba(14,24,38,.92), rgba(14,24,38,0)); pointer-events: none; }' +
     '.kwm-top > * { pointer-events: auto; }' +
-    '.kwm-title { font-weight: 800; font-size: 17px; letter-spacing: .02em; }' +
-    '.kwm-sum { flex: 1; min-width: 0; color: #aab6c8; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+    '.kwm-head { flex: 1; min-width: 0; }' +   /* the title, the counts under it (they may take two lines on a narrow phone) */
+    '.kwm-title { display: block; font-weight: 800; font-size: 17px; letter-spacing: .02em; }' +
+    '.kwm-sum { display: block; color: #aab6c8; font-size: 13px; line-height: 1.25; }' +
     '.kwm button { font: inherit; color: inherit; cursor: pointer; }' +
     '.kwm-x, .kwm-zoom button { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid #36506d; background: rgba(27,40,58,.92); font-size: 22px; line-height: 1; padding: 0; }' +
     '.kwm-zoom { position: absolute; right: 12px; top: 64px; display: flex; flex-direction: column; gap: 8px; }' +
@@ -208,9 +209,11 @@
     });
     box.appendChild(svg);
     const top = h('div', 'kwm-top');
-    top.appendChild(h('span', 'kwm-title', T('{l} map', { l: T(api.name) })));
+    const head = h('div', 'kwm-head');
+    head.appendChild(h('span', 'kwm-title', T('{l} map', { l: T(api.name) })));
     sum = h('span', 'kwm-sum');
-    top.appendChild(sum);
+    head.appendChild(sum);
+    top.appendChild(head);
     if (api.stickers) {   // the sticker book
       bookBtn = h('button', 'kwm-x kwm-book', '📒');
       bookBtn.type = 'button';
