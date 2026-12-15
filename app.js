@@ -7767,6 +7767,8 @@
   $('prompt').addEventListener('click', function () {
     if (mode === 'question' && current && current.sent) sentenceReplay();
     else if (mode === 'question' && current && current.listen) say(current.word);
+    // a German word on the card: tapping it says it (any time it is shown: asked, answered, introduced)
+    else if (current && current.word && !current.sent && !current.gram && (current.dir === 'd2e' || mode === 'intro') && !voiceOn()) say(current.word);
   });
   document.addEventListener('click', focusAnswer);
   window.addEventListener('focus', focusAnswer);
