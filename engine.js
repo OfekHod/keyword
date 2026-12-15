@@ -1026,6 +1026,8 @@
     let listen = false;
     if (chosen.dir === 'd2e' && params.listenShare > 0 && (isMastered(state, chosen.wordId, params) || (chosen.review && state.ever && state.ever[chosen.wordId]))) {
       listen = !(state.heard && state.heard[chosen.wordId]) || rng() < params.listenShare;
+    } else if (chosen.dir === 'd2e' && params.listenShare > 0 && isFriend(state, chosen.wordId, params) && conf(chosen.card, params) >= params.friendAt) {
+      listen = rng() < 0.5;   // a friend's meaning: every other time by ear
     }
     return { type: 'question', wordId: chosen.wordId, dir: chosen.dir, listen: listen };
   }

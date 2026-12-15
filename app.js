@@ -588,7 +588,8 @@
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
-  function fxDur(name) { return name === 'chime' ? 440 : name === 'nope' ? 320 : name === 'fast' ? 860 : name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 2300 : 520; }
+  function fxDur(name) { return name === 'chime' ? 150 : name === 'nope' ? 320 : name === 'fast' ? 290 :   // the word follows the right-answer sound quickly (a third of the old pause)
+     name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 2300 : 520; }
   function afterFx(fn) {
     const w = (fx.until || 0) - Date.now();
     if (w > 0) setTimeout(fn, Math.min(w, 2400) + 20); else fn();
@@ -1738,7 +1739,9 @@
     // A card still a stranger this way (below the familiar line): it starts with half its letters written (rounded up).
     // A right answer counts like a hinted one. The half given takes turns for each card: the start, next time the end
     // (written after the caret: the start is typed then).
-    else if (!listen && !practice && !voiceOn() && E.conf(E.card(data.state, word.id, dir), data.params) < data.params.familiarAt) {
+    // Not for a friend (its meaning known: the German comes with practice, unhelped), nor the meaning side in a group round.
+    else if (!listen && !practice && !voiceOn() && E.conf(E.card(data.state, word.id, dir), data.params) < data.params.familiarAt
+      && !E.isFriend(data.state, word.id, data.params) && !(data.group && dir === 'd2e')) {
       current.freeHint = true; current.halfHint = true;
       current.hintEnd = E.hintSide(data.hintSide || (data.hintSide = {}), word.id + '|' + dir) === 'end';
       save();
@@ -2412,9 +2415,11 @@
     if (!it.verb) return sentDe(it.de);
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
+  let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
   function sentDe(text) {
-    if (FLC === 'en') return ssSay(text);   // the English courses' sentences: their recording, else the online voice
-    return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
+    if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
+    return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; }).then(end, end);
   }
   function showSentence(item) {
     if (item.kind === 'order') { showOrder(item); return; }
@@ -2576,7 +2581,7 @@
     if (s.placed.length === s.items.length) { orderCheck(); glide(); orderDoneKeys(); return; }
     glide();
     kfSync();
-    if (!data.muted && !window.KW_QUIET) { tick(); tokenSay(it.text); } else tick();
+    if (!data.muted && !window.KW_QUIET && !sentTalking) { tick(); tokenSay(it.text); } else tick();   // the sentence still being said goes on
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
     const s = current && current.sort;
@@ -3145,7 +3150,7 @@
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
       $('gkIdk').classList.add('hint-glow');   // on a phone: the Hint button lights up and breathes
-    }, 3500);
+    }, 2000);
   }
   // The hint is not part of the text box: it stands in front of what is
   // typed, in blue, and the answer is read as the two together.
