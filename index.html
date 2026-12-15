@@ -246,6 +246,11 @@ window.KW_V = '20261215210419';
   .card > .label, .card > .prompt, .card > .sub, .card > .answer-area, .card > .hint-board { flex: none; }
   .card.copying .rows { row-gap: 2px; margin-top: 6px; }
   .card.copying .notes { margin-top: 6px; }
+  /* A long question in the copy box (fitCopy): smaller, then two lines, then one, so the green word stays in sight. */
+  .card.fit1 > .prompt { font-size: 26px; line-height: 1.15; }
+  body.phone .card.fit1 > .prompt { font-size: 19px; margin: 0; }
+  .card.fit2 > .prompt, .card.fit3 > .prompt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .card.fit3 > .prompt { -webkit-line-clamp: 1; }
   /* The text box has one place on the card, at the bottom: question, second try and practice alike. */
   .card > .answer-area { order: 9; margin-top: auto; padding-top: 10px; }
   .card > .touch-row { order: 10; }
