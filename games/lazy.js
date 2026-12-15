@@ -149,6 +149,11 @@
   .lazy-wn3 .lazy-who, .lazy-wn4 .lazy-who { width: min(40vw, 150px); height: min(19vh, 128px); }
   .lazy-g-gtense .lazy-row.lazy-few { gap: 10px; }
   .lazy-few .lazy-seg { width: min(40vw, 150px); height: min(17vh, 110px); }
+  /* two choices only: one above the word, one below, as a word card (the earlier time on top) */
+  .lazy-duo .lazy-seg { width: min(62vw, 250px); height: min(21vh, 150px); }
+  .lazy-duo .lazy-gcard img { width: min(17vh, 40vw, 150px); height: min(17vh, 40vw, 150px); }
+  .lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 22px 22px 6px 6px; }
+  .lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 6px 6px 22px 22px; }
   /* after a who or timeline match: the whole phrase and its English, where the card was */
   .lazy-say { position: absolute; left: 50%; top: 50%; z-index: 4; width: max-content; max-width: 92vw; box-sizing: border-box; padding: 6px 14px;
     border-radius: 16px; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.2; color: #10233a; background: #b6ff3c;
@@ -216,6 +221,10 @@
   .lazy-wide .lazy-who { width: min(15vw, 190px); height: min(22vh, 160px); }
   .lazy-wide.lazy-wn2 .lazy-who { width: min(22vw, 270px); height: min(30vh, 220px); }
   .lazy-wide.lazy-wn3 .lazy-who, .lazy-wide.lazy-wn4 .lazy-who { width: min(18vw, 220px); height: min(26vh, 180px); }
+  /* two choices only: left and right of the word, as a word card's two pictures (yesterday on the left) */
+  .lazy-wide.lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 22px 6px 6px 22px; }
+  .lazy-wide.lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 6px 22px 22px 6px; }
+  .lazy-g-gart.lazy-wide.lazy-duo { grid-template-rows: auto; grid-template-areas: "l m r"; }
   @media (prefers-reduced-motion: reduce) {
     .lazy-hud.warm .lazy-count, .lazy-hud.warm .lazy-bar::after { animation: none; }
     .lazy-fx { display: none; }
@@ -306,6 +315,12 @@
     if (streak >= FOUR_AT && four && (streak % 2 === 0 || !two)) return 'four';
     if (streak >= TWO_AT && two) return 'two';
     return c.listen ? 'listen' : 'one';
+  }
+  // A grammar card with only two choices (a weak item: "gestern / morgen", two doors, two persons) is laid out as a word
+  // card: one choice above the word, one below (a wide screen: left and right), the same up / down swipe and keys.
+  // show: the choices shown, in their usual order (the earlier time, the first door, the first person goes on top).
+  function duoOf(kind, show) {
+    return (kind === 'gart' || kind === 'gtense' || kind === 'gperson') && !!show && show.length === 2;
   }
 
   // The keyboard (a PC). The target an arrow points to: vecs are the targets' places from the word ({ x, y }, y down),
@@ -628,13 +643,60 @@
     // - one or many: as a one-word card, the single picture and a pile of it above and below (listening: a speaker)
     // - timeline: the verb form, the strip yesterday / now / tomorrow below it
     // - who: I, you, he/she on top, we, you all, they below, the verb form between them
+    // - two choices only (a weak item): as a word card, one above and one below the word (duoOf)
+    // One door, piece of the timeline or person (k: its index) for a grammar card
+    function gramTarget(parent, kind, k, low, c) {
+      const g = c.gram;
+      if (kind === 'gart') {
+        const a = DOORS[k], d = makeTarget(parent, 'lazy-door d-' + a, low, a === g.art ? g.full : '');
+        d.face.textContent = a;
+        return d;
+      }
+      if (kind === 'gtense') {
+        const t = TIMES[k], s = makeTarget(parent, 'lazy-seg t' + k, low, (g.forms || [])[k] || '');
+        picIn(s.face, t[2]);
+        const cap = el('div', 'lazy-cap', s.face);
+        el('span', 'lazy-em', cap).textContent = t[0] + ' ';
+        cap.appendChild(document.createTextNode(t[1]));
+        return s;
+      }
+      const o = (c.who || WHO.map(function (x) { return x[0]; }))[k], forms = g.forms || [];
+      const s = makeTarget(parent, 'lazy-who', low, forms[k] ? o[1] + ' ' + forms[k] : '');
+      picIn(s.face, G + o[0] + '.webp');
+      const cap = el('div', 'lazy-cap', s.face);
+      el('b', '', cap).textContent = o[1];
+      el('i', '', cap).textContent = ' ' + o[2];
+      return s;
+    }
+    // A grammar card's word card: the doors, the picture with its word; else the verb form
+    function gramCard(m, kind, c) {
+      if (kind !== 'gart') return chip(m, c.gram.form, {}, '');
+      const card = mover(el('div', 'lazy-card lazy-gcard', m));
+      el('div', 'lazy-no', card);
+      const ready = image(c.w.pic).im, img = ready.parentNode ? new Image() : ready;
+      img.alt = ''; img.draggable = false;
+      if (img !== ready) img.src = c.w.pic;
+      card.appendChild(img);
+      el('div', 'lazy-word', card).textContent = c.gram.bare;
+      return card;
+    }
     function makeGram(i, c, kind) {
-      const g = c.gram, set = mover(el('div', 'lazy-set lazy-g lazy-g-' + kind + wideCls(kind), stage));
+      const g = c.gram, duo = duoOf(kind, g.show);
+      const set = mover(el('div', 'lazy-set lazy-g lazy-g-' + kind + (duo ? ' lazy-duo' : '') + wideCls(kind, duo), stage));
       set.m.o = 0; paint(set);
       const ts = [], ix = [];   // ix: what each target is (a person 0-5, a time 0-2, a door 0-2): fewer are shown while the item is weak
       let card, ans = 0, oks, grid = true, midEl = null;
       const mid = function () { midEl = el('div', 'lazy-mid', set); return midEl; };
-      if (kind === 'gpl' || kind === 'gplear') {
+      if (duo) {   // one above the word, one below: the same up / down swipe as a word card
+        grid = false;
+        if (kind === 'gperson') set.classList.add('lazy-wn2');
+        g.show.forEach(function (k, q) {
+          if (q === 1) card = gramCard(mid(), kind, c);
+          ts.push(gramTarget(set, kind, k, q === 1, c)); ix.push(k);
+        });
+        el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
+        ans = ix.indexOf(kind === 'gart' ? DOORS.indexOf(g.art) : kind === 'gtense' ? g.ans : g.p);
+      } else if (kind === 'gpl' || kind === 'gplear') {
         grid = false;
         const one = { pic: c.w.pic, en: g.one }, many = g.manyPic ? { pic: g.manyPic, en: g.many } : { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
         ans = c.up ? 0 : 1;
@@ -645,49 +707,26 @@
         el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
       } else if (kind === 'gart') {
         const row = el('div', 'lazy-row', set);
-        (g.show || [0, 1, 2]).forEach(function (k) { const a = DOORS[k]; const d = makeTarget(row, 'lazy-door d-' + a, false, a === g.art ? g.full : ''); d.face.textContent = a; ts.push(d); ix.push(k); });
+        (g.show || [0, 1, 2]).forEach(function (k) { ts.push(gramTarget(row, kind, k, false, c)); ix.push(k); });
         ans = ix.indexOf(DOORS.indexOf(g.art));
-        const m = mid();
-        card = mover(el('div', 'lazy-card lazy-gcard', m));
-        el('div', 'lazy-no', card);
-        const ready = image(c.w.pic).im, img = ready.parentNode ? new Image() : ready;
-        img.alt = ''; img.draggable = false;
-        if (img !== ready) img.src = c.w.pic;
-        card.appendChild(img);
-        el('div', 'lazy-word', card).textContent = g.bare;
+        card = gramCard(mid(), kind, c);
         el('div', 'lazy-gsp', set);
       } else if (kind === 'gtense') {
         el('div', 'lazy-gsp', set);
-        const m = mid();
-        card = chip(m, g.form, {}, '');
+        card = gramCard(mid(), kind, c);
         const show = g.show || [0, 1, 2];
         const row = el('div', 'lazy-row' + (show.length < 3 ? ' lazy-few' : ''), set);
-        show.forEach(function (k) {
-          const t = TIMES[k];
-          const s = makeTarget(row, 'lazy-seg t' + k, true, (g.forms || [])[k] || '');
-          picIn(s.face, t[2]);
-          const cap = el('div', 'lazy-cap', s.face);
-          el('span', 'lazy-em', cap).textContent = t[0] + ' ';
-          cap.appendChild(document.createTextNode(t[1]));
-          ts.push(s); ix.push(k);
-        });
+        show.forEach(function (k) { ts.push(gramTarget(row, kind, k, true, c)); ix.push(k); });
         ans = ix.indexOf(g.ans);
-      } else {   // gperson: 2 (one above, one below), 3 (two above), 4 (two and two) or all 6 (three and three)
-        const show = g.show || [0, 1, 2, 3, 4, 5], n = show.length, up = n === 2 ? 1 : Math.ceil(n / 2);
+      } else {   // gperson: 3 (two above), 4 (two and two) or all 6 (three and three); 2: duo, above
+        const show = g.show || [0, 1, 2, 3, 4, 5], n = show.length, up = Math.ceil(n / 2);
         set.classList.add('lazy-wn' + n);
         const top = el('div', 'lazy-row', set), m = mid(), low = el('div', 'lazy-row', set);
-        const who = c.who || WHO.map(function (o) { return o[0]; });
-        show.forEach(function (k, q) {
-          const o = who[k], forms = g.forms || [];
-          const s = makeTarget(q < up ? top : low, 'lazy-who', q >= up, forms[k] ? o[1] + ' ' + forms[k] : '');
-          picIn(s.face, G + o[0] + '.webp');
-          const cap = el('div', 'lazy-cap', s.face);
-          el('b', '', cap).textContent = o[1];
-          el('i', '', cap).textContent = ' ' + o[2];
-          ts.push(s); ix.push(k);
-        });
-        card = chip(m, g.form, {}, '');
+        show.forEach(function (k, q) { ts.push(gramTarget(q < up ? top : low, kind, k, q >= up, c)); ix.push(k); });
+        card = gramCard(m, kind, c);
         ans = ix.indexOf(g.p);
+      }
+      if (kind === 'gperson') {   // every right person (spielt: er and ihr)
         oks = [];
         ix.forEach(function (k, q) { if ((g.oks || [g.p]).indexOf(k) >= 0) oks.push(q); });
       }
@@ -698,7 +737,8 @@
     }
     let kindWas = '', gramWas = '';
     // A wide screen: the set laid out wide; round the word (ring) but for the timeline and the persons, which keep their rows
-    function wideCls(kind) { return WIDE ? ' lazy-wide' + (kind === 'gtense' || kind === 'gperson' ? '' : ' lazy-round') : ''; }
+    // (with two choices only they are round the word too: left and right, as a word card's two pictures)
+    function wideCls(kind, duo) { return WIDE ? ' lazy-wide' + ((kind === 'gtense' || kind === 'gperson') && !duo ? '' : ' lazy-round') : ''; }
     function makeSet(i, kind) {
       const c = cardAt(i);
       if (c.gram) return makeGram(i, c, kind);
@@ -1070,7 +1110,10 @@
       if (a <= FREE) return d;
       return Math.sign(d) * (FREE + REACH * (1 - Math.exp(-(a - FREE) / REACH)));
     }
+    // Two targets left and right of the word (a wide screen): the card keeps near the middle line sideways
+    function sideways() { return !cur.grid && WIDE && !!cur.vecs && cur.vecs.length === 2 && Math.abs(cur.vecs[0].x) > Math.abs(cur.vecs[0].y); }
     function place(dx, dy) {   // where the card goes for the finger's offset
+      if (sideways()) return { x: stretch(dx), y: dy * 0.18 };
       if (!cur.grid) return { x: dx * 0.18, y: stretch(dy) };
       const d = Math.hypot(dx, dy);
       if (!d) return { x: 0, y: 0 };
@@ -1090,7 +1133,7 @@
       const p = place(drag.dx, drag.dy), a = aimAt(p.x, p.y), card = cur.card;
       drag.aim = a;
       card.m.x = p.x; card.m.y = p.y; card.m.o = 1;
-      card.m.r = cur.grid ? clamp(p.x * 0.06, -8, 8) : clamp(p.y / 120, -1, 1) * 3 + p.x * 0.08;
+      card.m.r = cur.grid ? clamp(p.x * 0.06, -8, 8) : sideways() ? clamp(p.x / 120, -1, 1) * 3 : clamp(p.y / 120, -1, 1) * 3 + p.x * 0.08;
       card.m.s = 1 - a.k * (cur.grid ? 0.12 : 0.06);
       paint(card);
       trail(card);
@@ -1118,7 +1161,7 @@
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
       const now = clock();
       // Grabbing a card that is still springing back starts from where it is.
-      const back = cur.grid ? { x: cur.card.m.x, y: cur.card.m.y } : { x: cur.card.m.x / 0.18, y: cur.card.m.y };
+      const back = cur.grid ? { x: cur.card.m.x, y: cur.card.m.y } : sideways() ? { x: cur.card.m.x, y: cur.card.m.y / 0.18 } : { x: cur.card.m.x / 0.18, y: cur.card.m.y };
       drag = { x0: e.clientX - back.x, y0: e.clientY - back.y, sx: e.clientX, sy: e.clientY, dx: back.x, dy: back.y, moved: 0, target: e.target, pts: [{ t: now, x: e.clientX, y: e.clientY }], id: e.pointerId };
       try { stage.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
       if (MOUSE) wrap.classList.add('lazy-dragging');   // no mouse glow while dragging (the aimed one lights up)
@@ -1141,7 +1184,7 @@
       const pts = drag.pts, a = pts[0], b = pts[pts.length - 1];
       if (pts.length < 2 || now - b.t > 80 || b.t - a.t < 8) return { x: 0, y: 0 };
       const vx = (b.x - a.x) / (b.t - a.t), vy = (b.y - a.y) / (b.t - a.t);
-      return cur.grid ? { x: vx, y: vy } : { x: vx * 0.18, y: vy };
+      return cur.grid ? { x: vx, y: vy } : sideways() ? { x: vx, y: vy * 0.18 } : { x: vx * 0.18, y: vy };
     }
     function onUp(e) {
       if (drag && e && drag.id !== undefined && e.pointerId !== drag.id) return;
@@ -1269,5 +1312,5 @@
     });
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, listens: listens, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
+  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, duoOf: duoOf, listens: listens, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
 })();

@@ -2265,8 +2265,7 @@
     // at random in a range so that it does not come like clockwork. Then it
     // comes as soon as the momentum is high enough; a long time without one brings it anyway.
     if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
-    const m = momentum();
-    if ((s.cool >= s.need && m !== null && m >= p.sentenceMomentum) || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;
+    if (s.cool >= s.need || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;   // 3 to 10 right answers, whatever the momentum
   }
   // Sentences whose words are all mastered, the longest unseen first.
   // inPlay: every word met already is enough (the ordering cards).
@@ -3701,16 +3700,6 @@
     $('keyTab').hidden = true;
     const box = $('groupCard');
     box.textContent = '';
-    const list = el('div', 'gc-words gc-pics');
-    data.lazy.list.slice(0, 6).forEach(function (id) {   // a few of its pictures
-      const p = lazyPicFor(id);
-      if (!p) return;
-      const img = el('img');
-      img.src = p.src;
-      img.alt = '';
-      list.appendChild(img);
-    });
-    box.appendChild(list);
     const go = el('button', 'gc-go', T('Go!'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); bonusGo(); });
@@ -5465,7 +5454,7 @@
   window.kwGramKeys = gramKeys;   // for tests
   window.kwGramConf = function (key) { return LG ? LG.confOf(E, data.lazy.gram, key, LZ.lagoonParams(data.params)) : null; };   // for tests
   // One grammar card for the game: { id, text, pic, gram: lazygram card + what the game shows }
-  function gramItem(key) {
+  function lagoonGramItem(key) {
     const k = LG.parse(key), w = byId[k.id], g = w && LG.card(key, w, gramTables());
     if (!g) return null;
     const p = gramPic(k.id);
@@ -5609,7 +5598,7 @@
             const keys = gramKeys();
             for (let t = 0; t < 3 && keys.length; t++) {
               const gk = LG.pick(E, data.lazy.gram, keys, LZ.lagoonParams(data.params), gramRecent);
-              const gi = gk && gramItem(gk);
+              const gi = gk && lagoonGramItem(gk);
               if (gi) { gramLast = true; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
               keys.splice(keys.indexOf(gk), 1);
             }
