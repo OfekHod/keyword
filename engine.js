@@ -98,7 +98,9 @@
     freezeTotal: 3,            // … or this many times in all, rests whole for freezeCards questions (right or wrong)
     freezeCards: 12,           // when (almost) every word in play rests, new words come in (up to maxLearning), however the average stands
     freezeFree: 8,             // … "almost": fewer than this many words left to ask
-    directionRun: 5,           // questions in a row in one direction before switching (0 = mixed)
+    directionRun: 3,           // questions in a row in one direction before switching (0 = mixed)
+    picRound: 3,               // single pictures after each cycle (a run one way, then one the other); 0 = none
+    picGap: 30,                // cards before the same picture may come again in such a round
     reviewShare: 0.20,         // share of questions reserved for known cards
     maxGroupSize: 10,          // most words taken from one topic before another topic is rolled
     continuationWeight: 2,     // roll weight of a topic that was started but not finished
@@ -964,13 +966,13 @@
       const was = only1;
       only1 = null;
       collect(true);
-      if (learning.length || known.length) state.run.left = 0; else only1 = was;
+      if (learning.length || known.length) runEnd(state); else only1 = was;
     }
     // Nothing but resting cards is free: one of them is asked early.
     if (!learning.length && !known.length) collect(true, true);
     if (!learning.length && !known.length) collect(false);
     // Nothing at all in this direction (only one-way words are free): the run ends here.
-    if (!learning.length && !known.length && only1) { only1 = null; state.run.left = 0; collect(false); }
+    if (!learning.length && !known.length && only1) { only1 = null; runEnd(state); collect(false); }
 
     let chosen;
     // Review never takes a bigger share of questions than the mastered cards'
@@ -1202,6 +1204,7 @@
     }
     if (state.run && state.run.dir === dir) {
       state.run.left--;
+      if (state.run.left === 0) state.runsDone = (state.runsDone || 0) + 1;   // a run finished: the picture round counts them
       if (gradeName === 'correct') (state.run.done = state.run.done || []).push(wordId);
     }
     remember(state, wordId, params);
@@ -1395,6 +1398,44 @@
     if (kind) { ease.n = 0; ease.last = kind; }
   }
 
+  // ---- the picture round: after each cycle of directions (a run German → English, then one English → German) a few
+  // single pictures of words in play. state.runsDone counts the runs finished; pr = { at: runsDone when the last round
+  // came or was let go, seen: { picture: card number when it was last shown } }.
+  function runEnd(state) {   // a run cut short (nothing left in its direction): it counts as finished
+    if (state.run && state.run.left > 0) state.runsDone = (state.runsDone || 0) + 1;
+    if (state.run) state.run.left = 0;
+  }
+  function picRoundClean(x) {
+    x = x && typeof x === 'object' ? x : {};
+    const seen = {};
+    if (x.seen && typeof x.seen === 'object') Object.keys(x.seen).forEach(function (f) { if (typeof x.seen[f] === 'number' && isFinite(x.seen[f])) seen[f] = x.seen[f]; });
+    return { at: +x.at || 0, seen: seen };
+  }
+  // true when a full cycle (2 runs) has finished since the last round
+  function picRoundDue(pr, runsDone) { return (runsDone || 0) - (pr.at || 0) >= 2; }
+  // the round came, or was let go (a group round, the steps, by voice, no pictures, an ease break just now): the count starts again
+  function picRoundReset(pr, runsDone) { pr.at = runsDone || 0; }
+  // what the round does now: '' not due (or switched off), 'wait' (a sentence round under way or just over, a game open:
+  // a card first), 'skip' (a group round, the steps, by voice, a narrowed practice: let go), 'go'.
+  // o = { on, sentences, busy, blocked }
+  function picRoundWhen(pr, runsDone, o) {
+    if (!o.on || !picRoundDue(pr, runsDone)) return '';
+    if (o.sentences || o.busy) return 'wait';
+    return o.blocked ? 'skip' : 'go';
+  }
+  // a picture may come again only gap cards after it was last shown (now: cards shown so far)
+  function picFresh(seen, f, now, gap) { return !(seen && typeof seen[f] === 'number') || now - seen[f] >= gap; }
+  // cands: [{ id, f }] (a word in play and its picture), in any order. The fresh ones, one per picture, the longest
+  // unseen first (never seen: first of all, as given). Up to k of them, or more when k is not given (to try in turn).
+  function picRoundPick(cands, seen, now, gap, k) {
+    const used = {}, out = [];
+    (cands || []).filter(function (c) { return picFresh(seen, c.f, now, gap); })
+      .map(function (c, i) { return { c: c, t: seen && typeof seen[c.f] === 'number' ? seen[c.f] : -Infinity, i: i }; })
+      .sort(function (a, b) { return (a.t - b.t) || (a.i - b.i); })
+      .forEach(function (x) { if (!used[x.c.f] && (k === undefined || out.length < k)) { used[x.c.f] = true; out.push(x.c); } });
+    return out;
+  }
+
   // ---- a word of a sentence, as its tile shows it (höre, Tage), to a word of the game (hören, Tag): for its meaning.
   // cands: the sentence's own words [{ id, de, forms }] (forms: a verb's forms, may be "habe gemacht");
   // all: { lowercased word: id } of every word; low: how words are lowercased. The sentence's word itself or one of
@@ -1493,6 +1534,7 @@
   return {
     SENT: SENT, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
     tokenWord: tokenWord, easeClean: easeClean, easeDue: easeDue, easeRecord: easeRecord, easePick: easePick, easeTaken: easeTaken,
+    picRoundClean: picRoundClean, picRoundDue: picRoundDue, picRoundReset: picRoundReset, picRoundWhen: picRoundWhen, picFresh: picFresh, picRoundPick: picRoundPick,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide,
