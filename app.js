@@ -114,6 +114,10 @@
     { key: 'cooldown', label: 'Questions before a word can return', min: 0, max: 20, step: 1 },
     { key: 'directionRun', label: 'Questions in a row in one direction', min: 0, max: 50, step: 1,
       hint: 'German → English for this many questions, then English → German, and so on. 0 mixes them freely.' },
+    { key: 'picRound', label: 'Pictures after each round of both directions', min: 0, max: 6, step: 1,
+      hint: 'After a run one way and a run the other way, this many single pictures of words in play. 0 switches them off.' },
+    { key: 'picGap', label: 'Cards before the same picture comes again', min: 0, max: 200, step: 1,
+      hint: 'In those picture rounds: a picture shown lately waits this many cards.' },
     { key: 'reviewShare', label: 'Questions reserved for mastered cards', pct: true, min: 0, max: 100, step: 1,
       hint: 'An upper limit: while few cards are mastered, review takes only their share of the pool.' },
     { key: 'maxGroupSize', label: 'Most new words from one topic in a row', min: 1, max: 50, step: 1,
@@ -233,7 +237,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 13, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 14, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', conf: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -311,6 +315,7 @@
       if (LZ) out.lazy = LZ.clean(saved.lazy);   // the lazy list, the lazy vocabulary and the bonus card's count
       if (saved.ease) out.ease = E.easeClean(saved.ease);   // the ease break's window: kept over a reload (a break due comes after it)
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
+      if (saved.picr) out.picr = E.picRoundClean(saved.picr);   // the picture round after each cycle: when the last came, when each picture was shown
       out.resetV = +saved.resetV || 0;
       if (out.resetV < RESET_V || saved.needStart) out.needStart = true;   // a major version: the words stay, the start (level and steps) comes again
       out.ss = obj(saved.ss);
@@ -331,6 +336,11 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 14)) {   // version 14: runs of 3 one way (was 5), then a few pictures
+        if (out.params.directionRun === 5) out.params.directionRun = 3;
+        const r = out.state.run, len = Math.round(out.params.directionRun);
+        if (r && r.left > len) r.left = len;   // a run under way ends at the new length
+      }
       if (!(saved.pv >= 12)) {   // version 12: a sentence round after 3 to 10 right answers
         if (out.params.sentenceCoolMin === 12 || out.params.sentenceCoolMin === 20) out.params.sentenceCoolMin = 3;
         if (out.params.sentenceCoolMax === 18 || out.params.sentenceCoolMax === 30) out.params.sentenceCoolMax = 10;
@@ -1483,6 +1493,7 @@
   });
   window.kwArt = function () { return JSON.stringify(data.art.due) + ' q' + data.state.q; };
   function next() {
+    const was = current;   // the card being left (the picture round and the sentences keep apart)
     if (mode === 'bonus') { if (LZ) LZ.taken(data.lazy); mode = 'idle'; }   // the bonus card played or skipped: the next one in 10 to 30 cards
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
@@ -1517,6 +1528,7 @@
       return;
     }
     if (easeStep()) { renderStats(); return; }   // after a hard stretch: a short break
+    if (picRoundStep(was)) { renderStats(); return; }   // a cycle of both directions done: a few pictures
     if (bonusDue()) {
       save();
       slideCard();
@@ -1557,7 +1569,7 @@
       return;
     }
     const narrowed = !!focusOnly();
-    const line = narrowed ? null : sentenceCard();
+    const line = narrowed || (was && was.pic && was.pic.round) ? null : sentenceCard();   // right after a picture round: a card first
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (line) {
       save();
@@ -3930,6 +3942,7 @@
     const pics = easeSingles(3);
     const kind = E.easePick(ez.last, lagoon, pics.length === 3);
     E.easeTaken(ez, kind);   // the window starts again (with or without a break)
+    if (kind) E.picRoundReset(picr(), data.state.runsDone);   // a break now: no picture round right after it
     save();
     if (kind === 'pics') { easePics = pics; return easeStep(); }
     if (kind !== 'lagoon') return false;
@@ -3942,6 +3955,54 @@
     return true;
   }
   window.kwEase = function () { return JSON.stringify(data.ease || null) + ' pics ' + easePics.length; };   // for tests
+  // ---- the picture round (engine.js picRoundDue): after each cycle, a run one way and a run the other, a few single
+  // pictures of words in play ("Picture · which word is it? · 1/3"). Never in a group round, the beginner's steps, by
+  // voice or right after an ease break (then it is let go); after a sentence round it waits a card. A picture shown in
+  // the last picGap cards does not come in it; fewer than 2 fresh: no round this cycle.
+  let picRound = [], picRoundN = 0;   // the round's pictures still to come (in memory: a reload ends the round)
+  function picr() { return data.picr || (data.picr = E.picRoundClean(null)); }
+  function picrSeen(f) {
+    const s = picr().seen, now = data.state.cardsN || 0, gap = Math.max(0, Math.round(data.params.picGap || 0));
+    Object.keys(s).forEach(function (k) { if (now - s[k] >= gap) delete s[k]; });   // long ago: fresh again, not kept
+    s[f] = now;
+  }
+  function picRoundSingles(k) {   // up to k single pictures of words in play, none seen lately
+    if (!SINGLES.length || !window.KW_PIC_MEANS) return [];
+    const live = picLive(), map = singleTags(), out = [];
+    const cands = Object.keys(live).filter(function (id) { return map[id] && !picFailed['s/' + map[id].f]; })
+      .map(function (id) { return [Math.random(), { id: id, f: map[id].f }]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    E.picRoundPick(cands, picr().seen, data.state.cardsN || 0, Math.max(0, Math.round(data.params.picGap || 0))).forEach(function (c) {
+      if (out.length >= k) return;
+      const set = singleFor(c.id, null);
+      if (set) out.push(set);
+    });
+    return out;
+  }
+  function picRoundStep(was) {
+    if (picRound.length) {
+      const set = picRound.shift();
+      $('artPick').hidden = true; $('groupCard').hidden = true; $('verbSort').hidden = true;
+      showPic(set);
+      current.pic.round = true;
+      $('label').textContent += ' · ' + (picRoundN - picRound.length) + '/' + picRoundN;
+      return true;
+    }
+    const k = Math.max(0, Math.round(data.params.picRound || 0)), pr = picr(), done = data.state.runsDone || 0;
+    const when = E.picRoundWhen(pr, done, { on: k > 0 && Math.round(data.params.directionRun) > 0,
+      sentences: !!(data.sent.queue.length || (was && was.sent)), busy: !!(gameOn || preview), blocked: !!(starterOn() || data.group || voiceOn() || focusOnly()) });
+    if (when !== 'go') {
+      if (when === 'skip') { E.picRoundReset(pr, done); save(); }   // let go: the next one after the next cycle
+      return false;   // not due, or a card first
+    }
+    const pics = picRoundSingles(k);
+    E.picRoundReset(pr, done);   // the count starts again, with or without pictures
+    save();
+    if (pics.length < Math.min(2, k)) return false;   // a round of one is not a round: wait for the next cycle
+    picRound = pics; picRoundN = pics.length;
+    debugLog('Picture round', [pics.length + ' pictures after a cycle of both directions']);
+    return picRoundStep(was);
+  }
+  window.kwPicRound = function () { return JSON.stringify({ runs: data.state.runsDone || 0, at: picr().at, left: picRound.length }); };   // for tests
   // ---- the daily lagoon: the first time the game opens each day (per course, local date), "1-minute lagoon to start?".
   // Yes opens the Lazy Lagoon like the bonus card does; Not now leaves it for the day. Never over the beginner's steps,
   // the first-minute tips or the level question, and only when the lagoon has words to play.
@@ -4688,8 +4749,10 @@
     slideCard();
     cardSeen();
     data.state.q++;
-    if (set.single) singleRecent = singleRecent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-6);
-    else (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
+    if (set.single) {
+      singleRecent = singleRecent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-6);
+      picrSeen(set.p.f);   // the picture round waits a while before this one again
+    } else (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
     save();
     setCard('is-pic');
     $('feedback').hidden = true;
@@ -4848,7 +4911,8 @@
     if (!SINGLES.length || voiceOn() || (current && current.pic) || Math.random() >= 1 / 10) return null;
     const live = picLive(), map = singleTags();
     let ids = Object.keys(live).filter(function (id) { return map[id] && !picFailed['s/' + map[id].f]; });
-    const fresh = ids.filter(function (id) { return singleRecent.indexOf(map[id].f) < 0; });
+    const now = data.state.cardsN || 0, gap = Math.max(0, Math.round(data.params.picGap || 0)), seen = picr().seen;
+    const fresh = ids.filter(function (id) { return singleRecent.indexOf(map[id].f) < 0 && E.picFresh(seen, map[id].f, now, gap); });   // not one seen lately (the picture rounds' gap too)
     if (!fresh.length) return null;
     return singleFor(fresh[Math.floor(Math.random() * fresh.length)], null);
   }

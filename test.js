@@ -216,7 +216,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   console.log('direction runs: first', dirs.slice(0, 12).join(' '), '| run lengths', Array.from(new Set(runs)).sort(function (a, b) { return a - b; }).join(','),
     '| to English', dirs.filter(function (d) { return d === 'd2e'; }).length, 'to German', dirs.filter(function (d) { return d === 'e2d'; }).length);
   check('starts with German to English', dirs[0], 'd2e');
-  check('every run is a multiple of five', runs.every(function (r) { return r % 5 === 0; }), true);
+  check('a run is 3 questions', P.directionRun, 3);
+  check('every run is a multiple of three', runs.every(function (r) { return r % 3 === 0; }), true);
+  check('finished runs are counted (the picture round after each cycle)', s.runsDone >= runs.length - 2 && s.runsDone <= dirs.length / 3, true);
   const mixed = Object.assign({}, P, { directionRun: 0 }), s2 = E.newState(), d2 = [];
   for (let i = 0; i < 200; i++) {
     E.expandIfReady(s2, WORDS, mixed, rng);
@@ -1799,7 +1801,7 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     [Object.keys(m).sort(), m.a.v, m.b.v, form(m.a.v), form(m.b.v), form(m.a.v, { typed: false })], [['a', 'b'], 0.6, 0.15, 'read', 'order heard', 'order']);
   check('saved records are checked', [E.sentClean(null), E.sentClean({ v: 'x' }), E.sentClean({ v: 1.5, last: 5 })], [null, null, { v: 1, last: 5, n: 0, h: 7 }]);
   const app = fs.readFileSync('app.js', 'utf8');
-  check('saved data is version 13 and migrates the ladder', [/const out = \{ pv: 13,/.test(app), /!\(saved\.pv >= 13\)[^\n]*sentMigrate/.test(app)], [true, true]);
+  check('saved data is version 14 and migrates the ladder', [/const out = \{ pv: 14,/.test(app), /!\(saved\.pv >= 13\)[^\n]*sentMigrate/.test(app)], [true, true]);
 })();
 // The ease break: blocks of 4 regular cards, fewer than 2 right makes the next card a break, at most once per 8 cards
 (function () {
@@ -1827,6 +1829,49 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('ease: lagoon and pictures take turns; one only: that one; none: no break',
     [E.easePick('lagoon', true, true), E.easePick('pics', true, true), E.easePick('', true, true, function () { return 0.2; }), E.easePick('', true, true, function () { return 0.7; }),
       E.easePick('lagoon', false, true), E.easePick('pics', true, false), E.easePick('', false, false)], ['pics', 'lagoon', 'lagoon', 'pics', 'pics', 'lagoon', '']);
+})();
+
+// The picture round: after each cycle (3 one way, then 3 the other) a few single pictures; never a picture seen lately
+(function () {
+  const pr = E.picRoundClean(null), on = { on: true };
+  check('pictures: defaults are 3 a run, 3 pictures, 30 cards apart', [E.DEFAULTS.directionRun, E.DEFAULTS.picRound, E.DEFAULTS.picGap], [3, 3, 30]);
+  check('pictures: due after 2 runs, not after 1', [E.picRoundDue(pr, 0), E.picRoundDue(pr, 1), E.picRoundDue(pr, 2), E.picRoundDue(pr, 5)], [false, false, true, true]);
+  E.picRoundReset(pr, 4);
+  check('pictures: the count starts again when the round comes or is let go', [E.picRoundDue(pr, 5), E.picRoundDue(pr, 6)], [false, true]);
+  check('pictures: waits for sentences and games, let go in a round, off when switched off', [
+    E.picRoundWhen(pr, 6, on), E.picRoundWhen(pr, 5, on), E.picRoundWhen(pr, 6, { on: true, sentences: true }), E.picRoundWhen(pr, 6, { on: true, busy: true }),
+    E.picRoundWhen(pr, 6, { on: true, blocked: true }), E.picRoundWhen(pr, 6, { on: true, sentences: true, blocked: true }), E.picRoundWhen(pr, 6, { on: false })],
+  ['go', '', 'wait', 'wait', 'skip', 'wait', '']);
+  check('pictures: fresh only after the gap', [E.picFresh({}, 'a', 10, 30), E.picFresh({ a: 5 }, 'a', 20, 30), E.picFresh({ a: 5 }, 'a', 35, 30), E.picFresh(null, 'a', 0, 30)], [true, false, true, true]);
+  const cands = [{ id: 1, f: 'cat' }, { id: 2, f: 'dog' }, { id: 3, f: 'cat' }, { id: 4, f: 'sun' }, { id: 5, f: 'car' }];
+  const ids = function (l) { return l.map(function (c) { return c.id; }); };
+  check('pictures: one per picture, the seen-lately left out, the never-seen first, then the longest ago',
+    [ids(E.picRoundPick(cands, {}, 100, 30, 3)), ids(E.picRoundPick(cands, { dog: 90, cat: 20, car: 10 }, 100, 30)), ids(E.picRoundPick(cands, { cat: 99, dog: 99, sun: 99, car: 99 }, 100, 30, 3))],
+    [[1, 2, 4], [4, 5, 1], []]);
+  check('pictures: a saved round is checked', [E.picRoundClean({ at: '4', seen: { a: 3, b: 'x', c: NaN } }), E.picRoundClean('x')], [{ at: 4, seen: { a: 3 } }, { at: 0, seen: {} }]);
+  // the card sequence as the game plays it: runs of 3, a picture round after each cycle, a sentence round now and then
+  let seed = 11;
+  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  const s = E.newState(), r = E.picRoundClean(null), seq = [];
+  let sentLeft = 0, last = '', right = 0;
+  for (let i = 0; i < 400 && seq.length < 160; i++) {
+    const when = E.picRoundWhen(r, s.runsDone, { on: true, sentences: sentLeft > 0 || last === 'S' });
+    if (when === 'go') { E.picRoundReset(r, s.runsDone); seq.push('P', 'P', 'P'); last = 'P'; continue; }
+    if (sentLeft > 0 || (right >= 7 && last !== 'P')) { if (!sentLeft) { sentLeft = 3; right = 0; } sentLeft--; seq.push('S'); last = 'S'; continue; }   // a sentence round of 3, not right after pictures
+    E.expandIfReady(s, WORDS, P, rng);
+    const n = E.pick(s, P, rng);
+    if (n.type === 'intro') { E.markShown(s, n.wordId, P); continue; }
+    const ok = rng() < 0.8;
+    if (ok) right++;
+    E.answer(s, n.wordId, n.dir, ok ? 'correct' : 'wrong', P);
+    seq.push(n.dir === 'd2e' ? 'g' : 'e'); last = n.dir;
+  }
+  const line = seq.join('');
+  console.log('picture rounds: sequence', line.slice(0, 90));
+  check('pictures: the first cycle is 3 one way, 3 the other, then 3 pictures', line.slice(0, 9), 'gggeeePPP');
+  check('pictures: never right after a sentence round, and no sentence right after pictures', [/SP/.test(line), /PS/.test(line)], [false, false]);
+  const between = line.split(/P+/).slice(1, -1).map(function (x) { return x.replace(/S/g, ''); });
+  check('pictures: between two rounds, a run each way (at least 6 cards)', between.length > 5 && between.every(function (x) { return x.length >= 6 && /g/.test(x) && /e/.test(x); }), true);
 })();
 
 // The note cards (rounds.js): a round is done when the friends made in it reach its goal; the game's own notes come before it, in turn.
