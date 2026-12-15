@@ -164,7 +164,7 @@
   // in the card flow (app.js next() takes them first, kwNote), never over a card: the next card waits for them.
   const notes = [];
   root.KW_NOTE = function (o) { notes.push(o); return true; };
-  root.KW_NOTE_NEXT = function () { return LOGIC.take(notes, roundNote); };
+  root.KW_NOTE_NEXT = function (noRound) { return LOGIC.take(notes, noRound ? function () { return null; } : roundNote); };   // noRound: a group round is on
   function roundNote() {   // the round reached its goal: its card, with the friends made
     if (!round || !Array.isArray(round.base)) return null;
     const list = gained();

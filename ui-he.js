@@ -135,7 +135,7 @@
     // previous card, adding words, adventures
     'Previous card · {a} of {b} back · ': 'כרטיס קודם · {a} מתוך {b} אחורה · ', ' older · ': ' ישן יותר · ', ' back to your card': ' חזרה לכרטיס', ' newer': ' חדש יותר',
     'Back to your card': 'חזרה לכרטיס', 'Newer': 'חדש יותר', 'In your words': 'במילים שלכם', 'Add to my words · A': 'להוסיף למילים שלי · A',
-    'Added · starts at {p}': 'נוספה · מתחילה ב־{p}', '{w} added to your words · starts at {p}': '{w} נוספה למילים שלכם · מתחילה ב־{p}',
+    'Added': 'נוספה', '{w} added to your words': '{w} נוספה למילים שלכם',
     '“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.': '„{w}” לא תופיע מעכשיו · אפשר להחזיר אותה ברשימת המילים (F2), בלשונית "מדולגות".',
     'Adventure · ': 'הרפתקה · ', ' · practice ': ' · תרגול ', 'Add to my words': 'להוסיף למילים שלי', 'Add to my words · F9': 'להוסיף למילים שלי · F9', 'Add to my words anyway': 'להוסיף בכל זאת',
     'Once more from memory: type the English meaning': 'עוד פעם מהזיכרון: הקלידו את הפירוש ב{N}',

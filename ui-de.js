@@ -139,7 +139,7 @@
     // previous card, adding words, adventures
     'Previous card · {a} of {b} back · ': 'Vorige Karte · {a} von {b} zurück · ', ' older · ': ' älter · ', ' back to your card': ' zurück zu deiner Karte', ' newer': ' neuer',
     'Back to your card': 'Zurück zu deiner Karte', 'Newer': 'Neuer', 'In your words': 'In deinen Wörtern', 'Add to my words · A': 'Zu meinen Wörtern · A',
-    'Added · starts at {p}': 'Dazu · startet bei {p}', '{w} added to your words · starts at {p}': '{w} ist jetzt in deinen Wörtern · startet bei {p}',
+    'Added': 'Dazu', '{w} added to your words': '{w} ist jetzt in deinen Wörtern',
     '“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.': '„{w}“ wird ab jetzt übersprungen · zurückholen in der Wortliste (F2), Tab Ignoriert.',
     'Adventure · ': 'Abenteuer · ', ' · practice ': ' · Übung ', 'Add to my words': 'Zu meinen Wörtern', 'Add to my words · F9': 'Zu meinen Wörtern · F9', 'Add to my words anyway': 'Trotzdem zu meinen Wörtern',
     'Once more from memory: type the English meaning': 'Nochmal aus dem Kopf: tippe die Bedeutung auf {N}',

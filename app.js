@@ -1119,7 +1119,7 @@
     if (g) {   // a group round: how close it is to its end, in a bar of its own under the card
       $('meters').hidden = true;
       $('gbName').textContent = T(g.title);
-      $('gbPct').textContent = pct(g.progress);
+      $('gbPct').textContent = '';   // the bar shows it; no number
       const gw = Math.round(100 * g.progress);
       clearTimeout(gbLast.t);
       const sparked = gbLast.id === g.id && g.progress > gbLast.p + 0.001 && gbSpark(gbLast.w, gw);   // a step forward: blue sparks fly into the bar
@@ -1940,6 +1940,10 @@
     const change = E.answer(data.state, id, 'e2d', grade, data.params, false, 1, 0);   // the card's own bookkeeping (when, how often)
     const set = LZ.first(E, data.state, data.lazy, id, 'e2d', grade, data.params, LZ.FIRST_TILES);   // and its confidence set once
     if (set !== null) change.after = set;
+    // a slip or more: its next German card is tiles again (up to 3 tile cards in all), until a clean one
+    const tries = data.lazy.tileTries || (data.lazy.tileTries = {});
+    tries[id] = (tries[id] || 0) + 1;
+    if ((lt.slips > 0 || skipped) && tries[id] < 3) data.lazy.first[id] = true; else delete tries[id];
     if (!starterOn()) LZ.counted(data.lazy);
     recordMomentum(grade === 'correct');
     save();
@@ -3725,7 +3729,7 @@
     setCard('is-group');
     $('label').textContent = T(info.kind === 'verb' ? 'Verb tenses' : 'Word group');
     $('prompt').textContent = T(info.title);
-    setSub(T('{s} · {p} known', { s: info.size, p: pct(info.progress) }));
+    setSub(T(info.size));
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -3789,7 +3793,7 @@
   // button + onGo (Enter), quiet + onQuiet (Esc; it may give a note to show in its place), wait (takes over going on), chime.
   let noteAt = 0;
   function noteCard() {
-    const o = window.KW_NOTE_NEXT ? window.KW_NOTE_NEXT() : null;
+    const o = window.KW_NOTE_NEXT ? window.KW_NOTE_NEXT(!!data.group) : null;   // in a group round: no round-end card (it comes after the group)
     if (!o) return false;
     save();
     slideCard();
@@ -6015,7 +6019,7 @@
     offerKey = key;
     box.textContent = '';
     box.appendChild(el('span', 'go-arrow', '↓'));
-    box.appendChild(el('span', 'go-name', T(offer.title) + ' · ' + pct(offer.progress)));
+    box.appendChild(el('span', 'go-name', T(offer.title)));
     const line = el('span', 'go-line');
     line.appendChild(document.createTextNode(T('Press ')));
     line.appendChild(el('kbd', '', '↓'));
@@ -6050,7 +6054,7 @@
     inner.textContent = '';
     const head = el('div', 'gp-head');
     head.appendChild(el('b', '', T(preview.title)));
-    head.appendChild(el('span', '', T('{s} · {p} done', { s: preview.size, p: pct(preview.progress) })));
+    head.appendChild(el('span', '', T(preview.size)));
     inner.appendChild(head);
     const grid = el('div', 'gp-grid');
     const add = function (n, icon, main, sub, v, g) {
@@ -6061,7 +6065,7 @@
       t.appendChild(el('b', g || '', main));
       t.appendChild(el('span', '', sub));
       c.appendChild(t);
-      c.appendChild(el('i', v >= groupTarget(preview.kind) ? 'ok' : '', pct(v)));
+      c.appendChild(el('i', v >= groupTarget(preview.kind) ? 'ok' : '', v >= groupTarget(preview.kind) ? '✓' : ''));   // no numbers: a tick when it is learned
       grid.appendChild(c);
     };
     if (preview.kind === 'verb') {
@@ -6257,10 +6261,10 @@
     renderStats();
     pastAdd(node);
     const b = node.querySelector('.past-add');
-    if (b) b.textContent = T('Added · starts at {p}', { p: pct(data.params.initialConfidence) });
+    if (b) b.textContent = T('Added');
     // the live card still asks for this word as an adventure: the game moves on from it
     if (current && current.adv && current.word && current.word.id === word.id) {
-      notice = T('{w} added to your words · starts at {p}', { w: E.display(word), p: pct(data.params.initialConfidence) });
+      notice = T('{w} added to your words', { w: E.display(word) });
       historyClose();
       next();
     }
@@ -6817,7 +6821,7 @@
     pair.appendChild(wordWithSound(word, ''));
     pair.appendChild(document.createTextNode(' — '));
     pair.appendChild(el('span', 'gold', meanings(word)));
-    notes.appendChild(el('div', '', !tries && right ? T('Added to your words in play · starts at {p}', { p: pct(data.params.knownConfidence) }) :
+    notes.appendChild(el('div', '', !tries && right ? T('Added to your words in play.') :
       T(a.retry ? 'Not added. It comes once more for practice.' : 'Not added to your words. It may come back another time.'))).id = 'advNote';
     if (over) notes.appendChild(el('div', '', a.summary)).id = 'advSum';
     if (!E.card(data.state, word.id, 'd2e')) {
@@ -6865,7 +6869,7 @@
     a.won++;
     a.retry = null;
     btn.disabled = true;
-    btn.textContent = T('Added · starts at {p}', { p: pct(data.params.initialConfidence) });
+    btn.textContent = T('Added');
     if (!a.queue.length) {
       a.summary = T(a.won === 1 ? 'Adventure over · {a} of {b} word joined.' : 'Adventure over · {a} of {b} words joined.', { a: a.won, b: a.total }) + advChain();
       const sum = $('advSum') || $('notes').insertBefore(el('div'), btn);
@@ -6885,7 +6889,7 @@
     if (!E.adopt(data.state, word.id, data.params.initialConfidence, !!word.fn)) return;
     a.won++;
     a.retry = null;
-    notice = (a.queue.length ? '' : T(a.won === 1 ? 'Adventure over · {a} of {b} word joined.' : 'Adventure over · {a} of {b} words joined.', { a: a.won, b: a.total }) + ' ') + T('{w} added to your words · starts at {p}', { w: E.display(word), p: pct(data.params.initialConfidence) });
+    notice = (a.queue.length ? '' : T(a.won === 1 ? 'Adventure over · {a} of {b} word joined.' : 'Adventure over · {a} of {b} words joined.', { a: a.won, b: a.total }) + ' ') + T('{w} added to your words', { w: E.display(word) });
     save();
     next();
   }

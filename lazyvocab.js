@@ -82,7 +82,7 @@
     return {
       lagoon: lagoon, checked: checked, gram: gram,
       list: Array.isArray(x.list) ? x.list.filter(function (id) { return typeof id === 'string'; }) : [],   // the words to play now (build)
-      seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR), lv: typeof x.lv === 'string' ? x.lv : '',
+      seen: obj(x.seen), from: obj(x.from), first: obj(x.first), firstR: obj(x.firstR), tileTries: obj(x.tileTries), lv: typeof x.lv === 'string' ? x.lv : '',
       n: +x.n || 0,                      // swipes ever (the clock of seen)
       bn: +x.bn || 0,                    // regular cards answered since the last bonus card
       due: x.due >= 1 ? +x.due : 10,     // cards until the next one (the first time: 10)
