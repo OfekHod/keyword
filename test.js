@@ -1659,6 +1659,16 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('sentence words to game words: a form, a plural, the word itself, a verb form unlike its base, unknown, not a longer word',
     [tw('höre', ['hören', 'nichts']), tw('Tage', ['verbringen', 'Tag', 'Meer']), tw('nichts', ['hören', 'nichts']), tw('weiß', ['wer', 'wissen']), tw('xyzq', ['hören']), E.tokenWord('sie', [{ id: 'sieben', de: 'sieben' }], {})],
     ['hören', 'Tag', 'nichts', 'wissen', null, null]);
+  // a heard ordering card's English tiles: punctuation off, contractions one tile, the first word small unless I or a name
+  check('English tiles: punctuation off, the first word small',
+    E.enTiles('Soon it will be too late.'), ['soon', 'it', 'will', 'be', 'too', 'late']);
+  check('English tiles: contractions and hyphens stay one tile, quotes and dashes go',
+    E.enTiles('"Don\'t worry – it\'s a well-known place," she said.'), ['don\'t', 'worry', 'it\'s', 'a', 'well-known', 'place', 'she', 'said']);
+  check('English tiles: I and a name keep their capital; nothing: none',
+    [E.enTiles("I'm tired."), E.enTiles('I am here!'), E.enTiles('Anna is at home.', { Anna: true }), E.enTiles('Where is Tom?', { Tom: true }), E.enTiles(''), E.enTiles('...')],
+    [["I'm", 'tired'], ['I', 'am', 'here'], ['Anna', 'is', 'at', 'home'], ['where', 'is', 'Tom'], [], []]);
+  check('English tiles: a time keeps its colon, a question mark and three dots go',
+    E.enTiles('Is it 3:30 already...?'), ['is', 'it', '3:30', 'already']);
 })();
 
 // English for Hebrew speakers (eh-words.js): the Hebrew course turned around; its sentences, its Hebrew interface.
