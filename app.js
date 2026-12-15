@@ -1605,7 +1605,7 @@
     $('umlauts').hidden = (ML === 'de' ? german : !german) || HE || MHE || (ONE && COARSE);   // the umlauts: for the German side
     input.value = '';
     $('copyMsg').textContent = '';
-    input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
+    input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/ to practice, or press Enter$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
     input.lang = german ? FLC : ML;
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FLC) : ML + (MHE ? ' rtl' : ''));
     $('gkb').classList.toggle('en-typing', ML !== 'en' ? german : !german);   // the umlaut and article keys fade while English is typed
@@ -3220,6 +3220,7 @@
   window.kwVerb = function () { return { group: data.group, verbs: data.verbs, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; verbConf(v); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
+  window.kwWordGo = function (id, dir) { const w = byId[id]; if (!w) return false; E.adopt(data.state, id, data.params.initialConfidence, !!w.fn); data.state.shown[id] = true; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showQuestion(w, dir || 'e2d'); return true; };   // for tests: a word card now
   window.kwSentGo = function (kind, i) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwTenseCard = function (v, p) {   // for tests: the tense chooser of a verb's part (the first verb with tenses if none is named)
@@ -6413,9 +6414,23 @@
   function startCopy() {
     mode = 'copy';
     $('card').classList.add('copying');
+    requestAnimationFrame(fitCopy);
     const toGerman = current.dir === 'e2d';
     showAnswerBox(toGerman, current.write ? (current.again ? 'Type it once more in GERMAN · or Enter to go on' : 'Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
     goLabel(!current.write ? 'try the card again' : drill && current.word && drill.id === current.word.id ? (drill.write ? 'write it again' : 'practice the other way') : 'next');
+  }
+
+  // In the copy box the answer must be in sight. A long question (a word with
+  // many meanings) would push it out of a phone's card: the question gets
+  // smaller, then shorter, until the green word fits.
+  function fitCopy() {
+    const card = $('card'), fb = $('feedback'), row = $('correctRow');
+    card.classList.remove('fit1', 'fit2', 'fit3');
+    if (mode !== 'copy' || current.gram || (current.write && !current.again) || fb.hidden || row.hidden || !row.textContent) return;
+    // (after a German → English card the word to type is the question itself: nothing to do)
+    const inSight = function () { const f = fb.getBoundingClientRect(), r = row.getBoundingClientRect(); return r.height > 0 && r.top >= f.top - 1 && r.bottom <= f.bottom + 1; };
+    ['fit1', 'fit2', 'fit3'].some(function (k) { if (inSight()) return true; card.classList.add(k); return false; });
+    if (!inSight()) fb.scrollTop += row.getBoundingClientRect().top - fb.getBoundingClientRect().top;   // still too tight: the notes scroll, the green word stays at the top
   }
 
   // A copy of a word that is on screen: article, capitals and umlauts all right.

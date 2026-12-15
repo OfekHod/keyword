@@ -88,7 +88,7 @@
     'Only the letters of this word are lit now': 'עכשיו דולקות רק האותיות של המילה', 'Guiding you letter by letter': 'אני מוביל אתכם אות אחרי אות',
     'Type it once more in GERMAN · or Enter to go on': 'הקלידו שוב ב{L} · או Enter להמשך', 'Type it once more in GERMAN': 'הקלידו שוב ב{L}',
     'Now type it in GERMAN · or Enter to go on': 'עכשיו הקלידו ב{L} · או Enter להמשך',
-    'Type the green word to practice, or press Enter': 'הקלידו את המילה הירוקה או Enter', 'Type the green word to practice, or press Continue': 'הקלידו את המילה הירוקה או המשך',
+    'Type the green word to practice, or press Enter': 'הקלידו את המילה הירוקה או Enter', 'Type the green word to practice, or press Continue': 'הקלידו את המילה הירוקה או המשך', 'Type the green word': 'הקלידו את המילה הירוקה', 'Type the meaning': 'הקלידו את הפירוש',
     'Type the meaning to practice, or press Enter': 'הקלידו את הפירוש לתרגול, או Enter', 'Type the meaning to practice, or press Continue': 'הקלידו את הפירוש לתרגול, או המשך',
     'Not the meaning yet. It is written above in gold. Or press {k} again to skip.': 'זה עוד לא הפירוש. הוא כתוב למעלה בזהב. או לחצו שוב {k} כדי לדלג.',
     'Not identical yet. Compare it with the word above: article, capitals and umlauts, or press {k} again to skip.': 'עוד לא זהה. השוו למילה למעלה, או לחצו שוב {k} כדי לדלג.',

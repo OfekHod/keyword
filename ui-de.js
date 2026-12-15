@@ -92,7 +92,7 @@
     'Only the letters of this word are lit now': 'Jetzt leuchten nur die Buchstaben dieses Wortes', 'Guiding you letter by letter': 'Ich führe dich Buchstabe für Buchstabe',
     'Type it once more in GERMAN · or Enter to go on': 'Tipp es nochmal auf {LU} · oder Enter für weiter', 'Type it once more in GERMAN': 'Tipp es nochmal auf {LU}',
     'Now type it in GERMAN · or Enter to go on': 'Jetzt auf {LU} tippen · oder Enter für weiter',
-    'Type the green word to practice, or press Enter': 'Grünes Wort abtippen oder Enter', 'Type the green word to practice, or press Continue': 'Grünes Wort abtippen oder Weiter',
+    'Type the green word to practice, or press Enter': 'Grünes Wort abtippen oder Enter', 'Type the green word': 'Grünes Wort abtippen', 'Type the meaning': 'Tippe die Bedeutung', 'Type the green word to practice, or press Continue': 'Grünes Wort abtippen oder Weiter',
     'Type the meaning to practice, or press Enter': 'Tippe die Bedeutung zum Üben oder drück Enter', 'Type the meaning to practice, or press Continue': 'Tippe die Bedeutung zum Üben oder drück Weiter',
     'Not the meaning yet. It is written above in gold. Or press {k} again to skip.': 'Noch nicht die Bedeutung. Sie steht oben in Gold. Oder drück nochmal {k} zum Überspringen.',
     'Not identical yet. Compare it with the word above: article, capitals and umlauts, or press {k} again to skip.': 'Noch nicht gleich. Vergleich es mit dem Wort oben: Artikel, Großschreibung und Umlaute, oder drück nochmal {k} zum Überspringen.',
