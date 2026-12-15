@@ -2415,7 +2415,7 @@
     if (!it.verb) return sentDe(it.de);
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
-  let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
+  let sentTalking = 0, ordSay = Promise.resolve();   // a sentence being said: a word placed meanwhile does not cut it off
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
@@ -2581,14 +2581,15 @@
     if (s.placed.length === s.items.length) { orderCheck(); glide(); orderDoneKeys(); return; }
     glide();
     kfSync();
-    if (!data.muted && !window.KW_QUIET && !sentTalking) { tick(); tokenSay(it.text); } else tick();   // the sentence still being said goes on
+    // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on
+    if (!data.muted && !window.KW_QUIET && !sentTalking) { tick(); const cur = current, t = it.text; ordSay = ordSay.then(function () { return current === cur && !sentTalking ? tokenSay(t) : null; }); } else tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
     const s = current && current.sort;
     if (!s || s.checked) return;
     s.miss++;
     it.node.classList.remove('sel');
-    nope();
+    fx.keep = true; try { nope(); } finally { fx.keep = false; }   // a wrong word does not cut off the words being said
     if (later) setTimeout(function () { shake(it.node); }, later); else shake(it.node);
     const line = s.places[0].node;
     line.classList.remove('no'); void line.offsetWidth; line.classList.add('no');
@@ -8361,9 +8362,10 @@
       return goals.some(function (t) { return Array.from(t.toLowerCase())[at] === TO_UMLAUT[low]; });
     }
     if (low === 'ss') return eszettFits(v.slice(0, i));
-    const before = i > 0 ? v[i - 1].toLowerCase() : '';
+    const whole = prefix + v.slice(0, i + 2), j = Array.from(prefix).length + i;   // the hint written before the box counts too ("beq" + "ue")
+    const before = j > 0 ? Array.from(whole)[j - 1].toLowerCase() : '';
     if (low === 'ue' && (before === 'a' || before === 'e' || before === 'q')) return false; // Frauen, teuer, bequem
-    return !literalPrefixes()[v.slice(0, i + 2).toLowerCase().split(' ').pop()];
+    return !literalPrefixes()[whole.toLowerCase().split(' ').pop()];
   }
 
   // Goes over the whole box and changes every pair that qualifies, wherever
