@@ -2231,11 +2231,17 @@
       b.type = 'button';
       it.node = b;
       sortDrag(b, it);
+      b.addEventListener('click', function () {   // the sentence done: a word tapped shows its meaning
+        const s = current && current.sort;
+        if (mode !== 'sorted' || !s || !s.checked || s.items !== items || !it.placed) return;
+        if (COARSE) ordTip(it); else kfRing(b);
+      });
       tiles.appendChild(b);
     });
     box.hidden = false;
     document.body.classList.add('sorting');
     lineHold(line, words);
+    kfHint(box);
     // the tile area keeps room for the verdict that takes its place at the end (the longest one it can be)
     const probe = el('div', 'sub ss-verdict ord-said bad');
     probe.appendChild(el('span', 'ss-v', '✓ Also possible · 9 slips, but this sentence says:'));
@@ -2263,9 +2269,10 @@
     const got = s.placed.map(function (x) { return x.text; }).concat(it.text), n = got.length;
     return s.orders.some(function (o) { for (let k = 0; k < n; k++) if (o[k] !== got[k]) return false; return true; });
   }
-  function orderPlace(it) {
+  function orderPlace(it, from) {
     const s = current && current.sort;
     if (!s || !s.order || it.placed || s.checked) return;
+    const glide = glideFrom($('verbSort'), it.node, from);   // it glides into its place (and any tile that moves with it)
     it.placed = true;
     it.node.classList.remove('sel');
     tileOut(it.node);
@@ -2274,7 +2281,9 @@
     const line = s.places[0].node;
     line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');   // the green flash of a right drop
     setTimeout(function () { line.classList.remove('got'); }, 400);
-    if (s.placed.length === s.items.length) { orderCheck(); return; }
+    if (s.placed.length === s.items.length) { orderCheck(); glide(); orderDoneKeys(); return; }
+    glide();
+    kfSync();
     if (!data.muted && !window.KW_QUIET) { tick(); tokenSay(it.text); } else tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
@@ -2296,6 +2305,13 @@
     return false;
   }
   function orderTap(it) { orderTry(it); }
+  // done: on a computer the ring goes to the sentence's first word, with its meaning (Tab: the next word)
+  function orderDoneKeys() {
+    const s = current && current.sort;
+    if (!s || !s.checked) return;
+    if (COARSE) { kfRing(null); return; }
+    kfRing(s.placed[0] && s.placed[0].node);
+  }
   // Enter on an ordering card: the next word is put in for you (a slip)
   function orderHint() {
     const s = current && current.sort;
@@ -3516,6 +3532,127 @@
     t.kwSlot = slot;
     p.replaceChild(slot, t);
   }
+  // Tiles glide to their new places (FLIP): glideFrom() takes where the board's tiles are before a change; the function it
+  // gives, called after it, lets each tile that moved glide from there (a soft 0.3 s, transform only). `from`: where the moved
+  // tile really starts (the dragged copy under the finger).
+  function glideFrom(box, moved, from) {
+    if (!box || !document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return function () {};
+    const nodes = Array.prototype.slice.call(box.querySelectorAll('.vs-tile'));
+    const first = nodes.map(function (n) { return n === moved && from ? from : n.getBoundingClientRect(); });
+    return function () {
+      nodes.forEach(function (n, k) {
+        const a = first[k], b = n.isConnected && n.getBoundingClientRect();
+        if (!b || !b.width || !b.height || !a.width) return;
+        const dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
+        const sx = Math.max(0.3, Math.min(3, a.width / b.width)), sy = Math.max(0.3, Math.min(3, a.height / b.height));   // it starts the size it was
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.03 && Math.abs(sy - 1) < 0.03) return;
+        const main = n === moved, bin = n.closest('.vs-bin');
+        if (window.kwGlideLog) window.kwGlideLog.push(n.textContent + ' ' + Math.round(dx) + ',' + Math.round(dy) + ' x' + sx.toFixed(2) + '/' + sy.toFixed(2));   // for tests
+        if (main) { n.style.position = 'relative'; n.style.zIndex = '5'; }   // over the tiles it passes
+        if (bin) bin.style.overflow = 'visible';   // not cut off by its box on the way in
+        const an = n.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' }, { transform: 'none' }],
+          { duration: main ? 300 : 260, easing: 'cubic-bezier(.25, .8, .3, 1)' });
+        an.onfinish = an.oncancel = function () { if (main) { n.style.position = ''; n.style.zIndex = ''; } if (bin) bin.style.overflow = ''; };
+      });
+    };
+  }
+  // Keys on a board (a computer): Tab rings the next tile, Shift+Tab the one before (round and round); Enter tries the
+  // ringed tile as a tap would. No tile ringed: Enter does what it always did. A finished ordering card: Tab goes through
+  // the sentence's words, each with its meaning, and Enter goes on.
+  let kfTile = null;
+  function kfTiles() {
+    const box = $('verbSort'), s = current && current.sort;
+    if (box.hidden) return [];
+    if (mode === 'sorted' && s && s.order && s.checked) return s.placed.map(function (x) { return x.node; });
+    if (!((mode === 'sort' && s) || (mode === 'tiles' && current && current.ss))) return [];
+    return Array.prototype.filter.call(box.querySelectorAll('.vs-tiles .vs-tile'), function (t) { return !t.disabled; });
+  }
+  function kfRing(t) {
+    if (kfTile && kfTile !== t) kfTile.classList.remove('kf');
+    kfTile = t || null;
+    if (!t) return;
+    t.classList.add('kf');
+    const s = current && current.sort;
+    if (s && s.order && s.checked) ordTip(s.placed.find(function (x) { return x.node === t; }));
+  }
+  // the ringed tile went to its place: the ring goes on to the next tile after the place it left (or the first one left)
+  function kfSync() {
+    if (!kfTile) return;
+    const list = kfTiles();
+    if (list.indexOf(kfTile) >= 0) return;
+    const slot = kfTile.kwSlot;
+    if (slot && slot.parentNode) for (let n = slot.nextElementSibling; n; n = n.nextElementSibling) if (list.indexOf(n) >= 0) return kfRing(n);
+    kfRing(list[0] || null);
+  }
+  function kfKey(e) {
+    if ((e.key !== 'Tab' && e.key !== 'Enter') || e.ctrlKey || e.altKey || e.metaKey || anyDialogOpen()) return false;
+    const list = kfTiles();
+    if (!list.length) return false;
+    if (e.key === 'Tab') {
+      e.preventDefault();   // the focus stays on the board
+      const k = list.indexOf(kfTile), n = list.length;
+      kfRing(list[k < 0 ? (e.shiftKey ? n - 1 : 0) : (k + (e.shiftKey ? n - 1 : 1)) % n]);
+      kfHintDone();
+      return true;
+    }
+    if (mode === 'sorted' || list.indexOf(kfTile) < 0) return false;   // done, or nothing ringed: Enter as always
+    e.preventDefault();
+    if (!e.repeat) { if (kfTile.kwTry) kfTile.kwTry(); else kfTile.click(); kfSync(); }
+    return true;
+  }
+  // "Tab · Enter", once, on a computer: on the first board that can be played with them
+  function kfHint(box) {
+    if (COARSE || data.kfHint) return;
+    data.kfHint = true;
+    save();
+    const h = el('div', 'kf-hint', T('Tab · Enter'));
+    h.title = T('Tab: the next word · Enter: put it in');
+    box.appendChild(h);
+  }
+  function kfHintDone() { const h = document.querySelector('#verbSort .kf-hint'); if (h) h.classList.add('gone'); }
+  // A finished ordering card: a word tapped (or ringed) shows its meaning in a small bubble under it
+  let ordAll = null;
+  const ORD_ART = { der: 'the', die: 'the', das: 'the', den: 'the', dem: 'the', des: 'the', ein: 'a', eine: 'a', einen: 'a', einem: 'a', einer: 'a', eines: 'a' };
+  function ordMeaning(s, it) {
+    if (!it) return null;
+    if (it.mean !== undefined) return it.mean;
+    if (!ordAll || ordAll.src !== WORDS) {   // every word, then every verb's present forms (ist → sein)
+      ordAll = { src: WORDS, map: {} };
+      WORDS.forEach(function (w) { const k = lo(w.de); if (!(k in ordAll.map)) ordAll.map[k] = w.id; });
+      Object.keys(VERBS).forEach(function (id) {
+        const f = byId[id] && verbForms(id);
+        if (f) f.slice(0, 6).forEach(function (x) { const k = lo(String(x).split(' ')[0]); if (!(k in ordAll.map)) ordAll.map[k] = id; });
+      });
+    }
+    if (FL === 'de' && ORD_ART[lo(it.text)]) return (it.mean = { en: ORD_ART[lo(it.text)], base: '' });   // der, eine: no word of their own in the game
+    const ids = (current.sent && current.sent.ids) || [];
+    const cands = ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, de: byId[id].de, forms: verbForms(id) || [] }; });
+    const id = E.tokenWord(it.text, cands, ordAll.map, lo), w = id && byId[id];
+    if (!w || !w.en || !w.en.length) return (it.mean = null);
+    const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(Boolean);
+    const base = lo(w.de) !== lo(it.text) ? E.display(w) : '';   // a form of it: its base too (höre: hören)
+    return (it.mean = m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 22 ? m[0] + ', ' + m[1] : m[0], base: base } : null);
+  }
+  function ordTip(it) {
+    const s = current && current.sort;
+    if (!s || !s.order || !s.checked) return;
+    const line = s.places[0].node;
+    let tip = line.querySelector('.ord-tip');
+    s.placed.forEach(function (x) { x.node.classList.toggle('tipped', x === it); });
+    const m = ordMeaning(s, it);
+    if (!m) { if (tip) tip.remove(); return; }
+    if (!tip) { tip = el('div', 'ord-tip'); line.appendChild(tip); }
+    tip.textContent = '';
+    if (m.base) tip.appendChild(el('span', 'ord-tip-base', m.base));
+    tip.appendChild(el('span', 'ord-tip-en', m.en));
+    // under its word (positions in the line, not on screen: a word still gliding has its place already), inside the line
+    const t = it.node, W = line.clientWidth, w = Math.min(tip.offsetWidth, W);
+    let x = t.offsetLeft + t.offsetWidth / 2 - w / 2;
+    x = Math.max(0, Math.min(W - w, x));
+    tip.style.left = x + 'px';
+    tip.style.top = (t.offsetTop + t.offsetHeight + 6) + 'px';
+    tip.style.setProperty('--ar', (t.offsetLeft + t.offsetWidth / 2 - x) + 'px');   // its little arrow points at the word
+  }
   function tileBack(t, tiles) {   // back to its own slot
     const slot = t.kwSlot;
     t.kwSlot = null;
@@ -3615,10 +3752,10 @@
     if (s.pick) it.node.classList.add('sel');
   }
   function sortFits(it, pl) { if (pl.line) return !it.placed; return pl.many ? it.ok.indexOf(pl.key) >= 0 : pl.key === it.text && !pl.taken; }
-  function sortPlace(it, pl, shakeLater) {
+  function sortPlace(it, pl, shakeLater, from) {
     const s = current && current.sort;
     if (!s || it.done) return;
-    const ok = sortFits(it, pl);
+    const ok = sortFits(it, pl), start = from || it.node.getBoundingClientRect(), glide = ok ? glideFrom($('verbSort'), it.node, from) : null;
     it.node.classList.remove('sel');
     s.pick = null;
     if (!ok) {
@@ -3644,7 +3781,7 @@
       twin.classList.add('twin');
       twin.style.visibility = 'hidden';
       other.node.querySelector('.vs-in').appendChild(twin);
-      const a = it.node.getBoundingClientRect(), b = twin.getBoundingClientRect();
+      const a = start, b = twin.getBoundingClientRect();   // from where the tile was
       if (!document.body.animate) { twin.style.visibility = ''; return; }
       const fly = it.node.cloneNode(true);
       fly.style.cssText = 'position:fixed;margin:0;z-index:70;pointer-events:none;left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;';
@@ -3653,6 +3790,8 @@
         { duration: 500, easing: 'cubic-bezier(.3, .7, .25, 1)', fill: 'forwards' });
       setTimeout(function () { fly.remove(); twin.style.visibility = ''; }, 510);
     });
+    glide();   // the tile glides into its box, from where it was
+    kfSync();
     // each word in its place is said at once (a light tick with it); without the voice, the sound of a right answer
     const voice = !data.muted && !window.KW_QUIET;
     if (--s.left) { if (voice) { tick(); dropSay(it, s); } else chime(); return; }
@@ -3714,6 +3853,11 @@
   // Drag a form onto its place (mouse or finger); a short tap only picks it.
   function sortDrag(t, it) {
     let start = null, ghost = null;
+    t.kwTry = function () {   // Enter on the ringed tile: as a tap
+      if (it.done || it.placed || mode !== 'sort' || !current || !current.sort) return;
+      current.sort.frozen = true;
+      if (current.sort.order) orderTap(it); else sortPick(it);
+    };
     t.addEventListener('pointerdown', function (e) {
       if (it.done || mode !== 'sort') return;
       if (current && current.sort) current.sort.frozen = true;   // played: the board holds still from now on
@@ -3746,9 +3890,9 @@
       document.querySelectorAll('.vs-bin.over').forEach(function (b) { b.classList.remove('over'); });
       const under = document.elementFromPoint(e.clientX, e.clientY), bin = under && under.closest && under.closest('.vs-bin');
       const pl = bin && current && current.sort && current.sort.places[+bin.dataset.k];
-      const order = current && current.sort && current.sort.order;
-      if (order && orderFits(it)) { was.remove(); t.classList.remove('lifted'); orderPlace(it); return; }   // an ordering card: let go anywhere means "my next word"
-      if (!order && pl && sortFits(it, pl)) { was.remove(); t.classList.remove('lifted'); sortPlace(it, pl); return; }
+      const order = current && current.sort && current.sort.order, gr = was.getBoundingClientRect();   // a right drop glides on from the copy under the finger
+      if (order && orderFits(it)) { was.remove(); t.classList.remove('lifted'); orderPlace(it, gr); return; }   // an ordering card: let go anywhere means "my next word"
+      if (!order && pl && sortFits(it, pl)) { was.remove(); t.classList.remove('lifted'); sortPlace(it, pl, 0, gr); return; }
       // not here: the tile glides back to its place (0.3 s), and then shakes its head
       if (order) orderMiss(it, 300);
       else if (pl) sortPlace(it, pl, 300);
@@ -3870,6 +4014,8 @@
       it.node = t;
       sortDrag(t, it);
       t.addEventListener('click', function () { if (!it.done) say(it.w); });
+      const tap = t.kwTry;
+      t.kwTry = function () { tap(); if (!it.done) say(it.w); };   // Enter: picked and said, as a tap
       tiles.appendChild(t);
     });
     box.hidden = false;
@@ -4345,9 +4491,12 @@
           setTimeout(function () { line.classList.remove('no'); }, 450);
           return;
         }
+        const glide = glideFrom(box, b);   // it glides into its place
         picked.push(b);
         tileOut(b);
         line.appendChild(b);
+        glide();
+        kfSync();
         line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');
         setTimeout(function () { line.classList.remove('got'); }, 400);
         if (picked.length < words.length) { tokenSay(w); return; }   // each word as it is placed; the whole sentence when the line is full
@@ -4373,6 +4522,7 @@
     box.hidden = false;
     document.body.classList.add('sorting');
     lineHold(line, words);
+    kfHint(box);
     goLabel('skip');
     goSync();
   }
@@ -7451,6 +7601,7 @@
       else if (!anyDialogOpen()) { openWords('class'); $('classText').focus(); }
       return;
     }
+    if (kfKey(e)) return;   // a board's tiles: Tab rings one, Enter tries it (before the Enter of the card)
     // Left arrow: the hint. While text is being edited the key still moves the caret.
     if (mode === 'article' && !anyDialogOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const pick = (ES ? { '1': 'el', '2': 'la' } : EL ? { '1': 'ο', '2': 'η', '3': 'το' } : { '1': 'der', '2': 'die', '3': 'das' })[e.key];

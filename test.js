@@ -1487,6 +1487,18 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   E.setClock(null);
 })();
 
+// An ordering card done: each word of the sentence finds the game's word for its meaning (höre → hören, Tage → Tag).
+(function () {
+  const WS = require('./words.js'), VB = require('./verbs.js').VERBS, all = {};
+  const list = Array.isArray(WS) ? WS : (WS.WORDS || global.WORDS || []);
+  list.forEach(function (w) { const k = w.de.toLowerCase(); if (!(k in all)) all[k] = w.id; });
+  const cands = function (ids) { return ids.map(function (id) { const f = VB[id]; return { id: id, de: id, forms: f ? [].concat(f[0], f[1], f[2]) : [] }; }); };
+  const tw = function (tok, ids) { return E.tokenWord(tok, cands(ids), all); };
+  check('sentence words to game words: a form, a plural, the word itself, a verb form unlike its base, unknown, not a longer word',
+    [tw('höre', ['hören', 'nichts']), tw('Tage', ['verbringen', 'Tag', 'Meer']), tw('nichts', ['hören', 'nichts']), tw('weiß', ['wer', 'wissen']), tw('xyzq', ['hören']), E.tokenWord('sie', [{ id: 'sieben', de: 'sieben' }], {})],
+    ['hören', 'Tag', 'nichts', 'wissen', null, null]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 
