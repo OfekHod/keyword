@@ -1127,6 +1127,32 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     return [Math.round(v * 100), Math.round(E.card(st, 'Hund', dir).c * 100), again];
   };
   check('first regular cards of a word from the lagoon: 85 / 40 / 10 each way, once', [first('correct', 'e2d'), first('almost', 'e2d'), first('wrong', 'd2e')], [[85, 85, null], [40, 40, null], [10, 10, null]]);
+  // the letter tiles card (its first English → German card): no slip 60%, one or two 40%, three or more or skipped 10%; set once, the owed flag cleared
+  const tilesSet = function (slips, skipped) {
+    const st = E.newState(), z = LZ.clean();
+    E.adopt(st, 'Hund', 0.5, false); z.first.Hund = true; z.firstR.Hund = true;
+    const v = LZ.first(E, st, z, 'Hund', 'e2d', LZ.tilesGrade(slips, skipped), D, LZ.FIRST_TILES);
+    return [Math.round(v * 100), !!z.first.Hund, !!z.firstR.Hund, LZ.first(E, st, z, 'Hund', 'e2d', 'correct', D, LZ.FIRST_TILES)];
+  };
+  check('letter tiles card: slips → grade', [0, 1, 2, 3, 7].map(function (n) { return LZ.tilesGrade(n, false); }).concat(LZ.tilesGrade(0, true)), ['correct', 'almost', 'almost', 'wrong', 'wrong', 'wrong']);
+  check('letter tiles card: sets English → German once (60 / 40 / 40 / 10 / 10 skipped), its owed flag cleared, the other way still owed',
+    [tilesSet(0), tilesSet(1), tilesSet(2), tilesSet(3), tilesSet(0, true)], [[60, false, true, null], [40, false, true, null], [40, false, true, null], [10, false, true, null], [10, false, true, null]]);
+  const plan = function (t) { const p = LZ.tilesPlan(t); return [p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join(''), p.tiles.length, p.cells.filter(function (c) { return c.fixed && !c.pre; }).map(function (c) { return c.ch; }).join('')]; };
+  check('letter tiles card: a long word (> 12 letters) has its first letters written, 10 tiles left; spaces and hyphens fixed',
+    [plan('Zelt'), plan('Kühlschrank'), plan('Sehenswürdigkeit'), plan('Geschirrspülmaschine'), plan('spazieren gehen'), plan('U-Bahn'), plan('מברשת שיניים')],
+    [['', 4, ''], ['', 11, ''], ['Sehens', 10, ''], ['Geschirrsp', 10, ''], ['spaz', 10, ' '], ['', 5, '-'], ['', 11, ' ']]);
+  let solved = [];
+  ['Hund', 'Zelt', 'Apfel', 'Fahrrad', 'Kühlschrank', 'Sehenswürdigkeit', 'ein bisschen', 'מברשת שיניים', 'student', 'Ei', 'Tee', 'Kaffee'].forEach(function (t) {
+    for (let k = 0; k < 300; k++) {
+      let r = k / 300;   // a few of the random numbers that leave a list as it was (always the last place), and plain random ones
+      const rng = k % 3 === 0 ? function () { return 0.999; } : k % 3 === 1 ? function () { r = (r * 9301 + 0.49297) % 1; return r; } : Math.random;
+      const p = LZ.tilesPlan(t, rng), want = p.cells.filter(function (c) { return !c.fixed; }).map(function (c) { return c.ch; });
+      if (p.tiles.slice().sort().join('') !== want.slice().sort().join('')) solved.push(t + ': other letters');
+      if (want.length >= 3 && new Set(want).size > 1 && p.tiles.join('') === want.join('')) solved.push(t + ': already in order');
+    }
+  });
+  check('letter tiles card: the tiles are the word\'s letters, shuffled, never already in order (3 or more)', solved.filter(function (x, i, a) { return a.indexOf(x) === i; }), []);
+  check('letter tiles card: a word of one letter repeated cannot be shuffled (kept as it is)', LZ.tilesPlan('aaa').tiles.join(''), 'aaa');
   // the player's own words: only the MEANING side (d2e, as it is now) decides; below familiarAt (25%) they join, for good
   const ss = E.newState(), zs = LZ.clean();
   E.adopt(ss, 'Hund', 0.1, false); E.adopt(ss, 'Katze', 0.7, false); E.adopt(ss, 'Apfel', 0.7, false);

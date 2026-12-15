@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261215214536';
+window.KW_V = '20261215215346';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -454,6 +454,32 @@ window.KW_V = '20261215214536';
   body.phone .verb-sort .vs-bin.ord-line.ok { gap: 5px; min-height: 0; padding: 4px 2px 6px; }
   body.phone .ord-line.ok .vs-tile { font-size: 14px; padding: 3px 7px; box-shadow: none; }
   @media (max-height: 600px) { body.phone .card.is-order .ss-right { font-size: 16px; } body.phone .card.is-order .sub.ss-verdict .ss-en { font-size: 14px; } }
+  /* a letter tiles card (the first English → German card of a word from the lagoon): the word's cells, its letters as tiles */
+  .word-icon.lt-pic { object-fit: cover; border-radius: 14px; }
+  .lt-word { --lt: 36px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; padding: 6px 0 4px; min-height: calc(var(--lt) * 1.2); }
+  .lt-word.no { animation: kwBinNo .42s ease; }
+  .lt-art { font-size: calc(var(--lt) * .62); font-weight: 650; margin: 0 6px; align-self: center; }
+  .lt-grp { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .lt-cell { box-sizing: border-box; width: var(--lt); height: calc(var(--lt) * 1.2); display: inline-flex; align-items: center; justify-content: center;
+    font-size: calc(var(--lt) * .62); font-weight: 650; line-height: 1; border-radius: 8px; }
+  .lt-slot { border: 0; border-bottom: 2.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 4px; background: color-mix(in srgb, var(--accent) 5%, transparent); transition: background .25s, border-color .25s; }
+  .lt-fix { color: var(--ink); opacity: .85; }
+  .lt-fix.g-der, .lt-fix.g-die, .lt-fix.g-das { opacity: 1; }
+  .lt-slot.lt-got { background: none; border-bottom-color: transparent; }
+  .lt-fix.lt-pre { border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, var(--card)); }   /* a long word's first letters, written already */
+  .lt-tiles { justify-content: center; gap: 8px; margin-top: 6px; }
+  .lt-tiles .vs-tile, body.phone .lt-tiles .vs-tile { width: 46px; height: 50px; padding: 0; font-size: 23px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .lt-tiles .vs-slot { width: 46px; height: 50px; }
+  .lt-cell .vs-tile.lt-in, body.phone .lt-cell .vs-tile.lt-in { width: 100%; height: 100%; padding: 0; font-size: inherit; font-weight: inherit; color: inherit; border-radius: 6px;
+    background: color-mix(in srgb, var(--good) 10%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--good) 55%, var(--line)); box-shadow: none; cursor: default; }
+  .lt-word.ok .lt-cell { color: var(--good); }
+  .lt-word.ok .lt-art { color: var(--good); }
+  .lt-word.ok .vs-tile.lt-in { border-color: var(--good); }
+  .lt-word.bad .vs-tile.lt-in { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--card)); }
+  .sub.lt-said.ok { color: var(--good); font-weight: 650; }
+  body.phone .lt-tiles { gap: 7px; }
+  body.phone .lt-tiles .vs-tile, body.phone .lt-tiles .vs-slot { width: 42px; height: 46px; font-size: 21px; }
+  @media (max-width: 340px) { body.phone .lt-tiles .vs-tile, body.phone .lt-tiles .vs-slot { width: 38px; height: 42px; font-size: 19px; } body.phone .lt-tiles { gap: 6px; } }
   body.phone .vs-bins.people { grid-template-columns: repeat(3, 1fr); }
   .vs-bins.two, body.phone .vs-bins.people.four { grid-template-columns: repeat(2, 1fr); }
   /* A phone with round screen corners (it has a home-bar strip): the outer keys of the bottom row follow the curve */
@@ -1030,55 +1056,55 @@ window.KW_V = '20261215214536';
   </div>
 </dialog>
 
-<script src="ui-de.js?v=20261215214536"></script>
-<script src="ui-he.js?v=20261215214536"></script>
-<script src="words.js?v=20261215214536"></script>
-<script src="a1.js?v=20261215214536"></script>
-<script src="a2.js?v=20261215214536"></script>
-<script src="icons.js?v=20261215214536"></script>
-<script src="audio.js?v=20261215214536"></script>
-<script src="audio-en.js?v=20261215214536"></script>
-<script src="sentences.js?v=20261215214536"></script>
-<script src="grammar.js?v=20261215214536"></script>
-<script src="groups.js?v=20261215214536"></script>
-<script src="verbs.js?v=20261215214536"></script>
-<script src="engine.js?v=20261215214536"></script>
-<script src="lazyvocab.js?v=20261215214536"></script>
-<script src="lazygram.js?v=20261215214536"></script>
-<script src="hebrew.js?v=20261215214536"></script>
-<script src="he-points.js?v=20261215214536"></script>
-<script src="he-words.js?v=20261215214536"></script>
-<script src="he-groups.js?v=20261215214536"></script><script src="he-verbs.js?v=20261215214536"></script>
-<script src="audio-he.js?v=20261215214536"></script>
-<script src="es-words.js?v=20261215214536"></script>
-<script src="es-groups.js?v=20261215214536"></script><script src="es-verbs.js?v=20261215214536"></script>
-<script src="audio-es.js?v=20261215214536"></script>
-<script src="el-words.js?v=20261215214536"></script>
-<script src="el-groups.js?v=20261215214536"></script><script src="el-verbs.js?v=20261215214536"></script>
-<script src="audio-el.js?v=20261215214536"></script>
-<script src="ru-words.js?v=20261215214536"></script>
-<script src="ru-groups.js?v=20261215214536"></script><script src="ru-verbs.js?v=20261215214536"></script>
-<script src="audio-ru.js?v=20261215214536"></script>
-<script src="pl-words.js?v=20261215214536"></script>
-<script src="pl-groups.js?v=20261215214536"></script><script src="pl-verbs.js?v=20261215214536"></script>
-<script src="audio-pl.js?v=20261215214536"></script>
-<script src="audio-en-words.js?v=20261215214536"></script>
-<script src="en-words.js?v=20261215214536"></script>
-<script src="eh-words.js?v=20261215214536"></script>
-<script src="eh-sentences.js?v=20261215214536"></script>
-<script src="core.js?v=20261215214536"></script>
-<script src="he-book.js?v=20261215214536"></script>
-<script src="starter.js?v=20261215214536"></script>
-<script src="pics.js?v=20261215214536"></script>
-<script src="stickers.js?v=20261215214536"></script>
-<script src="course.js?v=20261215214536"></script>
-<script src="intro.js?v=20261215214536"></script>
-<script src="app.js?v=20261215214536"></script>
-<script src="rounds.js?v=20261215214536"></script>
-<script src="map.js?v=20261215214536"></script>
+<script src="ui-de.js?v=20261215215346"></script>
+<script src="ui-he.js?v=20261215215346"></script>
+<script src="words.js?v=20261215215346"></script>
+<script src="a1.js?v=20261215215346"></script>
+<script src="a2.js?v=20261215215346"></script>
+<script src="icons.js?v=20261215215346"></script>
+<script src="audio.js?v=20261215215346"></script>
+<script src="audio-en.js?v=20261215215346"></script>
+<script src="sentences.js?v=20261215215346"></script>
+<script src="grammar.js?v=20261215215346"></script>
+<script src="groups.js?v=20261215215346"></script>
+<script src="verbs.js?v=20261215215346"></script>
+<script src="engine.js?v=20261215215346"></script>
+<script src="lazyvocab.js?v=20261215215346"></script>
+<script src="lazygram.js?v=20261215215346"></script>
+<script src="hebrew.js?v=20261215215346"></script>
+<script src="he-points.js?v=20261215215346"></script>
+<script src="he-words.js?v=20261215215346"></script>
+<script src="he-groups.js?v=20261215215346"></script><script src="he-verbs.js?v=20261215215346"></script>
+<script src="audio-he.js?v=20261215215346"></script>
+<script src="es-words.js?v=20261215215346"></script>
+<script src="es-groups.js?v=20261215215346"></script><script src="es-verbs.js?v=20261215215346"></script>
+<script src="audio-es.js?v=20261215215346"></script>
+<script src="el-words.js?v=20261215215346"></script>
+<script src="el-groups.js?v=20261215215346"></script><script src="el-verbs.js?v=20261215215346"></script>
+<script src="audio-el.js?v=20261215215346"></script>
+<script src="ru-words.js?v=20261215215346"></script>
+<script src="ru-groups.js?v=20261215215346"></script><script src="ru-verbs.js?v=20261215215346"></script>
+<script src="audio-ru.js?v=20261215215346"></script>
+<script src="pl-words.js?v=20261215215346"></script>
+<script src="pl-groups.js?v=20261215215346"></script><script src="pl-verbs.js?v=20261215215346"></script>
+<script src="audio-pl.js?v=20261215215346"></script>
+<script src="audio-en-words.js?v=20261215215346"></script>
+<script src="en-words.js?v=20261215215346"></script>
+<script src="eh-words.js?v=20261215215346"></script>
+<script src="eh-sentences.js?v=20261215215346"></script>
+<script src="core.js?v=20261215215346"></script>
+<script src="he-book.js?v=20261215215346"></script>
+<script src="starter.js?v=20261215215346"></script>
+<script src="pics.js?v=20261215215346"></script>
+<script src="stickers.js?v=20261215215346"></script>
+<script src="course.js?v=20261215215346"></script>
+<script src="intro.js?v=20261215215346"></script>
+<script src="app.js?v=20261215215346"></script>
+<script src="rounds.js?v=20261215215346"></script>
+<script src="map.js?v=20261215215346"></script>
 <!-- the arcade's mini-games (Arcade Isles on the map); a game file not there yet is simply missing: its islet says "Coming soon" -->
-<script src="games/memory.js?v=20261215214536"></script>
-<script src="games/crush.js?v=20261215214536"></script>
-<script src="games/lazy.js?v=20261215214536"></script>
+<script src="games/memory.js?v=20261215215346"></script>
+<script src="games/crush.js?v=20261215215346"></script>
+<script src="games/lazy.js?v=20261215215346"></script>
 </body>
 </html>
