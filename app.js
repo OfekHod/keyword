@@ -6610,7 +6610,7 @@
   // The English course for German speakers: the voice talks German too ("Jetzt auf Englisch" for the English side).
   const PHRASES_DE = { 'repeat-after-me': 'Sprich mir nach.', 'now-in-german': 'Jetzt auf Englisch.', 'now-in-english': 'Jetzt auf Deutsch.', 'adventure': 'Abenteuer!' };
   // ... and the one for Hebrew speakers in Hebrew
-  const PHRASES_HE = { 'repeat-after-me': 'חזור אחריי.', 'now-in-german': 'עכשיו באנגלית.', 'now-in-english': 'עכשיו בעברית.', 'adventure': 'הרפתקה!' };
+  const PHRASES_HE = { 'repeat-after-me': 'חזרו אחריי.', 'now-in-german': 'עכשיו באנגלית.', 'now-in-english': 'עכשיו בעברית.', 'adventure': 'הרפתקה!' };
   function phrase(name) {
     if (MHE) { const t = PHRASES_HE[name]; return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(t, 'he'), t)).then(function (ok) { return ok === false ? speakAsync(t, 'en') : ok; }); }
     if (ML === 'de') { const t = PHRASES_DE[name]; return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(t, 'de'), t)).then(function (ok) { return ok === false ? speakAsync(t, 'de') : ok; }); }

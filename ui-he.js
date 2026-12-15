@@ -334,6 +334,10 @@
     // ordering cards and the beginner's sentences: the English sentence is built left to right
     'html[dir="rtl"] .ss-line, html[dir="rtl"] .ord-tiles, html[dir="rtl"] .ss-tiles { direction: ltr; }',
     'html[dir="rtl"] .ord-said-box, html[dir="rtl"] .ord-said-box *, html[dir="rtl"] .ss-en, html[dir="rtl"] .ord-tip { unicode-bidi: plaintext; }',
+    // matching: a long English word dropped into a bin must not widen its column and move the others
+    'html[dir="rtl"] .vs-bins.match { grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+    'html[dir="rtl"] .vs-bins.match.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }',
+    'html[dir="rtl"] .vs-bins.match .vs-in .vs-tile { max-width: 100%; overflow-wrap: anywhere; }',
     // the Hebrew font for the interface
     'html[dir="rtl"] body { font-family: system-ui, -apple-system, "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif; }'
   ].join('\n');
