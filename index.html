@@ -413,11 +413,25 @@ window.KW_V = '20261214234559';
   .vs-tile.ok, body.phone .vs-tile.ok { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--good); }
   body.phone .vs-tile.ok { font-size: 14px; }
   .vs-tile.twin { opacity: .8; }
+  /* keys on a board (a computer): the ringed tile, and the hint said once */
+  .vs-tile.kf { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .verb-sort { position: relative; }
+  .kf-hint { position: absolute; right: 0; bottom: -22px; font-size: 12.5px; font-weight: 600; letter-spacing: .03em; color: var(--muted); pointer-events: none; transition: opacity .4s; }
+  .kf-hint.gone { opacity: 0; }
+  /* a finished ordering card: a word's meaning in a small bubble under it */
+  .verb-sort .vs-bin.ord-line { position: relative; }
+  .ord-line .vs-tile.tipped { border-color: var(--accent); }
+  .ord-tip { position: absolute; z-index: 20; max-width: 100%; box-sizing: border-box; padding: 5px 10px; border-radius: 9px; background: var(--ink); color: var(--card);
+    font-size: 14.5px; font-weight: 600; line-height: 1.3; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,.2); animation: kwTipIn .18s ease-out; }
+  .ord-tip::before { content: ''; position: absolute; top: -5px; left: calc(var(--ar, 50%) - 5px); border: 5px solid transparent; border-top: 0; border-bottom-color: var(--ink); }
+  .ord-tip-base { font-weight: 500; opacity: .7; margin-right: 6px; }
+  @keyframes kwTipIn { from { opacity: 0; transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .ord-tip { animation: none; } }
   /* an ordering card: the words above, the line they are put in order on below; both wrap */
   .verb-sort .vs-bin.ord-line, body.phone .verb-sort .vs-bin.ord-line { height: auto; min-height: 54px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px;
     border: 0; border-bottom: 2px dashed var(--line); border-radius: 0; padding: 8px 2px 10px; margin: 0; cursor: default; overflow: visible; }
   .verb-sort .vs-bin.ord-line.ok { border-color: var(--good); }
-  .ord-tiles { min-height: 0; }
+  .ord-tiles { min-height: 0; align-content: flex-start; align-items: flex-start; }   /* the room kept for the verdict does not stretch the tiles */
   .sub.ss-verdict.ord-said { margin: 8px 0 0; min-height: 0; }   /* a beginner's sentence: the verdict under the board */
   .vs-tiles.ord-said-box { display: block; }   /* an ordering card: the verdict where the tiles were */
   .ord-said-box .sub.ss-verdict.ord-said { margin: 0; }
