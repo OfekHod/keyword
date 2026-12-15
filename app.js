@@ -7934,7 +7934,7 @@
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
-    if (k === 'go') { if (!voiceOn()) enterAction(); kbCaps(false); return; }
+    if (k === 'go') { if (!voiceOn()) { if (mode === 'bonus' || mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a bonus or group card the wide button reads Skip: it skips (Go! is on the card)
     if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
     if (k === 'back') { historyBack(); return; }
     if (k === 'hear') { $('touchHear').click(); return; }
