@@ -1345,6 +1345,9 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('lagoon grammar cards: two choices (timeline, doors, persons) up / down as a word card; three or more keep their rows; one or many is a word card anyway',
     [G.duoOf('gtense', [0, 2]), G.duoOf('gart', [1, 2]), G.duoOf('gperson', [0, 3]), G.duoOf('gtense', [0, 1, 2]), G.duoOf('gart', undefined), G.duoOf('gperson', [0, 1, 2, 3]), G.duoOf('gpl', [0, 1]), G.duoOf('two', [0, 1])],
     [true, true, true, false, false, false, false, false]);
+  check('lagoon grammar cards: the timeline and the doors with all three choices two above, one below (a phone); two, the persons and the others not',
+    [G.trioOf('gtense', [0, 1, 2]), G.trioOf('gart', [0, 1, 2]), G.trioOf('gtense', undefined), G.trioOf('gtense', [0, 2]), G.trioOf('gperson', [0, 1, 2]), G.trioOf('gpl', [0, 1, 2])],
+    [true, true, true, false, false, false]);
   // the keys on a PC: an arrow picks the target that way from the word (or from the one with the focus ring); Tab's order
   const P = G.pickDir, two = [{ x: 0, y: -200 }, { x: 0, y: 200 }], side = [{ x: -380, y: 0 }, { x: 380, y: 0 }];
   check('lagoon keys: up / down on a phone card, left / right nothing; on a wide card left / right, up nothing',

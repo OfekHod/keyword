@@ -8,7 +8,8 @@
   const TWO_AT = 4;         // a combo of 4: two real words on the card (the right one and a look-alike or a word of its topic), until a miss
   const FOUR_AT = 8;        // a combo of 8: 4-way cards (one word, four pictures) and two-word cards take turns, until a miss
   const TALK_TAIL = 500;    // the next card comes when the word being said has at most this much left (ms) ...
-  const TALK_CAP = 2500;    // ... but never waits longer than this (counted from the end of the swipe's own animation)
+  const TALK_CAP = 2500;
+  const SAID_CAP = 4500;    // a grammar card's word, said after the answer, is waited for to its very end, but never longer than this    // ... but never waits longer than this (counted from the end of the swipe's own animation)
   const LISTEN_AT = 0.55, LISTEN_SHARE = 1 / 3;   // words at 55% or more: one card in three is a listening card
   const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
@@ -154,6 +155,11 @@
   .lazy-duo .lazy-gcard img { width: min(17vh, 40vw, 150px); height: min(17vh, 40vw, 150px); }
   .lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 22px 22px 6px 6px; }
   .lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 6px 6px 22px 22px; }
+  /* three: two above the word, one below */
+  .lazy-trio .lazy-seg { width: min(42vw, 170px); height: min(19vh, 125px); }
+  .lazy-trio .lazy-seg .lazy-face { border-radius: 18px; }
+  .lazy-trio .lazy-row { gap: 12px; }
+  .lazy-trio .lazy-gcard img { width: min(19vh, 40vw, 150px); height: min(19vh, 40vw, 150px); }
   /* after a who or timeline match: the whole phrase and its English, where the card was */
   .lazy-say { position: absolute; left: 50%; top: 50%; z-index: 4; width: max-content; max-width: 92vw; box-sizing: border-box; padding: 6px 14px;
     border-radius: 16px; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.2; color: #10233a; background: #b6ff3c;
@@ -322,6 +328,12 @@
   function duoOf(kind, show) {
     return (kind === 'gart' || kind === 'gtense' || kind === 'gperson') && !!show && show.length === 2;
   }
+  // The timeline and the doors with all three choices (a phone): two above the word and one below, as three persons, so
+  // every choice is a swipe up or down (gestern and jetzt up, morgen down; der and die up, das down). No show: all three.
+  // (A wide screen keeps its own: the timeline in a row below the word, the doors round it.)
+  function trioOf(kind, show) {
+    return (kind === 'gart' || kind === 'gtense') && (!show || show.length === 3);
+  }
 
   // The keyboard (a PC). The target an arrow points to: vecs are the targets' places from the word ({ x, y }, y down),
   // key 'up' 'down' 'left' 'right'; from: the target with the focus ring (then its neighbour that way), or -1 (from the word).
@@ -475,12 +487,14 @@
     }
     // After at least ms, fn: once the word being said is nearly over (its last half second), so the next word never cuts it off;
     // never more than TALK_CAP after the swipe. The minute keeps running meanwhile.
-    function afterTalk(ms, fn) {
+    // full: the word was said after the answer (a grammar card): it is let finish to its end (the next card's word would
+    // cut its last part off), up to SAID_CAP
+    function afterTalk(ms, fn, full) {
       const t0 = clock();
       wait(ms, function check() {
         if (gone()) return;
         const waited = clock() - t0;
-        if (talkLeft() <= TALK_TAIL || waited >= Math.max(ms, TALK_CAP)) { if (waited > ms + 20) note('talkwait', at, Math.round(waited - ms)); fn(); } else wait(40, check);
+        if ((full ? talkDone : talkLeft() <= TALK_TAIL) || waited >= Math.max(ms, full ? SAID_CAP : TALK_CAP)) { if (waited > ms + 20) note('talkwait', at, Math.round(waited - ms)); fn(); } else wait(40, check);
       });
     }
 
@@ -681,7 +695,7 @@
       return card;
     }
     function makeGram(i, c, kind) {
-      const g = c.gram, duo = duoOf(kind, g.show);
+      const g = c.gram, duo = duoOf(kind, g.show), trio = !WIDE && trioOf(kind, g.show);
       const set = mover(el('div', 'lazy-set lazy-g lazy-g-' + kind + (duo ? ' lazy-duo' : '') + wideCls(kind, duo), stage));
       set.m.o = 0; paint(set);
       const ts = [], ix = [];   // ix: what each target is (a person 0-5, a time 0-2, a door 0-2): fewer are shown while the item is weak
@@ -696,6 +710,12 @@
         });
         el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
         ans = ix.indexOf(kind === 'gart' ? DOORS.indexOf(g.art) : kind === 'gtense' ? g.ans : g.p);
+      } else if (trio) {   // three: two above the word, one below (as three persons): the earlier time, the first doors on top
+        set.classList.add('lazy-trio');
+        const top = el('div', 'lazy-row', set), m = mid(), low = el('div', 'lazy-row', set);
+        g.show.forEach(function (k, q) { ts.push(gramTarget(q < 2 ? top : low, kind, k, q >= 2, c)); ix.push(k); });
+        card = gramCard(m, kind, c);
+        ans = ix.indexOf(kind === 'gart' ? DOORS.indexOf(g.art) : g.ans);
       } else if (kind === 'gpl' || kind === 'gplear') {
         grid = false;
         const one = { pic: c.w.pic, en: g.one }, many = g.manyPic ? { pic: g.manyPic, en: g.many } : { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
@@ -1062,7 +1082,7 @@
             anim(fl, [{ opacity: 0 }, { opacity: 0.42, offset: 0.25 }, { opacity: 0 }], 380, 'ease-out', function () { fl.remove(); });
           }
           wait(30, prebuild);
-          afterTalk(still ? (said ? 1300 : 650) : joined ? 1900 : said ? 1500 : 700, function () { flowTo(k); });   // a phrase: a moment longer to read it   // (fireworks: the main burst first)   // a moment to read the word and its meaning
+          afterTalk(still ? (said ? 1300 : 650) : joined ? 1900 : said ? 1500 : 700, function () { flowTo(k); }, !!g);   // a phrase: a moment longer to read it   // (fireworks: the main burst first)   // a moment to read the word and its meaning
         }, EASE.line);
       } else {
         streak = 0;
@@ -1086,7 +1106,7 @@
           });
         }, null, EASE.out);
         wait(still ? 300 : 700, prebuild);
-        afterTalk(still ? 1500 : 1600, function () { flowTo(s.ans); });   // time to read the pictures' words
+        afterTalk(still ? 1500 : 1600, function () { flowTo(s.ans); }, !!g);   // time to read the pictures' words
       }
     }
 
@@ -1312,5 +1332,5 @@
     });
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, duoOf: duoOf, listens: listens, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
+  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, duoOf: duoOf, trioOf: trioOf, listens: listens, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
 })();
