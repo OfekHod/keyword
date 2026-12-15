@@ -172,12 +172,8 @@
     const label = T('Round {n} · done', { n: round.n });
     return { kind: 'round', label: label, title: T('{n} new friends!', { n: list.length }), chime: true, ids: list,
       sub: T('Round {n} done in {t}.', { n: round.n, t: minutes(round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000)) }),
-      button: T('Meet {n} more', { n: NEXT_GOAL }), onGo: function () { begin(NEXT_GOAL); tick(); },
-      quiet: T('Done for today'), onQuiet: function () {   // the card stays, now saying goodbye; Play on goes on
-        begin(NEXT_GOAL); tick();
-        return { kind: 'round', label: label, title: T('See you tomorrow'), ids: [], button: T('Play on'),
-          sub: T('Your {n} new friends will be waiting. The next round is ready whenever you are.', { n: list.length }) };
-      } };
+      party: true,   // the long celebration and fireworks
+      button: T('Continue'), onGo: function () { begin(NEXT_GOAL); tick(); } };
   }
   root.addEventListener('keydown', function (e) {
     if (!over) return;

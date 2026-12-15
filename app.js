@@ -3830,7 +3830,29 @@
     box.appendChild(row);
     box.hidden = false;
     goLabel('continue');
-    if (o.chime) { o.chime = false; chime(); }   // the celebration rings when the card comes, once
+    if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
+  }
+  // Fireworks over the card: bursts of coloured sparks, one after another (a round of new friends)
+  function fireworks() {
+    if (!document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const r = $('card').getBoundingClientRect(), colors = [['#ffd43b', '#fab005'], ['#69db7c', '#2f9e44'], ['#74c0fc', '#4c6ef5'], ['#f783ac', '#e64980']];
+    const phone = document.body.classList.contains('phone'), N = phone ? 16 : 22;
+    for (let b = 0; b < 6; b++) {
+      const cx = r.left + r.width * (0.18 + 0.64 * Math.random()), cy = r.top + r.height * (0.12 + 0.4 * Math.random()), c = colors[b % colors.length];
+      for (let i = 0; i < N; i++) {
+        const p = document.createElement('i'), size = 5 + Math.random() * 5, a = (i / N) * Math.PI * 2 + Math.random() * 0.3, d = 50 + Math.random() * 70;
+        p.className = 'kw-fw';
+        p.style.cssText = 'position:fixed;left:0;top:0;width:' + size + 'px;height:' + size + 'px;border-radius:50%;pointer-events:none;z-index:60;background:' + c[i % 2] + ';box-shadow:0 0 10px 2px ' + c[0];
+        document.body.appendChild(p);
+        const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+        const anim = p.animate([
+          { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(.3)', opacity: 1 },
+          { transform: 'translate(' + (cx + dx) + 'px,' + (cy + dy) + 'px) scale(1)', opacity: 1, offset: 0.55 },
+          { transform: 'translate(' + (cx + dx * 1.15) + 'px,' + (cy + dy * 1.15 + 40) + 'px) scale(.4)', opacity: 0 }
+        ], { duration: 1300 + Math.random() * 300, delay: b * 380, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
+        anim.onfinish = function () { p.remove(); };
+      }
+    }
   }
   function noteGo() {   // the main button, Enter
     const o = mode === 'note' && current && current.note;

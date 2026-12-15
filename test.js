@@ -1141,8 +1141,8 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const plan = function (t, lang) { const p = LZ.tilesPlan(t, null, lang || 'de'); return [p.parts, p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join(''), p.tiles.length, p.cells.filter(function (c) { return c.fixed && !c.pre; }).map(function (c) { return c.ch; }).join('')]; };
   check('letter tiles card: up to 3 letters in letters, longer in word parts (spaces and hyphens fixed, nothing written; one part only: letters)',
     [plan('Zelt'), plan('Fahrrad'), plan('Kühlschrank'), plan('Sehenswürdigkeit'), plan('spazieren gehen'), plan('U-Bahn'), plan('Kinder-Arzt'), plan('ab und zu'), plan('מברשת שיניים', 'he'), plan('student', 'en'), plan('breakfast', 'en'), plan('schlecht')],
-    [[false, '', 4, ''], [true, '', 2, ''], [true, '', 2, ''], [true, '', 5, ''], [true, '', 5, ' '], [true, '', 2, '-'], [true, '', 3, '-'], [true, '', 3, '  '], [true, '', 4, ' '], [true, '', 2, ''], [true, '', 2, ''], [false, '', 8, '']]);
-  const parts = function (w, lang) { return w.split(' ').map(function (x) { return LZ.partsOf(x, lang || 'de').join('|'); }).join(' '); };
+    [[false, '', 4, ''], [true, '', 2, ''], [true, '', 2, ''], [true, '', 4, ''], [true, '', 4, ' '], [true, '', 2, '-'], [true, '', 3, '-'], [true, '', 3, '  '], [true, '', 4, ' '], [true, '', 2, ''], [true, '', 2, ''], [false, '', 8, '']]);
+  const parts = function (w, lang) { return w.split(' ').map(function (x) { return LZ.rawParts(x, lang || 'de').join('|'); }).join(' '); };   // the splitter's syllables (partsOf then joins them to 2-4)
   const deWords = ['Sehenswürdigkeit', 'Einkaufszentrum', 'spazieren gehen', 'Geschirrspülmaschine', 'Krankenhaus', 'Bücherregal', 'Wohnzimmer',
     'Entschuldigung', 'Hausaufgaben', 'Staatsangehörigkeit', 'Kugelschreiber', 'Taschenlampe', 'Platzkarte', 'Straßenbahn', 'Apotheke', 'Situation', 'ein bisschen', 'Kunststoff'];
   check('word parts: German at its joints and syllables', deWords.map(function (w) { return parts(w); }),
@@ -1165,7 +1165,7 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     });
   });
   check('word parts: join back to the word, never a one-letter part', partBad, []);
-  check('word parts: more than 7 parts: the first ones written, 7 tiles left', (function () { const p = LZ.tilesPlan('Sehenswürdigkeit Einkaufszentrum', null, 'de'); return [p.pre, p.tiles.length, p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join('|')]; })(), [2, 7, 'Se|hens']);
+  check('word parts: 2 up to 10 letters, 3 up to 15, 4 beyond', ['Wohnzimmer', 'Einkaufszentrum', 'Sehenswürdigkeit', 'computer'].map(function (w) { return LZ.partsOf(w, 'de').length; }), [2, 3, 4, 2]);
   let solved = [];
   ['Hund', 'Zelt', 'Apfel', 'Fahrrad', 'Kühlschrank', 'Sehenswürdigkeit', 'ein bisschen', 'מברשת שיניים', 'student', 'Ei', 'Tee', 'Kaffee', 'spazieren gehen', 'Frühstück'].forEach(function (t) {
     for (let k = 0; k < 300; k++) {

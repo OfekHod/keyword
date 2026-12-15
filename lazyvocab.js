@@ -312,7 +312,17 @@
   const ONSET2 = /^(b|d|f|g|k|p|t|sch|ph|th|sh)r$|^(b|f|g|k|p|sch|ph)l$|^schw$|^(st|sp)$/;
   const MORPH = ['auf', 'aus', 'ein', 'an', 'ab'];
   const SUFFIX = ['lich', 'chen', 'keit', 'heit', 'schaft', 'ling', 'lung', 'nis', 'bar', 'sam'];   // German endings: schäd|lich, Krank|heit   // German parts that start with a vowel: Haus|auf|ga|ben, Staats|an|ge|hö|rig|keit
+  // A word's parts, at most 2 for a word of up to 10 letters, 3 up to 15, 4 beyond: the shortest neighbours join first.
   function partsOf(word, lang) {
+    const parts = rawParts(word, lang), n = Array.from(String(word)).length, max = n <= 10 ? 2 : n <= 15 ? 3 : 4;
+    while (parts.length > max) {
+      let best = 0, bestLen = Infinity;
+      for (let i = 0; i + 1 < parts.length; i++) { const l = Array.from(parts[i] + parts[i + 1]).length; if (l < bestLen) { bestLen = l; best = i; } }
+      parts.splice(best, 2, parts[best] + parts[best + 1]);
+    }
+    return parts;
+  }
+  function rawParts(word, lang) {
     const w = Array.from(String(word));
     if (w.length <= 3) return [w.join('')];
     if (lang === 'he' || !w.some(function (c) { return VOWELS.indexOf(c.toLowerCase()) >= 0; })) return chunks(w);
@@ -516,7 +526,7 @@
 
   return { FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, CHECK_AT: CHECK_AT, CHECK_MISS: CHECK_MISS, WEAK_AT: WEAK_AT, NEW_WHEN: NEW_WHEN,
     MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, FIRST_TILES: FIRST_TILES, PARTS_FROM: PARTS_FROM, PARTS_MAX: PARTS_MAX,
-    tilesPlan: tilesPlan, partsOf: partsOf, tilesGrade: tilesGrade, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
+    tilesPlan: tilesPlan, partsOf: partsOf, rawParts: rawParts, tilesGrade: tilesGrade, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
     NEW_MAX: NEW_MAX, REPEAT_DAMP: REPEAT_DAMP, weights: weights, lagoonParams: lagoonParams, checkDue: checkDue, isCheck: isCheck, isMain: isMain,
     inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
