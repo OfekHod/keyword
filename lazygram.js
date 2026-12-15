@@ -21,7 +21,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const KNOWN_AT = 0.55;     // a word known this well gets grammar cards (its lagoon confidence, as the listening cards)
+  const KNOWN_AT = 0.65;     // a word known this well gets grammar cards (the lower of its lagoon confidence and its meaning)
   const SHARE = 0.25;        // a lagoon card is a grammar card one time in four when one fits, never two in a row (about 1 in 5)
   const FIRST_RIGHT = 0.3, FIRST_WRONG = 0;   // an item's first answer ever
   const WEIGHT_FLOOR = 0.05, NEW_W = 0.5;     // the pick: (1 - confidence)^2 + WEIGHT_FLOOR; an item never answered NEW_W

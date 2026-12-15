@@ -5651,11 +5651,11 @@
     return gramTb;
   }
   function gramKnown(id) {
+    // the lower of its lagoon confidence and its meaning (German → English) in the regular cards: a word met only now and then gets none
     const v = LZ.confOf(E, data.state, data.lazy, id, data.params);
-    if (v !== null) return v;
-    if (!LZ.isMain(data.state, id)) return null;
-    const c = E.card(data.state, id, 'd2e');
-    return c ? E.conf(c, data.params) : null;
+    const c = LZ.isMain(data.state, id) ? E.card(data.state, id, 'd2e') : null, m = c ? E.conf(c, data.params) : null;
+    if (v === null) return m;
+    return m === null ? v : Math.min(v, m);
   }
   function gramPic(id) { const p = lazyPicFor(id); return p && p.kind === 'single' ? p : null; }   // the doors and the pile: a picture of the thing itself
   // Every grammar item the player may get now

@@ -1419,7 +1419,7 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const pc = function (v) { return v === null ? null : Math.round(v * 1000) / 10; };
   const tb = LG.tables(W, GR, VB), lm = PX.lazyMap(W), single = function (id) { return !!(lm[id] && lm[id].single); };
   // eligibility: 55% of the word's own lagoon confidence (as the listening cards), never a word not swiped yet
-  check('grammar cards: only words at 55% or more', [LG.eligible(0.549), LG.eligible(0.55), LG.eligible(0.9), LG.eligible(null), LG.KNOWN_AT], [false, true, true, false, 0.55]);
+  check('grammar cards: only words at 65% or more', [LG.eligible(0.649), LG.eligible(0.65), LG.eligible(0.9), LG.eligible(null), LG.KNOWN_AT], [false, true, true, false, 0.65]);
   // the items of a word, each with its own key
   check('grammar items: a noun with a picture and a plural, a noun with no plural, a verb (one person item per different form)',
     [LG.itemsOf('Mann', by.Mann, tb, true), LG.itemsOf('Hund', by.Hund, tb, true), LG.itemsOf('Hund', by.Hund, tb, false), LG.itemsOf('arbeiten', by.arbeiten, tb, false)],
