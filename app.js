@@ -3690,7 +3690,7 @@
       ringAfter(current.sort.said);
       mode = 'sorted';
       setSub('All matched ✓');
-      $('sub').className = 'sub gold';
+      $('sub').className = 'sub gold done';   // done: in green
       $('card').classList.add('is-correct');
       goLabel('next');
       return;
@@ -3705,7 +3705,7 @@
     ringAfter(s.said);
     mode = 'sorted';
     setSub(line);
-    $('sub').className = 'sub gold';
+    $('sub').className = 'sub gold' + (pass ? ' done' : '');   // in place: in green
     $('card').classList.add('is-correct');
     goLabel('next');
   }
