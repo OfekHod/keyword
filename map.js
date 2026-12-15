@@ -563,6 +563,21 @@
     const sk = api.stickers(), key = sel && sel.kind === 'topic' ? sel.t : api.focus ? api.focus() : '';
     let start = tops.findIndex(function (it) { return it.t === key; });
     if (start < 0) start = Math.max(0, tops.findIndex(function (it) { const p = api.stickerPage(it.t); return p && p.words.some(function (w) { return w.fresh; }); }));
+    if (root.KW_STICKERS.allBook) {   // the whole collection in one book (a country's own page is on its card)
+      const secs = [];
+      tops.forEach(function (it) {
+        const name = T((M.conts[it.c.k] || {}).name || '');
+        let sec = secs[secs.length - 1];
+        if (!sec || sec.k !== it.c.k) secs.push(sec = { k: it.c.k, title: name, countries: [] });
+        sec.countries.push({ title: full(it.t), info: api.stickerPage(it.t) });
+      });
+      bk = root.KW_STICKERS.allBook(box, {
+        sections: secs,
+        sum: T('{a} / {b} stickers', { a: sk.got, b: sk.n }),
+        onClose: function () { bk = null; if (api.stickersSeen) api.stickersSeen(); if (box && box.isConnected) { paint(); if (sel) fillCard(sel); } }
+      });
+      return;
+    }
     bk = root.KW_STICKERS.book(box, {
       pages: tops.map(function (it) { return { t: it.t, title: full(it.t), sub: T((M.conts[it.c.k] || {}).name || '') }; }),
       get: function (i) { return api.stickerPage(tops[i].t); },

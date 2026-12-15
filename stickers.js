@@ -122,6 +122,12 @@
     '.kws-bk-nav { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 12px max(10px, env(safe-area-inset-bottom)); }' +
     '.kws-bk-n { min-width: 70px; text-align: center; font-size: 14px; font-weight: 700; color: #d9c49a; font-variant-numeric: tabular-nums; }' +
     '.kws-bk-hint { margin: 0 4px 6px; font-size: 13px; color: #7d6c4c; }' +
+    '.kws-all { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 12px 16px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }' +
+    '.kws-all .kws-page { box-shadow: 0 10px 28px rgba(0,0,0,.5), inset 0 0 0 1px rgba(120,90,40,.18); }' +
+    '.kws-all h3 { margin: 14px 4px 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #e9c46a; }' +
+    '.kws-all h3:first-child { margin-top: 4px; }' +
+    '.kws-all h4 { margin: 10px 2px 6px; font-size: 15px; color: #3b2f1a; display: flex; gap: 8px; align-items: baseline; }' +
+    '.kws-all h4:first-child { margin-top: 0; } .kws-all h4 small { font-weight: 600; font-size: 12px; color: #7d6c4c; }' +
     // the lagoon's showcase
     '.kws-show { position: absolute; inset: 0; z-index: 85; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(8,3,24,.66); cursor: pointer; }' +
     '.kws-rays { position: absolute; left: 50%; top: 46%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; pointer-events: none; opacity: .5; will-change: transform;' +
@@ -518,5 +524,55 @@
     }, o.delay === undefined ? 950 : o.delay);
   }
 
-  Object.assign(API, { tile: tile, page: page, countLine: countLine, book: book, showcase: showcase, fly: fly });
+  // ---- the whole collection in one book: every collected sticker, by continent and country, scrolled.
+  // o = { sections: [{ title, countries: [{ title, info: { words, n, got, full } }] }], sum, onClose }
+  function allBook(parent, o) {
+    addCss();
+    const box = h('div', 'kws-book'), top = h('div', 'kws-bk-top'), list = h('div', 'kws-all');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', T('Sticker book'));
+    top.appendChild(h('span', 'kws-bk-title', '📒 ' + T('Sticker book')));
+    top.appendChild(h('span', 'kws-bk-sum', o.sum || ''));
+    const x = h('button', 'kws-bk-x', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', T('Close the book'));
+    top.appendChild(x);
+    let any = 0;
+    (o.sections || []).forEach(function (sec) {
+      const cs = sec.countries.filter(function (c) { return c.info && c.info.got > 0; });
+      if (!cs.length) return;
+      if (sec.title) list.appendChild(h('h3', '', sec.title));
+      const pg = h('div', 'kws-page');
+      cs.forEach(function (c) {
+        const head = h('h4', '', c.title);
+        head.appendChild(h('small', '', T('{a} / {b} stickers', { a: c.info.got, b: c.info.n }) + (c.info.full ? ' ★' : '')));
+        pg.appendChild(head);
+        const grid = h('div', 'kws-grid');
+        order(c.info.words).filter(function (w) { return w.got; }).forEach(function (w) { grid.appendChild(tile(w)); any++; });
+        pg.appendChild(grid);
+      });
+      list.appendChild(pg);
+    });
+    if (!any) list.appendChild(h('p', 'kws-bk-hint', T('Collect a sticker: know a word well, or pass its word check in the lagoon.')));
+    box.appendChild(top); box.appendChild(list);
+    parent.appendChild(box);
+    const still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let closed = false;
+    function close() { if (closed) return; closed = true; box.remove(); if (o.onClose) o.onClose(); }
+    x.addEventListener('click', close);
+    if (box.animate && !still) box.animate([{ opacity: 0, transform: 'translate3d(0,24px,0) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    return {
+      close: close,
+      key: function (e) {
+        if (e.key === 'Escape') close();
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') list.scrollBy({ top: e.key === 'ArrowDown' ? 120 : -120, behavior: still ? 'auto' : 'smooth' });
+        else return false;
+        return true;
+      },
+      go: function () {}, at: function () { return 0; },
+      open: function () { return !closed; },
+      count: function () { return any; }
+    };
+  }
+  Object.assign(API, { tile: tile, page: page, countLine: countLine, book: book, allBook: allBook, showcase: showcase, fly: fly });
 })(typeof self !== 'undefined' ? self : this);

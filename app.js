@@ -925,7 +925,8 @@
   function germanVisible() {
     return mode === 'intro' || mode === 'feedback' || mode === 'copy' || (mode === 'question' && current.dir === 'd2e');
   }
-  function focusAnswer() { if (typing() && !anyDialogOpen()) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
+  // (never while a game is open: a click in the game would put the keys into the answer box behind it)
+  function focusAnswer() { if (typing() && !anyDialogOpen() && !document.body.classList.contains('kwg-on')) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
 
   let friendsShown = null;   // the friends count last shown (a new friend: a small "+1")
   function renderStats() {
@@ -5370,13 +5371,32 @@
       if (host.bonus) { next(); return; }   // from the bonus card: back to the cards
       if (toMap !== false && window.KW_MAP_OPEN) { mapGame = key; window.KW_MAP_OPEN(function () { if (window.kwMapTap) window.kwMapTap(key); }); }
     };
-    // keys stay in the game: Escape closes it, the rest goes to the game and never to the card behind
+    // keys stay in the game: Escape closes it, the rest goes to the game and never to the card behind. A key from outside
+    // the game (the focus was somewhere else): the game gets it all the same, and the focus comes back to the game.
     host.keys = function (e) {
       if (host.closed) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); host.close(); return; }
-      if (!box.contains(e.target)) { e.stopPropagation(); box.focus(); }
+      if (!box.contains(e.target)) {
+        e.stopPropagation();
+        try { box.focus({ preventScroll: true }); } catch (err) { box.focus(); }
+        const k = new KeyboardEvent('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, repeat: e.repeat, bubbles: true, cancelable: true });
+        box.dispatchEvent(k);
+        if (k.defaultPrevented || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) e.preventDefault();   // no letter typed behind
+      }
     };
     box.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    // Tab never leaves the game: a key the game did not take goes round the game's own buttons (the close button, the end
+    // screen's). Set after the game has started, so that its own keys come first.
+    host.trapTab = function () {
+      box.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || e.defaultPrevented || host.closed) return;
+        e.preventDefault();
+        const bs = Array.prototype.filter.call(box.querySelectorAll('button'), function (b) { return !b.disabled && b.offsetParent !== null; });
+        if (!bs.length) return;
+        const i = bs.indexOf(document.activeElement);
+        bs[e.shiftKey ? (i <= 0 ? bs.length - 1 : i - 1) : (i + 1) % bs.length].focus();
+      });
+    };
     x.addEventListener('click', function () { host.close(); });
     window.addEventListener('keydown', host.keys, true);
     document.body.appendChild(box);
@@ -5465,6 +5485,7 @@
       host.root.appendChild(el('div', 'kwg-msg', T('This game could not start.')));
       if (window.console) console.error(e);
     }
+    host.trapTab();
     return true;
   }
   window.KW_GAME_OPEN = openGame;   // for tests too

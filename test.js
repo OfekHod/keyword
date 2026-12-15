@@ -1290,6 +1290,23 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const L1 = function (conf, r) { return G.listens({ conf: conf }, r); };
   check('listening cards: a word at 55% or more, one card in three; below 55% or new (no confidence) never',
     [L1(0.55, 0.1), L1(0.9, 0.32), L1(0.9, 0.34), L1(0.54, 0), L1(null, 0), G.listens({}, 0)], [true, true, false, false, false, false]);
+  // the keys on a PC: an arrow picks the target that way from the word (or from the one with the focus ring); Tab's order
+  const P = G.pickDir, two = [{ x: 0, y: -200 }, { x: 0, y: 200 }], side = [{ x: -380, y: 0 }, { x: 380, y: 0 }];
+  check('lagoon keys: up / down on a phone card, left / right nothing; on a wide card left / right, up nothing',
+    [P(two, 'up', -1), P(two, 'down', -1), P(two, 'left', -1), P(two, 'right', -1), P(side, 'left', -1), P(side, 'right', -1), P(side, 'up', -1)], [0, 1, -1, -1, 0, 1, -1]);
+  const g4 = [{ x: -110, y: -200 }, { x: 110, y: -200 }, { x: -110, y: 200 }, { x: 110, y: 200 }];
+  check('lagoon keys: 2x2 from the word: up the upper left, down the lower left; from the ring: its neighbour that way, else from the word',
+    [P(g4, 'up', -1), P(g4, 'down', -1), P(g4, 'right', 0), P(g4, 'down', 1), P(g4, 'left', 3), P(g4, 'up', 3), P(g4, 'up', 0), P(g4, 'right', 1)], [0, 2, 1, 3, 2, 1, 0, 1]);
+  const ring = [{ x: 0, y: -250 }, { x: 330, y: 0 }, { x: -330, y: 0 }, { x: 0, y: 250 }];   // the wide 4-way card: above, right, left, below
+  check('lagoon keys: the wide 4-way card, each arrow its own picture; a door row: up the middle door, left and right its sides when they are round the word',
+    [P(ring, 'up', -1), P(ring, 'right', -1), P(ring, 'left', -1), P(ring, 'down', -1), P([{ x: -150, y: -220 }, { x: 0, y: -220 }, { x: 150, y: -220 }], 'up', -1), P([{ x: -300, y: 0 }, { x: 0, y: -260 }, { x: 300, y: 0 }], 'left', -1), P([], 'up', -1), P(two, 'sideways', -1)],
+    [0, 1, 2, 3, 1, 0, -1, -1]);
+  check('lagoon keys: the timeline below: down the middle, left yesterday, right tomorrow; 6 persons: up the middle one above',
+    [P([{ x: -230, y: 210 }, { x: 0, y: 210 }, { x: 230, y: 210 }], 'down', -1), P([{ x: -230, y: 210 }, { x: 0, y: 210 }, { x: 230, y: 210 }], 'left', -1), P([{ x: -230, y: 210 }, { x: 0, y: 210 }, { x: 230, y: 210 }], 'right', -1),
+      P([{ x: -120, y: -200 }, { x: 0, y: -200 }, { x: 120, y: -200 }, { x: -120, y: 200 }, { x: 0, y: 200 }, { x: 120, y: 200 }], 'up', -1)], [1, 0, 2, 1]);
+  check('lagoon Tab order: line by line left to right; round the word clockwise from the left',
+    [G.tabOrder(g4, false), G.tabOrder(two, false), G.tabOrder(ring, true), G.tabOrder(side, true), G.tabOrder([{ x: 0, y: -260 }, { x: -300, y: 4 }, { x: 300, y: 0 }], true)],
+    [[0, 1, 2, 3], [0, 1], [2, 0, 1, 3], [0, 1], [1, 0, 2]]);
 })();
 
 // ---- the sticker book (stickers.js): a sticker per word of a map country, collected for good
