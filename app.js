@@ -2413,7 +2413,26 @@
     if (!it.verb) return sentDe(it.de);
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
-  let sentTalking = 0, ordSay = Promise.resolve();   // a sentence being said: a word placed meanwhile does not cut it off
+  let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
+  // Words placed in a sentence are said in turn and join up into it. Placed faster than they are said, the ones waiting are
+  // said together as one phrase (one fluent run, the voice catches up), never one by one behind; a word never waits more than
+  // a moment for the one before (a clip cut off on a phone does not hold the line up).
+  let ordQ = [], ordBusy = false;
+  function ordSpeak(text, en) {
+    ordQ.push({ t: text, en: en, cur: current });
+    if (!ordBusy) ordRun();
+  }
+  function ordRun() {
+    ordQ = ordQ.filter(function (x) { return x.cur === current; });
+    if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
+    ordBusy = true;
+    let n = 1;
+    while (n < ordQ.length && ordQ[n].en === ordQ[0].en) n++;
+    const batch = ordQ.splice(0, n), en = batch[0].en, text = batch.map(function (x) { return x.t; }).join(' ');
+    if (batch.length > 1) { if (playFin) playFin('stop'); try { player.pause(); } catch (e) { /* nothing playing */ } }   // a clip still ringing out gives way to the phrase
+    const say = batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : speakAsync(text, en ? 'en' : 'de');
+    Promise.race([say, wait(batch.length === 1 ? 1600 : 900 + 450 * batch.length)]).then(ordRun, ordRun);
+  }
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
@@ -2601,9 +2620,8 @@
     // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on.
     // An English word: said in English, by the device's voice
     if (!data.muted && !window.KW_QUIET && !sentTalking) {
-      tick();
-      const cur = current, t = it.text;
-      ordSay = ordSay.then(function () { return current === cur && !sentTalking ? (en ? speakAsync(t, 'en') : tokenSay(t)) : null; });
+      if (!COARSE) tick();   // a phone plays one sound at a time: a tick there would cut off the word being said (the word is the feedback)
+      ordSpeak(it.text, !!en);
     } else tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
