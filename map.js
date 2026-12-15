@@ -39,8 +39,9 @@
     '.kwm svg.kwm-svg.drag { cursor: grabbing; }' +
     '.kwm-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 10px 16px; background: linear-gradient(rgba(14,24,38,.92), rgba(14,24,38,0)); pointer-events: none; }' +
     '.kwm-top > * { pointer-events: auto; }' +
-    '.kwm-title { font-weight: 800; font-size: 17px; letter-spacing: .02em; }' +
-    '.kwm-sum { flex: 1; min-width: 0; color: #aab6c8; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+    '.kwm-head { flex: 1; min-width: 0; }' +   /* the title, the counts under it (they may take two lines on a narrow phone) */
+    '.kwm-title { display: block; font-weight: 800; font-size: 17px; letter-spacing: .02em; }' +
+    '.kwm-sum { display: block; color: #aab6c8; font-size: 13px; line-height: 1.25; }' +
     '.kwm button { font: inherit; color: inherit; cursor: pointer; }' +
     '.kwm-x, .kwm-zoom button { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid #36506d; background: rgba(27,40,58,.92); font-size: 22px; line-height: 1; padding: 0; }' +
     '.kwm-zoom { position: absolute; right: 12px; top: 64px; display: flex; flex-direction: column; gap: 8px; }' +
@@ -208,9 +209,11 @@
     });
     box.appendChild(svg);
     const top = h('div', 'kwm-top');
-    top.appendChild(h('span', 'kwm-title', T('{l} map', { l: T(api.name) })));
+    const head = h('div', 'kwm-head');
+    head.appendChild(h('span', 'kwm-title', T('{l} map', { l: T(api.name) })));
     sum = h('span', 'kwm-sum');
-    top.appendChild(sum);
+    head.appendChild(sum);
+    top.appendChild(head);
     if (api.stickers) {   // the sticker book
       bookBtn = h('button', 'kwm-x kwm-book', '📒');
       bookBtn.type = 'button';
@@ -267,6 +270,7 @@
     api.topics().forEach(function (x) { st[x.t] = x; });
     api.steps().forEach(function (x) { steps[x.id] = x; });
     let n = 0, got = 0, gold = 0, open = true, have = 0, need = 0;
+    const known = {};   // the words counted known, over every country (a word counted once)
     const sk = api.stickers ? api.stickers() : null;
     if (bookBtn) bookBtn.classList.toggle('dot', !!(sk && sk.fresh));
     items.forEach(function (it) {
@@ -274,6 +278,7 @@
         const x = st[it.t] || { progress: 0, n: it.c.n };
         it.state = x;
         n += x.n; got += x.progress * x.n; if (x.progress >= 0.999) gold++;
+        (x.known || []).forEach(function (id) { known[id] = true; });
         it.path.setAttribute('fill', fill(x.progress));
         if (it.frame) it.frame.setAttribute('display', sk && sk.full[it.t] ? 'inline' : 'none');
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
@@ -307,7 +312,8 @@
     if (mist) mist.setAttribute('display', open ? 'none' : 'inline');
     if (mistText) mistText.textContent = T('opens with {n} verbs · {h} so far', { n: need, h: have });
     if (bridge) { bridge[1].setAttribute('stroke', open ? '#3a4352' : 'none'); bridge[0].setAttribute('stroke', open ? EDGE : 'none'); bridge[2].setAttribute('stroke', open ? '#6d7a8c' : '#7f93ad'); bridge[2].setAttribute('stroke-dasharray', open ? '2 9' : '7 7'); }
-    sum.textContent = T('{p} known · {g} of {n} gold', { p: pct(n ? got / n : 0), g: gold, n: M.countries.length });
+    // counts, not a percentage: the words known (by the countries' own rule), the gold countries, the stickers collected
+    sum.textContent = T('{w} words · {g} of {n} gold', { w: Object.keys(known).length, g: gold, n: M.countries.length }) + (sk ? ' · 📒 ' + sk.got : '');
   }
 
   // ---- moving around: the world is drawn at scale s, moved by x, y (screen = map × s + x)
@@ -485,7 +491,8 @@
       const prog = h('div', 'kwm-prog'), bar = h('div', 'kwm-bar'), fillBar = h('i');
       fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
       fillBar.style.background = fill(Math.max(0.05, x.progress));
-      bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', pct(x.progress)));
+      // the words known (a finished group counts all its words), apart from the stickers below (each word known well on its own)
+      bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', T('{p} known', { p: pct(x.progress) })));
       card.appendChild(prog);
       const done = x.lastDone ? T('Group {n} done', { n: x.lastDone }) : x.done ? T('{n} done', { n: x.done }) : '';
       const nx = x.next ? T('next: group {n} (+{p}%)', { n: x.next.n, p: Math.max(1, Math.floor((x.progress + x.next.gain) * 100 + 1e-9) - Math.floor(x.progress * 100 + 1e-9)) }) : T('every group done ✓');

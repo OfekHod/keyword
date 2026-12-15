@@ -107,15 +107,123 @@
       if (t < 0 || !v.timeOk) return null;
       out.form = tenseForm(v, k.x); out.ans = t; out.say = 'er ' + out.form;
       out.forms = TENSES.map(function (x) { return tenseForm(v, x); });
+      english(out, w, v);
       return out;
     }
     if (k.kind === 'person') {
       const p = PERSONS.indexOf(k.x);
       if (p < 0) return null;
       out.p = p; out.form = v.p[p]; out.oks = personsOf(v, out.form); out.say = PERSONS[p] + ' ' + out.form; out.forms = v.p.slice();
+      english(out, w, v);
       return out;
     }
     return null;
+  }
+
+  // ---- how many choices a card shows: they grow with the item's own confidence (never answered: 0).
+  // Below 30% two, then three (to 60%), four (to 85%), then every one (6 persons; the timeline and the doors have 3).
+  function optCount(conf, all) {
+    const c = typeof conf === 'number' ? conf : 0;
+    const n = c < 0.3 ? 2 : c < 0.6 ? 3 : c <= 0.85 ? 4 : all;
+    return Math.max(1, Math.min(n, all));
+  }
+  // The choices a card shows (indices: persons 0-5, times 0-2, doors der/die/das 0-2), in their usual order.
+  // With fewer than all, exactly one is right and the wrong ones look different from the answer (a person whose form is
+  // another: never a second right person); different wrong forms first (not wir and sie both "spielen").
+  function choices(cd, conf, rng) {
+    rng = rng || Math.random;
+    const shuf = function (a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const sorted = function (a) { return a.sort(function (x, y) { return x - y; }); };
+    let all, right, wrong;
+    if (cd.kind === 'person') {
+      all = cd.forms.length; right = cd.p;
+      wrong = shuf(cd.forms.map(function (f, i) { return i; }).filter(function (i) { return cd.forms[i] !== cd.form; }));
+      const firsts = [], rest = [], had = {};   // one of each wrong form first
+      wrong.forEach(function (i) { if (had[cd.forms[i]]) rest.push(i); else { had[cd.forms[i]] = true; firsts.push(i); } });
+      wrong = firsts.concat(rest);
+    } else if (cd.kind === 'tense') {
+      all = 3; right = cd.ans; wrong = shuf([0, 1, 2].filter(function (i) { return i !== right; }));
+    } else if (cd.kind === 'art') {
+      all = 3; right = ['der', 'die', 'das'].indexOf(cd.art); wrong = shuf([0, 1, 2].filter(function (i) { return i !== right; }));
+    } else return null;
+    const n = optCount(conf, all);
+    if (n >= all) return [0, 1, 2, 3, 4, 5].slice(0, all);
+    return sorted([right].concat(wrong.slice(0, n - 1)));
+  }
+
+  // ---- the English of a verb phrase, for the label after a who or timeline card: "er trinkt · he drinks".
+  // Built from the word's first English meaning ("to drink"): the person + the verb, -s for he / she / it, the past from
+  // a list of the irregular verbs (else -ed, spelled right), "will" for tomorrow. Anything it cannot build surely: null,
+  // and the label says what the verb means instead ("trinken = to drink").
+  const EN_PAST = {};
+  ('arise:arose be:was bear:bore beat:beat become:became begin:began bend:bent bet:bet bind:bound bite:bit bleed:bled blow:blew break:broke ' +
+    'bring:brought build:built burn:burned buy:bought catch:caught choose:chose come:came cost:cost creep:crept cut:cut deal:dealt dig:dug ' +
+    'do:did draw:drew dream:dreamed drink:drank drive:drove eat:ate fall:fell feed:fed feel:felt fight:fought find:found fly:flew forbid:forbade ' +
+    'forget:forgot forgive:forgave freeze:froze get:got give:gave go:went grow:grew hang:hung have:had hear:heard hide:hid hit:hit hold:held ' +
+    'hurt:hurt keep:kept know:knew lay:laid lead:led leave:left lend:lent let:let lie:lay light:lit lose:lost make:made mean:meant meet:met ' +
+    'overcome:overcame pay:paid put:put quit:quit read:read ride:rode ring:rang rise:rose run:ran say:said see:saw seek:sought sell:sold ' +
+    'send:sent set:set shake:shook shine:shone shoot:shot show:showed shut:shut sing:sang sink:sank sit:sat sleep:slept smell:smelled ' +
+    'speak:spoke spell:spelled spend:spent stand:stood steal:stole stick:stuck strike:struck swear:swore sweep:swept swim:swam swing:swung ' +
+    'take:took teach:taught tear:tore tell:told think:thought throw:threw undertake:undertook understand:understood wake:woke wear:wore weep:wept ' +
+    'win:won wind:wound write:wrote learn:learned ' +
+    // regular, but the last letter doubles (or not) against the simple rule
+    'transfer:transferred prefer:preferred refer:referred control:controlled permit:permitted admit:admitted regret:regretted occur:occurred ' +
+    'commit:committed travel:traveled visit:visited open:opened listen:listened happen:happened offer:offered order:ordered answer:answered ' +
+    'enter:entered deliver:delivered wonder:wondered cover:covered').split(' ').forEach(function (x) { const a = x.split(':'); EN_PAST[a[0]] = a[1]; });
+  // modal verbs: [now, yesterday, tomorrow] (null: no sure English; the label explains the verb instead)
+  const EN_MODAL = { can: ['can', 'could', 'will be able to'], must: ['must', 'had to', 'will have to'], may: ['may', null, null], should: ['should', null, null], 'would like': ['would like', null, null] };
+  const DANGLING = /\s(for|at|of|with|to|about|from|into)$/;   // "to look at": "he looks at" says nothing, the label explains it
+  function en3(v) {   // he works, watches, goes, studies, plays
+    if (/(s|x|z|ch|sh|o)$/.test(v)) return v + 'es';
+    if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + 'ies';
+    return v + 's';
+  }
+  function enPast(v) {
+    if (EN_PAST[v]) return EN_PAST[v];
+    if (/e$/.test(v)) return v + 'd';                       // lived, hoped
+    if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + 'ied';   // studied, tried
+    if (/^[^aeiouy]*[aeiou][^aeiouwxy]$/.test(v)) return v + v.slice(-1) + 'ed';   // one syllable, one vowel, one consonant: stopped, planned
+    if (/^[a-z]+$/.test(v)) return v + 'ed';               // worked, played, visited
+    return null;
+  }
+  // The meaning as a verb: { p: [the 6 persons' English verb], t: [yesterday, now, tomorrow] (he / she / it) }, or null.
+  // A part it cannot build is null too.
+  function enForms(meaning) {
+    const m = String(meaning || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    const lo = m.toLowerCase();
+    if (EN_MODAL[lo]) { const x = EN_MODAL[lo]; return { p: [lo, lo, lo, lo, lo, lo], t: [x[1], x[0], x[2]] }; }
+    if (!/^to [a-z]/.test(m) || DANGLING.test(m) || !/^[A-Za-z' -]+$/.test(m)) return null;
+    const words = m.slice(3).split(' '), head = words[0], tail = words.length > 1 ? ' ' + words.slice(1).join(' ') : '';
+    if (!/^[a-z]+$/.test(head)) return null;
+    if (head === 'be') return { p: ['am', 'are', 'is', 'are', 'are', 'are'].map(function (x) { return x + tail; }), t: ['was' + tail, 'is' + tail, 'will be' + tail] };
+    const s3 = head === 'have' ? 'has' : en3(head), past = enPast(head);
+    const p = [head, head, s3, head, head, head].map(function (x) { return x + tail; });
+    return { p: p, t: [past ? past + tail : null, s3 + tail, 'will ' + head + tail] };
+  }
+  // The card keeps what the labels need: the meaning, as written, and its English forms
+  // verbs whose English would mislead with a person ("er tut leid" is not "he is sorry"): the label explains them
+  const EN_SKIP = { leidtun: 1, stimmen: 1 };
+  function english(out, w, v) {
+    out.mean = String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const f = out.mean && !EN_SKIP[w.id] ? enForms(out.mean) : null;
+    out.enP = f ? f.p : null; out.enT = f ? f.t : null;
+  }
+  // The label after a who card: the person chosen (j) with the form, and its English: "er trinkt · he drinks".
+  // de, en: the person on the picture (er / sie / es: he / she / it; sie / Sie: they / the polite you); none: the usual one.
+  const EN_PRON = ['I', 'you', 'he', 'we', 'you all', 'they'];
+  function whoLine(cd, j, de, en) {
+    de = (de || PERSONS[j]) + ' ' + cd.forms[j];
+    const pron = String(en || EN_PRON[j]).replace(/\s*\(.*\)$/, '');   // "you (polite)": you
+    if (cd.enP && cd.enP[j]) return de + ' · ' + pron + ' ' + cd.enP[j];
+    return de + ' · ' + cd.id + ' = ' + (cd.mean || '?');
+  }
+  // The persons a form fits, for an ambiguous one: "spielt = er · ihr" (one person: '')
+  function whoAll(cd) { return cd.oks && cd.oks.length > 1 ? cd.form + ' = ' + cd.oks.map(function (i) { return PERSONS[i]; }).join(' · ') : ''; }
+  // The label after a timeline card: "hat gearbeitet · worked", or "hat gearbeitet · past of arbeiten (to work)"
+  function timeLine(cd) {
+    const t = cd.ans, e = cd.enT && cd.enT[t];
+    if (e) return cd.form + ' · ' + e;
+    return cd.form + ' · ' + ['past', 'present', 'future'][t] + ' of ' + cd.id + (cd.mean ? ' (' + cd.mean + ')' : '');
   }
 
   // The saved grammar state, cleaned (an old save without it: a new one)
@@ -163,5 +271,5 @@
 
   return { MANY: MANY, KNOWN_AT: KNOWN_AT, SHARE: SHARE, FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, PERSONS: PERSONS, TENSES: TENSES, SPACE: SPACE,
     tables: tables, itemsOf: itemsOf, parse: parse, card: card, clean: clean, confOf: confOf, answer: answer, pick: pick, eligible: eligible,
-    tenseForm: tenseForm, personsOf: personsOf };
+    tenseForm: tenseForm, personsOf: personsOf, optCount: optCount, choices: choices, enForms: enForms, whoLine: whoLine, whoAll: whoAll, timeLine: timeLine };
 });

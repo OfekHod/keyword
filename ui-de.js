@@ -175,7 +175,7 @@
     'Click again to erase all progress': 'Nochmal klicken löscht allen Fortschritt', 'click again to erase all progress': 'nochmal klicken löscht allen Fortschritt', 'Copied': 'Kopiert',
     // map
     'Map of your {l}': 'Deine Karte: {l}', '{l} map': 'Karte: {l}', 'Close the map': 'Karte schließen', 'Zoom in': 'Vergrößern', 'Zoom out': 'Verkleinern', 'Back home': 'Zurück nach Hause',
-    'opens with {n} verbs · {h} so far': 'öffnet mit {n} Verben · bisher {h}', '{p} known · {g} of {n} gold': '{p} gekonnt · {g} von {n} in Gold', 'Close the card': 'Karte schließen',
+    'opens with {n} verbs · {h} so far': 'öffnet mit {n} Verben · bisher {h}', '{p} known · {g} of {n} gold': '{p} gekonnt · {g} von {n} in Gold', '{w} words · {g} of {n} gold': '{w} Wörter · {g} von {n} in Gold', '{p} known': '{p} gekonnt', 'Close the card': 'Karte schließen',
     '{n} group': '{n} Gruppe', '{n} groups': '{n} Gruppen', 'Group {n} done': 'Gruppe {n} geschafft', '{n} done': '{n} geschafft', 'next: group {n} (+{p}%)': 'als Nächstes: Gruppe {n} (+{p}%)',
     'every group done ✓': 'alle Gruppen geschafft ✓', 'Practice {t} · group {n}': '{t} üben · Gruppe {n}', 'All done here ✓': 'Hier ist alles geschafft ✓',
     'Grammar': 'Grammatik', '{a} of {b} verbs done': '{a} von {b} Verben geschafft', 'closed for now': 'noch geschlossen',
