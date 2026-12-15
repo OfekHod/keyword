@@ -365,6 +365,28 @@
     const f = out.mean && !EN_SKIP[w.id] ? enForms(out.mean) : null;
     out.enP = f ? f.p : null; out.enT = f ? f.t : null;
   }
+  // A person with a verb at a time, in English, for a tense form just answered: ('to fry / roast', 'we', 'present') →
+  // "we fry / roast"; ('to eat', 'he / she / it', 'past') → "he / she / it ate"; future: "we will fry". who: the person
+  // in English as the game shows it (a note in brackets, "they (m.)", is kept); the first one before a slash picks the
+  // form. Two meanings at most (most: fewer); one it cannot build is left out; none at all: null (the meaning stays as it was).
+  function enSay(meaning, who, tense, most) {
+    const w = String(who || '').replace(/\s+/g, ' ').trim(), first = w.replace(/\s*\([^)]*\)/g, '').split(/\s*\/\s*/)[0].trim();
+    const at = EN_GLOSS[first], t = ['past', 'present', 'future'].indexOf(tense);
+    if (!w || at === undefined || t < 0) return null;
+    const parts = String(meaning || '').replace(/\s*\([^)]*\)/g, '').split(/\s*[\/,;·]\s*/).filter(Boolean).slice(0, most || 2);
+    const verbs = [];
+    parts.forEach(function (m, k) {
+      const f = enForms(k && !/^to /.test(m) && !EN_MODAL[m.toLowerCase()] ? 'to ' + m : m);   // "to fry / roast": roast is "to roast"
+      if (!f) return;
+      let v = t === 1 ? f.p[at] : f.t[t];
+      if (v && t === 0 && /^was( |$)/.test(v) && at !== 0 && at !== 2) v = v.replace(/^was/, 'were');   // we were, they were
+      v = v && own(v, first);
+      if (v && verbs.indexOf(v) < 0) verbs.push(v);
+    });
+    // "we will fry / roast", not "will fry / will roast"
+    if (verbs.length > 1 && verbs.every(function (v) { return /^will /.test(v); })) verbs[1] = verbs[1].slice(5);
+    return verbs.length ? w + ' ' + verbs.join(' / ') : null;
+  }
   // The label after a who card: the person chosen (j) with the form, and its English: "er trinkt · he drinks".
   // de, en: the person on the picture (er / sie / es: he / she / it; sie / Sie: they / the polite you); none: the usual one.
   const EN_PRON = ['I', 'you', 'he', 'we', 'you all', 'they'];
@@ -445,5 +467,5 @@
 
   return { MANY: MANY, KNOWN_AT: KNOWN_AT, COURSES: COURSES, has: has, SHARE: SHARE, FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, PERSONS: PERSONS, TENSES: TENSES, SPACE: SPACE,
     tables: tables, itemsOf: itemsOf, parse: parse, card: card, clean: clean, confOf: confOf, answer: answer, pick: pick, eligible: eligible,
-    tenseForm: tenseForm, personsOf: personsOf, optCount: optCount, choices: choices, enForms: enForms, whoLine: whoLine, whoAll: whoAll, timeLine: timeLine };
+    tenseForm: tenseForm, personsOf: personsOf, optCount: optCount, choices: choices, enForms: enForms, enSay: enSay, whoLine: whoLine, whoAll: whoAll, timeLine: timeLine };
 });
