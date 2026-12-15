@@ -1147,7 +1147,7 @@
   const MODES = ['a1', 'a2', 'class'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
   function modeOnly() { return data.mode === 'class' ? prio : data.mode === 'a2' ? a2Pool : a1Pool; }
   function showClassMode() {
-    if (ONE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', LNAME); return; }
+    if (ONE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
     const btn = $('toggleClassMode');
     btn.textContent = T('mode: {m}', { m: T(MODE_NAME[data.mode]) });
     btn.title = T('Switch between A1, A2 and class words');

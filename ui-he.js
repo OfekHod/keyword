@@ -222,7 +222,7 @@
     'Your best · played {n} time': 'השיא שלכם · שיחקתם פעם {n}', 'Your best · played {n} times': 'השיא שלכם · שיחקתם {n} פעמים',
     'Lazy Lagoon': 'הלגונה העצלה', 'Memory Cove': 'מפרץ הזיכרון', 'Perfect!': 'מושלם!', 'Great!': 'מעולה!', 'Done!': 'סיימתם!',
     // the bonus card and the lagoon's round of the lazy list
-    'Bonus round!': 'סבב בונוס!', '1 minute of quick swipes · new words': 'דקה של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
+    'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', '1 minute of quick swipes · new words': 'דקה של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': 'דקה בלגונה בהתחלה?', 'Lazy Lagoon · quick swipes · new words': 'הלגונה העצלה · החלקות מהירות · מילים חדשות', 'Yes': 'כן', 'Not now': 'לא עכשיו',
     'New friends: {n}': 'חברים חדשים: {n}', 'Look closely!': 'הסתכלו טוב!', 'Rising: {n}': 'בדרך למעלה: {n}', 'Word check': 'בדיקת מילה', 'Four pictures!': 'ארבע תמונות!', 'Type the {t} form for {p}': 'הקלידו את צורת ה{t} עבור {p}', ' · from memory': ' · מהזיכרון', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} צורות · כל אחת נכון פעם אחת, ו{t} של {v} הושלם.', 'Last swipe!': 'החלקה אחרונה!', 'In your words now!': 'עכשיו במילים שלכם!',

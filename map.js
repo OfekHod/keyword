@@ -282,7 +282,7 @@
         it.path.setAttribute('fill', fill(x.progress));
         if (it.frame) it.frame.setAttribute('display', sk && sk.full[it.t] ? 'inline' : 'none');
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
-        it.small.textContent = x.progress > 0 ? pct(x.progress) : x.n + ' words';
+        it.small.textContent = x.progress > 0 ? pct(x.progress) : T('{n} words', { n: x.n });
         it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
       } else if (it.kind === 'game') {   // its best stars under its name
         const x = api.game(it.id);
