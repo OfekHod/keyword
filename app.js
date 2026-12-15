@@ -6549,7 +6549,7 @@
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
     const whoEn = it.verb ? VSLOTS[it.verb.i][3] || PRON_EN[VSLOTS[it.verb.i][0]] || '' : '';
     const gapped = $('prompt').textContent, who = VSLOTS[it.verb ? it.verb.i : 0][1];
-    if (whoEn && gapped.indexOf(who) === 0) {   // the person in English, small, right under it (ruby: no room taken on the line): er / sie / es over "he / she / it"
+    if (whoEn && gapped.indexOf(who) === 0 && who.indexOf('(') < 0) {   // ("sie (they)" says it already)   // the person in English, small, right under it (ruby: no room taken on the line): er / sie / es over "he / she / it"
       $('prompt').textContent = '';
       const r = el('ruby', 'vwho', who), g = el('rt', '', T(whoEn));
       g.dir = 'ltr';

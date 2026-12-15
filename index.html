@@ -514,6 +514,9 @@ window.KW_V = '20261215233527';
   .sub.coach { color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font-style: italic; }
   .prompt .vmean { font-size: .62em; font-weight: 500; color: var(--muted); }   /* a tense card: the verb and its meaning after the gap */
   .prompt .vwho { ruby-position: under; -webkit-ruby-position: after; ruby-align: center; }   /* a tense card: the person in English, small, under it */
+  /* a small phone: the room the gloss takes comes from tighter lines (the card keeps its buttons in view) */
+  @media (max-height: 600px) { body.phone .prompt.sentence:has(> .vwho) { line-height: 1.1; } body.phone .prompt:has(> .vwho) rt { line-height: 1; font-size: .5em; }
+    body.phone .prompt:has(> .vwho) ~ .sub { line-height: 1.25; } body.phone .prompt:has(> .vwho) ~ .sub .vcoach { margin-top: 0; } }
   .prompt .vwho rt { font-size: .55em; ruby-align: center; font-weight: 500; color: var(--muted); letter-spacing: .1px; unicode-bidi: isolate; }
   .prompt .vform { color: var(--good); }   /* a tense card answered: the right form in the gap */
   .prompt .vform.was { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 2px; margin-inline-end: .35em; }   /* and a wrong one, struck through before it */
