@@ -20,6 +20,8 @@ window.kwFit=function(tag){
 // One stage at a time. Per card type: the parts of the card (its direct children, by id or class) that may be visible.
 // Anything else visible on that card is a failure (e.g. the tense chooser's "Practice present" button under a sorting board).
 window.KW_STAGES={
+  // a letter tiles card (a lagoon word's first English → German card): as a board, with the word's small picture
+  letters:{when:function(cl){return cl.contains('is-letters');},ok:['label','prompt','sub','verbSort','goRow','wordIcon']},
   // the sorting / matching board: label, verb, meaning, tiles and boxes; the Continue button only once it is sorted
   sort:{when:function(cl,m){return cl.contains('is-sort');},ok:['label','prompt','sub','verbSort','goRow'],
     noGo:function(m){return m==='sort';}},
