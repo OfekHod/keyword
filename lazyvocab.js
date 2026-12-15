@@ -27,7 +27,9 @@
   const FIRST = { correct: 0.85, almost: 0.4, wrong: 0.1 };   // the first regular card each way of a word that joined: set once
   // its first English → German card is a letter tiles card (tilesPlan): no slip 60%, one or two 40%, three or more (or skipped) 10%
   const FIRST_TILES = { correct: 0.6, almost: 0.4, wrong: 0.1 };
-  const TILES_LONG = 12, TILES_LEFT = 10;      // a word of more than 12 letters: its first letters are written, 10 tiles are left
+  // a word of more than PARTS_FROM letters (the article not counted) is tiled in word parts (partsOf), not letters;
+  // more than PARTS_MAX parts: the first parts are written, PARTS_MAX tiles are left
+  const PARTS_FROM = 7, PARTS_MAX = 7;
   // the pick: weight (1 - confidence)^2 + WEIGHT_FLOOR; a word due for its check CHECK_W; the new (never swiped) words share
   // NEW_SHARE (each at most NEW_MAX); each time asked this round x REPEAT_DAMP
   const WEIGHT_FLOOR = 0.05, CHECK_W = 0.8, NEW_SHARE = 1.5, NEW_MAX = 0.6, REPEAT_DAMP = 0.8, KNOWN_BASE = 0.1;
@@ -298,22 +300,122 @@
     return r ? r.after : null;
   }
 
+  // A word cut into parts of about 2-4 letters, for the word part tiles. German and English: by syllables (vowel groups;
+  // between two of them one consonant goes to the next part, of two or more the last one, or a pair that starts a syllable:
+  // tr, bl, schr ...; sch, ch, ck, ph, pf, th, qu (and sh, wh, gh in English) are never cut, nor tz alone; st / sp start a
+  // part after two consonants or an h: Kunst|stoff, Früh|stück; German endings (lich, chen, keit ...) start a part; auf, aus, ein, an, ab start a German part after an s:
+  // Haus|auf|ga|ben). A one-letter part joins its shorter neighbour. Hebrew (no vowels
+  // written): chunks of 2-3 letters. A word of one to three letters stays whole. The parts always join back to the word.
+  const VOWELS = 'aeiouäöüyàâáéèêëíìîïóòôúùûœæ';
+  const DIPH = { de: ['ai', 'ei', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo', 'ay', 'ey', 'oi'] };
+  const ATOMS = { de: ['sch', 'ch', 'ck', 'ph', 'pf', 'tz', 'th', 'qu'], en: ['sch', 'ch', 'ck', 'ph', 'th', 'sh', 'wh', 'gh', 'qu'] };
+  const ONSET2 = /^(b|d|f|g|k|p|t|sch|ph|th|sh)r$|^(b|f|g|k|p|sch|ph)l$|^schw$|^(st|sp)$/;
+  const MORPH = ['auf', 'aus', 'ein', 'an', 'ab'];
+  const SUFFIX = ['lich', 'chen', 'keit', 'heit', 'schaft', 'ling', 'lung', 'nis', 'bar', 'sam'];   // German endings: schäd|lich, Krank|heit   // German parts that start with a vowel: Haus|auf|ga|ben, Staats|an|ge|hö|rig|keit
+  function partsOf(word, lang) {
+    const w = Array.from(String(word));
+    if (w.length <= 3) return [w.join('')];
+    if (lang === 'he' || !w.some(function (c) { return VOWELS.indexOf(c.toLowerCase()) >= 0; })) return chunks(w);
+    return syllables(w, lang === 'en' ? 'en' : 'de');
+  }
+  // 2-3 letters each, the longer ones first (4: 2+2, 5: 3+2, 7: 3+2+2)
+  function chunks(w) {
+    const k = Math.ceil(w.length / 3), base = Math.floor(w.length / k), extra = w.length % k, out = [];
+    for (let i = 0, at = 0; i < k; i++) { const n = base + (i < extra ? 1 : 0); out.push(w.slice(at, at + n).join('')); at += n; }
+    return out;
+  }
+  function syllables(w, lang) {
+    const low = w.map(function (c) { return c.toLowerCase(); }), n = low.length;
+    const isV = function (i) {
+      const c = low[i];
+      if (c === 'y') return !(i === 0 && i + 1 < n && VOWELS.indexOf(low[i + 1]) >= 0);   // y at the start before a vowel: a consonant (yes)
+      return VOWELS.indexOf(c) >= 0 && !(c === 'u' && i > 0 && low[i - 1] === 'q');      // the u of qu: not a vowel
+    };
+    // the vowel groups: [start, end); German cuts two vowels that are no pair (The|a|ter, Mu|se|um)
+    const nuc = [];
+    for (let i = 0; i < n; i++) {
+      if (!isV(i)) continue;
+      const last = nuc[nuc.length - 1];
+      if (last && last[1] === i && (lang === 'en' || (last[1] - last[0] === 1 && DIPH.de.indexOf(low[i - 1] + low[i]) >= 0))) last[1] = i + 1;
+      else nuc.push([i, i + 1]);
+    }
+    if (lang === 'en' && nuc.length > 1) {   // a silent e at the end (make, phone): no syllable of its own
+      const z = nuc[nuc.length - 1];
+      if (z[0] === n - 1 && low[n - 1] === 'e') nuc.pop();
+    }
+    if (nuc.length < 2) return [w.join('')];
+    const cuts = [];
+    for (let k = 0; k + 1 < nuc.length; k++) {
+      const a = nuc[k][1], b = nuc[k + 1][0];
+      // the consonants between, in atoms (sch, ch ... are one)
+      const atoms = [];
+      for (let i = a; i < b;) {
+        const at = ATOMS[lang].find(function (x) { return low.slice(i, i + x.length).join('') === x && i + x.length <= b && (x !== 'tz' || b - a === 2); });   // tz kept only alone: Ka|tze, acht|zehn
+        const len = at ? at.length : 1;
+        atoms.push(low.slice(i, i + len).join(''));
+        i += len;
+      }
+      let onset = 0;   // atoms that start the next part
+      if (atoms.length === 1) onset = 1;
+      else if (atoms.length >= 2) {
+        const two = atoms[atoms.length - 2] + atoms[atoms.length - 1];
+        const coda = atoms.slice(0, -2).join('');   // st / sp start a part after two consonants or an h: Kunst|stoff, Früh|stück (not Diens|tag)
+        onset = ONSET2.test(two) && (!/^s[tp]$/.test(two) || (lang === 'en' ? atoms.length >= 3 : coda.length >= 2 || coda === 'h')) ? 2 : 1;
+        if (/^s[tp]r$/.test(atoms.join(''))) onset = 3;   // Ge|spräch
+      }
+      const rest = low.slice(b).join(''), from = cuts.length ? cuts[cuts.length - 1] : 0;
+      if (lang === 'de' && b - from >= 3 && MORPH.some(function (x) { return rest.indexOf(x) === 0 && rest.length > x.length && !isV(b + x.length); }) && atoms[atoms.length - 1] === 's') onset = 0;   // after an s (Haus, Staats)
+      let cut = b;
+      for (let j = 0; j < onset; j++) cut -= atoms[atoms.length - 1 - j].length;
+      if (lang === 'de') {   // an ending starts its own part (cut only between atoms, never inside sch, ch ...)
+        for (let q = 0, j = a; q < atoms.length; q++) {
+          j += atoms[q].length;
+          const tail = low.slice(j).join('');
+          if (SUFFIX.some(function (x) { return tail.indexOf(x) === 0; })) { cut = j; break; }
+        }
+      }
+      cuts.push(cut);
+    }
+    let parts = [];
+    for (let k = 0, at = 0; k <= cuts.length; k++) { const e = k < cuts.length ? cuts[k] : n; parts.push(w.slice(at, e).join('')); at = e; }
+    // a one-letter part joins its shorter neighbour (the one before when both are as long)
+    for (let i = 0; i < parts.length && parts.length > 1;) {
+      if (Array.from(parts[i]).length > 1) { i++; continue; }
+      const L = i > 0 ? Array.from(parts[i - 1]).length : 1e9, R = i + 1 < parts.length ? Array.from(parts[i + 1]).length : 1e9;
+      if (L <= R) { parts[i - 1] += parts[i]; parts.splice(i, 1); } else { parts[i + 1] = parts[i] + parts[i + 1]; parts.splice(i, 1); }
+    }
+    return parts;
+  }
+
   // The letter tiles card (the first English → German card of a word that joined): the word's cells in order, each
-  // { ch, fixed } (fixed: a space, a hyphen or another sign, or one of the first letters of a long word, written already),
-  // and the tiles: the letters to put in, shuffled, never already in order (when they can be: two different letters or more).
-  function tilesPlan(text, rng) {
+  // { ch, fixed } (fixed: a space, a hyphen or another sign, or one of the first parts of a very long word, written already),
+  // and the tiles: what to put in, shuffled, never already in order (when they can be: two different tiles or more).
+  // A word of up to PARTS_FROM letters: one tile per letter; a longer one: one tile per word part (partsOf, lang: de / en / he),
+  // and a cell per part (its ch the part); a long word of one part only (schlecht) keeps its letters. parts: true when tiled in parts.
+  function tilesPlan(text, rng, lang) {
     rng = rng || Math.random;
-    const cells = Array.from(String(text)).map(function (ch) { return { ch: ch, fixed: !/[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u05D0-\u05EA]/.test(ch) }; });
+    const isL = function (ch) { return /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u05D0-\u05EA]/.test(ch); };
+    const chars = Array.from(String(text));
+    let byParts = chars.filter(isL).length > PARTS_FROM, cells = [];
+    if (!byParts) cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; });
+    else {
+      let run = '';
+      const flush = function () { if (run) partsOf(run, lang).forEach(function (p) { cells.push({ ch: p, fixed: false }); }); run = ''; };
+      chars.forEach(function (ch) { if (isL(ch)) run += ch; else { flush(); cells.push({ ch: ch, fixed: true }); } });
+      flush();
+      if (cells.filter(function (c) { return !c.fixed; }).length < 2) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }   // one part only (schlecht): letters
+    }
     const open = cells.filter(function (c) { return !c.fixed; });
-    const pre = open.length > TILES_LONG ? open.length - TILES_LEFT : 0;
+    const pre = byParts && open.length > PARTS_MAX ? open.length - PARTS_MAX : 0;
     for (let k = 0; k < pre; k++) { open[k].fixed = true; open[k].pre = true; }
     const want = open.slice(pre).map(function (c) { return c.ch; });
     let tiles = want.slice();
-    for (let n = 0; n < 8 && tiles.join('') === want.join(''); n++) {
+    const same = function () { return tiles.join('|') === want.join('|'); };
+    for (let n = 0; n < 8 && same(); n++) {
       for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), x = tiles[i]; tiles[i] = tiles[j]; tiles[j] = x; }
     }
-    if (tiles.length > 1 && tiles.join('') === want.join('')) tiles = tiles.slice(1).concat(tiles[0]);   // still in order: moved round by one (differs unless all letters are one)
-    return { cells: cells, tiles: tiles, pre: pre };
+    if (tiles.length > 1 && same()) tiles = tiles.slice(1).concat(tiles[0]);   // still in order: moved round by one (differs unless all tiles are one)
+    return { cells: cells, tiles: tiles, pre: pre, parts: byParts };
   }
   // The tiles card's grade: no slip right, one or two almost, three or more (or skipped) wrong
   function tilesGrade(slips, skipped) { return skipped || slips >= 3 ? 'wrong' : slips > 0 ? 'almost' : 'correct'; }
@@ -413,8 +515,8 @@
   function taken(lazy, rng) { lazy.bn = 0; lazy.due = 10 + Math.floor((rng || Math.random)() * 21); }
 
   return { FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, CHECK_AT: CHECK_AT, CHECK_MISS: CHECK_MISS, WEAK_AT: WEAK_AT, NEW_WHEN: NEW_WHEN,
-    MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, FIRST_TILES: FIRST_TILES, TILES_LONG: TILES_LONG, TILES_LEFT: TILES_LEFT,
-    tilesPlan: tilesPlan, tilesGrade: tilesGrade, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
+    MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, FIRST_TILES: FIRST_TILES, PARTS_FROM: PARTS_FROM, PARTS_MAX: PARTS_MAX,
+    tilesPlan: tilesPlan, partsOf: partsOf, tilesGrade: tilesGrade, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
     NEW_MAX: NEW_MAX, REPEAT_DAMP: REPEAT_DAMP, weights: weights, lagoonParams: lagoonParams, checkDue: checkDue, isCheck: isCheck, isMain: isMain,
     inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
