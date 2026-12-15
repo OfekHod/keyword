@@ -34,7 +34,8 @@
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   const E = window.Engine, BASE = window.WORDS;
   const LZ = window.KW_LAZY;   // the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
-  const LG = FL === 'de' ? window.KW_LAZYGRAM : null;   // the lagoon's grammar cards (lazygram.js): German only
+  // the lagoon's grammar cards (lazygram.js): German, and the courses it has data for (es, el, ru, pl, he, eh)
+  const LG = window.KW_LAZYGRAM && window.KW_LAZYGRAM.has(FL) ? window.KW_LAZYGRAM : null;
   // The first words of the course (core.js): level 0. Abstract words a beginner cannot picture: level 2 at least.
   (function () {
     const core = (window.KW_CORE || {})[CO.id || 'de'];
@@ -5645,7 +5646,8 @@
   // meaning side). Each grammar item has its own confidence (data.lazy.gram): the word's own never moves.
   let gramTb = null, gramTbOf = null;
   function gramTables() {
-    if (gramTbOf !== WORDS) { gramTbOf = WORDS; gramTb = LG.tables(WORDS, GRAMMAR, VERBS); }
+    // eh: the Hebrew course's verbs (the words share their ids); another course: its own tables
+    if (gramTbOf !== WORDS) { gramTbOf = WORDS; gramTb = FL === 'de' ? LG.tables(WORDS, GRAMMAR, VERBS) : LG.tables(WORDS, [], FL === 'eh' ? window.VERBS_HE || {} : VERBS, FL); }
     return gramTb;
   }
   function gramKnown(id) {
@@ -5734,7 +5736,8 @@
         return new Promise(function (res) {
           afterFx(function () {
             if (host.closed) { res(false); return; }
-            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? formSay({ verb: true, de: text }) : freeSay(text);
+            // a verb form with no recording of its own ("ella come", the English course's "he eats"): the online voice
+            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? playUrl('audio-verb/' + FL + '-' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? freeSay(text) : ok; }) : freeSay(text);
             Promise.race([p, wait(5000)]).then(res, function () { res(false); });
           });
         }).then(function (v) { s.done = true; return v; });

@@ -578,7 +578,7 @@
     function picsOf(c) {
       if (c.gram) {
         const k = c.gram.kind;
-        if (k === 'person') { c.who = c.who || WHO.map(function (o) { return o[Math.floor(Math.random() * o.length)]; }); return c.who.map(function (o) { return G + o[0] + '.webp'; }); }
+        if (k === 'person') { c.who = c.who || (c.gram.who || WHO).map(function (o) { return o[Math.floor(Math.random() * o.length)]; }); return c.who.map(function (o) { return G + o[0] + '.webp'; }); }   // another course: its own persons (lazygram.js)
         if (k === 'tense') return TIMES.map(function (t) { return t[2]; });
         return [c.w.pic].concat(c.gram.manyPic ? [c.gram.manyPic] : []).filter(Boolean);
       } return c.check ? [] : [c.w.pic, c.wrong.pic].concat((c.four || []).map(function (o) { return o.pic; })); }
@@ -661,8 +661,8 @@
     // One door, piece of the timeline or person (k: its index) for a grammar card
     function gramTarget(parent, kind, k, low, c) {
       const g = c.gram;
-      if (kind === 'gart') {
-        const a = DOORS[k], d = makeTarget(parent, 'lazy-door d-' + a, low, a === g.art ? g.full : '');
+      if (kind === 'gart') {   // another course: its own doors (el / la), coloured as der / die / das
+        const a = (g.doors || DOORS)[k], d = makeTarget(parent, 'lazy-door d-' + (g.doorCls ? g.doorCls[k] : a), low, a === g.art ? g.full : '');
         d.face.textContent = a;
         return d;
       }
@@ -671,20 +671,22 @@
         picIn(s.face, t[2]);
         const cap = el('div', 'lazy-cap', s.face);
         el('span', 'lazy-em', cap).textContent = t[0] + ' ';
-        cap.appendChild(document.createTextNode(t[1]));
+        cap.appendChild(document.createTextNode(g.times ? g.times[k] : t[1]));   // the course's own word (ayer, אתמול)
+        if (g.rtl) { cap.dir = 'auto'; s.tag.dir = 'auto'; }
         return s;
       }
-      const o = (c.who || WHO.map(function (x) { return x[0]; }))[k], forms = g.forms || [];
+      const o = (c.who || (g.who || WHO).map(function (x) { return x[0]; }))[k], forms = g.forms || [];
       const s = makeTarget(parent, 'lazy-who', low, forms[k] ? o[1] + ' ' + forms[k] : '');
       picIn(s.face, G + o[0] + '.webp');
       const cap = el('div', 'lazy-cap', s.face);
       el('b', '', cap).textContent = o[1];
       el('i', '', cap).textContent = ' ' + o[2];
+      if (g.rtl || /[\u0590-\u05ff]/.test(o[2])) { cap.dir = 'auto'; s.tag.dir = 'auto'; }   // Hebrew: right to left
       return s;
     }
     // A grammar card's word card: the doors, the picture with its word; else the verb form
     function gramCard(m, kind, c) {
-      if (kind !== 'gart') return chip(m, c.gram.form, {}, '');
+      if (kind !== 'gart') { const ch = chip(m, c.gram.form, {}, ''); if (c.gram.rtl) ch.querySelector('.lazy-word').dir = 'rtl'; return ch; }
       const card = mover(el('div', 'lazy-card lazy-gcard', m));
       el('div', 'lazy-no', card);
       const ready = image(c.w.pic).im, img = ready.parentNode ? new Image() : ready;
@@ -709,13 +711,13 @@
           ts.push(gramTarget(set, kind, k, q === 1, c)); ix.push(k);
         });
         el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄';
-        ans = ix.indexOf(kind === 'gart' ? DOORS.indexOf(g.art) : kind === 'gtense' ? g.ans : g.p);
+        ans = ix.indexOf(kind === 'gart' ? (g.doors || DOORS).indexOf(g.art) : kind === 'gtense' ? g.ans : g.p);
       } else if (trio) {   // three: two above the word, one below (as three persons): the earlier time, the first doors on top
         set.classList.add('lazy-trio');
         const top = el('div', 'lazy-row', set), m = mid(), low = el('div', 'lazy-row', set);
         g.show.forEach(function (k, q) { ts.push(gramTarget(q < 2 ? top : low, kind, k, q >= 2, c)); ix.push(k); });
         card = gramCard(m, kind, c);
-        ans = ix.indexOf(kind === 'gart' ? DOORS.indexOf(g.art) : g.ans);
+        ans = ix.indexOf(kind === 'gart' ? (g.doors || DOORS).indexOf(g.art) : g.ans);
       } else if (kind === 'gpl' || kind === 'gplear') {
         grid = false;
         const one = { pic: c.w.pic, en: g.one }, many = g.manyPic ? { pic: g.manyPic, en: g.many } : { pic: c.w.pic, en: g.many, pile: true }, right = g.isMany ? many : one, other = g.isMany ? one : many;
@@ -728,7 +730,7 @@
       } else if (kind === 'gart') {
         const row = el('div', 'lazy-row', set);
         (g.show || [0, 1, 2]).forEach(function (k) { ts.push(gramTarget(row, kind, k, false, c)); ix.push(k); });
-        ans = ix.indexOf(DOORS.indexOf(g.art));
+        ans = ix.indexOf((g.doors || DOORS).indexOf(g.art));
         card = gramCard(mid(), kind, c);
         el('div', 'lazy-gsp', set);
       } else if (kind === 'gtense') {
@@ -753,6 +755,7 @@
       if (!oks) oks = [ans];
       // the phrase shown after a who or timeline match (filled then)
       const sayEl = (kind === 'gperson' || kind === 'gtense') && midEl ? el('div', 'lazy-say', midEl) : null;
+      if (sayEl && g.rtl) sayEl.dir = 'auto';   // Hebrew: the phrase reads from the right
       return { el: set, ts: ts, ix: ix, ans: ans, oks: oks, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: null, no: card.firstChild, c: c, i: i, spell: false, sayEl: sayEl };
     }
     let kindWas = '', gramWas = '';
@@ -805,7 +808,7 @@
     function greet(s) {
       if (s.c.gram) {   // a grammar card: a toast when its kind changes (the word cards' own toasts go on as they were)
         const gk = s.kind === 'gplear' ? 'gpl' : s.kind;
-        if (gk !== gramWas) toast(GRAM_TOAST[s.kind]);
+        if (gk !== gramWas) toast(s.kind === 'gart' && s.c.gram.doors ? '🚪 ' + s.c.gram.doors.join(' · ') : GRAM_TOAST[s.kind]);   // the course's own doors
         gramWas = gk;
         return;
       }
