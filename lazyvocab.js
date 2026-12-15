@@ -25,6 +25,9 @@
   const JOINED_MAX = 0.25;                     // words of the main vocabulary: at most a quarter of a round's cards
   const NEAR_EN = 0.34;                        // a word this close to its English meaning (edits / length) comes last
   const FIRST = { correct: 0.85, almost: 0.4, wrong: 0.1 };   // the first regular card each way of a word that joined: set once
+  // its first English → German card is a letter tiles card (tilesPlan): no slip 60%, one or two 40%, three or more (or skipped) 10%
+  const FIRST_TILES = { correct: 0.6, almost: 0.4, wrong: 0.1 };
+  const TILES_LONG = 12, TILES_LEFT = 10;      // a word of more than 12 letters: its first letters are written, 10 tiles are left
   // the pick: weight (1 - confidence)^2 + WEIGHT_FLOOR; a word due for its check CHECK_W; the new (never swiped) words share
   // NEW_SHARE (each at most NEW_MAX); each time asked this round x REPEAT_DAMP
   const WEIGHT_FLOOR = 0.05, CHECK_W = 0.8, NEW_SHARE = 1.5, NEW_MAX = 0.6, REPEAT_DAMP = 0.8, KNOWN_BASE = 0.1;
@@ -285,14 +288,35 @@
   // The first regular card each way (e2d: writing the German, d2e: its meaning) of a word that came from the lagoon:
   // set once by its first answer.
   // grade: 'correct' | 'almost' | 'wrong'. Returns the new confidence, or null when nothing is owed.
-  function first(E, state, lazy, id, dir, grade, params) {
+  // table: the values to set (FIRST, or FIRST_TILES for the letter tiles card).
+  function first(E, state, lazy, id, dir, grade, params, table) {
     const owed = dir === 'e2d' ? lazy.first : dir === 'd2e' ? lazy.firstR : null;
     if (!owed || !owed[id]) return null;
     delete owed[id];
-    const v = FIRST[grade] || FIRST.wrong;
+    const t = table || FIRST, v = t[grade] || t.wrong;
     const r = E.nudge(state, id, dir, 0, params, v);
     return r ? r.after : null;
   }
+
+  // The letter tiles card (the first English → German card of a word that joined): the word's cells in order, each
+  // { ch, fixed } (fixed: a space, a hyphen or another sign, or one of the first letters of a long word, written already),
+  // and the tiles: the letters to put in, shuffled, never already in order (when they can be: two different letters or more).
+  function tilesPlan(text, rng) {
+    rng = rng || Math.random;
+    const cells = Array.from(String(text)).map(function (ch) { return { ch: ch, fixed: !/[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u05D0-\u05EA]/.test(ch) }; });
+    const open = cells.filter(function (c) { return !c.fixed; });
+    const pre = open.length > TILES_LONG ? open.length - TILES_LEFT : 0;
+    for (let k = 0; k < pre; k++) { open[k].fixed = true; open[k].pre = true; }
+    const want = open.slice(pre).map(function (c) { return c.ch; });
+    let tiles = want.slice();
+    for (let n = 0; n < 8 && tiles.join('') === want.join(''); n++) {
+      for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), x = tiles[i]; tiles[i] = tiles[j]; tiles[j] = x; }
+    }
+    if (tiles.length > 1 && tiles.join('') === want.join('')) tiles = tiles.slice(1).concat(tiles[0]);   // still in order: moved round by one (differs unless all letters are one)
+    return { cells: cells, tiles: tiles, pre: pre };
+  }
+  // The tiles card's grade: no slip right, one or two almost, three or more (or skipped) wrong
+  function tilesGrade(slips, skipped) { return skipped || slips >= 3 ? 'wrong' : slips > 0 ? 'almost' : 'correct'; }
 
   // The two-word cards (a combo of 5): the right word and ANOTHER REAL WORD of the course, never a made-up spelling.
   // Only a GOOD other word is used:
@@ -389,7 +413,8 @@
   function taken(lazy, rng) { lazy.bn = 0; lazy.due = 10 + Math.floor((rng || Math.random)() * 21); }
 
   return { FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, CHECK_AT: CHECK_AT, CHECK_MISS: CHECK_MISS, WEAK_AT: WEAK_AT, NEW_WHEN: NEW_WHEN,
-    MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
+    MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, FIRST_TILES: FIRST_TILES, TILES_LONG: TILES_LONG, TILES_LEFT: TILES_LEFT,
+    tilesPlan: tilesPlan, tilesGrade: tilesGrade, WEIGHT_FLOOR: WEIGHT_FLOOR, CHECK_W: CHECK_W, NEW_SHARE: NEW_SHARE,
     NEW_MAX: NEW_MAX, REPEAT_DAMP: REPEAT_DAMP, weights: weights, lagoonParams: lagoonParams, checkDue: checkDue, isCheck: isCheck, isMain: isMain,
     inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,

@@ -232,7 +232,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
-    const out = { pv: 11, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
+    const out = { pv: 12, state: freshState(), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, art: { due: [] }, custom: [], classIds: {},
       adv: { since: 0, pending: false, queue: [], total: 0, won: 0, retry: null, summary: '' },
       sent: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '', ord: {} },
       gram: { since: 0, pending: false, queue: [], total: 0, right: 0, recent: [], miss: {}, summary: '' },
@@ -326,6 +326,10 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
       // Version 3: class mode is the default and a pool starts with 5 words.
+      if (!(saved.pv >= 12)) {   // version 12: a sentence round after 3 to 10 right answers
+        if (out.params.sentenceCoolMin === 12 || out.params.sentenceCoolMin === 20) out.params.sentenceCoolMin = 3;
+        if (out.params.sentenceCoolMax === 18 || out.params.sentenceCoolMax === 30) out.params.sentenceCoolMax = 10;
+      }
       if (!(saved.pv >= 11)) {   // version 11: sentence rounds come more often
         if (out.params.sentenceMomentum === 0.75) out.params.sentenceMomentum = 0.65;
         if (out.params.sentenceCoolMin === 20) out.params.sentenceCoolMin = 12;
@@ -1213,6 +1217,7 @@
     const file = ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON, img = $('wordIcon');
     if (!file) return;
     img.onerror = function () { img.hidden = true; $('card').classList.remove('has-icon'); };
+    img.classList.remove('lt-pic');   // (the letter tiles card shows a lagoon picture there)
     img.src = 'icons/' + file + '.png';
     img.hidden = false;
     $('card').classList.add('has-icon');
@@ -1682,6 +1687,7 @@
   let coachAt = 0;
   function showQuestion(word, dir, listen, practice) {
     if (!practice) cardSeen();
+    if (lettersDue(word, dir, listen, practice)) { showLetters(word); return; }
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     const toGerman = dir === 'e2d';
@@ -1734,6 +1740,189 @@
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
+
+  // A word that joined from the lagoon, its first English → German card (a regular card, not by voice, not in a group round):
+  // a letter tiles card instead of typing. Its letters shuffled as tiles, tapped in order (a computer: Tab / Shift+Tab and
+  // Enter, or the letter typed). A right tile glides into its place; a wrong one shakes its head softly, a slip. Done: the
+  // word said, in green. It sets the English → German side once (lazyvocab.js FIRST_TILES: no slip 60%, one or two 40%,
+  // three or more or skipped 10%). The next card of the word this way is typed as usual.
+  function lettersDue(word, dir, listen, practice) {
+    return !!(LZ && LZ.tilesPlan && dir === 'e2d' && !listen && !practice && !voiceOn() && data.lazy && data.lazy.first && data.lazy.first[word.id] &&
+      !activeGroup() && !inStarter() && /[^\s\-]/.test(lettersText(word)));
+  }
+  // The word as its tiles spell it: an English word (the English course) without its hints in brackets or a leading "to" / "the";
+  // Hebrew without points
+  function lettersText(word) {
+    let t = String(word.de || '');
+    if (word.ml === 'de' || word.ml === 'he') t = t.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(to|the|an|a) (?=\S)/i, '');
+    return t.replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  window.kwLettersText = function (id) { return byId[id] ? lettersText(byId[id]) : null; };   // for tests
+  function showLetters(word) {
+    mode = 'tiles';
+    const plan = LZ.tilesPlan(lettersText(word));
+    current = { word: word, dir: 'e2d', lt: { plan: plan, slips: 0, at: 0, cells: [], tiles: [], done: false }, since: performance.now() };
+    const lt = current.lt, cur = current;
+    flag('en');
+    $('label').textContent = tx('English → German');
+    rankTab(E.rank(data.state, word.id, 'e2d', data.params));
+    $('prompt').textContent = meanings(word);
+    setSub('Tap the letters in order');
+    $('sub').className = 'sub';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    fastBar(0);
+    const p = lazyPicFor(word.id), img = $('wordIcon');   // the word's lagoon picture, small, where the card's picture goes
+    if (p) {
+      img.onerror = function () { img.hidden = true; $('card').classList.remove('has-icon'); };
+      img.src = p.src;
+      img.hidden = false;
+      img.classList.add('lt-pic');
+      $('card').classList.add('has-icon');
+    }
+    $('card').classList.add('is-sort', 'is-letters');
+    const box = $('verbSort'), line = el('div', 'lt-word'), tiles = el('div', 'vs-tiles lt-tiles');
+    line.dir = HE ? 'rtl' : 'ltr';
+    tiles.dir = line.dir;
+    box.textContent = '';
+    box.appendChild(line);
+    box.appendChild(tiles);
+    let grp = null;
+    if (word.art && !HE) {   // a noun: its article written already, in its colour (with the word's first letters, also when the word takes two lines)
+      grp = el('span', 'lt-grp');
+      line.appendChild(grp);
+      grp.appendChild(el('span', ('lt-art ' + gCls(word)).trim(), word.art));
+    }
+    plan.cells.forEach(function (c) {
+      if (c.ch === ' ') { grp = null; return; }   // a space: the next word of it
+      if (!grp) { grp = el('span', 'lt-grp'); line.appendChild(grp); }
+      const n = el('span', ('lt-cell ' + (c.pre ? 'lt-fix lt-pre' : c.fixed ? 'lt-fix' : 'lt-slot') + ' ' + nounCls(word)).trim(), c.fixed ? c.ch : '');
+      if (!c.fixed) lt.cells.push({ ch: c.ch, node: n });
+      grp.appendChild(n);
+    });
+    plan.tiles.forEach(function (ch) {
+      const b = el('button', 'vs-tile lt-tile', ch), it = { ch: ch, node: b };
+      b.type = 'button';
+      b.kwTry = function () { lettersTry(it); };
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) lettersTry(it); });
+      lt.tiles.push(it);
+      tiles.appendChild(b);
+    });
+    box.hidden = false;
+    document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
+    lettersFit(line);
+    kfHint(box);
+    goLabel('skip');
+    goSync();
+    clip(word);   // its sound made ready for the end
+  }
+  // The cells as big as the line allows (a long word: smaller cells; a word of several parts may take two lines)
+  function lettersFit(line) {
+    const W = line.clientWidth, cells = line.querySelectorAll('.lt-cell').length, art = line.querySelector('.lt-art'), groups = line.querySelectorAll('.lt-grp').length;
+    if (!W || !cells) return;
+    const room = W - (art ? art.offsetWidth + 10 : 0) - Math.max(0, groups - 1) * 12 - cells * 4;
+    const size = Math.max(24, Math.min(40, Math.floor(room / cells)));
+    line.style.setProperty('--lt', size + 'px');
+  }
+  function lettersTry(it) {
+    const lt = current && current.lt;
+    if (!lt || lt.done || mode !== 'tiles' || it.placed) return;
+    const cell = lt.cells[lt.at];
+    if (!cell) return;
+    if (it.ch !== cell.ch) {   // not the next letter (a twin of it would be: the same letter)
+      lt.slips++;
+      nope();
+      shake(it.node);
+      const line = cell.node.closest('.lt-word');
+      line.classList.remove('no'); void line.offsetWidth; line.classList.add('no');
+      setTimeout(function () { line.classList.remove('no'); }, 450);
+      return;
+    }
+    lettersPlace(it, cell);
+    if (lt.at >= lt.cells.length) lettersDone(false); else tick();
+  }
+  function lettersPlace(it, cell) {
+    const lt = current.lt, box = $('verbSort');
+    const glide = glideFrom(box, it.node);   // it glides into its place
+    it.placed = true;
+    lt.at++;
+    tileOut(it.node);   // its slot stays among the tiles: the others do not move
+    it.node.disabled = true;
+    it.node.classList.add('lt-in');
+    it.node.classList.remove('kf');
+    cell.node.classList.add('lt-got');
+    cell.node.appendChild(it.node);
+    glide();
+    kfSync();
+  }
+  // A letter typed on a computer: a tile of that letter (the right next one if there is one); no such tile: a slip
+  function lettersKey(e) {
+    const lt = current && current.lt;
+    if (mode !== 'tiles' || !lt || lt.done || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || !/\S/.test(e.key) || anyDialogOpen()) return false;
+    e.preventDefault();
+    if (e.repeat) return true;
+    const k = e.key.toLocaleLowerCase(), cell = lt.cells[lt.at], left = lt.tiles.filter(function (t) { return !t.placed && t.ch.toLocaleLowerCase() === k; });
+    const pick = left.find(function (t) { return cell && t.ch === cell.ch; }) || left[0];
+    if (pick) { lettersTry(pick); kfSync(); return true; }
+    if (!/[\-'’.]/.test(e.key)) {   // a letter on no tile: a slip, the line shakes its head
+      lt.slips++;
+      nope();
+      const line = document.querySelector('#verbSort .lt-word');
+      if (line) { line.classList.remove('no'); void line.offsetWidth; line.classList.add('no'); setTimeout(function () { line.classList.remove('no'); }, 450); }
+    }
+    return true;
+  }
+  // Skipped (Enter or Skip): the letters left glide into their places, and it counts as missed
+  function lettersSkip() {
+    const lt = current && current.lt;
+    if (!lt || lt.done) return;
+    const box = $('verbSort'), glide = glideFrom(box, null);
+    lt.cells.slice(lt.at).forEach(function (cell) {
+      const it = lt.tiles.find(function (t) { return !t.placed && t.ch === cell.ch; });
+      if (!it) return;
+      it.placed = true;
+      tileOut(it.node);
+      it.node.disabled = true;
+      it.node.classList.add('lt-in');
+      cell.node.appendChild(it.node);
+    });
+    lt.at = lt.cells.length;
+    glide();
+    lettersDone(true);
+  }
+  function lettersDone(skipped) {
+    const lt = current.lt, word = current.word, id = word.id;
+    lt.done = true;
+    mode = 'sorted';
+    kfRing(null);
+    const grade = LZ.tilesGrade(lt.slips, skipped);
+    adventureTick();
+    sentenceTick(grade !== 'wrong');
+    grammarTick();
+    const rankWas = E.rank(data.state, id, 'e2d', data.params);
+    const change = E.answer(data.state, id, 'e2d', grade, data.params, false, 1, 0);   // the card's own bookkeeping (when, how often)
+    const set = LZ.first(E, data.state, data.lazy, id, 'e2d', grade, data.params, LZ.FIRST_TILES);   // and its confidence set once
+    if (set !== null) change.after = set;
+    if (!starterOn()) LZ.counted(data.lazy);
+    recordMomentum(grade === 'correct');
+    save();
+    const line = document.querySelector('#verbSort .lt-word');
+    if (line) line.classList.add(skipped ? 'bad' : 'ok');
+    $('card').classList.add(skipped ? 'is-wrong' : 'is-correct');
+    setSub(skipped ? '' : lt.slips ? T(lt.slips > 1 ? '✓ Done · {n} slips' : '✓ Done · {n} slip', { n: lt.slips }) : '✓ Right');
+    $('sub').className = 'sub ss-verdict lt-said ' + (skipped ? 'bad' : 'ok');
+    if (!skipped) chime(); else buzz();
+    say(word);   // the word said, after the sound
+    const rankNow = E.rank(data.state, id, 'e2d', data.params);
+    rankTab(rankNow, rankNow !== rankWas);
+    debugLog(E.display(word) + ' · ' + tx('English → German') + ' · letter tiles · ' + (skipped ? 'skipped' : lt.slips + ' slips'),
+      ['Confidence ' + pct(change.before) + ' → ' + pct(change.after), 'Name: ' + (rankNow !== rankWas ? RANK[rankWas] + ' → ' : '') + RANK[rankNow]]);
+    goLabel('next');
+    goSync();
+    renderStats();
+  }
+  window.kwLetters = function () { const lt = current && current.lt; return lt ? { at: lt.at, n: lt.cells.length, slips: lt.slips, done: lt.done, tiles: lt.tiles.map(function (t) { return t.ch; }).join(''), want: lt.cells.map(function (c) { return c.ch; }).join('') } : null; };   // for tests
 
   // The typed answer with wrong, extra and missing letters marked.
   function typedRow(r, showMarks) {
@@ -3209,12 +3398,12 @@
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (struggling() || inStarter()) && !current.gram && !current.noFade;   // the beginner's steps guide like struggle mode
     if (on && current.shownAt && now - current.shownAt > 15000) current.fadeKeys = current.longFade = true;   // 15 s without an answer: any card, either way
-    const fade = on && (current.longFade || current.halfHint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
+    const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || current.fadeKeys || (current.redN || 0) >= 2)));   // struggling, 2 wrong letters, a word seen again and again
     const fadeWas = !!kbFade.on;
     kbFade(fade);
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || hard || (current.redN || 0) >= 2)) current.fadeUsed = true;   // a word that keeps coming back fades for free
-    if (fade && !current.fadeTold && !inStarter() && !current.halfHint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
+    if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
     const wait = keyIdle.last || keyIdle.guided ? 1000 : hard ? 5000 : val ? 4000 : 10000;   // once a key was lit, the next ones follow every second; stuck in the middle of a word: 4 s
@@ -3653,7 +3842,7 @@
     const box = $('verbSort'), s = current && current.sort;
     if (box.hidden) return [];
     if (mode === 'sorted' && s && s.order && s.checked) return s.placed.map(function (x) { return x.node; });
-    if (!((mode === 'sort' && s) || (mode === 'tiles' && current && current.ss))) return [];
+    if (!((mode === 'sort' && s) || (mode === 'tiles' && current && (current.ss || current.lt)))) return [];
     return Array.prototype.filter.call(box.querySelectorAll('.vs-tiles .vs-tile'), function (t) { return !t.disabled; });
   }
   function kfRing(t) {
@@ -7184,6 +7373,8 @@
     // a word card, typed or spoken: left as it is, nothing counted
     if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic' || mode === 'bonus') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
+    if (mode === 'tiles' && current && current.lt) { lettersSkip(); return true; }   // a letter tiles card: its word shown first, as an empty answer does
+    if (mode === 'sorted' && current && current.lt) { next(); return true; }
     return false;
   }
   function enterAction() {
@@ -7192,6 +7383,7 @@
     else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < 500) return;   // an Enter meant for the card before
     else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
+    else if (mode === 'tiles' && current && current.lt) lettersSkip();   // a letter tiles card: skipped, its word shown
     else if (mode === 'tiles') next();   // the sentence's tiles are skipped
     else if (mode === 'pic') next();   // a picture card is skipped, or done
 
@@ -7338,7 +7530,7 @@
     if (k === ' ') {
       // a space where one already stands (or at the very start) does nothing, and the capital that waits stays
       const b = kbBox(), s = b ? (b.selectionStart === null ? b.value.length : b.selectionStart) : 0;
-      if (b && b.selectionEnd === s && (s === 0 || b.value.charAt(s - 1) === ' ')) return;
+      if (b && b.selectionEnd === s && (s === 0 ? !prefix || / $/.test(prefix) : b.value.charAt(s - 1) === ' ')) return;   // after a hint ("to look") a first space is fine
     }
     // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red
     const right = kbJudge(k);
@@ -7735,6 +7927,7 @@
       return;
     }
     if (kfKey(e)) return;   // a board's tiles: Tab rings one, Enter tries it (before the Enter of the card)
+    if (lettersKey(e)) return;   // a letter tiles card: a letter typed picks its tile
     // Left arrow: the hint. While text is being edited the key still moves the caret.
     if (mode === 'article' && !anyDialogOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const pick = (ES ? { '1': 'el', '2': 'la' } : EL ? { '1': 'ο', '2': 'η', '3': 'το' } : { '1': 'der', '2': 'die', '3': 'das' })[e.key];
@@ -7985,8 +8178,9 @@
     if (current) current.backRun = false;   // a letter was typed: the next backspace is a new one
     if (dupSwallow(box)) return;
     let v = box.value, at = box.selectionStart === null ? v.length : box.selectionStart;
-    if (/ {2,}/.test(v) || /^ /.test(v)) {
-      const left = v.slice(0, at).replace(/ {2,}/g, ' ').replace(/^ /, '');
+    const lead = !prefix || / $/.test(prefix);   // a space may start the box when a hint stands before it ("to look" + " at")
+    if (/ {2,}/.test(v) || (lead && /^ /.test(v))) {
+      const left = v.slice(0, at).replace(/ {2,}/g, ' ').replace(lead ? /^ / : /^$/, '');
       v = (left + v.slice(at)).replace(/ {2,}/g, ' ');
       at = left.length;
       box.value = v;
