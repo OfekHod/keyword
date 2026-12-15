@@ -231,6 +231,30 @@
 
   function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
 
+  // The half of an answer a card starts with (a stranger's card), or a hint.
+  // side 'start': the first half (rounded up) stands in front of the box: pre.
+  // side 'end': the last half (rounded up) stands after the caret: post; the start is typed.
+  // A noun's article (and the "to" of an English verb) is never part of a half: it always stands in front, written.
+  // extra: letters more than half (each ask of Hint adds one). Never the whole word: one letter at least is typed.
+  function halfHint(word, dir, side, extra) {
+    let lead = '', body;
+    if (dir === 'e2d') { lead = word.art ? word.art + ' ' : ''; body = String(word.de); }
+    else {
+      const m = String(word.en[0]).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(), to = /^to /i.test(m);
+      lead = to ? m.slice(0, 3) : ''; body = to ? m.slice(3) : m;
+    }
+    const a = Array.from(body), k = Math.min(Math.ceil(a.length / 2) + (extra || 0), a.length - 1);
+    if (side === 'end') return { pre: lead, post: k >= 1 ? a.slice(a.length - k).join('') : '' };
+    return { pre: lead + a.slice(0, Math.max(1, k)).join(''), post: '' };
+  }
+  // Which half a card starts with this time: the other one than last time (the first time: the start).
+  // store keeps the last side of each card (key: word id | direction).
+  function hintSide(store, key) {
+    const side = store[key] === 'start' ? 'end' : 'start';
+    store[key] = side;
+    return side;
+  }
+
   // Grades one typed answer. dir is the direction of the question.
   // Returns { grade: 'correct' | 'almost' | 'wrong', ops, target, ... }.
   function grade(word, dir, typedRaw, allWords) {
@@ -1360,7 +1384,7 @@
     tokenWord: tokenWord,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
-    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display,
+    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,

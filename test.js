@@ -1554,6 +1554,34 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('hebrew interface: KW_T in Hebrew, with the names of the languages', [ctx.self.KW_T('{n} words', { n: 3 }), ctx.self.KW_T('In German'), ctx.self.KW_T('Body · group 2')], ['3 מילים', 'באנגלית', 'גוף · קבוצה 2']);
 })();
 
+// ---- a stranger's card starts with half its word: the start one time, the end the next (E.halfHint, E.hintSide)
+(function () {
+  const A = require('./a1.js'), by = {};
+  A.forEach(function (w) { by[w.id] = w; });
+  const store = {};
+  check('half hint: the sides take turns per card (start first)',
+    [E.hintSide(store, 'Bahnhof|e2d'), E.hintSide(store, 'Bahnhof|e2d'), E.hintSide(store, 'Bahnhof|e2d'), E.hintSide(store, 'Bahnhof|d2e')], ['start', 'end', 'start', 'start']);
+  check('half hint: the side is kept by card', store, { 'Bahnhof|e2d': 'start', 'Bahnhof|d2e': 'start' });
+  // the end half: rounded up, never the whole word; the article stands in front and is never part of it
+  check('half hint: end of a noun, its article in front', E.halfHint(by['Bahnhof'], 'e2d', 'end'), { pre: 'der ', post: 'nhof' });
+  check('half hint: end of an odd word is rounded up', E.halfHint(by['Mittwoch'], 'e2d', 'end').post, 'woch');
+  check('half hint: the start, as before', E.halfHint(by['Bahnhof'], 'e2d', 'start'), { pre: 'der Bahn', post: '' });
+  check('half hint: a Hint press adds one letter in front of the end', E.halfHint(by['Bahnhof'], 'e2d', 'end', 1).post, 'hnhof');
+  check('half hint: never the whole word', [E.halfHint(by['Bahnhof'], 'e2d', 'end', 20).post, E.halfHint({ de: 'ab' }, 'e2d', 'end').post, E.halfHint({ de: 'a' }, 'e2d', 'end').post], ['ahnhof', 'b', '']);
+  check('half hint: English "to" stays in front', E.halfHint(by['arbeiten'], 'd2e', 'end'), { pre: 'to ', post: 'rk' });
+  // grading: the answer is the article, what was typed and the end
+  const gr = function (w, dir, typedPart) { const h = E.halfHint(w, dir, 'end'); return E.grade(w, dir, h.pre + typedPart + h.post, A).grade; };
+  check('half hint: typed start + end is right', gr(by['Bahnhof'], 'e2d', 'Bah'), 'correct');
+  check('half hint: a slip in the typed start is almost', gr(by['Mittwoch'], 'e2d', 'Mitw'), 'almost');
+  check('half hint: a wrong start is wrong', gr(by['Bahnhof'], 'e2d', 'Fl'), 'wrong');
+  check('half hint: typed start + end, English side', [gr(by['Bahnhof'], 'd2e', 'sta'), gr(by['arbeiten'], 'd2e', 'wo')], ['correct', 'correct']);
+  // Hebrew: the end of the word is its left part on screen; the halves are letters of the typed spelling
+  const HW = require('./he-words.js'), hw = HW.find(function (w) { return w.id === 'שולחן'; });
+  const hh = E.halfHint(hw, 'e2d', 'end');
+  check('half hint: Hebrew end, rounded up', [hh.pre, hh.post], ['', 'לחן']);
+  check('half hint: Hebrew start + end is right', E.grade(hw, 'e2d', 'שו' + hh.post, HW).grade, 'correct');
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 

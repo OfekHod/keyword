@@ -1723,8 +1723,14 @@
     // A drifting word comes with its hint already written, at no cost.
     if (rk === 'trouble' && !listen && !practice && !voiceOn()) { current.freeHint = true; wordHint(); nudge(true); }
     // A card still a stranger this way (below the familiar line): it starts with half its letters written (rounded up).
-    // A right answer counts like a hinted one.
-    else if (!listen && !practice && !voiceOn() && E.conf(E.card(data.state, word.id, dir), data.params) < data.params.familiarAt) { current.freeHint = true; current.halfHint = true; wordHint(); nudge(true); }
+    // A right answer counts like a hinted one. The half given takes turns for each card: the start, next time the end
+    // (written after the caret: the start is typed then).
+    else if (!listen && !practice && !voiceOn() && E.conf(E.card(data.state, word.id, dir), data.params) < data.params.familiarAt) {
+      current.freeHint = true; current.halfHint = true;
+      current.hintEnd = E.hintSide(data.hintSide || (data.hintSide = {}), word.id + '|' + dir) === 'end';
+      save();
+      wordHint(); nudge(true);
+    }
     if (voiceOn()) voiceQuestion();
     else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
   }
@@ -2798,6 +2804,7 @@
   function wordHint() {
     if (!(mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) || !current || !current.word || current.adv || voiceOn()) return;
     // A drifting word comes with a free first letter; asking then gives one more, as a hint that counts.
+    if (current.hintEnd && endHint()) return;
     const coloured = marksShown() && !current.listen;
     if (current.hint && !current.freeHint && !coloured) {   // no colours: the hint stays what it was, and what was typed after it goes
       const box = $('answer');
@@ -2845,6 +2852,24 @@
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
   }
+  // A card that starts with the end of its word: that end stands after the caret, in blue, and the start is typed
+  // (a noun's article stays in front, written). Each ask of Hint adds one more letter in front of the end.
+  // What was typed stays while it is still a right start.
+  function endHint() {
+    const h = E.halfHint(current.word, current.dir, 'end', current.hint ? (current.hintExtra || 0) + 1 : 0);
+    if (!h.post) { current.hintEnd = false; return false; }   // a word too short to split: its start is given, as before
+    if (current.hint) { current.hintExtra = (current.hintExtra || 0) + 1; current.freeHint = false; }
+    current.hint = true;
+    fastBar(0);
+    const input = $('answer');
+    setPrefix(h.pre, h.post);
+    const had = lo(prefix + input.value);
+    if (input.value && !answerTargets().some(function (t) { return lo(t).indexOf(had) === 0; })) input.value = '';
+    paintMarks();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    return true;
+  }
   // Five seconds without a key on a card that has a hint: an arrow over the
   // card says so. It goes with the first key, the hint itself or the answer.
   let nudgeTimer = null;
@@ -2865,11 +2890,14 @@
   }
   // The hint is not part of the text box: it stands in front of what is
   // typed, in blue, and the answer is read as the two together.
-  let prefix = '', basePad = null;
-  function setPrefix(text) {
+  // A card given the end of its word has that end too (suffix): it follows what is typed, also in blue,
+  // and the answer is read as the three together.
+  let prefix = '', suffix = '', basePad = null;
+  function setPrefix(text, end) {
     const input = $('answer'), tag = $('hintPrefix');
     if (basePad === null) { const cs0 = getComputedStyle(input); basePad = Math.min(parseFloat(cs0.paddingLeft) || 14, parseFloat(cs0.paddingRight) || 14); }   // the side without the flag
-    prefix = text || '';
+    if ((end || '') !== suffix && current) current.fadeText = undefined;   // the letters still to type are counted again
+    suffix = end || '';
     tag.textContent = prefix;
     const cs = getComputedStyle(input);
     tag.style.fontSize = cs.fontSize;
@@ -2880,7 +2908,7 @@
     tag.style.left = rtl ? '' : ((parseFloat(cs.borderLeftWidth) || 0) + basePad) + 'px';
     tag.style.right = rtl ? ((parseFloat(cs.borderRightWidth) || 0) + basePad) + 'px' : '';
     tag.hidden = !prefix;
-    input.classList.toggle('prefixed', !!prefix);   // the hint already started the word: no "In English" behind it
+    input.classList.toggle('prefixed', !!prefix || !!suffix);   // the hint already started the word: no "In English" behind it
     // The width of the hint as text in the font of the box (a space at its end
     // included), not of its element: the next letter follows as in one word.
     let wide = 0;
@@ -2891,7 +2919,32 @@
     }
     input.style.paddingLeft = prefix && !rtl ? (basePad + wide) + 'px' : '';
     input.style.paddingRight = prefix && rtl ? (basePad + wide) + 'px' : '';
+    // The end: room for it is kept at the far side of the box (next to the flag), so the typed letters never run under it
+    const tail = $('hintSuffix');
+    tail.textContent = suffix;
+    tail.hidden = !suffix;
+    tail.dir = input.dir || 'ltr';
+    ['fontSize', 'fontFamily', 'fontWeight', 'letterSpacing'].forEach(function (k) { tail.style[k] = cs[k]; });
+    if (suffix) {
+      const ctx = (setPrefix.cv || (setPrefix.cv = document.createElement('canvas'))).getContext('2d');
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      const sw = ctx.measureText(suffix).width + (parseFloat(cs.letterSpacing) || 0) * Array.from(suffix).length + 8;
+      input.style[rtl ? 'paddingLeft' : 'paddingRight'] = '';
+      const far = parseFloat(getComputedStyle(input)[rtl ? 'paddingLeft' : 'paddingRight']) || basePad;
+      input.style[rtl ? 'paddingLeft' : 'paddingRight'] = (far + sw) + 'px';
+    } else input.style[rtl ? 'paddingLeft' : 'paddingRight'] = '';
     paintMarks();
+  }
+  // The end stands right after the typed letters (after the caret), and moves on with them
+  function placeSuffix() {
+    const end = $('hintSuffix'), input = $('answer');
+    if (!end || !suffix) return;
+    const cs = getComputedStyle(input), rtl = input.dir === 'rtl', v = input.value;
+    const ctx = (setPrefix.cv || (setPrefix.cv = document.createElement('canvas'))).getContext('2d');
+    ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const w = ctx.measureText(v).width + (parseFloat(cs.letterSpacing) || 0) * Array.from(v).length + (v ? 0 : 5);   // nothing typed yet: a little room for the caret
+    if (rtl) { end.style.left = 'auto'; end.style.right = (parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight) + w + input.scrollLeft) + 'px'; }   // (a right-to-left box scrolls to below 0)
+    else { end.style.right = 'auto'; end.style.left = (input.offsetLeft + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) + w - input.scrollLeft) + 'px'; }
   }
   // Every text the box would take as right: the German word, or each English
   // meaning (with and without "to"); by ear, either. Nothing for a word met
@@ -2909,7 +2962,11 @@
       [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
     });
     if (mode === 'question' && current.listen) return en.concat(de);
-    return $('answer').lang === FLC ? de : en;
+    const all = $('answer').lang === FLC ? de : en;
+    if (!suffix || mode !== 'question') return all;
+    // The end of the word is written after the caret: only the part in front of it is typed (the colours, the lit keys)
+    const end = lo(suffix);
+    return all.filter(function (t) { return lo(t).length > end.length && lo(t).slice(-end.length) === end; }).map(function (t) { return t.slice(0, t.length - suffix.length); });
   }
   // While typing: each letter on light green when it is the letter of the
   // answer at that place, on light red when it is not.
@@ -2951,6 +3008,7 @@
   }
   setInterval(fakeCaret, 250);
   function paintMarks() {
+    placeSuffix();
     kbGray();
     fakeCaret();
     const input = $('answer'), box = $('typeMarks');
@@ -3279,7 +3337,8 @@
     paintMarks();
     return true;
   }
-  function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v; }   // the hint alone is no answer
+  // the hint alone is no answer; a card given its end: what was typed and that end (the whole word typed anyway is taken as it is)
+  function typed() { const v = $('answer').value; return v.trim() === '' ? '' : prefix + v + (suffix && !(v.trim().length > suffix.length && lo(v.trim()).slice(-suffix.length) === lo(suffix)) ? suffix : ''); }
   function hintKey() {
     if (!current || $('keyHint').hidden) return;
     nudge(false);
