@@ -3338,8 +3338,10 @@
     gc.seen[g.key] = q;
     return now;
   }
+  let groupCardAt = 0;   // when the group card came: an Enter meant for the card before does not start it
   function showGroupCard(info) {
     mode = 'group';
+    groupCardAt = performance.now();
     current = { group: info };
     flag('');
     setCard('is-group');
@@ -5638,7 +5640,7 @@
     save();
     next();
   }
-  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (mode === 'bonus') next(); else if (data.group) leaveRound(); else openSettings(); }
+  function escAction() { if (mode === 'history') historyClose(); else if (mode === 'preview') foldPreview(); else if (mode === 'bonus' || mode === 'group') next(); else if (data.group) leaveRound(); else openSettings(); }
   function leaveRound() {
     if (!data.group) return;
     data.group = null;
@@ -5828,11 +5830,25 @@
     $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
       'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
+    const mean = it.verb && it.en ? String(it.en).split(/[,;·]/)[0].trim() : '';
+    if (it.verb) $('prompt').appendChild(el('span', 'vmean', ' (' + it.base + (mean ? ' · ' + mean : '') + ')'));   // the verb and its meaning: "wir ___ (sehen · to see)"
     $('prompt').classList.add('sentence');
     $('prompt').title = '';
     goLabel('check');
     $('keyTab').hidden = true;
     const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
+    if (it.verb && !voiceOn()) {   // a tense form: what to type, plainly; its first form also says how the part is done
+      const who = VSLOTS[it.verb.i][1];
+      setSub(T('Type the {t} form for {p}', { t: T(GRAM_ASK[it.kind]), p: who }) + (practice ? T(' · from memory') : ''));
+      $('sub').className = 'sub';
+      if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {
+        $('sub').appendChild(el('span', 'vcoach', T('{n} forms · get each one right once and the {t} of {v} is done.', { n: data.vcoach[it.part], t: T(GRAM_ASK[it.kind]), v: it.base })));
+        delete data.vcoach[it.part];
+      }
+      nudge(true);
+      showAnswerBox(true, '');
+      return;
+    }
     if (voiceOn()) { voiceGrammar(what); return; }
     setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
     if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {   // the first form of a part: what it asks for
@@ -6899,7 +6915,7 @@
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
     else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
-    else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
+    else if (mode === 'group') { if (performance.now() - groupCardAt >= 500) groupCardGo(); }   // Enter: yes, practice it (Esc skips)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
