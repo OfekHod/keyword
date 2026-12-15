@@ -3662,6 +3662,15 @@
     : PL ? { ja: 'I', ty: 'you', on: 'he', ona: 'she', my: 'we', wy: 'you all', oni: 'they' }
     : { ich: 'I', du: 'you', er: 'he / she / it', wir: 'we', ihr: 'you all', sie: 'they' };
   const VTENSES = ['present', 'past', 'future'], VNAMES = { present: 'Present', past: 'Past', future: 'Future' };
+  // A form in English, the person with the verb: "wir braten" → "we fry / roast", "er hat gebraten" → "he / she / it fried"
+  // (lazygram.js enSay). '' when it cannot be built surely (the meaning is shown instead).
+  // short: one meaning only, and the first person of "he / she / it" ("he seeks"), for a small box
+  function vEnglish(id, i, short) {
+    const w = byId[id], sl = VSLOTS[i], LGX = window.KW_LAZYGRAM;
+    if (!w || !sl || !LGX || !LGX.enSay || MHE) return '';
+    const who = sl[3] || PRON_EN[sl[0]] || '';
+    return LGX.enSay(meanings(w), short === 2 ? who.split(/\s*\/\s*/)[0] : who, sl[2], short ? 1 : 2) || '';
+  }
   // A verb's forms in slot order. German keeps [present ×6, past of er, future of er]: the other persons come from the helper verb.
   const DE_AUX = { hat: ['habe', 'hast', 'hat', 'haben'], ist: ['bin', 'bist', 'ist', 'sind'], wird: ['werde', 'wirst', 'wird', 'werden'] };
   function verbForms(id) {
@@ -4212,7 +4221,7 @@
       });
       places = tenses.map(function (t) { return { key: t, name: T(VNAMES[t]), many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false, i: i }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
@@ -4347,6 +4356,31 @@
     if (pass) { st.done[s.kind] = true; line = s.miss ? 'Done, with one slip.' : 'All in place!'; }
     else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = T('{n} slips · again soon.', { n: s.miss }); }
     else { sortSkipped[tag] = true; line = T('{n} slips · back next time.', { n: s.miss }); }
+    // who says it, done: each box's person line becomes the whole phrase in English ("we" → "we search"), on the same line
+    if (/^people/.test(s.kind)) s.places.forEach(function (pl) {
+      const v = vsplit(s.id).v, e = pl.i >= 0 ? vEnglish(v, pl.i, 1) : '', n = pl.node.querySelector('.vs-en');
+      if (!e || !n) return;
+      const wide = function () { return n.scrollWidth > n.clientWidth + 1; };
+      n.textContent = e;
+      n.classList.add('said');
+      if (wide()) n.classList.add('small');   // a long one: a size smaller
+      if (wide()) n.textContent = vEnglish(v, pl.i, 2) || e;   // still too long: "he seeks" (the box says er / sie / es)
+      if (wide()) n.classList.add('wrap');   // and still: two lines
+    });
+    // which tense, done: the room the tiles left holds each form with its English ("hat gesucht · he searched")
+    const tiles = /^tense/.test(s.kind) && $('verbSort').querySelector('.vs-tiles'), rows = [];
+    if (tiles) s.items.forEach(function (it) { const e = it.i >= 0 ? vEnglish(vsplit(s.id).v, it.i, 2) : ''; if (e) rows.push([it.text, e]); });
+    if (rows.length) {
+      const list = el('div', 'vs-said');
+      rows.forEach(function (r) {
+        const x = el('span', 'vs-said-i'), f = el('b', '', r[0]), e = el('span', '', r[1]);
+        f.dir = 'auto'; e.dir = 'ltr';
+        x.appendChild(f); x.appendChild(e);
+        list.appendChild(x);
+      });
+      tiles.classList.add('said');
+      tiles.appendChild(list);
+    }
     save();
     ringAfter(s.said);
     mode = 'sorted';
@@ -6512,6 +6546,15 @@
     $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
       'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
+    const whoEn = it.verb ? VSLOTS[it.verb.i][3] || PRON_EN[VSLOTS[it.verb.i][0]] || '' : '';
+    const gapped = $('prompt').textContent, who = VSLOTS[it.verb ? it.verb.i : 0][1];
+    if (whoEn && gapped.indexOf(who) === 0) {   // the person in English, small, next to it: "er / sie / es (he / she / it) ___"
+      $('prompt').textContent = who + ' ';
+      const g = el('span', 'vwho', '(' + T(whoEn) + ')');
+      g.dir = 'ltr';
+      $('prompt').appendChild(g);
+      $('prompt').appendChild(document.createTextNode(gapped.slice(who.length)));
+    }
     const mean = it.verb && it.en ? String(it.en).split(/[,;·]/)[0].trim() : '';
     if (it.verb) $('prompt').appendChild(el('span', 'vmean', ' (' + it.base + (mean ? ' · ' + mean : '') + ')'));   // the verb and its meaning: "wir ___ (sehen · to see)"
     $('prompt').classList.add('sentence');
@@ -6637,7 +6680,13 @@
     hintOpen(false);   // the answer takes the room of the rule board
     $('prompt').classList.add('sentence');
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);   // the answer is on its line below, once
-    setSub(it.en);
+    const vEn = it.verb ? vEnglish(it.verb.id, it.verb.i) : '';
+    if (it.verb) {   // a tense form: the answer in its place ("wir braten", in green; a wrong one struck through before it), its English under it
+      $('prompt').textContent = VSLOTS[it.verb.i][1] + ' ';
+      if (!right && !empty) $('prompt').appendChild(el('span', 'vform was', said.trim()));
+      $('prompt').appendChild(el('span', 'vform', it.gaps.join(' ')));
+    }
+    setSub(vEn || it.en);
     $('sub').className = 'sub gold';
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
@@ -6654,6 +6703,7 @@
     $('correctRow').classList.remove('plain');
     $('correctRow').classList.add('one');
     if (!right && !empty) $('correctRow').insertBefore(el('span', 'was', said), $('correctRow').firstChild);
+    if (it.verb) $('correctRow').textContent = '';   // a tense form: the answer stands in the sentence above
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));

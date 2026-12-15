@@ -411,6 +411,17 @@ window.KW_V = '20261215233036';
   .kw-level button.kw-lv span { font-size: 14.5px; color: var(--muted); }
   .vs-en { display: block; font-size: 11.5px; color: var(--muted); margin-top: -1px; direction: ltr; }
   .vs-in { display: flex; flex-wrap: wrap; gap: 5px; }
+  /* who says it, done: the person's line holds the whole phrase in English ("we search"), on one line */
+  .vs-bins.people .vs-bin { min-width: 0; }   /* a long phrase never widens its column */
+  /* which tense, done: each form with its English, small, in the room the tiles left (it never grows the board) */
+  .vs-tiles.said { position: relative; }
+  .vs-said { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px 14px; overflow: hidden; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .vs-said-i { display: inline-flex; gap: 5px; white-space: nowrap; }
+  .vs-said-i b { color: var(--good); font-weight: 600; }
+  .vs-bins.people .vs-name { line-height: 1.15; }   /* "er / sie / es" on two lines still leaves room for its chip on a small phone */
+  .vs-en.said { flex-shrink: 0; white-space: nowrap; overflow: hidden; color: color-mix(in srgb, var(--good) 75%, var(--ink)); font-weight: 600; }
+  .vs-en.said.small { font-size: 10px; letter-spacing: -.1px; }
+  .vs-en.said.wrap { white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
   body.phone .verb-sort { gap: 10px; margin-top: 8px; }
   body.sorting .gkb .r { opacity: .28; pointer-events: none; transition: opacity .25s; }
   body.phone.sorting .gkb { display: none; }   /* nothing to type while sorting: the card gets the room */
@@ -502,6 +513,9 @@ window.KW_V = '20261215233036';
   .sub { color: var(--muted); min-height: 30px; }
   .sub.coach { color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font-style: italic; }
   .prompt .vmean { font-size: .62em; font-weight: 500; color: var(--muted); }   /* a tense card: the verb and its meaning after the gap */
+  .prompt .vwho { font-size: .62em; font-weight: 500; color: var(--muted); unicode-bidi: isolate; }   /* a tense card: the person in English, next to it */
+  .prompt .vform { color: var(--good); }   /* a tense card answered: the right form in the gap */
+  .prompt .vform.was { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 2px; margin-inline-end: .35em; }   /* and a wrong one, struck through before it */
   .sub .vcoach { display: block; margin-top: 4px; color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font-style: italic; font-size: .9em; }
   .answer-area { margin-top: 22px; position: relative; }
   .morph { position: absolute; pointer-events: none; font-size: 24px; color: var(--accent); font-weight: 700; animation: morph .5s ease-out forwards; }

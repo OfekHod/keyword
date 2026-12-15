@@ -1528,6 +1528,22 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('grammar phrase: what it cannot build surely, it explains',
     [LG.whoLine(cd('person:ansehen:er'), 2), LG.whoLine(cd('person:leidtun:ich'), 0), LG.timeLine(cd('tense:dürfen:past')), LG.timeLine(cd('tense:ansehen:past'))],
     ['er sieht an · ansehen = to look at', 'ich tue leid · leidtun = to be sorry', 'durfte · past of dürfen (may)', 'hat angesehen · past of ansehen (to look at)']);
+  // a tense form answered: the person and the verb in English, at its time ("wir braten" → "we fry / roast")
+  const ES_ = LG.enSay, P6 = ['I', 'you', 'he / she / it', 'we', 'you all', 'they'];
+  check('tense form English: every person at every time (to fry / roast)',
+    ['present', 'past', 'future'].map(function (t) { return P6.map(function (p) { return ES_('to fry / roast', p, t); }); }),
+    [['I fry / roast', 'you fry / roast', 'he / she / it fries / roasts', 'we fry / roast', 'you all fry / roast', 'they fry / roast'],
+      ['I fried / roasted', 'you fried / roasted', 'he / she / it fried / roasted', 'we fried / roasted', 'you all fried / roasted', 'they fried / roasted'],
+      ['I will fry / roast', 'you will fry / roast', 'he / she / it will fry / roast', 'we will fry / roast', 'you all will fry / roast', 'they will fry / roast']]);
+  check('tense form English: irregular verbs, be, have, modals, -s and -es, oneself',
+    [ES_('to eat', 'he / she / it', 'past'), ES_('to go', 'we', 'past'), ES_('to write', 'I', 'past'), ES_('to be', 'we', 'past'), ES_('to be', 'I', 'past'), ES_('to be', 'you all', 'present'),
+      ES_('to have', 'he / she / it', 'present'), ES_('can', 'I', 'past'), ES_('must', 'they', 'future'), ES_('to watch', 'he / she', 'present'), ES_('to study', 'she', 'present'),
+      ES_('to stop', 'we', 'past'), ES_('to wash oneself', 'we', 'present'), ES_('to seek, search', 'you all', 'present'), ES_('to seek / search', 'he / she / it', 'present', 1)],
+    ['he / she / it ate', 'we went', 'I wrote', 'we were', 'I was', 'you all are', 'he / she / it has', 'I could', 'they will have to', 'he / she watches', 'she studies',
+      'we stopped', 'we wash ourselves', 'you all seek / search', 'he / she / it seeks']);
+  check('tense form English: Hebrew persons keep their note; what it cannot build is null',
+    [ES_('to eat', 'they (m.)', 'present'), ES_('to eat', 'you (f.)', 'past'), ES_('to look at', 'we', 'present'), ES_('may', 'I', 'past'), ES_('to eat', 'nobody', 'present'), ES_('to eat', 'we', 'later'), ES_('to look at / to watch', 'I', 'present')],
+    ['they (m.) eat', 'you (f.) ate', null, null, null, null, 'I watch']);
   let phraseBad = [], fallbacks = 0, lines = 0;
   const EN = /^(I|you|he|she|it|we|you all|they) [a-z][A-Za-z' ]*$/, TEN = /^[a-z][A-Za-z' ]*$/;
   Object.keys(tb.verbs).forEach(function (v) {
