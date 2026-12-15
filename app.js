@@ -3382,8 +3382,10 @@
     if (data.adv.queue.length || data.adv.retry || data.sent.queue.length || data.gram.queue.length) return false;   // a short round of its own is on
     return lazyList().length >= 2;
   }
+  let bonusAt = 0;   // when the bonus card came: an Enter meant for the card before does not start it
   function showBonusCard() {
     mode = 'bonus';
+    bonusAt = performance.now();
     current = { bonus: true };
     flag('');
     setCard('is-group is-bonus');
@@ -6893,7 +6895,8 @@
 
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();
-    else if (mode === 'group' || mode === 'bonus') next();   // Enter skips the group card (or the bonus card); its button starts the round
+    else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
+    else if (mode === 'group') next();   // Enter skips the group card; its button starts the round
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) sortSkipped[current.sort.id + '|' + current.sort.kind] = true; next(); }   // a sort is skipped (Enter on a computer), or done
