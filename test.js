@@ -1656,6 +1656,33 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const app = fs.readFileSync('app.js', 'utf8');
   check('saved data is version 13 and migrates the ladder', [/const out = \{ pv: 13,/.test(app), /!\(saved\.pv >= 13\)[^\n]*sentMigrate/.test(app)], [true, true]);
 })();
+// The ease break: blocks of 4 regular cards, fewer than 2 right makes the next card a break, at most once per 8 cards
+(function () {
+  check('ease: not before a block of 4 is complete', [E.easeDue([], null), E.easeDue([0], null), E.easeDue([0, 0, 0], null)], [false, false, false]);
+  check('ease: 4 cards, 0 or 1 right: a break (no break yet)', [E.easeDue([0, 0, 0, 0], null), E.easeDue([0, 1, 0, 0], null)], [true, true]);
+  check('ease: 4 cards, 2 or more right: no break', [E.easeDue([1, 0, 1, 0], null), E.easeDue([1, 1, 1, 1], null)], [false, false]);
+  check('ease: only the last block of 4 counts', [E.easeDue([1, 1, 1, 1, 0, 0, 0, 0], null), E.easeDue([0, 0, 0, 0, 1, 1, 0, 0], null)], [true, false]);
+  check('ease: not between blocks', E.easeDue([0, 0, 0, 0, 0], null), false);
+  check('ease: never sooner than 8 cards after a break', [E.easeDue([0, 0, 0, 0], 4), E.easeDue([0, 0, 0, 0], 7), E.easeDue([1, 1, 0, 0, 0, 0, 0, 0], 8)], [false, false, true]);
+  // the window resets after a break: the first block after it can not bring one, the second can
+  const ease = E.easeClean(null), got = [];
+  for (let i = 0; i < 4; i++) got.push(E.easeRecord(ease, false));
+  check('ease: 4 misses in a new game: a break after the 4th', got, [false, false, false, true]);
+  E.easeTaken(ease, 'pics');
+  check('ease: a break taken resets the window', [ease.h, ease.n, ease.due, ease.last], [[], 0, false, 'pics']);
+  const after = [];
+  for (let i = 0; i < 8; i++) after.push(E.easeRecord(ease, false));
+  check('ease: after a break, misses bring the next one at 8 cards, not 4', after.indexOf(true), 7);
+  E.easeTaken(ease, '');   // none could come: let go, the gap since the last break runs on
+  check('ease: a break let go keeps its count since the last one', [ease.h, ease.n, ease.last], [[], 8, 'pics']);
+  const long = E.easeClean(null);
+  for (let i = 0; i < 30; i++) E.easeRecord(long, true);
+  check('ease: a long run of right answers keeps only a few, in step with the blocks', [long.h.length <= 8, long.h.length % 4, long.due], [true, 2, false]);
+  check('ease: a reload keeps the blocks in step', [E.easeClean({ h: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0] }).h.length % 4, E.easeClean({ n: -1, last: 'x' })], [2, { h: [], n: null, last: '', due: false }]);
+  check('ease: lagoon and pictures take turns; one only: that one; none: no break',
+    [E.easePick('lagoon', true, true), E.easePick('pics', true, true), E.easePick('', true, true, function () { return 0.2; }), E.easePick('', true, true, function () { return 0.7; }),
+      E.easePick('lagoon', false, true), E.easePick('pics', true, false), E.easePick('', false, false)], ['pics', 'lagoon', 'lagoon', 'pics', 'pics', 'lagoon', '']);
+})();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -1356,6 +1356,43 @@
     return use.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / use.length;
   }
 
+  // ---- the ease break: a hard stretch gets a short rest. The regular word cards answered are looked at in blocks of 4:
+  // a block with fewer than 2 right (an "almost" counts as right) makes the next card a break, but never sooner than
+  // 8 such cards after the last break. ease = { h: the answers since the last break (1 right, 0 not; at most 8 kept),
+  // n: cards since the last break (null: no break yet), last: 'lagoon' | 'pics' | '', due: a break comes next }.
+  const EASE_BLOCK = 4, EASE_GAP = 8;
+  function easeClean(x) {
+    x = x && typeof x === 'object' ? x : {};
+    const h = Array.isArray(x.h) ? x.h.map(function (v) { return v ? 1 : 0; }) : [];
+    return { h: h.slice(h.length > 2 * EASE_BLOCK ? h.length - EASE_BLOCK - h.length % EASE_BLOCK : 0), n: typeof x.n === 'number' && x.n >= 0 ? x.n : null,
+      last: x.last === 'lagoon' || x.last === 'pics' ? x.last : '', due: !!x.due };
+  }
+  // history: the answers since the last break (or the start), the newest last; sinceBreak: cards since the last break (null: none yet)
+  function easeDue(history, sinceBreak) {
+    const k = (history || []).length;
+    if (!k || k % EASE_BLOCK) return false;   // only when a block of 4 is complete
+    if (sinceBreak !== null && sinceBreak !== undefined && sinceBreak < EASE_GAP) return false;
+    return history.slice(-EASE_BLOCK).filter(function (v) { return v; }).length < 2;
+  }
+  // one regular card answered: true when the next card is a break
+  function easeRecord(ease, right) {
+    ease.h.push(right ? 1 : 0);
+    if (ease.h.length > 2 * EASE_BLOCK) ease.h = ease.h.slice(EASE_BLOCK);   // the blocks stay in step
+    if (ease.n !== null) ease.n++;
+    if (easeDue(ease.h, ease.n)) ease.due = true;
+    return ease.due;
+  }
+  // which break: the lagoon or 3 pictures, taking turns when both can come (the first one by chance); '' when neither can
+  function easePick(last, lagoon, pics, rnd) {
+    if (lagoon && pics) return last === 'lagoon' ? 'pics' : last === 'pics' ? 'lagoon' : ((rnd || Math.random)() < 0.5 ? 'lagoon' : 'pics');
+    return lagoon ? 'lagoon' : pics ? 'pics' : '';
+  }
+  // a break taken (or let go, when none could come): its window starts again
+  function easeTaken(ease, kind) {
+    ease.h = []; ease.due = false;
+    if (kind) { ease.n = 0; ease.last = kind; }
+  }
+
   // ---- a word of a sentence, as its tile shows it (höre, Tage), to a word of the game (hören, Tag): for its meaning.
   // cands: the sentence's own words [{ id, de, forms }] (forms: a verb's forms, may be "habe gemacht");
   // all: { lowercased word: id } of every word; low: how words are lowercased. The sentence's word itself or one of
@@ -1453,7 +1490,7 @@
 
   return {
     SENT: SENT, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
-    tokenWord: tokenWord,
+    tokenWord: tokenWord, easeClean: easeClean, easeDue: easeDue, easeRecord: easeRecord, easePick: easePick, easeTaken: easeTaken,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide,
