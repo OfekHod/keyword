@@ -36,7 +36,7 @@
     ' · on this PC, starts at once': ' · auf diesem Gerät, sofort', ' · online, short delay': ' · online, kurze Pause',
     'close friend': 'enger Freund', 'close friends': 'enge Freunde', 'friend': 'Freund', 'friends': 'Freunde', 'lost touch': 'aus den Augen',
     'Words you know in both directions. Open the list': 'Wörter, die du in beide Richtungen kannst. Liste öffnen',
-    'Words you know at {p} or more in every direction, close friends included: the size of your vocabulary': 'Wörter, die du in jeder Richtung zu {p} oder mehr kannst, enge Freunde mitgezählt: dein Wortschatz',
+    'Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary': 'Wörter, deren Bedeutung du zu {p} oder mehr kennst, enge Freunde und verblasste mitgezählt: dein Wortschatz',
     'Close friends once, faded with time since.': 'Waren enge Freunde, sind mit der Zeit verblasst.',
     'of vocabulary': 'des Wortschatzes', 'of A1 vocabulary': 'von A1', 'of A2 vocabulary': 'von A2', 'of class vocabulary': 'der Kurswörter',
     'Friends and close friends out of all words of this mode': 'Freunde und enge Freunde unter allen Wörtern dieses Modus',
@@ -227,7 +227,7 @@
     'Bonus round!': 'Bonusrunde!', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': '1 Minute Lagune zum Start?', 'Lazy Lagoon · quick swipes · new words': 'Faule Lagune · schnell wischen · neue Wörter', 'Yes': 'Ja', 'Not now': 'Jetzt nicht',
-    'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}', 'Word check': 'Wortcheck', 'Four pictures!': 'Vier Bilder!', 'Last swipe!': 'Letzter Wisch!', 'In your words now!': 'Jetzt in deinen Wörtern!', 'or drag': 'oder ziehen', 'Space': 'Leertaste',
+    'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}', 'Word check': 'Wortcheck', 'Four pictures!': 'Vier Bilder!', 'Type the {t} form for {p}': 'Schreib die Form ({t}) für {p}', ' · from memory': ' · aus dem Kopf', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} Formen · jede einmal richtig, dann ist {t} von {v} fertig.', 'Last swipe!': 'Letzter Wisch!', 'In your words now!': 'Jetzt in deinen Wörtern!', 'or drag': 'oder ziehen', 'Space': 'Leertaste',
     // the beginner's steps (starter.js)
     'Step 1 · People': 'Schritt 1 · Leute', 'Step 2 · Travel words': 'Schritt 2 · Reisewörter', 'Step 3 · First sentences': 'Schritt 3 · Erste Sätze',
     'Step 4 · Numbers & prices': 'Schritt 4 · Zahlen & Preise', 'Step 5 · At the café': 'Schritt 5 · Im Café', 'Step 6 · Finding your way': 'Schritt 6 · Den Weg finden',

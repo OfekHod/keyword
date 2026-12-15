@@ -981,8 +981,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const P2 = Object.assign({}, E.DEFAULTS);
   let st = E.newState();
   E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
-  check('known at first sight: the meaning starts mastered, the German below a friend (nothing shown yet)',
-    [E.card(st, 'Haus', 'd2e').c >= P2.masteredAt, Math.round(100 * E.conf(E.card(st, 'Haus', 'e2d'), P2)), E.isMastered(st, 'Haus', P2), E.isFriend(st, 'Haus', P2)], [true, 45, false, false]);
+  check('known at first sight: the meaning starts mastered (a friend: its meaning known), the German below (not a close friend yet)',
+    [E.card(st, 'Haus', 'd2e').c >= P2.masteredAt, Math.round(100 * E.conf(E.card(st, 'Haus', 'e2d'), P2)), E.isMastered(st, 'Haus', P2), E.isFriend(st, 'Haus', P2)], [true, 45, false, true]);
   E.answer(st, 'Haus', 'e2d', 'correct', P2);
   check('one right German answer: a close friend at once, without the rest', [E.isMastered(st, 'Haus', P2), E.rank(st, 'Haus', 'e2d', P2)], [true, 'close']);
   st = E.newState();
@@ -1502,6 +1502,18 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('lagoon grammar cards: doors, one or many (and heard), timeline, who; the combo does not change them',
     [gk('art', false, 0), gk('pl', false, 5), gk('pl', true, 8), gk('tense', false, 9), gk('person', false, 4), G.DOORS, G.PERS], ['gart', 'gpl', 'gplear', 'gtense', 'gperson', ['der', 'die', 'das'], LG.PERSONS]);
   E.setClock(null);
+})();
+
+// An ordering card done: each word of the sentence finds the game's word for its meaning (höre → hören, Tage → Tag).
+(function () {
+  const WS = require('./words.js'), VB = require('./verbs.js').VERBS, all = {};
+  const list = Array.isArray(WS) ? WS : (WS.WORDS || global.WORDS || []);
+  list.forEach(function (w) { const k = w.de.toLowerCase(); if (!(k in all)) all[k] = w.id; });
+  const cands = function (ids) { return ids.map(function (id) { const f = VB[id]; return { id: id, de: id, forms: f ? [].concat(f[0], f[1], f[2]) : [] }; }); };
+  const tw = function (tok, ids) { return E.tokenWord(tok, cands(ids), all); };
+  check('sentence words to game words: a form, a plural, the word itself, a verb form unlike its base, unknown, not a longer word',
+    [tw('höre', ['hören', 'nichts']), tw('Tage', ['verbringen', 'Tag', 'Meer']), tw('nichts', ['hören', 'nichts']), tw('weiß', ['wer', 'wissen']), tw('xyzq', ['hören']), E.tokenWord('sie', [{ id: 'sieben', de: 'sieben' }], {})],
+    ['hören', 'Tag', 'nichts', 'wissen', null, null]);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

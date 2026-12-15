@@ -1219,16 +1219,23 @@
       const back = ds.some(function (d) { const c = card(state, wordId, d); return c.back && (!(params.halfLifeStart > 0) || daysSince(c) < halfLife(c, params)); });
       return back ? 'catching' : 'rusty';
     }
+    if (isFriend(state, wordId, params)) return 'friend';   // its meaning known: the same rule as the friends count
     let v = 1;
     ds.forEach(function (d) { v = Math.min(v, conf(card(state, wordId, d), params)); });
-    return v < params.familiarAt ? 'stranger' : v < params.friendAt ? 'familiar' : 'friend';
+    return v < params.familiarAt ? 'stranger' : 'familiar';
   }
 
   // How many words are friends or more: every direction at the friend
   // confidence. The size of the vocabulary that is really known.
   // A friend or more: a close friend always counts, also while its confidence fades during a rest.
+  // A word that lost touch (a close friend once, faded since) stays a friend too: it is still counted while it comes back.
+  // A friend: its meaning known (German → English at the friend confidence). The other way only matters for a close friend.
   function isFriend(state, id, params) {
-    return isMastered(state, id, params) || dirsOf(state, id).every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; });
+    if (isMastered(state, id, params) || (state.ever && state.ever[id])) return true;
+    const m = card(state, id, 'd2e');
+    if (m) return conf(m, params) >= params.friendAt;
+    const ds = dirsOf(state, id);
+    return ds.length > 0 && ds.every(function (d) { const c = card(state, id, d); return !!c && conf(c, params) >= params.friendAt; });
   }
   function tier(v, params) { return v >= params.masteredAt ? 3 : v >= params.friendAt ? 2 : v >= params.familiarAt ? 1 : 0; }
   function friends(state, params) {
@@ -1314,7 +1321,32 @@
     return use.reduce(function (sum, c) { return sum + Math.min(c.v, t) / t; }, 0) / use.length;
   }
 
+  // ---- a word of a sentence, as its tile shows it (höre, Tage), to a word of the game (hören, Tag): for its meaning.
+  // cands: the sentence's own words [{ id, de, forms }] (forms: a verb's forms, may be "habe gemacht");
+  // all: { lowercased word: id } of every word; low: how words are lowercased. The sentence's word itself or one of
+  // its forms first, then any word written the same, then a sentence word it starts like (at most 2 letters differ at
+  // each end: höre → hören, Tage → Tag, not sie → sieben). null: not known.
+  function tokenWord(tok, cands, all, low) {
+    low = low || function (s) { return String(s).toLowerCase(); };
+    const t = low(tok);
+    let hit = null;
+    (cands || []).forEach(function (c) { if (!hit && low(c.de) === t) hit = c.id; });
+    (cands || []).forEach(function (c) {
+      if (!hit && (c.forms || []).some(function (f) { return String(f).split(' ').some(function (x) { return low(x) === t; }); })) hit = c.id;
+    });
+    if (!hit && all && Object.prototype.hasOwnProperty.call(all, t)) hit = all[t];
+    let best = 0;
+    if (!hit) (cands || []).forEach(function (c) {
+      const d = low(c.de);
+      let k = 0;
+      while (k < d.length && k < t.length && d[k] === t[k]) k++;
+      if (k >= 3 && d.length - k <= 2 && t.length - k <= 2 && k > best) { best = k; hit = c.id; }
+    });
+    return hit || null;
+  }
+
   return {
+    tokenWord: tokenWord,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, grade: grade, display: display,
