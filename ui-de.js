@@ -4,10 +4,12 @@
 // {n}, {k} … in a text are filled from vars. In the German texts {L} is the language being learned and
 // {N} the player's own (Deutsch); {La} / {Na} the same as the start of an adjective ("englisch" + e).
 // For a test, ?ui=de in the address shows the German texts in any course.
+// The Hebrew texts (ui-he.js, KW_UI_LANG = 'he', the course "English for Hebrew speakers") go through the same KW_T:
+// root.KW_UI_HE holds them, root.KW_UI_HE_PAT its texts with a name or number, root.KW_UI_HE_NAMES its {L} and {N}.
 (function (root) {
   'use strict';
   const DE = root.KW_UI_DE = root.KW_UI_DE || {};
-  const FORCE = typeof location !== 'undefined' && /[?&]ui=de(&|$)/.test(location.search) ? 'de' : '';
+  const FORCE = typeof location !== 'undefined' && (/[?&]ui=(de|he)(&|$)/.exec(location.search) || [])[1] || '';
   // ---- the texts, by where they are seen. Du-form, short enough for a phone 320 px wide.
   Object.assign(DE, {
     // languages
@@ -302,25 +304,29 @@
     if (!v || s.indexOf('{') < 0) return s;
     return s.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; });
   }
-  // the names of the two languages, in German
-  function names() {
-    const co = root.KW_COURSE || {}, l = LANG[co.id || 'de'] || co.name || 'Deutsch';
-    return { L: l, La: l.toLowerCase(), LU: l.toUpperCase(), N: 'Deutsch', Na: 'deutsch' };
+  // the names of the two languages, in German (or in Hebrew: ui-he.js)
+  function names(l) {
+    const co = root.KW_COURSE || {};
+    if (l === 'he') return (root.KW_UI_HE_NAMES || function () { return {}; })(co);
+    const n = LANG[co.id || 'de'] || co.name || 'Deutsch';
+    return { L: n, La: n.toLowerCase(), LU: n.toUpperCase(), N: 'Deutsch', Na: 'deutsch' };
   }
-  const miss = root.KW_T_MISS = {};   // for tests: texts asked for that have no German yet
-  let made = null;   // the German texts as shown: a text that is German already stays as it is
+  function table(l) { return l === 'de' ? { t: DE, p: PAT } : l === 'he' && root.KW_UI_HE ? { t: root.KW_UI_HE, p: root.KW_UI_HE_PAT || [] } : null; }
+  const miss = root.KW_T_MISS = {};   // for tests: texts asked for that have no translation yet
+  const made = {};   // per language, the texts as shown: a text that is translated already stays as it is
   function T(s, v) {
     if (s == null) return s;
     s = String(s);
-    if (lang() !== 'de') return fill(s, v);
-    const d = DE[s];
-    if (d != null) return fill(fill(d, v), names());
-    for (let i = 0; i < PAT.length; i++) { const m = PAT[i][0].exec(s); if (m) return fill(PAT[i][1](m), v); }
-    if (!made) { made = {}; const n = names(); Object.keys(DE).forEach(function (k) { made[fill(DE[k], n)] = true; }); }
-    if (!made[s] && /[A-Za-z]/.test(s)) miss[s] = (miss[s] || 0) + 1;
+    const l = lang(), tb = table(l);
+    if (!tb) return fill(s, v);
+    const d = tb.t[s];
+    if (d != null) return fill(fill(d, v), names(l));
+    for (let i = 0; i < tb.p.length; i++) { const m = tb.p[i][0].exec(s); if (m) return fill(tb.p[i][1](m), v); }
+    if (!made[l]) { const n = names(l), mk = made[l] = {}; Object.keys(tb.t).forEach(function (k) { mk[fill(tb.t[k], n)] = true; }); }
+    if (!made[l][s] && /[A-Za-z]/.test(s)) miss[s] = (miss[s] || 0) + 1;
     return fill(s, v);
   }
-  T.on = function () { return lang() === 'de'; };
+  T.on = function () { return lang() !== 'en'; };
   T.lang = lang;
   // Static texts of the page: an element with data-t has its own text pieces translated (its child elements
   // such as <kbd> stay); data-ta="aria-label,title,placeholder" lists attributes to translate.
@@ -342,6 +348,7 @@
       });
     });
     if (top === document && lang() === 'de') document.documentElement.lang = 'de';
+    if (top === document && lang() === 'he' && root.KW_UI_HE_PAGE) root.KW_UI_HE_PAGE();   // Hebrew: the page right to left (ui-he.js)
   }
   T.apply = apply;
   T.setLang = function (l) { root.KW_UI_LANG = l; if (typeof document !== 'undefined') apply(document); };

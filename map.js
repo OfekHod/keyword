@@ -17,7 +17,7 @@
   function full(t) { const f = String(t).replace(/ and /g, ' & '), m = /^A2 · (.*)$/.exec(f); return m ? T(m[1]) + ' (A2)' : T(f); }
   function short(t) { const a2 = /^A2 · /.test(t), f = String(t).replace(/ and /g, ' & ').replace(/^A2 · /, ''); return T(SHORT[f] || f) + (a2 ? ' A2' : ''); }
   // a step's own name, without "Step 4 · " or "Warm-up · " (in either language)
-  function stepSub(name) { return T(name).replace(/^(Step|Schritt) \d+ · |^(Warm-up|Aufwärmen) · /, ''); }
+  function stepSub(name) { return T(name).replace(/^(Step|Schritt|שלב) \d+ · |^(Warm-up|Aufwärmen|חימום) · /, ''); }
   function fill(p) {
     if (p >= 0.999) return GOLD;
     if (p <= 0) return GREY;
@@ -282,7 +282,7 @@
         it.path.setAttribute('fill', fill(x.progress));
         if (it.frame) it.frame.setAttribute('display', sk && sk.full[it.t] ? 'inline' : 'none');
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
-        it.small.textContent = x.progress > 0 ? pct(x.progress) : x.n + ' words';
+        it.small.textContent = x.progress > 0 ? pct(x.progress) : T('{n} words', { n: x.n });
         it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
       } else if (it.kind === 'game') {   // its best stars under its name
         const x = api.game(it.id);

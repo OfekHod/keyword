@@ -23,7 +23,7 @@ LEVEL_FAR = 34.0        # grid cells further from home per level of difficulty
 CONTS = ['Basics', 'People', 'Food & home', 'Out & about', 'Life & society', 'Doing & describing', 'Grammar', 'Arcade Isles']
 # Grammar: one country per tense of the tense rounds (present nearest home), sized as if it held this many words
 TENSES = [('tense:0', 60, 1.0), ('tense:1', 66, 2.0), ('tense:2', 66, 2.5)]
-NO_GRAMMAR = {'en'}   # courses without tense rounds: no Grammar continent (English for German speakers)
+NO_GRAMMAR = {'en', 'eh'}   # courses without tense rounds: no Grammar continent (the English courses)
 # Arcade Isles: one islet per mini-game, sized as if it held this many words, close to home at one of these angles
 GAMES = [('game:memory', 42), ('game:crush', 42), ('game:lazy', 42)]
 ARCADE_ANGLES = [118, 105, 128, 140, 95]   # tried in turn: the first where its islets are not squeezed and no name lies over them (or the least bad)

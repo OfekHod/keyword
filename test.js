@@ -1516,6 +1516,44 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     ['hören', 'Tag', 'nichts', 'wissen', null, null]);
 })();
 
+// English for Hebrew speakers (eh-words.js): the Hebrew course turned around; its sentences, its Hebrew interface.
+(function () {
+  const fs = require('fs'), EH = require('./eh-words.js'), HEW = require('./he-words.js'), ST = require('./starter.js'), by = {};
+  EH.forEach(function (w) { by[w.id] = w; });
+  const heIds = HEW.map(function (w) { return w.id; }).join('|');
+  check('hebrew speakers: every Hebrew word, same ids', [EH.length, EH.map(function (w) { return w.id; }).join('|') === heIds], [HEW.length, true]);
+  check('hebrew speakers: every word has English, and Hebrew without nikud as its meaning', EH.filter(function (w) {
+    return !/[a-z]/i.test(w.de) || !w.en.length || !w.en.every(function (m) { return /[א-ת]/.test(m) && !/[\u0591-\u05C7]/.test(m); }) || w.ml !== 'he';
+  }).map(function (w) { return w.id; }), []);
+  const h0 = HEW.find(function (w) { return w.id === 'שולחן'; }) || HEW[0];
+  check('hebrew speakers: the word is the first English meaning, the meaning the Hebrew word', [by[h0.id].de, by[h0.id].en[0], by['לעבוד'].de], [h0.en[0], h0.de, 'to work']);
+  check('hebrew speakers: same levels, topics and groups', [EH.every(function (w, i) { return w.diff === HEW[i].diff && w.topic === HEW[i].topic && w.lvl === HEW[i].lvl; }), EH.groups.length > 90], [true, true]);
+  const eg = function (id, dir, typed) { return E.grade(by[id], dir, typed, EH).grade; };
+  check('hebrew speakers: English typed: "to" and capitals optional, a typo is almost', [eg('לעבוד', 'e2d', 'work'), eg('לעבוד', 'e2d', 'To Work'), eg('שולחן', 'e2d', 'tabel'), eg('שולחן', 'e2d', 'chair')], ['correct', 'correct', 'almost', 'wrong']);
+  check('hebrew speakers: Hebrew typed: nikud and final letters do not matter', [eg('שולחן', 'd2e', 'שולחן'), eg('שולחן', 'd2e', 'שֻׁלְחָן'), eg('שולחן', 'd2e', 'שולחנ'), eg('שולחן', 'd2e', 'כיסא')], ['correct', 'correct', 'correct', 'wrong']);
+  check('hebrew speakers: British and American spelling both right', [by['צבע'] && by['צבע'].de, by['צבע'] && E.grade(by['צבע'], 'e2d', 'color', EH).grade, by['שכן'] && E.grade(by['שכן'], 'e2d', 'neighbor', EH).grade], ['colour', 'correct', 'correct']);
+  const audio = EH.audio, fileOk = Object.keys(audio).every(function (id) { return /^audio-[a-z]+(-en)?\/[a-z0-9-]+$/.test(audio[id]); });
+  check('hebrew speakers: English recordings for most words, from the English recordings', [Object.keys(audio).length > 1500, fileOk], [true, true]);
+  check('hebrew speakers: the beginner steps are the Hebrew ones, with English sentences', [ST.eh.length, ST.eh[0].words.join(), ST.eh[2].sents[0][0], ST.eh.every(function (g) { return g.words.every(function (id) { return !!by[id]; }); })], [10, ST.he[0].words.join(), 'I want water', true]);
+  const SE = require('./eh-sentences.js');
+  check('hebrew speakers: ordering sentences in English with Hebrew, of words of the course', [SE.length > 4000, SE.every(function (t) { return /[a-z]/i.test(t[0]) && /[א-ת]/.test(t[1]) && !/[a-z]/i.test(t[1]) && t[2].length && t[2].every(function (id) { return !!by[id]; }); })], [true, true]);
+  const PIC = require('./pics.js');
+  check('hebrew speakers: pictures find their words by the English word', [PIC.singleMap(EH).coffee], [['קפה']]);
+  // the Hebrew interface: every text the German one has (ui-de.js and the sticker book's)
+  const ctx = { self: {} }; ctx.self.self = ctx.self;
+  ['ui-de.js', 'ui-he.js'].forEach(function (f) { require('vm').runInNewContext(fs.readFileSync(f, 'utf8'), ctx.self); });
+  const DE = Object.assign({}, ctx.self.KW_UI_DE), HE = ctx.self.KW_UI_HE;
+  const st = fs.readFileSync('stickers.js', 'utf8').match(/Object\.assign\(root\.KW_UI_DE, (\{[\s\S]*?\})\);/);
+  if (st) Object.assign(DE, require('vm').runInNewContext('(' + st[1] + ')'));
+  check('hebrew interface: every German text is there in Hebrew (missing listed)', Object.keys(DE).filter(function (k) { return !(k in HE); }), []);
+  check('hebrew interface: the same {names} in each text', Object.keys(HE).filter(function (k) {
+    const v = function (s) { return (String(s).match(/\{[a-z]\}/g) || []).sort().join(); };
+    return v(HE[k]) !== v(DE[k] !== undefined ? DE[k] : k) && v(HE[k]) !== v(k);
+  }), []);
+  ctx.self.KW_UI_LANG = 'he'; ctx.self.KW_COURSE = { id: 'eh' };
+  check('hebrew interface: KW_T in Hebrew, with the names of the languages', [ctx.self.KW_T('{n} words', { n: 3 }), ctx.self.KW_T('In German'), ctx.self.KW_T('Body · group 2')], ['3 מילים', 'באנגלית', 'גוף · קבוצה 2']);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 

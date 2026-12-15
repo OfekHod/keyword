@@ -309,9 +309,9 @@
   // kindOf: 'noun' | 'verb' | '' (anything else)
   function kindOf(w) {
     if (w.art) return 'noun';
-    return /^to /i.test(String((w.en || [])[0] || '')) || (w.ml === 'de' && /^to /i.test(w.de)) ? 'verb' : '';
+    return /^to /i.test(String((w.en || [])[0] || '')) || ((w.ml === 'de' || w.ml === 'he') && /^to /i.test(w.de)) ? 'verb' : '';
   }
-  function meanings(E, w) { return (w.en || []).map(w.ml === 'de' ? E.normDe : E.normEn).filter(Boolean); }
+  function meanings(E, w) { return (w.en || []).map(w.ml === 'de' ? E.normDe : w.ml === 'he' ? E.normHe : E.normEn).filter(Boolean); }
   function bare(w) { return String(w.de).toLowerCase().replace(/^(der|die|das|the|a|an|to|el|la|los|las|un|una|ο|η|το|οι|τα) /, ''); }
   // Edits between two words (a letter changed, added or left out; two neighbours swapped counts once)
   function edits(a, b) {
