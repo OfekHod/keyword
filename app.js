@@ -305,6 +305,7 @@
       Object.keys(obj(saved.games)).forEach(function (k) { const g = saved.games[k]; if (g && typeof g === 'object') out.games[k] = { best: Math.max(0, Math.min(3, +g.best || 0)), plays: +g.plays || 0 }; });
       out.matchHint = !!saved.matchHint;
       if (LZ) out.lazy = LZ.clean(saved.lazy);   // the lazy list, the lazy vocabulary and the bonus card's count
+      if (saved.ease) out.ease = E.easeClean(saved.ease);   // the ease break's window: kept over a reload (a break due comes after it)
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
       out.resetV = +saved.resetV || 0;
       if (out.resetV < RESET_V || saved.needStart) out.needStart = true;   // a major version: the words stay, the start (level and steps) comes again
@@ -1509,6 +1510,7 @@
       renderStats();
       return;
     }
+    if (easeStep()) { renderStats(); return; }   // after a hard stretch: a short break
     if (bonusDue()) {
       save();
       slideCard();
@@ -2084,6 +2086,7 @@
         if (set !== null) change.after = set;
       }
       if (!round && LZ && !starterOn()) LZ.counted(data.lazy);   // a regular card answered: the bonus card comes after 10 to 30 of them
+      if (!round && !starterOn() && !voice) easeAnswered(r.grade !== 'wrong' && !current.second);   // the ease break's window: right at the first try (an "almost" too)
       if (!round) recordMomentum(r.grade === 'correct' && !current.second && !current.hint);
       else roundDone = !groupOpenCards(round).length;
       const nowMastered = E.isMastered(data.state, word.id, data.params);
@@ -3656,6 +3659,54 @@
     save();
     openGame('lazy', { bonus: true });
   }
+  // ---- the ease break (engine.js easeDue): fewer than 2 of 4 regular cards right, and the next card is a short rest,
+  // the lagoon offered (like the bonus card) or 3 single pictures in a row; the two take turns. Never in a round, the
+  // beginner's steps or by voice (then it is let go), and none at all when neither can come.
+  let easePics = [];   // the break's pictures still to come (in memory: a reload ends the break)
+  function easeAnswered(right) {
+    if (E.easeRecord(data.ease || (data.ease = E.easeClean(null)), right)) debugLog('Ease break next', ['fewer than 2 of the last 4 right']);
+  }
+  function easeSingles(k) {   // k single pictures of words in play, the ones not seen lately first
+    if (!SINGLES.length || !window.KW_PIC_MEANS) return [];
+    const live = picLive(), map = singleTags(), out = [], used = {};
+    const ids = Object.keys(live).filter(function (id) { return map[id] && !picFailed['s/' + map[id].f]; })
+      .map(function (id) { return [(singleRecent.indexOf(map[id].f) >= 0 ? 1 : 0) + Math.random() * 0.5, id]; })
+      .sort(function (a, b) { return a[0] - b[0]; });
+    for (let i = 0; i < ids.length && out.length < k; i++) {
+      const id = ids[i][1];
+      if (used[map[id].f]) continue;
+      const set = singleFor(id, null);
+      if (set) { used[map[id].f] = true; out.push(set); }
+    }
+    return out;
+  }
+  function easeStep() {
+    if (easePics.length) {
+      const set = easePics.shift();
+      $('artPick').hidden = true; $('groupCard').hidden = true; $('verbSort').hidden = true;
+      showPic(set);
+      $('sub').textContent = T('A quick breather') + ' · ' + (3 - easePics.length) + '/3';
+      return true;
+    }
+    const ez = data.ease;
+    if (!ez || !ez.due || gameOn) return false;
+    if (starterOn() || data.group || preview || voiceOn()) { E.easeTaken(ez, ''); save(); return false; }   // a round, the steps or by voice: let go
+    const lagoon = !!(LZ && window.KW_GAMES && window.KW_GAMES.lazy) && lazyList().length >= 2;
+    const pics = easeSingles(3);
+    const kind = E.easePick(ez.last, lagoon, pics.length === 3);
+    E.easeTaken(ez, kind);   // the window starts again (with or without a break)
+    save();
+    if (kind === 'pics') { easePics = pics; return easeStep(); }
+    if (kind !== 'lagoon') return false;
+    slideCard();
+    setCard('');
+    $('feedback').hidden = true;
+    showBonusCard();   // the bonus card, Enter = yes, Skip = no; told as a breather
+    $('label').textContent = T('A quick breather');
+    $('prompt').textContent = '🏝️ ' + T('Lazy Lagoon');
+    return true;
+  }
+  window.kwEase = function () { return JSON.stringify(data.ease || null) + ' pics ' + easePics.length; };   // for tests
   // ---- the daily lagoon: the first time the game opens each day (per course, local date), "1-minute lagoon to start?".
   // Yes opens the Lazy Lagoon like the bonus card does; Not now leaves it for the day. Never over the beginner's steps,
   // the first-minute tips or the level question, and only when the lagoon has words to play.

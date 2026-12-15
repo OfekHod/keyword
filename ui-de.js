@@ -226,7 +226,7 @@
     'Your best · played {n} time': 'Dein Bestes · {n}-mal gespielt', 'Your best · played {n} times': 'Dein Bestes · {n}-mal gespielt',
     'Lazy Lagoon': 'Faule Lagune', 'Memory Cove': 'Memory-Bucht', 'Perfect!': 'Perfekt!', 'Great!': 'Super!', 'Done!': 'Geschafft!',
     // the bonus card and the lagoon's round of the lazy list
-    'Bonus round!': 'Bonusrunde!', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
+    'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': '1 Minute Lagune zum Start?', 'Lazy Lagoon · quick swipes · new words': 'Faule Lagune · schnell wischen · neue Wörter', 'Yes': 'Ja', 'Not now': 'Jetzt nicht',
     'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}', 'Word check': 'Wortcheck', 'Four pictures!': 'Vier Bilder!', 'Type the {t} form for {p}': 'Schreib die Form ({t}) für {p}', ' · from memory': ' · aus dem Kopf', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} Formen · jede einmal richtig, dann ist {t} von {v} fertig.', 'Last swipe!': 'Letzter Wisch!', 'In your words now!': 'Jetzt in deinen Wörtern!', 'or drag': 'oder ziehen', 'Space': 'Leertaste',
