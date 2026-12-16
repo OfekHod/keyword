@@ -1100,6 +1100,55 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
 })();
 
+// ---- [en-grammar] the English courses' gap sentences (en-grammar.js): en with German meanings, eh with Hebrew ones
+(function () {
+  const fs = require('fs'), G = require('./en-grammar.js'), F = require('./features.js');
+  const EN = {}, EH = {};
+  require('./en-words.js').forEach(function (w) { EN[w.id] = w; });
+  require('./eh-words.js').forEach(function (w) { EH[w.id] = w; });
+  const KINDS = ['present', 'continuous', 'past', 'plural', 'article', 'preposition', 'question'];
+  const key = function (text) { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  // the gaps as app.js cuts them (gapText): each at its first place after the one before, as a whole word
+  const gapped = function (s, gaps) {
+    let at = 0, out = '', n = 0;
+    gaps.forEach(function (tok) {
+      const m = new RegExp('(^|[^A-Za-z])' + tok + '(?![A-Za-z])').exec(s.slice(at));
+      if (!m) return;
+      const start = at + m.index + m[1].length;
+      out += s.slice(at, start) + '___';
+      at = start + tok.length;
+      n++;
+    });
+    return n === gaps.length ? out + s.slice(at) : null;
+  };
+  const bad = [], seen = {}, kinds = {};
+  G.items.forEach(function (g) {
+    const s = g[0];
+    kinds[g[2]] = (kinds[g[2]] || 0) + 1;
+    if (seen[s]) bad.push('twice: ' + s);
+    seen[s] = true;
+    if (KINDS.indexOf(g[2]) < 0) bad.push('kind: ' + s);
+    if (!gapped(s, g[3])) bad.push('gap not found: ' + s);
+    if (!/[.?!]$/.test(s) || !/^[A-Z]/.test(s)) bad.push('punctuation: ' + s);
+    if (!/^[^\u0590-\u05FF]+$/.test(g[4]) || !/[\u05D0-\u05EA]/.test(g[5]) || /[A-Za-z]{2}/.test(g[5].replace(/\d+/g, ''))) bad.push('meanings: ' + s);
+    if (!g[6].length || !g[6].every(function (id) { return EN[id]; })) bad.push('en ids: ' + s);
+    if (!g[7].length || !g[7].every(function (id) { return EH[id]; })) bad.push('eh ids: ' + s);
+    if (!fs.existsSync('audio-sent/en-' + key(s) + '.mp3')) bad.push('no recording: ' + s);
+  });
+  check('en-grammar: 150 to 300 gap sentences, every kind, gaps found in order, word ids of both courses, a recording each (' + G.items.length + ')',
+    [G.items.length >= 150 && G.items.length <= 300, KINDS.every(function (k) { return kinds[k] >= 15; }), bad], [true, true, []]);
+  check('en-grammar: both courses get the same sentences, each with its own meaning and ids',
+    [G.en.length, G.eh.length, G.en[0].slice(0, 4), G.en[0][4], G.eh[0][4], G.en[0][5], G.eh[0][5]],
+    [G.items.length, G.items.length, G.items[0].slice(0, 4), G.items[0][4], G.items[0][5], G.items[0][6], G.items[0][7]]);
+  const T = function (s, v) { return s.replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }); };
+  const it = { base: 'work', kind: 'present' };
+  check('en-grammar: what a card asks; the question words, articles and in, on, at show no base',
+    [G.api.what(it, T), G.api.what({ base: '', kind: 'question' }, T), G.api.what({ base: 'a, an, the', kind: 'article' }, T)], ['(work) · present simple', 'question word', 'a, an or the']);
+  check('en-grammar: a rule board for every kind, in German and in Hebrew',
+    KINDS.filter(function (k) { return !/<h4>/.test(G.api.hint({ kind: k }, 'de')) || !/[\u05D0-\u05EA]/.test(G.api.hint({ kind: k }, 'he')); }), []);
+  check('en-grammar: features: both English courses have grammar', [F.has('en', 'grammar'), F.has('eh', 'grammar'), F.has('he', 'grammar')], [true, true, false]);
+})();
+
 // ---- features.js: the one table of who has what
 (function () {
   const F = require('./features.js');

@@ -2911,6 +2911,9 @@
   const GRAMMAR = window.GRAMMAR || [];
   const GRAM_KINDS = ['present', 'past', 'future', 'plural'];
   const GRAM_ASK = { present: 'present tense', past: 'past tense', future: 'future tense', plural: 'plural' };
+  // [en-grammar] The English courses' gap sentences (en-grammar.js): what a card asks and its rule board, in the player's language.
+  const ENG = FLC === 'en' && window.KW_EN_GRAMMAR ? window.KW_EN_GRAMMAR : null;
+  function gramWhat(it) { return ENG && !it.verb ? ENG.what(it, T) : '(' + it.base + ') · ' + GRAM_ASK[it.kind]; }
   let gramBySent = null;
 
   // An item cut from the sentence bank carries only its German text: the
@@ -2942,6 +2945,7 @@
     return '<div class="hint-grid' + (two ? ' two' : '') + '">' + rows.map(function (r) { return '<span class="k">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
   }
   function hintHtml(it) {
+    if (ENG && !it.verb) return ENG.hint(it, ML);   // [en-grammar]
     if (ES && it.verb) {
       if (it.kind === 'present') return '<h4>Present · endings</h4>' + hintRows([
         ['yo', 'habl<b>o</b> · com<b>o</b>'], ['nosotros', 'habl<b>amos</b> · com<b>emos</b> · viv<b>imos</b>'],
@@ -3570,6 +3574,7 @@
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], tier: data.lad.tier, card: ladCard && ladCard.type, form: ladCard && ladCard.form }; };   // for tests
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { const t = {}; Object.keys(data.lad.items).forEach(function (k) { const it = data.lad.items[k]; if (it.dir === 'tense') t[it.id] = it.step; }); return { group: data.group, tense: t, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
+  window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; data.gram.queue = [i || 0]; data.gram.total = 1; data.gram.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // [en-grammar] for tests: a grammar gap card
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d'); return true; };   // for tests: a word card now
@@ -6542,6 +6547,7 @@
     setCard('is-sent');
     flag('de');
     $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
+      ENG ? T(practice ? 'Grammar · practice · {k}' : 'Grammar · {n} · {k}', { n: (s.total - s.queue.length + 1) + '/' + s.total, k: T(ENG.ask[it.kind]) }) :   // [en-grammar]
       'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
     const whoEn = it.verb ? VSLOTS[it.verb.i][3] || PRON_EN[VSLOTS[it.verb.i][0]] || '' : '';
@@ -6560,7 +6566,7 @@
     $('prompt').title = '';
     goLabel('check');
     $('keyTab').hidden = true;
-    const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
+    const what = gramWhat(it);   // [en-grammar] gramWhat
     if (it.verb && !voiceOn()) {   // a tense form: what to type, plainly; its first form also says how the part is done
       const who = VSLOTS[it.verb.i][1];
       setSub(T('Type the {t} form for {p}', { t: T(GRAM_ASK[it.kind]), p: who }) + (practice ? T(' · from memory') : ''));
@@ -6574,7 +6580,8 @@
       return;
     }
     if (voiceOn()) { voiceGrammar(what); return; }
-    setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
+    if (ENG) setSub(T('{w} · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''), { w: what }));   // [en-grammar]
+    else setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
     if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {   // the first form of a part: what it asks for
       setSub(data.vcoach[it.part] + ' forms. Get each one right once and it\'s done.');
       $('sub').className = 'sub coach';
@@ -6657,7 +6664,7 @@
       s.queue.shift();
       if (right) s.right++;
       over = roundAnswered(result);
-      if (over) s.summary = 'Grammar done · ' + s.right + ' of ' + s.total + ' right.';
+      if (over) s.summary = T('Grammar done · {r} of {n} right.', { r: s.right, n: s.total });   // [en-grammar] T: in the player's language
       save();
     }
 
@@ -6692,10 +6699,10 @@
     if (it.verb) $('correctRow').textContent = '';   // a tense form: the answer stands in the sentence above
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
+    notes.appendChild(el('div', '', gramWhat(it)));   // [en-grammar] gramWhat
     if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + verdictFull, [verbNote]);
-    else notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
-      right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
+    else notes.appendChild(el('div', '', T(practice ? 'Practice round · nothing changes' :   // [en-grammar] T
+      right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round')));
     if (over) notes.appendChild(el('div', '', s.summary));
     if (roundDone) addVerdict('group finished!');
     if (partDone) { addVerdict(partDone); notes.appendChild(el('div', 'gold part-done', partDone)); fanfare(); confetti(); }   // a part of a verb finished in between the regular cards

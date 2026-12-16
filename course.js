@@ -258,6 +258,7 @@
     root.AUDIO_DIR = 'audio-en/';
     root.AUDIO_EN_DIR = 'audio/';
     root.SENTENCES = root.SENTENCES_EN || [];   // ordering cards only (app.js)
+    root.GRAMMAR = root.GRAMMAR_EN || [];   // [en-grammar] English gap sentences, German meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.de) root.KW_CORE.en = root.KW_CORE.de;
   } else if (EH) {
     // English for Hebrew speakers: English recordings of any course say the words (paths in AUDIO_EH_WORD, from ./),
@@ -268,6 +269,7 @@
     root.AUDIO_DIR = './';
     root.AUDIO_EN_DIR = 'audio-he/';
     root.SENTENCES = root.SENTENCES_EH || [];   // ordering cards only (app.js)
+    root.GRAMMAR = root.GRAMMAR_EH || [];   // [en-grammar] English gap sentences, Hebrew meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.he) root.KW_CORE.eh = root.KW_CORE.he;
     if (root.KW_BOOK && root.KW_BOOK.he) root.KW_BOOK.eh = root.KW_BOOK.he;
     root.ICONS = {};

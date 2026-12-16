@@ -39,6 +39,7 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `audio/` — recorded pronunciations (mp3).
 - `audio-he/`, `audio-he-en/`, `audio-es/`, `audio-es-en/`, with their maps `audio-he.js` and `audio-es.js` — the recorded words of the Hebrew and Spanish courses and their English meanings (Microsoft neural voices through edge-tts).
 - `sentences.js` — about 6,100 short practice sentences made of the class words, written and reviewed by machine.
+- `en-grammar.js` — the grammar gap sentences of both English courses (293: present simple, present continuous, past simple, plurals, a / an / the, in / on / at, question words), each with its German and its Hebrew meaning and the rule boards; built from `keyword-sentences/en-grammar` (written, then reviewed twice independently). Recordings: `audio-sent/en-<key>.mp3`.
 - `qa.js` — the German question and answer cards (70 pairs in 5 levels) and how they are chosen: a round of three comes in turn with the sentence rounds.
 - `audio-en/` — recorded English meanings and the spoken phrases of voice mode (mp3).
 - `icons/` — pictures: Microsoft Fluent Emoji, MIT licence (see `icons/LICENSE.txt`), plus drawn number and calendar tiles.
