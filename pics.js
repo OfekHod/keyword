@@ -1042,11 +1042,25 @@
   // </lazysingles>
   // Words a looser lazy picture must not be given (another sense of the same English word)
   const LAZY_NOT = {};
-  ["zurück", "אחורה", "πίσω", "leicht", "בהיר", "קל", "claro", "ligero", "ελαφρύς", "светлый", "лёгкий", "jasny", "lekki", "חדשות", "noticias", "ειδήσεις", "новости", "wiadomości", "Abfahrt", "αναχώρηση", "odjazd", "aufhören", "להפסיק", "contar", "μετράω", "считать", "liczyć", "לספור"].forEach(function (id) { LAZY_NOT[id] = 1; });
+  ["zurück", "אחורה", "πίσω", "leicht", "בהיר", "קל", "claro", "ligero", "ελαφρύς", "светлый", "лёгкий", "jasny", "lekki", "חדשות", "noticias", "ειδήσεις", "новости", "wiadomości", "Abfahrt", "αναχώρηση", "odjazd", "aufhören", "להפסיק", "contar", "μετράω", "считать", "liczyć", "לספור",
+   // German: tick a box (not a ticket check), a task (not a push-up), a public holiday (not a beach), to collect (not picked up),
+   // a blackboard (not a bar), a floor of a house (not a story), to take time (not to take a thing)
+   "ankreuzen", "Aufgabe", "Feiertag", "sammeln", "Tafel", "Stock", "Stockwerk", "dauern"].forEach(function (id) { LAZY_NOT[id] = 1; });
+  // German words no single picture fits by their other senses: correct (not right of left), few (not small), to name (not to phone),
+  // a means (not medicine), a place (not a city), for a long time (not a long dog)
+  ['richtig', 'wenig', 'nennen', 'Mittel', 'Ort', 'lange'].forEach(function (id) { NOT_SINGLE[id] = 1; });
+  NOT['verschieben'] = 1;   // to postpone (the picture "move" is moving house)
+  // Scenes the lagoon does not use for a tag: the thing is in them but too small to tell the word (the picture rounds still use them)
+  const LAZY_SCENE_NOT = {
+    fruit: ['b12_shop_pay', 'b16_shop_open', 'b29_clock_calendar', 'c41_supermarket'],
+    picture: ['c26_living_tv', 'c34_museum', 'd36_puzzle'],
+    music: ['c31_dance', 'd03_piano', 'd72_instruments'],
+    'traffic light': ['d89_intersection']
+  };
   function lazyMap(words) {
     const sw = {}, tw = {}, out = {};
     KW_SINGLES.concat(KW_LAZY_SINGLES).forEach(function (p) { p.en.forEach(function (e) { const k = norm(e); (sw[k] = sw[k] || []).push(p); }); });   // the real ones first
-    KW_PICS.forEach(function (p) { p.tags.forEach(function (t) { const k = norm(t); (tw[k] = tw[k] || []).push({ f: p.f, verb: !!VERBS[t] }); }); });
+    KW_PICS.forEach(function (p) { p.tags.forEach(function (t) { if ((LAZY_SCENE_NOT[t] || []).indexOf(p.f) >= 0) return; const k = norm(t); (tw[k] = tw[k] || []).push({ f: p.f, verb: !!VERBS[t] }); }); });
     words.forEach(function (w) {
       if (!ens(w).length || w.fn || NOT[w.id]) return;
       const ms = [], verb = /^\s*to\s/i.test(String(ens(w)[0] || ''));   // a doing or a thing: the word's first meaning says (einsteigen "board" is not a blackboard)

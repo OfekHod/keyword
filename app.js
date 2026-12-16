@@ -1214,12 +1214,13 @@
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
+  function iconSrc(f) { return /^pics\//.test(f) ? f + '.webp' : 'icons/' + f + '.png'; }   // an emoji, or a drawn picture (pics/s/…)
   function showIcon(word) {
     const file = ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON, img = $('wordIcon');
     if (!file) return;
     img.onerror = function () { img.hidden = true; $('card').classList.remove('has-icon'); };
-    img.classList.remove('lt-pic');   // (the letter tiles card shows a lagoon picture there)
-    img.src = 'icons/' + file + '.png';
+    img.classList.toggle('lt-pic', /^pics\//.test(file));   // a drawn picture has its rounded frame (the letter tiles card shows one there too)
+    img.src = iconSrc(file);
     img.hidden = false;
     $('card').classList.add('has-icon');
   }
@@ -6556,7 +6557,7 @@
     return at(verb) <= at(grp) ? verb : grp;
   }
   function chip(text) { return el('span', 'go-chip', T(text)); }
-  function iconOf(id) { const f = ICONS[id]; return f ? 'icons/' + f + '.png' : ''; }
+  function iconOf(id) { const f = ICONS[id]; return f ? iconSrc(f) : ''; }
   // Under the live card, or (forWord) under a card from before that is being looked at.
   function renderOffer(forWord) {
     const box = $('groupOffer');
