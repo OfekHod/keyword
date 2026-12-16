@@ -1988,9 +1988,10 @@
     const sub = $('sub');
     sub.textContent = '';
     sub.className = 'sub qa-sub';
-    if (kind === 'tiles') { const q = el('span', 'qa-qen', p.qen); q.lang = 'en'; sub.appendChild(q); }
+    if (kind === 'tiles') { const q = el('span', 'qa-qen', p.qen); q.lang = ML; q.dir = 'auto'; sub.appendChild(q); }   // [en-qa] the meanings' language (German, Hebrew in the English courses)
     const a = el('span', 'qa-hint', T('Answer: {a}', { a: p.aen }));
-    a.lang = 'en';
+    a.lang = ML;
+    a.dir = 'auto';
     sub.appendChild(a);
   }
   function showQA(item) {
@@ -2194,7 +2195,8 @@
     const notes = $('notes');
     notes.textContent = '';
     const en = el('div', '', p.aen);
-    en.lang = 'en';
+    en.lang = ML;   // [en-qa]
+    en.dir = 'auto';
     notes.appendChild(en);
     if (sc.over) notes.appendChild(el('div', '', data.sent.summary));
     goLabel('next');

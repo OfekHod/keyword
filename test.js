@@ -800,6 +800,27 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const round = [c].concat(S.queue);
   check('he-qa: the ladder brings a round of three Hebrew questions', [c.type, round.length, round.every(function (x) { return !!QA.byKey[x.key]; })], ['question', 3, true]);
 })();
+// [en-qa] The English courses' questions and answers (en-qa.js): the same rules (qa.js), their own pairs (KW_QA.use).
+(function () {
+  const QA = require('./qa.js'), X = require('./en-qa.js'), fs = require('fs'), german = QA.LIST.slice();
+  const ids = { en: {}, eh: {} };
+  require('./en-words.js').forEach(function (w) { ids.en[w.id] = true; });
+  require('./eh-words.js').forEach(function (w) { ids.eh[w.id] = true; });
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  ['en', 'eh'].forEach(function (c) {
+    const P = QA.use(X[c]).PAIRS;
+    check('en-qa ' + c + ': about 70 pairs, unique questions, every level 1-5', [P.length >= 60, new Set(P.map(function (p) { return p.key; })).size === P.length, [1, 2, 3, 4, 5].every(function (l) { return P.some(function (p) { return p.lvl === l; }); })], [true, true, true]);
+    check('en-qa ' + c + ': every listed word is a word of the course', P.filter(function (p) { return !p.qids.concat(p.aids).every(function (id) { return ids[c][id]; }); }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': every answer has key words (gaps), ends like a sentence, and has words to learn', P.filter(function (p) { return !p.gaps.length || !/[.!?]$/.test(p.a) || /[\[\]]/.test(p.a) || !p.aids.length; }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': the meanings are in the right language', P.filter(function (p) { const he = /[\u05d0-\u05ea]/; return c === 'eh' ? !he.test(p.qen) || !he.test(p.aen) : he.test(p.qen + p.aen) || p.qen === p.q || p.aen === p.a; }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': a gap word is a plain English word (typed and picked)', P.filter(function (p) { return QA.gapWords(p).some(function (w) { return !/^[A-Za-z]+$/.test(w); }); }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': the byKey and the template follow', [QA.byKey['What is your name?'] === P[0], QA.gapWords(QA.byKey['Where is the station?']), !!QA.byKey['Wie heißt du?']], [true, ['station', 'there'], false]);
+    check('en-qa ' + c + ': every question and answer is recorded (audio-sent/en-)', P.reduce(function (m, p) { [p.q, p.a].forEach(function (t) { if (!fs.existsSync('audio-sent/en-' + key(t) + '.mp3')) m.push(t); }); return m; }, []), []);
+  });
+  check('en-qa: both courses ask the same English', X.en.map(function (t) { return t[1] + t[4]; }), X.eh.map(function (t) { return t[1] + t[4]; }));
+  QA.use(german);
+  check('en-qa: the German pairs back in place', [QA.PAIRS.length, !!QA.byKey['Wie heißt du?'], QA.LIST.length], [german.length, true, german.length]);
+})();
 // ---- ladder.js: the game's one set of rules (what comes next, its type and its form)
 (function () {
   const L = require('./ladder.js');

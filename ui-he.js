@@ -216,6 +216,8 @@
     'Play again': 'לשחק שוב', 'Back to the map': 'חזרה למפה', 'This game could not start.': 'המשחק הזה לא הצליח להתחיל.',
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'משפטים · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'המשפטים הושלמו · {a} מתוך {b} נכונים.',
+    // [en-qa] question and answer cards (the English courses have them too)
+    'Questions · {a}/{b}': 'שאלות · {a}/{b}', 'Answer: {a}': 'תשובה: {a}', 'Questions done · {a} of {b} right.': 'השאלות הושלמו · {a} מתוך {b} נכונות.',
     ' · {n} slips': ' · {n} טעויות', ' · {n} slip': ' · טעות {n}', '✓ Done': '✓ הושלם', '✓ Also possible{s}': '✓ אפשר גם{s}',
     'It comes again in this round.': 'הוא יחזור בסבב הזה.', 'order': 'סידור', 'Sentence · {p}%': 'משפט · {p}%',
     'Put the words in the order you hear them': 'סדרו את המילים לפי מה ששמעתם', 'Put the German words in order': 'סדרו את המילים ב{L}',
