@@ -3943,7 +3943,7 @@
     if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
-    const wait = keyIdle.last || keyIdle.guided ? 1000 : hard ? 5000 : val ? 4000 : 10000;   // once a key was lit, the next ones follow every second; stuck in the middle of a word: 4 s
+    const wait = keyIdle.last || keyIdle.guided ? 500 : hard ? 7500 : val ? 6000 : 15000;   // once a key was lit, the next ones follow every half second; stuck in the middle of a word: 6 s
     if (now - (keyIdle.last || keyIdle.at) < wait) return;
     const k = keyHelpNext();
     if (!k || k === 'go') return;
@@ -3953,8 +3953,9 @@
     keyIdle.last = now;
     keyIdle.guided = true;
     current.keyHelp = true;
-    b.classList.remove('key-help'); void b.offsetWidth; b.classList.add('key-help');
-    setTimeout(function () { b.classList.remove('key-help'); }, 1900);
+    all.forEach(function (x) { x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
+    void b.offsetWidth; b.classList.add('key-help');
+    setTimeout(function () { b.classList.remove('key-help'); }, 480);
   }, 250);
 
   function kbGray() {
