@@ -1184,9 +1184,9 @@
     const flagged = {};
     (data.sent.flagged || []).forEach(function (x) { flagged[x] = true; });
     const known = function (ids) { return ids.filter(function (id) { return !data.ignored[id]; }); };
-    // sentences: the German course only (the English course orders its own); heard ones only with a voice
+    // sentences: the German course, and the English courses (en with German meanings, eh with Hebrew); heard ones only with a voice
     const sentences = [];
-    if (!(ONE && ML !== 'de') && !voiceOn()) SENTENCES.forEach(function (t) {
+    if (!(ONE && ML !== 'de' && FL !== 'eh') && !voiceOn()) SENTENCES.forEach(function (t) {
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
       sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t) });
     });
