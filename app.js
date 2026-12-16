@@ -5530,7 +5530,8 @@
     memory: { name: 'Memory Cove', icon: '🃏', about: 'Flip two cards: find each word and its picture.' },
     crush: { name: 'Word Crush', icon: '🍬', about: 'Swap pictures to line up three of a word. Pop!' },
     lazy: { name: 'Lazy Lagoon', icon: '🏝️', about: 'One word at a time: swipe it to its picture.' },
-    lineup: { name: 'Key Lineup', icon: '🔑', about: 'Five cases in a row: listen to the witness and catch who took the key.' }   // [lineup]
+    lineup: { name: 'Key Lineup', icon: '🔑', about: 'Five cases in a row: listen to the witness and catch who took the key.' },   // [lineup]
+    shop: { name: 'Market Pier', icon: '🛍️', about: 'Customers ask for your words: tap each thing as many times as they want, then hand it over.' }
   };
   let mapGame = '', gameOn = null;
   function gameState(key) {
@@ -5623,7 +5624,7 @@
     const add = function (ids) {
       ids.forEach(function (id) {
         const w = byId[id], p = picOf(id);
-        if (out.length >= n || !w || w.fn || data.ignored[id] || (opts.pic && !p)) return;
+        if (out.length >= n || !w || w.fn || data.ignored[id] || (opts.pic && !p) || (opts.only && !opts.only[id])) return;
         const text = E.display(w);
         if (hadText[text] || (p && hadPic[p.f])) return;
         hadText[text] = true;
@@ -5745,6 +5746,48 @@
     return playUrl(liveUrl(text, FLC), text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
 
+  // The course's words for 2 to 6 ({ id, text } at their number, null where it has none): the first word whose main meaning
+  // (or its own text, for the English courses) is that number
+  const NUM_NAMES = [[], [], ['two', 'zwei'], ['three', 'drei'], ['four', 'vier'], ['five', 'fünf'], ['six', 'sechs']];
+  let numsOf = null, numsW = [];
+  function numberWords() {
+    if (numsOf !== WORDS) {
+      numsOf = WORDS;
+      numsW = NUM_NAMES.map(function (names, n) {
+        if (n < 2) return null;
+        const w = WORDS.find(function (x) { return !x.fn && (names.indexOf(String(x.en && x.en[0] || '').trim().toLowerCase()) >= 0 || names.indexOf(E.display(x).toLowerCase()) >= 0); });
+        return w ? { id: w.id, text: E.display(w) } : null;
+      });
+    }
+    return numsW;
+  }
+  window.kwNumberWords = numberWords;   // for tests
+  // Market Pier's stall: one topic of things to buy (food, drinks, clothes, things at home …), picked by the player's own
+  // words in it with a picture (the more, the likelier); its words as host.words gives them, the player's first.
+  // { topic, words } or null. Too few in it: another such topic tops it up.
+  window.kwShopStock = function (n) { return shopStock(n || 8); };   // for tests
+  const SHOP_TOPIC = /food|drink|fruit|veg|cloth|accessor|kitchen|furniture|things|belonging/i;
+  function shopStock(n) {
+    const pics = singleTags(), live = picLive(), byTopic = {}, arts = WORDS.some(function (w) { return w.art; });   // a course with articles: nouns only
+    WORDS.forEach(function (w) {
+      if (!w.topic || !SHOP_TOPIC.test(w.topic) || !pics[w.id] || w.fn || data.ignored[w.id] || isVerb(w) || (arts && !w.art)) return;
+      (byTopic[w.topic] = byTopic[w.topic] || []).push(w.id);
+    });
+    const topics = Object.keys(byTopic).filter(function (t) { return byTopic[t].length >= 4; });
+    if (!topics.length) return null;
+    const weight = function (t) { return 1 + byTopic[t].filter(function (id) { return live[id]; }).length; };
+    let r = Math.random() * topics.reduce(function (a, t) { return a + weight(t); }, 0), topic = topics[0];
+    for (let i = 0; i < topics.length; i++) { r -= weight(topics[i]); if (r <= 0) { topic = topics[i]; break; } }
+    const only = {};
+    byTopic[topic].forEach(function (id) { only[id] = true; });
+    let words = gameWords(n, { pic: true, only: only });
+    if (words.length < n) {   // a small topic: the other such topics top it up
+      topics.filter(function (t) { return t !== topic; }).forEach(function (t) { byTopic[t].forEach(function (id) { only[id] = true; }); });
+      const more = gameWords(n, { pic: true, only: only }).filter(function (x) { return !words.some(function (y) { return y.id === x.id; }); });
+      words = words.concat(more).slice(0, n);
+    }
+    return { topic: T(topic), words: words };
+  }
   // The host of one game: everything a game may use of the app
   window.KW_GAME_HOST = function (key) {
     if (!document.getElementById('kwgCss')) { const st = el('style'); st.id = 'kwgCss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
@@ -5913,6 +5956,8 @@
       };
     }
     // [/lineup]
+    // Market Pier (games/shop.js): the course's own number words, so a customer can ask for "vier · der Apfel"
+    if (key === 'shop') host.shop = { nums: numberWords(), stock: shopStock };
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;

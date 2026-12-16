@@ -229,6 +229,11 @@
     // Key Lineup (games/lineup.js; the suspect card's other texts are below)
     'Key Lineup': 'Schlüsseljagd', 'Case {a} of {b}': 'Fall {a} von {b}',
     'Five cases in a row: listen to the witness and catch who took the key.': 'Fünf Fälle hintereinander: Hör der Zeugin zu und schnapp dir, wer den Schlüssel genommen hat.',
+    // Market Pier (games/shop.js)
+    'Market Pier': 'Marktsteg', 'Customers ask for your words: tap each thing as many times as they want, then hand it over.': 'Kunden fragen nach deinen Wörtern: Tipp jedes Ding so oft an, wie sie es wollen, und gib es ihnen.',
+    'Give': 'Geben', 'Listen!': 'Hör zu!', 'tap to read': 'tippen zum Lesen', 'Tap the pictures to put them here': 'Tipp die Bilder an, um sie hierher zu legen',
+    'Clear the counter': 'Theke leeren', 'Hear it again': 'Nochmal hören', 'Take one back': 'Eins zurücknehmen', 'Combo ×{n}!': 'Combo ×{n}!', 'Closing time!': 'Feierabend!',
+    'Learn a few more words with pictures first, then come back to the market!': 'Lerne erst noch ein paar Wörter mit Bildern, dann komm zurück zum Markt!',
     // the bonus card and the lagoon's round of the lazy list
     'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
     // the daily lagoon offer, the first time the game opens each day
