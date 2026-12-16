@@ -1226,6 +1226,9 @@
     debugLog('Ladder · ' + (c.type === 'word' ? c.dir + ' ' + c.form : c.type) + ' · ' + result, [c.key || c.id || c.f || '']);
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
+  window.kwNext = function () { next(); };   // for tests
+  window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
+  window.kwOpenPart = function (id) { openPart(id); };   // for tests: a tense part's forms onto the ladder
   // A word on the ladder
   function met(id) { return !!data.lad.words[id]; }
   function stepOf(id, dir) { const it = data.lad.items[id + '|' + dir]; return it ? it.step : 0; }
@@ -6951,7 +6954,7 @@
       submit();
       return true;
     }
-    // a word card, typed or spoken: left as it is, nothing counted
+    // a word card, typed or spoken: left, as "I don't know" (the ladder brings it back soon)
     if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic' || mode === 'bonus') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     if (mode === 'tiles' && current && current.lt) { lettersSkip(); return true; }   // a letter tiles card: its word shown first, as an empty answer does
