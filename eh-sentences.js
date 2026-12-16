@@ -4746,12 +4746,39 @@
   // a German word -> the word of this course with one of its English meanings (its first meaning first)
   const of = {};
   (GERMAN || []).forEach(function (g) { for (let i = 0; i < (g.ens || []).length; i++) { const id = byMeaning[E.normEn(g.ens[i])]; if (id) { of[g.id] = id; break; } } });
+  // [en-hear review] several Hebrew words share an English meaning (letter: אות, מכתב; dark: כהה, חשוך; cold: קור, קר). The first
+  // one is right only if it is in the Hebrew sentence; if it is not and exactly one other word of that meaning is, that one.
+  const sameMeaning = {};
+  (WORDS || []).forEach(function (w) { (w.ens || []).forEach(function (m) { const k = E.normEn(m); if (k) (sameMeaning[k] = sameMeaning[k] || []).push(w); }); });
+  const fold = function (s) { return String(s).replace(/[֑-ׇ]/g, '').replace(/[ךםןףץ]/g, function (c) { return 'כמנפצ'['ךםןףץ'.indexOf(c)]; }); };
+  const stem = function (x) { return x.length > 3 ? x.replace(/(ימ|ות|ה|ת)$/, '') : x; };
+  const heToks = function (he) {   // its words, also without the letters ו ה ב ל מ ש כ in front, and without endings
+    const o = [];
+    fold(he).replace(/[^א-ת ]+/g, ' ').split(/\s+/).forEach(function (t) {
+      if (!t) return;
+      o.push(stem(t));
+      if (t.length > 2 && /^[והבלמשכ]/.test(t)) { o.push(stem(t.slice(1))); if (t.length > 3 && /^[והבלמשכ]/.test(t.slice(1))) o.push(stem(t.slice(2))); }
+    });
+    return o;
+  };
+  const inHe = function (w, toks) { return (w.en || []).some(function (f) { return fold(f).split(' ').every(function (p) { return toks.indexOf(stem(p)) >= 0; }); }); };
+  const enBare = function (w) { return String(w.de).replace(/\s*\([^)]*\)/g, '').replace(/^(to|the|a|an)\s+/i, '').toLowerCase(); };
+  const inEn = function (w, en) { return (' ' + en.toLowerCase().replace(/[^a-z' ]+/g, ' ') + ' ').indexOf(' ' + enBare(w)) >= 0; };
+  const sense = function (id, toks, taken, en) {   // en: the English sentence (man stays man in 'a free man', though אדם)
+    const w = byId[id];
+    if (!w || inHe(w, toks)) return id;
+    const alt = [];
+    (w.ens || []).forEach(function (m) { (sameMeaning[E.normEn(m)] || []).forEach(function (x) { if (x.id !== id && taken.indexOf(x.id) < 0 && alt.indexOf(x) < 0 && !/\(grammar\)/.test(x.de) && inHe(x, toks)) alt.push(x); }); });
+    return alt.length === 1 && !(inEn(w, en) && !inEn(alt[0], en)) ? alt[0].id : id;
+  };
+  const byId = {};
+  (WORDS || []).forEach(function (w) { byId[w.id] = w; });
   const out = [];
   SENT.forEach(function (t) {
     const he = HE[t[1]];
     if (!he || !t[2].every(function (id) { return of[id]; })) return;
-    const ids = [];
-    t[2].forEach(function (id) { if (ids.indexOf(of[id]) < 0) ids.push(of[id]); });
+    const ids = [], toks = heToks(he);
+    t[2].forEach(function (id) { const x = sense(of[id], toks, ids, t[1]); if (ids.indexOf(x) < 0) ids.push(x); });
     out.push([t[1], he, ids]);
   });
   root.SENTENCES_EH = out;

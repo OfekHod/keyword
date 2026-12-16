@@ -313,7 +313,7 @@
     'Listen and type the sentence in English · Space plays it again': 'Hör zu und schreib den Satz auf {N} · Leertaste spielt ihn nochmal',
     'Practice only · the words in it are refreshed, so they fade more slowly': 'Nur Übung · seine Wörter werden aufgefrischt und verblassen langsamer',
     'Only this sentence goes down · its words do not change': 'Nur dieser Satz rutscht zurück · seine Wörter bleiben, wie sie sind',
-    'Report this sentence': 'Diesen Satz melden', 'Reported · it will not be shown again here': 'Gemeldet · er kommt hier nicht mehr'
+    'Report this sentence': 'Diesen Satz melden', 'Reported · it will not be shown again here': 'Gemeldet · er wird hier nicht mehr gezeigt'
   });
   // texts made of a fixed part and a name or number
   const PAT = [

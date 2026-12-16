@@ -1119,6 +1119,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('en-hear: a wrong word never sounds like one of the sentence (here, two, went for go, walked)',
     [H.wrong(w('here'), 'I hear you.', ['hear']), H.wrong(w('two'), 'I go to school.', ['go']), H.wrong(w('go', 'to'), 'We went home.', ['home']), H.wrong(w('walk', 'to'), 'She walked home.', ['home']), H.wrong(w('horse', 'the'), 'I hear you.', ['hear'])],
     [false, false, false, false, true]);
+  // [en-hear review] eh: of two Hebrew words with one English meaning, the one in the Hebrew sentence (letter: מכתב not אות; cold: קר not קור)
+  const ehIds = function (en) { const t = ctx.SENTENCES_EH.filter(function (x) { return x[0] === en; })[0]; return t ? t[2] : []; };
+  check('en-hear: eh sentence words in the sense of their Hebrew', [ehIds('I have to look for the letter.').indexOf('מכתב') >= 0, ehIds('I have to look for the letter.').indexOf('אות') >= 0,
+    ehIds('Yesterday it was very cold.').indexOf('קר') >= 0, ehIds('It is dark in the village.').indexOf('חשוך') >= 0, ehIds('He is a free man.').indexOf('איש') >= 0], [true, false, true, true, true]);
   check('en-hear: two wrong words are never forms of one word (close, closed; become, became)', [H.kin('close', 'closed'), H.kin('became', 'become'), H.kin('clock', 'close')], [true, true, false]);
   // the ladder: a sentence with too few words heard in it (hear: false) is no hearing card
   const L = require('./ladder.js');

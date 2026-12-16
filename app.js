@@ -2817,7 +2817,7 @@
   const ML_SKIP = { de: { der: 1, die: 1, das: 1, den: 1, dem: 1, des: 1, ein: 1, eine: 1, einen: 1, einem: 1, einer: 1, eines: 1, ist: 1, sind: 1, bin: 1, bist: 1, zu: 1, bitte: 1 }, he: { 'את': 1 } }[ML] || {};
   function mlTokens(text) {
     if (ML !== 'he') return plainTokens(text, true).filter(function (w) { return !ML_SKIP[w]; }).map(function (w) { return w.length > 4 ? w.replace(/(en|em|er|es|e|n|s)$/, '') : w; });
-    return HEB.fold(String(text).replace(/[-־]/g, ' ')).split(/\s+/).filter(function (w) { return w && !ML_SKIP[w]; })
+    return HEB.fold(String(text).replace(/[-־]/g, ' ')).split(/\s+/).map(function (w) { return ML_YOU[w] || w; }).filter(function (w) { return w && !ML_SKIP[w]; })
       .map(function (w) { return w.length > 3 ? w.replace(/(ימ|ות|ה|ת)$/, '') : w; });
   }
   function mlSame(a, b) {
@@ -2827,13 +2827,17 @@
     const ca = cut(a), cb = cut(b);
     return ca.some(function (x) { return cb.some(function (y) { return x === y || (Math.max(x.length, y.length) >= 4 && editDistance(x, y) <= 1); }); });
   }
+  const ML_YOU = { 'אתה': 'את', 'אתנ': 'אתמ', 'הנ': 'המ' };   // [en-hear review] English "you", "they": either gender is right
+  const ML_NOT = /^(לא|אינ|אל|אינמ|אינו|אינה|nicht|kein|keine|keinen|keinem|keiner|keines|nie|niemal)$/;   // a meaning turned around
   function gradeMeaning(target, typed) {
     const want = mlTokens(target), left = mlTokens(typed);
     if (!left.length) return 'wrong';
+    const nots = function (ws) { return ws.filter(function (w) { return ML_NOT.test(w); }).length; };
+    if (nots(want) !== nots(left)) return 'wrong';   // [en-hear review] "not" added or left out: never close enough
     let hit = 0;
     want.forEach(function (w) { const k = left.findIndex(function (g) { return mlSame(w, g); }); if (k >= 0) { hit++; left.splice(k, 1); } });
     const share = want.length ? hit / want.length : 0;
-    if (ML === 'he') return share === 1 && left.length <= 2 ? 'correct' : share >= 0.6 && left.length <= 3 ? 'almost' : 'wrong';   // a free translation: the words differ more
+    // [en-hear review] as English is graded (gradeEnglish): 2 of 3 words is not close enough (the night was hot for cold)
     return share === 1 && left.length <= 1 ? 'correct' : share >= 0.75 && left.length <= 2 ? 'almost' : 'wrong';
   }
   window.kwGradeMeaning = gradeMeaning;   // for tests
