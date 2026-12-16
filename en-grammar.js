@@ -320,73 +320,71 @@
   const HINTS = {
     de: {
       present: '<h4>Present simple · he, she, it + s</h4>' + grid(PERSONS, true) +
-        '<p>Nach s, sh, ch, x, o: <b>-es</b> (watch<b>es</b>, go<b>es</b>). Konsonant + y: <b>-ies</b> (stud<b>ies</b>).</p>' +
-        '<p>be: I <b>am</b> · he / she / it <b>is</b> · we / you / they <b>are</b>. have: he / she / it <b>has</b>.</p>' +
-        '<p>Frage und Verneinung mit do / does: <b>Does</b> she work? He <b>does</b> not work. Das Verb hat dann kein -s.</p>',
+        '<p>Nach s, sh, ch, x, o: <b>-es</b> (watch<b>es</b>) · Konsonant + y: <b>-ies</b> (stud<b>ies</b>)<br>' +
+        'be: I <b>am</b> · he <b>is</b> · we <b>are</b> · have: he <b>has</b><br>' +
+        '<b>Does</b> she work? He <b>does</b> not work. (Verb ohne -s)</p>',
       continuous: '<h4>Present continuous · am / is / are + -ing</h4>' + grid(CONT, true) +
-        '<p>Für das, was gerade jetzt passiert (now, Look!). Ein stummes e fällt weg: make → mak<b>ing</b>. ' +
-        'Kurzer Vokal + ein Konsonant: verdoppelt (sit → si<b>tt</b>ing, run → ru<b>nn</b>ing, swim → swi<b>mm</b>ing).</p>',
+        '<p>Was gerade passiert. make → mak<b>ing</b> · sit → si<b>tt</b>ing · run → ru<b>nn</b>ing</p>',
       past: '<h4>Past simple</h4>' + grid([
-        ['regelmäßig', '+ <b>-ed</b>: work → work<b>ed</b> · live → live<b>d</b> · stop → sto<b>pped</b> · study → stud<b>ied</b>'],
-        ['unregelmäßig', 'go → <b>went</b> · see → <b>saw</b> · have → <b>had</b> · buy → <b>bought</b> · eat → <b>ate</b> · make → <b>made</b>'],
+        ['regelmäßig', '+ <b>-ed</b>: work<b>ed</b> · live<b>d</b> · sto<b>pped</b> · stud<b>ied</b>'],
+        ['unregelmäßig', 'go → <b>went</b> · see → <b>saw</b> · have → <b>had</b> · buy → <b>bought</b>'],
         ['be', 'I / he / she / it <b>was</b> · we / you / they <b>were</b>'],
-        ['Frage, nicht', '<b>did</b> + Grundform: <b>Did</b> you sleep? I <b>did</b> not see him.']
-      ], true) + '<p>Eine Form für alle Personen (nur be hat zwei: was, were).</p>',
+        ['Frage, nicht', '<b>Did</b> you sleep? I <b>did</b> not see him.']
+      ], true),
       plural: '<h4>Plural</h4>' + grid([
         ['meistens', '+ <b>s</b>: day → day<b>s</b>'],
-        ['s, sh, ch, x, o', '+ <b>es</b>: bus → bus<b>es</b> · tomato → tomato<b>es</b>'],
-        ['Konsonant + y', '<b>-ies</b>: city → cit<b>ies</b> (aber day → days)'],
+        ['s, sh, ch, x', '+ <b>es</b>: bus → bus<b>es</b> · auch tomato<b>es</b>'],
+        ['Konsonant + y', '<b>-ies</b>: city → cit<b>ies</b>'],
         ['f, fe', '<b>-ves</b>: knife → kni<b>ves</b> · leaf → lea<b>ves</b>'],
-        ['unregelmäßig', 'child → <b>children</b> · man → <b>men</b> · woman → <b>women</b> · person → <b>people</b> · foot → <b>feet</b> · tooth → <b>teeth</b>']
+        ['unregelmäßig', 'child<b>ren</b> · m<b>e</b>n · wom<b>e</b>n · <b>people</b> · f<b>ee</b>t · t<b>ee</b>th']
       ], true),
       article: '<h4>a, an, the</h4>' + grid([
-        ['a', 'eins von vielen, vor einem Konsonanten-Laut: <b>a</b> dog · <b>a</b> university'],
-        ['an', 'vor einem Vokal-Laut: <b>an</b> apple · <b>an</b> hour'],
-        ['the', 'das Bestimmte, schon Genannte oder Einzige: <b>the</b> sun · <b>the</b> door']
-      ], true) + '<p>Berufe mit a / an: She is <b>a</b> doctor (auf Deutsch ohne Artikel). Instrumente mit the: play <b>the</b> piano.</p>',
+        ['a', 'vor Konsonanten-Laut: <b>a</b> dog · <b>a</b> university'],
+        ['an', 'vor Vokal-Laut: <b>an</b> apple · <b>an</b> hour'],
+        ['the', 'das Bestimmte: <b>the</b> sun · <b>the</b> door']
+      ], true) + '<p>Beruf: She is <b>a</b> doctor. Instrument: play <b>the</b> piano.</p>',
       preposition: '<h4>in, on, at</h4>' + grid([
-        ['Zeit', '<b>at</b> seven o\'clock · at night · <b>on</b> Monday · on 3 June · on my birthday · <b>in</b> May · in summer · in 2015 · in the morning'],
-        ['Ort', '<b>in</b> the bag · in the city · <b>on</b> the table · on the wall · <b>at</b> home · at work · at school']
-      ], true) + '<p>at: ein Zeitpunkt, ein Ort als Punkt · on: Tag und Datum, auf einer Fläche · in: Monat, Jahreszeit, Jahr, drinnen.</p>',
+        ['Zeit', '<b>at</b> seven o\'clock · at night · <b>on</b> Monday · on 3 June · <b>in</b> May · in summer · in 2015 · in the morning'],
+        ['Ort', '<b>in</b> the bag · in the city · <b>on</b> the table · on the wall · <b>at</b> home · at work']
+      ], true),
       question: '<h4>Fragewörter</h4>' + grid([
-        ['what', 'was'], ['who', 'wer'], ['where', 'wo, wohin'], ['when', 'wann'], ['why', 'warum'], ['how', 'wie'],
-        ['whose', 'wessen'], ['how many / much', 'wie viele / viel'], ['how old', 'wie alt'], ['what time', 'wie spät']
-      ]) + '<p>Danach meist do / does / did oder be: <b>Where</b> do you live? <b>Who</b> is that?</p>'
+        ['what · who', 'was · wer'], ['where · when', 'wo, wohin · wann'], ['why · how', 'warum · wie'],
+        ['whose', 'wessen'], ['how many / much', 'wie viele / viel'], ['how old · what time', 'wie alt · wie spät']
+      ])
     },
     he: {
       present: '<h4>Present simple · he, she, it + s</h4>' + grid(PERSONS.map(function (r) { return [L(r[0]), L(r[1])]; }), true) +
-        '<p>אחרי s, sh, ch, x, o מוסיפים ' + L('<b>-es</b>') + ' (' + L('watch<b>es</b>, go<b>es</b>') + '). עיצור + y הופך ל־' + L('<b>-ies</b>') + ' (' + L('stud<b>ies</b>') + ').</p>' +
-        '<p>' + L('be: I <b>am</b> · he / she / it <b>is</b> · we / you / they <b>are</b>') + '<br>' + L('have: he / she / it <b>has</b>') + '</p>' +
-        '<p>שאלה ושלילה עם ' + L('do / does') + ': ' + L('<b>Does</b> she work? He <b>does</b> not work.') + ' ואז הפועל בלי ' + L('-s') + '.</p>',
+        '<p>אחרי s, sh, ch, x, o: ' + L('<b>-es</b> (watch<b>es</b>)') + ' · עיצור + y: ' + L('<b>-ies</b> (stud<b>ies</b>)') + '<br>' +
+        L('be: I <b>am</b> · he <b>is</b> · we <b>are</b> · have: he <b>has</b>') + '<br>' +
+        L('<b>Does</b> she work? He <b>does</b> not work.') + ' (הפועל בלי ' + L('-s') + ')</p>',
       continuous: '<h4>Present continuous · am / is / are + -ing</h4>' + grid(CONT.map(function (r) { return [L(r[0]), L(r[1])]; }), true) +
-        '<p>למה שקורה עכשיו, ממש ברגע זה (' + L('now, Look!') + '). ' + L('e') + ' שקטה בסוף נופלת: ' + L('make → mak<b>ing</b>') + '. ' +
-        'תנועה קצרה ועיצור אחד: העיצור מוכפל (' + L('sit → si<b>tt</b>ing, run → ru<b>nn</b>ing') + ').</p>',
+        '<p>מה שקורה עכשיו. ' + L('make → mak<b>ing</b> · sit → si<b>tt</b>ing · run → ru<b>nn</b>ing') + '</p>',
       past: '<h4>Past simple</h4>' + grid([
-        ['רגיל', L('+ <b>-ed</b>: work → work<b>ed</b> · live → live<b>d</b> · stop → sto<b>pped</b> · study → stud<b>ied</b>')],
-        ['יוצא דופן', L('go → <b>went</b> · see → <b>saw</b> · have → <b>had</b> · buy → <b>bought</b> · eat → <b>ate</b> · make → <b>made</b>')],
+        ['רגיל', L('+ <b>-ed</b>: work<b>ed</b> · live<b>d</b> · sto<b>pped</b> · stud<b>ied</b>')],
+        ['יוצא דופן', L('go → <b>went</b> · see → <b>saw</b> · have → <b>had</b> · buy → <b>bought</b>')],
         [L('be'), L('I / he / she / it <b>was</b> · we / you / they <b>were</b>')],
-        ['שאלה, שלילה', L('<b>did</b>') + ' + צורת הבסיס: ' + L('<b>Did</b> you sleep? I <b>did</b> not see him.')]
-      ], true) + '<p>צורה אחת לכל הגופים (רק ל־' + L('be') + ' יש שתיים: ' + L('was, were') + ').</p>',
+        ['שאלה, שלילה', L('<b>Did</b> you sleep? I <b>did</b> not see him.')]
+      ], true),
       plural: '<h4>Plural</h4>' + grid([
         ['בדרך כלל', L('+ <b>s</b>: day → day<b>s</b>')],
-        [L('s, sh, ch, x, o'), L('+ <b>es</b>: bus → bus<b>es</b> · tomato → tomato<b>es</b>')],
-        ['עיצור + ' + L('y'), L('<b>-ies</b>: city → cit<b>ies</b>') + ' (אבל ' + L('day → days') + ')'],
+        [L('s, sh, ch, x'), L('+ <b>es</b>: bus → bus<b>es</b>') + ' · גם ' + L('tomato<b>es</b>')],
+        ['עיצור + ' + L('y'), L('<b>-ies</b>: city → cit<b>ies</b>')],
         [L('f, fe'), L('<b>-ves</b>: knife → kni<b>ves</b> · leaf → lea<b>ves</b>')],
-        ['יוצאי דופן', L('child → <b>children</b> · man → <b>men</b> · woman → <b>women</b> · person → <b>people</b> · foot → <b>feet</b> · tooth → <b>teeth</b>')]
+        ['יוצאי דופן', L('child<b>ren</b> · m<b>e</b>n · wom<b>e</b>n · <b>people</b> · f<b>ee</b>t · t<b>ee</b>th')]
       ], true),
       article: '<h4>a, an, the</h4>' + grid([
-        [L('a'), 'אחד מני רבים, לפני צליל של עיצור: ' + L('<b>a</b> dog · <b>a</b> university')],
+        [L('a'), 'לפני צליל של עיצור: ' + L('<b>a</b> dog · <b>a</b> university')],
         [L('an'), 'לפני צליל של תנועה: ' + L('<b>an</b> apple · <b>an</b> hour')],
-        [L('the'), 'ה׳ הידיעה: משהו מסוים, שכבר הוזכר, או יחיד: ' + L('<b>the</b> sun · <b>the</b> door')]
-      ], true) + '<p>מקצוע עם ' + L('a / an') + ': ' + L('She is <b>a</b> doctor.') + ' (בעברית בלי מילה). כלי נגינה עם ' + L('the') + ': ' + L('play <b>the</b> piano') + '.</p>',
+        [L('the'), 'ה׳ הידיעה: ' + L('<b>the</b> sun · <b>the</b> door')]
+      ], true) + '<p>מקצוע: ' + L('She is <b>a</b> doctor.') + ' כלי נגינה: ' + L('play <b>the</b> piano') + '</p>',
       preposition: '<h4>in, on, at</h4>' + grid([
-        ['זמן', L('<b>at</b> seven o\'clock · at night · <b>on</b> Monday · on 3 June · on my birthday · <b>in</b> May · in summer · in 2015 · in the morning')],
-        ['מקום', L('<b>in</b> the bag · in the city · <b>on</b> the table · on the wall · <b>at</b> home · at work · at school')]
-      ], true) + '<p>' + L('at') + ': שעה, מקום כנקודה · ' + L('on') + ': יום ותאריך, על משטח · ' + L('in') + ': חודש, עונה, שנה, בתוך.</p>',
+        ['זמן', L('<b>at</b> seven o\'clock · at night · <b>on</b> Monday · on 3 June · <b>in</b> May · in summer · in 2015 · in the morning')],
+        ['מקום', L('<b>in</b> the bag · in the city · <b>on</b> the table · on the wall · <b>at</b> home · at work')]
+      ], true),
       question: '<h4>Question words</h4>' + grid([
-        [L('what'), 'מה'], [L('who'), 'מי'], [L('where'), 'איפה, לאן'], [L('when'), 'מתי'], [L('why'), 'למה'], [L('how'), 'איך'],
-        [L('whose'), 'של מי'], [L('how many / much'), 'כמה'], [L('how old'), 'בן כמה'], [L('what time'), 'מה השעה, באיזו שעה']
-      ]) + '<p>אחריהן בדרך כלל ' + L('do / does / did') + ' או ' + L('be') + ': ' + L('<b>Where</b> do you live? <b>Who</b> is that?') + '</p>'
+        [L('what · who'), 'מה · מי'], [L('where · when'), 'איפה, לאן · מתי'], [L('why · how'), 'למה · איך'],
+        [L('whose'), 'של מי'], [L('how many / much'), 'כמה'], [L('how old · what time'), 'בן כמה · מה השעה']
+      ])
     }
   };
 
