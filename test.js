@@ -763,6 +763,43 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // good answers open the next level sooner: pairs at the typed forms count, per level
   check('qa: good answers per level', QA.goodByLevel({ 'Wie heißt du?': 0.7, 'Woher kommst du?': 0.65, 'Wo wohnst du?': 0.4, 'Wann beginnt der Kurs?': 0.9, nope: 1 }, S), { 1: 2, 2: 1 });
 })();
+// [he-qa] The Hebrew course's question and answer cards (he-qa.js): valid data of its own words, in the place of the German ones,
+// and the ladder brings them as question rounds.
+(function () {
+  const HQ = require('./he-qa.js'), HW = require('./he-words.js'), F = require('./features.js'), L = require('./ladder.js'), fs = require('fs'), byId = {};
+  HW.forEach(function (w) { byId[w.id] = w; });
+  delete require.cache[require.resolve('./qa.js')];
+  const QA = require('./qa.js').use(HQ);   // a copy of its own: the German tests above keep theirs
+  delete require.cache[require.resolve('./qa.js')];
+  const P = QA.PAIRS, lv = [1, 2, 3, 4, 5].map(function (l) { return P.filter(function (p) { return p.lvl === l; }).length; });
+  check('he-qa: about 70 pairs, every level 1-5 has some', [P.length >= 60 && P.length <= 90, lv.every(function (n) { return n >= 8; })], [true, true]);
+  check('he-qa: in the place of the German pairs', [require('./qa.js').PAIRS[0].key === 'Wie heißt du?', QA.byKey['איפה את גרה?'] && QA.byKey['איפה את גרה?'].a], [true, 'אני גרה בירושלים.']);
+  check('he-qa: unique questions', new Set(P.map(function (p) { return p.key; })).size, P.length);
+  check('he-qa: every listed word is a word of the Hebrew course', P.filter(function (p) { return !p.qids.concat(p.aids).every(function (id) { return byId[id]; }); }).map(function (p) { return p.key; }), []);
+  check('he-qa: Hebrew letters without nikud, a question ends with ?, an answer like a sentence with gaps',
+    P.filter(function (p) { return /[֑-ׇa-z]/i.test(p.q + p.a) || !/\?$/.test(p.q) || !/[.!?]$/.test(p.a) || !p.gaps.length || /[\[\]]/.test(p.a); }).map(function (p) { return p.key; }), []);
+  check('he-qa: English for both sides', P.filter(function (p) { return !/^[A-Z].*[.?!]$/.test(p.qen) || !/^[A-Z].*[.?!]$/.test(p.aen); }).map(function (p) { return p.key; }), []);
+  const fin = /[כמנפצ](?=[\s.,!?]|$)|[ךםןףץ](?=[א-ת])/;   // a final letter where it belongs, and only there
+  check('he-qa: final letters in their place', P.filter(function (p) { return fin.test(p.q) || fin.test(p.a); }).map(function (p) { return p.key; }), []);
+  const hb = P.find(function (p) { return p.key === 'איפה אמא שלך עובדת?'; });
+  check('he-qa: a pair parsed (gaps with their prefix, template)', [QA.gapWords(hb), QA.template(hb).map(function (t) { return t.gap ? '_' + t.w + '_' + (t.post || '') : t.w; }).join(' ')],
+    [['עובדת', 'בבנק'], 'היא _עובדת_ _בבנק_.']);
+  const fnv = function (x) { let h = 0x811c9dc5; for (let i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  check('he-qa: every question and answer is recorded (audio-sent/he-)', P.reduce(function (a, p) { return a.concat([p.q, p.a]); }, []).filter(function (x) { return !fs.existsSync('audio-sent/he-' + fnv(x) + '.mp3'); }), []);
+  check('he-qa: two Hebrew tiles that do not belong', QA.decoys(hb, 2, function () { return 0.5; }).filter(function (w) { return /^[א-ת]+$/.test(w) && QA.gapWords(hb).indexOf(w) < 0; }).length, 2);
+  // the course: the Hebrew course has questions (features.js), and the ladder's S slot brings a round of them
+  check('he-qa: features: the Hebrew course has questions', [F.has('he', 'questions'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'questions'; })], [true, false]);
+  const questions = P.map(function (p) { return { key: p.key, lvl: p.lvl, qids: p.qids, aids: p.aids, long: false }; });
+  const S = L.newState(), ids = {};
+  P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
+  Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 5, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+  S.beat = 'S'; S.at = 0; S.started = true; S.queue = [];
+  let sd = 3;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const c = L.next(S, { words: HW.map(function (w) { return { id: w.id }; }), sentences: [], questions: questions, grammar: [], singles: {}, scenes: [], lagoon: {} }, rng);
+  const round = [c].concat(S.queue);
+  check('he-qa: the ladder brings a round of three Hebrew questions', [c.type, round.length, round.every(function (x) { return !!QA.byKey[x.key]; })], ['question', 3, true]);
+})();
 // ---- ladder.js: the game's one set of rules (what comes next, its type and its form)
 (function () {
   const L = require('./ladder.js');

@@ -244,6 +244,7 @@
   root.GROUPS = (root['GROUPS_' + U] || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
   root.SENTENCES = [];      // no sentence rounds
   root.GRAMMAR = [];        // no grammar rounds
+  if (root.KW_QA && root['QA_' + U]) root.KW_QA.use(root['QA_' + U]);   // [he-qa] the course's own question cards (QA_HE: he-qa.js)
   root.VERBS = root['VERBS_' + U] || {};   // the course's own tense tables (see app.js VSLOTS)
   // The recordings of the course (a word without one is said by an online voice or the browser's).
   root.AUDIO = root['AUDIO_' + U] || {};
