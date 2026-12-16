@@ -53,7 +53,7 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
     else{pick.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));pick.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));}
     if(!pick.placed){log.push('ORDER right '+(plan.drag?'drag':'tap')+' "'+pick.text+'" did not land');return out();}
     if(kwCur().mode==='sort'&&!(so.en&&!so.en.placed.length))still('order-'+oi);return setTimeout(tick,kwCur().mode==='sort'?200:400);}
-   if(!plan.said){plan.said=1;fit('order-said');var vb=document.querySelector('.ord-said-box');log.push('ORDER card '+on+(plan.alt?' (other order)':on===2?' (2 wrong taps)':plan.drag?' (dragged)':'')+(cur.sent.ear?' heard':'')+': "'+(vb?vb.innerText.replace(/\n/g,' | '):'')+'" slips '+so.miss+' line '+so.places[0].node.className+' ladder '+JSON.stringify((function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){var d=JSON.parse(localStorage.getItem(k));if(d.sent)return d.sent.conf&&d.sent.conf[cur.sent.de];}}}catch(e){}return '?'})()));}}
+   if(!plan.said){plan.said=1;fit('order-said');var vb=document.querySelector('.ord-said-box');log.push('ORDER card '+on+(plan.alt?' (other order)':on===2?' (2 wrong taps)':plan.drag?' (dragged)':'')+(cur.sent.ear?' heard':'')+': "'+(vb?vb.innerText.replace(/\n/g,' | '):'')+'" slips '+so.miss+' line '+so.places[0].node.className+' ladder '+JSON.stringify(kwLad().sents[cur.sent.de]||null));}}
   if(!cur||!cur.sort||!cur.sort.order||c.mode!=='sort'){if(!oq.length){log.push('ORDER done '+on+' cards');return out();}oi=oq.shift();on++;var ok=kwSentGo('order',oi,on%2===0);if(!ok){log.push('ORDER no sentence '+oi);return out();}return setTimeout(tick,500);}}
  if(MATCH&&mst){
   if(!mq)mq=(window.GROUPS||[]).filter(function(x){return x.words.length>=6}).sort(function(a,b){return b.words.length-a.words.length||b.words.join('').length-a.words.join('').length}).slice(0,8).map(function(x){return x.id});
@@ -81,7 +81,7 @@ function tenseTick(c,cur){
  if(tst===9)return -1;
  if(n>2400){log.push('TENSE incomplete: '+JSON.stringify(tseen)+' writes '+writes);tst=9;out();return -1;}
  if(c.mode==='group'){fit('tense-chooser-p'+tp);var b=document.querySelector('#groupCard .gc-go');if(b)b.click();return 300;}
- if(cur&&cur.sort&&!cur.sort.match){var k=String(cur.sort.kind).split('.')[0]+'-p'+(/#(\d)/.exec(cur.sort.id)||[0,0])[1];
+ if(cur&&cur.sort&&!cur.sort.match&&!cur.sort.order&&cur.sort.kind){var k=String(cur.sort.kind).split('.')[0]+'-p'+(/#(\d)/.exec(cur.sort.id)||[0,0])[1];
   if(c.mode==='sort'){fit('tense-'+k+'-sort');var it=cur.sort.items.find(function(i){return !i.done});if(!it)return 200;
    var pl=cur.sort.places.find(function(p){return p.many?it.ok.indexOf(p.key)>=0:p.key===it.text&&!p.taken;});if(!still('tense-'+k))return 200;
    it.node.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));it.node.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));pl.node.click();still('tense-'+k);
@@ -107,22 +107,22 @@ setTimeout(tick,1500);
 // one step of the question and answer cards; returns the wait before the next tick, -1 when done
 function qaTap(n){n.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}));n.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));}
 // a card done: in the game's own round, on to its next card (then the next round should be sentences); else the next forced card
-function qaNext(){if(!qnat){qst=2;return 400;}var d=kwSentData();go();
- if(d.queue.length){var c2=kwCurObj();qstep=0;qcur=['round',c2&&c2.qa?c2.qa.p.key:'?'];return 800;}
- qnat=0;d.pending=true;d.queue=[];kwSentList();var c3=kwCurObj();log.push('QA the round after: '+(c3&&c3.qa?'questions again (WRONG)':c3&&c3.sent?'sentences ('+document.getElementById('label').textContent+')':'none')+', last '+d.qa.last);qst=2;return 600;}
+function qaNext(){if(!qnat){qst=2;return 400;}var q0=kwLad().queue.length;go();
+ if(q0){var c2=kwCurObj();qstep=0;qcur=['round',c2&&c2.qa?c2.qa.p.key:'?'];return 800;}
+ qnat=0;var rk=kwRoundNow();for(var nk=0;nk<5&&kwNoteEl&&kwNoteEl();nk++)kwNoteEl().querySelector('button').click();var c3=kwCurObj();log.push('QA the round after: '+(c3&&c3.qa?'questions again (WRONG)':c3&&c3.sent?'sentences ('+document.getElementById('label').textContent+')':c3&&c3.gram?'grammar ('+document.getElementById('label').textContent+')':'none')+', turn '+rk);qst=2;return 600;}
 function qaStop(){log.push('SHOT ready');window.setTimeout=function(){};qst=9;return -1;}
 function qaTick(c,cur){
  if(qst===9)return -1;
  if(qst===1){var S0=['Wo ist der Bahnhof?'].concat(KW_QA.PAIRS.slice().sort(function(a,b){return (b.q+b.a+b.aen).length-(a.q+a.a+a.aen).length;}).slice(0,2).map(function(x){return x.key;}));qq=[];
   if(SHOT)qq=[[SHOT.replace(/done$/,''),QPAIR?KW_QA.PAIRS[+QPAIR].key:'Wann beginnt der Kurs?']];else{['tiles','pick','type','free'].forEach(function(k){S0.forEach(function(x){qq.push([k,x]);});});qq.push(['type','Wie alt bist du?','wrong']);}
-  if(!SHOT){var fw=KW_CORE.de.first.concat(['heißen','wohnen','Uhr','Wetter','dort','Bahnhof','Toilette','links','gern','fahren','Stadt','Fahrrad']);kwAdopt(fw,0.6);
-   log.push('QA round now: '+JSON.stringify(kwQaRound(3)));var d=kwSentData();d.pending=true;d.queue=[];d.qa.last='sent';kwSentList();var c1=kwCurObj();
-   log.push('QA natural round: '+(c1&&c1.qa?d.queue.map(function(x){return x.kind+' '+x.qa;}).join(' / '):'NOT QUESTIONS')+' · label "'+document.getElementById('label').textContent+'"');
+  if(!SHOT){var fw=KW_CORE.de.first.concat(['heißen','wohnen','Uhr','Wetter','dort','Bahnhof','Toilette','links','gern','fahren','Stadt','Fahrrad']);kwAdopt(fw,5);
+   kwRoundNow('qa');for(var nk=0;nk<5&&kwNoteEl&&kwNoteEl();nk++)kwNoteEl().querySelector('button').click();var c1=kwCurObj();
+   log.push('QA natural round: '+(c1&&c1.qa?[JSON.parse(kwLadCard())].concat(kwLad().queue).map(function(x){return x.form+' '+x.key;}).join(' / '):'NOT QUESTIONS')+' · label "'+document.getElementById('label').textContent+'"');
    if(c1&&c1.qa){qnat=1;qcur=['round',c1.qa.p.key];qstep=0;qst=3;return 800;}}
   qst=2;return 2000;}
  if(qst===2){if(!qq.length){log.push('QA done');return -1;}qcur=qq.shift();qstep=0;if(!kwQaGo(qcur[0],qcur[1])){log.push('QA none '+qcur[1]);return 100;}qst=3;return 700;}
  var q=cur&&cur.qa;if(!q){log.push('QA lost the card ('+c.mode+')');qst=2;return 100;}
- var tag='qa-'+qcur[0]+'-p'+KW_QA.PAIRS.indexOf(q.p)+(qcur[2]?'-wrong':''),conf=function(){var r=kwSentData().qa.conf[q.p.key];return r?r.v:'-';};
+ var tag='qa-'+qcur[0]+'-p'+KW_QA.PAIRS.indexOf(q.p)+(qcur[2]?'-wrong':''),conf=function(){var r=kwLad().qas[q.p.key];return r?'step '+r.step:'-';};
  if(q.kind==='tiles'){var so=cur.sort;
   if(c.mode==='sort'){fit(tag);if(!still(tag))return 200;var nx=so.placed.length,pk=so.items.find(function(x){return !x.placed&&x.text===so.words[nx];});if(!pk){log.push('QA no tile '+so.words[nx]);qst=2;return 100;}qaTap(pk.node);if(kwCur().mode==='sort')still(tag);
    if(so.placed.length===Math.ceil(so.words.length/2)){fit(tag+'-half');if(SHOT==='tiles')return qaStop();}return 200;}
