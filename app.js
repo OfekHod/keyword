@@ -322,7 +322,7 @@
       out.ss = obj(saved.ss);
       if (Array.isArray(saved.heard)) { out.heard = saved.heard.filter(function (x) { return typeof x === 'string'; }); out.heardAt = +saved.heardAt || 0; }
       if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
-      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
+      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0, lagoon: +saved.starter.lagoon || 0 };
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
@@ -2105,7 +2105,7 @@
         sentenceTick(r.grade !== 'wrong');
         qaTick(r.grade !== 'wrong');
         grammarTick();
-      }
+      } else earlyTick(r.grade !== 'wrong');   // a new game: a group's answers bring its first sentences and questions
       rankWas = E.rank(data.state, word.id, dir, data.params);
       const wasMastered = E.isMastered(data.state, word.id, data.params);
       const wasEver = !!(data.state.ever && data.state.ever[word.id]);
@@ -2303,8 +2303,18 @@
     // After a round the next one waits for a number of right answers, picked
     // at random in a range so that it does not come like clockwork. Then it
     // comes as soon as the momentum is high enough; a long time without one brings it anyway.
-    if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = sentEarly() ? EARLY_SENT : lo + Math.floor(Math.random() * (hi - lo + 1)); }
     if (s.cool >= s.need || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;   // 3 to 10 right answers, whatever the momentum
+  }
+  // A new game: the first sentence round comes after 2 right answers, the first questions after 5 (then the usual 3 to 10).
+  // Until then the answers in a group round count too (the round comes after the group); the warm-up's do not.
+  const EARLY_SENT = 2, EARLY_QA = 5;
+  function sentEarly() { return !Object.keys(data.sent.conf).length; }   // no sentence answered yet
+  function qaEarly() { return !Object.keys(qaData().conf).length; }   // no question answered yet
+  function earlyTick(right) {
+    if (inStarter()) return;
+    if (sentEarly()) sentenceTick(right);
+    if (qaEarly()) qaTick(right);
   }
   // Questions come on top of the sentences, on a count of their own (the same 3 to 10 right answers, picked anew each time)
   function qaTick(right) {
@@ -2312,7 +2322,7 @@
     const q = qaData(), p = data.params;
     if (right) q.cool = (q.cool || 0) + 1;
     if (q.pending || data.sent.queue.length) return;
-    if (!(q.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); q.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    if (!(q.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); q.need = qaEarly() ? EARLY_QA : lo + Math.floor(Math.random() * (hi - lo + 1)); }
     if (q.cool >= q.need) q.pending = true;
   }
   // Sentences whose words are all mastered, the longest unseen first.
@@ -2452,7 +2462,9 @@
     data.sent.flagged.forEach(function (k) { flagged[k] = true; });
     d.recent.forEach(function (k, i) { at[k] = i + 1; });
     const friend = function (id) { return !!data.ignored[id] || (!!inPlay[id] && E.isFriend(data.state, id, data.params)); };
-    const pool = QAX.eligible({ inPlay: function (id) { return !!inPlay[id]; }, friend: friend, level: qaLevel(), flagged: flagged }).map(function (x) {
+    // early: a new game's first two rounds, the easy level-1 pairs as tiles even before their words are friends (qa.js)
+    const early = Object.keys(d.conf).length < 2 * size;
+    const pool = QAX.eligible({ inPlay: function (id) { return !!inPlay[id]; }, friend: friend, level: qaLevel(), flagged: flagged, early: early }).map(function (x) {
       const rec = d.conf[x.p.key];
       return { p: x.p, share: x.share, v: qaValue(x.p), fresh: !rec, seen: at[x.p.key] || 0, late: rec && rec.last ? Math.min(1, (now - rec.last) / DAY / (rec.h || 7)) : 0 };
     });
@@ -4163,8 +4175,10 @@
   }
   // ---- the bonus card: now and then (10 to 30 regular cards), the Lazy Lagoon with the lazy list. Never in the beginner's steps,
   // in a round or by voice: then it waits for the next card that may have it. Skipping it costs nothing.
+  // The first one comes right after the warm-up (or the beginner's last step): the first card after its end card.
+  function afterStart() { return !!(data.starter && data.starter.done && data.starter.lagoon === 1); }
   function bonusDue() {
-    if (!LZ || !(lagoonToday || LZ.due(data.lazy)) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
+    if (!LZ || !(lagoonToday || afterStart() || LZ.due(data.lazy)) ||!(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
     if (data.adv.queue.length || data.adv.retry || data.sent.queue.length || data.gram.queue.length) return false;   // a short round of its own is on
     return lazyList().length >= 2;
   }
@@ -4180,6 +4194,11 @@
     $('prompt').textContent = '🏝️ ' + T(lagoonToday ? '1-minute lagoon to start?' : 'Bonus round!');
     setSub(T('1 minute of quick swipes · new words'));
     lagoonToday = false;
+    if (afterStart()) {   // the one after the warm-up: given (it stands for today's lagoon too)
+      data.starter.lagoon = 2;
+      try { localStorage.setItem(LAGOON_DAY, today()); } catch (e) { /* storage unavailable */ }
+      save();
+    }
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -5645,7 +5664,7 @@
       }
     });
     const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
-    if (!g) { data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
+    if (!g) { data.starter.done = true; data.starter.lagoon = 1; notice ='Starter steps done · new words come by themselves from here'; save(); return false; }
     if (k >= 3 && (data.state.cardsN || 0) - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
     g.words.forEach(function (id) {
       E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
@@ -6916,7 +6935,7 @@
           const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
           // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
           const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
-          window.KW_NOTE({ label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,
+          window.KW_NOTE({ kind: 'group', label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,   // kind: its friends are not named again at the round's end (rounds.js)
             again: T('Practice again'), onAgain: function () { groupAgain(info.id); },   // the same words once more (left), Play on (right, Enter)
             quiet: end && window.KW_MAP_OPEN ? T('Explore the map') : '', onQuiet: function () { openMap(); return true; } });   // the map opens over the card; Play on goes on after
           save();

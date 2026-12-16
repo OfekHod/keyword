@@ -192,7 +192,7 @@
     '{n} minute': '{n} Minute', '{n} minutes': '{n} Minuten', 'Play on': 'Weiterspielen', '{n} new friends!': '{n} neue Freunde!', 'Round {n} done in {t}.': 'Runde {n} geschafft in {t}.',
     'Meet {n} more': '{n} weitere kennenlernen', 'Done for today': 'Für heute fertig', 'See you tomorrow': 'Bis morgen',
     'Your {n} new friends will be waiting. The next round is ready whenever you are.': 'Deine {n} neuen Freunde warten auf dich. Die nächste Runde ist bereit, wann immer du willst.',
-    'Round {n} · done': 'Runde {n} · geschafft', 'Coming up': 'Als Nächstes', 'Well done': 'Gut gemacht',   // the note cards
+    'Round {n} · done': 'Runde {n} · geschafft', 'Round {n} done!': 'Runde {n} geschafft!', 'Coming up': 'Als Nächstes', 'Well done': 'Gut gemacht',   // the note cards
     'Make {n} friends': 'Finde {n} Freunde', 'Make {n} new friends': 'Finde {n} neue Freunde',
     // first tips (intro.js)
     'Meet your first {l} word': 'Dein erstes {La}es Wort', 'You will meet words one by one. ': 'Du lernst die Wörter eins nach dem anderen kennen. ',

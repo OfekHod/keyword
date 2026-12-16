@@ -1941,6 +1941,14 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('rounds: done at the goal, not before, not without a round', [R.due({ base: [], goal: 5 }, 5), R.due({ base: [], goal: 5 }, 6), R.due({ base: [], goal: 5 }, 4), R.due(null, 9), R.due({ goal: 5 }, 9)], [true, true, false, false, false]);
   const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
   check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
+  // a new A1 game: the warm-up's 5 friends are named on its end card; the round's end card names only the friends made after it
+  const r = { base: [], goal: 10 }, warm = ['Haus', 'Freund', 'Familie', 'heute', 'essen'];
+  R.seen(r, warm.concat(['gestern']), warm);   // the warm-up's end card (gestern: named there, not a friend yet)
+  const now = warm.concat(['Mann', 'Frau', 'gestern', 'spät', 'bald']), got = R.gained(r, now);
+  check('rounds: a group end card\'s friends count for the goal, but the round\'s end card does not name them again',
+    [got.length, R.due(r, got.length), R.named(r, got), r.seen], [10, true, ['Mann', 'Frau', 'gestern', 'spät', 'bald'], warm]);
+  check('rounds: friends there at the start do not count; an old round without seen names all; a card named twice is kept once',
+    [R.gained({ base: ['Haus'] }, ['Haus', 'Mann']), R.named({ base: [] }, ['Mann']), R.seen({ seen: ['Haus'] }, ['Haus', 'Mann'], ['Haus', 'Mann'])], [['Mann'], ['Mann'], ['Haus', 'Mann']]);
 })();
 
 // Question and answer cards (qa.js): the bank, which pairs may come, the form each comes in, how a round is made.
@@ -1977,6 +1985,15 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     QA.eligible({ inPlay: set(play), friend: set(friends), level: 1, flagged: { 'Wo ist der Bahnhof?': true } }).length,
     QA.eligible({ inPlay: function () { return true; }, friend: function () { return true; }, level: 1 }).every(function (x) { return x.p.lvl === 1; }),
     QA.eligible({ inPlay: function () { return true; }, friend: function () { return true; }, level: 5 }).length], [2, true, P.length]);
+  // early (a new game's first rounds): the level-1 pairs come before their words are friends; the other levels keep their rules
+  const none = set([]), l1 = P.filter(function (p) { return p.lvl === 1; }).length;
+  const ea = QA.eligible({ inPlay: set(['wo', 'Bahnhof']), friend: none, level: 2, early: true });
+  check('qa: eligible early: every level-1 pair, none of level 2 without its friends; the share kept for the order',
+    [ea.length, ea.every(function (x) { return x.p.lvl === 1; }), ea.filter(function (x) { return x.share === 1; }).map(function (x) { return x.p.key; }), QA.eligible({ inPlay: none, friend: none, level: 1 }).length],
+    [l1, true, ['Wo ist der Bahnhof?'], 0]);
+  const er = QA.round(ea.map(function (x) { return { p: x.p, share: x.share, v: S.start, fresh: true, seen: 0, late: 0 }; }), 3, 0, S, function () { return 0.5; });
+  check('qa: early round: three fresh level-1 pairs as tiles, the one with its question in play among them',
+    [er.length, er.some(function (x) { return x.p.key === 'Wo ist der Bahnhof?'; }), er.map(function (x) { return QA.form(x.v, { typed: true, mastered: false }, S); })], [3, true, ['tiles', 'tiles', 'tiles']]);
 
   // the ladder: tiles → pick → type → free, from the pair's confidence (the sentences' numbers)
   const f = function (v, typed, mastered) { return QA.form(v, { typed: typed, mastered: mastered }, S); };
