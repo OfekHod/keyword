@@ -226,6 +226,7 @@
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
       if ((!w.a2new || w.priority) && !out) a1Pool[w.id] = true;
+      else if (!out && !has('classWords') && FLC === 'en' && data.lad && data.lad.words[w.id]) a1Pool[w.id] = true;   // [levels] the English courses (en, eh): an A2 word already met stays in the A1 mode (Hebrew sends a game from before its levels to A2 instead)
       if ((w.a2 || lagoon) && !out) a2Pool[w.id] = true;
       // A function word is asked German -> English only: a card the other way, from before, goes.
       if (w.fn && data.lad && data.lad.items) delete data.lad.items[w.id + '|e2d'];
@@ -7988,7 +7989,7 @@
 
   document.addEventListener('keydown', function (e) {
     // F2 opens the class words, and closes them again.
-    if (e.key === 'F2' && ONE) { e.preventDefault(); return; }   // no class words in the Hebrew course
+    if (e.key === 'F2' && !has('classWords')) { e.preventDefault(); return; }   // no class words in this course
     if (e.key === 'F2') {
       e.preventDefault();
       if ($('words').open) $('words').close();

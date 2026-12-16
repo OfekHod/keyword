@@ -635,7 +635,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   }).map(function (w) { return w.id; }), []);
   const h0 = HEW.find(function (w) { return w.id === 'שולחן'; }) || HEW[0];
   check('hebrew speakers: the word is the first English meaning, the meaning the Hebrew word', [by[h0.id].de, by[h0.id].en[0], by['לעבוד'].de], [h0.en[0], h0.de, 'to work']);
-  check('hebrew speakers: same levels, topics and groups', [EH.every(function (w, i) { return w.diff === HEW[i].diff && w.topic === HEW[i].topic && w.lvl === HEW[i].lvl; }), EH.groups.length > 90], [true, true]);
+  check('hebrew speakers: same difficulty, topics and groups (the level is the English word\'s: en-levels.js)', [EH.every(function (w, i) { return w.diff === HEW[i].diff && w.topic === HEW[i].topic; }), EH.groups.length > 90], [true, true]);
   const eg = function (id, dir, typed) { return E.grade(by[id], dir, typed, EH).grade; };
   check('hebrew speakers: English typed: "to" and capitals optional, a typo is almost', [eg('לעבוד', 'e2d', 'work'), eg('לעבוד', 'e2d', 'To Work'), eg('שולחן', 'e2d', 'tabel'), eg('שולחן', 'e2d', 'chair')], ['correct', 'correct', 'almost', 'wrong']);
   check('hebrew speakers: Hebrew typed: nikud and final letters do not matter', [eg('שולחן', 'd2e', 'שולחן'), eg('שולחן', 'd2e', 'שֻׁלְחָן'), eg('שולחן', 'd2e', 'שולחנ'), eg('שולחן', 'd2e', 'כיסא')], ['correct', 'correct', 'correct', 'wrong']);
@@ -1098,6 +1098,28 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   for (let i = 0; i < 8; i++) { const c = L.next(S, course, rng); types.push(c.type); if (c.type === 'hear') keys[c.key] = true; L.answer(S, c, 'right'); }
   check('hear: the P slot alternates a scene and a hearing card, never a single picture', types.join(' '), 'scene hear scene hear scene hear scene hear');
   check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
+})();
+
+// ---- the English courses' levels (en-levels.js): every English word A1 or A2, the A2 words out of the A1 mode
+(function () {
+  const LV = require('./en-levels.js'), F = require('./features.js');
+  const C = { en: require('./en-words.js'), eh: require('./eh-words.js') };
+  Object.keys(C).forEach(function (c) {
+    const list = C[c], n = { A1: 0, A2: 0 };
+    list.forEach(function (w) { n[w.lvl] = (n[w.lvl] || 0) + 1; });
+    check('levels ' + c + ': every English word is listed in en-levels.js, A1 or A2', list.filter(function (w) { return LV[w.de] !== 'A1' && LV[w.de] !== 'A2'; }).map(function (w) { return w.de; }), []);
+    check('levels ' + c + ': each word has the level of its English word', list.filter(function (w) { return w.lvl !== LV[w.de]; }).length, 0);
+    check('levels ' + c + ': an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', list.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl === 'A2'); }).length, 0);
+    check('levels ' + c + ': a good share of each level (500 words at least)', [n.A1 >= 500, n.A2 >= 500], [true, true]);
+    check('levels ' + c + ': has levels, class words not applicable', [F.has(c, 'levels'), F.has(c, 'classWords'), !!F.FEATURES.classWords.na[c]], [true, false, true]);
+  });
+  const lv = function (list, de) { const w = list.filter(function (x) { return x.de === de; })[0]; return w && w.lvl; };
+  check('levels: everyday words A1, harder ones A2 (house, Tuesday, thunderstorm, scissors)',
+    [lv(C.en, 'house'), lv(C.en, 'Tuesday'), lv(C.en, 'thunderstorm'), lv(C.eh, 'house'), lv(C.eh, 'scissors')], ['A1', 'A1', 'A2', 'A1', 'A2']);
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  check('levels: every month is A1 in both courses (March: not the verb "to march")', [C.en, C.eh].map(function (list) { return months.filter(function (m) { return lv(list, m) !== 'A1'; }); }), [[], []]);
+  check('levels: "to be" + an A1 word and the basic phrasal verbs are A1 (to be called, to turn on)', [lv(C.en, 'to be called'), lv(C.en, 'to turn on'), lv(C.eh, 'to be born'), lv(C.eh, 'to turn on')], ['A1', 'A1', 'A1', 'A1']);
+  check('levels: German keeps its own levels', require('./a2.js').filter(function (w) { return w.a2new; }).length > 300, true);
 })();
 
 // ---- features.js: the one table of who has what
