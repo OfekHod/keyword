@@ -258,6 +258,7 @@
     root.AUDIO_DIR = 'audio-en/';
     root.AUDIO_EN_DIR = 'audio/';
     root.SENTENCES = root.SENTENCES_EN || [];   // ordering cards only (app.js)
+    if (root.KW_QA && root.QA_EN) root.KW_QA.use(root.QA_EN);   // [en-qa] its own questions and answers (en-qa.js), with German meanings
     if (root.KW_CORE && root.KW_CORE.de) root.KW_CORE.en = root.KW_CORE.de;
   } else if (EH) {
     // English for Hebrew speakers: English recordings of any course say the words (paths in AUDIO_EH_WORD, from ./),
@@ -268,6 +269,7 @@
     root.AUDIO_DIR = './';
     root.AUDIO_EN_DIR = 'audio-he/';
     root.SENTENCES = root.SENTENCES_EH || [];   // ordering cards only (app.js)
+    if (root.KW_QA && root.QA_EH) root.KW_QA.use(root.QA_EH);   // [en-qa] its own questions and answers (en-qa.js), with Hebrew meanings
     if (root.KW_CORE && root.KW_CORE.he) root.KW_CORE.eh = root.KW_CORE.he;
     if (root.KW_BOOK && root.KW_BOOK.he) root.KW_BOOK.eh = root.KW_BOOK.he;
     root.ICONS = {};

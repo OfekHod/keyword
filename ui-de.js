@@ -219,6 +219,8 @@
     'Play again': 'Nochmal spielen', 'Back to the map': 'Zurück zur Karte', 'This game could not start.': 'Dieses Spiel konnte nicht starten.',
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'Sätze · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'Sätze geschafft · {a} von {b} richtig.',
+    // [en-qa] question and answer cards (the English courses have them too)
+    'Questions · {a}/{b}': 'Fragen · {a}/{b}', 'Answer: {a}': 'Antwort: {a}', 'Questions done · {a} of {b} right.': 'Fragen geschafft · {a} von {b} richtig.',
     ' · {n} slips': ' · {n} Fehler', ' · {n} slip': ' · {n} Fehler', '✓ Done': '✓ Geschafft', '✓ Also possible{s}': '✓ Geht auch{s}',
     'It comes again in this round.': 'Er kommt in dieser Runde nochmal.', 'order': 'ordnen', 'Sentence · {p}%': 'Satz · {p}%',
     'Put the words in the order you hear them': 'Ordne die Wörter so, wie du sie hörst', 'Put the German words in order': 'Ordne die {La}en Wörter',
