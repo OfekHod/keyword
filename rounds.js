@@ -9,9 +9,28 @@
 (function (root) {
   'use strict';
   // The pure part (test.js): a round is done when the friends made in it reach its goal; the game's own notes come first.
+  // gained: the friends made in the round (friends now, less those there were at its start): they all count for its goal.
+  // seen: the friends a group's end card has named (the warm-up's, a group's) during the round; named: the friends the
+  // round's end card names, those not named before (each friend is celebrated once).
   const LOGIC = {
     due: function (r, gained) { return !!(r && Array.isArray(r.base) && r.goal > 0 && gained >= r.goal); },
-    take: function (queue, round) { return queue.length ? queue.shift() : round ? round() || null : null; }
+    take: function (queue, round) { return queue.length ? queue.shift() : round ? round() || null : null; },
+    gained: function (r, now) {
+      const out = {};
+      (r.base || []).forEach(function (id) { out[id] = true; });
+      return now.filter(function (id) { return !out[id]; });
+    },
+    named: function (r, list) {
+      const out = {};
+      (r.seen || []).forEach(function (id) { out[id] = true; });
+      return list.filter(function (id) { return !out[id]; });
+    },
+    seen: function (r, ids, now) {
+      const fr = {}, s = r.seen || (r.seen = []);
+      now.forEach(function (id) { fr[id] = true; });
+      (ids || []).forEach(function (id) { if (fr[id] && s.indexOf(id) < 0) s.push(id); });
+      return s;
+    }
   };
   root.KW_ROUND_LOGIC = LOGIC;
   if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
@@ -44,13 +63,11 @@
   let round = null;
   try { round = JSON.parse(read(KEY)); } catch (e) { round = null; }
   function begin(goal) {
-    round = { n: round && round.n ? round.n + 1 : 1, goal: goal, base: friends().slice(), at: Date.now(), rest: false };
+    round = { n: round && round.n ? round.n + 1 : 1, goal: goal, base: friends().slice(), seen: [], at: Date.now(), rest: false };
     write(KEY, JSON.stringify(round));
   }
   function gained() {   // friends made in this round and still friends: one that is lost is taken off again
-    const base = {};
-    round.base.forEach(function (id) { base[id] = true; });
-    return friends().filter(function (id) { return !base[id]; });
+    return LOGIC.gained(round, friends());
   }
 
   // ---- the page: a bar where the momentum bar was, and the screen at the end of a round
@@ -176,13 +193,18 @@
   // in the card flow (app.js next() takes them first, kwNote), never over a card: the next card waits for them.
   const notes = [];
   root.KW_NOTE = function (o) { notes.push(o); return true; };
-  root.KW_NOTE_NEXT = function (noRound) { return LOGIC.take(notes, noRound ? function () { return null; } : roundNote); };   // noRound: a group round is on
+  root.KW_NOTE_NEXT = function (noRound) {   // noRound: a group round is on
+    const o = LOGIC.take(notes, noRound ? function () { return null; } : roundNote);
+    if (o && o.kind === 'group' && round && Array.isArray(round.base)) { LOGIC.seen(round, o.ids, friends()); write(KEY, JSON.stringify(round)); }   // its friends are celebrated here
+    return o;
+  };
   function roundNote() {   // the round reached its goal: its card, with the friends made
     if (!round || !Array.isArray(round.base)) return null;
     const list = gained();
     if (!LOGIC.due(round, list.length)) return null;
     const label = T('Round {n} · done', { n: round.n });
-    return { kind: 'round', label: label, title: T('{n} new friends!', { n: list.length }), chime: true, ids: list,
+    const ids = LOGIC.named(round, list);   // all of them count for the goal; those a group's end card named are not named again
+    return { kind: 'round', label: label, title: ids.length ? T('{n} new friends!', { n: ids.length }) : T('Round {n} done!', { n: round.n }), chime: true, ids: ids,
       sub: T('Round {n} done in {t}.', { n: round.n, t: minutes(round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000)) }),
       party: true,   // the long celebration and fireworks
       button: T('Continue'), onGo: function () { begin(NEXT_GOAL); tick(); } };

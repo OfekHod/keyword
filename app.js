@@ -291,6 +291,7 @@
         // version 13: the earlier ladder (1 ordered right, -1 went wrong) becomes a confidence
         const ord = !(saved.pv >= 13) && saved.sent.ord && typeof saved.sent.ord === 'object' && !Array.isArray(saved.sent.ord) ? E.sentMigrate(saved.sent.ord, Date.now()) : {};
         Object.keys(ord).forEach(function (k) { if (!out.sent.conf[k]) out.sent.conf[k] = ord[k]; });
+        out.sent.hist = Array.isArray(saved.sent.hist) ? saved.sent.hist.map(function (x) { return x ? 1 : 0; }).slice(-10) : [];   // the last sentences: clean or not
         out.sent.qa = qaLoad(saved.sent.qa);   // the question and answer cards: each pair's confidence, the last ones shown
       }
       if (saved.adv && Array.isArray(saved.adv.queue)) {
@@ -324,7 +325,7 @@
       out.ss = obj(saved.ss);
       if (Array.isArray(saved.heard)) { out.heard = saved.heard.filter(function (x) { return typeof x === 'string'; }); out.heardAt = +saved.heardAt || 0; }
       if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
-      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
+      if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0, lagoon: +saved.starter.lagoon || 0 };
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
@@ -1040,6 +1041,7 @@
   // May the pool grow now? Always while it is still being started, when
   // nothing is left to learn, or when the valve has counted far enough.
   // New words come in short waves: after a few in a row, practice comes first (both sides of them get asked).
+  function paceParams() { return E.pace(data.params, data.mom.hist).params; }   // the params, with new words sooner for a player who gets nearly all right
   function newHold() { return (data.mom.hold || 0) > 0; }
   function shownOnly(base) {
     const out = {};
@@ -1477,7 +1479,8 @@
   window.kwArt = function () { return JSON.stringify(data.art.due) + ' q' + data.state.q; };
   function next() {
     const was = current;   // the card being left (the picture round and the sentences keep apart)
-    if (mode === 'bonus') { if (LZ) LZ.taken(data.lazy); mode = 'idle'; }   // the bonus card played or skipped: the next one in 10 to 30 cards
+    if (mode === 'bonus') { if (LZ) LZ.taken(data.lazy, null, lagoonEarly()); mode = 'idle'; }   // the bonus card played or skipped: the next one in 10 to 30 cards (12 to 20 early on)
+    else if (was && (was.pic || was.sent || (was.word && was.stage)) && lagoonEarly() && !starterOn() && !data.group) LZ.counted(data.lazy);   // early on a new word, a picture, a sentence or a question counts for the bonus card too
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
     $('groupCard').hidden = true;
@@ -1495,7 +1498,7 @@
     if (data.group && groupStep()) { renderStats(); return; }
     if (starterStep()) { renderStats(); return; }
     if (heardStep()) { renderStats(); return; }
-    const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, data.params, null, modeOnly(), data.mode) : [];
+    const added = newWordsAllowed() ? E.expandIfReady(data.state, WORDS, paceParams(), null, modeOnly(), data.mode) : [];   // nearly all right lately: new words sooner (engine.js pace)
     if (added.length) data.mom.valve = 0;
     flash = added.length && data.state.q > 0 ? T('{n} new words added.', { n: added.length }) : '';
     if (notice) { flash = notice; notice = ''; }
@@ -1632,7 +1635,7 @@
   // where typing the German word is optional practice and Enter moves on.
   function countNew() {   // a wave of new words (met, or won in an adventure): after a few, practice first
     data.mom.newRun = (data.mom.newRun || 0) + 1;
-    if (data.mom.newRun >= Math.max(1, Math.round(data.params.newInARow || 4))) { data.mom.newRun = 0; data.mom.hold = Math.max(0, Math.round(data.params.practiceAfterNew || 4)); }
+    if (data.mom.newRun >= Math.max(1, Math.round(data.params.newInARow || 4))) { data.mom.newRun = 0; data.mom.hold = Math.max(0, Math.round(paceParams().practiceAfterNew || 4)); }
   }
   function cardSeen() { data.state.cardsN = (data.state.cardsN || 0) + 1; }   // every card shown: no group or tense offer in the first 10
   function showIntro(word) {
@@ -2119,7 +2122,7 @@
         sentenceTick(r.grade !== 'wrong');
         qaTick(r.grade !== 'wrong');
         grammarTick();
-      }
+      } else earlyTick(r.grade !== 'wrong');   // a new game: a group's answers bring its first sentences and questions
       rankWas = E.rank(data.state, word.id, dir, data.params);
       const wasMastered = E.isMastered(data.state, word.id, data.params);
       const wasEver = !!(data.state.ever && data.state.ever[word.id]);
@@ -2141,7 +2144,7 @@
         const set = LZ.first(E, data.state, data.lazy, word.id, dir, current.second || r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !articleSlip && !hinted ? 'correct' : 'almost', data.params);
         if (set !== null) change.after = set;
       }
-      if (!round && LZ && !starterOn()) LZ.counted(data.lazy);   // a regular card answered: the bonus card comes after 10 to 30 of them
+      if ((!round || lagoonEarly()) && LZ && !starterOn()) LZ.counted(data.lazy);   // a regular card answered: the bonus card comes after 10 to 30 of them (early on a group's cards count too)
       if (!round && !starterOn() && !voice) easeAnswered(r.grade !== 'wrong' && !current.second);   // the ease break's window: right at the first try (an "almost" too)
       if (!round) recordMomentum(r.grade === 'correct' && !current.second && !current.hint);
       else roundDone = data.group.again ? E.againOver(data.group.again) : !groupOpenCards(round).length;
@@ -2317,8 +2320,18 @@
     // After a round the next one waits for a number of right answers, picked
     // at random in a range so that it does not come like clockwork. Then it
     // comes as soon as the momentum is high enough; a long time without one brings it anyway.
-    if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    if (!(s.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); s.need = sentEarly() ? EARLY_SENT : lo + Math.floor(Math.random() * (hi - lo + 1)); }
     if (s.cool >= s.need || (p.sentenceCap > 0 && s.since >= p.sentenceCap)) s.pending = true;   // 3 to 10 right answers, whatever the momentum
+  }
+  // A new game: the first sentence round comes after 2 right answers, the first questions after 5 (then the usual 3 to 10).
+  // Until then the answers in a group round count too (the round comes after the group); the warm-up's do not.
+  const EARLY_SENT = 2, EARLY_QA = 5;
+  function sentEarly() { return !Object.keys(data.sent.conf).length; }   // no sentence answered yet
+  function qaEarly() { return !Object.keys(qaData().conf).length; }   // no question answered yet
+  function earlyTick(right) {
+    if (inStarter()) return;
+    if (sentEarly()) sentenceTick(right);
+    if (qaEarly()) qaTick(right);
   }
   // Questions come on top of the sentences, on a count of their own (the same 3 to 10 right answers, picked anew each time)
   function qaTick(right) {
@@ -2326,7 +2339,7 @@
     const q = qaData(), p = data.params;
     if (right) q.cool = (q.cool || 0) + 1;
     if (q.pending || data.sent.queue.length) return;
-    if (!(q.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); q.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    if (!(q.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); q.need = qaEarly() ? EARLY_QA : lo + Math.floor(Math.random() * (hi - lo + 1)); }
     if (q.cool >= q.need) q.pending = true;
   }
   // Sentences whose words are all mastered, the longest unseen first.
@@ -2349,10 +2362,20 @@
   function sentHear() { return !data.muted && !!currentVoice(); }
   function sentLong(t) { return orderTiles(t[0]).length > ORDER_MAX; }
   // A sentence's confidence now (engine.js: sentConf), a new one at its start
-  function sentValue(t) { const r = data.sent.conf[t[0]]; return r ? E.sentConf(r, Date.now()) : E.sentNew(sentLong(t)).v; }
+  // How the last sentences went (engine.js sentLevel: 2 the last 4 all clean, 1 three of them): a new sentence starts higher
+  function sentLvl() { return E.sentLevel(data.sent.hist); }
+  function sentValue(t) { const r = data.sent.conf[t[0]]; return r ? E.sentConf(r, Date.now()) : E.sentNew(sentLong(t), sentLvl()).v; }
+  // Every word of a sentence known by meaning (a friend), or put aside as known
+  function sentFriends(t) { return t[2].every(function (id) { return !!data.ignored[id] || (data.state.introduced.indexOf(id) >= 0 && E.isFriend(data.state, id, data.params)); }); }
   // The form a sentence comes in now, from its confidence (engine.js: sentForm): easy ones as tiles, known ones typed.
   // typed: its words are all mastered (the English course never types).
-  function sentFormOf(t, typed) { return E.sentForm(sentValue(t), { hear: sentHear(), typed: typed && !ONE, long: sentLong(t), voice: voiceOn() }); }
+  // A player whose last sentences were all clean: its words all friends is enough for the German → English typed forms (read,
+  // listen); writing it in German still waits for them all mastered.
+  function sentFormOf(t, typed) {
+    let v = sentValue(t), ok = typed;
+    if (!ok && sentLvl() >= 2 && sentFriends(t)) { ok = true; v = Math.min(v, E.SENT.writeAt - 0.001); }
+    return E.sentForm(v, { hear: sentHear(), typed: ok && !ONE, long: sentLong(t), voice: voiceOn() });
+  }
   // A round: each sentence in the form its own confidence asks for. A mix of one known sentence (a typed form),
   // one being learned (the lowest and longest unseen first) and one new; any kind short, another fills in.
   // The round goes from the easiest card to the hardest. Sentences of the last two rounds wait.
@@ -2404,7 +2427,8 @@
   // A sentence answered: its confidence moves (how: 'clean' | 'slip' | 'miss'), the corner shows the new value
   function sentScore(de, how, order) {
     const t = sentByDe(de), d = data.sent;
-    d.conf[de] = E.sentAnswer(d.conf[de] || E.sentNew(sentLong(t)), how, order, Date.now());
+    d.conf[de] = E.sentAnswer(d.conf[de] || E.sentNew(sentLong(t), sentLvl()), how, order, Date.now(), sentLvl());   // all clean lately: a clean one goes up a form
+    d.hist = (d.hist || []).concat([how === 'clean' ? 1 : 0]).slice(-10);
   }
   // The sentence card that is due now, if any.
   function sentenceCard() {
@@ -2466,7 +2490,9 @@
     data.sent.flagged.forEach(function (k) { flagged[k] = true; });
     d.recent.forEach(function (k, i) { at[k] = i + 1; });
     const friend = function (id) { return !!data.ignored[id] || (!!inPlay[id] && E.isFriend(data.state, id, data.params)); };
-    const pool = QAX.eligible({ inPlay: function (id) { return !!inPlay[id]; }, friend: friend, level: qaLevel(), flagged: flagged }).map(function (x) {
+    // early: a new game's first two rounds, the easy level-1 pairs as tiles even before their words are friends (qa.js)
+    const early = Object.keys(d.conf).length < 2 * size;
+    const pool = QAX.eligible({ inPlay: function (id) { return !!inPlay[id]; }, friend: friend, level: qaLevel(), flagged: flagged, early: early }).map(function (x) {
       const rec = d.conf[x.p.key];
       return { p: x.p, share: x.share, v: qaValue(x.p), fresh: !rec, seen: at[x.p.key] || 0, late: rec && rec.last ? Math.min(1, (now - rec.last) / DAY / (rec.h || 7)) : 0 };
     });
@@ -4003,6 +4029,10 @@
   window.kwSentList = function (list) { data.group = null; if (list) { data.sent.queue = list; data.sent.total = list.length; data.sent.right = 0; } const c = sentenceCard(); if (!c) return false; setCard(''); $('feedback').hidden = true; showSentence(c); return true; };   // for tests: a round of these sentence cards, or its next card
   window.kwSentRound = function (size) { return sentenceRound(size); };   // for tests
   window.kwSentData = function () { return data.sent; };   // for tests
+  window.kwGrow = function () {   // for tests: what new words wait for (the pool, words not mastered, the newest words' average, momentum, the hold)
+    const s = E.stats(data.state, WORDS, data.params, modeOnly(), data.mode), l = lights(s);
+    return { pool: s.pool, unfinished: s.unfinished, avg: Math.round((l.avg || 0) * 100), need: Math.round(l.need * 100), mom: l.m === null ? null : Math.round(l.m * 100), blocked: l.blocked, hold: data.mom.hold || 0, valve: data.mom.valve, wave: !!s.wave, fast: E.pace(data.params, data.mom.hist).fast };
+  };
   window.kwQaGo = function (kind, key) { const p = qaPair(key || (QAX && QAX.PAIRS[0].key)); if (!p) return false; const s = data.sent; data.group = null; s.queue = [{ qa: p.key, kind: kind || 'tiles' }]; s.total = 1; s.right = 0; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); $('prompt').onclick = null; slideCard(); setCard(''); $('feedback').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a question card in this form
   window.kwQaRound = function (n) { return qaRound(n || 3); };   // for tests: the round that would come now
   window.kwSentForm = function (i) { const t = SENTENCES[i]; return t ? { v: sentValue(t), form: sentFormOf(t, eligibleSentences(false).some(function (x) { return x.i === i; })) } : null; };   // for tests: a sentence's value and form now
@@ -4202,8 +4232,11 @@
   }
   // ---- the bonus card: now and then (10 to 30 regular cards), the Lazy Lagoon with the lazy list. Never in the beginner's steps,
   // in a round or by voice: then it waits for the next card that may have it. Skipping it costs nothing.
+  // The first one comes right after the warm-up (or the beginner's last step): the first card after its end card.
+  function lagoonEarly() { return !!LZ && data.state.introduced.length < LZ.EARLY_POOL; }   // a player's first sessions: the bonus card more often
+  function afterStart() { return !!(data.starter && data.starter.done && data.starter.lagoon === 1); }
   function bonusDue() {
-    if (!LZ || !(lagoonToday || LZ.due(data.lazy)) || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
+    if (!LZ || !(lagoonToday || afterStart() || LZ.due(data.lazy)) ||!(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || data.group || preview || voiceOn()) return false;
     if (data.adv.queue.length || data.adv.retry || data.sent.queue.length || data.gram.queue.length) return false;   // a short round of its own is on
     return lazyList().length >= 2;
   }
@@ -4219,6 +4252,11 @@
     $('prompt').textContent = '🏝️ ' + T(lagoonToday ? '1-minute lagoon to start?' : 'Bonus round!');
     setSub(T('1 minute of quick swipes · new words'));
     lagoonToday = false;
+    if (afterStart()) {   // the one after the warm-up: given (it stands for today's lagoon too)
+      data.starter.lagoon = 2;
+      try { localStorage.setItem(LAGOON_DAY, today()); } catch (e) { /* storage unavailable */ }
+      save();
+    }
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -4348,7 +4386,7 @@
   };
   function bonusGo() {
     if (mode !== 'bonus' || $('groupCard').hidden) return;
-    LZ.taken(data.lazy);
+    LZ.taken(data.lazy, null, lagoonEarly());
     save();
     openGame('lazy', { bonus: true });
   }
@@ -5685,7 +5723,7 @@
       }
     });
     const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
-    if (!g) { data.starter.done = true; notice = 'Starter steps done · new words come by themselves from here'; save(); return false; }
+    if (!g) { data.starter.done = true; data.starter.lagoon = 1; notice ='Starter steps done · new words come by themselves from here'; save(); return false; }
     if (k >= 3 && (data.state.cardsN || 0) - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
     g.words.forEach(function (id) {
       E.adopt(data.state, id, data.params.initialConfidence, !!byId[id].fn);
@@ -6956,7 +6994,7 @@
           const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
           // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
           const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
-          window.KW_NOTE({ label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,
+          window.KW_NOTE({ kind: 'group', label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,   // kind: its friends are not named again at the round's end (rounds.js)
             again: T('Practice again'), onAgain: function () { groupAgain(info.id); },   // the same words once more (left), Play on (right, Enter)
             quiet: end && window.KW_MAP_OPEN ? T('Explore the map') : '', onQuiet: function () { openMap(); return true; } });   // the map opens over the card; Play on goes on after
           save();

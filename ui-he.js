@@ -188,7 +188,7 @@
     '{n} minute': 'דקה {n}', '{n} minutes': '{n} דקות', 'Play on': 'להמשיך לשחק', '{n} new friends!': '{n} חברים חדשים!', 'Round {n} done in {t}.': 'סבב {n} הושלם ב־{t}.',
     'Meet {n} more': 'להכיר עוד {n}', 'Done for today': 'סיימתי להיום', 'See you tomorrow': 'נתראה מחר',
     'Your {n} new friends will be waiting. The next round is ready whenever you are.': '{n} החברים החדשים שלכם יחכו לכם. הסבב הבא מוכן מתי שתרצו.',
-    'Round {n} · done': 'סבב {n} · הושלם', 'Coming up': 'הבא בתור', 'Well done': 'כל הכבוד',   // the note cards
+    'Round {n} · done': 'סבב {n} · הושלם', 'Round {n} done!': 'סבב {n} הושלם!', 'Coming up': 'הבא בתור', 'Well done': 'כל הכבוד',   // the note cards
     'Make {n} friends': 'להכיר {n} חברים', 'Make {n} new friends': 'להכיר {n} חברים חדשים',
     // first tips (intro.js)
     'Meet your first {l} word': 'המילה הראשונה שלכם ב{L}', 'You will meet words one by one. ': 'תכירו את המילים אחת אחת. ',

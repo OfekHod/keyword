@@ -543,10 +543,12 @@
   // A card shown: counted in the tally (heard or not)
   function earCount(t, heard) { t.n++; if (heard) { t.heard++; t.run++; } else t.run = 0; }
 
-  // The bonus card: due after 10 regular cards the first time, then after 10 to 30.
+  // The bonus card: due after 10 regular cards the first time, then after 10 to 30; early (a player's first sessions:
+  // fewer than EARLY_POOL words in play) after 12 to 20.
+  const EARLY_POOL = 100;
   function counted(lazy) { lazy.bn++; }
   function due(lazy) { return lazy.bn >= lazy.due; }
-  function taken(lazy, rng) { lazy.bn = 0; lazy.due = 10 + Math.floor((rng || Math.random)() * 21); }
+  function taken(lazy, rng, early) { const r = (rng || Math.random)(); lazy.bn = 0; lazy.due = early ? 12 + Math.floor(r * 9) : 10 + Math.floor(r * 21); }
 
   return { FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, CHECK_AT: CHECK_AT, CHECK_MISS: CHECK_MISS, WEAK_AT: WEAK_AT, NEW_WHEN: NEW_WHEN,
     MIN_SIZE: MIN_SIZE, SPACE: SPACE, JOINED_MAX: JOINED_MAX, FIRST: FIRST, FIRST_TILES: FIRST_TILES, PARTS_FROM: PARTS_FROM, PARTS_MAX: PARTS_MAX,
@@ -554,7 +556,7 @@
     NEW_MAX: NEW_MAX, REPEAT_DAMP: REPEAT_DAMP, weights: weights, lagoonParams: lagoonParams, checkDue: checkDue, isCheck: isCheck, isMain: isMain,
     inLagoon: inLagoon, stranger: stranger,
     clean: clean, build: build, confOf: confOf, hasLevels: hasLevels, newRound: newRound, next: next, swipe: swipe, summary: summary, first: first,
-    counted: counted, due: due, taken: taken, kindOf: kindOf, decoys: decoys, decoy: decoy, several: several, edits: edits, broadTopic: broadTopic,
+    counted: counted, due: due, taken: taken, EARLY_POOL: EARLY_POOL, kindOf: kindOf, decoys: decoys, decoy: decoy, several: several, edits: edits, broadTopic: broadTopic,
     LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN,
     EAR_SHARE: EAR_SHARE, EAR_RUN: EAR_RUN, earTally: earTally, earWanted: earWanted, earOk: earOk, earCount: earCount };
 });

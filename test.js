@@ -1973,6 +1973,41 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('rounds: done at the goal, not before, not without a round', [R.due({ base: [], goal: 5 }, 5), R.due({ base: [], goal: 5 }, 6), R.due({ base: [], goal: 5 }, 4), R.due(null, 9), R.due({ goal: 5 }, 9)], [true, true, false, false, false]);
   const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
   check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
+  // a new A1 game: the warm-up's 5 friends are named on its end card; the round's end card names only the friends made after it
+  const r = { base: [], goal: 10 }, warm = ['Haus', 'Freund', 'Familie', 'heute', 'essen'];
+  R.seen(r, warm.concat(['gestern']), warm);   // the warm-up's end card (gestern: named there, not a friend yet)
+  const now = warm.concat(['Mann', 'Frau', 'gestern', 'spät', 'bald']), got = R.gained(r, now);
+  check('rounds: a group end card\'s friends count for the goal, but the round\'s end card does not name them again',
+    [got.length, R.due(r, got.length), R.named(r, got), r.seen], [10, true, ['Mann', 'Frau', 'gestern', 'spät', 'bald'], warm]);
+  check('rounds: friends there at the start do not count; an old round without seen names all; a card named twice is kept once',
+    [R.gained({ base: ['Haus'] }, ['Haus', 'Mann']), R.named({ base: [] }, ['Mann']), R.seen({ seen: ['Haus'] }, ['Haus', 'Mann'], ['Haus', 'Mann'])], [['Mann'], ['Mann'], ['Haus', 'Mann']]);
+})();
+
+// A strong new player: new words sooner, sentences that skip the easy forms, the lagoon more often early on.
+(function () {
+  const P = E.DEFAULTS, ones = function (n) { const a = []; for (let i = 0; i < n; i++) a.push(1); return a; };
+  const h90 = ones(16); h90[3] = 0; h90[11] = 0;   // 14 of 16 right
+  const h80 = ones(16); h80[1] = h80[5] = h80[9] = 0;   // 13 of 16
+  const fast = E.pace(P, h90), slow = E.pace(P, h80), few = E.pace(P, ones(10));
+  check('pace: 85% or more of the last 16 right: new words sooner', [fast.fast, fast.params.expansionThreshold < P.expansionThreshold, fast.params.wordsPerExpansion, fast.params.maxLearning, fast.params.practiceAfterNew],
+    [true, true, P.wordsPerExpansion + 2, P.maxLearning + 10, 2]);
+  check('pace: below 85%, or fewer than 16 answers: the params as they are', [slow.fast, slow.params === P, few.fast, few.params === P], [false, true, false, true]);
+  check('pace: an older miss run out of the window does not count', E.pace(P, [0, 0, 0, 0].concat(ones(16))).fast, true);
+  const S = E.SENT;
+  check('sentences: the level from the last 4', [E.sentLevel([]), E.sentLevel([1, 1, 1]), E.sentLevel([1, 1, 1, 1]), E.sentLevel([0, 1, 1, 1]), E.sentLevel([0, 1, 0, 1]), E.sentLevel([0, 0, 1, 1, 1, 1])], [0, 0, 2, 1, 0, 2]);
+  check('sentences: a new sentence starts by the level (weak players on heard ordering)', [E.sentNew(false).v, E.sentNew(false, 0).v, E.sentNew(false, 1).v, E.sentNew(false, 2).v, E.sentNew(true, 0).v],
+    [S.start, S.start, S.seenAt, S.readAt, S.readAt]);
+  check('sentences: the form of a strong start: read when typing is open, seen ordering when not', [E.sentForm(E.sentNew(false, 2).v, { typed: true, hear: true }).kind, E.sentForm(E.sentNew(false, 2).v, { typed: false, hear: true })],
+    ['read', { kind: 'order', ear: false }]);
+  const t0 = 1e12;
+  check('sentences: at level 2 a clean ordering jumps a form; a slip, or level 0, does not', [
+    E.sentAnswer(E.sentNew(false), 'clean', true, t0, 2).v, E.sentAnswer({ v: S.seenAt, last: 0, n: 1, h: 7 }, 'clean', true, t0, 2).v,
+    E.sentAnswer(E.sentNew(false), 'clean', true, t0, 0).v, E.sentAnswer(E.sentNew(false), 'slip', true, t0, 2).v], [S.seenAt, S.readAt, 0.25, 0.19]);
+  check('sentences: at level 2 a clean typed answer reaches the next typed form; ordering never lifts past read', [
+    E.sentAnswer({ v: S.readAt, last: 0, n: 1, h: 7 }, 'clean', false, t0, 2).v, E.sentAnswer({ v: 0.62, last: 0, n: 1, h: 7 }, 'clean', true, t0, 2).v], [S.listenAt, S.orderCap]);
+  const LZ = require('./lazyvocab.js'), lz = { bn: 5, due: 10 }, seq = function (r) { return function () { return r; }; };
+  LZ.taken(lz, seq(0), true); const e0 = lz.due; LZ.taken(lz, seq(0.999), true); const e1 = lz.due; LZ.taken(lz, seq(0.999)); const l1 = lz.due;
+  check('lagoon: early on the bonus card comes after 12 to 20 cards, later after 10 to 30', [e0, e1, l1, lz.bn, LZ.EARLY_POOL], [12, 20, 30, 0, 100]);
 })();
 
 // Question and answer cards (qa.js): the bank, which pairs may come, the form each comes in, how a round is made.
@@ -2009,6 +2044,15 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     QA.eligible({ inPlay: set(play), friend: set(friends), level: 1, flagged: { 'Wo ist der Bahnhof?': true } }).length,
     QA.eligible({ inPlay: function () { return true; }, friend: function () { return true; }, level: 1 }).every(function (x) { return x.p.lvl === 1; }),
     QA.eligible({ inPlay: function () { return true; }, friend: function () { return true; }, level: 5 }).length], [2, true, P.length]);
+  // early (a new game's first rounds): the level-1 pairs come before their words are friends; the other levels keep their rules
+  const none = set([]), l1 = P.filter(function (p) { return p.lvl === 1; }).length;
+  const ea = QA.eligible({ inPlay: set(['wo', 'Bahnhof']), friend: none, level: 2, early: true });
+  check('qa: eligible early: every level-1 pair, none of level 2 without its friends; the share kept for the order',
+    [ea.length, ea.every(function (x) { return x.p.lvl === 1; }), ea.filter(function (x) { return x.share === 1; }).map(function (x) { return x.p.key; }), QA.eligible({ inPlay: none, friend: none, level: 1 }).length],
+    [l1, true, ['Wo ist der Bahnhof?'], 0]);
+  const er = QA.round(ea.map(function (x) { return { p: x.p, share: x.share, v: S.start, fresh: true, seen: 0, late: 0 }; }), 3, 0, S, function () { return 0.5; });
+  check('qa: early round: three fresh level-1 pairs as tiles, the one with its question in play among them',
+    [er.length, er.some(function (x) { return x.p.key === 'Wo ist der Bahnhof?'; }), er.map(function (x) { return QA.form(x.v, { typed: true, mastered: false }, S); })], [3, true, ['tiles', 'tiles', 'tiles']]);
 
   // the ladder: tiles → pick → type → free, from the pair's confidence (the sentences' numbers)
   const f = function (v, typed, mastered) { return QA.form(v, { typed: typed, mastered: mastered }, S); };

@@ -130,14 +130,15 @@
     return lv;
   }
   // The pairs that may come: open level, not reported, every answer word a friend, most of the question in play.
-  // o = { inPlay(id), friend(id), level, flagged: { key: true } }. Each: { p, share }.
+  // o = { inPlay(id), friend(id), level, flagged: { key: true }, early }. Each: { p, share }.
+  // early (a new game's first rounds): the level-1 pairs may come before their words are friends or in play (they come
+  // as tiles, with both meanings shown); round() takes the ones with the most of the question in play first.
   function eligible(o) {
     const out = [];
     PAIRS.forEach(function (p) {
       if (p.lvl > o.level || (o.flagged && o.flagged[p.key])) return;
-      if (!p.aids.every(o.friend)) return;
       const sh = share(p, o.inPlay);
-      if (sh < QA.minShare) return;
+      if (!(o.early && p.lvl === 1) && (!p.aids.every(o.friend) || sh < QA.minShare)) return;
       out.push({ p: p, share: sh });
     });
     return out;
