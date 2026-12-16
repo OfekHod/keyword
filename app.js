@@ -2700,16 +2700,34 @@
   }
   // The wrong choice of "which is its English?": another sentence's English of about its length (one of the 8 closest, at random)
   let enLens = null;
+  // The wrong choice is a near miss: the sentence itself with one person word swapped (he/she, we/they, my/your, our/their),
+  // else the sentence that shares the most words with it, of about its length
+  const EN_SWAP = { he: 'she', she: 'he', we: 'they', they: 'we', my: 'your', your: 'my', our: 'their', their: 'our', him: 'them', them: 'him' };
+  function enSwap(t) {
+    const spots = [];
+    const full = FL === 'de' || FL === 'he';   // he/she, we/they: only where the sentence shows who (Spanish "tiene" is he or she)
+    t.replace(/[A-Za-z]+/g, function (w, at) { const k = w.toLowerCase(); if (EN_SWAP[k] && (full || /^(my|your|our|their)$/.test(k))) spots.push([at, w]); return w; });
+    if (!spots.length) return '';
+    const sp = spots[Math.floor(Math.random() * spots.length)], w = sp[1], to = EN_SWAP[w.toLowerCase()];
+    const out = w[0] === w[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to;
+    return t.slice(0, sp[0]) + out + t.slice(sp[0] + w.length);
+  }
   function ordWrongEn(c) {
     if (!enLens || enLens.src !== SENTENCES) enLens = { src: SENTENCES, list: SENTENCES.map(function (t) { return t[1] ? t[1].split(/\s+/).length : 0; }) };
-    const n = c.en.split(/\s+/).length, others = [];
+    if (Math.random() < 0.6) { const sw = enSwap(c.en); if (sw && sw !== c.en && !SENTENCES.some(function (t) { return t[0] === c.de && t[1] === sw; })) return sw; }
+    const bag = function (t) { const o = {}; String(t).toLowerCase().replace(/[.,!?;:"]/g, '').split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; };
+    const mine = bag(c.en), n = c.en.split(/\s+/).length, others = [];
     SENTENCES.forEach(function (t, k) {
+      if (!t[1] || t[1] === c.en || t[0] === c.de) return;
       const d = Math.abs(enLens.list[k] - n);
-      if (d <= 1 && t[1] && t[1] !== c.en && t[0] !== c.de) others.push([d + Math.random() * 1.5, t[1]]);
+      if (d > 2) return;
+      const b = bag(t[1]);
+      let same = 0;
+      Object.keys(b).forEach(function (w) { if (mine[w]) same++; });
+      others.push([same * 2 - d + Math.random() * 0.8, t[1]]);   // many shared words, about the same length
     });
-    if (others.length < 8) SENTENCES.forEach(function (t, k) { if (Math.abs(enLens.list[k] - n) > 1 && t[1] && t[1] !== c.en && t[0] !== c.de) others.push([Math.abs(enLens.list[k] - n) + Math.random() * 1.5, t[1]]); });
-    others.sort(function (x, y) { return x[0] - y[0]; });
-    return others.length ? others[Math.floor(Math.random() * Math.min(8, others.length))][1] : '';
+    others.sort(function (x, y) { return y[0] - x[0]; });
+    return others.length ? others[Math.floor(Math.random() * Math.min(3, others.length))][1] : '';
   }
   // Word by word, like the matching board: a tile tapped (or dragged anywhere) is "my next word". The right next word lands
   // at the end of the line, said at once; a wrong one stays where it is and shakes its head, with a slip counted.
