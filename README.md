@@ -35,6 +35,7 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `course.js` — the course chooser, and what the Hebrew course swaps in.
 - `hebrew.js` — Hebrew text helpers and the grading of a Hebrew answer (the switch `ACCEPT_TRANSLITERATION` is at its top).
 - `he-words.js`, `he-groups.js` — the Hebrew vocabulary and its word groups; `node he-check.js` validates them. `he-points.js` — each word's everyday spelling with nikud, written by `node he-points-make.js` (run it again after changing he-words.js).
+- `he-grammar.js` — the Hebrew course's grammar gap sentences (present-tense verb endings, adjective agreement, את before a definite object, של and prepositions with endings: 205 items, A1–A2), their rule boards and how an answer is graded (nikud, final letters and Latin letters free; the other gender accepted with אני / אנחנו). Written and independently reviewed in keyword-sentences/he-grammar; the sentences are recorded in audio-sent/he-*.mp3.
 - `es-words.js`, `es-groups.js` — the Spanish vocabulary and its word groups; `node es-check.js` validates them.
 - `audio/` — recorded pronunciations (mp3).
 - `audio-he/`, `audio-he-en/`, `audio-es/`, `audio-es-en/`, with their maps `audio-he.js` and `audio-es.js` — the recorded words of the Hebrew and Spanish courses and their English meanings (Microsoft neural voices through edge-tts).

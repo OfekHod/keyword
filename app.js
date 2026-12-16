@@ -2201,7 +2201,7 @@
   }
   // A form of a verb (a tense card) has its own recording, per course; without one the device's voice reads it.
   function formSay(it) {
-    if (!it.verb) return sentDe(it.de);
+    if (!it.verb) return HE ? ssSay(it.de) : sentDe(it.de);   // [he-grammar] a Hebrew sentence: audio-sent/he-…
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
@@ -2911,6 +2911,9 @@
   const GRAMMAR = window.GRAMMAR || [];
   const GRAM_KINDS = ['present', 'past', 'future', 'plural'];
   const GRAM_ASK = { present: 'present tense', past: 'past tense', future: 'future tense', plural: 'plural' };
+  // [he-grammar] the Hebrew course's gap sentences (he-grammar.js): its kinds, its rule boards and its grading
+  const HEG = HE && window.KW_HE_GRAMMAR || null;
+  if (HEG) Object.keys(HEG.ASK).forEach(function (k) { if (!GRAM_ASK[k]) GRAM_ASK[k] = HEG.ASK[k]; });
   let gramBySent = null;
 
   // An item cut from the sentence bank carries only its German text: the
@@ -2918,7 +2921,7 @@
   function gramItem(i) {
     const g = GRAMMAR[i];
     if (!g) return null;
-    if (g.length >= 6) return { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: g[4], ids: g[5] };
+    if (g.length >= 6) return { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: g[4], ids: g[5], tr: g[6] || '', alt: g[7] || [] };   // tr, alt: Hebrew (he-grammar.js)
     if (!gramBySent) { gramBySent = {}; SENTENCES.forEach(function (t) { gramBySent[t[0]] = t; }); }
     const t = gramBySent[g[0]];
     return t ? { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: t[1], ids: t[2] } : null;
@@ -2927,7 +2930,7 @@
   function gapText(it) {
     let at = 0, out = '';
     it.gaps.forEach(function (tok) {
-      const re = new RegExp('(^|[^A-Za-zÄÖÜäöüß])' + tok + '(?![A-Za-zÄÖÜäöüß])');
+      const re = new RegExp('(^|[^A-Za-zÄÖÜäöüß\u05D0-\u05EA])' + tok + '(?![A-Za-zÄÖÜäöüß\u05D0-\u05EA])');   // a whole word (Hebrew letters too)
       const m = re.exec(it.de.slice(at));
       if (!m) return;
       const start = at + m.index + m[1].length;
@@ -3000,6 +3003,7 @@
         ['ty', '<b>będziesz</b> robić'], ['on / ona', '<b>będzie</b> robić']
       ]) + '<p>The verb itself stays as it is: <span>będę czytać, będziemy mówić</span>.</p>';
     }
+    if (HEG && !it.verb) return HEG.hint(it);   // [he-grammar]
     if (HE && it.verb) {
       if (it.kind === 'present') return '<h4>Present · four forms</h4>' + hintRows([
         ['הוא', 'כותב'], ['הם', 'כותב<b>ים</b>'],
@@ -3571,6 +3575,7 @@
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { const t = {}; Object.keys(data.lad.items).forEach(function (k) { const it = data.lad.items[k]; if (it.dir === 'tense') t[it.id] = it.step; }); return { group: data.group, tense: t, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
+  window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; const s = data.gram; s.queue = [i || 0]; s.total = 1; s.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // for tests: a grammar gap sentence [he-grammar]
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d'); return true; };   // for tests: a word card now
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
@@ -6606,6 +6611,7 @@
       .replace(/[ךםןףץ]/g, function (c) { return 'כמנפצ'['ךםןףץ'.indexOf(c)]; }).replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean);
   }
   function gradeGrammar(it, text, spoken) {
+    if (HEG && !it.verb) return HEG.grade(it, text, spoken);   // [he-grammar] other accepted answers, Latin letters
     const tok = ONE ? looseTokens : function (x) { return plainTokens(x, true); };
     const want = tok(it.gaps.join(' ')), got = tok(text), full = tok(it.de);
     if (!got.length) return false;
@@ -6685,14 +6691,14 @@
     row.textContent = '';
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : said));
     row.hidden = $('typedKey').hidden = true;   // what was typed is not repeated on a line of its own
-    $('correctRow').textContent = it.gaps.join(it.verb ? ' ' : ' … ');
+    $('correctRow').textContent = it.gaps.join(it.verb || HEG ? ' ' : ' … ');   // [he-grammar] a Hebrew item's missing words stand together (את התיק)
     $('correctRow').classList.remove('plain');
     $('correctRow').classList.add('one');
     if (!right && !empty) $('correctRow').insertBefore(el('span', 'was', said), $('correctRow').firstChild);
     if (it.verb) $('correctRow').textContent = '';   // a tense form: the answer stands in the sentence above
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
+    notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind] + (HEG && !it.verb && it.tr ? ' · ' + it.tr : '')));   // [he-grammar] the answer as it sounds
     if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + verdictFull, [verbNote]);
     else notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
       right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));

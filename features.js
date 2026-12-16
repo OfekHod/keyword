@@ -33,7 +33,7 @@
     sentences: { name: 'Sentence rounds (order, read, listen, write)', courses: ['de', 'en'], needs: 'a reviewed sentence list tagged with word ids' },
     hearing: { name: 'Hearing card (pick the words heard)', courses: ['de'], needs: 'the sentence list and a recording of each sentence' },
     questions: { name: 'Questions and answers', courses: ['de'], needs: 'question/answer pairs in levels (qa.js)' },
-    grammar: { name: 'Grammar gap sentences', courses: ['de'], needs: 'gap sentences (grammar.js)' },
+    grammar: { name: 'Grammar gap sentences', courses: ['de', 'he'], needs: 'gap sentences (grammar.js)' },
     tenses: { name: 'Tense cards', courses: ['de', 'he'], needs: 'a verb table' },
     articles: { name: 'Article cards', courses: ['de', 'es', 'el'], needs: 'nouns with their article',
       na: { he: 'no article to choose', en: 'one article, "the"', eh: 'one article, "the"' } },
