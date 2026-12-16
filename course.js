@@ -245,6 +245,7 @@
   root.SENTENCES = [];      // no sentence rounds
   root.GRAMMAR = [];        // no grammar rounds
   root.VERBS = root['VERBS_' + U] || {};   // the course's own tense tables (see app.js VSLOTS)
+  root.KW_EN_FILES = root.AUDIO_EN || {};   // audio-en/'s files, named after the English they say (app.js: ordering cards' words)
   // The recordings of the course (a word without one is said by an online voice or the browser's).
   root.AUDIO = root['AUDIO_' + U] || {};
   root.AUDIO_EN = root['AUDIO_' + U + '_EN'] || {};
