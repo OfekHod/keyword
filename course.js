@@ -260,6 +260,7 @@
     root.AUDIO_EN_DIR = 'audio/';
     root.SENTENCES = root.SENTENCES_EN || [];   // the sentence rounds and the hearing card (features.js), recorded in audio-sent/en-*
     if (root.KW_QA && root.QA_EN) root.KW_QA.use(root.QA_EN);   // [en-qa] its own questions and answers (en-qa.js), with German meanings
+    root.GRAMMAR = root.GRAMMAR_EN || [];   // [en-grammar] English gap sentences, German meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.de) root.KW_CORE.en = root.KW_CORE.de;
   } else if (EH) {
     // English for Hebrew speakers: English recordings of any course say the words (paths in AUDIO_EH_WORD, from ./),
@@ -271,6 +272,7 @@
     root.AUDIO_EN_DIR = 'audio-he/';
     root.SENTENCES = root.SENTENCES_EH || [];   // the sentence rounds (Hebrew meanings) and the hearing card, recorded in audio-sent/en-*
     if (root.KW_QA && root.QA_EH) root.KW_QA.use(root.QA_EH);   // [en-qa] its own questions and answers (en-qa.js), with Hebrew meanings
+    root.GRAMMAR = root.GRAMMAR_EH || [];   // [en-grammar] English gap sentences, Hebrew meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.he) root.KW_CORE.eh = root.KW_CORE.he;
     if (root.KW_BOOK && root.KW_BOOK.he) root.KW_BOOK.eh = root.KW_BOOK.he;
     root.ICONS = {};
