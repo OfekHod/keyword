@@ -2716,6 +2716,15 @@
     ordBusy = true;
     requestAnimationFrame(function () { setTimeout(ordRun, 0); });   // the tile moves first; the voice starts after that frame
   }
+  function ordThen(fn) {
+    ordQ = [];
+    const cur = current, t0 = Date.now();
+    (function go() {
+      if (current !== cur) return;
+      if (ordBusy && Date.now() - t0 < 1800) { setTimeout(go, 60); return; }
+      fn();
+    })();
+  }
   function ordRun() {
     ordQ = ordQ.filter(function (x) { return x.cur === current; });
     if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
@@ -3089,7 +3098,7 @@
     const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     chime();
-    sayText(c.de, 'de');
+    ordThen(function () { sayText(c.de, 'de'); });   // the whole sentence once the word being said ends (the words still waiting give way to it)
     goLabel('next');
     goSync();
     renderStats();
@@ -3553,6 +3562,20 @@
   // A card given the end of its word has that end too (suffix): it follows what is typed, also in blue,
   // and the answer is read as the three together.
   let prefix = '', suffix = '', basePad = null;
+  // A word's hint written under the word to translate too, as a tense card writes its gaps: the letters given, and a line
+  // for each letter still to type (a space stays a space)
+  function halfLine() {
+    if (!current || !current.word || current.gram || current.sent || current.ss || !(mode === 'question' || mode === 'intro') || (!prefix && !suffix)) return;
+    const pre = lo(prefix), post = lo(suffix);
+    const t = answerTargets().find(function (x) { const l = lo(x); return l.indexOf(pre) === 0 && l.length >= pre.length + post.length && l.slice(l.length - post.length) === post; });
+    if (!t) return;
+    const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, sub = $('sub');
+    sub.textContent = '';
+    sub.className = 'sub half-line';
+    sub.appendChild(el('span', 'hl-given', a.slice(0, np).join('')));
+    a.slice(np, a.length - ns).forEach(function (ch) { sub.appendChild(ch === ' ' ? el('span', 'hl-space', ' ') : el('span', 'hl-gap', ' ')); });
+    if (ns) sub.appendChild(el('span', 'hl-given', a.slice(a.length - ns).join('')));
+  }
   function setPrefix(text, end) {
     const input = $('answer'), tag = $('hintPrefix');
     if (basePad === null) { const cs0 = getComputedStyle(input); basePad = Math.min(parseFloat(cs0.paddingLeft) || 14, parseFloat(cs0.paddingRight) || 14); }   // the side without the flag
@@ -3560,6 +3583,7 @@
     prefix = text || '';
     suffix = end || '';
     tag.textContent = prefix;
+    halfLine();
     const cs = getComputedStyle(input);
     tag.style.fontSize = cs.fontSize;
     tag.style.fontFamily = cs.fontFamily;
@@ -3577,6 +3601,7 @@
       const ctx = (setPrefix.cv || (setPrefix.cv = document.createElement('canvas'))).getContext('2d');
       ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
       wide = ctx.measureText(prefix).width + (parseFloat(cs.letterSpacing) || 0) * Array.from(prefix).length;
+      if (/ $/.test(prefix)) wide += parseFloat(cs.fontSize) * 0.3;   // a hint ending in a space ("to "): a clear gap before the next letter
     }
     input.style.paddingLeft = prefix && !rtl ? (basePad + wide) + 'px' : '';
     input.style.paddingRight = prefix && rtl ? (basePad + wide) + 'px' : '';
@@ -3654,7 +3679,7 @@
     if (!input.offsetParent || (area && area.hidden) || voiceOn()) { c.classList.add('off'); return; }
     const cs = getComputedStyle(input), at = caretOf(input), text = input.value.slice(0, at);
     caretCtx = caretCtx || document.createElement('canvas').getContext('2d');
-    caretCtx.font = cs.font;
+    caretCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;   // (a phone's browser may give no shorthand font)
     const ls = parseFloat(cs.letterSpacing) || 0, w = caretCtx.measureText(text).width + ls * Array.from(text).length;
     const rtl = input.dir === 'rtl';
     let x = rtl ? input.offsetWidth - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) - w + input.scrollLeft
@@ -4755,6 +4780,7 @@
     chime();   // the last one: the sound of the board done first, then its word
     s.rung = true;
     s.said = voice ? dropSay(it, s) : null;
+    if (s.said && s.said.then) { s.saying = true; s.said.then(function () { s.saying = false; }, function () { s.saying = false; }); }   // Continue waits for it
     sortDone();
   }
   function tick() {   // a form in its place: a small, light tick
@@ -8151,6 +8177,12 @@
     else if (mode === 'sort' && current && current.qa && current.qa.pick) qaPickHint();   // a question's template: the next gap is filled for you (a slip)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
+    else if (mode === 'sorted' && current && current.sort && current.sort.saying) {   // the board's last form still being said: on once it is
+      const cur = current;
+      if (cur.sort.waitGo) return;
+      cur.sort.waitGo = true;
+      Promise.race([cur.sort.said, wait(2500)]).then(function () { if (current === cur && mode === 'sorted') next(); });
+    }
     else if (mode === 'sort' || mode === 'sorted') { if (mode === 'sort' && current && current.sort) mixHold[current.sort.id] = (data.state.cardsN || 0) + 15; next(); }   // a sort skipped: that verb's tenses rest for 15 cards (its warm-up comes back then, not the typing); or done
     else if (mode === 'feedback') { if (drill && current && current.word && drill.id === current.word.id && !current.adv) startRecall(); else next(); }
   }
@@ -8286,7 +8318,9 @@
       box.setSelectionRange(0, 0);
       kbInsert(k + ' ');
       box.setSelectionRange(box.value.length, box.value.length);
+      kbText = box.value; kbCaret = box.value.length;   // the caret stands after the whole answer at once (not after the article for a moment)
       if (FL === 'de') kbCaps(true);
+      paintMarks();
       return;
     }
     if (k === ' ') {
