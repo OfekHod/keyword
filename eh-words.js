@@ -17,6 +17,8 @@
   };
   const HEBREW = node ? require('./he-words.js') : root.WORDS_HE;
   const GROUPS = node ? require('./he-groups.js') : root.GROUPS_HE;
+  // the level of each English word, A1 or A2 (en-levels.js, from the Oxford CEFR level of the English word, not of the meaning)
+  const LEVELS = root.KW_EN_LEVELS || (node ? require('./en-levels.js') : {});
   const GERMAN = node ? require('./en-words.js') : root.WORDS_EN;   // for the English recordings of the English course
 
   // ---- British and American spellings: both count (the first one stays the word shown)
@@ -59,8 +61,9 @@
     ens.slice(1).concat(spellings(ens[0])).forEach(function (m) { if (alt.indexOf(m) < 0 && m !== ens[0]) alt.push(m); });
     ens.slice(1).forEach(function (m) { spellings(m).forEach(function (v) { if (alt.indexOf(v) < 0 && v !== ens[0]) alt.push(v); }); });
     // its meaning: the Hebrew word as typed; its other spellings (ktiv chaser) count too, but are not shown as more meanings
-    const w = { id: h.id, de: ens[0], art: '', en: [h.de], enAlt: (h.deAlt || []).filter(function (a) { return a !== h.de; }), ens: ens.slice(), ml: 'he', mh: h.he, mt: h.tr, lvl: h.lvl, deAlt: alt, topic: h.topic, diff: h.diff };
+    const w = { id: h.id, de: ens[0], art: '', en: [h.de], enAlt: (h.deAlt || []).filter(function (a) { return a !== h.de; }), ens: ens.slice(), ml: 'he', mh: h.he, mt: h.tr, lvl: LEVELS[ens[0]] || 'A2', deAlt: alt, topic: h.topic, diff: h.diff };
     if (h.alike) w.alike = true;
+    if (w.lvl === 'A2') { w.a2 = true; w.a2new = true; }   // an A2 word: in the A2 mode, out of the A1 mode (app.js a1Pool, a2Pool)
     list.push(w);
     has[w.id] = true;
     const f = said[slug(ens[0])];

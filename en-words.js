@@ -12,6 +12,8 @@
   const CLIPS = root.AUDIO_EN || (node ? (function () { const ctx = {}; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, 'audio-en.js'), 'utf8'), { self: ctx }); return ctx.AUDIO_EN; })() : {});
   // its own recordings of English words that audio-en/ only had with a second meaning (audio-en-words.js): preferred
   const OWN = root.AUDIO_EN_WORDS || (node ? (function () { const ctx = {}; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, 'audio-en-words.js'), 'utf8'), { self: ctx }); return ctx.AUDIO_EN_WORDS; })() : {}) || {};
+  // the level of each English word, A1 or A2 (en-levels.js, from the Oxford CEFR level of the English word, not of the meaning)
+  const LEVELS = root.KW_EN_LEVELS || (node ? require('./en-levels.js') : {});
   const GROUPS = node ? require('./groups.js') : root.GROUPS;
   const SENT = node ? [] : root.SENTENCES || [];
 
@@ -34,10 +36,10 @@
     en.slice(1).forEach(function (m) { if (alt.indexOf(m) < 0 && m !== en[0]) alt.push(m); });
     const de = (g.art ? g.art + ' ' : '') + g.de, mean = [de];
     (g.deAlt || []).forEach(function (a) { if (mean.indexOf(a) < 0) mean.push(a); });
-    const w = { id: g.id, de: en[0], art: '', en: mean, ens: en.slice(), ml: 'de', lvl: g.lvl, deAlt: alt, topic: g.topic,
+    const w = { id: g.id, de: en[0], art: '', en: mean, ens: en.slice(), ml: 'de', lvl: LEVELS[en[0]] || 'A2', deAlt: alt, topic: g.topic,
       diff: E ? E.difficulty(g) : g.diff };
     if (g.early) w.early = true;
-    if (g.a2) w.a2 = true;
+    if (w.lvl === 'A2') { w.a2 = true; w.a2new = true; }   // an A2 word: in the A2 mode, out of the A1 mode (app.js a1Pool, a2Pool)
     list.push(w);
     has[w.id] = true;
     // its recording: only one that says exactly this word (the others are said by the online voice)

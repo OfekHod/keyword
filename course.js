@@ -281,7 +281,7 @@
   // What only makes sense for German is taken off the page.
   const hide = function (node) { if (node) node.hidden = true; };
   hide($('openClass') && $('openClass').parentNode);          // class words (paste dialog, F2)
-  hide($('toggleClassMode') && $('toggleClassMode').parentNode);   // A1 / A2 / class modes (F4)
+  if (!(root.KW_FEATURES && root.KW_FEATURES.has(course.id, 'levels'))) hide($('toggleClassMode') && $('toggleClassMode').parentNode);   // A1 / A2 / class modes (F4); the English courses keep A1 / A2
   hide(document.querySelector('#tabs button[data-tab="class"]'));
   hide($('pasteBox'));
   if ($('touchHear')) $('touchHear').setAttribute('aria-label', T('Hear the {l} word again', { l: course.name }));

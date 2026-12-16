@@ -61,7 +61,7 @@
     'Momentum holds new words back · they come anyway after {n} more right answers': 'Zu wenig Schwung für neue Wörter · sie kommen nach {n} weiteren richtigen Antworten',
     'New words come when your newest words average {a} · now {b}': 'Neue Wörter kommen, wenn deine neuesten im Schnitt {a} haben · jetzt {b}',
     'New words wait for more momentum': 'Neue Wörter warten auf mehr Schwung',
-    'mode: {m}': 'Modus: {m}', 'class': 'Kurs', 'Switch between A1, A2 and class words': 'Zwischen A1, A2 und Kurswörtern wechseln',
+    'mode: {m}': 'Modus: {m}', 'class': 'Kurs', 'Switch between A1, A2 and class words': 'Zwischen A1, A2 und Kurswörtern wechseln', 'Switch between A1 and A2': 'Zwischen A1 und A2 wechseln',
     // the name of a card (how well it is known)
     'Stranger': 'Fremder', 'Familiar face': 'Bekanntes Gesicht', 'Friend': 'Freund', 'Close friend': 'Enger Freund', 'Old friend': 'Alter Freund',
     'Drifting apart': 'Entfremdet', 'Lost touch': 'Aus den Augen', 'Catching up': 'Wiedersehen',
