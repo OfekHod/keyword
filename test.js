@@ -1089,6 +1089,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   let ok = true;
   try { cp.execFileSync(process.execPath, ['story-check.js'], { stdio: 'pipe' }); } catch (e) { ok = String(e.stdout || e.message).split('\n').filter(function (x) { return /^FAIL/.test(x); }).slice(0, 4); }
   check('story: every story of every course passes story-check.js', ok, true);
+  const fsS = require('fs'), keyS = function (t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const ALLST = require('./stories.js'), noClip = [];
+  Object.keys(ALLST).forEach(function (c) { ALLST[c].forEach(function (st) { [st.t[0], st.q[0]].concat(st.s.map(function (x) { return x[0]; })).forEach(function (t) {
+    if (!fsS.existsSync('audio-sent/' + (c === 'de' ? '' : (c === 'eh' ? 'en' : c) + '-') + keyS(t) + '.mp3')) noClip.push(c + ' ' + st.id + ': ' + t); }); }); });
+  check('story: every title, sentence and question is recorded (python tools/story_audio.py)', noClip.slice(0, 4), []);
   check('story: the courses with stories', Object.keys(require('./stories.js')).sort(), ['de', 'eh', 'el', 'en', 'es', 'he', 'pl', 'ru']);
   // the tier: the last 4 typed answers (a hint half): 4 strong, 3 or 3.5 normal, 2.5 or less struggling
   const tier = function (h) { const S = LD.newState(); S.hist = h; return LD.tierOf(S); };

@@ -183,7 +183,27 @@
     return shuffle([right].concat(picked)).map(function (m) { return { t: m, ok: m === right }; });
   }
 
-  const api = { tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
+  // The places of the stories, with their names in the meaning languages [English, German, Hebrew] (a tap on a name:
+  // a city shows its name, a person's name shows "a name"). Keys as lo() gives them; Hebrew also with ב / מ in front.
+  const PLACES = {
+    'köln': ['Cologne (a city)', 'Köln (eine Stadt)', 'קלן (עיר)'], 'münchen': ['Munich (a city)', 'München (eine Stadt)', 'מינכן (עיר)'],
+    'hamburg': ['Hamburg (a city)', 'Hamburg (eine Stadt)', 'המבורג (עיר)'], 'berlin': ['Berlin (a city)', 'Berlin (eine Stadt)', 'ברלין (עיר)'],
+    'wien': ['Vienna (a city)', 'Wien (eine Stadt)', 'וינה (עיר)'], 'vienna': ['Vienna (a city)', 'Wien (eine Stadt)', 'וינה (עיר)'],
+    'viena': ['Vienna (a city)'], 'berlín': ['Berlin (a city)'],
+    'βιεννη': ['Vienna (a city)'], 'βερολινο': ['Berlin (a city)'],
+    'вены': ['Vienna (a city)'], 'вене': ['Vienna (a city)'], 'берлин': ['Berlin (a city)'], 'берлине': ['Berlin (a city)'],
+    'wiednia': ['Vienna (a city)'], 'wiedniu': ['Vienna (a city)'], 'berlinie': ['Berlin (a city)'],
+    'וינה': ['Vienna (a city)'], 'ווינה': ['Vienna (a city)'], 'ברלינ': ['Berlin (a city)']
+  };
+  function place(w, lo, col) {
+    const k = lo(w), tries = [k, k.replace(/^[בממלו]/, ''), k.replace(/^[בממלו]{2}/, '')];
+    for (let i = 0; i < tries.length; i++) {
+      const p = PLACES[tries[i]];
+      if (p) return p[col || 0] || p[0];
+    }
+    return '';
+  }
+  const api = { place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);
