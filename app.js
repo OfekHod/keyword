@@ -5154,7 +5154,7 @@
     (res.words || []).forEach(function (x) {
       const k = x.id + '|d2e', it = data.lad.items[k];
       if (!byId[x.id] || data.ignored[x.id] || !it) return;
-      L.answer(data.lad, { type: 'word', key: k, id: x.id, dir: 'd2e', step: it.step }, x.ok ? 'right' : 'wrong');
+      L.answer(data.lad, { type: 'word', key: k, id: x.id, dir: 'd2e', step: it.step }, x.ok ? (x.almost ? 'almost' : 'right') : 'wrong');
     });
     data.lad.t = Date.now();
     save();

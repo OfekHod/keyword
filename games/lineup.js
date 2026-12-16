@@ -161,7 +161,7 @@
       wall.dir = 'ltr';   // number 1 on the left, as the keys 1-6
       cab.appendChild(marq); cab.appendChild(wall);
       main.appendChild(cab); main.appendChild(list); main.appendChild(subEl);
-      const s = st = { cs: cs, ready: false, done: false, wrong: [], talk: 0, sub: subEl, cab: cab, wall: wall, heard: 0 };
+      const s = st = { cs: cs, ready: false, done: false, wrong: [], talk: 0, sub: subEl, cab: cab, wall: wall, heard: 0, peek: {} };
       s.btns = cs.people.map(function (p, i) {
         const b = el('button', 'lu-p');
         b.type = 'button';
@@ -176,14 +176,15 @@
         return b;
       });
       s.lines = cs.clues.map(function (o, j) {
-        const li = el('li', 'lu-clue'), sp = el('button', 'lu-say', '🔊'), tx = el('span', 'lu-tx', o.text), mn = el('span', 'lu-en', run.step < 2 ? o.en : '');
+        const li = el('li', 'lu-clue'), sp = el('button', 'lu-say', '🔊'), tx = el('span', 'lu-tx', o.text), mn = el('span', 'lu-en', '');
         sp.type = 'button';
         sp.tabIndex = -1;
         sp.setAttribute('aria-label', T('Play it again'));
         tx.dir = rtl ? 'rtl' : 'ltr'; tx.lang = cs.lang;
         mn.dir = mrtl ? 'rtl' : 'ltr'; mn.lang = cs.mean;
         li.appendChild(sp); li.appendChild(tx); li.appendChild(mn);
-        li.addEventListener('click', function () { if (s.heard > j) again(s, j); });
+        sp.addEventListener('click', function (e) { e.stopPropagation(); if (s.heard > j) again(s, j); });
+        li.addEventListener('click', function () { if (s.heard <= j) return; mn.textContent = o.en; s.peek[j] = true; again(s, j); });   // a line tapped: said again, with its English
         list.appendChild(li);
         return li;
       });
@@ -192,7 +193,7 @@
       // the clues one after another, each line showing as it is said
       const listen = function (j) {
         if (!alive(s) || s.done) return;
-        if (j >= k) { s.ready = true; wrap.classList.add('lu-on'); sub(s, T('Who did it? Tap them.'), T('Tap a line to hear it again.'), 'go'); return; }
+        if (j >= k) { s.ready = true; wrap.classList.add('lu-on'); sub(s, T('Who did it? Tap them.'), T('Tap a line for its English.'), 'go'); return; }
         s.heard = j + 1;
         s.lines[j].classList.add('lu-on', 'lu-now');
         sub(s, T('Listen to the witness · clue {a} of {b}', { a: j + 1, b: k }), '', 'listen');
@@ -229,7 +230,7 @@
       if (!f) return;
       void s.lines[f.clue].offsetWidth;
       s.lines[f.clue].classList.add('lu-hit');
-      sub(s, f.no + ' ' + f.fact, f.noEn + ' ' + f.factEn + ' · ' + T('Try another one.'), 'bad', cs.lang === 'he', cs.mean === 'he');
+      sub(s, f.no + ' ' + f.fact, T('Try another one.'), 'bad', cs.lang === 'he', cs.mean === 'he');
       later(420).then(function () {
         if (!alive(s) || s.done) return;
         talk(s, f.no).then(function (v) { if (v !== 'stop' && alive(s) && !s.done) talk(s, f.fact); });
@@ -254,7 +255,7 @@
       burst(b);
       keyHome(b);
       // each clue word of a solved case: a light review
-      cs.clues.forEach(function (o) { o.ids.forEach(function (id) { host.credit(id, true); }); });
+      cs.clues.forEach(function (o, j) { if (!s.peek[j]) o.ids.forEach(function (id) { host.credit(id, true); }); });   // a line translated: no credit for its words
       later(500).then(function () { if (alive(s)) return talk(s, c.text); }).then(function () { return later(700); }).then(function () {
         if (host.closed || st !== s) return;
         run.step++;

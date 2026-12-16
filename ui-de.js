@@ -267,7 +267,7 @@
     'I know the basics: a warm-up of five words for how people look': 'Grundlagen kann ich: fünf Wörter zum Aussehen zum Start',
     'Who took the key?': 'Wer hat den Schlüssel genommen?', 'Lineup': 'Gegenüberstellung', 'Number {n}': 'Nummer {n}',
     'Listen to the witness · clue {a} of {b}': 'Hör der Zeugin zu · Hinweis {a} von {b}', 'Who did it? Tap them.': 'Wer war es? Tippe die Person an.',
-    'Tap a line to hear it again.': 'Tippe auf eine Zeile, um sie noch einmal zu hören.', 'INNOCENT': 'UNSCHULDIG', 'Try another one.': 'Versuch eine andere Person.',
+    'Tap a line to hear it again.': 'Tippe auf eine Zeile, um sie noch einmal zu hören.', 'Tap a line for its English.': 'Tippe auf eine Zeile für die Übersetzung.', 'INNOCENT': 'UNSCHULDIG', 'Try another one.': 'Versuch eine andere Person.',
     'Someone took the key! Listen to the witness.': 'Jemand hat den Schlüssel genommen! Hör der Zeugin zu.', 'Case solved · Continue when you are ready.': 'Fall gelöst · Weiter, wenn du so weit bist.',
     // the map: continents, and the topics (countries) with their short names
     'Basics': 'Grundlagen', 'People': 'Leute', 'Food & home': 'Essen & Zuhause', 'Out & about': 'Unterwegs', 'Life & society': 'Leben & Gesellschaft', 'Doing & describing': 'Tun & beschreiben',

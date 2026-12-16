@@ -347,13 +347,13 @@
   // Each clue's words as listening answers: right when the case was solved and no wrong pick was one this clue rules out
   // (that pick should not have happened had the clue been understood). A word in two clues: right only if both were.
   // wrong: the indexes picked wrongly. → [{ id, ok }]
-  function results(cs, wrong, solved) {
-    const by = {}, order = [];
-    cs.clues.forEach(function (o) {
+  function results(cs, wrong, solved, peek) {
+    const by = {}, help = {}, order = [];
+    cs.clues.forEach(function (o, j) {
       const bad = !solved || (wrong || []).some(function (i) { return !holds(cs.people[i], o); });
-      o.ids.forEach(function (id) { if (!(id in by)) { by[id] = true; order.push(id); } if (bad) by[id] = false; });
+      o.ids.forEach(function (id) { if (!(id in by)) { by[id] = true; order.push(id); } if (bad) by[id] = false; if (peek && peek[j]) help[id] = true; });
     });
-    return order.map(function (id) { return { id: id, ok: by[id] }; });
+    return order.map(function (id) { return { id: id, ok: by[id], almost: by[id] && !!help[id] }; });   // its English looked at: almost
   }
   // Every sentence a case of this language can say: the clues, the feedback, the numbers and "Got him!" (the recordings)
   function sentences(l) {
@@ -431,7 +431,7 @@
   // quiet() (no sound now), reduced(), solved(result) (the case done: { wrong, words }).
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   function play(box, cs, host) {
-    const T = host.T, k = cs.clues.length, st = { heard: 0, ready: false, done: false, wrong: [], talk: 0 };
+    const T = host.T, k = cs.clues.length, st = { heard: 0, ready: false, done: false, wrong: [], talk: 0, peek: {} };
     const wrap = el('div', 'sus sus-n' + cs.people.length + ' sus-t' + cs.tier);
     wrap.innerHTML = DEFS;
     const wall = el('div', 'sus-wall'), list = el('ol', 'sus-clues');
@@ -457,7 +457,8 @@
       tx.dir = rtl ? 'rtl' : 'ltr'; tx.lang = cs.lang;
       mn.dir = mrtl ? 'rtl' : 'ltr'; mn.lang = cs.mean;
       li.appendChild(sp); li.appendChild(tx); li.appendChild(mn);
-      li.addEventListener('click', function (e) { e.stopPropagation(); if (st.ready || st.done) again(j); });
+      sp.addEventListener('click', function (e) { e.stopPropagation(); if (st.ready || st.done) again(j); });
+      li.addEventListener('click', function (e) { e.stopPropagation(); if (!(st.ready || st.done)) return; st.peek[j] = true; paint(); again(j); });   // a line tapped: said again, with its English (a help)
       list.appendChild(li);
       return { li: li, tx: tx, mn: mn };
     });
@@ -471,7 +472,7 @@
         x.li.classList.toggle('on', j < st.heard);
         x.tx.textContent = showText() ? o.text : '• • •';
         x.tx.classList.toggle('mask', !showText());
-        x.mn.textContent = cs.show.mean || st.done ? o.en : '';
+        x.mn.textContent = st.peek[j] ? o.en : '';   // the English only for a line tapped
       });
     }
     paint();
@@ -497,7 +498,7 @@
     function ready() {
       st.ready = true;
       wrap.classList.add('ready');
-      host.sub(T('Who did it? Tap them.'), T('Tap a line to hear it again.'), 'go');
+      host.sub(T('Who did it? Tap them.'), T('Tap a line for its English.'), 'go');
     }
     function again(j) {   // a line heard again at once (what was being said stops)
       host.hush();
@@ -522,7 +523,7 @@
       if (f) {
         void lines[f.clue].li.offsetWidth;
         lines[f.clue].li.classList.add('hit');   // the clue that rules them out
-        host.sub(f.no + ' ' + f.fact, f.noEn + ' ' + f.factEn + ' · ' + T('Try another one.'), 'bad', rtl, mrtl);
+        host.sub(f.no + ' ' + f.fact, T('Try another one.'), 'bad', rtl, mrtl);
         later(420).then(function () {
           if (!host.alive() || st.done) return;
           const me = st.talk;
@@ -542,7 +543,7 @@
       const c = caught(cs);
       host.sub(c.text, c.en, 'good', rtl, mrtl);
       host.sfx('win');
-      host.solved({ wrong: st.wrong.slice(), words: results(cs, st.wrong, true) });
+      host.solved({ wrong: st.wrong.slice(), words: results(cs, st.wrong, true, st.peek) });
       later(650).then(function () { if (host.alive()) talk(c.text); });
     }
     function key(e) {

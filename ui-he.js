@@ -263,7 +263,7 @@
     'I know the basics: a warm-up of five words for how people look': 'אני מכיר את הבסיס: חימום של חמש מילים למראה של אנשים',
     'Who took the key?': 'מי לקח את המפתח?', 'Lineup': 'מסדר זיהוי', 'Number {n}': 'מספר {n}',
     'Listen to the witness · clue {a} of {b}': 'הקשיבו לעדה · רמז {a} מתוך {b}', 'Who did it? Tap them.': 'מי עשה את זה? הקישו עליו.',
-    'Tap a line to hear it again.': 'הקישו על שורה כדי לשמוע אותה שוב.', 'INNOCENT': 'חף מפשע', 'Try another one.': 'נסו מישהו אחר.',
+    'Tap a line to hear it again.': 'הקישו על שורה כדי לשמוע אותה שוב.', 'Tap a line for its English.': 'הקישו על שורה לתרגום.', 'INNOCENT': 'חף מפשע', 'Try another one.': 'נסו מישהו אחר.',
     'Someone took the key! Listen to the witness.': 'מישהו לקח את המפתח! הקשיבו לעדה.', 'Case solved · Continue when you are ready.': 'התיק נפתר · ממשיכים כשאתם מוכנים.',
     // the map: continents, and the topics (countries) with their short names
     'Basics': 'יסודות', 'People': 'אנשים', 'Food & home': 'אוכל ובית', 'Out & about': 'בחוץ', 'Life & society': 'חיים וחברה', 'Doing & describing': 'עושים ומתארים',
