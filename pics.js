@@ -1091,7 +1091,7 @@
    // German: tick a box (not a ticket check), a task (not a push-up), a public holiday (not a beach), to collect (not picked up),
    // a blackboard (not a bar), a floor of a house (not a story), to take time (not to take a thing),
    // a repair shop (not a seminar), to talk (not to chat on a phone)
-   "ankreuzen", "Aufgabe", "Feiertag", "sammeln", "Tafel", "Stock", "Stockwerk", "dauern", "Werkstatt", "sich unterhalten"].forEach(function (id) { LAZY_NOT[id] = 1; });
+   "ankreuzen", "Aufgabe", "Feiertag", "sammeln", "Tafel", "Stock", "Stockwerk", "dauern", "Werkstatt", "sich unterhalten", "anmachen"].forEach(function (id) { LAZY_NOT[id] = 1; });
   // German words no single picture fits by their other senses: correct (not right of left), few (not small), to name (not to phone),
   // a means (not medicine), a place (not a city), for a long time (not a long dog)
   ['richtig', 'wenig', 'nennen', 'Mittel', 'Ort', 'lange'].forEach(function (id) { NOT_SINGLE[id] = 1; });
