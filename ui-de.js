@@ -120,7 +120,7 @@
     '{t} of {v} done ✓': '{t} von {v} geschafft ✓', 'Group finished: {t}.': 'Gruppe geschafft: {t}.', 'Group round left · its progress is kept.': 'Gruppenrunde verlassen · der Fortschritt bleibt.',
     ' · done in {t}': ' · geschafft in {t}', ' · they stay in your game': ' · sie bleiben in deinem Spiel', '{t} done!': '{t} geschafft!', 'Explore the map': 'Karte erkunden', 'Practice again': 'Nochmal üben', 'Each card once more': 'Jede Karte noch einmal',
     // pictures, beginner sentences
-    'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst', 'Listen · tap the words you hear': 'Hör zu · tippe die Wörter an, die du hörst',
+    'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst', 'Listen · tap the words you hear': 'Hör zu · tippe an, was du hörst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
     'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the word parts in order': 'Tippe die Wortteile der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
@@ -305,6 +305,15 @@
     'Meals': 'Mahlzeiten', 'Grandparents and relatives': 'Großeltern und Verwandte', 'Head and face': 'Kopf und Gesicht', 'Things you wear and carry': 'Was man trägt und dabeihat',
     'Things in the home': 'Dinge im Haus', 'Home and rooms': 'Wohnung und Zimmer', 'Jobs': 'Berufe', 'Places in town': 'Orte in der Stadt', 'More places in town': 'Mehr Orte in der Stadt',
     'North, south, east, west': 'Nord, Süd, Ost, West'
+  });
+  // [en-hear] the sentence cards read, listen and write (the English course's sentences)
+  Object.assign(DE, {
+    'read': 'lesen', 'write': 'schreiben', 'speak': 'sprechen',
+    'Type this sentence in German': 'Schreib diesen Satz auf {L}', 'Type this sentence in English': 'Schreib diesen Satz auf {N}',
+    'Listen and type the sentence in English · Space plays it again': 'Hör zu und schreib den Satz auf {N} · Leertaste spielt ihn nochmal',
+    'Practice only · the words in it are refreshed, so they fade more slowly': 'Nur Übung · seine Wörter werden aufgefrischt und verblassen langsamer',
+    'Only this sentence goes down · its words do not change': 'Nur dieser Satz rutscht zurück · seine Wörter bleiben, wie sie sind',
+    'Report this sentence': 'Diesen Satz melden', 'Reported · it will not be shown again here': 'Gemeldet · er kommt hier nicht mehr'
   });
   // texts made of a fixed part and a name or number
   const PAT = [

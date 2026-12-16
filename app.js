@@ -1190,7 +1190,7 @@
     const sentences = [];
     if (has('sentences') && !voiceOn()) SENTENCES.forEach(function (t) {
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
-      sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t) });
+      sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t), hear: !HEN || t[2].filter(function (id) { return HEN.right(byId[id], t[0]); }).length >= 2 });   // [en-hear] English: 2 words heard in it
     });
     // the beginner's sentences heard again: those of a step done (by ear only)
     if (sentHear() && !voiceOn()) STARTER.concat(WARM).forEach(function (x) {
@@ -2388,7 +2388,7 @@
     mode = 'question';
     current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
     setCard('is-sent');
-    $('label').textContent = 'Sentences · ' + (s.at || 1) + '/' + (s.total || 1) + ' · ' + KIND_NAME[kind];
+    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
     $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
@@ -2812,11 +2812,36 @@
     const d = editDistance(want.join(' '), got.join(' '));
     return d === 0 ? 'correct' : d <= Math.max(2, Math.round(want.join(' ').length * 0.08)) ? 'almost' : 'wrong';
   }
+  // [en-hear] A sentence's meaning typed in German (the course en) or Hebrew (eh), as loosely as English is: little words and
+  // endings aside (German: der, ein, ist …; Hebrew: את, the letters ו ה ב ל מ ש כ in front, the endings of gender and number), most words there.
+  const ML_SKIP = { de: { der: 1, die: 1, das: 1, den: 1, dem: 1, des: 1, ein: 1, eine: 1, einen: 1, einem: 1, einer: 1, eines: 1, ist: 1, sind: 1, bin: 1, bist: 1, zu: 1, bitte: 1 }, he: { 'את': 1 } }[ML] || {};
+  function mlTokens(text) {
+    if (ML !== 'he') return plainTokens(text, true).filter(function (w) { return !ML_SKIP[w]; }).map(function (w) { return w.length > 4 ? w.replace(/(en|em|er|es|e|n|s)$/, '') : w; });
+    return HEB.fold(String(text).replace(/[-־]/g, ' ')).split(/\s+/).filter(function (w) { return w && !ML_SKIP[w]; })
+      .map(function (w) { return w.length > 3 ? w.replace(/(ימ|ות|ה|ת)$/, '') : w; });
+  }
+  function mlSame(a, b) {
+    if (sameWord(a, b)) return true;
+    if (ML !== 'he') return false;
+    const cut = function (w) { const o = [w]; if (w.length > 2 && /^[והבלמשכ]/.test(w)) { o.push(w.slice(1)); if (w.length > 3 && /^[והבלמשכ]/.test(w.slice(1))) o.push(w.slice(2)); } return o; };
+    const ca = cut(a), cb = cut(b);
+    return ca.some(function (x) { return cb.some(function (y) { return x === y || (Math.max(x.length, y.length) >= 4 && editDistance(x, y) <= 1); }); });
+  }
+  function gradeMeaning(target, typed) {
+    const want = mlTokens(target), left = mlTokens(typed);
+    if (!left.length) return 'wrong';
+    let hit = 0;
+    want.forEach(function (w) { const k = left.findIndex(function (g) { return mlSame(w, g); }); if (k >= 0) { hit++; left.splice(k, 1); } });
+    const share = want.length ? hit / want.length : 0;
+    if (ML === 'he') return share === 1 && left.length <= 2 ? 'correct' : share >= 0.6 && left.length <= 3 ? 'almost' : 'wrong';   // a free translation: the words differ more
+    return share === 1 && left.length <= 1 ? 'correct' : share >= 0.75 && left.length <= 2 ? 'almost' : 'wrong';
+  }
+  window.kwGradeMeaning = gradeMeaning;   // for tests
   function gradeSentence(c, texts) {
     const toGerman = c.kind === 'write' || c.kind === 'speak', rank = { correct: 2, almost: 1, wrong: 0 };
     let best = 'wrong', said = texts[0] || '';
     texts.forEach(function (x) {
-      const g = toGerman ? gradeGerman(c.de, x, c.kind === 'speak') : gradeEnglish(c.en, x);
+      const g = toGerman ? gradeGerman(c.de, x, c.kind === 'speak') : ML === 'en' ? gradeEnglish(c.en, x) : gradeMeaning(c.en, x);   // [en-hear] German or Hebrew meanings
       if (rank[g] > rank[best]) { best = g; said = x; }
     });
     return { grade: best, said: said };
@@ -2846,27 +2871,27 @@
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
-    $('typedKey').textContent = voice ? 'You said' : 'You typed';
+    $('typedKey').textContent = T(voice ? 'You said' : 'You typed');   // [en-hear] T(): in the player's language
     $('typedKey').hidden = false;
     const row = $('typedRow');
     row.hidden = false;
     row.textContent = '';
-    row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : r.said));
+    row.appendChild(el('span', empty ? 'none' : '', empty ? T('no answer') : r.said));
     row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = toGerman ? c.de : c.en;
     $('correctRow').classList.remove('plain', 'one');
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Only this sentence goes down · its words do not change'));
+    notes.appendChild(el('div', '', T(right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Only this sentence goes down · its words do not change')));
     if (over) notes.appendChild(el('div', '', s.summary));
-    const flag = el('button', 'flag', 'Report this sentence');
+    const flag = el('button', 'flag', T('Report this sentence'));
     flag.type = 'button';
     flag.addEventListener('click', function (e) {
       e.stopPropagation();
       if (s.flagged.indexOf(c.de) < 0) s.flagged.push(c.de);
       save();
       flag.disabled = true;
-      flag.textContent = 'Reported · it will not be shown again here';
+      flag.textContent = T('Reported · it will not be shown again here');
       showFlagged();
     });
     notes.appendChild(flag);
@@ -4666,7 +4691,9 @@
   // ---- a hearing card (ladder.js hearCard): a sentence's recording plays; the player taps the words heard in it.
   // Right: 2 or 3 of its words (no little words); wrong: 3 words in play that look and sound close to them (Zug, Zeug),
   // never one whose form is in the sentence.
-  function hearBare(w) { return E.display(w).replace(/^(der|die|das|sich)\s+/i, '').toLowerCase(); }
+  function hearBare(w) { return HEN ? HEN.bare(w) : E.display(w).replace(/^(der|die|das|sich)\s+/i, '').toLowerCase(); }
+  // [en-hear] The English courses' hearing card (en, eh): which words are right and wrong, by ear (hear-en.js)
+  const HEN = FLC === 'en' && window.KW_HEAR_EN ? window.KW_HEAR_EN(E, hearLike) : null;
   function hearLike(a, b) {   // how close two words are: a shared start, shared letter pairs, a like length
     let p = 0;
     while (p < a.length && a[p] === b[p]) p++;
@@ -4683,18 +4710,18 @@
     if (!t) return null;
     const inSent = {}, shown = {}, text = t[0].toLowerCase();
     c.ids.forEach(function (id) { inSent[id] = true; });
-    const right = (ids || c.ids.filter(function (id) { const w = byId[id]; return w && !w.fn && !data.ignored[id]; })
+    const right = (ids || c.ids.filter(function (id) { const w = byId[id]; return w && !w.fn && !data.ignored[id] && (!HEN || HEN.right(w, t[0])); })   // [en-hear] English: words heard in it
       .map(function (id) { return [Math.random(), id]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).slice(0, 3));
     if (right.length < 2) return null;
-    right.forEach(function (id) { shown[E.display(byId[id])] = true; });
-    const close = function (id) { const b = hearBare(byId[id]); return Math.max.apply(null, right.map(function (r) { return hearLike(b, hearBare(byId[r])); })) + Math.random() * 0.5; };
+    right.forEach(function (id) { shown[E.display(byId[id])] = true; if (HEN) shown['b:' + hearBare(byId[id])] = true; });
+    const close = function (id) { const b = hearBare(byId[id]); return Math.max.apply(null, right.map(function (r) { return (HEN ? HEN.like : hearLike)(b, hearBare(byId[r])); })) + Math.random() * 0.5; };
     const bares = right.map(function (r) { return hearBare(byId[r]); });
     const kin = function (w) { const b = hearBare(w); return bares.some(function (r) { return b.indexOf(r) === 0 || r.indexOf(b) === 0; }); };   // berichten for Bericht: not wrong
 
     const wrong = [];
-    metIds().filter(function (id) { const w = byId[id]; return !w.fn && !inSent[id] && !data.ignored[id] && !shown[E.display(w)] && text.indexOf(hearBare(w)) < 0 && !kin(w); })
+    metIds().filter(function (id) { const w = byId[id]; return !w.fn && !inSent[id] && !data.ignored[id] && !shown[E.display(w)] && text.indexOf(hearBare(w)) < 0 && !kin(w) && (!HEN || HEN.wrong(w, t[0], bares)); })
       .map(function (id) { return [close(id), id]; }).sort(function (a, b) { return b[0] - a[0]; })
-      .forEach(function (x) { const d = E.display(byId[x[1]]); if (wrong.length < 3 && !shown[d]) { wrong.push(x[1]); shown[d] = true; } });
+      .forEach(function (x) { const d = HEN ? 'b:' + hearBare(byId[x[1]]) : E.display(byId[x[1]]); if (wrong.length < 3 && !shown[d] && !(HEN && wrong.some(function (o) { return HEN.kin(hearBare(byId[o]), hearBare(byId[x[1]])); }))) { wrong.push(x[1]); shown[d] = true; } });   // [en-hear] not close and closed
     if (wrong.length < 2) return null;
     return { p: { f: c.f || 'h:' + c.key }, right: right, wrong: wrong, hear: { de: t[0], en: t[1] } };
   }
@@ -4812,8 +4839,8 @@
     if (s.hear) {   // a hearing card: the sentence written under the speaker, heard once more, then on
       chime();
       s.said.textContent = '';
-      s.said.appendChild(el('div', 'hear-de', s.hear.de));
-      s.said.appendChild(el('div', 'hear-en', s.hear.en));
+      s.said.appendChild(el('div', 'hear-de', s.hear.de)).dir = 'auto';   // [en-hear] an English sentence reads from the left on a Hebrew page,
+      s.said.appendChild(el('div', 'hear-en', s.hear.en)).dir = 'auto';   // and a Hebrew meaning from the right
       s.said.hidden = false;
       Promise.race([wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); }), wait(7000)]).then(function () {
         setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 900);
