@@ -1190,6 +1190,11 @@
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
       sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t) });
     });
+    // [hear-he] the Hebrew course: its sentences for the hearing card only (hearOnly: never in a sentence round, ladder.js)
+    if (FL === 'he' && !voiceOn()) HEAR_SENT.forEach(function (t) {
+      if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
+      sentences.push({ key: t[0], ids: known(t[2]), hearOnly: true });
+    });
     // the beginner's sentences heard again: those of a step done (by ear only)
     if (sentHear() && !voiceOn()) STARTER.concat(WARM).forEach(function (x) {
       if (!x.listen || !x.sents || !data.groupDone['words:' + x.id]) return;
@@ -1941,6 +1946,9 @@
   // miss changes nothing. Sentences are spoken by the device's own voice.
 
   const SENTENCES = window.SENTENCES || [];
+  // [hear-he] The hearing card's sentences ([text, English, [word ids]]): the German course's bank, or the Hebrew course's own
+  // (he-sentences.js, recorded as audio-sent/he-<sentKey>.mp3), which serves the hearing card only. Other courses: none yet.
+  const HEAR_SENT = FL === 'de' ? SENTENCES : FL === 'he' ? (window.SENTENCES_HE || []) : [];
   const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak', order: 'order' };
 
   const ORDER_MAX = 8;   // a sentence of 9 words or more cannot be ordered: it waits until its words are mastered, then comes typed (read first)
@@ -2376,6 +2384,7 @@
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
+    if (FL === 'he') return ssSay(text).then(end, end);    // [hear-he] the Hebrew sentences: audio-sent/he-<key>.mp3, else the voice
     return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; }).then(end, end);
   }
   function showSentence(item) {
@@ -4664,7 +4673,21 @@
   // ---- a hearing card (ladder.js hearCard): a sentence's recording plays; the player taps the words heard in it.
   // Right: 2 or 3 of its words (no little words); wrong: 3 words in play that look and sound close to them (Zug, Zeug),
   // never one whose form is in the sentence.
-  function hearBare(w) { return E.display(w).replace(/^(der|die|das|sich)\s+/i, '').toLowerCase(); }
+  function hearBare(w) {
+    // [hear-he] Hebrew: the everyday spelling without nikud, final letters folded, an article ה or an infinitive's ל off
+    if (HE) { const b = HEB.fold(w.de); return b.length > 3 && /^[הל]/.test(b) ? b.slice(1) : b; }
+    return E.display(w).replace(/^(der|die|das|sich)\s+/i, '').toLowerCase();
+  }
+  // How a word sounds, for picking sound-alikes: [hear-he] a Hebrew word by its transliteration (its letters leave the vowels out)
+  // (a verb without its infinitive's le- / la-: the sentence says holchim, not lalechet)
+  function hearSound(w) {
+    if (!(HE && w.tr)) return hearBare(w);
+    const verb = /^ל/.test(w.de) && (w.en || []).some(function (m) { return /^to /.test(m); });
+    return HEB.trKey(verb ? w.tr.replace(/^l[aeiou]'?/, '') : w.tr);
+  }
+  // [hear-he] a chip is a word of its own: not a function word (German w.fn; Hebrew: pronouns, little words, question words)
+  const HEAR_SMALL = HE ? { 'Pronouns': 1, 'Little words': 1, 'Question words': 1 } : {};
+  function hearSmall(w) { return !!(w.fn || HEAR_SMALL[w.topic]); }
   function hearLike(a, b) {   // how close two words are: a shared start, shared letter pairs, a like length
     let p = 0;
     while (p < a.length && a[p] === b[p]) p++;
@@ -4677,20 +4700,20 @@
   }
   function hearFor(c, ids) {
     if (data.muted) return null;
-    const t = SENTENCES.filter(function (x) { return x[0] === c.key; })[0];
+    const t = HEAR_SENT.filter(function (x) { return x[0] === c.key; })[0];
     if (!t) return null;
-    const inSent = {}, shown = {}, text = t[0].toLowerCase();
+    const inSent = {}, shown = {}, text = HE ? HEB.fold(t[0]) : t[0].toLowerCase();
     c.ids.forEach(function (id) { inSent[id] = true; });
-    const right = (ids || c.ids.filter(function (id) { const w = byId[id]; return w && !w.fn && !data.ignored[id]; })
+    const right = (ids || c.ids.filter(function (id) { const w = byId[id]; return w && !hearSmall(w) && !data.ignored[id]; })
       .map(function (id) { return [Math.random(), id]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).slice(0, 3));
     if (right.length < 2) return null;
     right.forEach(function (id) { shown[E.display(byId[id])] = true; });
-    const close = function (id) { const b = hearBare(byId[id]); return Math.max.apply(null, right.map(function (r) { return hearLike(b, hearBare(byId[r])); })) + Math.random() * 0.5; };
+    const close = function (id) { const b = hearSound(byId[id]); return Math.max.apply(null, right.map(function (r) { return hearLike(b, hearSound(byId[r])); })) + Math.random() * 0.5; };
     const bares = right.map(function (r) { return hearBare(byId[r]); });
     const kin = function (w) { const b = hearBare(w); return bares.some(function (r) { return b.indexOf(r) === 0 || r.indexOf(b) === 0; }); };   // berichten for Bericht: not wrong
 
     const wrong = [];
-    metIds().filter(function (id) { const w = byId[id]; return !w.fn && !inSent[id] && !data.ignored[id] && !shown[E.display(w)] && text.indexOf(hearBare(w)) < 0 && !kin(w); })
+    metIds().filter(function (id) { const w = byId[id]; return !hearSmall(w) && !inSent[id] && !data.ignored[id] && !shown[E.display(w)] && text.indexOf(hearBare(w)) < 0 && !kin(w); })
       .map(function (id) { return [close(id), id]; }).sort(function (a, b) { return b[0] - a[0]; })
       .forEach(function (x) { const d = E.display(byId[x[1]]); if (wrong.length < 3 && !shown[d]) { wrong.push(x[1]); shown[d] = true; } });
     if (wrong.length < 2) return null;
@@ -4810,7 +4833,8 @@
     if (s.hear) {   // a hearing card: the sentence written under the speaker, heard once more, then on
       chime();
       s.said.textContent = '';
-      s.said.appendChild(el('div', 'hear-de', s.hear.de));
+      const said = s.said.appendChild(el('div', 'hear-de', s.hear.de));
+      if (HE) { said.dir = 'rtl'; said.lang = 'he'; }   // [hear-he]
       s.said.appendChild(el('div', 'hear-en', s.hear.en));
       s.said.hidden = false;
       Promise.race([wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); }), wait(7000)]).then(function () {
@@ -4827,11 +4851,11 @@
     });
   }
   window.kwHearGo = function (text) {   // for tests: a hearing card of this sentence (or the first fitting one); its words met first
-    const t = SENTENCES.filter(function (x) { return text ? x[0] === text : x[2].length >= 3 && x[0].length > 30; })[0];
+    const t = HEAR_SENT.filter(function (x) { return text ? x[0] === text : x[2].length >= 3 && x[0].length > (HE ? 20 : 30); })[0];   // [hear-he] Hebrew too
     if (!t) return null;
     t[2].forEach(function (id) { if (byId[id]) L.meet(data.lad, [byId[id]], 'test'); });
     let extra = 0;
-    WORDS.forEach(function (w) { if (extra < 12 && !w.fn && !met(w.id)) { L.meet(data.lad, [w], 'test'); extra++; } });
+    WORDS.forEach(function (w) { if (extra < 12 && !hearSmall(w) && !met(w.id)) { L.meet(data.lad, [w], 'test'); extra++; } });
     ladCard = null;
     const set = hearFor({ key: t[0], ids: t[2] });
     if (!set) return null;

@@ -295,7 +295,7 @@
       });
     } else {
       (kind === 'gram' ? course.grammar || [] : course.sentences || []).forEach(function (s) {
-        if (last[s.key]) return;
+        if (last[s.key] || s.hearOnly) return;   // hearOnly: a sentence for the hearing card only (the Hebrew course's)
         const sup = support(S, s.ids, need);
         if (sup < 0 || (s.long && sup < p.longFrom)) return;
         pool.push({ x: s, sup: sup, share: 1 });

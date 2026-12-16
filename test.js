@@ -1100,5 +1100,29 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
 })();
 
+// ---- the Hebrew course's hearing card: its own sentence bank (he-sentences.js), recorded, for the hearing card only
+(function () {
+  const fs = require('fs'), L = require('./ladder.js'), HW = require('./he-words.js'), HS = require('./he-sentences.js');
+  const r = require('./he-sent-check.js').check(HS, HW);
+  check('hear he: the sentences are valid (node he-sent-check.js)', r.errors.slice(0, 5), []);
+  check('hear he: a bank of some size', HS.length >= 800, true);
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const missing = HS.filter(function (x) { const f = 'audio-sent/he-' + key(x[0]) + '.mp3'; return !fs.existsSync(f) || fs.statSync(f).size < 2000; }).map(function (x) { return x[0]; });
+  check('hear he: every sentence is recorded (audio-sent/he-<key>.mp3)', missing.slice(0, 5), []);
+  // a beginner who met some of the first words gets hearing cards in the P slot, and no sentence round from them
+  let sd = 11;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const S = L.newState({ beats: { struggling: 'PSPSPSPSPS', normal: 'PSPSPSPSPS', strong: 'PSPSPSPSPS' }, lagoonEvery: 0, picGap: 3 });
+  const ids = {};
+  HS.slice(0, 40).forEach(function (x) { x[2].forEach(function (id) { ids[id] = true; }); });
+  L.meet(S, Object.keys(ids).map(function (id) { return { id: id }; }), 'test');
+  const course = { words: HW.map(function (w) { return { id: w.id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, scenes: [],
+    sentences: HS.map(function (x) { return { key: x[0], ids: x[2], hearOnly: true }; }) };
+  const types = {}, heard = {};
+  for (let i = 0; i < 12; i++) { const c = L.next(S, course, rng); types[c.type] = (types[c.type] || 0) + 1; if (c.type === 'hear') heard[c.key] = true; L.answer(S, c, 'right'); }
+  check('hear he: the P slot gives Hebrew hearing cards, all different', [types.hear >= 5, Object.keys(heard).length === types.hear], [true, true]);
+  check('hear he: no sentence round is made of them (hearOnly)', !!types.sentence, false);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
