@@ -3685,6 +3685,7 @@
   // [en-tenses] the verb as the learner sees it (an English course keeps the German or Hebrew ids), and the person shown with
   // a form: "he" alone when the form says himself or his ("he washes himself")
   function vName(id) { return ENG && byId[id] ? byId[id].de : id; }
+  function vAsk(k) { return ENG && VNAMES[k] ? VNAMES[k] : GRAM_ASK[k]; }   // [en-tenses] the tense asked for, by its English name (Simple Present …)
   function vWho(id, i) { const sl = VSLOTS[i], f = ENG && verbForms(id) ? verbForms(id)[i] : ''; return f && /\b(himself|his)\b/.test(f) ? sl[0] : sl[1]; }
   // A form in English, the person with the verb: "wir braten" → "we fry / roast", "er hat gebraten" → "he / she / it fried"
   // (lazygram.js enSay). '' when it cannot be built surely (the meaning is shown instead).
@@ -6567,7 +6568,7 @@
     const gapped = $('prompt').textContent, who = it.verb ? vWho(it.verb.id, it.verb.i) : VSLOTS[0][1];   // [en-tenses] vWho
     if (whoEn && gapped.indexOf(who) === 0 && who.indexOf('(') < 0) {   // ("sie (they)" says it already)   // the person in English, small, right under it (ruby: no room taken on the line): er / sie / es over "he / she / it"
       $('prompt').textContent = '';
-      const r = el('ruby', 'vwho', who), g = el('rt', '', T(whoEn));
+      const r = el('ruby', 'vwho', who), g = el('rt', '', T(it.verb && who !== VSLOTS[it.verb.i][1] ? whoEn.split(' / ')[0] : whoEn));   // [en-tenses] "he washes himself": er, not er / sie / es
       g.dir = 'ltr';
       r.appendChild(g);
       $('prompt').appendChild(r);
@@ -6579,13 +6580,13 @@
     $('prompt').title = '';
     goLabel('check');
     $('keyTab').hidden = true;
-    const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
+    const what = '(' + it.base + ') · ' + vAsk(it.kind);   // [en-tenses] vAsk
     if (it.verb && !voiceOn()) {   // a tense form: what to type, plainly; its first form also says how the part is done
       const who = vWho(it.verb.id, it.verb.i);   // [en-tenses]
-      setSub(T('Type the {t} form for {p}', { t: T(GRAM_ASK[it.kind]), p: who }) + (practice ? T(' · from memory') : ''));
+      setSub(T('Type the {t} form for {p}', { t: T(vAsk(it.kind)), p: who }) + (practice ? T(' · from memory') : ''));
       $('sub').className = 'sub';
       if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {
-        $('sub').appendChild(el('span', 'vcoach', T('{n} forms · get each one right once and the {t} of {v} is done.', { n: data.vcoach[it.part], t: T(GRAM_ASK[it.kind]), v: it.base })));
+        $('sub').appendChild(el('span', 'vcoach', T('{n} forms · get each one right once and the {t} of {v} is done.', { n: data.vcoach[it.part], t: T(vAsk(it.kind)), v: it.base })));
         delete data.vcoach[it.part];
       }
       nudge(true);
@@ -6712,7 +6713,7 @@
     if (it.verb) $('correctRow').textContent = '';   // a tense form: the answer stands in the sentence above
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
+    notes.appendChild(el('div', '', '(' + it.base + ') · ' + (ENG ? T(vAsk(it.kind)) : GRAM_ASK[it.kind])));   // [en-tenses] English: the tense by its name
     if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + verdictFull, [verbNote]);
     else notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
       right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
