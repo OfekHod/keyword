@@ -31,7 +31,7 @@
   const ART_SP = new RegExp('^(' + ARTX + ') '), ART_ONLY = new RegExp('^(' + ARTX + ')$', 'i'), ART_LEAD = new RegExp('^(' + ARTX + ')\\s+', 'i'), ART_SPLIT = new RegExp('^(' + ARTX + ')\\s+(.+)$');
   const AUDIO_DIR = window.AUDIO_DIR || 'audio/', AUDIO_EN_DIR = window.AUDIO_EN_DIR || 'audio-en/';
   const LNAME = CO.name || 'German', MNAME = { de: 'German', he: 'Hebrew' }[ML] || 'English';   // the language learned, and the one of the meanings
-  const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
+  const ONE = FL !== 'de';   // a course with one list (no class words); its sentences, grammar and levels: features.js
   // What this course has (features.js: the one table of who has what)
   function has(feature) { return !window.KW_FEATURES || window.KW_FEATURES.has(CO.id || 'de', feature); }
   // [levels] the A1 / A2 modes (F4): German, and each course features.js gives levels (Hebrew: he-levels.js); the class mode only with class words
@@ -919,7 +919,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); }
+  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -1191,17 +1191,13 @@
     const flagged = {};
     (data.sent.flagged || []).forEach(function (x) { flagged[x] = true; });
     const known = function (ids) { return ids.filter(function (id) { return !data.ignored[id]; }); };
-    // sentences: the German course only (the English course orders its own); heard ones only with a voice
+    // sentences: the courses features.js gives them (German, Hebrew, both English courses: course.js SENTENCES); not in voice mode
     const sentences = [];
     if (has('sentences') && !voiceOn()) SENTENCES.forEach(function (t) {
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
       sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t), hear: !HEN || t[2].filter(function (id) { return HEN.right(byId[id], t[0]); }).length >= 2 });   // [en-hear] English: 2 words heard in it
     });
-    // [hear-he] the Hebrew course: its sentences for the hearing card only (hearOnly: never in a sentence round, ladder.js)
-    if (FL === 'he' && !voiceOn()) HEAR_SENT.forEach(function (t) {
-      if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
-      sentences.push({ key: t[0], ids: known(t[2]), hearOnly: true });
-    });
+    // [he-sent] the Hebrew course's sentences (he-sentences.js) come through SENTENCES above: sentence rounds and hearing cards alike
     // the beginner's sentences heard again: those of a step done (by ear only)
     if (sentHear() && !voiceOn()) STARTER.concat(WARM).forEach(function (x) {
       if (!x.listen || !x.sents || !data.groupDone['words:' + x.id]) return;
@@ -1953,10 +1949,9 @@
   // miss changes nothing. Sentences are spoken by the device's own voice.
 
   const SENTENCES = window.SENTENCES || [];
-  // [hear-he] The hearing card's sentences ([text, English, [word ids]]): the German course's bank, or the Hebrew course's own
-  // (he-sentences.js, recorded as audio-sent/he-<sentKey>.mp3), which serves the hearing card only. Other courses: none yet.
-  // [hear-he] [en-hear] the hearing card's sentences: Hebrew its own bank; German and the English courses their SENTENCES (course.js)
-  const HEAR_SENT = FL === 'he' ? (window.SENTENCES_HE || []) : has('hearing') ? SENTENCES : [];
+  // [hear-he] [en-hear] [he-sent] The hearing card's sentences ([text, English, [word ids]]): the course's SENTENCES (course.js),
+  // which serve its sentence rounds too. Hebrew: its own bank (he-sentences.js, recorded as audio-sent/he-<sentKey>.mp3).
+  const HEAR_SENT = has('hearing') ? SENTENCES : [];
   const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak', order: 'order' };
 
   const ORDER_MAX = 8;   // a sentence of 9 words or more cannot be ordered: it waits until its words are mastered, then comes typed (read first)
@@ -2295,6 +2290,7 @@
   }
   function ordClip(de, words) {
     oc = null;
+    if (HE) return;   // [he-sent] no word times for the Hebrew recordings (audio-sent/he-*.json): the words one by one, the whole sentence from its recording
     if (data.muted || !window.fetch || !window.URL || !URL.createObjectURL) return;
     const o = oc = { cur: current, de: de, words: words, w: null, src: '', ready: false, fail: false, off: false, n: 0, said: 0, stop: -1, run: null, whole: false, want: false, late: 0 };
     const base = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(de);
@@ -2418,6 +2414,7 @@
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
     $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
+    if (HE) $('prompt').dir = 'auto';   // [he-sent] a Hebrew sentence reads from the right (its full stop on the left); setCard clears it
     $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
     $('prompt').title = kind === 'listen' ? 'Play it again' : '';
     goLabel('check');
@@ -2868,11 +2865,19 @@
     return share === 1 && left.length <= 1 ? 'correct' : share >= 0.75 && left.length <= 2 ? 'almost' : 'wrong';
   }
   window.kwGradeMeaning = gradeMeaning;   // for tests
+  // [he-sent] the course's Hebrew spellings ({ folded: word id }): a slip that makes another course word is a wrong word
+  let heLexMap = null;
+  function heLex() {
+    if (heLexMap) return heLexMap;
+    heLexMap = {};
+    BASE.forEach(function (w) { HEB.spellings(w).forEach(function (s) { const k = HEB.fold(s); if (k && !heLexMap[k]) heLexMap[k] = w.id; }); });
+    return heLexMap;
+  }
   function gradeSentence(c, texts) {
     const toGerman = c.kind === 'write' || c.kind === 'speak', rank = { correct: 2, almost: 1, wrong: 0 };
     let best = 'wrong', said = texts[0] || '';
     texts.forEach(function (x) {
-      const g = toGerman ? gradeGerman(c.de, x, c.kind === 'speak') : ML === 'en' ? gradeEnglish(c.en, x) : gradeMeaning(c.en, x);   // [en-hear] German or Hebrew meanings
+      const g = toGerman ? (HE ? HEB.gradeSentence(c.de, x, heLex()) : gradeGerman(c.de, x, c.kind === 'speak')) : ML === 'en' ? gradeEnglish(c.en, x) : gradeMeaning(c.en, x);   // [en-hear] German or Hebrew meanings; [he-sent] a Hebrew sentence typed: hebrew.js
       if (rank[g] > rank[best]) { best = g; said = x; }
     });
     return { grade: best, said: said };
@@ -2896,6 +2901,7 @@
     sentTab(c.de);
     $('prompt').classList.add('sentence');
     $('prompt').textContent = c.de;
+    if (HE) $('prompt').dir = 'auto';   // [he-sent]
     setSub(c.en);
     $('sub').className = 'sub gold';
     if (right) chime(); else buzz();
@@ -2907,9 +2913,11 @@
     const row = $('typedRow');
     row.hidden = false;
     row.textContent = '';
-    row.appendChild(el('span', empty ? 'none' : '', empty ? T('no answer') : r.said));
+    const said = row.appendChild(el('span', empty ? 'none' : '', empty ? T('no answer') : r.said));
+    if (HE) said.dir = 'auto';   // [he-sent] typed Hebrew reads from the right
     row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = toGerman ? c.de : c.en;
+    if (HE && toGerman) $('correctRow').dir = 'rtl';   // [he-sent] setCard clears it
     $('correctRow').classList.remove('plain', 'one');
     const notes = $('notes');
     notes.textContent = '';
@@ -4092,6 +4100,8 @@
       const t = lo(it.text).replace(/[.,!?;:]+$/, ''), stem = t.replace(/(em|en|er|es|e|n|s)$/, '');
       if (stem.length >= 3) ['er', '', 'e', 'en'].some(function (x) { const k = stem + x; if (k !== t && Object.prototype.hasOwnProperty.call(ordAll.map, k)) { id = ordAll.map[k]; return true; } return false; });
     }
+    // [he-sent] a Hebrew word with a letter or two in front (ה ו ב ל מ ש כ): הילד → ילד, ובבית → בית
+    for (let k = 1; !id && FL === 'he' && k <= 2 && /^[הובלמשכ]$/.test(it.text.charAt(k - 1)) && it.text.length - k >= 2; k++) id = E.tokenWord(it.text.slice(k), cands, ordAll.map, lo);
     const w = id && byId[id];
     if (!w || !w.en || !w.en.length) return (it.mean = null);
     const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(Boolean);

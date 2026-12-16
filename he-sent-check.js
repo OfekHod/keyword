@@ -1,4 +1,4 @@
-// Checks the Hebrew sentence bank (he-sentences.js), the sentences of the Hebrew course's hearing cards.
+// Checks the Hebrew sentence bank (he-sentences.js), the sentences of the Hebrew course's sentence rounds and hearing cards.
 // Run with: node he-sent-check.js            (errors fail; the untagged-word notes are printed, they do not fail)
 //           node he-sent-check.js --jsonl FILE   (a writer's working file: one {"he","en","w"} object per line)
 //           node he-sent-check.js --notes        (also list every untagged-word note)

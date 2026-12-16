@@ -1,6 +1,8 @@
-// KeyWord, Hebrew course: the sentences of its hearing card (ladder.js hearCard, app.js hearFor). A sentence's recording
-// plays (audio-sent/he-<sentKey of the text>.mp3, edge-tts he-IL-HilaNeural); the player taps the words heard among
-// sound-alikes. A sentence comes once every word tagged in it is in play. These serve the hearing card only.
+// KeyWord, Hebrew course: its sentences (course.js puts them in SENTENCES). They serve the sentence rounds (ladder.js roundOf:
+// put in order heard and seen, read, listen, write; app.js showSentence, showOrder, hebrew.js gradeSentence) and the hearing
+// card (ladder.js hearCard, app.js hearFor). A sentence's recording plays (audio-sent/he-<sentKey of the text>.mp3, edge-tts
+// he-IL-HilaNeural); on a hearing card the player taps the words heard among sound-alikes. A sentence comes once every word
+// tagged in it is in play (a sentence round: once they are far enough on the ladder for its form).
 // One line per sentence:  [Hebrew (everyday spelling, no nikud), English, [ids of he-words.js]]
 // Every course word in the sentence is tagged by its id in whatever form it takes (אוכלת: לאכול, ילדים: ילד, הגדולה: גדול).
 // Besides course words a sentence uses only the helpers listed in he-sent-check.js (the prefixes ה ו ב ל מ ש כ, the object

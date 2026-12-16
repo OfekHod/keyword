@@ -1383,7 +1383,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [/has\(course\.id, 'levels'\)\)\) hide\(\$\('toggleClassMode'\)/.test(cs), /const LEVELS = has\('levels'\), CLASSW = has\('classWords'\)/.test(app), /const MODES = CLASSW \? \['a1', 'a2', 'class'\] : \['a1', 'a2'\]/.test(app)], [true, true, true]);
 })();
 
-// ---- the Hebrew course's hearing card: its own sentence bank (he-sentences.js), recorded, for the hearing card only
+// ---- the Hebrew course's hearing card: its own sentence bank (he-sentences.js), recorded; [he-sent] its sentence rounds too
 (function () {
   const fs = require('fs'), L = require('./ladder.js'), HW = require('./he-words.js'), HS = require('./he-sentences.js');
   const r = require('./he-sent-check.js').check(HS, HW);
@@ -1392,19 +1392,62 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
   const missing = HS.filter(function (x) { const f = 'audio-sent/he-' + key(x[0]) + '.mp3'; return !fs.existsSync(f) || fs.statSync(f).size < 2000; }).map(function (x) { return x[0]; });
   check('hear he: every sentence is recorded (audio-sent/he-<key>.mp3)', missing.slice(0, 5), []);
-  // a beginner who met some of the first words gets hearing cards in the P slot, and no sentence round from them
+  // a beginner who met some of the first words gets hearing cards in the P slot
   let sd = 11;
   const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  const S = L.newState({ beats: { struggling: 'PSPSPSPSPS', normal: 'PSPSPSPSPS', strong: 'PSPSPSPSPS' }, lagoonEvery: 0, picGap: 3 });
+  const S = L.newState({ beats: { struggling: 'PPPPPPPPPP', normal: 'PPPPPPPPPP', strong: 'PPPPPPPPPP' }, lagoonEvery: 0, picGap: 3 });   // [he-sent] P only: the S slot has sentence rounds now
   const ids = {};
   HS.slice(0, 40).forEach(function (x) { x[2].forEach(function (id) { ids[id] = true; }); });
   L.meet(S, Object.keys(ids).map(function (id) { return { id: id }; }), 'test');
   const course = { words: HW.map(function (w) { return { id: w.id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, scenes: [],
-    sentences: HS.map(function (x) { return { key: x[0], ids: x[2], hearOnly: true }; }) };
+    sentences: HS.map(function (x) { return { key: x[0], ids: x[2] }; }) };
   const types = {}, heard = {};
   for (let i = 0; i < 12; i++) { const c = L.next(S, course, rng); types[c.type] = (types[c.type] || 0) + 1; if (c.type === 'hear') heard[c.key] = true; L.answer(S, c, 'right'); }
   check('hear he: the P slot gives Hebrew hearing cards, all different', [types.hear >= 5, Object.keys(heard).length === types.hear], [true, true]);
-  check('hear he: no sentence round is made of them (hearOnly)', !!types.sentence, false);
+})();
+
+// ---- [he-sent] the Hebrew course's sentence rounds: its sentences (he-sentences.js) in every form, a typed Hebrew sentence graded
+(function () {
+  const fs = require('fs'), L = require('./ladder.js'), F = require('./features.js'), HB = require('./hebrew.js'), HS = require('./he-sentences.js');
+  check('he sent: features.js gives the Hebrew course sentence rounds; no full course lacks a feature', [F.has('he', 'sentences'), F.has('he', 'hearing'), F.gaps()], [true, true, []]);
+  const cs = fs.readFileSync('course.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8'), lad = fs.readFileSync('ladder.js', 'utf8');
+  check('he sent: course.js makes SENTENCES_HE the Hebrew course\'s SENTENCES; no sentence is for the hearing card only',
+    [/root\.SENTENCES = course\.id === 'he' && root\.SENTENCES_HE \|\| \[\]/.test(cs), /hearOnly/.test(app + lad), /HEB\.gradeSentence\(c\.de, x, heLex\(\)\)/.test(app)], [true, false, true]);
+  // every form: the sentences' words all friends, the sentences' records at each step
+  let sd = 5;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const S = L.newState({ beats: { struggling: 'S', normal: 'S', strong: 'S' }, lagoonEvery: 0 });
+  const some = HS.slice(0, 60), ids = {};
+  some.forEach(function (x) { x[2].forEach(function (id) { ids[id] = true; }); });
+  Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 6, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+  some.forEach(function (x, i) { S.sents[x[0]] = { step: i % 5, due: 0, n: 1 }; });
+  const course = { words: Object.keys(ids).map(function (id) { return { id: id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, scenes: [],
+    sentences: some.map(function (x) { return { key: x[0], ids: x[2] }; }) };
+  const forms = {};
+  for (let i = 0; i < 60; i++) { const c = L.next(S, course, rng); if (c && c.type === 'sentence') forms[c.form] = true; if (c) L.answer(S, c, 'almost'); }
+  check('he sent: the Hebrew sentences come in every form (order heard and seen, read, listen, write)', Object.keys(forms).sort(), ['listen', 'orderHeard', 'orderSeen', 'read', 'write']);
+  // a Hebrew sentence typed (the write form): nikud, punctuation and final letters aside; a slip close enough; a wrong word wrong
+  const g = function (t, y) { return HB.gradeSentence(t, y); };
+  check('he sent: a typed Hebrew sentence: right with or without punctuation and nikud, final letters either way',
+    [g('יש לי אחות אחת.', 'יש לי אחות אחת'), g('יש לי אחות אחת.', 'יֵשׁ לִי אָחוֹת אַחַת!'), g('אני רואה את הים מהחלון.', 'אני רואה את הימ מהחלונ'), g('שלום, מה שלומך?', 'שלומ מה שלומכ'), g('אני רואה את הים מהחלון.', 'אני  רואה את־הים מהחלון')],
+    ['correct', 'correct', 'correct', 'correct', 'correct']);
+  check('he sent: small slips are close enough (a letter in a long word, full or short spelling, the article, words run together)',
+    [g('אני רואה את הים מהחלון.', 'אני רוה את הים מהחלון'), g('השולחן גדול.', 'השלחן גדול'), g('אני רואה את הים מהחלון.', 'אני רואה את ים מהחלון'), g('יש לי אחות אחת.', 'ישלי אחות אחת'), g('אני רואה את הים מהחלון.', 'אני רואה הים מהחלון')],
+    ['almost', 'almost', 'almost', 'almost', 'almost']);
+  check('he sent: a wrong word, a word missing or added, "not" added, another order, Latin letters: wrong',
+    [g('יש לי אחות אחת.', 'יש לו אחות אחת'), g('אני רואה את הים מהחלון.', 'אני רואה את הספר מהחלון'), g('יש לי אחות אחת.', 'יש לי אחות'), g('יש לי אחות אחת.', 'אין לי אחות אחת'),
+      g('הוא בבית.', 'היא בבית'), g('אני רואה את הים מהחלון.', 'מהחלון אני רואה את הים'), g('יש לי אחות אחת.', 'yesh li achot achat'), g('יש לי אחות אחת.', '')],
+    ['wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong']);
+  // [he-sent review] a slip that makes another course word is wrong; a ו or י at a word's end is no spelling variant; sound-alike letters and stray marks
+  const HW = require('./he-words.js'), lex = {};
+  HW.forEach(function (w) { HB.spellings(w).forEach(function (s) { const k = HB.fold(s); if (!lex[k]) lex[k] = w.id; }); });
+  const gl = function (t, y) { return HB.gradeSentence(t, y, lex); };
+  check('he sent: another course word by a slip (girl/boy, sister/one, house/daughter), a ו or י added at the end (my father): wrong',
+    [gl('הילדה גדולה.', 'הילד גדולה'), gl('יש לי אחות אחת.', 'יש לי אחת אחת'), gl('הבית גדול.', 'הבת גדול'), gl('יש לי אב.', 'יש לי אבי')], ['wrong', 'wrong', 'wrong', 'wrong']);
+  check('he sent: a sound-alike letter, an agreement ending, direction marks and stray punctuation: right or close',
+    [gl('יש שמש.', 'יס שמש'), gl('הילדה גדולה.', 'הילדה גדול'), gl('יש לי אחות אחת.', '\u200Fיש לי אחות אחת\u200F'), gl('יש לי אחות אחת.', 'יש – לי אחות (אחת)…')], ['almost', 'almost', 'correct', 'correct']);
+  check('he sent: one slip in three words: two in five are too many, two in six are not',
+    [g('אני רואה את הים מהחלון.', 'אני רוה הים מהחלון'), g('אני רואה את הים מהחלון שלי.', 'אני רוה את ים מהחלון שלי')], ['wrong', 'almost']);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');
