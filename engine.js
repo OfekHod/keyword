@@ -61,6 +61,7 @@
     valveRight: 40,            // right answers after which new words come although the momentum is short (0 = never)
     quickNext: 0.5,            // seconds a plain right answer stays before the next card comes by itself
     familiarAt: 0.25,          // ladder of a card: a "stranger" below this confidence, then a "familiar face"
+    tilesBelow: 0.12,          // a German card weaker still: the word part tiles card instead of typing (0 = never)
     friendAt: 0.5,             // a "friend" from here on (its meaning), until the word is mastered (a "close friend")
     oldFriendDays: 7,
     rustyBoost: 1.7,           // a word that was mastered once comes back faster: its gain times this          // a mastered word whose half-life has grown to this many days is an "old friend"
@@ -255,6 +256,22 @@
     const side = store[key] === 'start' ? 'end' : 'start';
     store[key] = side;
     return side;
+  }
+  // The help a weak card gets, by its confidence v: 'tiles' (below tilesBelow: the word built from its parts or letters,
+  // German cards only), 'half' (below familiarAt: half the word written) or '' (typed unhelped).
+  // tiles: false when the tiles card cannot come (the meaning side, a group round ...): the half word instead.
+  function helpStage(v, params, tiles) {
+    if (tiles !== false && params.tilesBelow > 0 && v < Math.min(params.tilesBelow, params.familiarAt)) return 'tiles';
+    return v < params.familiarAt ? 'half' : '';
+  }
+  // How the tiles card of a weak word is booked (answer's grade and boost): it is a helped answer, like the half word.
+  // Built clean: a hinted right answer (an "almost" that earns hintFactor of the gain); one or two slips: a hinted
+  // "almost" (hintFactor of an almost); three slips or skipped: wrong.
+  function tilesBooking(tilesGrade, params) {
+    const hf = Math.max(0, params.hintFactor), af = params.almostFactor;
+    if (tilesGrade === 'correct') return { grade: 'almost', boost: Math.max(1e-6, af > 0 ? hf / af : hf) };
+    if (tilesGrade === 'almost') return { grade: 'almost', boost: Math.max(1e-6, hf) };
+    return { grade: 'wrong', boost: 1 };
   }
 
   // Grades one typed answer. dir is the direction of the question.
@@ -1582,7 +1599,7 @@
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     againRun: againRun, againNext: againNext, againAnswered: againAnswered, againShare: againShare, againOver: againOver, barShow: barShow,
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
-    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide,
+    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide, helpStage: helpStage, tilesBooking: tilesBooking,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
     isFriend: isFriend, knownAtSight: knownAtSight, fastLimit: fastLimit, fastFor: fastFor, adventureWords: adventureWords, adopt: adopt, refresh: refresh, waveInfo: waveInfo,
