@@ -147,7 +147,8 @@
     // the game's voice: one line at a time; a line cut off by a newer one resolves 'stop'
     function talk(s, text) {
       const me = ++s.talk;
-      return Promise.resolve(L.say(text)).then(function (v) { return me === s.talk && alive(s) ? v : 'stop'; }, function () { return 'stop'; });
+      const cap = new Promise(function (res) { setTimeout(function () { res(false); }, Math.min(9000, 1500 + 90 * String(text).length)); });   // a voice that never ends: go on anyway
+      return Promise.race([Promise.resolve(L.say(text)), cap]).then(function (v) { return me === s.talk && alive(s) ? v : 'stop'; }, function () { return 'stop'; });
     }
 
     function showCase() {
@@ -169,7 +170,7 @@
         b.innerHTML = SUS.draw(p, i + 1);
         b.appendChild(el('span', 'lu-num', String(i + 1)));
         b.setAttribute('aria-label', T('Number {n}', { n: i + 1 }));
-        b.addEventListener('pointerdown', function () { if (s.ready && !s.done && s.wrong.indexOf(i) < 0) b.classList.add('lu-down'); });
+        b.addEventListener('pointerdown', function () { if (s.heard && !s.done && s.wrong.indexOf(i) < 0) b.classList.add('lu-down'); });
         ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('lu-down'); }); });
         b.addEventListener('click', function () { tap(s, i); });
         wall.appendChild(b);
@@ -203,16 +204,24 @@
           return later(v === false ? 1000 : 320).then(function () { listen(j + 1); });
         });
       };
+      s.listen = listen;
+      s.open = function () { s.ready = true; s.heard = k; wrap.classList.add('lu-on'); s.lines.forEach(function (x) { x.classList.add('lu-on'); x.classList.remove('lu-now'); }); sub(s, T('Who did it? Tap them.'), T('Tap a line for its English.'), 'go'); };
       later(n * 70 + 380).then(function () { listen(0); });
     }
     function again(s, j) {   // a line heard again at once
       if (L.hush) L.hush();
       s.lines.forEach(function (x) { x.classList.remove('lu-now'); });
       s.lines[j].classList.add('lu-now');
-      talk(s, s.cs.clues[j].text).then(function () { s.lines[j].classList.remove('lu-now'); });
+      const cut = !s.ready && !s.done ? s.heard - 1 : -1;   // the clue being said when the line was tapped
+      talk(s, s.cs.clues[j].text).then(function (v) {
+        s.lines[j].classList.remove('lu-now');
+        if (v === 'stop' || !alive(s) || s.ready || s.done) return;
+        s.listen(j === cut ? cut + 1 : cut);   // then the witness goes on: the cut clue again, and the rest
+      });
     }
     function tap(s, i) {
-      if (!alive(s) || !s.ready || s.done || s.wrong.indexOf(i) >= 0) return;
+      if (!alive(s) || !s.heard || s.done || s.wrong.indexOf(i) >= 0) return;
+      if (!s.ready) s.open();   // picked before the witness was done: every clue shown now
       const b = s.btns[i], cs = s.cs;
       b.classList.remove('lu-down');
       if (i === cs.ans) { caught(s, i); return; }
@@ -306,8 +315,8 @@
     window.addEventListener('keydown', keys, true);
     showCase();
     // for tests: the case on now, and an arrest by number
-    host.lineupState = function () { return st ? { step: run.step, ans: st.cs.ans, n: st.btns.length, ready: st.ready, done: st.done, wrong: run.wrong, score: run.score } : null; };
-    host.lineupTap = function (i) { if (st) { st.ready = true; tap(st, i); } };
+    host.lineupState = function () { return st ? { step: run.step, ans: st.cs.ans, n: st.btns.length, ready: st.ready, heard: st.heard, done: st.done, wrong: run.wrong, score: run.score } : null; };
+    host.lineupTap = function (i) { if (st) tap(st, i); };
   }
 
   (window.KW_GAMES = window.KW_GAMES || {}).lineup = {

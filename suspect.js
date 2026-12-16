@@ -444,7 +444,7 @@
       const tag = el('span', 'sus-num', String(i + 1));
       b.appendChild(tag);
       b.setAttribute('aria-label', T('Number {n}', { n: i + 1 }));
-      b.addEventListener('pointerdown', function () { if (st.ready && !st.done && st.wrong.indexOf(i) < 0) b.classList.add('down'); });
+      b.addEventListener('pointerdown', function () { if (st.heard && !st.done && st.wrong.indexOf(i) < 0) b.classList.add('down'); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { b.classList.remove('down'); }); });
       b.addEventListener('click', function (e) { e.stopPropagation(); tap(i); });
       wall.appendChild(b);
@@ -457,8 +457,8 @@
       tx.dir = rtl ? 'rtl' : 'ltr'; tx.lang = cs.lang;
       mn.dir = mrtl ? 'rtl' : 'ltr'; mn.lang = cs.mean;
       li.appendChild(sp); li.appendChild(tx); li.appendChild(mn);
-      sp.addEventListener('click', function (e) { e.stopPropagation(); if (st.ready || st.done) again(j); });
-      li.addEventListener('click', function (e) { e.stopPropagation(); if (!(st.ready || st.done)) return; st.peek[j] = true; paint(); again(j); });   // a line tapped: said again, with its English (a help)
+      sp.addEventListener('click', function (e) { e.stopPropagation(); if (j < st.heard) again(j); });
+      li.addEventListener('click', function (e) { e.stopPropagation(); if (j >= st.heard) return; st.peek[j] = true; paint(); again(j); });   // a line tapped: said again, with its English (a help)
       list.appendChild(li);
       return { li: li, tx: tx, mn: mn };
     });
@@ -480,7 +480,8 @@
     // The clues, one after another through the game's voice: each waits for the one before to end
     function talk(text) {
       const me = ++st.talk;
-      return Promise.resolve(host.say(text)).then(function (v) { return me === st.talk && host.alive() ? v : 'stop'; }, function () { return 'stop'; });
+      const cap = new Promise(function (res) { setTimeout(function () { res(false); }, Math.min(9000, 1500 + 90 * String(text).length)); });   // a voice that never ends: go on anyway
+      return Promise.race([Promise.resolve(host.say(text)), cap]).then(function (v) { return me === st.talk && host.alive() ? v : 'stop'; }, function () { return 'stop'; });
     }
     function listen(j) {
       if (!host.alive() || st.done) return;
@@ -504,10 +505,16 @@
       host.hush();
       lines.forEach(function (x) { x.li.classList.remove('now'); });
       lines[j].li.classList.add('now');
-      talk(cs.clues[j].text).then(function () { lines[j].li.classList.remove('now'); });
+      const cut = !st.ready && !st.done ? st.heard - 1 : -1;   // the clue being said when the line was tapped
+      talk(cs.clues[j].text).then(function (v) {
+        lines[j].li.classList.remove('now');
+        if (v === 'stop' || !host.alive() || st.ready || st.done) return;
+        listen(j === cut ? cut + 1 : cut);   // then the witness goes on: the cut clue again, and the rest
+      });
     }
     function tap(i) {
-      if (!st.ready || st.done || st.wrong.indexOf(i) >= 0 || !host.alive()) return;
+      if (!st.heard || st.done || st.wrong.indexOf(i) >= 0 || !host.alive()) return;
+      if (!st.ready) { st.heard = k; paint(); lines.forEach(function (x) { x.li.classList.remove('now'); }); ready(); }   // picked before the witness was done: every clue shown now
       const b = btns[i];
       b.classList.remove('down');
       if (i === cs.ans) { win(i); return; }
