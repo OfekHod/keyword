@@ -108,6 +108,7 @@
     // groups, tenses, matching
     'Verb tenses': 'Zeitformen', 'Word group': 'Wortgruppe', '{s} · {p} known': '{s} · {p} gekonnt', '{n} words': '{n} Wörter', ' · {n} sentences': ' · {n} Sätze',
     'Present': 'Gegenwart', 'Past': 'Vergangenheit', 'Future': 'Zukunft', 'present': 'Gegenwart', 'past': 'Vergangenheit', 'future': 'Zukunft',
+    'Present perfect': 'Present Perfect', 'present perfect': 'Present Perfect', 'perfect': 'Present Perfect', 'Present simple': 'Simple Present', 'Past simple': 'Simple Past',   // [en-tenses] the English tenses, as German schools name them
     'Practice present': 'Gegenwart üben', 'Practice past': 'Vergangenheit üben', 'Practice future': 'Zukunft üben', 'Practice this group': 'Diese Gruppe üben',
     'who says it?': 'wer sagt es?', 'which tense?': 'welche Zeit?', 'Part {a} of 3 · {t} · {n} forms': 'Teil {a} von 3 · {t} · {n} Formen',
     'All in place!': 'Alles am Platz!', 'Done, with one slip.': 'Geschafft, mit einem Fehler.', '{n} slips · again soon.': '{n} Fehler · bald nochmal.', '{n} slips · back next time.': '{n} Fehler · nächstes Mal wieder.',

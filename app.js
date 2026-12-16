@@ -2202,7 +2202,7 @@
   // A form of a verb (a tense card) has its own recording, per course; without one the device's voice reads it.
   function formSay(it) {
     if (!it.verb) return sentDe(it.de);
-    return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
+    return playUrl('audio-verb/' + FLC + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
   // Words placed in a sentence are said as they come. A sentence with a recording and its words' times plays that recording
@@ -2910,7 +2910,7 @@
 
   const GRAMMAR = window.GRAMMAR || [];
   const GRAM_KINDS = ['present', 'past', 'future', 'plural'];
-  const GRAM_ASK = { present: 'present tense', past: 'past tense', future: 'future tense', plural: 'plural' };
+  const GRAM_ASK = { present: 'present tense', past: 'past tense', future: 'future tense', perfect: 'present perfect', plural: 'plural' };   // perfect: the English courses (en-verbs.js)
   let gramBySent = null;
 
   // An item cut from the sentence bank carries only its German text: the
@@ -3649,6 +3649,8 @@
   // The forms of a verb's tenses, per course: [who is typed with it, who is shown, the tense].
   // Hebrew: the present (he, she, they m., they f.), the past and the future of I, you, he, we (12 forms).
   // German and Spanish: the present for every person, the past and the future of I, you, he, we (14 forms).
+  // [en-tenses] an English course: the persons glossed in the player's language
+  const ENG = FLC !== 'en' ? null : MHE ? { I: 'אני', you: 'אתה / את', he: 'הוא / היא', we: 'אנחנו', they: 'הם / הן' } : { I: 'ich', you: 'du', he: 'er / sie / es', we: 'wir', they: 'sie (Plural)' };
   const VSLOTS = HE ? [['הוא', 'הוא', 'present'], ['היא', 'היא', 'present'], ['הם', 'הם', 'present'], ['הן', 'הן', 'present'],
       ['אני', 'אני', 'past'], ['אתה', 'אתה', 'past'], ['את', 'את', 'past'], ['הוא', 'הוא', 'past'], ['היא', 'היא', 'past'], ['אנחנו', 'אנחנו', 'past'],
       ['אני', 'אני', 'future'], ['אתה', 'אתה', 'future'], ['את', 'את', 'future'], ['הוא', 'הוא', 'future'], ['היא', 'היא', 'future'], ['אנחנו', 'אנחנו', 'future']]
@@ -3664,6 +3666,11 @@
     : ES ? [['yo', 'yo', 'present'], ['tú', 'tú', 'present'], ['él', 'él / ella', 'present'], ['nosotros', 'nosotros', 'present'], ['vosotros', 'vosotros', 'present'], ['ellos', 'ellos / ellas', 'present'],
       ['yo', 'yo', 'past'], ['tú', 'tú', 'past'], ['él', 'él / ella', 'past'], ['nosotros', 'nosotros', 'past'],
       ['yo', 'yo', 'future'], ['tú', 'tú', 'future'], ['él', 'él / ella', 'future'], ['nosotros', 'nosotros', 'future']]
+    // [en-tenses] the English courses (en-verbs.js): present I, you, he, we, they; past simple and present perfect of I, you, he, we.
+    // The fourth place: the person in the player's own language, under it (German for en, Hebrew for eh).
+    : ENG ? [['I', 'I', 'present', ENG.I], ['you', 'you', 'present', ENG.you], ['he', 'he / she / it', 'present', ENG.he], ['we', 'we', 'present', ENG.we], ['they', 'they', 'present', ENG.they],
+      ['I', 'I', 'past', ENG.I], ['you', 'you', 'past', ENG.you], ['he', 'he / she / it', 'past', ENG.he], ['we', 'we', 'past', ENG.we],
+      ['I', 'I', 'perfect', ENG.I], ['you', 'you', 'perfect', ENG.you], ['he', 'he / she / it', 'perfect', ENG.he], ['we', 'we', 'perfect', ENG.we]]
     : [['ich', 'ich', 'present'], ['du', 'du', 'present'], ['er', 'er / sie / es', 'present'], ['wir', 'wir', 'present'], ['ihr', 'ihr', 'present'], ['sie', 'sie (they)', 'present'],
       ['ich', 'ich', 'past'], ['du', 'du', 'past'], ['er', 'er / sie / es', 'past'], ['wir', 'wir', 'past'],
       ['ich', 'ich', 'future'], ['du', 'du', 'future'], ['er', 'er / sie / es', 'future'], ['wir', 'wir', 'future']];
@@ -3674,13 +3681,17 @@
     : RU ? { 'я': 'I', 'ты': 'you', 'он': 'he', 'она': 'she', 'мы': 'we', 'вы': 'you all', 'они': 'they' }
     : PL ? { ja: 'I', ty: 'you', on: 'he', ona: 'she', my: 'we', wy: 'you all', oni: 'they' }
     : { ich: 'I', du: 'you', er: 'he / she / it', wir: 'we', ihr: 'you all', sie: 'they' };
-  const VTENSES = ['present', 'past', 'future'], VNAMES = { present: 'Present', past: 'Past', future: 'Future' };
+  const VTENSES = ENG ? ['present', 'past', 'perfect'] : ['present', 'past', 'future'], VNAMES = ENG ? { present: 'Present simple', past: 'Past simple', perfect: 'Present perfect' } : { present: 'Present', past: 'Past', future: 'Future' };   // [en-tenses] English: its tenses by their names
+  // [en-tenses] the verb as the learner sees it (an English course keeps the German or Hebrew ids), and the person shown with
+  // a form: "he" alone when the form says himself or his ("he washes himself")
+  function vName(id) { return ENG && byId[id] ? byId[id].de : id; }
+  function vWho(id, i) { const sl = VSLOTS[i], f = ENG && verbForms(id) ? verbForms(id)[i] : ''; return f && /\b(himself|his)\b/.test(f) ? sl[0] : sl[1]; }
   // A form in English, the person with the verb: "wir braten" → "we fry / roast", "er hat gebraten" → "he / she / it fried"
   // (lazygram.js enSay). '' when it cannot be built surely (the meaning is shown instead).
   // short: one meaning only, and the first person of "he / she / it" ("he seeks"), for a small box
   function vEnglish(id, i, short) {
     const w = byId[id], sl = VSLOTS[i], LGX = window.KW_LAZYGRAM;
-    if (!w || !sl || !LGX || !LGX.enSay || MHE) return '';
+    if (!w || !sl || !LGX || !LGX.enSay || MHE || ENG) return '';   // [en-tenses] an English course: the form is English already
     const who = sl[3] || PRON_EN[sl[0]] || '';
     return LGX.enSay(meanings(w), short === 2 ? who.split(/\s*\/\s*/)[0] : who, sl[2], short ? 1 : 2) || '';
   }
@@ -3707,13 +3718,21 @@
     return out;
   }
   // Which round a slot belongs to: singular or plural where each side has two or more, else the first or second half of its tense.
-  const VPLURAL = { 'הם': 1, 'הן': 1, 'אנחנו': 1, nosotros: 1, vosotros: 1, ellos: 1, wir: 1, ihr: 1, sie: 1, 'εμείς': 1, 'εσείς': 1, 'αυτοί': 1, 'мы': 1, 'вы': 1, 'они': 1, my: 1, wy: 1, oni: 1 };
+  const VPLURAL = { 'הם': 1, 'הן': 1, 'אנחנו': 1, nosotros: 1, vosotros: 1, ellos: 1, wir: 1, ihr: 1, sie: 1, 'εμείς': 1, 'εσείς': 1, 'αυτοί': 1, 'мы': 1, 'вы': 1, 'они': 1, my: 1, wy: 1, oni: 1, we: 1, they: 1 };   // [en-tenses] we, they: English
   function vhalf(i) {
     const t = VSLOTS[i][2], same = [];
     VSLOTS.forEach(function (sl, j) { if (sl[2] === t) same.push(j); });
     const pl = same.filter(function (j) { return VPLURAL[VSLOTS[j][0]]; });
     if (pl.length >= 2 && same.length - pl.length >= 2) return VPLURAL[VSLOTS[i][0]] ? 1 : 0;
     return same.indexOf(i) < Math.ceil(same.length / 2) ? 0 : 1;
+  }
+  // [en-tenses] English: a "who says it?" board whose forms are all one ("worked" for every person, "can") has nothing
+  // to sort: left out (the forms are still written)
+  function vsameAll(id, k) {
+    if (!ENG || !/^people/.test(k)) return false;
+    const vp = vsplit(id), f = verbForms(vp.v), r = k.indexOf('.') >= 0 ? +k.split('.')[1] : -1;
+    const fs = f ? vslots(vp.p).filter(function (i) { return r < 0 || vhalf(i) === r; }).map(function (i) { return f[i]; }) : [];
+    return fs.length > 1 && fs.every(function (x) { return x === fs[0]; });
   }
   function vstepDone(st, k) { return !!(st.done[k] || st.done[k.split('.')[0]]); }   // a step done whole before the rounds also counts
   function vpartDone(vid, p) {
@@ -4095,7 +4114,7 @@
       });
       places = tenses.map(function (t) { return { key: t, name: T(VNAMES[t]), many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false, i: i }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: vWho(id, i), en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false, i: i }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
@@ -4339,7 +4358,7 @@
   function groupTarget() { return 1; }
   function verbItem(id, i) {
     const form = verbForms(id)[i], sl = VSLOTS[i];
-    return { de: sl[0] + ' ' + form, show: sl[1] + ' ' + form, base: id, kind: sl[2],
+    return { de: sl[0] + ' ' + form, show: vWho(id, i) + ' ' + form, base: vName(id), kind: sl[2],   // [en-tenses] vWho, vName
       gaps: form.split(' '), en: byId[id] ? meanings(byId[id]) : '', ids: [], verb: { id: id, i: i } };
   }
   // ---- tenses on the ladder: each verb form is a card of its own ("verb@i", ladder.js addTense), brought in when its part
@@ -4382,7 +4401,7 @@
   }
   // A part's warm-up (which tense? who says it?): one card of it; all done, its forms come on the ladder
   function tenseWarm(id) {
-    const st = vsortOf(id), step = vsteps(vsplit(id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[id + '|' + k]; })[0];
+    const st = vsortOf(id), step = vsteps(vsplit(id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[id + '|' + k] && !vsameAll(id, k); })[0];
     data.lad.tenseAt = data.lad.n;
     if (!step) { openPart(id); return false; }
     ladCard = { type: 'warm', id: vsplit(id).v, part: id };
@@ -4421,7 +4440,7 @@
       const vp = vsplit(id);
       if (!VERBS[vp.v] || !byId[vp.v] || vp.p > 2) return null;
       cards = vslots(vp.p).map(function (i) { return { i: i, v: tenseV(vp.v, i) }; });
-      title = 'Tenses of ' + vp.v;
+      title = 'Tenses of ' + vName(vp.v);   // [en-tenses]
       size = T('Part {a} of 3 · {t} · {n} forms', { a: vp.p + 1, t: T(VNAMES[VTENSES[vp.p]]), n: cards.length });
     } else {
       const g = groupById[id];
@@ -5874,7 +5893,7 @@
           afterFx(function () {
             if (host.closed) { res(false); return; }
             // a verb form with no recording of its own ("ella come", the English course's "he eats"): the online voice
-            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? playUrl('audio-verb/' + FL + '-' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? freeSay(text) : ok; }) : freeSay(text);
+            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? playUrl('audio-verb/' + FLC + '-' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? freeSay(text) : ok; }) : freeSay(text);
             Promise.race([p, wait(5000)]).then(res, function () { res(false); });
           });
         }).then(function (v) { s.done = true; return v; });
@@ -6156,7 +6175,7 @@
     line.appendChild(document.createTextNode(T(offer.kind === 'verb' ? ' to practice these tenses' : ' to practice the group')));
     box.appendChild(line);
     const meta = el('span', 'go-meta');
-    if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
+    if (offer.kind === 'verb') VTENSES.forEach(function (k) { meta.appendChild(chip(k)); });   // [en-tenses] the course's own three
     else {
       // three of the other words: their pictures, or the words themselves
       const others = offer.words.filter(function (id) { return id !== word.id; });
@@ -6541,11 +6560,11 @@
     current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: !!practice };
     setCard('is-sent');
     flag('de');
-    $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
+    $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + (ENG ? T(VNAMES[it.kind]) : it.kind) :   // [en-tenses] English: the tense by its name
       'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
     const whoEn = it.verb ? VSLOTS[it.verb.i][3] || PRON_EN[VSLOTS[it.verb.i][0]] || '' : '';
-    const gapped = $('prompt').textContent, who = VSLOTS[it.verb ? it.verb.i : 0][1];
+    const gapped = $('prompt').textContent, who = it.verb ? vWho(it.verb.id, it.verb.i) : VSLOTS[0][1];   // [en-tenses] vWho
     if (whoEn && gapped.indexOf(who) === 0 && who.indexOf('(') < 0) {   // ("sie (they)" says it already)   // the person in English, small, right under it (ruby: no room taken on the line): er / sie / es over "he / she / it"
       $('prompt').textContent = '';
       const r = el('ruby', 'vwho', who), g = el('rt', '', T(whoEn));
@@ -6562,7 +6581,7 @@
     $('keyTab').hidden = true;
     const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
     if (it.verb && !voiceOn()) {   // a tense form: what to type, plainly; its first form also says how the part is done
-      const who = VSLOTS[it.verb.i][1];
+      const who = vWho(it.verb.id, it.verb.i);   // [en-tenses]
       setSub(T('Type the {t} form for {p}', { t: T(GRAM_ASK[it.kind]), p: who }) + (practice ? T(' · from memory') : ''));
       $('sub').className = 'sub';
       if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {
@@ -6606,7 +6625,8 @@
       .replace(/[ךםןףץ]/g, function (c) { return 'כמנפצ'['ךםןףץ'.indexOf(c)]; }).replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean);
   }
   function gradeGrammar(it, text, spoken) {
-    const tok = ONE ? looseTokens : function (x) { return plainTokens(x, true); };
+    const tok0 = ONE ? looseTokens : function (x) { return plainTokens(x, true); };
+    const tok = !(ENG && it.verb && window.KW_EN_SPELL) ? tok0 : function (x) { return tok0(x).map(window.KW_EN_SPELL); };   // [en-tenses] British or American spelling
     const want = tok(it.gaps.join(' ')), got = tok(text), full = tok(it.de);
     if (!got.length) return false;
     if (got.join(' ') === want.join(' ') || got.join(' ') === full.join(' ')) return true;
@@ -6650,7 +6670,7 @@
       if (info && !groupOpenCards(info).length && !data.groupDone[info.key]) {   // its part done now
         data.groupDone[info.key] = true;
         const vp = vsplit(it.part);
-        partDone = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
+        partDone = VNAMES[VTENSES[vp.p]] + ' of ' + vName(vp.v) + ' done ✓';   // [en-tenses] vName
       }
       save();
     } else if (!practice) {   // a grammar round's gap sentence
@@ -6668,7 +6688,7 @@
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);   // the answer is on its line below, once
     const vEn = it.verb ? vEnglish(it.verb.id, it.verb.i) : '';
     if (it.verb) {   // a tense form: the answer in its place ("wir braten", in green; a wrong one struck through before it), its English under it
-      $('prompt').textContent = VSLOTS[it.verb.i][1] + ' ';
+      $('prompt').textContent = vWho(it.verb.id, it.verb.i) + ' ';   // [en-tenses]
       if (!right && !empty) $('prompt').appendChild(el('span', 'vform was', said.trim()));
       $('prompt').appendChild(el('span', 'vform', it.gaps.join(' ')));
     }

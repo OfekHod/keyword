@@ -1100,6 +1100,35 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
 })();
 
+// ---- [en-tenses] the tense tables of the English courses (en-verbs.js): every verb of en and eh, its 13 forms sound
+(function () {
+  const V = require('./en-verbs.js'), T = V.table, EN = require('./en-words.js'), EH = require('./eh-words.js'), F = require('./features.js');
+  const isVerb = function (w) { return /^to /.test(w.de) || /^(can|must|may|should)$/.test(w.de); };
+  const lost = EN.concat(EH).filter(function (w) { return isVerb(w) && !T[w.de] && !V.skip[w.de]; }).map(function (w) { return w.de; });
+  check('English tenses: every verb of the en and eh lists has a table or is left out with a reason', lost, []);
+  check('English tenses: the ones left out say why', Object.keys(V.skip).filter(function (k) { return !(V.skip[k].length > 5) || T[k]; }), []);
+  check('English tenses: every table is 13 plain forms', Object.keys(T).filter(function (k) { const f = T[k]; return f.length !== 13 || !f.every(function (x) { return typeof x === 'string' && /^[a-z][a-zA-Z' ]*[a-zA-Z]$/.test(x) && x.indexOf('  ') < 0; }); }), []);
+  const one = function (k, a, b) { return T[k].slice(a, b); };
+  check('English tenses: the present says I, you, we and they alike (but be), he with -s', Object.keys(T).filter(function (k) {
+    const f = T[k]; if (/^to be\b/.test(k)) return f[0].split(' ')[0] !== 'am' || f[1].split(' ')[0] !== 'are' || f[2].split(' ')[0] !== 'is';
+    return !(f[1] === f[0].replace(/\bmyself\b/, 'yourself').replace(/\bmy\b/, 'your') && f[2] !== f[0] || k === 'can' || k === 'must'); }), []);
+  check('English tenses: the perfect is have / has with the participle', Object.keys(T).filter(function (k) { const f = T[k]; return !/^have /.test(f[9]) || !/^have /.test(f[10]) || !/^has /.test(f[11]) || !/^have /.test(f[12]); }), []);
+  check('English tenses: irregular verbs', [one('to go', 5, 6), one('to go', 11, 12), one('to show', 11, 12), one('to transfer (money)', 5, 6), one('to lie', 5, 6), one('to lie (tell a lie)', 5, 6), one('to lie down', 12, 13), one('to hang', 5, 6), one('to forbid', 11, 12), one('to swim', 11, 12)],
+    [['went'], ['has gone'], ['has shown'], ['transferred'], ['lay'], ['lied'], ['have lain down'], ['hung'], ['has forbidden'], ['has swum']]);
+  check('English tenses: be, have, can and must', [T['to be'].join(' '), T['to have'].slice(2, 6).join(' '), T.can.slice(4, 10).join(' '), T.must[11]],
+    ['am are is are are was were was were have been have been has been have been', 'has have have had', 'can could could could could have been able to', 'has had to']);
+  check('English tenses: a reflexive verb changes with the person', [T['to wash oneself'][2], T['to wash oneself'][3], T["to comb one's hair"][9]], ['washes himself', 'wash ourselves', 'have combed my hair']);
+  check('English tenses: each course gets its tables under its own word ids', [Object.keys(V.byWord(EN)).length >= 280, Object.keys(V.byWord(EH)).length >= 270, V.byWord(EN).arbeiten[2], V.byWord(EH)['לאכול'][5]], [true, true, 'works', 'ate']);
+  check('English tenses: British and American spellings count the same', ['gotten', 'organized', 'learnt', 'traveled', 'works'].map(V.spell), ['got', 'organised', 'learned', 'travelled', 'works']);
+  check('English tenses: both English courses have tense cards', [F.has('en', 'tenses'), F.has('eh', 'tenses')], [true, true]);
+  const fs = require('fs'), app = fs.readFileSync('./app.js', 'utf8'), m = app.match(/: ENG \? \[([\s\S]*?)\]\]\r?\n/);
+  check('English tenses: app.js has 13 English slots, one per form', m ? (m[1].match(/\['(I|you|he|we|they)'/g) || []).length : 0, 13);
+  const key = function (t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const who = ['I', 'you', 'he', 'we', 'they', 'I', 'you', 'he', 'we', 'I', 'you', 'he', 'we'], missing = [];
+  Object.keys(T).forEach(function (k) { T[k].forEach(function (f, i) { const t = who[i] + ' ' + f; if (!fs.existsSync('audio-verb/en-' + key(t) + '.mp3')) missing.push(t); }); });
+  check('English tenses: every form is recorded (audio-verb/en-…)', missing.slice(0, 5), []);
+})();
+
 // ---- features.js: the one table of who has what
 (function () {
   const F = require('./features.js');
