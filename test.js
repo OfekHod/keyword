@@ -1110,5 +1110,38 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   console.log('     (features: ' + g.length + ' gaps left in the full courses: node tools/features-table.js)');
 })();
 
+// ---- [he-levels] the Hebrew course's levels (he-levels.js): every word A1 or A2, the class book's words A1, and the A1 / A2 choice
+(function () {
+  const F = require('./features.js'), HL = require('./he-levels.js'), W = HL.list, BOOK = require('./he-book.js').KW_BOOK.he;
+  const ST = require('./starter.js'), CORE = require('./core.js'), fs = require('fs'), by = {};
+  W.forEach(function (w) { by[w.id] = w; });
+  const ids = function (ws) { return ws.map(function (w) { return w.id; }); };
+  check('he levels: every Hebrew word is placed in A1 or A2', ids(W.filter(function (w) { return !w.lvlSet || (w.lvl !== 'A1' && w.lvl !== 'A2'); })), []);
+  const listed = {}, twice = [], unknown = [], inBook = [], book = {};
+  BOOK.forEach(function (id) { book[id] = true; });
+  ['A1', 'A2'].forEach(function (l) { Object.keys(HL[l]).forEach(function (t) { HL[l][t].forEach(function (id) {
+    if (listed[id]) twice.push(id);
+    if (!by[id]) unknown.push(id);
+    if (book[id]) inBook.push(id);
+    listed[id] = l;
+  }); }); });
+  check('he levels: each word listed once, every listed word is a word of the course, the book\'s words not listed again', [twice, unknown, inBook], [[], [], []]);
+  check('he levels: the class book\'s words are A1', BOOK.filter(function (id) { return by[id] && by[id].lvl !== 'A1'; }), []);
+  const a1 = W.filter(function (w) { return w.lvl === 'A1'; }).length, a2 = W.length - a1;
+  check('he levels: A1 about two thirds of the course, A2 the rest (A1 ' + a1 + ', A2 ' + a2 + ')', [a1 >= 1150 && a1 <= 1400, a2 >= 500 && a2 <= 750, a1 + a2 === W.length], [true, true, true]);
+  // the modes as app.js builds them (rebuildWords): A1 leaves out a2new, A2 takes every word with a2
+  const m1 = W.filter(function (w) { return !w.a2new; }), m2 = W.filter(function (w) { return w.a2; });
+  check('he levels: the A1 mode holds the A1 words, the A2 mode the whole course', [m1.length, m2.length, m1.every(function (w) { return w.lvl === 'A1'; })], [a1, W.length, true]);
+  const low = function (list) { return (list || []).filter(function (id) { return by[id] && by[id].lvl !== 'A1'; }); };
+  check('he levels: the first words, the first three steps and the A1 warm-up are A1 words',
+    [low(CORE.he.first), low([].concat.apply([], ST.he.slice(0, 3).map(function (g) { return g.words; }))), low(ST.he.warm[0].words)], [[], [], []]);
+  check('he levels: the Hebrew course has levels and no class words (features.js)', [F.has('he', 'levels'), F.has('he', 'classWords'), F.has('de', 'levels')], [true, false, true]);
+  const html = fs.readFileSync('index.html', 'utf8'), at = function (f) { return html.indexOf('src="' + f); };
+  check('he levels: index.html loads he-levels.js after he-words.js and he-book.js, before app.js', [at('he-levels.js') > at('he-book.js'), at('he-book.js') > at('he-words.js'), at('he-levels.js') < at('app.js')], [true, true, true]);
+  const cs = fs.readFileSync('course.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8');
+  check('he levels: the mode button stays for a course with levels (course.js), and its modes follow features.js (app.js)',
+    [/has\(course\.id, 'levels'\)\)\) hide\(\$\('toggleClassMode'\)/.test(cs), /const LEVELS = has\('levels'\), CLASSW = has\('classWords'\)/.test(app), /const MODES = CLASSW \? \['a1', 'a2', 'class'\] : \['a1', 'a2'\]/.test(app)], [true, true, true]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -14,7 +14,7 @@ A small browser game for learning German vocabulary by typing.
 Three courses, chosen with a flag on the first visit and switched later from the menu (phone) or the `language:` control at the bottom (computer):
 
 - **German** for an English speaker: everything above.
-- **Hebrew** for an English speaker: about 1,500 words at A2 level, shown in their everyday spelling (the one that is typed; nikud on it with the setting "Show vowel points"), with a transliteration after the answer. Word cards, new-word cards, listening cards, groups, adventures and voice mode; no sentences, grammar, tenses or class words. A Hebrew answer is typed in Hebrew letters (nikud never, final letters either way) or as it sounds in Latin letters.
+- **Hebrew** for an English speaker: about 1,900 words in two levels, A1 (the class textbook's words and the everyday basics) and A2, switched with F4 like the German modes, shown in their everyday spelling (the one that is typed; nikud on it with the setting "Show vowel points"), with a transliteration after the answer. Word cards, new-word cards, listening cards, groups, adventures and voice mode; no sentences, grammar, tenses or class words. A Hebrew answer is typed in Hebrew letters (nikud never, final letters either way) or as it sounds in Latin letters.
 - **Spanish** (Spain) for an English speaker: about 1,500 words up to A2. Nouns are typed with el or la (blue and pink, with a tap card after an article slip); the marks on letters (á, ñ) are optional when typing. Word cards, groups, adventures and voice mode; no sentences, grammar, tenses or class words.
 
 Each course keeps its own progress in the browser: German in `keyword.v1`, Hebrew in `keyword.he.v1`, Spanish in `keyword.es.v1`; `keyword.course` holds the chosen course.
@@ -34,7 +34,7 @@ Keys: type and press Enter. Space replays the word, Esc opens the settings, F2 t
 - `rounds.js` — a trial: the game in short rounds ("Make 10 friends", then "Make 5 new friends") with a bar under the card in place of the momentum bar and a screen at the end of each round. It only reads the saved game; delete the file and its script line to remove it.
 - `course.js` — the course chooser, and what the Hebrew course swaps in.
 - `hebrew.js` — Hebrew text helpers and the grading of a Hebrew answer (the switch `ACCEPT_TRANSLITERATION` is at its top).
-- `he-words.js`, `he-groups.js` — the Hebrew vocabulary and its word groups; `node he-check.js` validates them. `he-points.js` — each word's everyday spelling with nikud, written by `node he-points-make.js` (run it again after changing he-words.js).
+- `he-words.js`, `he-groups.js` — the Hebrew vocabulary and its word groups; `node he-check.js` validates them. `he-levels.js` — each word's level, A1 or A2 (the textbook's words are A1). `he-points.js` — each word's everyday spelling with nikud, written by `node he-points-make.js` (run it again after changing he-words.js).
 - `es-words.js`, `es-groups.js` — the Spanish vocabulary and its word groups; `node es-check.js` validates them.
 - `audio/` — recorded pronunciations (mp3).
 - `audio-he/`, `audio-he-en/`, `audio-es/`, `audio-es-en/`, with their maps `audio-he.js` and `audio-es.js` — the recorded words of the Hebrew and Spanish courses and their English meanings (Microsoft neural voices through edge-tts).

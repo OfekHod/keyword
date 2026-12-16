@@ -34,6 +34,8 @@
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
   // What this course has (features.js: the one table of who has what)
   function has(feature) { return !window.KW_FEATURES || window.KW_FEATURES.has(CO.id || 'de', feature); }
+  // [levels] the A1 / A2 modes (F4): German, and each course features.js gives levels (Hebrew: he-levels.js); the class mode only with class words
+  const LEVELS = has('levels'), CLASSW = has('classWords');
   const E = window.Engine, BASE = window.WORDS;
   const L = window.KW_LADDER;   // ladder.js: what comes next, its type and its form (the game's one scheduler)
   const LZ = window.KW_LAZY;   // the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
@@ -164,7 +166,8 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
     }
-    if (ONE) out.mode = 'he';   // one mode: the whole list of the course
+    if (!LEVELS) out.mode = 'he';   // one mode: the whole list of the course
+    else if (!CLASSW && out.mode !== 'a2') out.mode = saved && saved.mode === 'he' ? 'a2' : 'a1';   // [levels] no class mode; a game from before the levels keeps its whole list (A2)
     // the sticker book (stickers.js), kept for good; a save from before it is filled from what the player knows, quietly
     out.stickers = window.KW_STICKERS ? window.KW_STICKERS.clean(saved && saved.stickers, !!(saved && (saved.lad || old))) : null;
     return out;
@@ -807,9 +810,9 @@
       ft.appendChild(el('i', 'plus1', '+1'));
     }
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
-    const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || ONE || byId[id].lvl === 'A1' || !byId[id].lvl); });
+    const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || !LEVELS || byId[id].lvl === 'A1' || !byId[id].lvl); });
     const done = ids.filter(function (id) { return S.words[id] && isFriend(id); }).length;
-    const what = ONE ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
+    const what = !LEVELS ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
     tile(done + '/' + ids.length, T('of ' + what), 's-share', T('Friends and close friends out of all words of this mode'));
     $('barFill').style.width = (ids.length ? Math.min(100, 100 * done / ids.length) : 0) + '%';
 
@@ -859,19 +862,20 @@
   // Three modes share one set of cards and confidences and differ only in
   // which words they practice and bring in: A1 (the normal list), A2 (the
   // words of the Goethe A2 list) and class (the notes plus pasted words).
-  const MODES = ['a1', 'a2', 'class'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
+  const MODES = CLASSW ? ['a1', 'a2', 'class'] : ['a1', 'a2'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
   function modeOnly() { return data.mode === 'class' ? prio : data.mode === 'a2' ? a2Pool : a1Pool; }
   function showClassMode() {
-    if (ONE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
+    if (!LEVELS) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
     const btn = $('toggleClassMode');
     btn.textContent = T('mode: {m}', { m: T(MODE_NAME[data.mode]) });
-    btn.title = T('Switch between A1, A2 and class words');
+    btn.title = T(CLASSW ? 'Switch between A1, A2 and class words' : 'Switch between A1 and A2 words');
     btn.className = data.mode !== 'a1' ? 'on' : '';
     const brand = document.querySelector('.brand');
-    if (brand) { if (data.mode === 'a1') brand.removeAttribute('data-mode'); else brand.setAttribute('data-mode', MODE_NAME[data.mode] + ' mode'); }
+    if (brand && FL !== 'de') brand.setAttribute('data-mode', (MHE ? T(LNAME) : LNAME) + ' · ' + MODE_NAME[data.mode]);   // [levels] another course: its name and its level
+    else if (brand) { if (data.mode === 'a1') brand.removeAttribute('data-mode'); else brand.setAttribute('data-mode', MODE_NAME[data.mode] + ' mode'); }
   }
   function toggleClassMode() {
-    if (ONE) return;
+    if (!LEVELS) return;
     data.mode = MODES[(MODES.indexOf(data.mode) + 1) % MODES.length];
     courseC = null;
     save();
@@ -7805,7 +7809,7 @@
     if (!$('keyIgnore').hidden) add(T('I know this word'), function () { $('ignoreWord').click(); });
     if (window.KW_MAP_OPEN) add(T('Map'), openMap);
     const cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
-    if (!ONE) add(cap($('toggleClassMode').textContent), function () { $('toggleClassMode').click(); });
+    if (LEVELS) add(cap($('toggleClassMode').textContent), function () { $('toggleClassMode').click(); });
     add(cap($('toggleVoice').textContent), function () { $('toggleVoice').click(); });
     add(T('Settings'), function () { openSettings(); });
     if (CO.open) add(T('Language: {l} · switch', { l: T(CO.name) }), function () { CO.open(); });
