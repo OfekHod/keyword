@@ -226,6 +226,9 @@
     'Coming soon': 'Kommt bald', 'Not played yet': 'Noch nicht gespielt', 'soon': 'bald', 'Play ▶': 'Spielen ▶',
     'Your best · played {n} time': 'Dein Bestes · {n}-mal gespielt', 'Your best · played {n} times': 'Dein Bestes · {n}-mal gespielt',
     'Lazy Lagoon': 'Faule Lagune', 'Memory Cove': 'Memory-Bucht', 'Perfect!': 'Perfekt!', 'Great!': 'Super!', 'Done!': 'Geschafft!',
+    // Key Lineup (games/lineup.js; the suspect card's other texts are below)
+    'Key Lineup': 'Schlüsseljagd', 'Case {a} of {b}': 'Fall {a} von {b}',
+    'Five cases in a row: listen to the witness and catch who took the key.': 'Fünf Fälle hintereinander: Hör der Zeugin zu und schnapp dir, wer den Schlüssel genommen hat.',
     // the bonus card and the lagoon's round of the lazy list
     'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
     // the daily lagoon offer, the first time the game opens each day

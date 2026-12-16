@@ -5514,7 +5514,8 @@
   const GAME_INFO = {
     memory: { name: 'Memory Cove', icon: '🃏', about: 'Flip two cards: find each word and its picture.' },
     crush: { name: 'Word Crush', icon: '🍬', about: 'Swap pictures to line up three of a word. Pop!' },
-    lazy: { name: 'Lazy Lagoon', icon: '🏝️', about: 'One word at a time: swipe it to its picture.' }
+    lazy: { name: 'Lazy Lagoon', icon: '🏝️', about: 'One word at a time: swipe it to its picture.' },
+    lineup: { name: 'Key Lineup', icon: '🔑', about: 'Five cases in a row: listen to the witness and catch who took the key.' }   // [lineup]
   };
   let mapGame = '', gameOn = null;
   function gameState(key) {
@@ -5876,6 +5877,27 @@
         }
       };
     }
+    // [lineup] Key Lineup (games/lineup.js) plays the suspect card's cases (suspect.js): the course, the words a clue may use
+    // (the card's own: friends and known words; easy course words to top up), and the clue sentences said from their recordings
+    if (key === 'lineup' && SUS) {
+      host.lineup = {
+        course: FL,
+        usable: susUsable,
+        easy: function (id) { const w = byId[id]; return !!w && !data.ignored[id] && !/^[BC]/.test(w.lvl || '') && (w.diff === undefined ? E.difficulty(w) : w.diff) <= 2; },
+        weight: susWeight(null),
+        say: function (text) {   // → Promise: true said, false not (muted, no clip and no voice)
+          if (!text || host.closed) return Promise.resolve(false);
+          return new Promise(function (res) {
+            afterFx(function () {
+              if (host.closed) { res(false); return; }
+              Promise.race([ssSay(text), wait(6000)]).then(res, function () { res(false); });
+            });
+          });
+        },
+        hush: hush
+      };
+    }
+    // [/lineup]
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;

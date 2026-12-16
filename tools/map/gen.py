@@ -25,7 +25,7 @@ CONTS = ['Basics', 'People', 'Food & home', 'Out & about', 'Life & society', 'Do
 TENSES = [('tense:0', 60, 1.0), ('tense:1', 66, 2.0), ('tense:2', 66, 2.5)]
 NO_GRAMMAR = {'en', 'eh'}   # courses without tense rounds: no Grammar continent (the English courses)
 # Arcade Isles: one islet per mini-game, sized as if it held this many words, close to home at one of these angles
-GAMES = [('game:memory', 42), ('game:crush', 42), ('game:lazy', 42)]
+GAMES = [('game:memory', 42), ('game:crush', 42), ('game:lazy', 42), ('game:lineup', 42)]
 ARCADE_ANGLES = [118, 105, 128, 140, 95]   # tried in turn: the first where its islets are not squeezed and no name lies over them (or the least bad)
 ANGLE = {'People': 205, 'Food & home': 335, 'Out & about': 150, 'Life & society': 28, 'Doing & describing': 88}   # degrees, 0 = east, 90 = south
 # A topic's family: the first rule that matches its name (A2 topics of German without their "A2 · ")

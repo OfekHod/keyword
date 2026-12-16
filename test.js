@@ -1058,6 +1058,23 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     return [c.type, S.roundTurn];
   };
   check('suspect: the ladder\'s S slot offers a case in its turn when one can be made, else goes on', [slot(true), slot(false)[0] !== 'suspect', LD.DEFAULTS.roundKinds], [['suspect', 'sus'], true, ['qa', 'sent', 'gram', 'sus']]);
+  // Key Lineup (games/lineup.js): a run of 5 cases can always be made, for a fresh A1 player of German (the words A1 assumes
+  // known) and a fresh Hebrew beginner after step 1, with easy words to top up or none at all; the first case only of theirs
+  const lineup = function (c, mine, easy) {
+    const shapes = {}, bad = {};
+    for (let i = 0; i < 300; i++) {
+      const runs = S.run(c, { usable: function (id) { return mine.indexOf(id) >= 0; }, easy: easy, rnd: S.rng(1000 + i) });
+      if (!runs) { bad.none = true; continue; }
+      shapes[runs.map(function (cs) { return cs.people.length + '/' + cs.clues.length + (cs.clues.some(function (o) { return o.neg; }) ? 'n' : ''); }).join(' ')] = true;
+      if (runs.some(function (cs) { return !S.verify(cs.people, cs.clues, cs.ans); })) bad.verify = true;
+      if (runs[0].clues.some(function (o) { return o.ids.some(function (id) { return mine.indexOf(id) < 0; }); })) bad.first = true;
+    }
+    return [Object.keys(shapes), bad];
+  };
+  const a1 = function (c) { const by = {}; L[c].forEach(function (w) { if (!/^[BC]|A2/.test(w.lvl || '')) by[w.id] = true; }); return function (id) { return !!by[id]; }; };
+  const want = [['3/2 4/3 5/3 6/4 6/4n'], {}];
+  check('lineup: a 5-case run for a fresh A1 de player (easy A1 words, or none)', [lineup('de', ST.de.known[1], a1('de')), lineup('de', ST.de.known[1], null)], [want, want]);
+  check('lineup: a 5-case run for a fresh he beginner after step 1 (easy words, or none)', [lineup('he', ST.he[0].words, a1('he')), lineup('he', ST.he[0].words, null)], [want, want]);
   // the recordings: every sentence of every language has its clip
   const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
   const missing = [];

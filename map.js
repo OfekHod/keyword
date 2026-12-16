@@ -25,7 +25,7 @@
     return 'rgb(' + mix(48, 78) + ',' + mix(62, 160) + ',' + mix(70, 92) + ')';
   }
   // the arcade's neon, one colour per game
-  const NEON = { memory: '#ff4fd8', crush: '#34e7ff', lazy: '#b6ff3c' }, NEON_GOLD = '#ffd34d';
+  const NEON = { memory: '#ff4fd8', crush: '#34e7ff', lazy: '#b6ff3c', lineup: '#ff9f43' }, NEON_GOLD = '#ffd34d';
   function neon(id) { return NEON[id] || NEON_GOLD; }
   function starsText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(n); }
   function frac(p, n) { return Math.min(n, Math.floor(p * n + 1e-9)) + '/' + n; }   // a count, never a percentage

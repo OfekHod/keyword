@@ -222,6 +222,9 @@
     'Coming soon': 'בקרוב', 'Not played yet': 'עוד לא שיחקתם', 'soon': 'בקרוב', 'Play ▶': '◀ לשחק',
     'Your best · played {n} time': 'השיא שלכם · שיחקתם פעם {n}', 'Your best · played {n} times': 'השיא שלכם · שיחקתם {n} פעמים',
     'Lazy Lagoon': 'הלגונה העצלה', 'Memory Cove': 'מפרץ הזיכרון', 'Perfect!': 'מושלם!', 'Great!': 'מעולה!', 'Done!': 'סיימתם!',
+    // Key Lineup (games/lineup.js; the suspect card's other texts are below)
+    'Key Lineup': 'מסדר המפתח', 'Case {a} of {b}': 'תיק {a} מתוך {b}',
+    'Five cases in a row: listen to the witness and catch who took the key.': 'חמישה תיקים ברצף: הקשיבו לעדה ותפסו מי לקח את המפתח.',
     // the bonus card and the lagoon's round of the lazy list
     'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '1 minute of quick swipes · new words': 'דקה של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
     // the daily lagoon offer, the first time the game opens each day

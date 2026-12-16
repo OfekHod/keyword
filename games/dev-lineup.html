@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>dev: Key Lineup</title>
+<!-- the repo root as the base: suspect.js, the icons and the recordings load as in the game -->
+<base href="../">
+<style>
+html,body{margin:0;height:100%;background:#000}
+#root{position:fixed;inset:0;background:radial-gradient(120% 70% at 50% 0%,#3a1478 0%,#1c0b46 45%,#0b0620 100%);overflow:hidden}
+#x{position:fixed;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,79,216,.7);background:rgba(20,8,48,.8);color:#fff;font-size:18px;z-index:10}
+#res{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(10,4,30,.85);color:#fff;font:700 22px system-ui;z-index:20}
+#res .s{font-size:48px;color:#ffd34d}
+#OUT{position:fixed;left:0;bottom:0;margin:0;font-size:9px;color:#8f8;opacity:0;pointer-events:none}
+</style></head>
+<body>
+<div id="root"></div><button id="x">✕</button>
+<div id="res"><div class="s"></div><div class="t"></div><button onclick="location.reload()">Play again</button></div>
+<pre id="OUT"></pre>
+<script src="suspect.js"></script>
+<script>
+// Tiny stub host so the game can be tried alone: ?c=de|he|es|el|ru|pl|en|eh (the course), ?sound=1 plays the recordings
+// (audio-sent/), else each line "takes" 700 ms. ?auto=mid|wrong|end plays by itself (for headless tests).
+const LOG = [];
+function log(s) { LOG.push(s); document.getElementById('OUT').textContent = LOG.join('\n'); }
+const Q = new URLSearchParams(location.search), C = Q.get('c') || 'de';
+function key(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+let clip = null;
+const host = {
+  root: document.getElementById('root'),
+  words: function () { return []; },
+  say: function (id) { log('say ' + id); return Promise.resolve(); },
+  sfx: function (n) { log('sfx ' + n); },
+  credit: function (id, ok) { log('credit ' + id + ' ' + ok); },
+  end: function (r) {
+    log('end ' + JSON.stringify(r));
+    const res = document.getElementById('res');
+    res.querySelector('.s').textContent = '★★★'.slice(0, r.stars) + '☆☆☆'.slice(r.stars);
+    res.querySelector('.t').textContent = 'Score ' + r.score;
+    res.style.display = 'flex';
+  },
+  lineup: {
+    course: C,
+    usable: function () { return true; },
+    easy: function () { return true; },
+    say: function (text) {
+      log('line ' + text);
+      if (!Q.get('sound')) return new Promise(function (res) { setTimeout(function () { res(true); }, 700); });
+      const l = KW_SUSPECT.LANG[C];
+      clip = new Audio('audio-sent/' + (l === 'de' ? '' : l + '-') + key(text) + '.mp3');
+      return new Promise(function (res) { clip.onended = function () { res(true); }; clip.onerror = function () { res(false); }; clip.play().catch(function () { res(false); }); });
+    },
+    hush: function () { if (clip) clip.pause(); }
+  }
+};
+</script>
+<script src="games/lineup.js"></script>
+<script>
+KW_GAMES.lineup.start(host);
+document.getElementById('x').onclick = function () { host.closed = true; host.root.textContent = ''; };
+// Auto play. mid: the first case being heard; wrong: case 2 with one wrong arrest; end: all five, two wrong.
+const auto = Q.get('auto');
+if (auto) {
+  const wrongOne = function () { const s = host.lineupState(); host.lineupTap(s.ans === 0 ? 1 : 0); };
+  const right = function () { host.lineupTap(host.lineupState().ans); };
+  const wait = function (cond, fn) { const t = setInterval(function () { const s = host.lineupState(); if (s && cond(s)) { clearInterval(t); fn(); } }, 100); };
+  if (auto === 'wrong') wait(function (s) { return s.step === 0 && s.ready; }, function () { right(); wait(function (s) { return s.step === 1 && s.ready; }, wrongOne); });
+  if (auto === 'end') {
+    const next = function (k) {
+      if (k >= 5) return;
+      wait(function (s) { return s.step === k && s.ready && !s.done; }, function () { if (k === 1 || k === 3) wrongOne(); setTimeout(function () { right(); next(k + 1); }, 400); });
+    };
+    next(0);
+  }
+}
+</script>
+</body></html>

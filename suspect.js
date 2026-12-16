@@ -251,12 +251,13 @@
   // A seeded random (tests): mulberry32
   function rng(seed) { let s = seed >>> 0; return function () { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  // A case for course c. o = { usable(id), weight(id) (more: asked sooner, e.g. a word due), tier 0-2, rnd }
+  // A case for course c. o = { usable(id), weight(id) (more: asked sooner, e.g. a word due), tier 0-2, rnd,
+  // shape: { n: [min, max] suspects, k clues, neg } in place of the tier's (Key Lineup's run) }
   // → { course, lang, mean, tier, people, ans, clues: [{ a, v, neg, ids, text, en }], show } or null (too few words).
   function make(c, o) {
     o = o || {};
     if (!IDS[c]) return null;
-    const r = o.rnd || Math.random, W = IDS[c], tier = Math.max(0, Math.min(2, o.tier | 0)), T = TIERS[tier];
+    const r = o.rnd || Math.random, W = IDS[c], tier = Math.max(0, Math.min(2, o.tier | 0)), T = o.shape ? Object.assign({}, TIERS[tier], o.shape) : TIERS[tier];
     const ok = function (id) { return !!id && (o.usable ? !!o.usable(id) : true); };
     const weight = function (x) { return x.ids.reduce(function (s, id) { return s + (o.weight ? Math.max(0.05, +o.weight(id) || 0) : 1); }, 0) / x.ids.length; };
     const sexes = ['m', 'f'].filter(function (s) { return ok(W[s === 'm' ? 'man' : 'woman']); });
@@ -314,6 +315,33 @@
     else if (o.a === 'item') f = { a: 'item', v: o.v, neg: !o.neg };
     else f = { a: o.a, v: true, neg: !p[o.a] };
     return { clue: j, no: TX[cs.lang].no[i], fact: text(cs.lang, f, p.sex, true), noEn: TX[cs.mean].no[i], factEn: text(cs.mean, f, p.sex, true) };
+  }
+  // ---- Key Lineup (games/lineup.js): five cases in a row, each a little harder (suspects / clues; the last with a "no")
+  const RUN = [{ n: [3, 3], k: 2, neg: false }, { n: [4, 4], k: 3, neg: false }, { n: [5, 5], k: 3, neg: false }, { n: [6, 6], k: 4, neg: false }, { n: [6, 6], k: 4, neg: true }];
+  // The run's cases for course c. o = { usable(id): the player's words (friends, known), easy(id): easy course words to top
+  // up with, weight(id), rnd }. A case asks the player's words first; too few for its size: easy words join (asked less
+  // often), then any word of the course. → [5 cases] or null (a course with no such cases).
+  function run(c, o) {
+    o = o || {};
+    if (!IDS[c]) return null;
+    const mine = function (id) { return !!(o.usable && o.usable(id)); }, easy = function (id) { return !!(o.easy && o.easy(id)); };
+    const weight = function (id) { return mine(id) ? Math.max(1, o.weight ? +o.weight(id) || 0 : 1) * 3 : easy(id) ? 0.6 : 0.15; };
+    const wide = [mine, function (id) { return mine(id) || easy(id); }, function () { return true; }];
+    const out = [];
+    for (let i = 0; i < RUN.length; i++) {
+      const sh = RUN[i];
+      let cs = null;
+      for (let w = 0; w < wide.length && !cs; w++) {
+        for (let t = 0; t < 4 && !cs; t++) {
+          const x = make(c, { usable: wide[w], weight: weight, tier: i < 2 ? 0 : i < 3 ? 1 : 2, rnd: o.rnd, shape: sh });
+          if (x && x.people.length === sh.n[0] && x.clues.length === sh.k && (!sh.neg || x.clues.some(function (q) { return q.neg; }))) cs = x;
+        }
+      }
+      if (!cs) return null;
+      cs.step = i;
+      out.push(cs);
+    }
+    return out;
   }
   function caught(cs) { const s = cs.people[cs.ans].sex; return { text: fill(cs.lang, TX[cs.lang].caught, s), en: fill(cs.mean, TX[cs.mean].caught, s) }; }
   // Each clue's words as listening answers: right when the case was solved and no wrong pick was one this clue rules out
@@ -527,8 +555,9 @@
     return { tap: tap, state: st, again: again };
   }
 
-  const api = { IDS: IDS, TX: TX, LANG: LANG, MEAN: MEAN, ITEMS: ITEMS, HAIR: HAIR, BOOLS: BOOLS, NEG_OK: NEG_OK, TIERS: TIERS,
-    make: make, holds: holds, text: text, feedback: feedback, caught: caught, results: results, sentences: sentences, verify: verify, rng: rng, options: options, draw: draw, play: play };
+  // (DEFS: the drawing's shared gradient, put once in a page that draws suspects; run / RUN: Key Lineup's five cases)
+  const api = { IDS: IDS, TX: TX, LANG: LANG, MEAN: MEAN, ITEMS: ITEMS, HAIR: HAIR, BOOLS: BOOLS, NEG_OK: NEG_OK, TIERS: TIERS, RUN: RUN, DEFS: DEFS,
+    make: make, run: run, holds: holds, text: text, feedback: feedback, caught: caught, results: results, sentences: sentences, verify: verify, rng: rng, options: options, draw: draw, play: play };
 
   // (the card's texts in German and Hebrew are in ui-de.js and ui-he.js, as every card's)
   root.KW_SUSPECT = api;
