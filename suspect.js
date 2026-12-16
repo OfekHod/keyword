@@ -416,7 +416,7 @@
     if (p.glasses) g += '<g fill="#fff" fill-opacity=".25" stroke="#2d2a33" stroke-width="1.7"><circle cx="43.5" cy="39.5" r="5.4"/><circle cx="56.5" cy="39.5" r="5.4"/></g><path d="M48.9 39 h2.2 M38.1 38.5 l-4 -1.4 M61.9 38.5 l4 -1.4" stroke="#2d2a33" stroke-width="1.7" fill="none" stroke-linecap="round"/>';
     if (p.hat) g += '<ellipse cx="50" cy="25.5" rx="24" ry="5" fill="#5b4a3f"/><path d="M37 25 Q37 9 50 9 Q63 9 63 25 Z" fill="#6d5a4c"/><rect x="37" y="19.5" width="26" height="4.5" fill="#c9824a"/><ellipse cx="50" cy="25.5" rx="24" ry="5" fill="url(#susHi)"/>';
     // the thing held: an emoji icon in the right hand
-    g += '<image href="icons/' + ITEMS[p.item] + '.png" x="62" y="104" width="27" height="27"/>';
+    g += '<image href="icons/' + ITEMS[p.item] + '.png" x="59" y="99" width="38" height="38"/>';
     let lines = '';
     for (let cm = 120; cm <= 200; cm += 20) { const y = (204 - (cm - 100) * 1.75).toFixed(1); lines += '<line x1="0" x2="100" y1="' + y + '" y2="' + y + '" class="sus-cm"/>'; }
     const s = p.height === 'tall' ? 1 : 0.8;
