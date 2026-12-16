@@ -279,7 +279,7 @@
       if (!chosen.length) return null;
       for (let i = chosen.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = chosen[i]; chosen[i] = chosen[j]; chosen[j] = t; }
       const clues = [{ a: 'sex', v: sex, ids: [W[sex === 'm' ? 'man' : 'woman']] }].concat(chosen);
-      const k = clues.length, n = Math.max(k + 1, T.n[0] + Math.floor(r() * (T.n[1] - T.n[0] + 1)));
+      const k = clues.length, n = Math.min(k + 2, Math.max(k + 1, T.n[0] + Math.floor(r() * (T.n[1] - T.n[0] + 1))));   // fewer clues than the tier wants (few words yet): fewer suspects too
       for (let tries = 0; tries < 20; tries++) {
         const cul = person(r, sex);
         clues.forEach(function (x) { set(r, cul, x, true); });
@@ -392,7 +392,7 @@
     let lines = '';
     for (let cm = 120; cm <= 200; cm += 20) { const y = (204 - (cm - 100) * 1.75).toFixed(1); lines += '<line x1="0" x2="100" y1="' + y + '" y2="' + y + '" class="sus-cm"/>'; }
     const s = p.height === 'tall' ? 1 : 0.8;
-    return '<svg viewBox="0 0 100 210" role="img" aria-label="' + num + '" focusable="false">' + lines + '<g transform="translate(50 204) scale(' + s + ') translate(-50 -204)">' + g + '</g></svg>';
+    return '<svg viewBox="0 0 100 210" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + num + '" focusable="false">' + lines + '<g transform="translate(50 204) scale(' + s + ') translate(-50 -204)">' + g + '</g></svg>';
   }
   const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="susHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient></defs></svg>';
 

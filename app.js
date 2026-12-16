@@ -4935,7 +4935,9 @@
     if (!SUS || voiceOn() || (data.group && !fresh && !any)) return null;
     return SUS.make(FL, { usable: susUsable, weight: susWeight(fresh), tier: typeof tier === 'number' ? tier : suspectTier() });
   }
-  function susCan() { susNext = suspectCase(); return !!susNext; }   // the ladder asks (course().suspect)
+  // the ladder asks (course().suspect); a beginner step or warm-up just done and its first case not had yet: that one (easy)
+  function susCan() { const g = susFirstDue(); susNext = g ? suspectCase(0, g.words) : suspectCase(); if (g && susNext) susData().first[g.id] = true; return !!susNext; }
+  function susFirstDue() { const d = susData(); return STARTER_ALL.concat(STARTER_ALL.warm || []).find(function (x) { return /^starter(1|A1|A2)$/.test(x.id) && !!data.groupDone['words:' + x.id] && !d.first[x.id]; }) || null; }
   function suspectStart(cs) {
     mode = 'sort';
     setCard('is-sort is-sus');
@@ -4999,9 +5001,9 @@
   // Right after beginner step 1 or a warm-up: the first case, easy, its words those of the step
   function suspectFirst() {
     if (!SUS || voiceOn()) return false;
-    const d = susData(), g = STARTER_ALL.concat(STARTER_ALL.warm || []).find(function (x) { return /^starter(1|A1|A2)$/.test(x.id) && !!data.groupDone['words:' + x.id] && !d.first[x.id]; });
+    const g = susFirstDue();
     if (!g) return false;
-    d.first[g.id] = true;
+    susData().first[g.id] = true;
     const cs = suspectCase(0, g.words);
     return cs ? suspectGo(cs) : false;
   }
