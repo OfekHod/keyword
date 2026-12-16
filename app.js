@@ -6315,7 +6315,10 @@
     }
     // [/lineup]
     // Market Pier (games/shop.js): the course's own number words, so a customer can ask for "vier · der Apfel"
-    if (key === 'shop') host.shop = { nums: numberWords(), stock: shopStock };
+    // clip: a word's recording (url, or '' when it has none: host.say speaks it); muted: the words are not said
+    if (key === 'shop') host.shop = { nums: numberWords(), stock: shopStock,
+      clip: function (id) { return AUDIO[id] ? AUDIO_DIR + AUDIO[id] + '.mp3' : ''; },
+      muted: function () { return !!(data.muted || window.KW_QUIET); } };
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;
