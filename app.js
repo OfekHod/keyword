@@ -2032,6 +2032,7 @@
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
     const box = $('verbSort'), line = el('div', 'vs-bin ss-line ord-line qa-line'), tiles = el('div', 'vs-tiles ord-tiles qa-tiles');
+    if (HE) tiles.dir = line.dir = 'rtl';   // [he-qa] the Hebrew template reads from the right
     box.textContent = '';
     box.appendChild(line);
     box.appendChild(tiles);
@@ -2116,6 +2117,7 @@
     qaSub(p, item.kind);
     $('keyTab').hidden = true;
     const box = $('verbSort'), line = el('div', 'ss-line qa-line qa-typed');
+    if (HE) line.dir = 'rtl';   // [he-qa]
     box.textContent = '';
     box.appendChild(line);
     box.hidden = false;
@@ -2154,9 +2156,16 @@
     let k = 0;
     return QAX.template(p).map(function (t) { return t.gap ? t.pre + (words[k++] || '…') + t.post : t.w; }).join(' ') + (words.length > k ? ' ' + words.slice(k).join(' ') : '');
   }
+  // [he-qa] A Hebrew answer: its words in order, nikud, punctuation and final letters aside (hebrew.js fold); a letter or two forgiven
+  function qaGradeHe(target, typed) {
+    const want = HEB.fold(target), got = HEB.fold(typed);
+    if (!got) return 'wrong';
+    const d = editDistance(want, got);
+    return d === 0 ? 'correct' : d <= Math.max(1, Math.round(want.replace(/ /g, '').length * 0.08)) ? 'almost' : 'wrong';
+  }
   function submitQA() {
     const q = current.qa, p = q.p, free = q.kind === 'free', typedText = $('answer').value, empty = !typedText.trim();
-    const g = empty ? 'wrong' : gradeGerman(free ? p.a : QAX.gapWords(p).join(' '), typedText);
+    const g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(free ? p.a : QAX.gapWords(p).join(' '), typedText);
     const right = g !== 'wrong';
     const sc = qaDone(g === 'correct' ? 'clean' : right ? 'slip' : 'miss', false, right, false);
     mode = 'feedback';
@@ -2378,6 +2387,7 @@
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
+    if (HE) return ssSay(text).then(end, end);   // [he-qa] the Hebrew course's questions and answers: audio-sent/he-<key>.mp3, else the device's voice
     return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; }).then(end, end);
   }
   function showSentence(item) {
@@ -2427,7 +2437,7 @@
   }
   // The tiles of a sentence: its words without punctuation, the first one small unless it is a noun or a name.
   function orderTiles(de, en) {
-    const out = de.split(/\s+/).map(ordClean).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüß]/.test(x); });
+    const out = de.split(/\s+/).map(ordClean).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüßא-ת]/.test(x); });   // [he-qa] Hebrew letters too
     if (out.length) {
       const f = out[0];
       const keep = capWords()[f] || (f === 'Sie' && en && /\byou\b/i.test(en)) || /^[A-ZÄÖÜ]{2,}$/.test(f);
@@ -2495,6 +2505,7 @@
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
     const box = $('verbSort'), tiles = el('div', 'vs-tiles ord-tiles'), line = el('div', 'vs-bin ss-line ord-line');
+    if (HE) tiles.dir = line.dir = 'rtl';   // [he-qa] a Hebrew answer is put in order from the right
     line.dataset.k = 0;   // a dragged tile finds the line by this
     box.textContent = '';
     box.appendChild(tiles);

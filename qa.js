@@ -214,8 +214,16 @@
     });
   }
 
+  // Another course's own pairs in the place of these (course.js: the Hebrew course's he-qa.js), in the same form
+  function use(list) {
+    LIST.length = 0; PAIRS.length = 0;
+    Object.keys(byKey).forEach(function (k) { delete byKey[k]; });
+    list.forEach(function (t, k) { LIST.push(t); const p = parse(t, k); PAIRS.push(p); byKey[p.key] = p; });
+    return api;
+  }
+
   const api = { LIST: LIST, PAIRS: PAIRS, byKey: byKey, QA: QA, parse: parse, bare: bare, gapWords: gapWords, share: share, level: level, eligible: eligible,
-    form: form, goodByLevel: goodByLevel, round: round, roundKind: roundKind, decoys: decoys, template: template };
+    form: form, goodByLevel: goodByLevel, round: round, roundKind: roundKind, decoys: decoys, template: template, use: use };
   root.KW_QA = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);
