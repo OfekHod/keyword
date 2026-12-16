@@ -2189,9 +2189,10 @@
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
-  // Words placed in a sentence are said in turn and join up into it. Placed faster than they are said, the ones waiting are
-  // said together as one phrase (one fluent run, the voice catches up), never one by one behind; a word never waits more than
-  // a moment for the one before (a clip cut off on a phone does not hold the line up).
+  // Words placed in a sentence are said as they come. A sentence with a recording and its words' times plays that recording
+  // (ordClip, below): one fluent voice. Without one, or with the words in another order than the recording's, each word is said
+  // in turn; placed faster than they are said, the ones waiting are said together as one phrase (the voice catches up).
+  // A word is said to its end: the next one waits for it (two voices never overlap, a word is never cut in half).
   let ordQ = [], ordBusy = false;
   function ordSpeak(text, en) {
     ordQ.push({ t: text, en: en, cur: current });
@@ -2199,12 +2200,13 @@
     ordBusy = true;
     requestAnimationFrame(function () { setTimeout(ordRun, 0); });   // the tile moves first; the voice starts after that frame
   }
+  // fn once the words being said have ended (the recording too); the words still waiting give way to it. A new card drops it.
   function ordThen(fn) {
     ordQ = [];
     const cur = current, t0 = Date.now();
     (function go() {
       if (current !== cur) return;
-      if (ordBusy && Date.now() - t0 < 1800) { setTimeout(go, 60); return; }
+      if ((ordBusy || ordClipBusy()) && Date.now() - t0 < 8000) { setTimeout(go, 50); return; }
       fn();
     })();
   }
@@ -2212,12 +2214,150 @@
     ordQ = ordQ.filter(function (x) { return x.cur === current; });
     if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
     ordBusy = true;
+    if (ordClipBusy()) { setTimeout(ordRun, 50); return; }   // the recording says its words first
     let n = 1;
     while (n < ordQ.length && ordQ[n].en === ordQ[0].en) n++;
     const batch = ordQ.splice(0, n), en = batch[0].en, text = batch.map(function (x) { return x.t; }).join(' ');
-    if (batch.length > 1) { if (playFin) playFin('stop'); try { player.pause(); } catch (e) { /* nothing playing */ } }   // a clip still ringing out gives way to the phrase
-    const say = batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : speakAsync(text, en ? 'en' : 'de');
-    Promise.race([say, wait(batch.length === 1 ? 1600 : 900 + 450 * batch.length)]).then(ordRun, ordRun);
+    const say = batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : ordPhrase(text, en);
+    Promise.race([say, wait(batch.length === 1 ? 4000 : 7000)]).then(ordRun, ordRun);   // only a safety net: the word ends first
+  }
+  // Words said together: the online voice says them in one go (fluent), else the device's voice
+  function ordPhrase(text, en) {
+    const lang = en ? 'en' : 'de';
+    if (navigator.onLine === false) return speakAsync(text, lang);
+    return playUrl(liveUrl(text, en ? ML : FLC), text).then(function (ok) { return ok === false ? speakAsync(text, lang) : ok; });
+  }
+
+  // ---- an ordering card's recording, said as its words are placed
+  // The recording has its words' times (audio-sent/<key>.json, made by tools/sent_times.py). While the tiles placed are the
+  // sentence's start, the recording plays from the first word not said yet and stops at the end of the last word placed.
+  // A word placed before the voice gets there moves that stop on: the voice never starts again (one fluent run). Stopped at
+  // the end of the words placed, the next word goes on from its own start. The file is fetched when the card opens, so the
+  // first word starts at once. No times, or the words in another order: ordSpeak, word by word.
+  let oc = null;   // the card's: { cur, de, words, w: [[start, end] s per word], src, ready, fail, off, n placed, said: the next word to say, stop: the last to say, run }
+  const ocBlobs = [];
+  function ocAlign(words, list) {   // the recording's words to the tiles: [[start s, end s] per tile], or null
+    if (!Array.isArray(list)) return null;
+    const norm = function (x) { return String(x).toLowerCase().replace(/[^0-9a-zäöüßàâçéèêëîïôûùœæáíóúñ]/g, ''); };
+    const rec = list.map(function (x) { return [x[0] / 1000, x[1] / 1000, norm(x[2])]; }).filter(function (x) { return x[2]; });
+    const out = [];
+    let j = 0;
+    for (let k = 0; k < words.length; k++) {
+      const want = norm(words[k]);
+      if (!want || j >= rec.length) return null;
+      let got = '', a = rec[j][0], b = a;
+      while (got.length < want.length && j < rec.length) { got += rec[j][2]; b = rec[j][1]; j++; }
+      if (got !== want) return null;
+      out.push([a, b]);
+    }
+    return j === rec.length ? out : null;
+  }
+  function ordClip(de, words) {
+    oc = null;
+    if (data.muted || !window.fetch || !window.URL || !URL.createObjectURL) return;
+    const o = oc = { cur: current, de: de, words: words, w: null, src: '', ready: false, fail: false, off: false, n: 0, said: 0, stop: -1, run: null, whole: false, want: false, late: 0 };
+    const base = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(de);
+    const get = function (url, how) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r[how](); }); };
+    get(base + '.json', 'json').then(function (j) {
+      const w = ocAlign(words, j && j.w);
+      if (!w) throw new Error('times');
+      return get(base + '.mp3', 'blob').then(function (b) { o.w = w; return b; });
+    }).then(function (b) {
+      o.src = URL.createObjectURL(b);
+      o.url = base + '.mp3';
+      ocBlobs.push(o.src);
+      while (ocBlobs.length > 3) { const old = ocBlobs.shift(); if (player.src !== old) URL.revokeObjectURL(old); }
+      if (o.fail) return;
+      o.ready = true;
+      if (oc !== o || current !== o.cur) return;
+      // the player free: it takes the recording now, so the first word starts at once
+      if (!playFin && player.paused && !(synth && synth.speaking)) { try { player.src = o.src; player.load(); } catch (e) { /* on the first word */ } }
+      ocFlush(o);
+    }).catch(function () { ocGiveUp(o); });
+  }
+  function ocGiveUp(o) {   // no recording after all: what waited for it is said the other way
+    if (o.fail) return;
+    o.fail = true;
+    if (oc !== o || current !== o.cur || o.run) return;
+    if (o.want) { o.want = false; sayText(o.de, 'de'); return; }
+    for (let k = o.said; k <= o.stop; k++) ordSpeak(o.words[k], false);
+  }
+  function ocWait(o) { if (!o.late) o.late = setTimeout(function () { if (!o.ready) ocGiveUp(o); }, 1500); }   // a slow network: not held up long
+  function ordClipBusy() {
+    const o = oc;
+    return !!o && o.cur === current && (!!o.run || (!o.ready && !o.fail && (o.want || o.said <= o.stop)));
+  }
+  // A right word placed: false when the recording cannot say it (ordSpeak then)
+  function ordClipPlace(placed) {
+    const o = oc;
+    if (!o || o.fail || o.off || o.cur !== current) return false;
+    const n = placed.length;
+    for (let k = 0; k < n; k++) if (placed[k].text !== o.words[k]) { o.off = true; return false; }   // another order: word by word from now on
+    o.n = n;
+    o.stop = Math.max(o.stop, n - 1);
+    if (o.ready) ocFlush(o); else ocWait(o);
+    return true;
+  }
+  // The whole sentence from the recording (a heard card, its 🔊, the card done); false: it has none
+  function ordWhole(de) {
+    const o = oc;
+    if (!o || o.fail || o.de !== de || o.cur !== current || data.muted) return false;
+    o.want = true;
+    if (o.run) o.run.fin('stop');   // from the start again
+    if (o.ready) ocFlush(o); else ocWait(o);
+    return true;
+  }
+  function ordClipFluent(de) { return !!oc && oc.de === de && oc.cur === current && oc.whole; }   // the sentence was said in one go, start to end
+  function ocFlush(o) {
+    if (o !== oc || current !== o.cur || o.run || !o.ready || o.fail) return;
+    if (o.want) { o.want = false; ocStart(o, 0, true); return; }
+    if (o.said <= o.stop) ocStart(o, o.said, false);
+  }
+  function ocStart(o, from, whole) {
+    if (playFin) playFin('stop');
+    if (synth && (synth.speaking || synth.pending)) synth.cancel();
+    if (playing) playing.pause();
+    const last = o.w.length - 1, run = { from: from, whole: whole, t: o.w[from][0], timer: 0 };
+    if (whole) o.stop = last;
+    let done = false;
+    const fin = function (v) {   // v: 'end' (stopped at the last word placed), true (the recording ended), 'stop' (something else took over), false (it could not play)
+      if (done) return;
+      done = true;
+      clearTimeout(run.timer);
+      if (playFin === fin) { playFin = null; player.onended = player.onerror = null; }
+      if (o.run === run) o.run = null;
+      if (v === false && o.src !== o.url) { o.src = o.url; ocStart(o, from, whole); return; }   // a phone that will not play the fetched copy: the file itself
+      if (v === false) { o.said = from; ocGiveUp(o); return; }
+      if (v === true && from === 0 && !whole) o.whole = true;
+      if (whole) { o.said = o.n; o.stop = o.n - 1; } else o.said = o.stop + 1;   // heard whole: the next word placed is said from its start
+      ocFlush(o);   // a word placed just as it stopped
+    };
+    run.fin = fin;
+    o.run = run;
+    sndLog('run', o.de, o.src, from + '-' + o.stop);
+    playFin = fin;
+    player.onended = function () { fin(true); };
+    player.onerror = function () { fin(false); };
+    const watch = function () {   // stops at the end of the last word placed (it moves on while words come)
+      if (done) return;
+      if (o.stop >= last) return;   // to the end: onended
+      const left = o.w[o.stop][1] - player.currentTime;
+      if (left <= 0.012) { if (!player.paused) player.pause(); fin('end'); return; }
+      run.timer = left < 0.07 && !player.paused ? setTimeout(watch, Math.max(0, left * 1000 - 10)) : setTimeout(watch, 16);
+    };
+    const go = function () {
+      if (done) return;
+      if (player.src !== o.src) player.src = o.src;
+      const seek = function () { if (Math.abs(player.currentTime - run.t) > 0.03) { try { player.currentTime = run.t; } catch (e) { /* not ready */ } } };
+      if (player.readyState >= 1) seek(); else player.addEventListener('loadedmetadata', seek, { once: true });
+      player.kwAt = Date.now();
+      const p = player.play();
+      if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
+      watch();
+    };
+    // the answer sound first (a phone plays one sound at a time; the whole sentence after the chime everywhere)
+    const w = (COARSE || whole) && fx.until ? fx.until - Date.now() : 0;
+    if (w > 0) run.timer = setTimeout(go, Math.min(w, 900) + 20); else go();
   }
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
@@ -2249,7 +2389,7 @@
   function sentenceReplay() {
     const c = current.sent;
     if (current.qa) { sayText(mode === 'feedback' || mode === 'sorted' ? current.qa.p.a : current.qa.p.q, 'de'); return; }   // a question card: its question (once answered, the answer)
-    if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) sayText(c.de, 'de');
+    if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) { if (!(c.kind === 'order' && ordWhole(c.de))) sayText(c.de, 'de'); }   // an ordering card: its recording, already fetched
   }
 
   // ---- an ordering card: the sentence's German words as tiles, put in order on the line
@@ -2367,11 +2507,27 @@
     kfHint(box);
     goLabel('skip');
     goSync();
+    ordClip(t[0], words);   // its recording and its words' times, fetched now: the first word placed starts at once
+    const cur = current;
+    if (current.sent.enWords) setTimeout(function () { if (current === cur && !cur.sort.enWrong) cur.sort.enWrong = ordWrongEn(cur.sent); }, 400);   // "which is its English?" made ready while the German is put in order
     if (item.ear) {
-      const de = t[0];
-      $('prompt').onclick = function (e) { e.stopPropagation(); sayText(de, 'de'); };
-      setTimeout(function () { if (current && current.sent && current.sent.de === de && mode === 'sort') sayText(de, 'de'); }, 250);
+      const de = t[0], hear = function () { if (!ordWhole(de)) sayText(de, 'de'); };
+      $('prompt').onclick = function (e) { e.stopPropagation(); hear(); };
+      setTimeout(function () { if (current && current.sent && current.sent.de === de && mode === 'sort') hear(); }, 250);
     }
+  }
+  // The wrong choice of "which is its English?": another sentence's English of about its length (one of the 8 closest, at random)
+  let enLens = null;
+  function ordWrongEn(c) {
+    if (!enLens || enLens.src !== SENTENCES) enLens = { src: SENTENCES, list: SENTENCES.map(function (t) { return t[1] ? t[1].split(/\s+/).length : 0; }) };
+    const n = c.en.split(/\s+/).length, others = [];
+    SENTENCES.forEach(function (t, k) {
+      const d = Math.abs(enLens.list[k] - n);
+      if (d <= 1 && t[1] && t[1] !== c.en && t[0] !== c.de) others.push([d + Math.random() * 1.5, t[1]]);
+    });
+    if (others.length < 8) SENTENCES.forEach(function (t, k) { if (Math.abs(enLens.list[k] - n) > 1 && t[1] && t[1] !== c.en && t[0] !== c.de) others.push([Math.abs(enLens.list[k] - n) + Math.random() * 1.5, t[1]]); });
+    others.sort(function (x, y) { return x[0] - y[0]; });
+    return others.length ? others[Math.floor(Math.random() * Math.min(8, others.length))][1] : '';
   }
   // Word by word, like the matching board: a tile tapped (or dragged anywhere) is "my next word". The right next word lands
   // at the end of the line, said at once; a wrong one stays where it is and shakes its head, with a slip counted.
@@ -2397,6 +2553,8 @@
     tileOut(it.node);
     o.line.appendChild(it.node);
     o.placed.push(it);
+    // said at once: the sentence's recording goes on to this word's end (the last word: to the sentence's end), else the word alone
+    const voice = !data.muted && !window.KW_QUIET && !sentTalking, clip = voice && !en && ordClipPlace(o.placed);
     const line = o.line;
     if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }   // the green flash of a right drop (taps in a row: one flash, no relayout each tap)
     const full = o.placed.length === o.items.length;
@@ -2406,9 +2564,9 @@
     kfSync();
     // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on.
     // An English word: said in English, by the device's voice
-    if (!data.muted && !window.KW_QUIET && !sentTalking) {
+    if (voice) {
       if (!COARSE) tick();   // a phone plays one sound at a time: a tick there would cut off the word being said (the word is the feedback)
-      ordSpeak(it.text, !!en);
+      if (!clip) ordSpeak(it.text, !!en);
     } else tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
@@ -2471,10 +2629,7 @@
     const line = el('div', 'en-line'), tiles = el('div', 'en-choice');
     box.insertBefore(line, s.line.nextSibling);
     box.insertBefore(tiles, line.nextSibling);
-    const n = c.en.split(/\s+/).length, others = [];
-    SENTENCES.forEach(function (t) { if (t[1] && t[1] !== c.en && t[0] !== c.de) others.push([Math.abs(t[1].split(/\s+/).length - n) + Math.random() * 1.5, t[1]]); });
-    others.sort(function (x, y) { return x[0] - y[0]; });
-    const wrong = others.length ? others[Math.floor(Math.random() * Math.min(8, others.length))][1] : '';
+    const wrong = s.enWrong || ordWrongEn(c);   // made when the card opened
     s.en = { items: [], words: [], orders: [[]], placed: [], line: line, tiles: tiles, miss: 0, choice: true };
     const opts = [c.en].concat(wrong ? [wrong] : []);
     if (Math.random() < 0.5) opts.reverse();
@@ -2578,8 +2733,14 @@
     if (enMiss) ver.appendChild(el('span', 'ss-en', T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })));
     const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
-    chime();
-    ordThen(function () { sayText(c.de, 'de'); });   // the whole sentence once the word being said ends (the words still waiting give way to it)
+    // a phone plays one sound at a time: its chime waits for the words being said (it would cut them off)
+    const busy = COARSE && (ordBusy || ordClipBusy());
+    if (!busy) chime();
+    // then the whole sentence, once the words being said end (the words still waiting give way to it); just said in one go: not again
+    ordThen(function () {
+      if (busy) chime();
+      if (!ordClipFluent(c.de) && !ordWhole(c.de)) sayText(c.de, 'de');
+    });
     goLabel('next');
     goSync();
     renderStats();
@@ -3733,7 +3894,7 @@
     const nodes = Array.prototype.slice.call(box.querySelectorAll('.vs-tile'));
     const quick = performance.now() - glideAt < 320;   // tapped again while the last one is still moving: everything moves faster
     glideAt = performance.now();
-    if (quick) nodes.forEach(function (n) { if (n.getAnimations) n.getAnimations().forEach(function (a) { if (a.effect && a.effect.getKeyframes && /translate/.test(JSON.stringify(a.effect.getKeyframes()))) a.finish(); }); });
+    if (quick) nodes.forEach(function (n) { if (n.kwGlide && n.kwGlide.playState === 'running') n.kwGlide.finish(); });   // its own glide only (not a nod or a shake)
     const first = nodes.map(function (n) { return n === moved && from ? from : n.getBoundingClientRect(); });
     return function () {
       nodes.forEach(function (n, k) {
@@ -3748,6 +3909,7 @@
         if (bin) bin.style.overflow = 'visible';   // not cut off by its box on the way in
         const an = n.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' }, { transform: 'none' }],
           { duration: quick ? 150 : main ? 300 : 260, easing: 'cubic-bezier(.25, .8, .3, 1)' });
+        n.kwGlide = an;
         an.onfinish = an.oncancel = function () { if (main) { n.style.position = ''; n.style.zIndex = ''; } if (bin) bin.style.overflow = ''; };
       });
     };
