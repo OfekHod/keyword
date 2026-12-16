@@ -76,6 +76,19 @@ def dtw(A, B):
         path.append((i - 1, j - 1))
     return path[::-1], Cm[n, m] / (n + m)
 
+def split_runs(words):
+    # the voice sometimes gives several words as one ("Frau schläft noch"): its time shared out by their letters
+    # (the cuts then go to the quietest moment nearby, as every cut does)
+    out = []
+    for o, du, t in words:
+        parts = t.split()
+        if len(parts) < 2: out.append((o, du, t)); continue
+        n, at = sum(len(x) for x in parts), o
+        for x in parts:
+            d = du * len(x) / n
+            out.append((at, d, x)); at += d
+    return out
+
 def times(raw, rec, words):
     A, _ = feats(raw); B, eb = feats(rec)
     path, cost = dtw(A, B)
@@ -105,6 +118,7 @@ async def one(sem, text, out, mp3, stats):
                     if ch['type'] == 'audio': audio += ch['data']
                     elif ch['type'] == 'WordBoundary': words.append((ch['offset'], ch['duration'], ch['text']))
                 if len(audio) < 800 or not words: raise RuntimeError('empty')
+                words = split_runs(words)
                 raw, rec = await asyncio.to_thread(pcm, bytes(audio)), await asyncio.to_thread(pcm, None, mp3)
                 cost, d, w = await asyncio.to_thread(times, raw, rec, words)
                 stats['costs'].append(cost)
