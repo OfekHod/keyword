@@ -2085,6 +2085,112 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   // good answers open the next level sooner: pairs at the typed forms count, per level
   check('qa: good answers per level', QA.goodByLevel({ 'Wie heißt du?': 0.7, 'Woher kommst du?': 0.65, 'Wo wohnst du?': 0.4, 'Wann beginnt der Kurs?': 0.9, nope: 1 }, S), { 1: 2, 2: 1 });
 })();
+// ---- ladder.js: the proposed simpler rules (not wired into the game; tests/sim/ladder_sim.js compares them with today's)
+(function () {
+  const L = require('./ladder.js');
+  let sd = 11;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const words = ['Haus', 'Freund', 'Familie', 'heute', 'essen', 'Apfel', 'Buch', 'rot', 'drei', 'warm', 'Tisch', 'Stadt'].map(function (id) { return { id: id }; });
+  const course = { words: words, sentences: [], questions: [], singles: { Apfel: 'apfel.webp' }, lagoon: {}, scenes: [] };
+  const item = function (S, id, d) { return S.items[id + '|' + d]; };
+
+  check('ladder: today\'s confidence to a step (tiles, half start, half end, typed, friend, mastered; none: new)',
+    [0.05, 0.15, 0.2, 0.3, 0.6, 0.9, undefined].map(L.fromConfidence), [1, 2, 3, 4, 5, 6, 0]);
+
+  // a word's steps: right one up (a never-missed card skips the helped steps by cleanJump), a miss one down
+  let S = L.newState();
+  let c = L.next(S, course, rng);
+  check('ladder: the first card of a new game introduces the first word', [c.type, c.id], ['intro', 'Haus']);
+  L.answer(S, c, 'wrong');
+  check('ladder: an intro not known puts both sides on step 1', [item(S, 'Haus', 'd2e').step, item(S, 'Haus', 'e2d').step], [1, 1]);
+  const it = item(S, 'Haus', 'e2d');
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
+  check('ladder: a never-missed card climbs the helped steps fast (1 → 4) and waits its gap', [it.step, it.due - S.n], [4, S.p.gaps[4]]);
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'wrong');
+  check('ladder: a miss is one step down and comes back after missGap cards', [it.step, it.due - S.n], [3, S.p.missGap]);
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
+  check('ladder: once missed, one step at a time', it.step, 4);
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');
+  check('ladder: from step 4 one "almost" does not climb', it.step, 4);
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');
+  check('ladder: ... two in a row count as a right answer', it.step, 5);
+  it.step = 6;
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'wrong');
+  check('ladder: a mastered word missed drops to typing (missTop), never two steps at once below it', it.step, 4);
+  const d = item(S, 'Haus', 'd2e');
+  d.step = 1;
+  L.answer(S, { type: 'word', key: 'Haus|d2e' }, 'wrong');
+  check('ladder: never below step 1', d.step, 1);
+  L.answer(S, { type: 'word', key: 'Haus|d2e' }, 'wrong');
+  L.answer(S, { type: 'word', key: 'Haus|d2e' }, 'wrong');
+  check('ladder: three misses in a row rest the word for parkCards cards', (S.park.Haus || 0) - S.n, S.p.parkCards);
+
+  // knownAtSight; the picture form only for words with a picture
+  S = L.newState();
+  c = L.next(S, course, rng);
+  L.answer(S, c, 'right');
+  check('ladder: an intro guessed right: the meaning a friend, the German familiar', [item(S, 'Haus', 'd2e').step, item(S, 'Haus', 'e2d').step], [5, 4]);
+  check('ladder: the d2e step 1 is a picture card only when the word has one',
+    [L.DEFAULTS.forms.d2e[1], L.DEFAULTS.noPicture], ['picture', 'halfStart']);
+
+  // the tier: from typed answers only
+  S = L.newState();
+  check('ladder: fewer than tierMin typed answers: normal', L.tierOf(S), 'normal');
+  S.hist = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+  check('ladder: all typed answers right: strong', L.tierOf(S), 'strong');
+  S.hist = [0, 0, 0, 1, 0, 0.5, 0, 1, 0, 0];
+  check('ladder: mostly missed: struggling', L.tierOf(S), 'struggling');
+  const s2 = L.newState(), h0 = s2.hist.length;
+  s2.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 2, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
+  s2.words.x = { at: 0 };
+  L.answer(s2, { type: 'word', key: 'x|d2e' }, 'right');
+  check('ladder: a helped card (below tierFrom) does not count for the tier', s2.hist.length, h0);
+
+  // the beat, the lagoon card and new words held back by maxLow
+  S = L.newState({ maxLow: 3 });
+  const kinds = {};
+  let maxLowSeen = 0;
+  for (let i = 0; i < 120; i++) {
+    c = L.next(S, course, rng);
+    kinds[c.type] = (kinds[c.type] || 0) + 1;
+    if (c.type === 'intro') maxLowSeen = Math.max(maxLowSeen, L.lowCount(S) - 1);
+    L.answer(S, c, c.type === 'lagoon' ? 'skip' : 'right');
+  }
+  check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 8], [true, true, true]);
+  check('ladder: a new word only while fewer than maxLow words are below step 4', maxLowSeen < 3, true);
+
+  // the lagoon: a right swipe brings a new word in at step 1; a heard swipe lifts its meaning to step 2; misses cost nothing
+  S = L.newState();
+  L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch' }, true);
+  check('ladder: lagoon right swipe on a new word: in play at step 1', [item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step], [1, 1]);
+  L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch', heard: true }, true);
+  L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch', heard: true }, false);
+  check('ladder: a heard swipe lifts the meaning to step 2, a wrong one changes nothing', item(S, 'Tisch', 'd2e').step, 2);
+  check('ladder: the lagoon\'s grammar cards need every word at lagoonGrammarFrom', [L.lagoonGrammarOk(S, ['Tisch']), (item(S, 'Tisch', 'd2e').step = 3, item(S, 'Tisch', 'e2d').step = 3, L.lagoonGrammarOk(S, ['Tisch']))], [false, true]);
+
+  // groups: the same ladder, only the group's words, done when every card reaches groupDone (or was let go)
+  S = L.newState();
+  L.startGroup(S, ['Apfel', 'Buch']);
+  const seen = {};
+  let n = 0;
+  while (S.group && n < 60) { c = L.next(S, course, rng); n++; if (!S.group) break; if (c.id) seen[c.id] = true; L.answer(S, c, 'right'); }
+  check('ladder: a group round asks only its words and ends when they reach familiar', [Object.keys(seen).sort(), S.group, L.groupProgress(S, ['Apfel', 'Buch'])], [['Apfel', 'Buch'], null, 1]);
+  S = L.newState();
+  L.startGroup(S, ['Apfel', 'Buch']);
+  n = 0;
+  let nones = 0;
+  while (S.group && n < 60) { c = L.next(S, course, rng); n++; if (c.type === 'none') nones++; L.answer(S, c, 'wrong'); }
+  check('ladder: a group that is all misses still ends (a card is let go after groupLetGo asks or when its word rests)', [S.group, n < 20, nones], [null, true, 0]);
+
+  // support: a sentence climbs only as far as its words
+  S = L.newState();
+  L.lagoonSwipe(S, course, { type: 'swipe', id: 'rot' }, true);
+  L.lagoonSwipe(S, course, { type: 'swipe', id: 'drei' }, true);
+  check('ladder: words at step 1: a sentence of them only in the order forms', L.support(S, ['rot', 'drei'], S.p.sentNeed), 1);
+  ['rot', 'drei'].forEach(function (id) { item(S, id, 'd2e').step = 5; item(S, id, 'e2d').step = 5; });
+  check('ladder: words at step 5: up to writing it', L.support(S, ['rot', 'drei'], S.p.sentNeed), 4);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 
