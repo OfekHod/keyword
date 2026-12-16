@@ -58,6 +58,7 @@
     'New words come when your newest words average {a} · now {b}': 'מילים חדשות יגיעו כשהממוצע של החדשות יהיה {a} · עכשיו {b}',
     'New words wait for more momentum': 'מילים חדשות מחכות לעוד תנופה',
     'mode: {m}': 'מצב: {m}', 'class': 'שיעור', 'Switch between A1, A2 and class words': 'מעבר בין A1, A2 ומילים מהשיעור',
+    'Switch between A1 and A2 words': 'מעבר בין מילים של A1 ושל A2',   // [levels]
     // the name of a card (how well it is known)
     'Stranger': 'זר', 'Familiar face': 'פנים מוכרות', 'Friend': 'חבר', 'Close friend': 'חבר קרוב', 'Old friend': 'חבר ותיק',
     'Drifting apart': 'מתרחקים', 'Lost touch': 'התרחקו', 'Catching up': 'נפגשים מחדש',
