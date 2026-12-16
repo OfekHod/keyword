@@ -56,14 +56,15 @@
     // ---- the beat: one letter per card slot. W word card, N new word, S a round (3 sentences or 3 questions, taking
     // turns), P a picture or a scene (taking turns), E an ease break (the lagoon or 3 pictures, taking turns).
     // A slot that cannot be filled (no new word allowed, no round fits) becomes a W.
-    beats: { struggling: 'WWWWEWWWPW', normal: 'WWNWWSWWPW', strong: 'WNWNWSWNWP' },
+    beats: { struggling: 'WWWWEWWSPW', normal: 'WWNWWSWWPW', strong: 'WNWNWSWNWP' },
+                          // struggling: its S slot is a story only (the easiest form), else a word card
     lagoonEvery: 1,       // the Lazy Lagoon card (skippable) after every this many beats (0: never)
-    tierLook: 20,         // the skill tier: first-try answers of the last this many typed word cards
-    tierMin: 6,           // fewer answers than this: normal
+    tierLook: 4,          // the skill tier: first-try answers of the last this many typed word cards (it reacts fast, and fades fast)
+    tierMin: 4,           // fewer answers than this: normal
     tierFrom: 4,          // only cards at this step or above count for the tier (the helped cards are too easy to tell)
     tierAlmost: 0.5,      // an "almost" (a spelling slip) counts this much of a right answer for the tier
-    strugglingBelow: 0.6, // under this share right: struggling
-    strongFrom: 0.85,     // this share or more: strong
+    strugglingBelow: 0.75, // under this share right: struggling (2.5 of 4 or less)
+    strongFrom: 1,        // this share or more: strong (4 of 4, no help)
     // ---- sentences: heard order → seen order → read → listen → write; questions: tiles → pick → type gaps → free
     sentForms: ['orderHeard', 'orderSeen', 'read', 'listen', 'write'],
     sentNeed: [1, 1, 4, 4, 5],     // the step every word of the sentence needs for each form (write: all friends)
@@ -79,6 +80,8 @@
     roundSize: 3,
     roundKinds: ['qa', 'sent', 'gram', 'sus'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
                           // sus: a "Who took the key?" case (suspect.js), when course.suspect(S) says one can be made now
+    storyEvery: 2,        // every this many S slots, the first of them included, a story first (course.story(S) says if one can be
+                          // shown now; the app picks it); the other kinds keep their turns in the slots between
     roundGaps: [1, 2, 3, 5, 8],    // rounds until a sentence or question at this step comes again
     strongStart: 1,                // a strong player's new sentences and questions start this many steps higher
     longFrom: 2,                   // a sentence too long to order starts at this step (read)
@@ -112,7 +115,9 @@
       hist: [],         // 1/0: first-try answers of the word cards, newest last
       beat: '', at: 0, beats: 0, tier: 'normal', started: false,
       picTurn: 0, easeTurn: 0, roundTurn: '', rounds: 0, qaRounds: 0,
-      sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null
+      sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null,
+      sSlots: 0,        // S slots so far (every storyEvery-th one: a story first)
+      wanted: []        // words looked up (a word tapped for its meaning) not in play yet: the next new words, in this order
     };
   }
   // A saved state made whole again (fields added since it was saved; the knobs back to the shipped ones, a set one kept)
@@ -244,6 +249,11 @@
   }
   function nextNewWord(S, course) {
     const ws = course.words || [];
+    if (S.wanted && S.wanted.length) {   // a word looked up first: the player asked for it
+      const idx = wordIndex(course);
+      S.wanted = S.wanted.filter(function (id) { return !S.words[id] && idx[id] !== undefined; });
+      if (S.wanted.length) return ws[idx[S.wanted[0]]];
+    }
     if (S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
       const w = wantedForQa(S, course);
       if (w) return w;
@@ -332,6 +342,8 @@
 
   // ---- a suspect case (suspect.js): one card; the app makes the case and books its clue words as word answers (answer())
   function suspectRound(S, course) { return course.suspect && course.suspect(S) ? [{ type: 'suspect' }] : null; }
+  // ---- a story (story.js): one card; the app picks the story and books its words as word answers (answer(), lookedUp())
+  function storyRound(S, course) { return course.story && course.story(S) ? [{ type: 'story' }] : null; }
 
   // ---- pictures
   function picFresh(S, f) { return S.seenPic[f] === undefined || S.n - S.seenPic[f] >= S.p.picGap; }
@@ -370,6 +382,13 @@
   function slotCard(S, course, slot, rng) {
     if (slot === 'N') return newWordOk(S, course) ? introCard(S, nextNewWord(S, course)) : anyWordCard(S, course, rng, false);
     if (slot === 'S') {
+      const storyTurn = S.p.storyEvery > 0 && (S.sSlots || 0) % S.p.storyEvery === 0;
+      S.sSlots = (S.sSlots || 0) + 1;
+      if (storyTurn || S.tier === 'struggling') {
+        const st = storyRound(S, course);
+        if (st) return st[0];
+      }
+      if (S.tier === 'struggling') return anyWordCard(S, course, rng, false);   // struggling: a story or nothing of the S kinds
       const kinds = S.p.roundKinds, at = kinds.indexOf(S.roundTurn) + 1;
       for (let k = 0; k < kinds.length; k++) {
         const kind = kinds[(at + k) % kinds.length], cards = kind === 'sus' ? suspectRound(S, course) : roundOf(S, course, kind, rng);
@@ -578,6 +597,23 @@
   // A card put aside for a while (a tense warm-up skipped): it rests parkCards cards
   function rest(S, id) { S.park[id] = S.n + S.p.parkCards; }
 
+  // ---------------------------------------------------------------- a word looked up (tapped for its meaning)
+  // In play: its meaning side steps down one (never below 1) and comes again soon. Not in play: it is wanted, the next new
+  // word (nextNewWord), after any looked up before it. Returns 'soon' | 'wanted' | ''.
+  function lookedUp(S, id) {
+    if (!id) return '';
+    if (S.words[id]) {
+      const it = S.items[key(id, 'd2e')] || S.items[key(id, 'e2d')];
+      if (!it) return '';
+      if (it.step > 1) it.step--;
+      it.due = Math.min(it.due, S.n + 1);
+      return 'soon';
+    }
+    S.wanted = S.wanted || [];
+    if (S.wanted.indexOf(id) < 0) S.wanted.push(id);
+    return 'wanted';
+  }
+
   // ---------------------------------------------------------------- days away
   // The player was away `days` days: a side whose step holds fewer days comes due now; away more than awayDown times
   // its hold, it also steps down one (never below 1). Returns how many sides came due.
@@ -713,6 +749,6 @@
     rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
-    fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf
+    fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp
   };
 });

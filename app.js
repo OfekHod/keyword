@@ -3927,6 +3927,8 @@
   // the sentence's words, each with its meaning, and Enter goes on.
   let kfTile = null;
   function kfTiles() {
+    const pc = mode === 'pic' && current && current.pic;
+    if (pc && !pc.done) return pc.chips.filter(function (c) { return !c.found && c.node; }).map(function (c) { return c.node; });   // a picture's words: Tab rings one, Enter picks it
     const box = $('verbSort'), s = current && current.sort;
     if (box.hidden) return [];
     if (mode === 'sorted' && s && s.order && s.checked) return s.placed.map(function (x) { return x.node; });
