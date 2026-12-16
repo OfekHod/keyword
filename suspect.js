@@ -215,7 +215,7 @@
   // ---- how hard: by how the player does lately (app.js passes the ladder's tier: struggling 0, normal 1, strong 2)
   // 0 struggling: 3 suspects, 2 clues, the text and its English shown; 1 normal: 4-5 suspects, 3 clues, the text shown,
   // the English once solved; 2 strong: 6 suspects, 4 clues with a negation, the text hidden until solved.
-  const TIERS = [{ n: [3, 3], k: 2, neg: false, text: true, mean: true }, { n: [4, 5], k: 3, neg: false, text: true, mean: false }, { n: [6, 6], k: 4, neg: true, text: false, mean: false }];
+  const TIERS = [{ n: [3, 3], k: 2, neg: false, text: true, mean: true }, { n: [4, 4], k: 3, neg: false, text: true, mean: false }, { n: [4, 4], k: 3, neg: true, text: false, mean: false }];   // 3 suspects, then 4, never more
 
   // Every clue the course could ask about a culprit of this sex, from the words usable now. Each: { a, v, neg, ids }
   function options(c, sex, ok, neg) {
@@ -317,7 +317,7 @@
     return { clue: j, no: TX[cs.lang].no[i], fact: text(cs.lang, f, p.sex, true), noEn: TX[cs.mean].no[i], factEn: text(cs.mean, f, p.sex, true) };
   }
   // ---- Key Lineup (games/lineup.js): five cases in a row, each a little harder (suspects / clues; the last with a "no")
-  const RUN = [{ n: [3, 3], k: 2, neg: false }, { n: [4, 4], k: 3, neg: false }, { n: [5, 5], k: 3, neg: false }, { n: [6, 6], k: 4, neg: false }, { n: [6, 6], k: 4, neg: true }];
+  const RUN = [{ n: [3, 3], k: 2, neg: false }, { n: [3, 3], k: 2, neg: false }, { n: [4, 4], k: 3, neg: false }, { n: [4, 4], k: 3, neg: false }, { n: [4, 4], k: 3, neg: true }];
   // The run's cases for course c. o = { usable(id): the player's words (friends, known), easy(id): easy course words to top
   // up with, weight(id), rnd }. A case asks the player's words first; too few for its size: easy words join (asked less
   // often), then any word of the course. → [5 cases] or null (a course with no such cases).

@@ -1008,7 +1008,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     }
     check('suspect, ' + c + ': 1500 cases keep every promise', bad, {});
     const shapes = sizes.map(function (t) { return Object.keys(t).sort(); });
-    check('suspect, ' + c + ': struggling 3 suspects 2 clues, normal 4-5 and 3, strong 6 and 4', shapes, [['3/2'], ['4/3', '5/3'], ['6/4']]);
+    check('suspect, ' + c + ': struggling 3 suspects 2 clues, normal and strong 4 and 3 (never more than 4)', shapes, [['3/2'], ['4/3'], ['4/3']]);
     // the first cases of a new game: right after beginner step 1, the A1 warm-up and the A2 warm-up
     const first = function (words) {
       const ok = function (id) { return words.indexOf(id) >= 0; }, out = {};
@@ -1072,7 +1072,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     return [Object.keys(shapes), bad];
   };
   const a1 = function (c) { const by = {}; L[c].forEach(function (w) { if (!/^[BC]|A2/.test(w.lvl || '')) by[w.id] = true; }); return function (id) { return !!by[id]; }; };
-  const want = [['3/2 4/3 5/3 6/4 6/4n'], {}];
+  const want = [['3/2 3/2 4/3 4/3 4/3n'], {}];
   check('lineup: a 5-case run for a fresh A1 de player (easy A1 words, or none)', [lineup('de', ST.de.known[1], a1('de')), lineup('de', ST.de.known[1], null)], [want, want]);
   check('lineup: a 5-case run for a fresh he beginner after step 1 (easy words, or none)', [lineup('he', ST.he[0].words, a1('he')), lineup('he', ST.he[0].words, null)], [want, want]);
   // the recordings: every sentence of every language has its clip
