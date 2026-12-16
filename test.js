@@ -1116,6 +1116,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const lv = function (list, de) { const w = list.filter(function (x) { return x.de === de; })[0]; return w && w.lvl; };
   check('levels: everyday words A1, harder ones A2 (house, Tuesday, thunderstorm, scissors)',
     [lv(C.en, 'house'), lv(C.en, 'Tuesday'), lv(C.en, 'thunderstorm'), lv(C.eh, 'house'), lv(C.eh, 'scissors')], ['A1', 'A1', 'A2', 'A1', 'A2']);
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  check('levels: every month is A1 in both courses (March: not the verb "to march")', [C.en, C.eh].map(function (list) { return months.filter(function (m) { return lv(list, m) !== 'A1'; }); }), [[], []]);
+  check('levels: "to be" + an A1 word and the basic phrasal verbs are A1 (to be called, to turn on)', [lv(C.en, 'to be called'), lv(C.en, 'to turn on'), lv(C.eh, 'to be born'), lv(C.eh, 'to turn on')], ['A1', 'A1', 'A1', 'A1']);
   check('levels: German keeps its own levels', require('./a2.js').filter(function (w) { return w.a2new; }).length > 300, true);
 })();
 
