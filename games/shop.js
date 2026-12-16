@@ -9,6 +9,8 @@
   const ROUND_MS = 90000;
   const STARS = [3, 6, 10];          // customers served for 1, 2, 3 stars
   const MAX_N = 5;                   // the most of one thing a customer asks for
+  const HINT_MS = 5000, HINT_EVERY = 2000;   // no tap for 5 s: the next thing they want glows, again every 2 s
+  const FRONT = 66, BACK = 90;       // where the customer at the counter and the one waiting stand (% of the stall)
   const T = window.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -86,7 +88,10 @@
 .mp-it .mp-n{position:absolute;right:-5px;top:-7px;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;background:#ff4fd8;color:#fff;font:800 15px/24px system-ui,sans-serif;box-shadow:0 0 10px rgba(255,79,216,.8);transform:scale(0);transition:transform .2s cubic-bezier(.2,1.8,.4,1)}
 .mp-it .mp-n.on{transform:scale(1)}
 .mp-it kbd{position:absolute;left:7px;top:4px;z-index:1;font:700 11px system-ui;color:#3a2516;opacity:.45}
-.mp-it.mp-help{animation:mpHelp 1s ease-in-out infinite}
+.mp-it.mp-glow{animation:mpHelp 1s ease-in-out}
+.mp-give.mp-glow,.mp-clear.mp-glow{animation:mpReady 1s ease-in-out}
+.mp-it.mp-wrong{background:#ff9d8f;box-shadow:0 5px 0 #b5473a,0 0 0 3px #e5533d,0 0 18px rgba(229,83,61,.8);animation:mpLineShake .42s}
+.mp-it.mp-wrong img{opacity:.75}
 @media (hover:none){.mp-it kbd{display:none}}
 .mp-acts{flex:none;display:flex;gap:8px;padding:0 10px 10px;background:#4a2d18;border-radius:0 0 22px 22px}
 .mp-acts button{height:54px;border-radius:16px;border:0;font:800 19px system-ui,sans-serif;cursor:pointer}
@@ -260,9 +265,9 @@
     // the bubble in the sky left of the customer at the counter, its tail at their mouth (from where they really stand)
     function placeBubble() {
       const c = G.queue[0];
-      if (!c || !c.ready || !scene.isConnected) return;
+      if (!c || !c.order || c.gone || !scene.isConnected) return;
       const sr = scene.getBoundingClientRect(), nr = c.node.getBoundingClientRect();
-      const face = nr.left + nr.width * .24, mouth = nr.top + nr.height * .46;
+      const face = sr.left + sr.width * FRONT / 100 - nr.width * .26, mouth = nr.top + nr.height * .46;
       bubble.style.right = Math.round(sr.right - face + 14) + 'px';
       bubble.style.bottom = Math.max(Math.round(sr.height * .24) + 8, Math.round(sr.bottom - mouth - 21)) + 'px';
       bubble.style.maxWidth = Math.max(140, Math.round(face - 14 - sr.left - 8)) + 'px';
@@ -276,20 +281,69 @@
       c.node.classList.toggle('mp-cross', f < .3);
     }
 
-    // the order said: each line its number word, then the word, one after the other
-    function sayOrder(c, slow) {
-      const my = c.says = (c.says || 0) + 1;
-      const parts = [];
-      c.order.lines.forEach(function (l) { if (l[1] > 1) parts.push(nums[l[1]].id); parts.push(stock[l[0]].id); });
-      c.node.classList.add('mp-talk');
-      let p = Promise.resolve();
-      parts.forEach(function (id) {
-        p = p.then(function () {
-          if (!alive() || c.says !== my || c.gone) return;
-          return host.say(id).then(function () { if (slow) return new Promise(function (r) { setTimeout(r, 120); }); });
+    // ---- the voice: the words' own recordings, loaded once, their silence cut off, played back to back on the browser's
+    // own audio clock, so "vier · der Tisch" comes as one quick phrase. A word with no recording (or no Web Audio): host.say.
+    let actx = null, playing = [];
+    const bufs = {};
+    function audio() {
+      if (!actx) { try { const C = window.AudioContext || window.webkitAudioContext; actx = C ? new C() : null; } catch (e) { actx = null; } }
+      if (actx && actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+    function trim(buf) {   // from the first sound to the last (a little air on both sides)
+      const d = buf.getChannelData(0), n = d.length, sr = buf.sampleRate, th = 0.02;
+      let a = 0, b = n - 1;
+      while (a < n && Math.abs(d[a]) < th) a++;
+      while (b > a && Math.abs(d[b]) < th) b--;
+      if (b <= a) return { buf: buf, off: 0, dur: buf.duration };
+      const off = Math.max(0, a / sr - 0.015), end = Math.min(buf.duration, b / sr + 0.05);
+      return { buf: buf, off: off, dur: end - off };
+    }
+    function load(id) {
+      if (bufs[id]) return bufs[id];
+      const url = host.shop && host.shop.clip ? host.shop.clip(id) : '', a = audio();
+      if (!url || !a || !window.fetch) return (bufs[id] = Promise.resolve(null));
+      return (bufs[id] = fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (ab) {
+        return ab ? new Promise(function (res, rej) { a.decodeAudioData(ab, res, rej); }) : null;
+      }).then(function (b) { return b ? trim(b) : null; }).catch(function () { return null; }));
+    }
+    function hush() { playing.forEach(function (x) { try { x.stop(); } catch (e) { /* over */ } }); playing = []; }
+    const muted = function () { return !!(host.shop && host.shop.muted && host.shop.muted()); };
+    // the order said: each line its number word, then the word. started(): the moment the sound starts (the bubble comes then)
+    function sayOrder(c, slow, started) {
+      const my = c.says = (c.says || 0) + 1, parts = [];
+      c.order.lines.forEach(function (l, k) {
+        if (l[1] > 1) parts.push({ id: nums[l[1]].id, gap: slow ? 0.1 : 0.035 });
+        parts.push({ id: stock[l[0]].id, gap: k < c.order.lines.length - 1 ? (slow ? 0.35 : 0.22) : 0 });
+      });
+      const go = function () { if (started) { const f = started; started = null; f(); } };
+      const live = function () { return alive() && c.says === my && !c.gone; };
+      if (muted()) { go(); return Promise.resolve(); }
+      return Promise.all(parts.map(function (p) { return load(p.id); })).then(function (bs) {
+        if (!live()) return;
+        const a = audio();
+        if (!a || bs.some(function (b) { return !b; })) {   // the app's own way, one word after the other
+          go();
+          c.node.classList.add('mp-talk');
+          let p = Promise.resolve();
+          parts.forEach(function (x) { p = p.then(function () { if (live()) return host.say(x.id); }); });
+          return p.then(function () { if (c.says === my) c.node.classList.remove('mp-talk'); });
+        }
+        hush();
+        const rate = slow ? 0.9 : 1, t0 = a.currentTime + 0.04;
+        let t = t0;
+        bs.forEach(function (b, k) {
+          const src = a.createBufferSource();
+          src.buffer = b.buf; src.playbackRate.value = rate; src.connect(a.destination);
+          src.start(t, b.off, b.dur);
+          playing.push(src);
+          t += b.dur / rate + parts[k].gap;
+        });
+        return new Promise(function (res) {
+          setTimeout(function () { if (!live()) { res(); return; } c.node.classList.add('mp-talk'); go(); }, Math.max(0, (t0 - a.currentTime) * 1000));
+          setTimeout(function () { if (c.says === my) c.node.classList.remove('mp-talk'); res(); }, Math.max(0, (t - a.currentTime) * 1000));
         });
       });
-      return p.then(function () { if (c.says === my) c.node.classList.remove('mp-talk'); });
     }
 
     function move(c, pct, then) {
@@ -307,18 +361,22 @@
       G.queue.push(c);
       void c.node.offsetWidth;
       if (G.queue.length === 1) toFront(c);
-      else { c.node.classList.add('mp-wait'); move(c, 90); }
+      else { c.node.classList.add('mp-wait'); move(c, BACK); }
     }
     function toFront(c) {
       c.node.classList.remove('mp-wait');
-      move(c, 66, function () {
+      c.order = makeOrder();
+      move(c, FRONT);
+      later(reduced ? 0 : 620, function () {
         if (!G.on || c.gone) return;
-        c.order = makeOrder();
-        c.patMax = (G.served === 0 ? 60000 : 12000) + c.order.units * 1700 + c.order.lines.length * 2500;
-        c.pat = c.patMax;
-        c.ready = true;
-        showBubble(c);
-        sayOrder(c).then(function () { if (G.served === 0 && c.ready && !tutorialDone) help(c); });
+        sayOrder(c, false, function () {
+          if (!G.on || c.gone) return;
+          c.patMax = (G.served === 0 ? 60000 : 12000) + c.order.units * 1700 + c.order.lines.length * 2500;
+          c.pat = c.patMax;
+          c.ready = true;
+          c.hintAt = performance.now() + (G.served === 0 && !tutorialDone ? 1800 : HINT_MS);
+          showBubble(c);
+        });
       });
     }
     function leave(c, mood, carry) {
@@ -337,14 +395,16 @@
       });
     }
 
-    // ---- the first customer: the right picture glows, then Give
+    // ---- hints: no tap for a while, and what they want next glows (a picture still short, else Give, else the counter)
     let tutorialDone = false;
-    function help(c) {
-      if (tutorialDone || !c.ready) return;
-      const i = c.order.lines[0][0];
-      tiles[i].classList.add('mp-help');
+    function hint(c) {
+      const m = counts(), need = c.order.lines.filter(function (l) { return (m[l[0]] || 0) < l[1]; })[0];
+      if (need) again(tiles[need[0]], 'mp-glow');
+      else if (matches(c)) again(giveB, 'mp-glow');
+      else again(clearB, 'mp-glow');
     }
-    function clearHelp() { tiles.forEach(function (t) { t.classList.remove('mp-help'); }); giveB.classList.remove('mp-ready'); }
+    function clearHelp() { tiles.forEach(function (t) { t.classList.remove('mp-glow'); }); giveB.classList.remove('mp-ready', 'mp-glow'); clearB.classList.remove('mp-glow'); }
+    function tapped() { const c = G.queue[0]; if (c && c.ready) c.hintAt = performance.now() + HINT_MS; clearHelp(); }
 
     // ---- the counter
     function counts() { const m = {}; G.tray.forEach(function (i) { m[i] = (m[i] || 0) + 1; }); return m; }
@@ -389,32 +449,40 @@
     function add(i) {
       if (!G.on || !alive()) return;
       const c = G.queue[0];
+      again(tiles[i], 'mp-press');
+      setTimeout(function () { tiles[i].classList.remove('mp-press'); }, 110);
+      if (!c || !c.ready) return;   // nobody asking yet
+      tapped();
+      if (!(i in c.order.want)) {   // not what they asked for: it shakes red and stays on the shelf
+        again(tiles[i], 'mp-wrong');
+        setTimeout(function () { tiles[i].classList.remove('mp-wrong'); }, 450);
+        host.sfx('wrong', true);
+        c.pat = Math.max(1500, c.pat - 1500);
+        return;
+      }
       G.tray.push(i);
       if (G.order.indexOf(i) < 0) G.order.push(i);
       const n = counts()[i];
-      again(tiles[i], 'mp-press');
-      setTimeout(function () { tiles[i].classList.remove('mp-press'); }, 110);
       host.sfx('right', true, Math.min(n - 1, 4));   // a chime that climbs with the count; the order being said goes on
       fly(tiles[i], tray, picFly(i), 300).then(function () { if (alive()) drawTray(i); });
       if (reduced) drawTray(i);
       else { const b = tiles[i].querySelector('.mp-n'); b.textContent = n; b.classList.add('on'); }
       // the first customer: once the counter holds what they want, Give glows
-      if (c && c.ready && G.served === 0 && !tutorialDone) {
-        tiles.forEach(function (t) { t.classList.remove('mp-help'); });
-        giveB.classList.toggle('mp-ready', matches(c));
-      }
+      if (G.served === 0 && !tutorialDone) giveB.classList.toggle('mp-ready', matches(c));
     }
     function sub(i) {
       const k = G.tray.lastIndexOf(i);
       if (k < 0) return;
       G.tray.splice(k, 1);
       if (!counts()[i]) G.order.splice(G.order.indexOf(i), 1);
+      tapped();
       host.sfx('tick');
       drawTray();
     }
     function clearTray() {
       if (!G.tray.length) return;
       G.tray = []; G.order = [];
+      tapped();
       host.sfx('tick');
       drawTray();
     }
@@ -437,7 +505,7 @@
       const gain = Math.round((base + tip) * mult);
       G.combo++; G.served++; G.coins += gain;
       c.ready = false;
-      c.says++;   // stop the order being said
+      c.says++; hush();   // stop the order being said
       host.sfx('right', false, 4);
       c.order.lines.forEach(function (l) { host.credit(stock[l[0]].id, true); });
       // the things fly from the counter into their arms, a few of each
@@ -481,7 +549,7 @@
       G.combo = 0;
       drawHud();
       host.sfx('wrong');
-      c.says++;
+      c.says++; hush();
       floatText(c.node, '😤');
       leave(c, 'sad');
     }
@@ -559,6 +627,7 @@
       if (c && c.ready) {
         c.pat -= dt;
         drawPat(c);
+        if (t >= c.hintAt) { c.hintAt = t + HINT_EVERY; hint(c); }
         if (c.pat <= 0) timeout(c);
       }
       if (left <= 0) { end(); return; }
@@ -568,6 +637,8 @@
       G.on = false;
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout); timers = [];
+      hush();
+      if (actx && actx.close) { try { actx.close(); } catch (e) { /* closed */ } actx = null; }
       if (keyBox) keyBox.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', placeBubble);
     }
@@ -576,6 +647,7 @@
       cancelAnimationFrame(raf);
       bubble.classList.remove('on');
       clearHelp();
+      hush();
       G.queue.forEach(function (c) { c.ready = false; c.gone = true; c.says = (c.says || 0) + 1; c.node.classList.remove('mp-talk'); move(c, -35); });
       banner(T('Closing time!'));
       const stars = G.served >= STARS[2] ? 3 : G.served >= STARS[1] ? 2 : G.served >= STARS[0] ? 1 : 0;
@@ -609,7 +681,8 @@
     keyBox.addEventListener('keydown', onKey);
 
     window.addEventListener('resize', placeBubble);
-    // ---- go
+    // ---- go: the stall's words and the numbers loaded now, so the first customer already speaks without a wait
+    if (!muted()) { stock.forEach(function (w) { load(w.id); }); nums.forEach(function (x) { if (x) load(x.id); }); }
     drawTray();
     G.on = true;
     G.t0 = performance.now();

@@ -8,6 +8,8 @@
   'use strict';
   const HE = root.KW_UI_HE = root.KW_UI_HE || {};
   Object.assign(HE, {
+    // stories (story.js, the [story] part of app.js)
+    'Story': 'סיפור', 'Story · {a}/{b}': 'סיפור · {a}/{b}', 'A short story with your words. Tap any word to see what it means here.': 'סיפור קצר עם המילים שלכם. הקישו על מילה כדי לראות מה היא אומרת כאן.', 'Meaning': 'פירוש', 'Hide meaning': 'להסתיר את הפירוש', 'Tap a word for its meaning · Space plays it again': 'הקישו על מילה לפירוש שלה · רווח משמיע שוב', 'Story · question': 'סיפור · שאלה', 'Story · missing word': 'סיפור · מילה חסרה', 'Story · meaning': 'סיפור · פירוש', 'Type the missing word of the answer': 'הקלידו את המילה החסרה בתשובה', 'Pick the answer': 'בחרו את התשובה', 'Type the missing word': 'הקלידו את המילה החסרה', 'What does {w} mean here? Type it': 'מה {w} אומרת כאן? הקלידו', 'What does {w} mean here?': 'מה {w} אומרת כאן?', 'Close enough': 'כמעט', 'Here it is': 'הנה זה', 'Not quite': 'לא בדיוק', 'Story · done': 'סיפור · סיום', '↑ a step up': '↑ שלב למעלה', 'no change': 'בלי שינוי', '↓ comes again soon': '↓ יחזור בקרוב', '+ to your cards': '+ לכרטיסים שלכם', 'Story read · {a} of {b} right': 'קראתם סיפור · {a} מתוך {b} נכון',
     // languages
     'German': 'גרמנית', 'English': 'אנגלית', 'Hebrew': 'עברית', 'Spanish': 'ספרדית', 'Greek': 'יוונית', 'Russian': 'רוסית', 'Polish': 'פולנית',
     // the page (index.html)

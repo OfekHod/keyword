@@ -1082,5 +1082,49 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('suspect: every sentence is recorded (audio-sent/)', missing.slice(0, 5), []);
 })();
 
+// Stories (story.js, stories.js): the checker's promises in every course, the ladder's story slot, a word looked up, the
+// story chosen, and its questions by tier.
+(function () {
+  const LD = require('./ladder.js'), ST = require('./story.js'), cp = require('child_process');
+  let ok = true;
+  try { cp.execFileSync(process.execPath, ['story-check.js'], { stdio: 'pipe' }); } catch (e) { ok = String(e.stdout || e.message).split('\n').filter(function (x) { return /^FAIL/.test(x); }).slice(0, 4); }
+  check('story: every story of every course passes story-check.js', ok, true);
+  check('story: the courses with stories', Object.keys(require('./stories.js')).sort(), ['de', 'eh', 'el', 'en', 'es', 'he', 'pl', 'ru']);
+  // the tier: the last 4 typed answers (a hint half): 4 strong, 3 or 3.5 normal, 2.5 or less struggling
+  const tier = function (h) { const S = LD.newState(); S.hist = h; return LD.tierOf(S); };
+  check('story: the tier from the last 4 typed answers', [tier([1, 1, 1]), tier([0, 0, 1, 1, 1, 1]), tier([1, 1, 1, 0]), tier([1, 1, 1, 0.5]), tier([1, 1, 0.5, 0]), tier([1, 0, 0, 0])],
+    ['normal', 'strong', 'normal', 'normal', 'struggling', 'struggling']);
+  check('story: a struggling beat has one S slot', LD.DEFAULTS.beats.struggling, 'WWWWEWWSPW');
+  // the S slot: a story every storyEvery-th (the first one too); struggling: a story whenever one can be read, else a word card
+  const sSlot = function (n, hist, can) {
+    const S = LD.newState();
+    S.beat = 'S'; S.at = 0; S.started = true; S.sSlots = n; S.hist = hist || []; S.tier = LD.tierOf(S);
+    return LD.next(S, { words: [{ id: 'a' }], story: function () { return can !== false; } }, function () { return 0.5; }).type;
+  };
+  check('story: S slots 1, 2, 3, 4 with a story to read', [sSlot(0), sSlot(1) !== 'story', sSlot(2), sSlot(3) !== 'story'], ['story', true, 'story', true]);
+  check('story: struggling: every S slot a story, or a word card when none can be read', [sSlot(1, [0, 0, 0, 0]), sSlot(1, [0, 0, 0, 0], false) === 'story'], ['story', false]);
+  // a word looked up: in play, a step down and due at once; not in play, first in line of the new words
+  const S = LD.newState();
+  S.words.a = true; S.items['a|d2e'] = { id: 'a', dir: 'd2e', step: 3, due: 50 }; S.n = 10;
+  const course = { words: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
+  check('story: a tap on a word in play: a step down, due next', [LD.lookedUp(S, 'a'), S.items['a|d2e'].step, S.items['a|d2e'].due], ['soon', 2, 11]);
+  check('story: a tap on a word not in play: the next new word', [LD.lookedUp(S, 'c'), LD.lookedUp(S, 'c'), S.wanted, LD.nextNewWord(S, course).id], ['wanted', 'wanted', ['c'], 'c']);
+  // which story: the player's level, not read, the highest share of words met (a tie: the earlier one), else a lower level
+  const list = [{ id: 'x', lvl: 1 }, { id: 'y', lvl: 1 }, { id: 'z', lvl: 2 }, { id: 'b', lvl: 0 }];
+  const share = { x: 0.5, y: 0.8, z: 0.9, b: 0.1 };
+  const pick = function (lv, read) { const r = ST.pick(list, { level: lv, read: function (id) { return (read || []).indexOf(id) >= 0; }, share: function (st) { return share[st.id]; } }); return r ? r.id : null; };
+  check('story: the pick', [pick(1), pick(1, ['y']), pick(1, ['x', 'y']), pick(2, ['z']), pick(0, ['b'])], ['y', 'x', 'b', 'y', null]);
+  // the questions by tier
+  const story = { s: [['A b c d.', ''], ['E f g.', '']], q: ['Q?', ''], a: ['1', '2', '3', '4'], k: '1' };
+  const ws = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(function (id, i) { return { id: id, w: id, si: i < 4 ? 0 : 1, ti: i < 4 ? i : i - 4 }; });
+  const plan = function (tier, step) {
+    return ST.plan(story, { tier: tier, ws: ws, step: function () { return step; }, skip: function () { return false; }, rng: function () { return 0.3; } })
+      .map(function (q) { return q.kind + ':' + q.form + (q.n ? q.n : ''); });
+  };
+  check('story: the questions of a struggling, normal and strong player', [plan('struggling', 3), plan('normal', 3), plan('strong', 3)],
+    [['mean:pick3', 'story:pick3'], ['mean:pick4', 'mean:pick4', 'story:pick4'], ['mean:typed4', 'gap:typed', 'story:typed4']]);
+  check('story: a word just met is always picked, never typed', plan('strong', 1).filter(function (x) { return /^mean|^gap/.test(x); }).every(function (x) { return /pick/.test(x); }), true);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

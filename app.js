@@ -151,6 +151,7 @@
       if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
       out.ignored = obj(saved.ignored);
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
+      if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
       out.debug = !!saved.debug;
       if (saved.group && saved.group.kind === 'words' && typeof saved.group.id === 'string') out.group = { kind: 'words', id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, sing: obj(saved.group.sing) };
       if (out.group) {   // the matching in two waves: which wave, and its first words (an older save already matched: all its words are met)
@@ -767,7 +768,7 @@
   }
   function meanings(word) { return word.en.join(' / '); }
   function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open || !!(CO.isOpen && CO.isOpen()); }
-  function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy'; }
+  function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy' || (mode === 'story' && !!current && !!current.story && current.story.typing); }
   function verbCard() { return !!(current && current.gram && current.gram.verb); }   // a card of a verb's tenses (its group round)
   function germanVisible() {
     return mode === 'intro' || mode === 'feedback' || mode === 'copy' || (mode === 'question' && current.dir === 'd2e');
@@ -912,7 +913,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence'); }
+  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); }
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -1210,7 +1211,7 @@
     });
     const lagoon = {};
     if (LZ) words.forEach(function (w) { if (!w.fn && lazyPicFor(w.id)) lagoon[w.id] = true; });
-    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan };   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, story: storyCan };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -1347,6 +1348,12 @@
       const cs = susNext || suspectCase();
       susNext = null;
       return cs ? suspectGo(cs) : false;
+    }
+    if (c.type === 'story') {   // [story] the story picked when the ladder asked; its words are booked as it goes
+      ladCard = null;
+      const st = storyNext || storyPick();
+      storyNext = null;
+      return st ? storyGo(st) : false;
     }
     if (c.type === 'picture' || c.type === 'scene') {
       const pic = c.type === 'picture' ? singleFor(c.id) : sceneFor(c);
@@ -2037,7 +2044,7 @@
     $('label').textContent = T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });
     flag('de');
     rankTab('');
-    $('prompt').textContent = p.q;
+    tapText($('prompt'), p.q);
     $('prompt').classList.remove('listening');
     $('prompt').classList.add('sentence');
     $('prompt').title = T('Play it again');
@@ -2537,7 +2544,8 @@
     $('label').textContent = 'Sentences · ' + (s.at || 1) + '/' + (s.total || 1) + ' · ' + KIND_NAME[kind];
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
-    $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
+    if (kind === 'listen' || toGerman) $('prompt').textContent = kind === 'listen' ? '🔊' : t[1];
+    else tapText($('prompt'), t[0], function () { if (mode === 'question' && current.sent) current.sent.tapped = true; });   // a word looked up: the translation counts as a hint
     $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
     $('prompt').title = kind === 'listen' ? 'Play it again' : '';
     goLabel('check');
@@ -3012,6 +3020,7 @@
     const toGerman = c.kind === 'write' || c.kind === 'speak';
     const texts = heardTexts || [$('answer').value];
     const r = gradeSentence(c, texts), empty = !r.said.trim();
+    if (c.tapped && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first: a hint
     const right = r.grade !== 'wrong';
     s.queue.shift();
     if (right) s.right++;
@@ -3023,7 +3032,7 @@
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
     sentTab(c.de);
     $('prompt').classList.add('sentence');
-    $('prompt').textContent = c.de;
+    tapText($('prompt'), c.de);
     setSub(c.en);
     $('sub').className = 'sub gold';
     if (right) chime(); else buzz();
@@ -5418,6 +5427,354 @@
   window.kwSuspect = function () { return current && current.sus ? current.sus.cs : null; };   // for tests: the case on the card
   // ======== [/suspect] ========
 
+  // ======== [story] Stories (story.js, stories.js): the hooks for the ladder and the card ========
+  // The ladder's S slot asks course().story(S) every storyEvery-th turn (ladder.js); storyPick chooses the story (its level,
+  // not read yet, the highest share of words met). After a beginner step its own story comes first (storyFirst, in
+  // starterStep). The card: a title, the sentences one by one (a word tapped: its meaning in a bubble, and the word goes to
+  // the player's cards, ladder.js lookedUp), then the questions (story.js plan) and what moved. Its answers are booked on
+  // the ladder as word answers, but never count for the tier (that is the typed word cards' alone).
+  const STY = window.KW_STORY || null, STORIES_ALL = window.KW_STORIES || {};
+  let storyNext = null, storyIdxC = null, storyIdxW = null;
+  function storyData() { return data.story || (data.story = { read: {}, first: {} }); }
+  function storyClean(x) { const o = x && typeof x === 'object' ? x : {}, ob = function (v) { return v && typeof v === 'object' ? v : {}; }; return { read: ob(o.read), first: ob(o.first) }; }
+  function storyList() { return STORIES_ALL[FL] || []; }
+  function storyIdx() { if (!storyIdxC || storyIdxW !== WORDS) { storyIdxC = STY.index(WORDS, verbForms, lo); storyIdxW = WORDS; } return storyIdxC; }
+  function storyWords(st) { return STY.words(st, storyIdx(), lo, FLC, FL); }
+  function storyKnown(id) { return !!byId[id] && (met(id) || !!data.ignored[id]); }
+  function storyShare(st) { const ids = STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id]; }); return ids.length ? ids.filter(storyKnown).length / ids.length : 0; }
+  function storyStepDone(n) { const g = STARTER_ALL[n - 1]; return !!(g && data.groupDone['words:' + g.id]); }
+  function storyLevel() { const lv = data.lad.level || 0; return lv > 0 ? lv : data.starter && data.starter.done ? 1 : 0; }
+  function storyPick() {
+    if (!STY) return null;
+    const level = storyLevel();
+    return STY.pick(storyList(), { level: level, read: function (id) { return !!storyData().read[id]; }, share: storyShare,
+      open: function (st) { return st.lvl > 0 || level > 0 || storyStepDone(st.step || 1); } });
+  }
+  function storyOk() { return !!STY && !voiceOn() && storyList().length > 0; }
+  // the ladder asks (course().story): one can be shown now (not in a group round)
+  function storyCan() { storyNext = storyOk() && !data.group ? storyPick() : null; return !!storyNext; }
+  // Right after a beginner step: that step's story, once
+  function storyFirst() {
+    if (!storyOk() || storyLevel() > 0) return false;
+    const d = storyData();
+    const st = storyList().find(function (x) { return x.lvl === 0 && x.step && storyStepDone(x.step) && !d.read[x.id] && !d.first[x.id]; });
+    if (!st) return false;
+    d.first[st.id] = 1;
+    return storyGo(st);
+  }
+  function storyGo(st) { slideCard(); setCard(''); $('feedback').hidden = true; storyStart(st); save(); return true; }
+  window.kwStoryGo = function (id) { const st = id ? storyList().find(function (x) { return x.id === id; }) : storyPick() || storyList()[0]; return st ? storyGo(st) && st.id : null; };   // for tests: a story now
+  window.kwStory = function () { return current && current.story ? { id: current.story.st.id, phase: current.story.phase, at: current.story.at, qi: current.story.qi, qs: current.story.qs.map(function (q) { return q.kind + ':' + q.form; }) } : null; };   // for tests
+
+  function storyStart(st) {
+    const d = storyData(), ws = storyWords(st);
+    d.read[st.id] = (d.read[st.id] || 0) + 1;
+    const qs = STY.plan(st, { tier: data.lad.tier || 'normal', ws: ws.filter(function (x) { return x.id && byId[x.id]; }),
+      step: function (id) { return met(id) ? L.meaningStep(data.lad, id) : 0; },
+      skip: function (id) { const w = byId[id]; return !w || !!w.fn || !!data.ignored[id] || lo(STY.mainMeaning(w)) === lo(w.de.split('~')[0]); },   // never a word that means itself (so: so)
+      content: function (id) { return STY.kindOf(byId[id]) !== 'other'; } });   // a noun or a verb is asked before a little word
+    current = { story: { st: st, ws: ws, phase: 'intro', at: -1, qi: -1, qs: qs, taps: {}, res: [], en: false, typing: false }, word: null, dir: 'd2e' };
+    storyIntro();
+  }
+  function storyCard(label) {
+    mode = 'story';
+    setCard('is-sent is-story');
+    flag('de');
+    $('label').textContent = label;
+    $('prompt').textContent = '';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = false;
+    const box = $('verbSort');
+    box.textContent = '';
+    box.hidden = false;
+    document.body.classList.add('sorting');   // the phone's keys fade while reading
+    current.story.typing = false;
+    return box;
+  }
+  function storyIntro() {
+    const c = current.story;
+    storyCard(T('Story'));
+    $('prompt').classList.add('sentence');
+    $('prompt').textContent = c.st.t[0];
+    $('prompt').dir = 'auto';
+    setSub(T('A short story with your words. Tap any word to see what it means here.'));
+    const t = el('div', 'st-title-en', c.st.t[1]);
+    t.dir = 'auto';
+    $('verbSort').appendChild(t);
+    goLabel('Start');
+  }
+  // One sentence: its words as buttons (a tap: the meaning in a bubble over it), the sentences before it faded above
+  function storyLine(si, opts) {
+    const c = current.story, o = opts || {}, line = el('div', 'st-line' + (o.small ? ' st-small' : ''));
+    line.dir = 'auto';
+    c.ws.filter(function (x) { return x.si === si; }).forEach(function (x, k) {
+      if (k) line.appendChild(document.createTextNode(' '));   // (a flex line shows no spaces; its text keeps them)
+      if (o.gap && x.ti === o.gap.ti) { line.appendChild(el('span', 'st-tok st-gap', '_'.repeat(Math.max(3, Math.min(9, x.w.length))) + x.t.slice(x.t.indexOf(x.w) + x.w.length))); return; }
+      const b = el(o.tap ? 'button' : 'span', 'st-tok' + (o.hit && x.ti === o.hit.ti ? ' st-hit' : '') + (c.taps[x.id] ? ' st-tapped' : ''), x.t);
+      if (o.tap) { b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); storyTap(x, b, line); }); }
+      line.appendChild(b);
+    });
+    return line;
+  }
+  function storyRead(i) {
+    const c = current.story;
+    c.phase = 'read';
+    c.at = i;
+    const box = storyCard(T('Story · {a}/{b}', { a: i + 1, b: c.st.s.length }));
+    const before = el('div', 'st-before');
+    c.st.s.slice(Math.max(0, i - 2), i).forEach(function (s) { const p = el('div', 'st-prev', s[0]); p.dir = 'auto'; before.appendChild(p); });
+    if (before.childNodes.length) box.appendChild(before);
+    box.appendChild(storyLine(i, { tap: true }));
+    const en = el('div', 'st-en', c.st.s[i][1]);
+    en.dir = 'auto';
+    en.hidden = !c.en;
+    const tog = el('button', 'st-en-btn', T(c.en ? 'Hide meaning' : 'Meaning'));
+    tog.type = 'button';
+    tog.addEventListener('click', function (e) { e.stopPropagation(); c.en = !c.en; en.hidden = !c.en; tog.textContent = T(c.en ? 'Hide meaning' : 'Meaning'); });
+    box.appendChild(en);
+    box.appendChild(tog);
+    setSub(T('Tap a word for its meaning · Space plays it again'));
+    goLabel(i + 1 < c.st.s.length ? 'Next' : c.qs.length ? 'Questions' : 'Next');
+    storyReplay();
+  }
+  function storyReplay() {
+    const c = current && current.story;
+    if (!c) return;
+    if (c.phase === 'read') ssSay(c.st.s[c.at][0]);
+    else if (c.phase === 'q') { const q = c.qs[c.qi]; ssSay(q.kind === 'story' ? c.st.q[0] : c.st.s[q.si][0]); }
+  }
+  // A word's meaning in the story: its own (a little word: der → the), or its word's first meanings, with its base form
+  function storyMeaning(x) {
+    if (x.art) return { en: x.art === '—' ? '' : x.art, base: '' };
+    const w = x.id && byId[x.id];
+    if (!w || !w.en || !w.en.length) return null;
+    const m = w.en.map(function (y) { return String(y).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(function (y, i, all) { return y && all.indexOf(y) === i; });   // (you, you (informal): you once)
+    return m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 26 ? m[0] + ', ' + m[1] : m[0], base: lo(w.de.split('~')[0]) !== lo(x.w) ? E.display(w) : '' } : null;
+  }
+  // A word tapped: its meaning over it, it is said, and it goes to the player's cards (once a story)
+  function storyTap(x, b, line) { wordTip(x, b, line, current.story.taps); }
+  // A word of a line tapped (a story's, a sentence card's, a question card's): its meaning in a bubble over it, the word
+  // said, and once a card (taps: id → what L.lookedUp did) the word to the player's cards. The line is the bubble's frame.
+  function wordTip(x, b, line, taps) {
+    const m = storyMeaning(x);
+    line.querySelectorAll('.st-tok').forEach(function (n) { n.classList.toggle('tipped', n === b); });
+    let tip = line.querySelector('.ord-tip');
+    const w = x.id && byId[x.id];
+    if (w && lo(w.de.split('~')[0]) === lo(x.w)) say(w); else sayText(x.w, 'de');
+    if (!m) { if (tip) tip.remove(); return; }
+    if (!tip) { tip = el('div', 'ord-tip'); line.appendChild(tip); }
+    tip.textContent = '';
+    tip.dir = 'auto';
+    if (m.base) tip.appendChild(el('span', 'ord-tip-base', m.base));
+    tip.appendChild(el('span', 'ord-tip-en', m.en));
+    const W = line.clientWidth, tw = Math.min(tip.offsetWidth, W);
+    let left = b.offsetLeft + b.offsetWidth / 2 - tw / 2;
+    left = Math.max(0, Math.min(W - tw, left));
+    tip.style.left = left + 'px';
+    tip.classList.add('up');
+    tip.style.top = (b.offsetTop - tip.offsetHeight - 6) + 'px';
+    tip.style.setProperty('--ar', (b.offsetLeft + b.offsetWidth / 2 - left) + 'px');
+    if (w && taps && !taps[x.id] && !data.ignored[x.id]) {
+      taps[x.id] = L.lookedUp(data.lad, x.id) || 'seen';
+      b.classList.add('st-tapped');
+      data.lad.t = Date.now();
+      save();
+    }
+  }
+  // A German line of a card (a sentence card, a question card) as tappable words, with the bubble of a story's words.
+  // A tap: wordTip (the card's taps kept on current.taps), then onTap(word) (a sentence to translate: the tap is a hint).
+  function tapText(node, text, onTap) {
+    node.textContent = '';
+    if (!STY) { node.textContent = text; return; }
+    node.classList.add('tap-line');
+    const idx = storyIdx();
+    STY.tokens(text).forEach(function (x, k) {
+      if (k) node.appendChild(document.createTextNode(' '));
+      const a = x.w ? STY.art(x.w, FL, lo) : '', y = { w: x.w, t: x.t, id: x.w && !a ? STY.match(x.w, idx, null, lo, FLC) : '', art: a };
+      if (!x.w || (!y.id && !y.art)) { node.appendChild(el('span', 'st-tok tap-plain', x.t)); return; }   // a name, a number: no meaning to show
+      const b = el('span', 'st-tok tap-tok', x.t);
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const cur = current;
+        if (cur && !cur.taps) cur.taps = {};
+        wordTip(y, b, node, cur && cur.taps);
+        if (onTap) onTap(y);
+      });
+      node.appendChild(b);
+    });
+  }
+  // A word answer of the story on the ladder; the tier's answers stay as they were (only typed word cards make it)
+  function storyBook(id, dir, result) {
+    const S = data.lad, k = id + '|' + dir, it = S.items[k];
+    if (!byId[id] || data.ignored[id]) return;
+    if (!it) { if (result === 'wrong') L.lookedUp(S, id); return; }
+    const h = S.hist.slice();
+    L.answer(S, { type: 'word', key: k, id: id, dir: dir, step: it.step }, result);
+    S.hist = h;
+    S.t = Date.now();
+  }
+  function storyQ(i) {
+    const c = current.story, q = c.qs[i];
+    c.phase = 'q';
+    c.qi = i;
+    q.done = false;
+    const st = c.st, w = q.id && byId[q.id];
+    const name = q.kind === 'story' ? T('Story · question') : q.kind === 'gap' ? T('Story · missing word') : T('Story · meaning');
+    const box = storyCard(name);
+    if (q.kind === 'story') {
+      const ql = el('div', 'st-line st-q');
+      ql.dir = 'auto';
+      tapText(ql, st.q[0]);   // its words tapped for their meaning, as the story's
+      box.appendChild(ql);
+      const qen = el('div', 'st-en' + (q.form === 'typed' ? ' st-typed-en' : ''), st.q[1]);   // (a short phone with its keyboard up: hidden, story.css)
+      qen.dir = 'auto';
+      box.appendChild(qen);
+      if (q.form === 'typed') {
+        const right = st.a[0], k = String(st.k), at = lo(right).indexOf(lo(k));
+        const line = el('div', 'st-line st-small');
+        line.dir = 'auto';
+        line.appendChild(document.createTextNode(right.slice(0, at)));
+        line.appendChild(el('span', 'st-tok st-gap', '_'.repeat(Math.max(3, Math.min(9, k.length)))));
+        line.appendChild(document.createTextNode(right.slice(at + k.length)));
+        box.appendChild(line);
+        setSub(T('Type the missing word of the answer'));
+        storyTypeBox(true, k.charAt(0) + '…');
+      } else {
+        const opts = st.a.slice(0, q.n || 3).map(function (t, k) { return { t: t, ok: k === 0 }; });
+        storyOptions(box, opts.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }), function (ok) { return ok ? 'right' : 'wrong'; });
+        setSub(T('Pick the answer'));
+      }
+    } else {
+      if (q.si > 0) { const p = el('div', 'st-prev', st.s[q.si - 1][0]); p.dir = 'auto'; box.appendChild(p); }
+      box.appendChild(storyLine(q.si, q.kind === 'gap' ? { gap: q } : { hit: q }));
+      if (q.kind === 'gap') {
+        const m = storyMeaning({ id: q.id, w: q.w }) || { en: '' };
+        setSub(T('Type the missing word') + (m.en ? ' · ' + m.en : ''));
+        storyTypeBox(true, q.w.charAt(0) + '…');
+      } else if (q.form === 'typed') {
+        setSub(T('What does {w} mean here? Type it', { w: q.w }));
+        const mm = STY.mainMeaning(w);
+        storyTypeBox(false, mm.slice(0, 2) + '…');
+      } else {
+        const pool = WORDS.filter(function (x) { return !x.custom && !data.ignored[x.id]; });
+        storyOptions(box, STY.options(w, pool, q.n || 4, storyKnown), function (ok) { return ok ? 'right' : 'wrong'; });
+        setSub(T('What does {w} mean here?', { w: q.w }));
+      }
+    }
+    goLabel(q.form === 'typed' ? 'check' : 'skip');
+    storyReplay();
+  }
+  function storyTypeBox(german, ph) {
+    current.story.typing = true;
+    document.body.classList.remove('sorting');
+    showAnswerBox(german, ph);
+  }
+  function storyOptions(box, opts, judge) {
+    const list = el('div', 'st-opts'), cur = current;
+    opts.forEach(function (o) {
+      const b = el('button', 'st-opt', o.t);
+      b.type = 'button';
+      b.dir = 'auto';
+      o.node = b;
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) storyPicked(o, opts, judge(o.ok)); });
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+  }
+  function storyPicked(o, opts, result) {
+    const c = current.story, q = c.qs[c.qi];
+    if (q.done) return;
+    q.done = true;
+    opts.forEach(function (x) { x.node.disabled = true; if (x.ok) x.node.classList.add('ok'); });
+    if (o && !o.ok) { o.node.classList.add('bad'); shake(o.node); }
+    storyResult(q, o ? result : 'skip');
+  }
+  function storyResult(q, result) {
+    const c = current.story;
+    q.result = result;
+    if (q.kind === 'mean') storyBook(q.id, 'd2e', result);
+    else if (q.kind === 'gap') storyBook(q.id, 'e2d', result);
+    if (q.id) c.res.push({ id: q.id, result: result });
+    const right = result === 'right' || result === 'almost';
+    if (right) chime(); else if (result !== 'skip') buzz();
+    if (right) $('card').classList.add('is-correct');
+    const st = c.st, w = q.id && byId[q.id];
+    const shown = q.kind === 'story' ? st.a[0] : q.kind === 'gap' ? q.w : w ? STY.mainMeaning(w) : '';
+    setSub('');
+    const sub = $('sub');
+    sub.className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
+    const v = el('span', 'ss-v', T(result === 'right' ? '✓ Right' : result === 'almost' ? 'Close enough' : result === 'skip' ? 'Here it is' : 'Not quite'));
+    sub.appendChild(v);
+    const a = el('span', 'ss-en', shown);
+    a.dir = 'auto';
+    sub.appendChild(a);
+    $('answerArea').hidden = true;
+    c.typing = false;
+    document.body.classList.add('sorting');
+    goLabel('next');
+    save();
+    renderStats();
+  }
+  function storyCheckTyped() {
+    const c = current.story, q = c.qs[c.qi], t = typed().trim();
+    if (q.done) return;
+    q.done = true;
+    let g = 'wrong';
+    if (t) {
+      if (q.kind === 'mean') g = E.grade(byId[q.id], 'd2e', t, WORDS).grade;
+      else if (q.kind === 'gap') { g = gradeGerman(q.w, t); if (g === 'wrong' && E.grade(byId[q.id], 'e2d', t, WORDS).grade !== 'wrong') g = 'almost'; }
+      else g = gradeGerman(String(c.st.k), t);
+    }
+    if (!t) { storyResult(q, 'skip'); return; }
+    if (g === 'wrong') shake($('answer'));
+    storyResult(q, g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
+  }
+  function storyDone() {
+    const c = current.story;
+    c.phase = 'done';
+    const box = storyCard(T('Story · done'));
+    $('prompt').classList.add('sentence');
+    $('prompt').textContent = c.st.t[0];
+    $('prompt').dir = 'auto';
+    const list = el('div', 'st-sum'), seen = {};
+    const row = function (id, tag, cls) {
+      const w = byId[id];
+      if (!w || seen[id]) return;
+      seen[id] = true;
+      const r = el('div', 'st-row');
+      const a = el('span', 'st-w', E.display(w));
+      a.dir = 'auto';
+      r.appendChild(a);
+      const m = el('span', 'st-m', STY.mainMeaning(w));
+      m.dir = 'auto';
+      r.appendChild(m);
+      r.appendChild(el('span', 'st-tag ' + cls, tag));
+      list.appendChild(r);
+    };
+    c.res.forEach(function (x) { const ok = x.result === 'right' || x.result === 'almost'; row(x.id, T(ok ? '↑ a step up' : x.result === 'skip' ? 'no change' : '↓ comes again soon'), ok ? 'up' : x.result === 'skip' ? '' : 'down'); });
+    Object.keys(c.taps).forEach(function (id) { row(id, T(c.taps[id] === 'wanted' ? '+ to your cards' : '↓ comes again soon'), c.taps[id] === 'wanted' ? 'new' : 'down'); });
+    if (list.childNodes.length) box.appendChild(list);
+    const right = c.qs.filter(function (q) { return q.result === 'right' || q.result === 'almost'; }).length;
+    setSub(T('Story read · {a} of {b} right', { a: right, b: c.qs.length }));
+    goLabel('next');
+    if (right === c.qs.length && c.qs.length) chime();
+  }
+  // Enter, or the wide button: on through the story
+  function storyEnter() {
+    const c = current.story;
+    if (c.phase === 'intro') { storyRead(0); return; }
+    if (c.phase === 'read') { if (c.at + 1 < c.st.s.length) storyRead(c.at + 1); else if (c.qs.length) storyQ(0); else storyDone(); return; }
+    if (c.phase === 'q') {
+      const q = c.qs[c.qi];
+      if (!q.done) { if (c.typing) storyCheckTyped(); else storyPicked(null, [], 'skip'); return; }
+      if (c.qi + 1 < c.qs.length) storyQ(c.qi + 1); else storyDone();
+      return;
+    }
+    next();
+  }
+  // ======== [/story] ========
+
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
   function starterOn() { return !!(data.starter && !data.starter.done && starterSteps().length); }
@@ -5433,6 +5790,7 @@
       if (!data.starter.lv && k === 2 && steps.length > 3) notice = 'The game opens up now · the next step comes in a while';
     });
     if (suspectFirst()) return true;   // [suspect] right after step 1 or a warm-up: the first lineup case
+    if (storyFirst()) return true;   // [story] right after a beginner step: its story
     const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
     if (!g) { data.starter.done = true; data.starter.lagoon = 1; notice ='Starter steps done · new words come by themselves from here'; save(); return false; }
     if (k >= 3 && data.lad.n - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
@@ -6180,7 +6538,10 @@
     }
     // [/lineup]
     // Market Pier (games/shop.js): the course's own number words, so a customer can ask for "vier · der Apfel"
-    if (key === 'shop') host.shop = { nums: numberWords(), stock: shopStock };
+    // clip: a word's recording (url, or '' when it has none: host.say speaks it); muted: the words are not said
+    if (key === 'shop') host.shop = { nums: numberWords(), stock: shopStock,
+      clip: function (id) { return AUDIO[id] ? AUDIO_DIR + AUDIO[id] + '.mp3' : ''; },
+      muted: function () { return !!(data.muted || window.KW_QUIET); } };
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;
@@ -7602,11 +7963,13 @@
     if (mode === 'tiles' && current && current.lt) { lettersSkip(); return true; }   // a letter tiles card: its word shown first, as an empty answer does
     if (mode === 'sorted' && current && current.lt) { next(); return true; }
     if (current && current.sus) { next(); return true; }   // [suspect] a lineup case left (no words booked), or done
+    if (current && current.story) { next(); return true; }   // [story] a story left (what was booked stays)
     return false;
   }
   function enterAction() {
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
+    else if (mode === 'story' && current && current.story) storyEnter();   // [story] on through the story
     else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < 500) return;   // an Enter meant for the card before
     else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
@@ -8241,7 +8604,8 @@
     // be part of an answer being typed; Tab always does.
     if (e.key === 'Tab' || (e.key === ' ' && (!typing() || input.value === ''))) {
       e.preventDefault();
-      if (current && current.sent) sentenceReplay();
+      if (current && current.story) storyReplay();   // [story] the sentence again
+      else if (current && current.sent) sentenceReplay();
       else if (current && germanVisible()) say(current.word);
       return;
     }
