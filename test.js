@@ -1819,6 +1819,38 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('half hint: Hebrew end, rounded up', [hh.pre, hh.post], ['', 'לחן']);
   check('half hint: Hebrew start + end is right', E.grade(hw, 'e2d', 'שו' + hh.post, HW).grade, 'correct');
 })();
+// ---- the help ladder of a weak German card (E.helpStage): word part tiles below tilesBelow, the half word below familiarAt, then typed
+(function () {
+  const D = E.DEFAULTS;
+  check('help ladder: tiles, half word, plain by confidence',
+    [0, 0.05, 0.119, 0.12, 0.2, 0.249, 0.25, 0.6].map(function (v) { return E.helpStage(v, D); }), ['tiles', 'tiles', 'tiles', 'half', 'half', 'half', '', '']);
+  check('help ladder: no tiles card possible (meaning side, group round) → the half word; tilesBelow 0 → never tiles',
+    [E.helpStage(0.05, D, false), E.helpStage(0.05, Object.assign({}, D, { tilesBelow: 0 }))], ['half', 'half']);
+  check('help ladder: tilesBelow above familiarAt is capped there', E.helpStage(0.3, Object.assign({}, D, { tilesBelow: 0.5 })), '');
+  check('tiles booking: clean = a hinted right answer, slips = a hinted almost, 3 slips / skipped = wrong',
+    ['correct', 'almost', 'wrong'].map(function (g) { const b = E.tilesBooking(g, D); return b.grade + ' ' + b.boost; }), ['almost 1', 'almost 0.5', 'wrong 1']);
+  // a weak German card from 5%, answered clean each time it comes: tiles → half word → typed
+  const s = E.newState();
+  E.expandIfReady(s, WORDS, P);
+  const id = s.introduced[0], c = realCard(s, id, 'e2d');
+  c.c = 0.05; c.t = 0;
+  const steps = [];
+  for (let i = 0; i < 5; i++) {
+    const v = E.conf(c, P), st = E.helpStage(v, P) || 'typed';
+    const b = st === 'tiles' ? E.tilesBooking('correct', P) : st === 'half' ? { grade: 'almost', boost: P.hintFactor / P.almostFactor } : { grade: 'correct', boost: 1 };
+    E.answer(s, id, 'e2d', b.grade, P, false, b.boost, 0);
+    steps.push(st + ' ' + Math.round(v * 100) + '→' + Math.round(c.c * 100));
+  }
+  check('help ladder: a weak word climbs, a step each clean answer', steps, ['tiles 5→22', 'half 22→35', 'typed 35→58', 'typed 58→73', 'typed 73→82']);
+  // with slips on the tiles it climbs slower, skipped it falls; a miss later brings the tiles back
+  c.c = 0.05;
+  E.answer(s, id, 'e2d', E.tilesBooking('almost', P).grade, P, false, E.tilesBooking('almost', P).boost, 0);
+  const slipped = Math.round(c.c * 1000);
+  c.c = 0.2;
+  E.answer(s, id, 'e2d', 'wrong', P);
+  check('help ladder: tiles with slips 5% → 13% (half word next); a half-word card missed at 20% → 10%, tiles again',
+    [slipped, E.helpStage(slipped / 1000, P), Math.round(c.c * 100), E.helpStage(E.conf(c, P), P)], [133, 'half', 10, 'tiles']);
+})();
 // A sentence's own confidence picks its card form: heard ordering → seen ordering → read → listen → write.
 (function () {
   const fs = require('fs'), T0 = 1e12, DAYMS = 864e5;

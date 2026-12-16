@@ -165,6 +165,8 @@
       hint: 'Only for a plain right answer on a word card. 0 = wait like after any other answer.' },
     { key: 'familiarAt', label: 'Familiar face: confidence from', pct: true, min: 1, max: 100, step: 1,
       hint: 'Every card wears a name for how well you know it: Stranger below this, then Familiar face, then Friend. A mastered word is a Close friend.' },
+    { key: 'tilesBelow', label: 'Word part tiles: German card below this confidence', pct: true, min: 0, max: 100, step: 1,
+      hint: 'A German card weaker than this is built from its word parts (or letters) instead of typed; up to Familiar face it starts with half the word. 0 = never.' },
     { key: 'friendAt', label: 'Friend: confidence from', pct: true, min: 1, max: 100, step: 1 },
     { key: 'oldFriendDays', label: 'Old friend: days its confidence takes to fade by half', min: 1, max: 365, step: 1,
       hint: 'A close friend becomes an old friend when both directions fade this slowly.' },
@@ -1752,9 +1754,14 @@
   // Enter, or the letter typed). A right tile glides into its place; a wrong one shakes its head softly, a slip. Done: the
   // word said, in green. It sets the English → German side once (lazyvocab.js FIRST_TILES: no slip 60%, one or two 40%,
   // three or more or skipped 10%). The next card of the word this way is typed as usual.
+  // Any word whose German card is very weak (below tilesBelow, E.helpStage) gets the same tiles card, its meaning not yet
+  // a friend: booked as a helped answer (E.tilesBooking), so a clean one lifts it to the half word, then plain typing.
   function lettersDue(word, dir, listen, practice) {
-    return !!(LZ && LZ.tilesPlan && dir === 'e2d' && !listen && !practice && !voiceOn() && data.lazy && data.lazy.first && data.lazy.first[word.id] &&
-      !activeGroup() && !inStarter() && /[^\s\-]/.test(lettersText(word)));
+    if (!(LZ && LZ.tilesPlan && dir === 'e2d' && !listen && !practice && !voiceOn() && !activeGroup() && !inStarter() && /[^\s\-]/.test(lettersText(word)))) return false;
+    return !!(data.lazy && data.lazy.first && data.lazy.first[word.id]) || weakTiles(word);
+  }
+  function weakTiles(word) {
+    return E.helpStage(E.conf(E.card(data.state, word.id, 'e2d'), data.params), data.params) === 'tiles' && !E.isFriend(data.state, word.id, data.params);
   }
   // The word as its tiles spell it: an English word (the English course) without its hints in brackets or a leading "to" / "the";
   // Hebrew without points
@@ -1767,7 +1774,8 @@
   function showLetters(word) {
     mode = 'tiles';
     const plan = LZ.tilesPlan(lettersText(word), null, FL);   // a long word: its parts as tiles (Ein|kaufs|zen|trum), not letters
-    current = { word: word, dir: 'e2d', lt: { plan: plan, slips: 0, at: 0, cells: [], tiles: [], done: false, typed: '', rest: '' }, since: performance.now() };
+    const weak = !(data.lazy && data.lazy.first && data.lazy.first[word.id]);   // a weak regular word, not the lagoon's first card
+    current = { word: word, dir: 'e2d', lt: { plan: plan, slips: 0, at: 0, cells: [], tiles: [], done: false, typed: '', rest: '', weak: weak }, since: performance.now() };
     const lt = current.lt, cur = current;
     flag('en');
     $('label').textContent = tx('English → German');
@@ -1934,13 +1942,19 @@
     qaTick(grade !== 'wrong');
     grammarTick();
     const rankWas = E.rank(data.state, id, 'e2d', data.params);
-    const change = E.answer(data.state, id, 'e2d', grade, data.params, false, 1, 0);   // the card's own bookkeeping (when, how often)
-    const set = LZ.first(E, data.state, data.lazy, id, 'e2d', grade, data.params, LZ.FIRST_TILES);   // and its confidence set once
-    if (set !== null) change.after = set;
-    // a slip or more: its next German card is tiles again (up to 3 tile cards in all), until a clean one
-    const tries = data.lazy.tileTries || (data.lazy.tileTries = {});
-    tries[id] = (tries[id] || 0) + 1;
-    if ((lt.slips > 0 || skipped) && tries[id] < 3) data.lazy.first[id] = true; else delete tries[id];
+    let change;
+    if (lt.weak) {   // a weak regular word: a helped answer (E.tilesBooking); it stays tiles while its confidence stays that low
+      const b = E.tilesBooking(grade, data.params);
+      change = E.answer(data.state, id, 'e2d', b.grade, data.params, false, b.boost, 0);
+    } else {
+      change = E.answer(data.state, id, 'e2d', grade, data.params, false, 1, 0);   // the card's own bookkeeping (when, how often)
+      const set = LZ.first(E, data.state, data.lazy, id, 'e2d', grade, data.params, LZ.FIRST_TILES);   // and its confidence set once
+      if (set !== null) change.after = set;
+      // a slip or more: its next German card is tiles again (up to 3 tile cards in all), until a clean one
+      const tries = data.lazy.tileTries || (data.lazy.tileTries = {});
+      tries[id] = (tries[id] || 0) + 1;
+      if ((lt.slips > 0 || skipped) && tries[id] < 3) data.lazy.first[id] = true; else delete tries[id];
+    }
     if (!starterOn()) LZ.counted(data.lazy);
     recordMomentum(grade === 'correct');
     save();
@@ -1959,7 +1973,7 @@
     goSync();
     renderStats();
   }
-  window.kwLetters = function () { const lt = current && current.lt; return lt ? { at: lt.at, n: lt.cells.length, slips: lt.slips, done: lt.done, tiles: lt.tiles.map(function (t) { return t.ch; }).join(''), want: lt.cells.map(function (c) { return c.ch; }).join(''), parts: !!lt.plan.parts, cells: lt.cells.map(function (c) { return c.ch; }), tileList: lt.tiles.map(function (t) { return t.ch; }) } : null; };   // for tests
+  window.kwLetters = function () { const lt = current && current.lt; return lt ? { at: lt.at, n: lt.cells.length, slips: lt.slips, done: lt.done, tiles: lt.tiles.map(function (t) { return t.ch; }).join(''), want: lt.cells.map(function (c) { return c.ch; }).join(''), parts: !!lt.plan.parts, weak: !!lt.weak, cells: lt.cells.map(function (c) { return c.ch; }), tileList: lt.tiles.map(function (t) { return t.ch; }) } : null; };   // for tests
 
   // The typed answer with wrong, extra and missing letters marked.
   function typedRow(r, showMarks) {
