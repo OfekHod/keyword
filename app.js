@@ -2285,12 +2285,14 @@
   function ordThen(fn) {
     ordQ = [];
     const cur = current, t0 = Date.now();
-    (function go() {
+    afterPaint(function go() {   // never inside the tap: the card's frame first
       if (current !== cur) return;
       if ((ordBusy || ordClipBusy()) && Date.now() - t0 < 8000) { setTimeout(go, 50); return; }
       fn();
-    })();
+    });
   }
+  // fn once the next frame has been drawn (sound and voice never hold up a tile moving)
+  function afterPaint(fn) { requestAnimationFrame(function () { setTimeout(fn, 0); }); }
   function ordRun() {
     ordQ = ordQ.filter(function (x) { return x.cur === current; });
     if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
@@ -2299,8 +2301,80 @@
     let n = 1;
     while (n < ordQ.length && ordQ[n].en === ordQ[0].en) n++;
     const batch = ordQ.splice(0, n), en = batch[0].en, text = batch.map(function (x) { return x.t; }).join(' ');
-    const say = batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : ordPhrase(text, en);
-    Promise.race([say, wait(batch.length === 1 ? 4000 : 7000)]).then(ordRun, ordRun);   // only a safety net: the word ends first
+    // every word with a recording (fetched when the card opened): they play one after another, from memory
+    const urls = batch.map(function (x) { return ordPreUrl(x.t, en); });
+    const say = urls.every(Boolean) ? ordSeq(urls, batch, en) : batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : ordPhrase(text, en);
+    Promise.race([say, wait(batch.length === 1 ? 4000 : 2500 * batch.length)]).then(ordRun, ordRun);   // only a safety net: the word ends first
+  }
+  // Recordings played back to back on the one player (a phone plays it without a new touch); a word that will not play: the device's voice
+  function ordSeq(urls, batch, en) {
+    const cur = current;
+    let k = 0;
+    const next = function () {
+      if (k >= urls.length || current !== cur) return Promise.resolve(true);
+      const i = k++;
+      return playUrl(urls[i], batch[i].t).then(function (ok) {
+        if (ok === 'stop') return ok;   // something else took over
+        if (ok === false) return speakAsync(batch[i].t, en ? 'en' : 'de').then(next);
+        return next();
+      });
+    };
+    return next();
+  }
+
+  // ---- the words' own recordings, fetched when an ordering card opens (into memory: a tap never waits on the network)
+  // An English word: any recording that says exactly it (the course's words, and every course's English meanings, whose
+  // files are named after what they say). A German word: the game's word of that form (not a noun: that one has its article).
+  let enFiles = null;
+  function enSlug(s) { return String(s).toLowerCase().replace(/[’']/g, '-').replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function enFileMap() {
+    if (enFiles && enFiles.src === WORDS) return enFiles.map;
+    enFiles = { src: WORDS, map: {} };
+    const m = enFiles.map, put = function (k, path) { if (k && path && !m[k]) m[k] = path; };
+    if (FLC === 'en') WORDS.forEach(function (w) { if (AUDIO[w.id]) put(enSlug(w.de), AUDIO_DIR + AUDIO[w.id] + '.mp3'); });   // the course's own words
+    const own = window.AUDIO_EN_WORDS || {};
+    Object.keys(own).forEach(function (id) { const f = own[id]; if (f) put(f.replace(/^w-/, ''), 'audio-en/' + f + '.mp3'); });
+    [['audio-en/', window.KW_EN_FILES], ['audio-he-en/', window.AUDIO_HE_EN], ['audio-es-en/', window.AUDIO_ES_EN], ['audio-el-en/', window.AUDIO_EL_EN],
+      ['audio-ru-en/', window.AUDIO_RU_EN], ['audio-pl-en/', window.AUDIO_PL_EN]].forEach(function (s) {
+      const map = s[1] || {};
+      Object.keys(map).forEach(function (id) { const f = map[id]; if (f && f.charAt(0) !== '_') put(f, s[0] + f + '.mp3'); });
+    });
+    return m;
+  }
+  function ordClipUrl(text, en) {
+    if (en || FLC === 'en') return enFileMap()[enSlug(text)] || '';
+    if (!formWord || formWord.src !== WORDS) {
+      formWord = { src: WORDS, map: {} };
+      WORDS.forEach(function (w) { const k = lo(w.de); if (!w.art && AUDIO[w.id] && !formWord.map[k]) formWord.map[k] = w; });
+    }
+    const w = formWord.map[lo(text)];
+    return w ? AUDIO_DIR + AUDIO[w.id] + '.mp3' : '';
+  }
+  window.kwOrdClipUrl = ordClipUrl;   // for tests
+  let ordPre = { cur: null, map: {}, blobs: [] };
+  function ordPreKey(text, en) { return (en ? 'en:' : '') + text; }
+  function ordPreUrl(text, en) {   // the word's recording: from memory when fetched, else the file
+    if (ordPre.cur !== current) return ordClipUrl(text, en);
+    const p = ordPre.map[ordPreKey(text, en)];
+    return p ? p.blob || p.url : ordClipUrl(text, en);
+  }
+  function ordPrep(words, en) {
+    if (data.muted || !window.fetch || !window.URL || !URL.createObjectURL) return;
+    if (ordPre.cur !== current) {   // a new card: the last card's copies go (not the one the player still holds)
+      ordPre.blobs.forEach(function (b) { if (player.src !== b) URL.revokeObjectURL(b); });
+      ordPre = { cur: current, map: {}, blobs: [] };
+    }
+    const pre = ordPre;
+    words.forEach(function (w) {
+      const key = ordPreKey(w, en), url = ordClipUrl(w, en);
+      if (!url || pre.map[key]) return;
+      const p = pre.map[key] = { url: url, blob: '' };
+      fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+        if (ordPre !== pre) return;
+        p.blob = URL.createObjectURL(b);
+        pre.blobs.push(p.blob);
+      }).catch(function () { if (ordPre === pre) delete pre.map[key]; });   // no such file: the voice says it
+    });
   }
   // Words said together: the online voice says them in one go (fluent), else the device's voice
   function ordPhrase(text, en) {
@@ -2376,8 +2450,15 @@
     for (let k = 0; k < n; k++) if (placed[k].text !== o.words[k]) { o.off = true; return false; }   // another order: word by word from now on
     o.n = n;
     o.stop = Math.max(o.stop, n - 1);
-    if (o.ready) ocFlush(o); else ocWait(o);
+    if (o.ready) ocSoon(o); else ocWait(o);
     return true;
+  }
+  // The player is touched only after the tap's frame is drawn, once for any number of taps in that time (a running
+  // recording just goes on to the new stop: its watch reads it)
+  function ocSoon(o) {
+    if (o.soon) return;
+    o.soon = true;
+    requestAnimationFrame(function () { setTimeout(function () { o.soon = false; ocFlush(o); }, 0); });
   }
   // The whole sentence from the recording (a heard card, its 🔊, the card done); false: it has none
   function ordWhole(de) {
@@ -2578,6 +2659,7 @@
       b.addEventListener('click', function () {   // the sentence done: a word tapped shows its meaning
         const s = current && current.sort;
         if (mode !== 'sorted' || !s || !s.checked || s.items !== items || !it.placed) return;
+        if (performance.now() - s.doneAt < 600) return;   // the click of the tap that put the last word in (on whatever word is under the finger now): no bubble
         if (COARSE) ordTip(it); else kfRing(b);
       });
       tiles.appendChild(b);
@@ -2590,12 +2672,31 @@
     goSync();
     ordClip(t[0], words);   // its recording and its words' times, fetched now: the first word placed starts at once
     const cur = current;
+    ordPrep(words, false);   // and each word's own recording (said word by word in another order, or without the sentence's)
+    if (enWords.length >= 2) ordPrep(enWords, true);
+    // the words' meanings (shown when the sentence is done) looked up now, while the player reads the card, not on the last tap
+    setTimeout(function () { if (current === cur && !cur.sort.checked) { items.forEach(function (x) { ordMeaning(cur.sort, x); }); ordWarm(box); } }, 700);
     if (current.sent.enWords) setTimeout(function () { if (current === cur && !cur.sort.enWrong) cur.sort.enWrong = ordWrongEn(cur.sent); }, 400);   // "which is its English?" made ready while the German is put in order
     if (item.ear) {
       const de = t[0], hear = function () { if (!ordWhole(de)) sayText(de, 'de'); };
       $('prompt').onclick = function (e) { e.stopPropagation(); hear(); };
       setTimeout(function () { if (current && current.sent && current.sent.de === de && mode === 'sort') hear(); }, 250);
     }
+  }
+  // The verdict's line laid out once, out of sight, while the first card is read: its first layout (the ✓ and its font) is
+  // slow on a phone, and would otherwise come with the last tap
+  let ordWarmed = false;
+  function ordWarm(box) {
+    if (ordWarmed || !box) return;
+    ordWarmed = true;
+    const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
+    ver.appendChild(el('span', 'ss-v', T('✓ Right') + ' ' + T('✓ Done') + ' ' + T('✓ Also possible{s}', { s: '' })));
+    ver.appendChild(el('span', 'ss-en', '1'));
+    said.appendChild(ver);
+    said.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;';
+    box.appendChild(said);
+    said.getBoundingClientRect();
+    said.remove();
   }
   // The wrong choice of "which is its English?": another sentence's English of about its length (one of the 8 closest, at random)
   let enLens = null;
@@ -2639,7 +2740,7 @@
     const line = o.line;
     if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }   // the green flash of a right drop (taps in a row: one flash, no relayout each tap)
     const full = o.placed.length === o.items.length;
-    if (full && (en || !current.sent.enWords)) { orderCheck(); glide(); orderDoneKeys(); return; }
+    if (full && (en || !current.sent.enWords)) { s.doneAt = performance.now(); orderCheck(); glide(); orderDoneKeys(); return; }
     if (full) orderEnglish();   // the German in order: now its English, under it
     glide();
     kfSync();
@@ -2682,7 +2783,7 @@
     const s = current && current.sort;
     if (!s || !s.checked) return;
     if (COARSE) { kfRing(null); return; }
-    kfRing(s.placed[0] && s.placed[0].node);
+    afterPaint(function () { if (current && current.sort === s) kfRing(s.placed[0] && s.placed[0].node); });   // its bubble measures the line: after the frame
   }
   // Enter on an ordering card: the next word is put in for you (a slip)
   function orderHint() {
@@ -2816,7 +2917,7 @@
     if (note) ver.appendChild(el('span', 'ss-en', note));
     // a phone plays one sound at a time: its chime waits for the words being said (it would cut them off)
     const busy = COARSE && (ordBusy || ordClipBusy());
-    if (!busy) chime();
+    if (!busy) afterPaint(function () { chime(); });   // sound after the frame that shows the line done
     // then the whole sentence, once the words being said end (the words still waiting give way to it); just said in one go: not again
     ordThen(function () {
       if (busy) chime();
@@ -3976,23 +4077,38 @@
     glideAt = performance.now();
     if (quick) nodes.forEach(function (n) { if (n.kwGlide && n.kwGlide.playState === 'running') n.kwGlide.finish(); });   // its own glide only (not a nod or a shake)
     const first = nodes.map(function (n) { return n === moved && from ? from : n.getBoundingClientRect(); });
+    const card = $('card'), c0 = card.getBoundingClientRect();
+    // where they land is measured in the next frame, before it is drawn: the frame's own layout, not an extra one forced in the tap
+    let asked = false;
     return function () {
-      nodes.forEach(function (n, k) {
-        const a = first[k], b = n.isConnected && n.getBoundingClientRect();
-        if (!b || !b.width || !b.height || !a.width) return;
-        const dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
-        const sx = Math.max(0.3, Math.min(3, a.width / b.width)), sy = Math.max(0.3, Math.min(3, a.height / b.height));   // it starts the size it was
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.03 && Math.abs(sy - 1) < 0.03) return;
-        const main = n === moved, bin = n.closest('.vs-bin');
-        if (window.kwGlideLog) window.kwGlideLog.push(n.textContent + ' ' + Math.round(dx) + ',' + Math.round(dy) + ' x' + sx.toFixed(2) + '/' + sy.toFixed(2));   // for tests
-        if (main) { n.style.position = 'relative'; n.style.zIndex = '5'; }   // over the tiles it passes
-        if (bin) bin.style.overflow = 'visible';   // not cut off by its box on the way in
-        const an = n.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' }, { transform: 'none' }],
-          { duration: quick ? 150 : main ? 300 : 260, easing: 'cubic-bezier(.25, .8, .3, 1)' });
-        n.kwGlide = an;
-        an.onfinish = an.oncancel = function () { if (main) { n.style.position = ''; n.style.zIndex = ''; } if (bin) bin.style.overflow = ''; };
-      });
+      if (asked) return;
+      asked = true;
+      let ran = false;
+      const run = function () { if (!ran) { ran = true; glideRun(nodes, first, moved, quick, card, c0); } };
+      requestAnimationFrame(run);
+      setTimeout(run, 50);   // no frame comes (a page out of sight): it starts anyway
     };
+  }
+  function glideRun(nodes, first, moved, quick, card, c0) {
+    const last = nodes.map(function (n) { return n.isConnected && n.getBoundingClientRect(); });   // all measured first: one layout
+    // places on the card, not on the screen: the card itself moving meanwhile (still sliding in) is no move of the tiles
+    const c1 = card.getBoundingClientRect(), ox = c1.left - c0.left, oy = c1.top - c0.top;
+    nodes.forEach(function (n, k) {
+      const a = first[k], b = last[k];
+      if (!b || !b.width || !b.height || !a.width) return;
+      const dx = a.left + ox + a.width / 2 - b.left - b.width / 2, dy = a.top + oy + a.height / 2 - b.top - b.height / 2;
+      const sx = Math.max(0.3, Math.min(3, a.width / b.width)), sy = Math.max(0.3, Math.min(3, a.height / b.height));   // it starts the size it was
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.03 && Math.abs(sy - 1) < 0.03) return;
+      const main = n === moved, bin = n.closest('.vs-bin');
+      if (window.kwGlideLog) window.kwGlideLog.push(n.textContent + ' ' + Math.round(dx) + ',' + Math.round(dy) + ' x' + sx.toFixed(2) + '/' + sy.toFixed(2));   // for tests
+      if (n.kwGlide && n.kwGlide.playState === 'running') n.kwGlide.cancel();   // a glide of a tap before: this one goes on from where that one was
+      if (main) { n.style.position = 'relative'; n.style.zIndex = '5'; }   // over the tiles it passes
+      if (bin) bin.style.overflow = 'visible';   // not cut off by its box on the way in
+      const an = n.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' }, { transform: 'none' }],
+        { duration: quick ? 150 : main ? 300 : 260, easing: 'cubic-bezier(.25, .8, .3, 1)' });
+      n.kwGlide = an;
+      an.onfinish = an.oncancel = function () { if (n.kwGlide !== an) return; if (main) { n.style.position = ''; n.style.zIndex = ''; } if (bin) bin.style.overflow = ''; };   // a newer glide of it keeps its styles
+    });
   }
   // Keys on a board (a computer): Tab rings the next tile, Shift+Tab the one before (round and round); Enter tries the
   // ringed tile as a tap would. No tile ringed: Enter does what it always did. A finished ordering card: Tab goes through
@@ -6941,7 +7057,7 @@
       const fin = function () { if (!done) { done = true; resolve(true); } };
       setTimeout(fin, 7000);
       u.onend = u.onerror = fin;
-      synth.cancel();
+      if (synth.speaking || synth.pending) synth.cancel();   // each call can hold up a phone a little: only when there is something to stop
       afterFx(function () { synth.speak(u); });
     });
   }
