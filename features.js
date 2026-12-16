@@ -30,8 +30,8 @@
   };
 
   const FEATURES = {
-    sentences: { name: 'Sentence rounds (order, read, listen, write)', courses: ['de', 'en'], needs: 'a reviewed sentence list tagged with word ids' },
-    hearing: { name: 'Hearing card (pick the words heard)', courses: ['de'], needs: 'the sentence list and a recording of each sentence' },
+    sentences: { name: 'Sentence rounds (order, read, listen, write)', courses: ['de', 'en', 'eh'], needs: 'a reviewed sentence list tagged with word ids' },
+    hearing: { name: 'Hearing card (pick the words heard)', courses: ['de', 'en', 'eh'], needs: 'the sentence list and a recording of each sentence' },
     questions: { name: 'Questions and answers', courses: ['de', 'he'], needs: 'question/answer pairs in levels (qa.js)' },
     grammar: { name: 'Grammar gap sentences', courses: ['de', 'he'], needs: 'gap sentences (grammar.js)' },
     tenses: { name: 'Tense cards', courses: ['de', 'he'], needs: 'a verb table' },

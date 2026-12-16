@@ -12,7 +12,7 @@
 // 6. Days away: a side that holds fewer days than the player was away comes due; away much longer, it steps down one.
 //
 // Use: const S = Ladder.newState(); card = Ladder.next(S, course, rng); ... Ladder.answer(S, card, 'right').
-// course: { words: [{ id, oneWay, pic }] in the order new words should come, sentences: [{ key, ids, long }],
+// course: { words: [{ id, oneWay, pic }] in the order new words should come, sentences: [{ key, ids, long, hear }],
 //   questions: [{ key, lvl, qids, aids, long }], grammar: [{ key, ids }] (gap sentences), singles: { id: picture },
 //   scenes: [{ f, ids }], lagoon: { id: true } (words with a lagoon picture) }.
 // result: 'right' (first try) | 'almost' (a slip, or right at the second try) | 'wrong' | 'skip' ("I don't know").
@@ -368,7 +368,7 @@
     const recent = recentSet(S);
     let best = null, bs = -Infinity;
     (course.sentences || []).forEach(function (sn) {
-      if (sn.heard || sn.long || !sn.ids || sn.ids.length < 2) return;
+      if (sn.heard || sn.long || sn.hear === false || !sn.ids || sn.ids.length < 2) return;   // hear false: too few of its words heard in it (app.js, English)
       const f = 'h:' + sn.key;
       if (!picFresh(S, f) || !sn.ids.every(function (id) { return inPlay(S, id) && !recent[id]; })) return;
       const learning = sn.ids.filter(function (id) { const m = meaningStep(S, id); return m >= 1 && m < 5; }).length;

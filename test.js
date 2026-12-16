@@ -1204,6 +1204,43 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('Hebrew grammar: the Hebrew course has grammar rounds now', [F.has('he', 'grammar'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'grammar'; })], [true, false]);
 })();
 
+// ---- [en-hear] the English courses (en, eh): every sentence recorded; the hearing card's words by ear (hear-en.js)
+(function () {
+  const fs = require('fs'), vm = require('vm'), ctx = { console: console };
+  ctx.self = ctx; ctx.window = ctx; vm.createContext(ctx);
+  ['words.js', 'a1.js', 'a2.js', 'audio.js', 'audio-en.js', 'sentences.js', 'engine.js', 'hebrew.js', 'he-points.js', 'he-words.js', 'audio-he.js', 'audio-en-words.js', 'en-words.js', 'eh-words.js', 'eh-sentences.js']
+    .forEach(function (f) { vm.runInContext(fs.readFileSync(__dirname + '/' + f, 'utf8'), ctx, { filename: f }); });
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const missing = [];
+  ['SENTENCES_EN', 'SENTENCES_EH'].forEach(function (n) { (ctx[n] || []).forEach(function (t) { const f = __dirname + '/audio-sent/en-' + key(t[0]) + '.mp3'; if (!fs.existsSync(f) || fs.statSync(f).size < 2000) missing.push(n + ': ' + t[0]); }); });
+  check('en-hear: both English courses have sentences, each one recorded (audio-sent/en-*)', [ctx.SENTENCES_EN.length > 4000, ctx.SENTENCES_EH.length > 4000, missing.slice(0, 5)], [true, true, []]);
+  const like = function (a, b) { let p = 0; while (p < a.length && a[p] === b[p]) p++; return p - Math.abs(a.length - b.length) * 0.3; };
+  const H = require('./hear-en.js')(E, like), w = function (de, art) { return { de: de, art: art }; };
+  check('en-hear: a word said bare (no the, to, a; no note in brackets)', [w('cat', 'the'), w('go', 'to'), w('let (someone) know', 'to'), w('apple', 'an')].map(H.bare), ['cat', 'go', 'let know', 'apple']);
+  check('en-hear: right words are heard in the sentence (regular forms too; not went for go; never a little word)',
+    [H.right(w('walk', 'to'), 'She walked home.'), H.right(w('try', 'to'), 'He tries again.'), H.right(w('go', 'to'), 'We went home.'), H.right(w('get up', 'to'), 'He gets up early.'), H.right(w('the'), 'The cat.')],
+    [true, true, false, true, false]);
+  check('en-hear: a wrong word never sounds like one of the sentence (here, two, went for go, walked)',
+    [H.wrong(w('here'), 'I hear you.', ['hear']), H.wrong(w('two'), 'I go to school.', ['go']), H.wrong(w('go', 'to'), 'We went home.', ['home']), H.wrong(w('walk', 'to'), 'She walked home.', ['home']), H.wrong(w('horse', 'the'), 'I hear you.', ['hear'])],
+    [false, false, false, false, true]);
+  // [en-hear review] eh: of two Hebrew words with one English meaning, the one in the Hebrew sentence (letter: מכתב not אות; cold: קר not קור)
+  const ehIds = function (en) { const t = ctx.SENTENCES_EH.filter(function (x) { return x[0] === en; })[0]; return t ? t[2] : []; };
+  check('en-hear: eh sentence words in the sense of their Hebrew', [ehIds('I have to look for the letter.').indexOf('מכתב') >= 0, ehIds('I have to look for the letter.').indexOf('אות') >= 0,
+    ehIds('Yesterday it was very cold.').indexOf('קר') >= 0, ehIds('It is dark in the village.').indexOf('חשוך') >= 0, ehIds('He is a free man.').indexOf('איש') >= 0], [true, false, true, true, true]);
+  check('en-hear: two wrong words are never forms of one word (close, closed; become, became)', [H.kin('close', 'closed'), H.kin('became', 'become'), H.kin('clock', 'close')], [true, true, false]);
+  // the ladder: a sentence with too few words heard in it (hear: false) is no hearing card
+  const L = require('./ladder.js');
+  let sd = 11;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const S = L.newState({ beats: { struggling: 'PPPP', normal: 'PPPP', strong: 'PPPP' }, lagoonEvery: 0, picGap: 3 }), ids = ['cat', 'dog', 'red', 'go'];
+  L.meet(S, ids.map(function (id) { return { id: id }; }), 'test');
+  const course = { words: ids.map(function (id) { return { id: id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, hear: true, scenes: [{ f: 's1', ids: ['cat', 'dog'] }],
+    sentences: [{ key: 'The cat is red.', ids: ['cat', 'red'], hear: true }, { key: 'The dog went.', ids: ['dog', 'go'], hear: false }] };
+  const keys = {};
+  for (let i = 0; i < 8; i++) { const c = L.next(S, course, rng); if (c.type === 'hear') keys[c.key] = true; L.answer(S, c, 'right'); }
+  check('en-hear: the ladder makes no hearing card of a sentence marked hear: false', Object.keys(keys), ['The cat is red.']);
+})();
+
 // ---- features.js: the one table of who has what
 (function () {
   const F = require('./features.js');

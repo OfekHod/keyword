@@ -308,6 +308,15 @@
     'Previous page': 'הדף הקודם', 'Next page': 'הדף הבא', 'Collect a sticker: know a word well, or pass its word check in the lagoon.': 'אספו מדבקה: הכירו מילה היטב, או עברו את בדיקת המילה שלה בלגונה.'
   });
 
+  // [en-hear] the sentence cards read, listen and write (the English course's sentences)
+  Object.assign(HE, {
+    'read': 'קריאה', 'write': 'כתיבה', 'speak': 'דיבור',
+    'Type this sentence in German': 'הקלידו את המשפט ב{L}', 'Type this sentence in English': 'הקלידו את המשפט ב{N}',
+    'Listen and type the sentence in English · Space plays it again': 'הקשיבו והקלידו את המשפט ב{N} · רווח משמיע שוב',
+    'Practice only · the words in it are refreshed, so they fade more slowly': 'תרגול בלבד · המילים שבו מתרעננות, כך שהן דוהות לאט יותר',
+    'Only this sentence goes down · its words do not change': 'רק המשפט הזה יורד · המילים שבו לא משתנות',
+    'Report this sentence': 'לדווח על המשפט', 'Reported · it will not be shown again here': 'דווח · הוא לא יוצג כאן שוב'
+  });
   // texts made of a fixed part and a name or number
   const T = function (s) { return root.KW_T ? root.KW_T(s) : s; };
   root.KW_UI_HE_PAT = [
