@@ -1533,12 +1533,20 @@
       $('card').classList.add('has-icon');
     }
     $('card').classList.add('is-sort', 'is-letters');
+    // The answer line is plain text: what is put in so far, the parts of a word joined, a real space a word gap, and a
+    // thin caret where the next part goes. The cells still to come wait unseen (lt-wait); the line is read out as it grows.
     const box = $('verbSort'), line = el('div', 'lt-word'), tiles = el('div', 'vs-tiles lt-tiles');
     line.dir = HE ? 'rtl' : 'ltr';
+    line.setAttribute('aria-live', 'polite');
+    line.setAttribute('aria-atomic', 'true');
     tiles.dir = line.dir;
     box.textContent = '';
     box.appendChild(line);
     box.appendChild(tiles);
+    lt.all = [];
+    lt.line = line;
+    lt.caret = el('span', 'lt-caret');
+    lt.caret.setAttribute('aria-hidden', 'true');
     let grp = null;
     if (word.art && !HE) {   // a noun: its article written already, in its colour (with the word's first letters, also when the word takes two lines)
       grp = el('span', 'lt-grp');
@@ -1548,9 +1556,10 @@
     plan.cells.forEach(function (c) {
       if (c.ch === ' ') { grp = null; return; }   // a space: the next word of it
       if (!grp) { grp = el('span', 'lt-grp'); line.appendChild(grp); }
-      const n = el('span', ('lt-cell ' + (c.pre ? 'lt-fix lt-pre' : c.fixed ? 'lt-fix' : 'lt-slot') + (plan.parts && c.ch !== '-' ? ' lt-part' : '') + ' ' + nounCls(word)).trim(), c.fixed ? c.ch : '');
-      if (plan.parts) n.style.setProperty('--n', Array.from(c.ch).length);   // a part's cell: as wide as its letters
-      if (!c.fixed) lt.cells.push({ ch: c.ch, node: n });
+      const n = el('span', ('lt-cell ' + (c.pre ? 'lt-fix lt-pre' : c.fixed ? 'lt-fix' : 'lt-slot') + ' ' + nounCls(word)).trim(), c.ch);
+      const cell = { ch: c.ch, node: n, grp: grp, k: lt.all.length };
+      lt.all.push(cell);
+      if (!c.fixed) lt.cells.push(cell);
       grp.appendChild(n);
     });
     plan.tiles.forEach(function (ch) {
@@ -1564,58 +1573,118 @@
     box.hidden = false;
     document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
     lettersFit(line);
+    lettersPaint();
     kfHint(box);
     goLabel('skip');
     goSync();
     clip(word);   // its sound made ready for the end
   }
-  // The cells as big as the line allows: the whole word on one line when it fits (a word of up to 12 letter cells always
-  // does); else a line per word of it (it wraps only at a space), never inside a word
+  // The text as big as the line allows (the whole word is laid out from the start, its parts to come unseen): the whole word on
+  // one line when it fits; else a line per word of it (it wraps only at a space), never inside a word. The line keeps the
+  // height of the whole word from the start, so the tiles under it never move.
   function lettersFit(line) {
     const W = line.clientWidth, grps = Array.prototype.slice.call(line.querySelectorAll('.lt-grp'));
     if (!W || !grps.length) return;
+    const gap = function () { return parseFloat(getComputedStyle(line).columnGap) || 0; };
     const fits = function (size, oneLine) {
       line.style.setProperty('--lt', size + 'px');
       const ws = grps.map(function (g) { return g.getBoundingClientRect().width; });
-      if (oneLine) return ws.reduce(function (a, b) { return a + b; }, 0) + (ws.length - 1) * 12 <= W;
+      if (oneLine) return ws.reduce(function (a, b) { return a + b; }, 0) + (ws.length - 1) * gap() <= W;
       return ws.every(function (w) { return w <= W; });
     };
     let size = 40;
-    while (size > 26 && !fits(size, true)) size--;   // one line, the cells at least 26 px
+    while (size > 26 && !fits(size, true)) size--;   // one line, the text at least 26 px
     if (!fits(size, true) && grps.length > 1) { size = 40; while (size > 16 && !fits(size, false)) size--; }   // a line per word
-    else while (size > 16 && !fits(size, true)) size--;   // one word: smaller cells still
+    else while (size > 16 && !fits(size, true)) size--;   // one word: smaller text still
     line.style.setProperty('--lt', size + 'px');
+    line.style.minHeight = '';
+    line.style.minHeight = line.getBoundingClientRect().height + 'px';
+  }
+  // The line as it stands: every cell up to the next part to put in shows (the parts put in, and a hyphen or a long
+  // word's first parts written already); the rest of the word is there but unseen, so the text never shifts as it grows.
+  // The caret (after any letters typed of the next part) stands where the next part goes.
+  function lettersPaint() {
+    const lt = current && current.lt;
+    if (!lt || !lt.line) return;
+    const next = lt.cells[lt.at], stop = next ? next.k : lt.all.length, typed = next && lt.typed ? lt.typed.length : 0;
+    lt.all.forEach(function (c, k) {
+      c.node.classList.toggle('lt-wait', k > stop || (k === stop && !typed));
+      if (c !== next || !typed) { if (c.node.childElementCount) c.node.textContent = c.ch; return; }
+      c.node.textContent = '';   // letters typed of the next part: they show softly, the rest of it waits unseen
+      c.node.appendChild(el('span', 'lt-typed', c.ch.slice(0, typed)));
+      c.node.appendChild(lt.caret);
+      c.node.appendChild(el('span', 'lt-wait', c.ch.slice(typed)));
+    });
+    if (next && !typed) next.grp.insertBefore(lt.caret, next.node);
+    else if (!next && lt.caret.parentNode) lt.caret.remove();
+    let text = '', g0 = null;   // the text so far, for a screen reader
+    lt.all.slice(0, stop).forEach(function (c, k) { if (k && c.grp !== g0) text += ' '; text += c.ch; g0 = c.grp; });
+    const art = lt.line.querySelector('.lt-art');
+    text = ((art ? art.textContent + ' ' : '') + text).trim();
+    if (text) lt.line.setAttribute('aria-label', text); else lt.line.removeAttribute('aria-label');
+  }
+  // A wrong tile is never put in: it shakes its head quickly, in red (the line stays as it is)
+  function lettersNope(node) {
+    node.classList.remove('lt-nope'); void node.offsetWidth; node.classList.add('lt-nope');
+    node.addEventListener('animationend', function () { node.classList.remove('lt-nope'); }, { once: true });
   }
   function lettersTry(it) {
     const lt = current && current.lt;
     if (!lt || lt.done || mode !== 'tiles' || it.placed) return;
     const cell = lt.cells[lt.at];
     if (!cell) return;
-    if (it.ch !== cell.ch) {   // not the next letter (a twin of it would be: the same letter)
+    if (it.ch !== cell.ch) {   // not the next letter (a twin of it would be: the same letter): a slip, as before
       lt.slips++;
       nope();
-      shake(it.node);
-      const line = cell.node.closest('.lt-word');
-      line.classList.remove('no'); void line.offsetWidth; line.classList.add('no');
-      setTimeout(function () { line.classList.remove('no'); }, 450);
+      lettersNope(it.node);
       return;
     }
     lettersPlace(it, cell);
     if (lt.at >= lt.cells.length) lettersDone(false); else tick();
   }
+  // Where a tile is, taken before it leaves the tiles (for lettersFly)
+  function lettersFrom(node) { const r = node.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, fs: getComputedStyle(node).fontSize }; }
+  // A tile flies from its place among the tiles to the line and melts into its letters there (no box). No flying when
+  // the device asks for less motion: the letters just appear.
+  function lettersFly(node, from, cell) {
+    if (!from || !from.width || !document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const to = cell.node.getBoundingClientRect();
+    if (!to.width) return;
+    const fly = node.cloneNode(true);
+    fly.className = node.className.replace(/\b(kf|lt-nope)\b/g, '') + ' lt-fly';
+    fly.disabled = true;
+    fly.removeAttribute('id');
+    fly.setAttribute('aria-hidden', 'true');
+    fly.style.cssText = 'left:' + from.left + 'px;top:' + from.top + 'px;width:' + from.width + 'px;height:' + from.height + 'px;font-size:' + from.fs + ';';
+    document.body.appendChild(fly);
+    const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
+    const s = Math.max(0.4, Math.min(1.4, to.height / from.height));
+    const at = 'translate(' + dx + 'px, ' + dy + 'px) scale(' + s + ')';
+    const an = fly.animate([{ transform: 'none', opacity: 1 }, { transform: at, opacity: 0.85, offset: 0.7 }, { transform: at, opacity: 0, borderColor: 'transparent', background: 'transparent' }],
+      { duration: 420, easing: 'cubic-bezier(.3, .7, .25, 1)', fill: 'forwards' });
+    an.onfinish = an.oncancel = function () { fly.remove(); };
+    setTimeout(function () { fly.remove(); }, 700);   // gone in any case (a page in the background holds its animations)
+    cell.node.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
+  }
+  // The newest part glows in the accent colour for a moment, then fades to the line's colour
+  function lettersGlow(cell) {
+    const lt = current && current.lt;
+    if (lt) lt.cells.forEach(function (c) { c.node.classList.remove('lt-new'); });
+    cell.node.classList.add('lt-new');
+    setTimeout(function () { cell.node.classList.remove('lt-new'); }, 600);
+  }
   function lettersPlace(it, cell) {
-    const lt = current.lt, box = $('verbSort');
-    const glide = glideFrom(box, it.node);   // it glides into its place
+    const lt = current.lt, from = lettersFrom(it.node);
     it.placed = true;
     lt.at++;
     lt.typed = ''; lt.rest = '';
+    it.node.classList.remove('kf', 'lt-nope');
     tileOut(it.node);   // its slot stays among the tiles: the others do not move
     it.node.disabled = true;
-    it.node.classList.add('lt-in');
-    it.node.classList.remove('kf');
     cell.node.classList.add('lt-got');
-    cell.node.appendChild(it.node);
-    glide();
+    lettersPaint();
+    lettersGlow(cell);
+    lettersFly(it.node, from, cell);
     kfSync();
   }
   // A letter typed on a computer. Letter tiles: a tile of that letter (the right next one if there is one). Word parts: the
@@ -1636,11 +1705,11 @@
       if (right && (typed.length >= cell.ch.length || starts.every(function (t) { return t.ch === cell.ch; }))) {
         lettersTry(right);
         lt.rest = cell.ch.slice(typed.length);
-      } else lt.typed = typed;
+      } else { lt.typed = typed; lettersPaint(); }   // the letters typed so far show, softly, where the part goes
       kfSync();
       return true;
     }
-    lt.typed = '';
+    if (lt.typed) { lt.typed = ''; lettersPaint(); }
     if (starts.length) { lettersTry(starts[0]); kfSync(); return true; }   // another tile: a slip, it shakes its head
     if (!/[\-'’.]/.test(e.key)) {   // a letter on no tile: a slip, the line shakes its head
       lt.slips++;
@@ -1650,22 +1719,25 @@
     }
     return true;
   }
-  // Skipped (Enter or Skip): the letters left glide into their places, and it counts as missed
+  // Skipped (Enter or Skip): the parts left fly into the line (marked as given), and it counts as missed
   function lettersSkip() {
     const lt = current && current.lt;
     if (!lt || lt.done) return;
-    const box = $('verbSort'), glide = glideFrom(box, null);
+    const moves = [];
     lt.cells.slice(lt.at).forEach(function (cell) {
+      cell.node.classList.add('lt-got', 'lt-skip');
       const it = lt.tiles.find(function (t) { return !t.placed && t.ch === cell.ch; });
       if (!it) return;
       it.placed = true;
+      moves.push([it.node, lettersFrom(it.node), cell]);
+      it.node.classList.remove('kf', 'lt-nope');
       tileOut(it.node);
       it.node.disabled = true;
-      it.node.classList.add('lt-in');
-      cell.node.appendChild(it.node);
     });
     lt.at = lt.cells.length;
-    glide();
+    lt.typed = '';
+    lettersPaint();
+    moves.forEach(function (m) { lettersFly(m[0], m[1], m[2]); });
     lettersDone(true);
   }
   function lettersDone(skipped) {
@@ -1692,6 +1764,7 @@
     goSync();
     renderStats();
   }
+  window.kwLettersGo = function (id) { const w = byId[id]; if (!w || !tilesOk(w)) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, 'e2d', course()); showLetters(w); return true; };   // for tests: the word's tiles card now
   window.kwLetters = function () { const lt = current && current.lt; return lt ? { at: lt.at, n: lt.cells.length, slips: lt.slips, done: lt.done, tiles: lt.tiles.map(function (t) { return t.ch; }).join(''), want: lt.cells.map(function (c) { return c.ch; }).join(''), parts: !!lt.plan.parts, weak: !!lt.weak, cells: lt.cells.map(function (c) { return c.ch; }), tileList: lt.tiles.map(function (t) { return t.ch; }) } : null; };   // for tests
 
   // The typed answer with wrong, extra and missing letters marked.
@@ -3516,7 +3589,7 @@
   // is lit: the keys of a new alphabet are hard to find. The delete key is
   // lit when what was typed has gone off the word.
   // Typing what is on screen, on a computer: Tab puts in the next part of the word (the parts of the word-part tiles;
-  // a short word: the next letter). A slip typed before it is taken back to the last right letter first.
+  // a short word: the next letter). It only ever adds the next right part: text that has gone off the word is left as it is.
   function copyTabOn() {
     return !!current && (current.word || verbCard()) && (mode === 'copy' || (mode === 'intro' && current.stage === 'reveal'));
   }
@@ -3524,9 +3597,8 @@
     const box = $('answer'), had = prefix + box.value;
     const ts = answerTargets().filter(function (t) { return !(HE && /[a-z]/i.test(t)); });
     if (!ts.length) return;
-    let t = ts.find(function (x) { return lo(x).indexOf(lo(had)) === 0; }), base = had.length;
-    if (!t) { t = ts[0]; base = 0; while (base < had.length && lo(t.charAt(base)) === lo(had.charAt(base))) base++; }
-    if (base >= t.length) return;
+    const t = ts.find(function (x) { return lo(x).indexOf(lo(had)) === 0; }), base = had.length;
+    if (!t || base >= t.length) return;
     let end = 0;
     const cells = LZ.tilesPlan(t, null, FL).cells;
     for (let i = 0; i < cells.length; i++) { end += cells[i].ch.length; if (end > base && !cells[i].fixed) break; }
