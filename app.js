@@ -4089,7 +4089,7 @@
   // gives, called after it, lets each tile that moved glide from there (a soft 0.3 s, transform only). `from`: where the moved
   // tile really starts (the dragged copy under the finger).
   let glideAt = 0;
-  function glideFrom(box, moved, from) {
+  function glideFrom(box, moved, from, now) {   // now: measured at once (a board whose next stage may follow at once)
     if (!box || !document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return function () {};
     const nodes = Array.prototype.slice.call(box.querySelectorAll('.vs-tile'));
     const quick = performance.now() - glideAt < 320;   // tapped again while the last one is still moving: everything moves faster
@@ -4104,6 +4104,7 @@
       asked = true;
       let ran = false;
       const run = function () { if (!ran) { ran = true; glideRun(nodes, first, moved, quick, card, c0); } };
+      if (now) { run(); return; }
       requestAnimationFrame(run);
       setTimeout(run, 50);   // no frame comes (a page out of sight): it starts anyway
     };
@@ -5183,7 +5184,7 @@
           setTimeout(function () { line.classList.remove('no'); }, 450);
           return;
         }
-        const glide = glideFrom(box, b);   // it glides into its place
+        const glide = glideFrom(box, b, null, true);   // it glides into its place (the beginner's line: its next stage may come at once)
         b.kwWord = w;
         picked.push(b);
         tileOut(b);
