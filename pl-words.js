@@ -1251,6 +1251,7 @@ państwo | state (nation); you (formal, several people) | 3
 dobry | good | 1
 zły | bad; angry | 1
 duży | big; large | 1
+kręcony | curly | 2
 wielki | huge; great | 2
 mały | small; little | 1
 wysoki | tall; high | 1

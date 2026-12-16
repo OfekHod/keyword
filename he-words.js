@@ -722,6 +722,7 @@
 יָשָׁן | yashan | old (thing) | 1
 זָקֵן | zaken | old (person) | 1
 צָעִיר | tza'ir | young | 2
+מְתֻלְתָּל | metultal | curly | 2 | מתולתל
 טוֹב | tov | good | 1
 רַע | ra | bad | 1
 יָפֶה | yafe | beautiful; nice | 1

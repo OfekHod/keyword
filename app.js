@@ -329,6 +329,7 @@
       if (saved.struggle && Array.isArray(saved.struggle.hist)) out.struggle = saved.struggle;
       if (saved.gcard && typeof saved.gcard === 'object') out.gcard = { last: +saved.gcard.last || -1e9, seen: obj(saved.gcard.seen) };   // which group cards came when: kept over a reload
       out.ignored = obj(saved.ignored);
+      if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
       out.debug = !!saved.debug;
       if (saved.group && (saved.group.kind === 'words' || saved.group.kind === 'verb') && typeof saved.group.id === 'string') out.group = { kind: saved.group.kind, id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, pic: +saved.group.pic || 0, sing: {}, ok: obj(saved.group.ok) };
       if (out.group) Object.keys(obj(saved.group.sing)).forEach(function (id) { if (saved.group.sing[id] === 2) out.group.sing[id] = 2; });   // a word's own picture counts once it was played through (one on screen at a reload comes again)
@@ -1555,6 +1556,7 @@
       return;
     }
     const narrowed = !!focusOnly();
+    if (!narrowed && !(was && was.pic && was.pic.round) && suspectDue()) { renderStats(); return; }   // [suspect] a lineup case, on the questions' count
     const line = narrowed || (was && was.pic && was.pic.round) ? null : sentenceCard();   // right after a picture round: a card first
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (line) {
@@ -1940,6 +1942,7 @@
     adventureTick();
     sentenceTick(grade !== 'wrong');
     qaTick(grade !== 'wrong');
+    suspectTick(grade !== 'wrong');   // [suspect]
     grammarTick();
     const rankWas = E.rank(data.state, id, 'e2d', data.params);
     let change;
@@ -2121,6 +2124,7 @@
         adventureTick();
         sentenceTick(r.grade !== 'wrong');
         qaTick(r.grade !== 'wrong');
+        suspectTick(r.grade !== 'wrong');   // [suspect]
         grammarTick();
       } else earlyTick(r.grade !== 'wrong');   // a new game: a group's answers bring its first sentences and questions
       rankWas = E.rank(data.state, word.id, dir, data.params);
@@ -5685,6 +5689,135 @@
     return true;
   }
 
+  // ======== [suspect] "Who took the key?" (suspect.js): the hooks for the card scheduler ========
+  // suspectCase(tier, fresh): is a case possible now? → the case, or null.  suspectStart(cs): shows it on the card.
+  // suspectResults(cs, res): each clue's words booked as listening answers. Until the ladder (feat/ladder) offers it in the
+  // sentences/questions slot, it comes on the same count as the questions (suspectTick → suspectDue in next()), once right
+  // after beginner step 1 or a warm-up (suspectFirst, in starterStep), and a new game marks its level's known words (suspectKnown).
+  const SUS = window.KW_SUSPECT || null;
+  function susData() { return data.sus || (data.sus = { hist: [], cool: 0, need: -1, pending: false, first: {} }); }
+  function susClean(x) {
+    const o = x && typeof x === 'object' ? x : {};
+    return { hist: Array.isArray(o.hist) ? o.hist.map(function (v) { return v ? 1 : 0; }).slice(-10) : [], cool: +o.cool || 0, need: Number.isFinite(+o.need) ? +o.need : -1,
+      pending: !!o.pending, first: o.first && typeof o.first === 'object' ? o.first : {} };
+  }
+  // A word a clue may use: known (set aside as known), a friend, or a word of a beginner step or warm-up just finished
+  function susStepWord(id) { return STARTER_ALL.concat(STARTER_ALL.warm || []).some(function (g) { return !!data.groupDone['words:' + g.id] && g.words.indexOf(id) >= 0; }); }
+  function susUsable(id) { return !!byId[id] && (!!data.ignored[id] || (data.state.introduced.indexOf(id) >= 0 && E.isFriend(data.state, id, data.params)) || susStepWord(id)); }
+  // Words due first, then words still being learned; mastered and known words less often. fresh: the step just done, first.
+  function susWeight(fresh) {
+    return function (id) {
+      if (fresh && fresh.indexOf(id) >= 0) return 6;
+      if (data.ignored[id]) return 0.4;
+      if (E.isDue(data.state, id, data.params)) return 4;
+      return E.isMastered(data.state, id, data.params) ? 1 : 2.5;
+    };
+  }
+  // How hard (suspect.js TIERS): 0 struggling (the struggle mode, under 60% right lately, or the last two cases missed),
+  // 2 strong (85% right lately and the last case clean), else 1. The ladder will hand its own tier in later.
+  function suspectTier() {
+    const h = data.mom.hist.slice(-20), m = h.length >= 8 ? h.reduce(function (a, b) { return a + b; }, 0) / h.length : null, sh = susData().hist;
+    if ((data.struggle && data.struggle.on) || (m !== null && m < 0.6) || (sh.length >= 2 && !sh[sh.length - 1] && !sh[sh.length - 2])) return 0;
+    if (m !== null && m >= 0.85 && (!sh.length || sh[sh.length - 1])) return 2;
+    return 1;
+  }
+  function suspectCase(tier, fresh) {
+    if (!SUS) return null;
+    return SUS.make(FL, { usable: susUsable, weight: susWeight(fresh), tier: typeof tier === 'number' ? tier : suspectTier() });
+  }
+  function suspectStart(cs) {
+    mode = 'sort';
+    setCard('is-sort is-sus');
+    flag('de');
+    $('label').textContent = T('Lineup');
+    $('prompt').textContent = T('Who took the key?');
+    $('prompt').classList.add('sentence');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('verbSort');
+    box.textContent = '';
+    box.hidden = false;
+    document.body.classList.add('sorting');   // the phone's keys fade, as on a board
+    current = { sus: { cs: cs }, word: null, dir: 'd2e' };
+    const cur = current, sub = $('sub');
+    SUS.play(box, cs, {
+      T: T,
+      say: function (text) { return current === cur ? ssSay(text) : Promise.resolve('stop'); },   // its recording (audio-sent/), else a voice
+      hush: hush,
+      alive: function () { return current === cur; },
+      quiet: function () { return data.muted && !voiceOn(); },
+      reduced: function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
+      sfx: function (name) {
+        fx.keep = true;
+        try { if (name === 'stamp') nope(); else if (name === 'win') { fanfare(); confetti(); } else if (name === 'tick') tick(); } finally { fx.keep = false; }
+      },
+      // the #sub line: what to do next; kind 'bad' / 'good' as a verdict (its English under it), rtl: the line is Hebrew
+      sub: function (main, more, kind, rtl, mrtl) {
+        sub.textContent = '';
+        sub.className = 'sub sus-sub' + (kind ? ' sus-' + kind : '') + (kind === 'bad' || kind === 'good' ? ' ss-verdict ' + (kind === 'good' ? 'ok' : 'bad') : '');
+        const a = el('span', 'ss-v', main);
+        a.dir = rtl ? 'rtl' : 'auto';
+        sub.appendChild(a);
+        if (more) { const b = el('span', 'ss-en', more); b.dir = mrtl ? 'rtl' : 'auto'; sub.appendChild(b); }
+      },
+      solved: function (res) {
+        suspectResults(cs, res);
+        mode = 'sorted';
+        $('card').classList.add('is-correct');
+        goLabel('next');
+        goSync();
+        renderStats();
+      }
+    });
+    goLabel('skip');
+    goSync();
+  }
+  function suspectResults(cs, res) {
+    const d = susData();
+    (res.words || []).forEach(function (x) {   // a listening answer for each clue word in play (a word set aside as known is left alone)
+      if (!byId[x.id] || data.ignored[x.id] || !E.card(data.state, x.id, 'd2e')) return;
+      E.answer(data.state, x.id, 'd2e', x.ok ? 'correct' : 'wrong', data.params, true);
+    });
+    d.hist = d.hist.concat([res.wrong && res.wrong.length ? 0 : 1]).slice(-10);
+    save();
+  }
+  // The trigger until the ladder: the questions' count of right answers (3 to 10), in every course
+  function suspectTick(right) {
+    if (!SUS || inStarter()) return;
+    const d = susData(), p = data.params;
+    if (right) d.cool++;
+    if (d.pending) return;
+    if (!(d.need >= 0)) { const lo = Math.max(0, Math.round(p.sentenceCoolMin)), hi = Math.max(lo, Math.round(p.sentenceCoolMax)); d.need = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+    if (d.cool >= d.need) d.pending = true;
+  }
+  function suspectGo(cs) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs); save(); return true; }
+  function suspectDue() {
+    const d = susData();
+    if (!d.pending || voiceOn() || data.sent.queue.length) return false;
+    d.pending = false; d.cool = 0; d.need = -1;
+    const cs = suspectCase();
+    return cs ? suspectGo(cs) : false;
+  }
+  // Right after beginner step 1 or a warm-up: the first case, easy, its words those of the step
+  function suspectFirst() {
+    if (!SUS || voiceOn()) return false;
+    const d = susData(), g = STARTER_ALL.concat(STARTER_ALL.warm || []).find(function (x) { return /^starter(1|A1|A2)$/.test(x.id) && !!data.groupDone['words:' + x.id] && !d.first[x.id]; });
+    if (!g) return false;
+    d.first[g.id] = true;
+    const cs = suspectCase(0, g.words);
+    return cs ? suspectGo(cs) : false;
+  }
+  // A new game at A1 or A2: the words its level assumes (starter.js known) are set aside as known, never asked
+  function suspectKnown(lv) {
+    const k = (STARTER_ALL.known || [])[lv] || [];
+    k.forEach(function (id) { if (byId[id]) data.ignored[id] = true; });
+    if (k.length) rebuildWords();
+  }
+  window.kwSuspectGo = function (tier) { const cs = suspectCase(tier); return cs ? suspectGo(cs) && { ans: cs.ans, n: cs.people.length, clues: cs.clues.map(function (c) { return c.text; }) } : null; };   // for tests: a case now
+  window.kwSuspect = function () { return current && current.sus ? current.sus.cs : null; };   // for tests: the case on the card
+  // ======== [/suspect] ========
+
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
   function starterOn() { return !!(data.starter && !data.starter.done && starterSteps().length); }
@@ -5723,6 +5856,7 @@
         if (steps.length > 3) notice = 'The game opens up now · the next step comes in a while';
       }
     });
+    if (suspectFirst()) return true;   // [suspect] right after step 1 or a warm-up: the first lineup case
     const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
     if (!g) { data.starter.done = true; data.starter.lagoon = 1; notice ='Starter steps done · new words come by themselves from here'; save(); return false; }
     if (k >= 3 && (data.state.cardsN || 0) - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
@@ -5790,7 +5924,7 @@
     sub.textContent = T(again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.');
     box.appendChild(h); box.appendChild(sub);
     const mine = Math.round(E.skillOf(data.state, data.params) * 10) / 10;
-    (again ? [['Keep my level · ' + mine, 'As found from your play so far', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five everyday words', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
+    (again ? [['Keep my level · ' + mine, 'As found from your play so far', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five words for how people look', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kw-lv';
@@ -5808,6 +5942,7 @@
           if (data.group && /^starter/.test(data.group.id)) data.group = null;
           data.ss = {}; data.heard = []; data.heardAt = 0;
           data.starter = { done: false, lv: lv };
+          suspectKnown(lv);   // [suspect] the words this level assumes known
           save();
           over.remove();
           current = null;
@@ -5820,6 +5955,7 @@
         data.groupDone = {}; data.groupIds = {}; data.group = null; data.gclean = {}; data.ss = {};
         if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
         data.starter = { done: false, lv: o[2] };   // every level starts with its own round: three steps, or a warm-up
+        suspectKnown(o[2]);   // [suspect] the words this level assumes known
         save();
         over.remove();
         current = null;
@@ -8210,6 +8346,7 @@
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     if (mode === 'tiles' && current && current.lt) { lettersSkip(); return true; }   // a letter tiles card: its word shown first, as an empty answer does
     if (mode === 'sorted' && current && current.lt) { next(); return true; }
+    if (current && current.sus) { next(); return true; }   // [suspect] a lineup case left (no words booked), or done
     return false;
   }
   function enterAction() {

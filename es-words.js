@@ -1172,6 +1172,7 @@ malo | bad | 1
 grande | big; large | 1 | gran
 pequeño | small; little | 1
 alto | tall; high | 1
+rizado | curly | 2
 bajo | short (height); low | 1
 largo | long | 1
 corto | short (length) | 1

@@ -2085,6 +2085,89 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   // good answers open the next level sooner: pairs at the typed forms count, per level
   check('qa: good answers per level', QA.goodByLevel({ 'Wie heißt du?': 0.7, 'Woher kommst du?': 0.65, 'Wo wohnst du?': 0.4, 'Wann beginnt der Kurs?': 0.9, nope: 1 }, S), { 1: 2, 2: 1 });
 })();
+// "Who took the key?" (suspect.js): the case maker's promises in every course, its sentences, and the first cases of a new game.
+(function () {
+  const fs = require('fs'), S = require('./suspect.js'), ST = require('./starter.js');
+  const L = { de: require('./a2.js'), es: require('./es-words.js'), he: require('./he-words.js'), el: require('./el-words.js'), ru: require('./ru-words.js'), pl: require('./pl-words.js'), en: require('./en-words.js'), eh: require('./eh-words.js') };
+  const clash = function (a, b) { return a.a === b.a || (a.a === 'age' && b.a === 'hair') || (a.a === 'hair' && b.a === 'age'); };
+  Object.keys(L).forEach(function (c) {
+    const by = {};
+    L[c].forEach(function (w) { by[w.id] = w; });
+    check('suspect, ' + c + ': every word a clue may use is in the course', Object.keys(S.IDS[c]).filter(function (k) { return S.IDS[c][k] && !by[S.IDS[c][k]]; }), []);
+    // 1500 cases: 500 a tier, with every word usable and with a random half of the words
+    const r = S.rng(c.charCodeAt(0) * 31 + c.charCodeAt(1)), bad = {}, sizes = [{}, {}, {}];
+    const note = function (k, cs) { if (!bad[k]) bad[k] = cs ? cs.clues.map(function (o) { return o.text; }).join(' ') : 'none'; };
+    for (let i = 0; i < 1500; i++) {
+      const tier = i % 3, half = {}, some = i % 2 === 1;
+      Object.keys(S.IDS[c]).forEach(function (k) { half[S.IDS[c][k]] = r() < 0.5; });
+      half[S.IDS[c].man] = true;
+      const ok = function (id) { return !some || !!half[id]; };
+      const cs = S.make(c, { tier: tier, rnd: r, usable: ok });
+      if (!cs) { if (!some) note('no case with every word usable', null); continue; }
+      const fit = cs.people.filter(function (p) { return cs.clues.every(function (o) { return S.holds(p, o); }); });
+      if (fit.length !== 1 || fit[0] !== cs.people[cs.ans]) note('not exactly one suspect fits', cs);
+      if (cs.clues.some(function (o) { return cs.people.every(function (p) { return S.holds(p, o); }); })) note('a clue rules nobody out', cs);
+      if (cs.clues[0].a !== 'sex') note('the first clue is not the sex', cs);
+      if (cs.people.some(function (p) { return (p.sex === 'f' && p.beard) || ((p.hair === 'grey') !== (p.age === 'old')); })) note('an impossible suspect', cs);
+      if (cs.clues.some(function (o, j) { return cs.clues.some(function (x, k) { return k !== j && clash(o, x); }); })) note('two clues about the same thing', cs);
+      if (cs.clues.some(function (o) { return o.ids.some(function (id) { return !ok(id) || !by[id]; }); })) note('a clue word not usable', cs);
+      if (cs.clues.some(function (o) { return o.neg; }) && tier < 2) note('a negation below the strong tier', cs);
+      if (cs.clues.filter(function (o) { return o.a === 'item'; }).length > 1) note('two clues about the thing held', cs);
+      if (!S.verify(cs.people, cs.clues, cs.ans)) note('a clue not needed', cs);
+      cs.people.forEach(function (p, j) { if (j !== cs.ans) { const f = S.feedback(cs, j); if (!f || S.holds(p, cs.clues[f.clue]) || cs.clues.slice(0, f.clue).some(function (o) { return !S.holds(p, o); })) note('feedback not the first clue failed', cs); } });
+      if (!some) { const t = sizes[tier], k = cs.people.length + '/' + cs.clues.length; t[k] = (t[k] || 0) + 1; }
+    }
+    check('suspect, ' + c + ': 1500 cases keep every promise', bad, {});
+    const shapes = sizes.map(function (t) { return Object.keys(t).sort(); });
+    check('suspect, ' + c + ': struggling 3 suspects 2 clues, normal 4-5 and 3, strong 6 and 4', shapes, [['3/2'], ['4/3', '5/3'], ['6/4']]);
+    // the first cases of a new game: right after beginner step 1, the A1 warm-up and the A2 warm-up
+    const first = function (words) {
+      const ok = function (id) { return words.indexOf(id) >= 0; }, out = {};
+      for (let i = 0; i < 40; i++) { const cs = S.make(c, { tier: 0, rnd: r, usable: ok }); out[cs ? cs.people.length + '/' + cs.clues.length : 'none'] = true; }
+      return Object.keys(out).sort();
+    };
+    check('suspect, ' + c + ': a case right after step 1, the A1 warm-up and the A2 warm-up (3 suspects, 2 clues)',
+      [first(ST[c][0].words), first(ST[c].known[1].concat(ST[c].warm[0].words)), first(ST[c].known[2].concat(ST[c].warm[1].words))], [['3/2'], ['3/2'], ['3/2']]);
+    const cs1 = S.make(c, { tier: 0, rnd: S.rng(5), usable: function (id) { return ST[c][0].words.indexOf(id) >= 0; } });
+    check('suspect, ' + c + ': the step 1 case is two men, one tall and one short, and a woman (or the other way round)',
+      cs1.people.map(function (p) { return p.sex === cs1.people[cs1.ans].sex ? p.height : 'other'; }).sort(), ['other', 'short', 'tall']);
+    check('suspect, ' + c + ': step 1 is 8 words; I, you, he, she, a man, a woman, tall, short; hello, yes and no in step 10',
+      [ST[c][0].words.length, ST[c][0].words.slice(4).join(), ST[c][9].words.length], [8, [S.IDS[c].man, S.IDS[c].woman, S.IDS[c].tall, S.IDS[c].short].join(), 8]);
+    check('suspect, ' + c + ': A1 assumes a man, a woman, tall and short known; A2 those and the A1 warm-up', [ST[c].known[0], ST[c].known[1].length, ST[c].known[2].length, ST[c].warm.map(function (g) { return g.words.length; })], [[], 4, 9, [5, 5]]);
+  });
+  // the sentences: each language's forms as a native speaker says them
+  const say = function (c, a, v, neg, sex, fact) { return S.text(S.LANG[c], { a: a, v: v, neg: neg }, sex, fact); };
+  check('suspect, de: sentences', [say('de', 'sex', 'f'), say('de', 'sex', 'm', false, 'm', true), say('de', 'glasses', true, true, 'f'), say('de', 'hat', true, true, 'm'), say('de', 'item', 'coffee', true, 'f'), say('de', 'item', 'water', false, 'm'), say('de', 'hair', 'black', false, 'f'), say('de', 'curly', true, true, 'm')],
+    ['Die Täterin ist eine Frau.', 'Er ist ein Mann.', 'Sie trägt keine Brille.', 'Er trägt keinen Hut.', 'Sie hat keinen Kaffee.', 'Er hat Wasser.', 'Sie hat schwarze Haare.', 'Er hat glatte Haare.']);
+  check('suspect, es: sentences agree with her and him', [say('es', 'sex', 'm'), say('es', 'height', 'tall', false, 'f'), say('es', 'hair', 'red', false, 'f'), say('es', 'item', 'book', true, 'm'), say('es', 'jacket', true, true, 'f'), say('es', 'curly', true, false, 'm')],
+    ['El ladrón es un hombre.', 'Es alta.', 'Es pelirroja.', 'No tiene ningún libro.', 'No lleva chaqueta.', 'Tiene el pelo rizado.']);
+  check('suspect, he: sentences agree with her and him', [say('he', 'sex', 'f'), say('he', 'height', 'short', false, 'f'), say('he', 'glasses', true, false, 'm'), say('he', 'jacket', true, true, 'f'), say('he', 'hat', true, false, 'm'), say('he', 'hair', 'black', false, 'f')],
+    ['הגנבת היא אישה.', 'היא נמוכה.', 'יש לו משקפיים.', 'היא לא לובשת מעיל.', 'הוא חובש כובע.', 'יש לה שיער שחור.']);
+  check('suspect, el: sentences agree with her and him', [say('el', 'sex', 'm'), say('el', 'height', 'tall', false, 'f'), say('el', 'age', 'young', false, 'f'), say('el', 'item', 'coffee', false, 'm'), say('el', 'item', 'coffee', true, 'm'), say('el', 'curly', true, false, 'f')],
+    ['Ο κλέφτης είναι άντρας.', 'Είναι ψηλή.', 'Είναι νέα.', 'Έχει έναν καφέ.', 'Δεν έχει καφέ.', 'Έχει σγουρά μαλλιά.']);
+  check('suspect, ru: sentences agree with her and him, negation in the genitive', [say('ru', 'sex', 'f'), say('ru', 'height', 'tall', false, 'f'), say('ru', 'glasses', true, true, 'm'), say('ru', 'item', 'book', true, 'f'), say('ru', 'beard', true, false, 'm'), say('ru', 'hair', 'blond', false, 'f')],
+    ['Воровка — женщина.', 'Она высокая.', 'Он без очков.', 'У неё нет книги.', 'У него борода.', 'У неё светлые волосы.']);
+  check('suspect, pl: sentences agree with her and him, negation in the genitive', [say('pl', 'sex', 'f'), say('pl', 'height', 'short', false, 'f'), say('pl', 'glasses', true, true, 'm'), say('pl', 'jacket', true, false, 'f'), say('pl', 'item', 'book', true, 'm'), say('pl', 'item', 'coffee', false, 'f')],
+    ['Złodziejka to kobieta.', 'Jest niska.', 'Nie nosi okularów.', 'Ma na sobie kurtkę.', 'Nie ma książki.', 'Ma kawę.']);
+  check('suspect, en: sentences', [say('en', 'sex', 'm'), say('en', 'glasses', true, true, 'f'), say('en', 'item', 'apple', false, 'm'), say('en', 'item', 'water', true, 'f'), say('en', 'hat', true, false, 'f')],
+    ['The thief is a man.', 'She doesn\'t wear glasses.', 'He has an apple.', 'She doesn\'t have any water.', 'She is wearing a hat.']);
+  ['de', 'es', 'he', 'el', 'ru', 'pl', 'en'].forEach(function (l) {
+    const all = S.sentences(l);
+    check('suspect, ' + l + ': every sentence whole (a capital or ¡ first, a stop last, no gap left)', all.filter(function (x) { return /[{}]|undefined|  |^\s|\s$/.test(x) || !/[.!]$/.test(x) || (l !== 'he' && !/^[¡A-ZÄÖÜÉÓ\u0391-\u03A9\u0386-\u038F\u0410-\u042FŁŚŻŹ]/.test(x)); }), []);
+    check('suspect, ' + l + ': at most 110 sentences to record', all.length <= 110, true);
+  });
+  // a clue's words as a listening answer: wrong when a wrong pick fails it, else right once solved
+  const cs = S.make('de', { tier: 1, rnd: S.rng(11) }), w = cs.people.findIndex(function (p, i) { return i !== cs.ans; }), f = S.feedback(cs, w);
+  const res = S.results(cs, [w], true), bad = cs.clues.filter(function (o) { return !S.holds(cs.people[w], o); }).reduce(function (a, o) { return a.concat(o.ids); }, []);
+  check('suspect: the words of a clue that rules out a wrong pick are wrong, the others right', res.every(function (x) { return x.ok === (bad.indexOf(x.id) < 0); }) && res.some(function (x) { return !x.ok; }) && f.clue >= 0, true);
+  check('suspect: a case left unsolved: every clue word wrong', S.results(cs, [], false).every(function (x) { return !x.ok; }), true);
+  // the recordings: every sentence of every language has its clip
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const missing = [];
+  ['de', 'es', 'he', 'el', 'ru', 'pl', 'en'].forEach(function (l) { S.sentences(l).forEach(function (x) { const f = 'audio-sent/' + (l === 'de' ? '' : l + '-') + key(x) + '.mp3'; if (!fs.existsSync(f)) missing.push(l + ': ' + x); }); });
+  check('suspect: every sentence is recorded (audio-sent/)', missing.slice(0, 5), []);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
 
