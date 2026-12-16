@@ -28,7 +28,7 @@
   const NEON = { memory: '#ff4fd8', crush: '#34e7ff', lazy: '#b6ff3c' }, NEON_GOLD = '#ffd34d';
   function neon(id) { return NEON[id] || NEON_GOLD; }
   function starsText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(n); }
-  function pct(p) { return Math.floor(p * 100 + 1e-9) + '%'; }
+  function frac(p, n) { return Math.min(n, Math.floor(p * n + 1e-9)) + '/' + n; }   // a count, never a percentage
   function h(tag, cls, text) { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function s(tag, attrs) { const e = doc.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
 
@@ -282,7 +282,7 @@
         it.path.setAttribute('fill', fill(x.progress));
         if (it.frame) it.frame.setAttribute('display', sk && sk.full[it.t] ? 'inline' : 'none');
         it.label.setAttribute('fill', x.progress > 0 ? '#fff' : '#9aa3b2');
-        it.small.textContent = x.progress > 0 ? pct(x.progress) : T('{n} words', { n: x.n });
+        it.small.textContent = x.progress > 0 ? frac(x.progress, x.n) : T('{n} words', { n: x.n });
         it.small.setAttribute('fill', x.progress > 0 ? '#cfe6d4' : '#7e8796');
       } else if (it.kind === 'game') {   // its best stars under its name
         const x = api.game(it.id);
@@ -296,7 +296,7 @@
         const p = x.open && x.n ? x.progress : 0;
         it.path.setAttribute('fill', fill(p));
         it.label.setAttribute('fill', p > 0 ? '#fff' : '#9aa3b2');
-        it.small.textContent = x.open ? (x.n ? pct(x.progress) + ' · ' + x.done + '/' + x.n : it.sub) : it.sub;
+        it.small.textContent = x.open ? (x.n ? x.done + '/' + x.n : it.sub) : it.sub;
         it.small.setAttribute('fill', p > 0 ? '#cfe6d4' : '#9aa3b2');
         open = x.open; have = x.have; need = x.need;
       } else {
@@ -492,10 +492,10 @@
       fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
       fillBar.style.background = fill(Math.max(0.05, x.progress));
       // the words known (a finished group counts all its words), apart from the stickers below (each word known well on its own)
-      bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', T('{p} known', { p: pct(x.progress) })));
+      bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', T('{p} known', { p: frac(x.progress, x.n) })));
       card.appendChild(prog);
       const done = x.lastDone ? T('Group {n} done', { n: x.lastDone }) : x.done ? T('{n} done', { n: x.done }) : '';
-      const nx = x.next ? T('next: group {n} (+{p}%)', { n: x.next.n, p: Math.max(1, Math.floor((x.progress + x.next.gain) * 100 + 1e-9) - Math.floor(x.progress * 100 + 1e-9)) }) : T('every group done ✓');
+      const nx = x.next ? T('next: group {n}', { n: x.next.n }) : T('every group done ✓');
       card.appendChild(h('p', 'kwm-next', done ? done + ' · ' + nx : nx.charAt(0).toUpperCase() + nx.slice(1)));
       const sp = api.stickerPage && root.KW_STICKERS ? api.stickerPage(it.t) : null;
       if (sp) {   // its sticker page: collected in colour, the rest as grey slots
@@ -518,7 +518,7 @@
         const prog = h('div', 'kwm-prog'), bar = h('div', 'kwm-bar'), fillBar = h('i');
         fillBar.style.width = (x.progress * 100).toFixed(1) + '%';
         fillBar.style.background = fill(Math.max(0.05, x.progress));
-        bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', pct(x.progress)));
+        bar.appendChild(fillBar); prog.appendChild(bar); prog.appendChild(h('span', 'kwm-pct', x.done + '/' + x.n));
         card.appendChild(prog);
         card.appendChild(h('p', 'kwm-next', T('The {t} of your verbs in play: done in gold', { t: T.on && T.on() ? x.name : x.name.toLowerCase() })));
         x.verbs.forEach(chip);
