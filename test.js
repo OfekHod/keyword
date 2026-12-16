@@ -1159,6 +1159,51 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('levels: German keeps its own levels', require('./a2.js').filter(function (w) { return w.a2new; }).length > 300, true);
 })();
 
+// ---- the Hebrew course's grammar gap sentences (he-grammar.js)
+(function () {
+  const HG = require('./he-grammar.js'), HW = require('./he-words.js'), HV = require('./he-verbs.js'), F = require('./features.js');
+  const byId = {};
+  HW.forEach(function (w) { byId[w.id] = w; });
+  const items = HG.ITEMS.map(HG.item), bad = [];
+  const toks = function (s) { return s.replace(/[.,?!]/g, '').split(/\s+/); };
+  const seen = {};
+  items.forEach(function (it, i) {
+    const t = toks(it.de), j = t.indexOf(it.gaps[0]), why = [];
+    if (j < 0 || t.slice(j, j + it.gaps.length).join(' ') !== it.gaps.join(' ')) why.push('the missing words are not whole words of the sentence');
+    if (HG.KINDS.indexOf(it.kind) < 0) why.push('kind ' + it.kind);
+    if (!it.ids.length || it.ids.some(function (id) { return !byId[id]; })) why.push('a word id not in he-words.js');
+    if (!/^[a-z' ]+$/.test(it.tr) || it.alt.some(function (a) { return !/^[א-ת ]+$/.test(a[0]) || !/^[a-z' ]+$/.test(a[1]); })) why.push('transliteration or other answer');
+    if (/[\u0591-\u05C7]/.test(it.de) || !/^[א-ת ,]+[.?!]$/.test(it.de)) why.push('not plain everyday Hebrew with an end mark');
+    if (it.kind === 'present') {
+      const pres = (HV[it.base] || []).slice(0, 4);
+      if (pres.indexOf(it.gaps[0]) < 0 || it.alt.some(function (a) { return pres.indexOf(a[0]) < 0; })) why.push('not a present form of ' + it.base);
+    }
+    if (it.kind === 'object' && !(it.gaps.length === 2 && it.gaps[0] === 'את' && it.gaps[1] === 'ה' + it.base)) why.push('object: את ה' + it.base);
+    if ((it.kind === 'possessive' || it.kind === 'preposition') && !/^[א-ת]+ \+ [א-ת]+$/.test(it.base)) why.push('base "של + אני"');
+    if (seen[it.de]) why.push('the same sentence twice');
+    seen[it.de] = true;
+    if (why.length) bad.push(i + ' ' + it.de + ': ' + why.join(', '));
+  });
+  check('Hebrew grammar: every item is whole, tagged with course words, its kind and its forms right', bad, []);
+  const kinds = {};
+  items.forEach(function (it) { kinds[it.kind] = (kinds[it.kind] || 0) + 1; });
+  check('Hebrew grammar: 150 to 300 items, at least 15 of every kind', [items.length >= 150 && items.length <= 300, HG.KINDS.every(function (k) { return kinds[k] >= 15; })], [true, true]);
+  const find = function (de, gap) { return items.filter(function (it) { return it.de === de && it.gaps.join(' ') === gap; })[0]; };
+  const eat = find('אני אוכל ביצה אחת בבוקר.', 'אוכל'), you = find('יש לך בית יפה!', 'לך'), obj = find('אני לא רואה את המפתח.', 'את המפתח'), adj = find('הילד הקטן כבר ישן.', 'הקטן');
+  check('Hebrew grammar: the test items are there', [!!eat, !!you, !!obj, !!adj], [true, true, true, true]);
+  if (!eat || !you || !obj || !adj) return;
+  check('Hebrew grammar: the missing word, the other gender with אני, the whole sentence, nikud and final letters free',
+    [HG.grade(eat, 'אוכל'), HG.grade(eat, 'אוכלת'), HG.grade(eat, 'אני אוכל ביצה אחת בבוקר'), HG.grade(eat, 'אוֹכֵל'), HG.grade(you, 'לכ'), HG.grade(you, ' לך. '), HG.grade(obj, 'את  המפתח')],
+    [true, true, true, true, true, true, true]);
+  check('Hebrew grammar: as it sounds in Latin letters, written the usual ways',
+    [HG.grade(eat, 'ochel'), HG.grade(eat, 'okhel'), HG.grade(eat, 'Ochelet'), HG.grade(obj, 'et hamafteach'), HG.grade(adj, 'hakatan')], [true, true, true, true, true]);
+  check('Hebrew grammar: another form, a missing ה or את, an empty answer are not right',
+    [HG.grade(eat, 'אוכלים'), HG.grade(adj, 'קטן'), HG.grade(obj, 'המפתח'), HG.grade(obj, 'את מפתח'), HG.grade(you, 'לי'), HG.grade(eat, '  '), HG.grade(eat, 'ochlim')], [false, false, false, false, false, false, false]);
+  check('Hebrew grammar: spoken, the missing words within the sentence', [HG.grade(obj, 'אני לא רואה את המפתח', true), HG.grade(obj, 'רואה מפתח', true)], [true, false]);
+  check('Hebrew grammar: every kind has its rule board', HG.KINDS.filter(function (k) { return !/<h4>/.test(HG.hint({ kind: k })); }), []);
+  check('Hebrew grammar: the Hebrew course has grammar rounds now', [F.has('he', 'grammar'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'grammar'; })], [true, false]);
+})();
+
 // ---- features.js: the one table of who has what
 (function () {
   const F = require('./features.js');
