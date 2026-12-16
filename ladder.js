@@ -54,7 +54,7 @@
     maxLow: { struggling: 4, normal: 8, strong: 14 },   // new words only while fewer than this many words have a side
                           // below step 4 (resting ones aside); by the tier: a strong player learns more words at once
     // ---- the beat: one letter per card slot. W word card, N new word, S a round (3 sentences or 3 questions, taking
-    // turns), P a picture or a scene (taking turns), E an ease break (the lagoon or 3 pictures, taking turns).
+    // turns), P a scene or a hearing card (taking turns), E an ease break (the lagoon or 3 pictures, taking turns).
     // A slot that cannot be filled (no new word allowed, no round fits) becomes a W.
     beats: { struggling: 'WWWWEWWWPW', normal: 'WWNWWSWWPW', strong: 'WNWNWSWNWP' },
     lagoonEvery: 1,       // the Lazy Lagoon card (skippable) after every this many beats (0: never)
@@ -360,10 +360,29 @@
     S.seenPic[best.f] = S.n + 1;
     return { type: 'scene', ids: best.ids, f: best.f };
   }
+  // A hearing card: a recorded sentence whose words are all in play; the player picks the words heard in it among
+  // sound-alikes (app.js). Sentences with words still being learnt first, then one not heard yet.
+  function hearCard(S, course, rng) {
+    rng = rng || Math.random;
+    const recent = recentSet(S);
+    let best = null, bs = -Infinity;
+    (course.sentences || []).forEach(function (sn) {
+      if (sn.heard || sn.long || !sn.ids || sn.ids.length < 2) return;
+      const f = 'h:' + sn.key;
+      if (!picFresh(S, f) || !sn.ids.every(function (id) { return inPlay(S, id) && !recent[id]; })) return;
+      const learning = sn.ids.filter(function (id) { const m = meaningStep(S, id); return m >= 1 && m < 5; }).length;
+      const s = (S.seenPic[f] === undefined ? 100 : 0) + learning * 10 + rng();
+      if (s > bs) { bs = s; best = { f: f, key: sn.key, ids: sn.ids.slice() }; }
+    });
+    if (!best) return null;
+    S.seenPic[best.f] = S.n + 1;
+    return { type: 'hear', key: best.key, ids: best.ids, f: best.f };
+  }
+  // The P slot: a scene and a hearing card take turns (single pictures come in the E slot's ease break)
   function picCard(S, course, rng) {
-    const scene = S.picTurn % 2 === 1;
+    const hear = S.picTurn % 2 === 1;
     S.picTurn++;
-    return (scene ? sceneCard(S, course, rng) || singleCard(S, course) : singleCard(S, course) || sceneCard(S, course, rng));
+    return hear ? hearCard(S, course, rng) || sceneCard(S, course, rng) : sceneCard(S, course, rng) || hearCard(S, course, rng);
   }
 
   // ---- one slot of the beat
@@ -493,7 +512,7 @@
     }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result); return; }
     if (KIND[card.type]) { answerRound(S, card, result); return; }
-    if (card.type === 'picture' || card.type === 'scene') {
+    if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
       if (result !== 'right' && result !== 'almost') return;   // a wrong tap costs nothing
       (card.ids || []).forEach(function (id) {
         const it = S.items[key(id, 'd2e')];

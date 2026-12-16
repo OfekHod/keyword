@@ -1354,6 +1354,12 @@
       showPic(pic);
       return true;
     }
+    if (c.type === 'hear') {   // a recorded sentence: its words picked by ear (hearFor), in the scene's layout
+      const set = hearFor(c);
+      if (!set) { ladCard = null; return false; }
+      showPic(set);
+      return true;
+    }
     if (c.type === 'lagoon') {
       if (!lagoonOk()) { ladCard = null; return false; }
       fresh();
@@ -4655,18 +4661,59 @@
     return right.length >= 2 ? picSet(p, right, live) : null;
   }
   function picMeaning(w) { return String(w.en[0] || '').replace(/\s*\([^)]*\)/g, '').trim(); }
+  // ---- a hearing card (ladder.js hearCard): a sentence's recording plays; the player taps the words heard in it.
+  // Right: 2 or 3 of its words (no little words); wrong: 3 words in play that look and sound close to them (Zug, Zeug),
+  // never one whose form is in the sentence.
+  function hearBare(w) { return E.display(w).replace(/^(der|die|das|sich)\s+/i, '').toLowerCase(); }
+  function hearLike(a, b) {   // how close two words are: a shared start, shared letter pairs, a like length
+    let p = 0;
+    while (p < a.length && a[p] === b[p]) p++;
+    const pairs = function (x) { const o = {}; for (let i = 0; i < x.length - 1; i++) o[x.substr(i, 2)] = (o[x.substr(i, 2)] || 0) + 1; return o; };
+    const pa = pairs(a), pb = pairs(b);
+    let n = 0, t = 0;
+    Object.keys(pa).forEach(function (k) { t += pa[k]; if (pb[k]) n += Math.min(pa[k], pb[k]); });
+    Object.keys(pb).forEach(function (k) { t += pb[k]; });
+    return Math.min(p, 4) + (t ? 8 * n / t : 0) - Math.abs(a.length - b.length) * 0.3;
+  }
+  function hearFor(c, ids) {
+    if (data.muted) return null;
+    const t = SENTENCES.filter(function (x) { return x[0] === c.key; })[0];
+    if (!t) return null;
+    const inSent = {}, shown = {}, text = t[0].toLowerCase();
+    c.ids.forEach(function (id) { inSent[id] = true; });
+    const right = (ids || c.ids.filter(function (id) { const w = byId[id]; return w && !w.fn && !data.ignored[id]; })
+      .map(function (id) { return [Math.random(), id]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).slice(0, 3));
+    if (right.length < 2) return null;
+    right.forEach(function (id) { shown[E.display(byId[id])] = true; });
+    const close = function (id) { const b = hearBare(byId[id]); return Math.max.apply(null, right.map(function (r) { return hearLike(b, hearBare(byId[r])); })) + Math.random() * 0.5; };
+    const bares = right.map(function (r) { return hearBare(byId[r]); });
+    const kin = function (w) { const b = hearBare(w); return bares.some(function (r) { return b.indexOf(r) === 0 || r.indexOf(b) === 0; }); };   // berichten for Bericht: not wrong
+
+    const wrong = [];
+    metIds().filter(function (id) { const w = byId[id]; return !w.fn && !inSent[id] && !data.ignored[id] && !shown[E.display(w)] && text.indexOf(hearBare(w)) < 0 && !kin(w); })
+      .map(function (id) { return [close(id), id]; }).sort(function (a, b) { return b[0] - a[0]; })
+      .forEach(function (x) { const d = E.display(byId[x[1]]); if (wrong.length < 3 && !shown[d]) { wrong.push(x[1]); shown[d] = true; } });
+    if (wrong.length < 2) return null;
+    return { p: { f: c.f || 'h:' + c.key }, right: right, wrong: wrong, hear: { de: t[0], en: t[1] } };
+  }
+  function hearSpeaker() {   // the speaker drawn where a picture would be
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    ['M11 5L6 9H2v6h4l5 4z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M18.5 5.5a9 9 0 0 1 0 13'].forEach(function (d) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+    return svg;
+  }
   function showPic(set) {
     slideCard();
     if (set.single) {
       singleRecent = singleRecent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-6);
-    } else (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
+    } else if (!set.hear) (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
     save();
     setCard('is-pic');
     $('feedback').hidden = true;
     $('groupCard').hidden = true; $('artPick').hidden = true; $('verbSort').hidden = true;
     mode = 'pic';
     flag('de');
-    $('label').textContent = T(set.single ? 'Picture · which word is it?' : 'Picture · tap what you see');
+    $('label').textContent = T(set.hear ? 'Listen · tap the words you hear' : set.single ? 'Picture · which word is it?' : 'Picture · tap what you see');
     $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
     setSub('');
@@ -4676,16 +4723,30 @@
     const chips = set.right.map(function (id) { return { w: byId[id], ok: true }; }).concat(set.wrong.map(function (id) { return { w: byId[id], ok: false }; }))
       .map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     const key = (set.single ? 's/' : '') + set.p.f;
-    const cur = current = { pic: { f: set.p.f, single: !!set.single, chips: chips, left: set.right.length, done: false }, word: null };
+    const cur = current = { pic: { f: set.p.f, single: !!set.single, hear: set.hear || null, chips: chips, left: set.right.length, done: false }, word: null };
     const box = $('picCard'), frame = el('div', 'pic-frame'), img = document.createElement('img'), row = el('div', 'pic-chips');
     box.textContent = '';
     box.classList.toggle('pic-single', !!set.single);
-    img.className = 'pic-img';
-    img.alt = '';
-    img.decoding = 'async';
-    img.onerror = function () { picFailed[key] = true; if (current === cur) next(); };   // no picture (offline, not stored yet): on to another card
-    img.src = 'pics/' + key + '.webp';
-    frame.appendChild(img);
+    box.classList.toggle('pic-hear', !!set.hear);
+    if (set.hear) {   // a hearing card: the speaker in the picture's place; the sentence written there once all is found
+      const play = el('button', 'hear-play'), said = el('div', 'hear-said');
+      play.type = 'button';
+      play.setAttribute('aria-label', T('Play it again'));
+      play.appendChild(hearSpeaker());
+      play.addEventListener('click', function (e) { e.stopPropagation(); hearPlay(cur); });
+      said.hidden = true;
+      frame.classList.add('hear-frame');
+      frame.appendChild(play);
+      frame.appendChild(said);
+      cur.pic.said = said; cur.pic.play = play;
+    } else {
+      img.className = 'pic-img';
+      img.alt = '';
+      img.decoding = 'async';
+      img.onerror = function () { picFailed[key] = true; if (current === cur) next(); };   // no picture (offline, not stored yet): on to another card
+      img.src = 'pics/' + key + '.webp';
+      frame.appendChild(img);
+    }
     box.appendChild(frame);
     chips.forEach(function (ch, k) {
       const b = el('button', 'pic-chip');
@@ -4703,6 +4764,14 @@
     box.hidden = false;
     document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
     goLabel('skip');
+    if (set.hear) setTimeout(function () { if (current === cur) hearPlay(cur); }, 350);   // after the card slid in
+  }
+  function hearPlay(cur) {   // the sentence's recording; the speaker glows while it plays
+    const s = cur && cur.pic;
+    if (!s || !s.hear || current !== cur) return Promise.resolve();
+    s.play.classList.add('playing');
+    const off = function () { s.play.classList.remove('playing'); };
+    return sentDe(s.hear.de).then(off, off);
   }
   // A word found in the picture: a light review of its meaning (half an "almost"), as one card, with no rest or burst rules
   // (on the ladder: its meaning climbs to the picture step at most, as a picture card does; recognising is not recalling)
@@ -4738,6 +4807,17 @@
     if (ladCard) { ladAnswer(s.slip ? 'almost' : 'right'); save(); }
     const cur = current;
     goLabel('next');
+    if (s.hear) {   // a hearing card: the sentence written under the speaker, heard once more, then on
+      chime();
+      s.said.textContent = '';
+      s.said.appendChild(el('div', 'hear-de', s.hear.de));
+      s.said.appendChild(el('div', 'hear-en', s.hear.en));
+      s.said.hidden = false;
+      Promise.race([wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); }), wait(7000)]).then(function () {
+        setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 900);
+      });
+      return;
+    }
     chime();   // the sound first, then the word
     // on as soon as the word is said (never longer than a moment); a single picture goes on at once, a scene keeps a short look
     // the chime, then the word said to its end (a moment for the chime first; never longer than ~3 s)
@@ -4746,6 +4826,19 @@
       setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 80 : 300);
     });
   }
+  window.kwHearGo = function (text) {   // for tests: a hearing card of this sentence (or the first fitting one); its words met first
+    const t = SENTENCES.filter(function (x) { return text ? x[0] === text : x[2].length >= 3 && x[0].length > 30; })[0];
+    if (!t) return null;
+    t[2].forEach(function (id) { if (byId[id]) L.meet(data.lad, [byId[id]], 'test'); });
+    let extra = 0;
+    WORDS.forEach(function (w) { if (extra < 12 && !w.fn && !met(w.id)) { L.meet(data.lad, [w], 'test'); extra++; } });
+    ladCard = null;
+    const set = hearFor({ key: t[0], ids: t[2] });
+    if (!set) return null;
+    $('artPick').hidden = true; $('groupCard').hidden = true; $('verbSort').hidden = true;
+    showPic(set);
+    return { de: t[0], right: set.right, wrong: set.wrong };
+  };
   window.kwPicGo = function (name) {   // for tests: this picture now (its words are brought into play first)
     const p = PICS.filter(function (x) { return x.f === name || x.f.indexOf(name) === 0; })[0];
     if (!p) return null;

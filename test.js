@@ -1082,5 +1082,23 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('suspect: every sentence is recorded (audio-sent/)', missing.slice(0, 5), []);
 })();
 
+// ---- the P slot: a scene and a hearing card take turns; single pictures only in the E slot's ease break
+(function () {
+  const L = require('./ladder.js');
+  let sd = 7;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const P = 'PPPPPPPPPP', S = L.newState({ beats: { struggling: P, normal: P, strong: P }, lagoonEvery: 0, picGap: 3 });
+  const ids = ['Haus', 'Tisch', 'Apfel', 'Buch', 'rot', 'essen', 'heute', 'Stadt'];
+  L.meet(S, ids.map(function (id) { return { id: id }; }), 'test');
+  const course = { words: ids.map(function (id) { return { id: id }; }), questions: [], grammar: [], lagoon: {}, singles: { Apfel: 'apfel' },
+    sentences: [{ key: 'Das Haus ist rot.', ids: ['Haus', 'rot'] }, { key: 'Ich esse heute.', ids: ['essen', 'heute'] },
+      { key: 'Zu lang.', ids: ['Stadt', 'Buch'], long: true }, { key: 'Neu hier.', ids: ['neu', 'hier'] }, { key: 'ss:x:0', ids: [], heard: true }],
+    scenes: [{ f: 's1', ids: ['Tisch', 'Buch'] }, { f: 's2', ids: ['Apfel', 'Stadt'] }] };
+  const types = [], keys = {};
+  for (let i = 0; i < 8; i++) { const c = L.next(S, course, rng); types.push(c.type); if (c.type === 'hear') keys[c.key] = true; L.answer(S, c, 'right'); }
+  check('hear: the P slot alternates a scene and a hearing card, never a single picture', types.join(' '), 'scene hear scene hear scene hear scene hear');
+  check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
