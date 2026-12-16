@@ -1951,6 +1951,33 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     [R.gained({ base: ['Haus'] }, ['Haus', 'Mann']), R.named({ base: [] }, ['Mann']), R.seen({ seen: ['Haus'] }, ['Haus', 'Mann'], ['Haus', 'Mann'])], [['Mann'], ['Mann'], ['Haus', 'Mann']]);
 })();
 
+// A strong new player: new words sooner, sentences that skip the easy forms, the lagoon more often early on.
+(function () {
+  const P = E.DEFAULTS, ones = function (n) { const a = []; for (let i = 0; i < n; i++) a.push(1); return a; };
+  const h90 = ones(16); h90[3] = 0; h90[11] = 0;   // 14 of 16 right
+  const h80 = ones(16); h80[1] = h80[5] = h80[9] = 0;   // 13 of 16
+  const fast = E.pace(P, h90), slow = E.pace(P, h80), few = E.pace(P, ones(10));
+  check('pace: 85% or more of the last 16 right: new words sooner', [fast.fast, fast.params.expansionThreshold < P.expansionThreshold, fast.params.wordsPerExpansion, fast.params.maxLearning, fast.params.practiceAfterNew],
+    [true, true, P.wordsPerExpansion + 2, P.maxLearning + 10, 2]);
+  check('pace: below 85%, or fewer than 16 answers: the params as they are', [slow.fast, slow.params === P, few.fast, few.params === P], [false, true, false, true]);
+  check('pace: an older miss run out of the window does not count', E.pace(P, [0, 0, 0, 0].concat(ones(16))).fast, true);
+  const S = E.SENT;
+  check('sentences: the level from the last 4', [E.sentLevel([]), E.sentLevel([1, 1, 1]), E.sentLevel([1, 1, 1, 1]), E.sentLevel([0, 1, 1, 1]), E.sentLevel([0, 1, 0, 1]), E.sentLevel([0, 0, 1, 1, 1, 1])], [0, 0, 2, 1, 0, 2]);
+  check('sentences: a new sentence starts by the level (weak players on heard ordering)', [E.sentNew(false).v, E.sentNew(false, 0).v, E.sentNew(false, 1).v, E.sentNew(false, 2).v, E.sentNew(true, 0).v],
+    [S.start, S.start, S.seenAt, S.readAt, S.readAt]);
+  check('sentences: the form of a strong start: read when typing is open, seen ordering when not', [E.sentForm(E.sentNew(false, 2).v, { typed: true, hear: true }).kind, E.sentForm(E.sentNew(false, 2).v, { typed: false, hear: true })],
+    ['read', { kind: 'order', ear: false }]);
+  const t0 = 1e12;
+  check('sentences: at level 2 a clean ordering jumps a form; a slip, or level 0, does not', [
+    E.sentAnswer(E.sentNew(false), 'clean', true, t0, 2).v, E.sentAnswer({ v: S.seenAt, last: 0, n: 1, h: 7 }, 'clean', true, t0, 2).v,
+    E.sentAnswer(E.sentNew(false), 'clean', true, t0, 0).v, E.sentAnswer(E.sentNew(false), 'slip', true, t0, 2).v], [S.seenAt, S.readAt, 0.25, 0.19]);
+  check('sentences: at level 2 a clean typed answer reaches the next typed form; ordering never lifts past read', [
+    E.sentAnswer({ v: S.readAt, last: 0, n: 1, h: 7 }, 'clean', false, t0, 2).v, E.sentAnswer({ v: 0.62, last: 0, n: 1, h: 7 }, 'clean', true, t0, 2).v], [S.listenAt, S.orderCap]);
+  const LZ = require('./lazyvocab.js'), lz = { bn: 5, due: 10 }, seq = function (r) { return function () { return r; }; };
+  LZ.taken(lz, seq(0), true); const e0 = lz.due; LZ.taken(lz, seq(0.999), true); const e1 = lz.due; LZ.taken(lz, seq(0.999)); const l1 = lz.due;
+  check('lagoon: early on the bonus card comes after 12 to 20 cards, later after 10 to 30', [e0, e1, l1, lz.bn, LZ.EARLY_POOL], [12, 20, 30, 0, 100]);
+})();
+
 // Question and answer cards (qa.js): the bank, which pairs may come, the form each comes in, how a round is made.
 (function () {
   const QA = require('./qa.js'), S = E.SENT, all = {};

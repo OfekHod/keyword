@@ -820,6 +820,24 @@
     };
   }
 
+  // A player who gets nearly everything right gets new words sooner. hist: the last regular answers (1: right at the first
+  // try, 0: not), newest last. At 85% or more of the last 16 (16 at least): the newest words need a lower average, more
+  // words come each time, more words may be learned at once, and fewer practice cards come between new ones. Below it:
+  // the params as they are (the pace drops back by itself as soon as the answers do). Returns { params, fast }.
+  const PACE = { look: 16, at: 0.85, threshold: -0.1, wave: -0.08, more: 2, learning: 10, practice: 2 };
+  function pace(params, hist) {
+    const h = (hist || []).slice(-PACE.look);
+    const fast = h.length >= PACE.look && h.reduce(function (a, b) { return a + b; }, 0) / h.length >= PACE.at;
+    if (!fast) return { params: params, fast: false };
+    return { fast: true, params: Object.assign({}, params, {
+      expansionThreshold: Math.max(0.2, params.expansionThreshold + PACE.threshold),
+      waveThreshold: Math.max(0.2, params.waveThreshold + PACE.wave),
+      wordsPerExpansion: Math.round(params.wordsPerExpansion) + PACE.more,
+      maxLearning: params.maxLearning > 0 ? Math.round(params.maxLearning) + PACE.learning : params.maxLearning,
+      practiceAfterNew: Math.min(Math.round(params.practiceAfterNew || 4), PACE.practice)
+    }) };
+  }
+
   // Starts the pool, or grows it when the newest words are known well enough.
   // Returns the ids of the words that were added.
   // With `only`, both the measuring and the new words are limited to that set.
@@ -1507,8 +1525,17 @@
     h0: 7, hGrow: 1.3, hMin: 3, hMax: 120   // half-life in days: grows on a clean pass, shrinks on a miss
   };
   function sentRound(x) { return Math.round(x * 1000) / 1000; }
+  // How the player's last sentences went (hist: 1 clean, 0 a slip or a miss, newest last): 2 the last 4 all clean,
+  // 1 three of the last 4, 0 otherwise (or fewer than 4 yet). A player who does them well skips the easy forms.
+  function sentLevel(hist) {
+    const h = (hist || []).slice(-4);
+    if (h.length < 4) return 0;
+    const n = h.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0);
+    return n === 4 ? 2 : n === 3 ? 1 : 0;
+  }
   // A sentence met for the first time. long: too many words to order: it starts at the first typed form.
-  function sentNew(long) { return { v: long ? SENT.readAt : SENT.start, last: 0, n: 0, h: SENT.h0 }; }
+  // lvl (sentLevel): 1 starts at seen ordering, 2 at the first typed form (seen ordering while typing is not open).
+  function sentNew(long, lvl) { return { v: long || lvl >= 2 ? SENT.readAt : lvl === 1 ? SENT.seenAt : SENT.start, last: 0, n: 0, h: SENT.h0 }; }
   // What a sentence is worth now: above the floor it fades with time, like a word.
   function sentConf(rec, now) {
     if (!rec) return 0;
@@ -1548,14 +1575,16 @@
     return out;
   }
   // A sentence answered: how 'clean' | 'slip' | 'miss'; order: it was an ordering card. Returns the new record.
-  function sentAnswer(rec, how, order, now) {
+  // lvl 2 (sentLevel, the last sentences all clean): a clean answer lifts the sentence at least to its next form.
+  function sentAnswer(rec, how, order, now, lvl) {
     now = now === undefined ? clock() : now;
     rec = rec || sentNew(false);
     let v = sentConf(rec, now), h = Math.max(0.01, rec.h || SENT.h0);
+    const v0 = v, jump = lvl >= 2 && how === 'clean' ? [SENT.seenAt, SENT.readAt, SENT.listenAt, SENT.writeAt].filter(function (x) { return x > v0; })[0] : undefined;
     if (order) {
       const up = how === 'clean' ? SENT.gainOrder : how === 'slip' ? SENT.gainOrderSlip : 0;
-      if (up) { if (v < SENT.orderCap) v = Math.min(SENT.orderCap, v + up); } else v -= SENT.lossOrder;
-    } else v += how === 'clean' ? SENT.gainTyped : how === 'slip' ? SENT.gainTypedAlmost : -SENT.lossTyped;
+      if (up) { if (v < SENT.orderCap) v = Math.min(SENT.orderCap, Math.max(v + up, jump === undefined || jump > SENT.readAt ? 0 : jump)); } else v -= SENT.lossOrder;
+    } else v = Math.max(v + (how === 'clean' ? SENT.gainTyped : how === 'slip' ? SENT.gainTypedAlmost : -SENT.lossTyped), jump === undefined ? 0 : jump);
     if (how === 'clean') h = Math.min(SENT.hMax, h * SENT.hGrow);
     if (how === 'miss') h = Math.max(SENT.hMin, h / SENT.hGrow);
     return { v: sentRound(Math.max(0, Math.min(1, v))), last: now, n: (rec.n || 0) + 1, h: sentRound(h) };
@@ -1576,12 +1605,12 @@
   }
 
   return {
-    SENT: SENT, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, enTiles: enTiles, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
+    SENT: SENT, sentLevel: sentLevel, sentNew: sentNew, sentConf: sentConf, sentForm: sentForm, sentHow: sentHow, enTiles: enTiles, sentAnswer: sentAnswer, sentClean: sentClean, sentMigrate: sentMigrate,
     tokenWord: tokenWord, easeClean: easeClean, easeDue: easeDue, easeRecord: easeRecord, easePick: easePick, easeTaken: easeTaken,
     picRoundClean: picRoundClean, picRoundDue: picRoundDue, picRoundReset: picRoundReset, picRoundWhen: picRoundWhen, picFresh: picFresh, picRoundPick: picRoundPick,
     groupHit: groupHit, groupCounts: groupCounts, groupProgress: groupProgress,
     againRun: againRun, againNext: againNext, againAnswered: againAnswered, againShare: againShare, againOver: againOver, barShow: barShow,
-    DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH,
+    DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH, PACE: PACE, pace: pace,
     align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint, hintSide: hintSide,
     newState: newState, reconcile: reconcile, expandIfReady: expandIfReady, windowAverage: windowAverage,
     pick: pick, markShown: markShown, answer: answer, isMastered: isMastered, isWeak: isWeak, stats: stats, card: card,
