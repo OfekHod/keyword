@@ -328,6 +328,18 @@
     if (lang === 'he' || !w.some(function (c) { return VOWELS.indexOf(c.toLowerCase()) >= 0; })) return chunks(w);
     return syllables(w, lang === 'en' ? 'en' : 'de');
   }
+  // A one-syllable word in two parts of 2+ letters: its start before the vowel (Sch|irm, schl|echt), else up to the end of
+  // the vowel (Ze|lt, Bau|m), else 2-3 letter chunks (Ha|us)
+  function oneSplit(word) {
+    const w = Array.from(String(word)), low = w.map(function (c) { return c.toLowerCase(); }), n = w.length;
+    let v = 0;
+    while (v < n && VOWELS.indexOf(low[v]) < 0) v++;
+    let e = v;
+    while (e < n && VOWELS.indexOf(low[e]) >= 0) e++;
+    if (v >= 2 && n - v >= 2) return [w.slice(0, v).join(''), w.slice(v).join('')];
+    if (e >= 2 && n - e >= 2 && e < n) return [w.slice(0, e).join(''), w.slice(e).join('')];
+    return chunks(w);
+  }
   // 2-3 letters each, the longer ones first (4: 2+2, 5: 3+2, 7: 3+2+2)
   function chunks(w) {
     const k = Math.ceil(w.length / 3), base = Math.floor(w.length / k), extra = w.length % k, out = [];
@@ -413,7 +425,14 @@
       const flush = function () { if (run) partsOf(run, lang).forEach(function (p) { cells.push({ ch: p, fixed: false }); }); run = ''; };
       chars.forEach(function (ch) { if (isL(ch)) run += ch; else { flush(); cells.push({ ch: ch, fixed: true }); } });
       flush();
-      if (cells.filter(function (c) { return !c.fixed; }).length < 2) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }   // one part only (Zelt, schlecht): letters
+      if (cells.filter(function (c) { return !c.fixed; }).length < 2) {   // one syllable (Schirm, Zelt, schlecht): two parts all the same (Sch|irm, Ze|lt), never letters
+        cells = [];
+        run = '';
+        const flush1 = function () { if (run) (Array.from(run).length > PARTS_FROM ? oneSplit(run) : [run]).forEach(function (p) { cells.push({ ch: p, fixed: false }); }); run = ''; };
+        chars.forEach(function (ch) { if (isL(ch)) run += ch; else { flush1(); cells.push({ ch: ch, fixed: true }); } });
+        flush1();
+        if (cells.filter(function (c) { return !c.fixed; }).length < 2) { byParts = false; cells = chars.map(function (ch) { return { ch: ch, fixed: !isL(ch) }; }); }
+      }
     }
     const open = cells.filter(function (c) { return !c.fixed; });
     const pre = byParts && open.length > PARTS_MAX ? open.length - PARTS_MAX : 0;
