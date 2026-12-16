@@ -29,6 +29,8 @@ window.KW_STAGES={
   pic:{when:function(cl){return cl.contains('is-pic');},ok:['label','sub','picCard','goRow']},
   // the tense / group chooser: its chips and its practice button, with Skip
   group:{when:function(cl){return cl.contains('is-group');},ok:['label','prompt','sub','groupCard','goRow']},
+  // a story (story.js): its sentence or question in the board, the options or the answer box, and the go button
+  story:{when:function(cl){return cl.contains('is-story');},ok:['label','prompt','sub','verbSort','answerArea','goRow','touch-row']},
   // a tense form to write: the sentence with its gap, the answer box, the check
   write:{when:function(cl,m,cur){return cl.contains('is-sent')&&!!(cur&&cur.gram);},ok:['label','prompt','sub','answerArea','feedback','goRow','touch-row','typeInstead','voiceTap','voiceHeard']}
 };

@@ -1,0 +1,46 @@
+/* KeyWord: stories (story.js) — the story card is the game's sentence card (teal), its words tappable */
+.card.is-story .verb-sort { display: flex; flex-direction: column; min-height: 0; }
+.card.is-story .verb-sort[hidden] { display: none; }
+.st-title-en { color: var(--muted); font-size: 18px; margin-top: 4px; }
+.st-before { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.st-prev { color: var(--muted); font-size: 16px; line-height: 1.35; }
+.st-line { position: relative; display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: 28px; font-weight: 600; line-height: 1.3; margin-top: 6px; }
+.st-line.st-small { font-size: 20px; }
+.st-line.st-q { font-size: 24px; }
+.st-tok { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0 2px; border-radius: 6px; line-height: inherit; }
+button.st-tok { cursor: pointer; }
+button.st-tok:hover { background: color-mix(in srgb, var(--sent) 14%, transparent); }
+.st-tok.tipped { box-shadow: 0 0 0 2px var(--sent); }
+.st-tok.st-tapped { background: var(--weak-bg); }
+.st-tok.st-hit { background: var(--warn-bg); color: var(--warn); }
+.st-gap { color: var(--muted); letter-spacing: 1px; cursor: default; }
+.st-en { color: var(--muted); font-size: 16px; margin-top: 8px; }
+.st-en[hidden] { display: none; }
+.st-en-btn { margin-top: 12px; align-self: flex-start; font: inherit; font-size: 14px; padding: 5px 14px; min-height: 34px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.st-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.st-opt { font: inherit; font-size: 17px; text-align: start; padding: 9px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.st-opt:disabled { cursor: default; opacity: 1; }
+.st-opt.ok { border-color: var(--good); background: var(--good-bg); }
+.st-opt.bad { border-color: var(--bad); background: var(--bad-bg); }
+.st-sum { display: flex; flex-direction: column; margin-top: 10px; overflow: auto; min-height: 0; }
+.st-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.st-w { font-weight: 600; }
+.st-m { color: var(--muted); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tag { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+.st-tag.up { color: var(--good); }
+.st-tag.down { color: var(--weak); }
+.st-tag.new { color: var(--new); }
+/* the phone: smaller sentences, so a story's card keeps its buttons in view */
+body.phone .st-line { font-size: 20px; }
+body.phone .st-line.st-small, body.phone .st-line.st-q { font-size: 17px; }
+body.phone .st-prev { font-size: 14px; }
+body.phone .st-title-en, body.phone .st-en { font-size: 15px; }
+body.phone .st-opts { gap: 6px; margin-top: 10px; }
+body.phone .st-opt { font-size: 16px; padding: 7px 12px; }
+body.phone .st-row { font-size: 15px; padding: 4px 0; }
+@media (max-height: 600px) { body.phone .st-line { font-size: 18px; margin-top: 2px; } body.phone .st-en { margin-top: 3px; } body.phone .st-before { margin: 0 0 4px; } body.phone .st-typed-en { display: none; } body.phone .st-opt { min-height: 40px; } }
+/* the German line of a sentence or question card: its words tapped for their meaning (app.js: tapText) */
+.tap-line { position: relative; }
+.tap-tok { cursor: pointer; padding: 0 1px; }
+.tap-tok:hover { background: color-mix(in srgb, var(--sent) 14%, transparent); }
+.tap-line .ord-tip { font-size: 15px; font-weight: 500; line-height: 1.3; text-align: start; white-space: normal; }

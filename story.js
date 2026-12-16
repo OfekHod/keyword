@@ -1,0 +1,189 @@
+// KeyWord: stories. A short story read sentence by sentence (a word tapped shows its meaning in that sentence and goes to
+// the player's cards), then a few questions on it: what a word means here, the word missing from its sentence, and one
+// question about the story. The stories are in stories.js (one list per course). This file is the pure part, no DOM: it
+// runs in Node too (test.js, story-check.js). The card itself is drawn by app.js ([story]).
+//
+// The rules, in short:
+// - When: the ladder's S slot (ladder.js storyEvery), when course().story(S) says one can be shown now.
+// - Which: the stories of the player's level (beginner: a step's story once that step is done), not read yet; of them the
+//   one with the highest share of words the player has met. None left at the level: one of a lower level.
+// - The questions: by the ladder's tier. Struggling: one word, picked of 3, and the story question picked of 3. Normal: two
+//   words, picked of 4, and the story question picked. Strong: one word's meaning typed, one word typed into its gap, and
+//   the story question's key word typed. A word just met (step 0 or 1) is always picked.
+(function (root) {
+  'use strict';
+
+  // ---- the words of a sentence
+  const LEAD = /^[¿¡"„«“'(\-–—]+/, TRAIL = /[.,!?;:…"“”»'):\-–—]+$/;
+  function tokens(text) {
+    return String(text).split(/\s+/).filter(Boolean).map(function (t) { return { t: t, w: t.replace(LEAD, '').replace(TRAIL, '') }; });
+  }
+  // form → word id: each word's own form (and the other accepted ones); then its verb forms (formsOf(id): its tense
+  // table, the present first), the first word of each present form, then every word of every form (gefahren, war).
+  // A word of a word of several (Wiedersehen in auf Wiedersehen) is named by its story (m).
+  function index(words, formsOf, lo) {
+    const map = {};
+    const put = function (f, id) { const k = lo(String(f).split('~')[0].replace(/\s*\([^)]*\)/g, '').trim()); if (k && !Object.prototype.hasOwnProperty.call(map, k)) map[k] = id; };   // (a hint in brackets is no part of it)
+    const flat = function (f) { const out = []; (function go(x) { if (Array.isArray(x)) x.forEach(go); else if (x) out.push(String(x)); })(f); return out; };
+    words.forEach(function (w) { put(w.de, w.id); (w.deAlt || []).forEach(function (a) { put(a, w.id); }); });
+    if (formsOf) {
+      // a verb of several words (tener miedo: tengo miedo) gives no single word: tengo is no "to be afraid" (sich freuen is one verb)
+      const one = function (w) { return !/\s/.test(String(w.id).replace(/^sich\s+/, '')); };
+      words.forEach(function (w) { const f = one(w) && formsOf(w.id); if (f) flat(f).slice(0, 6).forEach(function (x) { put(x.split(' ')[0], w.id); }); });
+      words.forEach(function (w) { const f = one(w) && formsOf(w.id); if (f) flat(f).forEach(function (x) { x.split(' ').forEach(function (y) { put(y, w.id); }); }); });
+    }
+    return map;
+  }
+  // The little words with no card of their own (der, la, το …): their meaning in the course's meaning language, by course
+  const ARTS = {
+    de: { der: 'the', die: 'the', das: 'the', den: 'the', dem: 'the', des: 'the', ein: 'a', eine: 'a', einen: 'a', einem: 'a', einer: 'a', eines: 'a' },
+    es: { el: 'the', la: 'the', los: 'the', las: 'the', un: 'a', una: 'a', unos: 'some', unas: 'some', al: 'to the', del: 'of the' },
+    el: { 'ο': 'the', 'η': 'the', 'το': 'the', 'τον': 'the', 'την': 'the', 'τη': 'the', 'του': 'of the', 'της': 'of the', 'τα': 'the', 'οι': 'the', 'τους': 'the', 'των': 'of the', 'ένας': 'a', 'μια': 'a', 'μία': 'a', 'ένα': 'a', 'έναν': 'a' },
+    en: { the: 'der, die, das', a: 'ein, eine', an: 'ein, eine', at: 'an, bei, in (at the station: am Bahnhof)', do: '(in einer Frage: where do you…? wo …?)', does: '(in einer Frage: where does she…? wo …?)' },
+    he: { 'לי': 'to me (יש לי: I have)', 'לך': 'to you (יש לך: you have)', 'לו': 'to him (יש לו: he has)', 'לה': 'to her (יש לה: she has)', 'לנו': 'to us (יש לנו: we have)', 'להם': 'to them', 'את': 'you (f.) · or: before a known object (את העוגה)' },
+    eh: { the: 'ה־', a: '', an: '', and: 'ו־', in: 'ב־', do: '(בשאלה: where do you…? איפה…?)', does: '(בשאלה: where does she…? איפה…?)', at: 'ב־, אצל', have: 'יש ל־ (I have: יש לי)', has: 'יש ל־ (he has: יש לו)' }
+  };
+  const ARTS_LO = {};   // ARTS of a course with its forms as lo() gives them (לך: לכ)
+  function art(w, course, lo) {
+    let a = ARTS_LO[course];
+    if (!a || a._lo !== lo) { a = ARTS_LO[course] = {}; Object.keys(ARTS[course] || {}).forEach(function (x) { a[lo(x)] = ARTS[course][x]; }); Object.defineProperty(a, '_lo', { value: lo }); }
+    const k = lo(w);
+    return Object.prototype.hasOwnProperty.call(a, k) ? (a[k] || '—') : '';
+  }
+  const EN_FORMS = { is: 'be', am: 'be', are: 'be', was: 'be', were: 'be', has: 'have', does: 'do', goes: 'go', went: 'go', bought: 'buy', came: 'come', "i'm": 'be' };
+  // A word of a story to its word id ('' for a name or a word not in the game). story.m first: the forms a story names
+  // itself (a form the index cannot find, '' for a name). German: an ending on a word of the game (diesem → dieser).
+  // story.m with its forms as lo() gives them (λένα: λενα), kept on the story
+  function named(story, lo) {
+    if (!story || !story.m) return {};
+    if (story._m && story._lo === lo) return story._m;
+    const out = {};
+    Object.keys(story.m).forEach(function (k) { out[lo(k)] = story.m[k]; });
+    Object.defineProperty(story, '_m', { value: out, configurable: true, writable: true });
+    Object.defineProperty(story, '_lo', { value: lo, configurable: true, writable: true });
+    return out;
+  }
+  function match(w, idx, story, lo, fl) {
+    const k = lo(w);
+    if (!k) return '';
+    const m = named(story, lo);
+    if (Object.prototype.hasOwnProperty.call(m, k)) return m[k] || '';
+    if (Object.prototype.hasOwnProperty.call(idx, k)) return idx[k];
+    if (fl === 'he') {   // a word with a letter in front: ו and, ה the, ב in, ל to, מ from, ש that, כ as (one or two of them)
+      const a = k.replace(/^[והבלמשכ]/, ''), b = a.replace(/^[והבלמשכ]/, '');
+      if (a !== k && Object.prototype.hasOwnProperty.call(idx, a)) return idx[a];
+      if (b !== a && Object.prototype.hasOwnProperty.call(idx, b)) return idx[b];
+      return '';
+    }
+    if (fl === 'en') {   // English: is → to be, goes → to go, tickets → ticket, costs → to cost
+      const has = function (x) { return Object.prototype.hasOwnProperty.call(idx, x); };
+      const base = EN_FORMS[k] || k, tries = [base, 'to ' + base];
+      [k.replace(/ies$/, 'y'), k.replace(/es$/, ''), k.replace(/s$/, ''), k.replace(/ed$/, ''), k.replace(/d$/, '')].forEach(function (x) { if (x !== k) tries.push(x, 'to ' + x); });
+      for (let i = 0; i < tries.length; i++) if (has(tries[i])) return idx[tries[i]];
+      return '';
+    }
+    if (fl === 'de') {
+      const stem = k.replace(/(em|en|er|es|e|n|s)$/, '');
+      let id = '';
+      if (stem.length >= 3) ['', 'e', 'en', 'er'].some(function (x) { const kk = stem + x; if (kk !== k && Object.prototype.hasOwnProperty.call(idx, kk)) { id = idx[kk]; return true; } return false; });
+      return id;
+    }
+    return '';
+  }
+  // Every word of a story with its id: [{ si, ti, t, w, id, art }] (art: a little word's meaning, it has no id).
+  // course: the course id (its little words); fl: the language of the words (en and eh: 'en').
+  function words(story, idx, lo, fl, course) {
+    const out = [];
+    story.s.forEach(function (s, si) {
+      tokens(s[0]).forEach(function (x, ti) {
+        const a = art(x.w, course || fl, lo), own = Object.prototype.hasOwnProperty.call(named(story, lo), lo(x.w));
+        out.push({ si: si, ti: ti, t: x.t, w: x.w, id: a && !own ? '' : match(x.w, idx, story, lo, fl), art: own ? '' : a });
+      });
+    });
+    return out;
+  }
+  function idsOf(story, idx, lo, fl, course) {
+    const seen = {}, out = [];
+    words(story, idx, lo, fl, course).forEach(function (x) { if (x.id && !seen[x.id]) { seen[x.id] = true; out.push(x.id); } });
+    return out;
+  }
+
+  // ---- which story
+  // list: the course's stories; o: { level (0 beginner, 1 A1, 2 A2), open(story) (a beginner story: its step done),
+  // read(id), share(story) (0..1: its words the player has met) }. Returns a story or null.
+  function pick(list, o) {
+    const best = function (lv) {
+      let b = null, bs = -1;
+      list.forEach(function (st, i) {
+        if ((st.lvl || 0) !== lv || o.read(st.id) || (o.open && !o.open(st))) return;
+        const s = o.share(st) - i * 1e-6;   // a tie: the earlier one
+        if (s > bs) { bs = s; b = st; }
+      });
+      return b;
+    };
+    for (let lv = Math.max(0, Math.min(2, o.level || 0)); lv >= 0; lv--) { const b = best(lv); if (b) return b; }
+    return null;
+  }
+
+  // ---- the questions
+  // o: { tier, ws (words(): the story's words with ids), step(id) (its meaning step, 0: not met), skip(id) (a function
+  // word, a name: never asked), content(id) (a word that carries meaning: asked first), rng }. Returns [{ kind: 'mean' | 'gap' | 'story', form: 'pick' | 'typed', n (options),
+  // id, si, ti, w }].
+  function plan(story, o) {
+    const rng = o.rng || Math.random, tier = o.tier || 'normal';
+    const seen = {}, cands = [];
+    o.ws.forEach(function (x) {
+      if (!x.id || seen[x.id] || o.skip(x.id)) return;
+      seen[x.id] = true;
+      cands.push(x);
+    });
+    // the words to ask: words that carry meaning (content(id): a noun, a verb, a longer word) before the little ones;
+    // of them those met first (the lowest step first), then the others by chance
+    const content = o.content || function () { return true; };
+    cands.forEach(function (x) { x.r = rng(); x.c = content(x.id) ? 0 : 1; });
+    cands.sort(function (a, b) {
+      const sa = o.step(a.id), sb = o.step(b.id);
+      return (a.c - b.c) || ((sa > 0 ? 0 : 1) - (sb > 0 ? 0 : 1)) || (sa - sb) || (a.r - b.r);
+    });
+    const out = [];
+    const mean = function (x, typed, n) { out.push({ kind: 'mean', form: typed && o.step(x.id) > 1 ? 'typed' : 'pick', n: n, id: x.id, si: x.si, ti: x.ti, w: x.w }); };
+    if (tier === 'struggling') { if (cands[0]) mean(cands[0], false, 3); }
+    else if (tier === 'strong') {
+      if (cands[0]) mean(cands[0], true, 4);
+      const g = cands[1];
+      if (g) {
+        if (o.step(g.id) > 1) out.push({ kind: 'gap', form: 'typed', id: g.id, si: g.si, ti: g.ti, w: g.w });
+        else mean(g, false, 4);
+      }
+    } else cands.slice(0, 2).forEach(function (x) { mean(x, false, 4); });
+    if (story.q && story.a && story.a.length >= 2) {
+      const typed = tier === 'strong' && !!story.k;
+      out.push({ kind: 'story', form: typed ? 'typed' : 'pick', n: tier === 'struggling' ? 3 : Math.min(4, story.a.length) });
+    }
+    return out;
+  }
+  // A word's kind, for the options of a meaning picked: 'noun' (it has an article), 'verb' (its meaning starts "to "), 'other'
+  function kindOf(w) { return w.art ? 'noun' : /^to /.test(String(w.en && w.en[0] || '')) ? 'verb' : 'other'; }
+  // A meaning as an option: the first one, without its hint in brackets
+  function mainMeaning(w) { return String((w.en && w.en[0]) || '').replace(/\s*\([^)]*\)/g, '').trim(); }
+  // The options of a meaning picked: the right one and n-1 meanings of other words of its kind, the player's own first
+  // (pool: words to take them from, own(id): met), none that is another meaning of the word itself.
+  function options(w, pool, n, own, rng) {
+    rng = rng || Math.random;
+    const right = mainMeaning(w), mine = {}, k = kindOf(w);
+    (w.en || []).forEach(function (m) { mine[String(m).replace(/\s*\([^)]*\)/g, '').trim().toLowerCase()] = true; });
+    const fit = pool.filter(function (x) { const m = mainMeaning(x); return x.id !== w.id && m && !mine[m.toLowerCase()] && !x.fn && kindOf(x) === k; });
+    const shuffle = function (a) { return a.map(function (x) { return [rng(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }); };
+    const picked = [], used = {};
+    used[right.toLowerCase()] = true;
+    shuffle(fit.filter(function (x) { return own(x.id); })).concat(shuffle(fit.filter(function (x) { return !own(x.id); }))).forEach(function (x) {
+      const m = mainMeaning(x);
+      if (picked.length < n - 1 && !used[m.toLowerCase()]) { used[m.toLowerCase()] = true; picked.push(m); }
+    });
+    return shuffle([right].concat(picked)).map(function (m) { return { t: m, ok: m === right }; });
+  }
+
+  const api = { tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.KW_STORY = api;
+})(typeof self !== 'undefined' ? self : this);
