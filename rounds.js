@@ -38,8 +38,8 @@
   const CO = root.KW_COURSE || { id: 'de', name: 'German', store: 'keyword.v1' };
   if (CO.pending) return;
   const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
-  const E = root.Engine;
-  if (!E || !E.isFriend) return;
+  const E = root.Engine, LD = root.KW_LADDER;
+  if (!E || !LD) return;
   const FIRST_GOAL = 20, NEXT_GOAL = 5;
   const KEY = 'keyword.round.' + CO.id;
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -53,8 +53,8 @@
     if (raw === lastRaw) return friendsNow;
     lastRaw = raw;
     try {
-      const d = JSON.parse(raw), st = d && d.state, pr = Object.assign({}, E.DEFAULTS, d && d.params);
-      friendsNow = st && Array.isArray(st.introduced) ? st.introduced.filter(function (id) { return E.isFriend(st, id, pr); }) : [];
+      const d = JSON.parse(raw), S = d && d.lad;   // a friend: its meaning at step 5 or above on the ladder (ladder.js)
+      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) >= 5; }) : [];
     } catch (e) { friendsNow = []; }
     return friendsNow;
   }

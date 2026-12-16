@@ -23,7 +23,6 @@
 
   const KNOWN_AT = 0.65;     // a word known this well gets grammar cards (the lower of its lagoon confidence and its meaning)
   const SHARE = 0.25;        // a lagoon card is a grammar card one time in four when one fits, never two in a row (about 1 in 5)
-  const FIRST_RIGHT = 0.3, FIRST_WRONG = 0;   // an item's first answer ever
   const WEIGHT_FLOOR = 0.05, NEW_W = 0.5;     // the pick: (1 - confidence)^2 + WEIGHT_FLOOR; an item never answered NEW_W
   const SPACE = 3;           // the last 3 grammar cards' words wait (when others are there)
   const PERSONS = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
@@ -422,50 +421,43 @@
     return cd.form + ' · ' + ['past', 'present', 'future'][t] + ' of ' + cd.id + (cd.mean ? ' (' + cd.mean + ')' : '');
   }
 
-  // The saved grammar state, cleaned (an old save without it: a new one)
-  function emptyGram() { return { v: 1, q: 0, introduced: [], shown: {}, cards: {}, recent: [], group: null, lastTopic: '', proof: {}, ever: {} }; }
+  // The saved grammar items: { key: { step 0..4, n answers } } (an older save, or anything else: a new one)
   function clean(g) {
-    if (!g || typeof g !== 'object' || Array.isArray(g) || !g.cards || typeof g.cards !== 'object') return emptyGram();
-    const base = emptyGram();
-    Object.keys(base).forEach(function (k) { if (g[k] === undefined) g[k] = base[k]; });
-    if (!Array.isArray(g.introduced)) g.introduced = [];
-    g.introduced = g.introduced.filter(function (k) { return typeof k === 'string'; });
-    return g;
+    const out = {};
+    if (!g || typeof g !== 'object' || Array.isArray(g)) return out;
+    Object.keys(g).forEach(function (k) { const x = g[k]; if (x && typeof x === 'object' && typeof x.step === 'number') out[k] = { step: Math.max(0, Math.min(STEPS, x.step)), n: +x.n || 0 }; });
+    return out;
   }
-  function gcard(g, key) { return g.cards[key + '|d2e']; }
-  // An item's confidence now (faded), or null before its first answer. lp: the lagoon's engine rules (lazyvocab lagoonParams)
-  function confOf(E, g, key, lp) { const c = gcard(g, key); return c ? E.conf(c, lp) : null; }
+  // An item's own ladder: a step 0..STEPS, one up for a right answer, one down for a wrong one (its first answer: right 1, wrong 0).
+  // How sure it is (0..1) is its step over STEPS, or null before its first answer: it picks how many choices it shows.
+  const STEPS = 4;
+  function confOf(g, key) { const c = g[key]; return c ? c.step / STEPS : null; }
   // One answer to a grammar item: { before, after }
-  function answer(E, g, key, ok, lp) {
-    let c = gcard(g, key);
-    const before = c ? E.conf(c, lp) : null;
-    if (g.introduced.indexOf(key) < 0) g.introduced.push(key);
-    if (!c) {
-      c = g.cards[key + '|d2e'] = { c: 0, last: 0, right: 0, wrong: 0, t: 0 };
-      E.nudge(g, key, 'd2e', 0, lp, ok ? FIRST_RIGHT : FIRST_WRONG);
-      c[ok ? 'right' : 'wrong'] = 1;
-    } else E.answer(g, key, 'd2e', ok ? 'correct' : 'wrong', lp);
-    return { before: before, after: gcard(g, key).c };
+  function answer(g, key, ok) {
+    const before = confOf(g, key), c = g[key];
+    if (!c) g[key] = { step: ok ? 1 : 0, n: 1 };
+    else { c.step = Math.max(0, Math.min(STEPS, c.step + (ok ? 1 : -1))); c.n++; }
+    return { before: before, after: confOf(g, key) };
   }
   // The next grammar item among keys, at random by weight: a weak one weighs more, one never answered NEW_W.
   // recent: the keys of the last grammar cards (newest last): their words wait while there are others.
-  function pick(E, g, keys, lp, recent, rng) {
+  function pick(g, keys, recent, rng) {
     rng = rng || Math.random;
     if (!keys.length) return null;
     const near = {};
     (recent || []).slice(-SPACE).forEach(function (k) { near[parse(k).id] = true; });
     let list = keys.filter(function (k) { return !near[parse(k).id]; });
     if (!list.length) list = keys;
-    const ws = list.map(function (k) { const v = confOf(E, g, k, lp); return v === null ? NEW_W : Math.pow(Math.max(0, 1 - v), 2) + WEIGHT_FLOOR; });
+    const ws = list.map(function (k) { const v = confOf(g, k); return v === null ? NEW_W : Math.pow(Math.max(0, 1 - v), 2) + WEIGHT_FLOOR; });
     const total = ws.reduce(function (a, x) { return a + x; }, 0);
     let r = rng() * total;
     for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r < 0) return list[i]; }
     return list[list.length - 1];
   }
-  // Does a word get grammar cards? known: its lagoon confidence (a word only in the main vocabulary: its meaning side), or null
-  function eligible(known) { return typeof known === 'number' && known >= KNOWN_AT - 1e-9; }
+  // Does a word get grammar cards? known: it is far enough up the ladder (ladder.js lagoonGrammarOk)
+  function eligible(known) { return known === true || (typeof known === 'number' && known >= KNOWN_AT - 1e-9); }
 
-  return { MANY: MANY, KNOWN_AT: KNOWN_AT, COURSES: COURSES, has: has, SHARE: SHARE, FIRST_RIGHT: FIRST_RIGHT, FIRST_WRONG: FIRST_WRONG, PERSONS: PERSONS, TENSES: TENSES, SPACE: SPACE,
+  return { MANY: MANY, KNOWN_AT: KNOWN_AT, COURSES: COURSES, has: has, SHARE: SHARE, STEPS: STEPS, PERSONS: PERSONS, TENSES: TENSES, SPACE: SPACE,
     tables: tables, itemsOf: itemsOf, parse: parse, card: card, clean: clean, confOf: confOf, answer: answer, pick: pick, eligible: eligible,
     tenseForm: tenseForm, personsOf: personsOf, optCount: optCount, choices: choices, enForms: enForms, enSay: enSay, whoLine: whoLine, whoAll: whoAll, timeLine: timeLine };
 });
