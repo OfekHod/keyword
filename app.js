@@ -3750,6 +3750,7 @@
   window.kwAdopt = function (ids, step) { const ws = ids.map(function (w) { return byId[w]; }).filter(Boolean); L.meet(data.lad, ws, 'test'); if (typeof step === 'number') ws.forEach(function (w) { E.DIRS.forEach(function (d) { const it = data.lad.items[w.id + '|' + d]; if (it) { it.step = step < 1 ? L.fromConfidence(step) : step; it.due = data.lad.n + 1; } }); }); save(); return Object.keys(data.lad.words).length; };   // for tests: words in play at a step (or a confidence 0..1)
   window.kwGroupInfo = function (kind, id) { return groupInfo(kind, id); };   // for tests
   window.kwGroupGo = function (id) { groupById[id].words.forEach(function (w) { data.groupIds[w] = true; }); data.group = { kind: 'words', id: id, last: null, at: Date.now() }; data.lad.group = null; next(); return groupInfo('words', id) && groupInfo('words', id).words; };   // for tests
+  window.kwTilesGo = function (gid, i) { const g = groupById[gid]; if (!g || !g.sents || !g.sents[i]) return false; slideCard(); setCard(''); $('feedback').hidden = true; $('prompt').onclick = null; showTiles(gid, String(i)); return true; };   // for tests: a step's sentence built from tiles
   // The hint already stands in front of the box. Typing it once more (the
   // letter alone, or the article and then the letter, with or without the
   // space) is left out so it is not there twice. A letter that the answer
@@ -5100,7 +5101,7 @@
     p.at = data.group ? data.group.n || 0 : 0;   // when it was last asked: a missed one waits a few cards before it comes again
     if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
     mode = 'sorted';
-    if (right || (current && current.ssSlips)) chime(); else nope();
+    if (current && current.ssHush) { /* a phone: the chime after the words being said (ssTiles) */ } else if (right || (current && current.ssSlips)) chime(); else nope();
     setSub('');   // the result on the card itself: the sentence, green
     $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
     $('sub').appendChild(el('span', 'ss-v', T(right ? '✓ Right' : '✗ Not quite · it is')));
@@ -5143,6 +5144,12 @@
     // another one stays where it is and shakes its head, a slip. The line full: right with no slip.
     const picked = [], cur = current;
     let slips = 0;
+    // (ensent) Said as an ordering card says its words: the sentence's recording with its words' times (ordClip), one fluent
+    // run while the words come in order; without one, word by word (ordSpeak). The recording is the step's own sentence: with
+    // the player's name in it, the words up to the name come from it, the name is said alone.
+    const g0 = groupById[gid], src = g0.sents[part === 'reply' ? +g0.qa[+String(key).slice(1)][1] : +key], orig = src ? src[0] : answer;
+    ordClip(orig, ssTokens(orig));
+    const placedWords = function () { return picked.map(function (x) { return { text: x.kwWord }; }); };
     all.forEach(function (w) {
       const b = el('button', ('vs-tile ' + tokCls(w)).trim(), w);
       b.type = 'button';
@@ -5159,6 +5166,7 @@
           return;
         }
         const glide = glideFrom(box, b);   // it glides into its place
+        b.kwWord = w;
         picked.push(b);
         tileOut(b);
         line.appendChild(b);
@@ -5166,9 +5174,12 @@
         kfSync();
         line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');
         setTimeout(function () { line.classList.remove('got'); }, 400);
-        if (picked.length < words.length) { tokenSay(w); return; }   // each word as it is placed; the whole sentence when the line is full
+        const voice = !data.muted && !window.KW_QUIET && !sentTalking, clip = voice && ordClipPlace(placedWords());
+        if (picked.length < words.length) { if (voice && !clip) ordSpeak(w, false); return; }   // each word as it is placed; the whole sentence when the line is full
         line.classList.add('ok');
         cur.ssSlips = slips;   // a full line is a right one: its sound, also after slips
+        const busy = voice && COARSE && (ordBusy || ordClipBusy());   // a phone plays one sound at a time: the chime waits for the words
+        cur.ssHush = busy;
         const keep = $('sub').innerHTML, keepCls = $('sub').className;
         ssResult(gid, key, part, slips <= 1, answer);   // one slip is forgiven
         // the verdict under the board, the line and the tiles left over stay where they are
@@ -5182,7 +5193,12 @@
           if (v) v.textContent = T(slips > 1 ? '✓ Done · {n} slips' : '✓ Done · {n} slip', { n: slips });
         }
         box.appendChild(ver);
-        ssSay(answer);
+        if (!voice) { ssSay(answer); return; }
+        // then the whole sentence once the words end; just said in one go from its recording: not again
+        ordThen(function () {
+          if (busy) chime();
+          if (!(orig === answer && (ordClipFluent(orig) || ordWhole(orig)))) ssSay(answer);
+        });
       });
       tiles.appendChild(b);
     });
