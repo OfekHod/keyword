@@ -4194,10 +4194,23 @@
     } catch (e) { /* no sound */ }
   }
   // A word dropped in its box: the word itself (a group's matching), or the person with the form (ich gehe, היא משלמת)
+  // Drops in a row: each word waits for the one before to be said to its end (never cut off by the next drop); a word
+  // of a board left behind is not said
+  // (at most two wait: a third drop in a burst takes the place of the oldest waiting, so the voice never falls far behind)
+  let dropQ = Promise.resolve(), dropWait = [];
   function dropSay(it, s) {
-    if (it.w) return wordSay(it.w);
-    if (s.id && it.i >= 0) return formSay(verbItem(vsplit(s.id).v, it.i));
-    return null;
+    const fn = it.w ? function () { return wordSay(it.w); } : s.id && it.i >= 0 ? function () { return formSay(verbItem(vsplit(s.id).v, it.i)); } : null;
+    if (!fn) return null;
+    const cur = current, me = { skip: false };
+    dropWait.push(me);
+    if (dropWait.length > 2) dropWait.shift().skip = true;
+    const p = dropQ.then(function () {
+      const i = dropWait.indexOf(me);
+      if (i >= 0) dropWait.splice(i, 1);
+      return me.skip || current !== cur ? false : Promise.race([fn(), wait(2600)]);
+    });
+    dropQ = p.catch(function () {});
+    return p;
   }
   function ringAfter(said) {   // the chime, unless it rang already with the last drop (the sound first, then the word)
     if (current && current.sort && current.sort.rung) return;
