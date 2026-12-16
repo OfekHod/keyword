@@ -3988,6 +3988,29 @@
   // of a new-word card, the copy box after an answer), the key to press next
   // is lit: the keys of a new alphabet are hard to find. The delete key is
   // lit when what was typed has gone off the word.
+  // Typing what is on screen, on a computer: Tab puts in the next part of the word (the parts of the word-part tiles;
+  // a short word: the next letter). A slip typed before it is taken back to the last right letter first.
+  function copyTabOn() {
+    return !!current && (current.word || verbCard()) && (mode === 'copy' || (mode === 'intro' && current.stage === 'reveal'));
+  }
+  function copyTab() {
+    const box = $('answer'), had = prefix + box.value;
+    const ts = answerTargets().filter(function (t) { return !(HE && /[a-z]/i.test(t)); });
+    if (!ts.length) return;
+    let t = ts.find(function (x) { return lo(x).indexOf(lo(had)) === 0; }), base = had.length;
+    if (!t) { t = ts[0]; base = 0; while (base < had.length && lo(t.charAt(base)) === lo(had.charAt(base))) base++; }
+    if (base >= t.length) return;
+    let end = 0;
+    const cells = LZ.tilesPlan(t, null, FL).cells;
+    for (let i = 0; i < cells.length; i++) { end += cells[i].ch.length; if (end > base && !cells[i].fixed) break; }
+    end = Math.min(Math.max(end, base + 1), t.length);
+    while (end < t.length && t.charAt(end) === ' ') end++;   // the space after a part comes with it
+    const full = t.slice(0, end);
+    if (lo(full).indexOf(lo(prefix)) !== 0) return;
+    box.value = full.slice(prefix.length);
+    try { box.setSelectionRange(box.value.length, box.value.length); } catch (err) {}
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   function kbGuide() {
     const box = kbBox();
     if (!box || box.lang !== FLC || !current || !(current.word || verbCard())) return '';
@@ -4591,6 +4614,7 @@
     const box = $('verbSort'), s = current && current.sort;
     if (box.hidden) return [];
     if (mode === 'sorted' && s && s.order && s.checked) return s.placed.map(function (x) { return x.node; });
+    if (s && s.order && !s.checked && s.en && s.en.choice) return Array.prototype.filter.call(s.en.tiles.querySelectorAll('.en-opt'), function (t) { return !t.disabled; });   // which is its English: Tab rings a choice, Enter picks it
     if (!((mode === 'sort' && s) || (mode === 'tiles' && current && (current.ss || current.lt)))) return [];
     return Array.prototype.filter.call(box.querySelectorAll('.vs-tiles .vs-tile'), function (t) { return !t.disabled; });
   }
@@ -4654,7 +4678,12 @@
     if (FL === 'de' && ORD_ART[lo(it.text)]) return (it.mean = { en: ORD_ART[lo(it.text)], base: '' });   // der, eine: no word of their own in the game
     const ids = (current.sent && current.sent.ids) || [];
     const cands = ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, de: byId[id].de, forms: verbForms(id) || [] }; });
-    const id = E.tokenWord(it.text, cands, ordAll.map, lo), w = id && byId[id];
+    let id = E.tokenWord(it.text, cands, ordAll.map, lo);
+    if (!id && FL === 'de') {   // an ending on a word of the game: diesem → dieser, tolle → toll, schönen → schön
+      const t = lo(it.text).replace(/[.,!?;:]+$/, ''), stem = t.replace(/(em|en|er|es|e|n|s)$/, '');
+      if (stem.length >= 3) ['er', '', 'e', 'en'].some(function (x) { const k = stem + x; if (k !== t && Object.prototype.hasOwnProperty.call(ordAll.map, k)) { id = ordAll.map[k]; return true; } return false; });
+    }
+    const w = id && byId[id];
     if (!w || !w.en || !w.en.length) return (it.mean = null);
     const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(Boolean);
     const base = lo(w.de) !== lo(it.text) ? E.display(w) : '';   // a form of it: its base too (höre: hören)
@@ -8800,6 +8829,12 @@
     // Up arrow: in an unfolded group it folds the group back.
     if (e.key === 'ArrowUp' && !anyDialogOpen()) {
       if (mode === 'preview') { e.preventDefault(); if (!e.repeat) foldPreview(); return; }
+    }
+    // Tab while typing what is on screen (a copy, or a first meeting): the next part of the word goes in, as a tile would
+    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !anyDialogOpen() && !voiceOn() && copyTabOn()) {
+      e.preventDefault();
+      if (!e.repeat) copyTab();
+      return;
     }
     // Tab: the hint, where there is one (otherwise it replays the word, below).
     if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !anyDialogOpen() && mode !== 'preview' && mode !== 'history' && current && !$('keyHint').hidden) {
