@@ -1,10 +1,10 @@
-// Side by side: the game of today (today_model.js, driving engine.js / lazyvocab.js / qa.js) and the ladder (ladder.js),
-// for many simulated players (players.js) on a new German A1 game: the first 100 and 300 cards.
+// The ladder (ladder.js), the game's scheduler, played by many simulated players (players.js)
+// on a new German A1 game: the first 100 and 300 cards.
 // Run:  node tests/sim/ladder_sim.js [out dir] [seeds] ['{"maxLow":8}' ladder knobs]
-// Writes tables.md (the comparison tables) and raw.json (every number) into the out dir (default: ./sim-out).
+// Writes tables.md (the tables) and raw.json (every number) into the out dir (default: ./sim-out).
 'use strict';
 const fs = require('fs'), path = require('path');
-const W = require('./world.js'), TM = require('./today_model.js'), PL = require('./players.js');
+const W = require('./world.js'), PL = require('./players.js');
 const L = require(path.join(W.R, 'ladder.js'));
 
 function rngOf(seed) {   // mulberry32: a small seeded random source
@@ -166,16 +166,12 @@ function avg(list) {   // the average of each number over the seeds (nested kind
 function simulate(seeds, params, N, profiles, only) {
   const res = {};
   (profiles || PL.PROFILES).forEach(function (prof) {
-    const row = { today: { 100: [], 300: [] }, ladder: { 100: [], 300: [] } };
+    const row = { ladder: { 100: [], 300: [] } };
     for (let s = 1; s <= seeds; s++) {
-      if (only !== 'ladder') {
-        const rt = rngOf(s * 7919 + 1), t = TM.run(PL.make(prof, rt, N), rt, N);
-        row.today[100].push(measure(t, 100, 'today')); row.today[300].push(measure(t, N, 'today'));
-      }
       const rl = rngOf(s * 7919 + 1), l = runLadder(PL.make(prof, rl, N), rl, N, params);
       row.ladder[100].push(measure(l, 100, 'ladder')); row.ladder[300].push(measure(l, N, 'ladder'));
     }
-    res[prof.name] = { today: { 100: avg(row.today[100]), 300: avg(row.today[300]) }, ladder: { 100: avg(row.ladder[100]), 300: avg(row.ladder[300]) } };
+    res[prof.name] = { ladder: { 100: avg(row.ladder[100]), 300: avg(row.ladder[300]) } };
   });
   return res;
 }
@@ -186,8 +182,8 @@ function pct(x) { return x === undefined ? '-' : Math.round(100 * x) + '%'; }
 function table(res, N, cols, title) {
   let s = '\n### ' + title + '\n\n| player | ' + cols.map(function (c) { return c[0]; }).join(' | ') + ' |\n|' + cols.map(function () { return '---|'; }).join('') + '---|\n';
   Object.keys(res).forEach(function (name) {
-    const t = res[name].today[N], l = res[name].ladder[N];
-    s += '| ' + name + ' | ' + cols.map(function (c) { const a = c[1](t), b = c[1](l); return a + ' → ' + b; }).join(' | ') + ' |\n';
+    const l = res[name].ladder[N];
+    s += '| ' + name + ' | ' + cols.map(function (c) { return c[1](l); }).join(' | ') + ' |\n';
   });
   return s;
 }
@@ -196,14 +192,14 @@ function tables(res, N) {
   const kk = function (k) { return function (m) { return m && m.kinds ? f1(m.kinds[k] || 0) : '-'; }; };
   let s = '';
   s += table(res, N, [['new words', g('newWords')], ['distinct asked', g('distinct')], ['avg asks/word', g('avgAsks')], ['max asks/word', g('maxAsks')],
-    ['most asks in 20 cards', g('stuck20')], ['longest re-ask chain', g('chain')], ['first-try right', g('firstTry', pct)]], 'Words: variety and "stuck" (' + N + ' cards, today → ladder)');
+    ['most asks in 20 cards', g('stuck20')], ['longest re-ask chain', g('chain')], ['first-try right', g('firstTry', pct)]], 'Words: variety and "stuck" (' + N + ' cards)');
   s += table(res, N, [['new-word cards', g('intro')], ['typed', g('typed')], ['tiles', kk('word:tiles')], ['half word', kk('word:half')], ['practice (drill)', g('practice')],
-    ['pictures+scenes', g('pics')], ['sentences', g('sent')], ['questions', g('qa')], ['lagoon games', g('lagoon')], ['adventure', g('adv')], ['other', g('other')]], 'Cards by kind (' + N + ' cards, today → ladder)');
+    ['pictures+scenes', g('pics')], ['sentences', g('sent')], ['questions', g('qa')], ['lagoon games', g('lagoon')], ['adventure', g('adv')], ['other', g('other')]], 'Cards by kind (' + N + ' cards)');
   s += table(res, N, [['first sentence', g('firstSent')], ['first question', g('firstQa')], ['first lagoon', g('firstLagoon')]], 'Card number of the first sentence / question / lagoon (' + N + ' cards; ' + (N + 1) + ' = none)');
-  if (N >= 300 || res[Object.keys(res)[0]].today[N].familiar !== undefined) s += table(res, N, [['in play', g('inPlay')], ['familiar+', g('familiar')], ['friends (meaning)', g('friend')], ['mastered', g('mastered')],
-    ['strangers at end', g('bottomNow')], ['their avg asks', g('bottomAsks')], ['strangers asked 8+', g('bottomStuck')]], 'Where the words stand at the end (' + N + ' cards, today → ladder)');
+  if (N >= 300 || res[Object.keys(res)[0]].ladder[N].familiar !== undefined) s += table(res, N, [['in play', g('inPlay')], ['familiar+', g('familiar')], ['friends (meaning)', g('friend')], ['mastered', g('mastered')],
+    ['strangers at end', g('bottomNow')], ['their avg asks', g('bottomAsks')], ['strangers asked 8+', g('bottomStuck')]], 'Where the words stand at the end (' + N + ' cards)');
   s += table(res, N, [['order heard', kk('sent:order (heard)')], ['order seen', kk('sent:order (seen)')], ['read', kk('sent:read')], ['listen', kk('sent:listen')], ['write', kk('sent:write')],
-    ['q tiles', kk('qa:tiles')], ['q pick', kk('qa:pick')], ['q type', kk('qa:type')], ['q free', kk('qa:free')]], 'Sentence and question forms (' + N + ' cards, today → ladder)');
+    ['q tiles', kk('qa:tiles')], ['q pick', kk('qa:pick')], ['q type', kk('qa:type')], ['q free', kk('qa:free')]], 'Sentence and question forms (' + N + ' cards)');
   return s;
 }
 
@@ -213,7 +209,7 @@ if (require.main === module) {
   fs.mkdirSync(out, { recursive: true });
   const t0 = Date.now(), res = simulate(seeds, params, 300);
   fs.writeFileSync(path.join(out, 'raw.json'), JSON.stringify({ seeds: seeds, params: params, res: res }, null, 1));
-  const md = '# KeyWord: today vs ladder, ' + seeds + ' seeds per player\n\nEach cell: today → ladder (averages).\n' + tables(res, 100) + tables(res, 300);
+  const md = '# KeyWord: the ladder, ' + seeds + ' seeds per player\n\nEach cell: the average.\n' + tables(res, 100) + tables(res, 300);
   fs.writeFileSync(path.join(out, 'tables.md'), md);
   console.log(md);
   console.log('done in ' + Math.round((Date.now() - t0) / 1000) + ' s');

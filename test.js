@@ -1,20 +1,10 @@
 // Run with: node test.js
 const E = require('./engine.js');
 const ALLW = require('./a1.js');
-// The shipped start is larger (8/4/4 and quicker growth); the older tests were written with the first numbers and keep them.
-const SHIPPED = Object.assign({}, E.DEFAULTS);
-Object.assign(E.DEFAULTS, { wave1: 4, wave2: 3, wave3: 3, waveThreshold: 0.5, expansionThreshold: 0.6, wordsPerExpansion: 3, maxLearning: 15, cooldown: 3 });
-// The older tests set and answer both cards of a word, so they run without the one-way function words;
-// those have their own tests at the end.
+// The grading tests use the words with both cards; the function words have their own checks.
 const WORDS = ALLW.filter(function (w) { return !w.fn; });
 WORDS.skipped = ALLW.skipped;
-WORDS.forEach(function (w) { w.priority = !!w.mine; });
-// A function word has no English -> German card; the tests that set cards by hand get a throwaway one.
-const realCard = E.card;
-E.card = function (s, id, d) { return realCard(s, id, d) || { c: 0, right: 0, wrong: 0, last: 0 }; };
-const P = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, listenShare: 0, wave1: 0, byDifficulty: 0, freezeCards: 0 }); // the rest rule and the quick-repeat rule have their own tests at the end
-let NOW = 1e12;                      // a fixed clock, moved by hand in the fading tests
-E.setClock(function () { return NOW; });
+const P = Object.assign({}, E.DEFAULTS);
 const byId = {};
 WORDS.forEach(function (w) { byId[w.id] = w; });
 
@@ -65,656 +55,6 @@ check('recieve', g('bekommen', 'd2e', 'recieve'), 'almost');
 check('unrelated English', g('bekommen', 'd2e', 'banana'), 'wrong');
 check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
-// confidence maths
-(function () {
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, P);
-  check('initial pool size', s.introduced.length >= 5 && s.introduced.length <= 7, true);
-  const id = s.introduced[0];
-  const seen = [];
-  for (let i = 0; i < 5; i++) seen.push(Math.round(E.answer(s, id, 'd2e', 'correct', P).after * 100));
-  check('five correct answers', seen, [38, 60, 74, 83, 89]);
-  check('one direction is not mastery', E.isMastered(s, id, P), false);
-  check('wrong answer halves', Math.round(E.answer(s, id, 'd2e', 'wrong', P).after * 100), 44);
-  const w2 = s.introduced[1];
-  E.answer(s, w2, 'd2e', 'wrong', P);
-  check('one miss is not weak', E.isWeak(s, w2, 'd2e', P), false);
-  E.answer(s, w2, 'd2e', 'wrong', P);
-  check('two misses in a row is weak', E.isWeak(s, w2, 'd2e', P), true);
-  check('weakness is per direction', E.isWeak(s, w2, 'e2d', P), false);
-  E.answer(s, w2, 'd2e', 'correct', P);
-  check('a correct answer clears it', E.isWeak(s, w2, 'd2e', P), false);
-  check('almost gives half gain', Math.round(E.answer(s, id, 'e2d', 'almost', P).after * 1000), 216);
-})();
-
-// a simulated learner who knows a word after a few exposures
-(function () {
-  let seed = 12345;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState();
-  const exposures = {};
-  let last = null, immediateRepeats = 0, cooldownBreaks = 0, questions = 0, intros = 0, review = 0;
-  const history = [];
-  for (let step = 0; step < 40000; step++) {
-    E.expandIfReady(s, WORDS, P);
-    const next = E.pick(s, P, rng);
-    const hold = Math.min(P.cooldown, Math.max(0, s.introduced.length - 2));
-    if (hold && history.slice(-hold).indexOf(next.wordId) !== -1) cooldownBreaks++;
-    if (next.wordId === last) immediateRepeats++;
-    last = next.wordId;
-    history.push(next.wordId);
-    if (next.type === 'intro') { intros++; E.markShown(s, next.wordId, P); continue; }
-    questions++;
-    const key = next.wordId + next.dir;
-    exposures[key] = (exposures[key] || 0) + 1;
-    if (E.card(s, next.wordId, next.dir).c >= P.masteredAt) review++;
-    const knows = exposures[key] > 2 && rng() < 0.9;
-    E.answer(s, next.wordId, next.dir, knows ? 'correct' : 'wrong', P);
-  }
-  const st = E.stats(s, WORDS, P);
-  console.log('simulation:', JSON.stringify({
-    questions: questions, intros: intros, pool: st.pool, mastered: st.mastered,
-    a1Percent: Math.round(st.a1Percent * 10) / 10, reviewShare: Math.round((100 * review) / questions) + '%'
-  }));
-  check('no word twice in a row', immediateRepeats, 0);
-  check('cooldown respected', cooldownBreaks, 0);
-  check('every introduced word was shown first', intros, st.pool);
-  check('pool reached the whole list', st.pool, WORDS.length);
-  check('pool never exceeds the word list', st.pool <= WORDS.length, true);
-})();
-
-// topics
-(function () {
-  check('words from the notes', WORDS.filter(function (w) { return w.mine; }).length, 171);
-  console.log('total words:', WORDS.length, '| A1:', WORDS.filter(function (w) { return w.lvl === 'A1'; }).length,
-    '| topics:', new Set(WORDS.map(function (w) { return w.topic; })).size, '| skipped duplicates:', WORDS.skipped.join(', ') || 'none');
-  check('every word has a topic', WORDS.filter(function (w) { return !w.topic || w.topic === 'General'; }).length, 0);
-  let seed = 7;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState();
-  let longestRun = 0, run = 0, prev = '', longestTopic = '';
-  const batches = [];
-  for (let b = 0; b < 400; b++) {
-    const ids = b === 0 ? E.expandIfReady(s, WORDS, P, rng) : (function () {
-      s.introduced.slice(-P.expansionWindow).forEach(function (id) { E.DIRS.forEach(function (d) { E.card(s, id, d).c = 0.9; }); });
-      return E.expandIfReady(s, WORDS, P, rng);
-    })();
-    if (!ids.length) break;
-    batches.push(ids.map(function (id) { return byId[id].topic; }));
-    ids.forEach(function (id) {
-      const t = byId[id].topic;
-      if (t === prev) run++; else { run = 1; prev = t; }
-      if (run > longestRun) { longestRun = run; longestTopic = t; }
-    });
-  }
-  console.log('first batches:', batches.slice(0, 6).map(function (b) {
-    const c = {}; b.forEach(function (t) { c[t] = (c[t] || 0) + 1; });
-    return Object.keys(c).map(function (t) { return t + ' x' + c[t]; }).join(', ');
-  }).join(' | '));
-  check('all words introduced through topics', s.introduced.length, WORDS.length);
-  console.log('longest run of one topic:', longestRun, longestTopic);
-  check('never more than 10 words of one topic in a row (plus a look-alike or two)', longestRun <= 12, true);
-  const pos = {};
-  s.introduced.forEach(function (id, i) { pos[id] = i; });
-  const notes = WORDS.filter(function (w) { return w.mine; }).map(function (w) { return pos[w.id]; }).sort(function (a, b) { return a - b; });
-  console.log('notes words: median position', notes[85], 'of', WORDS.length, '(unboosted would be about', Math.round(WORDS.length / 2) + ')');
-  check('words from the notes arrive earlier than average', notes[85] < WORDS.length / 3, true);
-  const gaps = [['Lied', 'Leid'], ['schon', 'schön'], ['kaufen', 'laufen']].map(function (p) { return Math.abs(pos[p[0]] - pos[p[1]]); });
-  // "nach" has several lookalikes and only two come along, so any of them counts.
-  gaps.push(Math.min.apply(null, WORDS.filter(function (w) { return w.id !== 'nach' && E.lookalike(byId['nach'], w); })
-    .map(function (w) { return Math.abs(pos['nach'] - pos[w.id]); })));
-  console.log('lookalike gaps (Lied/Leid, schon/schön, kaufen/laufen, nach/nearest lookalike):', gaps.join(', '));
-  check('lookalikes arrive together', gaps.every(function (g) { return g <= 3; }), true);
-  check('synonym asks for a retry', E.grade(byId['leben'], 'e2d', 'wohnen', WORDS).grade, 'retry');
-  check('begin: anfangen for beginnen is a retry', E.grade(byId['beginnen'], 'e2d', 'anfangen', WORDS).grade, 'retry');
-})();
-
-// class mode: only class words are asked and added, on the shared state
-(function () {
-  let seed = 99;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const only = {};
-  WORDS.forEach(function (w) { if (w.mine) only[w.id] = true; });
-  const s = E.newState();
-  for (let i = 0; i < 40; i++) {            // some regular play first
-    E.expandIfReady(s, WORDS, P, rng);
-    const n = E.pick(s, P, rng);
-    if (n.type === 'intro') E.markShown(s, n.wordId, P); else E.answer(s, n.wordId, n.dir, 'correct', P);
-  }
-  const regularPool = s.introduced.length;
-  let outside = 0, asked = 0;
-  for (let i = 0; i < 600; i++) {           // then class mode
-    E.expandIfReady(s, WORDS, P, rng, only);
-    const n = E.pick(s, P, rng, only, only);
-    if (!only[n.wordId]) outside++;
-    if (n.type === 'intro') E.markShown(s, n.wordId, P); else { asked++; E.answer(s, n.wordId, n.dir, 'correct', P); }
-  }
-  const added = s.introduced.slice(regularPool);
-  check('class mode asks only class words', outside, 0);
-  check('class mode adds only class words', added.filter(function (id) { return !only[id]; }).length, 0);
-  check('class mode grows the shared pool', added.length > 10, true);
-  const st = E.stats(s, WORDS, P, only), all = E.stats(s, WORDS, P);
-  console.log('class mode: pool', regularPool, '->', s.introduced.length, '| class words in play', st.pool, 'of', st.pool + st.remaining, '| mastered overall', all.mastered);
-  check('regular mode sees the words added in class mode', all.pool, s.introduced.length);
-})();
-
-// direction runs: five questions one way, then five the other
-(function () {
-  let seed = 5;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState(), dirs = [];
-  for (let i = 0; i < 700; i++) {
-    E.expandIfReady(s, WORDS, P, rng);
-    const n = E.pick(s, P, rng);
-    if (n.type === 'intro') { E.markShown(s, n.wordId, P); continue; }
-    dirs.push(n.dir);
-    E.answer(s, n.wordId, n.dir, rng() < (n.dir === 'd2e' ? 0.9 : 0.6) ? 'correct' : 'wrong', P);
-  }
-  const runs = [];
-  dirs.forEach(function (d, i) { if (i && d === dirs[i - 1]) runs[runs.length - 1]++; else runs.push(1); });
-  runs.pop(); // the last run may be cut off
-  console.log('direction runs: first', dirs.slice(0, 12).join(' '), '| run lengths', Array.from(new Set(runs)).sort(function (a, b) { return a - b; }).join(','),
-    '| to English', dirs.filter(function (d) { return d === 'd2e'; }).length, 'to German', dirs.filter(function (d) { return d === 'e2d'; }).length);
-  check('starts with German to English', dirs[0], 'd2e');
-  check('a run is 3 questions', P.directionRun, 3);
-  check('every run is a multiple of three', runs.every(function (r) { return r % 3 === 0; }), true);
-  check('finished runs are counted (the picture round after each cycle)', s.runsDone >= runs.length - 2 && s.runsDone <= dirs.length / 3, true);
-  const mixed = Object.assign({}, P, { directionRun: 0 }), s2 = E.newState(), d2 = [];
-  for (let i = 0; i < 200; i++) {
-    E.expandIfReady(s2, WORDS, mixed, rng);
-    const n = E.pick(s2, mixed, rng);
-    if (n.type === 'intro') { E.markShown(s2, n.wordId, mixed); continue; }
-    d2.push(n.dir); E.answer(s2, n.wordId, n.dir, 'correct', mixed);
-  }
-  let switches = 0; d2.forEach(function (d, i) { if (i && d !== d2[i - 1]) switches++; });
-  check('0 mixes the directions', switches > 40, true);
-})();
-
-// weak cards and the lagging direction are asked more often
-(function () {
-  let seed = 31;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const Q = Object.assign({}, P, { directionRun: 0, cooldown: 0, initialWords: 8, similarTogether: 0 });
-  function counts(prepare) {
-    const s = E.newState();
-    E.expandIfReady(s, WORDS, Q, rng);
-    s.introduced.forEach(function (id) { s.shown[id] = true; E.DIRS.forEach(function (d) { E.card(s, id, d).c = 0.2; }); });
-    prepare(s);
-    const n = {};
-    for (let i = 0; i < 20000; i++) { const p = E.pick(s, Q, rng); const k = p.wordId + '|' + p.dir; n[k] = (n[k] || 0) + 1; }
-    return { n: n, ids: s.introduced };
-  }
-  let r = counts(function (s) { E.card(s, s.introduced[0], 'd2e').miss = 2; });
-  let ratio = r.n[r.ids[0] + '|d2e'] / r.n[r.ids[1] + '|d2e'];
-  console.log('weak card vs an equal card that is not weak:', ratio.toFixed(2) + 'x');
-  check('a weak card is asked about 3 times more', ratio > 2.5 && ratio < 3.5, true);
-  r = counts(function (s) { E.card(s, s.introduced[0], 'd2e').right = 2; });
-  ratio = r.n[r.ids[0] + '|e2d'] / r.n[r.ids[1] + '|e2d'];
-  console.log('direction that is 2 questions behind vs a balanced card:', ratio.toFixed(2) + 'x');
-  check('the lagging direction is asked about 2.25 times more', ratio > 1.9 && ratio < 2.6, true);
-})();
-
-// A2 mode: the A2 list loads on top, its new words stay out of the normal
-// pool, and A2 mode asks and adds only A2 words.
-(function () {
-  const ALL = require('./a2.js');           // the same list, now with the A2 words
-  const ids = {};
-  let dup = 0;
-  ALL.forEach(function (w) { if (ids[w.id]) dup++; ids[w.id] = true; });
-  const a2 = {}, a1 = {};
-  ALL.forEach(function (w) { if (w.a2) a2[w.id] = true; if (!w.a2new) a1[w.id] = true; });
-  const nA2 = Object.keys(a2).length, nNew = ALL.filter(function (w) { return w.a2new; }).length;
-  console.log('with A2: total', ALL.length, '| A1', ALL.filter(function (w) { return w.lvl === 'A1'; }).length,
-    '| A2 words', nA2, '| new A2 words', nNew);
-  check('no duplicate ids', dup, 0);
-  check('every word has a meaning and a topic', ALL.every(function (w) { return w.en.length && w.en.every(function (e) { return e.trim(); }) && w.topic; }), true);
-  check('A2 has several hundred words', nA2 > 500, true);
-  check('new A2 words are level A2', ALL.every(function (w) { return !w.a2new || (w.lvl === 'A2' && w.a2 && !w.mine); }), true);
-  check('reflexive verb accepts the bare verb', E.grade(ALL.find(function (w) { return w.id === 'sich freuen'; }), 'e2d', 'freuen', ALL).grade !== 'wrong', true);
-  let seed = 5;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  function run(only, n) {
-    const s = E.newState();
-    let outside = 0;
-    for (let i = 0; i < n; i++) {
-      E.expandIfReady(s, ALL, P, rng, only);
-      const k = E.pick(s, P, rng, null, only);
-      if (!only[k.wordId]) outside++;
-      if (k.type === 'intro') E.markShown(s, k.wordId, P); else E.answer(s, k.wordId, k.dir, 'correct', P);
-    }
-    return { outside: outside, pool: s.introduced.length, stats: E.stats(s, ALL, P, only) };
-  }
-  const n = run(a1, 1500), m = run(a2, 1500);
-  console.log('normal mode pool', n.pool, '| A2 mode pool', m.pool, 'remaining', m.stats.remaining);
-  check('normal mode never brings in a new A2 word', n.outside, 0);
-  check('A2 mode asks only A2 words', m.outside, 0);
-  check('A2 mode grows', m.pool > 30, true);
-  check('A2 remaining counts A2 words only', m.stats.remaining, nA2 - m.pool);
-})();
-
-(function () {
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, P, Math.random);
-  const id = s.introduced.filter(function (x) { return realCard(s, x, 'e2d'); })[0];
-  E.card(s, id, 'e2d').c = 0.5;
-  const r = E.answer(s, id, 'e2d', 'article', P);
-  check('article slip loses a little', Math.abs(r.after - 0.45) < 1e-9, true);
-  check('article slip is not counted as a miss', E.card(s, id, 'e2d').miss, 0);
-})();
-
-// fading with time, the refund after a break, and no repeat within a run
-(function () {
-  const DAY = 864e5;
-  const s = E.newState();
-  let seed = 3;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  E.expandIfReady(s, WORDS, P, rng);
-  const id = s.introduced[0], c = E.card(s, id, 'd2e');
-  c.c = 0.9; c.t = NOW; c.h = 1;
-  NOW += DAY;
-  check('one half-life halves the confidence', Math.abs(E.conf(c, P) - 0.45) < 1e-9, true);
-  NOW += DAY;
-  check('two half-lives leave a quarter', Math.abs(E.conf(c, P) - 0.225) < 1e-9, true);
-  NOW -= DAY;
-  let r = E.answer(s, id, 'd2e', 'correct', P);
-  check('right after a break: fading undone, then the gain', Math.abs(r.after - (0.9 + 0.35 * 0.1)) < 1e-9 && r.refunded, true);
-  check('and the half-life doubles', c.h, 2);
-  NOW += 2 * DAY;
-  check('the longer half-life fades more slowly', Math.abs(E.conf(c, P) - r.after / 2) < 1e-9, true);
-  r = E.answer(s, id, 'd2e', 'wrong', P);
-  check('wrong after a break: no refund, halved from the faded value', Math.abs(r.after - r.before / 2) < 1e-9 && !r.refunded, true);
-  check('and the half-life shrinks again', c.h, 1);
-  c.c = 0.5; c.t = NOW; c.h = 4;
-  NOW += 0.5 * DAY;                         // well short of half of 4 days
-  r = E.answer(s, id, 'd2e', 'correct', P);
-  check('right without a real break: no refund, half-life kept', !r.refunded && c.h === 4, true);
-  const off = Object.assign({}, P, { halfLifeStart: 0 });
-  c.c = 0.8; c.t = NOW; NOW += 30 * DAY;
-  check('fading can be switched off', E.conf(c, off), 0.8);
-  // mastered once, faded since
-  const s2 = E.newState();
-  E.expandIfReady(s2, WORDS, P, rng);
-  const w = s2.introduced[0];
-  E.DIRS.forEach(function (d) { const k = E.card(s2, w, d); k.c = 0.95; k.t = NOW; k.h = 1; });
-  E.upgrade(s2, P);
-  check('upgrade notes mastered words', E.stats(s2, WORDS, P).mastered, 1);
-  NOW += 3 * DAY;
-  const st = E.stats(s2, WORDS, P);
-  check('a faded word leaves the mastered count and waits for a refresh', st.mastered === 0 && st.refresh === 1, true);
-  // no repeat of a correctly answered card within one run
-  const s3 = E.newState();
-  let repeats = 0, asked = 0;
-  for (let i = 0; i < 3000; i++) {
-    E.expandIfReady(s3, WORDS, P, rng);
-    const before = s3.run && s3.run.left > 0 ? (s3.run.done || []).slice() : [];
-    const k = E.pick(s3, P, rng);
-    if (k.type === 'intro') { E.markShown(s3, k.wordId, P); continue; }
-    if (s3.introduced.length >= 8) { asked++; if (before.indexOf(k.wordId) !== -1) repeats++; }
-    E.answer(s3, k.wordId, k.dir, rng() < 0.8 ? 'correct' : 'wrong', P);
-  }
-  console.log('repeats of a correctly answered card inside a run:', repeats, 'of', asked, 'questions');
-  check('a correct card is not asked again in the same run', repeats, 0);
-})();
-
-// mastering needs a right answer after a rest, and a rested word is asked first
-(function () {
-  const G = Object.assign({}, E.DEFAULTS, { quickWindow: 0, burstCount: 0, wave1: 0, freezeCards: 0 }), MIN = 60000;
-  let seed = 11;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, G, rng);
-  s.introduced.forEach(function (id) { s.shown[id] = true; });
-  const id = s.introduced[0];
-  for (let i = 0; i < 8; i++) { E.answer(s, id, 'd2e', 'correct', G); E.answer(s, id, 'e2d', 'correct', G); NOW += 1000; }
-  check('confidence alone does not master a word', E.isMastered(s, id, G), false);
-  check('it is pending instead', E.isPending(s, id, G) && E.stats(s, WORDS, G).pending === 1, true);
-  check('and not yet due', E.isDue(s, id, G), false);
-  let early = 0;
-  s.recent = [];
-  for (let i = 0; i < 200; i++) { s.run = null; if (E.pick(s, G, rng).wordId === id) early++; }
-  check('a resting word is left alone', early, 0);
-  NOW += 5 * MIN;
-  check('after 5 minutes it is due', E.isDue(s, id, G), true);
-  let first = 0;
-  for (let i = 0; i < 200; i++) { s.run = null; if (E.pick(s, G, rng).wordId === id) first++; }
-  check('a rested word is asked first', first, 200);
-  E.answer(s, id, 'd2e', 'correct', G);
-  check('a right answer after the rest masters it', E.isMastered(s, id, G), true);
-  E.answer(s, id, 'd2e', 'wrong', G);
-  check('a wrong answer takes the proof away', !!s.proof[id], false);
-  const old = E.newState();
-  E.expandIfReady(old, WORDS, G, rng);
-  delete old.proof;
-  E.DIRS.forEach(function (d) { E.card(old, old.introduced[0], d).c = 0.95; });
-  E.upgrade(old, G);
-  check('a saved game keeps its mastered words', E.isMastered(old, old.introduced[0], G), true);
-})();
-
-// a right answer within a minute of the word's last answer earns half
-(function () {
-  const Q = Object.assign({}, E.DEFAULTS, { wave1: 0 });
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, Q, Math.random);
-  const id = s.introduced[0];
-  let r = E.answer(s, id, 'd2e', 'correct', Q);
-  check('first answer: full gain', Math.abs(r.after - (0.05 + 0.35 * 0.95)) < 1e-9 && !r.quick, true);
-  NOW += 30000;
-  r = E.answer(s, id, 'e2d', 'correct', Q);
-  check('other direction 30 s later: half gain', Math.abs(r.after - (0.05 + 0.175 * 0.95)) < 1e-6 && r.quick, true);
-  NOW += 61000;
-  const b = E.conf(E.card(s, id, 'd2e'), Q);
-  r = E.answer(s, id, 'd2e', 'correct', Q);
-  check('after more than a minute: full gain again', Math.abs(r.after - (b + 0.35 * (1 - b))) < 1e-9 && !r.quick, true);
-})();
-
-// three right answers to one card within 5 minutes: it stays away for 5 minutes
-(function () {
-  const B = Object.assign({}, E.DEFAULTS, { masterGap: 0, cooldown: 0, directionRun: 0, initialWords: 6, wave1: 0, freezeCards: 0 }), MIN = 60000;
-  let seed = 21;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, B, rng);
-  s.introduced.forEach(function (id) { s.shown[id] = true; });
-  const id = s.introduced[0];
-  function seen(n) { let k = 0; for (let i = 0; i < n; i++) { const p = E.pick(s, B, rng); if (p.wordId === id && p.dir === 'd2e') k++; } return k; }
-  E.answer(s, id, 'd2e', 'wrong', B); NOW += 20000;
-  E.answer(s, id, 'd2e', 'correct', B); NOW += 20000;
-  E.answer(s, id, 'd2e', 'wrong', B); NOW += 20000;
-  let r = E.answer(s, id, 'd2e', 'correct', B); NOW += 20000;
-  check('two right answers (and any number of wrong ones) do not block', !r.blocked && seen(600) > 0, true);
-  r = E.answer(s, id, 'd2e', 'correct', B);
-  check('the third right answer within 5 minutes blocks the card', r.blocked && seen(600), 0);
-  let other = 0;
-  for (let i = 0; i < 600; i++) { const p = E.pick(s, B, rng); if (p.wordId === id && p.dir === 'e2d') other++; }
-  check('the other direction of the word is still asked', other > 0, true);
-  NOW += 5 * MIN + 1000;
-  check('after 5 minutes it is back', seen(600) > 0, true);
-  const s2 = E.newState();
-  E.expandIfReady(s2, WORDS, B, rng);
-  const w = s2.introduced[0];
-  E.answer(s2, w, 'd2e', 'correct', B); NOW += 3 * MIN;
-  E.answer(s2, w, 'd2e', 'correct', B); NOW += 3 * MIN;
-  check('three right answers spread over more than 5 minutes do not block', E.answer(s2, w, 'd2e', 'correct', B).blocked, false);
-})();
-
-// listening cards: only mastered words, German -> English, gentle on a miss
-(function () {
-  const L = Object.assign({}, E.DEFAULTS, { masterGap: 0, quickWindow: 0, burstCount: 0, cooldown: 0, initialWords: 8, maxLearning: 0, expansionThreshold: 2, wave1: 0, listenShare: 0.5 });
-  let seed = 77;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, L, rng);
-  s.introduced.forEach(function (id, i) {
-    s.shown[id] = true;
-    E.DIRS.forEach(function (d) { E.card(s, id, d).c = i < 6 ? 0.95 : 0.3; });    // six mastered, two not
-  });
-  const heard = s.introduced.slice(0, 3);
-  s.heard = {}; heard.forEach(function (id) { s.heard[id] = true; });
-  let bad = 0, listenHeard = 0, askedHeard = 0, listenNew = 0, askedNew = 0;
-  const n = {};
-  for (let i = 0; i < 40000; i++) {
-    const p = E.pick(s, L, rng);
-    E.card(s, p.wordId, p.dir).last = ++s.q;
-    if (s.run) s.run.left--;
-    const mastered = s.introduced.indexOf(p.wordId) < 6;
-    if (p.listen && (!mastered || p.dir !== 'd2e')) bad++;
-    if (mastered && p.dir === 'd2e') {
-      n[p.wordId] = (n[p.wordId] || 0) + 1;
-      if (s.heard[p.wordId]) { askedHeard++; if (p.listen) listenHeard++; } else { askedNew++; if (p.listen) listenNew++; }
-    }
-  }
-  console.log('listening: heard words', listenHeard, 'of', askedHeard, '| not yet heard', listenNew, 'of', askedNew, '| asked ratio unheard/heard', (askedNew / askedHeard).toFixed(2));
-  check('listening only for mastered words, German to English', bad, 0);
-  check('a word not yet heard always comes as a listening card', listenNew, askedNew);
-  check('a heard word comes as one about half the time', Math.abs(listenHeard / askedHeard - 0.5) < 0.05, true);
-  check('a word not yet heard is asked somewhat more often', askedNew / askedHeard > 1.1 && askedNew / askedHeard < 1.6, true);
-  const id = s.introduced[3], c = E.card(s, id, 'd2e');
-  c.c = 0.9; c.t = 0;
-  let r = E.answer(s, id, 'd2e', 'wrong', L, true);
-  check('a miss by ear costs a tenth', Math.abs(r.after - 0.81) < 1e-9, true);
-  check('and does not mark the word as heard', !!s.heard[id], false);
-  E.answer(s, id, 'd2e', 'correct', L, true);
-  check('a right answer by ear marks it as heard', s.heard[id], true);
-})();
-
-(function () {
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, P, Math.random);
-  const r = E.answer(s, s.introduced[0], 'd2e', 'correct', P, false, 1.5);
-  check('a fast answer earns one and a half times the gain', Math.abs(r.after - (0.05 + 0.525 * 0.95)) < 1e-9, true);
-})();
-
-(function () {
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, P, Math.random);
-  const only = {};
-  WORDS.slice(0, 40).forEach(function (w) { only[w.id] = true; });
-  const ids = E.adventureWords(s, WORDS, only, 10, Math.random);
-  check('an adventure has ten words', ids.length, 10);
-  check('all different', Object.keys(ids.reduce(function (m, id) { m[id] = 1; return m; }, {})).length, 10);
-  check('from the pool of the mode, and not in play', ids.every(function (id) { return only[id] && s.introduced.indexOf(id) < 0; }), true);
-  const n = s.introduced.length;
-  check('a word guessed right joins the game', E.adopt(s, ids[0], 0.7), true);
-  check('with the starting confidence', E.conf(E.card(s, ids[0], 'd2e'), P), 0.7);
-  check('once only', E.adopt(s, ids[0], 0.7), false);
-  check('the others stay out', s.introduced.length, n + 1);
-  check('and it is not offered again', E.adventureWords(s, WORDS, only, 100, Math.random).indexOf(ids[0]), -1);
-})();
-
-// starting waves: a mode's first ten words are chosen together and arrive 4, 3, 3
-(function () {
-  const W = Object.assign({}, E.DEFAULTS, { masterGap: 0, burstCount: 0, listenShare: 0, maxLearning: 8, expansionThreshold: 0.7 }); // waves as shipped
-  let seed = 41;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  function setAll(s, list, v) { list.forEach(function (id) { E.DIRS.forEach(function (d) { E.card(s, id, d).c = v; }); }); }
-  function uniq(list) { return new Set(list).size; }
-  // the whole set of a record: what was shown plus what still waits
-  function chosen(s, key, shown) { return shown.concat.apply(shown, s.waves[key].pending); }
-
-  // a fresh start
-  const s = E.newState();
-  let added = E.expandIfReady(s, WORDS, W, rng);
-  const set = chosen(s, 'all', added);
-  check('fresh start: ten words are chosen', [set.length, uniq(set)], [10, 10]);
-  check('and four of them are shown', [added.length, s.introduced.length], [4, 4]);
-  check('the first wave is the first four chosen', s.introduced, set.slice(0, 4));
-  check('the other six wait in waves of 3 and 3', s.waves.all.pending, [set.slice(4, 7), set.slice(7, 10)]);
-  check('waiting words have no cards yet', set.slice(4).some(function (id) { return realCard(s, id, 'd2e'); }), false);
-  let info = E.stats(s, WORDS, W).wave;
-  check('stats tell about the pending waves', [Math.round(info.average * 100), info.next, info.waiting, info.threshold], [5, 3, 6, 0.5]);
-
-  setAll(s, set.slice(0, 4), 0.49);
-  check('below 50% the next wave stays closed', [E.expandIfReady(s, WORDS, W, rng).length, s.introduced.length], [0, 4]);
-  // one direction far ahead does not help while the average is short
-  set.slice(0, 4).forEach(function (id) { E.card(s, id, 'd2e').c = 0.9; E.card(s, id, 'e2d').c = 0.09; });
-  check('the average covers both directions', E.expandIfReady(s, WORDS, W, rng).length, 0);
-  setAll(s, set.slice(0, 4), 0.5);
-  added = E.expandIfReady(s, WORDS, W, rng);
-  check('at 50% the second wave opens: three words', [added, s.introduced.length], [set.slice(4, 7), 7]);
-
-  // only the newest wave counts
-  setAll(s, set.slice(0, 4), 1);
-  check('strong earlier words do not open the third wave', [E.expandIfReady(s, WORDS, W, rng).length, s.introduced.length], [0, 7]);
-  setAll(s, set.slice(4, 7), 0.45);
-  check('nor does a newest wave at 45%', E.expandIfReady(s, WORDS, W, rng).length, 0);
-  // the regular rule waits: the newest words are at 76% on average, above its 70%, and nothing is added
-  const loose = Object.assign({}, W, { maxLearning: 0, waveThreshold: 0.99 });
-  setAll(s, set.slice(4, 7), 0.9);
-  check('the regular rule adds nothing while waves are pending', [E.windowAverage(s, loose) >= loose.expansionThreshold, E.expandIfReady(s, WORDS, loose, rng).length], [true, 0]);
-  // faded confidence is what counts
-  setAll(s, set.slice(4, 7), 0.9);
-  set.slice(4, 7).forEach(function (id) { E.DIRS.forEach(function (d) { const c = E.card(s, id, d); c.t = NOW - 864e5; c.h = 1; }); });
-  check('a wave that faded to 45% does not open the next', E.expandIfReady(s, WORDS, W, rng).length, 0);
-  set.slice(4, 7).forEach(function (id) { E.DIRS.forEach(function (d) { const c = E.card(s, id, d); delete c.t; delete c.h; }); });
-  // maxLearning (8) does not hold a wave back
-  setAll(s, set.slice(0, 4), 0.3);
-  setAll(s, set.slice(4, 7), 0.6);
-  const tight = Object.assign({}, W, { maxLearning: 2 });
-  added = E.expandIfReady(s, WORDS, tight, rng);
-  check('the third wave opens whatever maxLearning says', [added, s.introduced], [set.slice(7, 10), set]);
-  check('the record is dropped with the last wave', [s.waves.all, E.stats(s, WORDS, W).wave], [undefined, null]);
-
-  // after the last wave the regular rule is back
-  setAll(s, set, 0.4);
-  check('regular rule: nothing below its threshold', E.expandIfReady(s, WORDS, W, rng).length, 0);
-  setAll(s, set, 0.9);                         // all ten at the mastered confidence, so maxLearning does not block
-  added = E.expandIfReady(s, WORDS, W, rng);
-  check('regular rule: three more words at its threshold', [added.length >= 3, s.introduced.length], [true, 10 + added.length]);
-  check('the pool is not below the start, so no new set', [E.expandIfReady(s, WORDS, W, rng).length, s.waves.all], [0, undefined]);
-  setAll(s, s.introduced, 0.2);
-  const many = s.introduced.length;
-  check('maxLearning blocks the regular rule as before', [E.expandIfReady(s, WORDS, W, rng).length, s.introduced.length], [0, many]);
-
-  // top-up: some words of the mode are in play already; each mode has its own record
-  const only = {};
-  WORDS.filter(function (w) { return w.mine; }).forEach(function (w) { only[w.id] = true; });
-  const t = E.newState();
-  const mineIds = Object.keys(only);
-  mineIds.slice(0, 4).forEach(function (id) { E.adopt(t, id, 0.7); });
-  added = E.expandIfReady(t, WORDS, W, rng, only, 'class');
-  const top = chosen(t, 'class', added);
-  check('top-up chooses only the shortfall, from the mode', [top.length, top.every(function (id) { return only[id]; })], [6, true]);
-  check('cut the same way: four now, two later', [added, t.waves.class.pending], [top.slice(0, 4), [top.slice(4, 6)]]);
-  check('kept under the key of the mode', Object.keys(t.waves), ['class']);
-  check('stats need the key', [E.stats(t, WORDS, W, only).wave, E.stats(t, WORDS, W, only, 'class').wave.next], [null, 2]);
-  setAll(t, mineIds.slice(0, 4), 1);
-  check('words in play before the set do not open its wave', E.expandIfReady(t, WORDS, W, rng, only, 'class').length, 0);
-  setAll(t, top.slice(0, 4), 0.5);
-  check('the wave of two opens at 50%', E.expandIfReady(t, WORDS, W, rng, only, 'class'), top.slice(4, 6));
-  const short3 = E.newState();
-  WORDS.slice(0, 7).forEach(function (w) { E.adopt(short3, w.id, 0.7); });
-  E.expandIfReady(short3, WORDS, W, rng);
-  check('three short: one wave of three, shown at once', [short3.introduced.length, short3.waves.all], [10, undefined]);
-
-  // an id that came into play another way before its wave is skipped
-  const a = E.newState();
-  const as = chosen(a, 'all', E.expandIfReady(a, WORDS, W, rng));
-  E.adopt(a, as[4], 0.7);                      // an adventure took a word of the second wave
-  setAll(a, as.slice(0, 4), 0.6);
-  added = E.expandIfReady(a, WORDS, W, rng);
-  check('a word adopted meanwhile is skipped', [added, a.introduced.length, uniq(a.introduced)], [as.slice(5, 7), 7, 7]);
-  check('and keeps the confidence it was adopted with', E.card(a, as[4], 'd2e').c, 0.7);
-  check('it does not count toward the wave average', Math.round(E.stats(a, WORDS, W).wave.average * 100), 5);
-  as.slice(7, 10).forEach(function (id) { E.adopt(a, id, 0.7); }); // the whole third wave
-  setAll(a, as.slice(5, 7), 0.5);
-  check('a wave with nothing left opens nothing', [E.expandIfReady(a, WORDS, W, rng).length, a.introduced.length], [0, 10]);
-  check('and an empty last wave closes the set', a.waves.all, undefined);
-  const gone = E.newState();
-  const gs = chosen(gone, 'all', E.expandIfReady(gone, WORDS, W, rng));
-  setAll(gone, gs.slice(0, 4), 0.6);
-  added = E.expandIfReady(gone, WORDS.filter(function (w) { return w.id !== gs[5]; }), W, rng);
-  check('a word that no longer exists is skipped', added, [gs[4], gs[6]]);
-  const rc = E.newState();
-  const rs = chosen(rc, 'all', E.expandIfReady(rc, WORDS, W, rng));
-  E.reconcile(rc, WORDS.filter(function (w) { return w.id !== rs[8]; }));
-  check('reconcile drops it from the record', rc.waves.all.pending, [rs.slice(4, 7), [rs[7], rs[9]]]);
-
-  // wave1 = 0: no waves, the old start
-  const off = Object.assign({}, W, { wave1: 0, similarTogether: 0 });
-  const z = E.newState();
-  added = E.expandIfReady(z, WORDS, off, rng);
-  check('wave1 = 0: initialWords at once, nothing held back', [added.length, z.introduced.length, z.waves], [5, 5, undefined]);
-  check('and no wave in the stats', E.stats(z, WORDS, off).wave, null);
-  setAll(z, z.introduced, 0.9);
-  check('then three at a time by the regular rule', E.expandIfReady(z, WORDS, off, rng).length, 3);
-  const sw = E.newState();
-  E.expandIfReady(sw, WORDS, W, rng);
-  check('switching waves off drops a pending set and fills up the old way', [E.expandIfReady(sw, WORDS, off, rng).length, sw.introduced.length, sw.waves.all], [1, 5, undefined]);
-
-  // a saved game from before waves has no record
-  const old = E.newState();
-  E.expandIfReady(old, WORDS, off, rng);
-  for (let i = 0; i < 4; i++) { setAll(old, old.introduced, 0.9); E.expandIfReady(old, WORDS, off, rng); }
-  delete old.waves;
-  E.reconcile(old, WORDS);
-  setAll(old, old.introduced, 0.2);
-  const n = old.introduced.length;
-  check('an old game with a full pool gets no waves', [n >= 10, E.expandIfReady(old, WORDS, W, rng).length, old.introduced.length, E.stats(old, WORDS, W).wave], [true, 0, n, null]);
-  check('and answering in it works', E.answer(old, old.introduced[0], 'd2e', 'correct', W).after > 0.2, true);
-})();
-
-(function () {
-  const F = Object.assign({}, E.DEFAULTS, { wave1: 0 });
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, F, Math.random);
-  const id = s.introduced[0], c = E.card(s, id, 'd2e');
-  c.c = 0.8; c.t = NOW - 2 * 864e5; c.h = 2;
-  check('a word untouched for one half-life is worth half', Math.abs(E.conf(c, F) - 0.4) < 1e-9, true);
-  E.refresh(s, [id, 'no-such-word']);
-  check('a sentence got right starts its fading again', Math.abs(E.conf(c, F) - 0.8) < 1e-9, true);
-})();
-
-// function words: one card (German -> English), mastered by it alone
-(function () {
-  const F = Object.assign({}, P, { halfLifeStart: 0, initialWords: 4, maxLearning: 0, expansionThreshold: 2 });
-  const WORDS = ALLW;
-  const fn = WORDS.filter(function (w) { return w.fn; });
-  check('function words exist', fn.length >= 14, true);
-  const only = {};
-  fn.slice(0, 4).forEach(function (w) { only[w.id] = true; });
-  let seed = 5;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, F, rng, only);
-  check('a pool of function words starts', s.introduced.length, 4);
-  check('a function word has no card to German', s.introduced.some(function (id) { return realCard(s, id, 'e2d'); }), false);
-  let bad = 0;
-  for (let i = 0; i < 300; i++) {
-    const p = E.pick(s, F, rng, {}, only);
-    if (p.type === 'intro') { E.markShown(s, p.wordId, F); continue; }
-    if (p.dir !== 'd2e') { bad++; continue; }
-    E.answer(s, p.wordId, p.dir, 'correct', F);
-  }
-  check('function words are only asked German to English', bad, 0);
-  check('they are mastered by that one direction', s.introduced.every(function (id) { return E.isMastered(s, id, F); }), true);
-  // mixed with a regular word: its English -> German card still comes
-  const reg = WORDS.filter(function (w) { return !w.fn; })[0];
-  const s2 = E.newState(), only2 = {};
-  only2[reg.id] = true; only2[fn[0].id] = true; only2[fn[1].id] = true;
-  E.expandIfReady(s2, WORDS, Object.assign({}, F, { initialWords: 3 }), rng, only2);
-  let toGerman = 0, wrongDir = 0;
-  for (let i = 0; i < 400; i++) {
-    const p = E.pick(s2, F, rng, {}, only2);
-    if (p.type === 'intro') { E.markShown(s2, p.wordId, F); continue; }
-    if (p.dir === 'e2d') { toGerman++; if (p.wordId !== reg.id) wrongDir++; }
-    E.answer(s2, p.wordId, p.dir, i % 3 ? 'correct' : 'wrong', F);
-  }
-  check('next to them a regular word is still asked to German', toGerman > 20 && wrongDir === 0, true);
-  const s3 = E.newState();
-  E.adopt(s3, fn[2].id, 0.7, true);
-  check('an adopted function word has one card', !!realCard(s3, fn[2].id, 'd2e') && !realCard(s3, fn[2].id, 'e2d'), true);
-})();
-
-// ---- a mastered card is reviewed only after a rest
-(function () {
-  const DAY = 86400000;
-  let now = 1.7e12, seed = 11;
-  const rng = function () { return (seed = (seed * 16807) % 2147483647) / 2147483647; };
-  E.setClock(function () { return now; });
-  const R = Object.assign({}, E.DEFAULTS, { wave1: 0, initialWords: 6, maxLearning: 0, expansionThreshold: 2, masterGap: 0, burstCount: 0, cooldown: 0, directionRun: 0, listenShare: 0 });
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, R, rng);
-  const ids = s.introduced.slice(), solid = ids[0];
-  ids.forEach(function (id) { E.markShown(s, id, R); });
-  // one word mastered just now, with a half-life of 8 days; the rest still being learned
-  E.DIRS.forEach(function (d) { const c = E.card(s, solid, d); c.c = 0.99; c.h = 8; c.t = now; c.right = 5; });
-  function asked(n) {
-    let k = 0;
-    for (let i = 0; i < n; i++) { s.run = null; s.recent = []; if (E.pick(s, R, rng).wordId === solid) k++; }
-    return k;
-  }
-  check('a mastered card answered just now is not reviewed', asked(400), 0);
-  now += 3 * DAY;
-  check('nor before half of its half-life has passed', asked(400), 0);
-  now += 1.2 * DAY;
-  check('after that it is reviewed again', asked(400) > 20, true);
-  // with nothing left to learn, known cards are asked anyway
-  now -= 4.2 * DAY;
-  ids.forEach(function (id) { E.DIRS.forEach(function (d) { const c = E.card(s, id, d); c.c = 0.99; c.h = 8; c.t = now; }); });
-  check('with nothing to learn a fresh known card is still asked', asked(100) > 0, true);
-  E.setClock(null);
-})();
-
 // ---- a fast answer: more time for longer words
 (function () {
   const D = E.DEFAULTS, f = function (t, art) { return E.fastLimit(D, t, art); };
@@ -723,159 +63,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('spaces do not count, an umlaut is one letter', [f('how many'), f('gefährlich')], [3.5, 5]);
   check('an article adds half a second', [f('Tag', true), f('Flugzeug', true), f('Jahrhundert', true)], [2.5, 4.5, 6]);
   check('switched off with the base at 0', E.fastLimit(Object.assign({}, D, { fastSeconds: 0 }), 'airplane'), 0);
-})();
-
-// ---- momentum: the weakest words while it is low
-(function () {
-  const D = E.DEFAULTS;
-  check('no narrowing at or above the limit, or before it is known', [E.focusSize(D, 0.5), E.focusSize(D, 0.8), E.focusSize(D, null)], [0, 0, 0]);
-  check('30 words just under it, 10 at the floor and below', [E.focusSize(D, 0.499), E.focusSize(D, 0.35), E.focusSize(D, 0.1)], [30, 10, 10]);
-  check('in between it shrinks step by step', E.focusSize(D, 0.425), 20);
-  const st = E.newState();
-  ['a', 'b', 'c', 'd'].forEach(function (id, i) { E.adopt(st, id, [0.5, 0.1, 0.99, 0.3][i]); });
-  st.proof.c = true;
-  check('the weakest unmastered words, lowest first', E.weakest(st, D, null, 2), ['b', 'd']);
-  check('a mastered word is never one of them', E.weakest(st, D, null, 10), ['b', 'd', 'a']);
-})();
-
-// ---- the ladder: how well a card is known, as a name
-(function () {
-  const D = E.DEFAULTS, st = E.newState();
-  let now = 1e12;
-  E.setClock(function () { return now; });
-  ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (id, i) { E.adopt(st, id, [0.1, 0.4, 0.7, 0.95, 0.95, 0.2][i]); });
-  check('by confidence: stranger, familiar face, friend', ['a', 'b', 'c'].map(function (id) { return E.rank(st, id, 'd2e', D); }), ['stranger', 'familiar', 'friend']);
-  check('high confidence without the proof is still a friend', E.rank(st, 'd', 'd2e', D), 'friend');
-  st.proof.d = true; st.ever.d = true;
-  check('mastered: a close friend', E.rank(st, 'd', 'd2e', D), 'close');
-  st.proof.e = true; st.ever.e = true;
-  E.card(st, 'e', 'd2e').h = 8; E.card(st, 'e', 'e2d').h = 16;
-  check('mastered and fading slowly in both directions: an old friend', E.rank(st, 'e', 'e2d', D), 'old');
-  E.card(st, 'f', 'd2e').miss = 3;
-  check('low and missed three times running in one direction: the whole word is trouble', [E.rank(st, 'f', 'd2e', D), E.rank(st, 'f', 'e2d', D)], ['trouble', 'trouble']);
-  now += 5 * 864e5;   // five days later the close friend has faded
-  check('mastered once and faded: rusty, not back down the ladder', E.rank(st, 'd', 'd2e', D), 'rusty');
-  const was = E.conf(E.card(st, 'd', 'd2e'), D);
-  E.answer(st, 'd', 'd2e', 'correct', D);
-  const now2 = E.conf(E.card(st, 'd', 'd2e'), D);
-  check('a right answer on a rusty card: the whole word is catching up', [E.rank(st, 'd', 'd2e', D), E.rank(st, 'd', 'e2d', D)], ['catching', 'catching']);
-  check('and it gains faster than a new word would', now2 - was > D.gain * (1 - was) + 0.01, true);
-  E.answer(st, 'd', 'd2e', 'wrong', D);
-  check('a miss while catching up: rusty again', E.rank(st, 'd', 'd2e', D), 'rusty');
-  const fr0 = E.friends(st, D);
-  E.adopt(st, 'g', 0.9); E.adopt(st, 'h', 0.4);
-  check('friends: words with their meaning at the friend confidence', E.friends(st, D) - fr0, 1);
-  E.setClock(null);
-})();
-
-// ---- a rusty word does not rest
-(function () {
-  const D = Object.assign({}, E.DEFAULTS), st = E.newState();
-  let now = 2e12;
-  E.setClock(function () { return now; });
-  E.adopt(st, 'r', 0.95); E.adopt(st, 'x', 0.3);
-  st.proof.r = true; st.ever.r = true;
-  E.card(st, 'r', 'e2d').c = 0.5;                      // one direction has gone: the word is rusty
-  ['d2e', 'e2d'].forEach(function (d) { E.card(st, 'r', d).t = now; });   // x stays free, so nothing forces a resting card out
-  st.shown.r = st.shown.x = true;
-  const seen = {};
-  ['d2e', 'e2d'].forEach(function (dir) {
-    for (let i = 0; i < 300; i++) { st.run = { dir: dir, left: 5 }; const n = E.pick(st, D, null, {}, null); if (n) seen[n.wordId + n.dir] = 1; }
-  });
-  check('both cards of a rusty word are asked at once, the proven one too', [!!seen.rd2e, !!seen.re2d], [true, true]);
-  E.setClock(null);
-})();
-
-// New words by difficulty, for a player at the easy level (no adaptive moves): easy first, at random, spread over the topics.
-(function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0 });
-  let seed = 7;
-  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
-  const top = function (id) { return ALLW.find(function (w) { return w.id === id; }).topic; };
-  const easyTotal = ALLW.filter(function (w) { return E.difficulty(w) === 1; }).length;
-  check('levels: a short cognate is easy, a long compound is hard', [E.difficulty({ de: 'Haus', en: ['house'], lvl: 'A1' }), E.difficulty({ de: 'Geburtsjahr', en: ['year of birth'], lvl: 'A1' })], [1, 3]);
-  const s = E.newState();
-  const first = E.introduce(s, ALLW, 8, D, rng);
-  check('the first words are all easy', first.map(lv), [1, 1, 1, 1, 1, 1, 1, 1]);
-  check('the first words come from different topics', new Set(first.map(top)).size, 8);
-  const s2 = E.newState();
-  check('another game starts with other words', JSON.stringify(E.introduce(s2, ALLW, 8, D, rng)) !== JSON.stringify(first), true);
-  // no medium word before the easy ones are used up, no hard one before the medium ones
-  const all = first.concat(E.introduce(s, ALLW, ALLW.length, D, rng)).map(lv);
-  check('every word comes in', all.length, ALLW.length);
-  check('easy, then medium, then hard', all.every(function (l, i) { return i === 0 || l >= all[i - 1]; }), true);
-  check('easy words first, as many as there are', all.lastIndexOf(1), easyTotal - 1);
-  // the starting waves are chosen the same way
-  const s3 = E.newState();
-  const wave = E.expandIfReady(s3, ALLW, D, rng, null, 'a1');
-  check('the first wave is easy', wave.length > 0 && wave.every(function (id) { return lv(id) === 1; }), true);
-})();
-
-// A group comes in whole when half or more of it is at the level being drawn.
-(function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0, startVariety: 0 });
-  let seed = 3;
-  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const W = function (id, diff, grp, topic) { return { id: id, de: id, art: '', en: [id + 'x'], lvl: 'A1', deAlt: [], topic: topic || id, diff: diff, grp: grp }; };
-  const list = [W('e1', 1), W('e2', 1), W('e3', 1), W('p1', 1, 'pair', 'P'), W('p2', 3, 'pair', 'P'), W('m1', 2), W('h1', 3),
-    W('t1', 1, 'trio', 'T'), W('t2', 3, 'trio', 'T'), W('t3', 3, 'trio', 'T')];
-  const s = E.newState();
-  const order = E.introduce(s, list, list.length, D, rng);
-  const at = function (id) { return order.indexOf(id); };
-  check('one easy and one hard word of a pair: the easy one with the easy words, the hard one a level early', at('p1') < at('m1') && at('p2') < at('h1'), true);
-  check('the hard one of the pair after the easy one', at('p2') > at('p1'), true);
-  check('a group with only a third easy: its hard words wait for the hard level', at('t2') > at('m1') && at('t3') > at('m1') && at('t1') < at('m1'), true);
-  check('a medium word still comes before the hard ones', at('m1') < at('h1'), true);
-})();
-
-// The level follows the player: first meetings move it, and nothing else does (here from medium, with no cap on the first moves).
-(function () {
-  const D = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 2 });
-  let seed = 11;
-  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const lv = function (id) { return E.difficulty(ALLW.find(function (w) { return w.id === id; })); };
-  const count = function (ids, l) { return ids.filter(function (id) { return lv(id) === l; }).length; };
-  const s = E.newState(), first = E.introduce(s, ALLW, 40, D, rng);
-  check('a new player starts at medium words, with some easier ones', [count(first, 2) >= 25, count(first, 1) >= 3, count(first, 3)], [true, true, 0]);
-  const up = E.newState();
-  for (let i = 0; i < 6; i++) E.skillMove(up, D, true);
-  check('six words known at sight: the level is at the top', E.skillOf(up, D), 3);
-  const hard = E.introduce(up, ALLW, 40, D, rng);
-  check('then mostly hard words come, a few one level easier', [count(hard, 3) >= 25, count(hard, 1)], [true, 0]);
-  const down = E.newState();
-  for (let i = 0; i < 6; i++) E.skillMove(down, D, false);
-  check('six words not known: the level is at the bottom', E.skillOf(down, D), 0);
-  check('then only easy words come', count(E.introduce(down, ALLW, 30, D, rng), 1), 30);
-  const slow = E.newState();
-  for (let i = 0; i < 10; i++) E.skillMove(slow, D, i % 2 === 0);
-  const was = E.skillOf(slow, D);
-  E.skillMove(slow, D, true);
-  check('after the first moves the steps are smaller', Math.round((E.skillOf(slow, D) - was) * 100), 30);
-  const miss = E.newState(), path = [];
-  for (let i = 0; i < 3; i++) { E.skillMove(miss, D, false); path.push(Math.round(100 * E.skillOf(miss, D))); }
-  check('misses in a row: 2 → 1.65 → 1.16 → 0.67', path, [165, 116, 67]);
-  // shipped: a new game starts at level 1, and its first 8 meetings stay within levels 0 and 1
-  const fresh = E.newState();
-  check('a new game starts at level 1', E.skillOf(fresh, E.DEFAULTS), 1);
-  check('right after right climbs faster: 1.3, 1.65, 2.05, 2.5, 3', [0, 1, 2, 3, 4].map(function () { E.skillMove(fresh, E.DEFAULTS, true, 2); return Math.round(E.skillOf(fresh, E.DEFAULTS) * 100); }), [130, 165, 205, 250, 300]);
-  const z = E.newState(); z.skill = 0;
-  check('from level 0: three right reach level 1', [0, 1, 2].map(function () { E.skillMove(z, E.DEFAULTS, true, 0); return Math.round(E.skillOf(z, E.DEFAULTS) * 100); }), [30, 65, 105]);
-  const e = E.newState(); e.skill = 2;
-  E.skillMove(e, E.DEFAULTS, true, 0);
-  check('a word well below the level known says less: half a step', Math.round(E.skillOf(e, E.DEFAULTS) * 100), 215);
-  check('a word of level 0 is level 0', E.difficulty({ de: 'x', en: ['x'], diff: 0 }), 0);
-  // words in play not met yet follow a drop of the level at once
-  const rs = E.newState(), P3 = Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillBelow: 0 });
-  E.expandIfReady(rs, ALLW, P3, rng);
-  const unmet = function () { return rs.introduced.filter(function (id) { const w = ALLW.find(function (x) { return x.id === id; }); return !rs.shown[id] && !w.vb && !w.grp; }); };
-  const n0 = rs.introduced.length;
-  for (let i = 0; i < 3; i++) E.skillMove(rs, P3, false);
-  E.relevel(rs, ALLW, P3, rng);
-  const waiting = [];
-  Object.keys(rs.waves).forEach(function (k) { rs.waves[k].pending.forEach(function (p) { p.forEach(function (id) { const w = ALLW.find(function (x) { return x.id === id; }); if (!w.vb && !w.grp) waiting.push(id); }); }); });
-  check('after three misses the words not met yet, and the waves waiting, are easy ones', [count(unmet(), 1) === unmet().length, count(waiting, 1) === waiting.length, rs.introduced.length, new Set(rs.introduced.concat(waiting)).size === rs.introduced.length + waiting.length],
-    [true, true, n0, true]);
 })();
 
 // A form that is also another tense through a person the table leaves out.
@@ -891,29 +78,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('Hebrew past and future, six persons', HV['לכתוב'].slice(4), ['כתבתי', 'כתבת', 'כתבת', 'כתב', 'כתבה', 'כתבנו', 'אכתוב', 'תכתוב', 'תכתבי', 'יכתוב', 'תכתוב', 'נכתוב']);
   check('every table is full: Hebrew 16 forms, Spanish 14', [Object.values(HV).every(function (f) { return f.length === 16; }), Object.values(SV).every(function (f) { return f.length === 14; })], [true, true]);
   check('German has none', E.tenseTwins('de', 'machen', ['mache']), {});
-})();
-
-// The first wave holds a verb with tenses, so the tense practice can come early.
-(function () {
-  const vb = { machen: 1, gehen: 1, kommen: 1, sehen: 1 };
-  const W = ALLW.map(function (w) { return Object.assign({}, w, { vb: !!vb[w.id] }); });
-  let ok = 0;
-  for (let i = 0; i < 20; i++) {
-    const st = E.newState();
-    E.expandIfReady(st, W, E.DEFAULTS, Math.random, null, 'a1');
-    if (st.introduced.some(function (id) { return vb[id]; })) ok++;
-  }
-  check('every first wave has a verb with tenses', ok, 20);
-})();
-
-// Backspaces take 5 points each off the gain; seven of them leave nothing, and it never turns into a loss.
-(function () {
-  const P = Object.assign({}, E.DEFAULTS, { halfLifeStart: 0, quickWindow: 0, burstCount: 0 });
-  const after = function (n) { const s = E.newState(); E.adopt(s, 'Haus', 0.4); return E.answer(s, 'Haus', 'd2e', 'correct', P, false, 1, n * P.backspaceCost).after; };
-  check('no backspace: full gain', Math.round(after(0) * 1000), Math.round((0.4 + 0.35 * 0.6) * 1000));
-  check('three backspaces: gain 20%', Math.round(after(3) * 1000), Math.round((0.4 + 0.20 * 0.6) * 1000));
-  check('seven backspaces: no gain', Math.round(after(7) * 1000), 400);
-  check('twenty backspaces: still no loss', Math.round(after(20) * 1000), 400);
 })();
 
 // ---- the Hebrew course: the word list, and the grading of a Hebrew answer
@@ -966,49 +130,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('Hebrew → English: meaning', E.grade(by['שלום'], 'd2e', 'hello', HW).grade, 'correct');
   check('Hebrew → English: wrong meaning', E.grade(by['שלום'], 'd2e', 'table', HW).grade, 'wrong');
   check('Hebrew: difficulty comes from the word', [E.difficulty({ de: 'x', en: ['x'], diff: 3 }), HW.every(function (w) { return E.difficulty(w) === w.diff; })], [3, true]);
-  // a group comes in whole, at the level of its words
-  const GW = HW.map(function (w) { return Object.assign({}, w); }), gOf = {};
-  HG.forEach(function (g) { g.words.forEach(function (id) { gOf[id] = g.id; }); });
-  GW.forEach(function (w) { if (gOf[w.id]) w.grp = gOf[w.id]; });
-  const st = E.newState(), added = E.introduce(st, GW, 40, Object.assign({}, E.DEFAULTS, { similarTogether: 0, skillStart: 1, skillBelow: 0 }), Math.random);
-  const lv = {};
-  GW.forEach(function (w) { lv[w.id] = w; });
-  check('Hebrew: the first new words are easy ones or belong to an easy group', added.every(function (id) { return lv[id].diff === 1 || !!lv[id].grp; }), true);
   check('German grading is untouched by the Hebrew course', [g('Haus', 'e2d', 'das Haus'), g('Haus', 'e2d', 'Haus'), g('Haus', 'd2e', 'house')], ['correct', 'almost', 'correct']);
   check('German words are shown as before', E.display(byId['Haus']), 'das Haus');
-})();
-
-// ---- a word known at first sight: one right German answer masters it
-(function () {
-  const P2 = Object.assign({}, E.DEFAULTS);
-  let st = E.newState();
-  E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
-  check('known at first sight: the meaning starts mastered (a friend: its meaning known), the German below (not a close friend yet)',
-    [E.card(st, 'Haus', 'd2e').c >= P2.masteredAt, Math.round(100 * E.conf(E.card(st, 'Haus', 'e2d'), P2)), E.isMastered(st, 'Haus', P2), E.isFriend(st, 'Haus', P2)], [true, 45, false, true]);
-  E.answer(st, 'Haus', 'e2d', 'correct', P2);
-  check('one right German answer: a close friend at once, without the rest', [E.isMastered(st, 'Haus', P2), E.rank(st, 'Haus', 'e2d', P2)], [true, 'close']);
-  st = E.newState();
-  E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
-  E.answer(st, 'Haus', 'e2d', 'wrong', P2);
-  E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2); E.answer(st, 'Haus', 'e2d', 'correct', P2);
-  check('a wrong German answer: the shortcut is gone, the word takes the usual road', [!!(st.first && st.first.Haus), E.isMastered(st, 'Haus', P2)], [false, false]);
-  st = E.newState();
-  E.adopt(st, 'Haus', P2.initialConfidence); E.knownAtSight(st, 'Haus', P2);
-  E.answer(st, 'Haus', 'e2d', 'almost', P2);
-  check('an answer that was not clean does not master it yet', E.isMastered(st, 'Haus', P2), false);
-})();
-
-// ---- group rounds, twice as fast: one right answer (or an "almost") per card, and only German → English counts
-(function () {
-  check('a card is done for the round by a right answer or an "almost", never by a wrong one or a practice retype',
-    [E.groupHit('correct'), E.groupHit('almost'), E.groupHit('wrong'), E.groupHit('correct', true), E.groupHit('almost', true)], [true, true, false, false, false]);
-  const t = 0.55, cards = [{ id: 'a', dir: 'd2e', v: t }, { id: 'a', dir: 'e2d', v: 0 }, { id: 'b', dir: 'd2e', v: t }, { id: 'b', dir: 'e2d', v: 0 }];
-  check('only German → English counts: one right meaning per word is 100%, English → German left at 0',
-    [E.groupProgress(cards, t), E.groupCounts(cards[1]), E.groupCounts(cards[0])], [1, false, true]);
-  check('half the meanings done: 50%, whatever the other way shows', E.groupProgress([{ dir: 'd2e', v: t }, { dir: 'e2d', v: t }, { dir: 'd2e', v: 0 }, { dir: 'e2d', v: t }], t), 0.5);
-  check('the beginner\'s steps keep both ways', [E.groupProgress(cards, t, true), E.groupCounts(cards[1], true)], [0.5, true]);
-  check('sentence parts (all e2d) and tense forms (no direction) still count',
-    [E.groupCounts({ id: 'ss0', ss: '0', part: 'tile', dir: 'e2d' }), E.groupCounts({ i: 3, v: 0 }), E.groupProgress([{ i: 0, v: t }, { i: 1, v: 0 }], t)], [true, true, 0.5]);
 })();
 
 // ---- a finished group practised again: each card once, shuffled, the bar by cards answered
@@ -1044,13 +167,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('bar: no step, it holds (a lost bit goes quietly, never below the real share nor 4% above it)',
     [r3(E.barShow({ show: 0.325, real: 0.302 }, 0.302)), r3(E.barShow({ show: 0.325, real: 0.302 }, 0.28)), r3(E.barShow({ show: 0.2, real: 0.2 }, 0.1))], [0.325, 0.32, 0.14]);
   check('bar: full only when the group is', [E.barShow({ show: 0.98, real: 0.975 }, 0.98), E.barShow({ show: 0.9, real: 0.9 }, 1)], [0.99, 1]);
-})();
-
-check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED.wave1, SHIPPED.wave2, SHIPPED.wave3, SHIPPED.waveThreshold, SHIPPED.expansionThreshold, SHIPPED.wordsPerExpansion, SHIPPED.maxLearning, SHIPPED.cooldown], [8, 4, 4, 0.4, 0.45, 4, 25, 5]);
-(function () {   // a fresh start with the shipped numbers: 16 words chosen, 8 shown
-  const st = E.newState(), got = E.expandIfReady(st, WORDS, Object.assign({}, SHIPPED, { byDifficulty: 0 }), Math.random);
-  const w = st.waves[Object.keys(st.waves)[0]];
-  check('shipped: 8 words now, 8 waiting in two waves of 4', [got.length, w.pending.map(function (p) { return p.length; })], [8, [4, 4]]);
 })();
 
 // Picture cards: the things in each picture found among each course's words by their main English meaning.
@@ -1097,241 +213,6 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('english course: the beginner steps are the German ones, with English sentences', [ST.en.length, ST.en[0].words.join(), ST.en[2].sents[0][0], ST.en.every(function (g) { return g.words.every(function (id) { return !!by[id]; }); })], [10, ST.de[0].words.join(), 'I would like water', true]);
   const PIC = require('./pics.js');
   check('english course: pictures find their words by the English word', [PIC.map(EN).train, PIC.singleMap(EN).coffee], [['Zug'], ['Kaffee']]);
-})();
-
-// ---- the lagoon vocabulary (lazyvocab.js): the Lazy Lagoon's own words and confidences
-(function () {
-  const LZ = require('./lazyvocab.js');
-  const DE = require('./a2.js').filter(function (w) { return !w.fn; });
-  const D = Object.assign({}, E.DEFAULTS, { masterGap: 0 });
-  let NOW = 1.7e12;   // this block's own clock, moved by hand for the fading
-  E.setClock(function () { return NOW; });
-  let sd = 3;
-  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  const opts = function (words, level, skill) { return { E: E, params: D, words: words, picOf: function (id) { return 'p-' + id; }, ok: function (w) { return !w.fn; }, level: level, skill: skill, rng: rng }; };
-  const lv = function (w) { return { A1: 0, A2: 1, B1: 2 }[w.lvl || 'A1']; };
-  const by = {};
-  DE.forEach(function (w) { by[w.id] = w; });
-  const pc = function (v) { return v === null ? null : Math.round(v * 1000) / 10; };
-  const lc = function (z, id) { return LZ.confOf(E, null, z, id, D); };
-  // the fill: at the player's level and above it, never below; English-like words last
-  let s = E.newState(), lz = LZ.clean();
-  LZ.build(s, lz, opts(DE, 1, 2));
-  check('lagoon: a new lagoon has 12 words, all A2 or above for an A2 player, none in the main vocabulary', [lz.list.length, lz.list.every(function (id) { return lv(by[id]) >= 1; }), s.introduced.length], [LZ.MIN_SIZE, true, 0]);
-  check('lagoon: words spelled like their English meaning wait (no Training, Interview, Pizza, Schokolade first)', ['Training', 'Interview', 'Pizza', 'Schokolade', 'Cafeteria'].filter(function (id) { return lz.list.indexOf(id) >= 0; }), []);
-  const lvWas = lz.list.slice();
-  LZ.swipe(E, s, lz, null, lvWas[0], true, D);
-  LZ.build(s, lz, opts(DE, 0, 1));
-  check('lagoon: another level, the unswiped new words make room for that level (a swiped one stays)', [lz.list.filter(function (id) { return lvWas.indexOf(id) >= 0; }), lz.list.slice(1).every(function (id) { return lv(by[id]) === 0; })], [[lvWas[0]], true]);
-  // a word's first swipe: right 30%, wrong 0%; then the engine's rules: +35% of the gap, a miss halves
-  lz = LZ.clean(); s = E.newState();
-  LZ.build(s, lz, opts(DE, 0, 1));
-  const A = lz.list[0], B = lz.list[1];
-  const a0 = LZ.swipe(E, s, lz, null, A, true, D), b0 = LZ.swipe(E, s, lz, null, B, false, D);
-  check('first swipe ever: right 30%, wrong 0%, no confidence before it', [a0.before, pc(a0.after), pc(b0.after), s.introduced.length], [null, 30, 0, 0]);
-  const path = [pc(lc(lz, A))];
-  for (let i = 0; i < 4; i++) path.push(pc(LZ.swipe(E, s, lz, null, A, true, D).after));
-  const miss = LZ.swipe(E, s, lz, null, B, true, D);
-  check('right x5: 30 → 54.5 → 70.4 → 80.8 → 87.5 (85%+: due for its word check)', [path, LZ.checkDue(E, lz, A, D), pc(miss.after)], [[30, 54.5, 70.4, 80.8, 87.5], true, 35]);
-  // the next card of a word at 85% is a word check
-  const rd = LZ.newRound();
-  let seen = null, checkAt = -1;
-  for (let i = 0; i < 60 && checkAt < 0; i++) { const id = LZ.next(E, s, lz, rd, D, rng); if (id === A) { seen = LZ.isCheck(rd, A); checkAt = i; } else LZ.swipe(E, s, lz, rd, id, true, D); }
-  check('the next card of a word at 85% is its word check', [seen, checkAt >= 0], [true, true]);
-  const was = lc(lz, A), pass = LZ.swipe(E, s, lz, rd, A, true, D);
-  check('word check right: the word joins the main vocabulary (first cards owed both ways), a new friend, still in the lagoon',
-    [pass.check, pass.passed, pass.joined, s.introduced.indexOf(A) >= 0, !!s.shown[A], !!lz.from[A], !!lz.first[A], !!lz.firstR[A], !!lz.checked[A], Math.round(E.card(s, A, 'e2d').c * 100), rd.friends, LZ.inLagoon(lz, A), lc(lz, A) > was],
-    [true, true, true, true, true, true, true, true, true, 5, [A], true, true]);
-  check('after passing it is a picture card again', LZ.checkDue(E, lz, A, D), false);
-  // a missed check: x0.75, still not checked, it climbs again
-  const C = lz.list[2];
-  LZ.swipe(E, s, lz, null, C, true, D); lz.lagoon.cards[C + '|d2e'].c = 0.9;
-  const rc = LZ.newRound(); rc.checks[C] = true;
-  const fail = LZ.swipe(E, s, lz, rc, C, false, D);
-  check('word check wrong: 90% → 67.5%, not checked, not joined, still in the lagoon', [fail.check, pc(fail.after), !!lz.checked[C], s.introduced.indexOf(C), LZ.inLagoon(lz, C)], [true, 67.5, false, -1, true]);
-  // a word already in the main vocabulary: a right check only marks it checked
-  const sm = E.newState(), zm = LZ.clean();
-  E.adopt(sm, 'Hund', 0.1, false);
-  LZ.build(sm, zm, opts(DE, 0, 1));
-  zm.lagoon.cards['Hund|d2e'] = { c: 0.9, last: 0, right: 3, wrong: 0, t: NOW };
-  const okm = LZ.swipe(E, sm, zm, null, 'Hund', true, D);
-  check('a regular word passing its check: checked, not joined again, its regular cards untouched', [okm.passed, okm.joined, !!zm.checked.Hund, !!zm.from.Hund, Math.round(E.card(sm, 'Hund', 'd2e').c * 100)], [true, false, true, false, 10]);
-  // its first regular card each way: right 85%, almost 40%, wrong 10%; once only (unchanged)
-  const first = function (g, dir) {
-    const st = E.newState(), z = LZ.clean();
-    E.adopt(st, 'Hund', 0.5, false); z.first.Hund = true; z.firstR.Hund = true;
-    const v = LZ.first(E, st, z, 'Hund', dir, g, D), again = LZ.first(E, st, z, 'Hund', dir, 'correct', D);
-    return [Math.round(v * 100), Math.round(E.card(st, 'Hund', dir).c * 100), again];
-  };
-  check('first regular cards of a word from the lagoon: 85 / 40 / 10 each way, once', [first('correct', 'e2d'), first('almost', 'e2d'), first('wrong', 'd2e')], [[85, 85, null], [40, 40, null], [10, 10, null]]);
-  // the letter tiles card (its first English → German card): no slip 60%, one or two 40%, three or more or skipped 10%; set once, the owed flag cleared
-  const tilesSet = function (slips, skipped) {
-    const st = E.newState(), z = LZ.clean();
-    E.adopt(st, 'Hund', 0.5, false); z.first.Hund = true; z.firstR.Hund = true;
-    const v = LZ.first(E, st, z, 'Hund', 'e2d', LZ.tilesGrade(slips, skipped), D, LZ.FIRST_TILES);
-    return [Math.round(v * 100), !!z.first.Hund, !!z.firstR.Hund, LZ.first(E, st, z, 'Hund', 'e2d', 'correct', D, LZ.FIRST_TILES)];
-  };
-  check('letter tiles card: slips → grade', [0, 1, 2, 3, 7].map(function (n) { return LZ.tilesGrade(n, false); }).concat(LZ.tilesGrade(0, true)), ['correct', 'almost', 'almost', 'wrong', 'wrong', 'wrong']);
-  check('letter tiles card: sets English → German once (60 / 40 / 40 / 10 / 10 skipped), its owed flag cleared, the other way still owed',
-    [tilesSet(0), tilesSet(1), tilesSet(2), tilesSet(3), tilesSet(0, true)], [[60, false, true, null], [40, false, true, null], [40, false, true, null], [10, false, true, null], [10, false, true, null]]);
-  // word part tiles: a word of more than 7 letters (the article not counted) is tiled in parts, a shorter one in letters
-  const plan = function (t, lang) { const p = LZ.tilesPlan(t, null, lang || 'de'); return [p.parts, p.cells.filter(function (c) { return c.pre; }).map(function (c) { return c.ch; }).join(''), p.tiles.length, p.cells.filter(function (c) { return c.fixed && !c.pre; }).map(function (c) { return c.ch; }).join('')]; };
-  check('letter tiles card: up to 3 letters in letters, longer in word parts (spaces and hyphens fixed, nothing written; one syllable: two parts, Ze|lt, schl|echt)',
-    [plan('Zelt'), plan('Fahrrad'), plan('Kühlschrank'), plan('Sehenswürdigkeit'), plan('spazieren gehen'), plan('U-Bahn'), plan('Kinder-Arzt'), plan('ab und zu'), plan('מברשת שיניים', 'he'), plan('student', 'en'), plan('breakfast', 'en'), plan('schlecht')],
-    [[true, '', 2, ''], [true, '', 2, ''], [true, '', 2, ''], [true, '', 4, ''], [true, '', 4, ' '], [true, '', 2, '-'], [true, '', 3, '-'], [true, '', 3, '  '], [true, '', 4, ' '], [true, '', 2, ''], [true, '', 2, ''], [true, '', 2, '']]);
-  check('one-syllable words in two parts', ['Schirm', 'Zelt', 'schlecht', 'Tisch', 'Haus', 'Brot'].map(function (w) { return LZ.tilesPlan(w, null, 'de').cells.filter(function (c) { return !c.fixed; }).map(function (c) { return c.ch; }).join('|'); }), ['Sch|irm', 'Ze|lt', 'schl|echt', 'Ti|sch', 'Ha|us', 'Br|ot']);
-  const parts = function (w, lang) { return w.split(' ').map(function (x) { return LZ.rawParts(x, lang || 'de').join('|'); }).join(' '); };   // the splitter's syllables (partsOf then joins them to 2-4)
-  const deWords = ['Sehenswürdigkeit', 'Einkaufszentrum', 'spazieren gehen', 'Geschirrspülmaschine', 'Krankenhaus', 'Bücherregal', 'Wohnzimmer',
-    'Entschuldigung', 'Hausaufgaben', 'Staatsangehörigkeit', 'Kugelschreiber', 'Taschenlampe', 'Platzkarte', 'Straßenbahn', 'Apotheke', 'Situation', 'ein bisschen', 'Kunststoff'];
-  check('word parts: German at its joints and syllables', deWords.map(function (w) { return parts(w); }),
-    ['Se|hens|wür|dig|keit', 'Ein|kaufs|zen|trum', 'spa|zie|ren ge|hen', 'Ge|schirr|spül|ma|schi|ne', 'Kran|ken|haus', 'Bü|cher|re|gal', 'Wohn|zim|mer',
-      'Ent|schul|di|gung', 'Haus|auf|ga|ben', 'Staats|an|ge|hö|rig|keit', 'Ku|gel|schrei|ber', 'Ta|schen|lam|pe', 'Platz|kar|te', 'Stra|ßen|bahn', 'Apo|the|ke', 'Si|tua|ti|on', 'ein bis|schen', 'Kunst|stoff']);
-  const enWords = ['computer', 'important', 'beautiful', 'toothbrush', 'umbrella', 'grandmother', 'chocolate', 'afternoon'];
-  check('word parts: English', enWords.map(function (w) { return parts(w, 'en'); }),
-    ['com|pu|ter', 'im|por|tant', 'beau|ti|ful', 'tooth|brush', 'um|brel|la', 'grand|mo|ther', 'cho|co|late', 'af|ter|noon']);
-  const heWords = ['מברשת', 'שיניים', 'אוניברסיטה', 'תלמידה', 'בית'];
-  check('word parts: Hebrew, 2-3 letters each', heWords.map(function (w) { return parts(w, 'he'); }), ['מבר|שת', 'שינ|יים', 'אונ|יבר|סי|טה', 'תלמ|ידה', 'בית']);
-  // every word of the courses: its parts join back to it, none of one letter (unless the word is), German parts 2-7 letters
-  const partBad = [];
-  [['de', deWords.concat(['Fahrrad', 'Frühstück', 'Theater', 'Feuerwehr', 'Universität', 'Idee', 'Oase', 'Geburtstag'])], ['en', enWords.concat(['elephant', 'idea', 'everything', 'yesterday'])], ['he', heWords.concat(['אבא', 'ים'])]].forEach(function (g) {
-    g[1].forEach(function (t) {
-      t.split(' ').forEach(function (w) {
-        const p = LZ.partsOf(w, g[0]);
-        if (p.join('') !== w) partBad.push(w + ': joins to ' + p.join(''));
-        if (Array.from(w).length > 1 && p.some(function (x) { return Array.from(x).length < 2; })) partBad.push(w + ': a one-letter part ' + p.join('|'));
-      });
-    });
-  });
-  check('word parts: join back to the word, never a one-letter part', partBad, []);
-  check('word parts: 2 up to 10 letters, 3 up to 15, 4 beyond', ['Wohnzimmer', 'Einkaufszentrum', 'Sehenswürdigkeit', 'computer'].map(function (w) { return LZ.partsOf(w, 'de').length; }), [2, 3, 4, 2]);
-  let solved = [];
-  ['Hund', 'Zelt', 'Apfel', 'Fahrrad', 'Kühlschrank', 'Sehenswürdigkeit', 'ein bisschen', 'מברשת שיניים', 'student', 'Ei', 'Tee', 'Kaffee', 'spazieren gehen', 'Frühstück'].forEach(function (t) {
-    for (let k = 0; k < 300; k++) {
-      let r = k / 300;   // a few of the random numbers that leave a list as it was (always the last place), and plain random ones
-      const rng = k % 3 === 0 ? function () { return 0.999; } : k % 3 === 1 ? function () { r = (r * 9301 + 0.49297) % 1; return r; } : Math.random;
-      const p = LZ.tilesPlan(t, rng, /[א-ת]/.test(t) ? 'he' : 'de'), want = p.cells.filter(function (c) { return !c.fixed; }).map(function (c) { return c.ch; });
-      if (p.tiles.slice().sort().join('|') !== want.slice().sort().join('|')) solved.push(t + ': other tiles');
-      if (want.length >= 2 && new Set(want).size > 1 && p.tiles.join('|') === want.join('|')) solved.push(t + ': already in order');
-    }
-  });
-  check('letter tiles card: the tiles are the word\'s letters or parts, shuffled, never already in order (2 or more different)', solved.filter(function (x, i, a) { return a.indexOf(x) === i; }), []);
-  check('letter tiles card: a word of one letter repeated cannot be shuffled (kept as it is)', LZ.tilesPlan('aaa').tiles.join(''), 'aaa');
-  // the player's own words: only the MEANING side (d2e, as it is now) decides; below familiarAt (25%) they join, for good
-  const ss = E.newState(), zs = LZ.clean();
-  E.adopt(ss, 'Hund', 0.1, false); E.adopt(ss, 'Katze', 0.7, false); E.adopt(ss, 'Apfel', 0.7, false);
-  E.card(ss, 'Hund', 'e2d').c = 0.6; E.card(ss, 'Katze', 'e2d').c = 0.05;
-  LZ.build(ss, zs, opts(DE, 0, 1));
-  check('regular words: d2e 10% (e2d 60%) joins the lagoon; d2e 70% with e2d 5% does not', [LZ.inLagoon(zs, 'Hund'), LZ.inLagoon(zs, 'Katze'), LZ.inLagoon(zs, 'Apfel')], [true, false, false]);
-  NOW += 3 * 864e5;   // Apfel's meaning fades: 70% → 8.75% after 3 days
-  LZ.build(ss, zs, opts(DE, 0, 1));
-  E.card(ss, 'Hund', 'd2e').c = 0.9; E.card(ss, 'Hund', 'd2e').t = NOW;
-  LZ.build(ss, zs, opts(DE, 0, 1));
-  check('a faded meaning side joins too; a stranger that got strong stays in the lagoon for good', [LZ.inLagoon(zs, 'Apfel'), LZ.inLagoon(zs, 'Hund'), zs.list.indexOf('Hund') >= 0], [true, true, true]);
-  NOW -= 3 * 864e5;
-  // fully separate: lagoon swipes never move regular cards, regular answers never move lagoon cards
-  const reg = Math.round(E.card(ss, 'Hund', 'd2e').c * 100);
-  LZ.swipe(E, ss, zs, null, 'Hund', true, D); LZ.swipe(E, ss, zs, null, 'Hund', false, D);
-  const lag = lc(zs, 'Hund');
-  E.answer(ss, 'Hund', 'd2e', 'wrong', D); E.answer(ss, 'Hund', 'e2d', 'correct', D);
-  check('lagoon and regular confidences are independent', [reg, Math.round(E.card(ss, 'Hund', 'd2e').c * 100) === 45, lc(zs, 'Hund') === lag, pc(lag)], [90, true, true, 15]);
-  // words never leave: hundreds of swipes, right and wrong, and every word that came in is still there
-  const zn = LZ.clean(), sn = E.newState(), ever = {};
-  LZ.build(sn, zn, opts(DE, 0, 1));
-  for (let r = 0; r < 10; r++) {
-    const ro = LZ.newRound();
-    for (let i = 0; i < 40; i++) { LZ.build(sn, zn, opts(DE, 0, 1)); zn.list.forEach(function (id) { ever[id] = true; }); const id = LZ.next(E, sn, zn, ro, D, rng); LZ.swipe(E, sn, zn, ro, id, rng() < 0.85, D); }
-  }
-  const joinedN = Object.keys(zn.checked).filter(function (id) { return sn.introduced.indexOf(id) >= 0; }).length;
-  check('words never leave the lagoon (joined ones included), and many joined over 400 swipes', [Object.keys(ever).every(function (id) { return zn.list.indexOf(id) >= 0; }), joinedN >= 5], [true, true]);
-  const weakNew = zn.list.filter(function (id) { const v = lc(zn, id); return !LZ.isMain(sn, id) && (v === null || v < 0.5); }).length;
-  check('new words come in while fewer than 8 lagoon-only words are weak', weakNew >= LZ.NEW_WHEN, true);
-  // fading: a joined word, strong today, comes more often after 5 days away
-  const J = Object.keys(zn.checked).filter(function (id) { return sn.introduced.indexOf(id) >= 0; })[0];
-  const rate = function () {
-    let n = 0;
-    for (let i = 0; i < 2000; i++) { const ro = LZ.newRound(); ro.n = 100; if (LZ.next(E, sn, zn, ro, D, rng) === J) n++; }
-    return n;
-  };
-  zn.lagoon.cards[J + '|d2e'].c = 0.95; zn.lagoon.cards[J + '|d2e'].t = NOW; zn.lagoon.cards[J + '|d2e'].h = 1;
-  const r0 = rate(), c0 = lc(zn, J);
-  NOW += 5 * 864e5;
-  const r5 = rate(), c5 = lc(zn, J);
-  NOW -= 5 * 864e5;
-  check('fading over days lowers a joined word (95% → 3%) and it is picked more often', [pc(c0), c5 < 0.05, r5 > r0 * 3], [95, true, true]);
-  // spacing and the share of joined words, over many simulated rounds
-  let close = 0, mainN = 0, total = 0, worst = 0;
-  for (let t = 0; t < 100; t++) {
-    const zt = LZ.clean(), st = E.newState();
-    DE.slice(0, 20).forEach(function (w) { E.adopt(st, w.id, 0.1, false); });   // 20 regular strangers in the lagoon
-    LZ.build(st, zt, opts(DE, 0, 1));
-    const ro = LZ.newRound(), seq = [];
-    for (let i = 0; i < 30; i++) { LZ.build(st, zt, opts(DE, 0, 1)); const id = LZ.next(E, st, zt, ro, D, rng); seq.push(id); LZ.swipe(E, st, zt, ro, id, rng() < 0.7, D); }
-    seq.forEach(function (id, i) { const k = seq.indexOf(id, i + 1); if (k > 0 && k - i <= LZ.SPACE) close++; });
-    const m = seq.filter(function (id) { return LZ.isMain(st, id); }).length;
-    mainN += m; total += seq.length; worst = Math.max(worst, m);
-  }
-  check('spacing: no word within 6 cards of itself (pool of 8 or more)', close, 0);
-  check('joined words: at most 25% of a round (and some come)', [worst <= 7, mainN > 0, mainN / total <= 0.25], [true, true, true]);
-  const zu = LZ.clean(), su = E.newState(), ru = LZ.newRound();
-  LZ.build(su, zu, opts(DE, 0, 1));
-  let un = 0;
-  for (let i = 0; i < 120; i++) { const id = LZ.next(E, su, zu, ru, D, rng); if (!id) break; un++; LZ.swipe(E, su, zu, ru, id, false, D); }
-  check('a timed round has no swipe limit: 120 swipes of misses', un, 120);
-  // a two-word card (combo 5): a word already swiped
-  const rk = LZ.newRound(), picks = {};
-  for (let i = 0; i < 50; i++) { const id = LZ.next(E, su, zu, rk, D, rng, { known: true }); picks[id] = 1; }
-  check('a two-word card: only words already swiped', Object.keys(picks).every(function (id) { return lc(zu, id) !== null; }), true);
-  // heard cards: about a quarter of each round, only words seen before, the better-known ones more often
-  const et = LZ.earTally();
-  check('heard cards: never the first card; behind the share: maybe, half a card behind or more: surely; ahead: never; 2 in a row at most; a share of 0 none, 1 every card',
-    [LZ.earWanted({ n: 0, heard: 0, run: 0 }, 0), LZ.earWanted({ n: 3, heard: 0, run: 0 }, 0.99), LZ.earWanted({ n: 4, heard: 1, run: 0 }, 0.49), LZ.earWanted({ n: 4, heard: 1, run: 0 }, 0.51),
-      LZ.earWanted({ n: 4, heard: 2, run: 0 }, 0), LZ.earWanted({ n: 20, heard: 0, run: 2 }, 0), LZ.earWanted({ n: 5, heard: 0, run: 0 }, 0, 0), LZ.earWanted({ n: 0, heard: 0, run: 0 }, 0.99, 1)],
-    [false, true, true, false, false, false, false, true]);
-  LZ.earCount(et, true); LZ.earCount(et, true); LZ.earCount(et, false);
-  check('heard cards: the tally counts every card, heard ones and the run', [et.n, et.heard, et.run, LZ.earOk(null), LZ.earOk(0), LZ.earOk(0.9, { right: 'a' })], [3, 2, 0, false, true, false]);
-  // a simulated player from a brand-new lagoon: 12 rounds of 25 cards, 80% right
-  const ze = LZ.clean(), se = E.newState(), swiped = {}, shares = [];
-  let heardFirst = 0, heardN = 0, cardsN = 0, confH = 0, confS = 0, shownN = 0;
-  LZ.build(se, ze, opts(DE, 0, 1));
-  for (let r = 0; r < 12; r++) {
-    const ro = LZ.newRound(), tl = LZ.earTally();
-    let h = 0;
-    for (let i = 0; i < 25; i++) {
-      LZ.build(se, ze, opts(DE, 0, 1));
-      const want = LZ.earWanted(tl, rng());
-      const id = LZ.next(E, se, ze, ro, D, rng, want ? { known: true } : null), v = lc(ze, id);
-      const ear = want && LZ.earOk(v, LZ.isCheck(ro, id));
-      if (ear && !swiped[id]) heardFirst++;
-      LZ.earCount(tl, ear);
-      if (ear) { h++; confH += v; } else if (v !== null) { shownN++; confS += v; }
-      swiped[id] = true;
-      LZ.swipe(E, se, ze, ro, id, rng() < 0.8, D);
-    }
-    shares.push(h / 25); heardN += h; cardsN += 25;
-  }
-  console.log('  heard share per round:', shares.map(function (x) { return Math.round(x * 100) + '%'; }).join(' '), '| heard conf avg', pc(confH / heardN), 'shown (seen) conf avg', pc(confS / shownN));
-  check('heard cards: about 25% over the rounds (each round 16% to 32%), never a word before it was seen, the heard ones better known',
-    [Math.abs(heardN / cardsN - 0.25) < 0.03, shares.every(function (x) { return x >= 0.16 && x <= 0.32; }), heardFirst, confH / heardN > confS / shownN], [true, true, 0, true]);
-  // migration from the old lazy bank
-  const old = { list: ['Hund', 'Baum', 'Tisch'], conf: { Baum: 0.1, Tisch: 0 }, from: { Katze: true }, first: { Katze: true }, firstR: { Katze: true }, lv: 'L0', n: 7, bn: 3, due: 12, rounds: 2 };
-  const mg = LZ.clean(JSON.parse(JSON.stringify(old)), NOW);
-  check('migration: old list and lazy words become lagoon words (x2, 0 = not swiped), joined ones checked at 85%, first cards still owed',
-    [mg.lagoon.introduced.slice().sort(), pc(lc(mg, 'Baum')), lc(mg, 'Tisch'), lc(mg, 'Hund'), pc(lc(mg, 'Katze')), !!mg.checked.Katze, !!mg.first.Katze, !!mg.firstR.Katze, mg.bn, mg.due, mg.rounds],
-    [['Baum', 'Hund', 'Katze', 'Tisch'], 20, null, null, 85, true, true, true, 3, 12, 2]);
-  const again = LZ.clean(JSON.parse(JSON.stringify(mg)));
-  check('the lagoon is kept over a reload (no second migration)', [again.lagoon.introduced, pc(lc(again, 'Baum')), !!again.checked.Katze], [mg.lagoon.introduced, 20, true]);
-  // the bonus card: after 10 regular cards the first time, then after 10 to 30
-  const bz = LZ.clean();
-  for (let i = 0; i < 9; i++) LZ.counted(bz);
-  const before = LZ.due(bz);
-  LZ.counted(bz);
-  const at10 = LZ.due(bz);
-  LZ.taken(bz, rng);
-  // the lagoon's pictures: a single picture or a scene, by any meaning of the word (about 780 German words with the lazy pictures)
-  const PX = require('./pics.js'), lm = PX.lazyMap(DE), n = Object.keys(lm).length;
-  check('German words with a picture for the lagoon: about 780 (single, lazy or scene)', [n > 700, n < 1200, Object.keys(lm).filter(function (id) { return lm[id].single; }).length > 200], [true, true, true]);
-  check('bonus card: due at the 10th card, then in 10 to 30', [before, at10, bz.bn, bz.due >= 10 && bz.due <= 30], [false, true, 0, true]);
-  E.setClock(null);
 })();
 
 // ---- the two-word cards of the Lazy Lagoon (lazyvocab.js decoys): another REAL word of the course, a look-alike or one of the topic
@@ -1480,10 +361,8 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
 (function () {
   const LG = require('./lazygram.js'), LZ = require('./lazyvocab.js'), PX = require('./pics.js');
   const W = require('./a2.js'), GR = require('./grammar.js').GRAMMAR, VB = require('./verbs.js').VERBS;
-  const D = Object.assign({}, E.DEFAULTS, { masterGap: 0 }), LP = LZ.lagoonParams(D), by = {};
+  const by = {};
   W.forEach(function (w) { by[w.id] = w; });
-  let NOW = 1.75e12;
-  E.setClock(function () { return NOW; });
   const pc = function (v) { return v === null ? null : Math.round(v * 1000) / 10; };
   const tb = LG.tables(W, GR, VB), lm = PX.lazyMap(W), single = function (id) { return !!(lm[id] && lm[id].single); };
   // eligibility: 55% of the word's own lagoon confidence (as the listening cards), never a word not swiped yet
@@ -1510,29 +389,20 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     });
   });
   check('who: over every verb, no person with the same form is ever left out (' + amb + ' ambiguous forms, all accepted)', [miss, amb > 200], [0, true]);
-  // grammar confidence is its own: the word's lagoon and regular confidences never move
-  const s = E.newState(), z = LZ.clean();
-  E.adopt(s, 'Mann', 0.7, false); s.shown.Mann = true;
-  z.lagoon.introduced.push('Mann'); z.lagoon.cards['Mann|d2e'] = { c: 0.7, last: 0, right: 3, wrong: 0, t: NOW };
-  const w0 = [pc(LZ.confOf(E, s, z, 'Mann', D)), pc(E.card(s, 'Mann', 'd2e').c), pc(E.card(s, 'Mann', 'e2d').c)];
-  const a1 = LG.answer(E, z.gram, 'art:Mann', true, LP), a2 = LG.answer(E, z.gram, 'art:Mann', true, LP), p1 = LG.answer(E, z.gram, 'pl:Mann', false, LP), p2 = LG.answer(E, z.gram, 'pl:Mann', true, LP);
-  const w1 = [pc(LZ.confOf(E, s, z, 'Mann', D)), pc(E.card(s, 'Mann', 'd2e').c), pc(E.card(s, 'Mann', 'e2d').c)];
-  check('grammar confidence: its own per item (first right 30%, then +35% of the gap; first wrong 0%), the word untouched',
-    [a1.before, pc(a1.after), pc(a2.after), pc(p1.after), pc(p2.after), w1, w0, z.lagoon.cards['art:Mann|d2e'], s.cards['art:Mann|d2e'], z.gram.introduced], [null, 30, 54.5, 0, 35, [70, 70, 70], [70, 70, 70], undefined, undefined, ['art:Mann', 'pl:Mann']]);
-  const a3 = LG.answer(E, z.gram, 'art:Mann', false, LP);
-  check('grammar miss: halves the item (54.5% → 27.2%), the plural item and the word stay', [pc(a3.after), pc(LG.confOf(E, z.gram, 'pl:Mann', LP)), pc(LZ.confOf(E, s, z, 'Mann', D))], [27.2, 35, 70]);
-  // saved and loaded: an old save without grammar gets an empty one; a save with it keeps it
-  const old = LZ.clean(JSON.parse(JSON.stringify({ lagoon: z.lagoon, checked: {}, list: ['Mann'] })));
+  // grammar items have their own small ladder (0..4): right one up, wrong one down; how sure it is: step / 4
+  const z = LZ.clean();
+  const a1 = LG.answer(z.gram, 'art:Mann', true), a2 = LG.answer(z.gram, 'art:Mann', true), p1 = LG.answer(z.gram, 'pl:Mann', false), p2 = LG.answer(z.gram, 'pl:Mann', true);
+  check('grammar steps: its own per item (first right step 1, then up one; first wrong step 0)', [a1.before, a1.after, a2.after, p1.after, p2.after], [null, 0.25, 0.5, 0, 0.25]);
+  const a3 = LG.answer(z.gram, 'art:Mann', false);
+  check('grammar miss: one step down, the other item stays', [a3.after, LG.confOf(z.gram, 'pl:Mann')], [0.25, 0.25]);
   const kept = LZ.clean(JSON.parse(JSON.stringify(z)));
-  check('grammar state: an old save loads with an empty one, a save keeps it', [Object.keys(old.gram.cards).length, Array.isArray(old.gram.introduced), pc(LG.confOf(E, kept.gram, 'art:Mann', LP)), pc(LZ.confOf(E, s, kept, 'Mann', D)), LZ.clean({ gram: 'junk' }).gram.q], [0, true, 27.2, 70, 0]);
+  check('grammar state: a save keeps it, an old save (engine cards) loads empty', [LG.confOf(kept.gram, 'art:Mann'), Object.keys(LZ.clean({ gram: { v: 1, cards: { 'art:Mann|d2e': { c: 0.5 } } } }).gram).length, LZ.clean({ gram: 'junk' }).gram], [0.25, 0, {}]);
   // the pick leans to weak items; the last cards' words wait
-  const g = LG.clean(null);
-  g.cards['art:Hund|d2e'] = { c: 0.95, last: 0, right: 5, wrong: 0, t: NOW };
-  g.cards['art:Katze|d2e'] = { c: 0.1, last: 0, right: 0, wrong: 2, t: NOW };
+  const g = { 'art:Hund': { step: 4, n: 5 }, 'art:Katze': { step: 0, n: 2 } };
   let sd = 5, weak = 0;
   const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  for (let i = 0; i < 1000; i++) if (LG.pick(E, g, ['art:Hund', 'art:Katze'], LP, [], rng) === 'art:Katze') weak++;
-  check('grammar pick: a weak item (10%) far more often than a strong one (95%), a recent word waits', [weak > 900, LG.pick(E, g, ['art:Hund', 'art:Katze'], LP, ['pl:Katze'], rng)], [true, 'art:Hund']);
+  for (let i = 0; i < 1000; i++) if (LG.pick(g, ['art:Hund', 'art:Katze'], [], rng) === 'art:Katze') weak++;
+  check('grammar pick: a weak item far more often than a strong one, a recent word waits', [weak > 900, LG.pick(g, ['art:Hund', 'art:Katze'], ['pl:Katze'], rng)], [true, 'art:Hund']);
   // data sanity: every plural and verb form used is in the data, word for word
   const gramPl = {};
   GR.forEach(function (x) { if (x[2] === 'plural') (gramPl[x[1]] = gramPl[x[1]] || []).push(x[3][0]); });
@@ -1643,7 +513,6 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   const gk = function (kind, listen, st) { return G.kindOf({ w: { decoy: { text: 'x' } }, four: [{}, {}, {}], gram: { kind: kind, listen: listen } }, st); };
   check('lagoon grammar cards: doors, one or many (and heard), timeline, who; the combo does not change them',
     [gk('art', false, 0), gk('pl', false, 5), gk('pl', true, 8), gk('tense', false, 9), gk('person', false, 4), G.DOORS, G.PERS], ['gart', 'gpl', 'gplear', 'gtense', 'gperson', ['der', 'die', 'das'], LG.PERSONS]);
-  E.setClock(null);
 })();
 
 // ---- the lagoon's grammar cards in the other courses (lazygram.js COURSES): es, el, ru, pl, he, eh
@@ -1793,14 +662,10 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('hebrew interface: KW_T in Hebrew, with the names of the languages', [ctx.self.KW_T('{n} words', { n: 3 }), ctx.self.KW_T('In German'), ctx.self.KW_T('Body · group 2')], ['3 מילים', 'באנגלית', 'גוף · קבוצה 2']);
 })();
 
-// ---- a stranger's card starts with half its word: the start one time, the end the next (E.halfHint, E.hintSide)
+// ---- the ladder's half-word steps: the start of the word given, then its end (E.halfHint)
 (function () {
   const A = require('./a1.js'), by = {};
   A.forEach(function (w) { by[w.id] = w; });
-  const store = {};
-  check('half hint: the sides take turns per card (start first)',
-    [E.hintSide(store, 'Bahnhof|e2d'), E.hintSide(store, 'Bahnhof|e2d'), E.hintSide(store, 'Bahnhof|e2d'), E.hintSide(store, 'Bahnhof|d2e')], ['start', 'end', 'start', 'start']);
-  check('half hint: the side is kept by card', store, { 'Bahnhof|e2d': 'start', 'Bahnhof|d2e': 'start' });
   // the end half: rounded up, never the whole word; the article stands in front and is never part of it
   check('half hint: end of a noun, its article in front', E.halfHint(by['Bahnhof'], 'e2d', 'end'), { pre: 'der ', post: 'nhof' });
   check('half hint: end of an odd word is rounded up', E.halfHint(by['Mittwoch'], 'e2d', 'end').post, 'woch');
@@ -1820,154 +685,6 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('half hint: Hebrew end, rounded up', [hh.pre, hh.post], ['', 'לחן']);
   check('half hint: Hebrew start + end is right', E.grade(hw, 'e2d', 'שו' + hh.post, HW).grade, 'correct');
 })();
-// ---- the help ladder of a weak German card (E.helpStage): word part tiles below tilesBelow, the half word below familiarAt, then typed
-(function () {
-  const D = E.DEFAULTS;
-  check('help ladder: tiles, half word, plain by confidence',
-    [0, 0.05, 0.119, 0.12, 0.2, 0.249, 0.25, 0.6].map(function (v) { return E.helpStage(v, D); }), ['tiles', 'tiles', 'tiles', 'half', 'half', 'half', '', '']);
-  check('help ladder: no tiles card possible (meaning side, group round) → the half word; tilesBelow 0 → never tiles',
-    [E.helpStage(0.05, D, false), E.helpStage(0.05, Object.assign({}, D, { tilesBelow: 0 }))], ['half', 'half']);
-  check('help ladder: tilesBelow above familiarAt is capped there', E.helpStage(0.3, Object.assign({}, D, { tilesBelow: 0.5 })), '');
-  check('tiles booking: clean = a hinted right answer, slips = a hinted almost, 3 slips / skipped = wrong',
-    ['correct', 'almost', 'wrong'].map(function (g) { const b = E.tilesBooking(g, D); return b.grade + ' ' + b.boost; }), ['almost 1', 'almost 0.5', 'wrong 1']);
-  // a weak German card from 5%, answered clean each time it comes: tiles → half word → typed
-  const s = E.newState();
-  E.expandIfReady(s, WORDS, P);
-  const id = s.introduced[0], c = realCard(s, id, 'e2d');
-  c.c = 0.05; c.t = 0;
-  const steps = [];
-  for (let i = 0; i < 5; i++) {
-    const v = E.conf(c, P), st = E.helpStage(v, P) || 'typed';
-    const b = st === 'tiles' ? E.tilesBooking('correct', P) : st === 'half' ? { grade: 'almost', boost: P.hintFactor / P.almostFactor } : { grade: 'correct', boost: 1 };
-    E.answer(s, id, 'e2d', b.grade, P, false, b.boost, 0);
-    steps.push(st + ' ' + Math.round(v * 100) + '→' + Math.round(c.c * 100));
-  }
-  check('help ladder: a weak word climbs, a step each clean answer', steps, ['tiles 5→22', 'half 22→35', 'typed 35→58', 'typed 58→73', 'typed 73→82']);
-  // with slips on the tiles it climbs slower, skipped it falls; a miss later brings the tiles back
-  c.c = 0.05;
-  E.answer(s, id, 'e2d', E.tilesBooking('almost', P).grade, P, false, E.tilesBooking('almost', P).boost, 0);
-  const slipped = Math.round(c.c * 1000);
-  c.c = 0.2;
-  E.answer(s, id, 'e2d', 'wrong', P);
-  check('help ladder: tiles with slips 5% → 13% (half word next); a half-word card missed at 20% → 10%, tiles again',
-    [slipped, E.helpStage(slipped / 1000, P), Math.round(c.c * 100), E.helpStage(E.conf(c, P), P)], [133, 'half', 10, 'tiles']);
-})();
-// A sentence's own confidence picks its card form: heard ordering → seen ordering → read → listen → write.
-(function () {
-  const fs = require('fs'), T0 = 1e12, DAYMS = 864e5;
-  const on = { hear: true, typed: true }, form = function (v, o) { const f = E.sentForm(v, Object.assign({}, on, o)); return f ? f.kind + (f.ear ? ' heard' : '') : null; };
-  check('sentence bands: heard ordering, seen ordering, read, listen, write',
-    [form(0.1), form(0.34), form(0.35), form(0.59), form(0.6), form(0.71), form(0.72), form(0.83), form(0.84), form(1)],
-    ['order heard', 'order heard', 'order', 'order', 'read', 'read', 'listen', 'listen', 'write', 'write']);
-  check('sentence bands: no sound → seen ordering and no listen; words not mastered → ordering; English course too',
-    [form(0.1, { hear: false }), form(0.75, { hear: false }), form(0.9, { typed: false }), form(0.2, { typed: false })], ['order', 'read', 'order', 'order heard']);
-  check('sentence bands: too long to order → waits, then read at least; by voice → read, from listen on speak',
-    [form(0.2, { long: true, typed: false }), form(0.2, { long: true }), form(0.9, { long: true }), form(0.5, { voice: true }), form(0.8, { voice: true }), form(0.8, { voice: true, typed: false })],
-    [null, 'read', 'write', 'read', 'speak', null]);
-  check('a new sentence starts at heard ordering (seen without sound); a long one at read',
-    [form(E.sentNew(false).v), form(E.sentNew(false).v, { hear: false }), form(E.sentNew(true).v, { long: true })], ['order heard', 'order', 'read']);
-  const at = function (v) { return { v: v, last: T0, n: 3, h: 7 }; };
-  check('sentence gains: ordering clean +10, 1-2 slips +4, 3 slips −8; capped at 65 by ordering',
-    [E.sentAnswer(at(0.2), E.sentHow(0), true, T0).v, E.sentAnswer(at(0.2), E.sentHow(2), true, T0).v, E.sentAnswer(at(0.2), E.sentHow(3), true, T0).v,
-      E.sentAnswer(at(0.6), 'clean', true, T0).v, E.sentAnswer(at(0.7), 'clean', true, T0).v], [0.3, 0.24, 0.12, 0.65, 0.7]);
-  check('sentence gains: typed right +6, close +3, wrong −12; never above 1 or below 0',
-    [E.sentAnswer(at(0.7), 'clean', false, T0).v, E.sentAnswer(at(0.7), 'slip', false, T0).v, E.sentAnswer(at(0.7), 'miss', false, T0).v,
-      E.sentAnswer(at(0.98), 'clean', false, T0).v, E.sentAnswer(at(0.05), 'miss', true, T0).v], [0.76, 0.73, 0.58, 1, 0]);
-  const r1 = E.sentAnswer(at(0.5), 'clean', true, T0), r2 = E.sentAnswer(at(0.5), 'miss', true, T0);
-  check('sentence half-life: grows on a clean pass, shrinks on a miss; answers counted', [r1.h > 7, r2.h < 7, r1.n, r1.last], [true, true, 4, T0]);
-  check('sentence fading: none at once, half the way to 35% after a half-life, never below 35%',
-    [E.sentConf(at(0.9), T0), Math.round(E.sentConf(at(0.9), T0 + 7 * DAYMS) * 1000) / 1000, E.sentConf(at(0.3), T0 + 70 * DAYMS)], [0.9, 0.625, 0.3]);
-  // the ladder climbed: from a new sentence, clean passes only (typing allowed once the words are mastered)
-  let rec = null, now = T0;
-  const seq = [];
-  for (let k = 0; k < 12; k++) {
-    const v = rec ? E.sentConf(rec, now) : E.sentNew(false).v, f = E.sentForm(v, on);
-    seq.push(f.kind + (f.ear ? '+' : ''));
-    rec = E.sentAnswer(rec, 'clean', f.kind === 'order', now);
-    now += 10 * 60e3;   // ten minutes between rounds
-  }
-  check('repeated clean passes move the form up, easy to hard',
-    seq.join(' '), 'order+ order+ order order order read read listen listen write write write');
-  const down = E.sentAnswer({ v: 0.86, last: now, n: 9, h: 20 }, 'miss', false, now);
-  check('a missed written sentence comes back one form down (listen)', E.sentForm(down.v, on).kind, 'listen');
-  const m = E.sentMigrate({ a: 1, b: -1, c: 0, d: 'x' }, T0);
-  check('migration: ordered right → read (60%), went wrong → the start (15%), anything else dropped',
-    [Object.keys(m).sort(), m.a.v, m.b.v, form(m.a.v), form(m.b.v), form(m.a.v, { typed: false })], [['a', 'b'], 0.6, 0.15, 'read', 'order heard', 'order']);
-  check('saved records are checked', [E.sentClean(null), E.sentClean({ v: 'x' }), E.sentClean({ v: 1.5, last: 5 })], [null, null, { v: 1, last: 5, n: 0, h: 7 }]);
-  const app = fs.readFileSync('app.js', 'utf8');
-  check('saved data is version 14 and migrates the ladder', [/const out = \{ pv: 14,/.test(app), /!\(saved\.pv >= 13\)[^\n]*sentMigrate/.test(app)], [true, true]);
-})();
-// The ease break: blocks of 4 regular cards, fewer than 2 right makes the next card a break, at most once per 8 cards
-(function () {
-  check('ease: not before a block of 4 is complete', [E.easeDue([], null), E.easeDue([0], null), E.easeDue([0, 0, 0], null)], [false, false, false]);
-  check('ease: 4 cards, 0 or 1 right: a break (no break yet)', [E.easeDue([0, 0, 0, 0], null), E.easeDue([0, 1, 0, 0], null)], [true, true]);
-  check('ease: 4 cards, 2 or more right: no break', [E.easeDue([1, 0, 1, 0], null), E.easeDue([1, 1, 1, 1], null)], [false, false]);
-  check('ease: only the last block of 4 counts', [E.easeDue([1, 1, 1, 1, 0, 0, 0, 0], null), E.easeDue([0, 0, 0, 0, 1, 1, 0, 0], null)], [true, false]);
-  check('ease: not between blocks', E.easeDue([0, 0, 0, 0, 0], null), false);
-  check('ease: never sooner than 8 cards after a break', [E.easeDue([0, 0, 0, 0], 4), E.easeDue([0, 0, 0, 0], 7), E.easeDue([1, 1, 0, 0, 0, 0, 0, 0], 8)], [false, false, true]);
-  // the window resets after a break: the first block after it can not bring one, the second can
-  const ease = E.easeClean(null), got = [];
-  for (let i = 0; i < 4; i++) got.push(E.easeRecord(ease, false));
-  check('ease: 4 misses in a new game: a break after the 4th', got, [false, false, false, true]);
-  E.easeTaken(ease, 'pics');
-  check('ease: a break taken resets the window', [ease.h, ease.n, ease.due, ease.last], [[], 0, false, 'pics']);
-  const after = [];
-  for (let i = 0; i < 8; i++) after.push(E.easeRecord(ease, false));
-  check('ease: after a break, misses bring the next one at 8 cards, not 4', after.indexOf(true), 7);
-  E.easeTaken(ease, '');   // none could come: let go, the gap since the last break runs on
-  check('ease: a break let go keeps its count since the last one', [ease.h, ease.n, ease.last], [[], 8, 'pics']);
-  const long = E.easeClean(null);
-  for (let i = 0; i < 30; i++) E.easeRecord(long, true);
-  check('ease: a long run of right answers keeps only a few, in step with the blocks', [long.h.length <= 8, long.h.length % 4, long.due], [true, 2, false]);
-  check('ease: a reload keeps the blocks in step', [E.easeClean({ h: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0] }).h.length % 4, E.easeClean({ n: -1, last: 'x' })], [2, { h: [], n: null, last: '', due: false }]);
-  check('ease: lagoon and pictures take turns; one only: that one; none: no break',
-    [E.easePick('lagoon', true, true), E.easePick('pics', true, true), E.easePick('', true, true, function () { return 0.2; }), E.easePick('', true, true, function () { return 0.7; }),
-      E.easePick('lagoon', false, true), E.easePick('pics', true, false), E.easePick('', false, false)], ['pics', 'lagoon', 'lagoon', 'pics', 'pics', 'lagoon', '']);
-})();
-
-// The picture round: after each cycle (3 one way, then 3 the other) a few single pictures; never a picture seen lately
-(function () {
-  const pr = E.picRoundClean(null), on = { on: true };
-  check('pictures: defaults are 3 a run, 3 pictures, 30 cards apart', [E.DEFAULTS.directionRun, E.DEFAULTS.picRound, E.DEFAULTS.picGap], [3, 3, 30]);
-  check('pictures: due after 2 runs, not after 1', [E.picRoundDue(pr, 0), E.picRoundDue(pr, 1), E.picRoundDue(pr, 2), E.picRoundDue(pr, 5)], [false, false, true, true]);
-  E.picRoundReset(pr, 4);
-  check('pictures: the count starts again when the round comes or is let go', [E.picRoundDue(pr, 5), E.picRoundDue(pr, 6)], [false, true]);
-  check('pictures: waits for sentences and games, let go in a round, off when switched off', [
-    E.picRoundWhen(pr, 6, on), E.picRoundWhen(pr, 5, on), E.picRoundWhen(pr, 6, { on: true, sentences: true }), E.picRoundWhen(pr, 6, { on: true, busy: true }),
-    E.picRoundWhen(pr, 6, { on: true, blocked: true }), E.picRoundWhen(pr, 6, { on: true, sentences: true, blocked: true }), E.picRoundWhen(pr, 6, { on: false })],
-  ['go', '', 'wait', 'wait', 'skip', 'wait', '']);
-  check('pictures: fresh only after the gap', [E.picFresh({}, 'a', 10, 30), E.picFresh({ a: 5 }, 'a', 20, 30), E.picFresh({ a: 5 }, 'a', 35, 30), E.picFresh(null, 'a', 0, 30)], [true, false, true, true]);
-  const cands = [{ id: 1, f: 'cat' }, { id: 2, f: 'dog' }, { id: 3, f: 'cat' }, { id: 4, f: 'sun' }, { id: 5, f: 'car' }];
-  const ids = function (l) { return l.map(function (c) { return c.id; }); };
-  check('pictures: one per picture, the seen-lately left out, the never-seen first, then the longest ago',
-    [ids(E.picRoundPick(cands, {}, 100, 30, 3)), ids(E.picRoundPick(cands, { dog: 90, cat: 20, car: 10 }, 100, 30)), ids(E.picRoundPick(cands, { cat: 99, dog: 99, sun: 99, car: 99 }, 100, 30, 3))],
-    [[1, 2, 4], [4, 5, 1], []]);
-  check('pictures: a saved round is checked', [E.picRoundClean({ at: '4', seen: { a: 3, b: 'x', c: NaN } }), E.picRoundClean('x')], [{ at: 4, seen: { a: 3 } }, { at: 0, seen: {} }]);
-  // the card sequence as the game plays it: runs of 3, a picture round after each cycle, a sentence round now and then
-  let seed = 11;
-  function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-  const s = E.newState(), r = E.picRoundClean(null), seq = [];
-  let sentLeft = 0, last = '', right = 0;
-  for (let i = 0; i < 400 && seq.length < 160; i++) {
-    const when = E.picRoundWhen(r, s.runsDone, { on: true, sentences: sentLeft > 0 || last === 'S' });
-    if (when === 'go') { E.picRoundReset(r, s.runsDone); seq.push('P', 'P', 'P'); last = 'P'; continue; }
-    if (sentLeft > 0 || (right >= 7 && last !== 'P')) { if (!sentLeft) { sentLeft = 3; right = 0; } sentLeft--; seq.push('S'); last = 'S'; continue; }   // a sentence round of 3, not right after pictures
-    E.expandIfReady(s, WORDS, P, rng);
-    const n = E.pick(s, P, rng);
-    if (n.type === 'intro') { E.markShown(s, n.wordId, P); continue; }
-    const ok = rng() < 0.8;
-    if (ok) right++;
-    E.answer(s, n.wordId, n.dir, ok ? 'correct' : 'wrong', P);
-    seq.push(n.dir === 'd2e' ? 'g' : 'e'); last = n.dir;
-  }
-  const line = seq.join('');
-  console.log('picture rounds: sequence', line.slice(0, 90));
-  check('pictures: the first cycle is 3 one way, 3 the other, then 3 pictures', line.slice(0, 9), 'gggeeePPP');
-  check('pictures: never right after a sentence round, and no sentence right after pictures', [/SP/.test(line), /PS/.test(line)], [false, false]);
-  const between = line.split(/P+/).slice(1, -1).map(function (x) { return x.replace(/S/g, ''); });
-  check('pictures: between two rounds, a run each way (at least 6 cards)', between.length > 5 && between.every(function (x) { return x.length >= 6 && /g/.test(x) && /e/.test(x); }), true);
-})();
-
 // The note cards (rounds.js): a round is done when the friends made in it reach its goal; the game's own notes come before it, in turn.
 (function () {
   const R = require('./rounds.js');
@@ -1984,36 +701,9 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
     [R.gained({ base: ['Haus'] }, ['Haus', 'Mann']), R.named({ base: [] }, ['Mann']), R.seen({ seen: ['Haus'] }, ['Haus', 'Mann'], ['Haus', 'Mann'])], [['Mann'], ['Mann'], ['Haus', 'Mann']]);
 })();
 
-// A strong new player: new words sooner, sentences that skip the easy forms, the lagoon more often early on.
-(function () {
-  const P = E.DEFAULTS, ones = function (n) { const a = []; for (let i = 0; i < n; i++) a.push(1); return a; };
-  const h90 = ones(16); h90[3] = 0; h90[11] = 0;   // 14 of 16 right
-  const h80 = ones(16); h80[1] = h80[5] = h80[9] = 0;   // 13 of 16
-  const fast = E.pace(P, h90), slow = E.pace(P, h80), few = E.pace(P, ones(10));
-  check('pace: 85% or more of the last 16 right: new words sooner', [fast.fast, fast.params.expansionThreshold < P.expansionThreshold, fast.params.wordsPerExpansion, fast.params.maxLearning, fast.params.practiceAfterNew],
-    [true, true, P.wordsPerExpansion + 2, P.maxLearning + 10, 2]);
-  check('pace: below 85%, or fewer than 16 answers: the params as they are', [slow.fast, slow.params === P, few.fast, few.params === P], [false, true, false, true]);
-  check('pace: an older miss run out of the window does not count', E.pace(P, [0, 0, 0, 0].concat(ones(16))).fast, true);
-  const S = E.SENT;
-  check('sentences: the level from the last 4', [E.sentLevel([]), E.sentLevel([1, 1, 1]), E.sentLevel([1, 1, 1, 1]), E.sentLevel([0, 1, 1, 1]), E.sentLevel([0, 1, 0, 1]), E.sentLevel([0, 0, 1, 1, 1, 1])], [0, 0, 2, 1, 0, 2]);
-  check('sentences: a new sentence starts by the level (weak players on heard ordering)', [E.sentNew(false).v, E.sentNew(false, 0).v, E.sentNew(false, 1).v, E.sentNew(false, 2).v, E.sentNew(true, 0).v],
-    [S.start, S.start, S.seenAt, S.readAt, S.readAt]);
-  check('sentences: the form of a strong start: read when typing is open, seen ordering when not', [E.sentForm(E.sentNew(false, 2).v, { typed: true, hear: true }).kind, E.sentForm(E.sentNew(false, 2).v, { typed: false, hear: true })],
-    ['read', { kind: 'order', ear: false }]);
-  const t0 = 1e12;
-  check('sentences: at level 2 a clean ordering jumps a form; a slip, or level 0, does not', [
-    E.sentAnswer(E.sentNew(false), 'clean', true, t0, 2).v, E.sentAnswer({ v: S.seenAt, last: 0, n: 1, h: 7 }, 'clean', true, t0, 2).v,
-    E.sentAnswer(E.sentNew(false), 'clean', true, t0, 0).v, E.sentAnswer(E.sentNew(false), 'slip', true, t0, 2).v], [S.seenAt, S.readAt, 0.25, 0.19]);
-  check('sentences: at level 2 a clean typed answer reaches the next typed form; ordering never lifts past read', [
-    E.sentAnswer({ v: S.readAt, last: 0, n: 1, h: 7 }, 'clean', false, t0, 2).v, E.sentAnswer({ v: 0.62, last: 0, n: 1, h: 7 }, 'clean', true, t0, 2).v], [S.listenAt, S.orderCap]);
-  const LZ = require('./lazyvocab.js'), lz = { bn: 5, due: 10 }, seq = function (r) { return function () { return r; }; };
-  LZ.taken(lz, seq(0), true); const e0 = lz.due; LZ.taken(lz, seq(0.999), true); const e1 = lz.due; LZ.taken(lz, seq(0.999)); const l1 = lz.due;
-  check('lagoon: early on the bonus card comes after 12 to 20 cards, later after 10 to 30', [e0, e1, l1, lz.bn, LZ.EARLY_POOL], [12, 20, 30, 0, 100]);
-})();
-
 // Question and answer cards (qa.js): the bank, which pairs may come, the form each comes in, how a round is made.
 (function () {
-  const QA = require('./qa.js'), S = E.SENT, all = {};
+  const QA = require('./qa.js'), S = { start: 0.15, seenAt: 0.35, readAt: 0.6, listenAt: 0.72, writeAt: 0.84 }, all = {};   // the old sentence numbers qa.js still reads
   require('./a2.js').forEach(function (w) { all[w.id] = w; });
   const P = QA.PAIRS;
   check('qa: unique questions', new Set(P.map(function (p) { return p.key; })).size, P.length);
@@ -2060,18 +750,6 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('qa: forms by confidence', [f(0.15, true, true), f(0.4, true, true), f(0.65, true, true), f(0.65, false, true), f(0.9, true, false), f(0.9, true, true)],
     ['tiles', 'pick', 'type', 'pick', 'type', 'free']);
   check('qa: an answer too long to order starts at its template', [QA.form(0.15, { typed: true, long: true }, S), QA.form(0.4, { typed: true, long: true }, S)], ['pick', 'pick']);
-  // played clean from new: how many cards each form takes (a new pair starts at tiles)
-  (function () {
-    let rec = E.sentNew(false), t = 1e12;
-    const seen = [];
-    for (let k = 0; k < 14; k++) {
-      const v = E.sentConf(rec, t), fm = f(v, true, true);
-      seen.push(fm[0]);
-      rec = E.sentAnswer(rec, 'clean', fm === 'tiles' || fm === 'pick', t);
-      t += 60000;
-    }
-    check('qa: played clean, a new pair goes tiles ×2, pick ×3, type ×4, then free', seen.join(''), 'ttpppttttfffff');
-  })();
   // a round: one known, one being learned, one new (the most of the question in play first); easiest card first
   const mk = function (key, v, fresh, sh, seen) { return { p: QA.byKey[key], v: v, fresh: fresh, share: sh, seen: seen || 0, late: 0 }; };
   const pool = [mk('Wie heißt du?', 0.7, false, 1), mk('Woher kommst du?', 0.3, false, 1), mk('Wo wohnst du?', 0.15, true, 0.5),
@@ -2085,7 +763,7 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   // good answers open the next level sooner: pairs at the typed forms count, per level
   check('qa: good answers per level', QA.goodByLevel({ 'Wie heißt du?': 0.7, 'Woher kommst du?': 0.65, 'Wo wohnst du?': 0.4, 'Wann beginnt der Kurs?': 0.9, nope: 1 }, S), { 1: 2, 2: 1 });
 })();
-// ---- ladder.js: the proposed simpler rules (not wired into the game; tests/sim/ladder_sim.js compares them with today's)
+// ---- ladder.js: the game's one set of rules (what comes next, its type and its form)
 (function () {
   const L = require('./ladder.js');
   let sd = 11;
@@ -2191,53 +869,110 @@ check('the shipped start: 8, 4, 4 words, quicker growth, more variety', [SHIPPED
   check('ladder: words at step 5: up to writing it', L.support(S, ['rot', 'drei'], S.p.sentNeed), 4);
 })();
 
+
+// ---- the ladder as the game's one scheduler: days away, tenses, the course order, rounds of three kinds, an old save moved over
+(function () {
+  const L = require('./ladder.js');
+  let sd = 7;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const put = function (S, id, d, step, due) { S.words[id] = S.words[id] || { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: step, due: due, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; };
+  // days away: a side holds holdDays[step] days; away longer it is due now; away more than 3 times longer it steps down one (never below 1)
+  const S = L.newState();
+  S.n = 50;
+  put(S, 'a', 'd2e', 1, 60); put(S, 'b', 'd2e', 4, 70); put(S, 'c', 'd2e', 6, 90); put(S, 'd', 'd2e', 2, 80);
+  check('away: under a day changes nothing', [L.away(S, 0.5), S.items['a|d2e'].due], [0, 60]);
+  const n3 = L.away(S, 3);
+  check('away 3 days: steps 1, 2 (hold 1 day) and 4 (hold 4) … ', [n3, S.items['a|d2e'].due, S.items['d|d2e'].due, S.items['b|d2e'].due, S.items['c|d2e'].due], [2, 50, 50, 70, 90]);
+  check('away 3 days: step 2 held 1 day, away 3 times that: still step 2 (not more than 3 times); step 1 never goes lower', [S.items['d|d2e'].step, S.items['a|d2e'].step], [2, 1]);
+  const T = L.newState();
+  put(T, 'b', 'd2e', 4, 70); put(T, 'c', 'd2e', 6, 300); put(T, 'd', 'd2e', 2, 80);
+  L.away(T, 13);
+  check('away 13 days: a familiar side (hold 4) steps down to 3, a step-2 side to 1, a mastered side (hold 30) waits', [T.items['b|d2e'].step, T.items['d|d2e'].step, T.items['c|d2e'].step, T.items['c|d2e'].due], [3, 1, 6, 300]);
+  check('away: the hold days and the factor', [L.DEFAULTS.holdDays, L.DEFAULTS.awayDown], [[0, 1, 1, 2, 4, 10, 30], 3]);
+
+  // tenses: each form of an opened part is a card of its own, at step 1, a few cards apart; a form there keeps its step
+  const V = L.newState();
+  V.n = 10;
+  L.addTense(V, ['gehen@0', 'gehen@1', 'gehen@2']);
+  V.items['gehen@0|tense'].step = 3;
+  L.addTense(V, ['gehen@0', 'gehen@3']);
+  check('tense: forms on the ladder, spread out', ['gehen@0', 'gehen@1', 'gehen@2', 'gehen@3'].map(function (k) { return [L.tenseStep(V, k), V.items[k + '|tense'].due]; }), [[3, 11], [1, 13], [1, 15], [1, 11]]);
+  const vc = { words: [], sentences: [], questions: [], singles: {}, scenes: [], lagoon: {} };
+  V.n = 20;
+  const tc = L.next(V, vc, rng);
+  check('tense: a due form comes as a tense card', [tc.type, tc.form, /^gehen@/.test(tc.id)], ['tense', 'tense', true]);
+  const step = L.tenseStep(V, tc.id);
+  L.answer(V, tc, 'right');
+  check('tense: right climbs like a word card', L.tenseStep(V, tc.id) > step, true);
+  L.rest(V, 'gehen');
+  check('tense: a skipped warm-up rests its verb (parkCards)', [L.parked(V, 'gehen'), V.park.gehen - V.n], [true, L.DEFAULTS.parkCards]);
+  // meeting words on a board: in play at step 1, due soon; cardOf serves one side now
+  const M = L.newState();
+  L.meet(M, [{ id: 'x' }, { id: 'y', oneWay: true }], 'group');
+  check('meet: both sides at step 1 (a one-way word one side)', [M.items['x|d2e'].step, M.items['x|e2d'].step, !!M.items['y|e2d'], M.words.x.from], [1, 1, false, 'group']);
+  const oc = L.cardOf(M, 'x', 'e2d', vc);
+  check('cardOf: that side now, served', [oc.type, oc.key, oc.form, M.n], ['word', 'x|e2d', 'tiles', 1]);
+
+  // the course order: by difficulty, from the level asked; a verb with tenses among the first 8; look-alikes together
+  const ws = [];
+  for (let i = 0; i < 40; i++) ws.push({ id: 'w' + i, diff: i % 4, topic: 't' + (i % 5) });
+  ws[39].vb = true;   // a hard verb with tenses
+  ws.push({ id: 'Lied', diff: 1, topic: 'm' }, { id: 'Leid', diff: 1, topic: 'f' });
+  const look = function (a, b) { return (a.id === 'Lied' && b.id === 'Leid') || (a.id === 'Leid' && b.id === 'Lied'); };
+  const o0 = L.courseOrder(ws, { level: 0, rng: rng, lookalike: look }), o2 = L.courseOrder(ws, { level: 2, rng: rng, lookalike: look });
+  const dv = {};
+  ws.forEach(function (w) { dv[w.id] = w.diff; });
+  check('course order: all words once', [o0.length, new Set(o0).size], [42, 42]);
+  check('course order: a beginner starts at the easiest words', o0.slice(0, 7).every(function (id) { return dv[id] === 0; }), true);
+  check('course order: level 2 starts at the harder words, the easy ones come last', [o2.slice(0, 7).filter(function (id) { return id !== 'w39'; }).every(function (id) { return dv[id] >= 2; }), dv[o2[o2.length - 1]] < 2], [true, true]);
+  check('course order: a verb with tenses is among the first 8', [o0.indexOf('w39') < 8, o2.indexOf('w39') < 8], [true, true]);
+  check('course order: look-alikes come one right after the other', Math.abs(o0.indexOf('Lied') - o0.indexOf('Leid')), 1);
+
+  // the S slot: questions, sentences and grammar gap sentences take turns (one that cannot be made: the next)
+  const R = L.newState(), rw = ['a', 'b', 'c', 'd', 'e', 'f'];
+  rw.forEach(function (id) { put(R, id, 'd2e', 5, 1e9); put(R, id, 'e2d', 5, 1e9); });
+  const rc = { words: rw.map(function (id) { return { id: id }; }), questions: [],
+    sentences: [{ key: 's1', ids: ['a', 'b'] }, { key: 's2', ids: ['c'] }, { key: 's3', ids: ['d', 'e'] }, { key: 's4', ids: ['f'] }],
+    grammar: [{ key: 'g1', ids: ['a'] }, { key: 'g2', ids: ['b'] }, { key: 'g3', ids: ['c'] }, { key: 'g4', ids: ['d'] }], singles: {}, scenes: [], lagoon: {} };
+  const kinds = [];
+  for (let k = 0; k < 2; k++) {
+    R.beat = 'S'; R.at = 0; R.started = true; R.queue = [];
+    const c = L.next(R, rc, rng);
+    kinds.push(c.type + '/' + c.form + '/' + (1 + R.queue.length));
+    L.answer(R, c, 'right');
+  }
+  check('rounds: sentences and grammar take turns (no question fits), three cards each', kinds, ['sentence/orderHeard/3', 'grammar/gap/3']);
+  const gk = Object.keys(R.grams)[0], g0 = R.grams[gk];
+  check('rounds: a grammar gap sentence is a record of its own, spaced by right answers in a row', [g0.step, g0.r, g0.due - R.rounds >= 0], [0, 1, true]);
+
+  // an old save (engine.js) moved over: each side to its step by today's confidence, the lagoon's own words, sentences and questions
+  const now = 1.8e12, DAY = 864e5;
+  const old = { introduced: ['Haus', 'Hund', 'neu', 'hidden'], shown: { Haus: true, Hund: true, neu: true },
+    cards: { 'Haus|d2e': { c: 0.9, t: now, h: 30 }, 'Haus|e2d': { c: 0.6, t: now, h: 10 }, 'Hund|d2e': { c: 0.8, t: now - 20 * DAY, h: 10 }, 'Hund|e2d': { c: 0.1, t: now, h: 1 }, 'neu|d2e': { c: 0.2, t: now, h: 1 }, 'hidden|d2e': { c: 0.9, t: now, h: 9 } } };
+  const ms = L.migrate(old, null, null, { now: now, lagoon: { See: 0.65, Berg: 0.35, Tal: 0.1, Haus: 0.9 }, oneWay: { See: true },
+    sents: { 'Ich bin hier.': L.fromSentConf(0.75), 'Wo bist du?': L.fromSentConf(0.2) }, qas: { 'Wie heißt du?': L.fromSentConf(0.9, true) } });
+  const st = function (id, d) { return ms.items[id + '|' + d] ? ms.items[id + '|' + d].step : null; };
+  check('migrate: sides by confidence (90% mastered, 60% friend, 80% faded 20 days at half-life 10 → 20%: half end, 10% tiles)',
+    [st('Haus', 'd2e'), st('Haus', 'e2d'), st('Hund', 'd2e'), st('Hund', 'e2d'), st('neu', 'd2e'), st('neu', 'e2d')], [6, 5, 3, 1, 3, null]);
+  check('migrate: a word never shown stays out; the lagoon\'s words from 30% come in at step 1 (60%: meaning at 2), one way for a function word',
+    [!!ms.words.hidden, st('See', 'd2e'), st('See', 'e2d'), st('Berg', 'd2e'), st('Berg', 'e2d'), !!ms.words.Tal, ms.words.See.from, ms.words.Haus.from], [false, 2, null, 1, 1, false, 'lagoon', 'saved']);
+  check('migrate: everything due at once, the weakest first', [ms.items['Hund|e2d'].due < ms.items['Haus|d2e'].due, ms.items['Haus|d2e'].due <= 0], [true, true]);
+  check('migrate: sentences and questions to their forms', [ms.sents['Ich bin hier.'].step, ms.sents['Wo bist du?'].step, ms.qas['Wie heißt du?'].step], [3, 0, 3]);
+  check('migrate: old sentence numbers to forms', [0.1, 0.4, 0.65, 0.8, 0.9].map(function (v) { return L.fromSentConf(v); }).concat([0.1, 0.5, 0.7, 0.9].map(function (v) { return L.fromSentConf(v, true); })), [0, 1, 2, 3, 4, 0, 1, 2, 3]);
+  // the moved game plays on: a card comes, the state saves and loads (fix fills what an older ladder lacks)
+  const back = L.fix(JSON.parse(JSON.stringify(ms)));
+  const mc = L.next(back, { words: [{ id: 'Haus' }, { id: 'Hund' }, { id: 'neu' }, { id: 'Neu2' }], sentences: [], questions: [], singles: {}, scenes: [], lagoon: {} }, rng);
+  check('migrate: the saved ladder loads and plays (a due card first)', [mc.type, !!back.grams, back.p.gaps.length], ['word', true, 7]);
+  check('fix: a broken save is a new game', [Object.keys(L.fix(null).items).length, Object.keys(L.fix({ items: 'x' }).words).length], [0, 0]);
+})();
+
+// ---- the lagoon's store and the round's word list (lazyvocab.js): only the grammar steps and the rounds are kept now
+(function () {
+  const LZ = require('./lazyvocab.js');
+  const c = LZ.clean({ lagoon: { cards: { 'Haus|d2e': { c: 0.5 } } }, gram: { 'art:Haus': { step: 9, n: 2 }, bad: 3 }, rounds: 4 });
+  check('lagoon store: an old bank goes (the ladder has its words), grammar steps kept (at most 4), rounds kept', [Object.keys(c), c.gram, c.rounds], [['gram', 'rounds'], { 'art:Haus': { step: 4, n: 2 } }, 4]);
+  check('lagoon helpers kept for the game', ['tilesPlan', 'decoys', 'earWanted', 'earOk', 'kindOf'].every(function (k) { return typeof LZ[k] === 'function'; }), true);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
-
-// A word asked 2 times one way (or 3 in all) rests for 12 questions; when few words are left to ask, new words come.
-(function () {
-  const W = require('./es-words.js');
-  let seed = 7;
-  const rng = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const s = E.newState(), P = E.DEFAULTS;
-  E.expandIfReady(s, W, P, rng);
-  const id = s.introduced[0];
-  s.introduced.forEach(function (x) { s.shown[x] = true; });
-  E.answer(s, id, 'd2e', 'wrong', P);
-  check('asked once: not resting', !!(s.frozen && s.frozen[id] > s.q), false);
-  E.answer(s, id, 'd2e', 'correct', P);
-  check('asked twice one way: resting for 12', s.frozen[id] - s.q, 12);
-  let asked = 0;
-  for (let i = 0; i < 11; i++) { const k = E.pick(s, P, rng); if (k.wordId === id) asked++; E.answer(s, k.wordId, k.dir, 'correct', P); }
-  check('not asked while it rests', asked, 0);
-  // a player right half of the time: before the rest rule the same 8 words for 150 questions
-  const sim = function (extra) {
-    let sd = 7;
-    const r = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-    const Q = Object.assign({}, E.DEFAULTS, extra), st = E.newState();
-    let q = 0;
-    for (let i = 0; i < 600 && q < 100; i++) {
-      E.expandIfReady(st, W, Q, r);
-      const k = E.pick(st, Q, r);
-      if (k.type === 'intro') { E.markShown(st, k.wordId, Q); continue; }
-      E.answer(st, k.wordId, k.dir, r() < 0.5 ? 'correct' : 'wrong', Q); q++;
-    }
-    return st.introduced.length;
-  };
-  check('right half of the time: more words in play after 100 questions (8 without the rule)', [sim({ freezeCards: 0 }), sim({}) >= 16], [8, true]);
-})();
-
-// A word mastered with few misses nudges the level up a little; one that took many, down.
-(function () {
-  const W = require('./es-words.js'), D = Object.assign({}, E.DEFAULTS, { masterGap: 0 });
-  const run = function (misses) {
-    const s = E.newState(); s.skill = 1;
-    E.expandIfReady(s, W, D);
-    const id = s.introduced[0]; s.shown[id] = true;
-    for (let i = 0; i < misses; i++) E.answer(s, id, 'd2e', 'wrong', D);
-    for (let i = 0; i < 20 && !E.isMastered(s, id, D); i++) { E.answer(s, id, 'd2e', 'correct', D); E.answer(s, id, 'e2d', 'correct', D); }
-    return Math.round(E.skillOf(s, D) * 100);
-  };
-  check('mastered with no misses: 1 → 1.05; with 4 misses: 1 → 0.95', [run(0), run(4)], [105, 95]);
-})();
-

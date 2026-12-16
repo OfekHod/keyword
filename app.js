@@ -1223,12 +1223,29 @@
     ladCard = null;
     L.answer(data.lad, c, result);
     data.lad.t = Date.now();
+    if (data.group && c.id && (c.type === 'word' || c.type === 'picture') && (result === 'right' || result === 'almost')) (data.group.ok || (data.group.ok = {}))[c.id] = 1;   // a word answered right in the round: its sentences may come
     debugLog('Ladder · ' + (c.type === 'word' ? c.dir + ' ' + c.form : c.type) + ' · ' + result, [c.key || c.id || c.f || '']);
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
   window.kwNext = function () { next(); };   // for tests
   window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
   window.kwOpenPart = function (id) { openPart(id); };   // for tests: a tense part's forms onto the ladder
+  window.kwRoundNow = function (kind) {   // for tests: the S slot now (its kind's turn if one is named, else the next in turn)
+    const S = data.lad, ks = S.p.roundKinds;
+    if (kind) S.roundTurn = ks[(ks.indexOf(kind) + ks.length - 1) % ks.length];
+    S.beat = ['S']; S.at = 0; S.queue = []; S.tenseAt = S.n; data.group = null;   // (no tense part in between)
+    next();
+    return S.roundTurn;
+  };
+  window.kwTenseCard = function (v, p) {   // for tests: a verb's part brought now (its warm-up first; the first verb with tenses if none is named)
+    v = v || Object.keys(VERBS).filter(function (id) { return byId[id] && verbForms(id); })[0];
+    if (!v) return null;
+    L.meet(data.lad, [{ id: v }], 'test');
+    data.group = null;
+    const id = v + '#' + (p || 0);
+    if (!tenseWarm(id)) next();
+    return id;
+  };
   // A word on the ladder
   function met(id) { return !!data.lad.words[id]; }
   function stepOf(id, dir) { const it = data.lad.items[id + '|' + dir]; return it ? it.step : 0; }
@@ -2432,6 +2449,11 @@
   function orderHint() {
     const s = current && current.sort;
     if (!s || !s.order || s.checked) return;
+    if (s.en && s.en.choice) {   // which is its English? the right one shown (a slip)
+      const r = s.en.tiles.querySelector('[data-right]');
+      if (r) { s.en.miss++; r.click(); }
+      return;
+    }
     const o = ordSet(s), it = o.items.find(function (x) { return orderFits(x); });
     if (!it) return;
     o.miss++;
@@ -6044,7 +6066,8 @@
     g.n = (g.n || 0) + 1;
     // a beginner's sentence or question: every other card, once its words are in (only those left: they come anyway)
     const words = open.filter(function (c) { return c.ss === undefined; });
-    const ss = open.filter(function (c) { return c.ss !== undefined && ssWordsOk(info.id, c); });
+    const ssAll = open.filter(function (c) { return c.ss !== undefined; }), ssOk = ssAll.filter(function (c) { return ssWordsOk(info.id, c); });
+    const ss = ssOk.length || words.length ? ssOk : ssAll;   // only sentences left: they come anyway
     const ready = ss.filter(function (c) { return ssReady(info.id, c) === 1; });
     if (ss.length && (!words.length || (g.n % 2 === 0 && ready.length))) {
       const c = (ready.length ? ready : ss)[0];

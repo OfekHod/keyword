@@ -1,5 +1,5 @@
 // Tuning the ladder's knobs: each variant (a set of knobs over ladder.js DEFAULTS) is played by every simulated player
-// for 300 cards, and a few numbers per player group are printed in one line (today's game once, as the baseline).
+// for 300 cards, and a few numbers per player group are printed in one line.
 // Run: node tests/sim/ladder_tune.js [seeds] ['[{"name":"a","maxLow":8}, ...]']
 'use strict';
 const SIM = require('./ladder_sim.js'), PL = require('./players.js');
@@ -25,8 +25,6 @@ function line(res, sys) {
 if (require.main === module) {
   const seeds = +(process.argv[2] || 3);
   const variants = process.argv[3] ? JSON.parse(process.argv[3]) : [{ name: 'defaults' }];
-  const base = SIM.simulate(seeds, null, 300, PL.PROFILES);
-  console.log('TODAY\n   ' + line(base, 'today'));
   variants.forEach(function (v) {
     const p = Object.assign({}, v);
     delete p.name;

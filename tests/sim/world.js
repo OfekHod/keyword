@@ -1,6 +1,6 @@
 // The German A1 course as the game sees it, loaded in Node for the simulations (tests/sim/ladder_sim.js).
 // The same files and the same word flags app.js sets up at start (core.js levels, groups, verbs, the A1 pool),
-// so both the game of today (today_model.js) and the ladder (ladder.js) play on the very same words.
+// so the ladder (ladder.js) plays on the game's own words.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..', '..');

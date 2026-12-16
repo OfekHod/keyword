@@ -337,7 +337,7 @@
     Object.keys(S.words).forEach(function (id) {
       const f = sing[id];
       if (!f || !picFresh(S, f) || recent[id]) return;
-      const s = meaningStep(S, id) * 1000 + (S.seenPic[f] === undefined ? -1 : S.seenPic[f]);   // a weak meaning first, then the longest unseen
+      const s = (S.seenPic[f] === undefined ? 0 : 1e7) + meaningStep(S, id) * 1e5 + (S.seenPic[f] || 0);   // a picture not seen yet first, then a weak meaning, then the longest unseen
       if (s < bs) { bs = s; best = { id: id, f: f }; }
     });
     if (!best) return null;
