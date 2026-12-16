@@ -5,7 +5,7 @@
 # and anything visible that does not belong to the card's stage (layout.js, KW_STAGES).
 # p: the A1 warm-up, then picture cards (kwPicGo), each checked at its start, with a right and a wrong chip tapped, and done. SHOT=name: stops there (mid-card) for a screenshot.
 # s: the same as p with the single-word pictures (kwSingleGo): a wrong chip tapped, checked, then the right one (SHOT=concept stops with both shown).
-# Levels: 0 beginner (steps 1-4: words, sentences, listening, reply), 1 A1 warm-up, 2 A2 warm-up, t a tense round (chooser, who says it, which tense, writing), m the matching boards of the biggest word groups, o sentence ordering cards.
+# Levels: q questions (a round as the ladder brings it, then each form), 0 beginner (steps 1-4: words, sentences, listening, reply), 1 A1 warm-up, 2 A2 warm-up, t a tense round (chooser, who says it, which tense, writing), m the matching boards of the biggest word groups, o sentence ordering cards.
 # Every drag board is also checked to hold still (MOVED lines) from before its first drop to after its last. German plays in its class mode.
 H=$(cd "$(dirname "$0")" && pwd); export W=${W:-${TMPDIR:-/tmp}/kw-phonecheck}; mkdir -p "$W"
 cat "$H/layout.js" "$H/driver_layout.js" > "$W/driver.js"

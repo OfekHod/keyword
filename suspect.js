@@ -212,7 +212,7 @@
     if (p.sex === 'f') p.beard = false;
   }
 
-  // ---- how hard: by how the player does lately (app.js picks the tier; the ladder will give it later)
+  // ---- how hard: by how the player does lately (app.js passes the ladder's tier: struggling 0, normal 1, strong 2)
   // 0 struggling: 3 suspects, 2 clues, the text and its English shown; 1 normal: 4-5 suspects, 3 clues, the text shown,
   // the English once solved; 2 strong: 6 suspects, 4 clues with a negation, the text hidden until solved.
   const TIERS = [{ n: [3, 3], k: 2, neg: false, text: true, mean: true }, { n: [4, 5], k: 3, neg: false, text: true, mean: false }, { n: [6, 6], k: 4, neg: true, text: false, mean: false }];

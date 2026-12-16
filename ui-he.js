@@ -174,7 +174,7 @@
     // map
     'Map of your {l}': 'המפה שלכם: {l}', '{l} map': 'מפה: {l}', 'Close the map': 'לסגור את המפה', 'Zoom in': 'הגדלה', 'Zoom out': 'הקטנה', 'Back home': 'חזרה הביתה',
     'opens with {n} verbs · {h} so far': 'נפתח עם {n} פעלים · עד עכשיו {h}', '{p} known · {g} of {n} gold': '{p} ידוע · {g} מתוך {n} בזהב', '{w} words · {g} of {n} gold': '{w} מילים · {g} מתוך {n} בזהב', '{p} known': '{p} ידוע', 'Close the card': 'לסגור את הכרטיס',
-    '{n} group': 'קבוצה {n}', '{n} groups': '{n} קבוצות', 'Group {n} done': 'קבוצה {n} הושלמה', '{n} done': '{n} הושלמו', 'next: group {n} (+{p}%)': 'הבא: קבוצה {n} (‎+{p}%)',
+    '{n} group': 'קבוצה {n}', '{n} groups': '{n} קבוצות', 'Group {n} done': 'קבוצה {n} הושלמה', '{n} done': '{n} הושלמו', 'next: group {n}': 'הבא: קבוצה {n}', 'next: group {n} (+{p}%)': 'הבא: קבוצה {n} (‎+{p}%)',
     'every group done ✓': 'כל הקבוצות הושלמו ✓', 'Practice {t} · group {n}': 'תרגול {t} · קבוצה {n}', 'All done here ✓': 'הכול הושלם כאן ✓',
     'Grammar': 'דקדוק', '{a} of {b} verbs done': '{a} מתוך {b} פעלים הושלמו', 'closed for now': 'סגור בינתיים',
     'The {t} of your verbs in play: done in gold': '{t} של הפעלים שבמשחק: הושלם בזהב',
