@@ -198,7 +198,7 @@ function tables(res, N) {
   s += table(res, N, [['new words', g('newWords')], ['distinct asked', g('distinct')], ['avg asks/word', g('avgAsks')], ['max asks/word', g('maxAsks')],
     ['most asks in 20 cards', g('stuck20')], ['longest re-ask chain', g('chain')], ['first-try right', g('firstTry', pct)]], 'Words: variety and "stuck" (' + N + ' cards, today → ladder)');
   s += table(res, N, [['new-word cards', g('intro')], ['typed', g('typed')], ['tiles', kk('word:tiles')], ['half word', kk('word:half')], ['practice (drill)', g('practice')],
-    ['pictures+scenes', g('pics')], ['sentences', g('sent')], ['questions', g('qa')], ['lagoon offers', g('lagoon')], ['adventure', g('adv')], ['other', g('other')]], 'Cards by kind (' + N + ' cards, today → ladder)');
+    ['pictures+scenes', g('pics')], ['sentences', g('sent')], ['questions', g('qa')], ['lagoon games', g('lagoon')], ['adventure', g('adv')], ['other', g('other')]], 'Cards by kind (' + N + ' cards, today → ladder)');
   s += table(res, N, [['first sentence', g('firstSent')], ['first question', g('firstQa')], ['first lagoon', g('firstLagoon')]], 'Card number of the first sentence / question / lagoon (' + N + ' cards; ' + (N + 1) + ' = none)');
   if (N >= 300 || res[Object.keys(res)[0]].today[N].familiar !== undefined) s += table(res, N, [['in play', g('inPlay')], ['familiar+', g('familiar')], ['friends (meaning)', g('friend')], ['mastered', g('mastered')],
     ['strangers at end', g('bottomNow')], ['their avg asks', g('bottomAsks')], ['strangers asked 8+', g('bottomStuck')]], 'Where the words stand at the end (' + N + ' cards, today → ladder)');
