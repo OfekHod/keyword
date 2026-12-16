@@ -363,6 +363,7 @@
   // A hearing card: a recorded sentence whose words are all in play; the player picks the words heard in it among
   // sound-alikes (app.js). Sentences with words still being learnt first, then one not heard yet.
   function hearCard(S, course, rng) {
+    if (course.hear === false) return null;   // a course without the hearing card (features.js)
     rng = rng || Math.random;
     const recent = recentSet(S);
     let best = null, bs = -Infinity;

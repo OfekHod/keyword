@@ -1100,5 +1100,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
 })();
 
+// ---- features.js: the one table of who has what
+(function () {
+  const F = require('./features.js');
+  check('features: the full courses are German, Hebrew and both English courses', F.FULL.slice().sort(), ['de', 'eh', 'en', 'he']);
+  check('features: every course listed in a feature is a known course', Object.keys(F.FEATURES).filter(function (k) { return F.FEATURES[k].courses.some(function (c) { return F.COURSES.indexOf(c) < 0; }); }), []);
+  check('features: a core feature is everyone\'s; German has sentences, Spanish has none', [F.has('es', 'lagoon'), F.has('de', 'sentences'), F.has('es', 'sentences')], [true, true, false]);
+  const g = F.gaps();
+  console.log('     (features: ' + g.length + ' gaps left in the full courses: node tools/features-table.js)');
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

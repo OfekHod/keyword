@@ -32,6 +32,8 @@
   const AUDIO_DIR = window.AUDIO_DIR || 'audio/', AUDIO_EN_DIR = window.AUDIO_EN_DIR || 'audio-en/';
   const LNAME = CO.name || 'German', MNAME = { de: 'German', he: 'Hebrew' }[ML] || 'English';   // the language learned, and the one of the meanings
   const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
+  // What this course has (features.js: the one table of who has what)
+  function has(feature) { return !window.KW_FEATURES || window.KW_FEATURES.has(CO.id || 'de', feature); }
   const E = window.Engine, BASE = window.WORDS;
   const L = window.KW_LADDER;   // ladder.js: what comes next, its type and its form (the game's one scheduler)
   const LZ = window.KW_LAZY;   // the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
@@ -1186,7 +1188,7 @@
     const known = function (ids) { return ids.filter(function (id) { return !data.ignored[id]; }); };
     // sentences: the German course only (the English course orders its own); heard ones only with a voice
     const sentences = [];
-    if (!(ONE && ML !== 'de') && !voiceOn()) SENTENCES.forEach(function (t) {
+    if (has('sentences') && !voiceOn()) SENTENCES.forEach(function (t) {
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
       sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t) });
     });
@@ -1195,10 +1197,10 @@
       if (!x.listen || !x.sents || !data.groupDone['words:' + x.id]) return;
       x.sents.forEach(function (t, i) { sentences.push({ key: 'ss:' + x.id + ':' + i, ids: [], heard: true }); });
     });
-    const questions = !QAX || ONE || voiceOn() ? [] : QAX.PAIRS.filter(function (p) { return !flagged[p.key] && p.aids.every(function (id) { return byId[id]; }); })
+    const questions = !QAX || !has('questions') || voiceOn() ? [] : QAX.PAIRS.filter(function (p) { return !flagged[p.key] && p.aids.every(function (id) { return byId[id]; }); })
       .map(function (p) { return { key: p.key, lvl: p.lvl || 1, qids: known(p.qids || []), aids: known(p.aids), long: qaLong(p) }; });
     const grammar = [];
-    if (!ONE && !voiceOn()) GRAMMAR.forEach(function (g, i) { const it = gramItem(i); if (it && it.ids && it.ids.every(function (id) { return byId[id]; })) grammar.push({ key: 'g' + i, i: i, ids: known(it.ids) }); });
+    if (has('grammar') && !voiceOn()) GRAMMAR.forEach(function (g, i) { const it = gramItem(i); if (it && it.ids && it.ids.every(function (id) { return byId[id]; })) grammar.push({ key: 'g' + i, i: i, ids: known(it.ids) }); });
     const singles = {}, tags = singleTags();
     Object.keys(tags).forEach(function (id) { if (byId[id] && !picFailed['s/' + tags[id].f]) singles[id] = tags[id].f; });
     const scenes = [], pt = picTags();   // each picture with the words of the course it shows
@@ -1210,7 +1212,7 @@
     });
     const lagoon = {};
     if (LZ) words.forEach(function (w) { if (!w.fn && lazyPicFor(w.id)) lagoon[w.id] = true; });
-    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan };   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, hear: has('hearing') };   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -4362,7 +4364,7 @@
   // The next tense part to open, if one is due: a verb in play known well enough (familiar both ways), its part before done,
   // no other part still being learned, not resting, and not too soon after the last one.
   function tenseDue() {
-    if (voiceOn() || ONE && FL !== 'he' || data.group || starterOn()) return null;
+    if (voiceOn() || !has('tenses') || data.group || starterOn()) return null;
     const S = data.lad;
     if (S.n - (S.tenseAt || 0) < TENSE_EVERY) return null;
     const learning = Object.keys(S.items).some(function (k) { const it = S.items[k]; return it.dir === 'tense' && it.step < TENSE_DONE && !L.parked(S, it.id); });
