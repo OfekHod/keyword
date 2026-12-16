@@ -34,7 +34,7 @@
     hearing: { name: 'Hearing card (pick the words heard)', courses: ['de', 'en', 'eh'], needs: 'the sentence list and a recording of each sentence' },
     questions: { name: 'Questions and answers', courses: ['de', 'he', 'en', 'eh'], needs: 'question/answer pairs in levels (qa.js)' },
     grammar: { name: 'Grammar gap sentences', courses: ['de', 'he', 'en', 'eh'], needs: 'gap sentences (grammar.js; he-grammar.js for Hebrew, en-grammar.js for both English courses)' },
-    tenses: { name: 'Tense cards', courses: ['de', 'he'], needs: 'a verb table' },
+    tenses: { name: 'Tense cards', courses: ['de', 'he', 'en', 'eh'], needs: 'a verb table' },
     articles: { name: 'Article cards', courses: ['de', 'es', 'el'], needs: 'nouns with their article',
       na: { he: 'no article to choose', en: 'one article, "the"', eh: 'one article, "the"' } },
     levels: { name: 'Levels (A1, A2)', courses: ['de', 'he', 'en', 'eh'], needs: 'each word marked A1 or A2' },

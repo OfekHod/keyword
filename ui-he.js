@@ -105,6 +105,7 @@
     // groups, tenses, matching
     'Verb tenses': 'זמני פעלים', 'Word group': 'קבוצת מילים', '{s} · {p} known': '{s} · {p} ידוע', '{n} words': '{n} מילים', ' · {n} sentences': ' · {n} משפטים',
     'Present': 'הווה', 'Past': 'עבר', 'Future': 'עתיד', 'present': 'הווה', 'past': 'עבר', 'future': 'עתיד',
+    'Present perfect': 'הווה מושלם', 'present perfect': 'הווה מושלם', 'perfect': 'הווה מושלם', 'Present simple': 'הווה פשוט', 'Past simple': 'עבר פשוט',   // [en-tenses] the English tenses
     'Practice present': 'תרגול הווה', 'Practice past': 'תרגול עבר', 'Practice future': 'תרגול עתיד', 'Practice this group': 'לתרגל את הקבוצה',
     'who says it?': 'מי אומר?', 'which tense?': 'איזה זמן?', 'Part {a} of 3 · {t} · {n} forms': 'חלק {a} מתוך 3 · {t} · {n} צורות',
     'All in place!': 'הכול במקום!', 'Done, with one slip.': 'סיימתם, עם טעות אחת.', '{n} slips · again soon.': '{n} טעויות · שוב בקרוב.', '{n} slips · back next time.': '{n} טעויות · נחזור בפעם הבאה.',
