@@ -40,7 +40,8 @@
     es: { el: 'the', la: 'the', los: 'the', las: 'the', un: 'a', una: 'a', unos: 'some', unas: 'some', al: 'to the', del: 'of the' },
     el: { 'ο': 'the', 'η': 'the', 'το': 'the', 'τον': 'the', 'την': 'the', 'τη': 'the', 'του': 'of the', 'της': 'of the', 'τα': 'the', 'οι': 'the', 'τους': 'the', 'των': 'of the', 'ένας': 'a', 'μια': 'a', 'μία': 'a', 'ένα': 'a', 'έναν': 'a' },
     en: { the: 'der, die, das', a: 'ein, eine', an: 'ein, eine', at: 'an, bei, in (at the station: am Bahnhof)', do: '(in einer Frage: where do you…? wo …?)', does: '(in einer Frage: where does she…? wo …?)' },
-    he: { 'לי': 'to me (יש לי: I have)', 'לך': 'to you (יש לך: you have)', 'לו': 'to him (יש לו: he has)', 'לה': 'to her (יש לה: she has)', 'לנו': 'to us (יש לנו: we have)', 'להם': 'to them', 'את': 'you (f.) · or: before a known object (את העוגה)' },
+    he: { 'לי': 'to me (יש לי: I have)', 'לך': 'to you (יש לך: you have)', 'לו': 'to him (יש לו: he has)', 'לה': 'to her (יש לה: she has)', 'לנו': 'to us (יש לנו: we have)', 'להם': 'to them', 'את': 'you (f.) · or: before a known object (את העוגה)',
+      'אותי': 'me (object)', 'אותו': 'him, it (object)', 'אותה': 'her, it (object)', 'אותנו': 'us (object)', 'איתי': 'with me', 'עליי': 'on me, at me', 'בשבילי': 'for me', 'משלי': 'of my own' },
     eh: { the: 'ה־', a: '', an: '', and: 'ו־', in: 'ב־', do: '(בשאלה: where do you…? איפה…?)', does: '(בשאלה: where does she…? איפה…?)', at: 'ב־, אצל', have: 'יש ל־ (I have: יש לי)', has: 'יש ל־ (he has: יש לו)' }
   };
   const ARTS_LO = {};   // ARTS of a course with its forms as lo() gives them (לך: לכ)

@@ -11,7 +11,7 @@ const STORIES = require('./stories.js');
 require('./starter.js');
 const STEPS = self.KW_STARTER;
 const only = process.argv[2] && !/^-/.test(process.argv[2]) ? process.argv[2] : null, verbose = process.argv.indexOf('-v') >= 0, wordsOut = process.argv.indexOf('-w') >= 0;
-const MAX_EXTRA = 7;   // a beginner story: at most this many words from outside its steps (little words: y, en, у, на …)
+const MAX_EXTRA = 40;   // a beginner story: at most this many words from outside its steps (a tap on one teaches it; the story reads naturally)
 
 function load(c) {
   if (c === 'de') { require('./verbs.js'); return { words: require('./a2.js'), verbs: self.VERBS || {} }; }
