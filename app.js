@@ -849,18 +849,37 @@
     confetti();
     autoNext(CELEBRATE_MS, true);   // a celebration has its full time, then the card moves on (typing too)
   }
-  // A right typed answer: its word (or sentence) is said, and the next card comes by itself once the voice has ended:
-  // after a second at least (the green is seen), at most cap ms (extra: a new name in the corner is given its time first).
+  // A right typed answer: the lines turn green with a soft glow at the reward sound, and the next card comes by itself a
+  // second after that moment (never sooner); a word or sentence still being said then is let finish first, and the card
+  // moves on as soon as it ends (8 s at the very most). extra: a new name in the corner is given its time first.
   function typedNext(cap, extra) {
     endHold();
     if (voiceOn() || mode !== 'feedback') return;
-    const cur = current, t0 = Date.now(), min = 1000 + (extra || 0), most = (cap || 3000) + (extra || 0);
+    const cur = current, t0 = Date.now(), min = 1000 + (extra || 0), most = 8000 + (extra || 0);
     const poll = setInterval(function () {
       const age = Date.now() - t0;
       if (current !== cur || mode !== 'feedback') { clearInterval(poll); return; }
       if (anyDialogOpen() || age < min || (age < most && (speaking() || sayWait || cur.saying))) return;
       clearInterval(poll);
       next();
+    }, 100);
+  }
+  // A copy typed right (the German word after a meaning, a form copied): the same green moment and sound, then on a
+  // second later (after the word, if it is being said); an empty box just goes on
+  function abRight(fn) {
+    const input = $('answer');
+    if (!input.value.trim() || !input.parentNode.classList.contains('lined')) { fn(); return; }
+    abWave();
+    chime();
+    $('answerArea').hidden = true;   // nothing more to type while it shows
+    const cur = current, t0 = Date.now();
+    cur.abDone = true;   // its green moment: a second Enter changes nothing
+    const poll = setInterval(function () {
+      if (current !== cur) { clearInterval(poll); return; }
+      const age = Date.now() - t0;
+      if (anyDialogOpen() || age < 1000 || (age < 8000 && (speaking() || sayWait))) return;
+      clearInterval(poll);
+      fn();
     }, 100);
   }
 
@@ -1574,9 +1593,9 @@
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
     document.querySelectorAll('.ab-ghost').forEach(function (g) { g.remove(); });   // the last answer's green lines
-    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = undefined; current.abVal = ''; }   // a new box: nothing kept from the last one
+    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = undefined; current.abVal = ''; }   // a new box: nothing kept from the last one
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
-    $('card').classList.toggle('ab-mid', typing() && mode !== 'story');   // every typed card: the box in the middle, under the prompt
+    $('card').classList.toggle('ab-mid', typing());   // every typed card (a story's too): the box in the middle, under the prompt
     const input = $('answer');
     if (HE) {   // a Hebrew answer is written from the right; the phone shows its Hebrew keys
       input.dir = german ? 'rtl' : 'ltr';
@@ -2454,7 +2473,30 @@
     qaFill();
   }
   // The typed words into the gaps, in order; the gap being typed (or the next one) is marked
+  // The lines of a typed question are its template's gaps: each gap a short line per letter of its word, the letters typed
+  // dropping onto them (the states of the answer box's lines, copied over; the box itself stays out of sight)
+  function qaMirror() {
+    const q = current.qa;
+    if (!q || !q.gaps || !ab.cells.length) return false;
+    let k = 0;
+    q.gaps.forEach(function (g) {
+      if (!g.cells) {
+        g.node.textContent = '';
+        g.node.className = 'qa-gap ab-g';
+        g.cells = Array.from(abPlain(g.w)).map(function () { const c = el('span', 'ab-c'); g.node.appendChild(c); return c; });
+      }
+      g.cells.forEach(function (c) {
+        while (ab.cells[k] && ab.cells[k].classList.contains('sp') && !ab.cells[k].textContent.trim()) k++;   // the space between two gaps
+        const src = ab.cells[k++];
+        if (!src) return;
+        if (c.textContent !== src.textContent) c.textContent = src.textContent;
+        if (c.className !== src.className) c.className = src.className;
+      });
+    });
+    return true;
+  }
   function qaFill() {
+    if ($('answer').parentNode.classList.contains('lined') && qaMirror()) return;
     const v = $('answer').value, words = v.trim().split(/\s+/).filter(Boolean), at = !words.length ? 0 : /\s$/.test(v) ? words.length : words.length - 1;
     current.qa.gaps.forEach(function (g, k) {
       g.node.textContent = words[k] || g.w;
@@ -2502,6 +2544,7 @@
     setSub(p.qen);
     $('sub').className = 'sub gold';
     if (right) rightAnswer(); else buzz();
+    if (q.gaps) q.gaps.forEach(function (g, k) { (g.cells || []).forEach(function (c, i) { c.classList.remove('next', 'kept'); if (right) { c.classList.add('ab-ok'); c.style.setProperty('--d', (k * 4 + i) * 0.045 + 's'); } }); });   // the gaps' lines: green in a wave
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(g === 'correct' ? 'Correct' : g === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
@@ -3333,6 +3376,7 @@
     if (over) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
     save();
 
+    if (right) abWave();   // the lines green with a soft glow, where the box stands now (before the card changes)
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
     sentTab(c.de);
@@ -3687,8 +3731,15 @@
   function abPlain(x) { return String(x || '').replace(/[\u0591-\u05C7]/g, '').replace(/[¿?¡!;.,:"“”„«»]/g, '').replace(/\s+/g, ' ').trim(); }
   // The answers this card takes, the main one first (none: the plain box, as before)
   function abWants() {
-    if (!current || voiceOn() || !typing() || mode === 'story' || $('answerArea').hidden) return [];
+    if (!current || voiceOn() || !typing() || $('answerArea').hidden) return [];
+    if (mode === 'story') {   // [story] a typed answer of a story: the missing word, or the word's main meaning
+      const c = current.story, q = c && c.qs && c.qs[c.qi], w = q && q.id && byId[q.id];
+      if (!q || !c.typing) return [];
+      const t = q.kind === 'story' ? String(c.st.k) : q.kind === 'gap' ? q.w : w ? String(STY.mainMeaning(w)).replace(/\s*\([^)]*\)/g, '') : '';
+      return [abPlain(t)].filter(Boolean);
+    }
     if (current.gram) return current.gram.gaps && current.gram.gaps.length ? [abPlain(current.gram.gaps.join(' '))] : [];
+    if (current.qa && current.qa.gaps) return [current.qa.gaps.map(function (g) { return abPlain(g.w); }).join(' ')];   // the template's gaps, in order (they are the lines: qaMirror)
     if (current.qa && current.qa.p) { const p = current.qa.p; return [abPlain(current.qa.kind === 'free' || !QAX ? p.a : QAX.gapWords(p).join(' '))].filter(Boolean); }
     if (current.ss) return answerTargets().map(abPlain).filter(Boolean);
     if (current.sent) {
@@ -3777,8 +3828,10 @@
     box.classList.toggle('full', full);
     // no button to check with: every line filled, the answer is checked by itself (a copy box too; its Skip stays)
     const copying = mode === 'copy' || (mode === 'intro' && current.stage !== 'guess');
-    $('goRow').classList.toggle('ab-auto', guessing() && slots > 0);
-    if ((guessing() || copying) && full && current.abAutoVal !== input.value && !bad) {
+    const storyQ = mode === 'story' && !!current.story && current.story.typing;   // [story] a typed answer: no Check either
+    $('goRow').classList.toggle('ab-auto', (guessing() || storyQ || (copying && input.lang === FLC)) && slots > 0);   // (the foreign word copied too: no Skip, no Check; a meaning keeps its Skip)
+    if (current.qa && current.qa.gaps) qaMirror();
+    if ((guessing() || copying || storyQ) && full && current.abAutoVal !== input.value && !bad) {
       const cur = current, val = input.value;
       cur.abAutoVal = val;
       setTimeout(function () {
@@ -3880,7 +3933,7 @@
   // A right answer on the lines: its letters turn green in a small wave, where the box was, while the answer shows
   function abWave() {
     const box = $('abLines');
-    if (!box || !$('answer').parentNode.classList.contains('lined')) return;
+    if (!box || !$('answer').parentNode.classList.contains('lined') || (current && current.qa && current.qa.gaps)) return;   // a question's lines are its gaps
     const r = box.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const g = box.cloneNode(true);
@@ -7513,7 +7566,13 @@ body.phone .card.is-pier .big-go{display:none}
     }
     if (!t) { storyResult(q, 'skip'); return; }
     if (g === 'wrong') shake($('answer'));
+    if (g !== 'wrong') abWave();   // the lines turn green where the box was
     storyResult(q, g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
+    // as a picked answer: the right answer said, then on by itself (at least 1 s, a wrong one longer to see it; at most 3 s)
+    const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1000 : 1600;
+    Promise.race([storyAnswerSay(q), wait(3000)]).then(function () {
+      setTimeout(function () { if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0)));
+    });
   }
   // Enter, or the wide button: on through the story
   function storyEnter() {
@@ -8975,7 +9034,7 @@ body.phone .card.is-pier .big-go{display:none}
   function grammarCopy() {
     mode = 'copy';
     $('card').classList.add('copying');
-    showAnswerBox(true, 'Type the missing ' + (current.gram.gaps.length > 1 ? 'words' : 'word') + ' to practice, or press Enter');
+    showAnswerBox(true, 'Type the missing word');   // written in full to go on
     goLabel('try the card again');
   }
   function grammarRecall() {
@@ -9050,6 +9109,7 @@ body.phone .card.is-pier .big-go{display:none}
       save();
     }
 
+    if (right) abWave();   // the lines green with a soft glow, where the box stands now (before the card changes)
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
     hintOpen(false);   // the answer takes the room of the rule board
@@ -9152,7 +9212,7 @@ body.phone .card.is-pier .big-go{display:none}
     $('card').classList.add('copying');
     requestAnimationFrame(fitCopy);
     const toGerman = current.dir === 'e2d';
-    showAnswerBox(toGerman, current.write ? (current.again ? 'Type it once more in GERMAN · or Enter to go on' : 'Now type it in GERMAN · or Enter to go on') : toGerman ? 'Type the green word to practice, or press Enter' : 'Type the meaning to practice, or press Enter');
+    showAnswerBox(toGerman, current.write ? (current.again ? 'Type it once more in GERMAN' : 'Now type it in GERMAN') : toGerman ? 'Type the green word' : 'Type the meaning to practice, or press Enter');   // the foreign word: no skipping it
     goLabel('next');
   }
 
@@ -9207,15 +9267,24 @@ body.phone .card.is-pier .big-go{display:none}
         return;
       }
       current.stage = 'reveal';
-      showAnswerBox(true, 'Now type it in GERMAN · or Enter to skip');
+      showAnswerBox(true, 'Now type it in GERMAN');
       return;
     }
-    if (input.value.trim() !== '' && !exactCopy(word, input.value) && !againSame(input)) {
-      $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the word above: article, capitals and umlauts, or press {k} again to skip.', { k: T(goWord()) }));
+    // The German word, written in full to go on (no skipping it): right, the green moment and on; else its right letters stay
+    if (copyEmpty(input)) return;
+    if (!exactCopy(word, input.value)) {
+      $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the word above: article, capitals and umlauts.'));
       nope(); abMiss();
       return;
     }
-    next();
+    abRight(next);
+  }
+  // An empty box where the foreign word must be written: it is asked for (nothing is skipped)
+  function copyEmpty(input) {
+    if (input.value.split(HOLE).join('').trim() !== '') return false;
+    $('copyMsg').textContent = tx(T('Now type it in GERMAN'));
+    nope(); shake(input);
+    return true;
   }
 
   // Enter in the copy box: empty skips the step, anything typed must match
@@ -9223,27 +9292,31 @@ body.phone .card.is-pier .big-go{display:none}
   function submitCopy() {
     const input = $('answer'), word = current.word;
     if (current.gram) {
-      if ((input.value.trim() === '' || againSame(input)) || gradeGrammar(current.gram, input.value, false)) { if (current.gram.verb) next(); else grammarRecall(); return; }   // a form of a verb: copied once, then on (it comes back more often later)
-      $('copyMsg').textContent = T('Not identical yet. Compare it with the sentence above, or press {k} again to skip.', { k: T(goWord()) });
+      const on = function () { if (current.gram.verb) next(); else grammarRecall(); };   // a form of a verb: copied once, then on (it comes back more often later)
+      if (copyEmpty(input)) return;   // the form written in full to go on
+      if (gradeGrammar(current.gram, input.value, false)) { abRight(on); return; }
+      $('copyMsg').textContent = T('Not identical yet. Compare it with the sentence above.');
       nope(); abMiss();
       return;
     }
     if (current.write) {   // the German word after a right meaning: nothing follows it
-      if ((input.value.trim() === '' || againSame(input)) || exactCopy(word, input.value)) { next(); return; }
-      $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the German word above, or press {k} again to go on.', { k: T(goWord()) }));
+      if (copyEmpty(input)) return;   // written in full to go on
+      if (exactCopy(word, input.value)) { abRight(next); return; }
+      $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the German word above.'));
       nope(); abMiss();
       return;
     }
-    if ((input.value.trim() === '' || againSame(input))) { next(); return; }
-    if (current.dir !== 'e2d') {   // a meaning: any accepted one will do
+    if (current.dir !== 'e2d') {   // a meaning: any accepted one will do (it may still be skipped: only the foreign word must be written)
+      if ((input.value.trim() === '' || againSame(input))) { next(); return; }
       const g = E.grade(word, 'd2e', input.value, WORDS).grade;
-      if (g === 'correct' || g === 'almost') { next(); return; }
+      if (g === 'correct' || g === 'almost') { abRight(next); return; }
       $('copyMsg').textContent = T('Not the meaning yet. Compare it with the green one, or press {k} again to skip.', { k: T(goWord()) });
       nope(); abMiss();
       return;
     }
-    if (exactCopy(word, input.value)) { next(); return; }
-    $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the green word: article, capitals and umlauts, or press {k} again to skip.', { k: T(goWord()) }));
+    if (copyEmpty(input)) return;   // the German word, written in full to go on
+    if (exactCopy(word, input.value)) { abRight(next); return; }
+    $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the green word: article, capitals and umlauts.'));
     nope(); abMiss();
   }
 
@@ -9829,6 +9902,7 @@ body.phone .card.is-pier .big-go{display:none}
     return false;
   }
   function enterAction() {
+    if (current && current.abDone && (mode === 'copy' || mode === 'intro')) return;   // a copy right: it moves on by itself
     if (abHoles()) { $('answer').value = $('answer').value.split(HOLE).join(''); paintMarks(); }   // Enter with lines still empty: what is there is checked
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
@@ -9869,7 +9943,8 @@ body.phone .card.is-pier .big-go{display:none}
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FLC && !$('answerArea').hidden;
     if (mode === 'bonus') return SWIPE_GO;   // the Swipe card: its main button starts the swipes
     if (mode === 'sort' && current && current.sus && current.sus.cover) return 'Open the case';   // [suspect] the case's cover
-    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
+    if (copying) return 'Check';   // the foreign word is written in full: no Skip
+    if (mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover
     if (mode === 'story' && current && current.story && current.story.ord && !current.story.ord.done) return 'Skip';   // a sentence's meaning to put in order: skipped
     return guessing() ? 'Check' : 'Continue';
