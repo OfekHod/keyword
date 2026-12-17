@@ -5130,7 +5130,7 @@
     const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
     if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
     // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile)
-    if (!partyOn) { partyOn = true; setTimeout(friendParty, 1100); }
+    if (!partyOn) { partyOn = true; setTimeout(friendParty, 1600); }
   };
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
   function friendParty(waited) {
