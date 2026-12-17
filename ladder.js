@@ -104,7 +104,9 @@
     lagoonSwipes: 12,     // swipes in a lagoon round (one minute)
     lagoonTop: 2,         // the lagoon plays words up to this step (their meaning side), and new ones (step 0)
     lagoonNewShare: 0.4,  // share of a round's swipes for words not in play yet; a right swipe brings the word in at step 1
-    lagoonNewMin: 0,      // ... but only as many as there is room for under maxLow, and at least this many
+    lagoonRight: 3,       // a new lagoon word: this many right swipes in a row ...
+    lagoonGames: 2,       // ... over at least this many lagoon games, then its word check (four English words)
+    lagoonJoin: { d2e: 3, e2d: 1 },   // its word check passed: it joins at these steps
     lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course (it never runs far ahead)
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
     // ---- groups and the warm-up: the same rules, only the group's words
@@ -128,6 +130,7 @@
       hist: [],         // 1/0: first-try answers of the word cards, newest last
       beat: '', at: 0, beats: 0, tier: 'normal', started: false,
       picTurn: 0, easeTurn: 0, roundTurn: '', rounds: 0, qaRounds: 0,
+      lag: {},          // the lagoon's new words on their way in: id → { ok: right swipes in a row, games, check: its word check next }
       sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null,
       sSlots: 0,        // S slots so far
       wanted: []        // words looked up (a word tapped for its meaning) not in play yet: the next new words, in this order
@@ -640,7 +643,11 @@
       if (lag[ws[i].id]) fresh.push(ws[i].id);
     }
     const out = [];
-    let nFresh = Math.min(Math.round(size * p.lagoonNewShare), Math.max(p.lagoonNewMin, maxLowOf(S) - lowCount(S)));
+    // the lagoon's new words: a way in of its own (no room asked); the ones closest to their word check first
+    const lp = S.lag || {};
+    Object.keys(lp).forEach(function (id) { if (lp[id].ok > 0 && !S.words[id] && lag[id] && fresh.indexOf(id) < 0) fresh.push(id); });   // on their way in: they stay
+    fresh.sort(function (a, b) { return ((lp[b] && lp[b].ok) || 0) - ((lp[a] && lp[a].ok) || 0); });
+    let nFresh = Math.min(Math.round(size * p.lagoonNewShare), fresh.length);
     if (!own.length) nFresh = size;
     const weights = own.map(function (id) { return 1 + (p.lagoonTop - meaningStep(S, id)); });   // the weaker, the more often
     let last = '', fi = 0;
@@ -655,22 +662,38 @@
         if (!id) id = own[0];
       }
       if (!id) break;
-      out.push({ type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 });
+      const c = { type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 };
+      if (!inPlay(S, id) && lp[id] && lp[id].check) c.check = true;   // its word check: its picture, four English words
+      out.push(c);
       last = id;
     }
     return out;
   }
-  // One swipe: right on a new word brings it into play at step 1; right on a heard step-1 word: its meaning to step 2.
-  // A wrong swipe changes nothing. course: to know a new word's sides (oneWay).
-  function lagoonSwipe(S, course, card, ok) {
-    if (!ok || !card) return;
-    const id = card.id;
+  // One swipe. A new word: lagoonRight right swipes in a row (a wrong one starts again) over at least lagoonGames games,
+  // then its word check; passed: it joins (meaning at lagoonJoin.d2e, writing at lagoonJoin.e2d), first in line for the
+  // learning group; missed: it starts again. Not one of the day's new words (the lagoon is a way in of its own).
+  // A word in play: right on a heard step-1 word: its meaning to step 2. game: which lagoon game this is. Returns 'joined'.
+  function lagoonSwipe(S, course, card, ok, game) {
+    if (!card) return;
+    const id = card.id, p = S.p;
     if (!inPlay(S, id)) {
+      const lag = S.lag || (S.lag = {}), r = lag[id] || (lag[id] = { ok: 0, games: [], check: false });
+      if (!ok) { r.ok = 0; r.games = []; r.check = false; return; }
+      if (!(card.check && r.check)) {
+        r.ok++;
+        if (r.games.indexOf(game) < 0) r.games.push(game);
+        if (r.ok >= p.lagoonRight && r.games.length >= p.lagoonGames) r.check = true;
+        return;
+      }
       const w = (course.words || []).filter(function (x) { return x.id === id; })[0] || { id: id };
+      const ids = learningIds(S), cap = groupCap(S);
       bring(S, w, 'lagoon', 1);
-      S.dayNew = (S.dayNew || 0) + 1;   // a new word of the day too
-      return;
+      if (ids.length >= cap) S.words[id].at = S.words[ids[cap]].at - 0.5;   // first in line for the learning group (none pushed out)
+      DIRS.forEach(function (d, i) { const it = S.items[key(id, d)]; if (it) { it.step = p.lagoonJoin[d] || 1; it.due = S.n + p.introNext + i; } });
+      delete lag[id];
+      return 'joined';
     }
+    if (!ok) return;
     const it = S.items[key(id, 'd2e')];
     if (it && card.heard && it.step === 1) { it.step = 2; it.due = Math.max(it.due, S.n + S.p.gaps[2]); }
   }

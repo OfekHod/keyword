@@ -233,7 +233,7 @@
     'Clear the counter': 'לפנות את הדלפק', 'Hear it again': 'לשמוע שוב', 'Take one back': 'להחזיר אחד', 'Combo ×{n}!': 'קומבו ×{n}!', 'Closing time!': 'סוגרים!',
     'Learn a few more words with pictures first, then come back to the market!': 'למדו עוד כמה מילים עם תמונות, ואז חזרו לשוק!',
     // the bonus card and the lagoon's round of the lazy list
-    'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '1 minute of quick swipes · new words': 'דקה של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
+    'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '30 seconds of quick swipes · new words': '30 שניות של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
     'New words': 'מילים חדשות', '{n} new words today!': '{n} מילים חדשות היום!', 'How do you feel?': 'איך את/ה מרגיש/ה?', 'Strengthen my words': 'לחזק את המילים שלי', 'Explore new words': 'לגלות מילים חדשות',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': 'דקה בלגונה בהתחלה?', 'Lazy Lagoon · quick swipes · new words': 'הלגונה העצלה · החלקות מהירות · מילים חדשות', 'Yes': 'כן', 'Not now': 'לא עכשיו',

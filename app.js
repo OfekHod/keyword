@@ -3937,7 +3937,7 @@
     setCard('is-group is-bonus');
     $('label').textContent = T('Lazy Lagoon');
     $('prompt').textContent = '🏝️ ' + T('Bonus round!');
-    setSub(T('1 minute of quick swipes · new words'));
+    setSub(T('30 seconds of quick swipes · new words'));
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -6458,8 +6458,9 @@
           if (host.closed || !byId[id]) return null;
           // the ladder (ladder.js lagoonSwipe): right on a new word brings it in; right on a heard word lifts its meaning
           const card = round.cards[id] || { type: 'swipe', id: id, heard: false }, was = L.meaningStep(data.lad, id), fresh = !met(id);
-          L.lagoonSwipe(data.lad, course(), card, !!ok);
-          const r = { joined: fresh && met(id), rose: L.meaningStep(data.lad, id) > was };
+          const res = L.lagoonSwipe(data.lad, course(), card, !!ok, data.lazy.rounds || 0);   // a new word joins only by its word check
+          const r = { joined: fresh && res === 'joined', rose: L.meaningStep(data.lad, id) > was };
+          r.passed = r.joined;
           if (r.joined) { round.brought.push(id); rebuildWords(); }
           if (r.rose) { round.rising.push(id); stickerFromCheck(round, id, r); }   // a word that rose: its sticker, if it is new (r.sticker)
           save();
@@ -6489,7 +6490,7 @@
         gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0, lazy: lazy });
       }
     };
-    // the Lazy Lagoon plays the lazy list: one minute of swipes, its words one by one (lazyvocab.js)
+    // the Lazy Lagoon plays the lazy list: 30 seconds of swipes, its words one by one
     if (key === 'lazy' && LZ) {
       // the round's swipes come from the ladder (ladder.js lagoonRound): its own weak words and a few new ones
       round = { q: [], cards: {}, seq: [], brought: [], rising: [], stickers: [] };
@@ -6528,7 +6529,11 @@
           round.cards[id] = c;
           round.seq.push(id);
           const item = gameItem(id, true);
-          if (item && o && o.four) item.four = fourOf(item);
+          if (item && c.check) {   // its word check (ladder.js lagoonSwipe): four meanings; none to be found: four pictures (else its picture)
+            item.check = checkPair(id);
+            if (!item.check) { const f = fourOf(item); if (f && f.length >= 3) { item.four = f; item.fourCheck = true; } }
+          }
+          if (item && o && o.four && !item.check && !item.four) item.four = fourOf(item);
           if (item) item.conf = met(id) ? (c.heard ? 0.6 : 0.3) : null;   // seen before: it may come heard
           return item;
         },

@@ -897,10 +897,27 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: a new day: the count starts again', [ex.s.dayNew, ex.s.choice, L.next(ex.s, big, rng).type !== 'choice'], [0, '', true]);
   })();
 
-  // the lagoon: a right swipe brings a new word in at step 1; a heard swipe lifts its meaning to step 2; misses cost nothing
+  // the lagoon: a new word needs 3 right swipes in a row over 2 games, then its word check; passed: in play at meaning
+  // step 3, writing step 1, first in line for the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
   S = L.newState();
-  L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch' }, true);
-  check('ladder: lagoon right swipe on a new word: in play at step 1', [item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step], [1, 1]);
+  const sw = function (id, ok, game, check) { return L.lagoonSwipe(S, course, { type: 'swipe', id: id, check: !!check }, ok, game); };
+  sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 1);
+  check('ladder: lagoon: 3 right swipes in one game: no word check yet, not in play', [!!S.lag.Tisch.check, L.inPlay(S, 'Tisch')], [false, false]);
+  sw('Tisch', false, 2);
+  check('ladder: lagoon: a wrong swipe starts again', S.lag.Tisch.ok, 0);
+  sw('Tisch', true, 2); sw('Tisch', true, 3); sw('Tisch', true, 3);
+  check('ladder: lagoon: 3 right in a row over 2 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
+  check('ladder: lagoon: its word check missed: it starts again', [sw('Tisch', false, 4, true), S.lag.Tisch.ok, S.lag.Tisch.check], [undefined, 0, false]);
+  sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5);
+  check('ladder: lagoon: its word check passed: it joins, meaning at step 3, writing at step 1', [sw('Tisch', true, 6, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 3, 1, false]);
+  const S2 = L.newState();
+  for (let i = 0; i < 20; i++) { S2.words['w' + i] = { at: i }; S2.items['w' + i + '|d2e'] = { id: 'w' + i, dir: 'd2e', step: 2, due: 0 }; }
+  S2.lag.Buch = { ok: 3, games: [1, 2], check: true };
+  L.lagoonSwipe(S2, course, { type: 'swipe', id: 'Buch', check: true }, true, 3);
+  const lg = L.learningIds(S2);
+  check('ladder: lagoon: a word that joins is first in line for the learning group (none pushed out)', [lg.indexOf('Buch'), Object.keys(L.learnGroup(S2)).indexOf('Buch') < 0], [L.maxLowOf(S2), true]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Tisch' }]);
   L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch', heard: true }, true);
   L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch', heard: true }, false);
   check('ladder: a heard swipe lifts the meaning to step 2, a wrong one changes nothing', item(S, 'Tisch', 'd2e').step, 2);
@@ -922,8 +939,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 
   // support: a sentence climbs only as far as its words
   S = L.newState();
-  L.lagoonSwipe(S, course, { type: 'swipe', id: 'rot' }, true);
-  L.lagoonSwipe(S, course, { type: 'swipe', id: 'drei' }, true);
+  L.meet(S, [{ id: 'rot' }, { id: 'drei' }]);
   check('ladder: words at step 1: a sentence of them only in the order forms', L.support(S, ['rot', 'drei'], S.p.sentNeed), 1);
   ['rot', 'drei'].forEach(function (id) { item(S, id, 'd2e').step = 5; item(S, id, 'e2d').step = 5; });
   check('ladder: words at step 5: up to writing it', L.support(S, ['rot', 'drei'], S.p.sentNeed), 4);

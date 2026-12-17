@@ -237,7 +237,7 @@
     'Clear the counter': 'Theke leeren', 'Hear it again': 'Nochmal hören', 'Take one back': 'Eins zurücknehmen', 'Combo ×{n}!': 'Combo ×{n}!', 'Closing time!': 'Feierabend!',
     'Learn a few more words with pictures first, then come back to the market!': 'Lerne erst noch ein paar Wörter mit Bildern, dann komm zurück zum Markt!',
     // the bonus card and the lagoon's round of the lazy list
-    'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
+    'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '30 seconds of quick swipes · new words': '30 Sekunden schnell wischen · neue Wörter', 'Go!': 'Los!',
     'New words': 'Neue Wörter', '{n} new words today!': '{n} neue Wörter heute!', 'How do you feel?': 'Wie fühlst du dich?', 'Strengthen my words': 'Meine Wörter festigen', 'Explore new words': 'Neue Wörter entdecken',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': '1 Minute Lagune zum Start?', 'Lazy Lagoon · quick swipes · new words': 'Faule Lagune · schnell wischen · neue Wörter', 'Yes': 'Ja', 'Not now': 'Jetzt nicht',
