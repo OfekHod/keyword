@@ -350,7 +350,9 @@
     const fresh = now.filter(function (id) { return done.indexOf(id) < 0; });
     if (!fresh.length) return;
     write(k, JSON.stringify(done.concat(fresh)));
-    if (root.KW_FRIEND_PARTY) fresh.forEach(function (id) { root.KW_FRIEND_PARTY({ id: id, pre: true }); });
+    // a word the level placed as known (A1, A2: at the top step from the start) is no new friend: only one made by playing
+    const S = lad(), made = fresh.filter(function (id) { return S && LD.meaningStep(S, id) < S.p.gaps.length - 1; });
+    if (root.KW_FRIEND_PARTY) made.forEach(function (id) { root.KW_FRIEND_PARTY({ id: id, pre: true }); });
   }
   function tick() {
     build();
