@@ -835,7 +835,67 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     L.answer(S, c, c.type === 'lagoon' ? 'skip' : 'right');
   }
   check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 8], [true, true, true]);
-  check('ladder: a new word only while fewer than maxLow words are below step 4', maxLowSeen < 3, true);
+  check('ladder: a new word only while fewer than maxLow words are learning', maxLowSeen < 3, true);
+
+  // the two groups (W: learning, F: friends), R cars, the day's new words and the choice card
+  (function () {
+    const big = { words: [], sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
+    for (let i = 0; i < 300; i++) big.words.push({ id: 'g' + i });
+    const put = function (S, id, st, at) { S.words[id] = { at: at, from: 'intro' }; ['d2e', 'e2d'].forEach(function (d) { S.items[id + '|' + d] = { id: id, dir: d, step: st, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); };
+    // a pile of 40 learning words: the W cars only come from the first maxLow (the learning group); the rest wait
+    let S = L.newState();
+    for (let i = 0; i < 40; i++) put(S, 'g' + i, 2, i);
+    for (let i = 40; i < 80; i++) put(S, 'g' + i, 5, i);
+    S.newAt = 80;
+    const g0 = L.learnGroup(S);
+    check('ladder: the learning group is the first maxLow learning words, in the order they came in', Object.keys(g0).length === L.maxLowOf(S) && !!g0.g0 && !g0['g' + L.maxLowOf(S)], true);
+    let wOut = 0, fOut = 0, rIn = 0, fBack = [], lastF = {}, lanes = {};
+    for (let i = 0; i < 200; i++) {
+      const lg = L.learnGroup(S), fg = L.friendGroup(S);
+      c = L.next(S, big, rng);
+      if (c.lane) lanes[c.lane] = (lanes[c.lane] || 0) + 1;
+      if (c.lane === 'W' && !lg[c.id]) wOut++;
+      if (c.lane === 'F') { if (!fg[c.id]) fOut++; if (lastF[c.id]) fBack.push(S.n - lastF[c.id]); lastF[c.id] = S.n; }
+      if (c.lane === 'R' && (lg[c.id] || fg[c.id])) rIn++;
+      L.answer(S, c, c.type === 'lagoon' ? 'skip' : c.type === 'choice' ? 'strengthen' : 'right');
+    }
+    check('ladder: W cars only from the learning group, F cars only from the friend group, R cars from neither', [wOut, fOut, rIn], [0, 0, 0]);
+    check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
+    fBack.sort(function (a, b) { return a - b; });
+    check('ladder: a friend of the group comes back within the session (median under 40 cards)', fBack.length > 5 && fBack[fBack.length >> 1] < 40, true);
+    check('ladder: the friend group holds at most its size', (S.fg || []).length <= S.p.friendGroup[S.tier], true);
+    // a side right at the top step rests; both did: the word leaves the friend group
+    S = L.newState();
+    for (let i = 0; i < 20; i++) put(S, 'g' + i, 6, i);
+    S.newAt = 300;
+    const f1 = Object.keys(L.friendGroup(S))[0];
+    L.answer(S, { type: 'word', key: f1 + '|d2e' }, 'right');
+    check('ladder: a friend side right at the top step rests (the other side still comes)', Object.keys(L.friendGroup(S)).indexOf(f1) >= 0, true);
+    S.n += 5; S.items[f1 + '|d2e'].seen = S.items[f1 + '|e2d'].seen = S.n;   // (shown just now, as next() does)
+    L.answer(S, { type: 'word', key: f1 + '|e2d' }, 'right');
+    check('ladder: both sides right at the top step: the word leaves the friend group', Object.keys(L.friendGroup(S)).indexOf(f1), -1);
+    // the day: dayNew new words, then the choice card; explore: the explore beat, more new words; strengthen: no more today
+    const day = function (choice) {
+      const s = L.newState({ maxLow: 50 });
+      L.today(s, 'Mon');
+      const out = { news: 0, choice: 0, afterChoice: [] };
+      let seenChoice = false;
+      for (let i = 0; i < 400; i++) {
+        const k = L.next(s, big, rng);
+        if (k.type === 'intro') out.news++;
+        if (seenChoice && out.afterChoice.length < 10) out.afterChoice.push(k.type === 'intro' ? 'N' : k.type === 'word' ? 'W' : '-');
+        if (k.type === 'choice') { out.choice++; seenChoice = true; out.newsAtChoice = out.news; }
+        L.answer(s, k, k.type === 'lagoon' ? 'skip' : k.type === 'choice' ? (s.dayLimit < 20 ? choice : 'strengthen') : 'right');
+      }
+      out.s = s;
+      return out;
+    };
+    const st = day('strengthen'), ex = day('explore');
+    check('ladder: the choice card after dayNew new words; strengthen: no more new words today', [st.newsAtChoice, st.news, st.choice], [10, 10, 1]);
+    check('ladder: explore: the explore beat starts with new words, then up to 20 today', [ex.afterChoice.slice(0, 3).join(''), ex.news, ex.choice], ['NWN', 20, 2]);
+    L.today(ex.s, 'Tue');
+    check('ladder: a new day: the count starts again', [ex.s.dayNew, ex.s.choice, L.next(ex.s, big, rng).type !== 'choice'], [0, '', true]);
+  })();
 
   // the lagoon: a right swipe brings a new word in at step 1; a heard swipe lifts its meaning to step 2; misses cost nothing
   S = L.newState();
@@ -1057,7 +1117,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const c = LD.next(S, { words: [{ id: 'a' }], suspect: function () { return can; } }, function () { return 0.5; });
     return [c.type, S.roundTurn];
   };
-  check('suspect: the ladder\'s S slot offers a case in its turn when one can be made, else goes on', [slot(true), slot(false)[0] !== 'suspect', LD.DEFAULTS.roundKinds], [['suspect', 'sus'], true, ['qa', 'sent', 'gram', 'sus']]);
+  check('suspect: the ladder\'s S slot offers a case in its turn when one can be made, else goes on', [slot(true), slot(false)[0] !== 'suspect', LD.DEFAULTS.roundKinds], [['suspect', 'sus'], true, ['story', 'qa', 'sent', 'gram', 'sus']]);
   // Key Lineup (games/lineup.js): a run of 5 cases can always be made, for a fresh A1 player of German (the words A1 assumes
   // known) and a fresh Hebrew beginner after step 1, with easy words to top up or none at all; the first case only of theirs
   const lineup = function (c, mine, easy) {
@@ -1099,15 +1159,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const tier = function (h) { const S = LD.newState(); S.hist = h; return LD.tierOf(S); };
   check('story: the tier from the last 4 typed answers', [tier([1, 1, 1]), tier([0, 0, 1, 1, 1, 1]), tier([1, 1, 1, 0]), tier([1, 1, 1, 0.5]), tier([1, 1, 0.5, 0]), tier([1, 0, 0, 0])],
     ['normal', 'strong', 'normal', 'normal', 'struggling', 'struggling']);
-  check('story: a struggling beat has one S slot', LD.DEFAULTS.beats.struggling, 'WWWWEWWSPW');
-  // the S slot: a story every storyEvery-th (the first one too); struggling: a story whenever one can be read, else a word card
-  const sSlot = function (n, hist, can) {
+  check('story: a struggling beat has one S slot', LD.DEFAULTS.beats.struggling.split('S').length - 1, 1);
+  // the S slot: a story is one of its turns (roundKinds), like questions, sentences, grammar and cases; struggling: only
+  // the story turn plays (a story), the other turns give a word card
+  const sSlot = function (turn, hist, can) {
     const S = LD.newState();
-    S.beat = 'S'; S.at = 0; S.started = true; S.sSlots = n; S.hist = hist || []; S.tier = LD.tierOf(S);
+    S.beat = 'S'; S.at = 0; S.started = true; S.roundTurn = turn; S.hist = hist || []; S.tier = LD.tierOf(S);
     return LD.next(S, { words: [{ id: 'a' }], story: function () { return can !== false; } }, function () { return 0.5; }).type;
   };
-  check('story: S slots 1, 2, 3, 4 with a story to read', [sSlot(0), sSlot(1) !== 'story', sSlot(2), sSlot(3) !== 'story'], ['story', true, 'story', true]);
-  check('story: struggling: every S slot a story, or a word card when none can be read', [sSlot(1, [0, 0, 0, 0]), sSlot(1, [0, 0, 0, 0], false) === 'story'], ['story', false]);
+  check('story: one of the S turns: the first S slot, the turn after a case; after a story the other kinds first (none here: a story again)', [sSlot(''), sSlot('sus'), sSlot('story')], ['story', 'story', 'story']);
+  check('story: struggling: the story turn a story; the other turns, or no story to read: a word card (here a new word)', [sSlot('sus', [0, 0, 0, 0]), sSlot('story', [0, 0, 0, 0]) !== 'story', sSlot('sus', [0, 0, 0, 0], false) !== 'story'], ['story', true, true]);
   // a word looked up: in play, a step down and due at once; not in play, first in line of the new words
   const S = LD.newState();
   S.words.a = true; S.items['a|d2e'] = { id: 'a', dir: 'd2e', step: 3, due: 50 }; S.n = 10;

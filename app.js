@@ -1231,6 +1231,7 @@
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
   window.kwNext = function () { next(); };   // for tests
+  window.kwFreePlay = function () { if (data.starter) data.starter.done = true; data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
   window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
   window.kwOpenPart = function (id) { openPart(id); };   // for tests: a tense part's forms onto the ladder
   window.kwRoundNow = function (kind) {   // for tests: the S slot now (its kind's turn if one is named, else the next in turn)
@@ -1359,6 +1360,13 @@
       const pic = c.type === 'picture' ? singleFor(c.id) : sceneFor(c);
       if (!pic) { ladCard = null; return false; }
       showPic(pic);
+      return true;
+    }
+    if (c.type === 'choice') {   // the day's new words used up: strengthen (no more today) or explore (more, the explore beat first)
+      fresh();
+      showNoteCard({ label: T('New words'), title: T('{n} new words today!', { n: c.n }), sub: T('How do you feel?'),
+        again: T('Strengthen my words'), button: T('Explore new words'),
+        onAgain: function () { ladAnswer('strengthen'); }, onGo: function () { ladAnswer('explore'); } });
       return true;
     }
     if (c.type === 'lagoon') {
@@ -5428,7 +5436,7 @@
   // ======== [/suspect] ========
 
   // ======== [story] Stories (story.js, stories.js): the hooks for the ladder and the card ========
-  // The ladder's S slot asks course().story(S) every storyEvery-th turn (ladder.js); storyPick chooses the story (its level,
+  // The ladder's S slot asks course().story(S) on its story turn (ladder.js roundKinds); storyPick chooses the story (its level,
   // not read yet, the highest share of words met). After a beginner step its own story comes first (storyFirst, in
   // starterStep). The card: a title, the sentences one by one (a word tapped: its meaning in a bubble, and the word goes to
   // the player's cards, ladder.js lookedUp), then the questions (story.js plan) and what moved. Its answers are booked on
@@ -6833,7 +6841,7 @@
     box.appendChild(el('div', 'dbg-head', 'Details · newest first · F1 closes'));
     // where the game stands right now
     const S = data.lad, now = el('div', 'dbg-now');
-    now.appendChild(el('div', '', 'Ladder: card ' + S.n + ' · ' + S.tier + ' · beat ' + (S.beat || '–') + ' at ' + S.at + ' · ' + Object.keys(S.words).length + ' words in play, ' + L.lowCount(S) + ' still low'));
+    now.appendChild(el('div', '', 'Ladder: card ' + S.n + ' · ' + S.tier + ' · beat ' + (S.beat || '–') + ' at ' + S.at + ' · ' + Object.keys(S.words).length + ' words in play, ' + L.lowCount(S) + ' still learning · ' + (S.dayNew || 0) + ' new today'));
     if (data.group) now.appendChild(el('div', '', 'Group round: ' + data.group.kind + ' ' + data.group.id));
     box.appendChild(now);
     if (!dbg.length) box.appendChild(el('div', 'dbg-empty', 'Answer a card and what it changed is listed here.'));
@@ -9380,6 +9388,7 @@
   function awayCheck() {
     const S = data.lad, now = Date.now(), days = S.t ? (now - S.t) / 864e5 : 0;
     S.t = now;
+    L.today(S, new Date(now).toDateString());   // a new day: the day's new words count from 0
     if (days < 1) return;
     const n = L.away(S, days);
     if (n) debugLog('Days away: ' + Math.floor(days), [n + ' cards come due now']);

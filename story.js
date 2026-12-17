@@ -4,7 +4,7 @@
 // runs in Node too (test.js, story-check.js). The card itself is drawn by app.js ([story]).
 //
 // The rules, in short:
-// - When: the ladder's S slot (ladder.js storyEvery), when course().story(S) says one can be shown now.
+// - When: the ladder's S slot, its story turn (ladder.js roundKinds), when course().story(S) says one can be shown now.
 // - Which: the stories of the player's level (beginner: a step's story once that step is done), not read yet; of them the
 //   one with the highest share of words the player has met. None left at the level: one of a lower level.
 // - The questions: by the ladder's tier. Struggling: one word, picked of 3, and the story question picked of 3. Normal: two

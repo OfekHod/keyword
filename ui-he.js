@@ -234,6 +234,7 @@
     'Learn a few more words with pictures first, then come back to the market!': 'למדו עוד כמה מילים עם תמונות, ואז חזרו לשוק!',
     // the bonus card and the lagoon's round of the lazy list
     'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '1 minute of quick swipes · new words': 'דקה של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
+    'New words': 'מילים חדשות', '{n} new words today!': '{n} מילים חדשות היום!', 'How do you feel?': 'איך את/ה מרגיש/ה?', 'Strengthen my words': 'לחזק את המילים שלי', 'Explore new words': 'לגלות מילים חדשות',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': 'דקה בלגונה בהתחלה?', 'Lazy Lagoon · quick swipes · new words': 'הלגונה העצלה · החלקות מהירות · מילים חדשות', 'Yes': 'כן', 'Not now': 'לא עכשיו',
     'New friends: {n}': 'חברים חדשים: {n}', 'Look closely!': 'הסתכלו טוב!', 'Rising: {n}': 'בדרך למעלה: {n}', 'Word check': 'בדיקת מילה', 'Four pictures!': 'ארבע תמונות!', 'Type the {t} form for {p}': 'הקלידו את צורת ה{t} עבור {p}', ' · from memory': ' · מהזיכרון', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} צורות · כל אחת נכון פעם אחת, ו{t} של {v} הושלם.', 'Last swipe!': 'החלקה אחרונה!', 'In your words now!': 'עכשיו במילים שלכם!',
