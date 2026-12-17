@@ -282,7 +282,7 @@
     'Key Lineup': 'מסדר המפתח', 'Case {a} of {b}': 'תיק {a} מתוך {b}',
     'Five cases in a row: listen to the witness and catch who took the key.': 'חמישה תיקים ברצף: הקשיבו לעדה ותפסו מי לקח את המפתח.',
     // Market Pier (games/shop.js)
-    'Market Pier': 'רציף השוק', 'Customers ask for your words: tap each thing as many times as they want, then hand it over.': 'לקוחות מבקשים את המילים שלכם: הקישו על כל דבר כמה פעמים שהם רוצים, ותנו להם.',
+    'Market Pier': 'רציף השוק', 'Delivery · a game': 'משלוח · משחק', 'Open the stall': 'פתחו את הדוכן', 'Customers ask for your words: tap each thing as many times as they want, then hand it over.': 'לקוחות מבקשים את המילים שלכם: הקישו על כל דבר כמה פעמים שהם רוצים, ותנו להם.',
     'Give': 'לתת', 'Listen!': 'הקשיבו!', 'tap to read': 'הקישו כדי לקרוא', 'Tap the pictures to put them here': 'הקישו על התמונות כדי לשים אותן כאן',
     'Clear the counter': 'לפנות את הדלפק', 'Hear it again': 'לשמוע שוב', 'Take one back': 'להחזיר אחד', 'Combo ×{n}!': 'קומבו ×{n}!', 'Closing time!': 'סוגרים!',
     'Learn a few more words with pictures first, then come back to the market!': 'למדו עוד כמה מילים עם תמונות, ואז חזרו לשוק!',

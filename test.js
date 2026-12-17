@@ -1220,14 +1220,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('suspect: a case left unsolved: every clue word wrong', S.results(cs, [], false).every(function (x) { return !x.ok; }), true);
   // the ladder: the card between beats takes turns, the Lazy Lagoon, then a case (when the app says one can be made, not
   // struggling; else the lagoon again)
-  const LD = require('./ladder.js'), breaks = function (can, hist) {
+  const LD = require('./ladder.js'), breaks = function (can, hist, shop) {
     const S = LD.newState(), out = [];
     S.beat = 'W'; S.at = 1; S.started = true; S.hist = hist || [];
-    for (let i = 0; i < 4; i++) { S.at = S.beat.length; out.push(LD.next(S, { words: [{ id: 'a' }], suspect: function () { return can; } }, function () { return 0.5; }).type); S.at = S.beat.length; }
+    for (let i = 0; i < 4; i++) { S.at = S.beat.length; out.push(LD.next(S, { words: [{ id: 'a' }], suspect: function () { return can; }, shop: function () { return !!shop; } }, function () { return 0.5; }).type); S.at = S.beat.length; }
     return out;
   };
-  check('suspect: between beats by turns, the lagoon, then a case; no case to make, or struggling: the lagoon', [breaks(true), breaks(false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
-    [['lagoon', 'suspect', 'lagoon', 'suspect'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['qa', 'sent', 'gram']]);
+  check('between beats by turns: delivery (Market Pier), the swipe card, a case; no delivery or no case to make, or struggling: the swipe card',
+    [breaks(true, null, true), breaks(true), breaks(false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
+    [['shop', 'lagoon', 'suspect', 'shop'], ['lagoon', 'lagoon', 'suspect', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['qa', 'sent', 'gram']]);
   // Key Lineup (games/lineup.js): a run of 5 cases can always be made, for a fresh A1 player of German (the words A1 assumes
   // known) and a fresh Hebrew beginner after step 1, with easy words to top up or none at all; the first case only of theirs
   const lineup = function (c, mine, easy) {
@@ -1585,7 +1586,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const beatEnd = function (can, turn) {
     const S = LD.newState();
     S.beat = 'W'; S.at = 1; S.started = true; S.breakTurn = turn || 0;
-    const C = { words: [{ id: 'a' }], story: function () { return can; }, suspect: function () { return true; } };
+    const C = { words: [{ id: 'a' }], story: function () { return can; }, suspect: function () { return true; }, shop: function () { return true; } };
     const a = LD.next(S, C, function () { return 0.5; }).type;
     return [a, S.queue.map(function (c) { return c.type; })];
   };
@@ -1594,9 +1595,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     S.beat = 'S'; S.at = 0; S.started = true; S.roundTurn = turn; S.hist = hist || []; S.tier = LD.tierOf(S);
     return LD.next(S, { words: [{ id: 'a' }], story: function () { return true; } }, function () { return 0.5; }).type;
   };
-  check('story: every beat ends with a story, then its game (by turns); no story: the game alone; the S slot never a story',
-    [beatEnd(true), beatEnd(true, 1), beatEnd(false), sSlot('') !== 'story', sSlot('gram', [0, 0, 0, 0]) !== 'story'],
-    [['story', ['lagoon']], ['story', ['suspect']], ['lagoon', []], true, true]);
+  check('story: every beat ends with a story, then its game (by turns: delivery, swipe, suspect); no story: the game alone; the S slot never a story',
+    [beatEnd(true), beatEnd(true, 1), beatEnd(true, 2), beatEnd(true, 3), beatEnd(false), sSlot('') !== 'story', sSlot('gram', [0, 0, 0, 0]) !== 'story'],
+    [['story', ['shop']], ['story', ['lagoon']], ['story', ['suspect']], ['story', ['shop']], ['shop', []], true, true]);
   // a word looked up: in play, a step down and due at once; not in play, first in line of the new words
   const S = LD.newState();
   S.words.a = true; S.items['a|d2e'] = { id: 'a', dir: 'd2e', step: 3, due: 50 }; S.n = 10;
