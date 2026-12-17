@@ -991,6 +991,24 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const step = L.tenseStep(V, tc.id);
   L.answer(V, tc, 'right');
   check('tense: right climbs like a word card', L.tenseStep(V, tc.id) > step, true);
+  // a verb's forms take one place of the learning group: with 10 learning words and a verb of 6 forms, all due, the
+  // W cards are mostly words (about one in groupCap a form), not the forms whenever due
+  const VG = L.newState();
+  VG.n = 100;
+  for (let i = 0; i < 10; i++) { VG.words['w' + i] = { at: i }; ['d2e', 'e2d'].forEach(function (d) { VG.items['w' + i + '|' + d] = { id: 'w' + i, dir: d, step: 1 + (i % 4), st0: 1 + (i % 4), due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); }
+  L.addTense(VG, ['sein@0', 'sein@1', 'sein@2', 'sein@3', 'sein@4', 'sein@5']);
+  L.addTense(VG, ['haben@0', 'haben@1', 'haben@2']);
+  const ug = L.learnGroup(VG);
+  check('tense: the newest verb takes one place of the learning group, the older one waits', [!!ug['@haben'], !!ug['@sein'], Object.keys(ug).length], [true, false, L.maxLowOf(VG)]);
+  let forms = 0, cards = 0;
+  for (let i = 0; i < 60; i++) {
+    VG.beat = 'W'; VG.at = 0; VG.started = true;
+    const c = L.next(VG, vc, rng);
+    if (c.type === 'tense' || c.type === 'word') { cards++; if (c.type === 'tense') forms++; }
+    L.answer(VG, c, 'right');
+    Object.keys(VG.items).forEach(function (k) { const it = VG.items[k]; it.due = Math.min(it.due, VG.n); it.step = it.st0 || 2; });   // everything due again, nobody climbs (the words at mixed steps, as in play)
+  }
+  check('tense: forms are a small share of the W cards (one place of the group)', [cards >= 50, forms <= cards / 4, forms >= 1], [true, true, true]);
   L.rest(V, 'gehen');
   check('tense: a skipped warm-up rests its verb (parkCards)', [L.parked(V, 'gehen'), V.park.gehen - V.n], [true, L.DEFAULTS.parkCards]);
   // meeting words on a board: in play at step 1, due soon; cardOf serves one side now

@@ -57,6 +57,7 @@
     // to the day's dayNew) always comes: into the group, its strongest word stepping out, first in line to come back
     // (makeRoom). The words beyond it wait their turn (after a break), so the group's words come back soon.
     maxLow: { struggling: 6, normal: 8, strong: 10 },
+    verbPlaces: 1,        // a verb's tense forms learned take one place of the learning group; at most this many verbs at once
     learnTop: 5,          // a word leaves the learning group when both sides reach this step (typed right without help once)
     // F cars: the friend group, this many words with both sides at learnTop or above, taking turns (the one seen longest
     // ago first, whatever its gap), so a friend comes back within the session. A side right at the top step rests; when
@@ -165,11 +166,29 @@
       .sort(function (a, b) { return (S.words[a].at - S.words[b].at) || (a < b ? -1 : 1); });
   }
   function lowCount(S) { return learningIds(S).length; }
+  // A verb's tense forms (ids 'verb@slot') learned together take one place in the learning group, like one word: the
+  // verb with a form below learnTop (at most verbPlaces verbs; the one opened last). Its place in the order: when its
+  // first form came (S.verbAt; older saves: first of all).
+  function verbOf(id) { const i = String(id).lastIndexOf('@'); return i > 0 ? String(id).slice(0, i) : String(id); }
+  function learnUnits(S) {
+    const out = learningIds(S).map(function (id) { return { k: id, at: S.words[id].at }; }), vs = {}, va = S.verbAt || {};
+    Object.keys(S.items).forEach(function (k) {
+      const it = S.items[k];
+      if (it.dir !== 'tense' || it.step < 1 || it.step >= S.p.learnTop || parked(S, it.id)) return;
+      const v = verbOf(it.id);
+      if (!(v in vs)) vs[v] = typeof va[v] === 'number' ? va[v] : -1e9;
+    });
+    Object.keys(vs).sort(function (a, b) { return (vs[b] - vs[a]) || (a < b ? -1 : 1); }).slice(0, S.p.verbPlaces)   // the newest verb opened (an older one's forms, at TENSE_DONE already, come by the R cars)
+      .forEach(function (v) { out.push({ k: '@' + v, at: vs[v], verb: v }); });
+    return out.sort(function (a, b) { return (a.at - b.at) || (a.k < b.k ? -1 : 1); });
+  }
   function maxLowOf(S) { const m = S.p.maxLow; return typeof m === 'number' ? m : (m && m[S.tier]) || 8; }
   function exploring(S) { return !!S.p.beats.explore && S.beat === S.p.beats.explore; }
   function groupCap(S) { return maxLowOf(S) + (exploring(S) ? S.p.exploreRoom : 0); }
   // The learning group: the first groupCap learning words (the rest wait their turn)
-  function learnGroup(S) { const g = {}; learningIds(S).slice(0, groupCap(S)).forEach(function (id) { g[id] = true; }); return g; }
+  function learnGroup(S) { const g = {}; learnUnits(S).slice(0, groupCap(S)).forEach(function (u) { g[u.k] = true; }); return g; }   // (a verb: '@verb')
+  function unitOf(it) { return it.dir === 'tense' ? '@' + verbOf(it.id) : it.id; }
+  function inGroup(g, it) { return it.dir === 'tense' ? !!g['@' + verbOf(it.id)] : !!g[it.id]; }
   function sidesOf(S, id) { return DIRS.map(function (d) { return S.items[key(id, d)]; }).filter(Boolean); }
   function seenAt(it) { return it.seen === undefined ? -1 : it.seen; }
   function topDone(it) { return (it.top || 0) >= 1; }
@@ -220,7 +239,8 @@
     if (card.key && S.items[card.key]) S.items[card.key].seen = S.n;   // when a side was last shown: the friend group's turns
     S.forms.push(card.type === 'word' ? card.form : card.type);
     if (S.forms.length > 6) S.forms.shift();
-    (card.ids || (card.id ? [card.id] : [])).forEach(function (id) { S.recent.push(id); });
+    (card.ids || (card.id ? [card.id] : [])).forEach(function (id) { S.recent.push(card.type === 'tense' ? '@' + verbOf(id) : id); });   // (a verb's forms: spaced as one word)
+    if (card.type === 'tense' && card.id) (S.vLast || (S.vLast = {}))[verbOf(card.id)] = S.n;   // a verb's forms wait as one word: its overdue counts from its last form
     if (S.recent.length > 12) S.recent = S.recent.slice(-12);
     return card;
   }
@@ -248,7 +268,7 @@
       list.push(it);
     });
     if (!list.length) return null;
-    let free = list.filter(function (it) { return !recent[it.id]; });
+    let free = list.filter(function (it) { return !recent[unitOf(it)]; });
     if (!free.length) free = list;
     // the same form many times running (a burst of tiles): another form first, when one is there
     const runForm = S.forms.length >= S.p.sameFormMax && S.forms.slice(-S.p.sameFormMax).every(function (f) { return f === S.forms[S.forms.length - 1]; }) ? S.forms[S.forms.length - 1] : '';
@@ -256,9 +276,11 @@
     const due = free.filter(function (it) { return it.due <= S.n; });
     const use = due.length ? due : soonest ? free : [];
     if (!use.length) return null;
+    const vl = S.vLast || {};
+    const late = function (it) { return S.n - (it.dir === 'tense' ? Math.max(it.due, vl[verbOf(it.id)] || -1e9) : it.due); };   // a verb: from its last form at the soonest
     let best = null, bestScore = -Infinity;
     use.forEach(function (it) {
-      const score = (S.n - it.due) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
+      const score = late(it) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
       if (score > bestScore) { bestScore = score; best = it; }
     });
     return best;
@@ -276,19 +298,27 @@
     });
     return best;
   }
-  // Any side in play outside both groups, by chance
+  // Any side in play outside both groups, by chance (a verb's form outside the group too)
   function otherCard(S, rng) {
     const lg = learnGroup(S), fg = friendGroup(S), recent = recentSet(S), list = [];
     Object.keys(S.words).forEach(function (id) {
       if (lg[id] || fg[id] || recent[id] || parked(S, id)) return;
       sidesOf(S, id).forEach(function (it) { if (it.step >= 1) list.push(it); });
     });
+    Object.keys(S.items).forEach(function (k) { const it = S.items[k]; if (it.dir === 'tense' && it.step >= 1 && !inGroup(lg, it) && !parked(S, it.id) && !recent[unitOf(it)]) list.push(it); });
     return list.length ? list[Math.floor(rng() * list.length)] : null;
   }
-  // A due side of the learning group (or a tense form, due)
+  // A due side of the learning group (a verb in it: one of its forms, the one due longest: the verb counts as one word)
   function learnCard(S, rng, course) {
-    const g = learnGroup(S), top = S.p.learnTop;
-    return dueCard(S, rng, function (it) { return it.dir === 'tense' || (g[it.id] && it.step < top); }, false, course);
+    const g = learnGroup(S), top = S.p.learnTop, recent = recentSet(S), one = {};
+    Object.keys(S.items).forEach(function (k) {
+      const it = S.items[k];
+      if (it.dir !== 'tense' || it.step < 1 || it.step >= top || it.due > S.n || !inGroup(g, it) || parked(S, it.id)) return;
+      const v = verbOf(it.id);
+      if (recent['@' + v]) return;   // its last form a moment ago: the verb waits as a word does
+      if (!one[v] || it.due < one[v].due || (it.due === one[v].due && it.step < one[v].step)) one[v] = it;
+    });
+    return dueCard(S, rng, function (it) { return it.dir === 'tense' ? one[verbOf(it.id)] === it : inGroup(g, it) && it.step < top; }, false, course);
   }
   function dayLimit(S) { return S.dayLimit || S.p.dayNew; }
   function newWordOk(S, course) {
@@ -304,18 +334,22 @@
   // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
   // strongest word (its weaker side the highest; then the most steps; of two, the newer) steps out, first in line to come back once a place
   // opens (a word of the group reaching learnTop). The newcomer takes its place in the group's order.
-  function makeRoom(S, id) {
-    const ids = learningIds(S).filter(function (x) { return x !== id; }), cap = groupCap(S);
-    if (!S.words[id] || ids.length < cap) return '';   // room: it comes in last (S.words[id].at, the newest)
-    const g = ids.slice(0, cap), wait = ids.slice(cap);
+  function makeRoom(S, id) {   // id: a word, or '@verb' (a verb part opened)
+    const verb = id.charAt(0) === '@' ? id.slice(1) : '';
+    const us = learnUnits(S).filter(function (u) { return u.k !== id; }), cap = groupCap(S);
+    if ((verb ? typeof (S.verbAt || {})[verb] !== 'number' : !S.words[id]) || us.length < cap) return '';   // room: it comes in last (the newest)
+    const setAt = function (v) { if (verb) S.verbAt[verb] = v; else S.words[id].at = v; }, myAt = function () { return verb ? S.verbAt[verb] : S.words[id].at; };
+    const at = function (u) { return u.verb ? u.at : S.words[u.k].at; };
+    const gu = us.slice(0, cap), wait = us.slice(cap), g = gu.filter(function (u) { return !u.verb; }).map(function (u) { return u.k; });   // (a verb is never pushed out)
+    if (!g.length) return '';
     // the strongest: its weaker side highest (closest to leaving the group), then the most steps on both, then the newer
     const sum = function (x) { return sidesOf(S, x).reduce(function (a, it) { return a + it.step; }, 0); };
     const cmp = function (x, y) { return (wordStep(S, x) - wordStep(S, y)) || (sum(x) - sum(y)) || (S.words[x].at - S.words[y].at); };
     let out = g[0];
     g.forEach(function (x) { if (cmp(x, out) > 0) out = x; });
-    S.words[id].at = S.words[out].at;   // in the group, where the strongest stood
-    const rest = g.filter(function (x) { return x !== out; }).map(function (x) { return S.words[x].at; }).concat([S.words[id].at]);
-    const hi = Math.max.apply(null, rest), next = wait.length ? S.words[wait[0]].at : hi + 1;
+    setAt(S.words[out].at);   // in the group, where the strongest stood
+    const rest = gu.filter(function (u) { return u.k !== out; }).map(at).concat([myAt()]);
+    const hi = Math.max.apply(null, rest), next = wait.length ? at(wait[0]) : hi + 1;
     S.words[out].at = (hi + next) / 2;   // the first of the waiting words
     return out;
   }
@@ -386,8 +420,8 @@
         const l = order[i], x = l === 'W' ? learnCard(S, rng, course) : l === 'F' ? friendCard(S) : otherCard(S, rng);
         if (x) { const c = wordCard(S, x, course); c.lane = l; return c; }
       }
-      const lg = learnGroup(S);   // the soonest of the learning group, the friends, the tense forms (not the words waiting their turn)
-      only = function (it) { return it.dir === 'tense' || lg[it.id] || wordStep(S, it.id) >= S.p.learnTop; };
+      const lg = learnGroup(S);   // the soonest of the learning group (its verb's forms), the friends (not the ones waiting their turn)
+      only = function (it) { return it.dir === 'tense' ? inGroup(lg, it) || it.step >= S.p.learnTop : lg[it.id] || wordStep(S, it.id) >= S.p.learnTop; };
     }
     const it = dueCard(S, rng, only, false, course);
     if (it) return wordCard(S, it, course);
@@ -733,11 +767,14 @@
   // due a few cards apart. A form already there keeps its step.
   function addTense(S, ids) {
     let k = 0;
+    const va = S.verbAt || (S.verbAt = {}), fresh = [];
+    ids.forEach(function (id) { const v = verbOf(id); if (typeof va[v] !== 'number') { va[v] = S.n; fresh.push(v); } });   // its place in the learning group's order
     ids.forEach(function (id) {
       const kk = key(id, 'tense');
       if (S.items[kk]) return;
       S.items[kk] = { id: id, dir: 'tense', step: 1, due: S.n + 1 + S.p.tenseSpread * k++, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
     });
+    fresh.forEach(function (v) { makeRoom(S, '@' + v); });   // a verb opened comes into the learning group as a new word does
   }
   function tenseStep(S, id) { const it = S.items[key(id, 'tense')]; return it ? it.step : 0; }
   // A card put aside for a while (a tense warm-up skipped): it rests parkCards cards
