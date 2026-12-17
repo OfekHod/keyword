@@ -739,15 +739,15 @@ window.KW_V = '20261217235110';
   .ab-c.bad { color: var(--bad); border-bottom-color: var(--bad); }
   .ab-lines.sel .ab-c.typed { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 4px 4px 0 0; }
   /* a right answer: the lines left where the box was, turning green letter by letter, then fading */
-  .ab-ghost { position: absolute; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: .3em .16em; box-sizing: border-box; padding: 4px 6px; pointer-events: none; font-weight: 650; line-height: 1; white-space: pre; animation: abGone .4s ease 2.6s forwards; }
-  /* right: green, with a calm glow that swells once under each letter (box-shadow only) */
+  .ab-ghost { position: absolute; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: .3em .16em; box-sizing: border-box; padding: 4px 6px; pointer-events: none; font-weight: 650; line-height: 1; white-space: pre; animation: abGone .6s ease-in-out 3.9s forwards; }
+  /* right: green, with a calm glow that swells once under each letter (box-shadow only); slow and soft (about 1.5 s) */
   .ab-ghost.ok .ab-c, .ab-c.ab-ok { color: var(--good); border-bottom-color: var(--good); border-radius: 6px 6px 0 0;
-    animation: abWave .5s cubic-bezier(.3, 1.5, .5, 1) both, abGlow 1.1s ease-out both; animation-delay: var(--d, 0s), var(--d, 0s); }
+    animation: abWave .75s cubic-bezier(.37, 0, .25, 1) both, abGlow 1.65s cubic-bezier(.33, 0, .2, 1) both; animation-delay: var(--d, 0s), var(--d, 0s); }
   @keyframes abGlow { 0% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--good) 55%, transparent), inset 0 -10px 14px -10px color-mix(in srgb, var(--good) 45%, transparent); }
     100% { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--good) 35%, transparent), inset 0 -8px 12px -10px color-mix(in srgb, var(--good) 30%, transparent); } }
   @keyframes abDrop { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
   @keyframes abBlink { 50% { opacity: 0; } }
-  @keyframes abWave { 0% { transform: none; } 40% { transform: translateY(-6px); } 100% { transform: none; } }
+  @keyframes abWave { 0% { transform: none; } 45% { transform: translateY(-5px); } 100% { transform: none; } }
   @keyframes abGone { to { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .ab-c, .ab-c.drop, .ab-ghost.ok .ab-c, .ab-c.next::after { animation: none; transition: none; } .ab-ghost { animation: none; } }
   /* every line filled: Guess lights up and breathes softly */
