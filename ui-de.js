@@ -108,6 +108,7 @@
     'Now let\'s make': 'Jetzt finden wir',
     '{n} friends': '{n} Freunde',
     'Open the story': 'Geschichte öffnen',
+    'Put its meaning in order': 'Bring die Bedeutung in die richtige Reihenfolge',
     'Stories': 'Geschichten',
     '{n} page': '{n} Seite',
     '{n} pages': '{n} Seiten',

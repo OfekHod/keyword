@@ -104,6 +104,7 @@
     'Now let\'s make': 'עכשיו נמצא',
     '{n} friends': '{n} חברים',
     'Open the story': 'לפתוח את הסיפור',
+    'Put its meaning in order': 'סדרו את הפירוש לפי הסדר',
     'Stories': 'סיפורים',
     '{n} page': 'עמוד {n}',
     '{n} pages': '{n} עמודים',
