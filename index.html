@@ -1017,7 +1017,15 @@ window.KW_V = '20261217202234';
   .cv-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; border-radius: 12px; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); }
   .cv-seal { position: absolute; top: 6px; right: 4px; padding: 1px 6px; border: 2px solid var(--good); border-radius: 6px; color: var(--good); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--card) 80%, transparent); pointer-events: none; }
   .cv-spark { position: absolute; left: 50%; top: 40%; font-size: 14px; pointer-events: none; }
-  .card.cv-slow .cv-head, .card.cv-slow .cv-met, .card.cv-slow #sub, .card.cv-slow .gc-go, .card.cv-slow .nc-again, .card.cv-slow .nc-quiet { animation: fpUp .6s var(--cv-end, 0s) cubic-bezier(.2,.8,.2,1) both; }
+  .card.cv-slow .cv-head { animation: fpUp .6s var(--cv-met, 0s) cubic-bezier(.2,.8,.2,1) both; font-variant-numeric: tabular-nums; }
+  .card.cv-slow .cv-head.cv-done { animation: cvBump .5s cubic-bezier(.3,1.6,.5,1); color: var(--new); }
+  .card.cv-slow .cv-chip:not(.in) { opacity: 0; }
+  .card.cv-slow .cv-chip.in { animation: cvChip .38s cubic-bezier(.3,1.5,.5,1) both; }
+  .card.cv-slow #sub { animation: fpUp .6s var(--cv-stats, 0s) cubic-bezier(.2,.8,.2,1) both; }
+  .card.cv-slow .gc-go, .card.cv-slow .nc-again, .card.cv-slow .nc-quiet { animation: fpUp .6s var(--cv-end, 0s) cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes cvChip { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes cvBump { 0% { transform: none; } 40% { transform: scale(1.08); } 100% { transform: none; } }
+  .cv-head.cv-done { transform-origin: left center; }
   .cv-friend .cw-text { align-items: center; }
   .cv-met { display: flex; flex-wrap: wrap; gap: 6px; }
   .cv-chip { font: inherit; font-size: 14px; padding: 3px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); cursor: pointer; }

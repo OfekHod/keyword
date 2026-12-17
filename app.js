@@ -4317,8 +4317,26 @@
     const timers = [];
     const later = function (ms, f) { timers.push(setTimeout(function () { if (card.classList.contains('is-circle-done')) f(); }, ms)); };
     if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); return; }
+    // after the fanfare: the words met, counted up as their chips come in one by one (a light tick each), a soft chime;
+    // then the numbers; then, after a breath, the choices
+    const chips = Array.prototype.slice.call(box.querySelectorAll('.cv-chip')), head = box.querySelector('.cv-met') && box.querySelector('.cv-met').previousElementSibling;
+    const metT = ends + 1000, gap = chips.length ? Math.min(120, 2000 / chips.length) : 0, chipsEnd = metT + 450 + chips.length * gap, statsT = chipsEnd + 350, endT = statsT + 800;
     card.classList.add('cv-slow');
-    card.style.setProperty('--cv-end', ((ends + 700) / 1000) + 's');
+    card.style.setProperty('--cv-met', (metT / 1000) + 's');
+    card.style.setProperty('--cv-stats', (statsT / 1000) + 's');
+    card.style.setProperty('--cv-end', (endT / 1000) + 's');
+    if (head && chips.length) {
+      const say = function (k) { head.textContent = T(k === 1 ? 'And you met {n} word' : 'And you met {n} words', { n: k }); };
+      say(0);
+      chips.forEach(function (ch, k) {
+        later(metT + 450 + k * gap, function () {
+          ch.classList.add('in');
+          say(k + 1);
+          if (k % (gap < 80 ? 2 : 1) === 0) tick();
+        });
+      });
+      later(chipsEnd + 50, function () { head.classList.add('cv-done'); chime(5); });
+    }
     tiles.forEach(function (t, i) {
       later(FIRST + i * STEP, function () {
         t.classList.add('in');
