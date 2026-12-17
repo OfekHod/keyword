@@ -279,6 +279,11 @@
     'Give': 'לתת', 'Listen!': 'הקשיבו!', 'tap to read': 'הקישו כדי לקרוא', 'Tap the pictures to put them here': 'הקישו על התמונות כדי לשים אותן כאן',
     'Clear the counter': 'לפנות את הדלפק', 'Hear it again': 'לשמוע שוב', 'Take one back': 'להחזיר אחד', 'Combo ×{n}!': 'קומבו ×{n}!', 'Closing time!': 'סוגרים!',
     'Learn a few more words with pictures first, then come back to the market!': 'למדו עוד כמה מילים עם תמונות, ואז חזרו לשוק!',
+    'Market Pier · your own little shop': 'רציף השוק · החנות הקטנה שלכם', 'Hear the order.': 'שומעים את ההזמנה.', 'Hand it over.': 'ונותנים.',
+    'Customers ask for your words out loud. Understanding them is the whole trick.': 'לקוחות מבקשים את המילים שלכם בקול. להבין אותם – זה כל הטריק.',
+    'A customer asks for something, it is tapped and handed over': 'לקוח מבקש משהו, מקישים עליו ונותנים לו',
+    'Listen to the order': 'הקשיבו להזמנה', 'A number and a thing, in {L}: "{ex}"': 'מספר ודבר, ב{L}: "{ex}"', 'Tap the picture that many times': 'הקישו על התמונה כמספר הפעמים', 'Then press Give': 'ואז לחצו על לתת',
+    'Make them happy': 'שמחו אותם', 'Right: they smile and pay. Wrong: they ask again': 'נכון: הם מחייכים ומשלמים. לא נכון: הם מבקשים שוב', 'Open the stall · {n} customers': 'לפתוח את הדוכן · {n} לקוחות', 'Thanks!': 'תודה!',
     // the bonus card and the lagoon's round of the lazy list
     'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '30 seconds of quick swipes · new words': '30 שניות של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
     'New words': 'מילים חדשות', '{n} new words today!': '{n} מילים חדשות היום!', 'How do you feel?': 'איך את/ה מרגיש/ה?', 'Strengthen my words': 'לחזק את המילים שלי', 'Explore new words': 'לגלות מילים חדשות',
