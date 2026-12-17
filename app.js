@@ -834,9 +834,9 @@
   const CELEBRATE_MS = 3000;
   let holdTimer = null;
   function endHold() { clearTimeout(holdTimer); holdTimer = null; }
-  function autoNext(ms) {
+  function autoNext(ms, typed) {
     endHold();
-    if (!voiceOn()) return;   // typing: the card waits for Enter, always
+    if (!voiceOn() && !typed) return;   // typing: the card waits for Enter (a right answer moves on by typedNext)
     if (mode !== 'feedback' || !(ms > 0)) return;
     holdTimer = setTimeout(function () {
       holdTimer = null;
@@ -846,7 +846,21 @@
   function celebrate() {
     fanfare();
     confetti();
-    autoNext(CELEBRATE_MS);
+    autoNext(CELEBRATE_MS, true);   // a celebration has its full time, then the card moves on (typing too)
+  }
+  // A right typed answer: its word (or sentence) is said, and the next card comes by itself once the voice has ended:
+  // after a second at least (the green is seen), at most cap ms (extra: a new name in the corner is given its time first).
+  function typedNext(cap, extra) {
+    endHold();
+    if (voiceOn() || mode !== 'feedback') return;
+    const cur = current, t0 = Date.now(), min = 1000 + (extra || 0), most = (cap || 3000) + (extra || 0);
+    const poll = setInterval(function () {
+      const age = Date.now() - t0;
+      if (current !== cur || mode !== 'feedback') { clearInterval(poll); return; }
+      if (anyDialogOpen() || age < min || (age < most && (speaking() || sayWait || cur.saying))) return;
+      clearInterval(poll);
+      next();
+    }, 100);
   }
 
   // ------------------------------------------------------------ game state
@@ -1559,8 +1573,9 @@
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
     document.querySelectorAll('.ab-ghost').forEach(function (g) { g.remove(); });   // the last answer's green lines
+    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = undefined; current.abVal = ''; }   // a new box: nothing kept from the last one
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
-    $('card').classList.toggle('ab-mid', (mode === 'question' || mode === 'intro') && !!current && !!current.word && !current.gram && !current.sent && !current.ss);
+    $('card').classList.toggle('ab-mid', typing() && mode !== 'story');   // every typed card: the box in the middle, under the prompt
     const input = $('answer');
     if (HE) {   // a Hebrew answer is written from the right; the phone shows its Hebrew keys
       input.dir = german ? 'rtl' : 'ltr';
@@ -2100,9 +2115,7 @@
         return;
       }
       setSub('', true);
-      current.abBad = $('answer').value;   // on the lines: the wrong letters turn red until the answer changes
-      $('answer').select();
-      paintMarks();
+      abMiss();   // on the lines: the wrong letters flash red and go, the right ones stay for the second try
       shake($('answer'));
       return;
     }
@@ -2237,7 +2250,9 @@
     } else if (!voice) {
       // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
       const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0 && !offer;   // an invite to a group gets the usual time
-      autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1400 : 0) : data.params.autoNext * 1000);
+      // right: said (a word typed in the language learned), then on by itself; a miss waits for the player
+      if (quick && mode === 'feedback') typedNext(3000, rankNow && rankNow !== rankWas ? 1400 : 0);
+      else autoNext(quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1400 : 0) : data.params.autoNext * 1000);
     }
     if (voice) voiceFeedback(r, justMastered);
   }
@@ -2507,6 +2522,7 @@
     renderStats();
     if (!right && !empty) shake($('card'));
     sayText(p.a, 'de');
+    if (right) typedNext(6000);   // the answer said, then on by itself
   }
   function sayText(text, lang) {
     if (data.muted && !voiceOn()) return Promise.resolve(false);
@@ -3368,7 +3384,7 @@
         function () { return speakAsync(c.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
     } else {
       if (toGerman) sayText(c.de, 'de');   // a sentence typed in German is heard; one typed in English was heard when the card came
-      autoNext(right ? data.params.autoNext * 1000 : data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
+      if (right) typedNext(6000); else autoNext(data.params.autoNext > 0 ? WRONG_SENTENCE_MS : 0);
     }
   }
   // By voice: the sentence is said, then a tap starts the answer.
@@ -3656,22 +3672,46 @@
   // A card given the end of its word has that end too (suffix): it follows what is typed, also in blue,
   // and the answer is read as the three together.
   let prefix = '', suffix = '', basePad = null;
-  // ---- the answer box as lines: a word card with part of its word given (the ladder's half word, or a hint asked)
-  // The word is written in the box only, never again above it: one short line per letter of the answer, the given letters
-  // grey on theirs, each typed letter dropping onto its own line, the next line to type glowing. A noun's article stands in
-  // front, in its colour. The real text box stays under it (focus, typing, paste, a screen reader); only its text is unseen.
-  // A plain card keeps its plain box: lines there would tell the length of the word.
+  // ---- the answer box as lines: every typed answer (a word either way, a copy, a gap, a sentence) is written on lines
+  // One short line per letter of the answer, in the middle of the card: given letters grey on theirs, each typed letter
+  // dropping onto its own line, the next line to type glowing; a noun's article in front, in its colour; the words of a
+  // sentence apart, wrapping to more rows when long. The real text box stays under it (focus, typing, paste, a screen
+  // reader); only its text is unseen. Where several answers count, the lines are drawn for the main one (or the one being
+  // typed); the usual checker still takes any of them. Every line filled: it is checked by itself (no button).
+  // A miss keeps the letters that were right in their places (HOLE marks a line still to fill, in the real box's text).
+  const HOLE = '\u2007';
   const ab = { key: '', cells: [], typed: [], w: 0, art: null };
-  // The answer the lines spell: the one that fits the given start and end (and what was typed, when several do)
+  // Sentences: written without their punctuation (the checkers do not ask for it) and without Hebrew points
+  function abPlain(x) { return String(x || '').replace(/[\u0591-\u05C7]/g, '').replace(/[¿?¡!;.,:"“”„«»]/g, '').replace(/\s+/g, ' ').trim(); }
+  // The answers this card takes, the main one first (none: the plain box, as before)
+  function abWants() {
+    if (!current || voiceOn() || !typing() || mode === 'story' || $('answerArea').hidden) return [];
+    if (current.gram) return current.gram.gaps && current.gram.gaps.length ? [abPlain(current.gram.gaps.join(' '))] : [];
+    if (current.qa && current.qa.p) { const p = current.qa.p; return [abPlain(current.qa.kind === 'free' || !QAX ? p.a : QAX.gapWords(p).join(' '))].filter(Boolean); }
+    if (current.ss) return answerTargets().map(abPlain).filter(Boolean);
+    if (current.sent) {
+      const c = current.sent, de = c.kind === 'write' || c.kind === 'speak';
+      return (de ? [c.de] : String(c.en || '').split(/\s*[\/|]\s*/)).map(abPlain).filter(Boolean);
+    }
+    if (current.word) return answerTargets(true).filter(function (t) { return !HE || $('answer').lang !== FLC || !/[a-z]/i.test(t); });   // Hebrew: its letters, not the Latin spelling
+    return [];
+  }
+  // The answer the lines spell: the one that fits the given start and end, and what is typed (it stays while it can)
   function abTarget() {
-    if (!current || !current.word || current.gram || current.sent || current.ss || !(mode === 'question' || mode === 'intro') || (!prefix && !suffix) || $('answerArea').hidden || voiceOn()) return null;
-    const pre = lo(prefix), post = lo(suffix), had = lo(prefix + $('answer').value);
+    const wants = abWants();
+    if (!wants.length) return null;
+    const pre = lo(prefix), post = lo(suffix), v = $('answer').value, had = lo(prefix + v);
     // with an end given, the targets come without it (answerTargets): it is put back here
-    const all = answerTargets().map(function (t) { return suffix && mode === 'question' ? t + suffix : t; }).filter(function (t) {
+    const all = wants.map(function (t) { return suffix && mode === 'question' && current.word ? t + suffix : t; }).filter(function (t) {
       const l = lo(t);
       return l.indexOf(pre) === 0 && l.length > pre.length + post.length && l.slice(l.length - post.length) === post;
     });
-    return all.find(function (t) { return lo(t).indexOf(had) === 0; }) || all[0] || null;
+    if (!all.length) return null;
+    let t = current.abT && all.indexOf(current.abT) >= 0 ? current.abT : null;
+    const fits = function (x) { return lo(x).indexOf(had) === 0; };
+    if (v.indexOf(HOLE) < 0 && (!t || !fits(t))) t = all.find(fits) || t || all[0];   // (with lines still to fill it stays)
+    current.abT = t;
+    return t;
   }
   function abPaint(marks) {
     const wrap = $('answer').parentNode, box = $('abLines'), input = $('answer');
@@ -3679,12 +3719,11 @@
     const t = abTarget();
     if (!t) {
       if (wrap.classList.contains('lined')) { wrap.classList.remove('lined'); box.textContent = ''; ab.key = ''; ab.cells = []; ab.typed = []; }
-      $('gkGo').classList.remove('ab-ready');
       $('goRow').classList.remove('ab-auto');
       return;
     }
     const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, T = Array.from(input.value);
-    const w = current.word, art = w.art && !HE && lo(t).indexOf(lo(w.art) + ' ') === 0 && np > Array.from(w.art).length ? w.art : '';
+    const w = current.word, art = w && w.art && !HE && lo(t).indexOf(lo(w.art) + ' ') === 0 && np > Array.from(w.art).length ? w.art : '';
     const from = art ? Array.from(art).length + 1 : 0, slots = Math.max(0, a.length - np - ns), n = Math.max(slots, T.length);
     const key = t + '|' + np + '|' + ns + '|' + n + '|' + input.dir;
     wrap.classList.add('lined');
@@ -3693,63 +3732,149 @@
       box.textContent = '';
       box.dir = input.dir || 'ltr';
       ab.art = null;
-      if (art) { ab.art = el('span', ('ab-art ' + gCls(w)).trim(), art); box.appendChild(ab.art); }
       ab.cells = [];
-      const add = function (ch, kind) { const c = el('span', 'ab-c ' + kind + (ch === ' ' ? ' sp' : ''), kind === 'given' ? ch : ''); box.appendChild(c); ab.cells.push(c); return c; };
+      let grp = null;   // a word of the answer: its letters never part over two rows
+      const word = function () { grp = el('span', 'ab-w'); box.appendChild(grp); return grp; };
+      if (art) { ab.art = el('span', ('ab-art ' + gCls(w)).trim(), art); word().appendChild(ab.art); }
+      const add = function (ch, kind) {
+        const c = el('span', 'ab-c ' + kind + (ch === ' ' ? ' sp' : ''), kind === 'given' ? ch : '');
+        if (ch === ' ') { box.appendChild(c); grp = null; } else (grp || word()).appendChild(c);
+        ab.cells.push(c);
+        return c;
+      };
       for (let i = from; i < np; i++) add(a[i], 'given');
       ab.zone = ab.cells.length;
       for (let j = 0; j < n; j++) add(j < slots ? a[np + j] : '', 'slot');
       for (let i = a.length - ns; i < a.length; i++) add(a[i], 'given');
     }
-    // the letters typed, each on its line: a new one drops in; a wrong one turns its line red
+    // the letters typed, each on its line: a new one drops in; a wrong one turns its line red; one kept from a miss is soft green
     const bad = current.abBad !== undefined && current.abBad === input.value;   // a wrong answer just checked: its wrong letters red
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const kept = current.abKept || {};
+    let nx = -1, filled = 0;
     for (let j = 0; j < n; j++) {
-      const c = ab.cells[ab.zone + j], ch = T[j] || '', want = a[np + j];
+      const c = ab.cells[ab.zone + j], raw = T[j] || '', ch = raw === HOLE ? '' : raw, want = a[np + j];
       if (c.textContent !== ch) {
         c.textContent = ch;
-        if (ch && !still && j >= ab.typed.length - 1) { c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
+        if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) { c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
       }
+      if (ch) filled++;
+      if (!ch && nx < 0 && (j >= T.length || raw === HOLE)) nx = j;
       // place by place, as the lines are: only a letter that is not the one on its line is red (with the colours shown, or
       // once checked); u typed last where the line wants ü is the start of ue, not a slip
       const pair = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[lo(want || '')];
       const wrong = !!ch && (!!marks || bad) && (want === undefined || lo(ch) !== lo(want)) && !(!bad && pair && j === T.length - 1 && lo(ch) === pair[0]);
       c.classList.toggle('typed', !!ch);
+      c.classList.toggle('kept', !!ch && kept[j] === ch && !bad);
       c.classList.toggle('bad', wrong);
       c.classList.toggle('sp', (want === ' ' && (!ch || ch === ' ')) || (!want && ch === ' '));
-      c.classList.toggle('next', !ch && j === T.length);
     }
+    for (let j = 0; j < n; j++) ab.cells[ab.zone + j].classList.toggle('next', j === nx);
     ab.typed = T;
-    const full = slots > 0 && T.length >= slots;
+    const full = slots > 0 && filled >= slots && T.indexOf(HOLE) < 0;
     box.classList.toggle('full', full);
-    $('gkGo').classList.toggle('ab-ready', full && guessing());
-    // word parts need no button: every line filled, it is checked by itself (the word is said, and the card moves on)
-    const auto = guessing() && slots > 0;
-    $('goRow').classList.toggle('ab-auto', auto);
-    if (auto && full && current.abAutoVal !== input.value) {
+    // no button to check with: every line filled, the answer is checked by itself (a copy box too; its Skip stays)
+    const copying = mode === 'copy' || (mode === 'intro' && current.stage !== 'guess');
+    $('goRow').classList.toggle('ab-auto', guessing() && slots > 0);
+    if ((guessing() || copying) && full && current.abAutoVal !== input.value && !bad) {
       const cur = current, val = input.value;
       cur.abAutoVal = val;
       setTimeout(function () {
-        if (current !== cur || input.value !== val || !guessing() || anyDialogOpen()) return;
+        if (current !== cur || input.value !== val || !typing() || anyDialogOpen() || $('answerArea').hidden) return;
         kbKey('go');
-        // right (its green lines show): the word is said, then the next card glides in by itself; a miss waits as usual
-        if (mode === 'feedback' && current === cur && document.querySelector('.ab-ghost'))
-          setTimeout(function () { if (current === cur && mode === 'feedback' && !anyDialogOpen()) next(); }, 1700);
       }, 280);
     }
-    const all = input.value.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length && document.activeElement === input;
-    box.classList.toggle('sel', all);   // all of it selected (a wrong answer, to type over): the letters show it
-    // As big as the box allows: the whole word on one line, never wider than the box
+    const all = input.value.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length && document.activeElement === input && T.indexOf(HOLE) < 0;
+    box.classList.toggle('sel', all);   // all of it selected (to type over): the letters show it
+    // As big as the box allows: each word whole on its row, as few rows as fit (a sentence wraps at its spaces)
     const W = box.clientWidth;
     if (W && W !== ab.w) {
       ab.w = W;
-      let units = 0;
-      ab.cells.forEach(function (c) { units += c.classList.contains('sp') ? 0.46 : 0.96; });
-      if (art) units += Array.from(art).length * 0.62 + 0.4;
-      const max = document.body.classList.contains('phone') ? (window.innerHeight < 600 ? 25 : 30) : 34;
-      box.style.fontSize = Math.max(12, Math.min(max, Math.floor((W - 16) / Math.max(units, 1)))) + 'px';
+      const words = [];   // the width of each word in ems
+      let cur = 0;
+      if (art) cur = Array.from(art).length * 0.62 + 0.4;
+      ab.cells.forEach(function (c) { if (c.classList.contains('sp')) { words.push(cur); cur = 0; } else cur += 0.96; });
+      words.push(cur);
+      const phone = document.body.classList.contains('phone'), max = phone ? (window.innerHeight < 600 ? 25 : 30) : 34;
+      const room = phone ? (window.innerHeight < 600 ? 76 : 116) : 170;   // the height the rows may take
+      const rowsAt = function (f) {   // the rows the words take at this size (Infinity: a word wider than the box)
+        const cap = (W - 16) / f;
+        if (Math.max.apply(null, words) > cap) return Infinity;
+        let rows = 1, line = 0;
+        words.forEach(function (x) { if (line && line + 0.62 + x > cap) { rows++; line = x; } else line += (line ? 0.62 : 0) + x; });
+        return rows;
+      };
+      // one row while the letters stay a good size; else more rows, as big as the room allows
+      let f = max;
+      while (f > 19 && rowsAt(f) > 1) f--;
+      if (rowsAt(f) > 1) for (f = max; f > 13 && rowsAt(f) * 1.75 * f > room; f--);
+      box.style.fontSize = f + 'px';
     }
   }
+  // A miss: the wrong letters flash red, then go; the right ones stay on their lines, and typing fills only the empty ones
+  function abMiss() {
+    const input = $('answer');
+    if (!input.parentNode.classList.contains('lined')) { input.select(); return; }
+    const cur = current, val = input.value;
+    cur.abBad = val;
+    paintMarks();
+    setTimeout(function () { if (current === cur && input.value === val && typing() && !$('answerArea').hidden) abKeep(); }, 650);
+  }
+  function abKeep() {
+    const t = abTarget(), input = $('answer');
+    if (!t) return;
+    const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, slots = a.length - np - ns, T = Array.from(input.value);
+    const out = [], kept = {};
+    let n = 0;
+    for (let j = 0; j < slots; j++) {
+      const want = a[np + j], ch = T[j];
+      if (want === ' ') { out.push(' '); kept[j] = ' '; continue; }   // a space between words is no letter to find
+      if (ch && ch !== HOLE && lo(ch) === lo(want)) { out.push(ch); kept[j] = ch; n++; } else out.push(HOLE);
+    }
+    current.abKept = n ? kept : {};
+    current.abFill = [];
+    current.abAutoVal = null;
+    current.abBad = undefined;
+    input.value = n ? out.join('') : '';
+    const at = n ? input.value.indexOf(HOLE) : 0;
+    input.setSelectionRange(at < 0 ? input.value.length : at, at < 0 ? input.value.length : at);
+    kbNote(input);
+    current.abVal = input.value;
+    paintMarks();
+    goSync();
+  }
+  // Typing with lines still to fill: a letter goes onto the first empty line, a delete takes back the last one put there
+  function abHoles() { return $('answer').value.indexOf(HOLE) >= 0; }
+  function abFill(text) {
+    const input = $('answer');
+    Array.from(text).forEach(function (ch) {
+      const v = input.value, i = v.indexOf(HOLE);
+      if (i < 0 || ch === ' ' || ch === HOLE) return;
+      input.value = v.slice(0, i) + ch + v.slice(i + 1);
+      (current.abFill || (current.abFill = [])).push(i);
+    });
+    const at = input.value.indexOf(HOLE), e = at < 0 ? input.value.length : at;
+    input.setSelectionRange(e, e);
+    kbNote(input);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function abUnfill() {
+    const input = $('answer'), st = current && current.abFill;
+    if (!st || !st.length) return;
+    const i = st.pop(), v = input.value;
+    input.value = v.slice(0, i) + HOLE + v.slice(i + 1);
+    input.setSelectionRange(i, i);
+    kbNote(input);
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }));
+  }
+  // A computer's keys (and a paste) while lines wait to be filled: through abFill / abUnfill, never into a kept letter
+  $('answer').addEventListener('beforeinput', function (e) {
+    if (!abHoles() || e.isComposing) return;
+    e.preventDefault();
+    if (/^delete/.test(e.inputType || '')) abUnfill();
+    else if (e.data) abFill(e.data);
+    else if (e.dataTransfer) abFill(e.dataTransfer.getData('text/plain') || '');
+  });
   // A right answer on the lines: its letters turn green in a small wave, where the box was, while the answer shows
   function abWave() {
     const box = $('abLines');
@@ -3763,9 +3888,9 @@
     const card = $('card'), c = card.getBoundingClientRect();   // placed in the card: it moves with it (a card still sliding in)
     g.style.left = (r.left - c.left - card.clientLeft) + 'px'; g.style.top = (r.top - c.top - card.clientTop) + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
     g.style.fontSize = getComputedStyle(box).fontSize;
-    Array.from(g.children).forEach(function (c, i) { c.classList.remove('next', 'drop', 'bad'); c.style.setProperty('--d', (i * 0.045) + 's'); });
+    Array.from(g.querySelectorAll('.ab-c, .ab-art')).forEach(function (c, i) { c.classList.remove('next', 'drop', 'bad', 'kept'); c.style.setProperty('--d', (i * 0.045) + 's'); });
     card.appendChild(g);
-    setTimeout(function () { g.remove(); }, 1500);
+    setTimeout(function () { g.remove(); }, 3100);   // it stays while the word is said (the card moves on by itself)
   }
   // Each letter typed: a soft note, a step up the C major scale for each place in the word (the word fills in as a small
   // rising tune); a letter taken back: a low soft tick. Tones made live (no recording), short and quiet, never in the way.
@@ -3785,7 +3910,7 @@
   }
   $('answer').addEventListener('input', function (e) {
     const v = $('answer').value;
-    if (!current || !current.word || current.gram || current.sent || !(mode === 'question' || mode === 'intro')) return;
+    if (!current || !$('answer').parentNode.classList.contains('lined')) return;   // the notes go with the lines
     const was = current.abVal || '';   // what the box held before, on this card
     current.abVal = v;
     if (/^delete/.test((e && e.inputType) || '') || (v.length < was.length && was.indexOf(v) === 0)) { abTone(330, 0.08, 0.05); return; }
@@ -8618,7 +8743,7 @@ body.phone .card.is-pier .big-go{display:none}
       setSub('', true);
       // a form of a verb group: the rule slides open by itself for the second try
       if (it.verb && !$('hintBoard').classList.contains('open')) { nudge(false); $('hintIn').innerHTML = hintHtml(it); hintOpen(true); }
-      $('answer').select();
+      abMiss();   // the right letters stay on their lines
       shake($('answer'));
       return;
     }
@@ -8723,7 +8848,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (!right && it.verb) grammarCopy();   // only a tense of a verb group is practiced; a sentence just goes on with Enter
       else if (!right) { /* the answer stays until Enter */ }
       else if (roundDone) celebrate();
-      else autoNext(data.params.autoNext * (it.verb ? 1000 : 2000));   // time to read the whole sentence
+      else typedNext(6000);   // said to its end, then on by itself
     }
   }
   // By voice: the English sentence is said, then a tap starts the answer.
@@ -8796,7 +8921,7 @@ body.phone .card.is-pier .big-go{display:none}
       const g = (input.value.trim() === '' || againSame(input)) ? 'skip' : E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g !== 'skip' && g !== 'correct' && g !== 'almost') {
         $('copyMsg').textContent = T('Not the meaning yet. It is written above in gold. Or press {k} again to skip.', { k: T(goWord()) });
-        nope(); input.select();
+        nope(); abMiss();
         return;
       }
       current.stage = 'reveal';
@@ -8805,7 +8930,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     if (input.value.trim() !== '' && !exactCopy(word, input.value) && !againSame(input)) {
       $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the word above: article, capitals and umlauts, or press {k} again to skip.', { k: T(goWord()) }));
-      nope(); input.select();
+      nope(); abMiss();
       return;
     }
     next();
@@ -8818,13 +8943,13 @@ body.phone .card.is-pier .big-go{display:none}
     if (current.gram) {
       if ((input.value.trim() === '' || againSame(input)) || gradeGrammar(current.gram, input.value, false)) { if (current.gram.verb) next(); else grammarRecall(); return; }   // a form of a verb: copied once, then on (it comes back more often later)
       $('copyMsg').textContent = T('Not identical yet. Compare it with the sentence above, or press {k} again to skip.', { k: T(goWord()) });
-      nope(); input.select();
+      nope(); abMiss();
       return;
     }
     if (current.write) {   // the German word after a right meaning: nothing follows it
       if ((input.value.trim() === '' || againSame(input)) || exactCopy(word, input.value)) { next(); return; }
       $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the German word above, or press {k} again to go on.', { k: T(goWord()) }));
-      nope(); input.select();
+      nope(); abMiss();
       return;
     }
     if ((input.value.trim() === '' || againSame(input))) { next(); return; }
@@ -8832,12 +8957,12 @@ body.phone .card.is-pier .big-go{display:none}
       const g = E.grade(word, 'd2e', input.value, WORDS).grade;
       if (g === 'correct' || g === 'almost') { next(); return; }
       $('copyMsg').textContent = T('Not the meaning yet. Compare it with the green one, or press {k} again to skip.', { k: T(goWord()) });
-      nope(); input.select();
+      nope(); abMiss();
       return;
     }
     if (exactCopy(word, input.value)) { next(); return; }
     $('copyMsg').textContent = tx(T('Not identical yet. Compare it with the green word: article, capitals and umlauts, or press {k} again to skip.', { k: T(goWord()) }));
-    nope(); input.select();
+    nope(); abMiss();
   }
 
   // ------------------------------------------------------------ voice mode
@@ -9422,6 +9547,7 @@ body.phone .card.is-pier .big-go{display:none}
     return false;
   }
   function enterAction() {
+    if (abHoles()) { $('answer').value = $('answer').value.split(HOLE).join(''); paintMarks(); }   // Enter with lines still empty: what is there is checked
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
     else if (mode === 'story' && current && current.story) storyEnter();   // [story] on through the story
@@ -9555,6 +9681,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbInsert(text) {
     const box = kbBox();
     if (!box) return false;
+    if (abHoles()) { abFill(text); return true; }   // lines still to fill after a miss: the letter goes onto the first empty one
     const known = kbText !== null && box.value === kbText && box.selectionStart === box.selectionEnd;   // nothing selected: the keyboard's own count of the caret
     const s = known ? caretOf(box) : box.selectionStart === null ? box.value.length : box.selectionStart, e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
     box.value = box.value.slice(0, s) + text + box.value.slice(e);
@@ -9566,6 +9693,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbBack() {
     const box = kbBox();
     if (!box) return;
+    if (abHoles()) { abUnfill(); return; }
     const s = box.selectionStart === null ? box.value.length : box.selectionStart, e = box.selectionEnd === null ? s : box.selectionEnd;
     if (s === e && s === 0) return;
     const from = s === e ? s - 1 : s;
@@ -9586,7 +9714,7 @@ body.phone .card.is-pier .big-go{display:none}
       // the article starts the answer, and the noun after it starts with a capital
       const box = kbBox();
       if (!box || !current || !(mode === 'intro' || mode === 'copy' || current.dir === 'e2d')) return;
-      if (prefix) return;   // the hint already holds the article
+      if (prefix || abHoles()) return;   // the hint already holds the article (or a miss kept it)
       box.value = box.value.replace(ART_LEAD, '');
       box.setSelectionRange(0, 0);
       kbInsert(k + ' ');
@@ -10256,7 +10384,7 @@ body.phone .card.is-pier .big-go{display:none}
     lastSwap = null;
     $('copyMsg').textContent = ''; // the "not identical" note is about the previous try
     if (input.value === '') undone = {};
-    if (!germanTyping() || (e.inputType || '').indexOf('delete') === 0) return;
+    if (!germanTyping() || (e.inputType || '').indexOf('delete') === 0 || abHoles()) return;   // (lines to fill: no letters joined, they keep their places)
     setTimeout(sweep, 300);
   });
 
