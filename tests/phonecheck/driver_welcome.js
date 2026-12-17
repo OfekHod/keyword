@@ -1,8 +1,9 @@
 // Circles (rounds.js): a new A1 game: the introductions' card (pictures), the warm-up played, Circle 1's card in place of the
-// warm-up's end card; then three friends made (their meaning put at step 5): each one celebrated (kwParty), the circle's
+// warm-up's end card; then five friends made (the phone call that rings after the 4th is marked done, so it stays away) (their meaning put at step 5): each one celebrated (kwParty), the circle's
 // end card (its friends, the words met) and its choice (Meet new friends: more new words today, Circle 2's card).
 // stop=start|party|done: stop there (for a screenshot); intro: the introductions' card, its words frozen mid-fold (fz=ms: when); welcome:
 // the welcome back card, its words all in. Without stop=welcome: Warm up is pressed and the warm-up played to its end card.
+try{localStorage.setItem('kw.call.de','{"s":"done"}')}catch(e){}
 var STOP=(location.search.match(/stop=(\w+)/)||[])[1]||'',cst=0,cw=0,made=[],CID=(window.KW_COURSE||{}).id||'de',t1=0,wuOn=0,wuBase=null;
 // the words folded in and the words said (from the card's coming), and the light on them
 function flog(){log.push('  fold: '+(window.KW_FOLD_LOG||[]).map(function(e){return e.id+' @'+(e.at-t1)}).join(', '));log.push('  said: '+(window.KW_SOUNDS||[]).map(function(e){return e.text+' @'+(e.at-t1)+' ('+e.via+')'}).join(', '));}
@@ -46,7 +47,7 @@ function tick(){n++;out();if(n>8000){log.push('stop');return out();}
      if(STOP==='welcome'){setTimeout(function(){flog();document.getAnimations().forEach(function(x){try{x.finish()}catch(e){}});cdone();},7000);return;}
      setTimeout(function(){flog();var wids=(nt.circle||{}).warm||[];wuBase={};wids.forEach(function(id){wuBase[id]=S2.items[id+'|d2e'].step});document.querySelector('#groupCard .gc-go').click();wuOn=1;log.push('  Warm up pressed: group '+JSON.stringify(kwVerb().group&&kwVerb().group.id));setTimeout(tick,500);},7000);},1000);return;}
  if(cst===1&&!wuOn&&c.mode!=='note'&&!document.querySelector('.fp')){   // Circle 1 on: make a friend, the next one after its celebration
-   if(made.length<3){var S=kwLad(),ids=Object.keys(S.words).filter(function(id){var it=S.items[id+'|d2e'];return it&&it.step>=1&&it.step<5&&made.indexOf(id)<0;});
+   if(made.length<5){var S=kwLad(),ids=Object.keys(S.words).filter(function(id){var it=S.items[id+'|d2e'];return it&&it.step>=1&&it.step<5&&made.indexOf(id)<0;});
      if(ids.length){var id=ids[0];made.push(id);S.items[id+'|d2e'].step=5;log.push('FRIEND '+id);cw=0;kwNext();return setTimeout(tick,1500);}}
  }
  var fp=document.querySelector('.fp');if(fp&&!fp.kwSeen){fp.kwSeen=1;var o=kwParty();log.push('PARTY  '+(o?o.id+' '+o.made+'/'+o.goal+' circle '+o.n:'?')+' · '+fp.querySelector('.fp-kick').textContent+' / '+fp.querySelector('.fp-title').textContent+' / word '+fp.querySelector('.fp-word').textContent+' pic '+!!fp.querySelector('.fp-pic'));
