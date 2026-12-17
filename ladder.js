@@ -794,23 +794,32 @@
     let nFresh = Math.min(Math.round(size * p.lagoonNewShare), fresh.length);
     if (!own.length) nFresh = size;
     const weights = own.map(function (id) { return 1 + (p.lagoonTop - meaningStep(S, id)); });   // the weaker, the more often
-    let last = '', fi = 0;
+    // no word twice within NO_AGAIN cards (across rounds too: S.lagRecent); a small list: as far apart as it allows
+    const NO_AGAIN = 3, recent = (S.lagRecent || []).slice(-NO_AGAIN);
+    const blocked = function (id, depth) { return recent.slice(recent.length - depth).indexOf(id) >= 0; };
+    let fi = 0;
     for (let k = 0; k < size; k++) {
       let id = null;
       const wantFresh = fresh.length && (k % Math.max(1, Math.round(size / Math.max(1, nFresh))) === 0 || !own.length) && fi < nFresh;
-      if (wantFresh) id = fresh[fi++ % fresh.length];
-      else if (own.length) {
-        const tot = weights.reduce(function (a, b, i) { return a + (own[i] === last ? 0 : b); }, 0);
-        let r = rng() * tot;
-        for (let i = 0; i < own.length; i++) { if (own[i] === last) continue; r -= weights[i]; if (r < 0) { id = own[i]; break; } }
+      if (wantFresh && !blocked(fresh[fi % fresh.length], NO_AGAIN)) id = fresh[fi++ % fresh.length];
+      if (!id && own.length) {
+        for (let depth = NO_AGAIN; depth >= 1 && !id; depth--) {
+          const tot = weights.reduce(function (a, b, i) { return a + (blocked(own[i], depth) ? 0 : b); }, 0);
+          if (tot <= 0) continue;
+          let r = rng() * tot;
+          for (let i = 0; i < own.length; i++) { if (blocked(own[i], depth)) continue; r -= weights[i]; if (r < 0) { id = own[i]; break; } }
+        }
+        if (!id && wantFresh) id = fresh[fi++ % fresh.length];
         if (!id) id = own[0];
       }
+      if (!id && wantFresh) id = fresh[fi++ % fresh.length];
       if (!id) break;
+      recent.push(id); if (recent.length > NO_AGAIN) recent.shift();
       const c = { type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 };
       if (!inPlay(S, id) && lp[id] && lp[id].check) c.check = true;   // its word check: its picture, four English words
       out.push(c);
-      last = id;
     }
+    S.lagRecent = recent.slice();
     return out;
   }
   // One swipe. A new word: lagoonRight right swipes in a row (a wrong one starts again) over at least lagoonGames games,

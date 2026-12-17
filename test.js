@@ -1009,6 +1009,14 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   sw('Tisch', false, 2);
   check('ladder: lagoon: a wrong swipe starts again', S.lag.Tisch.ok, 0);
   sw('Tisch', true, 2); sw('Tisch', true, 3); sw('Tisch', true, 3);
+  {
+    // the Swipe game: no word again within 3 cards, across rounds too
+    const s = L.newState({}), lagC = { words: [], lagoon: {}, singles: {} };
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (id) { lagC.lagoon[id] = 1; s.words[id] = { at: 0 }; ['d2e', 'e2d'].forEach(function (d) { s.items[id + '|' + d] = { id: id, dir: d, step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+    const seq = [];
+    for (let r = 0; r < 6; r++) L.lagoonRound(s, lagC, rng, 10).forEach(function (c) { seq.push(c.id); });
+    check('ladder: lagoon: no word again within 3 swipes (60 swipes, across rounds)', seq.every(function (id, i) { return seq.slice(Math.max(0, i - 3), i).indexOf(id) < 0; }), true);
+  }
   check('ladder: lagoon: 3 right in a row over 2 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
   check('ladder: lagoon: its word check missed: it starts again', [sw('Tisch', false, 4, true), S.lag.Tisch.ok, S.lag.Tisch.check], [undefined, 0, false]);
   sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5);
