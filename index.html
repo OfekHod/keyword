@@ -620,7 +620,12 @@ window.KW_V = '20261217235110';
   .qa-typing .qa-gap.cur { border-bottom-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 4px 4px 0 0; }
   .qa-typing .qa-gap.on.cur { color: var(--accent); }
   /* a phone: the template is the answer box (the typed words show in its gaps), so a long answer fits over the keys */
-  body.phone .card.is-qa.qa-typing #answerArea { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  .card.is-qa.qa-typing #answerArea { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }   /* (a computer too: the gaps are the lines) */
+  /* the gaps of a typed question as lines: one short line per letter of the word that goes there */
+  .qa-gap.ab-g { display: inline-flex; gap: .12em; padding: 0 1px; font-size: 1.15em; border-bottom: 0; color: var(--ink); vertical-align: bottom; min-height: 0; }
+  .qa-gap.ab-g .ab-c { width: .72em; height: 1.35em; border-bottom-width: 2px; font-weight: 650; }
+  .qa-typing .qa-gap.ab-g.cur { background: none; }
+  @media (prefers-reduced-motion: reduce) { .ab-c.ab-ok, .ab-ghost.ok .ab-c { animation: none; box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--good) 35%, transparent); } }
   .ss-line.qa-typed { margin-bottom: 8px; }
   body.phone .qa-line { font-size: 16px; line-height: 1.25; gap: 4px 6px; }
   body.phone .ss-line.qa-typed { min-height: 0; padding: 2px 2px 6px; margin-bottom: 6px; }
@@ -764,11 +769,15 @@ window.KW_V = '20261217235110';
   .ab-c.bad { color: var(--bad); border-bottom-color: var(--bad); }
   .ab-lines.sel .ab-c.typed { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 4px 4px 0 0; }
   /* a right answer: the lines left where the box was, turning green letter by letter, then fading */
-  .ab-ghost { position: absolute; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: .3em .16em; box-sizing: border-box; padding: 4px 6px; pointer-events: none; font-weight: 650; line-height: 1; white-space: pre; animation: abGone .4s ease 2.6s forwards; }
-  .ab-ghost.ok .ab-c { color: var(--good); border-bottom-color: var(--good); animation: abWave .5s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: var(--d, 0s); }
+  .ab-ghost { position: absolute; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: .3em .16em; box-sizing: border-box; padding: 4px 6px; pointer-events: none; font-weight: 650; line-height: 1; white-space: pre; animation: abGone .6s ease-in-out 3.9s forwards; }
+  /* right: green, with a calm glow that swells once under each letter (box-shadow only); slow and soft (about 1.5 s) */
+  .ab-ghost.ok .ab-c, .ab-c.ab-ok { color: var(--good); border-bottom-color: var(--good); border-radius: 6px 6px 0 0;
+    animation: abWave .75s cubic-bezier(.37, 0, .25, 1) both, abGlow 1.65s cubic-bezier(.33, 0, .2, 1) both; animation-delay: var(--d, 0s), var(--d, 0s); }
+  @keyframes abGlow { 0% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--good) 55%, transparent), inset 0 -10px 14px -10px color-mix(in srgb, var(--good) 45%, transparent); }
+    100% { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--good) 35%, transparent), inset 0 -8px 12px -10px color-mix(in srgb, var(--good) 30%, transparent); } }
   @keyframes abDrop { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
   @keyframes abBlink { 50% { opacity: 0; } }
-  @keyframes abWave { 0% { transform: none; } 40% { transform: translateY(-6px); } 100% { transform: none; } }
+  @keyframes abWave { 0% { transform: none; } 45% { transform: translateY(-5px); } 100% { transform: none; } }
   @keyframes abGone { to { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .ab-c, .ab-c.drop, .ab-ghost.ok .ab-c, .ab-c.next::after { animation: none; transition: none; } .ab-ghost { animation: none; } }
   /* every line filled: Guess lights up and breathes softly */
@@ -776,6 +785,8 @@ window.KW_V = '20261217235110';
   @media (prefers-reduced-motion: reduce) { body.phone .big-go.ab-ready { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
   /* a word card: the box in the middle of the card, under the word */
   .card.ab-mid > .answer-area, body.phone .card.ab-mid > .answer-area { margin-top: auto; margin-bottom: auto; }
+  /* a story's typed answer: its page takes only its own room, so the box can stand in the middle under it */
+  body.phone .card.is-story.ab-mid:has(> .answer-area:not([hidden])) .verb-sort { flex: 0 1 auto; }
   /* a key held down on the phone's keyboard: its letter pops up above it, as on a phone's own keyboard */
   .gkb button.ch.down { position: relative; z-index: 6; }
   .gkb button.ch.down::after { content: attr(data-k); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); min-width: 44px; height: 54px; padding: 0 6px; box-sizing: border-box; border-radius: 9px;
