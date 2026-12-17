@@ -290,6 +290,18 @@ window.KW_V = '20261217235110';
     linear-gradient(#3c3b6e, #3c3b6e) left top / 84px 54% no-repeat,
     repeating-linear-gradient(#b22234 0 7.7%, #fff 7.7% 15.4%); }
   .card.is-correct { border-color: var(--good); background: var(--good-bg); }
+  /* Right: a green line draws itself around the card from the top middle, both ways, meeting at the bottom; a soft glow as it closes.
+     The card's own edge turns green under it once it is drawn, the tint fades in slowly. */
+  @property --kwDraw { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .card.is-correct { transition: border-color .3s ease .8s, background-color 1s ease .1s; }
+  .card.is-correct::after { content: ''; position: absolute; inset: -1px -1px -1px -5px; padding: 1.5px 1.5px 1.5px 5px; border-radius: inherit; pointer-events: none; z-index: 3;
+    background: conic-gradient(from 0deg, var(--good) var(--kwDraw), transparent var(--kwDraw) calc(360deg - var(--kwDraw)), var(--good) calc(360deg - var(--kwDraw)));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: kwDraw .95s cubic-bezier(.55, .08, .3, 1) both, kwDrawGlow 1.4s ease-out .75s both; }
+  body.phone .card.is-correct::after { inset: -2px; padding: 2.5px; }
+  @keyframes kwDraw { from { --kwDraw: 0deg; } to { --kwDraw: 180.5deg; } }
+  @keyframes kwDrawGlow { 0% { filter: drop-shadow(0 0 0 transparent); } 35% { filter: drop-shadow(0 0 7px var(--good)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
+  @media (prefers-reduced-motion: reduce) { .card.is-correct::after { animation: none; --kwDraw: 180.5deg; } }
   .card.is-almost { border-color: var(--warn); background: var(--warn-bg); }
   .card.is-wrong { border-color: var(--bad); background: var(--bad-bg); }
   .label { height: 20px; line-height: 20px; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
