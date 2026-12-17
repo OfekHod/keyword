@@ -46,6 +46,7 @@
     floor: 1,             // and never below this one (the new-word card is shown once)
     almostUpBelow: 4,     // an "almost" on a helped step (tiles, half word) counts as right
     almostPair: 2,        // from step 4 on: this many "almost" in a row count as one right (spelling slips do not block)
+    friendGap: 10,        // shown the answer (a miss, a second try, a hint, a new word not known): no side reaches step 5 (friend) within this many cards of it
     cleanJump: 3,         // a card never missed yet climbs the helped steps (below 4) this many steps at a time
     parkMisses: 3,        // missed this many times in a row: the word rests ...
     parkCards: 30,        // ... for this many cards (no stuck loops); it does not hold new words back meanwhile
@@ -673,7 +674,13 @@
   }
 
   // ---------------------------------------------------------------- answers
-  function up(S, it) { it.step = Math.min(S.p.gaps.length - 1, it.step + 1); it.due = S.n + S.p.gaps[it.step]; }
+  function up(S, it) { const was = it.step; it.step = Math.min(S.p.gaps.length - 1, it.step + 1); it.due = S.n + S.p.gaps[it.step]; notFresh(S, it, was); }
+  // A side does not become a friend from an answer given soon after the answer was shown to the player (a miss, its copy,
+  // a second try, a hint, a new word guessed wrong): it stays one step below and comes again once that is behind it.
+  function notFresh(S, it, was) {
+    const p = S.p, gap = p.friendGap || 0;
+    if (it.step >= 5 && was < 5 && it.shown != null && S.n - it.shown < gap) { it.step = 4; it.due = Math.max(S.n + 1, it.shown + gap); }
+  }
   function answerWord(S, it, result, light) {
     const p = S.p, ok = result === 'right', almost = result === 'almost';
     if (light && (ok || almost)) {   // a lighter form than its step (a group round): right keeps the step, it comes again in its time
@@ -687,19 +694,23 @@
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
-      const jump = ok && it.wrong === 0 && it.step < 4 ? Math.max(1, p.cleanJump) : 1;   // never missed: the helped steps go faster
+      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : 1;   // never missed (never shown): the helped steps go faster
       it.step = Math.min(Math.max(it.step + 1, Math.min(4, it.step + jump)), p.gaps.length - 1);
       it.due = S.n + p.gaps[it.step];
+      if (almost) it.shown = S.n;   // helped (a second try, a hint): as good as shown
+      notFresh(S, it, was);
       return;
     }
     if (almost) {
       it.miss = 0;
+      it.shown = S.n;   // a second try or a hint: the answer was as good as shown
       it.almost++;
       if (it.almost >= p.almostPair) { it.almost = 0; it.right++; up(S, it); return; }
       it.due = S.n + Math.ceil(p.gaps[it.step] / 2);   // it stays, and comes back a little sooner
       return;
     }
     it.wrong++;
+    it.shown = S.n;   // a miss: the answer is shown (and copied)
     it.almost = 0;
     it.miss++;
     it.step = Math.max(p.floor, Math.min(it.step - 1, p.missTop));
@@ -729,6 +740,7 @@
         if (!it) return;
         it.step = known ? p.knownAtSight[d] : 1;
         it.due = S.n + (known ? p.gaps[it.step] : p.introNext + i);
+        if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
       return;
     }
