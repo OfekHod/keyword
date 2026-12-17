@@ -6,6 +6,20 @@
 // VERBS_EN and VERBS_EH hold the tables under each course's word ids (course.js puts them where the game looks).
 (function (root) {
   const T = {
+    "to pay (for something)": ["pay", "pay", "pays", "pay", "pay", "paid", "paid", "paid", "paid", "have paid", "have paid", "has paid", "have paid"],
+    "to begin (everyday)": ["begin", "begin", "begins", "begin", "begin", "began", "began", "began", "began", "have begun", "have begun", "has begun", "have begun"],
+    "to open (everyday)": ["open", "open", "opens", "open", "open", "opened", "opened", "opened", "opened", "have opened", "have opened", "has opened", "have opened"],
+    "to close (everyday)": ["close", "close", "closes", "close", "close", "closed", "closed", "closed", "closed", "have closed", "have closed", "has closed", "have closed"],
+    "to take off (plane)": ["take off", "take off", "takes off", "take off", "take off", "took off", "took off", "took off", "took off", "have taken off", "have taken off", "has taken off", "have taken off"],
+    "to stop (vehicle)": ["stop", "stop", "stops", "stop", "stop", "stopped", "stopped", "stopped", "stopped", "have stopped", "have stopped", "has stopped", "have stopped"],
+    "to get (informal)": ["get", "get", "gets", "get", "get", "got", "got", "got", "got", "have got", "have got", "has got", "have got"],
+    "to pack (wrap up)": ["pack", "pack", "packs", "pack", "pack", "packed", "packed", "packed", "packed", "have packed", "have packed", "has packed", "have packed"],
+    "to try (taste, try out)": ["try", "try", "tries", "try", "try", "tried", "tried", "tried", "tried", "have tried", "have tried", "has tried", "have tried"],
+    "to answer (a question or letter)": ["answer", "answer", "answers", "answer", "answer", "answered", "answered", "answered", "answered", "have answered", "have answered", "has answered", "have answered"],
+    "to mean (intend)": ["mean", "mean", "means", "mean", "mean", "meant", "meant", "meant", "meant", "have meant", "have meant", "has meant", "have meant"],
+    "to check (test)": ["check", "check", "checks", "check", "check", "checked", "checked", "checked", "checked", "have checked", "have checked", "has checked", "have checked"],
+    "to check (inspect)": ["check", "check", "checks", "check", "check", "checked", "checked", "checked", "checked", "have checked", "have checked", "has checked", "have checked"],
+    "to be right (person)": ["am right", "are right", "is right", "are right", "are right", "was right", "were right", "was right", "were right", "have been right", "have been right", "has been right", "have been right"],
     "to work": ["work", "work", "works", "work", "work", "worked", "worked", "worked", "worked", "have worked", "have worked", "has worked", "have worked"],
     "to run": ["run", "run", "runs", "run", "run", "ran", "ran", "ran", "ran", "have run", "have run", "has run", "have run"],
     "to drive": ["drive", "drive", "drives", "drive", "drive", "drove", "drove", "drove", "drove", "have driven", "have driven", "has driven", "have driven"],

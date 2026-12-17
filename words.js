@@ -156,7 +156,7 @@
   w('suchen', '', 'to seek|search|look for', 'A1');
   w('ihr', '', 'you (plural)', 'A1');
   w('brauchen', '', 'to need', 'A1');
-  w('bezahlen', '', 'to pay', 'A1');
+  w('bezahlen', '', 'to pay (for something)', 'A1');
   w('hören', '', 'to hear|listen', 'A1');
   w('fragen', '', 'to ask', 'A1');
   w('leben', '', 'to live', 'A1');
