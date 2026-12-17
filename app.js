@@ -813,6 +813,14 @@
     Object.keys(S.lag || {}).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
     tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
+    const cc = window.KW_CIRCLE ? window.KW_CIRCLE() : null;
+    if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js)
+      const dots = el('i', 'circ');
+      dots.setAttribute('aria-label', T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal }));
+      for (let i = 0; i < cc.goal; i++) dots.appendChild(el('u', i < cc.made ? 'on' : ''));
+      ft.appendChild(dots);
+      ft.title = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
+    }
     if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it
       ft.classList.add('grew');
       ft.appendChild(el('i', 'plus1', '+1'));
@@ -4174,7 +4182,7 @@
     noteAt = performance.now();
     current = { note: o };
     flag('');
-    setCard('is-group is-note' + (o.chime ? ' note-cheer' : ''));
+    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'circle-done' ? ' is-circle-done' : ''));
     $('label').textContent = o.label || '';
     $('prompt').textContent = o.title || '';
     setSub(o.sub || '');
@@ -4184,10 +4192,12 @@
     const box = $('groupCard');
     box.textContent = '';
     const ws = (o.ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (o.circle) box.appendChild(circleView(o));   // a circle's card (rounds.js): its goal and closest words, or its friends and words met
     if (ws.length) {
-      const list = el('ul', 'nc-list');
+      const list = el('ul', 'nc-list' + (o.pics ? ' nc-pics' : ''));
       ws.forEach(function (w) {
         const li = el('li');
+        if (o.pics) { const pic = lazyPicFor(w.id); if (pic) { const im = el('img', 'nc-pic'); im.src = pic.src; im.alt = ''; li.appendChild(im); } }
         li.appendChild(el('b', nounCls(w), E.display(w)));
         li.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
         li.addEventListener('click', function (e) { e.stopPropagation(); say(w); });   // a tap says the word
@@ -4214,7 +4224,8 @@
     box.appendChild(row);
     box.hidden = false;
     goLabel('continue');
-    if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
+    if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box); }   // a circle done: its friends stamped in one by one, then the fanfare
+    else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
   }
   // Fireworks over the card: bursts of coloured sparks, one after another (a round of new friends)
   function fireworks() {
@@ -4237,6 +4248,207 @@
         anim.onfinish = function () { p.remove(); };
       }
     }
+  }
+  // ---- circles (rounds.js): a circle's cards, every new friend's celebration, the choice at a circle's end
+  function circleWord(id, cls) {   // a word with its picture (if it has one), its meaning under it; a tap says it
+    const w = byId[id], d = el('div', cls);
+    if (!w) return d;
+    const pic = lazyPicFor(id);
+    if (pic) { const im = el('img', 'cw-pic'); im.src = pic.src; im.alt = ''; d.appendChild(im); }
+    const t = el('div', 'cw-text');
+    t.appendChild(el('b', nounCls(w), E.display(w)));
+    t.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
+    d.appendChild(t);
+    d.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
+    return d;
+  }
+  function circleView(o) {
+    const c = o.circle, v = el('div', 'cv');
+    if (o.kind === 'circle') {
+      const segs = el('div', 'cv-segs');
+      for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg'));
+      v.appendChild(segs);
+      if (c.close && c.close.length) {
+        v.appendChild(el('div', 'cv-head', T('Closest to friendship')));
+        const list = el('div', 'cv-close');
+        c.close.forEach(function (x) {
+          if (!byId[x.id]) return;
+          const row = circleWord(x.id, 'cv-row'), bars = el('div', 'cv-bars');
+          [['reading', x.read], ['writing', x.write]].forEach(function (b) {
+            const line = el('div', 'cv-bar');
+            line.appendChild(el('span', '', T(b[0])));
+            const pips = el('i');
+            for (let k = 0; k < 5; k++) pips.appendChild(el('u', k < b[1] ? 'on' + (b[1] >= 5 ? ' top' : '') : ''));
+            line.appendChild(pips);
+            bars.appendChild(line);
+          });
+          row.appendChild(bars);
+          list.appendChild(row);
+        });
+        v.appendChild(list);
+      }
+    } else if (o.kind === 'circle-done') {
+      const grid = el('div', 'cv-friends');
+      c.friends.forEach(function (id) { grid.appendChild(circleWord(id, 'cv-friend')); });
+      v.appendChild(grid);
+      const met = c.met.filter(function (id) { return byId[id]; });
+      if (met.length) {
+        v.appendChild(el('div', 'cv-head', T(met.length === 1 ? 'And you met {n} word' : 'And you met {n} words', { n: met.length })));
+        const chips = el('div', 'cv-met');
+        met.forEach(function (id) {
+          const w = byId[id], ch = el('button', 'cv-chip');
+          ch.type = 'button';
+          ch.appendChild(el('b', nounCls(w), E.display(w)));
+          ch.title = (w.en || []).slice(0, 2).join(', ');
+          ch.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
+          chips.appendChild(ch);
+        });
+        v.appendChild(chips);
+      }
+    }
+    return v;
+  }
+  // A circle done, slowly: the title; then its friends, one by one, stamped in like the lagoon's stickers (a pop, a shine,
+  // sparkles, a "Friend" seal, a rising chime); then the fanfare and fireworks; then the words met, the numbers, the choices.
+  function circleStamps(box) {
+    const card = $('card'), still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
+    const tiles = Array.prototype.slice.call(box.querySelectorAll('.cv-friend')), STEP = 1100, FIRST = 900;
+    const ends = FIRST + tiles.length * STEP;
+    const timers = [];
+    const later = function (ms, f) { timers.push(setTimeout(function () { if (card.classList.contains('is-circle-done')) f(); }, ms)); };
+    if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); return; }
+    card.classList.add('cv-slow');
+    card.style.setProperty('--cv-end', ((ends + 700) / 1000) + 's');
+    tiles.forEach(function (t, i) {
+      later(FIRST + i * STEP, function () {
+        t.classList.add('in');
+        t.animate([{ transform: 'scale(.15) rotate(-16deg)', opacity: 0 }, { transform: 'scale(1.14) rotate(4deg)', opacity: 1, offset: 0.55 }, { transform: 'scale(.96) rotate(-2deg)', offset: 0.8 }, { transform: 'none', opacity: 1 }],
+          { duration: 520, easing: 'cubic-bezier(.25,.9,.35,1)', fill: 'both' });
+        const gloss = el('span', 'cv-gloss'), shine = el('i', 'cv-shine');
+        gloss.appendChild(shine);
+        t.appendChild(gloss);
+        shine.animate([{ transform: 'translateX(-120%)' }, { transform: 'translateX(220%)' }], { duration: 600, delay: 300, easing: 'ease-in-out', fill: 'both' });
+        const seal = el('span', 'cv-seal', '✓ ' + T('Friend'));
+        t.appendChild(seal);
+        seal.animate([{ transform: 'scale(2.4) rotate(-24deg)', opacity: 0 }, { transform: 'scale(.9) rotate(-12deg)', opacity: 1, offset: 0.7 }, { transform: 'scale(1) rotate(-12deg)', opacity: 1 }],
+          { duration: 320, delay: 480, easing: 'cubic-bezier(.5,0,.6,1.4)', fill: 'both' });
+        const cols = ['#ffd34d', '#fff3b0', '#b197fc', '#8ff3ff'];
+        for (let k = 0; k < 12; k++) {
+          const sp = el('i', 'cv-spark', '✦'), an = (k / 12) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 40;
+          sp.style.color = cols[k % 4];
+          t.appendChild(sp);
+          const fl = sp.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: 0.15 },
+            { transform: 'translate(calc(-50% + ' + Math.round(Math.cos(an) * d) + 'px), calc(-50% + ' + Math.round(Math.sin(an) * d) + 'px)) scale(.5)', opacity: 0 }],
+            { duration: 750 + Math.random() * 200, delay: 150, easing: 'cubic-bezier(.15,.7,.35,1)', fill: 'both' });
+          fl.onfinish = function () { sp.remove(); };
+        }
+        stickerFx();
+        timers.push(setTimeout(function () { chime(2 + i * 2); }, 480));
+      });
+    });
+    later(ends + 100, function () { joinedFx(); fireworks(); });
+  }
+  // The choice at a circle's end: explore (more new words), strengthen (no new words until the next circle's end), '' (a break)
+  window.KW_CIRCLE_CHOICE = function (c) { if (c) L.answer(data.lad, { type: 'choice', circle: true }, c); save(); renderStats(); };
+  // A new friend: the screen dims, the word comes up big with its picture, fireworks, the word check's fanfare; then the
+  // circle's bar fills its part with a chime, and the count goes up. One at a time (more wait their turn).
+  const partyQ = [];
+  let partyOn = null;
+  window.KW_FRIEND_PARTY = function (o) { if (!o || !byId[o.id]) return; partyQ.push(o); if (!partyOn) friendParty(); };
+  window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
+  function friendParty() {
+    const o = partyQ.shift();
+    if (!o) { partyOn = null; return; }
+    const w = byId[o.id], still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
+    const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : ''));
+    over.kwO = o;
+    over.setAttribute('role', 'dialog');
+    over.setAttribute('aria-label', T('You made a new friend'));
+    const box = el('div', 'fp-box');
+    box.appendChild(el('div', 'fp-kick', full ? T('Circle {n} complete', { n: o.n }) : T('New friend')));
+    box.appendChild(el('h2', 'fp-title', T('You made a new friend')));
+    const stage = el('div', 'fp-stage'), rays = el('div', 'fp-rays'), card = el('div', 'fp-card');
+    for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
+    const pic = lazyPicFor(o.id);
+    if (pic) { const im = el('img', 'fp-pic'); im.src = pic.src; im.alt = ''; card.appendChild(im); }
+    card.appendChild(el('div', 'fp-word ' + nounCls(w), E.display(w)));
+    card.appendChild(el('div', 'fp-en', (w.en || []).slice(0, 2).join(', ')));
+    card.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
+    stage.appendChild(rays);
+    stage.appendChild(card);
+    box.appendChild(stage);
+    box.appendChild(el('p', 'fp-line', T('You know what it means now, without help. It stays with you.')));
+    const prog = el('div', 'fp-prog'), top = el('div', 'fp-top'), cnt = el('b', 'fp-count', T('{a} of {b} friends', { a: o.made - 1, b: o.goal }));
+    top.appendChild(el('span', '', T('Circle {n}', { n: o.n })));
+    top.appendChild(cnt);
+    prog.appendChild(top);
+    const segs = el('div', 'fp-segs');
+    for (let i = 0; i < o.goal; i++) { const sg = el('span', 'fp-seg' + (i < o.made - 1 ? ' full' : '')); sg.appendChild(el('i')); segs.appendChild(sg); }
+    prog.appendChild(segs);
+    const left = el('div', 'fp-left', ' ');
+    prog.appendChild(left);
+    const go = el('button', 'fp-go', T(full ? 'See the circle' : 'Keep playing'));
+    go.type = 'button';
+    prog.appendChild(go);
+    box.appendChild(prog);
+    over.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    const timers = [];
+    const fill = function () {
+      const sg = segs.children[o.made - 1];
+      if (sg) sg.classList.add('full', 'land');
+    };
+    const count = function () {
+      cnt.textContent = T('{a} of {b} friends', { a: o.made, b: o.goal });
+      cnt.classList.remove('bump'); void cnt.offsetWidth; cnt.classList.add('bump');
+      left.textContent = full ? T('All {n}! The circle is done.', { n: o.goal }) : T(o.goal - o.made === 1 ? '{n} more to close the circle' : '{n} more to close the circle', { n: o.goal - o.made });
+      if (full) fanfare(); else chime(4);
+      renderStats();
+    };
+    const close = function () {
+      if (over.kwGone) return;
+      over.kwGone = true;
+      timers.forEach(clearTimeout);
+      document.removeEventListener('keydown', onKey, true);
+      over.classList.add('out');
+      setTimeout(function () { over.remove(); }, 260);
+      partyOn = null;
+      renderStats();
+      setTimeout(friendParty, 300);
+    };
+    const onKey = function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); if (!e.repeat) close(); }
+    };
+    go.addEventListener('click', function (e) { e.stopPropagation(); close(); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(over);
+    // slow, one thing at a time: the title, then the word's card rolls in (sound, fireworks), then (a moment later) the circle's bar
+    if (still) { joinedFx(); fill(); count(); }
+    else {
+      timers.push(setTimeout(function () { joinedFx(); partyBursts(over); }, 1250), setTimeout(fill, 3800), setTimeout(count, 4600));
+    }
+    try { go.focus({ preventScroll: true }); } catch (e) { go.focus(); }
+  }
+  // The fireworks of a new friend: five bursts over the whole screen, the first and biggest around the word
+  function partyBursts(over) {
+    const W = window.innerWidth, H = window.innerHeight, colors = ['#b197fc', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac', '#ffffff'];
+    [[0.5, 0.36, 0, 28], [0.22, 0.22, 350, 18], [0.8, 0.25, 550, 18], [0.3, 0.55, 900, 16], [0.72, 0.52, 1100, 16]].forEach(function (b, bi) {
+      const cx = W * b[0], cy = H * b[1], n = b[3];
+      for (let i = 0; i < n; i++) {
+        const p = el('i', 'fp-spark'), a = (i / n) * Math.PI * 2 + bi, d = (bi ? 70 : 120) + (i % 4) * 18 + Math.random() * 20, c = colors[(i + bi) % colors.length];
+        p.style.background = c;
+        p.style.boxShadow = '0 0 10px 2px ' + c;
+        over.appendChild(p);
+        const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+        const anim = p.animate([
+          { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(.3)', opacity: 1 },
+          { transform: 'translate(' + (cx + dx) + 'px,' + (cy + dy) + 'px) scale(1)', opacity: 1, offset: 0.55 },
+          { transform: 'translate(' + (cx + dx * 1.15) + 'px,' + (cy + dy * 1.15 + 50) + 'px) scale(.3)', opacity: 0 }
+        ], { duration: 1300 + Math.random() * 300, delay: b[2], easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'both' });
+        anim.onfinish = function () { p.remove(); };
+      }
+    });
   }
   function noteGo() {   // the main button, Enter
     const o = mode === 'note' && current && current.note;
@@ -5820,18 +6032,115 @@
     current.story.typing = false;
     return box;
   }
+  // A story's cover: its title (each word tapped: said, its meaning), and under it the story as a book, its front with a
+  // picture of one of its words; "Open the story" swings the cover open (a swish, a thump, a warm chord), the first page
+  // shows, and it comes up close into the reading.
   function storyIntro() {
-    const c = current.story;
-    storyCard(T('Story'));
-    $('prompt').classList.add('sentence');
-    $('prompt').textContent = c.st.t[0];
-    $('prompt').dir = 'auto';
+    const c = current.story, st = c.st;
+    const box = storyCard(T('Story') + ' · ' + T(['Beginner', 'A1', 'A2'][st.lvl || 0] || 'A1'));
     setSub('');
-    const t = el('div', 'st-title-en', c.st.t[1]);
-    t.dir = 'auto';
-    $('verbSort').appendChild(t);
-    goLabel('Start');
-    storySay(c.st.t[0]);
+    const tl = el('div', 'st-line sc-title');
+    tl.dir = 'auto';
+    STY.words(Object.assign({}, st, { s: [[st.t[0], st.t[1]]] }), storyIdx(), lo, FLC, FL).forEach(function (x, k) {
+      if (k) tl.appendChild(document.createTextNode(' '));
+      const b = el('button', 'st-tok', x.t);
+      b.type = 'button';
+      b.addEventListener('click', function (e) { e.stopPropagation(); storyTap(x, b, tl); });
+      tl.appendChild(b);
+    });
+    box.appendChild(tl);
+    const en = el('div', 'st-title-en', st.t[1]);
+    en.dir = 'auto';
+    box.appendChild(en);
+    const pic = storyCoverPic(c);
+    const stage = el('div', 'sc-stage'), wrap = el('div', 'sc-wrap'), book = el('div', 'sc-book'), page = el('div', 'sc-page'), cover = el('div', 'sc-cover');
+    const front = el('div', 'sc-face sc-front' + (pic ? '' : ' sc-nopic')), back = el('div', 'sc-face sc-back');
+    stage.appendChild(el('div', 'sc-glow'));
+    page.appendChild(el('div', 'sc-p0', st.t[0]));
+    page.appendChild(el('div', 'sc-p1', st.s[0][0]));
+    if (st.s[1]) page.appendChild(el('div', 'sc-p2', st.s[1][0].split(' ').slice(0, 2).join(' ') + ' …'));
+    page.appendChild(el('div', 'sc-pn', '1'));
+    page.dir = 'auto';
+    front.appendChild(el('i', 'sc-sh'));
+    front.appendChild(el('div', 'sc-brand', 'KeyWord · ' + T('Stories')));
+    if (pic) { const fr = el('div', 'sc-frame'), im = el('img'); im.src = pic; im.alt = ''; fr.appendChild(im); front.appendChild(fr); }
+    const ft = el('div', 'sc-name', st.t[0]);
+    ft.dir = 'auto';
+    front.appendChild(ft);
+    const meta = el('div', 'sc-meta');
+    meta.appendChild(el('span', 'sc-lv', T(['Beginner', 'A1', 'A2'][st.lvl || 0] || 'A1')));
+    meta.appendChild(el('span', '', T(st.s.length === 1 ? '{n} page' : '{n} pages', { n: st.s.length }) + (c.qs.length ? ' · ' + T(c.qs.length === 1 ? '{n} question' : '{n} questions', { n: c.qs.length }) : '')));
+    front.appendChild(meta);
+    back.appendChild(el('div', 'sc-ex'));
+    cover.appendChild(front);
+    cover.appendChild(back);
+    book.appendChild(el('div', 'sc-pages'));
+    book.appendChild(page);
+    book.appendChild(cover);
+    book.addEventListener('click', function (e) { e.stopPropagation(); storyOpen(); });
+    wrap.appendChild(book);
+    stage.appendChild(wrap);
+    box.appendChild(stage);
+    c.book = book;
+    goLabel('Open the story');
+    storySay(st.t[0]);
+  }
+  // The cover's picture: a word of the title first, then of the story (a scene before a single thing)
+  function storyCoverPic(c) {
+    const t = {}, ids = [];
+    STY.words(Object.assign({}, c.st, { s: [[c.st.t[0], '']] }), storyIdx(), lo, FLC, FL).forEach(function (x) { if (x.id) t[x.id] = true; });
+    Object.keys(t).concat(c.ws.map(function (x) { return x.id; })).forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+    let any = null;
+    for (let i = 0; i < ids.length; i++) {
+      const p = lazyPicFor(ids[i]);
+      if (!p) continue;
+      if (p.kind === 'scene') return p.src;
+      if (!any) any = p.src;
+    }
+    return any;
+  }
+  function storyOpen() {
+    const c = current && current.story;
+    if (!c || c.phase !== 'intro' || c.opening) return;
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (still || !c.book || !c.book.isConnected) { storyRead(0); return; }
+    c.opening = true;
+    tipsOff();
+    c.book.classList.add('open');
+    bookFx();
+    setTimeout(function () { if (current && current.story === c && c.phase === 'intro') c.book.classList.add('read'); }, 2200);
+    setTimeout(function () { if (current && current.story === c && c.phase === 'intro') storyRead(0); }, 2850);
+  }
+  window.kwStoryOpen = storyOpen;   // for tests
+  // A book opening: a paper swish as the cover turns, a soft thump as it lands, a warm little chord as the page shows
+  function bookFx() {
+    if (!data.sound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const a = audio, t = a.currentTime, out = a.createGain();
+      out.gain.value = 0.5;
+      out.connect(a.destination);
+      const buf = a.createBuffer(1, Math.floor(a.sampleRate * 1.1), a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 900));
+      const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      n.buffer = buf; f.type = 'bandpass'; f.Q.value = 0.8;
+      f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(3200, t + 0.55); f.frequency.exponentialRampToValueAtTime(900, t + 1.05);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.25); g.gain.linearRampToValueAtTime(0.18, t + 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+      n.connect(f); f.connect(g); g.connect(out); n.start(t);
+      const th = a.createOscillator(), tg = a.createGain();
+      th.frequency.setValueAtTime(150, t + 1.25); th.frequency.exponentialRampToValueAtTime(70, t + 1.45);
+      tg.gain.setValueAtTime(0, t + 1.25); tg.gain.linearRampToValueAtTime(0.5, t + 1.27); tg.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      th.connect(tg); tg.connect(out); th.start(t + 1.25); th.stop(t + 1.6);
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (hz, i) {
+        const o = a.createOscillator(), og = a.createGain(), s0 = t + 1.4 + i * 0.09;
+        o.type = 'triangle'; o.frequency.value = hz;
+        og.gain.setValueAtTime(0, s0); og.gain.linearRampToValueAtTime(0.16, s0 + 0.02); og.gain.exponentialRampToValueAtTime(0.001, s0 + 1.4);
+        o.connect(og); og.connect(out); o.start(s0); o.stop(s0 + 1.5);
+      });
+    } catch (e) { /* no sound */ }
   }
   // One sentence: its words as buttons (a tap: the meaning in a bubble over it), the sentences before it faded above
   function storyLine(si, opts) {
@@ -6133,7 +6442,7 @@
   // Enter, or the wide button: on through the story
   function storyEnter() {
     const c = current.story;
-    if (c.phase === 'intro') { storyRead(0); return; }
+    if (c.phase === 'intro') { storyOpen(); return; }
     if (c.phase === 'read') { if (c.at + 1 < c.st.s.length) storyRead(c.at + 1); else if (c.qs.length) storyQ(0); else next(); return; }
     if (c.phase === 'q') {
       const q = c.qs[c.qi];
@@ -6147,6 +6456,7 @@
 
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
+  const INTRO_STEP = /^starter(1|A1|A2)$/;   // the introductions: after them the first circle starts (rounds.js)
   function starterOn() { return !!(data.starter && !data.starter.done && starterSteps().length); }
   function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
   const STARTER_GAP = 30;   // from the fourth step on, a step comes after this many cards of the free game
@@ -6170,8 +6480,10 @@
     save();
     // the round opens with its own card: what it is, its words, how it goes; its first card comes after it
     if (window.KW_NOTE) {
-      window.KW_NOTE({ label: T('Coming up'), title: T(g.name), sub: T(g.about || '') + (steps.length > 1 ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''),
-        ids: g.words, button: T(k > 0 ? 'Next step' : 'Start'), wait: g.id === 'starter7' && !data.me ? askName : null });
+      const intro = INTRO_STEP.test(g.id);   // the introductions (the warm-up, the first step): the first words, with their pictures
+      window.KW_NOTE({ label: intro ? T('Introductions') : T('Coming up'), title: intro ? T('Meet {n} words', { n: g.words.length }) : T(g.name),
+        sub: T(g.about || '') + (steps.length > 1 && !intro ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''), pics: intro,
+        ids: g.words, button: T(intro ? "Let's meet them" : k > 0 ? 'Next step' : 'Start'), wait: g.id === 'starter7' && !data.me ? askName : null });
       if (noteCard()) return true;
     }
     return groupStep();
@@ -7396,6 +7708,12 @@
       if (warm && S.p.lagoonAfterWarm) S.queue.push({ type: 'lagoon', why: 'warm-up' });
       notice = T('Group finished: {t}.', { t: T(info.title) });
       const ids = info.words.slice();
+      if (window.KW_CIRCLE_TICK && INTRO_STEP.test(info.id)) {   // the introductions done: the first circle's card comes in place of the end card
+        notice = '';
+        save();
+        window.KW_CIRCLE_TICK();
+        if (noteCard()) return true;
+      }
       if (window.KW_NOTE) {   // the end card of the rounds: the group's words with their meanings (the next card comes after it)
         notice = '';
         const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
@@ -8398,6 +8716,7 @@
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FLC && !$('answerArea').hidden;
     if (copying || mode === 'group' || mode === 'bonus' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
+    if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover
     return guessing() ? 'Guess' : 'Continue';
   }
   // A card waiting for a guess: Guess on the left, I don't know on the right

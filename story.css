@@ -61,3 +61,47 @@ body.phone .st-row { font-size: 15px; padding: 4px 0; }
 .tap-tok:hover { background: color-mix(in srgb, var(--sent) 14%, transparent); }
 .tap-line .ord-tip { font-size: 15px; font-weight: 500; line-height: 1.3; text-align: start; white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .st-story .st-line { transition: none; } }
+/* ---- a story's cover (app.js storyIntro): the title, its words tapped; the book; "Open the story" swings it open */
+.sc-title { font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; position: relative; animation: scUp .5s cubic-bezier(.2,.8,.2,1) both; }
+.sc-title .st-tok { font-weight: 700; }
+.sc-title + .st-title-en { animation: scUp .5s .08s cubic-bezier(.2,.8,.2,1) both; }
+body.phone .sc-title { font-size: 26px; }
+.sc-stage { position: relative; flex: 1 1 auto; min-height: 250px; display: flex; align-items: center; justify-content: center; perspective: 1300px; }
+.sc-glow { position: absolute; inset: 8% 4%; background: radial-gradient(closest-side, color-mix(in srgb, var(--new, #b197fc) 26%, transparent), transparent); pointer-events: none; animation: scFade 1s .4s both; }
+.sc-wrap { animation: scIn .9s .2s cubic-bezier(.2,.8,.2,1) both; }
+.sc-book { --bw: min(190px, 50vw); position: relative; width: var(--bw); height: calc(var(--bw) * 1.36); transform-style: preserve-3d; cursor: pointer;
+  animation: scFloat 5s ease-in-out 1.2s infinite; transition: transform 1.3s cubic-bezier(.6,.05,.25,1); }
+.sc-book.open { animation: none; transform: translateX(calc(var(--bw) * .43)) scale(.86); }
+.sc-book.read { animation: none; transform: translateX(calc(var(--bw) * .43)) scale(2.2); opacity: 0; transition: transform .7s cubic-bezier(.5,0,.3,1), opacity .5s .2s; }
+.sc-pages { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: repeating-linear-gradient(90deg, #efe6cf 0 1px, #f7f0de 1px 3px); transform: translateZ(-1px); }
+.sc-page { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: #f8f1e0; color: #3b3226; padding: 18px 14px; box-sizing: border-box; font: 14px/1.45 Georgia, 'Times New Roman', serif; box-shadow: inset 10px 0 18px -10px rgba(0,0,0,.4); overflow: hidden; }
+.sc-p0 { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #9b8c70; text-align: center; }
+.sc-p1 { margin-top: 12px; }
+.sc-p2 { margin-top: 6px; color: #b2a688; }
+.sc-pn { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 10px; color: #9b8c70; }
+.sc-page > div { opacity: 0; }
+.sc-book.open .sc-page > div { animation: scUp .5s both; }
+.sc-book.open .sc-p0 { animation-delay: 1.1s; } .sc-book.open .sc-p1 { animation-delay: 1.3s; } .sc-book.open .sc-p2 { animation-delay: 1.5s; } .sc-book.open .sc-pn { animation-delay: 1.5s; }
+.sc-cover { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; transition: transform 1.5s cubic-bezier(.55,.05,.2,1); }
+.sc-book.open .sc-cover { transform: rotateY(-168deg); }
+.sc-face { position: absolute; inset: 0; border-radius: 4px 12px 12px 4px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.sc-front { background: linear-gradient(135deg, #3a2f7a 0%, #2a2360 55%, #1d1848 100%); box-shadow: 0 22px 40px -14px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06);
+  display: flex; flex-direction: column; align-items: center; padding: 14px 12px 12px 20px; box-sizing: border-box; color: #f3d98b; }
+.sc-front::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 13px; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(255,255,255,.08) 60%, rgba(0,0,0,.2)); }
+.sc-front::after { content: ""; position: absolute; inset: 7px 7px 7px 18px; border: 1px solid rgba(233,196,106,.45); border-radius: 2px 8px 8px 2px; pointer-events: none; }
+.sc-sh { position: absolute; top: 0; bottom: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.16), transparent); animation: scShine 4.5s 1.6s ease-in-out infinite; pointer-events: none; }
+.sc-brand { position: relative; font: 700 8px/1.2 system-ui, sans-serif; letter-spacing: .22em; color: #e9c46a; text-transform: uppercase; }
+.sc-frame { position: relative; margin-top: 9px; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; border: 2px solid #e9c46a; box-shadow: 0 6px 14px -6px rgba(0,0,0,.7); background: #fff7e6; }
+.sc-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-name { position: relative; margin-top: 10px; font: 700 19px/1.15 Georgia, 'Times New Roman', serif; text-align: center; text-shadow: 0 1px 0 rgba(0,0,0,.5); overflow-wrap: anywhere; }
+.sc-nopic .sc-name { margin-top: auto; font-size: 24px; }
+.sc-meta { position: relative; margin-top: auto; display: flex; align-items: center; gap: 6px; font: 10px/1.3 system-ui, sans-serif; color: #cfc4ff; }
+.sc-lv { padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(233,196,106,.5); color: #e9c46a; }
+.sc-back { transform: rotateY(180deg); background: linear-gradient(225deg, #2a2360, #1d1848); }
+.sc-ex { position: absolute; inset: 7px; border-radius: 8px 2px 2px 8px; background: #e9dfc6 repeating-linear-gradient(45deg, rgba(112,72,232,.08) 0 6px, transparent 6px 12px); }
+@keyframes scUp { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes scFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scIn { from { transform: translateY(40px) rotateX(30deg) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes scFloat { 0%, 100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); } 50% { transform: translateY(-6px) rotateY(-10deg) rotateX(3deg); } }
+@keyframes scShine { 0% { left: -60%; } 55%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .sc-title, .sc-wrap, .sc-book, .sc-sh, .sc-glow, .sc-page > div { animation: none !important; opacity: 1; } .sc-cover, .sc-book { transition: none; } }

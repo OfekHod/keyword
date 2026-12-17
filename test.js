@@ -945,7 +945,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: both sides right at the top step: the word leaves the friend group', Object.keys(L.friendGroup(S)).indexOf(f1), -1);
     // the day: dayNew new words, then the choice card; explore: the explore beat, more new words; strengthen: no more today
     const day = function (choice) {
-      const s = L.newState({ maxLow: 50 });
+      const s = L.newState({ maxLow: 50, choiceCard: true });
       L.today(s, 'Mon');
       const out = { news: 0, choice: 0, afterChoice: [] };
       let seenChoice = false;

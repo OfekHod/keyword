@@ -65,6 +65,7 @@
     friendGroup: { struggling: 4, normal: 6, strong: 8 },
     // R cars: any word in play outside both groups, by chance (variety)
     dayNew: 10,           // new words a day before the choice card: strengthen (no more today) or explore ...
+    choiceCard: false,    // the choice card at the day's limit (explore / strengthen); off: a circle's end asks instead (rounds.js, answer({type:'choice'}))
     exploreAdd: 10,       // ... this many more, starting with the explore beat
     exploreRoom: 5,       // in the explore beat the learning group may grow by this many
     // ---- the beat: one letter per card slot. W a word of the learning group, F a word of the friend group, R any other
@@ -323,13 +324,13 @@
   }
   function dayLimit(S) { return S.dayLimit || S.p.dayNew; }
   function newWordOk(S, course) {
-    if (S.group) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
+    if (S.group || S.holdNew) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
     if (S.p.dayNew > 0 && (S.dayNew || 0) >= dayLimit(S)) return false;
     return !!nextNewWord(S, course);
   }
   // The day's new words are used up: the choice card, unless strengthen was chosen today
   function choiceDue(S, course) {
-    if (S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
+    if (!S.p.choiceCard || S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
     return !!nextNewWord(S, course);
   }
   // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
@@ -690,8 +691,9 @@
       return;
     }
     if (card.type === 'choice') {   // explore: more new words today, the explore beat first; anything else: no more today
-      if (result === 'explore') { S.dayLimit = dayLimit(S) + p.exploreAdd; S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; }
-      else S.choice = 'strengthen';
+      // (a circle's end, rounds.js: explore: more new words; strengthen: no new words until the next circle's end, holdNew)
+      if (result === 'explore') { S.dayLimit = dayLimit(S) + p.exploreAdd; S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; S.holdNew = false; }
+      else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result); return; }

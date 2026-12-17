@@ -1,10 +1,14 @@
-// KeyWord, rounds: the game cut into short rounds with a goal: "Make 20 friends", then "Make 5 new friends".
+// KeyWord, circles (this file was "rounds"): the game cut into circles with a goal: make 3 friends (a friend: a word whose
+// meaning is at step 5 or above, ladder.js). A circle starts once the introductions (the A1 / A2 warm-up, or the first
+// beginner step) are done, with its card (the goal and the words closest to friendship). Every new friend is celebrated
+// (app.js KW_FRIEND_PARTY); the circle's end card names its friends and the words met in it, and asks what next: meet new
+// friends (explore), get to know them better (strengthen) or a break (ladder.js answer({ type: 'choice', circle: true })).
 //
 // A trial, kept apart from the game on purpose. It only READS the game: the saved progress
 // (to count the friends) and the page (to know when the bar under the card is shown). It never
 // changes a card, an answer or the saved progress. Its own notes are kept under 'keyword.round.<course>'.
 // The momentum bar is hidden while this file is loaded (momentum itself goes on working unseen).
-// To change the goals, edit FIRST_GOAL and NEXT_GOAL. To remove the whole thing, delete this file and
+// To change the goal, edit GOAL. To remove the whole thing, delete this file and
 // its <script> line in index.html: the momentum bar is back by itself.
 (function (root) {
   'use strict';
@@ -40,32 +44,71 @@
   const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   const E = root.Engine, LD = root.KW_LADDER;
   if (!E || !LD) return;
-  const FIRST_GOAL = 20, NEXT_GOAL = 5;
+  const GOAL = 3;   // friends to make in a circle
   const KEY = 'keyword.round.' + CO.id;
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   const $ = function (id) { return document.getElementById(id); };
 
   // ---- the friends of the saved game
-  let lastRaw = null, friendsNow = [];
+  let lastRaw = null, friendsNow = [], saved = null;
   function friends() {
     const raw = read(CO.store);
     if (raw === lastRaw) return friendsNow;
     lastRaw = raw;
     try {
-      const d = JSON.parse(raw), S = d && d.lad;   // a friend: its meaning at step 5 or above on the ladder (ladder.js)
+      const d = saved = JSON.parse(raw), S = d && d.lad;   // a friend: its meaning at step 5 or above on the ladder (ladder.js)
       friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) >= 5; }) : [];
-    } catch (e) { friendsNow = []; }
+    } catch (e) { friendsNow = []; saved = null; }
     return friendsNow;
+  }
+  function lad() { friends(); return saved && saved.lad && saved.lad.words ? saved.lad : null; }
+  // Every word met: in play, swiped in the swipe card (the lagoon), looked up and waiting
+  function metNow() {
+    const S = lad(), out = {};
+    if (!S) return [];
+    Object.keys(S.words).concat(Object.keys(S.lag || {}), S.wanted || []).forEach(function (id) { out[id] = true; });
+    return Object.keys(out);
+  }
+  // The introductions done (the warm-up of A1 / A2, or the first beginner step): circles may start. An old game: at once.
+  function introsDone() {
+    friends();
+    const d = saved;
+    if (!d || !d.lad) return false;
+    if (!d.starter) return Object.keys(d.lad.words).length >= 5;   // an old game (before the steps) plays on; a new one has not begun
+    if (d.starter.done) return true;
+    const g = d.groupDone || {};
+    return !!(g['words:starter1'] || g['words:starterA1'] || g['words:starterA2']);
+  }
+  // The words closest to friendship (in play, not friends yet): the highest meaning step first, then the writing side's
+  function closest(k) {
+    const S = lad();
+    if (!S) return [];
+    const st = function (id, d) { const it = S.items[id + '|' + d]; return it ? it.step : 0; };
+    return Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5 && st(id, 'd2e') >= 1; })
+      .sort(function (a, b) { return (st(b, 'd2e') - st(a, 'd2e')) || (st(b, 'e2d') - st(a, 'e2d')) || (S.words[b].at - S.words[a].at); })
+      .slice(0, k).map(function (id) { return { id: id, read: Math.min(5, st(id, 'd2e')), write: Math.min(5, st(id, 'e2d')) }; });
   }
 
   // ---- the round: the friends there were when it began, and its goal
   let round = null;
   try { round = JSON.parse(read(KEY)); } catch (e) { round = null; }
   function begin(goal) {
-    round = { n: round && round.n ? round.n + 1 : 1, goal: goal, base: friends().slice(), seen: [], at: Date.now(), rest: false };
+    const S = lad();
+    round = { circle: 1, n: round && round.circle && round.n ? round.n + 1 : 1, goal: goal, base: friends().slice(), seen: [], cheered: [], at: Date.now(), rest: false,
+      metBase: metNow(), cards: S ? S.n || 0 : 0 };
     write(KEY, JSON.stringify(round));
+    notes.push(startNote());   // its card: the goal, and the words closest to friendship
   }
+  function startNote() {
+    const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5; }).length : 0;   // (the words a level knows already: not counted)
+    return { kind: 'circle', label: T('Circle {n}', { n: n }), title: T('Words come and go. Friends stay.'),
+      sub: n === 1 && inPlay <= 12 ? T("You've met {m} words. Now make {n} of them friends.", { m: inPlay, n: round.goal }) : T('Make {n} friends: words you know without help.', { n: round.goal }),
+      circle: { n: n, goal: round.goal, made: 0, close: closest(4) }, button: T("Let's go") };
+  }
+  // The header's dots (app.js): the circle now, and the friends made in it
+  root.KW_CIRCLE = function () { return round && round.circle ? { n: round.n, goal: round.goal, made: Math.min(round.goal, gained().length) } : null; };
+  root.KW_CIRCLE_TICK = function () { tick(); };   // the app saved a change that may start a circle (the introductions done): its card now
   function gained() {   // friends made in this round and still friends: one that is lost is taken off again
     return LOGIC.gained(round, friends());
   }
@@ -198,16 +241,26 @@
     if (o && o.kind === 'group' && round && Array.isArray(round.base)) { LOGIC.seen(round, o.ids, friends()); write(KEY, JSON.stringify(round)); }   // its friends are celebrated here
     return o;
   };
-  function roundNote() {   // the round reached its goal: its card, with the friends made
-    if (!round || !Array.isArray(round.base)) return null;
+  function roundNote() {   // the circle reached its goal: its card, with the friends made and the words met, and what next
+    if (!round || !round.circle) return null;
     const list = gained();
     if (!LOGIC.due(round, list.length)) return null;
-    const label = T('Round {n} · done', { n: round.n });
-    const ids = LOGIC.named(round, list);   // all of them count for the goal; those a group's end card named are not named again
-    return { kind: 'round', label: label, title: ids.length ? T('{n} new friends!', { n: ids.length }) : T('Round {n} done!', { n: round.n }), chime: true, ids: ids,
-      sub: T('Round {n} done in {t}.', { n: round.n, t: minutes(round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000)) }),
+    const fr = {}, S = lad(), base = {};
+    list.forEach(function (id) { fr[id] = true; });
+    (round.metBase || []).forEach(function (id) { base[id] = true; });
+    const met = metNow().filter(function (id) { return !base[id] && !fr[id]; });
+    const play = round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000), cards = S ? Math.max(0, (S.n || 0) - (round.cards || 0)) : 0;
+    const choose = function (c) { if (root.KW_CIRCLE_CHOICE) root.KW_CIRCLE_CHOICE(c); begin(GOAL); tick(); };
+    return { kind: 'circle-done', label: T('Circle {n} · done', { n: round.n }), title: T(list.length === 1 ? 'You made {n} friend' : 'You made {n} friends', { n: list.length }), chime: true,
       party: true,   // the long celebration and fireworks
-      button: T('Continue'), onGo: function () { begin(NEXT_GOAL); tick(); } };
+      circle: { n: round.n, friends: list, met: met }, ids: [],
+      sub: (cards ? T('{n} cards', { n: cards }) + ' · ' : '') + minutes(play),
+      button: T('Meet new friends'), onGo: function () { choose('explore'); },
+      again: T('Get to know them better'), onAgain: function () { choose('strengthen'); },
+      quiet: T('Take a break'), onQuiet: function () {
+        choose('');
+        return { kind: 'break', label: T('Circle {n} · done', { n: round.n - 1 }), title: T('Time for a break'), sub: T('Your friends will wait for you here.'), button: T('Play on') };
+      } };
   }
   root.addEventListener('keydown', function (e) {
     if (!over) return;
@@ -255,10 +308,10 @@
     build();
     const mom = $('momBar');
     if (!bar || !mom) return;
-    if (!round || !Array.isArray(round.base)) {
-      const now = friends();
+    if (!round || !round.circle || !Array.isArray(round.base)) {
+      if (!introsDone()) { bar.hidden = true; shownCount = -1; return; }   // no circle before the introductions
       round = null;
-      begin(now.length ? NEXT_GOAL : FIRST_GOAL);   // a first game starts with the bigger goal
+      begin(GOAL);
     }
     // the round's playing time: gaps of over 5 minutes (the game left for a while) do not count
     const tNow = Date.now(), gap = tNow - (round.last || round.at);
@@ -266,8 +319,17 @@
     round.last = tNow;
     write(KEY, JSON.stringify(round));
     const list = gained(), n = Math.min(list.length, round.goal);
+    // every new friend is celebrated, once (app.js): the circle's count as it is with it
+    const ch = round.cheered || (round.cheered = []);
+    if (shownCount >= 0 && root.KW_FRIEND_PARTY) list.forEach(function (id, i) {
+      if (ch.indexOf(id) >= 0) return;
+      ch.push(id);
+      root.KW_FRIEND_PARTY({ id: id, made: Math.min(i + 1, round.goal), goal: round.goal, n: round.n });
+    });
+    else list.forEach(function (id) { if (ch.indexOf(id) < 0) ch.push(id); });
+    write(KEY, JSON.stringify(round));
     bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
-    bar.querySelector('b').textContent = T(round.goal === FIRST_GOAL && round.n === 1 ? 'Make {n} friends' : 'Make {n} new friends', { n: round.goal });
+    bar.querySelector('b').textContent = T('Circle {n} · make {g} friends', { n: round.n, g: round.goal });
     const fill = bar.querySelector('i'), count = bar.querySelector('span'), text = n + ' / ' + round.goal;
     if (shownCount >= 0 && n > shownCount && !bar.hidden) {
       // a new friend: green sparks fly from the card into the bar, and the bar fills as they land
