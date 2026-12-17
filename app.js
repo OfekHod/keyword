@@ -1597,7 +1597,8 @@
     input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/ to practice, or press Enter$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
     input.lang = german ? FLC : ML;
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FLC) : ML + (MHE ? ' rtl' : ''));
-    $('gkb').classList.toggle('en-typing', ML !== 'en' ? german : !german);   // the umlaut and article keys fade while English is typed
+    $('gkb').classList.toggle('en-typing', ML !== 'en' ? german : !german);
+    kbTint(german ? FLC : ML);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
   }
@@ -10060,6 +10061,17 @@ body.phone .card.is-pier .big-go{display:none}
   // do, the one whose middle is nearest.
   const KB_X = 1.15, KB_Y = 0.5, KB_CORE = 0.36, KB_CORE_X = 0.43;   // wide reach sideways, less up and down   // the core is only the inner quarter or so of a key
   // Hebrew course: the keys of the language the answer is typed in.
+  // the keyboard takes the faint colours of the flag of the language being typed, and the space key its name
+  const KB_TINT = { de: ['#3a3a3a', '#dd3333', '#ffce3a', 'Deutsch'], en: ['#c8303f', '#e9ecf3', '#3c4a9e', 'English'], he: ['#2f6fe0', '#eef2fb', '#2f6fe0', 'עברית'],
+    es: ['#c8102e', '#ffc400', '#c8102e', 'Español'], el: ['#0d5eaf', '#ffffff', '#0d5eaf', 'Ελληνικά'], ru: ['#ffffff', '#0039a6', '#d52b1e', 'Русский'], pl: ['#ffffff', '#dc143c', '#ffffff', 'Polski'] };
+  function kbTint(lang) {
+    const kb = $('gkb'), t = KB_TINT[lang];
+    if (!kb) return;
+    kb.classList.toggle('tint', !!t);
+    if (!t) return;
+    for (let i = 0; i < 3; i++) kb.style.setProperty('--kc' + i, t[i]);
+    kb.querySelectorAll('.sp-name').forEach(function (n) { if (n.textContent !== t[3]) n.textContent = t[3]; });
+  }
   function kbLayout(hebrew) {
     const kb = $('gkb');
     if (!kb) return;
@@ -10199,6 +10211,17 @@ body.phone .card.is-pier .big-go{display:none}
         r.appendChild(b);
       });
       kb.appendChild(r);
+    });
+    // the language being typed, as a whisper of its flag's colours: a faint wash behind the keys, a little more on the space key, which names it (kbTint)
+    const wash = el('div', 'kb-wash');
+    for (let i = 0; i < 3; i++) wash.appendChild(el('i', 'kb-blob b' + i));
+    kb.insertBefore(wash, kb.firstChild);
+    kb.querySelectorAll('button.sp').forEach(function (b) {
+      b.textContent = '';
+      const sh = el('span', 'sp-sheen');
+      for (let i = 0; i < 3; i++) sh.appendChild(el('i', 'kb-blob b' + i));
+      b.appendChild(sh);
+      b.appendChild(el('span', 'sp-name', T('space')));
     });
     // A key acts the moment it is touched, and never takes the caret out of the box.
     let rpt = null, held = null;
