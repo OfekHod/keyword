@@ -898,7 +898,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   })();
 
   // the lagoon: a new word needs 3 right swipes in a row over 2 games, then its word check; passed: in play at meaning
-  // step 3, writing step 1, first in line for the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
+  // step 4, writing step 1, first in line for the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
   S = L.newState();
   const sw = function (id, ok, game, check) { return L.lagoonSwipe(S, course, { type: 'swipe', id: id, check: !!check }, ok, game); };
   sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 1);
@@ -909,7 +909,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('ladder: lagoon: 3 right in a row over 2 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
   check('ladder: lagoon: its word check missed: it starts again', [sw('Tisch', false, 4, true), S.lag.Tisch.ok, S.lag.Tisch.check], [undefined, 0, false]);
   sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5);
-  check('ladder: lagoon: its word check passed: it joins, meaning at step 3, writing at step 1', [sw('Tisch', true, 6, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 3, 1, false]);
+  check('ladder: lagoon: its word check passed: it joins, meaning at step 4, writing at step 1', [sw('Tisch', true, 6, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 4, 1, false]);
   const S2 = L.newState();
   for (let i = 0; i < 20; i++) { S2.words['w' + i] = { at: i }; S2.items['w' + i + '|d2e'] = { id: 'w' + i, dir: 'd2e', step: 2, due: 0 }; }
   S2.lag.Buch = { ok: 3, games: [1, 2], check: true };

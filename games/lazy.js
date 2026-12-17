@@ -336,7 +336,6 @@
     if (c.gram) return c.gram.kind === 'pl' ? (c.gram.listen ? 'gplear' : 'gpl') : 'g' + c.gram.kind;
     if (c.check) return 'check';
     const four = !!c.four && c.four.length >= 3, two = !!c.w.decoy;
-    if (c.w.fourCheck && four) return 'four';   // a word check with no meanings to offer: four pictures
     if (streak >= FOUR_AT && four && (streak % 2 === 0 || !two)) return c.listen ? 'listen4' : 'four';
     if (streak >= TWO_AT && two) return c.listen ? 'listen' : 'two';
     return c.listen ? 'listen' : 'one';
@@ -458,13 +457,13 @@
       if (!others.length) { deck[i] = null; return null; }
       const c = { w: w, wrong: others[Math.floor(Math.random() * others.length)], up: Math.random() < 0.5 };
       // heard only a word seen before (a lagoon confidence); its look-alike's picture as the wrong one when the lagoon has it
-      c.listen = ear && !w.fourCheck && LZV.earOk(w.conf, w.check);
+      c.listen = ear && LZV.earOk(w.conf, w.check);
       if (c.listen && w.decoy && w.decoy.kind === 'look') {
         const alike = fits.filter(function (o) { return o.id === w.decoy.id; })[0];
         if (alike) { c.wrong = alike; c.alike = true; }
       }
       earDone(c.listen);
-      if (four || w.fourCheck) {   // the 4-way card's other three: the host's look-alikes and topic words, topped up from the other pictures
+      if (four) {   // the 4-way card's other three: the host's look-alikes and topic words, topped up from the other pictures
         const f = (w.four || []).filter(function (o) { return o && o.pic && o.pic !== w.pic; }).slice(0, 3);
         shuffle(others.slice()).forEach(function (o) { if (f.length < 3 && !f.some(function (x) { return x.pic === o.pic || x.id === o.id; })) f.push(o); });
         c.four = f;
@@ -1121,7 +1120,7 @@
         const pts = 10 + 2 * Math.min(streak - 1, 10) + (heard(s.kind) ? EAR_BONUS : 0);   // by ear: a few more
         score += pts;
         const r = credit(true);
-        const joined = (s.kind === 'check' || !!c.w.fourCheck) && !!(r && (r.passed || r.joined));   // a word check passed: the word joins the player's words
+        const joined = s.kind === 'check' && !!(r && (r.passed || r.joined));   // a word check passed: the word joins the player's words
         if (s.kind === 'two') setTimeout(function () { if (!gone()) speak(c.w.id); }, 280);   // a two-word card: its word only now, after the right pick
         sayAfter(k);
         showCombo(true);

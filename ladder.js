@@ -106,7 +106,7 @@
     lagoonNewShare: 0.4,  // share of a round's swipes for words not in play yet; a right swipe brings the word in at step 1
     lagoonRight: 3,       // a new lagoon word: this many right swipes in a row ...
     lagoonGames: 2,       // ... over at least this many lagoon games, then its word check (four English words)
-    lagoonJoin: { d2e: 3, e2d: 1 },   // its word check passed: it joins at these steps
+    lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps
     lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course (it never runs far ahead)
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
     // ---- groups and the warm-up: the same rules, only the group's words

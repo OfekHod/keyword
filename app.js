@@ -6172,11 +6172,13 @@
   function checkPair(id) {
     const w = byId[id];
     if (!w) return null;
-    const right = picMeaning(w), mine = (w.en || []).map(function (m) { return E.normEn(m); }).concat([E.normEn(right)]);
+    // meanings compared in their own language (English for Hebrew speakers: Hebrew, which normEn would wipe out)
+    const norm = function (m) { return (ML === 'he' ? E.normHe : ML === 'de' ? E.normDe : E.normEn)(m) || String(m).trim(); };
+    const right = picMeaning(w), mine = (w.en || []).map(norm).concat([norm(right)]);
     const fine = function (x, taken) {
       const m = x && picMeaning(x);
-      if (!m || x.id === id || (x.en || []).some(function (e) { return mine.indexOf(E.normEn(e)) >= 0; })) return false;   // no synonym of the answer
-      return !taken.some(function (t) { return E.normEn(picMeaning(t)) === E.normEn(m); });
+      if (!m || x.id === id || (x.en || []).some(function (e) { return mine.indexOf(norm(e)) >= 0; })) return false;   // no synonym of the answer
+      return !taken.some(function (t) { return norm(picMeaning(t)) === norm(m); });
     };
     const out = LZ.several(decoyCands(id), 3, fine);
     if (out.length < 3) LZ.several({ topic: metIds().slice(-40).map(function (x) { return byId[x]; }) }, 3 - out.length, function (x, t) { return out.indexOf(x) < 0 && fine(x, out.concat(t)); }).forEach(function (x) { out.push(x); });
@@ -6529,11 +6531,8 @@
           round.cards[id] = c;
           round.seq.push(id);
           const item = gameItem(id, true);
-          if (item && c.check) {   // its word check (ladder.js lagoonSwipe): four meanings; none to be found: four pictures (else its picture)
-            item.check = checkPair(id);
-            if (!item.check) { const f = fourOf(item); if (f && f.length >= 3) { item.four = f; item.fourCheck = true; } }
-          }
-          if (item && o && o.four && !item.check && !item.four) item.four = fourOf(item);
+          if (item && c.check) item.check = checkPair(id);   // its word check (ladder.js lagoonSwipe): its picture, four meanings
+          if (item && o && o.four && !item.check) item.four = fourOf(item);
           if (item) item.conf = met(id) ? (c.heard ? 0.6 : 0.3) : null;   // seen before: it may come heard
           return item;
         },

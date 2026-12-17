@@ -37,7 +37,7 @@ function tick() {
     var s = lazyGame.state();
     if (s.busy || !s.card || s.card === lastCard) return setTimeout(tick, 120);
     lastCard = s.card;
-    if (s.check || (s.kind === 'four' && S.lag[s.id] && S.lag[s.id].check)) {
+    if (s.check) {
       seenCheck++;
       var opts = Array.from(document.querySelectorAll('.lazy-wtag')).map(function (x) { return x.textContent; });
       log.push((s.check ? 'WORD CHECK ' : 'PICTURE CHECK (4) ') + s.id + ': options ' + (s.check ? opts.length + ' (' + opts.join(' / ') + '), right "' + s.check.right + '"' : s.n));
