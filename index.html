@@ -487,6 +487,16 @@ window.KW_V = '20261217235110';
   .vs-tiles.match .vs-tile { font-size: 20px; padding: 10px 16px; }
   .vs-bins.match, body.phone .vs-bins.match { grid-template-columns: 1fr 1fr; gap: 10px; }
   .vs-bins.match .vs-bin, body.phone .vs-bins.match .vs-bin { height: 92px; padding: 8px 10px; }
+  /* a matched box: its picture fades in on its right side, fading out towards the words (sortPlace) */
+  .vs-bins.match .vs-bin { position: relative; }
+  .vs-bins.match .vs-bin > .vs-name, .vs-bins.match .vs-bin > .vs-in { position: relative; z-index: 1; }
+  .vs-bin .vs-pic { position: absolute; top: 4px; bottom: 4px; right: 4px; left: 50%; z-index: 0; pointer-events: none; border-radius: 0 10px 10px 0;
+    background: right center / contain no-repeat; opacity: 0; transform: scale(1.12); transition: opacity 1.1s ease, transform 1.6s cubic-bezier(.2, .8, .2, 1);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+  .vs-bin .vs-pic.drawn { top: 0; bottom: 0; right: 0; background-size: cover; }
+  .vs-bin.pic-on .vs-pic { opacity: .55; transform: none; }
+  .vs-bin.pic-on .vs-pic.drawn { opacity: .5; }
+  @media (prefers-reduced-motion: reduce) { .vs-bin .vs-pic { transition: none; transform: none; } }
   .vs-bins.match.three, body.phone .vs-bins.match.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }   /* short meanings, three to a row, when two do not fit */
   .vs-bins.match.tight, body.phone .vs-bins.match.tight { gap: 5px; }   /* the last steps for a big group on a small phone */
   .vs-bins.match .vs-name { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ink); opacity: .75; }

@@ -6201,6 +6201,7 @@ body.phone .card.is-pier .big-go{display:none}
     it.node.disabled = true;
     pl.node.querySelector('.vs-in').appendChild(it.node);
     pl.node.classList.add('got');
+    if (s.match) pl.node.classList.add('pic-on');   // the matched box shows its picture, softly, on its side
     setTimeout(function () { pl.node.classList.remove('got'); }, 400);
     // a form of two tenses (Hebrew גר: he lives, he lived): a copy flies on to the other box
     if (pl.many && it.ok.length > 1) it.ok.forEach(function (k) {
@@ -6562,11 +6563,14 @@ body.phone .card.is-pier .big-go{display:none}
     box.appendChild(tiles);
     box.appendChild(bins);
     const items = shuffle(ws.map(function (w) { return { text: E.display(w), ok: [], w: w }; }));
-    const places = shuffle(ws.map(function (w) { return { key: E.display(w), name: en(w) }; }));
+    const places = shuffle(ws.map(function (w) { return { key: E.display(w), name: en(w), w: w }; }));
     current = { sort: { id: null, kind: 'match', match: true, miss: 0, left: items.length, pick: null, places: places, items: items }, word: null };
     places.forEach(function (pl, k) {
       const b = el('div', 'vs-bin');
       b.dataset.k = k;   // a dragged word finds its box by this
+      // its picture, waiting unseen on the box's right side: it fades in softly once the right word is in (sortPlace)
+      const pf = pl.w && (ICONS[pl.w.id] || null);
+      if (pf) { const pic = el('i', 'vs-pic' + (/^pics\//.test(pf) ? ' drawn' : '')); pic.style.backgroundImage = 'url("' + iconSrc(pf) + '")'; b.appendChild(pic); }
       b.appendChild(el('span', 'vs-name', pl.name));
       b.appendChild(el('div', 'vs-in'));
       pl.node = b;
