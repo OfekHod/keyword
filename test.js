@@ -1571,7 +1571,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // Stories (story.js, stories.js): the checker's promises in every course, the ladder's story slot, a word looked up, the
 // story chosen, and its questions by tier.
 (function () {
-  const LD = require('./ladder.js'), ST = require('./story.js'), cp = require('child_process');
+  const LD = require('./ladder.js'), ST = require('./story.js'), STS = require('./stories.js'), cp = require('child_process');
   let ok = true;
   try { cp.execFileSync(process.execPath, ['story-check.js'], { stdio: 'pipe' }); } catch (e) { ok = String(e.stdout || e.message).split('\n').filter(function (x) { return /^FAIL/.test(x); }).slice(0, 4); }
   check('story: every story of every course passes story-check.js', ok, true);
@@ -1626,6 +1626,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: the questions of a struggling, normal and strong player', [plan('struggling', 3), plan('normal', 3), plan('strong', 3)],
     [['mean:pick3', 'story:pick3'], ['mean:pick4', 'mean:pick4', 'story:pick4'], ['mean:typed4', 'gap:typed', 'story:typed4']]);
   check('story: a word just met is always picked, never typed', plan('strong', 1).filter(function (x) { return /^mean|^gap/.test(x); }).every(function (x) { return /pick/.test(x); }), true);
+  // a sentence's meaning put in order: its words as tiles, no punctuation, a sentence's first word small unless the story
+  // writes it with a capital elsewhere (a name, a German noun, I)
+  const mst = { t: ['', 'Lena and Tom'], s: [['', 'The man is tall. Lena is short!'], ['', 'I am small, you are big.'], ['', 'Der Mann hat Geld. Geld ist gut.']], q: ['', 'Who is Lena?'] };
+  const caps = ST.meanCaps(mst);
+  check('story: a meaning\'s tiles', mst.s.map(function (s) { return ST.meanTiles(s[1], caps).join(' '); }).concat(ST.meanTiles('גבר ואישה.', caps).join(' ')),
+    ['the man is tall Lena is short', 'I am small you are big', 'der Mann hat Geld Geld ist gut', 'גבר ואישה']);
+  check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
+    return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
+  }), []);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

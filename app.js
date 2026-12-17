@@ -6627,8 +6627,8 @@ body.phone .card.is-pier .big-go{display:none}
   // the ladder as word answers, but never count for the tier (that is the typed word cards' alone).
   const STY = window.KW_STORY || null, STORIES_ALL = window.KW_STORIES || {};
   let storyNext = null, storyIdxC = null, storyIdxW = null;
-  function storyData() { return data.story || (data.story = { read: {}, first: {} }); }
-  function storyClean(x) { const o = x && typeof x === 'object' ? x : {}, ob = function (v) { return v && typeof v === 'object' ? v : {}; }; return { read: ob(o.read), first: ob(o.first) }; }
+  function storyData() { return data.story || (data.story = { read: {}, first: {}, ord: {} }); }
+  function storyClean(x) { const o = x && typeof x === 'object' ? x : {}, ob = function (v) { return v && typeof v === 'object' ? v : {}; }; return { read: ob(o.read), first: ob(o.first), ord: ob(o.ord) }; }
   function storyList() { return STORIES_ALL[FL] || []; }
   function storyIdx() { if (!storyIdxC || storyIdxW !== WORDS) { storyIdxC = STY.index(WORDS, verbForms, lo); storyIdxW = WORDS; } return storyIdxC; }
   function storyWords(st) { return STY.words(st, storyIdx(), lo, FLC, FL); }
@@ -6678,7 +6678,9 @@ body.phone .card.is-pier .big-go{display:none}
     $('keyHint').hidden = true;
     $('keyTab').hidden = false;
     const box = $('verbSort');
+    if (current.story.ord) storyOrdOff();
     box.textContent = '';
+    box.style.minHeight = '';
     box.hidden = false;
     document.body.classList.add('sorting');   // the phone's keys fade while reading
     current.story.typing = false;
@@ -6708,11 +6710,7 @@ body.phone .card.is-pier .big-go{display:none}
     const stage = el('div', 'sc-stage'), wrap = el('div', 'sc-wrap'), book = el('div', 'sc-book'), page = el('div', 'sc-page'), cover = el('div', 'sc-cover');
     const front = el('div', 'sc-face sc-front' + (pic ? '' : ' sc-nopic')), back = el('div', 'sc-face sc-back');
     stage.appendChild(el('div', 'sc-glow'));
-    page.appendChild(el('div', 'sc-p0', st.t[0]));
-    page.appendChild(el('div', 'sc-p1', st.s[0][0]));
-    if (st.s[1]) page.appendChild(el('div', 'sc-p2', st.s[1][0].split(' ').slice(0, 2).join(' ') + ' …'));
-    page.appendChild(el('div', 'sc-pn', '1'));
-    page.dir = 'auto';
+    page.appendChild(el('i', 'sc-rule'));   // the inner page: paper and faint lines, no letters (the story itself is read at its own size)
     front.appendChild(el('i', 'sc-sh'));
     front.appendChild(el('div', 'sc-brand', 'KeyWord · ' + T('Stories')));
     if (pic) { const fr = el('div', 'sc-frame'), im = el('img'); im.src = pic; im.alt = ''; fr.appendChild(im); front.appendChild(fr); }
@@ -6755,16 +6753,47 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current && current.story;
     if (!c || c.phase !== 'intro' || c.opening) return;
     const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (still || !c.book || !c.book.isConnected) { storyRead(0); return; }
+    if (still || !c.book || !c.book.isConnected || !document.body.animate) { storyRead(0); return; }
     c.opening = true;
     tipsOff();
-    c.book.classList.add('open');
+    // The cover's screen goes onto a layer over the board, where it is; under it the first page is laid out now, at its
+    // final size (nothing of it moves or changes size after). The title fades, the cover swings open on its spine, and
+    // the layer fades off the page: one motion of about 0.85 s, transform and opacity only.
+    const box = $('verbSort'), r0 = box.getBoundingClientRect(), book = c.book;
+    const bookT = getComputedStyle(book).transform;   // where its float is now: it settles from there, no snap
+    const layer = el('div', 'sc-layer');
+    while (box.firstChild) layer.appendChild(box.firstChild);
+    c.hush = true;   // the sentence is said once the book is open
+    storyRead(0);
+    c.hush = false;
+    layer.style.height = r0.height + 'px';
+    layer.style.padding = getComputedStyle(box).padding;
+    layer.style.background = getComputedStyle($('card')).backgroundColor;   // it hides the page until it fades
+    if (!document.body.classList.contains('phone')) box.style.minHeight = r0.height + 'px';   // the board keeps the cover's height while the story is read: nothing below it moves (a phone's board fills its card anyway)
+    box.appendChild(layer);
+    const anims = [];
+    const go = function (node, frames, o) { const a = node.animate(frames, Object.assign({ fill: 'both' }, o)); anims.push(a); return a; };
+    book.classList.add('open');
+    go(book, [{ transform: bookT === 'none' ? 'none' : bookT }, { transform: 'translateX(48%)' }], { duration: 760, easing: 'cubic-bezier(.45,.05,.3,1)' });   // straightened, and moved so the open book is in the middle
+    go(book.querySelector('.sc-cover'), [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-165deg)' }], { duration: 760, easing: 'cubic-bezier(.45,.05,.3,1)' });
+    layer.querySelectorAll('.sc-title, .st-title-en').forEach(function (n) { go(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' }); });
+    go(layer, [{ opacity: 1 }, { opacity: 0 }], { delay: 470, duration: 380, easing: 'ease-in-out' });
+    c.openAnims = anims;   // (for tests: sampled at any time of the opening)
     bookFx();
-    setTimeout(function () { if (current && current.story === c && c.phase === 'intro') c.book.classList.add('read'); }, 2200);
-    setTimeout(function () { if (current && current.story === c && c.phase === 'intro') storyRead(0); }, 2850);
+    const done = function () {
+      if (!c.opening) return;
+      c.opening = false;
+      anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
+      layer.remove();
+      c.openAnims = null;
+      if (current && current.story === c && c.phase === 'read') storySayNow();
+    };
+    setTimeout(done, 880);
   }
   window.kwStoryOpen = storyOpen;   // for tests
-  // A book opening: a paper swish as the cover turns, a soft thump as it lands, a warm little chord as the page shows
+  window.kwStoryOpening = function () { const c = current && current.story; return c && c.openAnims ? c.openAnims : null; };   // for tests
+  // A book opening: a paper swish as the cover turns (0-0.7 s), a soft thump as it lands (0.72 s), a warm little chord as
+  // the page shows (from 0.8 s): with storyOpen's motion
   function bookFx() {
     if (!data.sound) return;
     try {
@@ -6775,19 +6804,19 @@ body.phone .card.is-pier .big-go{display:none}
       const a = audio, t = a.currentTime, out = a.createGain();
       out.gain.value = 0.5;
       out.connect(a.destination);
-      const buf = a.createBuffer(1, Math.floor(a.sampleRate * 1.1), a.sampleRate), d = buf.getChannelData(0);
+      const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.8), a.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 900));
       const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
       n.buffer = buf; f.type = 'bandpass'; f.Q.value = 0.8;
-      f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(3200, t + 0.55); f.frequency.exponentialRampToValueAtTime(900, t + 1.05);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.25); g.gain.linearRampToValueAtTime(0.18, t + 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+      f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(3200, t + 0.38); f.frequency.exponentialRampToValueAtTime(900, t + 0.72);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.16); g.gain.linearRampToValueAtTime(0.18, t + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + 0.76);
       n.connect(f); f.connect(g); g.connect(out); n.start(t);
       const th = a.createOscillator(), tg = a.createGain();
-      th.frequency.setValueAtTime(150, t + 1.25); th.frequency.exponentialRampToValueAtTime(70, t + 1.45);
-      tg.gain.setValueAtTime(0, t + 1.25); tg.gain.linearRampToValueAtTime(0.5, t + 1.27); tg.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
-      th.connect(tg); tg.connect(out); th.start(t + 1.25); th.stop(t + 1.6);
+      th.frequency.setValueAtTime(150, t + 0.72); th.frequency.exponentialRampToValueAtTime(70, t + 0.92);
+      tg.gain.setValueAtTime(0, t + 0.72); tg.gain.linearRampToValueAtTime(0.5, t + 0.74); tg.gain.exponentialRampToValueAtTime(0.001, t + 0.97);
+      th.connect(tg); tg.connect(out); th.start(t + 0.72); th.stop(t + 1.05);
       [523.25, 659.25, 783.99, 1046.5].forEach(function (hz, i) {
-        const o = a.createOscillator(), og = a.createGain(), s0 = t + 1.4 + i * 0.09;
+        const o = a.createOscillator(), og = a.createGain(), s0 = t + 0.8 + i * 0.07;
         o.type = 'triangle'; o.frequency.value = hz;
         og.gain.setValueAtTime(0, s0); og.gain.linearRampToValueAtTime(0.16, s0 + 0.02); og.gain.exponentialRampToValueAtTime(0.001, s0 + 1.4);
         o.connect(og); og.connect(out); o.start(s0); o.stop(s0 + 1.5);
@@ -6838,7 +6867,13 @@ body.phone .card.is-pier .big-go{display:none}
       box.appendChild(v.en);
       v.tog = el('button', 'st-en-btn');
       v.tog.type = 'button';
-      v.tog.addEventListener('click', function (e) { e.stopPropagation(); c.en = !c.en; storyEn(); });
+      v.tog.addEventListener('click', function (e) {   // the meaning shown: this sentence's ordering is not asked
+        e.stopPropagation();
+        if (c.opening) return;
+        c.en = !c.en;
+        if (c.en && c.ord && !c.ord.done) storyOrdSkip(false);
+        storyEn();
+      });
       const row = el('div', 'st-btns');   // Meaning, and a speaker beside it: the sentence said again
       row.appendChild(v.tog);
       const hear = el('button', 'st-en-btn st-hear', '🔊');
@@ -6851,24 +6886,134 @@ body.phone .card.is-pier .big-go{display:none}
       setSub('');
     }
     const line = storyLine(i, { tap: true });
-    line.classList.add('st-cur', 'st-enter');
+    line.classList.add('st-cur');
     v.list.appendChild(line);
     v.cur = line;
-    void line.offsetWidth;   // its start (hidden, a little low) drawn first: then it glides in
-    line.classList.remove('st-enter');
+    if (!c.hush) {   // (the first page under an opening cover: already in its place)
+      line.classList.add('st-enter');
+      void line.offsetWidth;   // its start (hidden, a little low) drawn first: then it glides in
+      line.classList.remove('st-enter');
+    }
     const end = function () { v.list.scrollTo({ top: v.list.scrollHeight, behavior: i ? 'smooth' : 'auto' }); };
     end();
     setTimeout(end, 380);   // once the sentence before has settled to its smaller size
+    setSub('');
+    $('sub').className = 'sub';
+    c.en = false;   // each sentence: its meaning hidden, to be put in order (Meaning shows it instead)
     storyEn();
-    goLabel(i + 1 < c.st.s.length ? 'Next' : c.qs.length ? 'Questions' : 'Next');
-    storyReplay();
+    storyOrd();
+    storyGoLabel();
+    if (!c.hush) storySayNow();
   }
-  // The meaning of the sentence being read, under the story (shown or not, as the player left it)
+  function storyGoLabel() {
+    const c = current.story;
+    if (c.ord && !c.ord.done) { goLabel('skip'); return; }
+    goLabel(c.at + 1 < c.st.s.length ? 'Next' : c.qs.length ? 'Questions' : 'Next');
+  }
+  // The sentence said (its promise kept: a sentence put in order goes on once it has been said)
+  function storySayNow() {
+    const c = current && current.story;
+    if (!c) return;
+    c.said = storyReplay() || Promise.resolve(false);
+  }
+  // The meaning of the sentence being read, under the story (shown when asked for)
   function storyEn() {
     const c = current.story, v = c.view;
     v.en.textContent = c.st.s[c.at][1];
     v.en.hidden = !c.en;
     v.tog.textContent = T(c.en ? 'Hide meaning' : 'Meaning');
+  }
+  // ---- each sentence's meaning put in order, as an ordering card's English: its words as tiles (the same tiles, line and
+  // feedback), tapped into the line in order. A wrong word: it shakes its head, the line too, the right next one nods in
+  // green (a slip). All in: a soft chime, the meaning stays on the line, and the story goes on by itself once the sentence
+  // has been said. Meaning (the sentence's meaning shown) or Skip: not asked for that sentence. Booked lightly: on the
+  // story's own record (data.story.ord: sentences built, of them without a slip, skipped), never on the ladder or the tier.
+  function storyOrdOff() {
+    const c = current.story;
+    if (c.ord && c.ord.wrap && c.ord.wrap.parentNode) c.ord.wrap.remove();
+    if (c.ord) clearTimeout(c.ord.timer);
+    c.ord = null;
+  }
+  function storyOrd() {
+    const c = current.story, v = c.view, mean = c.st.s[c.at][1] || '';
+    storyOrdOff();
+    const words = STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [];
+    if (c.en || words.length < 2) return;
+    const wrap = el('div', 'st-ord'), tiles = el('div', 'vs-tiles ord-tiles st-ord-tiles'), line = el('div', 'vs-bin ss-line ord-line st-ord-line');
+    if (/[֐-׿]/.test(mean)) tiles.dir = line.dir = 'rtl';   // a Hebrew meaning is put in order from the right
+    wrap.appendChild(tiles);
+    wrap.appendChild(line);
+    v.box.insertBefore(wrap, v.en.nextSibling);
+    const items = ordShuffle(words), o = c.ord = { si: c.at, words: words, items: items, placed: [], miss: 0, tiles: tiles, line: line, wrap: wrap, done: false, timer: 0 };
+    items.forEach(function (it) {
+      const b = el('button', 'vs-tile', it.text);
+      b.type = 'button';
+      b.dir = 'auto';
+      it.node = b;
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (current && current.story === c && c.ord === o) storyOrdTry(it); });
+      tiles.appendChild(b);
+    });
+    lineHold(line, words);
+    setSub('Put its meaning in order');
+  }
+  function storyOrdTry(it) {
+    const c = current.story, o = c.ord;
+    if (!o || o.done || c.opening || it.placed || o.items.indexOf(it) < 0) return;
+    if (it.text === o.words[o.placed.length]) { storyOrdPlace(it); return; }
+    o.miss++;   // not the next word: it stays and shakes its head, the line too, softly; the right next one nods in green
+    fx.keep = true; try { nope(); } finally { fx.keep = false; }
+    shake(it.node);
+    o.line.classList.remove('no'); void o.line.offsetWidth; o.line.classList.add('no');
+    setTimeout(function () { o.line.classList.remove('no'); }, 450);
+    const right = o.items.find(function (x) { return !x.placed && x.text === o.words[o.placed.length]; });
+    if (right) { const b = right.node; b.classList.remove('yes'); void b.offsetWidth; b.classList.add('yes'); setTimeout(function () { b.classList.remove('yes'); }, 900); }
+  }
+  function storyOrdPlace(it) {
+    const c = current.story, o = c.ord;
+    const glide = glideFrom($('verbSort'), it.node);
+    it.placed = true;
+    it.node.classList.remove('yes');
+    tileOut(it.node);
+    o.line.appendChild(it.node);
+    o.placed.push(it);
+    const line = o.line;
+    if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }
+    glide();
+    if (o.placed.length < o.items.length) { tick(); return; }
+    o.done = true;   // all in: the meaning stays on its line, in green
+    line.classList.add('ok');
+    afterPaint(function () { chime(); });
+    storyOrdBook(o.miss ? 'slip' : 'right');
+    $('sub').className = 'sub ss-verdict ok';
+    setSub(T(o.miss ? '✓ Done' : '✓ Right') + (o.miss ? T(o.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: o.miss }) : ''));
+    storyGoLabel();
+    // on by itself, once the sentence has been said (at least a moment to see it, at most 3 s)
+    const t0 = Date.now(), said = c.said || Promise.resolve();
+    Promise.race([said, wait(3000)]).then(function () {
+      o.timer = setTimeout(function () { if (current && current.story === c && c.ord === o && c.phase === 'read') storyOn(); }, Math.max(0, 1100 - (Date.now() - t0)));
+    });
+  }
+  // Skip (or Meaning): this sentence's ordering is not asked; Skip goes straight on
+  function storyOrdSkip(on) {
+    const c = current.story;
+    if (!c.ord || c.ord.done) return;
+    storyOrdBook('skip');
+    storyOrdOff();
+    setSub('');
+    $('sub').className = 'sub';
+    if (on) storyOn(); else storyGoLabel();
+  }
+  function storyOrdBook(how) {
+    const d = storyData(), ord = d.ord || (d.ord = {}), id = current.story.st.id, r = ord[id] || (ord[id] = { n: 0, right: 0, skip: 0 });
+    if (how === 'skip') r.skip++; else { r.n++; if (how === 'right') r.right++; }
+    save();
+  }
+  window.kwStoryOrd = function () { const c = current && current.story, o = c && c.ord; return o ? { words: o.words.slice(), tiles: o.items.filter(function (x) { return !x.placed; }).map(function (x) { return x.text; }), placed: o.placed.map(function (x) { return x.text; }), miss: o.miss, done: o.done } : null; };   // for tests
+  window.kwStoryOrdTap = function (text) { const c = current && current.story, o = c && c.ord, it = o && o.items.find(function (x) { return !x.placed && x.text === text; }); if (it) it.node.click(); return !!it; };   // for tests
+  // on through the story: the next sentence, else the questions, else the game
+  function storyOn() {
+    const c = current.story;
+    if (c.at + 1 < c.st.s.length) storyRead(c.at + 1); else if (c.qs.length) storyQ(0); else next();
   }
   // A story's sentence said: its recording, else the online voice, else the device's
   function storySay(text) {
@@ -6880,9 +7025,9 @@ body.phone .card.is-pier .big-go{display:none}
   function storyReplay() {
     const c = current && current.story;
     if (!c) return;
-    if (c.phase === 'intro') storySay(c.st.t[0]);
-    else if (c.phase === 'read') storySay(c.st.s[c.at][0]);
-    else if (c.phase === 'q') { const q = c.qs[c.qi]; storySay(q.kind === 'story' ? c.st.q[0] : c.st.s[q.si][0]); }
+    if (c.phase === 'intro') return storySay(c.st.t[0]);
+    if (c.phase === 'read') return storySay(c.st.s[c.at][0]);
+    if (c.phase === 'q') { const q = c.qs[c.qi]; return storySay(q.kind === 'story' ? c.st.q[0] : c.st.s[q.si][0]); }
   }
   // A word's meaning in the story: its own (a little word: der → the), or its word's first meanings, with its base form
   function storyMeaning(x) {
@@ -7043,6 +7188,22 @@ body.phone .card.is-pier .big-go{display:none}
     opts.forEach(function (x) { x.node.disabled = true; if (x.ok) x.node.classList.add('ok'); });
     if (o && !o.ok) { o.node.classList.add('bad'); shake(o.node); }
     storyResult(q, o ? result : 'skip');
+    if (!o) return;
+    // an answer picked: the right answer said, then on by itself once it has been said (at least 1 s, a wrong one a
+    // little longer to see the right one; at most 3 s)
+    const cur = current, qi = c.qi, t0 = Date.now(), least = o.ok ? 1000 : 1600;
+    Promise.race([storyAnswerSay(q), wait(3000)]).then(function () {
+      setTimeout(function () { if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0)));
+    });
+  }
+  // A question's right answer said, after the answer's sound: the story's answer, else the word
+  function storyAnswerSay(q) {
+    const c = current.story, w = q.id && byId[q.id], cur = current, gap = Math.min(700, Math.max(0, fx.until - Date.now()));
+    return wait(gap + 120).then(function () {
+      if (current !== cur) return false;
+      if (q.kind === 'story') return storySay(c.st.a[0]);
+      return w ? wordSay(w) : false;
+    });
   }
   function storyResult(q, result) {
     const c = current.story;
@@ -7095,7 +7256,11 @@ body.phone .card.is-pier .big-go{display:none}
   function storyEnter() {
     const c = current.story;
     if (c.phase === 'intro') { storyOpen(); return; }
-    if (c.phase === 'read') { if (c.at + 1 < c.st.s.length) storyRead(c.at + 1); else if (c.qs.length) storyQ(0); else next(); return; }
+    if (c.phase === 'read') {
+      if (c.opening) return;   // the book still opening
+      if (c.ord && !c.ord.done) storyOrdSkip(true); else storyOn();
+      return;
+    }
     if (c.phase === 'q') {
       const q = c.qs[c.qi];
       if (!q.done) { if (c.typing) storyCheckTyped(); else storyPicked(null, [], 'skip'); return; }
@@ -9438,6 +9603,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'sort' && current && current.sus && current.sus.cover) return 'Open the case';   // [suspect] the case's cover
     if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover
+    if (mode === 'story' && current && current.story && current.story.ord && !current.story.ord.done) return 'Skip';   // a sentence's meaning to put in order: skipped
     return guessing() ? 'Check' : 'Continue';
   }
   // A card waiting for a guess: Check on the left, I don't know on the right (word parts: no Check, they check themselves)
