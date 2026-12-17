@@ -995,6 +995,19 @@ window.KW_V = '20261217202234';
   .card.is-circle-done .label { color: var(--good); }
   .cv { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .cv-segs { display: flex; gap: 6px; flex: none; }
+  .cv-closewrap { display: flex; flex-direction: column; gap: 8px; }
+  .cv-run { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, #ffd43b 12%, transparent); border: 1px solid color-mix(in srgb, #ffd43b 40%, transparent); color: #ffd43b; font-size: 13px; font-weight: 700; animation: cvBig .5s .2s cubic-bezier(.3,1.5,.5,1) both; }
+  .cv-wb { padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); animation: fpUp .5s .2s cubic-bezier(.2,.8,.2,1) both; }
+  .cv-wb-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .cv-wb-top span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--new); }
+  .cv-wb-top b { color: var(--new); font-size: 17px; }
+  .cv-wb .cv-segs .cv-seg { height: 12px; border-radius: 6px; position: relative; overflow: hidden; }
+  .cv-wb .cv-seg.on::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #7048e8, var(--new)); transform-origin: left center; animation: cvFill .8s .6s cubic-bezier(.3,.7,.2,1) both; }
+  .cv-wb .cv-seg.on:nth-child(2)::after { animation-delay: .8s; } .cv-wb .cv-seg.on:nth-child(3)::after { animation-delay: 1s; } .cv-wb .cv-seg.on:nth-child(4)::after { animation-delay: 1.2s; }
+  .cv-wb-left { margin-top: 7px; font-size: 13px; color: var(--muted); }
+  .card.is-welcome .cv-closewrap { animation: fpUp .5s .4s cubic-bezier(.2,.8,.2,1) both; }
+  .card.is-welcome .label { color: var(--accent); }
+  @keyframes cvFill { from { transform: scaleX(0); } to { transform: none; } }
   .cv-prev { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--good); padding: 1px 9px; border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); border-radius: 999px; animation: fpUp .5s cubic-bezier(.2,.8,.2,1) both; }
   .cv-now { font-size: 22px; font-weight: 700; line-height: 1.25; animation: fpUp .5s .3s cubic-bezier(.2,.8,.2,1) both; }
   .cv-now b { display: inline-block; color: var(--new); animation: cvBig .6s .6s cubic-bezier(.3,1.5,.5,1) both; }

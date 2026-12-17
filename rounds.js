@@ -36,6 +36,13 @@
       return s;
     }
   };
+  // Days in a row: the stored { last, run } and today's and yesterday's dates (toDateString) → the new one. A day played
+  // twice: unchanged; the day after the last: one more; a gap: 1 again.
+  LOGIC.days = function (d, today, yesterday) {
+    d = d && d.last ? d : null;
+    if (d && d.last === today) return d;
+    return { last: today, run: d && d.last === yesterday ? (d.run || 1) + 1 : 1 };
+  };
   root.KW_ROUND_LOGIC = LOGIC;
   if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
   if (typeof document === 'undefined') return;
@@ -99,6 +106,23 @@
       metBase: metNow(), cards: S ? S.n || 0 : 0 };
     write(KEY, JSON.stringify(round));
     notes.push(startNote());   // its card: the goal, and the words closest to friendship
+  }
+  // A new day, a circle going: the welcome back card first (its greeting by the hour, the player's name, days in a row,
+  // the circle so far, the words closest to friendship). Not on the first day, not when a circle has just begun.
+  const DAYS = 'keyword.days.' + CO.id;
+  function newDay() {
+    const now = new Date(), today = now.toDateString(), yd = new Date(now.getTime() - 86400000).toDateString();
+    let d = null;
+    try { d = JSON.parse(read(DAYS)); } catch (e) { d = null; }
+    if (d && d.last === today) return;
+    const next = LOGIC.days(d, today, yd);
+    write(DAYS, JSON.stringify(next));
+    if (!d || !round || !round.circle || notes.some(function (o) { return o.kind === 'circle'; })) return;
+    const h = now.getHours(), name = saved && saved.me && saved.me.name, made = Math.min(round.goal, gained().length);
+    notes.push({ kind: 'welcome', label: T(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'),
+      title: name ? T('Welcome back, {name}!', { name: name }) : T('Welcome back!'),
+      sub: T("Your friends missed you. Let's carry on with Circle {n}.", { n: round.n }),
+      circle: { n: round.n, goal: round.goal, made: made, close: closest(3), run: next.run }, button: T("Let's go") });
   }
   function startNote() {
     const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5; }).length : 0;   // (the words a level knows already: not counted)
@@ -313,6 +337,7 @@
       round = null;
       begin();
     }
+    newDay();
     // the round's playing time: gaps of over 5 minutes (the game left for a while) do not count
     const tNow = Date.now(), gap = tNow - (round.last || round.at);
     round.play = (round.play || 0) + (gap > 0 && gap < 300000 ? gap : 0);

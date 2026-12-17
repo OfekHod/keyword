@@ -690,6 +690,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 (function () {
   const R = require('./rounds.js');
   check('rounds: done at the goal, not before, not without a round', [R.due({ base: [], goal: 5 }, 5), R.due({ base: [], goal: 5 }, 6), R.due({ base: [], goal: 5 }, 4), R.due(null, 9), R.due({ goal: 5 }, 9)], [true, true, false, false, false]);
+  check('circles: days in a row (a first day, the same day again, the next day, after a gap)',
+    [R.days(null, 'Tue', 'Mon'), R.days({ last: 'Tue', run: 3 }, 'Tue', 'Mon'), R.days({ last: 'Mon', run: 3 }, 'Tue', 'Mon'), R.days({ last: 'Sat', run: 3 }, 'Tue', 'Mon')],
+    [{ last: 'Tue', run: 1 }, { last: 'Tue', run: 3 }, { last: 'Tue', run: 4 }, { last: 'Tue', run: 1 }]);
   const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
   check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
   // a new A1 game: the warm-up's 5 friends are named on its end card; the round's end card names only the friends made after it

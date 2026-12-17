@@ -4182,7 +4182,7 @@
     noteAt = performance.now();
     current = { note: o };
     flag('');
-    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'circle-done' ? ' is-circle-done' : ''));
+    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'welcome' ? ' is-circle is-welcome' : o.kind === 'circle-done' ? ' is-circle-done' : ''));
     $('label').textContent = o.label || '';
     $('prompt').textContent = o.title || '';
     setSub(o.sub || '');
@@ -4267,6 +4267,27 @@
     d.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
     return d;
   }
+  function closeList(close) {   // the words closest to friendship: picture, word, meaning, and their reading and writing steps
+    const wrap = el('div', 'cv-closewrap');
+    wrap.appendChild(el('div', 'cv-head', T('Closest to friendship')));
+    const list = el('div', 'cv-close');
+    close.forEach(function (x) {
+      if (!byId[x.id]) return;
+      const row = circleWord(x.id, 'cv-row'), bars = el('div', 'cv-bars');
+      [['reading', x.read], ['writing', x.write]].forEach(function (b) {
+        const line = el('div', 'cv-bar');
+        line.appendChild(el('span', '', T(b[0])));
+        const pips = el('i');
+        for (let k = 0; k < 5; k++) pips.appendChild(el('u', k < b[1] ? 'on' + (b[1] >= 5 ? ' top' : '') : ''));
+        line.appendChild(pips);
+        bars.appendChild(line);
+      });
+      row.appendChild(bars);
+      list.appendChild(row);
+    });
+    wrap.appendChild(list);
+    return wrap;
+  }
   function circleView(o) {
     const c = o.circle, v = el('div', 'cv');
     if (o.kind === 'circle') {
@@ -4281,25 +4302,20 @@
       const segs = el('div', 'cv-segs');
       for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg'));
       v.appendChild(segs);
-      if (c.close && c.close.length) {
-        v.appendChild(el('div', 'cv-head', T('Closest to friendship')));
-        const list = el('div', 'cv-close');
-        c.close.forEach(function (x) {
-          if (!byId[x.id]) return;
-          const row = circleWord(x.id, 'cv-row'), bars = el('div', 'cv-bars');
-          [['reading', x.read], ['writing', x.write]].forEach(function (b) {
-            const line = el('div', 'cv-bar');
-            line.appendChild(el('span', '', T(b[0])));
-            const pips = el('i');
-            for (let k = 0; k < 5; k++) pips.appendChild(el('u', k < b[1] ? 'on' + (b[1] >= 5 ? ' top' : '') : ''));
-            line.appendChild(pips);
-            bars.appendChild(line);
-          });
-          row.appendChild(bars);
-          list.appendChild(row);
-        });
-        v.appendChild(list);
-      }
+      if (c.close && c.close.length) v.appendChild(closeList(c.close));
+    } else if (o.kind === 'welcome') {   // a new day: the circle so far, then the words closest to friendship
+      if (c.run >= 2) v.appendChild(el('div', 'cv-run', '🔥 ' + T('{n} days in a row', { n: c.run })));
+      const box = el('div', 'cv-wb'), top = el('div', 'cv-wb-top');
+      top.appendChild(el('span', '', T('Circle {n}', { n: c.n })));
+      top.appendChild(el('b', '', T('{a} of {b} friends', { a: c.made, b: c.goal })));
+      box.appendChild(top);
+      const segs = el('div', 'cv-segs');
+      for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg' + (i < c.made ? ' on' : '')));
+      box.appendChild(segs);
+      const left = c.goal - c.made;
+      box.appendChild(el('div', 'cv-wb-left', left > 0 ? T('{n} more to close the circle', { n: left }) : T('All {n}! The circle is done.', { n: c.goal })));
+      v.appendChild(box);
+      if (c.close && c.close.length) v.appendChild(closeList(c.close));
     } else if (o.kind === 'circle-done') {
       const grid = el('div', 'cv-friends');
       c.friends.forEach(function (id) { grid.appendChild(circleWord(id, 'cv-friend')); });
