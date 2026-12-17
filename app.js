@@ -1656,6 +1656,7 @@
     kbTint(german ? FLC : ML);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
+    goSync();   // the box is ready: the bulb's wait starts now
   }
 
   // First look at a new word, in two steps on the same purple card. First a
@@ -3713,7 +3714,6 @@
     clearTimeout(nudgeTimer);
     nudgeTimer = null;
     $('hintOffer').classList.remove('on');
-    $('gkIdk').classList.remove('hint-glow');
     if (!on) return;
     const cur = current;
     nudgeTimer = setTimeout(function () {
@@ -3721,7 +3721,6 @@
       if (current !== cur || mode !== 'question' || $('keyHint').hidden || (cur.hint && !cur.freeHint) || anyDialogOpen()) return;
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
-      $('gkIdk').classList.add('hint-glow');   // on a phone: the Hint button lights up and breathes
     }, 2000);
   }
   // The hint is not part of the text box: it stands in front of what is
@@ -4410,6 +4409,7 @@
   window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; const s = data.gram; s.queue = [i || 0]; s.total = 1; s.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // for tests: a grammar gap sentence [he-grammar], [en-grammar]
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir, half) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d', false, false, half); return true; };   // for tests: a word card now (half: 'start' | 'end', a half-word card)
+  window.kwIntroGo = function (id) { const w = byId[id]; if (!w) return false; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); $('feedback').hidden = true; showIntro(w); return true; };   // for tests: a new word's first look (the guess)
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwSortGo = function (key, kind) { showSort(key, kind); };   // for tests
@@ -4466,7 +4466,7 @@
     if (!current || $('keyHint').hidden) return;
     nudge(false);
     if (current.gram) toggleHint(); else wordHint();
-    current.askedHint = true;   // the phone's Hint button turns into I don't know
+    current.askedHint = true;   // the phone's bulb: "One more letter?" while one more can come, else it rests (dim)
     goSync();
   }
 
@@ -9333,10 +9333,11 @@ body.phone .card.is-pier .big-go{display:none}
     note.appendChild(document.createTextNode(T(at === past.length - 1 ? ' back to your card' : ' newer')));
     box.appendChild(note);
     // the card of before keeps its look, but its big button leads back (on a phone it is the only one in sight)
+    past[at].querySelectorAll('.hint-bar').forEach(function (n) { n.style.display = 'none'; });   // the card of before: no hint
     past[at].querySelectorAll('.big-go').forEach(function (b, k) {
       if (k > 0 || b.closest('[hidden]')) { b.style.display = 'none'; return; }
       b.disabled = false; b.tabIndex = 0;
-      b.classList.remove('idk', 'asleep', 'wake', 'hint-glow', 'kb-breathe');
+      b.classList.remove('kb-breathe');
       b.textContent = T(at === past.length - 1 ? 'Back to your card' : 'Newer');
       if (!b.kwBack) { b.kwBack = true; b.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); }); }
     });
@@ -10511,28 +10512,61 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'story' && current && current.story && current.story.ord && !current.story.ord.done) return 'Skip';   // a sentence's meaning to put in order: skipped
     return guessing() ? 'Check' : 'Continue';
   }
-  // A card waiting for a guess: Check on the left, I don't know on the right (word parts: no Check, they check themselves)
+  // A card waiting for a guess: Check, and beside it the hint's bulb (word parts: no Check, they check themselves)
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
-  // The right button: a hint first, where the card has one; once a hint was given, I don't know
-  function hintReady() { return guessing() && !!current && !$('keyHint').hidden && !current.askedHint && !voiceOn(); }
+  // The card has a hint to give now (the phone's bulb)
+  function hintOn() { return guessing() && !!current && !$('keyHint').hidden && !voiceOn(); }
+  // After a hint: can one more ask give more? (a word's end: one more letter in front of it; with the coloured letters:
+  // what was typed right and more; a grammar card: its board opens again)
+  function moreHint() {
+    if (!current) return false;
+    if (current.gram) return true;
+    if (!current.word || current.adv) return false;
+    if (current.hintEnd) {
+      const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1);
+      return then.post.length > now.post.length;
+    }
+    if (!(marksShown() && !current.listen)) return false;
+    const had = Array.from(prefix).length;
+    return answerTargets().some(function (t) { return Array.from(t).length - 1 > had; });
+  }
+  // The bulb lights up after BULB_WAIT with no key: counted from the card being ready to type, or from the last key
+  // (any key: a letter, a wrong letter the keys refuse, Delete, Check and its miss). Once lit it stays lit on that card.
+  var BULB_WAIT = 4000;   // var: the box can come before this line has run (the first card)
+  var bulb = { cur: null, ready: false, at: 0, since: 0, lit: false, timer: 0 };
+  function bulbKey() {
+    if (!bulb) return;
+    bulb.at = Date.now();
+    clearTimeout(bulb.timer);
+    bulb.timer = setTimeout(goSync, BULB_WAIT + 10);
+  }
+  window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
-    if (!$('gkGo')) return;
+    if (!$('gkGo') || !bulb) return;
     $('gkGo').textContent = T(goName());
-    const b = $('gkIdk'), name = T(hintReady() ? '💡 Hint' : "I don't know");
-    b.hidden = !guessing();
     $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
-    if (b.textContent !== name) b.textContent = name;
-    if (!hintReady()) b.classList.remove('hint-glow');
-    // The hint sleeps for the first 5 seconds of a card (faded, not pressable), then wakes with a soft breath
-    if (current !== hintClock.cur) hintClock = { cur: current, at: Date.now() };
-    const asleep = hintReady() && Date.now() - hintClock.at < 5000;
-    if (b.classList.contains('asleep') && !asleep && hintReady()) { b.classList.remove('wake'); void b.offsetWidth; b.classList.add('wake'); }
-    b.classList.toggle('asleep', asleep);
-    if (!hintReady()) b.classList.remove('wake');
+    const g = guessing(), b = $('gkHint');
+    if (current !== bulb.cur || g !== bulb.ready) {   // a new card, or the box just came: the wait starts now
+      if (current !== bulb.cur) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }
+      bulb.cur = current; bulb.ready = g;
+      if (g) { bulb.since = Date.now(); bulbKey(); }
+    }
+    $('hintBar').hidden = !g;
+    $('hintBar').dir = MHE ? 'rtl' : '';
+    $('gkIdk').hidden = !(g && mode === 'intro' && current.stage === 'guess');   // I don't know: only for a new word's guess
+    const on = hintOn();
+    b.classList.toggle('gone', !on);
+    if (!on) return;
+    const used = !!current.askedHint && !moreHint();
+    const name = T(current.askedHint && !current.gram ? 'One more letter?' : 'Need a hint?');
+    if ($('gkHintText').textContent !== name) $('gkHintText').textContent = name;
+    b.setAttribute('aria-label', name);
+    if (!bulb.lit && Date.now() - bulb.at >= BULB_WAIT) { bulb.lit = true; b.classList.add('lit'); }
+    if (current.askedHint) { b.classList.remove('lit'); b.classList.toggle('on', !used); }   // after a hint: lit at once (no second glide), or at rest
+    b.classList.toggle('used', used);
   }
-  let hintClock = { cur: null, at: 0 };
   setInterval(goSync, 300);   // the hint can come and go with the card
   function goLabel(text) {
     goEn = text;
@@ -10566,14 +10600,24 @@ body.phone .card.is-pier .big-go{display:none}
     if (!anyDialogOpen()) kbKey('go');
   });
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkGo').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-  // I don't know: whatever was typed goes, and the answer is shown (as Enter on an empty box)
+  // The bulb: the hint (a tap the moment the box came is a stray one from the card before)
+  $('gkHint').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    const b = $('gkHint');
+    if (anyDialogOpen() || !hintOn() || b.classList.contains('used') || Date.now() - bulb.since < 700) return;
+    b.classList.add('down');
+    setTimeout(function () { b.classList.remove('down'); }, 140);
+    bulb.lit = true;
+    hintKey();
+  });
+  ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkHint').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+  // I don't know (a new word's guess): whatever was typed goes, and the word is shown as one not known (as Enter on an empty box)
   $('gkIdk').addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     const b = $('gkIdk');
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
-    if (anyDialogOpen() || !guessing()) return;
-    if (hintReady()) { if (!b.classList.contains('asleep')) hintKey(); return; }
+    if (anyDialogOpen() || !guessing() || mode !== 'intro') return;
     $('answer').value = '';
     paintMarks();
     kbKey('go');
@@ -10624,6 +10668,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
+    bulbKey();   // a key, any key: the bulb waits 4 s more
     if (k === 'go') { if (!voiceOn()) { if (mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a group card the wide button reads Skip: it skips (Go! is on the card); the Swipe card's starts the swipes
     if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
     if (k === 'back') { historyBack(); return; }
@@ -11357,6 +11402,8 @@ body.phone .card.is-pier .big-go{display:none}
   $('answer').addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !e.repeat) backspaced(); });
   ['input', 'keyup', 'scroll', 'focus', 'blur'].forEach(function (t) { $('answer').addEventListener(t, paintMarks); });
   $('answer').addEventListener('input', goSync);   // Guess wakes with the first letter
+  $('answer').addEventListener('input', bulbKey);
+  document.addEventListener('keydown', function (e) { if (!e.repeat) bulbKey(); }, true);   // a hardware key too
   $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });
