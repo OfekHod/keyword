@@ -65,7 +65,9 @@
     // both did, the word leaves and the friend seen longest ago comes in. A friend missed drops back to the learning side.
     friendGroup: { struggling: 4, normal: 6, strong: 8 },
     // R cars: any word in play outside both groups, by chance (variety)
-    dayNew: 10,           // new words a day before the choice card: strengthen (no more today) or explore ...
+    chainMax: 20,
+    chainRest: 25,        // after a full run: this many cards before another can start         // a run of new words (a new word known at sight brings the next at once, until 2 not known in a row): at most this many
+    dayNew: 0,            // (0: no daily cap) new words a day before the choice card: strengthen (no more today) or explore ...
     choiceCard: false,    // the choice card at the day's limit (explore / strengthen); off: a circle's end asks instead (rounds.js, answer({type:'choice'}))
     exploreAdd: 10,       // ... this many more, starting with the explore beat
     exploreRoom: 5,       // in the explore beat the learning group may grow by this many
@@ -644,6 +646,7 @@
     const sus = turn === 0 && S.tier !== 'struggling' && suspectRound(S, course);
     return sus ? sus[0] : { type: 'lagoon', why: 'beat' };
   }
+  function endChain(S) { S.chainOn = false; S.chainMiss = 0; S.chainN = 0; }
   // The next card. rng: a random source (Math.random by default).
   function next(S, course, rng) {
     rng = rng || Math.random;
@@ -651,6 +654,11 @@
     if (S.group) {
       const g = groupCard(S, course, rng);
       if (g) return serve(S, g);
+    }
+    if (S.chainOn) {   // a run of new words: the next new word now
+      if ((S.chainN || 0) < (S.p.chainMax || 0) && newWordOk(S, course)) { S.chainN = (S.chainN || 0) + 1; return serve(S, introCard(S, nextNewWord(S, course))); }
+      if ((S.chainN || 0) >= (S.p.chainMax || 0)) S.chainNext = S.n + (S.p.chainRest || 0);   // a full run: the words met get their turn before another
+      endChain(S);
     }
     if (S.at >= S.beat.length) {   // a beat is over: the next one, chosen by how the last answers went
       const ended = S.started;
@@ -742,6 +750,9 @@
         it.due = S.n + (known ? p.gaps[it.step] : p.introNext + i);
         if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
+      // the run of new words: one known at sight (right, no hint) brings the next at once; it ends at 2 not known in a row
+      if (result === 'right' && (S.chainOn || S.n >= (S.chainNext || 0))) { S.chainOn = true; S.chainMiss = 0; }
+      else if (S.chainOn && ++S.chainMiss >= 2) endChain(S);
       return;
     }
     if (card.type === 'choice') {   // explore: more new words today, the explore beat first; anything else: no more today

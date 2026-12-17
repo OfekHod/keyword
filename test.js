@@ -964,9 +964,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     S.n += 5; S.items[f1 + '|d2e'].seen = S.items[f1 + '|e2d'].seen = S.n;   // (shown just now, as next() does)
     L.answer(S, { type: 'word', key: f1 + '|e2d' }, 'right');
     check('ladder: both sides right at the top step: the word leaves the friend group', Object.keys(L.friendGroup(S)).indexOf(f1), -1);
+    // a run of new words: a new word known at sight brings the next at once; 2 not known in a row end it; no daily cap
+    {
+      const s = L.newState({ maxLow: 50 }), seq = [];
+      let c = L.next(s, big, rng), guard = 0;
+      while (c.type !== 'intro' && guard++ < 200) { L.answer(s, c, c.type === 'lagoon' ? 'skip' : 'right'); c = L.next(s, big, rng); }
+      const res = ['right', 'right', 'skip', 'right', 'skip', 'skip'];
+      res.forEach(function (r) { seq.push(c.type); L.answer(s, c, r); c = L.next(s, big, rng); });
+      check('ladder: new words in a run: known brings the next, one miss goes on, 2 misses in a row end it', [seq.join(','), c.type !== 'intro' || !s.chainOn], ['intro,intro,intro,intro,intro,intro', true]);
+      const t = L.newState({ maxLow: 50 });
+      let k = 0, n = 0;
+      while (n++ < 400) { const d = L.next(t, big, rng); if (d.type === 'intro') k++; L.answer(t, d, d.type === 'lagoon' ? 'skip' : d.type === 'choice' ? 'strengthen' : 'right'); }
+      check('ladder: no daily cap on new words (a strong player keeps meeting them)', k > 30, true);
+    }
     // the day: dayNew new words, then the choice card; explore: the explore beat, more new words; strengthen: no more today
     const day = function (choice) {
-      const s = L.newState({ maxLow: 50, choiceCard: true });
+      const s = L.newState({ maxLow: 50, choiceCard: true, dayNew: 10, chainMax: 0 });
       L.today(s, 'Mon');
       const out = { news: 0, choice: 0, afterChoice: [] };
       let seenChoice = false;
