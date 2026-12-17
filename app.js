@@ -167,7 +167,7 @@
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
     }
     if (!LEVELS) out.mode = 'he';   // one mode: the whole list of the course
-    else if (!CLASSW && out.mode !== 'a2') out.mode = saved && saved.mode === 'he' ? 'a2' : 'a1';   // [levels] no class mode; a game from before the levels keeps its whole list (A2)
+    else if (!CLASSW && out.mode !== 'a2') out.mode = 'a1';   // [levels] no class mode; a game from before the levels: A1 (the words it met stay, a1Pool)
     // the sticker book (stickers.js), kept for good; a save from before it is filled from what the player knows, quietly
     out.stickers = window.KW_STICKERS ? window.KW_STICKERS.clean(saved && saved.stickers, !!(saved && (saved.lad || old))) : null;
     return out;
@@ -226,8 +226,9 @@
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
       if ((!w.a2new || w.priority) && !out) a1Pool[w.id] = true;
-      else if (!out && !has('classWords') && FLC === 'en' && data.lad && data.lad.words[w.id]) a1Pool[w.id] = true;   // [levels] the English courses (en, eh): an A2 word already met stays in the A1 mode (Hebrew sends a game from before its levels to A2 instead)
-      if ((w.a2 || lagoon) && !out) a2Pool[w.id] = true;
+      else if (!out && !has('classWords') && data.lad && data.lad.words[w.id]) a1Pool[w.id] = true;   // [levels] the courses without class words (he, en, eh): an A2 word already met stays in the A1 mode
+      // [level-pool] the A2 mode brings in the A2 words only (not the A1 words, which an A2 player knows); a word already met stays
+      if ((w.a2new || lagoon || (data.lad && data.lad.words[w.id])) && !out) a2Pool[w.id] = true;
       // A function word is asked German -> English only: a card the other way, from before, goes.
       if (w.fn && data.lad && data.lad.items) delete data.lad.items[w.id + '|e2d'];
     });
@@ -5396,6 +5397,11 @@
     const S = data.lad, k = ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id]; });
     L.meet(S, k.map(function (id) { return byId[id]; }), 'known');
     k.forEach(function (id) { L.DIRS.forEach(function (d) { const it = S.items[id + '|' + d]; if (it) { it.step = 6; it.due = S.n + S.p.gaps[6]; } }); });
+    // [level-pool] A2: every A1 word is known too: met, so sentences, questions and stories use it, but never asked as a card
+    const a1 = lv >= 2 && LEVELS ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id]; }) : [];
+    L.meet(S, a1, 'known');
+    a1.forEach(function (w) { L.DIRS.forEach(function (d) { const it = S.items[w.id + '|' + d]; if (it) { it.step = 6; it.due = S.n + 1e9; } }); });
+    if (a1.length) courseC = null;
     if (k.length) courseC = null;
   }
   window.kwSuspectGo = function (tier) { const cs = suspectCase(tier, null, true); return cs ? suspectGo(cs) && { ans: cs.ans, n: cs.people.length, clues: cs.clues.map(function (c) { return c.text; }) } : null; };   // for tests: a case now
@@ -5466,6 +5472,13 @@
     setTimeout(function () { try { inp.focus(); } catch (e) { /* no focus: fine */ } }, 100);
   }
   // ---- the level asked at the start of a new game: Beginner (level 0 and the steps), A1 (1) or A2 (2)
+  // [level-pool] the level chosen sets the word mode (the pool new words come from): A2 the A2 list, else A1. Class mode is kept.
+  function levelPool(lv, fresh) {
+    if (!LEVELS || (!fresh && data.mode === 'class')) return;   // a new game: the level's pool; a level chosen again keeps the class mode
+    data.mode = lv >= 2 ? 'a2' : 'a1';
+    courseC = null;
+    showClassMode();
+  }
   window.KW_LEVEL_ASK = function (done) {
     done = done || function () {};
     const fresh = !(data.lad.n > 1) && !Object.keys(data.lad.items).some(function (k) { const c = data.lad.items[k]; return c && (c.right || c.wrong); });
@@ -5494,6 +5507,7 @@
         if (again) {   // the words stay; the level (unless kept) and the steps start again
           const lv = o[2] >= 0 ? o[2] : mine;
           if (lv !== data.lad.level) { data.lad.level = lv; data.lad.order = null; data.lad.newAt = 0; courseC = null; }   // the new words start at the level now
+          if (o[2] >= 0) levelPool(lv);   // [level-pool] a level chosen again: its word pool too
           Object.keys(data.groupDone).forEach(function (k) { if (/^words:starter/.test(k)) delete data.groupDone[k]; });
           if (data.group && /^starter/.test(data.group.id)) data.group = null;
           data.ss = {};
@@ -5507,6 +5521,7 @@
           return;
         }
         data.lad = freshLad(o[2]);   // the course order starts at the level chosen (ladder.js courseOrder)
+        levelPool(o[2], true);   // [level-pool] and its word pool: A2 brings in the A2 words, Beginner and A1 the A1 words
         courseC = null;
         data.groupDone = {}; data.groupIds = {}; data.group = null; data.ss = {};
         if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
