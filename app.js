@@ -5426,7 +5426,7 @@
   // A sentence of the steps, heard again in the free game: one every HEARD_EVERY cards, the one heard longest ago
   const HEARD_EVERY = 15;
   // ======== [suspect] "Who took the key?" (suspect.js): the hooks for the ladder ========
-  // The ladder's S slot has a 4th kind, 'sus' (ladder.js roundKinds): course().suspect(S) says whether a case can be made
+  // The ladder's card between beats takes turns, the Lazy Lagoon, then a case (ladder.js lagoonEvery): course().suspect(S) says whether a case can be made
   // now (suspectCase), ladShow shows it (suspectStart), and each clue's words are booked as word answers of their meaning
   // side through the ladder (suspectResults). Also: the first case right after beginner step 1 or a warm-up (suspectFirst,
   // in starterStep), and a new game at A1 or A2 puts the words its level assumes high on the ladder (suspectKnown).

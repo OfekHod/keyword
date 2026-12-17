@@ -74,7 +74,8 @@
     // explore: the beat right after the player chose to explore new words.
     beats: { struggling: 'WWWWEWFSPW', normal: 'WWNWFSWRPF', strong: 'WNFNWSRNFP', explore: 'NWNFNWNFNW' },
                           // struggling: its S slot is a story only (the easiest form), else a word card
-    lagoonEvery: 1,       // the Lazy Lagoon card (skippable) after every this many beats (0: never)
+    lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: the Lazy Lagoon (skippable), then a
+                          // "Who took the key?" case (suspect.js) when course.suspect(S) says one can be made (not struggling), else the lagoon
     tierLook: 4,          // the skill tier: first-try answers of the last this many typed word cards (it reacts fast, and fades fast)
     tierMin: 4,           // fewer answers than this: normal
     tierFrom: 4,          // only cards at this step or above count for the tier (the helped cards are too easy to tell)
@@ -94,9 +95,9 @@
                           // (questions need words like "heißen" that the course brings late; 0: off)
     qaEarly: 2,                    // the first this many question rounds: easy level-1 questions as tiles, whatever is in play
     roundSize: 3,
-    roundKinds: ['story', 'qa', 'sent', 'gram', 'sus'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
+    roundKinds: ['story', 'qa', 'sent', 'gram'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
                           // story: a story (story.js), when course.story(S) says one can be shown now; struggling: only the story turns
-                          // sus: a "Who took the key?" case (suspect.js), when course.suspect(S) says one can be made now
+                          // (a "Who took the key?" case, suspect.js: the card between beats, its turn with the lagoon: lagoonEvery)
     roundGaps: [1, 2, 3, 5, 8],    // rounds until a sentence or question at this step comes again
     strongStart: 1,                // a strong player's new sentences and questions start this many steps higher
     longFrom: 2,                   // a sentence too long to order starts at this step (read)
@@ -538,7 +539,7 @@
     if (slot === 'S') {
       S.sSlots = (S.sSlots || 0) + 1;
       const kinds = S.p.roundKinds, at = kinds.indexOf(S.roundTurn) + 1;
-      const make = function (kind) { return kind === 'sus' ? suspectRound(S, course) : kind === 'story' ? storyRound(S, course) : roundOf(S, course, kind, rng); };
+      const make = function (kind) { return kind === 'story' ? storyRound(S, course) : roundOf(S, course, kind, rng); };
       if (S.tier === 'struggling') {   // struggling: the turns go on, but only a story is played (else a word card)
         const kind = kinds[at % kinds.length], st = kind === 'story' ? storyRound(S, course) : null;
         S.roundTurn = kind;
@@ -601,7 +602,10 @@
       S.at = 0;
       if (ended) {
         S.beats++;
-        if (S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0) return serve(S, { type: 'lagoon', why: 'beat' });
+        if (S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0) {
+          const sus = (S.breakTurn = (S.breakTurn || 0) + 1) % 2 === 0 && S.tier !== 'struggling' && suspectRound(S, course);
+          return serve(S, sus ? sus[0] : { type: 'lagoon', why: 'beat' });
+        }
       }
     }
     const slot = S.beat[S.at++];
