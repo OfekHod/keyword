@@ -343,7 +343,7 @@
     'Swipe the word to its picture': 'החליקו את המילה אל התמונה שלה', 'Up or down. Nothing to type, no clock': 'למעלה או למטה. בלי להקליד, בלי שעון',
     'Wrong is fine': 'טעות זה בסדר', 'You see the right one, and it sticks a little more': 'רואים את הנכונה, והיא נדבקת עוד קצת',
     'New words come along': 'מגיעות מילים חדשות', 'The ones you swipe right join your game': 'מה שמחליקים נכון מצטרף למשחק שלכם',
-    'Start swiping · 15 swipes': 'מתחילים להחליק · 15 החלקות',
+    'Start swiping · 10 swipes': 'מתחילים להחליק · 10 החלקות',
     // the matching board's intro (app.js matchIntro) and a verb's unlock card (app.js tenseUpCard)
     'Match': 'התאמה', 'Drag the word.': 'גוררים את המילה.', 'Drop it on its meaning.': 'משחררים אותה על הפירוש שלה.',
     'Hold a word': 'מחזיקים מילה', 'Or tap it, then tap a box': 'או מקישים עליה, ואז על תיבה', 'Drop it on its meaning': 'משחררים אותה על הפירוש שלה',

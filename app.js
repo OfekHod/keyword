@@ -4616,7 +4616,7 @@
     slogan.appendChild(el('br'));
     slogan.appendChild(el('em', '', T('Just swipe.')));
     box.appendChild(slogan);
-    box.appendChild(el('div', 'sw-meta', T('{n} swipes · about a minute', { n: 15 })));
+    box.appendChild(el('div', 'sw-meta', T('{n} swipes · about a minute', { n: 10 })));
     box.appendChild(el('p', 'sw-line', T('Your hand moves the word, your eyes find the picture, and the two get linked in your memory.')));
     box.appendChild(swipeDemo());
     if (full) {
@@ -4646,7 +4646,7 @@
     box.hidden = false;
     goLabel(SWIPE_GO);
   }
-  const SWIPE_GO = 'Start swiping · 15 swipes';
+  const SWIPE_GO = 'Start swiping · 10 swipes';
   // The matching board's intro (the very first board, in the Swipe card's style): a label, a two-line slogan, a looping demo
   // (a word of this board held and dropped into its meaning's box, which glows green with a little burst), three steps one
   // by one with soft notes, and "Got it" (Enter, Esc, a skip: the board). A board met before the intros were kept: none.

@@ -108,11 +108,13 @@
     // ---- pictures and the lagoon
     picGap: 30,           // cards before the same picture may come again
     picLift: 2,           // a word found in a picture climbs its meaning side up to this step (recognising is not recalling)
-    lagoonSwipes: 12,     // swipes in a lagoon round (one minute)
+    lagoonSwipes: 10,     // swipes in a lagoon round (the swipe break: 10 swipes)
     lagoonTop: 2,         // the lagoon plays words up to this step (their meaning side), and new ones (step 0)
     lagoonNewShare: 0.4,  // share of a round's swipes for words not in play yet; a right swipe brings the word in at step 1
-    lagoonRight: 3,       // a new lagoon word: this many right swipes in a row ...
-    lagoonGames: 2,       // ... over at least this many lagoon games, then its word check (four English words)
+    lagoonRight: 4,       // a new lagoon word: this many right swipes (its picture) in a row ...
+    lagoonGames: 3,       // ... over at least this many lagoon games, then its word check (four English words)
+    lagoonChecks: 2,      // at most this many word checks in a round, never the first card, never two running: a round is
+                          // mostly pictures (a word waiting for its check is swiped as a picture meanwhile; its swipes still count)
     lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps
     lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course with a picture (it never runs far ahead)
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
@@ -771,7 +773,8 @@
     let nFresh = Math.min(Math.round(size * p.lagoonNewShare), fresh.length);
     if (!own.length) nFresh = size;
     const weights = own.map(function (id) { return 1 + (p.lagoonTop - meaningStep(S, id)); });   // the weaker, the more often
-    let last = '', fi = 0;
+    let last = '', fi = 0, nChecks = 0;
+    const checked = {};
     for (let k = 0; k < size; k++) {
       let id = null;
       const wantFresh = fresh.length && (k % Math.max(1, Math.round(size / Math.max(1, nFresh))) === 0 || !own.length) && fi < nFresh;
@@ -784,9 +787,16 @@
       }
       if (!id) break;
       const c = { type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 };
-      if (!inPlay(S, id) && lp[id] && lp[id].check) c.check = true;   // its word check: its picture, four English words
+      if (!inPlay(S, id) && lp[id] && lp[id].check && !checked[id] && nChecks < (p.lagoonChecks || 2)) { c.check = true; checked[id] = true; nChecks++; }   // its word check: its picture, four English words
       out.push(c);
       last = id;
+    }
+    // the word checks spread through the round: never the first card, never two running (the round is mostly pictures)
+    const checks = out.filter(function (c) { return c.check; });
+    if (checks.length && out.length > 2) {
+      const rest = out.filter(function (c) { return !c.check; });
+      checks.forEach(function (c, i) { rest.splice(Math.min(rest.length, Math.max(1, Math.round((i + 1) * out.length / (checks.length + 1)))), 0, c); });
+      return rest;
     }
     return out;
   }

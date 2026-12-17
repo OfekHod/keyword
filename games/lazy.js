@@ -7,8 +7,8 @@
   const STARS_3 = 25, STARS_2 = 16, STARS_1 = 8;   // right swipes for 3, 2, 1 stars
   // The Swipe break (opened from the bonus card, host.bonus): no clock, a round of SWIPES swipes; the bar fills with them.
   // The arcade's Lazy Lagoon keeps its 30 seconds (its stars, and the best ones saved, are counted that way).
-  const SWIPES = 15;
-  const COUNT_3 = 14, COUNT_2 = 11, COUNT_1 = 7;   // right swipes of the 15 for 3, 2, 1 stars
+  const SWIPES = 10;
+  const COUNT_3 = 9, COUNT_2 = 7, COUNT_1 = 5;   // right swipes of the 10 for 3, 2, 1 stars
   const TWO_AT = 4;         // a combo of 4: two real words on the card (the right one and a look-alike or a word of its topic), until a miss
   const FOUR_AT = 8;        // a combo of 8: 4-way cards (one word, four pictures) and two-word cards take turns, until a miss
   const TALK_TAIL = 500;    // the next card comes when the word being said has at most this much left (ms) ...
@@ -18,7 +18,7 @@
   // A right one by ear: EAR_BONUS more points; a miss by ear takes nothing off the word's lagoon confidence (it may well be
   // known by sight: a heard card asks more), but the combo goes as with any miss.
   const EAR_BONUS = 5;
-  const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
+  const CARDS = 10;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   // The grammar cards' targets: the doors, the timeline, the persons (a hand: who; one figure or a group)
   const DOORS = ['der', 'die', 'das'];
@@ -309,7 +309,7 @@
   // phrase a little longer; a miss longer still: the right side is looked at too). The word was said as the card came in.
   const READ_OK = 1000, READ_PHRASE = 1400, READ_MISS = 1700;
 
-  // The 15 cards: each a word plus a wrong picture from another word; the right picture goes up or down at random.
+  // The cards (CARDS): each a word plus a wrong picture from another word; the right picture goes up or down at random.
   // Three more pictures for the 4-way cards.
   function makeDeck(words) {
     const deck = [];
