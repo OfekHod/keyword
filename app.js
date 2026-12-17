@@ -156,6 +156,7 @@
       out.ignored = obj(saved.ignored);
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
       if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
+      if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0 };   // how often the Swipe card and a case's cover were shown (full, then short)
       out.debug = !!saved.debug;
       if (saved.group && saved.group.kind === 'words' && typeof saved.group.id === 'string') out.group = { kind: 'words', id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, sing: obj(saved.group.sing) };
       if (out.group) {   // the matching in two waves: which wave, and its first words (an older save already matched: all its words are met)
@@ -4368,26 +4369,138 @@
     return L.lagoonRound(data.lad, course(), Math.random, 4).length >= 2;
   }
   let bonusAt = 0;   // when the bonus card came: an Enter meant for the card before does not start it
+  // The Swipe card (the intro of the swipe break): a calm card, a slogan, a small looping demo (a real word of the player
+  // swiped up into its picture), and the three steps coming in one by one, each with a soft rising note. The main button
+  // (and Enter) starts the swipes; "Not now" (and Esc) skips it. The full card the first SWIPE_FULL times, then a short one.
+  const SWIPE_FULL = 2;
+  function introData() { return data.intros || (data.intros = { swipe: 0, sus: 0 }); }
   function showBonusCard() {
     mode = 'bonus';
     bonusAt = performance.now();
     current = { bonus: true };
+    const cur = current, d = introData(), full = d.swipe < SWIPE_FULL;
+    d.swipe++;
+    save();
     flag('');
-    setCard('is-group is-bonus');
-    $('label').textContent = T('Swipe');
-    $('prompt').textContent = T('Swipe each word to its picture');
-    setSub(T('30 seconds of quick swipes · new words'));
+    setCard('is-bonus is-swipe' + (full ? '' : ' sw-short'));
+    $('label').textContent = '';
+    $('prompt').textContent = '';
+    setSub('');
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
+    document.body.classList.add('sorting');   // nothing to type: the phone's keys step back and the card gets the room
     const box = $('groupCard');
     box.textContent = '';
-    const go = el('button', 'gc-go', T('Go!'));
+    box.appendChild(el('div', 'sw-label', T('Swipe · a light break')));
+    const slogan = el('div', 'sw-slogan');
+    slogan.appendChild(document.createTextNode(T('No pressure.')));
+    slogan.appendChild(el('br'));
+    slogan.appendChild(el('em', '', T('Just swipe.')));
+    box.appendChild(slogan);
+    box.appendChild(el('div', 'sw-meta', T('{n} swipes · about a minute', { n: 15 })));
+    box.appendChild(el('p', 'sw-line', T('Your hand moves the word, your eyes find the picture, and the two get linked in your memory.')));
+    box.appendChild(swipeDemo());
+    if (full) {
+      const steps = el('div', 'sw-steps');
+      [['Swipe the word to its picture', 'Up or down. Nothing to type, no clock'], ['Wrong is fine', 'You see the right one, and it sticks a little more'],
+        ['New words come along', 'The ones you swipe right join your game']].forEach(function (s, i) {
+        const row = el('div', 'sw-step'), txt = el('div');
+        row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
+        row.appendChild(el('span', 'sw-n', String(i + 1)));
+        txt.appendChild(el('b', '', T(s[0])));
+        txt.appendChild(el('span', '', T(s[1])));
+        row.appendChild(txt);
+        steps.appendChild(row);
+      });
+      box.appendChild(steps);
+      introNotes(function () { return current === cur && mode === 'bonus'; });
+    }
+    box.appendChild(el('div', 'sw-gap'));
+    const go = el('button', 'gc-go sw-go', T(SWIPE_GO));   // (a computer: the card's own button; a phone: the wide one under it)
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); bonusGo(); });
     box.appendChild(go);
+    const skip = el('button', 'sw-skip', T('Not now'));
+    skip.type = 'button';
+    skip.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur && mode === 'bonus') next(); });
+    box.appendChild(skip);
     box.hidden = false;
-    goLabel('skip');
+    goLabel(SWIPE_GO);
+  }
+  const SWIPE_GO = 'Start swiping · 15 swipes';
+  window.kwSwipeCard = function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showBonusCard(); return true; };   // for tests: the Swipe card now
+  // The three steps' notes: soft rising sines (C5, E5, G5) as each step comes in; alive(): the card is still on
+  function introNotes(alive, first) {
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (still) return;
+    (first || []).concat([[1300, 523.25], [2400, 659.25], [3500, 783.99]]).forEach(function (x) {
+      setTimeout(function () { if (alive()) introTone(x[1], x[2]); }, x[0]);
+    });
+  }
+  // A quiet note (and its octave, softer); kind 'thud': a low square thump (the case's stamp landing)
+  function introTone(hz, kind) {
+    if (!data.sound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const a = audio, t = a.currentTime;
+      (kind === 'thud' ? [[hz, 0, 0.2], [hz / 2, 0, 0.25]] : [[hz, 0, 0.35], [hz * 2, 0.04, 0.25]]).forEach(function (n) {
+        const o = a.createOscillator(), g = a.createGain();
+        o.type = kind === 'thud' ? 'square' : 'sine';
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0, t + n[1]);
+        g.gain.linearRampToValueAtTime(kind === 'thud' ? 0.05 : 0.09, t + n[1] + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + n[1] + n[2]);
+        o.connect(g); g.connect(a.destination); o.start(t + n[1]); o.stop(t + n[1] + n[2] + 0.05);
+      });
+    } catch (e) { /* no sound */ }
+  }
+  // The demo: a word of the player in the middle, its picture above and another word's below; a finger swipes it up into
+  // its picture, which flashes green with a little burst (a 3.2 s loop, CSS only). No two pictures: two emoji instead.
+  function swipeDemo() {
+    const demo = el('div', 'sw-demo');
+    demo.setAttribute('aria-hidden', 'true');
+    const pick = swipePair();
+    const pic = function (cls, p, emo) {
+      const b = el('div', 'sw-pic ' + cls);
+      if (p) { const im = el('img'); im.src = p; im.alt = ''; b.appendChild(im); } else b.appendChild(el('span', 'sw-emo', emo));
+      return b;
+    };
+    demo.appendChild(pic('top', pick && pick.a, '🐶'));
+    demo.appendChild(pic('bot', pick && pick.b, '☕'));
+    for (let i = 0; i < 8; i++) {
+      const ang = i / 8 * Math.PI * 2, bit = el('i', 'sw-bit');
+      bit.style.setProperty('--x', Math.round(Math.cos(ang) * 46) + 'px');
+      bit.style.setProperty('--y', Math.round(Math.sin(ang) * 30) + 'px');
+      demo.appendChild(bit);
+    }
+    const word = el('div', 'sw-word'), w = pick && byId[pick.id];
+    if (w) {
+      const g = nounCls(w);
+      if (w.art && g) { word.appendChild(el('span', g, w.art)); word.appendChild(document.createTextNode(' ' + w.de)); }
+      else word.textContent = E.display(w);
+      word.dir = 'auto';
+    } else word.textContent = '🐶';
+    demo.appendChild(word);
+    demo.appendChild(el('span', 'sw-finger', '👆'));
+    return demo;
+  }
+  // Two words with two different lagoon pictures: the player's own words first (a single picture before a scene), else the lagoon's
+  function swipePair() {
+    const ids = Object.keys(data.lad.words).filter(function (id) { return byId[id] && !byId[id].fn; });
+    let more = [];
+    try { more = L.lagoonRound(data.lad, course(), Math.random, 6).map(function (c) { return c.id; }); } catch (e) { more = []; }
+    const shuffled = ids.sort(function () { return Math.random() - 0.5; }).concat(more);
+    const got = [];
+    for (let i = 0; i < shuffled.length && got.length < 2; i++) {
+      const p = lazyPicFor(shuffled[i]);
+      if (p && !got.some(function (x) { return x.src === p.src || x.id === shuffled[i]; })) got.push({ id: shuffled[i], src: p.src, single: p.kind === 'single' });
+    }
+    if (got.length < 2) return null;
+    return { id: got[0].id, a: got[0].src, b: got[1].src };
   }
   // ---- a note card: the end of a round (rounds.js), a group done, a step to start. It comes in the place of the next card
   // (next() asks first), so nothing is said or shown under it. o: label, title, sub, ids (the words, said when tapped),
@@ -6157,21 +6270,94 @@
   // the ladder asks (course().suspect); a beginner step or warm-up just done and its first case not had yet: that one (easy)
   function susCan() { const g = susFirstDue(); susNext = g ? suspectCase(0, g.words) : suspectCase(); if (g && susNext) susData().first[g.id] = true; return !!susNext; }
   function susFirstDue() { const d = susData(); return STARTER_ALL.concat(STARTER_ALL.warm || []).find(function (x) { return /^starter(1|A1|A2)$/.test(x.id) && !!data.groupDone['words:' + x.id] && !d.first[x.id]; }) || null; }
-  function suspectStart(cs) {
+  // A case starts on its cover (as a story on its book): "Case · Listening", the title, a case file (its suspects peeking
+  // out of it, a red CASE stamp slamming on, the key floating over its corner) and the three steps coming in one by one.
+  // "Open the case" (the main button, Enter) swings the folder's flap open and the lineup begins (suspectPlay).
+  // The full cover the first SUS_FULL times; then a short one: the title, the folder, the button.
+  const SUS_FULL = 3;
+  function suspectStart(cs, bare) {
     mode = 'sort';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    document.body.classList.add('sorting');   // the phone's keys fade, as on a board
+    current = { sus: { cs: cs, cover: !bare }, word: null, dir: 'd2e' };
+    if (bare) { suspectPlay(); return; }
+    const cur = current, d = introData(), full = (d.sus || 0) < SUS_FULL;
+    d.sus = (d.sus || 0) + 1;
+    setCard('is-sort is-sus is-cover' + (full ? '' : ' sus-short'));
+    flag('de');
+    $('label').textContent = T('Case · Listening');
+    $('prompt').textContent = T('Who took the key?');
+    setSub('');
+    const box = $('verbSort');
+    box.textContent = '';
+    box.hidden = false;
+    const folder = el('div', 'cf-folder'), paper = el('div', 'cf-paper'), front = el('div', 'cf-front');
+    paper.innerHTML = SUS.DEFS + cs.people.map(function (p, i) { return SUS.draw(p, i + 1); }).join('');
+    folder.appendChild(el('div', 'cf-tab'));
+    folder.appendChild(el('div', 'cf-back'));
+    folder.appendChild(paper);
+    front.appendChild(el('span', '', T('Case file')));
+    front.appendChild(el('b', '', T('The missing key')));
+    front.appendChild(el('span', 'cf-count', T('{n} people · {m} clues', { n: cs.people.length, m: cs.clues.length })));
+    folder.appendChild(front);
+    folder.appendChild(el('div', 'cf-stamp', T('Case {n}', { n: String(d.sus).padStart(2, '0') })));
+    const key = el('img', 'cf-key');
+    key.src = 'icons/key.png';
+    key.alt = '';
+    folder.appendChild(key);
+    folder.addEventListener('click', function (e) { e.stopPropagation(); suspectOpen(); });
+    box.appendChild(folder);
+    current.sus.folder = folder;
+    if (full) {
+      const steps = el('div', 'cf-steps');
+      [['🎧', 'Listen to the witness', T('A few short sentences in {l} describe the person', { l: LNAME })], ['🔎', 'Look at the lineup', 'Hair, glasses, a hat… and what they hold'],
+        ['👆', 'Tap who did it', "A wrong pick tells you why it wasn't them"]].forEach(function (s, i) {
+        const row = el('div', 'sw-step cf-step'), txt = el('div');
+        row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
+        row.appendChild(el('span', 'sw-n', String(i + 1)));
+        row.appendChild(el('i', 'cf-ico', s[0]));
+        txt.appendChild(el('b', '', T(s[1])));
+        txt.appendChild(el('span', '', T(s[2])));
+        row.appendChild(txt);
+        steps.appendChild(row);
+      });
+      box.appendChild(steps);
+    }
+    const alive = function () { return current === cur && cur.sus.cover; };
+    introNotes(alive, full ? [[900, 196, 'thud']] : []);
+    if (!full) setTimeout(function () { if (alive()) introTone(196, 'thud'); }, 900);
+    goLabel('Open the case');
+    goSync();
+    save();
+  }
+  // "Open the case": the folder's flap swings open (a soft low note), then the lineup
+  function suspectOpen() {
+    const c = current && current.sus;
+    if (!c || !c.cover || c.opening) return;
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (still || !c.folder || !c.folder.isConnected) { suspectPlay(); return; }
+    c.opening = true;
+    c.folder.classList.add('open');
+    introTone(196);
+    const cur = current;
+    setTimeout(function () { if (current === cur && c.cover) suspectPlay(); }, 1000);
+  }
+  window.kwSuspectOpen = suspectOpen;   // for tests
+  // The lineup itself (suspect.js play): the witness's clues read, the suspects tapped
+  function suspectPlay() {
+    const cs = current.sus.cs;
+    current.sus.cover = false;
+    current.sus.folder = null;
     setCard('is-sort is-sus');
     flag('de');
     $('label').textContent = T('Lineup');
     $('prompt').textContent = T('Who took the key?');
     $('prompt').classList.add('sentence');
-    $('answerArea').hidden = true;
-    $('keyHint').hidden = true;
-    $('keyTab').hidden = true;
     const box = $('verbSort');
     box.textContent = '';
     box.hidden = false;
-    document.body.classList.add('sorting');   // the phone's keys fade, as on a board
-    current = { sus: { cs: cs }, word: null, dir: 'd2e' };
     const cur = current, sub = $('sub');
     SUS.play(box, cs, {
       T: T,
@@ -6216,7 +6402,7 @@
     data.lad.t = Date.now();
     save();
   }
-  function suspectGo(cs) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs); save(); return true; }
+  function suspectGo(cs, bare) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs, bare); save(); return true; }   // bare: straight to the lineup (tests)
   // Right after beginner step 1 or a warm-up: the first case, easy, its words those of the step
   function suspectFirst() {
     if (!SUS || voiceOn()) return false;
@@ -6240,7 +6426,7 @@
     if (a1.length) courseC = null;
     if (k.length) courseC = null;
   }
-  window.kwSuspectGo = function (tier) { const cs = suspectCase(tier, null, true); return cs ? suspectGo(cs) && { ans: cs.ans, n: cs.people.length, clues: cs.clues.map(function (c) { return c.text; }) } : null; };   // for tests: a case now
+  window.kwSuspectGo = function (tier, bare) { const cs = suspectCase(tier, null, true); return cs ? suspectGo(cs, bare) && { ans: cs.ans, n: cs.people.length, clues: cs.clues.map(function (c) { return c.text; }) } : null; };   // for tests: a case now
   window.kwSuspect = function () { return current && current.sus ? current.sus.cs : null; };   // for tests: the case on the card
   // ======== [/suspect] ========
 
@@ -9008,6 +9194,7 @@
     else if (mode === 'intro') submitIntro();
     else if (mode === 'note') { if (performance.now() - noteAt >= 500) noteGo(); }   // a note card: its main button
     else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
+    else if (mode === 'sort' && current && current.sus && current.sus.cover) suspectOpen();   // [suspect] the case's cover: open it
     else if (mode === 'sort' && current && current.qa && current.qa.pick) qaPickHint();   // a question's template: the next gap is filled for you (a slip)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped
@@ -9030,7 +9217,9 @@
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FLC && !$('answerArea').hidden;
-    if (copying || mode === 'group' || mode === 'bonus' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
+    if (mode === 'bonus') return SWIPE_GO;   // the Swipe card: its main button starts the swipes
+    if (mode === 'sort' && current && current.sus && current.sus.cover) return 'Open the case';   // [suspect] the case's cover
+    if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover
     return guessing() ? 'Guess' : 'Continue';
   }
@@ -9043,7 +9232,7 @@
     $('gkGo').textContent = T(goName());
     const b = $('gkIdk'), name = T(hintReady() ? '💡 Hint' : "I don't know");
     b.hidden = !guessing();
-    $('gkGo').hidden = mode === 'sort' || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
+    $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
     if (b.textContent !== name) b.textContent = name;
@@ -9077,8 +9266,8 @@
   })();
   $('touchGo').addEventListener('click', function () {
     if (anyDialogOpen() || voiceOn()) return;
-    if (mode === 'bonus' || mode === 'group') { next(); return; }   // under a bonus or group card this button reads Skip: it skips (Go! is on the card)
-    enterAction();
+    if (mode === 'group') { next(); return; }   // under a group card this button reads Skip: it skips (Go! is on the card)
+    enterAction();   // the Swipe card: it reads Start swiping (Not now, on the card, skips)
   });
   // The wide Continue button under the box (phone): it acts the moment it is touched, like a key, and keeps the caret in the box.
   $('gkGo').addEventListener('pointerdown', function (e) {
@@ -9145,7 +9334,7 @@
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
-    if (k === 'go') { if (!voiceOn()) { if (mode === 'bonus' || mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a bonus or group card the wide button reads Skip: it skips (Go! is on the card)
+    if (k === 'go') { if (!voiceOn()) { if (mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a group card the wide button reads Skip: it skips (Go! is on the card); the Swipe card's starts the swipes
     if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
     if (k === 'back') { historyBack(); return; }
     if (k === 'hear') { $('touchHear').click(); return; }

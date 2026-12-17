@@ -363,6 +363,61 @@ window.KW_V = '20261217202234';
   body.phone .gc-chip { font-size: 13px; }
   .gc-chip.gc-done { color: var(--good); font-weight: 600; }
   .gc-chip.gc-now { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 25%, transparent); font-weight: 600; }
+  /* The Swipe card (app.js showBonusCard): a calm intro of the swipe break; its parts rise in, the steps one by one, the
+     button last. Its children sit in the card's own column (display: contents) so "Not now" can stand under the wide button. */
+  .card.is-swipe { border-color: var(--accent); border-left-color: var(--accent); }
+  .card.is-swipe > .label, .card.is-swipe > .prompt, .card.is-swipe > .sub { display: none; }
+  .card.is-swipe .group-card:not([hidden]) { display: contents; }
+  .sw-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); animation: swRise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .sw-slogan { margin-top: 8px; font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; animation: swRise .5s .1s cubic-bezier(.2,.8,.2,1) both; }
+  .sw-slogan em { font-style: normal; background: linear-gradient(90deg, var(--accent), var(--new)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sw-meta { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); animation: swRise .5s .18s cubic-bezier(.2,.8,.2,1) both; }
+  .sw-line { margin: 6px 0 0; color: color-mix(in srgb, var(--ink) 80%, var(--muted)); font-size: 15px; line-height: 1.45; animation: swRise .5s .25s cubic-bezier(.2,.8,.2,1) both; }
+  .sw-demo { position: relative; flex: 1 1 250px; width: 220px; min-height: 150px; max-height: 250px; margin: 14px auto 0; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); overflow: hidden;
+    animation: swRise .5s .4s cubic-bezier(.2,.8,.2,1) both; }
+  .sw-pic { position: absolute; left: 50%; width: 92px; height: 72px; margin-left: -46px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, var(--card)); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .sw-pic img { width: 100%; height: 100%; object-fit: cover; }
+  .sw-emo { font-size: 38px; }
+  .sw-pic.top { top: 12px; animation: swHit 3.2s ease-in-out infinite; }
+  .sw-pic.bot { bottom: 12px; }
+  .sw-word { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 6px 16px; border-radius: 12px; background: var(--card); border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+    font-size: 22px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 18px -8px rgba(0,0,0,.7); animation: swFling 3.2s cubic-bezier(.45,0,.3,1) infinite; }
+  .sw-finger { position: absolute; left: 50%; top: 50%; margin: 6px 0 0 18px; font-size: 30px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); animation: swFinger 3.2s cubic-bezier(.45,0,.3,1) infinite; }
+  .sw-bit { position: absolute; left: 50%; top: 48px; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--good); opacity: 0; animation: swBurst 3.2s ease-out infinite; }
+  .sw-steps { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
+  .sw-step { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); line-height: 1.35;
+    animation: swStep .55s var(--d, 0s) cubic-bezier(.2,1.3,.4,1) both; }
+  .sw-step b { font-weight: 650; }
+  .sw-step div span { display: block; font-size: 13px; color: var(--muted); }
+  .sw-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    animation: swPop .4s var(--d, 0s) cubic-bezier(.3,1.8,.5,1) both; }
+  .sw-gap { flex: 1 1 0; min-height: 10px; }
+  .card.is-swipe .sw-go { order: 10; margin-top: 0; background: var(--accent); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 70%, #000); animation: swRise .5s 4.4s cubic-bezier(.2,.8,.2,1) both; }
+  .sw-skip { order: 11; align-self: center; height: 38px; margin-top: 4px; padding: 0 14px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; animation: swRise .5s 4.5s both; }
+  body.phone .card.is-swipe .sw-go { display: none; }   /* a phone: the wide button under the card is the one */
+  @media (pointer: coarse) { body:not(.voice) .card.is-swipe .sw-go { display: none; } }   /* a touch screen: the touch row's button */
+  body.phone .card.is-swipe > .go-row, .card.is-swipe > .touch-row { animation: swRise .5s 4.4s cubic-bezier(.2,.8,.2,1) both; }
+  body.phone .card.is-swipe .big-go { background: var(--accent); color: #fff; }
+  .card.sw-short .sw-go, body.phone .card.sw-short > .go-row, .card.sw-short > .touch-row { animation-delay: .9s; }
+  .card.sw-short .sw-skip { animation-delay: 1s; }
+  body.phone .card.is-swipe { padding-top: 24px; }
+  body.phone .sw-slogan { font-size: 28px; }
+  body.phone .sw-line { font-size: 14px; }
+  body.phone .sw-step { padding: 6px 10px; }
+  @media (max-height: 700px) { body.phone .sw-line { display: none; } body.phone .sw-demo { margin-top: 10px; } body.phone .sw-steps { margin-top: 10px; gap: 5px; } body.phone .sw-step { padding: 4px 10px; font-size: 15px; } body.phone .sw-step div span { font-size: 12px; } }
+  @media (max-height: 600px) { body.phone .sw-slogan { font-size: 24px; } body.phone .sw-meta { margin-top: 2px; } body.phone .sw-demo { min-height: 104px; } body.phone .sw-skip { height: 28px; margin-top: 0; } body.phone .sw-steps { gap: 4px; } body.phone .card.is-swipe { padding-top: 14px; } }
+  @keyframes swRise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes swStep { 0% { transform: translateX(-24px); opacity: 0; } 60% { transform: translateX(3px); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes swPop { 0% { transform: scale(0); } 100% { transform: none; } }
+  @keyframes swFling { 0%, 18% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 24% { transform: translate(-50%, -50%) scale(1.06); } 52% { transform: translate(-50%, -150%) scale(.55); opacity: 1; }
+    58%, 92% { transform: translate(-50%, -150%) scale(.4); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+  @keyframes swFinger { 0%, 18% { transform: translateY(8px); opacity: 0; } 22% { transform: none; opacity: 1; } 50% { transform: translateY(-70px); opacity: 1; } 60%, 100% { transform: translateY(-80px); opacity: 0; } }
+  @keyframes swHit { 0%, 50% { border-color: var(--line); } 55% { border-color: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 30%, transparent); transform: scale(1.06); } 70% { transform: none; } 85%, 100% { border-color: var(--line); box-shadow: none; } }
+  @keyframes swBurst { 0%, 52% { opacity: 0; transform: translate(0, 0); } 54% { opacity: 1; } 75%, 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .sw-label, .sw-slogan, .sw-meta, .sw-line, .sw-demo, .sw-pic.top, .sw-word, .sw-step, .sw-n, .card.is-swipe .sw-go, .sw-skip, body.phone .card.is-swipe > .go-row, .card.is-swipe > .touch-row { animation: none; }
+    .sw-finger, .sw-bit { display: none; }
+  }
   /* sorting a verb's forms */
   .verb-sort { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
   .verb-sort[hidden] { display: none; }

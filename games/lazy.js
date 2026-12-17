@@ -5,6 +5,10 @@
   const ROUND_MS = 30000;   // a round lasts 30 seconds: as many swipes as fit in it
   const WARM_MS = 10000;    // the last seconds: the timer turns warm and pulses
   const STARS_3 = 25, STARS_2 = 16, STARS_1 = 8;   // right swipes for 3, 2, 1 stars
+  // The Swipe break (opened from the bonus card, host.bonus): no clock, a round of SWIPES swipes; the bar fills with them.
+  // The arcade's Lazy Lagoon keeps its 30 seconds (its stars, and the best ones saved, are counted that way).
+  const SWIPES = 15;
+  const COUNT_3 = 14, COUNT_2 = 11, COUNT_1 = 7;   // right swipes of the 15 for 3, 2, 1 stars
   const TWO_AT = 4;         // a combo of 4: two real words on the card (the right one and a look-alike or a word of its topic), until a miss
   const FOUR_AT = 8;        // a combo of 8: 4-way cards (one word, four pictures) and two-word cards take turns, until a miss
   const TALK_TAIL = 500;    // the next card comes when the word being said has at most this much left (ms) ...
@@ -38,6 +42,8 @@
   .lazy-fill { height: 100%; width: 100%; border-radius: 3px; background: var(--accent);
     transform-origin: 0 50%; transform: scaleX(1); will-change: transform; transition: background .6s; }
   .lazy-hud.warm .lazy-fill { background: var(--warn); }
+  .lazy-hud.by-count .lazy-fill { transform: scaleX(0); transition: transform .35s cubic-bezier(.2, .8, .2, 1), background .6s; }
+  .lazy-hud.by-count .lazy-count { min-width: 44px; }
   .lazy-hud.warm .lazy-count { color: var(--warn); }
   .lazy-mid.lazy-two { flex-direction: column; align-items: center; gap: 8px; }
   .lazy-two .lazy-card { padding: 8px 18px; min-width: 52vw; }
@@ -393,7 +399,9 @@
     // Layout: a slim bar on top, then the stage with one "set" (pictures and the word) per card.
         const hud = el('div', 'lazy-hud', wrap);
     const fill = el('div', 'lazy-fill', el('div', 'lazy-clip', el('div', 'lazy-bar', hud)));
-    const count = el('div', 'lazy-count', hud);   // seconds left
+    const count = el('div', 'lazy-count', hud);   // seconds left (the Swipe break: swipes made of the round)
+    const LIMIT = host.bonus ? SWIPES : 0;   // a round of LIMIT swipes, no clock (0: the arcade's 30 seconds)
+    if (LIMIT) hud.classList.add('by-count');
     const combo = el('div', 'lazy-combo', hud);
     const stage = el('div', 'lazy-stage', wrap);
     const toasts = el('div', 'lazy-toasts', wrap);
@@ -544,6 +552,7 @@
     }
     // The timer: a bar that drains (only its transform changes) and the seconds left; warm in the last ten seconds.
     function showTime() {
+      if (LIMIT) { fill.style.transform = 'scaleX(' + (Math.min(played, LIMIT) / LIMIT).toFixed(4) + ')'; count.textContent = Math.min(played, LIMIT) + ' / ' + LIMIT; return; }
       fill.style.transform = 'scaleX(' + (left / ROUND_MS).toFixed(4) + ')';
       const sec = Math.ceil(left / 1000);
       if (sec !== shownSec) { shownSec = sec; count.textContent = sec + 's'; hud.classList.toggle('warm', left <= WARM_MS && left > 0); }
@@ -880,7 +889,8 @@
       rings();
       busy = false;
       note('ready', at);
-      if (!ticking && !timeUp) { ticking = true; lastT = clock(); kick(); }   // the minute starts with the first card in view
+      if (!LIMIT && !ticking && !timeUp) { ticking = true; lastT = clock(); kick(); }   // the minute starts with the first card in view (a count round: no clock)
+      if (LIMIT && at === LIMIT - 1 && at > 0) toast(T('Last swipe!'));
       preload(at + 1);
     }
     // ... and it has landed: a card that came after the minute ran out ends the round (unless it is already being swiped)
@@ -888,7 +898,7 @@
 
     // The next set, built while nobody looks (the word card measured, its pictures in place): the card change has nothing to do
     function prebuild() {
-      if (gone() || timeUp || pre || !cardAt(at + 1)) return;
+      if (gone() || timeUp || pre || (LIMIT && played >= LIMIT) || !cardAt(at + 1)) return;
       pre = { i: at + 1, set: makeSet(at + 1, kindOf(cardAt(at + 1), streak)) };
     }
     // The whole set flows on: the old one drifts a little out in the swipe direction and fades, while the next one rises in
@@ -901,7 +911,7 @@
       const D = still ? 0 : (A === 'x' ? stage.clientWidth : stage.clientHeight) * 0.08, UP = still ? 0 : 34;
       const OUT = still ? 160 : 150, IN = still ? 200 : RISE_MS, GAP = still ? 0 : 60;   // the old one mostly gone before the new one shows: no double image
       function smooth(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
-      if (timeUp || !cardAt(at)) {   // the minute is over (the swipe was let finish), or no word is left
+      if (timeUp || (LIMIT && played >= LIMIT) || !cardAt(at)) {   // the minute is over (the swipe was let finish), the round's last swipe landed, or no word is left
         if (pre) { pre.set.el.remove(); pre = null; }
         tween(OUT, function (p) { old.el.m[A] = dir * D * p; old.el.m.o = 1 - p; paint(old.el); }, function () { old.el.remove(); finish(); }, EASE.inOut);
         return;
@@ -1089,6 +1099,7 @@
         else if (g.kind === 'person') { const p = isOk(j) ? s.ix[j] : g.p; speakText((c.who ? c.who[p][1] : PERS[p]) + ' ' + g.form, true, c.w.id); }   // "sie spielen" (the person chosen, when right)
       };
       played++;
+      if (LIMIT) showTime();   // the bar fills with the swipe
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
       const a0 = s.ts.map(function (t) { return { s: t.m.s, o: t.m.o, a: +t.aim.style.opacity || 0 }; });
       const dirOf = function (j) { return s.vecs[j].y < 0 ? -1 : 1; };
@@ -1210,7 +1221,8 @@
       if (keyHint) keyHint.style.opacity = '0';
       ticking = false;
       document.removeEventListener('visibilitychange', onVisible);
-      const stars = right >= STARS_3 ? 3 : right >= STARS_2 ? 2 : right >= STARS_1 ? 1 : 0;
+      const stars = LIMIT ? (right >= COUNT_3 ? 3 : right >= COUNT_2 ? 2 : right >= COUNT_1 ? 1 : 0)
+        : right >= STARS_3 ? 3 : right >= STARS_2 ? 2 : right >= STARS_1 ? 1 : 0;
       wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: stars, right: right, swipes: played, run: best }); }); });
     }
 

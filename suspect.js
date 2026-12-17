@@ -377,9 +377,9 @@
     const n = parseInt(hex.slice(1), 16), f = function (x) { return Math.max(0, Math.min(255, Math.round(k > 0 ? x + (255 - x) * k : x * (1 + k)))); };
     return '#' + ((1 << 24) + (f(n >> 16) << 16) + (f(n >> 8 & 255) << 8) + f(n & 255)).toString(16).slice(1);
   }
-  // The suspect as an SVG (viewBox 0 0 100 210, feet at 204); a short one is drawn at 80% from the feet.
-  // The height lines behind make tall and short easy to see side by side.
-  function draw(p, num) {
+  // The suspect as an SVG (drawn in 0 0 100 210, feet at 204); a short one is drawn at 80% from the feet.
+  // The height lines behind make tall and short easy to see side by side. Shown as a close-up (head and chest); full: the whole body.
+  function draw(p, num, full) {
     const hc = HAIRC[p.hair], hd = shade(hc, -0.25), sk = p.skin, sd = shade(sk, -0.12), sh = p.shirt, sl = p.jacket ? p.coat : sh, old = p.age === 'old';
     let g = '<ellipse cx="50" cy="204" rx="25" ry="4.5" fill="#000" opacity=".13"/>';
     // long hair behind (women)
@@ -415,13 +415,21 @@
     if (old) g += '<path d="M42 31.5 q4 -1.4 8 0 q4 1.4 8 0 M37.6 40.5 l-2 -1 M62.4 40.5 l2 -1" stroke="' + shade(sk, -0.3) + '" stroke-width="1" fill="none" stroke-linecap="round"/>';
     if (p.glasses) g += '<g fill="#fff" fill-opacity=".25" stroke="#2d2a33" stroke-width="1.7"><circle cx="43.5" cy="39.5" r="5.4"/><circle cx="56.5" cy="39.5" r="5.4"/></g><path d="M48.9 39 h2.2 M38.1 38.5 l-4 -1.4 M61.9 38.5 l4 -1.4" stroke="#2d2a33" stroke-width="1.7" fill="none" stroke-linecap="round"/>';
     if (p.hat) g += '<ellipse cx="50" cy="25.5" rx="24" ry="5" fill="#5b4a3f"/><path d="M37 25 Q37 9 50 9 Q63 9 63 25 Z" fill="#6d5a4c"/><rect x="37" y="19.5" width="26" height="4.5" fill="#c9824a"/><ellipse cx="50" cy="25.5" rx="24" ry="5" fill="url(#susHi)"/>';
-    // the thing held: an emoji icon in the right hand
-    g += '<image href="icons/' + ITEMS[p.item] + '.png" x="59" y="99" width="38" height="38"/>';
     let lines = '';
     for (let cm = 120; cm <= 200; cm += 20) { const y = (204 - (cm - 100) * 1.75).toFixed(1); lines += '<line x1="0" x2="100" y1="' + y + '" y2="' + y + '" class="sus-cm"/>'; }
-    const s = p.height === 'tall' ? 1 : 0.8;
-    return '<svg viewBox="0 0 100 210" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + num + '" focusable="false">' + lines + '<g transform="translate(50 204) scale(' + s + ') translate(-50 -204)">' + g + '</g></svg>';
+    const s = p.height === 'tall' ? 1 : 0.8, item = 'icons/' + ITEMS[p.item] + '.png';
+    if (full) {   // the whole body: the thing held is an emoji icon in the right hand
+      g += '<image href="' + item + '" x="59" y="99" width="38" height="38"/>';
+      return '<svg viewBox="0 0 100 210" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + num + '" focusable="false">' + lines + '<g transform="translate(50 204) scale(' + s + ') translate(-50 -204)">' + g + '</g></svg>';
+    }
+    // The close-up (a bust: head and chest, the crop CLOSE of the same drawing): faces, glasses, hats and hair bigger, and the
+    // thing held big in front of the chest. A short one still stands at 80% from the feet, so their head sits lower in the
+    // crop, against the same faint height lines. The thing held is drawn after the figure, unscaled, kept inside the crop.
+    const big = s === 1 ? { x: 42, y: 72, w: 52 } : { x: 48, y: 81, w: 44 };
+    return '<svg viewBox="' + CLOSE + '" preserveAspectRatio="xMidYMax meet" role="img" aria-label="' + num + '" focusable="false">' + lines + '<g transform="translate(50 204) scale(' + s + ') translate(-50 -204)">' + g + '</g>' +
+      '<image href="' + item + '" x="' + big.x + '" y="' + big.y + '" width="' + big.w + '" height="' + big.w + '"/></svg>';
   }
+  const CLOSE = '8 6 84 120';   // the bust's crop of the 100 x 210 drawing (1.43 times as tall as wide)
   const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="susHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient></defs></svg>';
 
   // ------------------------------------------------------------ the card (in the browser)
