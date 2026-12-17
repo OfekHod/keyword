@@ -5,8 +5,8 @@
 //
 // The rules, in short:
 // - When: the ladder's S slot, its story turn (ladder.js roundKinds), when course().story(S) says one can be shown now.
-// - Which: the stories of the player's level (beginner: a step's story once that step is done), not read yet; of them the
-//   one with the highest share of words the player has met. None left at the level: one of a lower level.
+// - Which: of the stories not read yet (beginner ones: once their step is done), the one with the highest share of words
+//   the player has met, whatever its level; a tie: the one nearest the player's level, then the earlier one.
 // - The questions: by the ladder's tier. Struggling: one word, picked of 3, and the story question picked of 3. Normal: two
 //   words, picked of 4, and the story question picked. Strong: one word's meaning typed, one word typed into its gap, and
 //   the story question's key word typed. A word just met (step 0 or 1) is always picked.
@@ -112,17 +112,15 @@
   // list: the course's stories; o: { level (0 beginner, 1 A1, 2 A2), open(story) (a beginner story: its step done),
   // read(id), share(story) (0..1: its words the player has met) }. Returns a story or null.
   function pick(list, o) {
-    const best = function (lv) {
-      let b = null, bs = -1;
-      list.forEach(function (st, i) {
-        if ((st.lvl || 0) !== lv || o.read(st.id) || (o.open && !o.open(st))) return;
-        const s = o.share(st) - i * 1e-6;   // a tie: the earlier one
-        if (s > bs) { bs = s; b = st; }
-      });
-      return b;
-    };
-    for (let lv = Math.max(0, Math.min(2, o.level || 0)); lv >= 0; lv--) { const b = best(lv); if (b) return b; }
-    return null;
+    // the most words met wins; a tie: the level nearest the player's, then the earlier one
+    const lv = Math.max(0, Math.min(2, o.level || 0));
+    let b = null, bs = -Infinity;
+    list.forEach(function (st, i) {
+      if (o.read(st.id) || (o.open && !o.open(st))) return;
+      const s = Math.round(o.share(st) * 1e4) * 10 - Math.abs((st.lvl || 0) - lv) - i * 1e-6;
+      if (s > bs) { bs = s; b = st; }
+    });
+    return b;
   }
 
   // ---- the questions
