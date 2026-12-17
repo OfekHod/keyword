@@ -1200,8 +1200,8 @@
     }
     const r = card.getBoundingClientRect();
     const ghost = card.cloneNode(true);
-    ghost.removeAttribute('id');
-    ghost.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+    // the copy keeps its ids, so the card's own looks (#card, #prompt …) stay on it: without them it drew smaller and plainer.
+    // It is put after the card, so getElementById still finds the real card's parts first.
     ghost.querySelectorAll('.win-ring').forEach(function (n) { n.remove(); });
     ghost.classList.add('card-ghost');
     ghost.setAttribute('aria-hidden', 'true');
@@ -1211,26 +1211,29 @@
       'box-shadow:0 18px 30px -12px rgba(0,0,0,.45);transform-origin:50% 100%;' +
       'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
     card.parentNode.insertBefore(ghost, card.nextSibling);
-    const far = -(r.width * 1.15 + 40), swiped = slideFromX;
-    const flick = 'translate3d(' + (far + swiped) + 'px, -30px, 0) rotate(-9deg)';
+    const far = -(r.width * 1.1 + 40), swiped = slideFromX;
+    const flick = 'translate3d(' + (far + swiped) + 'px, -24px, 0) rotate(-7deg)';
+    // a soft glide: a gentle lift, then it sails off to the side, still whole for most of the way and fading only at the end
     // swiped away: the finger already lifted it, so it goes on from where it was left, at once
+    const OUT = swiped ? 460 : 760, DELAY = swiped ? 120 : 300, RISE = 600;
     const out = ghost.animate(swiped ?
-      [{ transform: 'translate3d(' + swiped + 'px, 0, 0)', opacity: 1, easing: 'cubic-bezier(.3, .5, .6, 1)' },
+      [{ transform: 'translate3d(' + swiped + 'px, 0, 0) rotate(' + (swiped / 60).toFixed(2) + 'deg)', opacity: 1, easing: 'cubic-bezier(.25, .6, .35, 1)' },
        { transform: flick, opacity: 0 }] :
-      [{ transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, easing: 'ease-out' },
-       { transform: 'translate3d(0, -4px, 0) scale(1.015)', opacity: 1, offset: 0.28, easing: 'cubic-bezier(.5, 0, .75, .4)' },
+      [{ transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, easing: 'cubic-bezier(.33, 0, .2, 1)' },
+       { transform: 'translate3d(0, -6px, 0) scale(1.012)', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.45, .05, .3, 1)' },
+       { transform: 'translate3d(' + (far * 0.62) + 'px, -16px, 0) rotate(-4.5deg)', opacity: 0.92, offset: 0.7, easing: 'cubic-bezier(.3, 0, .6, 1)' },
        { transform: flick, opacity: 0 }],
-      { duration: swiped ? 320 : 530, fill: 'forwards' });
+      { duration: OUT, fill: 'forwards' });
     out.onfinish = out.oncancel = function () { ghost.remove(); };
-    setTimeout(function () { ghost.remove(); }, swiped ? 450 : 680);   // in case the animation never reports back
-    if (swiped) swish(); else setTimeout(swish, 150);
-    // the new card, waiting under it, rises once the old one is on its way (held under until then)
+    setTimeout(function () { ghost.remove(); }, OUT + 150);   // in case the animation never reports back
+    if (swiped) swish(); else setTimeout(swish, 170);
+    // the new card, waiting under it, glides up once the old one is on its way (held under until then); no overshoot
     const rise = card.animate(
-      [{ transform: 'translate3d(0, 10px, 0) scale(.955)', transformOrigin: '50% 100%', opacity: 0.7 },
+      [{ transform: 'translate3d(0, 14px, 0) scale(.968)', transformOrigin: '50% 100%', opacity: 0.55 },
        { transform: 'translate3d(0, 0, 0) scale(1)', transformOrigin: '50% 100%', opacity: 1 }],
-      { duration: 420, delay: swiped ? 80 : 260, easing: 'cubic-bezier(.3, 1.35, .5, 1)', fill: 'backwards', id: 'slide' });
+      { duration: RISE, delay: DELAY, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards', id: 'slide' });
     // a page that runs no animations (put aside, or a test browser) still ends with the card whole and in its place
-    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, (swiped ? 80 : 260) + 420 + 200);
+    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, DELAY + RISE + 200);
   }
 
   // ------------------------------------------------ der, die or das?
@@ -3666,6 +3669,7 @@
     if (!t) {
       if (wrap.classList.contains('lined')) { wrap.classList.remove('lined'); box.textContent = ''; ab.key = ''; ab.cells = []; ab.typed = []; }
       $('gkGo').classList.remove('ab-ready');
+      $('goRow').classList.remove('ab-auto');
       return;
     }
     const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, T = Array.from(input.value);
@@ -3707,7 +3711,21 @@
     ab.typed = T;
     const full = slots > 0 && T.length >= slots;
     box.classList.toggle('full', full);
-    $('gkGo').classList.toggle('ab-ready', full && guessing());   // every line filled: Guess lights up and breathes
+    $('gkGo').classList.toggle('ab-ready', full && guessing());
+    // word parts need no button: every line filled, it is checked by itself (the word is said, and the card moves on)
+    const auto = guessing() && slots > 0;
+    $('goRow').classList.toggle('ab-auto', auto);
+    if (auto && full && current.abAutoVal !== input.value) {
+      const cur = current, val = input.value;
+      cur.abAutoVal = val;
+      setTimeout(function () {
+        if (current !== cur || input.value !== val || !guessing() || anyDialogOpen()) return;
+        kbKey('go');
+        // right (its green lines show): the word is said, then the next card glides in by itself; a miss waits as usual
+        if (mode === 'feedback' && current === cur && document.querySelector('.ab-ghost'))
+          setTimeout(function () { if (current === cur && mode === 'feedback' && !anyDialogOpen()) next(); }, 1700);
+      }, 280);
+    }
     const all = input.value.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length && document.activeElement === input;
     box.classList.toggle('sel', all);   // all of it selected (a wrong answer, to type over): the letters show it
     // As big as the box allows: the whole word on one line, never wider than the box
@@ -9420,9 +9438,9 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'sort' && current && current.sus && current.sus.cover) return 'Open the case';   // [suspect] the case's cover
     if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover
-    return guessing() ? 'Guess' : 'Continue';
+    return guessing() ? 'Check' : 'Continue';
   }
-  // A card waiting for a guess: Guess on the left, I don't know on the right
+  // A card waiting for a guess: Check on the left, I don't know on the right (word parts: no Check, they check themselves)
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
   // The right button: a hint first, where the card has one; once a hint was given, I don't know
   function hintReady() { return guessing() && !!current && !$('keyHint').hidden && !current.askedHint && !voiceOn(); }
