@@ -153,6 +153,7 @@
       out.ss = obj(saved.ss);
       if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
       if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
+      if (saved.start && typeof saved.start === 'object') out.start = startClean(saved.start);   // the level check's words (intro.js): new first, known kept out of warm-ups and the lagoon
       out.ignored = obj(saved.ignored);
       if (typeof saved.blendAt === 'number') out.blendAt = saved.blendAt;   // the card of the last offer to blend in (one per BLEND_EVERY cards)
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
@@ -1399,6 +1400,9 @@
     if (!Array.isArray(S.order) || !S.order.length) {
       S.order = L.courseOrder(WORDS.filter(function (w) { return !w.custom; }), {
         level: S.level || 0, difficulty: function (w) { return typeof w.diff === 'number' ? w.diff : E.difficulty(w); }, lookalike: E.lookalike });
+      // the words that were new to the player in the level check (intro.js) come first: the first circle starts with them
+      const first = (data.start && data.start.newIds || []).filter(function (id) { return S.order.indexOf(id) >= 0; });
+      if (first.length) S.order = first.concat(S.order.filter(function (id) { return first.indexOf(id) < 0; }));
     }
     return S.order;
   }
@@ -1439,7 +1443,8 @@
       if (ids.length >= 2) scenes.push({ f: p.f, ids: ids });
     });
     const lagoon = {};
-    if (LZ) words.forEach(function (w) { if (!w.fn && lazyPicFor(w.id)) lagoon[w.id] = true; });
+    const checkKnown = startKnown();   // a word the level check said is known: never in the lagoon
+    if (LZ) words.forEach(function (w) { if (!w.fn && !checkKnown[w.id] && lazyPicFor(w.id)) lagoon[w.id] = true; });
     courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
@@ -6625,10 +6630,10 @@ body.phone .card.is-pier .big-go{display:none}
   function warmPick() {
     const S = data.lad;
     if (data.group || S.group || !S.words) return [];
-    const it = function (id) { return S.items[id + '|d2e']; }, due = function (x) { return x.due <= S.n ? 0 : 1; };
+    const it = function (id) { return S.items[id + '|d2e']; }, due = function (x) { return x.due <= S.n ? 0 : 1; }, known = startKnown();
     const ids = Object.keys(S.words).filter(function (id) {
       const w = byId[id], x = it(id);
-      return w && !w.fn && !data.ignored[id] && x && (x.step >= 2 || (x.asks || 0) > 0) && !L.parked(S, id) && (x.step < 5 || x.due <= S.n);   // (brand-new: only met, at step 1, never asked)
+      return w && !w.fn && !data.ignored[id] && !known[id] && x && (x.step >= 2 || (x.asks || 0) > 0) && !L.parked(S, id) && (x.step < 5 || x.due <= S.n);   // (brand-new: only met, at step 1, never asked)
     }).sort(function (a, b) {
       const x = it(a), y = it(b);
       return (due(x) - due(y)) || (x.step - y.step) || ((y.wrong || 0) - (x.wrong || 0)) || (S.words[a].at - S.words[b].at);
@@ -7592,12 +7597,14 @@ body.phone .card.is-pier .big-go{display:none}
   const KNOWN_REST = 1e9;   // [level-pool] an A1 word an A2 player knows rests this many cards: for good
   function suspectKnown(lv) {
     // [level-pool] Hebrew A2 starts from nothing: no word assumed known, the A2 words only
-    const S = data.lad, k = HE && lv >= 2 ? [] : ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id]; });
+    const fresh = {};   // the words the level check found new to the player are never assumed known
+    (data.start && data.start.newIds || []).forEach(function (id) { fresh[id] = true; });
+    const S = data.lad, k = HE && lv >= 2 ? [] : ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id] && !fresh[id]; });
     L.meet(S, k.map(function (id) { return byId[id]; }), 'known');
     k.forEach(function (id) { L.DIRS.forEach(function (d) { const it = S.items[id + '|' + d]; if (it) { it.step = 6; it.due = S.n + S.p.gaps[6]; } }); });
     // [level-pool] A2: every A1 word is known too: met, so sentences, questions and stories use it, but never asked as a card
     // (it rests on the ladder for good: no learning, friend or other card takes a resting word)
-    const a1 = lv >= 2 && LEVELS && !HE ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id]; }) : [];
+    const a1 = lv >= 2 && LEVELS && !HE ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id] && !fresh[w.id]; }) : [];
     L.meet(S, a1, 'known');
     a1.forEach(function (w) { S.park[w.id] = S.n + KNOWN_REST; L.DIRS.forEach(function (d) { const it = S.items[w.id + '|' + d]; if (it) { it.step = 6; it.due = S.n + KNOWN_REST; } }); });
     if (a1.length) courseC = null;
@@ -8394,6 +8401,7 @@ body.phone .card.is-pier .big-go{display:none}
           if (data.group && /^starter/.test(data.group.id)) data.group = null;
           data.ss = {};
           data.starter = { done: false, lv: lv };
+          startWarm();
           suspectKnown(lv);   // [suspect] the words this level assumes known
           save();
           over.remove();
@@ -8402,17 +8410,8 @@ body.phone .card.is-pier .big-go{display:none}
           done();
           return;
         }
-        data.lad = freshLad(o[2]);   // the course order starts at the level chosen (ladder.js courseOrder)
-        levelPool(o[2], true);   // [level-pool] and its word pool: A2 brings in the A2 words, Beginner and A1 the A1 words
-        courseC = null;
-        data.groupDone = {}; data.groupIds = {}; data.group = null; data.ss = {};
-        if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
-        data.starter = { done: false, lv: o[2] };   // every level starts with its own round: three steps, or a warm-up
-        suspectKnown(o[2]);   // [suspect] the words this level assumes known
-        save();
         over.remove();
-        current = null;
-        next();
+        startFresh(o[2], null);
         done();
       });
       box.appendChild(b);
@@ -8420,6 +8419,65 @@ body.phone .card.is-pier .big-go{display:none}
     over.appendChild(box);
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
     document.body.appendChild(over);
+  };
+  // ---- a new game starts at a level: 0 Beginner (the steps), 1 A1, 2 A2 (a warm-up). res: what the level check (intro.js)
+  // found: { newIds, knownIds } (null: a level picked as it is). The new words come first (the A1 / A2 warm-up is made of them,
+  // and they lead the order new words come in); the known ones are kept out of warm-ups and the lagoon, nothing more.
+  function gameFresh() { return !(data.lad.n > 1) && !Object.keys(data.lad.items).some(function (k) { const c = data.lad.items[k]; return c && (c.right || c.wrong); }); }
+  function startFresh(lv, res) {
+    data.needStart = false;
+    data.resetV = RESET_V;
+    data.start = res ? startClean(res) : null;
+    if (data.start && !data.start.newIds.length && !data.start.knownIds.length) data.start = null;
+    data.lad = freshLad(lv);   // the course order starts at the level chosen (ladder.js courseOrder)
+    levelPool(lv, true);   // [level-pool] and its word pool: A2 brings in the A2 words, Beginner and A1 the A1 words
+    courseC = null;
+    data.groupDone = {}; data.groupIds = {}; data.group = null; data.ss = {};
+    if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
+    data.starter = { done: false, lv: lv };   // every level starts with its own round: three steps, or a warm-up
+    startWarm();
+    suspectKnown(lv);   // [suspect] the words this level assumes known
+    save();
+    current = null;
+    next();
+  }
+  function startClean(s) {
+    const ids = function (x) { return (Array.isArray(x) ? x : []).filter(function (id) { return typeof id === 'string'; }).slice(0, 20); };
+    return { newIds: ids(s.newIds), knownIds: ids(s.knownIds) };
+  }
+  function startKnown() { const o = {}; (data.start && data.start.knownIds || []).forEach(function (id) { o[id] = true; }); return o; }
+  // The A1 / A2 warm-up: the words new to the player in the level check (up to 5), filled up with its own words (never one
+  // the check found known). No check: the warm-up as written (starter.js).
+  function startWarm() {
+    WARM.forEach(function (g) {
+      if (!g.w0) g.w0 = { words: g.words, name: g.name, about: g.about };
+      g.words = g.w0.words; g.name = g.w0.name; g.about = g.w0.about;
+    });
+    const st = data.start, lv = data.starter && data.starter.lv;
+    if (!st || !lv) return;
+    const g = WARM.find(function (x) { return x.id === (lv === 1 ? 'starterA1' : 'starterA2'); });
+    if (!g) return;
+    const known = startKnown(), mine = st.newIds.filter(function (id) { return byId[id] && !data.ignored[id]; }).slice(0, 5);
+    const own = g.w0.words.filter(function (id) { return !known[id] && mine.indexOf(id) < 0; });
+    g.words = mine.concat(own).slice(0, Math.max(5, mine.length));
+    if (g.words.length < 3) g.words = g.w0.words.slice();   // (never a warm-up of one or two words)
+    if (mine.length) { g.name = 'Warm-up · Your first words'; g.about = 'The words that were new to you in the level check.'; }
+  }
+  startWarm();
+  window.KW_START = {
+    // what the start of this game needs: 'fresh' (a new game: the level check), 'again' (a major version: the level question), ''
+    need: function () { return gameFresh() ? 'fresh' : data.needStart ? 'again' : ''; },
+    set: function (lv, res) { if (!gameFresh()) return false; startFresh(Math.max(0, Math.min(2, +lv || 0)), res); return true; },
+    // the example word of the intro: the course's apple, else its first word with a picture
+    example: function () {
+      const ok = function (w) { return w && !w.custom && w.en && w.en.length; };
+      let w = WORDS.find(function (x) { return ok(x) && (x.de === 'apple' || x.en.some(function (m) { return /^(an? )?apple$/i.test(String(m).trim()); })); });
+      if (!w) w = WORDS.find(function (x) { return ok(x) && x.diff === 0 && !x.fn && lazyPicFor(x.id); }) || WORDS.find(ok);
+      return w ? { w: E.display(w), m: String(w.en[0]).replace(/\s*\([^)]*\)/g, ''), cls: gCls(w) } : null;
+    },
+    show: function (w) { return E.display(w); },
+    cls: function (w) { return gCls(w); },
+    levels: LEVELS
   };
   function activeGroup() {
     if (!data.group) return null;
@@ -12052,8 +12110,9 @@ body.phone .card.is-pier .big-go{display:none}
     ladCard = null;
     data.sent = { queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { queue: [], total: 0, right: 0, summary: '' };
-    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.group = null; data.ignored = {};
+    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.group = null; data.ignored = {}; data.start = null;
     if (LZ) data.lazy = LZ.clean();
+    startWarm();   // (the warm-ups as written, until a new level check)
     rebuildWords();
     save();
     // the first-minute tips and the rounds (intro.js, rounds.js) begin again too
