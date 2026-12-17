@@ -158,7 +158,7 @@
     // buttons
     'next': 'הבא', 'continue': 'המשך', 'skip': 'דילוג', 'write it again': 'לכתוב שוב', 'practice the other way': 'לתרגל הפוך',
     'start the round': 'להתחיל סבב', 'back to your card': 'חזרה לכרטיס', 'try the card again': 'לנסות שוב את הכרטיס',
-    'Continue': 'המשך', 'Skip': 'דילוג', 'Guess': 'ניחוש', '💡 Hint': '💡 רמז', "I don't know": 'לא יודע', 'Check': 'בדיקה', 'space': 'רווח', 'Enter': 'Enter',
+    'Continue': 'המשך', 'Skip': 'דילוג', 'Guess': 'ניחוש', 'Need a hint?': 'צריכים רמז?', 'One more letter?': 'עוד אות?', "I don't know": 'לא יודע', 'Check': 'בדיקה', 'space': 'רווח', 'Enter': 'Enter',
     // groups, tenses, matching
     'Verb tenses': 'זמני פעלים', 'Word group': 'קבוצת מילים', '{s} · {p} known': '{s} · {p} ידוע', '{n} words': '{n} מילים', ' · {n} sentences': ' · {n} משפטים',
     'Present': 'הווה', 'Past': 'עבר', 'Future': 'עתיד', 'present': 'הווה', 'past': 'עבר', 'future': 'עתיד',
