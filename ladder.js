@@ -4,10 +4,11 @@
 // The whole idea in five lines:
 // 1. Every card climbs one ladder, step by step. Right: one step up (a never-missed card skips the helped steps faster).
 //    Missed: one step down. No percentages.
-// 2. Each step has a gap, counted in cards: a card comes back when its gap is over. The most overdue card comes first.
-// 3. The session runs on a beat of 10 slots (W word card, N new word, S a round of sentences or questions, P a picture...).
-// 4. How the last 20 typed answers went picks the beat: struggling, normal or strong. That is the only skill rule
-//    (it also sets how many words may be learnt at once, maxLow).
+// 2. Each step has a gap, counted in cards: a card comes back when its gap is over. A small learning group cycles
+//    (W cars), a small friend group takes turns (F cars), any other word now and then (R cars).
+// 3. The session runs on a beat of 10 slots (W, F, R word cards, N new word, S a round of sentences or questions, P a picture...).
+// 4. How the last answers went picks the beat: struggling, normal or strong. That is the only skill rule
+//    (it also sets the size of the two groups).
 // 5. The Lazy Lagoon, pictures, groups, tenses and the warm-up use the same ladder.
 // 6. Days away: a side that holds fewer days than the player was away comes due; away much longer, it steps down one.
 //
@@ -50,20 +51,37 @@
     parkCards: 30,        // ... for this many cards (no stuck loops); it does not hold new words back meanwhile
     wordSpacing: 3,       // at least this many cards between two cards of one word, when there is a choice
     sameFormMax: 2,       // at most this many word cards of one form in a row (tiles, tiles...), when there is a choice
-    // ---- new words
-    maxLow: { struggling: 4, normal: 8, strong: 14 },   // new words only while fewer than this many words have a side
-                          // below step 4 (resting ones aside); by the tier: a strong player learns more words at once
-    // ---- the beat: one letter per card slot. W word card, N new word, S a round (3 sentences or 3 questions, taking
-    // turns), P a scene or a hearing card (taking turns), E an ease break (the lagoon or 3 pictures, taking turns).
-    // A slot that cannot be filled (no new word allowed, no round fits) becomes a W.
-    beats: { struggling: 'WWWWEWWWPW', normal: 'WWNWWSWWPW', strong: 'WNWNWSWNWP' },
-    lagoonEvery: 1,       // the Lazy Lagoon card (skippable) after every this many beats (0: never)
-    tierLook: 20,         // the skill tier: first-try answers of the last this many typed word cards
-    tierMin: 6,           // fewer answers than this: normal
+    // ---- the two groups and new words
+    // W cars: the learning group, the first maxLow words with a side below learnTop (in the order they came in; resting
+    // ones aside). Only its sides that are due come; a side at learnTop waits for the other. A new word (an N slot, up
+    // to the day's dayNew) always comes: into the group, its strongest word stepping out, first in line to come back
+    // (makeRoom). The words beyond it wait their turn (after a break), so the group's words come back soon.
+    maxLow: { struggling: 6, normal: 8, strong: 10 },
+    verbPlaces: 1,        // a verb's tense forms learned take one place of the learning group; at most this many verbs at once
+    learnTop: 5,          // a word leaves the learning group when both sides reach this step (typed right without help once)
+    // F cars: the friend group, this many words with both sides at learnTop or above, taking turns (the one seen longest
+    // ago first, whatever its gap), so a friend comes back within the session. A side right at the top step rests; when
+    // both did, the word leaves and the friend seen longest ago comes in. A friend missed drops back to the learning side.
+    friendGroup: { struggling: 4, normal: 6, strong: 8 },
+    // R cars: any word in play outside both groups, by chance (variety)
+    dayNew: 10,           // new words a day before the choice card: strengthen (no more today) or explore ...
+    exploreAdd: 10,       // ... this many more, starting with the explore beat
+    exploreRoom: 5,       // in the explore beat the learning group may grow by this many
+    // ---- the beat: one letter per card slot. W a word of the learning group, F a word of the friend group, R any other
+    // word in play, N new word, S a round (3 sentences or 3 questions, taking turns), P a scene or a hearing card
+    // (taking turns), E an ease break (the lagoon or 3 pictures, taking turns). A slot that cannot be filled (no new word
+    // allowed, no round fits) becomes a W; a W with nothing due takes an F, an F with no friend a W.
+    // explore: the beat right after the player chose to explore new words.
+    beats: { struggling: 'WWWWEWFSPW', normal: 'WWNWFSWRPF', strong: 'WNFNWSRNFP', explore: 'NWNFNWNFNW' },
+                          // struggling: its S slot is a story only (the easiest form), else a word card
+    lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: the Lazy Lagoon (skippable), then a
+                          // "Who took the key?" case (suspect.js) when course.suspect(S) says one can be made (not struggling), else the lagoon
+    tierLook: 4,          // the skill tier: first-try answers of the last this many typed word cards (it reacts fast, and fades fast)
+    tierMin: 4,           // fewer answers than this: normal
     tierFrom: 4,          // only cards at this step or above count for the tier (the helped cards are too easy to tell)
     tierAlmost: 0.5,      // an "almost" (a spelling slip) counts this much of a right answer for the tier
-    strugglingBelow: 0.6, // under this share right: struggling
-    strongFrom: 0.85,     // this share or more: strong
+    strugglingBelow: 0.75, // under this share right: struggling (2.5 of 4 or less)
+    strongFrom: 1,        // this share or more: strong (4 of 4, no help)
     // ---- sentences: heard order → seen order → read → listen → write; questions: tiles → pick → type gaps → free
     sentForms: ['orderHeard', 'orderSeen', 'read', 'listen', 'write'],
     sentNeed: [1, 1, 4, 4, 5],     // the step every word of the sentence needs for each form (write: all friends)
@@ -77,8 +95,9 @@
                           // (questions need words like "heißen" that the course brings late; 0: off)
     qaEarly: 2,                    // the first this many question rounds: easy level-1 questions as tiles, whatever is in play
     roundSize: 3,
-    roundKinds: ['qa', 'sent', 'gram', 'sus'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
-                          // sus: a "Who took the key?" case (suspect.js), when course.suspect(S) says one can be made now
+    roundKinds: ['story', 'qa', 'sent', 'gram'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
+                          // story: a story (story.js), when course.story(S) says one can be shown now; struggling: only the story turns
+                          // (a "Who took the key?" case, suspect.js: the card between beats, its turn with the lagoon: lagoonEvery)
     roundGaps: [1, 2, 3, 5, 8],    // rounds until a sentence or question at this step comes again
     strongStart: 1,                // a strong player's new sentences and questions start this many steps higher
     longFrom: 2,                   // a sentence too long to order starts at this step (read)
@@ -88,8 +107,10 @@
     lagoonSwipes: 12,     // swipes in a lagoon round (one minute)
     lagoonTop: 2,         // the lagoon plays words up to this step (their meaning side), and new ones (step 0)
     lagoonNewShare: 0.4,  // share of a round's swipes for words not in play yet; a right swipe brings the word in at step 1
-    lagoonNewMin: 0,      // ... but only as many as there is room for under maxLow, and at least this many
-    lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course (it never runs far ahead)
+    lagoonRight: 3,       // a new lagoon word: this many right swipes in a row ...
+    lagoonGames: 2,       // ... over at least this many lagoon games, then its word check (four English words)
+    lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps
+    lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course with a picture (it never runs far ahead)
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
     // ---- groups and the warm-up: the same rules, only the group's words
     groupDone: 4,         // a group is done when every card of its words is at this step
@@ -112,7 +133,10 @@
       hist: [],         // 1/0: first-try answers of the word cards, newest last
       beat: '', at: 0, beats: 0, tier: 'normal', started: false,
       picTurn: 0, easeTurn: 0, roundTurn: '', rounds: 0, qaRounds: 0,
-      sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null
+      lag: {},          // the lagoon's new words on their way in: id → { ok: right swipes in a row, games, check: its word check next }
+      sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null,
+      sSlots: 0,        // S slots so far
+      wanted: []        // words looked up (a word tapped for its meaning) not in play yet: the next new words, in this order
     };
   }
   // A saved state made whole again (fields added since it was saved; the knobs back to the shipped ones, a set one kept)
@@ -137,13 +161,59 @@
   }
   function meaningStep(S, id) { const it = S.items[key(id, 'd2e')]; return it ? it.step : 0; }
   function rank(S, id) { return S.p.names[Math.min(S.p.names.length - 1, wordStep(S, id))]; }
-  // Words with a side below familiar (resting words aside): what holds new words back
-  function lowCount(S) {
-    let n = 0;
-    Object.keys(S.words).forEach(function (id) { if (!parked(S, id) && wordStep(S, id) < 4) n++; });
-    return n;
+  // Words still learning: a side below learnTop (resting words aside), in the order they came in
+  function learningIds(S) {
+    return Object.keys(S.words).filter(function (id) { const w = wordStep(S, id); return w >= 1 && w < S.p.learnTop && !parked(S, id); })
+      .sort(function (a, b) { return (S.words[a].at - S.words[b].at) || (a < b ? -1 : 1); });
   }
-  function maxLowOf(S) { const m = S.p.maxLow; return typeof m === 'number' ? m : (m && m[S.tier]) || 6; }
+  function lowCount(S) { return learningIds(S).length; }
+  // A verb's tense forms (ids 'verb@slot') learned together take one place in the learning group, like one word: the
+  // verb with a form below learnTop (at most verbPlaces verbs; the one opened last). Its place in the order: when its
+  // first form came (S.verbAt; older saves: first of all).
+  function verbOf(id) { const i = String(id).lastIndexOf('@'); return i > 0 ? String(id).slice(0, i) : String(id); }
+  function learnUnits(S) {
+    const out = learningIds(S).map(function (id) { return { k: id, at: S.words[id].at }; }), vs = {}, va = S.verbAt || {};
+    Object.keys(S.items).forEach(function (k) {
+      const it = S.items[k];
+      if (it.dir !== 'tense' || it.step < 1 || it.step >= S.p.learnTop || parked(S, it.id)) return;
+      const v = verbOf(it.id);
+      if (!(v in vs)) vs[v] = typeof va[v] === 'number' ? va[v] : -1e9;
+    });
+    Object.keys(vs).sort(function (a, b) { return (vs[b] - vs[a]) || (a < b ? -1 : 1); }).slice(0, S.p.verbPlaces)   // the newest verb opened (an older one's forms, at TENSE_DONE already, come by the R cars)
+      .forEach(function (v) { out.push({ k: '@' + v, at: vs[v], verb: v }); });
+    return out.sort(function (a, b) { return (a.at - b.at) || (a.k < b.k ? -1 : 1); });
+  }
+  function maxLowOf(S) { const m = S.p.maxLow; return typeof m === 'number' ? m : (m && m[S.tier]) || 8; }
+  function exploring(S) { return !!S.p.beats.explore && S.beat === S.p.beats.explore; }
+  function groupCap(S) { return maxLowOf(S) + (exploring(S) ? S.p.exploreRoom : 0); }
+  // The learning group: the first groupCap learning words (the rest wait their turn)
+  function learnGroup(S) { const g = {}; learnUnits(S).slice(0, groupCap(S)).forEach(function (u) { g[u.k] = true; }); return g; }   // (a verb: '@verb')
+  function unitOf(it) { return it.dir === 'tense' ? '@' + verbOf(it.id) : it.id; }
+  function inGroup(g, it) { return it.dir === 'tense' ? !!g['@' + verbOf(it.id)] : !!g[it.id]; }
+  function sidesOf(S, id) { return DIRS.map(function (d) { return S.items[key(id, d)]; }).filter(Boolean); }
+  function seenAt(it) { return it.seen === undefined ? -1 : it.seen; }
+  function topDone(it) { return (it.top || 0) >= 1; }
+  // The friend group: words with both sides at learnTop or above; a word whose sides were all right at the top step
+  // leaves (and one dropped back to learning); free places go to the friends seen longest ago
+  function friendGroup(S) {
+    const p = S.p, fg = p.friendGroup, cap = typeof fg === 'number' ? fg : (fg && fg[S.tier]) || 6;
+    S.fg = (S.fg || []).filter(function (id) { return S.words[id] && wordStep(S, id) >= p.learnTop && !sidesOf(S, id).every(topDone); });
+    if (S.fg.length < cap) {
+      const inG = {};
+      S.fg.forEach(function (id) { inG[id] = true; });
+      const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); };
+      const cand = Object.keys(S.words).filter(function (id) { return !inG[id] && !parked(S, id) && wordStep(S, id) >= p.learnTop; })
+        .sort(function (a, b) { return (last(a) - last(b)) || (a < b ? -1 : 1); });
+      while (S.fg.length < cap && cand.length) {
+        const id = cand.shift();
+        sidesOf(S, id).forEach(function (it) { it.top = 0; });
+        S.fg.push(id);
+      }
+    }
+    const g = {};
+    S.fg.forEach(function (id) { g[id] = true; });
+    return g;
+  }
   function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (meaningStep(S, id) >= 5) n++; }); return n; }
   // The highest form all the given words support (need: the step each form needs), -1: none
   function support(S, ids, need) {
@@ -167,9 +237,11 @@
   function serve(S, card) {
     S.n++;
     card.at = S.n;
+    if (card.key && S.items[card.key]) S.items[card.key].seen = S.n;   // when a side was last shown: the friend group's turns
     S.forms.push(card.type === 'word' ? card.form : card.type);
     if (S.forms.length > 6) S.forms.shift();
-    (card.ids || (card.id ? [card.id] : [])).forEach(function (id) { S.recent.push(id); });
+    (card.ids || (card.id ? [card.id] : [])).forEach(function (id) { S.recent.push(card.type === 'tense' ? '@' + verbOf(id) : id); });   // (a verb's forms: spaced as one word)
+    if (card.type === 'tense' && card.id) (S.vLast || (S.vLast = {}))[verbOf(card.id)] = S.n;   // a verb's forms wait as one word: its overdue counts from its last form
     if (S.recent.length > 12) S.recent = S.recent.slice(-12);
     return card;
   }
@@ -197,7 +269,7 @@
       list.push(it);
     });
     if (!list.length) return null;
-    let free = list.filter(function (it) { return !recent[it.id]; });
+    let free = list.filter(function (it) { return !recent[unitOf(it)]; });
     if (!free.length) free = list;
     // the same form many times running (a burst of tiles): another form first, when one is there
     const runForm = S.forms.length >= S.p.sameFormMax && S.forms.slice(-S.p.sameFormMax).every(function (f) { return f === S.forms[S.forms.length - 1]; }) ? S.forms[S.forms.length - 1] : '';
@@ -205,17 +277,87 @@
     const due = free.filter(function (it) { return it.due <= S.n; });
     const use = due.length ? due : soonest ? free : [];
     if (!use.length) return null;
+    const vl = S.vLast || {};
+    const late = function (it) { return S.n - (it.dir === 'tense' ? Math.max(it.due, vl[verbOf(it.id)] || -1e9) : it.due); };   // a verb: from its last form at the soonest
     let best = null, bestScore = -Infinity;
     use.forEach(function (it) {
-      const score = (S.n - it.due) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
+      const score = late(it) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
       if (score > bestScore) { bestScore = score; best = it; }
     });
     return best;
   }
+  // A side of the friend group: the one seen longest ago (a side right at the top step rests while the other is not)
+  function friendCard(S) {
+    const g = friendGroup(S), recent = recentSet(S);
+    let best = null;
+    Object.keys(g).forEach(function (id) {
+      if (recent[id]) return;
+      sidesOf(S, id).forEach(function (it) {
+        if (it.step < S.p.learnTop || topDone(it)) return;
+        if (!best || seenAt(it) < seenAt(best)) best = it;
+      });
+    });
+    return best;
+  }
+  // Any side in play outside both groups, by chance (a verb's form outside the group too)
+  function otherCard(S, rng) {
+    const lg = learnGroup(S), fg = friendGroup(S), recent = recentSet(S), list = [];
+    Object.keys(S.words).forEach(function (id) {
+      if (lg[id] || fg[id] || recent[id] || parked(S, id)) return;
+      sidesOf(S, id).forEach(function (it) { if (it.step >= 1) list.push(it); });
+    });
+    Object.keys(S.items).forEach(function (k) { const it = S.items[k]; if (it.dir === 'tense' && it.step >= 1 && !inGroup(lg, it) && !parked(S, it.id) && !recent[unitOf(it)]) list.push(it); });
+    return list.length ? list[Math.floor(rng() * list.length)] : null;
+  }
+  // A due side of the learning group (a verb in it: one of its forms, the one due longest: the verb counts as one word)
+  function learnCard(S, rng, course) {
+    const g = learnGroup(S), top = S.p.learnTop, recent = recentSet(S), one = {};
+    Object.keys(S.items).forEach(function (k) {
+      const it = S.items[k];
+      if (it.dir !== 'tense' || it.step < 1 || it.step >= top || it.due > S.n || !inGroup(g, it) || parked(S, it.id)) return;
+      const v = verbOf(it.id);
+      if (recent['@' + v]) return;   // its last form a moment ago: the verb waits as a word does
+      if (!one[v] || it.due < one[v].due || (it.due === one[v].due && it.step < one[v].step)) one[v] = it;
+    });
+    return dueCard(S, rng, function (it) { return it.dir === 'tense' ? one[verbOf(it.id)] === it : inGroup(g, it) && it.step < top; }, false, course);
+  }
+  function dayLimit(S) { return S.dayLimit || S.p.dayNew; }
   function newWordOk(S, course) {
-    if (S.group) return false;
-    if (lowCount(S) >= maxLowOf(S)) return false;
+    if (S.group) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
+    if (S.p.dayNew > 0 && (S.dayNew || 0) >= dayLimit(S)) return false;
     return !!nextNewWord(S, course);
+  }
+  // The day's new words are used up: the choice card, unless strengthen was chosen today
+  function choiceDue(S, course) {
+    if (S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
+    return !!nextNewWord(S, course);
+  }
+  // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
+  // strongest word (its weaker side the highest; then the most steps; of two, the newer) steps out, first in line to come back once a place
+  // opens (a word of the group reaching learnTop). The newcomer takes its place in the group's order.
+  function makeRoom(S, id) {   // id: a word, or '@verb' (a verb part opened)
+    const verb = id.charAt(0) === '@' ? id.slice(1) : '';
+    const us = learnUnits(S).filter(function (u) { return u.k !== id; }), cap = groupCap(S);
+    if ((verb ? typeof (S.verbAt || {})[verb] !== 'number' : !S.words[id]) || us.length < cap) return '';   // room: it comes in last (the newest)
+    const setAt = function (v) { if (verb) S.verbAt[verb] = v; else S.words[id].at = v; }, myAt = function () { return verb ? S.verbAt[verb] : S.words[id].at; };
+    const at = function (u) { return u.verb ? u.at : S.words[u.k].at; };
+    const gu = us.slice(0, cap), wait = us.slice(cap), g = gu.filter(function (u) { return !u.verb; }).map(function (u) { return u.k; });   // (a verb is never pushed out)
+    if (!g.length) return '';
+    // the strongest: its weaker side highest (closest to leaving the group), then the most steps on both, then the newer
+    const sum = function (x) { return sidesOf(S, x).reduce(function (a, it) { return a + it.step; }, 0); };
+    const cmp = function (x, y) { return (wordStep(S, x) - wordStep(S, y)) || (sum(x) - sum(y)) || (S.words[x].at - S.words[y].at); };
+    let out = g[0];
+    g.forEach(function (x) { if (cmp(x, out) > 0) out = x; });
+    setAt(S.words[out].at);   // in the group, where the strongest stood
+    const rest = gu.filter(function (u) { return u.k !== out; }).map(at).concat([myAt()]);
+    const hi = Math.max.apply(null, rest), next = wait.length ? at(wait[0]) : hi + 1;
+    S.words[out].at = (hi + next) / 2;   // the first of the waiting words
+    return out;
+  }
+  // A new day (the app gives the date): the day's count of new words starts again
+  function today(S, day) {
+    if (S.day === day) return;
+    S.day = day; S.dayNew = 0; S.dayLimit = 0; S.choice = '';
   }
   function wordIndex(course) {
     if (!course._byId) { course._byId = {}; (course.words || []).forEach(function (w, i) { course._byId[w.id] = i; }); }
@@ -244,6 +386,11 @@
   }
   function nextNewWord(S, course) {
     const ws = course.words || [];
+    if (S.wanted && S.wanted.length) {   // a word looked up first: the player asked for it
+      const idx = wordIndex(course);
+      S.wanted = S.wanted.filter(function (id) { return !S.words[id] && idx[id] !== undefined; });
+      if (S.wanted.length) return ws[idx[S.wanted[0]]];
+    }
     if (S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
       const w = wantedForQa(S, course);
       if (w) return w;
@@ -260,10 +407,23 @@
   }
   function introCard(S, w) {
     S.newCount = (S.newCount || 0) + 1;
+    S.dayNew = (S.dayNew || 0) + 1;
     bring(S, w, 'intro', 0);
+    makeRoom(S, w.id);
     return { type: 'intro', id: w.id, step: 0, form: 'intro', key: w.id };
   }
-  function anyWordCard(S, course, rng, mayNew, only) {
+  // A word card for a slot: first: 'W' (default) a due side of the learning group, else a friend; 'F' a friend, else the
+  // learning group; 'R' any other word, else as W. Nothing of these: a new word (mayNew), else the soonest due.
+  function anyWordCard(S, course, rng, mayNew, only, first) {
+    if (!only) {
+      const order = first === 'F' ? ['F', 'W'] : first === 'R' ? ['R', 'W', 'F'] : ['W', 'F'];
+      for (let i = 0; i < order.length; i++) {
+        const l = order[i], x = l === 'W' ? learnCard(S, rng, course) : l === 'F' ? friendCard(S) : otherCard(S, rng);
+        if (x) { const c = wordCard(S, x, course); c.lane = l; return c; }
+      }
+      const lg = learnGroup(S);   // the soonest of the learning group (its verb's forms), the friends (not the ones waiting their turn)
+      only = function (it) { return it.dir === 'tense' ? inGroup(lg, it) || it.step >= S.p.learnTop : lg[it.id] || wordStep(S, it.id) >= S.p.learnTop; };
+    }
     const it = dueCard(S, rng, only, false, course);
     if (it) return wordCard(S, it, course);
     if (mayNew && newWordOk(S, course)) return introCard(S, nextNewWord(S, course));
@@ -332,6 +492,8 @@
 
   // ---- a suspect case (suspect.js): one card; the app makes the case and books its clue words as word answers (answer())
   function suspectRound(S, course) { return course.suspect && course.suspect(S) ? [{ type: 'suspect' }] : null; }
+  // ---- a story (story.js): one card; the app picks the story and books its words as word answers (answer(), lookedUp())
+  function storyRound(S, course) { return course.story && course.story(S) ? [{ type: 'story' }] : null; }
 
   // ---- pictures
   function picFresh(S, f) { return S.seenPic[f] === undefined || S.n - S.seenPic[f] >= S.p.picGap; }
@@ -388,11 +550,23 @@
 
   // ---- one slot of the beat
   function slotCard(S, course, slot, rng) {
-    if (slot === 'N') return newWordOk(S, course) ? introCard(S, nextNewWord(S, course)) : anyWordCard(S, course, rng, false);
+    if (slot === 'N') {
+      if (newWordOk(S, course)) return introCard(S, nextNewWord(S, course));
+      if (choiceDue(S, course)) return { type: 'choice', n: S.dayNew || 0 };   // answer(): 'explore' | 'strengthen'
+      return anyWordCard(S, course, rng, false);
+    }
+    if (slot === 'F' || slot === 'R') return anyWordCard(S, course, rng, true, null, slot);
     if (slot === 'S') {
+      S.sSlots = (S.sSlots || 0) + 1;
       const kinds = S.p.roundKinds, at = kinds.indexOf(S.roundTurn) + 1;
+      const make = function (kind) { return kind === 'story' ? storyRound(S, course) : roundOf(S, course, kind, rng); };
+      if (S.tier === 'struggling') {   // struggling: the turns go on, but only a story is played (else a word card)
+        const kind = kinds[at % kinds.length], st = kind === 'story' ? storyRound(S, course) : null;
+        S.roundTurn = kind;
+        return st ? st[0] : anyWordCard(S, course, rng, false);
+      }
       for (let k = 0; k < kinds.length; k++) {
-        const kind = kinds[(at + k) % kinds.length], cards = kind === 'sus' ? suspectRound(S, course) : roundOf(S, course, kind, rng);
+        const kind = kinds[(at + k) % kinds.length], cards = make(kind);
         if (cards) { S.roundTurn = kind; S.queue = cards.slice(1); return cards[0]; }
       }
       return anyWordCard(S, course, rng, true);
@@ -448,7 +622,10 @@
       S.at = 0;
       if (ended) {
         S.beats++;
-        if (S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0) return serve(S, { type: 'lagoon', why: 'beat' });
+        if (S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0) {
+          const sus = (S.breakTurn = (S.breakTurn || 0) + 1) % 2 === 0 && S.tier !== 'struggling' && suspectRound(S, course);
+          return serve(S, sus ? sus[0] : { type: 'lagoon', why: 'beat' });
+        }
       }
     }
     const slot = S.beat[S.at++];
@@ -462,6 +639,7 @@
   function answerWord(S, it, result) {
     const p = S.p, ok = result === 'right', almost = result === 'almost';
     it.asks++;
+    if (ok && it.step >= p.gaps.length - 1) it.top = (it.top || 0) + 1;   // right at the top step: it rests in the friend group
     if (it.step >= p.tierFrom) S.hist.push(ok ? 1 : almost ? p.tierAlmost : 0);
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
     if (ok || (almost && it.step < p.almostUpBelow)) {
@@ -511,6 +689,11 @@
       });
       return;
     }
+    if (card.type === 'choice') {   // explore: more new words today, the explore beat first; anything else: no more today
+      if (result === 'explore') { S.dayLimit = dayLimit(S) + p.exploreAdd; S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; }
+      else S.choice = 'strengthen';
+      return;
+    }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result); return; }
     if (KIND[card.type]) { answerRound(S, card, result); return; }
     if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
@@ -532,12 +715,16 @@
     const fresh = [];
     const ws = course.words || [];
     for (let i = S.newAt || 0, ahead = 0; i < ws.length && fresh.length < size && ahead < p.lagoonAhead; i++) {
-      if (S.words[ws[i].id]) continue;
+      if (S.words[ws[i].id] || !lag[ws[i].id]) continue;   // (a word without a picture never comes in by the lagoon: it does not hold the window)
       ahead++;
-      if (lag[ws[i].id]) fresh.push(ws[i].id);
+      fresh.push(ws[i].id);
     }
     const out = [];
-    let nFresh = Math.min(Math.round(size * p.lagoonNewShare), Math.max(p.lagoonNewMin, maxLowOf(S) - lowCount(S)));
+    // the lagoon's new words: a way in of its own (no room asked); the ones closest to their word check first
+    const lp = S.lag || {};
+    Object.keys(lp).forEach(function (id) { if (lp[id].ok > 0 && !S.words[id] && lag[id] && fresh.indexOf(id) < 0) fresh.push(id); });   // on their way in: they stay
+    fresh.sort(function (a, b) { return ((lp[b] && lp[b].ok) || 0) - ((lp[a] && lp[a].ok) || 0); });
+    let nFresh = Math.min(Math.round(size * p.lagoonNewShare), fresh.length);
     if (!own.length) nFresh = size;
     const weights = own.map(function (id) { return 1 + (p.lagoonTop - meaningStep(S, id)); });   // the weaker, the more often
     let last = '', fi = 0;
@@ -552,21 +739,37 @@
         if (!id) id = own[0];
       }
       if (!id) break;
-      out.push({ type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 });
+      const c = { type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 };
+      if (!inPlay(S, id) && lp[id] && lp[id].check) c.check = true;   // its word check: its picture, four English words
+      out.push(c);
       last = id;
     }
     return out;
   }
-  // One swipe: right on a new word brings it into play at step 1; right on a heard step-1 word: its meaning to step 2.
-  // A wrong swipe changes nothing. course: to know a new word's sides (oneWay).
-  function lagoonSwipe(S, course, card, ok) {
-    if (!ok || !card) return;
-    const id = card.id;
+  // One swipe. A new word: lagoonRight right swipes in a row (a wrong one starts again) over at least lagoonGames games,
+  // then its word check; passed: it joins (meaning at lagoonJoin.d2e, writing at lagoonJoin.e2d) into the learning group
+  // (makeRoom); missed: it starts again. Not one of the day's new words (the lagoon is a way in of its own).
+  // A word in play: right on a heard step-1 word: its meaning to step 2. game: which lagoon game this is. Returns 'joined'.
+  function lagoonSwipe(S, course, card, ok, game) {
+    if (!card) return;
+    const id = card.id, p = S.p;
     if (!inPlay(S, id)) {
+      const lag = S.lag || (S.lag = {}), r = lag[id] || (lag[id] = { ok: 0, games: [], check: false });
+      if (!ok) { r.ok = 0; r.games = []; r.check = false; return; }
+      if (!(card.check && r.check)) {
+        r.ok++;
+        if (r.games.indexOf(game) < 0) r.games.push(game);
+        if (r.ok >= p.lagoonRight && r.games.length >= p.lagoonGames) r.check = true;
+        return;
+      }
       const w = (course.words || []).filter(function (x) { return x.id === id; })[0] || { id: id };
       bring(S, w, 'lagoon', 1);
-      return;
+      DIRS.forEach(function (d, i) { const it = S.items[key(id, d)]; if (it) { it.step = p.lagoonJoin[d] || 1; it.due = S.n + p.introNext + i; } });
+      makeRoom(S, id);   // into the learning group, as a new word comes in
+      delete lag[id];
+      return 'joined';
     }
+    if (!ok) return;
     const it = S.items[key(id, 'd2e')];
     if (it && card.heard && it.step === 1) { it.step = 2; it.due = Math.max(it.due, S.n + S.p.gaps[2]); }
   }
@@ -588,15 +791,35 @@
   // due a few cards apart. A form already there keeps its step.
   function addTense(S, ids) {
     let k = 0;
+    const va = S.verbAt || (S.verbAt = {}), fresh = [];
+    ids.forEach(function (id) { const v = verbOf(id); if (typeof va[v] !== 'number') { va[v] = S.n; fresh.push(v); } });   // its place in the learning group's order
     ids.forEach(function (id) {
       const kk = key(id, 'tense');
       if (S.items[kk]) return;
       S.items[kk] = { id: id, dir: 'tense', step: 1, due: S.n + 1 + S.p.tenseSpread * k++, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
     });
+    fresh.forEach(function (v) { makeRoom(S, '@' + v); });   // a verb opened comes into the learning group as a new word does
   }
   function tenseStep(S, id) { const it = S.items[key(id, 'tense')]; return it ? it.step : 0; }
   // A card put aside for a while (a tense warm-up skipped): it rests parkCards cards
   function rest(S, id) { S.park[id] = S.n + S.p.parkCards; }
+
+  // ---------------------------------------------------------------- a word looked up (tapped for its meaning)
+  // In play: its meaning side steps down one (never below 1) and comes again soon. Not in play: it is wanted, the next new
+  // word (nextNewWord), after any looked up before it. Returns 'soon' | 'wanted' | ''.
+  function lookedUp(S, id) {
+    if (!id) return '';
+    if (S.words[id]) {
+      const it = S.items[key(id, 'd2e')] || S.items[key(id, 'e2d')];
+      if (!it) return '';
+      if (it.step > 1) it.step--;
+      it.due = Math.min(it.due, S.n + 1);
+      return 'soon';
+    }
+    S.wanted = S.wanted || [];
+    if (S.wanted.indexOf(id) < 0) S.wanted.push(id);
+    return 'wanted';
+  }
 
   // ---------------------------------------------------------------- days away
   // The player was away `days` days: a side whose step holds fewer days comes due now; away more than awayDown times
@@ -733,6 +956,7 @@
     rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
-    fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf
+    fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
+    today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds
   };
 });

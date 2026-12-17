@@ -8,6 +8,8 @@
   'use strict';
   const HE = root.KW_UI_HE = root.KW_UI_HE || {};
   Object.assign(HE, {
+    // stories (story.js, the [story] part of app.js)
+    'a name': 'שם (של מישהו)', 'Story': 'סיפור', 'Story · {a}/{b}': 'סיפור · {a}/{b}', 'A short story with your words. Tap any word to see what it means here.': 'סיפור קצר עם המילים שלכם. הקישו על מילה כדי לראות מה היא אומרת כאן.', 'Meaning': 'פירוש', 'Hide meaning': 'להסתיר את הפירוש', 'Tap a word for its meaning · Space plays it again': 'הקישו על מילה לפירוש שלה · רווח משמיע שוב', 'Story · question': 'סיפור · שאלה', 'Story · missing word': 'סיפור · מילה חסרה', 'Story · meaning': 'סיפור · פירוש', 'Type the missing word of the answer': 'הקלידו את המילה החסרה בתשובה', 'Pick the answer': 'בחרו את התשובה', 'Type the missing word': 'הקלידו את המילה החסרה', 'What does {w} mean here? Type it': 'מה {w} אומרת כאן? הקלידו', 'What does {w} mean here?': 'מה {w} אומרת כאן?', 'Close enough': 'כמעט', 'Here it is': 'הנה זה', 'Not quite': 'לא בדיוק', 'Story · done': 'סיפור · סיום', '↑ a step up': '↑ שלב למעלה', 'no change': 'בלי שינוי', '↓ comes again soon': '↓ יחזור בקרוב', '+ to your cards': '+ לכרטיסים שלכם', 'Story read · {a} of {b} right': 'קראתם סיפור · {a} מתוך {b} נכון',
     // languages
     'German': 'גרמנית', 'English': 'אנגלית', 'Hebrew': 'עברית', 'Spanish': 'ספרדית', 'Greek': 'יוונית', 'Russian': 'רוסית', 'Polish': 'פולנית',
     // the page (index.html)
@@ -32,7 +34,7 @@
     'mastered': 'שולטים', 'not yet': 'עוד לא', 'weak': 'חלש',
     // stats over the card
     ' · on this PC, starts at once': ' · במכשיר הזה, מיידי', ' · online, short delay': ' · ברשת, השהיה קצרה',
-    'close friend': 'חבר קרוב', 'close friends': 'חברים קרובים', 'friend': 'חבר', 'friends': 'חברים', 'lost touch': 'התרחקו',
+    'close friend': 'חבר קרוב', 'close friends': 'חברים קרובים', 'friend': 'חבר', 'friends': 'חברים', 'met': 'הכרתי', 'Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up': 'כל מילה שהכרת: המילים במשחק, אלה מהלגונה העצלה ואלה שחיפשת', 'lost touch': 'התרחקו',
     'Words you know in both directions. Open the list': 'מילים שאתם יודעים בשני הכיוונים. לפתיחת הרשימה',
     'Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary': 'מילים שאתם יודעים את הפירוש שלהן ב־{p} ומעלה, כולל חברים קרובים ומילים שהתרחקו: גודל אוצר המילים שלכם',
     'Close friends once, faded with time since.': 'היו חברים קרובים, ודהו עם הזמן.',
@@ -86,6 +88,7 @@
     'Typed as it sounds, in Latin letters. In Hebrew letters: ': 'הוקלד לפי הצליל, באותיות לטיניות. באותיות עבריות: ',
     '“{a}” is a different word: {b}.': '„{a}” היא מילה אחרת: {b}.', 'The article is {a}.': 'התווית היא {a}.', 'The article is missing: {a}.': 'חסרה התווית: {a}.',
     'Check the capital letters: nouns start with a capital, other words do not.': 'שימו לב לאותיות גדולות: שם עצם מתחיל באות גדולה, מילים אחרות לא.',
+    'Written the same:': 'נכתב אותו דבר:',
     'Only the letters of this word are lit now': 'עכשיו דולקות רק האותיות של המילה', 'Guiding you letter by letter': 'אני מוביל אתכם אות אחרי אות',
     'Type it once more in GERMAN · or Enter to go on': 'הקלידו שוב ב{L} · או Enter להמשך', 'Type it once more in GERMAN': 'הקלידו שוב ב{L}',
     'Now type it in GERMAN · or Enter to go on': 'עכשיו הקלידו ב{L} · או Enter להמשך',
@@ -229,8 +232,14 @@
     // Key Lineup (games/lineup.js; the suspect card's other texts are below)
     'Key Lineup': 'מסדר המפתח', 'Case {a} of {b}': 'תיק {a} מתוך {b}',
     'Five cases in a row: listen to the witness and catch who took the key.': 'חמישה תיקים ברצף: הקשיבו לעדה ותפסו מי לקח את המפתח.',
+    // Market Pier (games/shop.js)
+    'Market Pier': 'רציף השוק', 'Customers ask for your words: tap each thing as many times as they want, then hand it over.': 'לקוחות מבקשים את המילים שלכם: הקישו על כל דבר כמה פעמים שהם רוצים, ותנו להם.',
+    'Give': 'לתת', 'Listen!': 'הקשיבו!', 'tap to read': 'הקישו כדי לקרוא', 'Tap the pictures to put them here': 'הקישו על התמונות כדי לשים אותן כאן',
+    'Clear the counter': 'לפנות את הדלפק', 'Hear it again': 'לשמוע שוב', 'Take one back': 'להחזיר אחד', 'Combo ×{n}!': 'קומבו ×{n}!', 'Closing time!': 'סוגרים!',
+    'Learn a few more words with pictures first, then come back to the market!': 'למדו עוד כמה מילים עם תמונות, ואז חזרו לשוק!',
     // the bonus card and the lagoon's round of the lazy list
-    'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '1 minute of quick swipes · new words': 'דקה של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
+    'or drag': 'או לגרור', 'Space': 'רווח', 'Bonus round!': 'סבב בונוס!', 'A quick breather': 'רגע לנשום', '30 seconds of quick swipes · new words': '30 שניות של החלקות מהירות · מילים חדשות', 'Go!': 'קדימה!',
+    'New words': 'מילים חדשות', '{n} new words today!': '{n} מילים חדשות היום!', 'How do you feel?': 'איך את/ה מרגיש/ה?', 'Strengthen my words': 'לחזק את המילים שלי', 'Explore new words': 'לגלות מילים חדשות',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': 'דקה בלגונה בהתחלה?', 'Lazy Lagoon · quick swipes · new words': 'הלגונה העצלה · החלקות מהירות · מילים חדשות', 'Yes': 'כן', 'Not now': 'לא עכשיו',
     'New friends: {n}': 'חברים חדשים: {n}', 'Look closely!': 'הסתכלו טוב!', 'Rising: {n}': 'בדרך למעלה: {n}', 'Word check': 'בדיקת מילה', 'Four pictures!': 'ארבע תמונות!', 'Type the {t} form for {p}': 'הקלידו את צורת ה{t} עבור {p}', ' · from memory': ' · מהזיכרון', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} צורות · כל אחת נכון פעם אחת, ו{t} של {v} הושלם.', 'Last swipe!': 'החלקה אחרונה!', 'In your words now!': 'עכשיו במילים שלכם!',

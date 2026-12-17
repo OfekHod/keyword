@@ -5,7 +5,7 @@
 <script>
 // A copy kept by the browser is replaced as soon as a newer version is out:
 // the version is asked for afresh, and the page reopens under a new address.
-window.KW_V = '20261216222343';
+window.KW_V = '20261217194159';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -370,6 +370,7 @@ window.KW_V = '20261216222343';
   .vs-bin.got { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: var(--good); }
   .vs-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
   .gkb button.kb-fade { opacity: .11; }
+  .gkb button.kb-no { background: #e03131 !important; color: #fff !important; opacity: 1; transition: none; }
   .en-choice { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
   .en-choice .en-opt { width: 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 12px 14px; font-weight: 500; }
   .en-choice .en-opt:disabled { opacity: .45; }
@@ -441,7 +442,7 @@ window.KW_V = '20261216222343';
   body.phone .vs-tile.ok { font-size: 13px; padding: 0 6px; }
   .vs-tile.twin { opacity: .8; }
   /* keys on a board (a computer): the ringed tile, and the hint said once */
-  .vs-tile.kf { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .vs-tile.kf, .pic-chip.kf { outline: 3px solid var(--accent); outline-offset: 2px; }
   .verb-sort { position: relative; }
   .kf-hint { position: absolute; right: 0; bottom: -22px; font-size: 12.5px; font-weight: 600; letter-spacing: .03em; color: var(--muted); pointer-events: none; transition: opacity .4s; }
   .kf-hint.gone { opacity: 0; }
@@ -501,28 +502,31 @@ window.KW_V = '20261216222343';
     body.phone .card.is-qa .sub.qa-sub { font-size: 12px; line-height: 1.2; margin-top: 0; gap: 1px; } body.phone .ss-line.qa-typed { padding: 0 2px 4px; margin-bottom: 4px; } body.phone .qa-gap { min-height: 1.15em; } }
   /* a letter tiles card (the first English → German card of a word from the lagoon): the word's cells, its letters as tiles */
   .word-icon.lt-pic { object-fit: cover; border-radius: 14px; }
-  .lt-word { --lt: 36px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; padding: 6px 0 4px; min-height: calc(var(--lt) * 1.2); }
+  /* the answer line is plain text: the parts put in join into words, a space is a clear word gap, a caret where the next part goes */
+  .lt-word { --lt: 36px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: calc(var(--lt) * .45); row-gap: 2px; padding: 6px 0 4px;
+    min-height: calc(var(--lt) * 1.25); font-size: calc(var(--lt) * .8); font-weight: 650; line-height: 1.25; }
   .lt-word.no { animation: kwBinNo .42s ease; }
-  .lt-art { font-size: calc(var(--lt) * .62); font-weight: 650; margin: 0 calc(var(--lt) * .15); align-self: center; }
-  .lt-grp { display: inline-flex; flex-wrap: nowrap; justify-content: center; gap: max(2px, calc(var(--lt) * .1)); }   /* a word never breaks: the line wraps only at a space */
-  .lt-cell { box-sizing: border-box; width: var(--lt); height: calc(var(--lt) * 1.2); display: inline-flex; align-items: center; justify-content: center;
-    font-size: calc(var(--lt) * .62); font-weight: 650; line-height: 1; border-radius: 8px; flex: none; }
-  .lt-cell.lt-part { width: calc(var(--lt) * (.42 * var(--n, 1) + .5)); white-space: nowrap; }   /* a word part's cell: as wide as its letters */
-  .lt-slot { border: 0; border-bottom: 2.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 4px; background: color-mix(in srgb, var(--accent) 5%, transparent); transition: background .25s, border-color .25s; }
-  .lt-fix { color: var(--ink); opacity: .85; }
-  .lt-fix.g-der, .lt-fix.g-die, .lt-fix.g-das { opacity: 1; }
-  .lt-slot.lt-got { background: none; border-bottom-color: transparent; }
-  .lt-fix.lt-pre { border: 1.5px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, var(--card)); }   /* a long word's first letters, written already */
+  .lt-art { margin-inline-end: calc(var(--lt) * .45); }
+  .lt-grp { display: inline-block; white-space: nowrap; }   /* a word never breaks: the line wraps only at a space */
+  .lt-cell { display: inline; transition: color .45s ease, text-shadow .45s ease; }
+  .lt-wait { visibility: hidden; }   /* the parts still to come: laid out, unseen */
+  .lt-fix.lt-pre { opacity: .72; }   /* a long word's first parts, written already */
+  .lt-cell.lt-new { color: var(--accent); text-shadow: 0 0 .32em color-mix(in srgb, var(--accent) 55%, transparent); transition: none; }   /* the newest part glows a moment */
+  .lt-typed { opacity: .45; }   /* letters typed of the next part */
+  .lt-caret { display: inline-block; width: 2px; height: .95em; margin-inline-end: -2px; vertical-align: -.14em; border-radius: 1px; background: var(--accent); animation: ltCaret 1.1s steps(1) infinite; }
+  @keyframes ltCaret { 50% { opacity: 0; } }
+  .lt-fly { position: fixed; margin: 0; padding: 0; z-index: 70; pointer-events: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .lt-tiles .vs-tile.lt-nope { animation: ltNope .3s ease; }   /* a wrong tile: a quick red shake, never put in */
+  @keyframes ltNope { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad); }
+    45% { transform: translateX(4px); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad); } 70% { transform: translateX(-2px); border-color: var(--bad); } }
+  @keyframes ltNopeStill { 0%, 70% { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad); } }
+  @media (prefers-reduced-motion: reduce) { .lt-caret { animation: none; } .lt-tiles .vs-tile.lt-nope { animation: ltNopeStill .3s ease; } .lt-cell { transition: none; } }
   .lt-tiles { justify-content: center; gap: 8px; margin-top: 6px; }
   .lt-tiles .vs-tile, body.phone .lt-tiles .vs-tile { width: 46px; height: 50px; padding: 0; font-size: 23px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .lt-tiles .vs-slot { width: 46px; height: 50px; }
   .lt-tiles .vs-tile.lt-part, body.phone .lt-tiles .vs-tile.lt-part { width: auto; min-width: 46px; padding: 0 12px; white-space: nowrap; }   /* a word part tile */
-  .lt-cell .vs-tile.lt-in, body.phone .lt-cell .vs-tile.lt-in { width: 100%; height: 100%; padding: 0; font-size: inherit; font-weight: inherit; color: inherit; border-radius: 6px;
-    background: color-mix(in srgb, var(--good) 10%, var(--card)); border: 1.5px solid color-mix(in srgb, var(--good) 55%, var(--line)); box-shadow: none; cursor: default; }
-  .lt-word.ok .lt-cell { color: var(--good); }
-  .lt-word.ok .lt-art { color: var(--good); }
-  .lt-word.ok .vs-tile.lt-in { border-color: var(--good); }
-  .lt-word.bad .vs-tile.lt-in { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--card)); }
+  .lt-word.ok .lt-cell, .lt-word.ok .lt-art { color: var(--good); text-shadow: none; }
+  .lt-word.bad .lt-cell.lt-skip { color: var(--bad); }
   .sub.lt-said.ok { color: var(--good); font-weight: 650; }
   body.phone .lt-tiles { gap: 7px; }
   body.phone .lt-tiles .vs-tile, body.phone .lt-tiles .vs-slot { width: 42px; height: 46px; font-size: 21px; }
@@ -698,6 +702,7 @@ window.KW_V = '20261216222343';
   @keyframes kwPlusOne { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
   @media (prefers-reduced-motion: reduce) { .stats .s-friends.grew b, .stats .s-friends .plus1 { animation: none; } }
   .stats .s-close { --c: var(--gold); }
+  .stats .s-met { --c: var(--ink); order: 8; }   /* every word met: right before the friends */
   .stats .s-rest { --c: var(--note); }
   .stats .s-rusty { --c: var(--warn); }
   .stats .s-share { --c: var(--ink); margin-left: 10px; }
@@ -790,7 +795,7 @@ window.KW_V = '20261216222343';
   body.phone .brand[data-mode]::after { display: none; }
   body.phone .stats { flex: 1; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; font-size: 12px; }
   body.phone .stats .stat { display: none; flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; padding: 7px 9px 8px; border-bottom-width: 2px; border-radius: 8px; margin: 0; }
-  body.phone .stats .s-friends, body.phone .stats .s-close { display: flex; }
+  body.phone .stats .s-friends, body.phone .stats .s-met { display: flex; }   /* a phone: two counts, the words met and the friends */
   body.phone .stats .stat b { font-size: 15px; }
   body.phone .stats .stat span { font-size: 10px; }
   body.phone .stats .s-friends { min-width: 104px; justify-content: center; }
@@ -915,6 +920,11 @@ window.KW_V = '20261216222343';
   .gkb button[disabled] { opacity: .35; }
   .gkb button.kb-after { background: color-mix(in srgb, var(--accent) 22%, var(--card)) !important; }
   .gkb button.kb-next, .gkb button.art.kb-next { background: var(--accent) !important; color: #fff !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  /* a tiles card left alone: the right next tile breathes once in purple (the colour of the key hint) */
+  .vs-tile.tile-help { animation: kwTileHelp 1.1s ease-in-out; position: relative; z-index: 3; }
+  @keyframes kwTileHelp { 0%, 100% { box-shadow: inset 0 0 0 40px transparent, 0 0 0 0 transparent; transform: scale(1); }
+    45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--new) 26%, transparent), 0 0 0 5px color-mix(in srgb, var(--new) 34%, transparent); transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .vs-tile.tile-help { animation-name: kwTileHelpStill; } @keyframes kwTileHelpStill { 45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--new) 26%, transparent); } } }
   .gkb button.key-help { animation: kwKeyHelp .48s ease-in-out; position: relative; z-index: 3; }
   @keyframes kwKeyHelp { 0%, 100% { box-shadow: inset 0 0 0 40px transparent, 0 0 0 0 transparent; }
     45% { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--new) 24%, transparent), 0 0 0 4px color-mix(in srgb, var(--new) 32%, transparent); } }
@@ -974,7 +984,8 @@ window.KW_V = '20261216222343';
   @media (max-height: 600px) { body.phone .pic-card { gap: 7px; margin-top: 4px; } body.phone .pic-chips { gap: 6px; } body.phone .pic-w { font-size: 16px; } body.phone .pic-chip { padding: 4px 9px 2px; } }
   .gkb button.was-wrong { opacity: .14; box-shadow: none; background: color-mix(in srgb, var(--ink) 10%, var(--card)); }
 </style>
-<link rel="stylesheet" href="suspect.css?v=20261216205205">
+<link rel="stylesheet" href="suspect.css?v=20261217194159">
+<link rel="stylesheet" href="story.css?v=20261217194159">
 </head>
 <body>
 <aside class="debug" id="debug" hidden></aside>
@@ -1145,6 +1156,8 @@ window.KW_V = '20261216222343';
 <script src="he-qa.js?v=20261216222343"></script>
 <script src="en-qa.js?v=20261216222343"></script>
 <script src="suspect.js?v=20261216222343"></script>
+<script src="story.js?v=20261216222343"></script>
+<script src="stories.js?v=20261216222343"></script>
 <script src="grammar.js?v=20261216222343"></script>
 <script src="groups.js?v=20261216222343"></script>
 <script src="verbs.js?v=20261216222343"></script>
@@ -1191,9 +1204,10 @@ window.KW_V = '20261216222343';
 <script src="rounds.js?v=20261216222343"></script>
 <script src="map.js?v=20261216222343"></script>
 <!-- the arcade's mini-games (Arcade Isles on the map); a game file not there yet is simply missing: its islet says "Coming soon" -->
-<script src="games/memory.js?v=20261216222343"></script>
-<script src="games/crush.js?v=20261216222343"></script>
-<script src="games/lazy.js?v=20261216222343"></script>
-<script src="games/lineup.js?v=20261216222343"></script>
+<script src="games/memory.js?v=20261217194159"></script>
+<script src="games/crush.js?v=20261217194159"></script>
+<script src="games/lazy.js?v=20261217194159"></script>
+<script src="games/lineup.js?v=20261217194159"></script>
+<script src="games/shop.js?v=20261217194159"></script>
 </body>
 </html>

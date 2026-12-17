@@ -12,6 +12,8 @@
   const FORCE = typeof location !== 'undefined' && (/[?&]ui=(de|he)(&|$)/.exec(location.search) || [])[1] || '';
   // ---- the texts, by where they are seen. Du-form, short enough for a phone 320 px wide.
   Object.assign(DE, {
+    // stories (story.js, the [story] part of app.js)
+    'a name': 'ein Name', 'Story': 'Geschichte', 'Story · {a}/{b}': 'Geschichte · {a}/{b}', 'A short story with your words. Tap any word to see what it means here.': 'Eine kurze Geschichte mit deinen Wörtern. Tipp ein Wort an, dann siehst du, was es hier heißt.', 'Meaning': 'Bedeutung', 'Hide meaning': 'Bedeutung ausblenden', 'Tap a word for its meaning · Space plays it again': 'Tipp ein Wort für seine Bedeutung an · Leertaste spielt es nochmal', 'Story · question': 'Geschichte · Frage', 'Story · missing word': 'Geschichte · fehlendes Wort', 'Story · meaning': 'Geschichte · Bedeutung', 'Type the missing word of the answer': 'Schreib das fehlende Wort der Antwort', 'Pick the answer': 'Wähl die Antwort', 'Type the missing word': 'Schreib das fehlende Wort', 'What does {w} mean here? Type it': 'Was heißt {w} hier? Schreib es', 'What does {w} mean here?': 'Was heißt {w} hier?', 'Close enough': 'Fast richtig', 'Here it is': 'Hier ist es', 'Not quite': 'Nicht ganz', 'Story · done': 'Geschichte · fertig', '↑ a step up': '↑ eine Stufe höher', 'no change': 'unverändert', '↓ comes again soon': '↓ kommt bald wieder', '+ to your cards': '+ zu deinen Karten', 'Story read · {a} of {b} right': 'Geschichte gelesen · {a} von {b} richtig',
     // languages
     'German': 'Deutsch', 'English': 'Englisch', 'Hebrew': 'Hebräisch', 'Spanish': 'Spanisch', 'Greek': 'Griechisch', 'Russian': 'Russisch', 'Polish': 'Polnisch',
     // the page (index.html)
@@ -36,7 +38,7 @@
     'mastered': 'gemeistert', 'not yet': 'noch nicht', 'weak': 'schwach',
     // stats over the card
     ' · on this PC, starts at once': ' · auf diesem Gerät, sofort', ' · online, short delay': ' · online, kurze Pause',
-    'close friend': 'enger Freund', 'close friends': 'enge Freunde', 'friend': 'Freund', 'friends': 'Freunde', 'lost touch': 'aus den Augen',
+    'close friend': 'enger Freund', 'close friends': 'enge Freunde', 'friend': 'Freund', 'friends': 'Freunde', 'met': 'kennengelernt', 'Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up': 'Jedes Wort, das du kennengelernt hast: die Wörter im Spiel, die aus der Faulen Lagune und die nachgeschlagenen', 'lost touch': 'aus den Augen',
     'Words you know in both directions. Open the list': 'Wörter, die du in beide Richtungen kannst. Liste öffnen',
     'Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary': 'Wörter, deren Bedeutung du zu {p} oder mehr kennst, enge Freunde und verblasste mitgezählt: dein Wortschatz',
     'Close friends once, faded with time since.': 'Waren enge Freunde, sind mit der Zeit verblasst.',
@@ -90,6 +92,7 @@
     'Typed as it sounds, in Latin letters. In Hebrew letters: ': 'In lateinischen Buchstaben getippt, wie es klingt. In hebräischen Buchstaben: ',
     '“{a}” is a different word: {b}.': '„{a}“ ist ein anderes Wort: {b}.', 'The article is {a}.': 'Der Artikel ist {a}.', 'The article is missing: {a}.': 'Der Artikel fehlt: {a}.',
     'Check the capital letters: nouns start with a capital, other words do not.': 'Achte auf große Buchstaben: Nomen schreibt man groß, andere Wörter nicht.',
+    'Written the same:': 'Gleich geschrieben:',
     'Only the letters of this word are lit now': 'Jetzt leuchten nur die Buchstaben dieses Wortes', 'Guiding you letter by letter': 'Ich führe dich Buchstabe für Buchstabe',
     'Type it once more in GERMAN · or Enter to go on': 'Tipp es nochmal auf {LU} · oder Enter für weiter', 'Type it once more in GERMAN': 'Tipp es nochmal auf {LU}',
     'Now type it in GERMAN · or Enter to go on': 'Jetzt auf {LU} tippen · oder Enter für weiter',
@@ -233,8 +236,14 @@
     // Key Lineup (games/lineup.js; the suspect card's other texts are below)
     'Key Lineup': 'Schlüsseljagd', 'Case {a} of {b}': 'Fall {a} von {b}',
     'Five cases in a row: listen to the witness and catch who took the key.': 'Fünf Fälle hintereinander: Hör der Zeugin zu und schnapp dir, wer den Schlüssel genommen hat.',
+    // Market Pier (games/shop.js)
+    'Market Pier': 'Marktsteg', 'Customers ask for your words: tap each thing as many times as they want, then hand it over.': 'Kunden fragen nach deinen Wörtern: Tipp jedes Ding so oft an, wie sie es wollen, und gib es ihnen.',
+    'Give': 'Geben', 'Listen!': 'Hör zu!', 'tap to read': 'tippen zum Lesen', 'Tap the pictures to put them here': 'Tipp die Bilder an, um sie hierher zu legen',
+    'Clear the counter': 'Theke leeren', 'Hear it again': 'Nochmal hören', 'Take one back': 'Eins zurücknehmen', 'Combo ×{n}!': 'Combo ×{n}!', 'Closing time!': 'Feierabend!',
+    'Learn a few more words with pictures first, then come back to the market!': 'Lerne erst noch ein paar Wörter mit Bildern, dann komm zurück zum Markt!',
     // the bonus card and the lagoon's round of the lazy list
-    'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '1 minute of quick swipes · new words': '1 Minute schnell wischen · neue Wörter', 'Go!': 'Los!',
+    'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '30 seconds of quick swipes · new words': '30 Sekunden schnell wischen · neue Wörter', 'Go!': 'Los!',
+    'New words': 'Neue Wörter', '{n} new words today!': '{n} neue Wörter heute!', 'How do you feel?': 'Wie fühlst du dich?', 'Strengthen my words': 'Meine Wörter festigen', 'Explore new words': 'Neue Wörter entdecken',
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': '1 Minute Lagune zum Start?', 'Lazy Lagoon · quick swipes · new words': 'Faule Lagune · schnell wischen · neue Wörter', 'Yes': 'Ja', 'Not now': 'Jetzt nicht',
     'New friends: {n}': 'Neue Freunde: {n}', 'Look closely!': 'Genau hinsehen!', 'Rising: {n}': 'Im Kommen: {n}', 'Word check': 'Wortcheck', 'Four pictures!': 'Vier Bilder!', 'Type the {t} form for {p}': 'Schreib die Form ({t}) für {p}', ' · from memory': ' · aus dem Kopf', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} Formen · jede einmal richtig, dann ist {t} von {v} fertig.', 'Last swipe!': 'Letzter Wisch!', 'In your words now!': 'Jetzt in deinen Wörtern!', 'or drag': 'oder ziehen', 'Space': 'Leertaste',
