@@ -319,16 +319,38 @@ window.KW_V = '20261217235110';
   /* the wide button breathes inside the card: a small swell and a soft ring that stay within its edges */
   .big-go.kb-breathe { animation: kwGoBreathe 1.6s ease-in-out infinite; position: relative; z-index: 3; }
   @keyframes kwGoBreathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 91, 219, .35); } 50% { transform: scale(1.02); box-shadow: 0 0 0 5px rgba(59, 91, 219, .12); } }
-  body.phone .big-go.idk.asleep { opacity: .3; pointer-events: none; transition: none; }
-  body.phone .big-go.idk { transition: opacity .6s ease; }
   body.phone .big-go.empty { opacity: .3; pointer-events: none; }
   body.phone #gkGo { transition: opacity .25s ease; }
-  body.phone .big-go.idk.wake { animation: kwHintWake 2.4s ease-in-out 1; }
-  @keyframes kwHintWake { 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
-    35% { transform: scale(1.035); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent); }
-    70% { transform: scale(.995); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 6%, transparent); }
-    100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
-  .big-go.idk.hint-glow { animation: kwGoBreathe 1.6s ease-in-out infinite; border-color: color-mix(in srgb, var(--gold) 70%, var(--line)); color: color-mix(in srgb, var(--gold) 80%, var(--ink)); }
+  /* The hint (phone): only a dim bulb at first. 4 s with no key it slowly lights up (a warm glow), then "Need a hint?"
+     glides out of it to the side and the bulb breathes. Slow on purpose: it draws the eye. The row keeps its height. */
+  .hint-bar { display: none; }
+  body.phone .go-row .hint-bar { display: flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 50px; margin: 0 auto; min-width: 0; }
+  body.phone .go-row .hint-bar[hidden] { display: none; }
+  .bulb-hint { display: flex; align-items: center; height: 46px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 15px; color: color-mix(in srgb, var(--gold) 80%, var(--muted)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  .bulb-hint.gone { visibility: hidden; pointer-events: none; }
+  .bulb-hint .b { display: inline-block; font-size: 21px; line-height: 1; opacity: .32; filter: grayscale(.7); }
+  .bulb-hint .t { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 0; opacity: 0; transform: translateX(var(--from, -14px)); margin-inline-start: 0; }
+  html[dir="rtl"] .bulb-hint { --from: 14px; }   /* right to left: the text glides out to the left */
+  .bulb-hint .t span { border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); padding-bottom: 1px; }
+  .bulb-hint.lit .b { animation: kwBulbLight 1.8s ease-in-out forwards, kwBulbBreathe 2.6s ease-in-out 1.8s infinite; }
+  .bulb-hint.lit .t { animation: kwBulbOut 1.4s cubic-bezier(.2,.8,.2,1) 1.2s forwards; }
+  .bulb-hint.on .b { opacity: 1; filter: grayscale(0) drop-shadow(0 0 5px rgba(255, 211, 77, .7)); animation: kwBulbBreathe 2.6s ease-in-out infinite; }
+  .bulb-hint.on .t { max-width: 190px; opacity: 1; transform: none; margin-inline-start: 9px; }
+  .bulb-hint.used { opacity: .45; pointer-events: none; }
+  .bulb-hint.used .b { animation: none; opacity: .5; filter: grayscale(.7); }
+  .bulb-hint.used .t { animation: none; max-width: 0; opacity: 0; margin-inline-start: 0; }
+  .bulb-hint.down .b { transform: scale(.9); }
+  @keyframes kwBulbLight { 0% { opacity: .32; filter: grayscale(.7) drop-shadow(0 0 0 rgba(255, 211, 77, 0)); } 65% { opacity: 1; filter: grayscale(0) drop-shadow(0 0 12px rgba(255, 211, 77, 1)); } 100% { opacity: 1; filter: grayscale(0) drop-shadow(0 0 5px rgba(255, 211, 77, .7)); } }
+  @keyframes kwBulbOut { to { max-width: 190px; opacity: 1; transform: none; margin-inline-start: 9px; } }
+  @keyframes kwBulbBreathe { 0%, 100% { opacity: 1; filter: grayscale(0) drop-shadow(0 0 5px rgba(255, 211, 77, .7)); transform: scale(1); } 50% { opacity: 1; filter: grayscale(0) drop-shadow(0 0 10px rgba(255, 211, 77, .95)); transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) {
+    .bulb-hint.lit .b, .bulb-hint.on .b { animation: none; opacity: 1; filter: grayscale(0) drop-shadow(0 0 5px rgba(255, 211, 77, .7)); }
+    .bulb-hint.lit .t { animation: none; max-width: 190px; opacity: 1; transform: none; margin-inline-start: 9px; }
+  }
+  /* I don't know (a new word's guess only): a quiet outline pill beside the bulb */
+  .idk-pill { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: none; font: inherit; font-size: 14px; color: var(--muted); white-space: nowrap; flex: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  .idk-pill[hidden] { display: none; }
+  .idk-pill.down { background: color-mix(in srgb, var(--line) 40%, transparent); }
   /* Continue: wide, right under the box (phone) */
   .big-go { display: none; }
   body.phone .big-go { display: block; order: 9; width: 100%; margin: 3px 0 0; height: 50px; flex: none; font: inherit; font-size: 19px; font-weight: 700; color: #fff; background: var(--accent); border: 0; border-radius: 12px;
@@ -342,8 +364,6 @@ window.KW_V = '20261217235110';
   body.phone .go-row .big-go[hidden] { display: none; }
   /* no text box on the card (an answer, a group, a sort): the buttons still sit at the bottom, where Guess was */
   body.phone .card:has(> .answer-area[hidden]) > .go-row { margin-top: auto; padding-top: 10px; }
-  body.phone .big-go.idk { background: none; color: var(--accent); border: 2px solid color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow: none; }
-  body.phone .big-go.idk.down { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .gkb .fn.hint { flex: 1.7 1 0; font-size: 24px; }
   body.phone .gkb, body.phone .gkb button, body.phone header { touch-action: none; }   /* two thumbs at once are not a pinch */
   body.phone #voiceBtn { display: none !important; }   /* voice mode is switched in the menu */
@@ -487,6 +507,16 @@ window.KW_V = '20261217235110';
   .vs-tiles.match .vs-tile { font-size: 20px; padding: 10px 16px; }
   .vs-bins.match, body.phone .vs-bins.match { grid-template-columns: 1fr 1fr; gap: 10px; }
   .vs-bins.match .vs-bin, body.phone .vs-bins.match .vs-bin { height: 92px; padding: 8px 10px; }
+  /* a matched box: its picture fades in on its right side, fading out towards the words (sortPlace) */
+  .vs-bins.match .vs-bin { position: relative; }
+  .vs-bins.match .vs-bin > .vs-name, .vs-bins.match .vs-bin > .vs-in { position: relative; z-index: 1; }
+  .vs-bin .vs-pic { position: absolute; top: 4px; bottom: 4px; right: 4px; left: 50%; z-index: 0; pointer-events: none; border-radius: 0 10px 10px 0;
+    background: right center / contain no-repeat; opacity: 0; transform: scale(1.12); transition: opacity 1.1s ease, transform 1.6s cubic-bezier(.2, .8, .2, 1);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+  .vs-bin .vs-pic.drawn { top: 0; bottom: 0; right: 0; background-size: cover; }
+  .vs-bin.pic-on .vs-pic { opacity: .55; transform: none; }
+  .vs-bin.pic-on .vs-pic.drawn { opacity: .5; }
+  @media (prefers-reduced-motion: reduce) { .vs-bin .vs-pic { transition: none; transform: none; } }
   .vs-bins.match.three, body.phone .vs-bins.match.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }   /* short meanings, three to a row, when two do not fit */
   .vs-bins.match.tight, body.phone .vs-bins.match.tight { gap: 5px; }   /* the last steps for a big group on a small phone */
   .vs-bins.match .vs-name { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ink); opacity: .75; }
@@ -1242,6 +1272,15 @@ window.KW_V = '20261217235110';
   .fp-card { position: absolute; inset: 0; border-radius: 28px; background: var(--card); border: 2px solid var(--new); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; box-sizing: border-box; cursor: pointer;
     animation: fpPop 1.2s 1s cubic-bezier(.22,1,.36,1) both, fpGlow 2.4s ease-in-out 2.2s infinite; }
   .fp-pic { width: 56%; height: 56%; object-fit: contain; }
+  /* a picture: the whole card, edge to edge; the word and its meaning under it */
+  .fp-card.has-pic { padding: 0; overflow: hidden; }
+  .fp-card.has-pic .fp-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fp-cap { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 14px; }
+  .fp-cap.kw-tap.kw-lit { background: none; border-color: transparent; box-shadow: none; }
+  .fp-cap { animation: fpCapIn .7s 1.5s ease-out both; }
+  @keyframes fpCapIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .fp-cap { animation: none; } }
+  .fp-cap.kw-lit .fp-word { color: var(--good); transition: color .2s; }
   .fp-word { font-size: clamp(26px, 8.5vw, 34px); font-weight: 700; letter-spacing: -.01em; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
   .fp-en { font-size: 16px; color: var(--new); text-align: center; }
   .fp-rays { position: absolute; inset: 0; pointer-events: none; }
@@ -1507,7 +1546,7 @@ window.KW_V = '20261217235110';
       </div>
       <div class="notes" id="notes"></div>
     </div>
-    <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button><button type="button" class="big-go idk" id="gkIdk" tabindex="-1" hidden>I don't know</button></div>
+    <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button><span class="hint-bar" id="hintBar" hidden><button type="button" class="bulb-hint" id="gkHint" tabindex="-1" aria-label="Need a hint?"><span class="b" aria-hidden="true">💡</span><span class="t"><span id="gkHintText">Need a hint?</span></span></button><button type="button" class="idk-pill" id="gkIdk" tabindex="-1" hidden>I don't know</button></span></div>
     <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode" data-ta="aria-label">🎤</button></div>
     <div class="group-panel" id="groupPanel" aria-hidden="true"><div class="group-in" id="groupIn"></div></div>
     <div class="hint-board" id="hintBoard" aria-hidden="true"><div><button type="button" class="hint-x" id="hintX" tabindex="-1" data-t>✕ Hide</button><div class="hint-in" id="hintIn"></div></div></div>

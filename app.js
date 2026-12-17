@@ -1675,6 +1675,7 @@
     kbTint(german ? FLC : ML);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
+    goSync();   // the box is ready: the bulb's wait starts now
   }
 
   // First look at a new word, in two steps on the same purple card. First a
@@ -2471,10 +2472,9 @@
     st.n++;
     st.line.classList.remove('got'); void st.line.offsetWidth; st.line.classList.add('got');
     setTimeout(function () { st.line.classList.remove('got'); }, 400);
-    if (st.n < st.gaps.length) {   // said in turn, as on an ordering card (ordSpeak); a phone has no tick over the word
-      if (!data.muted && !window.KW_QUIET && !sentTalking) { if (!COARSE) tick(); ordSpeak(g.w, false); } else tick();
-      return;
-    }
+    // said in turn, as on an ordering card (ordSpeak), the last word too; a phone has no tick over the word
+    if (!data.muted && !window.KW_QUIET) { if (!COARSE) tick(); ordSpeak(g.w, false); } else tick();
+    if (st.n < st.gaps.length) return;
     qaPickDone();
   }
   // Enter on a computer: the next gap is filled for you (a slip)
@@ -2501,8 +2501,10 @@
     if (note) ver.appendChild(el('span', 'ss-en', note));
     said.appendChild(ver);
     $('verbSort').appendChild(said);
-    chime();
-    sayText(p.a, 'de');
+    // a phone plays one sound at a time: the chime, then the answer, after the words being said (they are not cut off)
+    const busy = COARSE && ordPending();
+    if (!busy) chime();
+    ordThen(function () { if (busy) chime(); sayText(p.a, 'de'); });
     goLabel('next');
     goSync();
     renderStats();
@@ -2644,51 +2646,84 @@
   // each word from that recording (ordClip, below). Without one, or with the words in another order than the recording's, each
   // word is said by its own recording or the voice; placed faster than they are said, the ones waiting take their turn.
   // A word is said to its end: the next one waits for it (two voices never overlap, a word is never cut in half).
+  // Every word placed is queued (taps faster than the words: they wait their turn, none dropped); a sentence being said, or
+  // the card's recording saying its words, goes on to its end first. The sentence when the line is full waits for the queue
+  // (ordThen). A new card drops what is still waiting.
   let ordQ = [], ordBusy = false;
   function ordSpeak(text, en) {
     ordQ.push({ t: text, en: en, cur: current });
     if (ordBusy) return;
     ordBusy = true;
-    requestAnimationFrame(function () { setTimeout(ordRun, 0); });   // the tile moves first; the voice starts after that frame
+    afterPaint(ordRun);   // the tile moves first; the voice starts after that frame
   }
-  // fn once the words being said have ended (the recording too); the words still waiting give way to it. A new card drops it.
+  function ordPending() { return ordBusy || ordQ.length > 0 || ordClipBusy(); }   // words placed still being said, or waiting
+  // fn once the words placed have all been said (the recording too). A new card drops it.
   function ordThen(fn) {
-    ordQ = [];
     const cur = current, t0 = Date.now();
     afterPaint(function go() {   // never inside the tap: the card's frame first
       if (current !== cur) return;
-      if ((ordBusy || ordClipBusy()) && Date.now() - t0 < 8000) { setTimeout(go, 50); return; }
+      if (ordPending() && Date.now() - t0 < 15000) { setTimeout(go, 50); return; }   // (each word has its own safety net: this one only if all else fails)
       fn();
     });
   }
-  // fn once the next frame has been drawn (sound and voice never hold up a tile moving)
-  function afterPaint(fn) { requestAnimationFrame(function () { setTimeout(fn, 0); }); }
+  // fn once the next frame has been drawn (sound and voice never hold up a tile moving); a frame that does not come
+  // (a busy or hidden page) does not hold it up long either
+  function afterPaint(fn) {
+    let done = false;
+    const go = function () { if (!done) { done = true; fn(); } };
+    requestAnimationFrame(function () { setTimeout(go, 0); });
+    setTimeout(go, 120);
+  }
   function ordRun() {
     ordQ = ordQ.filter(function (x) { return x.cur === current; });
-    if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
+    if (!ordQ.length || data.muted) { ordQ = []; ordBusy = false; return; }
     ordBusy = true;
-    if (ordClipBusy()) { setTimeout(ordRun, 50); return; }   // the recording says its words first
-    const n = 1;   // one word at a time, each on its own (never run together)
-    const batch = ordQ.splice(0, n), en = batch[0].en, text = batch.map(function (x) { return x.t; }).join(' ');
-    // every word with a recording (fetched when the card opened): they play one after another, from memory
-    const urls = batch.map(function (x) { return ordPreUrl(x.t, en); });
-    const say = urls.every(Boolean) ? ordSeq(urls, batch, en) : batch.length === 1 ? (en ? speakAsync(text, 'en') : tokenSay(text)) : ordPhrase(text, en);
-    Promise.race([say, wait(batch.length === 1 ? 4000 : 2500 * batch.length)]).then(ordRun, ordRun);   // only a safety net: the word ends first
+    if (sentTalking || ordClipBusy()) { setTimeout(ordRun, 50); return; }   // a sentence, or the recording saying its words: to its end first
+    const x = ordQ.shift();   // one word at a time, each on its own (never run together)
+    const url = ordPreUrl(x.t, x.en), lang = x.en ? 'en' : 'de';
+    // a word with a recording (fetched when the card opened): from memory, on the one player; else the device's voice
+    const say = url ? ordVoiceDone().then(function () { return playUrl(url, x.t); }).then(function (ok) { return ok === false ? ordVoice(x.t, lang) : ok; }) : ordVoice(x.t, lang);
+    Promise.race([say, wait(url ? 4000 : 2600)]).then(ordRun, ordRun);   // only a safety net: the word ends first
   }
-  // Recordings played back to back on the one player (a phone plays it without a new touch); a word that will not play: the device's voice
-  function ordSeq(urls, batch, en) {
-    const cur = current;
-    let k = 0;
-    const next = function () {
-      if (k >= urls.length || current !== cur) return Promise.resolve(true);
-      const i = k++;
-      return playUrl(urls[i], batch[i].t).then(function (ok) {
-        if (ok === 'stop') return ok;   // something else took over
-        if (ok === false) return speakAsync(batch[i].t, en ? 'en' : 'de').then(next);
-        return next();
-      });
-    };
-    return next();
+  // A word said by the device's voice, queued after the one before: never cancel() between words (a phone often drops the
+  // word spoken right after a cancel), and nothing cancelled when nothing else is talking. Its end: onend, else 2.5 s.
+  let ordUtt = null;
+  const ordUtts = [];   // kept until they end (a phone forgets an utterance nobody holds, and its onend with it)
+  function ordVoice(text, lang) {
+    return new Promise(function (resolve) {
+      if (!synth || !window.SpeechSynthesisUtterance) { resolve(false); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      if (lang === 'de') {
+        const v = currentVoice();
+        if (!v) { resolve(false); return; }
+        u.voice = v; u.lang = v.lang; u.rate = 0.9;
+      } else u.lang = MLV;
+      sndLog('speech', text, '', lang);
+      let done = false;
+      const fin = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        const i = ordUtts.indexOf(u);
+        if (i >= 0) ordUtts.splice(i, 1);
+        if (ordUtt === u) ordUtt = null;
+        resolve(true);
+      };
+      const t = setTimeout(fin, 2500);
+      u.onend = u.onerror = fin;
+      ordUtts.push(u);
+      ordUtt = u;
+      if (playFin) playFin('stop');   // (nothing of the queue's is playing now: the word before has ended)
+      try { if (!player.paused) player.pause(); } catch (e) { /* nothing playing */ }
+      afterFx(function () { if (!done) synth.speak(u); });
+    });
+  }
+  // the queue's own voice ended (a recording next would cancel it: playUrl stops the voice)
+  function ordVoiceDone() {
+    const t0 = Date.now();
+    return new Promise(function (resolve) {
+      (function look() { if (ordUtt && synth && synth.speaking && Date.now() - t0 < 2500) setTimeout(look, 40); else resolve(); })();
+    });
   }
 
   // ---- the words' own recordings, fetched when an ordering card opens (into memory: a tap never waits on the network)
@@ -2744,12 +2779,6 @@
         pre.blobs.push(p.blob);
       }).catch(function () { if (ordPre === pre) delete pre.map[key]; });   // no such file: the voice says it
     });
-  }
-  // Words said together: the online voice says them in one go (fluent), else the device's voice
-  function ordPhrase(text, en) {
-    const lang = en ? 'en' : 'de';
-    if (navigator.onLine === false) return speakAsync(text, lang);
-    return playUrl(liveUrl(text, en ? ML : FLC), text).then(function (ok) { return ok === false ? speakAsync(text, lang) : ok; });
   }
 
   // ---- an ordering card's recording, said as its words are placed
@@ -2827,7 +2856,7 @@
   function ocSoon(o) {
     if (o.soon) return;
     o.soon = true;
-    requestAnimationFrame(function () { setTimeout(function () { o.soon = false; ocFlush(o); }, 0); });
+    afterPaint(function () { o.soon = false; ocFlush(o); });
   }
   // The whole sentence from the recording (a heard card, its 🔊, the card done); false: it has none
   function ordWhole(de) {
@@ -2841,6 +2870,7 @@
   function ordClipFluent(de) { return !!oc && oc.de === de && oc.cur === current && oc.whole; }   // the sentence was said in one go, start to end
   function ocFlush(o) {
     if (o !== oc || current !== o.cur || o.run || !o.ready || o.fail) return;
+    if (sentTalking) { if (!o.hold) o.hold = setTimeout(function () { o.hold = 0; ocFlush(o); }, 50); return; }   // a sentence being said: to its end first
     if (o.want) { o.want = false; ocStart(o, 0, true); return; }
     if (o.said <= o.stop) ocStart(o, o.said, false);
   }
@@ -2848,18 +2878,19 @@
     if (playFin) playFin('stop');
     if (synth && (synth.speaking || synth.pending)) synth.cancel();
     if (playing) playing.pause();
-    const last = o.w.length - 1, run = { from: from, whole: whole, t: o.w[from][0], timer: 0 };
+    const last = o.w.length - 1, run = { from: from, whole: whole, t: o.w[from][0], timer: 0, safe: 0, n0: o.n };
     if (whole) o.stop = last;
     let done = false;
     const fin = function (v) {   // v: 'end' (stopped at the last word placed), true (the recording ended), 'stop' (something else took over), false (it could not play)
       if (done) return;
       done = true;
       clearTimeout(run.timer);
+      clearTimeout(run.safe);
       if (playFin === fin) { playFin = null; player.onended = player.onerror = null; }
       if (o.run === run) o.run = null;
       if (v === false && o.src !== o.url) { o.src = o.url; ocStart(o, from, whole); return; }   // a phone that will not play the fetched copy: the file itself
       if (v === false) { o.said = from; ocGiveUp(o); return; }
-      if (whole) { o.said = o.n; o.stop = o.n - 1; } else o.said = from + 1;   // heard whole: the next word placed is said from its start
+      if (whole) { o.said = Math.max(o.said, run.n0); o.stop = o.n - 1; } else o.said = from + 1;   // heard whole: the words placed before it are said; one placed meanwhile is still to say
       if (!whole && v === 'end' && o.said <= o.stop) { run.gap = setTimeout(function () { ocFlush(o); }, 110); return; }   // the next word placed: on its own, after a short breath
       ocFlush(o);   // a word placed just as it stopped
     };
@@ -2885,6 +2916,9 @@
       player.kwAt = Date.now();
       const p = player.play();
       if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
+      // a safety net: a phone that never ends it (no time going on, no 'ended') does not hold up the words after it
+      const to = whole ? o.w[last][1] : o.w[from][1];
+      run.safe = setTimeout(function () { if (done) return; try { if (!player.paused) player.pause(); } catch (e) { /* ignore */ } fin(whole || from >= last ? true : 'end'); }, (to - run.t) * 1000 + 2000);
       watch();
     };
     // the answer sound first (a phone plays one sound at a time; the whole sentence after the chime everywhere)
@@ -2954,20 +2988,7 @@
     }
     return out;
   }
-  // A word of a sentence said at once: its recording when the game has one (not a noun: that one has its article), else the device's voice.
-  let formWord = null;
-  function tokenSay(text) {
-    if (data.muted || window.KW_QUIET) return Promise.resolve(false);
-    if (!formWord || formWord.src !== WORDS) {
-      formWord = { src: WORDS, map: {} };
-      WORDS.forEach(function (w) { const k = lo(w.de); if (!w.art && AUDIO[w.id] && !formWord.map[k]) formWord.map[k] = w; });
-    }
-    const w = formWord.map[lo(text)];
-    if (w) return playUrl(AUDIO_DIR + AUDIO[w.id] + '.mp3').then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
-    if (playFin) playFin('stop');
-    try { player.pause(); } catch (e) { /* nothing playing */ }
-    return speakAsync(text, 'de');
-  }
+  let formWord = null;   // the game's words by form (not nouns: those have their article), for a sentence's word said on its own (ordClipUrl)
   // A word of the game said, to its end (the promise ends with it).
   function wordSay(w) {
     if (data.muted || window.KW_QUIET) return Promise.resolve(false);
@@ -3128,7 +3149,10 @@
     o.line.appendChild(it.node);
     o.placed.push(it);
     // said at once: the sentence's recording goes on to this word's end (the last word: to the sentence's end), else the word alone
-    const voice = !data.muted && !window.KW_QUIET && !sentTalking, clip = voice && !en && ordClipPlace(o.placed);
+    const voice = !data.muted && !window.KW_QUIET, clip = voice && !en && ordClipPlace(o.placed);
+    // each right word is said in turn after the one before (they join up into the sentence), the last one too; a sentence
+    // still being said goes on first. A phone has no tick over the word (one sound at a time: the word is the feedback).
+    if (voice && !clip) ordSpeak(it.text, !!en);   // an English word: in English
     const line = o.line;
     if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }   // the green flash of a right drop (taps in a row: one flash, no relayout each tap)
     const full = o.placed.length === o.items.length;
@@ -3136,12 +3160,7 @@
     if (full) orderEnglish();   // the German in order: now its English, under it
     glide();
     kfSync();
-    // each right word is said in turn after the one before (they join up into the sentence); the sentence still being said goes on.
-    // An English word: said in English, by the device's voice
-    if (voice) {
-      if (!COARSE) tick();   // a phone plays one sound at a time: a tick there would cut off the word being said (the word is the feedback)
-      if (!clip) ordSpeak(it.text, !!en);
-    } else tick();
+    if (!voice || !COARSE) tick();
   }
   function orderMiss(it, later) {   // not the next word: it stays, shakes its head, and the line too, softly
     const s = current && current.sort;
@@ -3308,9 +3327,9 @@
     const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     // a phone plays one sound at a time: its chime waits for the words being said (it would cut them off)
-    const busy = COARSE && (ordBusy || ordClipBusy());
+    const busy = COARSE && ordPending();
     if (!busy) afterPaint(function () { chime(); });   // sound after the frame that shows the line done
-    // then the whole sentence, once the words being said end (the words still waiting give way to it); just said in one go: not again
+    // then the whole sentence, once every word placed has been said; just said in one go: not again
     ordThen(function () {
       if (busy) chime();
       if (!ordClipFluent(c.de) && !ordWhole(c.de)) sayText(c.de, 'de');
@@ -3757,7 +3776,6 @@
     clearTimeout(nudgeTimer);
     nudgeTimer = null;
     $('hintOffer').classList.remove('on');
-    $('gkIdk').classList.remove('hint-glow');
     if (!on) return;
     const cur = current;
     nudgeTimer = setTimeout(function () {
@@ -3765,7 +3783,6 @@
       if (current !== cur || mode !== 'question' || $('keyHint').hidden || (cur.hint && !cur.freeHint) || anyDialogOpen()) return;
       if (cur.gram && $('hintBoard').classList.contains('open')) return;
       $('hintOffer').classList.add('on');
-      $('gkIdk').classList.add('hint-glow');   // on a phone: the Hint button lights up and breathes
     }, 2000);
   }
   // The hint is not part of the text box: it stands in front of what is
@@ -4503,6 +4520,7 @@
   window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; const s = data.gram; s.queue = [i || 0]; s.total = 1; s.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // for tests: a grammar gap sentence [he-grammar], [en-grammar]
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir, half) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d', false, false, half); return true; };   // for tests: a word card now (half: 'start' | 'end', a half-word card)
+  window.kwIntroGo = function (id) { const w = byId[id]; if (!w) return false; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); $('feedback').hidden = true; showIntro(w); return true; };   // for tests: a new word's first look (the guess)
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwSortGo = function (key, kind) { showSort(key, kind); };   // for tests
@@ -4559,7 +4577,7 @@
     if (!current || $('keyHint').hidden) return;
     nudge(false);
     if (current.gram) toggleHint(); else wordHint();
-    current.askedHint = true;   // the phone's Hint button turns into I don't know
+    current.askedHint = true;   // the phone's bulb: "One more letter?" while one more can come, else it rests (dim)
     goSync();
   }
 
@@ -5204,7 +5222,8 @@
     partyQ.push(o);
     const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
     if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
-    if (!partyOn) friendParty();
+    // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile)
+    if (!partyOn) { partyOn = true; setTimeout(friendParty, 1600); }
   };
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
   function friendParty(waited) {
@@ -5225,13 +5244,16 @@
     const stage = el('div', 'fp-stage'), rays = el('div', 'fp-rays'), card = el('div', 'fp-card');
     for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
     const pic = lazyPicFor(o.id);
-    if (pic) { const im = el('img', 'fp-pic'); im.src = pic.src; im.alt = ''; card.appendChild(im); }
-    card.appendChild(el('div', 'fp-word ' + nounCls(w), E.display(w)));
-    card.appendChild(el('div', 'fp-en', (w.en || []).slice(0, 2).join(', ')));
+    // with a picture: it fills the whole card, the word and its meaning under the card; without one: the word in the card
+    const cap = pic ? el('div', 'fp-cap') : card;
+    if (pic) { const im = el('img', 'fp-pic'); im.src = pic.src; im.alt = ''; card.appendChild(im); card.classList.add('has-pic'); }
+    cap.appendChild(el('div', 'fp-word ' + nounCls(w), E.display(w)));
+    cap.appendChild(el('div', 'fp-en', (w.en || []).slice(0, 2).join(', ')));
     tapSay(card, w);
     stage.appendChild(rays);
     stage.appendChild(card);
     box.appendChild(stage);
+    if (pic) { box.appendChild(cap); tapSay(cap, w); }
     box.appendChild(el('p', 'fp-line', T('You know what it means, and you wrote it yourself. It stays with you.')));
     const prog = el('div', 'fp-prog'), top = el('div', 'fp-top'), cnt = el('b', 'fp-count', T('{a} of {b} friends', { a: o.made - 1, b: o.goal }));
     top.appendChild(el('span', '', T('Circle {n}', { n: o.n })));
@@ -6294,6 +6316,7 @@ body.phone .card.is-pier .big-go{display:none}
     it.node.disabled = true;
     pl.node.querySelector('.vs-in').appendChild(it.node);
     pl.node.classList.add('got');
+    if (s.match) pl.node.classList.add('pic-on');   // the matched box shows its picture, softly, on its side
     setTimeout(function () { pl.node.classList.remove('got'); }, 400);
     // a form of two tenses (Hebrew גר: he lives, he lived): a copy flies on to the other box
     if (pl.many && it.ok.length > 1) it.ok.forEach(function (k) {
@@ -6655,11 +6678,14 @@ body.phone .card.is-pier .big-go{display:none}
     box.appendChild(tiles);
     box.appendChild(bins);
     const items = shuffle(ws.map(function (w) { return { text: E.display(w), ok: [], w: w }; }));
-    const places = shuffle(ws.map(function (w) { return { key: E.display(w), name: en(w) }; }));
+    const places = shuffle(ws.map(function (w) { return { key: E.display(w), name: en(w), w: w }; }));
     current = { sort: { id: null, kind: 'match', match: true, miss: 0, left: items.length, pick: null, places: places, items: items }, word: null };
     places.forEach(function (pl, k) {
       const b = el('div', 'vs-bin');
       b.dataset.k = k;   // a dragged word finds its box by this
+      // its picture, waiting unseen on the box's right side: it fades in softly once the right word is in (sortPlace)
+      const pf = pl.w && (ICONS[pl.w.id] || null);
+      if (pf) { const pic = el('i', 'vs-pic' + (/^pics\//.test(pf) ? ' drawn' : '')); pic.style.backgroundImage = 'url("' + iconSrc(pf) + '")'; b.appendChild(pic); }
       b.appendChild(el('span', 'vs-name', pl.name));
       b.appendChild(el('div', 'vs-in'));
       pl.node = b;
@@ -7271,11 +7297,12 @@ body.phone .card.is-pier .big-go{display:none}
         kfSync();
         line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');
         setTimeout(function () { line.classList.remove('got'); }, 400);
-        const voice = !data.muted && !window.KW_QUIET && !sentTalking, clip = voice && ordClipPlace(placedWords());
-        if (picked.length < words.length) { if (voice && !clip) ordSpeak(w, false); return; }   // each word as it is placed; the whole sentence when the line is full
+        const voice = !data.muted && !window.KW_QUIET, clip = voice && ordClipPlace(placedWords());
+        if (voice && !clip) ordSpeak(w, false);   // each word as it is placed (the last one too); the whole sentence when the line is full, after them
+        if (picked.length < words.length) return;
         line.classList.add('ok');
         cur.ssSlips = slips;   // a full line is a right one: its sound, also after slips
-        const busy = voice && COARSE && (ordBusy || ordClipBusy());   // a phone plays one sound at a time: the chime waits for the words
+        const busy = voice && COARSE && ordPending();   // a phone plays one sound at a time: the chime waits for the words
         cur.ssHush = busy;
         const keep = $('sub').innerHTML, keepCls = $('sub').className;
         ssResult(gid, key, part, slips <= 1, answer);   // one slip is forgiven
@@ -9428,10 +9455,11 @@ body.phone .card.is-pier .big-go{display:none}
     note.appendChild(document.createTextNode(T(at === past.length - 1 ? ' back to your card' : ' newer')));
     box.appendChild(note);
     // the card of before keeps its look, but its big button leads back (on a phone it is the only one in sight)
+    past[at].querySelectorAll('.hint-bar').forEach(function (n) { n.style.display = 'none'; });   // the card of before: no hint
     past[at].querySelectorAll('.big-go').forEach(function (b, k) {
       if (k > 0 || b.closest('[hidden]')) { b.style.display = 'none'; return; }
       b.disabled = false; b.tabIndex = 0;
-      b.classList.remove('idk', 'asleep', 'wake', 'hint-glow', 'kb-breathe');
+      b.classList.remove('kb-breathe');
       b.textContent = T(at === past.length - 1 ? 'Back to your card' : 'Newer');
       if (!b.kwBack) { b.kwBack = true; b.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); }); }
     });
@@ -10127,7 +10155,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   let woke = false;
   document.addEventListener('touchend', function () {
-    if (woke || !COARSE || playFin || !player.paused) return;
+    if (woke || !COARSE || playFin || !player.paused || ordPending()) return;   // (not between two words placed: it would take the player from them)
     woke = true;
     try { player.src = SILENCE; const p = player.play(); if (p && p.catch) p.catch(function () { woke = false; }); } catch (e) { woke = false; }
   }, true);
@@ -10622,28 +10650,61 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'story' && current && current.story && current.story.ord && !current.story.ord.done) return 'Skip';   // a sentence's meaning to put in order: skipped
     return guessing() ? 'Check' : 'Continue';
   }
-  // A card waiting for a guess: Check on the left, I don't know on the right (word parts: no Check, they check themselves)
+  // A card waiting for a guess: Check, and beside it the hint's bulb (word parts: no Check, they check themselves)
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
-  // The right button: a hint first, where the card has one; once a hint was given, I don't know
-  function hintReady() { return guessing() && !!current && !$('keyHint').hidden && !current.askedHint && !voiceOn(); }
+  // The card has a hint to give now (the phone's bulb)
+  function hintOn() { return guessing() && !!current && !$('keyHint').hidden && !voiceOn(); }
+  // After a hint: can one more ask give more? (a word's end: one more letter in front of it; with the coloured letters:
+  // what was typed right and more; a grammar card: its board opens again)
+  function moreHint() {
+    if (!current) return false;
+    if (current.gram) return true;
+    if (!current.word || current.adv) return false;
+    if (current.hintEnd) {
+      const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1);
+      return then.post.length > now.post.length;
+    }
+    if (!(marksShown() && !current.listen)) return false;
+    const had = Array.from(prefix).length;
+    return answerTargets().some(function (t) { return Array.from(t).length - 1 > had; });
+  }
+  // The bulb lights up after BULB_WAIT with no key: counted from the card being ready to type, or from the last key
+  // (any key: a letter, a wrong letter the keys refuse, Delete, Check and its miss). Once lit it stays lit on that card.
+  var BULB_WAIT = 4000;   // var: the box can come before this line has run (the first card)
+  var bulb = { cur: null, ready: false, at: 0, since: 0, lit: false, timer: 0 };
+  function bulbKey() {
+    if (!bulb) return;
+    bulb.at = Date.now();
+    clearTimeout(bulb.timer);
+    bulb.timer = setTimeout(goSync, BULB_WAIT + 10);
+  }
+  window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
-    if (!$('gkGo')) return;
+    if (!$('gkGo') || !bulb) return;
     $('gkGo').textContent = T(goName());
-    const b = $('gkIdk'), name = T(hintReady() ? '💡 Hint' : "I don't know");
-    b.hidden = !guessing();
     $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
-    if (b.textContent !== name) b.textContent = name;
-    if (!hintReady()) b.classList.remove('hint-glow');
-    // The hint sleeps for the first 5 seconds of a card (faded, not pressable), then wakes with a soft breath
-    if (current !== hintClock.cur) hintClock = { cur: current, at: Date.now() };
-    const asleep = hintReady() && Date.now() - hintClock.at < 5000;
-    if (b.classList.contains('asleep') && !asleep && hintReady()) { b.classList.remove('wake'); void b.offsetWidth; b.classList.add('wake'); }
-    b.classList.toggle('asleep', asleep);
-    if (!hintReady()) b.classList.remove('wake');
+    const g = guessing(), b = $('gkHint');
+    if (current !== bulb.cur || g !== bulb.ready) {   // a new card, or the box just came: the wait starts now
+      if (current !== bulb.cur) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }
+      bulb.cur = current; bulb.ready = g;
+      if (g) { bulb.since = Date.now(); bulbKey(); }
+    }
+    $('hintBar').hidden = !g;
+    $('hintBar').dir = MHE ? 'rtl' : '';
+    $('gkIdk').hidden = !(g && mode === 'intro' && current.stage === 'guess');   // I don't know: only for a new word's guess
+    const on = hintOn();
+    b.classList.toggle('gone', !on);
+    if (!on) return;
+    const used = !!current.askedHint && !moreHint();
+    const name = T(current.askedHint && !current.gram ? 'One more letter?' : 'Need a hint?');
+    if ($('gkHintText').textContent !== name) $('gkHintText').textContent = name;
+    b.setAttribute('aria-label', name);
+    if (!bulb.lit && Date.now() - bulb.at >= BULB_WAIT) { bulb.lit = true; b.classList.add('lit'); }
+    if (current.askedHint) { b.classList.remove('lit'); b.classList.toggle('on', !used); }   // after a hint: lit at once (no second glide), or at rest
+    b.classList.toggle('used', used);
   }
-  let hintClock = { cur: null, at: 0 };
   setInterval(goSync, 300);   // the hint can come and go with the card
   function goLabel(text) {
     goEn = text;
@@ -10677,14 +10738,24 @@ body.phone .card.is-pier .big-go{display:none}
     if (!anyDialogOpen()) kbKey('go');
   });
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkGo').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-  // I don't know: whatever was typed goes, and the answer is shown (as Enter on an empty box)
+  // The bulb: the hint (a tap the moment the box came is a stray one from the card before)
+  $('gkHint').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    const b = $('gkHint');
+    if (anyDialogOpen() || !hintOn() || b.classList.contains('used') || Date.now() - bulb.since < 700) return;
+    b.classList.add('down');
+    setTimeout(function () { b.classList.remove('down'); }, 140);
+    bulb.lit = true;
+    hintKey();
+  });
+  ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkHint').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+  // I don't know (a new word's guess): whatever was typed goes, and the word is shown as one not known (as Enter on an empty box)
   $('gkIdk').addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     const b = $('gkIdk');
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
-    if (anyDialogOpen() || !guessing()) return;
-    if (hintReady()) { if (!b.classList.contains('asleep')) hintKey(); return; }
+    if (anyDialogOpen() || !guessing() || mode !== 'intro') return;
     $('answer').value = '';
     paintMarks();
     kbKey('go');
@@ -10735,6 +10806,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
+    bulbKey();   // a key, any key: the bulb waits 4 s more
     if (k === 'go') { if (!voiceOn()) { if (mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a group card the wide button reads Skip: it skips (Go! is on the card); the Swipe card's starts the swipes
     if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
     if (k === 'back') { historyBack(); return; }
@@ -11474,6 +11546,8 @@ body.phone .card.is-pier .big-go{display:none}
   $('answer').addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !e.repeat) backspaced(); });
   ['input', 'keyup', 'scroll', 'focus', 'blur'].forEach(function (t) { $('answer').addEventListener(t, paintMarks); });
   $('answer').addEventListener('input', goSync);   // Guess wakes with the first letter
+  $('answer').addEventListener('input', bulbKey);
+  document.addEventListener('keydown', function (e) { if (!e.repeat) bulbKey(); }, true);   // a hardware key too
   $('answer').addEventListener('input', function () { if (mode === 'question' && current && (!current.hint || current.freeHint) && !$('keyHint').hidden) nudge(true); });
   $('toggleDebug').addEventListener('click', function (e) { e.stopPropagation(); toggleDebug(); });
   $('openPast').addEventListener('click', function (e) { e.stopPropagation(); if (mode === 'history') historyBack(); else historyBack(); });

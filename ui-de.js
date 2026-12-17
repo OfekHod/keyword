@@ -169,7 +169,7 @@
     // buttons
     'next': 'weiter', 'continue': 'weiter', 'skip': 'überspringen', 'write it again': 'nochmal schreiben', 'practice the other way': 'andersrum üben',
     'start the round': 'Runde starten', 'back to your card': 'zurück zu deiner Karte', 'try the card again': 'Karte nochmal versuchen',
-    'Continue': 'Weiter', 'Skip': 'Überspringen', 'Guess': 'Raten', '💡 Hint': '💡 Tipp', "I don't know": 'Weiß ich nicht', 'Check': 'Prüfen', 'space': 'Leertaste', 'Enter': 'Enter',
+    'Continue': 'Weiter', 'Skip': 'Überspringen', 'Guess': 'Raten', 'Need a hint?': 'Ein Tipp?', 'One more letter?': 'Noch ein Buchstabe?', "I don't know": 'Weiß ich nicht', 'Check': 'Prüfen', 'space': 'Leertaste', 'Enter': 'Enter',
     // groups, tenses, matching
     'Verb tenses': 'Zeitformen', 'Word group': 'Wortgruppe', '{s} · {p} known': '{s} · {p} gekonnt', '{n} words': '{n} Wörter', ' · {n} sentences': ' · {n} Sätze',
     'Present': 'Gegenwart', 'Past': 'Vergangenheit', 'Future': 'Zukunft', 'present': 'Gegenwart', 'past': 'Vergangenheit', 'future': 'Zukunft',
