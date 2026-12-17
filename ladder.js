@@ -120,6 +120,10 @@
     groupDone: 4,         // a group is done when every card of its words is at this step
     warmDone: 2,          // the warm-up's five words: done when each card climbed once
     groupLetGo: 3,        // a card asked this many times in a group round is let go for the round (no endless loop)
+    // blending in (app.js: every group round and warm-up is played light, at warmDone): every side is asked at least once,
+    // right or wrong, and never in a form above this step (pictures, picking, word parts; no full typing). A side above it,
+    // asked in the lighter form: a right answer keeps its step (an easy form lifts nothing), a miss counts as any miss.
+    groupForm: 2,
     // ---- tenses: each verb form is a card of its own on the same ladder (dir 'tense'), brought in when its part opens
     tenseSpread: 2,       // the forms of a part come due this many cards apart
     lagoonAfterWarm: true // the lagoon card right after the warm-up
@@ -218,7 +222,10 @@
     S.fg.forEach(function (id) { g[id] = true; });
     return g;
   }
-  function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (meaningStep(S, id) >= 5) n++; }); return n; }
+  // A friend: its meaning known without help (step 5) AND the word itself written in full, right, at least once (its writing
+  // side past the 'typed' step 4). A word without a writing side: its meaning alone.
+  function isFriend(S, id) { const w = S.items[key(id, 'e2d')]; return meaningStep(S, id) >= 5 && (!w || w.step >= 5); }
+  function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (isFriend(S, id)) n++; }); return n; }
   // The highest form all the given words support (need: the step each form needs), -1: none
   function support(S, ids, need) {
     let low = 99;
@@ -595,10 +602,10 @@
     const g = S.group, mine = {};
     g.ids.forEach(function (id) { mine[id] = true; });
     g.asks = g.asks || {};
-    // a card is let go for the round once it reached `done`, was asked groupLetGo times, or its word is resting
-    // (o.base, startGroup: each card a step up from where it was, at least `done`; o.dirs: only these sides)
+    // a card is let go for the round once it was asked (at least once) and reached `done`, or was asked groupLetGo times,
+    // or its word is resting (o.base, startGroup: each card a step up from where it was, at least `done`; o.dirs: only these sides)
     const top = function (it) { return g.base ? Math.max(g.done, (g.base[it.id] || 0) + 1) : g.done; };
-    const open = function (it) { return mine[it.id] && (!g.dirs || g.dirs.indexOf(it.dir) >= 0) && it.step < top(it) && (g.asks[key(it.id, it.dir)] || 0) < S.p.groupLetGo && !parked(S, it.id); };
+    const open = function (it) { return groupOpen(S, g, it, top(it)) && mine[it.id]; };
     const byId = {};
     (course.words || []).forEach(function (w) { byId[w.id] = w; });
     const fresh = g.ids.filter(function (id) { return !inPlay(S, id) && byId[id]; });
@@ -611,7 +618,20 @@
     }
     const card = anyWordCard(S, course, rng, false, open);
     if (card.key) g.asks[card.key] = (g.asks[card.key] || 0) + 1;
+    // light: never a form above groupForm (the welcome warm-up, g.base, keeps each side's own form: a step up from where it was)
+    const cap = S.p.groupForm;
+    if (card.type === 'word' && !g.base && typeof cap === 'number' && card.step > cap) {
+      card.form = formOf(S, { id: card.id, dir: card.dir, step: cap }, course);
+      card.light = true;
+    }
     return card;
+  }
+  // A side still open in a group round g (top: its step to reach): not resting, one of the round's sides, and either never
+  // asked in this round (every side once, right or wrong) or below its top and asked fewer than groupLetGo times
+  function groupOpen(S, g, it, top) {
+    if (!it || it.dir === 'tense' || parked(S, it.id) || (g.dirs && g.dirs.indexOf(it.dir) < 0)) return false;
+    const asks = (g.asks || {})[key(it.id, it.dir)] || 0;
+    return asks === 0 || (it.step < top && asks < S.p.groupLetGo);
   }
 
   // The game between beats, by turns: Market Pier (the delivery game, when course.shop(S) says it can be played), the
@@ -654,8 +674,13 @@
 
   // ---------------------------------------------------------------- answers
   function up(S, it) { it.step = Math.min(S.p.gaps.length - 1, it.step + 1); it.due = S.n + S.p.gaps[it.step]; }
-  function answerWord(S, it, result) {
+  function answerWord(S, it, result, light) {
     const p = S.p, ok = result === 'right', almost = result === 'almost';
+    if (light && (ok || almost)) {   // a lighter form than its step (a group round): right keeps the step, it comes again in its time
+      it.asks++; it.right++; it.miss = 0; it.almost = 0;
+      it.due = Math.max(it.due, S.n + p.gaps[it.step]);
+      return;
+    }
     it.asks++;
     if (ok && it.step >= p.gaps.length - 1) it.top = (it.top || 0) + 1;   // right at the top step: it rests in the friend group
     if (it.step >= p.tierFrom) S.hist.push(ok ? 1 : almost ? p.tierAlmost : 0);
@@ -713,7 +738,7 @@
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
-    if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result); return; }
+    if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result, !!card.light); return; }
     if (KIND[card.type]) { answerRound(S, card, result); return; }
     if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
       if (result !== 'right' && result !== 'almost') return;   // a wrong tap costs nothing
@@ -799,8 +824,9 @@
   // A group round (or the warm-up: done = warmDone): the next cards come from its words only, until each is at `done`.
   // o (optional, the welcome back warm-up): base { id: its meaning step at the start }: each card a step up from there;
   // dirs: only these sides; calm: no swipe card after it (a warm-up of words already in play, then the game goes on).
+  // o.asks: the asks so far (a round going on with more of its words: its second board)
   function startGroup(S, ids, done, warm, o) {
-    S.group = { ids: ids.slice(), done: typeof done === 'number' ? done : S.p.groupDone, warm: !!warm, asks: {} };
+    S.group = { ids: ids.slice(), done: typeof done === 'number' ? done : S.p.groupDone, warm: !!warm, asks: Object.assign({}, (o && o.asks) || {}) };
     if (o && o.base) S.group.base = Object.assign({}, o.base);
     if (o && o.dirs) S.group.dirs = o.dirs.slice();
     if (o && o.calm) S.group.calm = true;
@@ -827,6 +853,16 @@
     fresh.forEach(function (v) { makeRoom(S, '@' + v); });   // a verb opened comes into the learning group as a new word does
   }
   function tenseStep(S, id) { const it = S.items[key(id, 'tense')]; return it ? it.step : 0; }
+  // A verb just made a friend (app.js tenseUpCard): the tense part its unlock card offers. parts: its parts in order, each
+  // { open: its forms on the ladder, done: every form of it learned }; offered: per part, offered on such a card before.
+  // The first part not open, when each one before it is done (as tenses come in on their own, app.js tenseDue); -1: none.
+  function tenseUnlock(parts, offered) {
+    for (let p = 0; p < parts.length; p++) {
+      if (parts[p].open) { if (!parts[p].done) return -1; continue; }
+      return offered && offered[p] ? -1 : p;
+    }
+    return -1;
+  }
   // A card put aside for a while (a tense warm-up skipped): it rests parkCards cards
   function rest(S, id) { S.park[id] = S.n + S.p.parkCards; }
 
@@ -979,9 +1015,9 @@
 
   return {
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
-    rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
-    lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, addTense: addTense, tenseStep: tenseStep, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
+    rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
+    lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
+    fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds
   };
