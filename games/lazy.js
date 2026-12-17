@@ -15,7 +15,7 @@
   // known by sight: a heard card asks more), but the combo goes as with any miss.
   const EAR_BONUS = 5;
   const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
-  const T = window.KW_T || function (s) { return s; };   // the player's language (ui-de.js)
+  const T = window.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   // The grammar cards' targets: the doors, the timeline, the persons (a hand: who; one figure or a group)
   const DOORS = ['der', 'die', 'das'];
   const G = 'pics/g/';   // the grammar cards' own pictures
@@ -26,36 +26,29 @@
   const WHO = [[['p_ich', 'ich', 'I']], [['p_du', 'du', 'you']], [['p_er', 'er', 'he'], ['p_sie', 'sie', 'she'], ['p_es', 'es', 'it']],
     [['p_wir', 'wir', 'we']], [['p_ihr', 'ihr', 'you all']], [['p_sie_pl', 'sie', 'they'], ['p_formal', 'Sie', 'you (polite)']]];
 
+  // The look: the game's own card (index.html :root colours, light and dark): the page ground, plain tiles, a calm bar
   const CSS = `
   .lazy-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; user-select: none; -webkit-user-select: none;
-    touch-action: none; -webkit-touch-callout: none;
-    background: radial-gradient(120% 70% at 50% 50%, rgba(52,231,255,.13), rgba(0,0,0,0) 70%); }
-  .lazy-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease; will-change: opacity;
-    box-shadow: inset 0 0 70px rgba(182,255,60,.42); }
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none;
+    touch-action: none; -webkit-touch-callout: none; background: var(--bg); }
   .lazy-hud { position: relative; z-index: 3; flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 60px 0 14px; }
-  .lazy-count { font-weight: 800; font-size: 16px; letter-spacing: .02em; color: #cfc6ff; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
-  .lazy-bar { position: relative; flex: 1; height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); }
-  .lazy-bar::after { content: ""; position: absolute; inset: 0; border-radius: 6px; box-shadow: 0 0 12px rgba(255,140,77,.8); opacity: 0; pointer-events: none; }
-  .lazy-clip { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; }
-  .lazy-fill { height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #34e7ff, #b6ff3c);
+  .lazy-count { font-weight: 600; font-size: 14px; color: var(--muted); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; transition: color .4s; }
+  .lazy-bar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+  .lazy-clip { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; }
+  .lazy-fill { height: 100%; width: 100%; border-radius: 3px; background: var(--accent);
     transform-origin: 0 50%; transform: scaleX(1); will-change: transform; transition: background .6s; }
-  .lazy-hud.warm .lazy-fill { background: linear-gradient(90deg, #ff4f6d, #ffb34d); }
-  .lazy-hud.warm .lazy-count { color: #ffb34d; animation: lazy-pulse 1s ease-in-out infinite; }
-  .lazy-hud.warm .lazy-bar::after { animation: lazy-glow 1s ease-in-out infinite; }
+  .lazy-hud.warm .lazy-fill { background: var(--warn); }
+  .lazy-hud.warm .lazy-count { color: var(--warn); }
   .lazy-mid.lazy-two { flex-direction: column; align-items: center; gap: 8px; }
   .lazy-two .lazy-card { padding: 8px 18px; min-width: 52vw; }
-  .lazy-two .lazy-word { font-size: 28px; }
+  .lazy-two .lazy-word { font-size: 26px; }
   .lazy-card.lazy-fake { cursor: not-allowed; }
-  .lazy-toasts { position: absolute; left: 0; right: 0; top: 58px; z-index: 6; display: flex; justify-content: center; pointer-events: none; }
-  .lazy-toast { padding: 6px 16px; border-radius: 16px; font-weight: 900; font-size: 18px; color: #1a0a3a;
-    background: linear-gradient(90deg, #ffd34d, #b6ff3c); box-shadow: 0 0 18px rgba(255,211,77,.7); white-space: nowrap; will-change: transform, opacity; }
-  @keyframes lazy-pulse { 50% { transform: scale(1.14); } }
-  @keyframes lazy-glow { 50% { opacity: 1; } }
-  .lazy-combo { font-weight: 900; font-size: 15px; padding: 3px 9px; border-radius: 12px; color: #ffd34d;
-    border: 2px solid rgba(255,211,77,.55); opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3,1.8,.5,1); }
-  .lazy-combo.on { opacity: 1; transform: scale(1); }
-  .lazy-combo.hot { color: #1a0a3a; background: #ffd34d; box-shadow: 0 0 16px rgba(255,211,77,.8); }
+  .lazy-toasts { position: absolute; left: 0; right: 0; top: 54px; z-index: 6; display: flex; justify-content: center; pointer-events: none; }
+  .lazy-toast { padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px -2px rgba(0,0,0,.25); white-space: nowrap; will-change: transform, opacity; }
+  .lazy-combo { font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity .2s, color .3s; }
+  .lazy-combo.on { opacity: 1; }
+  .lazy-combo.good { color: var(--good); }
   .lazy-stage { position: relative; flex: 1; min-height: 0; }
   .lazy-set { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
     padding: 4px 0 12px; will-change: transform, opacity; pointer-events: none; }
@@ -67,96 +60,89 @@
   .lazy-grid { --q: min(calc((100vh - 200px) / 2), calc(50vw - 24px), 210px); }
   @supports (height: 100dvh) { .lazy-grid { --q: min(calc((100dvh - 200px) / 2), calc(50vw - 24px), 210px); } }
   .lazy-grid .lazy-pic { width: var(--q); height: var(--q); }
-  .lazy-grid .lazy-frame { border-radius: 20px; border-width: 3px; }
-  .lazy-grid .lazy-halo { border-radius: 24px; }
-  .lazy-grid .lazy-tag { font-size: 14px; padding: 4px 9px; max-width: calc(var(--q) + 10px); }
-  .lazy-frame { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; background: #fff; border: 4px solid rgba(255,255,255,.85);
-    box-shadow: 0 0 0 3px rgba(52,231,255,.25), 0 10px 26px rgba(0,0,0,.45); }
+  .lazy-grid .lazy-tag { font-size: 13px; padding: 3px 8px; max-width: calc(var(--q) + 10px); }
+  /* a picture: a plain rounded tile */
+  .lazy-frame { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: var(--bg); border: 2px solid var(--line); box-sizing: border-box; }
   .lazy-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
-  .lazy-halo { position: absolute; inset: -5px; border-radius: 30px; opacity: 0; pointer-events: none; will-change: opacity; }
-  .lazy-halo.aim { box-shadow: 0 0 0 4px #34e7ff, 0 0 30px 6px rgba(52,231,255,.7); }
-  .lazy-tag { position: absolute; left: 50%; bottom: -14px; z-index: 3; transform: translate(-50%, 6px); opacity: 0; white-space: nowrap; pointer-events: none;
-    padding: 5px 12px; border-radius: 14px; font-weight: 800; font-size: 16px; line-height: 1.15; color: #10233a; background: #b6ff3c;
-    box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: opacity .22s ease, transform .3s cubic-bezier(.3,1.6,.5,1); max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
-  .lazy-tag.bad { background: #ff9a9a; }
-  .lazy-tag.top { bottom: auto; top: 10px; }   /* a lower picture: its label at its top, where it is seen */
+  /* a target's edges: aimed at (accent), right (green), wrong (red); only their opacity changes */
+  .lazy-halo { position: absolute; inset: 0; border-radius: 12px; opacity: 0; pointer-events: none; will-change: opacity; z-index: 2; }
+  .lazy-halo.aim { box-shadow: inset 0 0 0 3px var(--accent); }
+  .lazy-halo.gold { box-shadow: inset 0 0 0 3px var(--good); background: color-mix(in srgb, var(--good-bg) 45%, transparent); }
+  .lazy-halo.bad { box-shadow: inset 0 0 0 3px var(--bad); }
+  .lazy-door .lazy-halo.gold { background: none; }   /* a door's word stays clear: its green edge only */
+  .lazy-tag { position: absolute; left: 50%; bottom: -12px; z-index: 5; transform: translate(-50%, 4px); opacity: 0; white-space: nowrap; pointer-events: none;
+    padding: 4px 10px; border-radius: 8px; font-weight: 600; font-size: 15px; line-height: 1.2; color: var(--good); background: var(--good-bg);
+    border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 2px 6px -2px rgba(0,0,0,.3);
+    transition: opacity .2s ease, transform .25s ease; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  .lazy-tag.bad { color: var(--bad); background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .lazy-tag.top { bottom: auto; top: 8px; }   /* a lower picture: its label at its top, where it is seen */
   .lazy-tag.on { opacity: 1; transform: translate(-50%, 0); }
-  .lazy-tag b { font-weight: 900; } .lazy-tag i { font-style: normal; font-weight: 600; opacity: .8; }
-  /* a word check: English words in place of the pictures, styled like the label after a swipe */
+  .lazy-tag b { font-weight: 700; } .lazy-tag i { font-style: normal; font-weight: 500; opacity: .8; }
+  /* a word check: English words in place of the pictures, as plain tiles */
   .lazy-pic.lazy-wt { height: min(13vh, 92px); width: min(66vw, 270px); }
   .lazy-grid .lazy-pic.lazy-wt { height: min(15vh, 96px); width: min(calc(50vw - 24px), 200px); }
   .lazy-tag.lazy-wtag { position: absolute; inset: 0; top: 0; bottom: 0; transform: none; opacity: 1; display: flex; align-items: center; justify-content: center;
-    padding: 6px 12px; border-radius: 22px; font-size: 24px; white-space: normal; text-align: center; max-width: none; border: 4px solid rgba(255,255,255,.85); }
-  .lazy-grid .lazy-tag.lazy-wtag { font-size: 19px; padding: 4px 8px; border-radius: 20px; max-width: none; overflow-wrap: anywhere; }
+    padding: 6px 12px; border-radius: 12px; font-size: 22px; font-weight: 600; white-space: normal; text-align: center; max-width: none; box-sizing: border-box;
+    color: var(--ink); background: var(--card); border: 2px solid var(--line); box-shadow: none; }
+  .lazy-tag.lazy-wtag b { font-weight: 600; }
+  .lazy-grid .lazy-tag.lazy-wtag { font-size: 18px; padding: 4px 8px; max-width: none; overflow-wrap: anywhere; }
   .lazy-tag.lazy-wtag.on { transform: none; }
-  .lazy-wt .lazy-halo { border-radius: 26px; }
-  .lazy-halo.gold { box-shadow: 0 0 0 5px #ffd34d, 0 0 38px 8px rgba(255,211,77,.85); }
-  .lazy-halo.bad { box-shadow: 0 0 0 4px #ff6b7d, 0 0 28px 6px rgba(255,80,100,.6); }
-  /* a target's light (brighter as the word comes near, a flash when it swallows it) and its short red tint (a miss): only their opacity changes */
-  .lazy-lit, .lazy-red { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: .004; will-change: opacity; }   /* (never quite 0: drawn once as the card is built, not on the first touch) */
-  .lazy-lit { background: radial-gradient(closest-side, rgba(255,255,255,.42), rgba(255,255,255,.14) 70%, rgba(255,255,255,0)); }
-  .lazy-red { background: radial-gradient(closest-side, rgba(255,60,90,.5), rgba(255,60,90,.22) 75%, rgba(255,60,90,0)); }
+  /* a target's tint (as the word comes near, a flash when it takes it) and its short red tint (a miss): only their opacity changes */
+  .lazy-lit, .lazy-red { position: absolute; inset: 0; z-index: 4; border-radius: 12px; pointer-events: none; opacity: .004; will-change: opacity; }   /* (never quite 0: drawn once as the card is built, not on the first touch) */
+  .lazy-lit { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .lazy-red { background: color-mix(in srgb, var(--bad-bg) 55%, transparent); }
   /* the word card lifted by the finger: a deeper shadow (its opacity only) */
-  .lazy-lift { position: absolute; inset: -3px; border-radius: 24px; pointer-events: none; opacity: 0; will-change: opacity;
-    box-shadow: 0 0 30px rgba(255,79,216,.6), 0 22px 34px rgba(0,0,0,.5); }
+  .lazy-lift { position: absolute; inset: -2px; border-radius: 12px; pointer-events: none; opacity: 0; will-change: opacity;
+    box-shadow: 0 14px 26px -8px rgba(0,0,0,.45); }
   .lazy-mid { position: relative; flex: none; width: 100%; display: flex; justify-content: center; z-index: 2; }
-  .lazy-card { position: relative; max-width: 88vw; min-width: 58vw; box-sizing: border-box; padding: 16px 22px; border-radius: 24px; text-align: center;
-    background: linear-gradient(180deg, #3a1f86, #24125a); border: 3px solid rgba(255,79,216,.75);
-    box-shadow: 0 0 22px rgba(255,79,216,.45), 0 12px 28px rgba(0,0,0,.5); cursor: grab; will-change: transform, opacity; }
-  .lazy-grid .lazy-card { min-width: 48vw; padding: 12px 20px; }
-  .lazy-no { position: absolute; inset: -3px; border-radius: 24px; border: 3px solid #ff7a7a; box-shadow: 0 0 18px rgba(255,110,110,.6);
-    opacity: 0; pointer-events: none; will-change: opacity; }
-  .lazy-word { font-weight: 900; font-size: 36px; line-height: 1.1; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
-  .lazy-grid .lazy-word { font-size: 32px; }
-  .lazy-ear .lazy-word { font-size: 40px; text-shadow: 0 0 16px rgba(52,231,255,.8); }
-  .lazy-card.lazy-ear { border-color: rgba(52,231,255,.85); box-shadow: 0 0 22px rgba(52,231,255,.45), 0 12px 28px rgba(0,0,0,.5); }
-  .lazy-word.g-der { color: #7fa8ff; } .lazy-word.g-die { color: #ff7fb8; } .lazy-word.g-das { color: #3cc8b6; }
-  .lazy-hint { position: absolute; left: 50%; width: 22px; margin-left: -11px; text-align: center; font-size: 16px; color: rgba(255,255,255,.45); line-height: 1; pointer-events: none; }
-  .lazy-hint.up { top: -2px; } .lazy-hint.dn { bottom: -1px; }
+  .lazy-card { position: relative; max-width: 88vw; min-width: 58vw; box-sizing: border-box; padding: 14px 22px; border-radius: 12px; text-align: center;
+    background: var(--card); border: 2px solid var(--line); box-shadow: 0 6px 16px -8px rgba(0,0,0,.35); cursor: grab; will-change: transform, opacity; }
+  .lazy-grid .lazy-card { min-width: 48vw; padding: 10px 20px; }
+  .lazy-no { position: absolute; inset: -2px; border-radius: 12px; border: 2px solid var(--bad); opacity: 0; pointer-events: none; will-change: opacity; }
+  .lazy-word { font-weight: 600; font-size: 30px; line-height: 1.15; white-space: nowrap; color: var(--ink); }
+  .lazy-grid .lazy-word { font-size: 28px; }
+  .lazy-ear .lazy-word { font-size: 34px; }
+  .lazy-card.lazy-ear { border-color: var(--accent); }
+  .lazy-word.g-der { color: var(--g-der); } .lazy-word.g-die { color: var(--g-die); } .lazy-word.g-das { color: var(--g-das); }
+  .lazy-hint { position: absolute; left: 50%; width: 22px; margin-left: -11px; text-align: center; font-size: 14px; color: var(--muted); opacity: .6; line-height: 1; pointer-events: none; }
+  .lazy-hint.up { top: -1px; } .lazy-hint.dn { bottom: 0; }
   .lazy-fx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; will-change: transform, opacity; }
-  .lazy-spark { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; opacity: 0; }
-  .lazy-ring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 4px solid #b6ff3c; box-sizing: border-box; opacity: 0;
-    box-shadow: 0 0 18px rgba(182,255,60,.7), inset 0 0 14px rgba(182,255,60,.5); }
-  .lazy-gring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; opacity: 0;
-    box-shadow: 0 0 0 3px rgba(182,255,60,.85), 0 0 26px 8px rgba(182,255,60,.5), inset 0 0 22px rgba(182,255,60,.4); }
-  .lazy-trail { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; opacity: 0; z-index: 1; background: radial-gradient(circle, rgba(52,231,255,.55) 0%, rgba(52,231,255,0) 70%); }
-  .lazy-trail.hot { background: radial-gradient(circle, rgba(190,110,255,.6) 0%, rgba(190,110,255,0) 70%); }
-  .lazy-trail.gold { background: radial-gradient(circle, rgba(255,211,77,.65) 0%, rgba(255,211,77,0) 70%); }
-  .lazy-plus { z-index: 6; font-weight: 900; font-size: 24px; color: #ffd34d; white-space: nowrap; text-shadow: 0 0 10px rgba(255,211,77,.8), 0 2px 0 rgba(0,0,0,.4); opacity: 0; }
-  /* the grammar cards: doors (der / die / das), a pile (many), a timeline (yesterday / now / tomorrow), persons */
+  .lazy-spark { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; opacity: 0; }
+  .lazy-ring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid var(--good); box-sizing: border-box; opacity: 0; }
+  .lazy-gring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; opacity: 0; box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 70%, transparent); }
+  .lazy-trail { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; opacity: 0; z-index: 1; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 70%); }
+  .lazy-plus { z-index: 6; font-weight: 700; font-size: 17px; color: var(--good); white-space: nowrap; opacity: 0; }
+  /* the grammar cards: der / die / das, a pile (many), a timeline (yesterday / now / tomorrow), persons: plain tiles */
   .lazy-gsp { flex: none; height: 0; }
   .lazy-g .lazy-row { gap: 10px; }
   .lazy-door { --d: min(26vw, 100px); width: var(--d); height: calc(var(--d) * 1.3); }
   .lazy-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; text-align: center; line-height: 1.1; }
-  .lazy-door .lazy-face { border-radius: 50% 50% 10px 10px / 32% 32% 10px 10px; border: 4px solid rgba(255,255,255,.85); font-weight: 900; font-size: 26px; color: #fff;
-    text-shadow: 0 2px 0 rgba(0,0,0,.3); box-shadow: inset 0 -14px 0 rgba(0,0,0,.12), 0 8px 20px rgba(0,0,0,.4); }
-  .lazy-door .lazy-face::after { content: ""; position: absolute; right: 14%; top: 56%; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.85); }
-  .lazy-door.d-der .lazy-face { background: linear-gradient(180deg, #5b8cff, #2f56d6); }
-  .lazy-door.d-die .lazy-face { background: linear-gradient(180deg, #ff5f7a, #d42f4c); }
-  .lazy-door.d-das .lazy-face { background: linear-gradient(180deg, #3fd08f, #1f9a63); }
-  .lazy-door .lazy-halo, .lazy-who .lazy-halo, .lazy-seg .lazy-halo { border-radius: 22px; }
-  .lazy-card.lazy-gcard { min-width: 0; padding: 8px 8px 6px; border-color: rgba(255,255,255,.8); }
-  .lazy-gcard img { display: block; width: min(22vh, 40vw, 160px); height: min(22vh, 40vw, 160px); object-fit: cover; border-radius: 16px; background: #fff; pointer-events: none; -webkit-user-drag: none; }
+  .lazy-door .lazy-face { border-radius: 12px; border: 2px solid color-mix(in srgb, currentColor 55%, var(--line)); background: var(--card); font-weight: 600; font-size: 26px; }
+  .lazy-door.d-der { color: var(--g-der); } .lazy-door.d-die { color: var(--g-die); } .lazy-door.d-das { color: var(--g-das); }
+  .lazy-door .lazy-tag, .lazy-door .lazy-cap { color: var(--good); }
+  .lazy-door .lazy-tag.bad { color: var(--bad); }
+  .lazy-card.lazy-gcard { min-width: 0; padding: 8px 8px 6px; }
+  .lazy-gcard img { display: block; width: min(22vh, 40vw, 160px); height: min(22vh, 40vw, 160px); object-fit: cover; border-radius: 8px; background: var(--bg); pointer-events: none; -webkit-user-drag: none; }
   .lazy-gcard .lazy-word { font-size: 24px; margin-top: 4px; }
-  .lazy-pile { background: #fff; }
-  .lazy-pile img { position: absolute; width: 64%; height: 64%; object-fit: cover; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  .lazy-pile { background: var(--bg); }
+  .lazy-pile img { position: absolute; width: 64%; height: 64%; object-fit: cover; border-radius: 10px; border: 2px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
   .lazy-pile img:nth-child(1) { left: 4%; top: 6%; transform: rotate(-8deg); }
   .lazy-pile img:nth-child(2) { right: 4%; top: 10%; transform: rotate(7deg); }
   .lazy-pile img:nth-child(3) { left: 18%; bottom: 4%; transform: rotate(-2deg); }
   .lazy-g-gtense .lazy-row { gap: 4px; }
   .lazy-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
-  .lazy-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px; font-weight: 800; font-size: 15px; line-height: 1.15; color: #fff; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; background: rgba(20,8,48,.72); }
-  .lazy-cap b { font-weight: 900; } .lazy-cap i { font-style: normal; font-weight: 600; font-size: 12px; color: #cfc6ff; }
+  .lazy-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px; font-weight: 600; font-size: 15px; line-height: 1.15; color: var(--ink); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--card) 88%, transparent); }
+  .lazy-cap b { font-weight: 700; } .lazy-cap i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--muted); }
   .lazy-seg { width: min(29vw, 118px); height: min(15vh, 96px); }
   @media (max-width: 360px) { .lazy-seg .lazy-em { display: none; } }
-  .lazy-seg .lazy-face, .lazy-who .lazy-face { overflow: hidden; border: 3px solid rgba(255,255,255,.85); background: #fff; }
-  .lazy-seg.t0 .lazy-face { border-radius: 22px 6px 6px 22px; border-color: #8a5cf0; }
-  .lazy-seg.t1 .lazy-face { border-radius: 6px; border-color: #34e7ff; }
-  .lazy-seg.t2 .lazy-face { border-radius: 6px 22px 22px 6px; border-color: #ffd34d; }
+  .lazy-seg .lazy-face, .lazy-who .lazy-face { overflow: hidden; border: 2px solid var(--line); background: var(--bg); }
+  .lazy-seg.t0 .lazy-face { border-radius: 12px 4px 4px 12px; border-color: color-mix(in srgb, var(--new) 60%, var(--line)); }
+  .lazy-seg.t1 .lazy-face { border-radius: 4px; border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+  .lazy-seg.t2 .lazy-face { border-radius: 4px 12px 12px 4px; border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); }
   .lazy-who { width: min(29vw, 110px); height: min(15vh, 100px); }
-  .lazy-who .lazy-face { border-radius: 18px; }
-  .lazy-g .lazy-tag { font-size: 15px; }
+  .lazy-who .lazy-face { border-radius: 12px; }
+  .lazy-g .lazy-tag { font-size: 14px; }
   /* fewer choices (a weak item): bigger persons and times */
   .lazy-wn2 .lazy-who { width: min(46vw, 176px); height: min(23vh, 150px); }
   .lazy-wn3 .lazy-who, .lazy-wn4 .lazy-who { width: min(40vw, 150px); height: min(19vh, 128px); }
@@ -165,48 +151,47 @@
   /* two choices only: one above the word, one below, as a word card (the earlier time on top) */
   .lazy-duo .lazy-seg { width: min(62vw, 250px); height: min(21vh, 150px); }
   .lazy-duo .lazy-gcard img { width: min(17vh, 40vw, 150px); height: min(17vh, 40vw, 150px); }
-  .lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 22px 22px 6px 6px; }
-  .lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 6px 6px 22px 22px; }
+  .lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 12px 12px 4px 4px; }
+  .lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 4px 4px 12px 12px; }
   /* three: two above the word, one below */
   .lazy-trio .lazy-seg { width: min(42vw, 170px); height: min(19vh, 125px); }
-  .lazy-trio .lazy-seg .lazy-face { border-radius: 18px; }
+  .lazy-trio .lazy-seg .lazy-face { border-radius: 12px; }
   .lazy-trio .lazy-row { gap: 12px; }
   .lazy-trio .lazy-gcard img { width: min(19vh, 40vw, 150px); height: min(19vh, 40vw, 150px); }
   /* after a who or timeline match: the whole phrase and its English, where the card was */
   .lazy-say { position: absolute; left: 50%; top: 50%; z-index: 4; width: max-content; max-width: 92vw; box-sizing: border-box; padding: 6px 14px;
-    border-radius: 16px; text-align: center; font-weight: 800; font-size: 19px; line-height: 1.2; color: #10233a; background: #b6ff3c;
-    box-shadow: 0 4px 14px rgba(0,0,0,.45); opacity: 0; transform: translate(-50%, -50%) scale(.9); pointer-events: none;
-    transition: opacity .22s ease, transform .3s cubic-bezier(.3,1.6,.5,1); }
+    border-radius: 10px; text-align: center; font-weight: 600; font-size: 18px; line-height: 1.25; color: var(--ink); background: var(--good-bg);
+    border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 4px 12px -4px rgba(0,0,0,.35); opacity: 0; transform: translate(-50%, -50%) scale(.96); pointer-events: none;
+    transition: opacity .2s ease, transform .25s ease; }
   .lazy-say.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .lazy-say b { font-weight: 900; } .lazy-say span { font-weight: 700; }
-  .lazy-say i { display: block; margin-top: 2px; font-style: normal; font-weight: 700; font-size: 14px; color: #2c4a12; }
-  /* a PC: the focus ring (Tab), the glow under the mouse, the key hint of the first round */
-  .lazy-halo.kf { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff4fd8, 0 0 28px 8px rgba(255,79,216,.6); transition: opacity .12s ease; }
+  .lazy-say b { font-weight: 700; color: var(--good); } .lazy-say span { font-weight: 500; }
+  .lazy-say i { display: block; margin-top: 2px; font-style: normal; font-weight: 500; font-size: 13px; color: var(--muted); }
+  /* a PC: the focus ring (Tab), the edge under the mouse, the key hint of the first round */
+  .lazy-halo.kf { inset: -5px; border-radius: 15px; box-shadow: 0 0 0 3px var(--accent); transition: opacity .12s ease; }
   .lazy-halo.kf.on { opacity: 1; }
-  .lazy-halo.hov { box-shadow: 0 0 0 3px rgba(255,255,255,.7), 0 0 26px 6px rgba(52,231,255,.55); transition: opacity .15s ease; }
+  .lazy-halo.hov { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); transition: opacity .15s ease; }
   @media (hover: hover) and (pointer: fine) { .lazy-wrap:not(.lazy-dragging) .lazy-set.live .lazy-pic:hover > .lazy-halo.hov { opacity: 1; } }
-  .lazy-kring { position: absolute; inset: -8px; border-radius: 30px; pointer-events: none; opacity: 0; transition: opacity .12s ease;
-    box-shadow: 0 0 0 4px #fff, 0 0 0 8px #ff4fd8, 0 0 24px 6px rgba(255,79,216,.55); }
+  .lazy-kring { position: absolute; inset: -6px; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity .12s ease; box-shadow: 0 0 0 3px var(--accent); }
   .lazy-kring.on { opacity: 1; }
-  .lazy-keys { position: absolute; left: 50%; bottom: 10px; z-index: 4; transform: translateX(-50%); padding: 6px 14px; border-radius: 14px; white-space: nowrap;
-    font-size: 14px; font-weight: 700; color: #cfc6ff; background: rgba(20,8,48,.72); border: 1px solid rgba(255,255,255,.18); pointer-events: none; transition: opacity .4s ease; }
-  .lazy-keys kbd { display: inline-block; min-width: 1.3em; padding: 1px 6px; margin: 0 2px; border-radius: 6px; font: inherit; color: #fff; text-align: center;
-    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-bottom-width: 3px; }
+  .lazy-keys { position: absolute; left: 50%; bottom: 10px; z-index: 4; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; white-space: nowrap;
+    font-size: 13px; font-weight: 500; color: var(--muted); background: var(--card); border: 1px solid var(--line); pointer-events: none; transition: opacity .4s ease; }
+  .lazy-keys kbd { display: inline-block; min-width: 1.3em; padding: 1px 6px; margin: 0 2px; border-radius: 6px; font: inherit; color: var(--ink); text-align: center;
+    background: var(--bg); border: 1px solid var(--line); border-bottom-width: 2px; }
   /* a wide screen with a mouse: the word in the middle, bigger pictures around it (a phone never gets this) */
   .lazy-set.lazy-wide { padding: 8px 24px 44px; }
   .lazy-wide > .lazy-mid { width: auto; }
   .lazy-wide .lazy-card:not(.lazy-gcard) { min-width: min(240px, 26vw); max-width: 32vw; }
   .lazy-wide .lazy-two .lazy-card { min-width: min(240px, 26vw); }
   .lazy-wide .lazy-mid.lazy-two { gap: 16px; }
-  .lazy-wide .lazy-word { font-size: 42px; }
-  .lazy-wide .lazy-two .lazy-word { font-size: 34px; }
-  .lazy-wide .lazy-tag { font-size: 18px; }
+  .lazy-wide .lazy-word { font-size: 36px; }
+  .lazy-wide .lazy-two .lazy-word { font-size: 30px; }
+  .lazy-wide .lazy-tag { font-size: 17px; }
   .lazy-wide .lazy-cap { font-size: 18px; } .lazy-wide .lazy-cap i { font-size: 14px; }
   /* two targets: one left, one right */
   .lazy-wide.lazy-round:not(.lazy-grid):not(.lazy-g-gart) { --P: min(58vh, 28vw, 420px); flex-direction: row; justify-content: center; gap: clamp(20px, 4vw, 64px); }
   .lazy-wide.lazy-round:not(.lazy-grid):not(.lazy-g-gart) > .lazy-pic:not(.lazy-wt) { width: var(--P); height: var(--P); }
   .lazy-wide .lazy-pic.lazy-wt { width: min(24vw, 320px); height: 120px; }
-  .lazy-wide .lazy-tag.lazy-wtag { font-size: 28px; }
+  .lazy-wide .lazy-tag.lazy-wtag { font-size: 26px; }
   .lazy-wide.lazy-round .lazy-hint.up { top: 50%; left: 4px; margin: -8px 0 0; transform: rotate(-90deg); }
   .lazy-wide.lazy-round .lazy-hint.dn { top: 50%; bottom: auto; left: auto; right: 4px; margin: -8px 0 0; transform: rotate(-90deg); }
   /* four targets: above, right, below and left of the word */
@@ -219,8 +204,8 @@
   .lazy-grid.lazy-wide > .lazy-row:last-child > :nth-child(2) { grid-area: c; }
   .lazy-grid.lazy-wide > .lazy-mid, .lazy-g-gart.lazy-wide > .lazy-mid { grid-area: m; }
   .lazy-grid.lazy-wide .lazy-pic.lazy-wt { width: min(20vw, 260px); height: 104px; }
-  .lazy-grid.lazy-wide .lazy-tag.lazy-wtag { font-size: 22px; }
-  /* the doors: der left, die above, das right */
+  .lazy-grid.lazy-wide .lazy-tag.lazy-wtag { font-size: 21px; }
+  /* der / die / das: der left, die above, das right */
   .lazy-g-gart.lazy-wide { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; grid-template-areas: ". t ." "l m r";
     align-content: center; align-items: center; justify-items: center; gap: 18px clamp(24px, 4vw, 64px); }
   .lazy-g-gart.lazy-wide > .lazy-gsp { display: none; }
@@ -229,9 +214,9 @@
   .lazy-g-gart.lazy-wide .lazy-door:nth-child(3), .lazy-g-gart.lazy-wide .lazy-door:nth-child(2):last-child { grid-area: r; justify-self: start; }
   .lazy-g-gart.lazy-wide .lazy-door:only-child { grid-area: t; justify-self: center; }
   .lazy-wide .lazy-door { --d: min(20vh, 150px); }
-  .lazy-wide .lazy-door .lazy-face { font-size: 34px; }
+  .lazy-wide .lazy-door .lazy-face { font-size: 32px; }
   .lazy-wide .lazy-gcard img { width: min(30vh, 220px); height: min(30vh, 220px); }
-  .lazy-wide .lazy-gcard .lazy-word { font-size: 30px; }
+  .lazy-wide .lazy-gcard .lazy-word { font-size: 28px; }
   /* the timeline and the persons: their rows, bigger */
   .lazy-wide.lazy-g .lazy-row { gap: 18px; }
   .lazy-wide.lazy-g-gtense .lazy-row { gap: 6px; }
@@ -240,11 +225,10 @@
   .lazy-wide.lazy-wn2 .lazy-who { width: min(22vw, 270px); height: min(30vh, 220px); }
   .lazy-wide.lazy-wn3 .lazy-who, .lazy-wide.lazy-wn4 .lazy-who { width: min(18vw, 220px); height: min(26vh, 180px); }
   /* two choices only: left and right of the word, as a word card's two pictures (yesterday on the left) */
-  .lazy-wide.lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 22px 6px 6px 22px; }
-  .lazy-wide.lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 6px 22px 22px 6px; }
+  .lazy-wide.lazy-duo > .lazy-seg:first-child .lazy-face { border-radius: 12px 4px 4px 12px; }
+  .lazy-wide.lazy-duo > .lazy-seg:last-child .lazy-face { border-radius: 4px 12px 12px 4px; }
   .lazy-g-gart.lazy-wide.lazy-duo { grid-template-rows: auto; grid-template-areas: "l m r"; }
   @media (prefers-reduced-motion: reduce) {
-    .lazy-hud.warm .lazy-count, .lazy-hud.warm .lazy-bar::after { animation: none; }
     .lazy-fx { display: none; }
   }`;
 
@@ -391,7 +375,7 @@
     const words = ((feed ? feed.pool() : host.words(CARDS, { pic: true, level: true })) || []).filter(function (w) { return w && w.pic; });
     const wrap = el('div', 'lazy-wrap', root);
     if (words.length < 2) {
-      wrap.innerHTML = '<div style="margin:auto;padding:24px;text-align:center;font-size:18px">' + T('Meet a few more words first, then come back to the lagoon.') + '</div>';
+      wrap.innerHTML = '<div style="margin:auto;padding:24px;text-align:center;font-size:18px">' + T('Meet a few more words first, then come back.') + '</div>';
       return;
     }
     const imgs = {};   // picture address -> its image, loaded and decoded ahead (put straight into the card that needs it)
@@ -407,8 +391,7 @@
     words.slice(0, 8).forEach(function (w) { image(w.pic); });   // warm the first pictures
 
     // Layout: a slim bar on top, then the stage with one "set" (pictures and the word) per card.
-    const glow = el('div', 'lazy-glow', wrap);   // the lagoon warms up with a long combo (only its opacity changes)
-    const hud = el('div', 'lazy-hud', wrap);
+        const hud = el('div', 'lazy-hud', wrap);
     const fill = el('div', 'lazy-fill', el('div', 'lazy-clip', el('div', 'lazy-bar', hud)));
     const count = el('div', 'lazy-count', hud);   // seconds left
     const combo = el('div', 'lazy-combo', hud);
@@ -570,7 +553,7 @@
       lastT = now;
       if (!document.hidden) left = Math.max(0, left - Math.min(dt, 250));   // a long gap (the page was away): not counted
       showTime();
-      if (left <= 0) { ticking = false; timeUp = true; hud.classList.remove('warm'); if (!busy && cur && !gone()) toast('⏱ ' + T('Last swipe!')); }   // the card on screen still gets its swipe; the round ends after it
+      if (left <= 0) { ticking = false; timeUp = true; hud.classList.remove('warm'); if (!busy && cur && !gone()) toast(T('Last swipe!')); }   // the card on screen still gets its swipe; the round ends after it
     }
     function onVisible() { lastT = clock(); if (ticking) kick(); }
     document.addEventListener('visibilitychange', onVisible);
@@ -599,12 +582,11 @@
     }
 
     function showCombo(bump) {
-      combo.textContent = '×' + streak;
+      // a small line by the bar: "5 in a row" (green from 5)
+      if (streak >= 2) combo.textContent = T('{n} in a row', { n: streak });
       combo.classList.toggle('on', streak >= 2);
-      combo.classList.toggle('hot', streak >= FOUR_AT);
-      if (bump && streak >= 2 && !still) { const a = anim(combo, [{ transform: 'scale(1)' }, { transform: 'scale(1.4)', offset: 0.35 }, { transform: 'scale(1)' }], 320, 'cubic-bezier(.3,1.6,.5,1)'); if (a) a.onfinish = function () { a.cancel(); }; }
-      // The whole lagoon warms up with a long combo.
-      glow.style.opacity = streak >= 3 ? Math.min(0.25 + (streak - 3) * 0.09, 1).toFixed(2) : '0';
+      combo.classList.toggle('good', streak >= 5);
+      if (bump && streak >= 2 && !still) { const a = anim(combo, [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.35 }, { transform: 'scale(1)' }], 260, 'ease-out'); if (a) a.onfinish = function () { a.cancel(); }; }
     }
 
     // The next card's pictures are loaded and decoded before it slides in, so nothing pops in late.
@@ -842,19 +824,19 @@
       return { el: set, ts: ts, ans: ok, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: fake, chips: chips, no: card.firstChild, c: c, i: i, spell: kind === 'two' };
     }
     // The set is on: a toast when a new kind of card begins
-    const GRAM_TOAST = { gart: '🚪 der · die · das', gpl: '🍎 ' + T('One or many?'), gplear: '🍎 ' + T('One or many?'), gtense: '⏳ ' + T('When?'), gperson: '🙋 ' + T('Who?') };
+    const GRAM_TOAST = { gart: 'der · die · das', gpl: T('One or many?'), gplear: T('One or many?'), gtense: T('When?'), gperson: T('Who?') };
     function greet(s) {
       if (s.c.gram) {   // a grammar card: a toast when its kind changes (the word cards' own toasts go on as they were)
         const gk = s.kind === 'gplear' ? 'gpl' : s.kind;
-        if (gk !== gramWas) toast(s.kind === 'gart' && s.c.gram.doors ? '🚪 ' + s.c.gram.doors.join(' · ') : GRAM_TOAST[s.kind]);   // the course's own doors
+        if (gk !== gramWas) toast(s.kind === 'gart' && s.c.gram.doors ? s.c.gram.doors.join(' · ') : GRAM_TOAST[s.kind]);   // the course's own doors
         gramWas = gk;
         return;
       }
       const k = s.kind === 'listen4' ? 'four' : s.kind;   // a heard 4-way card: as a 4-way card
-      if (k === 'check') toast('✅ ' + T('Word check'));
-      else if (k === 'two' && kindWas !== 'two' && kindWas !== 'four') toast('👀 ' + T('Look closely!'));
-      else if (k === 'four' && kindWas !== 'four' && kindWas !== 'two') toast('🔥 ' + T('Four pictures!'));
-      else if (k === 'four' && kindWas === 'two' && streak === FOUR_AT) toast('🔥 ' + T('Four pictures!'));
+      if (k === 'check') toast(T('Word check'));
+      else if (k === 'two' && kindWas !== 'two' && kindWas !== 'four') toast(T('Look closely!'));
+      else if (k === 'four' && kindWas !== 'four' && kindWas !== 'two') toast(T('Four pictures!'));
+      else if (k === 'four' && kindWas === 'two' && streak === FOUR_AT) toast(T('Four pictures!'));
       if (k !== 'check' && k !== 'listen') kindWas = k;   // a heard card between keeps the combo's run of kinds
     }
     // Where each target is from the word card's home (read once, as the set comes in: never while dragging). The set may
@@ -962,11 +944,11 @@
       const at0 = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) ', k = clamp((w || 120) / 120, 0.6, 2.4);
       const ring = el('div', 'lazy-fx lazy-gring', wrap);
       anim(ring, [{ transform: at0 + 'scale(' + (k * 0.82).toFixed(3) + ')', opacity: 0.95 }, { transform: at0 + 'scale(' + (k * 1.22).toFixed(3) + ')', opacity: 0 }], 460, 'cubic-bezier(.2,.8,.3,1)', function () { ring.remove(); });
-      const colors = ['#b6ff3c', '#34e7ff', '#ffd34d', '#ff4fd8'], n = 8;
+      const colors = ['var(--good)', 'var(--accent)'], n = 6;
       const sx = ix === undefined ? x : ix, sy = iy === undefined ? y : iy;
       for (let i = 0; i < n; i++) {
         const s = el('div', 'lazy-fx lazy-spark', wrap);
-        const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = 38 + Math.random() * 34, sz = 0.5 + Math.random() * 0.5;
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = 28 + Math.random() * 22, sz = 0.5 + Math.random() * 0.5;
         const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
         s.style.background = colors[i % colors.length];
         const pos = function (q, fall) { return 'translate3d(' + (sx + dx * q).toFixed(1) + 'px,' + (sy + dy * q + fall).toFixed(1) + 'px,0) '; };
@@ -985,7 +967,7 @@
     // A word check passed (the word joins the player's words): fireworks over the card, three bursts one after another
     function fireworks(x, y) {
       if (still || !wrap.animate) return;
-      const colors = [['#ffd34d', '#fff3b0'], ['#ff4fd8', '#ffc2f2'], ['#34e7ff', '#b6ff3c']];
+      const colors = [['var(--good)', 'var(--accent)'], ['var(--accent)', 'var(--new)'], ['var(--new)', 'var(--good)']];
       for (let b = 0; b < 5; b++) {   // five bursts over about 1.2 s, with the celebration's sound
         const bx = x + ((b % 3) - 1) * 80 + (Math.random() - 0.5) * 40, by = y - 60 - Math.random() * 90, delay = b * 280, n = 18;
         const flash = el('div', 'lazy-fx lazy-ring', wrap);
@@ -1143,7 +1125,7 @@
           host.sfx(joined ? 'joined' : 'right', true, streak - 1);
           burst(s.home.x + to.x, s.home.y + to.y, pts, to.w, s.home.x + card.m.x, s.home.y + card.m.y);
           gulp(pic);
-          if (joined) { note('joined', at); fireworks(s.home.x, s.home.y); toast('🎉 ' + T('In your words now!')); }
+          if (joined) { note('joined', at); fireworks(s.home.x, s.home.y); toast(T('In your words now!')); }
           if (joined && r && r.sticker && window.KW_STICKERS && window.KW_STICKERS.fly) window.KW_STICKERS.fly(wrap, r.sticker, s.home.x, s.home.y, { still: still });   // after the fireworks: its sticker to the corner book
         };
         if (still) impact();
@@ -1162,7 +1144,7 @@
           }
           paint(card);
           s.ts.forEach(function (t, j) {
-            if (j === k) { if (!hit) { t.m.s = mix(a0[j].s, 1.06, p); fade(t.lit, Math.max(+t.lit.style.opacity || 0, p)); } t.m.o = mix(a0[j].o, 1, p); fade(t.aim, mix(a0[j].a, 1, p)); }
+            if (j === k) { if (!hit) { t.m.s = mix(a0[j].s, 1.06, p); fade(t.lit, Math.max(+t.lit.style.opacity || 0, p)); } t.m.o = mix(a0[j].o, 1, p); fade(t.aim, mix(a0[j].a, 0, p)); fade(t.gold, p); }   // the right one: its green edge
             else if (isOk(j)) { t.m.s = mix(a0[j].s, 1.03, p); t.m.o = mix(a0[j].o, 1, p); fade(t.aim, mix(a0[j].a, 0, p)); fade(t.gold, p); fade(t.lit, 0); }   // right too: it glows
             else { t.m.s = mix(a0[j].s, 0.96, p); t.m.o = mix(a0[j].o, 0.55, p); fade(t.aim, mix(a0[j].a, 0, p)); fade(t.lit, 0); }
             if (j !== k || !hit) paint(t);
@@ -1229,7 +1211,7 @@
       ticking = false;
       document.removeEventListener('visibilitychange', onVisible);
       const stars = right >= STARS_3 ? 3 : right >= STARS_2 ? 2 : right >= STARS_1 ? 1 : 0;
-      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: stars, right: right, swipes: played }); }); });
+      wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: stars, right: right, swipes: played, run: best }); }); });
     }
 
     // ---- Drag: the card follows the finger 1:1 (only held back softly past the farthest picture), lifted a little (scale
@@ -1289,7 +1271,7 @@
         if (t.on !== on) { t.on = on; fade(t.aim, on); fade(t.lit, on * 0.8); }   // brighter as the word comes near
       });
     }
-    // A fast drag leaves a soft glowing trail behind the card, its colour by the combo: blue, then purple, then gold
+    // A fast drag leaves a faint trail behind the card
     let trailAt = 0, trails = 0;
     function trail(card) {
       if (still || !wrap.animate || !cur.home || trails >= 14) return;
@@ -1297,7 +1279,7 @@
       if (pts.length < 2 || b.t - a.t < 8 || now - trailAt < 28) return;
       if (Math.hypot(b.x - a.x, b.y - a.y) / (b.t - a.t) < 0.45) return;   // only a quick move
       trailAt = now; trails++;
-      const d = el('div', 'lazy-fx lazy-trail' + (streak >= 8 ? ' gold' : streak >= 4 ? ' hot' : ''), wrap);
+      const d = el('div', 'lazy-fx lazy-trail', wrap);
       const at0 = 'translate3d(' + (cur.home.x + card.m.x).toFixed(1) + 'px,' + (cur.home.y + card.m.y).toFixed(1) + 'px,0) ';
       anim(d, [{ transform: at0 + 'scale(1)', opacity: 0.5 }, { transform: at0 + 'scale(.35)', opacity: 0 }], 420, 'ease-out', function () { d.remove(); trails--; });
     }

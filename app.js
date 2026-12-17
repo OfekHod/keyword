@@ -4148,8 +4148,8 @@
     current = { bonus: true };
     flag('');
     setCard('is-group is-bonus');
-    $('label').textContent = T('Lazy Lagoon');
-    $('prompt').textContent = '🏝️ ' + T('Bonus round!');
+    $('label').textContent = T('Swipe');
+    $('prompt').textContent = T('Swipe each word to its picture');
     setSub(T('30 seconds of quick swipes · new words'));
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
@@ -6961,7 +6961,36 @@
     '@keyframes kwgPop { from { transform: scale(.6); opacity: 0; } }' +
     '@keyframes kwgWiggle { 25% { transform: rotate(-5deg) scale(1.08); } 75% { transform: rotate(5deg) scale(1.08); } }' +
     '@keyframes kwgBit { from { transform: translate(-50%, -50%) rotate(0); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)); opacity: 0; } }' +
-    '@media (prefers-reduced-motion: reduce) { .kwg-panel, .kwg-best, .kwg-end { animation: none; } .kwg-bit { display: none; } }';
+    // the swipe card (games/lazy.js): the game's own calm card look, its colours from the page (light and dark), the course's flag along the top
+    '.kwg.kwg-calm { background: var(--bg); color: var(--ink); }' +
+    '.kwg.kwg-calm::before { display: none; }' +
+    '.kwg-calm .lang-flag.kwg-flag { position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 0; z-index: 85; }' +
+    '.kwg-calm .kwg-x { border: 2px solid var(--line); background: var(--card); color: var(--muted); box-shadow: none; font-weight: 500; font-size: 18px; }' +
+    '.kwg-calm .kwg-end { background: color-mix(in srgb, var(--bg) 84%, transparent); }' +
+    '.kwg-calm .kwg-panel { background: var(--card); border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 12px 28px -10px rgba(0,0,0,.5); animation: kwgFade .25s ease-out; }' +
+    '.kwg-calm .kwg-game { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }' +
+    '.kwg-calm .kwg-panel h2 { font-size: 26px; font-weight: 600; letter-spacing: 0; color: var(--ink); text-shadow: none; }' +
+    '.kwg-calm .kwg-stars { font-size: 26px; gap: 6px; margin: 10px 0 6px; }' +
+    '.kwg-calm .kwg-stars span { color: var(--line); }' +
+    '.kwg-calm .kwg-stars span.on { color: var(--gold); text-shadow: none; }' +
+    '.kwg-calm .kwg-score { font-size: 14px; font-weight: 500; color: var(--muted); text-shadow: none; }' +
+    '.kwg-calm .kwg-run { margin-top: 2px; font-size: 14px; color: var(--muted); }' +
+    '.kwg-calm .kwg-best { align-self: center; color: var(--good); background: var(--good-bg); border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line)); box-shadow: none; font-weight: 600; animation: none; }' +
+    '.kwg-calm .kwg-old { color: var(--muted); }' +
+    '.kwg-calm .kwg-row button { border-radius: 12px; padding: 12px 14px; font-size: 17px; font-weight: 700; }' +
+    '.kwg-calm .kwg-again { color: #fff; background: var(--accent); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 70%, #000); }' +
+    '.kwg-calm .kwg-again:active { transform: translateY(1px); box-shadow: none; }' +
+    '.kwg-calm .kwg-back { border: 2px solid var(--line); color: var(--ink); background: var(--card); font-weight: 600; }' +
+    '.kwg-calm .kwg-lzs { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }' +
+    '.kwg-calm .kwg-lzh { font-size: 15px; font-weight: 600; color: var(--ink); text-shadow: none; text-align: left; }' +
+    '.kwg-calm .kwg-lzh.kwg-lzup { margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--muted); text-shadow: none; }' +
+    '.kwg-calm .kwg-lzw { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; animation: kwgFade .3s ease-out both; }' +
+    '.kwg-calm .kwg-lzw img { border-radius: 8px; background: var(--bg); }' +
+    '.kwg-calm .kwg-lzt b { font-weight: 600; color: var(--ink); }' +
+    '.kwg-calm .kwg-lzt b.kwg-g-der { color: var(--g-der); } .kwg-calm .kwg-lzt b.kwg-g-die { color: var(--g-die); } .kwg-calm .kwg-lzt b.kwg-g-das { color: var(--g-das); }' +
+    '.kwg-calm .kwg-lzt span { color: var(--muted); }' +
+    '.kwg-calm .kwg-msg { color: var(--muted); }' +
+    '@media (prefers-reduced-motion: reduce) { .kwg-panel, .kwg-best, .kwg-end, .kwg-lzw { animation: none; } .kwg-bit { display: none; } }';
   // ---- the lagoon's grammar cards (lazygram.js): der/die/das doors, one or many, yesterday/now/tomorrow, who is doing it.
   // Only words the player knows (lagoon confidence 55%+, as the listening cards; a word only in the main vocabulary: its
   // meaning side). Each grammar item has its own confidence (data.lazy.gram): the word's own never moves.
@@ -7067,6 +7096,10 @@
     if (!document.getElementById('kwgCss')) { const st = el('style'); st.id = 'kwgCss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
     const box = el('div', 'kwg'), x = el('button', 'kwg-x', '✕'), root = el('div', 'kwg-root'), credited = {};
     root.style.cssText = 'position:absolute;inset:0;';
+    if (key === 'lazy') {   // the swipe card: the calm look of the cards, the course's flag along the top
+      box.classList.add('kwg-calm');
+      box.appendChild(el('i', 'lang-flag kwg-flag ' + FLC));
+    }
     box.setAttribute('role', 'dialog');
     box.tabIndex = -1;
     x.type = 'button';
@@ -7157,7 +7190,8 @@
           lazy = { friends: round.brought.map(function (id) { return gameItem(id, true); }).filter(Boolean), rising: round.rising.length, stickers: round.stickers || [] };
         }
         save();
-        gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0, lazy: lazy });
+        gameEnd(host, box, { stars: stars, score: score, best: g.best, newBest: stars > was && g.plays > 0 && stars > 0, lazy: lazy,
+          right: Math.round(+res.right || 0), swipes: res.swipes == null ? null : Math.round(+res.swipes || 0), run: Math.round(+res.run || 0) });
       }
     };
     // the Lazy Lagoon plays the lazy list: 30 seconds of swipes, its words one by one
@@ -7289,18 +7323,21 @@
       return;
     }
     const st = gameState(host.key), end = el('div', 'kwg-end'), panel = el('div', 'kwg-panel');
-    panel.appendChild(el('h2', '', T(['Good try!', 'Nice!', 'Great!', 'Perfect!'][r.stars])));
-    panel.appendChild(el('p', 'kwg-game', st.icon + ' ' + st.name));
+    const calm = host.key === 'lazy';   // the swipe card: calm, as the cards ("12 of 15 right", the best run)
+    if (calm) panel.appendChild(el('p', 'kwg-game', host.bonus ? T('Swipe') : st.icon + ' ' + st.name));
+    panel.appendChild(el('h2', '', calm && r.swipes != null ? T('{n} of {m} right', { n: r.right, m: r.swipes }) : T(['Good try!', 'Nice!', 'Great!', 'Perfect!'][r.stars])));
+    if (!calm) panel.appendChild(el('p', 'kwg-game', st.icon + ' ' + st.name));
     const row = el('div', 'kwg-stars'), stars = [];
     for (let i = 0; i < 3; i++) { const s = el('span', '', '★'); row.appendChild(s); stars.push(s); }
     panel.appendChild(row);
     panel.appendChild(el('div', 'kwg-score', T('Score {n}', { n: r.score })));
+    if (calm && r.run >= 2) panel.appendChild(el('div', 'kwg-run', T('Best run: {n} in a row', { n: r.run })));
     if (r.newBest) panel.appendChild(el('div', 'kwg-best', T('New best!')));
     else if (r.best && !r.lazy) panel.appendChild(el('div', 'kwg-old', 'Best: ' + '★★★'.slice(0, r.best) + '☆☆☆'.slice(r.best)));
     if (r.lazy) {   // the lagoon's new friends, each with its picture, word and meaning; then how many are rising
       panel.classList.add('kwg-lz');
       const sm = el('div', 'kwg-lzs');
-      sm.appendChild(el('div', 'kwg-lzh', T('New friends: {n}', { n: r.lazy.friends.length })));
+      sm.appendChild(el('div', 'kwg-lzh', calm ? T('New words: {n}', { n: r.lazy.friends.length }) : T('New friends: {n}', { n: r.lazy.friends.length })));
       if (r.lazy.friends.length) {
         const list = el('div', 'kwg-lzl');
         r.lazy.friends.forEach(function (w) {
@@ -7314,7 +7351,7 @@
         });
         sm.appendChild(list);
       }
-      sm.appendChild(el('div', 'kwg-lzh kwg-lzup', '↗ ' + T('Rising: {n}', { n: r.lazy.rising })));
+      sm.appendChild(el('div', 'kwg-lzh kwg-lzup', calm ? T('On their way up: {n}', { n: r.lazy.rising }) : '↗ ' + T('Rising: {n}', { n: r.lazy.rising })));
       panel.appendChild(sm);
     }
     const btns = el('div', 'kwg-row'), again = el('button', 'kwg-again', T(host.bonus ? 'Continue' : 'Play again')), back = el('button', 'kwg-back', T('Back to the map'));
@@ -7330,7 +7367,7 @@
     stars.forEach(function (s, i) {
       setTimeout(function () {
         if (host.closed) return;
-        if (i < r.stars) { s.className = 'on'; host.sfx('pop'); burst(end, i); } else s.className = 'off';
+        if (i < r.stars) { s.className = 'on'; host.sfx('pop'); if (!calm) burst(end, i); } else s.className = 'off';   // calm: no neon bits
       }, 450 + i * 320);
     });
   }

@@ -282,6 +282,7 @@
     // the daily lagoon offer, the first time the game opens each day
     '1-minute lagoon to start?': 'דקה בלגונה בהתחלה?', 'Lazy Lagoon · quick swipes · new words': 'הלגונה העצלה · החלקות מהירות · מילים חדשות', 'Yes': 'כן', 'Not now': 'לא עכשיו',
     'New friends: {n}': 'חברים חדשים: {n}', 'Look closely!': 'הסתכלו טוב!', 'Rising: {n}': 'בדרך למעלה: {n}', 'Word check': 'בדיקת מילה', 'Four pictures!': 'ארבע תמונות!', 'Type the {t} form for {p}': 'הקלידו את צורת ה{t} עבור {p}', ' · from memory': ' · מהזיכרון', '{n} forms · get each one right once and the {t} of {v} is done.': '{n} צורות · כל אחת נכון פעם אחת, ו{t} של {v} הושלם.', 'Last swipe!': 'החלקה אחרונה!', 'In your words now!': 'עכשיו במילים שלכם!',
+    'Swipe': 'החלקה', 'Swipe each word to its picture': 'החליקו כל מילה אל התמונה שלה', '{n} in a row': '{n} ברצף', '{n} of {m} right': '{n} מתוך {m} נכון', 'Best run: {n} in a row': 'הרצף הכי ארוך: {n}', 'New words: {n}': 'מילים חדשות: {n}', 'On their way up: {n}': 'בדרך למעלה: {n}', 'Meet a few more words first, then come back.': 'הכירו קודם עוד כמה מילים, ואז תחזרו.',
     // the beginner's steps (starter.js)
     'Step 1 · People': 'שלב 1 · אנשים', 'Step 2 · Travel words': 'שלב 2 · מילים לטיול', 'Step 3 · First sentences': 'שלב 3 · משפטים ראשונים',
     'Step 4 · Numbers & prices': 'שלב 4 · מספרים ומחירים', 'Step 5 · At the café': 'שלב 5 · בבית הקפה', 'Step 6 · Finding your way': 'שלב 6 · למצוא את הדרך',

@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lazy Lagoon (dev)</title>
+<title>Swipe (dev)</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #140a33; }
-  #root { position: fixed; inset: 0; background: linear-gradient(180deg, #1d0f4a, #120835); overflow: hidden; }
-  #x { position: fixed; top: 8px; right: 10px; z-index: 10; width: 38px; height: 38px; border-radius: 50%; border: 0;
-    background: rgba(255,255,255,.12); color: #fff; font-size: 18px; }
+  /* the game's own colours (index.html :root, light and dark) */
+  :root { --bg: #f6f5f1; --card: #ffffff; --ink: #1f2328; --muted: #6b7280; --line: #e3e1da; --accent: #3b5bdb; --good: #2f9e44; --good-bg: #ebfbee; --warn: #e8890c;
+    --bad: #e03131; --bad-bg: #fff0f0; --new: #7950f2; --new-bg: #f3f0ff; --gold: #a87900; --g-der: #2563c9; --g-die: #d02f7a; --g-das: #0c8f83; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15171a; --card: #1e2125; --ink: #e9ecef; --muted: #9aa1ab; --line: #30343a; --accent: #748ffc; --good: #51cf66; --good-bg: #17291c;
+    --warn: #ffa94d; --bad: #ff6b6b; --bad-bg: #2e1a1a; --new: #b197fc; --new-bg: #231d38; --gold: #f2c94c; --g-der: #7fa8ff; --g-die: #ff7fb8; --g-das: #3cc8b6; } }
+  html, body { margin: 0; height: 100%; background: var(--bg); }
+  #root { position: fixed; inset: 0; background: var(--bg); overflow: hidden; }
+  #x { position: fixed; top: 8px; right: 10px; z-index: 10; width: 38px; height: 38px; border-radius: 10px; border: 2px solid var(--line);
+    background: var(--card); color: var(--muted); font-size: 18px; }
   #res { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center;
-    gap: 14px; background: rgba(10,4,30,.88); color: #fff; font: 700 22px system-ui, sans-serif; }
-  #res .st { font-size: 44px; color: #ffd34d; letter-spacing: 6px; }
-  #res button { font: 700 17px system-ui, sans-serif; padding: 10px 22px; border-radius: 14px; border: 0; background: #ff4fd8; color: #fff; }
+    gap: 14px; background: var(--bg); color: var(--ink); font: 600 22px system-ui, sans-serif; }
+  #res .st { font-size: 30px; color: var(--gold); letter-spacing: 6px; }
+  #res button { font: 700 17px system-ui, sans-serif; padding: 10px 22px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; }
   #OUT { display: none; }
 </style>
 </head>
