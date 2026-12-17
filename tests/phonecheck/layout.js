@@ -55,7 +55,7 @@ window.kwStage=function(card,vis,name){
 // from before the first drop to the last. kwBoardSnap() takes them; kwBoardMoved(snap) lists what moved since.
 // Places are taken inside the card (a card that slides in moves as a whole: that is not the board moving). A card still
 // arriving (its 'slide' animation: it rises in a little smaller) is put in its place first: this browser runs no animations.
-window.kwCardRest=function(){var c=document.getElementById('card');if(c.getAnimations)c.getAnimations().forEach(function(a){if(a.id==='slide')try{a.finish();}catch(e){a.cancel();}});};
+window.kwCardRest=function(){document.querySelectorAll('.card-ghost').forEach(function(g){g.remove();});var c=document.getElementById('card');if(c.getAnimations)c.getAnimations().forEach(function(a){if(a.id==='slide')try{a.finish();}catch(e){a.cancel();}});};
 window.kwBoardSnap=function(){kwCardRest();var c=document.getElementById('card').getBoundingClientRect();return Array.prototype.map.call(document.querySelectorAll('#verbSort .vs-bin, #verbSort .vs-tiles, #verbSort .ss-line'),function(e){var r=e.getBoundingClientRect();return {e:e,r:[r.left-c.left,r.top-c.top,r.width,r.height]};});};
 window.kwBoardMoved=function(snap){var bad=[];kwCardRest();snap.forEach(function(s){if(!s.e.isConnected){bad.push('gone '+s.e.className);return;}var c=document.getElementById('card').getBoundingClientRect(),r=s.e.getBoundingClientRect(),q=[r.left-c.left,r.top-c.top,r.width,r.height],k=['x','y','w','h'];
   for(var i=0;i<4;i++)if(Math.abs(q[i]-s.r[i])>1){bad.push(s.e.className.split(' ').slice(0,2).join('.')+' "'+s.e.textContent.slice(0,12)+'" '+k[i]+' '+Math.round(s.r[i])+'>'+Math.round(q[i]));break;}});return bad;};

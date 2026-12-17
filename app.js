@@ -325,10 +325,10 @@
   function say(word) {
     if (sayWait) { clearInterval(sayWait); sayWait = null; }
     if (data.muted || window.KW_QUIET) return;   // KW_QUIET: the first-minute tips cover the card (intro.js)
-    if (!speaking()) { sayNow(word); return; }
-    const until = Date.now() + 4000;
+    if (!speaking() && !partyOn) { sayNow(word); return; }
+    const until = Date.now() + (partyOn ? 15000 : 4000);   // a new friend's celebration: after it
     sayWait = setInterval(function () {
-      if (speaking() && Date.now() < until) return;
+      if ((speaking() || partyOn) && Date.now() < until) return;
       clearInterval(sayWait);
       sayWait = null;
       if (current && current.word === word && !anyDialogOpen()) sayNow(word);   // still the card on screen
@@ -561,17 +561,26 @@
     }
   }
   // The card flicked off the deck: a very soft swish (a phone: its recording, only when no word is being said; one sound at a time there)
-  function swish() {
-    if (!data.sound) return;
-    if (COARSE) {
-      try { if ((player && !player.paused) || (synth && synth.speaking)) return; fxStart('swish'); } catch (e) { /* no sound */ }
-      return;
-    }
+  function wakeAudio() {
+    if (!data.sound || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      if (audio.state === 'running') return;
+      audio.resume();
+      const b = audio.createBuffer(1, 1, 22050), src = audio.createBufferSource();
+      src.buffer = b; src.connect(audio.destination); src.start(0);
+    } catch (e) { /* no sound */ }
+  }
+  ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, wakeAudio, { capture: true, passive: true }); });
+  function swish() {
+    if (!data.sound || data.muted) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state !== 'running') audio.resume();
       const now = audio.currentTime, len = 0.28;
       const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -581,7 +590,7 @@
       band.frequency.setValueAtTime(1800, now);
       band.frequency.exponentialRampToValueAtTime(600, now + len);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.06, now + 0.05);
+      g.gain.linearRampToValueAtTime(0.07, now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + len);
       noise.connect(band); band.connect(g); g.connect(audio.destination);
       noise.start(now); noise.stop(now + len);
@@ -3765,7 +3774,7 @@
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      if (audio.state !== 'running') audio.resume();   // (an iPhone also stops it while a word is played: 'interrupted')
       const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
       osc.type = 'sine'; osc.frequency.value = hz;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -4770,9 +4779,12 @@
   let partyOn = null;
   window.KW_FRIEND_PARTY = function (o) { if (!o || !byId[o.id]) return; partyQ.push(o); if (!partyOn) friendParty(); };
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
-  function friendParty() {
+  function friendParty(waited) {
+    if (!partyQ.length) { partyOn = null; return; }
+    partyOn = partyOn || true;   // (held: a word asked for now waits)
+    if (speaking() && (waited || 0) < 3000) { setTimeout(function () { friendParty((waited || 0) + 100); }, 100); return; }
+    hush();
     const o = partyQ.shift();
-    if (!o) { partyOn = null; return; }
     const w = byId[o.id], still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
     const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : ''));
     over.kwO = o;
