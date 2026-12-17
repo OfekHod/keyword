@@ -936,7 +936,7 @@
     // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
     let met = inPlay;
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
-    Object.keys(S.lag || {}).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
+    Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
     tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
     const cc = window.KW_CIRCLE ? window.KW_CIRCLE() : null;
@@ -8862,20 +8862,34 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // The other pictures of a 4-way card (combo 8): up to 3 words of the same decoys (look-alikes, then its topic), each with a
   // lagoon picture of its own that does not show the word
-  function fourOf(me) {
+  // Only words of the swipe bank or in play (lagoonPoolIds); not the pictures of the last swipes' words (avoid: their ids),
+  // when there are others (the game tops the four up from its pool, those avoided too where it can).
+  function fourOf(me, avoid) {
     const got = [];
     if (!me || !me.pic) return got;
     const stem = function (w) { return String(w && w.de || '').toLowerCase().replace(/^(der|die|das|to) /, ''); }, mine = stem(byId[me.id]);
+    const inPool = {}, away = {};
+    lagoonPoolIds().forEach(function (id) { inPool[id] = true; });
+    (avoid || []).forEach(function (id) { const p = lazyPicFor(id); away[id] = true; if (p) away[p.src] = true; });
     LZ.several(decoyCands(me.id), 3, function (x) {
+      if (!inPool[x.id] || away[x.id]) return false;
       const st = stem(x);   // a word made from the same word (Kleid / Kleidung): its picture may show this one too
       if (mine.length >= 4 && st.length >= 4 && (st.indexOf(mine) >= 0 || mine.indexOf(st) >= 0)) return false;
       const it = gameItem(x.id, true, true);
-      if (!it || !it.pic || it.pic === me.pic || got.some(function (g) { return g.pic === it.pic; })) return false;
+      if (!it || !it.pic || it.pic === me.pic || away[it.pic] || got.some(function (g) { return g.pic === it.pic; })) return false;
       if ((it.shows || []).some(function (t) { return (me.means || []).indexOf(t) >= 0; })) return false;
       got.push(it);
       return true;
     });
     return got;
+  }
+  // The Swipe game's words for its wrong pictures: the whole swipe bank (ladder.js lagoonBank) and the words in play, each a lagoon word
+  function lagoonPoolIds() {
+    const S = data.lad, lag = course().lagoon || {}, had = {}, out = [];
+    let bank = [];
+    try { bank = L.lagoonBank(S, course()); } catch (e) { bank = []; }
+    bank.concat(Object.keys(S.words)).forEach(function (id) { if (lag[id] && byId[id] && !data.ignored[id] && !had[id]) { had[id] = true; out.push(id); } });
+    return out;
   }
   window.kwCheckPair = checkPair;   // for tests
   function gameItem(id, lazy, bare) {   // one word for a game: its text, its meaning, its picture (the lagoon's: by lazyPicFor); bare: no other word looked for
@@ -9226,7 +9240,8 @@ body.phone .card.is-pier .big-go{display:none}
     };
     // the Lazy Lagoon plays the lazy list: 30 seconds of swipes, its words one by one
     if (key === 'lazy' && LZ) {
-      // the round's swipes come from the ladder (ladder.js lagoonRound): its own weak words and a few new ones
+      // the round's swipes come from the ladder (ladder.js lagoonRound): words of the swipe bank (words not known yet), each
+      // twice, and two weak own words
       round = { q: [], cards: {}, seq: [], brought: [], rising: [], stickers: [] };
       stickerSweep();   // words known well in the cards are in the book already
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
@@ -9249,12 +9264,14 @@ body.phone .card.is-pier .big-go{display:none}
             for (let t = 0; t < 3 && keys.length; t++) {
               const gk = LG.pick(data.lazy.gram, keys, gramRecent);
               const gi = gk && lagoonGramItem(gk);
-              if (gi) { gramLast = true; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
+              if (gi) { gramLast = true; if (round.flow) round.flow.last = false; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
               keys.splice(keys.indexOf(gk), 1);
             }
           }
           gramLast = false;
-          if (!round.q.length) round.q = L.lagoonRound(data.lad, course(), Math.random);
+          const S = data.lad;
+          // (a bank word that joined meanwhile keeps its other card of the round: a swipe of a word in play now, the spacing kept)
+          if (!round.q.length) { round.q = L.lagoonRound(S, course(), Math.random); round.flow = { n: 0, last: false, checks: 0, done: {} }; }
           if (!round.q.length) return null;
           // a two-word or 4-way card: a word in play with another real word to pair, when the round has one
           let k = 0;
@@ -9262,14 +9279,18 @@ body.phone .card.is-pier .big-go{display:none}
           const c = round.q.splice(k, 1)[0], id = c.id;
           round.cards[id] = c;
           round.seq.push(id);
+          S.lagRecent = round.seq.slice(-3);   // the words really served (the next round's "no word again within 3"; the cards left over are not)
           const item = gameItem(id, true);
-          if (item && c.check) item.check = checkPair(id);   // its word check (ladder.js lagoonSwipe): its picture, four meanings
-          if (item && o && o.four && !item.check) item.four = fourOf(item);
+          // its word check (ladder.js lagoonCheckNow, lagoonSwipe): a bank word with its right swipes in a row; its picture, four meanings
+          L.lagoonCheckNow(S, c, round.flow);
+          if (item && c.check) item.check = checkPair(id);
+          if (c.check && !(item && item.check)) { c.check = false; round.flow.checks--; round.flow.last = false; delete round.flow.done[id]; }   // no four meanings for it: a picture
+          if (item && o && o.four && !item.check) item.four = fourOf(item, round.seq.slice(-4, -1));
           if (item) item.conf = met(id) ? (c.heard ? 0.6 : 0.3) : null;   // seen before: it may come heard
           return item;
         },
-        pool: function () {   // the pictures a wrong one is taken from: the list's, a few more when it is short
-          const out = Object.keys(course().lagoon).filter(met).slice(-20).map(function (id) { return gameItem(id, true); }).filter(function (x) { return x && x.pic; });
+        pool: function () {   // the pictures a wrong one is taken from: the whole swipe bank and the words in play, a few more when short
+          const out = lagoonPoolIds().map(function (id) { return gameItem(id, true, true); }).filter(function (x) { return x && x.pic; });
           if (out.length < 6) gameWords(8, { pic: true }).forEach(function (x) { if (!out.some(function (y) { return y.id === x.id || y.pic === x.pic; })) out.push(gameItem(x.id, true) || x); });
           return out;
         }

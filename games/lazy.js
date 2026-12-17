@@ -454,7 +454,12 @@
       if (!w || !w.pic) { deck[i] = null; return null; }
       if (w.check) { deck[i] = { w: w, check: w.check, up: Math.random() < 0.5 }; earDone(false); return deck[i]; }   // a word check: English words
       // the wrong pictures never show the word (none of its meanings in them: a scene shows many things); another topic if there is one
-      const fits = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
+      // (the pool: the swipe bank and the words in play); not the pictures of the last 3 cards' words when there are others
+      const fits0 = words.filter(function (o) { return o.id !== w.id && o.pic !== w.pic && !(o.shows || []).some(function (t) { return (w.means || []).indexOf(t) >= 0; }); });
+      const lately = {};
+      for (let j = Math.max(0, i - 3); j < i; j++) { const d = deck[j]; if (d && d.w && !d.gram) { lately[d.w.id] = true; lately[d.w.pic] = true; } }
+      const fresh = fits0.filter(function (o) { return !lately[o.id] && !lately[o.pic]; });
+      const fits = fresh.length ? fresh : fits0;
       const away = fits.filter(function (o) { return !w.topic || o.topic !== w.topic; });
       const others = away.length ? away : fits;
       if (!others.length) { deck[i] = null; return null; }
@@ -462,7 +467,7 @@
       // heard only a word seen before (a lagoon confidence); its look-alike's picture as the wrong one when the lagoon has it
       c.listen = ear && LZV.earOk(w.conf, w.check);
       if (c.listen && w.decoy && w.decoy.kind === 'look') {
-        const alike = fits.filter(function (o) { return o.id === w.decoy.id; })[0];
+        const alike = fits0.filter(function (o) { return o.id === w.decoy.id; })[0];
         if (alike) { c.wrong = alike; c.alike = true; }
       }
       earDone(c.listen);

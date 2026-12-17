@@ -76,7 +76,7 @@
   function metNow() {
     const S = lad(), out = {};
     if (!S) return [];
-    Object.keys(S.words).concat(Object.keys(S.lag || {}), S.wanted || []).forEach(function (id) { out[id] = true; });
+    Object.keys(S.words).concat(Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }), S.wanted || []).forEach(function (id) { out[id] = true; });
     return Object.keys(out);
   }
   // The introductions done (the warm-up of A1 / A2, or the first beginner step): circles may start. An old game: at once.

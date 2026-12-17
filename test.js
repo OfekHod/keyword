@@ -1000,39 +1000,119 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: a new day: the count starts again', [ex.s.dayNew, ex.s.choice, L.next(ex.s, big, rng).type !== 'choice'], [0, '', true]);
   })();
 
-  // the lagoon: a new word needs 4 right swipes in a row over 3 games, then its word check; passed: in play at meaning
-  // step 4, writing step 1, into the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
-  S = L.newState();
-  const sw = function (id, ok, game, check) { return L.lagoonSwipe(S, course, { type: 'swipe', id: id, check: !!check }, ok, game); };
-  sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 2); sw('Tisch', true, 2);
-  check('ladder: lagoon: 4 right swipes over 2 games: no word check yet, not in play', [!!S.lag.Tisch.check, L.inPlay(S, 'Tisch')], [false, false]);
-  sw('Tisch', false, 2);
-  check('ladder: lagoon: a wrong swipe starts again', S.lag.Tisch.ok, 0);
-  {
-    // the Swipe game: no word again within 3 cards, across rounds too
-    const s = L.newState({}), lagC = { words: [], lagoon: {}, singles: {} };
-    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (id) { lagC.lagoon[id] = 1; s.words[id] = { at: 0 }; ['d2e', 'e2d'].forEach(function (d) { s.items[id + '|' + d] = { id: id, dir: d, step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
-    const seq = [];
-    for (let r = 0; r < 30; r++) L.lagoonRound(s, lagC, Math.random, 10).forEach(function (c) { seq.push(c.id); });
-    check('ladder: lagoon: no word again within 3 swipes (300 swipes, across rounds)', seq.every(function (id, i) { return seq.slice(Math.max(0, i - 3), i).indexOf(id) < 0; }), true);
-  }
-  sw('Tisch', true, 2); sw('Tisch', true, 3); sw('Tisch', true, 3); sw('Tisch', true, 4);
-  check('ladder: lagoon: 4 right in a row over 3 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
-  check('ladder: lagoon: its word check missed: it starts again', [sw('Tisch', false, 4, true), S.lag.Tisch.ok, S.lag.Tisch.check], [undefined, 0, false]);
-  sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5); sw('Tisch', true, 6);
-  check('ladder: lagoon: its word check passed: it joins, meaning at step 4, writing at step 1', [sw('Tisch', true, 7, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 4, 1, false]);
-  // a round is mostly pictures: however many words wait for their check, at most lagoonChecks of them, spread out
+  // the Swipe game (the lagoon): a bank of 20 words not in play, past the next 6 new words; a word that gets 2 right in a
+  // row has its next card as its word check; passed: in play at meaning step 4, writing step 1, into the learning group,
+  // and the bank takes the next word; a wrong swipe or a missed check: back to 0, it stays
   (function () {
-    const S3 = L.newState(), lag3 = {}, ws = [];
-    for (let i = 0; i < 12; i++) { ws.push({ id: 'n' + i }); lag3['n' + i] = 1; S3.lag['n' + i] = { ok: 4, games: [1, 2, 3], check: i < 8 }; }
-    const r = L.lagoonRound(S3, { words: ws, lagoon: lag3, singles: {} }, rng);
-    const kinds = r.map(function (c) { return c.check ? 'c' : 'P'; }).join('');
-    check('ladder: lagoon: 8 words waiting for their check: a round of 10 with 2 checks, not first, never two running', [r.length, (kinds.match(/c/g) || []).length, kinds[0], /cc/.test(kinds)], [10, 2, 'P', false]);
+    const ws = [], lagC = { words: ws, lagoon: {}, singles: {} };
+    for (let i = 0; i < 200; i++) { ws.push({ id: 'w' + i }); lagC.lagoon['w' + i] = 1; }
+    const ids = function (from, to) { const o = []; for (let i = from; i < to; i++) o.push('w' + i); return o; };
+    let S = L.newState();
+    S.wanted = ['w9'];
+    S.knownSkip = { w7: true };
+    const b0 = L.lagoonBank(S, lagC);
+    check('ladder: lagoon: the bank: 20 words, past the next 6 new words, never a known or a looked-up one',
+      [b0.length, b0[0], b0.indexOf('w7'), b0.indexOf('w9'), b0[19]], [20, 'w6', -1, -1, 'w27']);
+    S.wanted = [];
+    check('ladder: lagoon: a bank word never comes as a new word (nextNewWord skips the bank)',
+      [L.nextNewWord(S, lagC).id, (L.meet(S, ids(0, 6).map(function (id) { return { id: id }; })), L.nextNewWord(S, lagC).id)], ['w0', 'w7']);
+    L.meet(S, [{ id: 'w7' }]);
+    check('ladder: lagoon: the next new word after the bank', L.nextNewWord(S, lagC).id, 'w9');
+    S.knownSkip.w10 = true;
+    const b1 = L.lagoonBank(S, lagC);
+    check('ladder: lagoon: a word said known leaves the bank, the next takes its place (past the regular game\'s next 6: w9, w10, w28..w31)', [b1.length, b1.indexOf('w10'), b1.indexOf('w32') >= 0], [20, -1, true]);
+    const sw = function (id, ok, chk) { return L.lagoonSwipe(S, lagC, { type: 'swipe', id: id, bank: true, check: !!chk }, ok); };
+    for (let i = 0; i < 10; i++) sw('w11', true);
+    check('ladder: lagoon: right swipes alone never bring a word in (only its word check)', [L.inBank(S, 'w11'), L.inPlay(S, 'w11'), L.lagoonReady(S, 'w11')], [true, false, true]);
+    sw('w12', true); sw('w12', false);
+    check('ladder: lagoon: a wrong swipe starts again', [S.bank.w12.ok, L.lagoonReady(S, 'w12')], [0, false]);
+    sw('w12', true); sw('w12', true);
+    check('ladder: lagoon: 2 right in a row: its word check next', L.lagoonReady(S, 'w12'), true);
+    check('ladder: lagoon: its word check missed: back to 0, it stays in the bank', [sw('w12', false, true), S.bank.w12.ok, L.inBank(S, 'w12'), L.inPlay(S, 'w12')], [undefined, 0, true, false]);
+    sw('w12', true); sw('w12', true);
+    const had = L.lagoonBank(S, lagC).slice();
+    check('ladder: lagoon: its word check passed: it joins (meaning step 4, writing step 1), leaves the bank, the bank takes the next',
+      [sw('w12', true, true), item(S, 'w12', 'd2e').step, item(S, 'w12', 'e2d').step, L.inBank(S, 'w12'), Object.keys(S.bank).length,
+        Object.keys(S.bank).filter(function (id) { return had.indexOf(id) < 0; }).length], ['joined', 4, 1, false, 20, 1]);
+
+    // a round: 10 swipes, 2 own words once each, 4 bank words twice each; no own words: 5 bank words twice each
+    const round = function (s) { return L.lagoonRound(s, lagC, rng, 10); };
+    const shape = function (r, s) {
+      const n = {};
+      r.forEach(function (c) { n[c.id] = (n[c.id] || 0) + 1; });
+      const bank = Object.keys(n).filter(function (id) { return !L.inPlay(s, id); }), own = Object.keys(n).filter(function (id) { return L.inPlay(s, id); });
+      return [r.length, bank.length, bank.every(function (id) { return n[id] === 2; }), own.length, own.every(function (id) { return n[id] === 1; })];
+    };
+    let s = L.newState();
+    check('ladder: lagoon: no own word: a round of 10, 5 bank words twice each', shape(round(s), s), [10, 5, true, 0, true]);
+    s = L.newState();
+    L.meet(s, ids(0, 4).map(function (id) { return { id: id }; }));
+    item(s, 'w0', 'd2e').step = 2; item(s, 'w3', 'd2e').step = 2;
+    const r1 = round(s);
+    check('ladder: lagoon: a round: 4 bank words twice each, 2 own words (the weakest: w1, w2) once each', [shape(r1, s), r1.filter(function (c) { return !c.bank; }).map(function (c) { return c.id; }).sort().join()], [[10, 4, true, 2, true], 'w1,w2']);
+    // the bank words of a round: the ones closest to their word check first, then the least recently swiped
+    s.bank.w20.ok = 1; s.bank.w10.last = 5; s.bank.w11.last = 3;
+    const pickedNow = round(s).filter(function (c) { return c.bank; }).map(function (c) { return c.id; }).filter(function (id, i, a) { return a.indexOf(id) === i; });
+    check('ladder: lagoon: the round\'s bank words: progress first, then the least recently swiped', [pickedNow[0], pickedNow.indexOf('w10'), pickedNow.indexOf('w11')], ['w20', -1, -1]);
+    // played: right, right, then its check within the round (spacing allows); 30 rounds: never a word again within 3 swipes
+    s = L.newState();
+    L.meet(s, ids(0, 2).map(function (id) { return { id: id }; }));
+    const seq = [], log = [];
+    let joined = 0, maxDistinct = 0, maxTimes = 0;
+    for (let k = 0; k < 30; k++) {
+      const r = round(s), flow = { n: 0, last: false, checks: 0, done: {} }, n = {};
+      let line = '';
+      r.forEach(function (c, i) {
+        L.lagoonCheckNow(s, c, flow);
+        seq.push(c.id);
+        n[c.id] = (n[c.id] || 0) + 1;
+        line += (c.check ? 'C' : c.bank ? 'b' : 'o');
+        const ok = (k * 10 + i) % 7 !== 3;   // now and then a wrong one
+        if (L.lagoonSwipe(s, lagC, c, ok) === 'joined') joined++;
+      });
+      log.push(line);
+      maxDistinct = Math.max(maxDistinct, Object.keys(n).filter(function (id) { return !L.inPlay(s, id) || s.words[id].from === 'lagoon'; }).length);
+      Object.keys(n).forEach(function (id) { maxTimes = Math.max(maxTimes, n[id]); });
+    }
+    check('ladder: lagoon: no word again within 3 swipes (30 rounds played, across rounds)', seq.every(function (id, i) { return seq.slice(Math.max(0, i - 3), i).indexOf(id) < 0; }), true);
+    check('ladder: lagoon: rounds played: at most 5 bank words a round, a word at most 3 times, words join, the bank stays at 20',
+      [maxDistinct <= 5, maxTimes <= 3, joined >= 5, Object.keys(s.bank).length], [true, true, true, 20]);
+    check('ladder: lagoon: the checks: never a round\'s first card, never two running, at most 3 a round',
+      log.every(function (l) { return l[0] !== 'C' && !/CC/.test(l) && (l.match(/C/g) || []).length <= 3; }), true);
+    // a word one right swipe from ready: right, then its check, in the same round
+    s = L.newState();
+    L.lagoonBank(s, lagC);
+    s.bank.w6.ok = 1;
+    const r2 = round(s), fl = { n: 0, last: false, checks: 0, done: {} }, path = [];
+    r2.forEach(function (c) { L.lagoonCheckNow(s, c, fl); const res = L.lagoonSwipe(s, lagC, c, true); if (c.id === 'w6') path.push(c.check ? 'check' : 'right'); if (res) path.push(res); });
+    check('ladder: lagoon: a word one right from ready: right, then its check in the same round: it joins', path.join(' '), 'right check joined');
+    // with only own words (no bank left): no word again within 3 swipes either
+    const s6 = L.newState({}), o6 = { words: [], lagoon: {}, singles: {} };
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (id) { o6.lagoon[id] = 1; s6.words[id] = { at: 0 }; ['d2e', 'e2d'].forEach(function (d) { s6.items[id + '|' + d] = { id: id, dir: d, step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+    const seq6 = [];
+    for (let r = 0; r < 30; r++) L.lagoonRound(s6, o6, Math.random, 10).forEach(function (c) { seq6.push(c.id); });
+    check('ladder: lagoon: no word again within 3 swipes (own words only, 300 swipes, across rounds)', [seq6.length, seq6.every(function (id, i) { return seq6.slice(Math.max(0, i - 3), i).indexOf(id) < 0; })], [300, true]);
+    // many words ready for their check: at most lagoonChecks, not first, never two running
+    const S3 = L.newState();
+    L.lagoonBank(S3, lagC);
+    Object.keys(S3.bank).forEach(function (id) { S3.bank[id].ok = 2; });
+    const r3 = L.lagoonRound(S3, lagC, rng);
+    const kinds = r3.map(function (c) { return c.check ? 'c' : 'P'; }).join('');
+    check('ladder: lagoon: every bank word waiting for its check: a round of 10 with 3 checks, not first, never two running', [r3.length, (kinds.match(/c/g) || []).length, kinds[0], /cc/.test(kinds)], [10, 3, 'P', false]);
+    // an old save: its words on their way in (S.lag) go into the bank first, a word waiting for its check ready for it
+    const So = L.newState();
+    So.lag = { w50: { ok: 4, games: [1, 2, 3], check: true }, w51: { ok: 1, games: [1], check: false }, w2: { ok: 3, games: [1], check: false } };
+    So.bank = undefined;
+    L.fix(So);
+    L.meet(So, [{ id: 'w2' }]);
+    const bo = L.lagoonBank(So, lagC);
+    check('ladder: lagoon: an old save: its S.lag into the bank (progress kept, a word in play not), then the bank fills up',
+      [bo.length, bo.slice(0, 2).join(), So.bank.w50.ok, So.bank.w51.ok, L.lagoonReady(So, 'w50'), L.inBank(So, 'w2'), So.lag], [20, 'w50,w51', 2, 1, true, false, undefined]);
   })();
-  const S2 = L.newState();
+  const S2 = L.newState(), c2 = { words: [{ id: 'Buch' }], lagoon: { Buch: 1 }, singles: {} };
   for (let i = 0; i < 20; i++) { S2.words['w' + i] = { at: i }; S2.items['w' + i + '|d2e'] = { id: 'w' + i, dir: 'd2e', step: 2, due: 0 }; }
-  S2.lag.Buch = { ok: 3, games: [1, 2], check: true };
-  L.lagoonSwipe(S2, course, { type: 'swipe', id: 'Buch', check: true }, true, 3);
+  S2.bank = { Buch: { ok: 2, last: 0, n: 2 } };
+  L.lagoonSwipe(S2, c2, { type: 'swipe', id: 'Buch', bank: true, check: true }, true);
   const lg = L.learningIds(S2);
   check('ladder: lagoon: a word that joins comes into the learning group; its strongest (of equals the newest, w7) steps out, first in line', [!!L.learnGroup(S2).Buch, lg.indexOf('w7'), Object.keys(L.learnGroup(S2)).length], [true, L.maxLowOf(S2), L.maxLowOf(S2)]);
   S = L.newState();

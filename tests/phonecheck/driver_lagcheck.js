@@ -1,4 +1,4 @@
-// The Lazy Lagoon's word check: past the first screens, the next lagoon words set one step from their check (ladder S.lag),
+// The Lazy Lagoon's word check: past the first screens, the next lagoon words set ready for their check (ladder S.bank),
 // the bonus card brought and played: a word check must come (its picture, four English words), checked with kwFit; a right
 // pick: the word joins the player's words (meaning step 3, writing step 1). Also the round's length (30 s).
 window.lazyTest = true; window.lazyFrame = function (fn) { return setTimeout(fn, 16); };
@@ -18,8 +18,7 @@ function tick() {
     made = true;
     if (window.kwFreePlay) kwFreePlay();
     ids = kwLazyList().filter(function (id, i, a) { return !(S.words[id]) && a.indexOf(id) === i; });
-    S.lag = S.lag || {};
-    if (!/nolag=1/.test(location.search)) ids.forEach(function (id) { S.lag[id] = { ok: 3, games: [0, 1], check: true }; });
+    if (!/nolag=1/.test(location.search)) ids.forEach(function (id) { if (S.bank && S.bank[id]) S.bank[id].ok = S.p.lagoonRight; });   // ready for their check (the swipe bank)
     log.push('set for their check: ' + ids.join(', '));
     log.push('pairs: ' + ids.slice(0, 3).map(function (id) { return id + ' ' + JSON.stringify(window.kwCheckPair && kwCheckPair(id)); }).join(' | '));
     S.queue = [{ type: 'lagoon', why: 'beat' }];
@@ -44,7 +43,7 @@ function tick() {
       if (window.kwFit) { var r = kwFit('check'); log.push(r || 'ok check'); }
       var id = s.id;
       lazyGame.choose(s.n > 2 ? true : s.up);
-      setTimeout(function () { log.push('  after the right pick: in play ' + !!S.words[id] + ', steps meaning ' + (S.items[id + '|d2e'] || {}).step + ' writing ' + (S.items[id + '|e2d'] || {}).step + ', on its way ' + !!S.lag[id]); }, 400);
+      setTimeout(function () { log.push('  after the right pick: in play ' + !!S.words[id] + ', steps meaning ' + (S.items[id + '|d2e'] || {}).step + ' writing ' + (S.items[id + '|e2d'] || {}).step + ', in the bank ' + !!(S.bank && S.bank[id])); }, 400);
       if (seenCheck >= 2) { phase = 4; setTimeout(function () { log.push('DONE'); out(); }, 900); return; }
       return setTimeout(tick, 600);
     }
