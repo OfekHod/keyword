@@ -31,7 +31,11 @@
   const ART_SP = new RegExp('^(' + ARTX + ') '), ART_ONLY = new RegExp('^(' + ARTX + ')$', 'i'), ART_LEAD = new RegExp('^(' + ARTX + ')\\s+', 'i'), ART_SPLIT = new RegExp('^(' + ARTX + ')\\s+(.+)$');
   const AUDIO_DIR = window.AUDIO_DIR || 'audio/', AUDIO_EN_DIR = window.AUDIO_EN_DIR || 'audio-en/';
   const LNAME = CO.name || 'German', MNAME = { de: 'German', he: 'Hebrew' }[ML] || 'English';   // the language learned, and the one of the meanings
-  const ONE = FL !== 'de';   // a course with one list: no A1 / A2 / class modes, no sentences, grammar or class words
+  const ONE = FL !== 'de';   // a course with one list (no class words); its sentences, grammar and levels: features.js
+  // What this course has (features.js: the one table of who has what)
+  function has(feature) { return !window.KW_FEATURES || window.KW_FEATURES.has(CO.id || 'de', feature); }
+  // [levels] the A1 / A2 modes (F4): German, and each course features.js gives levels (Hebrew: he-levels.js); the class mode only with class words
+  const LEVELS = has('levels'), CLASSW = has('classWords');
   const E = window.Engine, BASE = window.WORDS;
   const L = window.KW_LADDER;   // ladder.js: what comes next, its type and its form (the game's one scheduler)
   const LZ = window.KW_LAZY;   // the lazy list and the lazy vocabulary (lazyvocab.js): the Lazy Lagoon's bonus round
@@ -163,7 +167,8 @@
       }
       out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
     }
-    if (ONE) out.mode = 'he';   // one mode: the whole list of the course
+    if (!LEVELS) out.mode = 'he';   // one mode: the whole list of the course
+    else if (!CLASSW && out.mode !== 'a2') out.mode = 'a1';   // [levels] no class mode; a game from before the levels: A1 (the words it met stay, a1Pool)
     // the sticker book (stickers.js), kept for good; a save from before it is filled from what the player knows, quietly
     out.stickers = window.KW_STICKERS ? window.KW_STICKERS.clean(saved && saved.stickers, !!(saved && (saved.lad || old))) : null;
     return out;
@@ -222,7 +227,9 @@
       // The normal mode leaves out the words that only the A2 list brought in,
       // unless one of them was marked as a class word.
       if ((!w.a2new || w.priority) && !out) a1Pool[w.id] = true;
-      if ((w.a2 || lagoon) && !out) a2Pool[w.id] = true;
+      else if (!out && !has('classWords') && data.lad && data.lad.words[w.id]) a1Pool[w.id] = true;   // [levels] the courses without class words (he, en, eh): an A2 word already met stays in the A1 mode
+      // [level-pool] the A2 mode brings in the A2 words only (not the A1 words, which an A2 player knows); a word already met stays
+      if ((w.a2new || lagoon || (data.lad && data.lad.words[w.id])) && !out) a2Pool[w.id] = true;
       // A function word is asked German -> English only: a card the other way, from before, goes.
       if (w.fn && data.lad && data.lad.items) delete data.lad.items[w.id + '|e2d'];
     });
@@ -811,9 +818,9 @@
       ft.appendChild(el('i', 'plus1', '+1'));
     }
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
-    const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || ONE || byId[id].lvl === 'A1' || !byId[id].lvl); });
+    const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || !LEVELS || byId[id].lvl === 'A1' || !byId[id].lvl); });
     const done = ids.filter(function (id) { return S.words[id] && isFriend(id); }).length;
-    const what = ONE ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
+    const what = !LEVELS ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
     tile(done + '/' + ids.length, T('of ' + what), 's-share', T('Friends and close friends out of all words of this mode'));
     $('barFill').style.width = (ids.length ? Math.min(100, 100 * done / ids.length) : 0) + '%';
 
@@ -863,19 +870,20 @@
   // Three modes share one set of cards and confidences and differ only in
   // which words they practice and bring in: A1 (the normal list), A2 (the
   // words of the Goethe A2 list) and class (the notes plus pasted words).
-  const MODES = ['a1', 'a2', 'class'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
+  const MODES = CLASSW ? ['a1', 'a2', 'class'] : ['a1', 'a2'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
   function modeOnly() { return data.mode === 'class' ? prio : data.mode === 'a2' ? a2Pool : a1Pool; }
   function showClassMode() {
-    if (ONE) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
+    if (!LEVELS) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
     const btn = $('toggleClassMode');
     btn.textContent = T('mode: {m}', { m: T(MODE_NAME[data.mode]) });
-    btn.title = T('Switch between A1, A2 and class words');
+    btn.title = T(CLASSW ? 'Switch between A1, A2 and class words' : 'Switch between A1 and A2 words');
     btn.className = data.mode !== 'a1' ? 'on' : '';
     const brand = document.querySelector('.brand');
-    if (brand) { if (data.mode === 'a1') brand.removeAttribute('data-mode'); else brand.setAttribute('data-mode', MODE_NAME[data.mode] + ' mode'); }
+    if (brand && FL !== 'de') brand.setAttribute('data-mode', (MHE ? T(LNAME) : LNAME) + ' · ' + MODE_NAME[data.mode]);   // [levels] another course: its name and its level
+    else if (brand) { if (data.mode === 'a1') brand.removeAttribute('data-mode'); else brand.setAttribute('data-mode', MODE_NAME[data.mode] + ' mode'); }
   }
   function toggleClassMode() {
-    if (ONE) return;
+    if (!LEVELS) return;
     data.mode = MODES[(MODES.indexOf(data.mode) + 1) % MODES.length];
     courseC = null;
     save();
@@ -918,7 +926,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); }
+  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -1190,21 +1198,22 @@
     const flagged = {};
     (data.sent.flagged || []).forEach(function (x) { flagged[x] = true; });
     const known = function (ids) { return ids.filter(function (id) { return !data.ignored[id]; }); };
-    // sentences: the German course, and the English courses (en with German meanings, eh with Hebrew); heard ones only with a voice
+    // sentences: the courses features.js gives them (German, Hebrew, both English courses: course.js SENTENCES); not in voice mode
     const sentences = [];
-    if (!(ONE && ML !== 'de' && FL !== 'eh') && !voiceOn()) SENTENCES.forEach(function (t) {
+    if (has('sentences') && !voiceOn()) SENTENCES.forEach(function (t) {
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
-      sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t) });
+      sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t), hear: !HEN || t[2].filter(function (id) { return HEN.right(byId[id], t[0]); }).length >= 2 });   // [en-hear] English: 2 words heard in it
     });
+    // [he-sent] the Hebrew course's sentences (he-sentences.js) come through SENTENCES above: sentence rounds and hearing cards alike
     // the beginner's sentences heard again: those of a step done (by ear only)
     if (sentHear() && !voiceOn()) STARTER.concat(WARM).forEach(function (x) {
       if (!x.listen || !x.sents || !data.groupDone['words:' + x.id]) return;
       x.sents.forEach(function (t, i) { sentences.push({ key: 'ss:' + x.id + ':' + i, ids: [], heard: true }); });
     });
-    const questions = !QAX || ONE || voiceOn() ? [] : QAX.PAIRS.filter(function (p) { return !flagged[p.key] && p.aids.every(function (id) { return byId[id]; }); })
+    const questions = !QAX || !has('questions') || voiceOn() ? [] : QAX.PAIRS.filter(function (p) { return !flagged[p.key] && p.aids.every(function (id) { return byId[id]; }); })
       .map(function (p) { return { key: p.key, lvl: p.lvl || 1, qids: known(p.qids || []), aids: known(p.aids), long: qaLong(p) }; });
     const grammar = [];
-    if (!ONE && !voiceOn()) GRAMMAR.forEach(function (g, i) { const it = gramItem(i); if (it && it.ids && it.ids.every(function (id) { return byId[id]; })) grammar.push({ key: 'g' + i, i: i, ids: known(it.ids) }); });
+    if (has('grammar') && !voiceOn()) GRAMMAR.forEach(function (g, i) { const it = gramItem(i); if (it && it.ids && it.ids.every(function (id) { return byId[id]; })) grammar.push({ key: 'g' + i, i: i, ids: known(it.ids) }); });
     const singles = {}, tags = singleTags();
     Object.keys(tags).forEach(function (id) { if (byId[id] && !picFailed['s/' + tags[id].f]) singles[id] = tags[id].f; });
     const scenes = [], pt = picTags();   // each picture with the words of the course it shows
@@ -1216,7 +1225,7 @@
     });
     const lagoon = {};
     if (LZ) words.forEach(function (w) { if (!w.fn && lazyPicFor(w.id)) lagoon[w.id] = true; });
-    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, story: storyCan };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -1366,6 +1375,12 @@
       const pic = c.type === 'picture' ? singleFor(c.id) : sceneFor(c);
       if (!pic) { ladCard = null; return false; }
       showPic(pic);
+      return true;
+    }
+    if (c.type === 'hear') {   // a recorded sentence: its words picked by ear (hearFor), in the scene's layout
+      const set = hearFor(c);
+      if (!set) { ladCard = null; return false; }
+      showPic(set);
       return true;
     }
     if (c.type === 'choice') {   // the day's new words used up: strengthen (no more today) or explore (more, the explore beat first)
@@ -2089,6 +2104,9 @@
   // miss changes nothing. Sentences are spoken by the device's own voice.
 
   const SENTENCES = window.SENTENCES || [];
+  // [hear-he] [en-hear] [he-sent] The hearing card's sentences ([text, English, [word ids]]): the course's SENTENCES (course.js),
+  // which serve its sentence rounds too. Hebrew: its own bank (he-sentences.js, recorded as audio-sent/he-<sentKey>.mp3).
+  const HEAR_SENT = has('hearing') ? SENTENCES : [];
   const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak', order: 'order' };
 
   const ORDER_MAX = 8;   // a sentence of 9 words or more cannot be ordered: it waits until its words are mastered, then comes typed (read first)
@@ -2129,9 +2147,10 @@
     const sub = $('sub');
     sub.textContent = '';
     sub.className = 'sub qa-sub';
-    if (kind === 'tiles') { const q = el('span', 'qa-qen', p.qen); q.lang = 'en'; sub.appendChild(q); }
+    if (kind === 'tiles') { const q = el('span', 'qa-qen', p.qen); q.lang = ML; q.dir = 'auto'; sub.appendChild(q); }   // [en-qa] the meanings' language (German, Hebrew in the English courses)
     const a = el('span', 'qa-hint', T('Answer: {a}', { a: p.aen }));
-    a.lang = 'en';
+    a.lang = ML;
+    a.dir = 'auto';
     sub.appendChild(a);
   }
   function showQA(item) {
@@ -2178,6 +2197,7 @@
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
     const box = $('verbSort'), line = el('div', 'vs-bin ss-line ord-line qa-line'), tiles = el('div', 'vs-tiles ord-tiles qa-tiles');
+    if (HE) tiles.dir = line.dir = 'rtl';   // [he-qa] the Hebrew template reads from the right
     box.textContent = '';
     box.appendChild(line);
     box.appendChild(tiles);
@@ -2262,6 +2282,7 @@
     qaSub(p, item.kind);
     $('keyTab').hidden = true;
     const box = $('verbSort'), line = el('div', 'ss-line qa-line qa-typed');
+    if (HE) line.dir = 'rtl';   // [he-qa]
     box.textContent = '';
     box.appendChild(line);
     box.hidden = false;
@@ -2300,9 +2321,16 @@
     let k = 0;
     return QAX.template(p).map(function (t) { return t.gap ? t.pre + (words[k++] || '…') + t.post : t.w; }).join(' ') + (words.length > k ? ' ' + words.slice(k).join(' ') : '');
   }
+  // [he-qa] A Hebrew answer: its words in order, nikud, punctuation and final letters aside (hebrew.js fold); a letter or two forgiven
+  function qaGradeHe(target, typed) {
+    const want = HEB.fold(target), got = HEB.fold(typed);
+    if (!got) return 'wrong';
+    const d = editDistance(want, got);
+    return d === 0 ? 'correct' : d <= Math.max(1, Math.round(want.replace(/ /g, '').length * 0.08)) ? 'almost' : 'wrong';
+  }
   function submitQA() {
     const q = current.qa, p = q.p, free = q.kind === 'free', typedText = $('answer').value, empty = !typedText.trim();
-    const g = empty ? 'wrong' : gradeGerman(free ? p.a : QAX.gapWords(p).join(' '), typedText);
+    const g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(free ? p.a : QAX.gapWords(p).join(' '), typedText);
     const right = g !== 'wrong';
     const sc = qaDone(g === 'correct' ? 'clean' : right ? 'slip' : 'miss', false, right, false);
     mode = 'feedback';
@@ -2326,7 +2354,8 @@
     const notes = $('notes');
     notes.textContent = '';
     const en = el('div', '', p.aen);
-    en.lang = 'en';
+    en.lang = ML;   // [en-qa]
+    en.dir = 'auto';
     notes.appendChild(en);
     if (sc.over) notes.appendChild(el('div', '', data.sent.summary));
     goLabel('next');
@@ -2347,8 +2376,8 @@
   }
   // A form of a verb (a tense card) has its own recording, per course; without one the device's voice reads it.
   function formSay(it) {
-    if (!it.verb) return sentDe(it.de);
-    return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
+    if (!it.verb) return HE ? ssSay(it.de) : sentDe(it.de);   // [he-grammar] a Hebrew sentence: audio-sent/he-…
+    return playUrl('audio-verb/' + FLC + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
   // Words placed in a sentence are said as they come, each on its own. A sentence with a recording and its words' times says
@@ -2488,6 +2517,7 @@
   }
   function ordClip(de, words) {
     oc = null;
+    if (HE) return;   // [he-sent] no word times for the Hebrew recordings (audio-sent/he-*.json): the words one by one, the whole sentence from its recording
     if (data.muted || !window.fetch || !window.URL || !URL.createObjectURL) return;
     const o = oc = { cur: current, de: de, words: words, w: null, src: '', ready: false, fail: false, off: false, n: 0, said: 0, stop: -1, run: null, whole: false, want: false, late: 0 };
     const base = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(de);
@@ -2604,6 +2634,7 @@
   function sentDe(text) {
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
+    if (HE) return ssSay(text).then(end, end);   // [he-qa] [hear-he] the Hebrew course's sentences (questions, hearing cards): audio-sent/he-<key>.mp3, else the voice
     return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; }).then(end, end);
   }
   function showSentence(item) {
@@ -2614,11 +2645,12 @@
     mode = 'question';
     current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
     setCard('is-sent');
-    $('label').textContent = 'Sentences · ' + (s.at || 1) + '/' + (s.total || 1) + ' · ' + KIND_NAME[kind];
+    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
-    if (kind === 'listen' || toGerman) $('prompt').textContent = kind === 'listen' ? '🔊' : t[1];
+    if (kind === 'listen' || toGerman || HE) $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
     else tapText($('prompt'), t[0], function () { if (mode === 'question' && current.sent) current.sent.tapped = true; });   // a word looked up: the translation counts as a hint
+    if (HE) $('prompt').dir = 'auto';   // [he-sent] a Hebrew sentence reads from the right (its full stop on the left); setCard clears it
     $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
     $('prompt').title = kind === 'listen' ? 'Play it again' : '';
     goLabel('check');
@@ -2654,7 +2686,7 @@
   }
   // The tiles of a sentence: its words without punctuation, the first one small unless it is a noun or a name.
   function orderTiles(de, en) {
-    const out = de.split(/\s+/).map(ordClean).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüß]/.test(x); });
+    const out = de.split(/\s+/).map(ordClean).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüßא-ת]/.test(x); });   // [he-qa] Hebrew letters too
     if (out.length) {
       const f = out[0];
       const keep = capWords()[f] || (f === 'Sie' && en && /\byou\b/i.test(en)) || /^[A-ZÄÖÜ]{2,}$/.test(f);
@@ -2722,6 +2754,7 @@
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
     const box = $('verbSort'), tiles = el('div', 'vs-tiles ord-tiles'), line = el('div', 'vs-bin ss-line ord-line');
+    if (HE) tiles.dir = line.dir = 'rtl';   // [he-qa] a Hebrew answer is put in order from the right
     line.dataset.k = 0;   // a dragged tile finds the line by this
     box.textContent = '';
     box.appendChild(tiles);
@@ -3077,11 +3110,48 @@
     const d = editDistance(want.join(' '), got.join(' '));
     return d === 0 ? 'correct' : d <= Math.max(2, Math.round(want.join(' ').length * 0.08)) ? 'almost' : 'wrong';
   }
+  // [en-hear] A sentence's meaning typed in German (the course en) or Hebrew (eh), as loosely as English is: little words and
+  // endings aside (German: der, ein, ist …; Hebrew: את, the letters ו ה ב ל מ ש כ in front, the endings of gender and number), most words there.
+  const ML_SKIP = { de: { der: 1, die: 1, das: 1, den: 1, dem: 1, des: 1, ein: 1, eine: 1, einen: 1, einem: 1, einer: 1, eines: 1, ist: 1, sind: 1, bin: 1, bist: 1, zu: 1, bitte: 1 }, he: { 'את': 1 } }[ML] || {};
+  function mlTokens(text) {
+    if (ML !== 'he') return plainTokens(text, true).filter(function (w) { return !ML_SKIP[w]; }).map(function (w) { return w.length > 4 ? w.replace(/(en|em|er|es|e|n|s)$/, '') : w; });
+    return HEB.fold(String(text).replace(/[-־]/g, ' ')).split(/\s+/).map(function (w) { return ML_YOU[w] || w; }).filter(function (w) { return w && !ML_SKIP[w]; })
+      .map(function (w) { return w.length > 3 ? w.replace(/(ימ|ות|ה|ת)$/, '') : w; });
+  }
+  function mlSame(a, b) {
+    if (sameWord(a, b)) return true;
+    if (ML !== 'he') return false;
+    const cut = function (w) { const o = [w]; if (w.length > 2 && /^[והבלמשכ]/.test(w)) { o.push(w.slice(1)); if (w.length > 3 && /^[והבלמשכ]/.test(w.slice(1))) o.push(w.slice(2)); } return o; };
+    const ca = cut(a), cb = cut(b);
+    return ca.some(function (x) { return cb.some(function (y) { return x === y || (Math.max(x.length, y.length) >= 4 && editDistance(x, y) <= 1); }); });
+  }
+  const ML_YOU = { 'אתה': 'את', 'אתנ': 'אתמ', 'הנ': 'המ' };   // [en-hear review] English "you", "they": either gender is right
+  const ML_NOT = /^(לא|אינ|אל|אינמ|אינו|אינה|nicht|kein|keine|keinen|keinem|keiner|keines|nie|niemal)$/;   // a meaning turned around
+  function gradeMeaning(target, typed) {
+    const want = mlTokens(target), left = mlTokens(typed);
+    if (!left.length) return 'wrong';
+    const nots = function (ws) { return ws.filter(function (w) { return ML_NOT.test(w); }).length; };
+    if (nots(want) !== nots(left)) return 'wrong';   // [en-hear review] "not" added or left out: never close enough
+    let hit = 0;
+    want.forEach(function (w) { const k = left.findIndex(function (g) { return mlSame(w, g); }); if (k >= 0) { hit++; left.splice(k, 1); } });
+    const share = want.length ? hit / want.length : 0;
+    // [en-hear review] as English is graded (gradeEnglish): 2 of 3 words is not close enough (the night was hot for cold)
+    return share === 1 && left.length <= 1 ? 'correct' : share >= 0.75 && left.length <= 2 ? 'almost' : 'wrong';
+  }
+  window.kwGradeMeaning = gradeMeaning;   // for tests
+  // [he-sent] the course's Hebrew spellings ({ folded: word id }): a slip that makes another course word is a wrong word
+  let heLexMap = null;
+  function heLex() {
+    if (heLexMap) return heLexMap;
+    heLexMap = {};
+    BASE.forEach(function (w) { HEB.spellings(w).forEach(function (s) { const k = HEB.fold(s); if (k && !heLexMap[k]) heLexMap[k] = w.id; }); });
+    return heLexMap;
+  }
   function gradeSentence(c, texts) {
     const toGerman = c.kind === 'write' || c.kind === 'speak', rank = { correct: 2, almost: 1, wrong: 0 };
     let best = 'wrong', said = texts[0] || '';
     texts.forEach(function (x) {
-      const g = toGerman ? gradeGerman(c.de, x, c.kind === 'speak') : gradeEnglish(c.en, x);
+      const g = toGerman ? (HE ? HEB.gradeSentence(c.de, x, heLex()) : gradeGerman(c.de, x, c.kind === 'speak')) : ML === 'en' ? gradeEnglish(c.en, x) : gradeMeaning(c.en, x);   // [en-hear] German or Hebrew meanings; [he-sent] a Hebrew sentence typed: hebrew.js
       if (rank[g] > rank[best]) { best = g; said = x; }
     });
     return { grade: best, said: said };
@@ -3105,34 +3175,37 @@
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
     sentTab(c.de);
     $('prompt').classList.add('sentence');
-    tapText($('prompt'), c.de);
+    if (HE) { $('prompt').textContent = c.de; $('prompt').dir = 'auto'; }   // [he-sent]
+    else tapText($('prompt'), c.de);
     setSub(c.en);
     $('sub').className = 'sub gold';
     if (right) chime(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
-    $('typedKey').textContent = voice ? 'You said' : 'You typed';
+    $('typedKey').textContent = T(voice ? 'You said' : 'You typed');   // [en-hear] T(): in the player's language
     $('typedKey').hidden = false;
     const row = $('typedRow');
     row.hidden = false;
     row.textContent = '';
-    row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : r.said));
+    const said = row.appendChild(el('span', empty ? 'none' : '', empty ? T('no answer') : r.said));
+    if (HE) said.dir = 'auto';   // [he-sent] typed Hebrew reads from the right
     row.hidden = $('typedKey').hidden = empty;
     $('correctRow').textContent = toGerman ? c.de : c.en;
+    if (HE && toGerman) $('correctRow').dir = 'rtl';   // [he-sent] setCard clears it
     $('correctRow').classList.remove('plain', 'one');
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Only this sentence goes down · its words do not change'));
+    notes.appendChild(el('div', '', T(right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Only this sentence goes down · its words do not change')));
     if (over) notes.appendChild(el('div', '', s.summary));
-    const flag = el('button', 'flag', 'Report this sentence');
+    const flag = el('button', 'flag', T('Report this sentence'));
     flag.type = 'button';
     flag.addEventListener('click', function (e) {
       e.stopPropagation();
       if (s.flagged.indexOf(c.de) < 0) s.flagged.push(c.de);
       save();
       flag.disabled = true;
-      flag.textContent = 'Reported · it will not be shown again here';
+      flag.textContent = T('Reported · it will not be shown again here');
       showFlagged();
     });
     notes.appendChild(flag);
@@ -3176,7 +3249,13 @@
 
   const GRAMMAR = window.GRAMMAR || [];
   const GRAM_KINDS = ['present', 'past', 'future', 'plural'];
-  const GRAM_ASK = { present: 'present tense', past: 'past tense', future: 'future tense', plural: 'plural' };
+  const GRAM_ASK = { present: 'present tense', past: 'past tense', future: 'future tense', perfect: 'present perfect', plural: 'plural' };   // perfect: the English courses (en-verbs.js)
+  // [he-grammar] the Hebrew course's gap sentences (he-grammar.js): its kinds, its rule boards and its grading
+  const HEG = HE && window.KW_HE_GRAMMAR || null;
+  if (HEG) Object.keys(HEG.ASK).forEach(function (k) { if (!GRAM_ASK[k]) GRAM_ASK[k] = HEG.ASK[k]; });
+  // [en-grammar] The English courses' gap sentences (en-grammar.js): what a card asks and its rule board, in the player's language.
+  const ENG = FLC === 'en' && window.KW_EN_GRAMMAR ? window.KW_EN_GRAMMAR : null;
+  function gramWhat(it) { return ENG && !it.verb ? ENG.what(it, T) : '(' + it.base + ') · ' + vAsk(it.kind); }   // [en-tenses] vAsk
   let gramBySent = null;
 
   // An item cut from the sentence bank carries only its German text: the
@@ -3184,7 +3263,7 @@
   function gramItem(i) {
     const g = GRAMMAR[i];
     if (!g) return null;
-    if (g.length >= 6) return { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: g[4], ids: g[5] };
+    if (g.length >= 6) return { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: g[4], ids: g[5], tr: g[6] || '', alt: g[7] || [] };   // tr, alt: Hebrew (he-grammar.js)
     if (!gramBySent) { gramBySent = {}; SENTENCES.forEach(function (t) { gramBySent[t[0]] = t; }); }
     const t = gramBySent[g[0]];
     return t ? { de: g[0], base: g[1], kind: g[2], gaps: g[3], en: t[1], ids: t[2] } : null;
@@ -3193,7 +3272,7 @@
   function gapText(it) {
     let at = 0, out = '';
     it.gaps.forEach(function (tok) {
-      const re = new RegExp('(^|[^A-Za-zÄÖÜäöüß])' + tok + '(?![A-Za-zÄÖÜäöüß])');
+      const re = new RegExp('(^|[^A-Za-zÄÖÜäöüß\u05D0-\u05EA])' + tok + '(?![A-Za-zÄÖÜäöüß\u05D0-\u05EA])');   // a whole word (Hebrew letters too)
       const m = re.exec(it.de.slice(at));
       if (!m) return;
       const start = at + m.index + m[1].length;
@@ -3208,6 +3287,7 @@
     return '<div class="hint-grid' + (two ? ' two' : '') + '">' + rows.map(function (r) { return '<span class="k">' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
   }
   function hintHtml(it) {
+    if (ENG && !it.verb) return ENG.hint(it, ML);   // [en-grammar]
     if (ES && it.verb) {
       if (it.kind === 'present') return '<h4>Present · endings</h4>' + hintRows([
         ['yo', 'habl<b>o</b> · com<b>o</b>'], ['nosotros', 'habl<b>amos</b> · com<b>emos</b> · viv<b>imos</b>'],
@@ -3266,6 +3346,7 @@
         ['ty', '<b>będziesz</b> robić'], ['on / ona', '<b>będzie</b> robić']
       ]) + '<p>The verb itself stays as it is: <span>będę czytać, będziemy mówić</span>.</p>';
     }
+    if (HEG && !it.verb) return HEG.hint(it);   // [he-grammar]
     if (HE && it.verb) {
       if (it.kind === 'present') return '<h4>Present · four forms</h4>' + hintRows([
         ['הוא', 'כותב'], ['הם', 'כותב<b>ים</b>'],
@@ -3874,6 +3955,7 @@
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { const t = {}; Object.keys(data.lad.items).forEach(function (k) { const it = data.lad.items[k]; if (it.dir === 'tense') t[it.id] = it.step; }); return { group: data.group, tense: t, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
+  window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; const s = data.gram; s.queue = [i || 0]; s.total = 1; s.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // for tests: a grammar gap sentence [he-grammar], [en-grammar]
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d'); return true; };   // for tests: a word card now
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
@@ -3953,6 +4035,8 @@
   // The forms of a verb's tenses, per course: [who is typed with it, who is shown, the tense].
   // Hebrew: the present (he, she, they m., they f.), the past and the future of I, you, he, we (12 forms).
   // German and Spanish: the present for every person, the past and the future of I, you, he, we (14 forms).
+  // [en-tenses] an English course: the persons glossed in the player's language
+  const ENV = FLC !== 'en' ? null : MHE ? { I: 'אני', you: 'אתה / את', he: 'הוא / היא', we: 'אנחנו', they: 'הם / הן' } : { I: 'ich', you: 'du', he: 'er / sie / es', we: 'wir', they: 'sie (Plural)' };
   const VSLOTS = HE ? [['הוא', 'הוא', 'present'], ['היא', 'היא', 'present'], ['הם', 'הם', 'present'], ['הן', 'הן', 'present'],
       ['אני', 'אני', 'past'], ['אתה', 'אתה', 'past'], ['את', 'את', 'past'], ['הוא', 'הוא', 'past'], ['היא', 'היא', 'past'], ['אנחנו', 'אנחנו', 'past'],
       ['אני', 'אני', 'future'], ['אתה', 'אתה', 'future'], ['את', 'את', 'future'], ['הוא', 'הוא', 'future'], ['היא', 'היא', 'future'], ['אנחנו', 'אנחנו', 'future']]
@@ -3968,6 +4052,11 @@
     : ES ? [['yo', 'yo', 'present'], ['tú', 'tú', 'present'], ['él', 'él / ella', 'present'], ['nosotros', 'nosotros', 'present'], ['vosotros', 'vosotros', 'present'], ['ellos', 'ellos / ellas', 'present'],
       ['yo', 'yo', 'past'], ['tú', 'tú', 'past'], ['él', 'él / ella', 'past'], ['nosotros', 'nosotros', 'past'],
       ['yo', 'yo', 'future'], ['tú', 'tú', 'future'], ['él', 'él / ella', 'future'], ['nosotros', 'nosotros', 'future']]
+    // [en-tenses] the English courses (en-verbs.js): present I, you, he, we, they; past simple and present perfect of I, you, he, we.
+    // The fourth place: the person in the player's own language, under it (German for en, Hebrew for eh).
+    : ENV ? [['I', 'I', 'present', ENV.I], ['you', 'you', 'present', ENV.you], ['he', 'he / she / it', 'present', ENV.he], ['we', 'we', 'present', ENV.we], ['they', 'they', 'present', ENV.they],
+      ['I', 'I', 'past', ENV.I], ['you', 'you', 'past', ENV.you], ['he', 'he / she / it', 'past', ENV.he], ['we', 'we', 'past', ENV.we],
+      ['I', 'I', 'perfect', ENV.I], ['you', 'you', 'perfect', ENV.you], ['he', 'he / she / it', 'perfect', ENV.he], ['we', 'we', 'perfect', ENV.we]]
     : [['ich', 'ich', 'present'], ['du', 'du', 'present'], ['er', 'er / sie / es', 'present'], ['wir', 'wir', 'present'], ['ihr', 'ihr', 'present'], ['sie', 'sie (they)', 'present'],
       ['ich', 'ich', 'past'], ['du', 'du', 'past'], ['er', 'er / sie / es', 'past'], ['wir', 'wir', 'past'],
       ['ich', 'ich', 'future'], ['du', 'du', 'future'], ['er', 'er / sie / es', 'future'], ['wir', 'wir', 'future']];
@@ -3978,13 +4067,18 @@
     : RU ? { 'я': 'I', 'ты': 'you', 'он': 'he', 'она': 'she', 'мы': 'we', 'вы': 'you all', 'они': 'they' }
     : PL ? { ja: 'I', ty: 'you', on: 'he', ona: 'she', my: 'we', wy: 'you all', oni: 'they' }
     : { ich: 'I', du: 'you', er: 'he / she / it', wir: 'we', ihr: 'you all', sie: 'they' };
-  const VTENSES = ['present', 'past', 'future'], VNAMES = { present: 'Present', past: 'Past', future: 'Future' };
+  const VTENSES = ENV ? ['present', 'past', 'perfect'] : ['present', 'past', 'future'], VNAMES = ENV ? { present: 'Present simple', past: 'Past simple', perfect: 'Present perfect' } : { present: 'Present', past: 'Past', future: 'Future' };   // [en-tenses] English: its tenses by their names
+  // [en-tenses] the verb as the learner sees it (an English course keeps the German or Hebrew ids), and the person shown with
+  // a form: "he" alone when the form says himself or his ("he washes himself")
+  function vName(id) { return ENV && byId[id] ? byId[id].de : id; }
+  function vAsk(k) { return ENV && VNAMES[k] ? VNAMES[k] : GRAM_ASK[k]; }   // [en-tenses] the tense asked for, by its English name (Simple Present …)
+  function vWho(id, i) { const sl = VSLOTS[i], f = ENV && verbForms(id) ? verbForms(id)[i] : ''; return f && /\b(himself|his)\b/.test(f) ? sl[0] : sl[1]; }
   // A form in English, the person with the verb: "wir braten" → "we fry / roast", "er hat gebraten" → "he / she / it fried"
   // (lazygram.js enSay). '' when it cannot be built surely (the meaning is shown instead).
   // short: one meaning only, and the first person of "he / she / it" ("he seeks"), for a small box
   function vEnglish(id, i, short) {
     const w = byId[id], sl = VSLOTS[i], LGX = window.KW_LAZYGRAM;
-    if (!w || !sl || !LGX || !LGX.enSay || MHE) return '';
+    if (!w || !sl || !LGX || !LGX.enSay || MHE || ENV) return '';   // [en-tenses] an English course: the form is English already
     const who = sl[3] || PRON_EN[sl[0]] || '';
     return LGX.enSay(meanings(w), short === 2 ? who.split(/\s*\/\s*/)[0] : who, sl[2], short ? 1 : 2) || '';
   }
@@ -4011,13 +4105,21 @@
     return out;
   }
   // Which round a slot belongs to: singular or plural where each side has two or more, else the first or second half of its tense.
-  const VPLURAL = { 'הם': 1, 'הן': 1, 'אנחנו': 1, nosotros: 1, vosotros: 1, ellos: 1, wir: 1, ihr: 1, sie: 1, 'εμείς': 1, 'εσείς': 1, 'αυτοί': 1, 'мы': 1, 'вы': 1, 'они': 1, my: 1, wy: 1, oni: 1 };
+  const VPLURAL = { 'הם': 1, 'הן': 1, 'אנחנו': 1, nosotros: 1, vosotros: 1, ellos: 1, wir: 1, ihr: 1, sie: 1, 'εμείς': 1, 'εσείς': 1, 'αυτοί': 1, 'мы': 1, 'вы': 1, 'они': 1, my: 1, wy: 1, oni: 1, we: 1, they: 1 };   // [en-tenses] we, they: English
   function vhalf(i) {
     const t = VSLOTS[i][2], same = [];
     VSLOTS.forEach(function (sl, j) { if (sl[2] === t) same.push(j); });
     const pl = same.filter(function (j) { return VPLURAL[VSLOTS[j][0]]; });
     if (pl.length >= 2 && same.length - pl.length >= 2) return VPLURAL[VSLOTS[i][0]] ? 1 : 0;
     return same.indexOf(i) < Math.ceil(same.length / 2) ? 0 : 1;
+  }
+  // [en-tenses] English: a "who says it?" board whose forms are all one ("worked" for every person, "can") has nothing
+  // to sort: left out (the forms are still written)
+  function vsameAll(id, k) {
+    if (!ENV || !/^people/.test(k)) return false;
+    const vp = vsplit(id), f = verbForms(vp.v), r = k.indexOf('.') >= 0 ? +k.split('.')[1] : -1;
+    const fs = f ? vslots(vp.p).filter(function (i) { return r < 0 || vhalf(i) === r; }).map(function (i) { return f[i]; }) : [];
+    return fs.length > 1 && fs.every(function (x) { return x === fs[0]; });
   }
   function vstepDone(st, k) { return !!(st.done[k] || st.done[k.split('.')[0]]); }   // a step done whole before the rounds also counts
   function vpartDone(vid, p) {
@@ -4329,6 +4431,8 @@
       const t = lo(it.text).replace(/[.,!?;:]+$/, ''), stem = t.replace(/(em|en|er|es|e|n|s)$/, '');
       if (stem.length >= 3) ['er', '', 'e', 'en'].some(function (x) { const k = stem + x; if (k !== t && Object.prototype.hasOwnProperty.call(ordAll.map, k)) { id = ordAll.map[k]; return true; } return false; });
     }
+    // [he-sent] a Hebrew word with a letter or two in front (ה ו ב ל מ ש כ): הילד → ילד, ובבית → בית
+    for (let k = 1; !id && FL === 'he' && k <= 2 && /^[הובלמשכ]$/.test(it.text.charAt(k - 1)) && it.text.length - k >= 2; k++) id = E.tokenWord(it.text.slice(k), cands, ordAll.map, lo);
     const w = id && byId[id];
     if (!w || !w.en || !w.en.length) return (it.mean = null);
     const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(Boolean);
@@ -4417,7 +4521,7 @@
       });
       places = tenses.map(function (t) { return { key: t, name: T(VNAMES[t]), many: true }; });
     } else {
-      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: VSLOTS[i][1], en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false, i: i }); });
+      vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: vWho(id, i), en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false, i: i }); });
     }
     items = items.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     current = { sort: { id: key, kind: whole, miss: 0, left: items.length, pick: null }, word: w || null };
@@ -4661,7 +4765,7 @@
   function groupTarget() { return 1; }
   function verbItem(id, i) {
     const form = verbForms(id)[i], sl = VSLOTS[i];
-    return { de: sl[0] + ' ' + form, show: sl[1] + ' ' + form, base: id, kind: sl[2],
+    return { de: sl[0] + ' ' + form, show: vWho(id, i) + ' ' + form, base: vName(id), kind: sl[2],   // [en-tenses] vWho, vName
       gaps: form.split(' '), en: byId[id] ? meanings(byId[id]) : '', ids: [], verb: { id: id, i: i } };
   }
   // ---- tenses on the ladder: each verb form is a card of its own ("verb@i", ladder.js addTense), brought in when its part
@@ -4686,7 +4790,7 @@
   // The next tense part to open, if one is due: a verb in play known well enough (familiar both ways), its part before done,
   // no other part still being learned, not resting, and not too soon after the last one.
   function tenseDue() {
-    if (voiceOn() || ONE && FL !== 'he' || data.group || starterOn()) return null;
+    if (voiceOn() || !has('tenses') || data.group || starterOn()) return null;
     const S = data.lad;
     if (S.n - (S.tenseAt || 0) < TENSE_EVERY) return null;
     const learning = Object.keys(S.items).some(function (k) { const it = S.items[k]; return it.dir === 'tense' && it.step < TENSE_DONE && !L.parked(S, it.id); });
@@ -4704,7 +4808,7 @@
   }
   // A part's warm-up (which tense? who says it?): one card of it; all done, its forms come on the ladder
   function tenseWarm(id) {
-    const st = vsortOf(id), step = vsteps(vsplit(id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[id + '|' + k]; })[0];
+    const st = vsortOf(id), step = vsteps(vsplit(id).p).filter(function (k) { return !vstepDone(st, k) && !sortSkipped[id + '|' + k] && !vsameAll(id, k); })[0];
     data.lad.tenseAt = data.lad.n;
     if (!step) { openPart(id); return false; }
     ladCard = { type: 'warm', id: vsplit(id).v, part: id };
@@ -4743,7 +4847,7 @@
       const vp = vsplit(id);
       if (!VERBS[vp.v] || !byId[vp.v] || vp.p > 2) return null;
       cards = vslots(vp.p).map(function (i) { return { i: i, v: tenseV(vp.v, i) }; });
-      title = 'Tenses of ' + vp.v;
+      title = 'Tenses of ' + vName(vp.v);   // [en-tenses]
       size = T('Part {a} of 3 · {t} · {n} forms', { a: vp.p + 1, t: T(VNAMES[VTENSES[vp.p]]), n: cards.length });
     } else {
       const g = groupById[id];
@@ -4985,18 +5089,76 @@
     return right.length >= 2 ? picSet(p, right, live) : null;
   }
   function picMeaning(w) { return String(w.en[0] || '').replace(/\s*\([^)]*\)/g, '').trim(); }
+  // ---- a hearing card (ladder.js hearCard): a sentence's recording plays; the player taps the words heard in it.
+  // Right: 2 or 3 of its words (no little words); wrong: 3 words in play that look and sound close to them (Zug, Zeug),
+  // never one whose form is in the sentence.
+  function hearBare(w) {
+    if (HEN) return HEN.bare(w);   // [en-hear]
+    // [hear-he] Hebrew: the everyday spelling without nikud, final letters folded, an article ה or an infinitive's ל off
+    if (HE) { const b = HEB.fold(w.de); return b.length > 3 && /^[הל]/.test(b) ? b.slice(1) : b; }
+    return E.display(w).replace(/^(der|die|das|sich)\s+/i, '').toLowerCase();
+  }
+  // [en-hear] The English courses' hearing card (en, eh): which words are right and wrong, by ear (hear-en.js)
+  const HEN = FLC === 'en' && window.KW_HEAR_EN ? window.KW_HEAR_EN(E, hearLike) : null;
+  // How a word sounds, for picking sound-alikes: [hear-he] a Hebrew word by its transliteration (its letters leave the vowels out)
+  // (a verb without its infinitive's le- / la-: the sentence says holchim, not lalechet)
+  function hearSound(w) {
+    if (!(HE && w.tr)) return hearBare(w);
+    const verb = /^ל/.test(w.de) && (w.en || []).some(function (m) { return /^to /.test(m); });
+    return HEB.trKey(verb ? w.tr.replace(/^l[aeiou]'?/, '') : w.tr);
+  }
+  // [hear-he] a chip is a word of its own: not a function word (German w.fn; Hebrew: pronouns, little words, question words)
+  const HEAR_SMALL = HE ? { 'Pronouns': 1, 'Little words': 1, 'Question words': 1 } : {};
+  function hearSmall(w) { return !!(w.fn || HEAR_SMALL[w.topic]); }
+  function hearLike(a, b) {   // how close two words are: a shared start, shared letter pairs, a like length
+    let p = 0;
+    while (p < a.length && a[p] === b[p]) p++;
+    const pairs = function (x) { const o = {}; for (let i = 0; i < x.length - 1; i++) o[x.substr(i, 2)] = (o[x.substr(i, 2)] || 0) + 1; return o; };
+    const pa = pairs(a), pb = pairs(b);
+    let n = 0, t = 0;
+    Object.keys(pa).forEach(function (k) { t += pa[k]; if (pb[k]) n += Math.min(pa[k], pb[k]); });
+    Object.keys(pb).forEach(function (k) { t += pb[k]; });
+    return Math.min(p, 4) + (t ? 8 * n / t : 0) - Math.abs(a.length - b.length) * 0.3;
+  }
+  function hearFor(c, ids) {
+    if (data.muted) return null;
+    const t = HEAR_SENT.filter(function (x) { return x[0] === c.key; })[0];
+    if (!t) return null;
+    const inSent = {}, shown = {}, text = HE ? HEB.fold(t[0]) : t[0].toLowerCase();
+    c.ids.forEach(function (id) { inSent[id] = true; });
+    const right = (ids || c.ids.filter(function (id) { const w = byId[id]; return w && !hearSmall(w) && !data.ignored[id] && (!HEN || HEN.right(w, t[0])); })   // [en-hear] English: words heard in it
+      .map(function (id) { return [Math.random(), id]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).slice(0, 3));
+    if (right.length < 2) return null;
+    right.forEach(function (id) { shown[E.display(byId[id])] = true; if (HEN) shown['b:' + hearBare(byId[id])] = true; });
+    const close = function (id) { const b = hearSound(byId[id]); return Math.max.apply(null, right.map(function (r) { return (HEN ? HEN.like : hearLike)(b, hearSound(byId[r])); })) + Math.random() * 0.5; };
+    const bares = right.map(function (r) { return hearBare(byId[r]); });
+    const kin = function (w) { const b = hearBare(w); return bares.some(function (r) { return b.indexOf(r) === 0 || r.indexOf(b) === 0; }); };   // berichten for Bericht: not wrong
+
+    const wrong = [];
+    metIds().filter(function (id) { const w = byId[id]; return !hearSmall(w) && !inSent[id] && !data.ignored[id] && !shown[E.display(w)] && text.indexOf(hearBare(w)) < 0 && !kin(w) && (!HEN || HEN.wrong(w, t[0], bares)); })
+      .map(function (id) { return [close(id), id]; }).sort(function (a, b) { return b[0] - a[0]; })
+      .forEach(function (x) { const d = HEN ? 'b:' + hearBare(byId[x[1]]) : E.display(byId[x[1]]); if (wrong.length < 3 && !shown[d] && !(HEN && wrong.some(function (o) { return HEN.kin(hearBare(byId[o]), hearBare(byId[x[1]])); }))) { wrong.push(x[1]); shown[d] = true; } });   // [en-hear] not close and closed
+    if (wrong.length < 2) return null;
+    return { p: { f: c.f || 'h:' + c.key }, right: right, wrong: wrong, hear: { de: t[0], en: t[1] } };
+  }
+  function hearSpeaker() {   // the speaker drawn where a picture would be
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    ['M11 5L6 9H2v6h4l5 4z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M18.5 5.5a9 9 0 0 1 0 13'].forEach(function (d) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+    return svg;
+  }
   function showPic(set) {
     slideCard();
     if (set.single) {
       singleRecent = singleRecent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-6);
-    } else (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
+    } else if (!set.hear) (data.pics || (data.pics = { recent: [] })).recent = data.pics.recent.filter(function (f) { return f !== set.p.f; }).concat([set.p.f]).slice(-10);
     save();
     setCard('is-pic');
     $('feedback').hidden = true;
     $('groupCard').hidden = true; $('artPick').hidden = true; $('verbSort').hidden = true;
     mode = 'pic';
     flag('de');
-    $('label').textContent = T(set.single ? 'Picture · which word is it?' : 'Picture · tap what you see');
+    $('label').textContent = T(set.hear ? 'Listen · tap the words you hear' : set.single ? 'Picture · which word is it?' : 'Picture · tap what you see');
     $('prompt').textContent = '';
     $('prompt').classList.remove('listening', 'sentence');
     setSub('');
@@ -5006,16 +5168,30 @@
     const chips = set.right.map(function (id) { return { w: byId[id], ok: true }; }).concat(set.wrong.map(function (id) { return { w: byId[id], ok: false }; }))
       .map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     const key = (set.single ? 's/' : '') + set.p.f;
-    const cur = current = { pic: { f: set.p.f, single: !!set.single, chips: chips, left: set.right.length, done: false }, word: null };
+    const cur = current = { pic: { f: set.p.f, single: !!set.single, hear: set.hear || null, chips: chips, left: set.right.length, done: false }, word: null };
     const box = $('picCard'), frame = el('div', 'pic-frame'), img = document.createElement('img'), row = el('div', 'pic-chips');
     box.textContent = '';
     box.classList.toggle('pic-single', !!set.single);
-    img.className = 'pic-img';
-    img.alt = '';
-    img.decoding = 'async';
-    img.onerror = function () { picFailed[key] = true; if (current === cur) next(); };   // no picture (offline, not stored yet): on to another card
-    img.src = 'pics/' + key + '.webp';
-    frame.appendChild(img);
+    box.classList.toggle('pic-hear', !!set.hear);
+    if (set.hear) {   // a hearing card: the speaker in the picture's place; the sentence written there once all is found
+      const play = el('button', 'hear-play'), said = el('div', 'hear-said');
+      play.type = 'button';
+      play.setAttribute('aria-label', T('Play it again'));
+      play.appendChild(hearSpeaker());
+      play.addEventListener('click', function (e) { e.stopPropagation(); hearPlay(cur); });
+      said.hidden = true;
+      frame.classList.add('hear-frame');
+      frame.appendChild(play);
+      frame.appendChild(said);
+      cur.pic.said = said; cur.pic.play = play;
+    } else {
+      img.className = 'pic-img';
+      img.alt = '';
+      img.decoding = 'async';
+      img.onerror = function () { picFailed[key] = true; if (current === cur) next(); };   // no picture (offline, not stored yet): on to another card
+      img.src = 'pics/' + key + '.webp';
+      frame.appendChild(img);
+    }
     box.appendChild(frame);
     chips.forEach(function (ch, k) {
       const b = el('button', 'pic-chip');
@@ -5033,6 +5209,14 @@
     box.hidden = false;
     document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
     goLabel('skip');
+    if (set.hear) setTimeout(function () { if (current === cur) hearPlay(cur); }, 350);   // after the card slid in
+  }
+  function hearPlay(cur) {   // the sentence's recording; the speaker glows while it plays
+    const s = cur && cur.pic;
+    if (!s || !s.hear || current !== cur) return Promise.resolve();
+    s.play.classList.add('playing');
+    const off = function () { s.play.classList.remove('playing'); };
+    return sentDe(s.hear.de).then(off, off);
   }
   // A word found in the picture: a light review of its meaning (half an "almost"), as one card, with no rest or burst rules
   // (on the ladder: its meaning climbs to the picture step at most, as a picture card does; recognising is not recalling)
@@ -5068,6 +5252,19 @@
     if (ladCard) { ladAnswer(s.slip ? 'almost' : 'right'); save(); }
     const cur = current;
     goLabel('next');
+    if (s.hear) {   // a hearing card: the sentence written under the speaker, heard once more, then on
+      chime();
+      s.said.textContent = '';
+      const said = s.said.appendChild(el('div', 'hear-de', s.hear.de));   // [en-hear] [hear-he] each line reads in its own direction
+      said.dir = 'auto';
+      if (HE) said.lang = 'he';
+      s.said.appendChild(el('div', 'hear-en', s.hear.en)).dir = 'auto';
+      s.said.hidden = false;
+      Promise.race([wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); }), wait(7000)]).then(function () {
+        setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 900);
+      });
+      return;
+    }
     chime();   // the sound first, then the word
     // on as soon as the word is said (never longer than a moment); a single picture goes on at once, a scene keeps a short look
     // the chime, then the word said to its end (a moment for the chime first; never longer than ~3 s)
@@ -5076,6 +5273,19 @@
       setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 80 : 300);
     });
   }
+  window.kwHearGo = function (text) {   // for tests: a hearing card of this sentence (or the first fitting one); its words met first
+    const t = HEAR_SENT.filter(function (x) { return text ? x[0] === text : x[2].length >= 3 && x[0].length > (HE ? 20 : 30); })[0];   // [hear-he] Hebrew too
+    if (!t) return null;
+    t[2].forEach(function (id) { if (byId[id]) L.meet(data.lad, [byId[id]], 'test'); });
+    let extra = 0;
+    WORDS.forEach(function (w) { if (extra < 12 && !hearSmall(w) && !met(w.id)) { L.meet(data.lad, [w], 'test'); extra++; } });
+    ladCard = null;
+    const set = hearFor({ key: t[0], ids: t[2] });
+    if (!set) return null;
+    $('artPick').hidden = true; $('groupCard').hidden = true; $('verbSort').hidden = true;
+    showPic(set);
+    return { de: t[0], right: set.right, wrong: set.wrong };
+  };
   window.kwPicGo = function (name) {   // for tests: this picture now (its words are brought into play first)
     const p = PICS.filter(function (x) { return x.f === name || x.f.indexOf(name) === 0; })[0];
     if (!p) return null;
@@ -5528,10 +5738,17 @@
     return cs ? suspectGo(cs) : false;
   }
   // A new game at A1 or A2: the words its level assumes (starter.js known) go on the ladder high, as known (step 6, both sides)
+  const KNOWN_REST = 1e9;   // [level-pool] an A1 word an A2 player knows rests this many cards: for good
   function suspectKnown(lv) {
     const S = data.lad, k = ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id]; });
     L.meet(S, k.map(function (id) { return byId[id]; }), 'known');
     k.forEach(function (id) { L.DIRS.forEach(function (d) { const it = S.items[id + '|' + d]; if (it) { it.step = 6; it.due = S.n + S.p.gaps[6]; } }); });
+    // [level-pool] A2: every A1 word is known too: met, so sentences, questions and stories use it, but never asked as a card
+    // (it rests on the ladder for good: no learning, friend or other card takes a resting word)
+    const a1 = lv >= 2 && LEVELS ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id]; }) : [];
+    L.meet(S, a1, 'known');
+    a1.forEach(function (w) { S.park[w.id] = S.n + KNOWN_REST; L.DIRS.forEach(function (d) { const it = S.items[w.id + '|' + d]; if (it) { it.step = 6; it.due = S.n + KNOWN_REST; } }); });
+    if (a1.length) courseC = null;
     if (k.length) courseC = null;
   }
   window.kwSuspectGo = function (tier) { const cs = suspectCase(tier, null, true); return cs ? suspectGo(cs) && { ans: cs.ans, n: cs.people.length, clues: cs.clues.map(function (c) { return c.text; }) } : null; };   // for tests: a case now
@@ -5993,6 +6210,13 @@
     setTimeout(function () { try { inp.focus(); } catch (e) { /* no focus: fine */ } }, 100);
   }
   // ---- the level asked at the start of a new game: Beginner (level 0 and the steps), A1 (1) or A2 (2)
+  // [level-pool] the level chosen sets the word mode (the pool new words come from): A2 the A2 list, else A1. Class mode is kept.
+  function levelPool(lv, fresh) {
+    if (!LEVELS || (!fresh && data.mode === 'class')) return;   // a new game: the level's pool; a level chosen again keeps the class mode
+    data.mode = lv >= 2 ? 'a2' : 'a1';
+    courseC = null;
+    showClassMode();
+  }
   window.KW_LEVEL_ASK = function (done) {
     done = done || function () {};
     const fresh = !(data.lad.n > 1) && !Object.keys(data.lad.items).some(function (k) { const c = data.lad.items[k]; return c && (c.right || c.wrong); });
@@ -6021,6 +6245,7 @@
         if (again) {   // the words stay; the level (unless kept) and the steps start again
           const lv = o[2] >= 0 ? o[2] : mine;
           if (lv !== data.lad.level) { data.lad.level = lv; data.lad.order = null; data.lad.newAt = 0; courseC = null; }   // the new words start at the level now
+          if (o[2] >= 0) levelPool(lv);   // [level-pool] a level chosen again: its word pool too
           Object.keys(data.groupDone).forEach(function (k) { if (/^words:starter/.test(k)) delete data.groupDone[k]; });
           if (data.group && /^starter/.test(data.group.id)) data.group = null;
           data.ss = {};
@@ -6034,6 +6259,7 @@
           return;
         }
         data.lad = freshLad(o[2]);   // the course order starts at the level chosen (ladder.js courseOrder)
+        levelPool(o[2], true);   // [level-pool] and its word pool: A2 brings in the A2 words, Beginner and A1 the A1 words
         courseC = null;
         data.groupDone = {}; data.groupIds = {}; data.group = null; data.ss = {};
         if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
@@ -6560,7 +6786,7 @@
           afterFx(function () {
             if (host.closed) { res(false); return; }
             // a verb form with no recording of its own ("ella come", the English course's "he eats"): the online voice
-            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? playUrl('audio-verb/' + FL + '-' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? freeSay(text) : ok; }) : freeSay(text);
+            const p = data.muted || window.KW_QUIET ? Promise.resolve(false) : verb ? playUrl('audio-verb/' + FLC + '-' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? freeSay(text) : ok; }) : freeSay(text);
             Promise.race([p, wait(5000)]).then(res, function () { res(false); });
           });
         }).then(function (v) { s.done = true; return v; });
@@ -6849,7 +7075,7 @@
     line.appendChild(document.createTextNode(T(offer.kind === 'verb' ? ' to practice these tenses' : ' to practice the group')));
     box.appendChild(line);
     const meta = el('span', 'go-meta');
-    if (offer.kind === 'verb') ['present', 'past', 'future'].forEach(function (k) { meta.appendChild(chip(k)); });
+    if (offer.kind === 'verb') VTENSES.forEach(function (k) { meta.appendChild(chip(k)); });   // [en-tenses] the course's own three
     else {
       // three of the other words: their pictures, or the words themselves
       const others = offer.words.filter(function (id) { return id !== word.id; });
@@ -7234,14 +7460,15 @@
     current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: !!practice };
     setCard('is-sent');
     flag('de');
-    $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + it.kind :
+    $('label').textContent = it.verb ? 'Tenses · ' + it.base + (practice ? ' · practice' : '') + ' · ' + (ENV ? T(VNAMES[it.kind]) : it.kind) :   // [en-tenses] English: the tense by its name
+      ENG ? T(practice ? 'Grammar · practice · {k}' : 'Grammar · {n} · {k}', { n: (s.total - s.queue.length + 1) + '/' + s.total, k: T(ENG.ask[it.kind]) }) :   // [en-grammar]
       'Grammar · ' + (practice ? 'practice' : (s.total - s.queue.length + 1) + '/' + s.total) + ' · ' + it.kind;
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);
     const whoEn = it.verb ? VSLOTS[it.verb.i][3] || PRON_EN[VSLOTS[it.verb.i][0]] || '' : '';
-    const gapped = $('prompt').textContent, who = VSLOTS[it.verb ? it.verb.i : 0][1];
+    const gapped = $('prompt').textContent, who = it.verb ? vWho(it.verb.id, it.verb.i) : VSLOTS[0][1];   // [en-tenses] vWho
     if (whoEn && gapped.indexOf(who) === 0 && who.indexOf('(') < 0) {   // ("sie (they)" says it already)   // the person in English, small, right under it (ruby: no room taken on the line): er / sie / es over "he / she / it"
       $('prompt').textContent = '';
-      const r = el('ruby', 'vwho', who), g = el('rt', '', T(whoEn));
+      const r = el('ruby', 'vwho', who), g = el('rt', '', T(it.verb && who !== VSLOTS[it.verb.i][1] ? whoEn.split(' / ')[0] : whoEn));   // [en-tenses] "he washes himself": er, not er / sie / es
       g.dir = 'ltr';
       r.appendChild(g);
       $('prompt').appendChild(r);
@@ -7253,13 +7480,13 @@
     $('prompt').title = '';
     goLabel('check');
     $('keyTab').hidden = true;
-    const what = '(' + it.base + ') · ' + GRAM_ASK[it.kind];
+    const what = gramWhat(it);   // [en-grammar] gramWhat
     if (it.verb && !voiceOn()) {   // a tense form: what to type, plainly; its first form also says how the part is done
-      const who = VSLOTS[it.verb.i][1];
-      setSub(T('Type the {t} form for {p}', { t: T(GRAM_ASK[it.kind]), p: who }) + (practice ? T(' · from memory') : ''));
+      const who = vWho(it.verb.id, it.verb.i);   // [en-tenses]
+      setSub(T('Type the {t} form for {p}', { t: T(vAsk(it.kind)), p: who }) + (practice ? T(' · from memory') : ''));
       $('sub').className = 'sub';
       if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {
-        $('sub').appendChild(el('span', 'vcoach', T('{n} forms · get each one right once and the {t} of {v} is done.', { n: data.vcoach[it.part], t: T(GRAM_ASK[it.kind]), v: it.base })));
+        $('sub').appendChild(el('span', 'vcoach', T('{n} forms · get each one right once and the {t} of {v} is done.', { n: data.vcoach[it.part], t: T(vAsk(it.kind)), v: it.base })));
         delete data.vcoach[it.part];
       }
       nudge(true);
@@ -7267,7 +7494,8 @@
       return;
     }
     if (voiceOn()) { voiceGrammar(what); return; }
-    setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
+    if (ENG) setSub(T('{w} · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''), { w: what }));   // [en-grammar]
+    else setSub(what + ' · type the missing ' + (it.gaps.length > 1 ? 'words' : 'word') + (practice ? ' from memory' : ''));
     if (it.part && data.vcoach && data.vcoach[it.part] && !practice) {   // the first form of a part: what it asks for
       setSub(data.vcoach[it.part] + ' forms. Get each one right once and it\'s done.');
       $('sub').className = 'sub coach';
@@ -7299,7 +7527,9 @@
       .replace(/[ךםןףץ]/g, function (c) { return 'כמנפצ'['ךםןףץ'.indexOf(c)]; }).replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean);
   }
   function gradeGrammar(it, text, spoken) {
-    const tok = ONE ? looseTokens : function (x) { return plainTokens(x, true); };
+    if (HEG && !it.verb) return HEG.grade(it, text, spoken);   // [he-grammar] other accepted answers, Latin letters
+    const tok0 = ONE ? looseTokens : function (x) { return plainTokens(x, true); };
+    const tok = !(ENV && it.verb && window.KW_EN_SPELL) ? tok0 : function (x) { return tok0(x).map(window.KW_EN_SPELL); };   // [en-tenses] British or American spelling
     const want = tok(it.gaps.join(' ')), got = tok(text), full = tok(it.de);
     if (!got.length) return false;
     if (got.join(' ') === want.join(' ') || got.join(' ') === full.join(' ')) return true;
@@ -7343,14 +7573,14 @@
       if (info && !groupOpenCards(info).length && !data.groupDone[info.key]) {   // its part done now
         data.groupDone[info.key] = true;
         const vp = vsplit(it.part);
-        partDone = VNAMES[VTENSES[vp.p]] + ' of ' + vp.v + ' done ✓';
+        partDone = VNAMES[VTENSES[vp.p]] + ' of ' + vName(vp.v) + ' done ✓';   // [en-tenses] vName
       }
       save();
     } else if (!practice) {   // a grammar round's gap sentence
       s.queue.shift();
       if (right) s.right++;
       over = roundAnswered(result);
-      if (over) s.summary = 'Grammar done · ' + s.right + ' of ' + s.total + ' right.';
+      if (over) s.summary = T('Grammar done · {r} of {n} right.', { r: s.right, n: s.total });   // [en-grammar] T: in the player's language
       save();
     }
 
@@ -7361,7 +7591,7 @@
     $('prompt').textContent = it.show ? gapText({ de: it.show, gaps: it.gaps }) : gapText(it);   // the answer is on its line below, once
     const vEn = it.verb ? vEnglish(it.verb.id, it.verb.i) : '';
     if (it.verb) {   // a tense form: the answer in its place ("wir braten", in green; a wrong one struck through before it), its English under it
-      $('prompt').textContent = VSLOTS[it.verb.i][1] + ' ';
+      $('prompt').textContent = vWho(it.verb.id, it.verb.i) + ' ';   // [en-tenses]
       if (!right && !empty) $('prompt').appendChild(el('span', 'vform was', said.trim()));
       $('prompt').appendChild(el('span', 'vform', it.gaps.join(' ')));
     }
@@ -7378,17 +7608,17 @@
     row.textContent = '';
     row.appendChild(el('span', empty ? 'none' : '', empty ? 'no answer' : said));
     row.hidden = $('typedKey').hidden = true;   // what was typed is not repeated on a line of its own
-    $('correctRow').textContent = it.gaps.join(it.verb ? ' ' : ' … ');
+    $('correctRow').textContent = it.gaps.join(it.verb || HEG ? ' ' : ' … ');   // [he-grammar] a Hebrew item's missing words stand together (את התיק)
     $('correctRow').classList.remove('plain');
     $('correctRow').classList.add('one');
     if (!right && !empty) $('correctRow').insertBefore(el('span', 'was', said), $('correctRow').firstChild);
     if (it.verb) $('correctRow').textContent = '';   // a tense form: the answer stands in the sentence above
     const notes = $('notes');
     notes.textContent = '';
-    notes.appendChild(el('div', '', '(' + it.base + ') · ' + GRAM_ASK[it.kind]));
+    notes.appendChild(el('div', '', (ENG && !it.verb ? ENG.what(it, T) : '(' + it.base + ') · ' + (ENV ? T(vAsk(it.kind)) : GRAM_ASK[it.kind])) + (HEG && !it.verb && it.tr ? ' · ' + it.tr : '')));   // [en-grammar] its card; [en-tenses] the tense by its name; [he-grammar] the answer as it sounds
     if (it.verb && !practice) debugLog(it.show + ' · ' + it.kind + ' · ' + verdictFull, [verbNote]);
-    else notes.appendChild(el('div', '', practice ? 'Practice round · nothing changes' :
-      right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round'));
+    else notes.appendChild(el('div', '', T(practice ? 'Practice round · nothing changes' :   // [en-grammar] T
+      right && !secondTry ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Practice only · this form comes back in the next grammar round')));
     if (over) notes.appendChild(el('div', '', s.summary));
     if (roundDone) addVerdict('group finished!');
     if (partDone) { addVerdict(partDone); notes.appendChild(el('div', 'gold part-done', partDone)); fanfare(); confetti(); }   // a part of a verb finished in between the regular cards
@@ -8532,7 +8762,7 @@
     if (!$('keyIgnore').hidden) add(T('I know this word'), function () { $('ignoreWord').click(); });
     if (window.KW_MAP_OPEN) add(T('Map'), openMap);
     const cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
-    if (!ONE) add(cap($('toggleClassMode').textContent), function () { $('toggleClassMode').click(); });
+    if (LEVELS) add(cap($('toggleClassMode').textContent), function () { $('toggleClassMode').click(); });
     add(cap($('toggleVoice').textContent), function () { $('toggleVoice').click(); });
     add(T('Settings'), function () { openSettings(); });
     if (CO.open) add(T('Language: {l} · switch', { l: T(CO.name) }), function () { CO.open(); });
@@ -8711,7 +8941,7 @@
 
   document.addEventListener('keydown', function (e) {
     // F2 opens the class words, and closes them again.
-    if (e.key === 'F2' && ONE) { e.preventDefault(); return; }   // no class words in the Hebrew course
+    if (e.key === 'F2' && !has('classWords')) { e.preventDefault(); return; }   // no class words in this course
     if (e.key === 'F2') {
       e.preventDefault();
       if ($('words').open) $('words').close();
@@ -9326,7 +9556,7 @@
   function wordStatus(w) {
     const S = data.lad, a = S.items[w.id + '|d2e'], b = S.items[w.id + '|e2d'];
     // drifting apart: resting after misses, or missed again lately
-    const weak = met(w.id) && (L.parked(S, w.id) || [a, b].some(function (it) { return it && it.miss >= 2; }));
+    const weak = met(w.id) && ((L.parked(S, w.id) && S.park[w.id] < S.n + KNOWN_REST / 2) || [a, b].some(function (it) { return it && it.miss >= 2; }));
     return { started: !!a, mastered: isMastered(w.id), weak: weak, a: a, b: b };
   }
   function renderWords() {

@@ -635,7 +635,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   }).map(function (w) { return w.id; }), []);
   const h0 = HEW.find(function (w) { return w.id === 'שולחן'; }) || HEW[0];
   check('hebrew speakers: the word is the first English meaning, the meaning the Hebrew word', [by[h0.id].de, by[h0.id].en[0], by['לעבוד'].de], [h0.en[0], h0.de, 'to work']);
-  check('hebrew speakers: same levels, topics and groups', [EH.every(function (w, i) { return w.diff === HEW[i].diff && w.topic === HEW[i].topic && w.lvl === HEW[i].lvl; }), EH.groups.length > 90], [true, true]);
+  check('hebrew speakers: same difficulty, topics and groups (the level is the English word\'s: en-levels.js)', [EH.every(function (w, i) { return w.diff === HEW[i].diff && w.topic === HEW[i].topic; }), EH.groups.length > 90], [true, true]);
   const eg = function (id, dir, typed) { return E.grade(by[id], dir, typed, EH).grade; };
   check('hebrew speakers: English typed: "to" and capitals optional, a typo is almost', [eg('לעבוד', 'e2d', 'work'), eg('לעבוד', 'e2d', 'To Work'), eg('שולחן', 'e2d', 'tabel'), eg('שולחן', 'e2d', 'chair')], ['correct', 'correct', 'almost', 'wrong']);
   check('hebrew speakers: Hebrew typed: nikud and final letters do not matter', [eg('שולחן', 'd2e', 'שולחן'), eg('שולחן', 'd2e', 'שֻׁלְחָן'), eg('שולחן', 'd2e', 'שולחנ'), eg('שולחן', 'd2e', 'כיסא')], ['correct', 'correct', 'correct', 'wrong']);
@@ -763,6 +763,64 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     ['qa', 'sent', 'qa', 'qa', 'sent', '']);
   // good answers open the next level sooner: pairs at the typed forms count, per level
   check('qa: good answers per level', QA.goodByLevel({ 'Wie heißt du?': 0.7, 'Woher kommst du?': 0.65, 'Wo wohnst du?': 0.4, 'Wann beginnt der Kurs?': 0.9, nope: 1 }, S), { 1: 2, 2: 1 });
+})();
+// [he-qa] The Hebrew course's question and answer cards (he-qa.js): valid data of its own words, in the place of the German ones,
+// and the ladder brings them as question rounds.
+(function () {
+  const HQ = require('./he-qa.js'), HW = require('./he-words.js'), F = require('./features.js'), L = require('./ladder.js'), fs = require('fs'), byId = {};
+  HW.forEach(function (w) { byId[w.id] = w; });
+  delete require.cache[require.resolve('./qa.js')];
+  const QA = require('./qa.js').use(HQ);   // a copy of its own: the German tests above keep theirs
+  delete require.cache[require.resolve('./qa.js')];
+  const P = QA.PAIRS, lv = [1, 2, 3, 4, 5].map(function (l) { return P.filter(function (p) { return p.lvl === l; }).length; });
+  check('he-qa: about 70 pairs, every level 1-5 has some', [P.length >= 60 && P.length <= 90, lv.every(function (n) { return n >= 8; })], [true, true]);
+  check('he-qa: in the place of the German pairs', [require('./qa.js').PAIRS[0].key === 'Wie heißt du?', QA.byKey['איפה את גרה?'] && QA.byKey['איפה את גרה?'].a], [true, 'אני גרה בירושלים.']);
+  check('he-qa: unique questions', new Set(P.map(function (p) { return p.key; })).size, P.length);
+  check('he-qa: every listed word is a word of the Hebrew course', P.filter(function (p) { return !p.qids.concat(p.aids).every(function (id) { return byId[id]; }); }).map(function (p) { return p.key; }), []);
+  check('he-qa: Hebrew letters without nikud, a question ends with ?, an answer like a sentence with gaps',
+    P.filter(function (p) { return /[֑-ׇa-z]/i.test(p.q + p.a) || !/\?$/.test(p.q) || !/[.!?]$/.test(p.a) || !p.gaps.length || /[\[\]]/.test(p.a); }).map(function (p) { return p.key; }), []);
+  check('he-qa: English for both sides', P.filter(function (p) { return !/^[A-Z].*[.?!]$/.test(p.qen) || !/^[A-Z].*[.?!]$/.test(p.aen); }).map(function (p) { return p.key; }), []);
+  const fin = /[כמנפצ](?=[\s.,!?]|$)|[ךםןףץ](?=[א-ת])/;   // a final letter where it belongs, and only there
+  check('he-qa: final letters in their place', P.filter(function (p) { return fin.test(p.q) || fin.test(p.a); }).map(function (p) { return p.key; }), []);
+  const hb = P.find(function (p) { return p.key === 'איפה אמא שלך עובדת?'; });
+  check('he-qa: a pair parsed (gaps with their prefix, template)', [QA.gapWords(hb), QA.template(hb).map(function (t) { return t.gap ? '_' + t.w + '_' + (t.post || '') : t.w; }).join(' ')],
+    [['עובדת', 'בבנק'], 'היא _עובדת_ _בבנק_.']);
+  const fnv = function (x) { let h = 0x811c9dc5; for (let i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  check('he-qa: every question and answer is recorded (audio-sent/he-)', P.reduce(function (a, p) { return a.concat([p.q, p.a]); }, []).filter(function (x) { return !fs.existsSync('audio-sent/he-' + fnv(x) + '.mp3'); }), []);
+  check('he-qa: two Hebrew tiles that do not belong', QA.decoys(hb, 2, function () { return 0.5; }).filter(function (w) { return /^[א-ת]+$/.test(w) && QA.gapWords(hb).indexOf(w) < 0; }).length, 2);
+  // the course: the Hebrew course has questions (features.js), and the ladder's S slot brings a round of them
+  check('he-qa: features: the Hebrew course has questions', [F.has('he', 'questions'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'questions'; })], [true, false]);
+  const questions = P.map(function (p) { return { key: p.key, lvl: p.lvl, qids: p.qids, aids: p.aids, long: false }; });
+  const S = L.newState(), ids = {};
+  P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
+  Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 5, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+  S.beat = 'S'; S.at = 0; S.started = true; S.queue = [];
+  let sd = 3;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const c = L.next(S, { words: HW.map(function (w) { return { id: w.id }; }), sentences: [], questions: questions, grammar: [], singles: {}, scenes: [], lagoon: {} }, rng);
+  const round = [c].concat(S.queue);
+  check('he-qa: the ladder brings a round of three Hebrew questions', [c.type, round.length, round.every(function (x) { return !!QA.byKey[x.key]; })], ['question', 3, true]);
+})();
+// [en-qa] The English courses' questions and answers (en-qa.js): the same rules (qa.js), their own pairs (KW_QA.use).
+(function () {
+  const QA = require('./qa.js'), X = require('./en-qa.js'), fs = require('fs'), german = QA.LIST.slice();
+  const ids = { en: {}, eh: {} };
+  require('./en-words.js').forEach(function (w) { ids.en[w.id] = true; });
+  require('./eh-words.js').forEach(function (w) { ids.eh[w.id] = true; });
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  ['en', 'eh'].forEach(function (c) {
+    const P = QA.use(X[c]).PAIRS;
+    check('en-qa ' + c + ': about 70 pairs, unique questions, every level 1-5', [P.length >= 60, new Set(P.map(function (p) { return p.key; })).size === P.length, [1, 2, 3, 4, 5].every(function (l) { return P.some(function (p) { return p.lvl === l; }); })], [true, true, true]);
+    check('en-qa ' + c + ': every listed word is a word of the course', P.filter(function (p) { return !p.qids.concat(p.aids).every(function (id) { return ids[c][id]; }); }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': every answer has key words (gaps), ends like a sentence, and has words to learn', P.filter(function (p) { return !p.gaps.length || !/[.!?]$/.test(p.a) || /[\[\]]/.test(p.a) || !p.aids.length; }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': the meanings are in the right language', P.filter(function (p) { const he = /[\u05d0-\u05ea]/; return c === 'eh' ? !he.test(p.qen) || !he.test(p.aen) : he.test(p.qen + p.aen) || p.qen === p.q || p.aen === p.a; }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': a gap word is a plain English word (typed and picked)', P.filter(function (p) { return QA.gapWords(p).some(function (w) { return !/^[A-Za-z]+$/.test(w); }); }).map(function (p) { return p.key; }), []);
+    check('en-qa ' + c + ': the byKey and the template follow', [QA.byKey['What is your name?'] === P[0], QA.gapWords(QA.byKey['Where is the station?']), !!QA.byKey['Wie heißt du?']], [true, ['station', 'there'], false]);
+    check('en-qa ' + c + ': every question and answer is recorded (audio-sent/en-)', P.reduce(function (m, p) { [p.q, p.a].forEach(function (t) { if (!fs.existsSync('audio-sent/en-' + key(t) + '.mp3')) m.push(t); }); return m; }, []), []);
+  });
+  check('en-qa: both courses ask the same English', X.en.map(function (t) { return t[1] + t[4]; }), X.eh.map(function (t) { return t[1] + t[4]; }));
+  QA.use(german);
+  check('en-qa: the German pairs back in place', [QA.PAIRS.length, !!QA.byKey['Wie heißt du?'], QA.LIST.length], [german.length, true, german.length]);
 })();
 // ---- ladder.js: the game's one set of rules (what comes next, its type and its form)
 (function () {
@@ -1187,6 +1245,316 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const missing = [];
   ['de', 'es', 'he', 'el', 'ru', 'pl', 'en'].forEach(function (l) { S.sentences(l).forEach(function (x) { const f = 'audio-sent/' + (l === 'de' ? '' : l + '-') + key(x) + '.mp3'; if (!fs.existsSync(f)) missing.push(l + ': ' + x); }); });
   check('suspect: every sentence is recorded (audio-sent/)', missing.slice(0, 5), []);
+})();
+
+// ---- the P slot: a scene and a hearing card take turns; single pictures only in the E slot's ease break
+(function () {
+  const L = require('./ladder.js');
+  let sd = 7;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const P = 'PPPPPPPPPP', S = L.newState({ beats: { struggling: P, normal: P, strong: P }, lagoonEvery: 0, picGap: 3 });
+  const ids = ['Haus', 'Tisch', 'Apfel', 'Buch', 'rot', 'essen', 'heute', 'Stadt'];
+  L.meet(S, ids.map(function (id) { return { id: id }; }), 'test');
+  const course = { words: ids.map(function (id) { return { id: id }; }), questions: [], grammar: [], lagoon: {}, singles: { Apfel: 'apfel' },
+    sentences: [{ key: 'Das Haus ist rot.', ids: ['Haus', 'rot'] }, { key: 'Ich esse heute.', ids: ['essen', 'heute'] },
+      { key: 'Zu lang.', ids: ['Stadt', 'Buch'], long: true }, { key: 'Neu hier.', ids: ['neu', 'hier'] }, { key: 'ss:x:0', ids: [], heard: true }],
+    scenes: [{ f: 's1', ids: ['Tisch', 'Buch'] }, { f: 's2', ids: ['Apfel', 'Stadt'] }] };
+  const types = [], keys = {};
+  for (let i = 0; i < 8; i++) { const c = L.next(S, course, rng); types.push(c.type); if (c.type === 'hear') keys[c.key] = true; L.answer(S, c, 'right'); }
+  check('hear: the P slot alternates a scene and a hearing card, never a single picture', types.join(' '), 'scene hear scene hear scene hear scene hear');
+  check('hear: only short recorded sentences whose words are all in play', Object.keys(keys).sort(), ['Das Haus ist rot.', 'Ich esse heute.']);
+})();
+
+// ---- the English courses' levels (en-levels.js): every English word A1 or A2, the A2 words out of the A1 mode
+(function () {
+  const LV = require('./en-levels.js'), F = require('./features.js');
+  const C = { en: require('./en-words.js'), eh: require('./eh-words.js') };
+  Object.keys(C).forEach(function (c) {
+    const list = C[c], n = { A1: 0, A2: 0 };
+    list.forEach(function (w) { n[w.lvl] = (n[w.lvl] || 0) + 1; });
+    check('levels ' + c + ': every English word is listed in en-levels.js, A1 or A2', list.filter(function (w) { return LV[w.de] !== 'A1' && LV[w.de] !== 'A2'; }).map(function (w) { return w.de; }), []);
+    check('levels ' + c + ': each word has the level of its English word', list.filter(function (w) { return w.lvl !== LV[w.de]; }).length, 0);
+    check('levels ' + c + ': an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', list.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl === 'A2'); }).length, 0);
+    check('levels ' + c + ': a good share of each level (500 words at least)', [n.A1 >= 500, n.A2 >= 500], [true, true]);
+    check('levels ' + c + ': has levels, class words not applicable', [F.has(c, 'levels'), F.has(c, 'classWords'), !!F.FEATURES.classWords.na[c]], [true, false, true]);
+  });
+  const lv = function (list, de) { const w = list.filter(function (x) { return x.de === de; })[0]; return w && w.lvl; };
+  check('levels: everyday words A1, harder ones A2 (house, Tuesday, thunderstorm, scissors)',
+    [lv(C.en, 'house'), lv(C.en, 'Tuesday'), lv(C.en, 'thunderstorm'), lv(C.eh, 'house'), lv(C.eh, 'scissors')], ['A1', 'A1', 'A2', 'A1', 'A2']);
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  check('levels: every month is A1 in both courses (March: not the verb "to march")', [C.en, C.eh].map(function (list) { return months.filter(function (m) { return lv(list, m) !== 'A1'; }); }), [[], []]);
+  check('levels: "to be" + an A1 word and the basic phrasal verbs are A1 (to be called, to turn on)', [lv(C.en, 'to be called'), lv(C.en, 'to turn on'), lv(C.eh, 'to be born'), lv(C.eh, 'to turn on')], ['A1', 'A1', 'A1', 'A1']);
+  check('levels: German keeps its own levels', require('./a2.js').filter(function (w) { return w.a2new; }).length > 300, true);
+})();
+
+// ---- the Hebrew course's grammar gap sentences (he-grammar.js)
+(function () {
+  const HG = require('./he-grammar.js'), HW = require('./he-words.js'), HV = require('./he-verbs.js'), F = require('./features.js');
+  const byId = {};
+  HW.forEach(function (w) { byId[w.id] = w; });
+  const items = HG.ITEMS.map(HG.item), bad = [];
+  const toks = function (s) { return s.replace(/[.,?!]/g, '').split(/\s+/); };
+  const seen = {};
+  items.forEach(function (it, i) {
+    const t = toks(it.de), j = t.indexOf(it.gaps[0]), why = [];
+    if (j < 0 || t.slice(j, j + it.gaps.length).join(' ') !== it.gaps.join(' ')) why.push('the missing words are not whole words of the sentence');
+    if (HG.KINDS.indexOf(it.kind) < 0) why.push('kind ' + it.kind);
+    if (!it.ids.length || it.ids.some(function (id) { return !byId[id]; })) why.push('a word id not in he-words.js');
+    if (!/^[a-z' ]+$/.test(it.tr) || it.alt.some(function (a) { return !/^[א-ת ]+$/.test(a[0]) || !/^[a-z' ]+$/.test(a[1]); })) why.push('transliteration or other answer');
+    if (/[\u0591-\u05C7]/.test(it.de) || !/^[א-ת ,]+[.?!]$/.test(it.de)) why.push('not plain everyday Hebrew with an end mark');
+    if (it.kind === 'present') {
+      const pres = (HV[it.base] || []).slice(0, 4);
+      if (pres.indexOf(it.gaps[0]) < 0 || it.alt.some(function (a) { return pres.indexOf(a[0]) < 0; })) why.push('not a present form of ' + it.base);
+    }
+    if (it.kind === 'object' && !(it.gaps.length === 2 && it.gaps[0] === 'את' && it.gaps[1] === 'ה' + it.base)) why.push('object: את ה' + it.base);
+    if ((it.kind === 'possessive' || it.kind === 'preposition') && !/^[א-ת]+ \+ [א-ת]+$/.test(it.base)) why.push('base "של + אני"');
+    if (seen[it.de]) why.push('the same sentence twice');
+    seen[it.de] = true;
+    if (why.length) bad.push(i + ' ' + it.de + ': ' + why.join(', '));
+  });
+  check('Hebrew grammar: every item is whole, tagged with course words, its kind and its forms right', bad, []);
+  const kinds = {};
+  items.forEach(function (it) { kinds[it.kind] = (kinds[it.kind] || 0) + 1; });
+  check('Hebrew grammar: 150 to 300 items, at least 15 of every kind', [items.length >= 150 && items.length <= 300, HG.KINDS.every(function (k) { return kinds[k] >= 15; })], [true, true]);
+  const find = function (de, gap) { return items.filter(function (it) { return it.de === de && it.gaps.join(' ') === gap; })[0]; };
+  const eat = find('אני אוכל ביצה אחת בבוקר.', 'אוכל'), you = find('יש לך בית יפה!', 'לך'), obj = find('אני לא רואה את המפתח.', 'את המפתח'), adj = find('הילד הקטן כבר ישן.', 'הקטן');
+  check('Hebrew grammar: the test items are there', [!!eat, !!you, !!obj, !!adj], [true, true, true, true]);
+  if (!eat || !you || !obj || !adj) return;
+  check('Hebrew grammar: the missing word, the other gender with אני, the whole sentence, nikud and final letters free',
+    [HG.grade(eat, 'אוכל'), HG.grade(eat, 'אוכלת'), HG.grade(eat, 'אני אוכל ביצה אחת בבוקר'), HG.grade(eat, 'אוֹכֵל'), HG.grade(you, 'לכ'), HG.grade(you, ' לך. '), HG.grade(obj, 'את  המפתח')],
+    [true, true, true, true, true, true, true]);
+  check('Hebrew grammar: as it sounds in Latin letters, written the usual ways',
+    [HG.grade(eat, 'ochel'), HG.grade(eat, 'okhel'), HG.grade(eat, 'Ochelet'), HG.grade(obj, 'et hamafteach'), HG.grade(adj, 'hakatan')], [true, true, true, true, true]);
+  check('Hebrew grammar: another form, a missing ה or את, an empty answer are not right',
+    [HG.grade(eat, 'אוכלים'), HG.grade(adj, 'קטן'), HG.grade(obj, 'המפתח'), HG.grade(obj, 'את מפתח'), HG.grade(you, 'לי'), HG.grade(eat, '  '), HG.grade(eat, 'ochlim')], [false, false, false, false, false, false, false]);
+  check('Hebrew grammar: spoken, the missing words within the sentence', [HG.grade(obj, 'אני לא רואה את המפתח', true), HG.grade(obj, 'רואה מפתח', true)], [true, false]);
+  check('Hebrew grammar: every kind has its rule board', HG.KINDS.filter(function (k) { return !/<h4>/.test(HG.hint({ kind: k })); }), []);
+  check('Hebrew grammar: the Hebrew course has grammar rounds now', [F.has('he', 'grammar'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'grammar'; })], [true, false]);
+})();
+
+// ---- [en-hear] the English courses (en, eh): every sentence recorded; the hearing card's words by ear (hear-en.js)
+(function () {
+  const fs = require('fs'), vm = require('vm'), ctx = { console: console };
+  ctx.self = ctx; ctx.window = ctx; vm.createContext(ctx);
+  ['words.js', 'a1.js', 'a2.js', 'audio.js', 'audio-en.js', 'sentences.js', 'engine.js', 'hebrew.js', 'he-points.js', 'he-words.js', 'audio-he.js', 'audio-en-words.js', 'en-words.js', 'eh-words.js', 'eh-sentences.js']
+    .forEach(function (f) { vm.runInContext(fs.readFileSync(__dirname + '/' + f, 'utf8'), ctx, { filename: f }); });
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const missing = [];
+  ['SENTENCES_EN', 'SENTENCES_EH'].forEach(function (n) { (ctx[n] || []).forEach(function (t) { const f = __dirname + '/audio-sent/en-' + key(t[0]) + '.mp3'; if (!fs.existsSync(f) || fs.statSync(f).size < 2000) missing.push(n + ': ' + t[0]); }); });
+  check('en-hear: both English courses have sentences, each one recorded (audio-sent/en-*)', [ctx.SENTENCES_EN.length > 4000, ctx.SENTENCES_EH.length > 4000, missing.slice(0, 5)], [true, true, []]);
+  const like = function (a, b) { let p = 0; while (p < a.length && a[p] === b[p]) p++; return p - Math.abs(a.length - b.length) * 0.3; };
+  const H = require('./hear-en.js')(E, like), w = function (de, art) { return { de: de, art: art }; };
+  check('en-hear: a word said bare (no the, to, a; no note in brackets)', [w('cat', 'the'), w('go', 'to'), w('let (someone) know', 'to'), w('apple', 'an')].map(H.bare), ['cat', 'go', 'let know', 'apple']);
+  check('en-hear: right words are heard in the sentence (regular forms too; not went for go; never a little word)',
+    [H.right(w('walk', 'to'), 'She walked home.'), H.right(w('try', 'to'), 'He tries again.'), H.right(w('go', 'to'), 'We went home.'), H.right(w('get up', 'to'), 'He gets up early.'), H.right(w('the'), 'The cat.')],
+    [true, true, false, true, false]);
+  check('en-hear: a wrong word never sounds like one of the sentence (here, two, went for go, walked)',
+    [H.wrong(w('here'), 'I hear you.', ['hear']), H.wrong(w('two'), 'I go to school.', ['go']), H.wrong(w('go', 'to'), 'We went home.', ['home']), H.wrong(w('walk', 'to'), 'She walked home.', ['home']), H.wrong(w('horse', 'the'), 'I hear you.', ['hear'])],
+    [false, false, false, false, true]);
+  // [en-hear review] eh: of two Hebrew words with one English meaning, the one in the Hebrew sentence (letter: מכתב not אות; cold: קר not קור)
+  const ehIds = function (en) { const t = ctx.SENTENCES_EH.filter(function (x) { return x[0] === en; })[0]; return t ? t[2] : []; };
+  check('en-hear: eh sentence words in the sense of their Hebrew', [ehIds('I have to look for the letter.').indexOf('מכתב') >= 0, ehIds('I have to look for the letter.').indexOf('אות') >= 0,
+    ehIds('Yesterday it was very cold.').indexOf('קר') >= 0, ehIds('It is dark in the village.').indexOf('חשוך') >= 0, ehIds('He is a free man.').indexOf('איש') >= 0], [true, false, true, true, true]);
+  check('en-hear: two wrong words are never forms of one word (close, closed; become, became)', [H.kin('close', 'closed'), H.kin('became', 'become'), H.kin('clock', 'close')], [true, true, false]);
+  // the ladder: a sentence with too few words heard in it (hear: false) is no hearing card
+  const L = require('./ladder.js');
+  let sd = 11;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const S = L.newState({ beats: { struggling: 'PPPP', normal: 'PPPP', strong: 'PPPP' }, lagoonEvery: 0, picGap: 3 }), ids = ['cat', 'dog', 'red', 'go'];
+  L.meet(S, ids.map(function (id) { return { id: id }; }), 'test');
+  const course = { words: ids.map(function (id) { return { id: id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, hear: true, scenes: [{ f: 's1', ids: ['cat', 'dog'] }],
+    sentences: [{ key: 'The cat is red.', ids: ['cat', 'red'], hear: true }, { key: 'The dog went.', ids: ['dog', 'go'], hear: false }] };
+  const keys = {};
+  for (let i = 0; i < 8; i++) { const c = L.next(S, course, rng); if (c.type === 'hear') keys[c.key] = true; L.answer(S, c, 'right'); }
+  check('en-hear: the ladder makes no hearing card of a sentence marked hear: false', Object.keys(keys), ['The cat is red.']);
+})();
+
+// ---- [en-grammar] the English courses' gap sentences (en-grammar.js): en with German meanings, eh with Hebrew ones
+(function () {
+  const fs = require('fs'), G = require('./en-grammar.js'), F = require('./features.js');
+  const EN = {}, EH = {};
+  require('./en-words.js').forEach(function (w) { EN[w.id] = w; });
+  require('./eh-words.js').forEach(function (w) { EH[w.id] = w; });
+  const KINDS = ['present', 'continuous', 'past', 'plural', 'article', 'preposition', 'question'];
+  const key = function (text) { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  // the gaps as app.js cuts them (gapText): each at its first place after the one before, as a whole word
+  const gapped = function (s, gaps) {
+    let at = 0, out = '', n = 0;
+    gaps.forEach(function (tok) {
+      const m = new RegExp('(^|[^A-Za-z])' + tok + '(?![A-Za-z])').exec(s.slice(at));
+      if (!m) return;
+      const start = at + m.index + m[1].length;
+      out += s.slice(at, start) + '___';
+      at = start + tok.length;
+      n++;
+    });
+    return n === gaps.length ? out + s.slice(at) : null;
+  };
+  const bad = [], seen = {}, kinds = {};
+  G.items.forEach(function (g) {
+    const s = g[0];
+    kinds[g[2]] = (kinds[g[2]] || 0) + 1;
+    if (seen[s]) bad.push('twice: ' + s);
+    seen[s] = true;
+    if (KINDS.indexOf(g[2]) < 0) bad.push('kind: ' + s);
+    if (!gapped(s, g[3])) bad.push('gap not found: ' + s);
+    if (!/[.?!]$/.test(s) || !/^[A-Z]/.test(s)) bad.push('punctuation: ' + s);
+    if (!/^[^\u0590-\u05FF]+$/.test(g[4]) || !/[\u05D0-\u05EA]/.test(g[5]) || /[A-Za-z]{2}/.test(g[5].replace(/\d+/g, ''))) bad.push('meanings: ' + s);
+    if (!g[6].length || !g[6].every(function (id) { return EN[id]; })) bad.push('en ids: ' + s);
+    if (!g[7].length || !g[7].every(function (id) { return EH[id]; })) bad.push('eh ids: ' + s);
+    if (!fs.existsSync('audio-sent/en-' + key(s) + '.mp3')) bad.push('no recording: ' + s);
+  });
+  check('en-grammar: 150 to 300 gap sentences, every kind, gaps found in order, word ids of both courses, a recording each (' + G.items.length + ')',
+    [G.items.length >= 150 && G.items.length <= 300, KINDS.every(function (k) { return kinds[k] >= 15; }), bad], [true, true, []]);
+  check('en-grammar: both courses get the same sentences, each with its own meaning and ids',
+    [G.en.length, G.eh.length, G.en[0].slice(0, 4), G.en[0][4], G.eh[0][4], G.en[0][5], G.eh[0][5]],
+    [G.items.length, G.items.length, G.items[0].slice(0, 4), G.items[0][4], G.items[0][5], G.items[0][6], G.items[0][7]]);
+  const T = function (s, v) { return s.replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }); };
+  const it = { base: 'work', kind: 'present' };
+  check('en-grammar: what a card asks; the question words, articles and in, on, at show no base',
+    [G.api.what(it, T), G.api.what({ base: '', kind: 'question' }, T), G.api.what({ base: 'a, an, the', kind: 'article' }, T)], ['(work) · present simple', 'question word', 'a, an or the']);
+  check('en-grammar: a rule board for every kind, in German and in Hebrew',
+    KINDS.filter(function (k) { return !/<h4>/.test(G.api.hint({ kind: k }, 'de')) || !/[\u05D0-\u05EA]/.test(G.api.hint({ kind: k }, 'he')); }), []);
+  check('en-grammar: features: both English courses have grammar', [F.has('en', 'grammar'), F.has('eh', 'grammar'), F.has('he', 'grammar')], [true, true, true]);   // [merge] Hebrew has its own now (he-grammar.js)
+})();
+
+// ---- [en-tenses] the tense tables of the English courses (en-verbs.js): every verb of en and eh, its 13 forms sound
+(function () {
+  const V = require('./en-verbs.js'), T = V.table, EN = require('./en-words.js'), EH = require('./eh-words.js'), F = require('./features.js');
+  const isVerb = function (w) { return /^to /.test(w.de) || /^(can|must|may|should)$/.test(w.de); };
+  const lost = EN.concat(EH).filter(function (w) { return isVerb(w) && !T[w.de] && !V.skip[w.de]; }).map(function (w) { return w.de; });
+  check('English tenses: every verb of the en and eh lists has a table or is left out with a reason', lost, []);
+  check('English tenses: the ones left out say why', Object.keys(V.skip).filter(function (k) { return !(V.skip[k].length > 5) || T[k]; }), []);
+  check('English tenses: every table is 13 plain forms', Object.keys(T).filter(function (k) { const f = T[k]; return f.length !== 13 || !f.every(function (x) { return typeof x === 'string' && /^[a-z][a-zA-Z' ]*[a-zA-Z]$/.test(x) && x.indexOf('  ') < 0; }); }), []);
+  const one = function (k, a, b) { return T[k].slice(a, b); };
+  check('English tenses: the present says I, you, we and they alike (but be), he with -s', Object.keys(T).filter(function (k) {
+    const f = T[k]; if (/^to be\b/.test(k)) return f[0].split(' ')[0] !== 'am' || f[1].split(' ')[0] !== 'are' || f[2].split(' ')[0] !== 'is';
+    return !(f[1] === f[0].replace(/\bmyself\b/, 'yourself').replace(/\bmy\b/, 'your') && f[2] !== f[0] || k === 'can' || k === 'must'); }), []);
+  check('English tenses: the perfect is have / has with the participle', Object.keys(T).filter(function (k) { const f = T[k]; return !/^have /.test(f[9]) || !/^have /.test(f[10]) || !/^has /.test(f[11]) || !/^have /.test(f[12]); }), []);
+  check('English tenses: irregular verbs', [one('to go', 5, 6), one('to go', 11, 12), one('to show', 11, 12), one('to transfer (money)', 5, 6), one('to lie', 5, 6), one('to lie (tell a lie)', 5, 6), one('to lie down', 12, 13), one('to hang', 5, 6), one('to forbid', 11, 12), one('to swim', 11, 12)],
+    [['went'], ['has gone'], ['has shown'], ['transferred'], ['lay'], ['lied'], ['have lain down'], ['hung'], ['has forbidden'], ['has swum']]);
+  check('English tenses: be, have, can and must', [T['to be'].join(' '), T['to have'].slice(2, 6).join(' '), T.can.slice(4, 10).join(' '), T.must[11]],
+    ['am are is are are was were was were have been have been has been have been', 'has have have had', 'can could could could could have been able to', 'has had to']);
+  check('English tenses: a reflexive verb changes with the person', [T['to wash oneself'][2], T['to wash oneself'][3], T["to comb one's hair"][9]], ['washes himself', 'wash ourselves', 'have combed my hair']);
+  check('English tenses: each course gets its tables under its own word ids', [Object.keys(V.byWord(EN)).length >= 280, Object.keys(V.byWord(EH)).length >= 270, V.byWord(EN).arbeiten[2], V.byWord(EH)['לאכול'][5]], [true, true, 'works', 'ate']);
+  check('English tenses: British and American spellings count the same', ['gotten', 'organized', 'learnt', 'traveled', 'works'].map(V.spell), ['got', 'organised', 'learned', 'travelled', 'works']);
+  check('English tenses: both English courses have tense cards', [F.has('en', 'tenses'), F.has('eh', 'tenses')], [true, true]);
+  const fs = require('fs'), app = fs.readFileSync('./app.js', 'utf8'), m = app.match(/: ENV \? \[([\s\S]*?)\]\]\r?\n/);
+  check('English tenses: app.js has 13 English slots, one per form', m ? (m[1].match(/\['(I|you|he|we|they)'/g) || []).length : 0, 13);
+  const key = function (t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const who = ['I', 'you', 'he', 'we', 'they', 'I', 'you', 'he', 'we', 'I', 'you', 'he', 'we'], missing = [];
+  Object.keys(T).forEach(function (k) { T[k].forEach(function (f, i) { const t = who[i] + ' ' + f; if (!fs.existsSync('audio-verb/en-' + key(t) + '.mp3')) missing.push(t); }); });
+  check('English tenses: every form is recorded (audio-verb/en-…)', missing.slice(0, 5), []);
+})();
+
+// ---- features.js: the one table of who has what
+(function () {
+  const F = require('./features.js');
+  check('features: the full courses are German, Hebrew and both English courses', F.FULL.slice().sort(), ['de', 'eh', 'en', 'he']);
+  check('features: every course listed in a feature is a known course', Object.keys(F.FEATURES).filter(function (k) { return F.FEATURES[k].courses.some(function (c) { return F.COURSES.indexOf(c) < 0; }); }), []);
+  check('features: a core feature is everyone\'s; German has sentences, Spanish has none', [F.has('es', 'lagoon'), F.has('de', 'sentences'), F.has('es', 'sentences')], [true, true, false]);
+  const g = F.gaps();
+  console.log('     (features: ' + g.length + ' gaps left in the full courses: node tools/features-table.js)');
+})();
+
+// ---- [he-levels] the Hebrew course's levels (he-levels.js): every word A1 or A2, the class book's words A1, and the A1 / A2 choice
+(function () {
+  const F = require('./features.js'), HL = require('./he-levels.js'), W = HL.list, BOOK = require('./he-book.js').KW_BOOK.he;
+  const ST = require('./starter.js'), CORE = require('./core.js'), fs = require('fs'), by = {};
+  W.forEach(function (w) { by[w.id] = w; });
+  const ids = function (ws) { return ws.map(function (w) { return w.id; }); };
+  check('he levels: every Hebrew word is placed in A1 or A2', ids(W.filter(function (w) { return !w.lvlSet || (w.lvl !== 'A1' && w.lvl !== 'A2'); })), []);
+  const listed = {}, twice = [], unknown = [], inBook = [], book = {};
+  BOOK.forEach(function (id) { book[id] = true; });
+  ['A1', 'A2'].forEach(function (l) { Object.keys(HL[l]).forEach(function (t) { HL[l][t].forEach(function (id) {
+    if (listed[id]) twice.push(id);
+    if (!by[id]) unknown.push(id);
+    if (book[id]) inBook.push(id);
+    listed[id] = l;
+  }); }); });
+  check('he levels: each word listed once, every listed word is a word of the course, the book\'s words not listed again', [twice, unknown, inBook], [[], [], []]);
+  check('he levels: the class book\'s words are A1', BOOK.filter(function (id) { return by[id] && by[id].lvl !== 'A1'; }), []);
+  const a1 = W.filter(function (w) { return w.lvl === 'A1'; }).length, a2 = W.length - a1;
+  check('he levels: A1 about two thirds of the course, A2 the rest (A1 ' + a1 + ', A2 ' + a2 + ')', [a1 >= 1150 && a1 <= 1400, a2 >= 500 && a2 <= 750, a1 + a2 === W.length], [true, true, true]);
+  // the modes as app.js builds them (rebuildWords): A1 leaves out a2new, A2 takes every word with a2
+  const m1 = W.filter(function (w) { return !w.a2new; }), m2 = W.filter(function (w) { return w.a2; });
+  check('he levels: the A1 mode holds the A1 words, the A2 mode the whole course', [m1.length, m2.length, m1.every(function (w) { return w.lvl === 'A1'; })], [a1, W.length, true]);
+  const low = function (list) { return (list || []).filter(function (id) { return by[id] && by[id].lvl !== 'A1'; }); };
+  check('he levels: the first words, the first three steps and the A1 warm-up are A1 words',
+    [low(CORE.he.first), low([].concat.apply([], ST.he.slice(0, 3).map(function (g) { return g.words; }))), low(ST.he.warm[0].words)], [[], [], []]);
+  check('he levels: the Hebrew course has levels and no class words (features.js)', [F.has('he', 'levels'), F.has('he', 'classWords'), F.has('de', 'levels')], [true, false, true]);
+  const html = fs.readFileSync('index.html', 'utf8'), at = function (f) { return html.indexOf('src="' + f); };
+  check('he levels: index.html loads he-levels.js after he-words.js and he-book.js, before app.js', [at('he-levels.js') > at('he-book.js'), at('he-book.js') > at('he-words.js'), at('he-levels.js') < at('app.js')], [true, true, true]);
+  const cs = fs.readFileSync('course.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8');
+  check('he levels: the mode button stays for a course with levels (course.js), and its modes follow features.js (app.js)',
+    [/has\(course\.id, 'levels'\)\)\) hide\(\$\('toggleClassMode'\)/.test(cs), /const LEVELS = has\('levels'\), CLASSW = has\('classWords'\)/.test(app), /const MODES = CLASSW \? \['a1', 'a2', 'class'\] : \['a1', 'a2'\]/.test(app)], [true, true, true]);
+})();
+
+// ---- the Hebrew course's hearing card: its own sentence bank (he-sentences.js), recorded; [he-sent] its sentence rounds too
+(function () {
+  const fs = require('fs'), L = require('./ladder.js'), HW = require('./he-words.js'), HS = require('./he-sentences.js');
+  const r = require('./he-sent-check.js').check(HS, HW);
+  check('hear he: the sentences are valid (node he-sent-check.js)', r.errors.slice(0, 5), []);
+  check('hear he: a bank of some size', HS.length >= 800, true);
+  const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const missing = HS.filter(function (x) { const f = 'audio-sent/he-' + key(x[0]) + '.mp3'; return !fs.existsSync(f) || fs.statSync(f).size < 2000; }).map(function (x) { return x[0]; });
+  check('hear he: every sentence is recorded (audio-sent/he-<key>.mp3)', missing.slice(0, 5), []);
+  // a beginner who met some of the first words gets hearing cards in the P slot
+  let sd = 11;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const S = L.newState({ beats: { struggling: 'PPPPPPPPPP', normal: 'PPPPPPPPPP', strong: 'PPPPPPPPPP' }, lagoonEvery: 0, picGap: 3 });   // [he-sent] P only: the S slot has sentence rounds now
+  const ids = {};
+  HS.slice(0, 40).forEach(function (x) { x[2].forEach(function (id) { ids[id] = true; }); });
+  L.meet(S, Object.keys(ids).map(function (id) { return { id: id }; }), 'test');
+  const course = { words: HW.map(function (w) { return { id: w.id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, scenes: [],
+    sentences: HS.map(function (x) { return { key: x[0], ids: x[2] }; }) };
+  const types = {}, heard = {};
+  for (let i = 0; i < 12; i++) { const c = L.next(S, course, rng); types[c.type] = (types[c.type] || 0) + 1; if (c.type === 'hear') heard[c.key] = true; L.answer(S, c, 'right'); }
+  check('hear he: the P slot gives Hebrew hearing cards, all different', [types.hear >= 5, Object.keys(heard).length === types.hear], [true, true]);
+})();
+
+// ---- [he-sent] the Hebrew course's sentence rounds: its sentences (he-sentences.js) in every form, a typed Hebrew sentence graded
+(function () {
+  const fs = require('fs'), L = require('./ladder.js'), F = require('./features.js'), HB = require('./hebrew.js'), HS = require('./he-sentences.js');
+  check('he sent: features.js gives the Hebrew course sentence rounds; no full course lacks a feature', [F.has('he', 'sentences'), F.has('he', 'hearing'), F.gaps()], [true, true, []]);
+  const cs = fs.readFileSync('course.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8'), lad = fs.readFileSync('ladder.js', 'utf8');
+  check('he sent: course.js makes SENTENCES_HE the Hebrew course\'s SENTENCES; no sentence is for the hearing card only',
+    [/root\.SENTENCES = course\.id === 'he' && root\.SENTENCES_HE \|\| \[\]/.test(cs), /hearOnly/.test(app + lad), /HEB\.gradeSentence\(c\.de, x, heLex\(\)\)/.test(app)], [true, false, true]);
+  // every form: the sentences' words all friends, the sentences' records at each step
+  let sd = 5;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const S = L.newState({ beats: { struggling: 'S', normal: 'S', strong: 'S' }, lagoonEvery: 0 });
+  const some = HS.slice(0, 60), ids = {};
+  some.forEach(function (x) { x[2].forEach(function (id) { ids[id] = true; }); });
+  Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 6, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+  some.forEach(function (x, i) { S.sents[x[0]] = { step: i % 5, due: 0, n: 1 }; });
+  const course = { words: Object.keys(ids).map(function (id) { return { id: id }; }), questions: [], grammar: [], lagoon: {}, singles: {}, scenes: [],
+    sentences: some.map(function (x) { return { key: x[0], ids: x[2] }; }) };
+  const forms = {};
+  for (let i = 0; i < 60; i++) { const c = L.next(S, course, rng); if (c && c.type === 'sentence') forms[c.form] = true; if (c) L.answer(S, c, 'almost'); }
+  check('he sent: the Hebrew sentences come in every form (order heard and seen, read, listen, write)', Object.keys(forms).sort(), ['listen', 'orderHeard', 'orderSeen', 'read', 'write']);
+  // a Hebrew sentence typed (the write form): nikud, punctuation and final letters aside; a slip close enough; a wrong word wrong
+  const g = function (t, y) { return HB.gradeSentence(t, y); };
+  check('he sent: a typed Hebrew sentence: right with or without punctuation and nikud, final letters either way',
+    [g('יש לי אחות אחת.', 'יש לי אחות אחת'), g('יש לי אחות אחת.', 'יֵשׁ לִי אָחוֹת אַחַת!'), g('אני רואה את הים מהחלון.', 'אני רואה את הימ מהחלונ'), g('שלום, מה שלומך?', 'שלומ מה שלומכ'), g('אני רואה את הים מהחלון.', 'אני  רואה את־הים מהחלון')],
+    ['correct', 'correct', 'correct', 'correct', 'correct']);
+  check('he sent: small slips are close enough (a letter in a long word, full or short spelling, the article, words run together)',
+    [g('אני רואה את הים מהחלון.', 'אני רוה את הים מהחלון'), g('השולחן גדול.', 'השלחן גדול'), g('אני רואה את הים מהחלון.', 'אני רואה את ים מהחלון'), g('יש לי אחות אחת.', 'ישלי אחות אחת'), g('אני רואה את הים מהחלון.', 'אני רואה הים מהחלון')],
+    ['almost', 'almost', 'almost', 'almost', 'almost']);
+  check('he sent: a wrong word, a word missing or added, "not" added, another order, Latin letters: wrong',
+    [g('יש לי אחות אחת.', 'יש לו אחות אחת'), g('אני רואה את הים מהחלון.', 'אני רואה את הספר מהחלון'), g('יש לי אחות אחת.', 'יש לי אחות'), g('יש לי אחות אחת.', 'אין לי אחות אחת'),
+      g('הוא בבית.', 'היא בבית'), g('אני רואה את הים מהחלון.', 'מהחלון אני רואה את הים'), g('יש לי אחות אחת.', 'yesh li achot achat'), g('יש לי אחות אחת.', '')],
+    ['wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong']);
+  // [he-sent review] a slip that makes another course word is wrong; a ו or י at a word's end is no spelling variant; sound-alike letters and stray marks
+  const HW = require('./he-words.js'), lex = {};
+  HW.forEach(function (w) { HB.spellings(w).forEach(function (s) { const k = HB.fold(s); if (!lex[k]) lex[k] = w.id; }); });
+  const gl = function (t, y) { return HB.gradeSentence(t, y, lex); };
+  check('he sent: another course word by a slip (girl/boy, sister/one, house/daughter), a ו or י added at the end (my father): wrong',
+    [gl('הילדה גדולה.', 'הילד גדולה'), gl('יש לי אחות אחת.', 'יש לי אחת אחת'), gl('הבית גדול.', 'הבת גדול'), gl('יש לי אב.', 'יש לי אבי')], ['wrong', 'wrong', 'wrong', 'wrong']);
+  check('he sent: a sound-alike letter, an agreement ending, direction marks and stray punctuation: right or close',
+    [gl('יש שמש.', 'יס שמש'), gl('הילדה גדולה.', 'הילדה גדול'), gl('יש לי אחות אחת.', '\u200Fיש לי אחות אחת\u200F'), gl('יש לי אחות אחת.', 'יש – לי אחות (אחת)…')], ['almost', 'almost', 'correct', 'correct']);
+  check('he sent: one slip in three words: two in five are too many, two in six are not',
+    [g('אני רואה את הים מהחלון.', 'אני רוה הים מהחלון'), g('אני רואה את הים מהחלון שלי.', 'אני רוה את ים מהחלון שלי')], ['wrong', 'almost']);
 })();
 
 // Stories (story.js, stories.js): the checker's promises in every course, the ladder's story slot, a word looked up, the

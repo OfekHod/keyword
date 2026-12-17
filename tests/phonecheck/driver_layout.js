@@ -8,6 +8,7 @@ var MATCH=/lv=m/.test(location.search),mst=0,mq=null,mg='',mwait=0;
 var PIC=/lv=[ps]/.test(location.search),SING=/lv=s/.test(location.search),pst=0,pq=null,pnow=null,SHOT=(location.search.match(/shot=(\w+)/)||[])[1]||'';
 // lv=o: the A1 warm-up, then sentence ordering cards (the longest sentences and a few short ones; one put in a wrong order).
 var ORDER=/lv=o/.test(location.search),ost=0,oq=null,oi=-1,on=0,ssWrong=0,ssWrongCard=null;
+// [en-qa] the English courses (en, eh): their own pairs (en-qa.js), the first words and the level-1 pairs' words made friends.
 // lv=q: the A1 warm-up, then question and answer cards (kwQaGo): each form (tiles, pick, type, free) of a short and a long pair,
 // checked at its start, half-way and done; one wrong tile on a pick card, one wrong typed answer. First, a round as the game
 // brings it: the first words made friends (kwAdopt), a sentence round due, the questions' turn; then the next round is sentences.
@@ -25,7 +26,7 @@ function tick(){n++;out();if(n>2500){log.push('stop');return out();}
  if(phase===0){var sk0=document.querySelector('.kw-intro-full');if(sk0)fit('intro');var sk=document.querySelector('.kw-intro-full .kw-skip');if(sk){sk.click();phase=1;}return setTimeout(tick,400);}
  if(phase===1){var lv=document.querySelectorAll('.kw-level button.kw-lv');if(lv.length){fit('level');lv[TENSE||MATCH||PIC||ORDER||QAC?1:+(location.search.match(/lv=(\d)/)||[0,0])[1]].click();phase=2;}return setTimeout(tick,400);}
  var nm=document.querySelector('.kw-level input.kw-name');if(nm){nm.value='Lina';log.push('NAME asked');document.querySelector('.kw-level .re-row button').click();return setTimeout(tick,400);}
- var o=(document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl()));if(o){if(o!==lastS){lastS=o;var t=o.querySelector('h2').textContent;fit('screen:'+(/done|הושלם/.test(t)?'end':'intro'));log.push('SCREEN '+t+(free?' (after '+free+' free cards)':''));free=0;if((TENSE||MATCH||PIC||ORDER||QAC)&&/(Warm-up|Aufwärmen).* done|חימום.* הושלם/.test(t)&&!tst&&!mst&&!pst&&!ost&&!qst){if(PIC)pst=1;else if(MATCH)mst=1;else if(ORDER)ost=1;else if(QAC)qst=1;else tst=1;o.querySelector('button').click();return setTimeout(tick,500);}if(/(Step 4|Warm-up).* done|(שלב 4|חימום).* הושלם/.test(t)&&!TENSE&&!MATCH){log.push('types seen: '+JSON.stringify(types)+' answers '+cnt+' free '+free+' mode '+(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){try{return JSON.parse(localStorage.getItem(k)).mode}catch(e){}}}})());return out();}}o.querySelector('button').click();return setTimeout(tick,500);}
+ var o=(document.querySelector('.round-end')||(window.kwNoteEl&&kwNoteEl()));if(o){if(o!==lastS){lastS=o;var t=o.querySelector('h2').textContent;fit('screen:'+(/done|הושלם/.test(t)?'end':'intro'));log.push('SCREEN '+t+(free?' (after '+free+' free cards)':''));free=0;if((TENSE||MATCH||PIC||ORDER||QAC)&&/(Warm-up|Aufwärmen).* (done|geschafft)|חימום.* הושלם/.test(t)&&!tst&&!mst&&!pst&&!ost&&!qst){if(PIC)pst=1;else if(MATCH)mst=1;else if(ORDER)ost=1;else if(QAC)qst=1;else tst=1;o.querySelector('button').click();return setTimeout(tick,500);}if(/(Step 4|Warm-up).* done|(שלב 4|חימום).* הושלם/.test(t)&&!TENSE&&!MATCH){log.push('types seen: '+JSON.stringify(types)+' answers '+cnt+' free '+free+' mode '+(function(){for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/v1$/.test(k)){try{return JSON.parse(localStorage.getItem(k)).mode}catch(e){}}}})());return out();}}o.querySelector('button').click();return setTimeout(tick,500);}
  var c=kwCur(),cur=kwCurObj(),g=kwVerb().group;
  if(QAC&&qst){var rq=qaTick(c,cur);if(rq<0)return out();if(rq)return setTimeout(tick,rq);}
  if(PIC&&pst){var r0=picTick(c,cur);if(r0<0)return out();if(r0)return setTimeout(tick,r0);}
@@ -113,9 +114,9 @@ function qaNext(){if(!qnat){qst=2;return 400;}var q0=kwLad().queue.length;go();
 function qaStop(){log.push('SHOT ready');window.setTimeout=function(){};qst=9;return -1;}
 function qaTick(c,cur){
  if(qst===9)return -1;
- if(qst===1){var S0=['Wo ist der Bahnhof?'].concat(KW_QA.PAIRS.slice().sort(function(a,b){return (b.q+b.a+b.aen).length-(a.q+a.a+a.aen).length;}).slice(0,2).map(function(x){return x.key;}));qq=[];
-  if(SHOT)qq=[[SHOT.replace(/done$/,''),QPAIR?KW_QA.PAIRS[+QPAIR].key:'Wann beginnt der Kurs?']];else{['tiles','pick','type','free'].forEach(function(k){S0.forEach(function(x){qq.push([k,x]);});});qq.push(['type','Wie alt bist du?','wrong']);}
-  if(!SHOT){var fw=KW_CORE.de.first.concat(['heißen','wohnen','Uhr','Wetter','dort','Bahnhof','Toilette','links','gern','fahren','Stadt','Fahrrad']);kwAdopt(fw,5);
+ if(qst===1){var QEN=/^(en|eh)$/.test(KW_COURSE.id);var S0=[QEN?'Where is the station?':'Wo ist der Bahnhof?'].concat(KW_QA.PAIRS.slice().sort(function(a,b){return (b.q+b.a+b.aen).length-(a.q+a.a+a.aen).length;}).slice(0,2).map(function(x){return x.key;}));qq=[];
+  if(SHOT)qq=[[SHOT.replace(/done$/,''),QPAIR?KW_QA.PAIRS[+QPAIR].key:QEN?'When does the course start?':'Wann beginnt der Kurs?']];else{['tiles','pick','type','free'].forEach(function(k){S0.forEach(function(x){qq.push([k,x]);});});qq.push(['type',QEN?'How old are you?':'Wie alt bist du?','wrong']);}
+  if(!SHOT){var fw=QEN?KW_CORE[KW_COURSE.id].first.concat([].concat.apply([],KW_QA.PAIRS.filter(function(x){return x.lvl===1;}).map(function(x){return x.aids.concat(x.qids);}))):KW_CORE.de.first.concat(['heißen','wohnen','Uhr','Wetter','dort','Bahnhof','Toilette','links','gern','fahren','Stadt','Fahrrad']);kwAdopt(fw,5);
    kwRoundNow('qa');for(var nk=0;nk<5&&kwNoteEl&&kwNoteEl();nk++)kwNoteEl().querySelector('button').click();var c1=kwCurObj();
    log.push('QA natural round: '+(c1&&c1.qa?[JSON.parse(kwLadCard())].concat(kwLad().queue).map(function(x){return x.form+' '+x.key;}).join(' / '):'NOT QUESTIONS')+' · label "'+document.getElementById('label').textContent+'"');
    if(c1&&c1.qa){qnat=1;qcur=['round',c1.qa.p.key];qstep=0;qst=3;return 800;}}

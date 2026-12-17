@@ -60,6 +60,7 @@
     'New words come when your newest words average {a} · now {b}': 'מילים חדשות יגיעו כשהממוצע של החדשות יהיה {a} · עכשיו {b}',
     'New words wait for more momentum': 'מילים חדשות מחכות לעוד תנופה',
     'mode: {m}': 'מצב: {m}', 'class': 'שיעור', 'Switch between A1, A2 and class words': 'מעבר בין A1, A2 ומילים מהשיעור',
+    'Switch between A1 and A2 words': 'מעבר בין מילים של A1 ושל A2',   // [levels]
     // the name of a card (how well it is known)
     'Stranger': 'זר', 'Familiar face': 'פנים מוכרות', 'Friend': 'חבר', 'Close friend': 'חבר קרוב', 'Old friend': 'חבר ותיק',
     'Drifting apart': 'מתרחקים', 'Lost touch': 'התרחקו', 'Catching up': 'נפגשים מחדש',
@@ -107,6 +108,7 @@
     // groups, tenses, matching
     'Verb tenses': 'זמני פעלים', 'Word group': 'קבוצת מילים', '{s} · {p} known': '{s} · {p} ידוע', '{n} words': '{n} מילים', ' · {n} sentences': ' · {n} משפטים',
     'Present': 'הווה', 'Past': 'עבר', 'Future': 'עתיד', 'present': 'הווה', 'past': 'עבר', 'future': 'עתיד',
+    'Present perfect': 'הווה מושלם', 'present perfect': 'הווה מושלם', 'perfect': 'הווה מושלם', 'Present simple': 'הווה פשוט', 'Past simple': 'עבר פשוט',   // [en-tenses] the English tenses
     'Practice present': 'תרגול הווה', 'Practice past': 'תרגול עבר', 'Practice future': 'תרגול עתיד', 'Practice this group': 'לתרגל את הקבוצה',
     'who says it?': 'מי אומר?', 'which tense?': 'איזה זמן?', 'Part {a} of 3 · {t} · {n} forms': 'חלק {a} מתוך 3 · {t} · {n} צורות',
     'All in place!': 'הכול במקום!', 'Done, with one slip.': 'סיימתם, עם טעות אחת.', '{n} slips · again soon.': '{n} טעויות · שוב בקרוב.', '{n} slips · back next time.': '{n} טעויות · נחזור בפעם הבאה.',
@@ -119,7 +121,7 @@
     '{t} of {v} done ✓': '{t} של {v} הושלם ✓', 'Group finished: {t}.': 'הקבוצה הושלמה: {t}.', 'Group round left · its progress is kept.': 'יצאתם מסבב הקבוצה · ההתקדמות נשמרת.',
     ' · done in {t}': ' · הושלם ב־{t}', ' · they stay in your game': ' · הן נשארות במשחק', '{t} done!': '{t} הושלם!', 'Explore the map': 'לסייר במפה', 'Practice again': 'לתרגל שוב', 'Each card once more': 'כל כרטיס עוד פעם אחת',
     // pictures, beginner sentences
-    'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים',
+    'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים', 'Listen · tap the words you hear': 'הקשבה · בחרו את המילים שאתם שומעים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
     'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the word parts in order': 'בחרו את חלקי המילה לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
@@ -218,6 +220,8 @@
     'Play again': 'לשחק שוב', 'Back to the map': 'חזרה למפה', 'This game could not start.': 'המשחק הזה לא הצליח להתחיל.',
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'משפטים · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'המשפטים הושלמו · {a} מתוך {b} נכונים.',
+    // [en-qa] question and answer cards (the English courses have them too)
+    'Questions · {a}/{b}': 'שאלות · {a}/{b}', 'Answer: {a}': 'תשובה: {a}', 'Questions done · {a} of {b} right.': 'השאלות הושלמו · {a} מתוך {b} נכונות.',
     ' · {n} slips': ' · {n} טעויות', ' · {n} slip': ' · טעות {n}', '✓ Done': '✓ הושלם', '✓ Also possible{s}': '✓ אפשר גם{s}',
     'It comes again in this round.': 'הוא יחזור בסבב הזה.', 'order': 'סידור', 'Sentence · {p}%': 'משפט · {p}%',
     'Put the words in the order you hear them': 'סדרו את המילים לפי מה ששמעתם', 'Put the German words in order': 'סדרו את המילים ב{L}',
@@ -316,6 +320,15 @@
     'Previous page': 'הדף הקודם', 'Next page': 'הדף הבא', 'Collect a sticker: know a word well, or pass its word check in the lagoon.': 'אספו מדבקה: הכירו מילה היטב, או עברו את בדיקת המילה שלה בלגונה.'
   });
 
+  // [en-hear] the sentence cards read, listen and write (the English course's sentences)
+  Object.assign(HE, {
+    'read': 'קריאה', 'write': 'כתיבה', 'speak': 'דיבור',
+    'Type this sentence in German': 'הקלידו את המשפט ב{L}', 'Type this sentence in English': 'הקלידו את המשפט ב{N}',
+    'Listen and type the sentence in English · Space plays it again': 'הקשיבו והקלידו את המשפט ב{N} · רווח משמיע שוב',
+    'Practice only · the words in it are refreshed, so they fade more slowly': 'תרגול בלבד · המילים שבו מתרעננות, כך שהן דוהות לאט יותר',
+    'Only this sentence goes down · its words do not change': 'רק המשפט הזה יורד · המילים שבו לא משתנות',
+    'Report this sentence': 'לדווח על המשפט', 'Reported · it will not be shown again here': 'דווח · הוא לא יוצג כאן שוב'
+  });
   // texts made of a fixed part and a name or number
   const T = function (s) { return root.KW_T ? root.KW_T(s) : s; };
   root.KW_UI_HE_PAT = [

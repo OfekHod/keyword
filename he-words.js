@@ -128,7 +128,7 @@
 הַרְבֵּה | harbe | a lot; many | 1
 כָּל | kol | all; every | 1
 אַחֵר | acher | other; another; different | 1
-עוֹד | od | more; another; still | 1
+עוֹד | od | another; more (additional); still | 1
 אוּלַי | ulai | maybe | 1
 כַּמּוּבָן | kamuvan | of course | 3
 בֶּאֱמֶת | be'emet | really | 2
@@ -163,8 +163,8 @@
 בְּתוֹךְ | betoch | inside | 2
 בַּחוּץ | bachutz | outside | 2
 עַד | ad | until | 1
-מִן | min | from | 1
-אֶל | el | to | 1
+מִן | min | from (formal) | 1
+אֶל | el | to (formal) | 1
 אֵצֶל | etzel | at (someone's place); by | 3
 כִּי | ki | because | 1
 אֲבָל | aval | but | 1
@@ -186,7 +186,7 @@
 פִּתְאוֹם | pit'om | suddenly | 2
 מַהֵר | maher | quickly; fast | 1
 לְאַט | le'at | slowly | 1
-הֵיטֵב | heitev | well | 3
+הֵיטֵב | heitev | well (formal); thoroughly | 3
 מַסְפִּיק | maspik | enough | 2
 `);
 
@@ -373,8 +373,8 @@
 בְּשִׂמְחָה | besimcha | with pleasure; gladly | 2
 רַק רֶגַע | rak rega | one moment; just a moment | 1
 יֹפִי | yofi | great; nice | 1 | יופי
-דַּי | dai | enough; stop it | 1
-בֶּטַח | betach | of course; sure | 1
+דַּי | dai | quite; that's enough; stop it | 1
+בֶּטַח | betach | sure; of course (casual) | 1
 בְּוַדַּאי | bevadai | certainly | 3 | בוודאי
 בּוֹא נֵלֵךְ | bo nelech | let's go | 2
 עַל לֹא דָּבָר | al lo davar | you're welcome; don't mention it | 3
@@ -431,7 +431,7 @@
 אִישׁ | ish | man; person | 1
 אִשָּׁה | isha | woman; wife | 1 | אישה
 אָדָם | adam | person; human | 1
-בֶּן אָדָם | ben adam | person; human being | 2
+בֶּן אָדָם | ben adam | human being; person | 2
 גֶּבֶר | gever | man | 1
 יֶלֶד | yeled | boy; child | 1
 יַלְדָּה | yalda | girl | 1
@@ -457,7 +457,7 @@
 תּוֹשָׁב | toshav | resident | 3
 אֶזְרָח | ezrach | citizen | 3
 קָהָל | kahal | audience; crowd | 2
-עַם | am | people; nation | 2
+עַם | am | nation; people (a nation) | 2
 `);
 
   t('Family', `
@@ -477,7 +477,7 @@
 בַּת דּוֹד | bat dod | cousin (f.) | 2
 בַּעַל | ba'al | husband | 2
 רַעְיָה | ra'aya | wife (formal) | 3
-בֶּן זוּג | ben zug | partner; spouse | 2
+בֶּן זוּג | ben zug | partner (m.); spouse | 2
 הוֹרִים | horim | parents | 2
 הוֹרֶה | hore | parent | 2
 מִשְׁפָּחָה | mishpacha | family | 1
@@ -507,7 +507,7 @@
 פֶּה | pe | mouth | 1
 שֵׁן | shen | tooth | 1
 לָשׁוֹן | lashon | tongue; language | 2
-שָׂפָה | safa | lip; language | 1
+שָׂפָה | safa | language; lip | 1
 שֵׂעָר | se'ar | hair | 2 | שיער
 מֵצַח | metzach | forehead | 3
 לֶחִי | lechi | cheek | 3
@@ -578,7 +578,7 @@
 
   t('Feelings', `
 שָׂמֵחַ | sameach | happy; glad | 1
-מְאֻשָּׁר | me'ushar | happy; content | 2 | מאושר
+מְאֻשָּׁר | me'ushar | very happy; content | 2 | מאושר
 עָצוּב | atzuv | sad | 1
 כּוֹעֵס | ko'es | angry | 2
 פַּחַד | pachad | fear | 2
@@ -591,7 +591,7 @@
 גֵּאֶה | ge'e | proud | 2
 בּוֹדֵד | boded | lonely | 2
 בַּיְשָׁן | baishan | shy | 2 | ביישן
-עַצְבָּנִי | atzbani | nervous; irritable | 2
+עַצְבָּנִי | atzbani | irritable; annoyed | 2
 לָחוּץ | lachutz | stressed | 2
 מְרֻצֶּה | merutze | satisfied; pleased | 3 | מרוצה
 מְאֻכְזָב | me'uchzav | disappointed | 3 | מאוכזב
@@ -734,8 +734,8 @@
 רָחָב | rachav | wide | 2
 צַר | tzar | narrow | 2
 עָבֶה | ave | thick | 2
-דַּק | dak | thin | 1
-רָזֶה | raze | thin; slim | 2
+דַּק | dak | thin (object); fine | 1
+רָזֶה | raze | thin (person); slim | 2
 שָׁמֵן | shamen | fat | 2
 כָּבֵד | kaved | heavy | 2
 קַל | kal | light; easy | 1
@@ -849,7 +849,7 @@
 דָּג | dag | fish | 1
 מָרָק | marak | soup | 1
 סָלָט | salat | salad | 1
-כָּרִיךְ | karich | sandwich | 2
+כָּרִיךְ | karich | sandwich (formal) | 2
 פִּיצָה | pitza | pizza | 1
 חוּמוּס | chumus | hummus | 1
 פָלָאפֶל | falafel | falafel | 1
@@ -878,7 +878,7 @@
 טַעַם | ta'am | taste; flavour | 2
 מַתְכּוֹן | matkon | recipe | 3
 מָנָה | mana | portion; dish | 2
-טוֹסְט | tost | toast | 1
+טוֹסְט | tost | toasted sandwich; toast | 1
 חֲבִיתָה | chavita | omelette | 2
 שְׁנִיצֶל | shnitzel | schnitzel | 1
 הַמְבּוּרְגֶּר | hamburger | hamburger | 1
@@ -940,7 +940,7 @@
 בִּירָה | bira | beer | 1
 לִימוֹנָדָה | limonada | lemonade | 1
 מַשְׁקֶה | mashke | drink; beverage | 2
-סוֹדָה | soda | soda | 1
+סוֹדָה | soda | soda water; sparkling water | 1
 קָקָאוֹ | kakao | cocoa | 1
 קֶרַח | kerach | ice | 2
 שְׁתִיָּה | shtiya | drinks; drinking | 2 | שתייה
@@ -1006,7 +1006,7 @@
 כְּנִיסָה | knisa | entrance | 2
 יְצִיאָה | yetzi'a | exit | 2
 מִסְדְּרוֹן | misderon | corridor | 3
-מוּסָךְ | musach | garage | 2
+מוּסָךְ | musach | garage (car repair) | 2
 בִּנְיָן | binyan | building | 2 | בניין
 כְּתֹבֶת | ktovet | address | 2 | כתובת
 שְׂכַר דִּירָה | schar dira | rent | 3
@@ -1037,7 +1037,7 @@
 מְנוֹרָה | menora | lamp | 2
 שָׁטִיחַ | shatiach | carpet; rug | 2
 וִילוֹן | vilon | curtain | 2
-מַרְאָה | mara | mirror | 2
+מַרְאָה | mar'a | mirror | 2
 תְּמוּנָה | tmuna | picture; photo | 1
 כָּרִית | karit | pillow; cushion | 2
 שְׂמִיכָה | smicha | blanket | 2
@@ -1139,7 +1139,7 @@
 שַׂקִּית | sakit | bag (plastic) | 1
 סַל | sal | basket | 1
 עֲגָלָה | agala | cart; stroller | 2
-הַמְחָאָה | hamcha'a | cheque | 3
+הַמְחָאָה | hamcha'a | cheque (formal) | 3
 מַס | mas | tax | 2
 קֻפָּה | kupa | cash register; checkout | 2 | קופה
 קְנִיּוֹת | kniyot | shopping | 2
@@ -1466,7 +1466,7 @@
 לְהֵרָאוֹת | lehera'ot | to seem; to look (appear) | 3 | להיראות
 לְהִתְקַיֵּם | lehitkayem | to exist; to take place | 3 | להתקיים
 לְהִמָּצֵא | lehimatze | to be located; to be found | 3 | להימצא
-לְהָחֵל | lehachel | to begin | 3
+לְהָחֵל | lehachel | to begin (formal) | 3
 לְהַפְסִיק | lehafsik | to stop; to cease | 2
 לְהִגָּמֵר | lehigamer | to end; to run out | 3 | להיגמר
 לְהִשְׁתַּנּוֹת | lehishtanot | to change (oneself) | 3
@@ -1659,14 +1659,14 @@
 דּוֹקְטוֹר | doktor | doctor (title); PhD | 2
 זָכָר | zachar | male; masculine (grammar) | 2
 טוּרְקִי | turki | turkish | 2
-יָדִיד | yadid | friend | 2
+יָדִיד | yadid | friend (just a friend) | 2
 יִשְׂרְאֵלִי | yisre'eli | israeli | 1
 מֶלֶךְ | melech | king | 2
 מְשׁוֹרֵר | meshorer | poet | 3
 מִתְנַדֵּב | mitnadev | volunteer (person) | 2
 סִינִי | sini | Chinese | 2
 סְפָרַדִּי | sfaradi | Sephardi; Spanish | 2
-עִבְרִי | ivri | Hebrew (adjective); Jewish | 2
+עִבְרִי | ivri | Hebrew (adjective) | 2
 עוֹלֶה חָדָשׁ | ole chadash | new immigrant (to Israel) | 2
 עֲרָבִי | aravi | Arab; Arabic | 2
 פִילוֹסוֹף | filosof | philosopher | 2
@@ -1734,7 +1734,7 @@
 מֶחְקָר | mechkar | research; study | 3
 נְקֵבָה | nekeva | female; feminine (grammar) | 2
 סִימֶטְרִיָּה | simetriya | symmetry | 3
-סִימָן | siman | sign; mark | 2
+סִימָן | siman | mark; sign (indication) | 2
 סֶמֶסְטֶר | semester | semester | 2
 סִינִית | sinit | Chinese (language) | 2
 סְלֶנְג | sleng | slang | 2
@@ -1746,7 +1746,7 @@
 פּוֹרְטוּגָזִית | portugezit | Portuguese (language) | 2
 פִילוֹסוֹפְיָה | filosofya | philosophy | 2
 פְּרוֹפֶסוֹר | profesor | professor | 1
-פִּתְרוֹן | pitaron | solution | 2
+פִּתָּרוֹן | pitaron | solution | 2 | פתרון
 צֶ׳כִית | chechit | Czech (language) | 2
 צָרְפָתִית | tzarfatit | French (language) | 1
 רַבִּים | rabim | plural (grammar); many | 2
@@ -1850,7 +1850,7 @@
 לְמָשָׁל | lemashal | for example | 1
 לְפִי | lefi | according to | 2
 מֵאָז | me'az | since; since then | 2
-מִחוּץ | michutz | outside | 2
+מִחוּץ | michutz | outside of; beyond | 2
 מִסָּבִיב | misaviv | around | 2
 מְעַט | me'at | a little; few | 2
 סוֹף סוֹף | sof sof | finally; at last | 2
@@ -1923,19 +1923,19 @@
 מֵאַיִן | me'ayin | where from (formal) | 3
 `);
   t('Technology and media', `
-אִינְפוֹרְמַצְיָה | informatzya | information | 2
+אִינְפוֹרְמַצְיָה | informatzya | information (older word) | 2
 אֶלֶקְטְרוֹנִי | elektroni | electronic | 2
 אֶלֶקְטְרוֹנִיקָה | elektronika | electronics | 2
 אֶנֶרְגְּיָה | energya | energy | 2
 דּוֹקוּמֶנְטָרִי | dokumentari | documentary | 2
-טֶלֶפוֹן סֶלוּלָרִי | telefon selulari | cell phone; mobile phone | 2
+טֶלֶפוֹן סֶלוּלָרִי | telefon selulari | cellular phone (formal); mobile phone | 2
 מִבְרָק | mivrak | telegram | 3
 מוֹדִיעִין | modi'in | information service; directory enquiries | 3
 מוֹדָעָה | moda'a | notice; ad; advertisement | 2
 מְכוֹנָה | mechona | machine | 1
 מִכְתָּב | michtav | letter (mail) | 1
 לְפַקְסֵס | lefakses | to fax | 3
-פֶּלֶאפוֹן | pelefon | mobile phone; cell phone | 2
+פֶּלֶאפוֹן | pelefon | cell phone (everyday); mobile phone | 2
 פַקְס | faks | fax | 3
 קוֹמוּנִיקַצְיָה | komunikatzya | communication; media studies | 2
 `);
@@ -1945,7 +1945,7 @@
 דְּיוּטִי פְרִי | dyuti fri | duty free (shop) | 2
 טַקְסִי | taksi | taxi | 1
 טְרֶמְפּ | tremp | hitchhike; ride; lift | 2
-פַּסְפּוֹרְט | pasport | passport | 2
+פַּסְפּוֹרְט | pasport | passport (colloquial) | 2
 תַּיָּרוּת | tayarut | tourism | 2 | תיירות
 `);
   t('Jewish life and holidays', `
@@ -2023,7 +2023,7 @@
 הִיסְטוֹרְיוֹן | historyon | historian | 3
 חוֹקֵר | choker | researcher; investigator | 3
 חַקְלָאוּת | chakla'ut | agriculture; farming | 3
-מוֹדֶל | model | model | 2
+מוֹדֶל | model | model (version, theory) | 2
 מַעֲטָפָה | ma'atafa | envelope | 2
 סוֹצְיוֹלוֹג | sotzyolog | sociologist | 3
 פִילוֹלוֹג | filolog | philologist | 3

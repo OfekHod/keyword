@@ -106,6 +106,15 @@
   const PAIRS = LIST.map(parse);
   const byKey = {};
   PAIRS.forEach(function (p) { byKey[p.key] = p; });
+  // [en-qa] Another course's pairs in place of the German ones, under the same rules (course.js: the English courses take
+  // theirs from en-qa.js). The bank is changed in place, so what holds LIST, PAIRS or byKey sees the new pairs.
+  function use(list) {
+    LIST.length = 0;
+    PAIRS.length = 0;
+    Object.keys(byKey).forEach(function (k) { delete byKey[k]; });
+    (list || []).forEach(function (t, k) { const p = parse(t, k); LIST.push(t); PAIRS.push(p); byKey[p.key] = p; });
+    return api;
+  }
 
   // A word of the template without the punctuation around it (Bahnhof, from "Bahnhof." or "„Bahnhof“,")
   function bare(x) { return String(x).replace(/^[„“”"»«‚‘'(\[¿¡–-]+|[.,!?;:"“”»«‘’)\]…–-]+$/g, ''); }
@@ -216,6 +225,7 @@
 
   const api = { LIST: LIST, PAIRS: PAIRS, byKey: byKey, QA: QA, parse: parse, bare: bare, gapWords: gapWords, share: share, level: level, eligible: eligible,
     form: form, goodByLevel: goodByLevel, round: round, roundKind: roundKind, decoys: decoys, template: template };
+  api.use = use;   // [en-qa], [he-qa]: another course's own pairs (course.js)
   root.KW_QA = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

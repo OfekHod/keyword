@@ -64,6 +64,7 @@
     'New words come when your newest words average {a} · now {b}': 'Neue Wörter kommen, wenn deine neuesten im Schnitt {a} haben · jetzt {b}',
     'New words wait for more momentum': 'Neue Wörter warten auf mehr Schwung',
     'mode: {m}': 'Modus: {m}', 'class': 'Kurs', 'Switch between A1, A2 and class words': 'Zwischen A1, A2 und Kurswörtern wechseln',
+    'Switch between A1 and A2 words': 'Zwischen A1- und A2-Wörtern wechseln',   // [levels]
     // the name of a card (how well it is known)
     'Stranger': 'Fremder', 'Familiar face': 'Bekanntes Gesicht', 'Friend': 'Freund', 'Close friend': 'Enger Freund', 'Old friend': 'Alter Freund',
     'Drifting apart': 'Entfremdet', 'Lost touch': 'Aus den Augen', 'Catching up': 'Wiedersehen',
@@ -111,6 +112,7 @@
     // groups, tenses, matching
     'Verb tenses': 'Zeitformen', 'Word group': 'Wortgruppe', '{s} · {p} known': '{s} · {p} gekonnt', '{n} words': '{n} Wörter', ' · {n} sentences': ' · {n} Sätze',
     'Present': 'Gegenwart', 'Past': 'Vergangenheit', 'Future': 'Zukunft', 'present': 'Gegenwart', 'past': 'Vergangenheit', 'future': 'Zukunft',
+    'Present perfect': 'Present Perfect', 'present perfect': 'Present Perfect', 'perfect': 'Present Perfect', 'Present simple': 'Simple Present', 'Past simple': 'Simple Past',   // [en-tenses] the English tenses, as German schools name them
     'Practice present': 'Gegenwart üben', 'Practice past': 'Vergangenheit üben', 'Practice future': 'Zukunft üben', 'Practice this group': 'Diese Gruppe üben',
     'who says it?': 'wer sagt es?', 'which tense?': 'welche Zeit?', 'Part {a} of 3 · {t} · {n} forms': 'Teil {a} von 3 · {t} · {n} Formen',
     'All in place!': 'Alles am Platz!', 'Done, with one slip.': 'Geschafft, mit einem Fehler.', '{n} slips · again soon.': '{n} Fehler · bald nochmal.', '{n} slips · back next time.': '{n} Fehler · nächstes Mal wieder.',
@@ -123,7 +125,7 @@
     '{t} of {v} done ✓': '{t} von {v} geschafft ✓', 'Group finished: {t}.': 'Gruppe geschafft: {t}.', 'Group round left · its progress is kept.': 'Gruppenrunde verlassen · der Fortschritt bleibt.',
     ' · done in {t}': ' · geschafft in {t}', ' · they stay in your game': ' · sie bleiben in deinem Spiel', '{t} done!': '{t} geschafft!', 'Explore the map': 'Karte erkunden', 'Practice again': 'Nochmal üben', 'Each card once more': 'Jede Karte noch einmal',
     // pictures, beginner sentences
-    'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst',
+    'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst', 'Listen · tap the words you hear': 'Hör zu · tippe an, was du hörst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
     'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the word parts in order': 'Tippe die Wortteile der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
@@ -222,6 +224,8 @@
     'Play again': 'Nochmal spielen', 'Back to the map': 'Zurück zur Karte', 'This game could not start.': 'Dieses Spiel konnte nicht starten.',
     // sentence ordering cards (the English course has them too)
     'Sentences · {a}/{b} · {k}': 'Sätze · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'Sätze geschafft · {a} von {b} richtig.',
+    // [en-qa] question and answer cards (the English courses have them too)
+    'Questions · {a}/{b}': 'Fragen · {a}/{b}', 'Answer: {a}': 'Antwort: {a}', 'Questions done · {a} of {b} right.': 'Fragen geschafft · {a} von {b} richtig.',
     ' · {n} slips': ' · {n} Fehler', ' · {n} slip': ' · {n} Fehler', '✓ Done': '✓ Geschafft', '✓ Also possible{s}': '✓ Geht auch{s}',
     'It comes again in this round.': 'Er kommt in dieser Runde nochmal.', 'order': 'ordnen', 'Sentence · {p}%': 'Satz · {p}%',
     'Put the words in the order you hear them': 'Ordne die Wörter so, wie du sie hörst', 'Put the German words in order': 'Ordne die {La}en Wörter',
@@ -314,6 +318,15 @@
     'Meals': 'Mahlzeiten', 'Grandparents and relatives': 'Großeltern und Verwandte', 'Head and face': 'Kopf und Gesicht', 'Things you wear and carry': 'Was man trägt und dabeihat',
     'Things in the home': 'Dinge im Haus', 'Home and rooms': 'Wohnung und Zimmer', 'Jobs': 'Berufe', 'Places in town': 'Orte in der Stadt', 'More places in town': 'Mehr Orte in der Stadt',
     'North, south, east, west': 'Nord, Süd, Ost, West'
+  });
+  // [en-hear] the sentence cards read, listen and write (the English course's sentences)
+  Object.assign(DE, {
+    'read': 'lesen', 'write': 'schreiben', 'speak': 'sprechen',
+    'Type this sentence in German': 'Schreib diesen Satz auf {L}', 'Type this sentence in English': 'Schreib diesen Satz auf {N}',
+    'Listen and type the sentence in English · Space plays it again': 'Hör zu und schreib den Satz auf {N} · Leertaste spielt ihn nochmal',
+    'Practice only · the words in it are refreshed, so they fade more slowly': 'Nur Übung · seine Wörter werden aufgefrischt und verblassen langsamer',
+    'Only this sentence goes down · its words do not change': 'Nur dieser Satz rutscht zurück · seine Wörter bleiben, wie sie sind',
+    'Report this sentence': 'Diesen Satz melden', 'Reported · it will not be shown again here': 'Gemeldet · er wird hier nicht mehr gezeigt'
   });
   // texts made of a fixed part and a name or number
   const PAT = [

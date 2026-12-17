@@ -242,8 +242,9 @@
   const EN = course.id === 'en', EH = course.id === 'eh', GERMAN_AUDIO = root.AUDIO || {};
   root.WORDS = root['WORDS_' + U] || [];
   root.GROUPS = (root['GROUPS_' + U] || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
-  root.SENTENCES = [];      // no sentence rounds
-  root.GRAMMAR = [];        // no grammar rounds
+  root.SENTENCES = course.id === 'he' && root.SENTENCES_HE || [];   // [he-sent] the Hebrew course's sentence rounds and hearing card (he-sentences.js); the others none
+  root.GRAMMAR = course.id === 'he' && root.GRAMMAR_HE || [];   // grammar rounds: the Hebrew course's gap sentences (he-grammar.js), else none
+  if (root.KW_QA && root['QA_' + U]) root.KW_QA.use(root['QA_' + U]);   // [he-qa] the course's own question cards (QA_HE: he-qa.js)
   root.VERBS = root['VERBS_' + U] || {};   // the course's own tense tables (see app.js VSLOTS)
   root.KW_EN_FILES = root.AUDIO_EN || {};   // audio-en/'s files, named after the English they say (app.js: ordering cards' words)
   // The recordings of the course (a word without one is said by an online voice or the browser's).
@@ -258,7 +259,9 @@
     root.AUDIO_EN = GERMAN_AUDIO;
     root.AUDIO_DIR = 'audio-en/';
     root.AUDIO_EN_DIR = 'audio/';
-    root.SENTENCES = root.SENTENCES_EN || [];   // ordering cards only (app.js)
+    root.SENTENCES = root.SENTENCES_EN || [];   // the sentence rounds and the hearing card (features.js), recorded in audio-sent/en-*
+    if (root.KW_QA && root.QA_EN) root.KW_QA.use(root.QA_EN);   // [en-qa] its own questions and answers (en-qa.js), with German meanings
+    root.GRAMMAR = root.GRAMMAR_EN || [];   // [en-grammar] English gap sentences, German meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.de) root.KW_CORE.en = root.KW_CORE.de;
   } else if (EH) {
     // English for Hebrew speakers: English recordings of any course say the words (paths in AUDIO_EH_WORD, from ./),
@@ -268,7 +271,9 @@
     root.AUDIO_EN = root.AUDIO_HE || {};
     root.AUDIO_DIR = './';
     root.AUDIO_EN_DIR = 'audio-he/';
-    root.SENTENCES = root.SENTENCES_EH || [];   // ordering cards only (app.js)
+    root.SENTENCES = root.SENTENCES_EH || [];   // the sentence rounds (Hebrew meanings) and the hearing card, recorded in audio-sent/en-*
+    if (root.KW_QA && root.QA_EH) root.KW_QA.use(root.QA_EH);   // [en-qa] its own questions and answers (en-qa.js), with Hebrew meanings
+    root.GRAMMAR = root.GRAMMAR_EH || [];   // [en-grammar] English gap sentences, Hebrew meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.he) root.KW_CORE.eh = root.KW_CORE.he;
     if (root.KW_BOOK && root.KW_BOOK.he) root.KW_BOOK.eh = root.KW_BOOK.he;
     root.ICONS = {};
@@ -282,7 +287,7 @@
   // What only makes sense for German is taken off the page.
   const hide = function (node) { if (node) node.hidden = true; };
   hide($('openClass') && $('openClass').parentNode);          // class words (paste dialog, F2)
-  hide($('toggleClassMode') && $('toggleClassMode').parentNode);   // A1 / A2 / class modes (F4)
+  if (!(root.KW_FEATURES && root.KW_FEATURES.has(course.id, 'levels'))) hide($('toggleClassMode') && $('toggleClassMode').parentNode);   // A1 / A2 / class modes (F4): [levels] kept where the course has levels
   hide(document.querySelector('#tabs button[data-tab="class"]'));
   hide($('pasteBox'));
   if ($('touchHear')) $('touchHear').setAttribute('aria-label', T('Hear the {l} word again', { l: course.name }));

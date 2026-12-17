@@ -216,7 +216,7 @@ ramię | shoulder | 3
 plecy | back (body) | 1
 klatka piersiowa | chest | 3
 ręka | hand; arm | 1
-dłoń | palm (of the hand) | 3
+dłoń | palm (of the hand); hand | 3
 palec | finger; toe | 1
 paznokieć | nail (finger) | 3
 łokieć | elbow | 3
@@ -306,7 +306,7 @@ gruszka | pear | 2
 brzoskwinia | peach | 2
 arbuz | watermelon | 2
 ananas | pineapple | 2
-wiśnia | cherry | 3 | czereśnia
+wiśnia | cherry (sour cherry) | 3 | czereśnia
 śliwka | plum | 3
 pomidor | tomato | 1
 ziemniak | potato | 1 | kartofel
@@ -457,7 +457,7 @@ przedpokój | entrance hall | 3
 wejście | entrance; way in | 1
 drzwi | door | 1
 okno | window | 1
-ściana | wall (inside) | 1
+ściana | wall (of a room, a building) | 1
 sufit | ceiling | 3
 dach | roof | 2
 podłoga | floor (of a room) | 1
@@ -809,7 +809,7 @@ kurs | course | 2
 temat | topic; subject | 3
 przerwa | break | 1
 notatki | notes | 3 | notatka
-zdawać | to take (an exam) | 3 | zdać
+zdawać | to take (an exam) | 3
 powtarzać | to repeat; to revise | 2 | powtórzyć
 tłumaczyć | to translate; to explain | 3 | przetłumaczyć
 `);
@@ -1499,7 +1499,7 @@ zdarzać się | to happen | 3 | zdarzyć się
 znaczyć | to mean | 3
 przeszkadzać | to bother; to disturb | 3 | przeszkodzić
 działać | to work (machine); to act | 3
-śnić | to dream | 3
+śnić | to dream (while asleep) | 3
 kłócić się | to argue; to quarrel | 3 | pokłócić się
 witać | to greet; to welcome | 3 | przywitać
 przedstawiać | to introduce; to present | 3 | przedstawić
@@ -1515,7 +1515,7 @@ iść na zakupy | to go shopping | 2 | pójść na zakupy
 zgadzać się | to agree | 3 | zgodzić się
 mylić się | to be wrong; to make a mistake | 3 | pomylić się
 relaksować się | to relax | 3 | zrelaksować się
-jest | there is; there are | 1 | są
+jest | there is (also he, she, it is); there are | 1 | są
 nie ma | there is no; there isn't | 2
 trzeba | it is necessary; one must | 1
 można | one can; it is allowed | 1
