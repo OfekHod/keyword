@@ -2473,7 +2473,7 @@
     st.line.classList.remove('got'); void st.line.offsetWidth; st.line.classList.add('got');
     setTimeout(function () { st.line.classList.remove('got'); }, 400);
     // said in turn, as on an ordering card (ordSpeak), the last word too; a phone has no tick over the word
-    if (!data.muted && !window.KW_QUIET) { if (!COARSE) tick(); ordSpeak(g.w, false); } else tick();
+    tick();   // a word placed is not said: the whole answer is, once all are in (qaPickDone)
     if (st.n < st.gaps.length) return;
     qaPickDone();
   }
@@ -3149,7 +3149,7 @@
     o.line.appendChild(it.node);
     o.placed.push(it);
     // said at once: the sentence's recording goes on to this word's end (the last word: to the sentence's end), else the word alone
-    const voice = !data.muted && !window.KW_QUIET, clip = voice && !en && ordClipPlace(o.placed);
+    const voice = false, clip = false;   // a word placed is not said: the whole sentence is, once the line is full (orderCheck)
     // each right word is said in turn after the one before (they join up into the sentence), the last one too; a sentence
     // still being said goes on first. A phone has no tick over the word (one sound at a time: the word is the feedback).
     if (voice && !clip) ordSpeak(it.text, !!en);   // an English word: in English
@@ -7466,8 +7466,8 @@ body.phone .card.is-pier .big-go{display:none}
         kfSync();
         line.classList.remove('got'); void line.offsetWidth; line.classList.add('got');
         setTimeout(function () { line.classList.remove('got'); }, 400);
-        const voice = !data.muted && !window.KW_QUIET, clip = voice && ordClipPlace(placedWords());
-        if (voice && !clip) ordSpeak(w, false);   // each word as it is placed (the last one too); the whole sentence when the line is full, after them
+        const voice = !data.muted && !window.KW_QUIET;   // a word placed is not said: the whole sentence is, once the line is full
+        if (!COARSE || !voice) tick();   // each word as it is placed (the last one too); the whole sentence when the line is full, after them
         if (picked.length < words.length) return;
         line.classList.add('ok');
         cur.ssSlips = slips;   // a full line is a right one: its sound, also after slips
@@ -8157,6 +8157,14 @@ body.phone .card.is-pier .big-go{display:none}
     o.done = true;   // all in: the meaning stays on its line, in green
     line.classList.add('ok');
     afterPaint(function () { chime(); });
+    // the words were not said one by one: now the whole meaning, in its own language, after the chime
+    if (!data.muted && !window.KW_QUIET) {
+      const mean = o.words.join(' '), ml = /[\u0590-\u05ff]/.test(mean) ? 'he' : 'en';
+      c.said = wait(450).then(function () {
+        if (!current || current.story !== c) return false;
+        return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(mean, ml), mean)).then(function (ok) { return ok === false ? speakAsync(mean, ml) : ok; });
+      });
+    }
     storyOrdBook(o.miss ? 'slip' : 'right');
     $('sub').className = 'sub ss-verdict ok';
     setSub(T(o.miss ? '✓ Done' : '✓ Right') + (o.miss ? T(o.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: o.miss }) : ''));
