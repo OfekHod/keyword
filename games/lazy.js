@@ -60,11 +60,11 @@
     padding: 4px 0 12px; will-change: transform, opacity; pointer-events: none; }
   .lazy-set.live { pointer-events: auto; }
   .lazy-row { flex: none; display: flex; justify-content: center; gap: 14px; }
-  .lazy-pic { position: relative; flex: none; width: min(29vh, 62vw, 250px); height: min(29vh, 62vw, 250px); cursor: pointer;
+  .lazy-pic { position: relative; flex: none; width: min(20.3vh, 43.4vw, 175px); height: min(20.3vh, 43.4vw, 175px);   /* 30% smaller than before (the owner's ask) */ cursor: pointer;
     will-change: transform, opacity; }
   /* the 4-way cards: four pictures, two above and two below the word */
-  .lazy-grid { --q: min(calc((100vh - 200px) / 2), calc(50vw - 24px), 210px); }
-  @supports (height: 100dvh) { .lazy-grid { --q: min(calc((100dvh - 200px) / 2), calc(50vw - 24px), 210px); } }
+  .lazy-grid { --q: calc(.7 * min(calc((100vh - 200px) / 2), calc(50vw - 24px), 210px)); }
+  @supports (height: 100dvh) { .lazy-grid { --q: calc(.7 * min(calc((100dvh - 200px) / 2), calc(50vw - 24px), 210px)); } }
   .lazy-grid .lazy-pic { width: var(--q); height: var(--q); }
   .lazy-grid .lazy-tag { font-size: 13px; padding: 3px 8px; max-width: calc(var(--q) + 10px); }
   /* a picture: a plain rounded tile */
@@ -201,7 +201,7 @@
   .lazy-wide.lazy-round .lazy-hint.up { top: 50%; left: 4px; margin: -8px 0 0; transform: rotate(-90deg); }
   .lazy-wide.lazy-round .lazy-hint.dn { top: 50%; bottom: auto; left: auto; right: 4px; margin: -8px 0 0; transform: rotate(-90deg); }
   /* four targets: above, right, below and left of the word */
-  .lazy-grid.lazy-wide { --q: min(calc((100vh - 160px) / 3), 17vw, 240px); display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto;
+  .lazy-grid.lazy-wide { --q: calc(.7 * min(calc((100vh - 160px) / 3), 17vw, 240px)); display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto;
     grid-template-areas: ". a ." "d m b" ". c ."; align-content: center; align-items: center; justify-items: center; gap: 22px clamp(20px, 3.5vw, 56px); }
   .lazy-grid.lazy-wide > .lazy-row, .lazy-g-gart.lazy-wide > .lazy-row { display: contents; }
   .lazy-grid.lazy-wide > .lazy-row:first-child > :nth-child(1) { grid-area: a; }

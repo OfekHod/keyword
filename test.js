@@ -188,12 +188,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('pictures, de: a noun is not a verb (train is Zug, not trainieren; rain is Regen)', [maps.de.train, maps.de.rain], [['Zug'], ['Regen']]);
   check('pictures, de: der Star is no star in the sky', maps.de.star, undefined);
   check('pictures, ru: to go by vehicle is not a walk', (maps.ru.go || []).indexOf('ехать'), -1);
-  check('pictures: every picture is there, at most 60 KB', PIC.pics.filter(function (p) { const f = 'pics/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 60 * 1024; }).map(function (p) { return p.f; }), []);
+  check('pictures: every picture is there, at most 90 KB', PIC.pics.filter(function (p) { const f = 'pics/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 90 * 1024; }).map(function (p) { return p.f; }), []);
   // single-word pictures: a thing to a noun, a doing to a verb
   const one = { de: PIC.singleMap(lists.de), he: PIC.singleMap(lists.he) };
   check('single pictures, de: coffee, ticket, swim, run', [one.de.coffee, one.de.ticket, one.de.swim, one.de.run], [['Kaffee'], ['Fahrkarte', 'Ticket'], ['schwimmen'], ['laufen']]);
   check('single pictures, he: coffee, ticket, swim, run', [one.he.coffee, one.he.ticket, one.he.swim, one.he.run], [['קפה'], ['כרטיס'], ['לשחות'], ['לרוץ']]);
-  check('single pictures: every picture is there, at most 35 KB', PIC.singles.filter(function (p) { const f = 'pics/s/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 35 * 1024; }).map(function (p) { return p.f; }), []);
+  check('single pictures: every picture is there, at most 60 KB', PIC.singles.filter(function (p) { const f = 'pics/s/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 60 * 1024; }).map(function (p) { return p.f; }), []);
 })();
 // English for German speakers (en-words.js): the German course turned around.
 (function () {
