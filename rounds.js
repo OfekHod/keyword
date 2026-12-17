@@ -43,6 +43,8 @@
     if (d && d.last === today) return d;
     return { last: today, run: d && d.last === yesterday ? (d.run || 1) + 1 : 1 };
   };
+  // Back after a while: the last answer over `gap` ms ago, or a new day since it (never on a first visit: no last answer)
+  LOGIC.away = function (last, now, gap, newDay) { return !!last && (now - last > gap || !!newDay); };
   root.KW_ROUND_LOGIC = LOGIC;
   if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
   if (typeof document === 'undefined') return;
@@ -107,17 +109,25 @@
     write(KEY, JSON.stringify(round));
     notes.push(startNote());   // its card: the goal, and the words closest to friendship
   }
-  // A new day, a circle going: the welcome back card first (its greeting by the hour, the player's name, days in a row,
-  // the circle so far, the words closest to friendship). Not on the first day, not when a circle has just begun.
-  const DAYS = 'keyword.days.' + CO.id;
-  function newDay() {
+  // Back after a while (over an hour since the last answer, or a new day), a circle going: the welcome back card first
+  // (a greeting by the hour, the player's name, days in a row, the circle so far, the words closest to friendship).
+  // Not on the very first visit, not when a circle has just begun. Days in a row count by the date.
+  const DAYS = 'keyword.days.' + CO.id, ACTIVE = 'keyword.active.' + CO.id, AWAY = 3600000;
+  let seenRaw = null;
+  function welcomeBack() {
     const now = new Date(), today = now.toDateString(), yd = new Date(now.getTime() - 86400000).toDateString();
     let d = null;
     try { d = JSON.parse(read(DAYS)); } catch (e) { d = null; }
-    if (d && d.last === today) return;
     const next = LOGIC.days(d, today, yd);
-    write(DAYS, JSON.stringify(next));
-    if (!d || !round || !round.circle || notes.some(function (o) { return o.kind === 'circle'; })) return;
+    if (!d || d.last !== today) write(DAYS, JSON.stringify(next));
+    const last = +read(ACTIVE) || 0, raw = read(CO.store), back = LOGIC.away(last, now.getTime(), AWAY, !!d && d.last !== today);
+    if (raw !== seenRaw || back) {   // the game was saved (an answer), or the player is back: the time of being here
+      const first = seenRaw === null;
+      seenRaw = raw;
+      if (!first || !last || back) write(ACTIVE, String(now.getTime()));
+    }
+    if (!back) return;   // (checked every tick, so it also works when the app was left open and is opened again)
+    if (!round || !round.circle || notes.some(function (o) { return o.kind === 'circle' || o.kind === 'welcome'; })) return;
     const h = now.getHours(), name = saved && saved.me && saved.me.name, made = Math.min(round.goal, gained().length);
     notes.push({ kind: 'welcome', label: T(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'),
       title: name ? T('Welcome back, {name}!', { name: name }) : T('Welcome back!'),
@@ -337,7 +347,7 @@
       round = null;
       begin();
     }
-    newDay();
+    welcomeBack();
     // the round's playing time: gaps of over 5 minutes (the game left for a while) do not count
     const tNow = Date.now(), gap = tNow - (round.last || round.at);
     round.play = (round.play || 0) + (gap > 0 && gap < 300000 ? gap : 0);

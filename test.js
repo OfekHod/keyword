@@ -693,6 +693,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('circles: days in a row (a first day, the same day again, the next day, after a gap)',
     [R.days(null, 'Tue', 'Mon'), R.days({ last: 'Tue', run: 3 }, 'Tue', 'Mon'), R.days({ last: 'Mon', run: 3 }, 'Tue', 'Mon'), R.days({ last: 'Sat', run: 3 }, 'Tue', 'Mon')],
     [{ last: 'Tue', run: 1 }, { last: 'Tue', run: 3 }, { last: 'Tue', run: 4 }, { last: 'Tue', run: 1 }]);
+  check('circles: welcome back after an hour away or on a new day, not on a first visit or a short pause',
+    [R.away(0, 5e6, 3600000, true), R.away(1e6, 1e6 + 600000, 3600000, false), R.away(1e6, 1e6 + 3700000, 3600000, false), R.away(1e6, 1e6 + 1000, 3600000, true)], [false, false, true, true]);
   const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
   check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
   // a new A1 game: the warm-up's 5 friends are named on its end card; the round's end card names only the friends made after it
