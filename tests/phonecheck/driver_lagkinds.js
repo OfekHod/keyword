@@ -10,11 +10,23 @@ var Q = location.search + decodeURIComponent(location.search), LV = +((Q.match(/
 var log = [], n = 0, phase = 0, rounds = 0, seq = '', words = [], lastCard = null, swipes = 0, waitN = 0;
 window.addEventListener('error', function (e) { log.push('ERR ' + e.message + ' @' + e.lineno); out(); });
 function out() { P.textContent = log.join('\n'); }
+// ?known=1: the level check says 20 A1 words with a picture are known (KW_START.set with knownIds): none may come in a round
+var KNOWN = [], seenKnown = [];
+function wrapStart() {
+  if (window._kwWrapped || !window.KW_START || !/known=1/.test(location.search)) return;
+  window._kwWrapped = true;
+  var set0 = KW_START.set;
+  KW_START.set = function (lv, res) {
+    KNOWN = (window.WORDS || []).filter(function (w) { return !w.fn && (w.lvl || 'A1') === 'A1' && window.kwLazyPicFor && kwLazyPicFor(w.id); }).slice(6, 26).map(function (w) { return w.id; });
+    return set0.call(this, lv, res || { newIds: [], knownIds: KNOWN });
+  };
+}
 function bring() { var S = kwLad(); S.queue = [{ type: 'lagoon', why: 'beat' }]; kwNext(); }
 function tick() {
   n++; out();
   if (n % 50 === 0) log.push('… tick ' + n + ' phase ' + phase + (window.kwCur ? ' mode ' + kwCur().mode : '') + ' game ' + !!document.querySelector('.kwg'));
   if (n > 4000) { log.push('stop'); return out(); }
+  wrapStart();
   if (phase === 0) { var sk = document.querySelector('.kw-intro-full .kw-skip'); if (sk) { sk.click(); phase = 1; } else if (document.querySelector('.kw-level button.kw-lv')) phase = 1; else if (window.kwLad && n > 8) phase = 2; return setTimeout(tick, 400); }   // (no first screens: the game is on)
   if (phase === 1) { var lv = document.querySelectorAll('.kw-level button.kw-lv'); if (lv.length) { lv[Math.min(LV, lv.length - 1)].click(); phase = 2; } return setTimeout(tick, 400); }
   var nm = document.querySelector('.kw-level input.kw-name'); if (nm) { nm.value = 'Lina'; document.querySelector('.kw-level .re-row button').click(); return setTimeout(tick, 400); }
@@ -35,7 +47,7 @@ function tick() {
     log.push('   ' + words.map(function (x) { return x.t; }).join(' '));
     words = [];
     seq = ''; lastCard = null;
-    if (rounds >= ROUNDS) { log.push('DONE'); return out(); }
+    if (rounds >= ROUNDS) { if (KNOWN.length) log.push('known (level check): ' + KNOWN.length + ' words, ' + (kwLad().start ? '' : '') + 'in the bank ' + KNOWN.filter(function (id) { return (kwLad().bank || {})[id]; }).length + ', swiped ' + seenKnown.length); log.push('DONE'); return out(); }
     var back = end.querySelector('.kwg-back'); if (back) back.click(); else { var x = document.querySelector('.kwg-x'); if (x) x.click(); }
     phase = 4; return setTimeout(tick, 700);
   }
@@ -53,6 +65,7 @@ function tick() {
     seq += s.check ? 'c' : s.gram ? 'g' : hd ? (inPlay ? 'O' : 'H') : inPlay ? 'o' : 'P';
     swipes++;
     var bad = MISS && swipes % MISS === 0;
+    if (KNOWN.indexOf(s.id) >= 0 && !s.gram) seenKnown.push(s.id);
     words.push({ id: s.gram ? '' : s.id, chk: !!s.check, ok: !bad, t: s.gram ? '[gram]' : (s.word || s.id) + (s.check ? (bad ? '✗C' : '✓C') : (bad ? '✗' : '')) + (s.gram ? '' : inPlay ? '·o' : '') });
     if (s.n === 2) lazyGame.choose(bad ? !s.up : s.up); else lazyGame.choose(!bad);
     return setTimeout(tick, 80);
