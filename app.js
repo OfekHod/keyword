@@ -1287,6 +1287,7 @@
 
   function next() {
     const was = current;   // the card being left
+    document.querySelectorAll('.ab-ghost').forEach(function (g) { g.remove(); });   // the green lines of a right answer go with their card
     if (mode === 'bonus') mode = 'idle';
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
@@ -1430,6 +1431,9 @@
   function showAnswerBox(german, placeholder) {
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
+    document.querySelectorAll('.ab-ghost').forEach(function (g) { g.remove(); });   // the last answer's green lines
+    // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
+    $('card').classList.toggle('ab-mid', (mode === 'question' || mode === 'intro') && !!current && !!current.word && !current.gram && !current.sent && !current.ss);
     const input = $('answer');
     if (HE) {   // a Hebrew answer is written from the right; the phone shows its Hebrew keys
       input.dir = german ? 'rtl' : 'ltr';
@@ -1969,7 +1973,9 @@
         return;
       }
       setSub('', true);
+      current.abBad = $('answer').value;   // on the lines: the wrong letters turn red until the answer changes
       $('answer').select();
+      paintMarks();
       shake($('answer'));
       return;
     }
@@ -2010,6 +2016,7 @@
       if (hinted && !articleSlip) conf += ' · helped';
     }
 
+    if (r.grade === 'correct') abWave();   // the lines turn green in a wave, where the box stands now (before the card changes)
     mode = 'feedback';
     setCard('is-' + r.grade);
     showIcon(word);
@@ -3520,20 +3527,128 @@
   // A card given the end of its word has that end too (suffix): it follows what is typed, also in blue,
   // and the answer is read as the three together.
   let prefix = '', suffix = '', basePad = null;
-  // A word's hint written under the word to translate too, as a tense card writes its gaps: the letters given, and a line
-  // for each letter still to type (a space stays a space)
-  function halfLine() {
-    if (!current || !current.word || current.gram || current.sent || current.ss || !(mode === 'question' || mode === 'intro') || (!prefix && !suffix)) return;
-    const pre = lo(prefix), post = lo(suffix);
-    const t = answerTargets().find(function (x) { const l = lo(x); return l.indexOf(pre) === 0 && l.length >= pre.length + post.length && l.slice(l.length - post.length) === post; });
-    if (!t) return;
-    const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, sub = $('sub');
-    sub.textContent = '';
-    sub.className = 'sub half-line';
-    sub.appendChild(el('span', 'hl-given', a.slice(0, np).join('')));
-    a.slice(np, a.length - ns).forEach(function (ch) { sub.appendChild(ch === ' ' ? el('span', 'hl-space', ' ') : el('span', 'hl-gap', ' ')); });
-    if (ns) sub.appendChild(el('span', 'hl-given', a.slice(a.length - ns).join('')));
+  // ---- the answer box as lines: a word card with part of its word given (the ladder's half word, or a hint asked)
+  // The word is written in the box only, never again above it: one short line per letter of the answer, the given letters
+  // grey on theirs, each typed letter dropping onto its own line, the next line to type glowing. A noun's article stands in
+  // front, in its colour. The real text box stays under it (focus, typing, paste, a screen reader); only its text is unseen.
+  // A plain card keeps its plain box: lines there would tell the length of the word.
+  const ab = { key: '', cells: [], typed: [], w: 0, art: null };
+  // The answer the lines spell: the one that fits the given start and end (and what was typed, when several do)
+  function abTarget() {
+    if (!current || !current.word || current.gram || current.sent || current.ss || !(mode === 'question' || mode === 'intro') || (!prefix && !suffix) || $('answerArea').hidden || voiceOn()) return null;
+    const pre = lo(prefix), post = lo(suffix), had = lo(prefix + $('answer').value);
+    // with an end given, the targets come without it (answerTargets): it is put back here
+    const all = answerTargets().map(function (t) { return suffix && mode === 'question' ? t + suffix : t; }).filter(function (t) {
+      const l = lo(t);
+      return l.indexOf(pre) === 0 && l.length > pre.length + post.length && l.slice(l.length - post.length) === post;
+    });
+    return all.find(function (t) { return lo(t).indexOf(had) === 0; }) || all[0] || null;
   }
+  function abPaint(marks) {
+    const wrap = $('answer').parentNode, box = $('abLines'), input = $('answer');
+    if (!box) return;
+    const t = abTarget();
+    if (!t) {
+      if (wrap.classList.contains('lined')) { wrap.classList.remove('lined'); box.textContent = ''; ab.key = ''; ab.cells = []; ab.typed = []; }
+      $('gkGo').classList.remove('ab-ready');
+      return;
+    }
+    const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, T = Array.from(input.value);
+    const w = current.word, art = w.art && !HE && lo(t).indexOf(lo(w.art) + ' ') === 0 && np > Array.from(w.art).length ? w.art : '';
+    const from = art ? Array.from(art).length + 1 : 0, slots = Math.max(0, a.length - np - ns), n = Math.max(slots, T.length);
+    const key = t + '|' + np + '|' + ns + '|' + n + '|' + input.dir;
+    wrap.classList.add('lined');
+    if (key !== ab.key) {   // a new layout: the cells made again (the letters already typed do not drop in again)
+      ab.key = key; ab.w = 0;
+      box.textContent = '';
+      box.dir = input.dir || 'ltr';
+      ab.art = null;
+      if (art) { ab.art = el('span', ('ab-art ' + gCls(w)).trim(), art); box.appendChild(ab.art); }
+      ab.cells = [];
+      const add = function (ch, kind) { const c = el('span', 'ab-c ' + kind + (ch === ' ' ? ' sp' : ''), kind === 'given' ? ch : ''); box.appendChild(c); ab.cells.push(c); return c; };
+      for (let i = from; i < np; i++) add(a[i], 'given');
+      ab.zone = ab.cells.length;
+      for (let j = 0; j < n; j++) add(j < slots ? a[np + j] : '', 'slot');
+      for (let i = a.length - ns; i < a.length; i++) add(a[i], 'given');
+    }
+    // the letters typed, each on its line: a new one drops in; a wrong one turns its line red
+    const bad = current.abBad !== undefined && current.abBad === input.value;   // a wrong answer just checked: its wrong letters red
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (let j = 0; j < n; j++) {
+      const c = ab.cells[ab.zone + j], ch = T[j] || '', want = a[np + j];
+      if (c.textContent !== ch) {
+        c.textContent = ch;
+        if (ch && !still && j >= ab.typed.length - 1) { c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
+      }
+      // place by place, as the lines are: only a letter that is not the one on its line is red (with the colours shown, or
+      // once checked); u typed last where the line wants ü is the start of ue, not a slip
+      const pair = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[lo(want || '')];
+      const wrong = !!ch && (!!marks || bad) && (want === undefined || lo(ch) !== lo(want)) && !(!bad && pair && j === T.length - 1 && lo(ch) === pair[0]);
+      c.classList.toggle('typed', !!ch);
+      c.classList.toggle('bad', wrong);
+      c.classList.toggle('sp', (want === ' ' && (!ch || ch === ' ')) || (!want && ch === ' '));
+      c.classList.toggle('next', !ch && j === T.length);
+    }
+    ab.typed = T;
+    const full = slots > 0 && T.length >= slots;
+    box.classList.toggle('full', full);
+    $('gkGo').classList.toggle('ab-ready', full && guessing());   // every line filled: Guess lights up and breathes
+    const all = input.value.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length && document.activeElement === input;
+    box.classList.toggle('sel', all);   // all of it selected (a wrong answer, to type over): the letters show it
+    // As big as the box allows: the whole word on one line, never wider than the box
+    const W = box.clientWidth;
+    if (W && W !== ab.w) {
+      ab.w = W;
+      let units = 0;
+      ab.cells.forEach(function (c) { units += c.classList.contains('sp') ? 0.46 : 0.96; });
+      if (art) units += Array.from(art).length * 0.62 + 0.4;
+      const max = document.body.classList.contains('phone') ? (window.innerHeight < 600 ? 25 : 30) : 34;
+      box.style.fontSize = Math.max(12, Math.min(max, Math.floor((W - 16) / Math.max(units, 1)))) + 'px';
+    }
+  }
+  // A right answer on the lines: its letters turn green in a small wave, where the box was, while the answer shows
+  function abWave() {
+    const box = $('abLines');
+    if (!box || !$('answer').parentNode.classList.contains('lined')) return;
+    const r = box.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const g = box.cloneNode(true);
+    g.removeAttribute('id');
+    g.classList.add('ab-ghost', 'ok');
+    g.classList.remove('full', 'sel');
+    const card = $('card'), c = card.getBoundingClientRect();   // placed in the card: it moves with it (a card still sliding in)
+    g.style.left = (r.left - c.left - card.clientLeft) + 'px'; g.style.top = (r.top - c.top - card.clientTop) + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    g.style.fontSize = getComputedStyle(box).fontSize;
+    Array.from(g.children).forEach(function (c, i) { c.classList.remove('next', 'drop', 'bad'); c.style.setProperty('--d', (i * 0.045) + 's'); });
+    card.appendChild(g);
+    setTimeout(function () { g.remove(); }, 1500);
+  }
+  // Each letter typed: a soft note, a step up the C major scale for each place in the word (the word fills in as a small
+  // rising tune); a letter taken back: a low soft tick. Tones made live (no recording), short and quiet, never in the way.
+  const AB_NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.5];   // C5 … E6
+  function abTone(hz, len, peak) {
+    if (!data.sound || data.muted || window.KW_QUIET) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = 'sine'; osc.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + len + 0.02);
+    } catch (e) { /* no sound */ }
+  }
+  $('answer').addEventListener('input', function (e) {
+    const v = $('answer').value;
+    if (!current || !current.word || current.gram || current.sent || !(mode === 'question' || mode === 'intro')) return;
+    const was = current.abVal || '';   // what the box held before, on this card
+    current.abVal = v;
+    if (/^delete/.test((e && e.inputType) || '') || (v.length < was.length && was.indexOf(v) === 0)) { abTone(330, 0.08, 0.05); return; }
+    if (!v || v === was || / $/.test(v)) return;   // a space: no note
+    const place = Array.from((prefix + v).replace(ART_LEAD, '').replace(/\s+/g, '')).length - 1;
+    abTone(AB_NOTES[Math.max(0, Math.min(place, AB_NOTES.length - 1))], 0.14, 0.09);
+  });
   function setPrefix(text, end) {
     const input = $('answer'), tag = $('hintPrefix');
     if (basePad === null) { const cs0 = getComputedStyle(input); basePad = Math.min(parseFloat(cs0.paddingLeft) || 14, parseFloat(cs0.paddingRight) || 14); }   // the side without the flag
@@ -3541,7 +3656,6 @@
     prefix = text || '';
     suffix = end || '';
     tag.textContent = prefix;
-    halfLine();
     const cs = getComputedStyle(input);
     tag.style.fontSize = cs.fontSize;
     tag.style.fontFamily = cs.fontFamily;
@@ -3638,7 +3752,7 @@
     const c = $('fakeCaret'), input = $('answer');
     if (!c || !document.body.classList.contains('phone')) return;
     const area = input.closest('.answer-area');
-    if (!input.offsetParent || (area && area.hidden) || voiceOn()) { c.classList.add('off'); return; }
+    if (!input.offsetParent || (area && area.hidden) || voiceOn() || input.parentNode.classList.contains('lined')) { c.classList.add('off'); return; }   // on the lines the next line blinks instead
     const cs = getComputedStyle(input), at = caretOf(input), text = input.value.slice(0, at);
     caretCtx = caretCtx || document.createElement('canvas').getContext('2d');
     caretCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;   // (a phone's browser may give no shorthand font)
@@ -3668,7 +3782,7 @@
     const v = input.value, targets = v && !guessing && !known ? answerTargets() : [];
     box.textContent = '';
     input.classList.remove('marked');
-    if (!targets.length) return;
+    if (!targets.length) { abPaint(null); return; }
     const full = lo(prefix + v), skip = Array.from(prefix).length;
     let best = null, bestN = -1;
     targets.forEach(function (t) {
@@ -3687,17 +3801,21 @@
     // shifts the rest. Two letters that stand for an umlaut or ß of the answer
     // (ue for ü, typed just now and about to be joined) are right.
     const PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
-    const chars = Array.from(v);
+    const chars = Array.from(v), marks = [];
     let off = false, j = skip;
     for (let i = 0; i < chars.length; i++) {
       const ch = lo(chars[i]), want = best[j], pair = PAIR[want];
       if (!off && ch === want) j++;
       else if (!off && pair && ch === pair[0] && germanTyping() && (i === chars.length - 1 || (chars[i + 1].toLowerCase() === pair[1] && !undone[i]))) {
-        if (i < chars.length - 1) { line.appendChild(el('span', 'tm-ok', chars[i])); i++; }   // both letters of the pair
+        if (i < chars.length - 1) { line.appendChild(el('span', 'tm-ok', chars[i])); marks.push('ok'); i++; }   // both letters of the pair
         j++;
       } else off = true;
       line.appendChild(el('span', off ? 'tm-bad' : 'tm-ok', chars[i]));
+      marks.push(off ? 'bad' : 'ok');
     }
+    // On the lines the colours are the lines' own: a wrong letter's line turns red, a right one stays as typed
+    if (abTarget()) { input.classList.remove('marked'); abPaint(marks); return; }
+    abPaint(null);
     // Only the answer's letters lit: a wrong key types nothing, so the letters stay plain (red only for a slip typed before the keys faded)
     if (kbFade.on && !off) { input.classList.remove('marked'); return; }
     line.style.transform = input.scrollLeft ? 'translateX(' + (-input.scrollLeft) + 'px)' : '';
@@ -3965,7 +4083,7 @@
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests
   window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; const s = data.gram; s.queue = [i || 0]; s.total = 1; s.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // for tests: a grammar gap sentence [he-grammar], [en-grammar]
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
-  window.kwWordGo = function (id, dir) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d'); return true; };   // for tests: a word card now
+  window.kwWordGo = function (id, dir, half) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d', false, false, half); return true; };   // for tests: a word card now (half: 'start' | 'end', a half-word card)
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
   window.kwSortGo = function (key, kind) { showSort(key, kind); };   // for tests
@@ -8131,6 +8249,7 @@
       const said = (prefix + input.value).trim(), hinted = !!current.hint;
       const g = said === '' || said === prefix.trim() ? null : E.grade(word, 'd2e', said, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
+      if (g === 'correct') abWave();
       setPrefix('');
       current.hinted = hinted;
       revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? said : '');
@@ -8818,6 +8937,7 @@
     b.hidden = !guessing();
     $('gkGo').hidden = mode === 'sort' || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
+    if (!guessing()) $('gkGo').classList.remove('ab-ready');
     if (b.textContent !== name) b.textContent = name;
     if (!hintReady()) b.classList.remove('hint-glow');
     // The hint sleeps for the first 5 seconds of a card (faded, not pressable), then wakes with a soft breath
@@ -9533,12 +9653,14 @@
     measure.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
     const x = input.offsetLeft + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) +
       measure.measureText(input.value.slice(0, idx)).width - input.scrollLeft;
-    const g = el('span', 'morph', ch);
-    g.style.left = x + 'px';
-    g.style.top = input.offsetTop + 'px';
-    g.style.lineHeight = input.offsetHeight + 'px';
-    $('answerArea').appendChild(g);
-    g.addEventListener('animationend', function () { g.remove(); });
+    if (!input.parentNode.classList.contains('lined')) {   // on the lines the letter drops onto its own line instead
+      const g = el('span', 'morph', ch);
+      g.style.left = x + 'px';
+      g.style.top = input.offsetTop + 'px';
+      g.style.lineHeight = input.offsetHeight + 'px';
+      $('answerArea').appendChild(g);
+      g.addEventListener('animationend', function () { g.remove(); });
+    }
     const btn = document.querySelector('#umlauts button[data-char="' + ch.toLowerCase() + '"]');
     if (btn) { btn.classList.add('pulse'); setTimeout(function () { btn.classList.remove('pulse'); }, 450); }
   }
