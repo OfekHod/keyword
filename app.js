@@ -5132,13 +5132,16 @@
     const stage = el('div', 'fp-stage'), rays = el('div', 'fp-rays'), card = el('div', 'fp-card');
     for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
     const pic = lazyPicFor(o.id);
-    if (pic) { const im = el('img', 'fp-pic'); im.src = pic.src; im.alt = ''; card.appendChild(im); }
-    card.appendChild(el('div', 'fp-word ' + nounCls(w), E.display(w)));
-    card.appendChild(el('div', 'fp-en', (w.en || []).slice(0, 2).join(', ')));
+    // with a picture: it fills the whole card, the word and its meaning under the card; without one: the word in the card
+    const cap = pic ? el('div', 'fp-cap') : card;
+    if (pic) { const im = el('img', 'fp-pic'); im.src = pic.src; im.alt = ''; card.appendChild(im); card.classList.add('has-pic'); }
+    cap.appendChild(el('div', 'fp-word ' + nounCls(w), E.display(w)));
+    cap.appendChild(el('div', 'fp-en', (w.en || []).slice(0, 2).join(', ')));
     tapSay(card, w);
     stage.appendChild(rays);
     stage.appendChild(card);
     box.appendChild(stage);
+    if (pic) { box.appendChild(cap); tapSay(cap, w); }
     box.appendChild(el('p', 'fp-line', T('You know what it means, and you wrote it yourself. It stays with you.')));
     const prog = el('div', 'fp-prog'), top = el('div', 'fp-top'), cnt = el('b', 'fp-count', T('{a} of {b} friends', { a: o.made - 1, b: o.goal }));
     top.appendChild(el('span', '', T('Circle {n}', { n: o.n })));
