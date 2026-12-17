@@ -20,19 +20,19 @@
 .lu-stars span.lu-off{opacity:.2;text-shadow:none}
 .lu-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px;width:100%;max-width:560px;margin:0 auto}
 /* the cabinet: a neon frame round the lineup wall, a marquee on top */
-.lu-cab{position:relative;flex:1 1 0;min-height:150px;max-height:calc((100cqw - 40px) / var(--n,4) * 2.1 + 66px);display:flex;flex-direction:column;box-sizing:border-box;padding:6px 8px 8px;border-radius:22px;
+.lu-cab{position:relative;flex:1 1 0;min-height:150px;max-height:calc((100cqw - 40px) / var(--n,4) * 1.45 + 62px);display:flex;flex-direction:column;box-sizing:border-box;padding:6px 8px 8px;border-radius:22px;
   background:linear-gradient(180deg,#2d0f63,#170838 70%,#12062c);border:2px solid #ff4fd8;box-shadow:0 0 0 3px rgba(255,159,67,.22),0 0 22px rgba(255,79,216,.45),inset 0 0 18px rgba(52,231,255,.12)}
-.lu-n3 .lu-cab,.lu-n4 .lu-cab{max-height:calc((100cqw - 40px) * .84 / var(--n,4) * 2.1 + 66px)}
+.lu-n3 .lu-cab{max-height:calc((100cqw - 40px) * .88 / var(--n,4) * 1.45 + 62px)}
 .lu-marq{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:22px;font-weight:900;font-size:13px;letter-spacing:.18em;color:#ffd34d;text-shadow:0 0 8px rgba(255,211,77,.85)}
 .lu-marq i{width:6px;height:6px;border-radius:50%;background:#ffd34d;box-shadow:0 0 6px #ffd34d;animation:lu-bulb 1.2s steps(1) infinite}
 .lu-marq i:nth-child(2n){animation-delay:.6s}
 .lu-wall{position:relative;flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:2px;padding:4px 4px 0;border-radius:14px;
   background:linear-gradient(180deg,rgba(52,231,255,.06),rgba(52,231,255,.1) calc(100% - 34px),rgba(255,79,216,.22) calc(100% - 33px),rgba(255,79,216,.1));box-shadow:inset 0 0 0 1px rgba(52,231,255,.25)}
-.lu-n3 .lu-wall,.lu-n4 .lu-wall{padding-left:8%;padding-right:8%}
+.lu-n3 .lu-wall{padding-left:6%;padding-right:6%}
 .lu-wall .sus-cm{stroke:#34e7ff;stroke-width:.7;opacity:.3}
 .lu-p{container-type:inline-size;position:relative;min-width:0;min-height:0;margin:0;padding:0 0 22px;border:0;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;
   touch-action:manipulation;transform-origin:50% 100%;animation:lu-in .5s cubic-bezier(.2,1.25,.4,1) both;animation-delay:calc(var(--i,0) * 70ms);transition:transform .08s ease-out,opacity .45s ease}
-.lu-p svg{display:block;width:100%;height:100%;overflow:visible}
+.lu-p svg{display:block;width:100%;height:100%;overflow:hidden}
 .lu-p.lu-down{transform:scale(.93)}
 @media (hover:hover){.lu-on .lu-p:not(.lu-out):not(:disabled):hover{transform:translateY(-3px);transition:transform .18s cubic-bezier(.2,1.4,.4,1)}}
 .lu-p:focus-visible{outline:3px solid rgba(52,231,255,.8);outline-offset:-2px}
