@@ -1607,7 +1607,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const list = [{ id: 'x', lvl: 1 }, { id: 'y', lvl: 1 }, { id: 'z', lvl: 2 }, { id: 'b', lvl: 0 }];
   const share = { x: 0.5, y: 0.8, z: 0.9, b: 0.1 };
   const pick = function (lv, read) { const r = ST.pick(list, { level: lv, read: function (id) { return (read || []).indexOf(id) >= 0; }, share: function (st) { return share[st.id]; } }); return r ? r.id : null; };
-  check('story: the pick', [pick(1), pick(1, ['y']), pick(1, ['x', 'y']), pick(2, ['z']), pick(0, ['b'])], ['y', 'x', 'b', 'y', null]);
+  check('story: the pick: the most words met, whatever the level', [pick(1), pick(1, ['z']), pick(0, ['z', 'y']), pick(2, ['x', 'y', 'z', 'b'])], ['z', 'y', 'x', null]);
+  const pickT = function (lv) { const l2 = [{ id: 'p', lvl: 2 }, { id: 'q', lvl: 0 }, { id: 'r', lvl: 1 }]; return ST.pick(l2, { level: lv, read: function () { return false; }, share: function () { return 0.5; } }).id; };
+  check('story: the pick: a tie goes to the level nearest the player\'s', [pickT(0), pickT(1), pickT(2)], ['q', 'r', 'p']);
   // the questions by tier
   const story = { s: [['A b c d.', ''], ['E f g.', '']], q: ['Q?', ''], a: ['1', '2', '3', '4'], k: '1' };
   const ws = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(function (id, i) { return { id: id, w: id, si: i < 4 ? 0 : 1, ti: i < 4 ? i : i - 4 }; });
