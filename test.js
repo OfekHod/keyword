@@ -828,15 +828,25 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // the beat, the lagoon card and new words held back by maxLow
   S = L.newState({ maxLow: 3 });
   const kinds = {};
-  let maxLowSeen = 0;
+  let maxLowSeen = 0, groupMax = 0;
   for (let i = 0; i < 120; i++) {
     c = L.next(S, course, rng);
     kinds[c.type] = (kinds[c.type] || 0) + 1;
-    if (c.type === 'intro') maxLowSeen = Math.max(maxLowSeen, L.lowCount(S) - 1);
+    if (c.type === 'intro') maxLowSeen = Math.max(maxLowSeen, L.lowCount(S));
     L.answer(S, c, c.type === 'lagoon' ? 'skip' : 'right');
+    groupMax = Math.max(groupMax, Object.keys(L.learnGroup(S)).length);
   }
   check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 8], [true, true, true]);
-  check('ladder: a new word only while fewer than maxLow words are learning', maxLowSeen < 3, true);
+  check('ladder: a full learning group does not hold new words back, and it never grows past maxLow', [maxLowSeen >= 3, groupMax <= 3], [true, true]);
+  // a new word into a full group: the group's strongest word steps out, first in line to come back
+  const S3 = L.newState();
+  for (let i = 0; i < 12; i++) { S3.words['w' + i] = { at: i }; S3.items['w' + i + '|d2e'] = { id: 'w' + i, dir: 'd2e', step: i === 2 ? 4 : 2, due: 0 }; S3.items['w' + i + '|e2d'] = { id: 'w' + i, dir: 'e2d', step: 1, due: 0 }; }
+  S3.n = 50; S3.started = true; S3.beat = 'NWWW'; S3.at = 0;
+  const nc = L.next(S3, { words: [{ id: 'neu' }], sentences: [], questions: [], grammar: [], singles: {}, scenes: [] }, rng);
+  check('ladder: an N slot with a full group still brings a new word', nc.type, 'intro');
+  L.answer(S3, nc, 'wrong');
+  const lg3 = L.learningIds(S3), g3 = L.learnGroup(S3);
+  check('ladder: the new word is in the group; the strongest (w2) steps out, first in line', [!!g3.neu, !!g3.w2, lg3.indexOf('w2'), Object.keys(g3).length], [true, false, L.maxLowOf(S3), L.maxLowOf(S3)]);
 
   // the two groups (W: learning, F: friends), R cars, the day's new words and the choice card
   (function () {
@@ -899,7 +909,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   })();
 
   // the lagoon: a new word needs 3 right swipes in a row over 2 games, then its word check; passed: in play at meaning
-  // step 4, writing step 1, first in line for the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
+  // step 4, writing step 1, into the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
   S = L.newState();
   const sw = function (id, ok, game, check) { return L.lagoonSwipe(S, course, { type: 'swipe', id: id, check: !!check }, ok, game); };
   sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 1);
@@ -916,7 +926,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   S2.lag.Buch = { ok: 3, games: [1, 2], check: true };
   L.lagoonSwipe(S2, course, { type: 'swipe', id: 'Buch', check: true }, true, 3);
   const lg = L.learningIds(S2);
-  check('ladder: lagoon: a word that joins is first in line for the learning group (none pushed out)', [lg.indexOf('Buch'), Object.keys(L.learnGroup(S2)).indexOf('Buch') < 0], [L.maxLowOf(S2), true]);
+  check('ladder: lagoon: a word that joins comes into the learning group; its strongest (of equals the newest, w7) steps out, first in line', [!!L.learnGroup(S2).Buch, lg.indexOf('w7'), Object.keys(L.learnGroup(S2)).length], [true, L.maxLowOf(S2), L.maxLowOf(S2)]);
   S = L.newState();
   L.meet(S, [{ id: 'Tisch' }]);
   L.lagoonSwipe(S, course, { type: 'swipe', id: 'Tisch', heard: true }, true);

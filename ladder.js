@@ -53,8 +53,9 @@
     sameFormMax: 2,       // at most this many word cards of one form in a row (tiles, tiles...), when there is a choice
     // ---- the two groups and new words
     // W cars: the learning group, the first maxLow words with a side below learnTop (in the order they came in; resting
-    // ones aside). Only its sides that are due come; a side at learnTop waits for the other. A new word comes only while
-    // the group has room. The words beyond it wait their turn (after a break), so the group's words come back soon.
+    // ones aside). Only its sides that are due come; a side at learnTop waits for the other. A new word (an N slot, up
+    // to the day's dayNew) always comes: into the group, its strongest word stepping out, first in line to come back
+    // (makeRoom). The words beyond it wait their turn (after a break), so the group's words come back soon.
     maxLow: { struggling: 6, normal: 8, strong: 10 },
     learnTop: 5,          // a word leaves the learning group when both sides reach this step (typed right without help once)
     // F cars: the friend group, this many words with both sides at learnTop or above, taking turns (the one seen longest
@@ -107,7 +108,7 @@
     lagoonRight: 3,       // a new lagoon word: this many right swipes in a row ...
     lagoonGames: 2,       // ... over at least this many lagoon games, then its word check (four English words)
     lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps
-    lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course (it never runs far ahead)
+    lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course with a picture (it never runs far ahead)
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
     // ---- groups and the warm-up: the same rules, only the group's words
     groupDone: 4,         // a group is done when every card of its words is at this step
@@ -291,15 +292,32 @@
   }
   function dayLimit(S) { return S.dayLimit || S.p.dayNew; }
   function newWordOk(S, course) {
-    if (S.group) return false;
-    if (lowCount(S) >= groupCap(S)) return false;
+    if (S.group) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
     if (S.p.dayNew > 0 && (S.dayNew || 0) >= dayLimit(S)) return false;
     return !!nextNewWord(S, course);
   }
-  // The day's new words are used up (and the group has room): the choice card, unless strengthen was chosen today
+  // The day's new words are used up: the choice card, unless strengthen was chosen today
   function choiceDue(S, course) {
     if (S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
-    return lowCount(S) < groupCap(S) && !!nextNewWord(S, course);
+    return !!nextNewWord(S, course);
+  }
+  // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
+  // strongest word (its weaker side the highest; then the most steps; of two, the newer) steps out, first in line to come back once a place
+  // opens (a word of the group reaching learnTop). The newcomer takes its place in the group's order.
+  function makeRoom(S, id) {
+    const ids = learningIds(S).filter(function (x) { return x !== id; }), cap = groupCap(S);
+    if (!S.words[id] || ids.length < cap) return '';   // room: it comes in last (S.words[id].at, the newest)
+    const g = ids.slice(0, cap), wait = ids.slice(cap);
+    // the strongest: its weaker side highest (closest to leaving the group), then the most steps on both, then the newer
+    const sum = function (x) { return sidesOf(S, x).reduce(function (a, it) { return a + it.step; }, 0); };
+    const cmp = function (x, y) { return (wordStep(S, x) - wordStep(S, y)) || (sum(x) - sum(y)) || (S.words[x].at - S.words[y].at); };
+    let out = g[0];
+    g.forEach(function (x) { if (cmp(x, out) > 0) out = x; });
+    S.words[id].at = S.words[out].at;   // in the group, where the strongest stood
+    const rest = g.filter(function (x) { return x !== out; }).map(function (x) { return S.words[x].at; }).concat([S.words[id].at]);
+    const hi = Math.max.apply(null, rest), next = wait.length ? S.words[wait[0]].at : hi + 1;
+    S.words[out].at = (hi + next) / 2;   // the first of the waiting words
+    return out;
   }
   // A new day (the app gives the date): the day's count of new words starts again
   function today(S, day) {
@@ -356,6 +374,7 @@
     S.newCount = (S.newCount || 0) + 1;
     S.dayNew = (S.dayNew || 0) + 1;
     bring(S, w, 'intro', 0);
+    makeRoom(S, w.id);
     return { type: 'intro', id: w.id, step: 0, form: 'intro', key: w.id };
   }
   // A word card for a slot: first: 'W' (default) a due side of the learning group, else a friend; 'F' a friend, else the
@@ -638,9 +657,9 @@
     const fresh = [];
     const ws = course.words || [];
     for (let i = S.newAt || 0, ahead = 0; i < ws.length && fresh.length < size && ahead < p.lagoonAhead; i++) {
-      if (S.words[ws[i].id]) continue;
+      if (S.words[ws[i].id] || !lag[ws[i].id]) continue;   // (a word without a picture never comes in by the lagoon: it does not hold the window)
       ahead++;
-      if (lag[ws[i].id]) fresh.push(ws[i].id);
+      fresh.push(ws[i].id);
     }
     const out = [];
     // the lagoon's new words: a way in of its own (no room asked); the ones closest to their word check first
@@ -670,8 +689,8 @@
     return out;
   }
   // One swipe. A new word: lagoonRight right swipes in a row (a wrong one starts again) over at least lagoonGames games,
-  // then its word check; passed: it joins (meaning at lagoonJoin.d2e, writing at lagoonJoin.e2d), first in line for the
-  // learning group; missed: it starts again. Not one of the day's new words (the lagoon is a way in of its own).
+  // then its word check; passed: it joins (meaning at lagoonJoin.d2e, writing at lagoonJoin.e2d) into the learning group
+  // (makeRoom); missed: it starts again. Not one of the day's new words (the lagoon is a way in of its own).
   // A word in play: right on a heard step-1 word: its meaning to step 2. game: which lagoon game this is. Returns 'joined'.
   function lagoonSwipe(S, course, card, ok, game) {
     if (!card) return;
@@ -686,10 +705,9 @@
         return;
       }
       const w = (course.words || []).filter(function (x) { return x.id === id; })[0] || { id: id };
-      const ids = learningIds(S), cap = groupCap(S);
       bring(S, w, 'lagoon', 1);
-      if (ids.length >= cap) S.words[id].at = S.words[ids[cap]].at - 0.5;   // first in line for the learning group (none pushed out)
       DIRS.forEach(function (d, i) { const it = S.items[key(id, d)]; if (it) { it.step = p.lagoonJoin[d] || 1; it.due = S.n + p.introNext + i; } });
+      makeRoom(S, id);   // into the learning group, as a new word comes in
       delete lag[id];
       return 'joined';
     }
