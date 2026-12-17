@@ -796,7 +796,7 @@
     const weights = own.map(function (id) { return 1 + (p.lagoonTop - meaningStep(S, id)); });   // the weaker, the more often
     // no word twice within NO_AGAIN cards (across rounds too: S.lagRecent); a small list: as far apart as it allows
     const NO_AGAIN = 3, recent = (S.lagRecent || []).slice(-NO_AGAIN);
-    const blocked = function (id, depth) { return recent.slice(recent.length - depth).indexOf(id) >= 0; };
+    const blocked = function (id, depth) { return recent.slice(Math.max(0, recent.length - depth)).indexOf(id) >= 0; };
     let fi = 0;
     for (let k = 0; k < size; k++) {
       let id = null;
