@@ -1349,7 +1349,7 @@
     });
     const lagoon = {};
     if (LZ) words.forEach(function (w) { if (!w.fn && lazyPicFor(w.id)) lagoon[w.id] = true; });
-    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, story: storyCan, pier: pierCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -1420,7 +1420,7 @@
     keepCard();
     closePreview();
     if (ladCard && ladCard.type === 'warm') { L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while
-    if (ladCard && ladCard.type !== 'lagoon') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
+    if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
     ladCard = null;
     if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
     if (data.group && groupStep()) { renderStats(); return; }
@@ -1518,16 +1518,16 @@
         onAgain: function () { ladAnswer('strengthen'); }, onGo: function () { ladAnswer('explore'); } });
       return true;
     }
+    if (c.type === 'shop' || c.type === 'pier') {   // [shop] Market Pier between beats (ladder.js breakCard): its intro card, then the game
+      if (!pierNext) { ladCard = null; return false; }   // (its stall stocked from the player's own words when the ladder asked: pierCan)
+      fresh();
+      showPierCard();
+      return true;
+    }
     if (c.type === 'lagoon') {
       if (!lagoonOk()) { ladCard = null; return false; }
       fresh();
       showBonusCard();
-      return true;
-    }
-    if (c.type === 'pier') {   // Market Pier between beats: its stall stocked when the ladder asked (pierCan)
-      if (!pierNext) { ladCard = null; return false; }
-      fresh();
-      showPierCard();
       return true;
     }
     ladCard = null;
@@ -4768,9 +4768,9 @@
     later(ends + 100, function () { joinedFx(); fireworks(); });
   }
   // The choice at a circle's end: explore (more new words), strengthen (no new words until the next circle's end), '' (a break)
-  // A circle won: its choice, then a game as its prize (the next of the games between beats), before the cards go on
+  // A circle won: its choice, then the swipe card as its prize, before the cards go on
   window.KW_CIRCLE_CHOICE = function (c) {
-    if (c) { L.answer(data.lad, { type: 'choice', circle: true }, c); data.lad.queue.unshift(L.breakCard(data.lad, course())); }
+    if (c) { L.answer(data.lad, { type: 'choice', circle: true }, c); data.lad.queue.unshift({ type: 'lagoon', why: 'circle' }); }
     save(); renderStats();
   };
   // A new friend: the screen dims, the word comes up big with its picture, fireworks, the word check's fanfare; then the
@@ -4908,6 +4908,17 @@
     if (!o || o.gone) return null;
     return o.testEl || (o.testEl = { querySelector: function (q) { return q === 'h2' ? $('prompt') : $('groupCard').querySelector(q === 'button' ? '.gc-go' : q); } });
   };
+  // [shop] Market Pier between beats: a card (what it is, Open the stall / Not now), then the game; its end goes back to the cards.
+  // Never by voice, in the beginner's steps or with a preview open, and only when the course has a stall to stock.
+  function shopOk() { return !!(window.KW_GAMES && window.KW_GAMES.shop) && !starterOn() && !preview && !voiceOn() && !!shopStock(8); }
+  function shopCan() { return shopOk(); }
+  function showShopCard() {
+    showNoteCard({ label: T('Delivery · a game'), title: '🛍️ ' + T('Market Pier'),
+      sub: T('Customers ask for your words: tap each thing as many times as they want, then hand it over.'),
+      button: T('Open the stall'), quiet: T('Not now'),
+      wait: function (done) { ladAnswer('played'); save(); if (!openGame('shop', { bonus: true })) done(); } });
+  }
+  window.kwShopCard = function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showShopCard(); return true; };   // for tests
   function bonusGo() {
     if (current && current.pier) { pierGo(); return; }   // the Market Pier card (showPierCard) is a bonus card too
     if (mode !== 'bonus' || $('groupCard').hidden) return;
@@ -6439,9 +6450,9 @@ body.phone .card.is-pier .big-go{display:none}
   // A sentence of the steps, heard again in the free game: one every HEARD_EVERY cards, the one heard longest ago
   const HEARD_EVERY = 15;
   // ======== [suspect] "Who took the key?" (suspect.js): the hooks for the ladder ========
-  // The ladder's card between beats takes turns, the Lazy Lagoon, then a case (ladder.js lagoonEvery): course().suspect(S) says whether a case can be made
+  // The ladder's card between beats takes turns, Market Pier, the Lazy Lagoon, then a case (ladder.js breakCard): course().suspect(S) says whether a case can be made
   // now (suspectCase), ladShow shows it (suspectStart), and each clue's words are booked as word answers of their meaning
-  // side through the ladder (suspectResults). Also: the first case right after beginner step 1 or a warm-up (suspectFirst,
+  // side through the ladder (suspectResults). Also: the first case right after beginner step 1 (suspectFirst; after a warm-up the swipe card comes instead,
   // in starterStep), and a new game at A1 or A2 puts the words its level assumes high on the ladder (suspectKnown).
   const SUS = window.KW_SUSPECT || null;
   let susNext = null;   // the case made when the ladder asked if one could be (shown when its card comes)
@@ -6469,7 +6480,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // the ladder asks (course().suspect); a beginner step or warm-up just done and its first case not had yet: that one (easy)
   function susCan() { const g = susFirstDue(); susNext = g ? suspectCase(0, g.words) : suspectCase(); if (g && susNext) susData().first[g.id] = true; return !!susNext; }
-  function susFirstDue() { const d = susData(); return STARTER_ALL.concat(STARTER_ALL.warm || []).find(function (x) { return /^starter(1|A1|A2)$/.test(x.id) && !!data.groupDone['words:' + x.id] && !d.first[x.id]; }) || null; }
+  function susFirstDue() { const d = susData(); return STARTER_ALL.concat(STARTER_ALL.warm || []).find(function (x) { return /^starter1$/.test(x.id) && !!data.groupDone['words:' + x.id] && !d.first[x.id]; }) || null; }
   // A case starts on its cover (as a story on its book): "Case · Listening", the title, a case file (its suspects peeking
   // out of it, a red CASE stamp slamming on, the key floating over its corner) and the three steps coming in one by one.
   // "Open the case" (the main button, Enter) swings the folder's flap open and the lineup begins (suspectPlay).
