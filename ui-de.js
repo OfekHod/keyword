@@ -142,6 +142,8 @@
     '{n} more to close the circle': 'Noch {n} bis der Kreis voll ist',
     'See the circle': 'Zum Kreis',
     'Keep playing': 'Weiterspielen',
+    // blending in (app.js: the offer, the strip over a round's cards, "You blended in!")
+    'Mutual friends': 'Gemeinsame Freunde', '{w} has a circle of its own': '{w} hat einen eigenen Kreis', 'Its friends hang out at {g}.': 'Seine Freunde treffen sich bei {g}.', 'You\'ve already met one of them.': 'Einen davon kennst du schon.', 'You\'ve already met {n} of them.': '{n} davon kennst du schon.', 'already met (in your words)': 'schon kennengelernt (in deinen Wörtern)', 'new faces': 'neue Gesichter', 'MET': 'bekannt', 'Want to blend in?': 'Willst du mittendrin sein?', 'Blend in · {n} words': 'Mitmachen · {n} Wörter', 'Maybe later': 'Vielleicht später', 'Let\'s blend in': 'Auf geht\'s, mittendrin!', 'Blending in': 'Mittendrin', 'Warming up': 'Aufwärmen', '{a} of {b} feel at home': '{a} von {b} fühlen sich zu Hause', '{g} circle': 'Kreis: {g}', 'You blended in!': 'Du bist mittendrin!', 'They\'re part of your circles now.': 'Sie gehören jetzt zu deinen Kreisen.', '{t} lit up on your map': '{t} leuchtet auf deiner Karte', 'Carry on': 'Weiter geht\'s', 'Open the map': 'Karte öffnen',
     'Circle {n}: {a} of {b} friends made': 'Kreis {n}: {a} von {b} Freunden gefunden',
     'Introductions': 'Kennenlernen',
     'Meet {n} words': 'Lerne {n} Wörter kennen',
