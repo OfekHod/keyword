@@ -182,7 +182,9 @@
     '.round-end button.quiet { background: none; color: var(--accent, #3b5bdb); }' +
     /* a note card (app.js showNoteCard): the card's own label, title and line, then the words (scrolling inside) and two buttons */
     '.card.is-note .group-card { gap: 10px; margin-top: 8px; }' +
-    '.nc-list { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid var(--line, #e5e5e5); }' +
+    /* (a scrolling list clips its sides too: 6 px of room each side, taken back by the margin, so a row folding in, which
+       swells a little as it tips towards you, and a row lit green keep their edges whole; its top line stays as wide as the rows) */
+    '.nc-list { list-style: none; margin: 0 -6px; padding: 1px 6px 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: linear-gradient(var(--line, #e5e5e5), var(--line, #e5e5e5)) 6px 0 / calc(100% - 12px) 1px no-repeat; }' +
     'body.phone:has(.card.is-note) .gkb { display: none; }' +   /* nothing to type on a note: the card gets the room (as while sorting) */
     '.nc-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--line, #e5e5e5); font-size: 17px; cursor: pointer; }' +
     '.nc-list li b { flex: 0 0 auto; max-width: 62%; font-weight: 650; unicode-bidi: isolate; }' +
