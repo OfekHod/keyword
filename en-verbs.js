@@ -114,6 +114,7 @@
     "to wash": ["wash", "wash", "washes", "wash", "wash", "washed", "washed", "washed", "washed", "have washed", "have washed", "has washed", "have washed"],
     "to clean": ["clean", "clean", "cleans", "clean", "clean", "cleaned", "cleaned", "cleaned", "cleaned", "have cleaned", "have cleaned", "has cleaned", "have cleaned"],
     "to tidy up": ["tidy up", "tidy up", "tidies up", "tidy up", "tidy up", "tidied up", "tidied up", "tidied up", "tidied up", "have tidied up", "have tidied up", "has tidied up", "have tidied up"],
+    "to begin (formal)": ["begin", "begin", "begins", "begin", "begin", "began", "began", "began", "began", "have begun", "have begun", "has begun", "have begun"],
     "to begin": ["begin", "begin", "begins", "begin", "begin", "began", "began", "began", "began", "have begun", "have begun", "has begun", "have begun"],
     "to end": ["end", "end", "ends", "end", "end", "ended", "ended", "ended", "ended", "have ended", "have ended", "has ended", "have ended"],
     "to stop": ["stop", "stop", "stops", "stop", "stop", "stopped", "stopped", "stopped", "stopped", "have stopped", "have stopped", "has stopped", "have stopped"],
@@ -427,7 +428,8 @@
     "to be enough": "said of things (\"it is enough\")",
     "to the right": "not a verb (direction)",
     "to town": "not a verb (direction)",
-    "to the left": "not a verb (direction)"
+    "to the left": "not a verb (direction)",
+    "to (formal)": "not a verb (preposition)"
   };
   // a word's table: by its English word (en-words.js and eh-words.js keep the ids of the German and Hebrew courses)
   function byWord(words) { const out = {}; (words || []).forEach(function (w) { if (T[w.de]) out[w.id] = T[w.de]; }); return out; }
