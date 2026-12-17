@@ -7885,7 +7885,8 @@ body.phone .card.is-pier .big-go{display:none}
     const glide = glideFrom($('verbSort'), it.node);
     it.placed = true;
     it.node.classList.remove('yes');
-    o.line.appendChild(it.node);   // the words left close up behind it, gliding (a tidy row, no holes)
+    tileOut(it.node);   // its place among the words stays, empty: the words left never move under the finger
+    o.line.appendChild(it.node);
     o.placed.push(it);
     const line = o.line;
     if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }
