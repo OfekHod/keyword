@@ -575,6 +575,8 @@
   }
   ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, wakeAudio, { capture: true, passive: true }); });
   function swish() {
+    return;   // the card change makes no sound (the owner's ask); kept for a sound that may come back
+    // eslint-disable-next-line no-unreachable
     if (!data.sound || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
