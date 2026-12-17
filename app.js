@@ -158,6 +158,7 @@
       if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
       if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0 };   // how often the Swipe card and a case's cover were shown (full, then short)
       out.debug = !!saved.debug;
+      if (saved.warm && Array.isArray(saved.warm.ids)) out.warm = { ids: saved.warm.ids.filter(function (x) { return typeof x === 'string'; }).slice(0, 8), base: obj(saved.warm.base) };   // the welcome back warm-up's words
       if (saved.group && saved.group.kind === 'words' && typeof saved.group.id === 'string') out.group = { kind: 'words', id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, sing: obj(saved.group.sing) };
       if (out.group) {   // the matching in two waves: which wave, and its first words (an older save already matched: all its words are met)
         const wv = saved.group.wave;
@@ -4425,6 +4426,7 @@
   const STARTER_ALL = (window.KW_STARTER || {})[CO.id || 'de'] || [], fits = function (g) { return g.words.every(function (id) { return byId[id]; }); };
   const STARTER = STARTER_ALL.filter(fits), WARM = (STARTER_ALL.warm || []).filter(fits);   // the beginner's three steps; the A1 and A2 warm-ups
   STARTER.concat(WARM).forEach(function (g) { groupById[g.id] = g; });   // rounds of their own, never offered under a card   // the beginner's steps: rounds of their own, never offered under a card
+  warmBoard();   // the welcome back warm-up under way or done (its words kept: Practice again)
   WORDS.forEach(function (w) { if (groupOf[w.id]) w.grp = groupOf[w.id].id; });   // new words of a group come in together
   WORDS.forEach(function (w) { if (VERBS[w.id]) w.vb = true; });   // a verb with tenses: the first wave holds one
   // The forms of a verb's tenses, per course: [who is typed with it, who is shown, the tense].
@@ -4682,6 +4684,11 @@
     current = { note: o };
     flag('');
     setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'welcome' ? ' is-circle is-welcome' : o.kind === 'circle-done' ? ' is-circle-done' : ''));
+    if (o.kind === 'welcome' && o.circle && !o.circle.warm) {   // the welcome back card: its warm-up words picked now (none: it just goes on)
+      const ids = o.circle.warm = warmPick();
+      if (ids.length) o.onGo = function () { warmGo(ids); };
+      else if (o.none) { o.sub = o.none.sub; o.button = o.none.button; }
+    }
     $('label').textContent = o.label || '';
     $('prompt').textContent = o.title || '';
     setSub(o.sub || '');
@@ -4699,7 +4706,7 @@
         if (o.pics) { const pic = lazyPicFor(w.id); if (pic) { const im = el('img', 'nc-pic'); im.src = pic.src; im.alt = ''; li.appendChild(im); } }
         li.appendChild(el('b', nounCls(w), E.display(w)));
         li.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
-        li.addEventListener('click', function (e) { e.stopPropagation(); say(w); });   // a tap says the word
+        tapSay(li, w);   // a tap says the word (softly lit while it is said)
         list.appendChild(li);
       });
       box.appendChild(list);
@@ -4728,8 +4735,61 @@
       const cn = o.circle.goal;
       for (let i = 0; i < cn; i++) setTimeout(function () { if ($('card').classList.contains('is-circle')) chime(1 + i); }, 850 + i * 100);
     }
-    if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box); }   // a circle done: its friends stamped in one by one, then the fanfare
+    if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box, o); }   // a circle done: its friends stamped in one by one, then the fanfare
     else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
+    // its list of words (the warm-up's, a step's, the closest to friendship): folded in one by one, each said as it lands
+    const rows = Array.prototype.filter.call(box.querySelectorAll('.nc-list li, .cv-close .cv-row'), function (n) { return !!n.kwWord; });
+    if (rows.length && !o.folded) {
+      o.folded = true;
+      foldWords(rows, { first: o.kind === 'circle' ? 1500 : o.kind === 'welcome' ? 800 : 700, alive: function () { return mode === 'note' && !!current && current.note === o && !o.gone; } });
+    }
+  }
+  // ---- a list of words folding in, one after another, about a second apart (as the steps of the intro cards come in),
+  // each said as it lands (the game's own say(): the sound settings and KW_QUIET as everywhere) and softly lit while it is
+  // said. The next one waits for the voice to finish (never two at once). o.alive(): the card is still on (its button not
+  // pressed): once not, the rest of the sequence is dropped. o.first: ms before the first;
+  // o.each(i): called as each comes in. Reduced motion: no fold, the words are there, still said one by one.
+  const FOLD_STEP = 1000;
+  function foldWords(nodes, o) {
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
+    const timers = [];
+    let i = 0, stopped = false;
+    const later = function (f, ms) { timers.push(setTimeout(f, ms)); };
+    const stop = function () { stopped = true; timers.forEach(clearTimeout); };   // (the card is going: the words left need not come in)
+    nodes.forEach(function (n) { if (!still && !o.keep) n.classList.add('kw-fold'); });
+    const step = function () {
+      if (stopped) return;
+      if (o.alive && !o.alive()) { stop(); return; }
+      const n = nodes[i];
+      if (!n) return;
+      n.classList.add('in');
+      if (o.each) o.each(i, n);
+      i++;
+      if (n.kwWord) sayLit(n, n.kwWord);
+      if (window.KW_FOLD_LOG) window.KW_FOLD_LOG.push({ i: i - 1, id: n.kwWord ? n.kwWord.id : '', at: Date.now() });   // for tests
+      const due = Date.now() + FOLD_STEP, until = due + 3000;   // a second on, and not before this word has been said (at most 3 s more)
+      const wait = function () { if (stopped) return; if (Date.now() < due || (speaking() && Date.now() < until)) { later(wait, 60); return; } step(); };
+      later(wait, FOLD_STEP);
+    };
+    later(step, o.first || 700);
+    return stop;
+  }
+  // A word said with its row softly lit: the light stays while it is said (at least 0.8 s) and fades out (CSS .kw-lit)
+  function sayLit(node, w) {
+    say(w);
+    clearTimeout(node.kwLitT);
+    node.classList.add('kw-lit');
+    const from = Date.now();
+    const off = function () {
+      if (speaking() && Date.now() - from < 5000) { node.kwLitT = setTimeout(off, 100); return; }
+      node.classList.remove('kw-lit');
+    };
+    node.kwLitT = setTimeout(off, 800);
+  }
+  function tapSay(node, w) {   // a word or row that says its word when tapped
+    node.kwWord = w;
+    node.classList.add('kw-tap');
+    node.addEventListener('click', function (e) { e.stopPropagation(); sayLit(node, w); });
   }
   // Fireworks over the card: bursts of coloured sparks, one after another (a round of new friends)
   function fireworks() {
@@ -4763,7 +4823,7 @@
     t.appendChild(el('b', nounCls(w), E.display(w)));
     t.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
     d.appendChild(t);
-    d.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
+    tapSay(d, w);
     return d;
   }
   function closeList(close) {   // the words closest to friendship: picture, word, meaning, and their reading and writing steps
@@ -4802,19 +4862,13 @@
       for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg'));
       v.appendChild(segs);
       if (c.close && c.close.length) v.appendChild(closeList(c.close));
-    } else if (o.kind === 'welcome') {   // a new day: the circle so far, then the words closest to friendship
+    } else if (o.kind === 'welcome') {   // back after a while: days in a row (2 or more), then the few words of the warm-up
       if (c.run >= 2) v.appendChild(el('div', 'cv-run', '🔥 ' + T('{n} days in a row', { n: c.run })));
-      const box = el('div', 'cv-wb'), top = el('div', 'cv-wb-top');
-      top.appendChild(el('span', '', T('Circle {n}', { n: c.n })));
-      top.appendChild(el('b', '', T('{a} of {b} friends', { a: c.made, b: c.goal })));
-      box.appendChild(top);
-      const segs = el('div', 'cv-segs');
-      for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg' + (i < c.made ? ' on' : '')));
-      box.appendChild(segs);
-      const left = c.goal - c.made;
-      box.appendChild(el('div', 'cv-wb-left', left > 0 ? T('{n} more to close the circle', { n: left }) : T('All {n}! The circle is done.', { n: c.goal })));
-      v.appendChild(box);
-      if (c.close && c.close.length) v.appendChild(closeList(c.close));
+      if (c.warm && c.warm.length) {
+        const list = el('div', 'cv-close cv-warm');
+        c.warm.forEach(function (id) { if (byId[id]) list.appendChild(circleWord(id, 'cv-row')); });
+        v.appendChild(list);
+      }
     } else if (o.kind === 'circle-done') {
       const grid = el('div', 'cv-friends');
       c.friends.forEach(function (id) { grid.appendChild(circleWord(id, 'cv-friend')); });
@@ -4828,7 +4882,7 @@
           ch.type = 'button';
           ch.appendChild(el('b', nounCls(w), E.display(w)));
           ch.title = (w.en || []).slice(0, 2).join(', ');
-          ch.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
+          tapSay(ch, w);
           chips.appendChild(ch);
         });
         v.appendChild(chips);
@@ -4838,28 +4892,32 @@
   }
   // A circle done, slowly: the title; then its friends, one by one, stamped in like the lagoon's stickers (a pop, a shine,
   // sparkles, a "Friend" seal, a rising chime); then the fanfare and fireworks; then the words met, the numbers, the choices.
-  function circleStamps(box) {
+  function circleStamps(box, o) {
     const card = $('card'), still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
     const tiles = Array.prototype.slice.call(box.querySelectorAll('.cv-friend')), STEP = 1100, FIRST = 900;
     const ends = FIRST + tiles.length * STEP;
     const timers = [];
     const later = function (ms, f) { timers.push(setTimeout(function () { if (card.classList.contains('is-circle-done')) f(); }, ms)); };
-    if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); return; }
+    const chips = Array.prototype.slice.call(box.querySelectorAll('.cv-chip')), head = box.querySelector('.cv-met') && box.querySelector('.cv-met').previousElementSibling;
+    const alive = function () { return card.classList.contains('is-circle-done') && mode === 'note' && !!current && current.note === o && !o.gone; };
+    // a few words met (up to SAY_MET): each chip comes in about a second apart and is said as it lands (foldWords); more: the quick cascade, unsaid
+    const SAY_MET = 5, spoken = chips.length > 0 && chips.length <= SAY_MET;
+    if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); if (spoken) foldWords(chips, { first: 900, alive: alive, keep: true }); return; }
     // after the fanfare: the words met, counted up as their chips come in one by one (a light tick each), a soft chime;
     // then the numbers; then, after a breath, the choices
-    const chips = Array.prototype.slice.call(box.querySelectorAll('.cv-chip')), head = box.querySelector('.cv-met') && box.querySelector('.cv-met').previousElementSibling;
-    const metT = ends + 1000, gap = chips.length ? Math.min(120, 2000 / chips.length) : 0, chipsEnd = metT + 450 + chips.length * gap, statsT = chipsEnd + 350, endT = statsT + 800;
+    const metT = ends + 1000, gap = !chips.length ? 0 : spoken ? FOLD_STEP : Math.min(120, 2000 / chips.length), chipsEnd = metT + 450 + chips.length * gap, statsT = chipsEnd + 350, endT = statsT + 800;
     card.classList.add('cv-slow');
     card.style.setProperty('--cv-met', (metT / 1000) + 's');
     card.style.setProperty('--cv-stats', (statsT / 1000) + 's');
     card.style.setProperty('--cv-end', (endT / 1000) + 's');
     if (head && chips.length) {
-      const say = function (k) { head.textContent = T(k === 1 ? 'And you met {n} word' : 'And you met {n} words', { n: k }); };
-      say(0);
-      chips.forEach(function (ch, k) {
+      const count = function (k) { head.textContent = T(k === 1 ? 'And you met {n} word' : 'And you met {n} words', { n: k }); };
+      count(0);
+      if (spoken) foldWords(chips, { first: metT + 450, alive: alive, keep: true, each: function (k) { count(k + 1); } });   // (no tick: the word is said)
+      else chips.forEach(function (ch, k) {
         later(metT + 450 + k * gap, function () {
           ch.classList.add('in');
-          say(k + 1);
+          count(k + 1);
           if (k % (gap < 80 ? 2 : 1) === 0) tick();
         });
       });
@@ -4926,7 +4984,7 @@
     if (pic) { const im = el('img', 'fp-pic'); im.src = pic.src; im.alt = ''; card.appendChild(im); }
     card.appendChild(el('div', 'fp-word ' + nounCls(w), E.display(w)));
     card.appendChild(el('div', 'fp-en', (w.en || []).slice(0, 2).join(', ')));
-    card.addEventListener('click', function (e) { e.stopPropagation(); say(w); });
+    tapSay(card, w);
     stage.appendChild(rays);
     stage.appendChild(card);
     box.appendChild(stage);
@@ -5797,11 +5855,13 @@ body.phone .card.is-pier .big-go{display:none}
       // each card: how far it is to the group's step (ladder.js groupDone, the warm-up warmDone); asked groupLetGo times in
       // the round, or resting: let go, done for the round
       const lg = S.group && S.group.key && S.group.key.indexOf(kind + ':' + id + '|') === 0 ? S.group : null;
-      const done = WARM.indexOf(g) >= 0 ? S.p.warmDone : S.p.groupDone;
+      const wu = g.welcome && data.warm ? data.warm.base || {} : null;   // the welcome back warm-up: the meaning side only, each a step up from where it was
+      const done = WARM.indexOf(g) >= 0 || wu ? S.p.warmDone : S.p.groupDone;
       words.forEach(function (w) {
-        (byId[w].fn ? ['d2e'] : E.DIRS).forEach(function (d) {
-          const it = S.items[w + '|' + d], asks = lg && lg.asks ? lg.asks[w + '|' + d] || 0 : 0;
-          const v = !it ? 0 : it.step >= done || asks >= S.p.groupLetGo || L.parked(S, w) ? 1 : Math.min(0.95, it.step / done);
+        (byId[w].fn || wu ? ['d2e'] : E.DIRS).forEach(function (d) {
+          const it = S.items[w + '|' + d], asks = lg && lg.asks ? lg.asks[w + '|' + d] || 0 : 0, top = wu ? Math.max(done, (wu[w] || 0) + 1) : done;
+          const b = wu ? Math.min(wu[w] || 0, top - 1) : 0;   // (the warm-up's bar starts empty)
+          const v = !it ? 0 : it.step >= top || asks >= S.p.groupLetGo || L.parked(S, w) ? 1 : Math.max(0, Math.min(0.95, (it.step - b) / (top - b)));
           cards.push({ id: w, dir: d, v: v });
         });
       });
@@ -5817,6 +5877,38 @@ body.phone .card.is-pier .big-go{display:none}
     const progress = cards.length ? cards.reduce(function (a, c) { return a + Math.min(1, c.v); }, 0) / cards.length : 0;
     return { kind: kind, id: id, key: kind + ':' + id, title: title, size: size, cards: cards, progress: progress, words: words };
   }
+  // ---- the welcome back warm-up (rounds.js welcomeBack): a short group round ('welcome', the light warmDone level) of a few
+  // words in play that need it most: due first, then the weakest meaning step, then the most missed. Not brand-new words
+  // (only met, never asked), not little function words, not words put aside or resting. Fewer than 3: no warm-up.
+  const WARM_N = 5;
+  function warmPick() {
+    const S = data.lad;
+    if (data.group || S.group || !S.words) return [];
+    const it = function (id) { return S.items[id + '|d2e']; }, due = function (x) { return x.due <= S.n ? 0 : 1; };
+    const ids = Object.keys(S.words).filter(function (id) {
+      const w = byId[id], x = it(id);
+      return w && !w.fn && !data.ignored[id] && x && (x.step >= 2 || (x.asks || 0) > 0) && !L.parked(S, id) && (x.step < 5 || x.due <= S.n);   // (brand-new: only met, at step 1, never asked)
+    }).sort(function (a, b) {
+      const x = it(a), y = it(b);
+      return (due(x) - due(y)) || (x.step - y.step) || ((y.wrong || 0) - (x.wrong || 0)) || (S.words[a].at - S.words[b].at);
+    }).slice(0, WARM_N);
+    return ids.length >= 3 ? ids : [];
+  }
+  function warmBoard() { if (data.warm && data.warm.ids) groupById.welcome = { id: 'welcome', name: 'Warm-up', welcome: true, words: data.warm.ids.slice() }; }
+  function warmGo(ids) {   // "Warm up" on the welcome back card: the round starts with the next card (false: none, the game goes on)
+    const S = data.lad;
+    ids = (ids || []).filter(function (id) { return byId[id] && S.words[id] && !data.ignored[id]; });
+    if (ids.length < 2 || data.group) return false;
+    const base = {};
+    ids.forEach(function (id) { const x = S.items[id + '|d2e']; base[id] = x ? x.step : 0; });
+    data.warm = { ids: ids, base: base };
+    warmBoard();
+    data.group = { kind: 'words', id: 'welcome', last: null, at: Date.now(), seen: {} };
+    S.group = null;
+    save();
+    return true;
+  }
+  window.kwWarmPick = warmPick;   // for tests
   function groupOpenCards(info) {
     const fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < 1; }) : [];
@@ -8564,7 +8656,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!info) return false;
     if (info.kind === 'verb') { data.group = null; save(); return tenseWarm(info.id); }   // a tense part: its warm-ups, then its forms on the ladder
     if (data.group.again && againStep(info)) return true;   // a finished group practised again: its own simple run (its end: below)
-    const g = data.group, S = data.lad, warm = WARM.some(function (x) { return x.id === info.id; });
+    const g = data.group, S = data.lad, warm = WARM.some(function (x) { return x.id === info.id; }), wu = info.id === 'welcome' && !!data.warm;   // wu: the welcome back warm-up
     let open = g.again ? [] : info.cards.filter(function (c) { return c.v < 1; });
     if (!open.length) {
       data.groupDone[info.key] = true;
@@ -8583,7 +8675,7 @@ body.phone .card.is-pier .big-go{display:none}
       }
       if (window.KW_NOTE) {   // the end card of the rounds: the group's words with their meanings (the next card comes after it)
         notice = '';
-        const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + T(' · they stay in your game');
+        const sub = T('{n} words', { n: ids.length }) + (at && Date.now() - at < 3600000 && window.KW_ROUND_MINUTES ? T(' · done in {t}', { t: window.KW_ROUND_MINUTES(Date.now() - at) }) : '') + (wu ? '' : T(' · they stay in your game'));   // (the warm-up's words were in the game already)
         // the last beginner step and the warm-ups: the map is offered too (the rest of the world to explore)
         const end = (STARTER.length && info.id === STARTER[STARTER.length - 1].id) || /^starterA[12]$/.test(info.id);
         window.KW_NOTE({ kind: 'group', label: T('Well done'), title: T('{t} done!', { t: T(info.title) }), sub: sub, ids: ids, chime: true,
@@ -8606,7 +8698,10 @@ body.phone .card.is-pier .big-go{display:none}
     const ids = g.wave === 1 ? waveWords(info) : info.words;
     L.meet(S, ids.map(function (id) { return byId[id]; }).filter(Boolean), 'group');   // the board brought them in
     const gkey = info.key + '|' + (g.wave || 0);
-    if (!S.group || S.group.key !== gkey) { L.startGroup(S, ids, warm ? S.p.warmDone : S.p.groupDone, warm); S.group.key = gkey; }
+    if (!S.group || S.group.key !== gkey) {
+      L.startGroup(S, ids, warm || wu ? S.p.warmDone : S.p.groupDone, warm || wu, wu ? { base: data.warm.base, dirs: ['d2e'], calm: true } : null);   // the welcome warm-up: its meaning side a step up each, no swipe card after it
+      S.group.key = gkey;
+    }
     if (g.wave === 1) {   // the first board: only its words, no sentence yet (they use the others)
       const o1 = open.filter(function (c) { return c.ss === undefined && ids.indexOf(c.id) >= 0; });
       if (o1.length) open = o1; else { g.wave = 2; g.matched = false; save(); return groupStep(); }
@@ -8629,7 +8724,7 @@ body.phone .card.is-pier .big-go{display:none}
     save();
     // a word's first card in the round, when it has a picture of its own: that picture, with four words to choose from
     const sg = g.sing || (g.sing = {});
-    if (c.type === 'word' && byId[c.id] && !sg[c.id] && !voiceOn()) {
+    if (c.type === 'word' && byId[c.id] && !sg[c.id] && !voiceOn() && !wu) {   // (the warm-up: short, its words' own cards only)
       sg[c.id] = 1;
       const one = singleFor(c.id, ids);
       if (one) { ladCard = { type: 'picture', id: c.id, ids: [c.id], f: one.f }; one.ladWord = false; showPic(one); return true; }

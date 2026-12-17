@@ -110,7 +110,7 @@
     notes.push(startNote());   // its card: the goal, and the words closest to friendship
   }
   // Back after a while (over an hour since the last answer, or a new day), a circle going: the welcome back card first
-  // (a greeting by the hour, the player's name, days in a row, the circle so far, the words closest to friendship).
+  // (a greeting by the hour, the player's name, days in a row, a short warm-up of a few words).
   // Not on the very first visit, not when a circle has just begun. Days in a row count by the date.
   const DAYS = 'keyword.days.' + CO.id, ACTIVE = 'keyword.active.' + CO.id, AWAY = 3600000;
   let seenRaw = null;
@@ -128,11 +128,14 @@
     }
     if (!back) return;   // (checked every tick, so it also works when the app was left open and is opened again)
     if (!round || !round.circle || notes.some(function (o) { return o.kind === 'circle' || o.kind === 'welcome'; })) return;
-    const h = now.getHours(), name = saved && saved.me && saved.me.name, made = Math.min(round.goal, gained().length);
+    // Short and light: a greeting, days in a row (2 or more), one line, a few words to warm up with (app.js picks them as the
+    // card comes, KW_WARM_PICK) and one button that starts that warm-up (KW_WARM_GO); no words to warm up: it just goes on.
+    const h = now.getHours(), name = saved && saved.me && saved.me.name;
     notes.push({ kind: 'welcome', label: T(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'),
       title: name ? T('Welcome back, {name}!', { name: name }) : T('Welcome back!'),
-      sub: T("Your friends missed you. Let's carry on with Circle {n}.", { n: round.n }),
-      circle: { n: round.n, goal: round.goal, made: made, close: closest(3), run: next.run }, button: T("Let's go") });
+      sub: T("Let's warm up with a few of your words."), button: T('Warm up'),
+      none: { sub: T('Good to see you again.'), button: T("Let's go") },
+      circle: { n: round.n, run: next.run } });
   }
   function startNote() {
     const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5; }).length : 0;   // (the words a level knows already: not counted)
@@ -184,7 +187,6 @@
     '.nc-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--line, #e5e5e5); font-size: 17px; cursor: pointer; }' +
     '.nc-list li b { flex: 0 0 auto; max-width: 62%; font-weight: 650; unicode-bidi: isolate; }' +
     '.nc-list li span { color: var(--muted, #777); text-align: end; unicode-bidi: isolate; }' +
-    '.nc-list li:active b { color: var(--good, #2f9e44); }' +
     '.nc-row { display: flex; gap: 10px; flex-wrap: wrap; flex: none; }' +
     '.nc-row .gc-go { flex: 1 1 150px; margin: 0; }' +
     '.nc-row .nc-quiet { flex: 1 1 150px; font: inherit; font-size: 17px; font-weight: 650; padding: 12px 10px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--accent, #3b5bdb) 35%, var(--line, #ddd)); background: none; color: var(--accent, #3b5bdb); cursor: pointer; }' +

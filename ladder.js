@@ -596,7 +596,9 @@
     g.ids.forEach(function (id) { mine[id] = true; });
     g.asks = g.asks || {};
     // a card is let go for the round once it reached `done`, was asked groupLetGo times, or its word is resting
-    const open = function (it) { return mine[it.id] && it.step < g.done && (g.asks[key(it.id, it.dir)] || 0) < S.p.groupLetGo && !parked(S, it.id); };
+    // (o.base, startGroup: each card a step up from where it was, at least `done`; o.dirs: only these sides)
+    const top = function (it) { return g.base ? Math.max(g.done, (g.base[it.id] || 0) + 1) : g.done; };
+    const open = function (it) { return mine[it.id] && (!g.dirs || g.dirs.indexOf(it.dir) >= 0) && it.step < top(it) && (g.asks[key(it.id, it.dir)] || 0) < S.p.groupLetGo && !parked(S, it.id); };
     const byId = {};
     (course.words || []).forEach(function (w) { byId[w.id] = w; });
     const fresh = g.ids.filter(function (id) { return !inPlay(S, id) && byId[id]; });
@@ -604,7 +606,7 @@
     const done = g.ids.every(function (id) { return DIRS.every(function (d) { const it = S.items[key(id, d)]; return !it || !open(it); }); });
     if (done) {
       S.group = null;
-      if (g.warm && S.p.lagoonAfterWarm) return { type: 'lagoon', why: 'warm-up' };
+      if (g.warm && !g.calm && S.p.lagoonAfterWarm) return { type: 'lagoon', why: 'warm-up' };
       return null;
     }
     const card = anyWordCard(S, course, rng, false, open);
@@ -795,7 +797,14 @@
 
   // ---------------------------------------------------------------- groups
   // A group round (or the warm-up: done = warmDone): the next cards come from its words only, until each is at `done`.
-  function startGroup(S, ids, done, warm) { S.group = { ids: ids.slice(), done: typeof done === 'number' ? done : S.p.groupDone, warm: !!warm, asks: {} }; }
+  // o (optional, the welcome back warm-up): base { id: its meaning step at the start }: each card a step up from there;
+  // dirs: only these sides; calm: no swipe card after it (a warm-up of words already in play, then the game goes on).
+  function startGroup(S, ids, done, warm, o) {
+    S.group = { ids: ids.slice(), done: typeof done === 'number' ? done : S.p.groupDone, warm: !!warm, asks: {} };
+    if (o && o.base) S.group.base = Object.assign({}, o.base);
+    if (o && o.dirs) S.group.dirs = o.dirs.slice();
+    if (o && o.calm) S.group.calm = true;
+  }
   function groupProgress(S, ids, done) {
     let n = 0, t = 0;
     done = typeof done === 'number' ? done : S.p.groupDone;
