@@ -1091,92 +1091,232 @@
   // English (the en and eh courses): one text, its meaning in German (en) and in Hebrew (eh); {cur} is the course's money
   // (euros, shekels), m the forms each course names itself
   const ENG = [
-    { id: 'b1', lvl: 0, step: 1, t: ['Big and small', 'Groß und klein', 'גדול וקטן'], s: [
-      ['A man and a woman.', 'Ein Mann und eine Frau.', 'גבר ואישה.'],
-      ['The man is big.', 'Der Mann ist groß.', 'הגבר גדול.'],
-      ['The woman is small.', 'Die Frau ist klein.', 'האישה קטנה.'],
-      ['I am small. You are big!', 'Ich bin klein. Du bist groß!', 'אני קטן. אתה גדול!']],
-      q: ['Who is small?', 'Wer ist klein?', 'מי קטנה?'], a: ['The woman.', 'The man.', 'You.'], k: 'woman' },
-    { id: 'b2', lvl: 0, step: 2, t: ['The station', 'Der Bahnhof', 'התחנה'], s: [
-      ['The station is big.', 'Der Bahnhof ist groß.', 'התחנה גדולה.'],
-      ['The street is big.', 'Die Straße ist groß.', 'הרחוב גדול.'],
-      ['The hotel is small.', 'Das Hotel ist klein.', 'המלון קטן.'],
-      ['The toilet is small.', 'Die Toilette ist klein.', 'השירותים קטנים.'],
-      ['The coffee is small, and the bread is big.', 'Der Kaffee ist klein, und das Brot ist groß.', 'הקפה קטן, והלחם גדול.']],
-      q: ['What is small?', 'Was ist klein?', 'מה קטן?'], a: ['The hotel.', 'The station.', 'The bread.'], k: 'hotel' },
-    { id: 'b3', lvl: 0, step: 3, t: ['Coffee and a ticket', 'Kaffee und eine Fahrkarte', 'קפה וכרטיס'],
+    // ---- beginner: one story per step, one series: Jack, Emma and their little dog, who tells it (an American trip,
+    // Boston to Philadelphia). Each step's words carry the story; other words come where a natural sentence needs them.
+    { id: 'b1', lvl: 0, step: 1, t: ['Who am I?', 'Wer bin ich?', 'מי אני?'],
+      m: { en: { right: 'richtig', live: 'wohnen' }, eh: { right: 'נכון' } }, s: [
+      ['This is Jack, and this is Emma.', 'Das ist Jack, und das ist Emma.', 'זה ג\'ק, וזאת אמה.'],
+      ['Jack is tall, and Emma is tall too.', 'Jack ist groß, und Emma ist auch groß.', 'ג\'ק גבוה, וגם אמה גבוהה.'],
+      ['They live together in Boston.', 'Sie wohnen zusammen in Boston.', 'הם גרים ביחד בבוסטון.'],
+      ['And who am I? I am small. Very small.', 'Und wer bin ich? Ich bin klein. Sehr klein.', 'ומי אני? אני קטן. ממש קטן.'],
+      ['I have four legs and a black nose.', 'Ich habe vier Beine und eine schwarze Nase.', 'יש לי ארבע רגליים ואף שחור.'],
+      ['Yes, you are right: I am the dog!', 'Ja, richtig: Ich bin der Hund!', 'כן, צדקתם: אני הכלב!']],
+      q: ['Who is telling the story?', 'Wer erzählt die Geschichte?', 'מי מספר את הסיפור?'], a: ['The dog.', 'Jack.', 'Emma.'], k: 'dog' },
+    { id: 'b2', lvl: 0, step: 2, t: ['The ticket', 'Die Fahrkarte', 'הכרטיס'],
+      m: { en: { take: 'nehmen', looks: 'suchen', gets: 'holen', little: 'klein' }, eh: { looks: 'לחפש' } }, s: [
+      ['Today we take the train to Philadelphia.', 'Heute fahren wir mit dem Zug nach Philadelphia.', 'היום אנחנו נוסעים ברכבת לפילדלפיה.'],
+      ['At the station Jack buys coffee and bread, and Emma gets water.', 'Am Bahnhof kauft Jack Kaffee und Brot, und Emma holt Wasser.', 'בתחנה ג\'ק קונה קפה ולחם, ואמה לוקחת מים.'],
+      ['Then Jack looks for the ticket. It is not in his bag!', 'Dann sucht Jack die Fahrkarte. Sie ist nicht in seiner Tasche!', 'ואז ג\'ק מחפש את הכרטיס. הוא לא בתיק שלו!'],
+      ['Is it at the hotel? In the street? In the toilet? No.', 'Ist sie im Hotel? Auf der Straße? In der Toilette? Nein.', 'אולי במלון? ברחוב? בשירותים? לא.'],
+      ['I say nothing. I am only a little dog.', 'Ich sage nichts. Ich bin nur ein kleiner Hund.', 'אני לא אומר כלום. אני רק כלב קטן.'],
+      ['But I know one thing: tickets taste very good.', 'Aber eins weiß ich: Fahrkarten schmecken sehr gut.', 'אבל דבר אחד אני יודע: כרטיסים טעימים מאוד.']],
+      q: ['Where is the ticket?', 'Wo ist die Fahrkarte?', 'איפה הכרטיס?'], a: ['The dog ate it.', 'At the hotel.', 'In the street.'], k: 'dog' },
+    { id: 'b3', lvl: 0, step: 3, t: ['In the bag', 'In der Tasche', 'בתוך התיק'],
       m: { en: { would: 'möchten', like: 'möchten' }, eh: { would: 'לרצות', like: 'לרצות' } }, s: [
-      ['We are at the station.', 'Wir sind am Bahnhof.', 'אנחנו בתחנה.'],
-      ['I have a ticket.', 'Ich habe eine Fahrkarte.', 'יש לי כרטיס.'],
-      ['You have water and bread.', 'Du hast Wasser und Brot.', 'יש לך מים ולחם.'],
-      ['I would like a coffee.', 'Ich möchte einen Kaffee.', 'אני רוצה קפה.'],
-      ['We go. The station is big.', 'Wir gehen. Der Bahnhof ist groß.', 'אנחנו הולכים. התחנה גדולה.']],
-      q: ['What would I like?', 'Was möchte ich?', 'מה אני רוצה?'], a: ['A coffee.', 'Water.', 'Bread.'], k: 'coffee' },
-    { id: 'b4', lvl: 0, step: 4, t: ['Twenty {cur}', 'Zwanzig {cur}', 'עשרים {cur}'],
-      m: { en: { would: 'möchten', like: 'möchten' }, eh: { would: 'לרצות', like: 'לרצות' } }, s: [
-      ['I have twenty {cur}.', 'Ich habe zwanzig {cur}.', 'יש לי עשרים {cur}.'],
-      ['A coffee is ten {cur}.', 'Ein Kaffee kostet zehn {cur}.', 'קפה עולה עשר {cur}.'],
-      ['A bread is five {cur}.', 'Ein Brot kostet fünf {cur}.', 'לחם עולה חמש {cur}.'],
-      ['I would like a coffee and a bread.', 'Ich möchte einen Kaffee und ein Brot.', 'אני רוצה קפה ולחם.'],
-      ['I have money!', 'Ich habe Geld!', 'יש לי כסף!']],
-      q: ['What is a coffee?', 'Was kostet ein Kaffee?', 'כמה עולה קפה?'], a: ['Ten {cur}.', 'Five {cur}.', 'Twenty {cur}.'], k: 'Ten' },
-    { id: 'b5', lvl: 0, step: 5, t: ['Cake, please!', 'Kuchen, bitte!', 'עוגה, בבקשה!'],
-      m: { en: { would: 'möchten', like: 'möchten', cakes: 'Kuchen' }, eh: { would: 'לרצות', like: 'לרצות' } }, s: [
-      ['A woman and a man would like cake.', 'Eine Frau und ein Mann möchten Kuchen.', 'אישה וגבר רוצים עוגה.'],
-      ['She would like tea. He would like milk.', 'Sie möchte Tee. Er möchte Milch.', 'היא רוצה תה. הוא רוצה חלב.'],
-      ['Two cakes, please! Thank you!', 'Zwei Kuchen, bitte! Danke!', 'שתי עוגות, בבקשה! תודה!'],
-      ['The bill, please.', 'Die Rechnung, bitte.', 'חשבון, בבקשה.'],
-      ['The bill is twenty {cur}. He has money.', 'Die Rechnung ist zwanzig {cur}. Er hat Geld.', 'החשבון עשרים {cur}. יש לו כסף.']],
-      q: ['What would the woman like?', 'Was möchte die Frau?', 'מה האישה רוצה?'], a: ['Tea.', 'Milk.', 'Water.'], k: 'Tea' },
-    { id: 'b6', lvl: 0, step: 6, t: ['Where is the hotel?', 'Wo ist das Hotel?', 'איפה המלון?'], s: [
-      ['I am at the station.', 'Ich bin am Bahnhof.', 'אני בתחנה.'],
-      ['Where is the hotel?', 'Wo ist das Hotel?', 'איפה המלון?'],
-      ['A man: Here left, and there right.', 'Ein Mann: Hier links, und dort rechts.', 'גבר: פה שמאלה, ושם ימינה.'],
-      ['And the toilet? There, left.', 'Und die Toilette? Dort, links.', 'והשירותים? שם, שמאלה.'],
-      ['The hotel is near. Thank you!', 'Das Hotel ist nah. Danke!', 'המלון קרוב. תודה!']],
-      q: ['Is the hotel far?', 'Ist das Hotel weit?', 'המלון רחוק?'], a: ['No, it is near.', 'Yes, it is far.', 'It is at the station.'], k: 'near' },
-    { id: 'b7', lvl: 0, step: 7, t: ['My name is Lena', 'Ich heiße Lena', 'קוראים לי לנה'], m: { en: { lena: '', vienna: '', berlin: '', live: 'wohnen', speak: 'sprechen', come: 'kommen' }, eh: { lena: '', vienna: '', berlin: '' } }, s: [
-      ['My name is Lena.', 'Mein Name ist Lena.', 'השם שלי לנה.'],
-      ['I come from Vienna.', 'Ich komme aus Wien.', 'אני באה מווינה.'],
-      ['I live in Berlin. Berlin is a city.', 'Ich wohne in Berlin. Berlin ist eine Stadt.', 'אני גרה בברלין. ברלין היא עיר.'],
-      ['I speak two languages.', 'Ich spreche zwei Sprachen.', 'אני מדברת שתי שפות.'],
-      ['And you? Where do you live?', 'Und du? Wo wohnst du?', 'ואתה? איפה אתה גר?']],
-      q: ['Where does Lena live?', 'Wo wohnt Lena?', 'איפה לנה גרה?'], a: ['In Berlin.', 'In Vienna.', 'In the hotel.'], k: 'Berlin' },
-    { id: 'b8', lvl: 0, step: 8, t: ['Tea now, coffee later', 'Tee jetzt, Kaffee später', 'תה עכשיו, קפה אחר כך'],
-      m: { en: { would: 'möchten', like: 'möchten' }, eh: { would: 'לרצות', like: 'לרצות' } }, s: [
-      ['It is evening.', 'Es ist Abend.', 'עכשיו ערב.'],
-      ['We are at the hotel.', 'Wir sind im Hotel.', 'אנחנו במלון.'],
-      ['Tomorrow at ten we go.', 'Morgen um zehn gehen wir.', 'מחר בעשר אנחנו הולכים.'],
-      ['We have two tickets.', 'Wir haben zwei Fahrkarten.', 'יש לנו שני כרטיסים.'],
-      ['Now I would like tea. Coffee later!', 'Jetzt möchte ich Tee. Kaffee später!', 'עכשיו אני רוצה תה. קפה אחר כך!']],
-      q: ['When do we go?', 'Wann gehen wir?', 'מתי אנחנו הולכים?'], a: ['Tomorrow at ten.', 'Now.', 'Yesterday.'], k: 'Tomorrow' },
-    { id: 'b9', lvl: 0, step: 9, t: ['The shop', 'Das Geschäft', 'החנות'], s: [
-      ['The shop is open.', 'Das Geschäft ist offen.', 'החנות פתוחה.'],
-      ['This cake is big. It is expensive.', 'Dieser Kuchen ist groß. Er ist teuer.', 'העוגה הזאת גדולה. היא יקרה.'],
-      ['This cake is small. It is not expensive.', 'Dieser Kuchen ist klein. Er ist nicht teuer.', 'העוגה הזאת קטנה. היא לא יקרה.'],
-      ['I buy the small cake.', 'Ich kaufe den kleinen Kuchen.', 'אני קונה את העוגה הקטנה.'],
-      ['Now the shop is closed.', 'Jetzt ist das Geschäft geschlossen.', 'עכשיו החנות סגורה.']],
-      q: ['Which cake do I buy?', 'Welchen Kuchen kaufe ich?', 'איזו עוגה אני קונה?'], a: ['The small cake.', 'The big cake.', 'Two cakes.'], k: 'small' },
-    { id: 'b10', lvl: 0, step: 10, t: ['Sorry!', 'Entschuldigung!', 'סליחה!'], s: [
-      ['Hello! Sorry, where is the station?', 'Hallo! Entschuldigung, wo ist der Bahnhof?', 'שלום! סליחה, איפה התחנה?'],
-      ['There, and then left.', 'Dort, und dann links.', 'שם, ואז שמאלה.'],
-      ['Is it far? No, it is near.', 'Ist es weit? Nein, es ist nah.', 'זה רחוק? לא, זה קרוב.'],
-      ['Thank you! And where do I buy a ticket?', 'Danke! Und wo kaufe ich eine Fahrkarte?', 'תודה! ואיפה קונים כרטיס?'],
-      ['Here, at the station. Goodbye!', 'Hier, am Bahnhof. Auf Wiedersehen!', 'פה, בתחנה. להתראות!']],
-      q: ['Where do I buy a ticket?', 'Wo kaufe ich eine Fahrkarte?', 'איפה קונים כרטיס?'], a: ['At the station.', 'At the hotel.', 'At the shop.'], k: 'station' }
+      ['Jack buys a new ticket. He is not happy.', 'Jack kauft eine neue Fahrkarte. Er ist nicht glücklich.', 'ג\'ק קונה כרטיס חדש. הוא לא מרוצה.'],
+      ['Emma has an idea: "The dog is small. He can go in my bag!"', 'Emma hat eine Idee: „Der Hund ist klein. Er kann in meine Tasche!“', 'לאמה יש רעיון: "הכלב קטן. הוא יכול להיכנס לתיק שלי!"'],
+      ['So we go on the train, and I am in a bag. It is dark and warm.', 'Also steigen wir in den Zug, und ich sitze in einer Tasche. Es ist dunkel und warm.', 'אז אנחנו עולים לרכבת, ואני בתוך תיק. חושך וחם.'],
+      ['Nobody can see me. Great!', 'Niemand sieht mich. Super!', 'אף אחד לא רואה אותי. מעולה!'],
+      ['But after an hour I would like only one thing: a toilet.', 'Aber nach einer Stunde möchte ich nur noch eins: eine Toilette.', 'אבל אחרי שעה אני רוצה רק דבר אחד: שירותים.'],
+      ['Right now!', 'Sofort!', 'עכשיו!']],
+      q: ['What does the dog want after an hour?', 'Was möchte der Hund nach einer Stunde?', 'מה הכלב רוצה אחרי שעה?'], a: ['A toilet.', 'Bread.', 'A ticket.'], k: 'toilet' },
+    { id: 'b4', lvl: 0, step: 4, t: ['An expensive dog', 'Ein teurer Hund', 'כלב יקר'],
+      m: { en: { stops: 'halten' }, eh: { stops: 'לעצור' } }, s: [
+      ['In Philadelphia Jack has only twenty dollars.', 'In Philadelphia hat Jack nur noch zwanzig Dollar.', 'בפילדלפיה נשארו לג\'ק רק עשרים דולר.'],
+      ['Two coffees cost five dollars, and the bread costs three dollars.', 'Zwei Kaffee kosten fünf Dollar, und das Brot kostet drei Dollar.', 'שני קפה עולים חמישה דולר, והלחם עולה שלושה דולר.'],
+      ['Then a man stops us: "The dog needs a ticket too. Ten dollars, please."', 'Dann hält uns ein Mann an: „Der Hund braucht auch eine Fahrkarte. Zehn Dollar, bitte.“', 'ואז איש עוצר אותנו: "גם הכלב צריך כרטיס. עשרה דולר, בבקשה."'],
+      ['"Ten dollars? For this small dog?" Jack asks.', '„Zehn Dollar? Für so einen kleinen Hund?“, fragt Jack.', '"עשרה דולר? בשביל כלב כזה קטן?" שואל ג\'ק.'],
+      ['Now Jack has only two dollars.', 'Jetzt hat Jack nur noch zwei Dollar.', 'עכשיו נשארו לג\'ק רק שני דולר.'],
+      ['And now I have a ticket too. I am an expensive dog!', 'Und jetzt habe ich auch eine Fahrkarte. Ich bin ein teurer Hund!', 'ועכשיו גם לי יש כרטיס. אני כלב יקר!']],
+      q: ['How much money does Jack have at the end?', 'Wie viel Geld hat Jack am Ende?', 'כמה כסף יש לג\'ק בסוף?'], a: ['Two dollars.', 'Ten dollars.', 'Twenty dollars.'], k: 'Two' },
+    { id: 'b5', lvl: 0, step: 5, t: ['Who ate the cake?', 'Wer hat den Kuchen gegessen?', 'מי אכל את העוגה?'],
+      m: { en: {}, eh: { like: 'לאהוב' } }, s: [
+      ['At a cafe Emma orders tea with milk and chocolate cake.', 'Im Café bestellt Emma einen Tee mit Milch und Schokoladenkuchen.', 'בבית קפה אמה מזמינה תה עם חלב ועוגת שוקולד.'],
+      ['Jack has a glass of beer. "No cake for me, thank you."', 'Jack nimmt ein Glas Bier. „Für mich keinen Kuchen, danke.“', 'ג\'ק לוקח כוס בירה. "בשבילי בלי עוגה, תודה."'],
+      ['Then Emma goes to the toilet for a minute.', 'Dann geht Emma kurz zur Toilette.', 'ואז אמה הולכת לשירותים לרגע.'],
+      ['When she comes back, the plate is empty.', 'Als sie zurückkommt, ist der Teller leer.', 'כשהיא חוזרת, הצלחת ריקה.'],
+      ['Jack looks at me: "It was the dog!"', 'Jack sieht mich an: „Das war der Hund!“', 'ג\'ק מסתכל עליי: "זה היה הכלב!"'],
+      ['But I do not like cake. And Jack has cake in his beard.', 'Aber ich mag keinen Kuchen. Und Jack hat Kuchen im Bart.', 'אבל אני לא אוהב עוגה. ולג\'ק יש עוגה בזקן.']],
+      q: ['Who ate the cake?', 'Wer hat den Kuchen gegessen?', 'מי אכל את העוגה?'], a: ['Jack.', 'The dog.', 'Emma.'], k: 'Jack' },
+    { id: 'b6', lvl: 0, step: 6, t: ['Left, right, left', 'Links, rechts, links', 'שמאלה, ימינה, שמאלה'],
+      m: { en: { straight: 'geradeaus', ahead: 'geradeaus', next: 'neben' }, eh: { ahead: 'ישר', next: 'ליד' } }, s: [
+      ['Where is our hotel? Jack looks at his phone.', 'Wo ist unser Hotel? Jack sieht auf sein Handy.', 'איפה המלון שלנו? ג\'ק מסתכל בטלפון.'],
+      ['"Left, then right, then straight ahead. It is very near!"', '„Links, dann rechts, dann geradeaus. Es ist ganz nah!“', '"שמאלה, אחר כך ימינה, ואז ישר. זה ממש קרוב!"'],
+      ['We go left, right, left, right... for a whole hour.', 'Wir gehen links, rechts, links, rechts … eine ganze Stunde.', 'אנחנו הולכים שמאלה, ימינה, שמאלה, ימינה... שעה שלמה.'],
+      ['Emma is tired, and I am tired too. My legs are short!', 'Emma ist müde, und ich bin auch müde. Meine Beine sind kurz!', 'אמה עייפה, וגם אני עייף. יש לי רגליים קצרות!'],
+      ['At last we see the hotel. It is next to the station.', 'Endlich sehen wir das Hotel. Es ist direkt neben dem Bahnhof.', 'סוף סוף אנחנו רואים את המלון. הוא ליד התחנה.'],
+      ['At the start we were only two minutes from here.', 'Am Anfang waren wir nur zwei Minuten von hier.', 'בהתחלה היינו רק שתי דקות מפה.']],
+      q: ['Where is the hotel?', 'Wo ist das Hotel?', 'איפה המלון?'], a: ['Next to the station.', 'Very far.', 'Straight ahead.'], k: 'station' },
+    { id: 'b7', lvl: 0, step: 7, t: ['Do you speak dog?', 'Sprechen Sie Hund?', 'אתה מדבר כלבית?'],
+      m: { en: { another: 'andere', english: '', quietly: 'leise', little: 'ein bisschen' }, eh: { little: 'קצת' } }, s: [
+      ['At the hotel a woman asks for our names.', 'Im Hotel fragt eine Frau nach unseren Namen.', 'במלון אישה שואלת איך קוראים לנו.'],
+      ['Jack says: "I am Jack, and this is Emma. We come from Boston."', 'Jack sagt: „Ich bin Jack, und das ist Emma. Wir kommen aus Boston.“', 'ג\'ק אומר: "אני ג\'ק, וזאת אמה. אנחנו מבוסטון."'],
+      ['The woman is new in the city. She comes from another country and speaks only a little English.', 'Die Frau ist neu in der Stadt. Sie kommt aus einem anderen Land und spricht nur ein bisschen Englisch.', 'האישה חדשה בעיר. היא באה ממדינה אחרת ומדברת רק קצת אנגלית.'],
+      ['It is difficult. Then the woman sees me.', 'Es ist schwierig. Dann sieht die Frau mich.', 'זה קשה. ואז האישה רואה אותי.'],
+      ['She says quietly: "Woof?" And I answer: "Woof!"', 'Sie sagt leise: „Wuff?“ Und ich antworte: „Wuff!“', 'היא אומרת בשקט: "הב?" ואני עונה: "הב!"'],
+      ['At last someone here speaks my language!', 'Endlich spricht hier jemand meine Sprache!', 'סוף סוף מישהו פה מדבר את השפה שלי!']],
+      q: ['What language do the woman and the dog speak?', 'Welche Sprache sprechen die Frau und der Hund?', 'באיזו שפה האישה והכלב מדברים?'], a: ['Dog.', 'English.', 'A little English.'], k: 'Dog' },
+    { id: 'b8', lvl: 0, step: 8, t: ['Always two o\'clock', 'Immer zwei Uhr', 'תמיד שתיים'],
+      m: { en: { asleep: 'schlafen', opens: 'öffnen', light: 'hell' }, eh: { asleep: 'לישון', opens: 'לפתוח' } }, s: [
+      ['In the evening Jack says: "Our train leaves tomorrow at ten. We must not be late!"', 'Am Abend sagt Jack: „Unser Zug fährt morgen um zehn. Wir dürfen nicht zu spät kommen!“', 'בערב ג\'ק אומר: "הרכבת שלנו יוצאת מחר בעשר. אסור לנו לאחר!"'],
+      ['At night everyone is asleep. Only I am not.', 'In der Nacht schlafen alle. Nur ich nicht.', 'בלילה כולם ישנים. רק אני לא.'],
+      ['I look at the clock: it is two o\'clock. Later I look again: still two o\'clock.', 'Ich sehe auf die Uhr: Es ist zwei Uhr. Später sehe ich wieder hin: immer noch zwei Uhr.', 'אני מסתכל על השעון: השעה שתיים. אחר כך אני מסתכל שוב: עדיין שתיים.'],
+      ['Strange... So I go: "Woof! Woof!"', 'Komisch … Also mache ich: „Wuff! Wuff!“', 'מוזר... אז אני עושה: "הב! הב!"'],
+      ['Jack opens one eye: "Why now? It is only two o\'clock!"', 'Jack macht ein Auge auf: „Warum jetzt? Es ist erst zwei Uhr!“', 'ג\'ק פותח עין אחת: "למה עכשיו? השעה רק שתיים!"'],
+      ['But outside it is light. The clock is broken, and it is already half past nine!', 'Aber draußen ist es hell. Die Uhr ist kaputt, und es ist schon halb zehn!', 'אבל בחוץ כבר אור. השעון מקולקל, והשעה כבר תשע וחצי!']],
+      q: ['Why does the dog go "Woof"?', 'Warum macht der Hund „Wuff“?', 'למה הכלב עושה "הב"?'], a: ['The clock is broken.', 'He is hungry.', 'It is night.'], k: 'broken' },
+    { id: 'b9', lvl: 0, step: 9, t: ['Cheap!', 'Billig!', 'בזול!'],
+      m: { en: { next: 'neben', that: 'dieser' }, eh: { next: 'ליד', much: 'כמה' } }, s: [
+      ['Jack needs a new clock. The shop next to the hotel is open.', 'Jack braucht eine neue Uhr. Das Geschäft neben dem Hotel ist offen.', 'ג\'ק צריך שעון חדש. החנות ליד המלון פתוחה.'],
+      ['"How much does this clock cost?" "Twenty dollars." "That is expensive!"', '„Was kostet diese Uhr?“ – „Zwanzig Dollar.“ – „Das ist teuer!“', '"כמה עולה השעון הזה?" "עשרים דולר." "זה יקר!"'],
+      ['"And this one?" "Only two dollars." "Great! Here are my last two dollars."', '„Und die hier?“ – „Nur zwei Dollar.“ – „Super! Hier sind meine letzten zwei Dollar.“', '"וזה?" "רק שני דולר." "מעולה! הנה שני הדולרים האחרונים שלי."'],
+      ['Jack is very happy with his cheap clock.', 'Jack ist sehr froh über seine billige Uhr.', 'ג\'ק מאוד מרוצה מהשעון הזול שלו.'],
+      ['On the way to the station Emma looks at the clock. It is two o\'clock.', 'Auf dem Weg zum Bahnhof sieht Emma auf die Uhr. Es ist zwei Uhr.', 'בדרך לתחנה אמה מסתכלת על השעון. השעה שתיים.'],
+      ['Five minutes later it is still two o\'clock.', 'Fünf Minuten später ist es immer noch zwei Uhr.', 'חמש דקות אחר כך השעה עדיין שתיים.']],
+      q: ['What is wrong with the new clock?', 'Was ist mit der neuen Uhr los?', 'מה הבעיה עם השעון החדש?'], a: ['It is broken too.', 'It is expensive.', 'It is big.'], k: 'broken' },
+    { id: 'b10', lvl: 0, step: 10, t: ['Bye!', 'Tschüss!', 'ביי!'],
+      m: { en: { ate: 'essen', another: 'andere', get: 'ankommen', close: 'zumachen', sit: 'sitzen' }, eh: { ate: 'לאכול', get: 'להגיע', close: 'לסגור' } }, s: [
+      ['We get to the train in time. Hello, train!', 'Wir sind rechtzeitig am Zug. Hallo, Zug!', 'אנחנו מגיעים לרכבת בזמן. שלום, רכבת!'],
+      ['A man says: "Tickets, please." Jack shows two tickets.', 'Ein Mann sagt: „Die Fahrkarten, bitte.“ Jack zeigt zwei Fahrkarten.', 'איש אומר: "כרטיסים, בבקשה." ג\'ק מראה שני כרטיסים.'],
+      ['"And the dog?" Oh no! I ate my ticket this morning.', '„Und der Hund?“ Oh nein! Meine Fahrkarte habe ich heute Morgen gegessen.', '"והכלב?" אוי, לא! אכלתי את הכרטיס שלי הבוקר.'],
+      ['"Sorry! We can buy another one!" Emma says, and they run back to the station.', '„Entschuldigung! Wir kaufen noch eine!“, sagt Emma, und die beiden laufen zurück in den Bahnhof.', '"סליחה! אנחנו נקנה עוד אחד!" אומרת אמה, והם רצים חזרה לתחנה.'],
+      ['Then the doors close. The train leaves with me, but without Jack and Emma.', 'Dann gehen die Türen zu. Der Zug fährt ab, mit mir, aber ohne Jack und Emma.', 'ואז הדלתות נסגרות. הרכבת יוצאת איתי, אבל בלי ג\'ק ואמה.'],
+      ['I sit at the window: Bye! Goodbye! What a great trip!', 'Ich sitze am Fenster: Tschüss! Auf Wiedersehen! Was für eine tolle Reise!', 'אני יושב ליד החלון: ביי! להתראות! איזה טיול מעולה!']],
+      q: ['Who is on the train at the end?', 'Wer sitzt am Ende im Zug?', 'מי ברכבת בסוף?'], a: ['Only the dog.', 'Jack and Emma.', 'All three.'], k: 'dog' },
+
+    // ---- A1
+    { id: 'a1-bus', lvl: 1, t: ['The woman on the bus', 'Die Frau im Bus', 'האישה באוטובוס'],
+      m: { en: { another: 'andere', sang: 'singen', gets: 'einsteigen', off: 'aussteigen', so: 'so' }, eh: { so: 'כל כך', sang: 'לשיר', gets: 'לעלות', off: 'לרדת', old: 'זקן~zaken', rides: 'לנסוע' } }, s: [
+      ['Sam drives a bus in Chicago.', 'Sam fährt einen Bus in Chicago.', 'סם נוהג באוטובוס בשיקגו.'],
+      ['Every morning at seven an old woman gets on.', 'Jeden Morgen um sieben steigt eine alte Frau ein.', 'כל בוקר בשבע עולה אישה זקנה.'],
+      ['She rides to the last stop and back again. She never gets off.', 'Sie fährt bis zur letzten Haltestelle und wieder zurück. Sie steigt nie aus.', 'היא נוסעת עד התחנה האחרונה וחזרה. היא אף פעם לא יורדת.'],
+      ['One day Sam is sick, and another driver drives the bus.', 'Eines Tages ist Sam krank, und ein anderer Fahrer fährt den Bus.', 'יום אחד סם חולה, ונהג אחר נוהג באוטובוס.'],
+      ['On Wednesday Sam is back, and the woman says: "Yesterday was so boring. Nobody sang!"', 'Am Mittwoch ist Sam wieder da, und die Frau sagt: „Gestern war es so langweilig. Niemand hat gesungen!“', 'ביום רביעי סם חוזר, והאישה אומרת: "אתמול היה כל כך משעמם. אף אחד לא שר!"'],
+      ['Sam sings on the bus every morning. For the woman, he is a radio!', 'Sam singt jeden Morgen im Bus. Für die Frau ist er ein Radio!', 'סם שר באוטובוס כל בוקר. בשביל האישה, הוא רדיו!']],
+      q: ['Why does the woman ride the bus every morning?', 'Warum fährt die Frau jeden Morgen Bus?', 'למה האישה נוסעת באוטובוס כל בוקר?'],
+      a: ['Sam sings.', 'She works in the city.', 'She has no car.'], k: 'sings' },
+    { id: 'a1-kaffee', lvl: 1, t: ['Who is drinking my coffee?', 'Wer trinkt meinen Kaffee?', 'מי שותה לי את הקפה?'],
+      m: { en: { works: 'arbeiten', makes: 'machen', drink: 'trinken' }, eh: { works: 'לעבוד', makes: 'להכין', drink: 'לשתות' } }, s: [
+      ['Lucy works in an office.', 'Lucy arbeitet in einem Büro.', 'לוסי עובדת במשרד.'],
+      ['Every morning she makes a coffee and puts it in the kitchen.', 'Jeden Morgen macht sie einen Kaffee und stellt ihn in die Küche.', 'כל בוקר היא מכינה קפה ומשאירה אותו במטבח.'],
+      ['At nine o\'clock the cup is empty. Every day!', 'Um neun Uhr ist die Tasse leer. Jeden Tag!', 'בתשע הכוס ריקה. כל יום!'],
+      ['Lucy writes a note: "Please do not drink this. It is my coffee!"', 'Lucy schreibt einen Zettel: „Bitte nicht trinken. Das ist mein Kaffee!“', 'לוסי כותבת פתק: "בבקשה לא לשתות. זה הקפה שלי!"'],
+      ['The day after, the cup is empty again, and there is a new note:', 'Am Tag danach ist die Tasse wieder leer, und da liegt ein neuer Zettel:', 'למחרת הכוס שוב ריקה, ויש פתק חדש:'],
+      ['"Thank you, Lucy! The coffee is very good. Your boss."', '„Danke, Lucy! Der Kaffee ist sehr gut. Dein Chef.“', '"תודה, לוסי! הקפה מצוין. הבוס שלך."']],
+      q: ['Who drinks Lucy\'s coffee?', 'Wer trinkt Lucys Kaffee?', 'מי שותה את הקפה של לוסי?'], a: ['Her boss.', 'A friend from work.', 'Nobody.'], k: 'boss' },
+    { id: 'a1-wohnung', lvl: 1, t: ['Quiet neighbors', 'Ruhige Nachbarn', 'שכנים שקטים'],
+      m: { en: { lions: '', little: 'ein bisschen', next: 'neben', so: 'so' }, eh: { next: 'ליד', little: 'קצת', so: 'כל כך' } }, s: [
+      ['Ben and Mia find a new apartment. It is big, bright and very cheap.', 'Ben und Mia finden eine neue Wohnung. Sie ist groß, hell und sehr billig.', 'בן ומיה מוצאים דירה חדשה. היא גדולה, מוארת וזולה מאוד.'],
+      ['"Why is it so cheap?" Mia asks.', '„Warum ist sie so billig?“, fragt Mia.', '"למה היא כל כך זולה?" שואלת מיה.'],
+      ['The man laughs: "The neighbors are a little loud in the morning."', 'Der Mann lacht: „Die Nachbarn sind morgens ein bisschen laut.“', 'האיש צוחק: "השכנים קצת רועשים בבוקר."'],
+      ['The first night is quiet. The first week is quiet too.', 'Die erste Nacht ist ruhig. Die erste Woche ist auch ruhig.', 'הלילה הראשון שקט. גם השבוע הראשון שקט.'],
+      ['"The neighbors are really quiet!" Ben says.', '„Die Nachbarn sind doch ganz ruhig!“, sagt Ben.', '"השכנים ממש שקטים!" אומר בן.'],
+      ['On Sunday at six in the morning they hear a very loud ROAR!', 'Am Sonntag um sechs Uhr morgens hören sie ein sehr lautes BRÜLLEN!', 'ביום ראשון בשש בבוקר הם שומעים שאגה חזקה מאוד!'],
+      ['Next to the house is the zoo, and the neighbors are lions.', 'Neben dem Haus ist der Zoo, und die Nachbarn sind Löwen.', 'ליד הבית יש גן חיות, והשכנים הם אריות.']],
+      q: ['Who are the loud neighbors?', 'Wer sind die lauten Nachbarn?', 'מי השכנים הרועשים?'], a: ['Lions in the zoo.', 'A family with children.', 'A man with a dog.'], k: 'zoo' },
+    { id: 'a1-arzt', lvl: 1, t: ['Everything hurts', 'Alles tut weh', 'הכול כואב'],
+      m: { en: { that: 'dieser' }, eh: {} }, s: [
+      ['Max goes to the doctor. "Doctor, everything hurts!"', 'Max geht zur Ärztin. „Frau Doktor, alles tut weh!“', 'מקס הולך לרופאה. "דוקטור, הכול כואב לי!"'],
+      ['"Everything?" the doctor asks. "Show me."', '„Alles?“, fragt die Ärztin. „Zeigen Sie mal.“', '"הכול?" שואלת הרופאה. "תראה לי."'],
+      ['Max puts one finger on his head. "Ow! That hurts."', 'Max legt einen Finger auf seinen Kopf. „Au! Das tut weh.“', 'מקס שם אצבע אחת על הראש. "איי! זה כואב."'],
+      ['He puts it on his nose. "Ow!" On his leg. "Ow!"', 'Er legt ihn auf seine Nase. „Au!“ Auf sein Bein. „Au!“', 'הוא שם אותה על האף. "איי!" על הרגל. "איי!"'],
+      ['His arm, his ear, his stomach: everything hurts.', 'Sein Arm, sein Ohr, sein Bauch: Alles tut weh.', 'היד, האוזן, הבטן: הכול כואב.'],
+      ['The doctor looks for a long time. Then she laughs.', 'Die Ärztin sieht lange hin. Dann lacht sie.', 'הרופאה מסתכלת הרבה זמן. ואז היא צוחקת.'],
+      ['"Your body is healthy, Max. But your finger is broken."', '„Ihr Körper ist gesund, Max. Aber Ihr Finger ist gebrochen.“', '"הגוף שלך בריא, מקס. אבל האצבע שלך שבורה."']],
+      q: ['What is Max\'s real problem?', 'Was ist Max\' echtes Problem?', 'מה הבעיה האמיתית של מקס?'], a: ['His finger is broken.', 'His head hurts.', 'He has a fever.'], k: 'finger' },
+    { id: 'a1-markt', lvl: 1, t: ['From my garden', 'Aus meinem Garten', 'מהגינה שלי'],
+      m: { en: { calls: 'rufen' }, eh: { calls: 'לצעוק' } }, s: [
+      ['Every Saturday Anna goes to the market.', 'Jeden Samstag geht Anna auf den Markt.', 'כל שבת אנה הולכת לשוק.'],
+      ['She loves the fresh fruit and the friendly sellers.', 'Sie liebt das frische Obst und die freundlichen Verkäufer.', 'היא אוהבת את הפירות הטריים ואת המוכרים הנחמדים.'],
+      ['A man calls: "Apples from my garden! Fresh this morning!"', 'Ein Mann ruft: „Äpfel aus meinem Garten! Ganz frisch von heute Morgen!“', 'איש צועק: "תפוחים מהגינה שלי! טריים מהבוקר!"'],
+      ['The apples are big, red and expensive, but Anna buys a kilo.', 'Die Äpfel sind groß, rot und teuer, aber Anna kauft ein Kilo.', 'התפוחים גדולים, אדומים ויקרים, אבל אנה קונה קילו.'],
+      ['In her kitchen she washes them. On every apple there is a small note.', 'In ihrer Küche wäscht sie sie. Auf jedem Apfel klebt ein kleiner Zettel.', 'במטבח היא שוטפת אותם. על כל תפוח יש פתק קטן.'],
+      ['It says: "Supermarket. Two dollars a kilo."', 'Darauf steht: „Supermarkt. Zwei Dollar das Kilo.“', 'כתוב עליו: "סופרמרקט. שני דולר לקילו."']],
+      q: ['Where are the apples really from?', 'Woher sind die Äpfel wirklich?', 'מאיפה התפוחים באמת?'], a: ['From a supermarket.', 'From the man\'s garden.', 'From Anna\'s garden.'], k: 'supermarket' },
+    { id: 'a1-geburtstag', lvl: 1, t: ['The wrong door', 'Die falsche Tür', 'הדלת הלא נכונה'],
+      m: { en: { singing: 'singen', next: 'nebenan', calls: 'anrufen' }, eh: { singing: 'לשיר', next: 'ליד', calls: 'להתקשר', cards: 'כרטיס', old: 'זקן~zaken' } }, s: [
+      ['Today is Paul\'s birthday. He is thirty.', 'Heute hat Paul Geburtstag. Er wird dreißig.', 'היום יום ההולדת של פול. הוא בן שלושים.'],
+      ['But nobody calls him. No messages, no cards. Not even his mother.', 'Aber niemand ruft ihn an. Keine Nachrichten, keine Karten. Nicht einmal seine Mutter.', 'אבל אף אחד לא מתקשר אליו. אין הודעות, אין ברכות. אפילו לא אמא שלו.'],
+      ['In the evening Paul is sad and goes to bed early.', 'Am Abend ist Paul traurig und geht früh ins Bett.', 'בערב פול עצוב והולך לישון מוקדם.'],
+      ['At ten o\'clock he hears music next door. People are singing "Happy Birthday".', 'Um zehn Uhr hört er nebenan Musik. Leute singen „Happy Birthday“.', 'בעשר הוא שומע מוזיקה אצל השכן. אנשים שרים "יום הולדת שמח".'],
+      ['He listens. It is his mother and all his friends!', 'Er hört genau hin. Das sind seine Mutter und alle seine Freunde!', 'הוא מקשיב. זאת אמא שלו וכל החברים שלו!'],
+      ['They have a party for him, but at the wrong door.', 'Sie machen eine Party für ihn, aber an der falschen Tür.', 'הם עושים לו מסיבה, אבל בדלת הלא נכונה.'],
+      ['The old man next door is very happy. It is not even his birthday.', 'Der alte Mann von nebenan freut sich sehr. Er hat nicht einmal Geburtstag.', 'השכן הזקן מאוד שמח. בכלל אין לו יום הולדת.']],
+      q: ['Where is Paul\'s party?', 'Wo ist Pauls Party?', 'איפה המסיבה של פול?'], a: ['At the neighbor\'s.', 'In Paul\'s apartment.', 'In a restaurant.'], k: 'neighbor' },
+
+    // ---- A2
+    { id: 'a2-zug', lvl: 2, t: ['The missed train', 'Der verpasste Zug', 'הרכבת שפספסתי'],
+      m: { en: { slept: 'schlafen', got: 'bekommen', ran: 'laufen', saw: 'sehen', another: 'andere', said: 'sagen', left: 'abfahren', called: 'anrufen', so: 'so' },
+        eh: { had: 'יש', slept: 'לישון', got: 'לקבל', ran: 'לרוץ', saw: 'לראות', said: 'לומר', nervous: 'לחוץ', called: 'להתקשר', left: 'לצאת', so: 'כל כך' } }, s: [
+      ['Last Monday Kate had an interview for a new job at ten o\'clock.', 'Letzten Montag hatte Kate um zehn Uhr ein Vorstellungsgespräch für einen neuen Job.', 'ביום שני שעבר היה לקייט ריאיון לעבודה חדשה בעשר.'],
+      ['She slept too long, ran to the station and saw her train leave.', 'Sie hat verschlafen, ist zum Bahnhof gelaufen und hat ihren Zug abfahren sehen.', 'היא נרדמה, רצה לתחנה וראתה את הרכבת שלה יוצאת.'],
+      ['Another train came forty minutes later.', 'Ein anderer Zug kam vierzig Minuten später.', 'רכבת אחרת הגיעה אחרי ארבעים דקות.'],
+      ['She called the company, but nobody answered.', 'Sie hat die Firma angerufen, aber niemand hat geantwortet.', 'היא התקשרה לחברה, אבל אף אחד לא ענה.'],
+      ['When she arrived, she was very nervous. "I am so sorry I am late!"', 'Als sie ankam, war sie sehr nervös. „Es tut mir so leid, dass ich zu spät bin!“', 'כשהיא הגיעה, היא הייתה לחוצה מאוד. "אני כל כך מצטערת על האיחור!"'],
+      ['"No problem," said a woman at the door. "The boss is not here yet."', '„Kein Problem“, sagte eine Frau an der Tür. „Der Chef ist noch nicht da.“', '"אין בעיה," אמרה אישה בדלת. "הבוס עוד לא פה."'],
+      ['Ten minutes later the boss ran in, red and tired.', 'Zehn Minuten später kam der Chef hereingerannt, rot und müde.', 'עשר דקות אחר כך הבוס נכנס בריצה, אדום ועייף.'],
+      ['"Sorry, everyone! My train left without me." Kate got the job.', '„Entschuldigung! Mein Zug ist ohne mich abgefahren.“ Kate hat den Job bekommen.', '"סליחה, כולם! הרכבת יצאה בלעדיי." קייט קיבלה את העבודה.']],
+      q: ['Why was Kate\'s late arrival no problem?', 'Warum war Kates Verspätung kein Problem?', 'למה האיחור של קייט לא היה בעיה?'],
+      a: ['The boss missed the train too.', 'The train was on time.', 'Kate took a taxi.'], k: 'boss' },
+    { id: 'a2-job', lvl: 2, t: ['Perfect Spanish', 'Perfektes Spanisch', 'ספרדית מושלמת'],
+      m: { en: { said: 'sagen', spoke: 'sprechen', knew: 'kennen', got: 'bekommen', coming: 'kommen', spanish: '', portuguese: '', english: '', client: 'Kunde', hola: '', gracias: '', america: '', brazil: '' },
+        eh: { said: 'לומר', spoke: 'לדבר', knew: 'לדעת', got: 'לקבל', coming: 'לבוא', spanish: 'ספרדית', best: 'טוב', true: 'נכון', started: 'להתחיל', hola: '', gracias: '', america: '', brazil: '' } }, s: [
+      ['In his interview Tom said: "I speak Spanish very well."', 'Im Vorstellungsgespräch hat Tom gesagt: „Ich spreche sehr gut Spanisch.“', 'בריאיון טום אמר: "אני מדבר ספרדית מצוין."'],
+      ['It was not true. He knew only "hola" and "gracias".', 'Das stimmte nicht. Er kannte nur „hola“ und „gracias“.', 'זה לא היה נכון. הוא ידע רק "אולה" ו"גרסיאס".'],
+      ['He got the job, and on his first day the boss said: "Great! A client from South America is coming tomorrow."', 'Er hat den Job bekommen, und am ersten Tag sagte der Chef: „Super! Morgen kommt ein Kunde aus Südamerika.“', 'הוא קיבל את העבודה, וביום הראשון הבוס אמר: "מעולה! מחר מגיע לקוח מדרום אמריקה."'],
+      ['Tom learned Spanish all night, for eight hours.', 'Tom hat die ganze Nacht Spanisch gelernt, acht Stunden lang.', 'טום למד ספרדית כל הלילה, שמונה שעות.'],
+      ['In the morning he was very tired, but he knew a hundred new words.', 'Am Morgen war er sehr müde, aber er kannte hundert neue Wörter.', 'בבוקר הוא היה עייף מאוד, אבל הוא ידע מאה מילים חדשות.'],
+      ['The client came in, and Tom started to talk in his best Spanish.', 'Der Kunde kam herein, und Tom fing an, in seinem besten Spanisch zu sprechen.', 'הלקוח נכנס, וטום התחיל לדבר בספרדית הכי טובה שלו.'],
+      ['The man listened for a long time. Then he said in English: "Sorry, I am from Brazil. We speak Portuguese."', 'Der Mann hörte lange zu. Dann sagte er auf Englisch: „Entschuldigung, ich bin aus Brasilien. Wir sprechen Portugiesisch.“', 'האיש הקשיב הרבה זמן. ואז אמר באנגלית: "סליחה, אני מברזיל. אנחנו מדברים פורטוגזית."']],
+      q: ['Why did the client not understand Tom?', 'Warum hat der Kunde Tom nicht verstanden?', 'למה הלקוח לא הבין את טום?'],
+      a: ['He speaks Portuguese, not Spanish.', 'Tom spoke too fast.', 'Tom was too tired.'], k: 'Portuguese' },
+    { id: 'a2-meer', lvl: 2, t: ['Sea view', 'Meerblick', 'נוף לים'],
+      m: { en: { looked: 'suchen', view: 'Blick', by: 'an', found: 'finden', said: 'sagen', drove: 'fahren', children: 'Kind', sang: 'singen', wrote: 'schreiben' },
+        eh: { looked: 'לחפש', opened: 'לפתוח', by: 'ליד', found: 'למצוא', said: 'לומר', drove: 'לנסוע', children: 'ילד', sang: 'לשיר', wrote: 'לכתוב' } }, s: [
+      ['Last summer we found a cheap hotel by the sea.', 'Letzten Sommer haben wir ein billiges Hotel am Meer gefunden.', 'בקיץ שעבר מצאנו מלון זול ליד הים.'],
+      ['The website said: "Every room has a sea view!"', 'Auf der Website stand: „Jedes Zimmer hat Meerblick!“', 'באתר היה כתוב: "בכל חדר יש נוף לים!"'],
+      ['We drove for eight hours, and the children sang the whole way.', 'Wir sind acht Stunden gefahren, und die Kinder haben die ganze Zeit gesungen.', 'נסענו שמונה שעות, והילדים שרו כל הדרך.'],
+      ['The hotel was small and old, but the people were very friendly.', 'Das Hotel war klein und alt, aber die Leute waren sehr freundlich.', 'המלון היה קטן וישן, אבל האנשים היו נחמדים מאוד.'],
+      ['Our room was on floor five, and there was no elevator.', 'Unser Zimmer war im fünften Stock, und es gab keinen Aufzug.', 'החדר שלנו היה בקומה החמישית, ולא הייתה מעלית.'],
+      ['I opened the door and looked for the window. There was no window.', 'Ich habe die Tür geöffnet und das Fenster gesucht. Es gab kein Fenster.', 'פתחתי את הדלת וחיפשתי את החלון. לא היה חלון.'],
+      ['Above the bed there was a big picture of the sea.', 'Über dem Bett hing ein großes Bild vom Meer.', 'מעל המיטה היה תלוי ציור גדול של הים.'],
+      ['Under it someone wrote: "Sea view".', 'Darunter hatte jemand geschrieben: „Meerblick“.', 'מתחתיו מישהו כתב: "נוף לים".']],
+      q: ['What was the sea view?', 'Was war der Meerblick?', 'מה היה הנוף לים?'],
+      a: ['A picture above the bed.', 'A big window.', 'The beach.'], k: 'picture' },
+    { id: 'a2-umzug', lvl: 2, t: ['Moving day', 'Der Umzug', 'יום המעבר'],
+      m: { en: { carried: 'tragen', tried: 'probieren', building: 'Haus', said: 'sagen', moved: 'umziehen', help: 'helfen', helping: 'helfen', number: 'Nummer' },
+        eh: { carried: 'לשאת', tried: 'לנסות', said: 'לומר', moved: 'לעבור', helping: 'לעזור' } }, s: [
+      ['Last month Julia moved to a new apartment.', 'Letzten Monat ist Julia in eine neue Wohnung gezogen.', 'בחודש שעבר ג\'וליה עברה לדירה חדשה.'],
+      ['Six friends came to help her. They carried the sofa, the bed and forty heavy bags.', 'Sechs Freunde kamen, um ihr zu helfen. Sie haben das Sofa, das Bett und vierzig schwere Taschen getragen.', 'שישה חברים באו לעזור לה. הם סחבו את הספה, את המיטה וארבעים תיקים כבדים.'],
+      ['The apartment was on floor five, and there was no elevator.', 'Die Wohnung war im fünften Stock, und es gab keinen Aufzug.', 'הדירה הייתה בקומה החמישית, ולא הייתה מעלית.'],
+      ['After five hours everything was upstairs. Everyone was hot and tired.', 'Nach fünf Stunden war alles oben. Alle waren müde und verschwitzt.', 'אחרי חמש שעות הכול היה למעלה. לכולם היה חם, וכולם היו עייפים.'],
+      ['Then Julia tried her new key. The door stayed closed.', 'Dann hat Julia ihren neuen Schlüssel probiert. Die Tür blieb zu.', 'ואז ג\'וליה ניסתה את המפתח החדש. הדלת נשארה סגורה.'],
+      ['She read the address again: "Number 12, building 2."', 'Sie hat die Adresse noch einmal gelesen: „Nummer 12, Haus 2.“', 'היא קראה שוב את הכתובת: "מספר 12, בניין 2."'],
+      ['This was building 1. Building 2 was on the other side of the street.', 'Das war Haus 1. Haus 2 war auf der anderen Straßenseite.', 'זה היה בניין 1. בניין 2 היה בצד השני של הרחוב.'],
+      ['For a long time nobody said a word. Then her friend Mark said: "Julia, I love you. But I am never helping you again."', 'Lange hat niemand ein Wort gesagt. Dann sagte ihr Freund Mark: „Julia, ich hab dich lieb. Aber ich helfe dir nie wieder.“', 'הרבה זמן אף אחד לא אמר מילה. ואז החבר שלה מארק אמר: "ג\'וליה, אני אוהב אותך. אבל אני לא עוזר לך יותר אף פעם."']],
+      q: ['Why did the key not open the door?', 'Warum hat der Schlüssel die Tür nicht geöffnet?', 'למה המפתח לא פתח את הדלת?'],
+      a: ['It was the wrong building.', 'The key was broken.', 'Julia had the wrong key.'], k: 'building' }
   ];
-  // the forms of every English story that the index would give another word (you: man, go: fahren)
-  const ENG_M = { en: { you: 'du', thank: 'danke', go: 'gehen', right: 'rechts' }, eh: { thank: 'תודה', near: 'קרוב', right: 'ימין' } };
-  function eng(c, col, cur) {   // cur: [the money in the text, in the meaning]
-    const f = function (x) { return String(x).replace(/\{cur\}/g, cur[1]); };
-    const t = function (x) { return String(x).replace(/\{cur\}/g, cur[0]); };
+  // the names in the English stories (no card: a tap shows nothing)
+  const ENG_NAMES = ['jack', 'emma', 'boston', 'philadelphia', 'woof', 'oh', 'ow', 'roar', 'sam', 'chicago', 'lucy', 'ben', 'mia', 'max', 'anna', 'paul', "paul's", 'kate', 'tom', 'julia', 'mark'];
+  // the forms of every English story that the index would give another word (you: man, go: fahren), or does not find
+  const ENG_M = {
+    en: { you: 'du', thank: 'danke', go: 'gehen', goes: 'gehen', right: 'rechts', me: 'ich', him: 'er', her: 'ihr', his: 'sein', them: 'sie', friends: 'Freund', friend: 'Freund',
+      well: 'gut', dollars: '', one: 'eins', for: 'für', so: 'also', look: 'ansehen', looks: 'ansehen', speak: 'sprechen', speaks: 'sprechen', spoke: 'sprechen', show: 'zeigen', shows: 'zeigen',
+      run: 'laufen', goodbye: 'auf Wiedersehen', strange: 'komisch', difficult: 'schwierig', first: 'erste', answer: 'antworten', answered: 'antworten', people: 'Leute', job: 'Job', phone: 'Handy', orders: 'bestellen', hurts: 'wehtun' },
+    eh: { thank: 'תודה', near: 'קרוב', right: 'ימין', me: 'אני', him: 'הוא', them: 'הם', us: 'אנחנו', "o'clock": 'שעה', that: 'זה', bye: 'להתראות', back: 'לחזור',
+      look: 'להסתכל', looks: 'להסתכל', run: 'לרוץ', time: 'זמן', language: 'שפה', answer: 'לענות', answered: 'לענות', so: 'אז', love: 'לאהוב', loves: 'לאהוב', leave: 'לצאת', leaves: 'לצאת', phone: 'טלפון' }
+  };
+  const NAMES = {};
+  ENG_NAMES.forEach(function (x) { NAMES[x] = ''; });
+  function eng(c, col) {   // col: the meaning's column (1 German, 2 Hebrew)
     return ENG.map(function (x) {
-      return { id: x.id, lvl: x.lvl, step: x.step, t: [t(x.t[0]), f(x.t[col])], m: Object.assign({}, ENG_M[c], (x.m || {})[c]),
-        s: x.s.map(function (s) { return [t(s[0]), f(s[col])]; }), q: [t(x.q[0]), f(x.q[col])], a: x.a.map(t), k: x.k };
+      return { id: x.id, lvl: x.lvl, step: x.step, t: [x.t[0], x.t[col]], m: Object.assign({}, NAMES, ENG_M[c], (x.m || {})[c]),
+        s: x.s.map(function (s) { return [s[0], s[col]]; }), q: [x.q[0], x.q[col]], a: x.a.slice(), k: x.k };
     });
   }
-  S.en = eng('en', 1, ['euros', 'Euro']);
-  S.eh = eng('eh', 2, ['shekels', 'שקל']);
+  S.en = eng('en', 1);
+  S.eh = eng('eh', 2);
 
   // The meaning of each story's right answer (shown under the question's meaning once it is answered)
   const AE = {
@@ -1195,10 +1335,15 @@
       b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
     pl: { b1: 'The man.', b2: 'Small.', b3: 'Coffee.', b4: 'Two zloty.', b5: 'Tea.', b6: 'No, it is near.', b7: 'In Berlin.',
       b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
-    en: { b1: 'Die Frau.', b2: 'Das Hotel.', b3: 'Einen Kaffee.', b4: 'Zehn Euro.', b5: 'Tee.', b6: 'Nein, es ist nah.', b7: 'In Berlin.',
-      b8: 'Morgen um zehn.', b9: 'Den kleinen Kuchen.', b10: 'Am Bahnhof.' },
-    eh: { b1: 'האישה.', b2: 'המלון.', b3: 'קפה.', b4: 'עשרה שקלים.', b5: 'תה.', b6: 'לא, הוא קרוב.', b7: 'בברלין.',
-      b8: 'מחר בעשר.', b9: 'את העוגה הקטנה.', b10: 'בתחנה.' }
+    en: { b1: 'Der Hund.', b2: 'Der Hund hat sie gegessen.', b3: 'Eine Toilette.', b4: 'Zwei Dollar.', b5: 'Jack.', b6: 'Neben dem Bahnhof.',
+      b7: 'Hund.', b8: 'Die Uhr ist kaputt.', b9: 'Sie ist auch kaputt.', b10: 'Nur der Hund.', 'a1-bus': 'Sam singt.', 'a1-kaffee': 'Ihr Chef.',
+      'a1-wohnung': 'Löwen im Zoo.', 'a1-arzt': 'Sein Finger ist gebrochen.', 'a1-markt': 'Aus einem Supermarkt.', 'a1-geburtstag': 'Beim Nachbarn.',
+      'a2-zug': 'Der Chef hat den Zug auch verpasst.', 'a2-job': 'Er spricht Portugiesisch, nicht Spanisch.', 'a2-meer': 'Ein Bild über dem Bett.',
+      'a2-umzug': 'Es war das falsche Haus.' },
+    eh: { b1: 'הכלב.', b2: 'הכלב אכל אותו.', b3: 'שירותים.', b4: 'שני דולר.', b5: 'ג\'ק.', b6: 'ליד התחנה.', b7: 'כלבית.', b8: 'השעון מקולקל.',
+      b9: 'גם הוא מקולקל.', b10: 'רק הכלב.', 'a1-bus': 'סם שר.', 'a1-kaffee': 'הבוס שלה.', 'a1-wohnung': 'אריות בגן החיות.',
+      'a1-arzt': 'האצבע שלו שבורה.', 'a1-markt': 'מסופרמרקט.', 'a1-geburtstag': 'אצל השכן.', 'a2-zug': 'גם הבוס פספס את הרכבת.',
+      'a2-job': 'הוא מדבר פורטוגזית, לא ספרדית.', 'a2-meer': 'תמונה מעל המיטה.', 'a2-umzug': 'זה היה הבניין הלא נכון.' }
   };
   Object.keys(AE).forEach(function (c) { (S[c] || []).forEach(function (st) { if (AE[c][st.id]) st.ae = AE[c][st.id]; }); });
   root.KW_STORIES = S;
