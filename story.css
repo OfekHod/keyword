@@ -23,7 +23,11 @@ button.st-tok:hover { background: color-mix(in srgb, var(--sent) 14%, transparen
 .st-gap { color: var(--muted); letter-spacing: 1px; cursor: default; }
 .st-en { color: var(--muted); font-size: 16px; margin-top: 8px; }
 .st-en[hidden] { display: none; }
+.st-en.st-ae { margin-top: 2px; color: var(--good); font-weight: 600; animation: kwTipIn .25s ease-out; }   /* the answer's meaning, once answered */
 .st-en-btn { margin-top: 12px; align-self: flex-start; font: inherit; font-size: 14px; padding: 5px 14px; min-height: 34px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.st-btns { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.st-btns .st-en-btn { margin-top: 0; }
+.st-hear { padding: 5px 12px; line-height: 1; }
 .st-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .st-opt { font: inherit; font-size: 17px; text-align: start; padding: 9px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
 .st-opt:disabled { cursor: default; opacity: 1; }

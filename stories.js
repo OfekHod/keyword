@@ -1,6 +1,6 @@
 // KeyWord stories: short stories written for the game, one list per course (story.js reads them, app.js shows them).
 // A story: { id, lvl (0 beginner, 1 A1, 2 A2), step (a beginner story: the step it comes after, 1..10), t: [title, its
-//   meaning], s: [[sentence, its meaning], ...], q: [question, its meaning], a: [the right answer, wrong ones ...],
+//   meaning], s: [[sentence, its meaning], ...], q: [question, its meaning], a: [the right answer, wrong ones ...], ae: the right answer's meaning (AE, at the end),
 //   k: the word of the right answer typed by a strong player, m: { form: word id } for a form the game cannot find by
 //   itself ('' for a name) }.
 // A beginner story uses the words of its step and the steps before it, and a few small ones (und, ist, am …); a tap on
@@ -618,6 +618,29 @@
   S.en = eng('en', 1, ['euros', 'Euro']);
   S.eh = eng('eh', 2, ['shekels', 'שקל']);
 
+  // The meaning of each story's right answer (shown under the question's meaning once it is answered)
+  const AE = {
+    de: { b1: 'The woman.', b2: 'The hotel.', b3: 'Coffee.', b4: 'Two euros.', b5: 'Tea.', b6: 'It is near.', b7: 'In Berlin.',
+      b8: 'Tomorrow at ten.', b9: 'The cake for two euros.', b10: 'At the station.', 'a1-jonas': 'There is no traffic there.',
+      'a1-buero': 'At nine o\'clock.', 'a1-wohnung': 'The park is near.', 'a1-arzt': 'A fever.', 'a1-markt': 'Her friend Mia.',
+      'a1-geburtstag': 'Thirty years old.', 'a2-zug': 'She was very tired.', 'a2-job': 'There is often a lot of traffic.',
+      'a2-meer': 'They visited a museum.', 'a2-umzug': 'A lamp broke.' },
+    es: { b1: 'The woman.', b2: 'The hotel.', b3: 'A coffee.', b4: 'Two euros.', b5: 'Tea.', b6: 'It is near.', b7: 'In Berlin.',
+      b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
+    he: { b1: 'The woman.', b2: 'The hotel.', b3: 'Coffee.', b4: 'Ten shekels.', b5: 'Tea.', b6: 'No, it is near.', b7: 'In Berlin.',
+      b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
+    el: { b1: 'The woman.', b2: 'The hotel.', b3: 'Coffee.', b4: 'Two euros.', b5: 'Tea.', b6: 'No, it is near.', b7: 'In Berlin.',
+      b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
+    ru: { b1: 'The man.', b2: 'Small.', b3: 'Coffee.', b4: 'Ten roubles.', b5: 'Tea.', b6: 'No, it is near.', b7: 'In Berlin.',
+      b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
+    pl: { b1: 'The man.', b2: 'Small.', b3: 'Coffee.', b4: 'Two zloty.', b5: 'Tea.', b6: 'No, it is near.', b7: 'In Berlin.',
+      b8: 'Tomorrow at ten.', b9: 'The small cake.', b10: 'At the station.' },
+    en: { b1: 'Die Frau.', b2: 'Das Hotel.', b3: 'Einen Kaffee.', b4: 'Zehn Euro.', b5: 'Tee.', b6: 'Nein, es ist nah.', b7: 'In Berlin.',
+      b8: 'Morgen um zehn.', b9: 'Den kleinen Kuchen.', b10: 'Am Bahnhof.' },
+    eh: { b1: 'האישה.', b2: 'המלון.', b3: 'קפה.', b4: 'עשרה שקלים.', b5: 'תה.', b6: 'לא, הוא קרוב.', b7: 'בברלין.',
+      b8: 'מחר בעשר.', b9: 'את העוגה הקטנה.', b10: 'בתחנה.' }
+  };
+  Object.keys(AE).forEach(function (c) { (S[c] || []).forEach(function (st) { if (AE[c][st.id]) st.ae = AE[c][st.id]; }); });
   root.KW_STORIES = S;
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof self !== 'undefined' ? self : this);

@@ -34,7 +34,7 @@
     'mastered': 'שולטים', 'not yet': 'עוד לא', 'weak': 'חלש',
     // stats over the card
     ' · on this PC, starts at once': ' · במכשיר הזה, מיידי', ' · online, short delay': ' · ברשת, השהיה קצרה',
-    'close friend': 'חבר קרוב', 'close friends': 'חברים קרובים', 'friend': 'חבר', 'friends': 'חברים', 'met': 'הכרתי', 'Every word you have met: the words in play and the ones from the Lazy Lagoon': 'כל מילה שהכרת: המילים במשחק וגם אלה מהלגונה העצלה', 'lost touch': 'התרחקו',
+    'close friend': 'חבר קרוב', 'close friends': 'חברים קרובים', 'friend': 'חבר', 'friends': 'חברים', 'met': 'הכרתי', 'Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up': 'כל מילה שהכרת: המילים במשחק, אלה מהלגונה העצלה ואלה שחיפשת', 'lost touch': 'התרחקו',
     'Words you know in both directions. Open the list': 'מילים שאתם יודעים בשני הכיוונים. לפתיחת הרשימה',
     'Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary': 'מילים שאתם יודעים את הפירוש שלהן ב־{p} ומעלה, כולל חברים קרובים ומילים שהתרחקו: גודל אוצר המילים שלכם',
     'Close friends once, faded with time since.': 'היו חברים קרובים, ודהו עם הזמן.',

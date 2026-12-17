@@ -38,7 +38,7 @@
     'mastered': 'gemeistert', 'not yet': 'noch nicht', 'weak': 'schwach',
     // stats over the card
     ' · on this PC, starts at once': ' · auf diesem Gerät, sofort', ' · online, short delay': ' · online, kurze Pause',
-    'close friend': 'enger Freund', 'close friends': 'enge Freunde', 'friend': 'Freund', 'friends': 'Freunde', 'met': 'kennengelernt', 'Every word you have met: the words in play and the ones from the Lazy Lagoon': 'Jedes Wort, das du kennengelernt hast: die Wörter im Spiel und die aus der Faulen Lagune', 'lost touch': 'aus den Augen',
+    'close friend': 'enger Freund', 'close friends': 'enge Freunde', 'friend': 'Freund', 'friends': 'Freunde', 'met': 'kennengelernt', 'Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up': 'Jedes Wort, das du kennengelernt hast: die Wörter im Spiel, die aus der Faulen Lagune und die nachgeschlagenen', 'lost touch': 'aus den Augen',
     'Words you know in both directions. Open the list': 'Wörter, die du in beide Richtungen kannst. Liste öffnen',
     'Words whose meaning you know at {p} or more, close friends and lost-touch words included: the size of your vocabulary': 'Wörter, deren Bedeutung du zu {p} oder mehr kennst, enge Freunde und verblasste mitgezählt: dein Wortschatz',
     'Close friends once, faded with time since.': 'Waren enge Freunde, sind mit der Zeit verblasst.',

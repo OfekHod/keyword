@@ -802,8 +802,9 @@
     tile('★ ' + mastered, T(mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
     // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
     let met = inPlay;
-    Object.keys(S.lag || {}).forEach(function (id) { if (byId[id] && !S.words[id]) met++; });
-    tile(met, T('met'), 's-met', T('Every word you have met: the words in play and the ones from the Lazy Lagoon'));
+    const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
+    Object.keys(S.lag || {}).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
+    tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
     if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it
       ft.classList.add('grew');
@@ -2349,9 +2350,9 @@
     return playUrl('audio-verb/' + FL + '-' + sentKey(it.de) + '.mp3', it.de).then(function (ok) { return ok === false ? speakAsync(it.de, 'de') : ok; });
   }
   let sentTalking = 0;   // a sentence being said: a word placed meanwhile does not cut it off
-  // Words placed in a sentence are said as they come. A sentence with a recording and its words' times plays that recording
-  // (ordClip, below): one fluent voice. Without one, or with the words in another order than the recording's, each word is said
-  // in turn; placed faster than they are said, the ones waiting are said together as one phrase (the voice catches up).
+  // Words placed in a sentence are said as they come, each on its own. A sentence with a recording and its words' times says
+  // each word from that recording (ordClip, below). Without one, or with the words in another order than the recording's, each
+  // word is said by its own recording or the voice; placed faster than they are said, the ones waiting take their turn.
   // A word is said to its end: the next one waits for it (two voices never overlap, a word is never cut in half).
   let ordQ = [], ordBusy = false;
   function ordSpeak(text, en) {
@@ -2377,8 +2378,7 @@
     if (!ordQ.length || sentTalking || data.muted) { ordQ = []; ordBusy = false; return; }
     ordBusy = true;
     if (ordClipBusy()) { setTimeout(ordRun, 50); return; }   // the recording says its words first
-    let n = 1;
-    while (n < ordQ.length && ordQ[n].en === ordQ[0].en) n++;
+    const n = 1;   // one word at a time, each on its own (never run together)
     const batch = ordQ.splice(0, n), en = batch[0].en, text = batch.map(function (x) { return x.t; }).join(' ');
     // every word with a recording (fetched when the card opened): they play one after another, from memory
     const urls = batch.map(function (x) { return ordPreUrl(x.t, en); });
@@ -2464,9 +2464,8 @@
 
   // ---- an ordering card's recording, said as its words are placed
   // The recording has its words' times (audio-sent/<key>.json, made by tools/sent_times.py). While the tiles placed are the
-  // sentence's start, the recording plays from the first word not said yet and stops at the end of the last word placed.
-  // A word placed before the voice gets there moves that stop on: the voice never starts again (one fluent run). Stopped at
-  // the end of the words placed, the next word goes on from its own start. The file is fetched when the card opens, so the
+  // sentence's start, each word placed is said on its own, from the recording: its part of it, then a short breath, then the
+  // next word placed (words placed quickly wait their turn: never run together into the whole sentence). The file is fetched when the card opens, so the
   // first word starts at once. No times, or the words in another order: ordSpeak, word by word.
   let oc = null;   // the card's: { cur, de, words, w: [[start, end] s per word], src, ready, fail, off, n placed, said: the next word to say, stop: the last to say, run }
   const ocBlobs = [];
@@ -2519,7 +2518,7 @@
   function ocWait(o) { if (!o.late) o.late = setTimeout(function () { if (!o.ready) ocGiveUp(o); }, 1500); }   // a slow network: not held up long
   function ordClipBusy() {
     const o = oc;
-    return !!o && o.cur === current && (!!o.run || (!o.ready && !o.fail && (o.want || o.said <= o.stop)));
+    return !!o && o.cur === current && (!!o.run || (!o.fail && o.said <= o.stop) || (!o.ready && !o.fail && o.want));   // (words placed still to say, one by one)
   }
   // A right word placed: false when the recording cannot say it (ordSpeak then)
   function ordClipPlace(placed) {
@@ -2569,8 +2568,8 @@
       if (o.run === run) o.run = null;
       if (v === false && o.src !== o.url) { o.src = o.url; ocStart(o, from, whole); return; }   // a phone that will not play the fetched copy: the file itself
       if (v === false) { o.said = from; ocGiveUp(o); return; }
-      if (v === true && from === 0 && !whole) o.whole = true;
-      if (whole) { o.said = o.n; o.stop = o.n - 1; } else o.said = o.stop + 1;   // heard whole: the next word placed is said from its start
+      if (whole) { o.said = o.n; o.stop = o.n - 1; } else o.said = from + 1;   // heard whole: the next word placed is said from its start
+      if (!whole && v === 'end' && o.said <= o.stop) { run.gap = setTimeout(function () { ocFlush(o); }, 110); return; }   // the next word placed: on its own, after a short breath
       ocFlush(o);   // a word placed just as it stopped
     };
     run.fin = fin;
@@ -2579,10 +2578,11 @@
     playFin = fin;
     player.onended = function () { fin(true); };
     player.onerror = function () { fin(false); };
-    const watch = function () {   // stops at the end of the last word placed (it moves on while words come)
+    const watch = function () {   // stops at the end of its word (a word placed is said on its own, one after another); the whole sentence: to its end
       if (done) return;
-      if (o.stop >= last) return;   // to the end: onended
-      const left = o.w[o.stop][1] - player.currentTime;
+      const end = whole ? o.stop : from;
+      if (end >= last) return;   // to the end: onended
+      const left = o.w[end][1] - player.currentTime;
       if (left <= 0.012) { if (!player.paused) player.pause(); fin('end'); return; }
       run.timer = left < 0.07 && !player.paused ? setTimeout(watch, Math.max(0, left * 1000 - 10)) : setTimeout(watch, 16);
     };
@@ -3868,6 +3868,7 @@
   window.kwVerbTexts = function () { const out = []; Object.keys(VERBS).forEach(function (id) { const f = verbForms(id); if (f) f.forEach(function (x, i) { if (x) out.push(verbItem(id, i).de); }); }); return out; };   // for the recordings
   window.kwCurObj = function () { return current; };   // for tests
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], tier: data.lad.tier, card: ladCard && ladCard.type, form: ladCard && ladCard.form }; };   // for tests
+  window.kwGramSay = function () { return current && current.gram ? { gaps: current.gram.gaps.join(' '), saying: !!current.saying, verb: !!current.gram.verb } : null; };   // for tests
   window.kwFadeNow = function () { if (current) current.longFade = true; };   // for tests: the keys fade to the answer's letters now
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { const t = {}; Object.keys(data.lad.items).forEach(function (k) { const it = data.lad.items[k]; if (it.dir === 'tense') t[it.id] = it.step; }); return { group: data.group, tense: t, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
@@ -5659,7 +5660,15 @@
       v.tog = el('button', 'st-en-btn');
       v.tog.type = 'button';
       v.tog.addEventListener('click', function (e) { e.stopPropagation(); c.en = !c.en; storyEn(); });
-      box.appendChild(v.tog);
+      const row = el('div', 'st-btns');   // Meaning, and a speaker beside it: the sentence said again
+      row.appendChild(v.tog);
+      const hear = el('button', 'st-en-btn st-hear', '🔊');
+      hear.type = 'button';
+      hear.title = T('Hear it again');
+      hear.setAttribute('aria-label', T('Hear it again'));
+      hear.addEventListener('click', function (e) { e.stopPropagation(); storyReplay(); });
+      row.appendChild(hear);
+      box.appendChild(row);
       setSub('');
     }
     const line = storyLine(i, { tap: true });
@@ -5710,6 +5719,7 @@
   // A word of a line tapped (a story's, a sentence card's, a question card's): its meaning in a bubble over it, the word
   // said, and once a card (taps: id → what L.lookedUp did) the word to the player's cards. The line is the bubble's frame.
   function wordTip(x, b, line, taps) {
+    if (b.classList.contains('tipped') && line.querySelector('.ord-tip')) { tipsOff(); return; }   // the same word again: the bubble goes
     const m = storyMeaning(x);
     line.querySelectorAll('.st-tok').forEach(function (n) { n.classList.toggle('tipped', n === b); });
     let tip = line.querySelector('.ord-tip');
@@ -5734,8 +5744,19 @@
       taps[x.id] = L.lookedUp(data.lad, x.id) || 'seen';
       data.lad.t = Date.now();
       save();
+      renderStats();   // a new word looked up is met: the count at the top goes up
     }
   }
+  // Every word bubble closed (a tap on the same word again, or anywhere else on the screen)
+  function tipsOff() {
+    document.querySelectorAll('.st-tok .ord-tip, .st-line .ord-tip, .tap-line .ord-tip').forEach(function (t) { t.remove(); });
+    document.querySelectorAll('.st-tok.tipped').forEach(function (n) { n.classList.remove('tipped'); });
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (!document.querySelector('.st-line .ord-tip, .tap-line .ord-tip')) return;
+    if (e.target && e.target.closest && e.target.closest('.st-tok')) return;   // a word: its own tap decides
+    tipsOff();
+  }, true);
   // A German line of a card (a sentence card, a question card) as tappable words, with the bubble of a story's words.
   // A tap: wordTip (the card's taps kept on current.taps), then onTap(word) (a sentence to translate: the tap is a hint).
   function tapText(node, text, onTap) {
@@ -5863,6 +5884,13 @@
     const a = el('span', 'ss-en', shown);
     a.dir = 'auto';
     sub.appendChild(a);
+    // the story's question answered: the answer's meaning under the question's meaning
+    const qen = q.kind === 'story' && st.ae && document.querySelector('#verbSort .st-en');
+    if (qen && !qen.parentNode.querySelector('.st-ae')) {
+      const ae = el('div', 'st-en st-ae', st.ae);
+      ae.dir = 'auto';
+      qen.insertAdjacentElement('afterend', ae);
+    }
     $('answerArea').hidden = true;
     c.typing = false;
     document.body.classList.add('sorting');
@@ -7395,7 +7423,12 @@
         else next();   // a form of a verb: it comes back by the ladder
       });
     } else {
-      if (data.muted && !voiceOn()) { /* quiet */ } else formSay(it);
+      if (data.muted && !voiceOn()) { /* quiet */ } else {
+        // the answer is heard to its end before the next card: Enter meanwhile waits for it (enterAction)
+        const cur = current;
+        cur.saying = true;
+        cur.said = Promise.resolve(formSay(it)).catch(function () {}).then(function () { cur.saying = false; });
+      }
       if (!right && it.verb) grammarCopy();   // only a tense of a verb group is practiced; a sentence just goes on with Enter
       else if (!right) { /* the answer stays until Enter */ }
       else if (roundDone) celebrate();
@@ -7548,6 +7581,7 @@
       const t = setTimeout(function () { fin(true); }, 9000);
       if (synth && (synth.speaking || synth.pending)) synth.cancel();
       if (playing) playing.pause();
+      try { player.pause(); } catch (e) { /* nothing playing */ }   // the clip before (it ended already, or is cut off): its own end must not count as this one's
       player.onended = function () { fin(true); };
       player.onerror = function () { fin(false); };
       // On a phone a second sound cuts the first one off: the word waits until the answer sound has rung out
@@ -8086,6 +8120,7 @@
       return true;
     }
     // a word card, typed or spoken: left, as "I don't know" (the ladder brings it back soon)
+    if (mode === 'feedback' && current && current.saying) { enterAction(); return true; }   // the answer still being said: on once it ends
     if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic' || mode === 'bonus') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     if (mode === 'tiles' && current && current.lt) { lettersSkip(); return true; }   // a letter tiles card: its word shown first, as an empty answer does
@@ -8119,6 +8154,12 @@
       Promise.race([cur.sort.said, wait(2500)]).then(function () { if (current === cur && mode === 'sorted') next(); });
     }
     else if (mode === 'sort' || mode === 'sorted') { next(); }   // a sort skipped: that verb's tenses rest for 15 cards (its warm-up comes back then, not the typing); or done
+    else if (mode === 'feedback' && current && current.saying) {   // the answer still being said (a tense form, a sentence): on once it ends
+      const cur = current;
+      if (cur.waitGo) return;
+      cur.waitGo = true;
+      Promise.race([cur.said, wait(6000)]).then(function () { if (current === cur && mode === 'feedback') next(); });
+    }
     else if (mode === 'feedback') next();
   }
   // The label of the Enter key, which a phone shows as a button.
