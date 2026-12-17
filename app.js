@@ -1238,6 +1238,7 @@
   window.kwNext = function () { next(); };   // for tests
   window.kwFreePlay = function () { if (data.starter) data.starter.done = true; data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
   window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
+  window.kwCourseNow = function () { return course(); };   // for tests: the ladder's course (words, sentences, questions...)
   window.kwOpenPart = function (id) { openPart(id); };   // for tests: a tense part's forms onto the ladder
   window.kwRoundNow = function (kind) {   // for tests: the S slot now (its kind's turn if one is named, else the next in turn)
     const S = data.lad, ks = S.p.roundKinds;
