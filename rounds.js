@@ -67,7 +67,7 @@
     lastRaw = raw;
     try {
       const d = saved = JSON.parse(raw), S = d && d.lad;   // a friend: its meaning at step 5 or above on the ladder (ladder.js)
-      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) >= 5; }) : [];
+      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.isFriend(S, id); }) : [];
     } catch (e) { friendsNow = []; saved = null; }
     return friendsNow;
   }
@@ -94,7 +94,7 @@
     const S = lad();
     if (!S) return [];
     const st = function (id, d) { const it = S.items[id + '|' + d]; return it ? it.step : 0; };
-    return Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5 && st(id, 'd2e') >= 1; })
+    return Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id) && st(id, 'd2e') >= 1; })
       .sort(function (a, b) { return (st(b, 'd2e') - st(a, 'd2e')) || (st(b, 'e2d') - st(a, 'e2d')) || (S.words[b].at - S.words[a].at); })
       .slice(0, k).map(function (id) { return { id: id, read: Math.min(5, st(id, 'd2e')), write: Math.min(5, st(id, 'e2d')) }; });
   }
@@ -138,7 +138,7 @@
       circle: { n: round.n, run: next.run } });
   }
   function startNote() {
-    const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5; }).length : 0;   // (the words a level knows already: not counted)
+    const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id); }).length : 0;   // (the words a level knows already: not counted)
     return { kind: 'circle', label: T('Circle {n}', { n: n }), title: T('Words come and go. Friends stay.'),
       sub: n === 1 && inPlay <= 12 ? T("You've met {m} words. Now make {n} of them friends.", { m: inPlay, n: round.goal }) : n === 1 ? T('Make {n} friends: words you know without help.', { n: round.goal }) : '',
       circle: { n: n, goal: round.goal, made: 0, close: closest(4), prev: round.prev || null }, button: T("Let's go") };
@@ -310,13 +310,13 @@
   // (0: none flew, e.g. the reduced-motion setting), for the bar to grow as they land.
   function sparks(track, share, o) {
     o = o || {};
-    const from = $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');
+    const from = o.from && o.from.offsetParent ? o.from : $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');   // o.from: where they fly from (the answer)
     if (!track || !from || !document.body.animate) return 0;
     if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
     const a = from.getBoundingClientRect(), t = track.getBoundingClientRect();
     if (!t.width || !a.width) return 0;
     const sx = a.left + Math.min(a.width, 220) / 2, sy = a.top + a.height / 2;
-    const tx = t.left + Math.max(10, t.width * Math.max(0, Math.min(1, share)) - 6), ty = t.top + t.height / 2;
+    const tx = o.center ? t.left + t.width / 2 : t.left + Math.max(10, t.width * Math.max(0, Math.min(1, share)) - 6), ty = t.top + t.height / 2;   // o.center: into its middle (a ring)
     const phone = document.body.classList.contains('phone'), N = o.small ? (phone ? 6 : 8) : phone ? 16 : 22;
     const spread = o.quick ? 200 : 320, base = o.quick ? 760 : 1050, vary = o.quick ? 220 : 350;
     for (let i = 0; i < N; i++) {
@@ -340,12 +340,26 @@
     return Math.round(spread / 2 + (base + vary / 2) * 0.85);
   }
   root.KW_SPARKS = sparks;
+  // Friends made before the first circle (in the introductions): each still gets its celebration, without a circle count.
+  // The ones there were when this was first looked at go quietly (a game from before this).
+  function cheerEarly() {
+    const k = KEY + '.early', now = friends();
+    let done = null;
+    try { done = JSON.parse(read(k)); } catch (e) { done = null; }
+    if (!Array.isArray(done)) { write(k, JSON.stringify(now)); return; }
+    const fresh = now.filter(function (id) { return done.indexOf(id) < 0; });
+    if (!fresh.length) return;
+    write(k, JSON.stringify(done.concat(fresh)));
+    // a word the level placed as known (A1, A2: at the top step from the start) is no new friend: only one made by playing
+    const S = lad(), made = fresh.filter(function (id) { return S && LD.meaningStep(S, id) < S.p.gaps.length - 1; });
+    if (root.KW_FRIEND_PARTY) made.forEach(function (id) { root.KW_FRIEND_PARTY({ id: id, pre: true }); });
+  }
   function tick() {
     build();
     const mom = $('momBar');
     if (!bar || !mom) return;
     if (!round || !round.circle || !Array.isArray(round.base)) {
-      if (!introsDone()) { bar.hidden = true; shownCount = -1; return; }   // no circle before the introductions
+      if (!introsDone()) { bar.hidden = true; shownCount = -1; cheerEarly(); return; }   // no circle before the introductions (its friends are still celebrated)
       round = null;
       begin();
     }
@@ -383,7 +397,7 @@
     // The end of the round is a card of its own: app.js next() asks KW_NOTE_NEXT before every card.
   }
   // "Start over" in the game: the rounds begin again, with the first goal.
-  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
+  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.early'); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
   function start() { tick(); setInterval(tick, 700); }
   if (document.readyState === 'complete') setTimeout(start, 400);
   else root.addEventListener('load', function () { setTimeout(start, 400); });

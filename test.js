@@ -796,6 +796,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // the course: the Hebrew course has questions (features.js), and the ladder's S slot brings a round of them
   check('he-qa: features: the Hebrew course has questions', [F.has('he', 'questions'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'questions'; })], [true, false]);
   const questions = P.map(function (p) { return { key: p.key, lvl: p.lvl, qids: p.qids, aids: p.aids, long: false }; });
+  {   // a friend: the meaning known AND the word written in full once (a right guess of a new word alone is not enough)
+    const F0 = L.newState();
+    F0.words.x = { at: 0 }; F0.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 5 }; F0.items['x|e2d'] = { id: 'x', dir: 'e2d', step: 4 };
+    const a = L.isFriend(F0, 'x'); F0.items['x|e2d'].step = 5;
+    check('friend: meaning known and written in full once', [a, L.isFriend(F0, 'x'), L.friends(F0)], [false, true, 1]);
+  }
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
   Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 5, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
@@ -1020,6 +1026,40 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; wk.push(c.id + '|' + c.dir); L.answer(S, c, 'right'); }
   check('ladder: the welcome warm-up: the meaning side only, a step up each (at least warmDone), then nothing (no lagoon)',
     [wk.length >= 2 && wk.every(function (k) { return /\|d2e$/.test(k); }), item(S, 'Apfel', 'd2e').step >= 5, item(S, 'Buch', 'd2e').step >= 2, S.group, c && c.type === 'lagoon'], [true, true, true, null, false]);
+  // blending in: every group round light (warmDone), every side asked at least once, never a form above groupForm
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  ['Apfel', 'Buch'].forEach(function (id) { item(S, id, 'd2e').step = 5; item(S, id, 'e2d').step = 4; });
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone);
+  const once = {}, lightForms = {};
+  let lights = 0;
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; once[c.key] = (once[c.key] || 0) + 1; lightForms[c.form] = 1; if (c.light) lights++; L.answer(S, c, 'right'); }
+  check('blend in: words already past the light level: every side asked once, in a light form, and their steps kept',
+    [Object.keys(once).sort(), Object.keys(once).every(function (k) { return once[k] === 1; }), lights, Object.keys(lightForms).every(function (f) { return ['picture', 'tiles', 'halfStart'].indexOf(f) >= 0; }), item(S, 'Apfel', 'd2e').step, item(S, 'Buch', 'e2d').step, S.group],
+    [['Apfel|d2e', 'Apfel|e2d', 'Buch|d2e', 'Buch|e2d'], true, 4, true, 5, 4, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone);
+  const seenF = {};
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; seenF[c.form] = 1; L.answer(S, c, 'right'); }
+  check('blend in: new words climb to warmDone in light forms only (pictures, word parts; no typing)',
+    [Object.keys(seenF).every(function (f) { return ['picture', 'tiles', 'halfStart'].indexOf(f) >= 0; }), ['Apfel', 'Buch'].every(function (id) { return item(S, id, 'd2e').step >= S.p.warmDone && item(S, id, 'e2d').step >= S.p.warmDone; }), S.group],
+    [true, true, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }]);
+  item(S, 'Apfel', 'd2e').step = 5; item(S, 'Apfel', 'e2d').step = 5;
+  L.startGroup(S, ['Apfel'], S.p.warmDone);
+  const asks = {};
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; asks[c.key] = (asks[c.key] || 0) + 1; L.answer(S, c, 'wrong'); }
+  check('blend in: a side missed is asked again until it is let go (groupLetGo), and the round still ends',
+    [asks['Apfel|d2e'] <= S.p.groupLetGo && asks['Apfel|d2e'] >= 1, asks['Apfel|e2d'] <= S.p.groupLetGo && asks['Apfel|e2d'] >= 1, S.group, n < 12], [true, true, null, true]);
+  const g0 = { asks: {}, done: 2 }, it0 = { id: 'Apfel', dir: 'd2e', step: 5 };
+  check('blend in: the done rule (groupOpen): not asked yet is open; asked once at its top is done; below it, open until groupLetGo asks',
+    [L.groupOpen(L.newState(), g0, it0, 2), (g0.asks['Apfel|d2e'] = 1, L.groupOpen(L.newState(), g0, it0, 2)), (it0.step = 1, L.groupOpen(L.newState(), g0, it0, 2)), (g0.asks['Apfel|d2e'] = 3, L.groupOpen(L.newState(), g0, it0, 2))],
+    [true, false, true, false]);
 
   // support: a sentence climbs only as far as its words
   S = L.newState();
@@ -1640,6 +1680,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
   }), []);
+})();
+
+// ---- a verb made a friend opens up (app.js tenseUpCard): which tense part its card offers (ladder.js tenseUnlock)
+(function () {
+  const L = require('./ladder.js'), fs = require('fs'), app = fs.readFileSync('./app.js', 'utf8');
+  const P = function (s) { return s.split('').map(function (c) { return { open: c !== '-', done: c === 'd' }; }); };   // per part: '-' closed, 'o' open, 'd' open and done
+  check('tense unlock: a fresh verb offers its first part', L.tenseUnlock(P('---')), 0);
+  check('tense unlock: the next part once the one before is done', [L.tenseUnlock(P('d--')), L.tenseUnlock(P('dd-'))], [1, 2]);
+  check('tense unlock: none while a part is still being learned, or all are open', [L.tenseUnlock(P('o--')), L.tenseUnlock(P('do-')), L.tenseUnlock(P('ddd')), L.tenseUnlock(P('ddo'))], [-1, -1, -1, -1]);
+  check('tense unlock: a part offered on a card before is not offered again', [L.tenseUnlock(P('---'), [true]), L.tenseUnlock(P('d--'), [true, false]), L.tenseUnlock(P('d--'), [false, true])], [-1, 1, -1]);
+  check('tense unlock: the card comes after the celebration, and its part is held from opening unannounced (app.js)',
+    [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');
