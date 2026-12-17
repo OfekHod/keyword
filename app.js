@@ -8244,6 +8244,20 @@
     });
     return want;
   }
+  // While only the word's letters are lit (kbFade), a letter, space or article key types only when it is the right next one
+  function kbNotNext(b) {
+    if (!kbFade.on || !(b.classList.contains('ch') || b.classList.contains('sp') || b.classList.contains('art'))) return false;
+    const box = kbBox();
+    if (!box || caretOf(box) !== box.value.length) return false;   // a caret inside the word: as before
+    const want = kbWanted(), k = b.dataset.k || '';
+    return !(want[k] || want[lo(k)]);
+  }
+  function kbNo(b) {
+    b.classList.remove('kb-no'); void b.offsetWidth; b.classList.add('kb-no');
+    setTimeout(function () { b.classList.remove('kb-no'); }, 380);
+    shake($('answer'));
+  }
+  window.kwKeyNo = function (k) { const b = Array.from($('gkb').querySelectorAll('button')).find(function (x) { return x.dataset.k === k && x.offsetParent !== null; }); return b ? b.classList.contains('kb-fade') || kbNotNext(b) : null; };   // for tests
   function kbPick(x, y) {
     if (!(x > 0 || y > 0)) return null;
     const inside = function (q) { return x >= q.l && x <= q.r && y >= q.t && y <= q.b; };
@@ -8340,7 +8354,8 @@
       const p = kbPick(e.clientX, e.clientY);
       const b = p === false ? null : p || (e.target.closest ? e.target.closest('button') : null);
       e.preventDefault();
-      if (!b || b.classList.contains('kb-fade')) return;   // a faded key is never pressed
+      if (!b) return;
+      if (b.classList.contains('kb-fade') || kbNotNext(b)) { kbNo(b); return; }   // only the word's letters lit: only the right next key types (else a red shake)
       lift();
       held = b;
       b.classList.add('down');
