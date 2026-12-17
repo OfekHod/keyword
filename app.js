@@ -5662,6 +5662,9 @@ body.phone .card.is-pier .big-go{display:none}
       $('sub').className = 'sub gold done';   // done: in green
       $('card').classList.add('is-correct');
       goLabel('next');
+      // on by itself: the board's last word said, a moment to see it all green
+      const cur = current;
+      Promise.race([cur.sort.said || Promise.resolve(), wait(2500)]).then(function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 1400); });
       return;
     }
     const s = current.sort, st = vsortOf(s.id), allowed = /^tense3/.test(s.kind) && !/\./.test(s.kind) ? 2 : 1, tag = s.id + '|' + s.kind;
@@ -9900,6 +9903,7 @@ body.phone .card.is-pier .big-go{display:none}
   setInterval(goSync, 300);   // the hint can come and go with the card
   function goLabel(text) {
     goEn = text;
+    if ($('answerArea').hidden) $('goRow').classList.remove('ab-auto');   // no box on this card: its button shows (the lines' auto-check hid it on a typed card before)
     text = T(text);
     $('keyEnter').lastChild.textContent = ' ' + text;
     $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
