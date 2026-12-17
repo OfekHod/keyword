@@ -671,6 +671,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('half hint: end of an odd word is rounded up', E.halfHint(by['Mittwoch'], 'e2d', 'end').post, 'woch');
   check('half hint: the start, as before', E.halfHint(by['Bahnhof'], 'e2d', 'start'), { pre: 'der Bahn', post: '' });
   check('half hint: a Hint press adds one letter in front of the end', E.halfHint(by['Bahnhof'], 'e2d', 'end', 1).post, 'hnhof');
+  check('half hint: a one-letter meaning (I) gives nothing of itself, it is typed', E.halfHint(by['ich'], 'd2e', 'start'), { pre: '', post: '' });
   check('half hint: never the whole word', [E.halfHint(by['Bahnhof'], 'e2d', 'end', 20).post, E.halfHint({ de: 'ab' }, 'e2d', 'end').post, E.halfHint({ de: 'a' }, 'e2d', 'end').post], ['ahnhof', 'b', '']);
   check('half hint: English "to" stays in front', E.halfHint(by['arbeiten'], 'd2e', 'end'), { pre: 'to ', post: 'rk' });
   // grading: the answer is the article, what was typed and the end

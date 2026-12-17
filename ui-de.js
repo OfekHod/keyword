@@ -91,6 +91,7 @@
     'Typed as it sounds, in Latin letters. In Hebrew letters: ': 'In lateinischen Buchstaben getippt, wie es klingt. In hebräischen Buchstaben: ',
     '“{a}” is a different word: {b}.': '„{a}“ ist ein anderes Wort: {b}.', 'The article is {a}.': 'Der Artikel ist {a}.', 'The article is missing: {a}.': 'Der Artikel fehlt: {a}.',
     'Check the capital letters: nouns start with a capital, other words do not.': 'Achte auf große Buchstaben: Nomen schreibt man groß, andere Wörter nicht.',
+    'Written the same:': 'Gleich geschrieben:',
     'Only the letters of this word are lit now': 'Jetzt leuchten nur die Buchstaben dieses Wortes', 'Guiding you letter by letter': 'Ich führe dich Buchstabe für Buchstabe',
     'Type it once more in GERMAN · or Enter to go on': 'Tipp es nochmal auf {LU} · oder Enter für weiter', 'Type it once more in GERMAN': 'Tipp es nochmal auf {LU}',
     'Now type it in GERMAN · or Enter to go on': 'Jetzt auf {LU} tippen · oder Enter für weiter',

@@ -87,6 +87,7 @@
     'Typed as it sounds, in Latin letters. In Hebrew letters: ': 'הוקלד לפי הצליל, באותיות לטיניות. באותיות עבריות: ',
     '“{a}” is a different word: {b}.': '„{a}” היא מילה אחרת: {b}.', 'The article is {a}.': 'התווית היא {a}.', 'The article is missing: {a}.': 'חסרה התווית: {a}.',
     'Check the capital letters: nouns start with a capital, other words do not.': 'שימו לב לאותיות גדולות: שם עצם מתחיל באות גדולה, מילים אחרות לא.',
+    'Written the same:': 'נכתב אותו דבר:',
     'Only the letters of this word are lit now': 'עכשיו דולקות רק האותיות של המילה', 'Guiding you letter by letter': 'אני מוביל אתכם אות אחרי אות',
     'Type it once more in GERMAN · or Enter to go on': 'הקלידו שוב ב{L} · או Enter להמשך', 'Type it once more in GERMAN': 'הקלידו שוב ב{L}',
     'Now type it in GERMAN · or Enter to go on': 'עכשיו הקלידו ב{L} · או Enter להמשך',

@@ -1813,6 +1813,21 @@
     const row = $('correctRow');
     row.textContent = '';
     row.classList.remove('plain', 'one');
+    // A meaning is judged in small letters: shown as the word list writes it (I, Monday, das Haus), letter for letter
+    if (r.target) {   // (the English courses judge the English word the same way)
+      const clean = function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); };
+      const w = r.twin || word, orig = (toGerman ? [w.de].concat(w.deAlt || []) : w.enAlt ? w.en.concat(w.enAlt) : w.en).map(clean).map(function (m) { return m.toLowerCase() === r.target ? m : m.replace(/^(der|die|das|ein|eine|the|an|a|to) (?=\S)/i, ''); }).find(function (m) { return m !== r.target && m.toLowerCase() === r.target; });   // (its article aside: haus is Haus)
+      if (orig) {
+        const ch = Array.from(orig);
+        let i = 0, ok = Array.from(r.target).length === ch.length;
+        const ops = ok && showMarks && !r.empty ? r.ops.map(function (op) {
+          if (op.kind === 'extra' || op.t == null) return op;
+          const n = Array.from(op.t).length, t = ch.slice(i, i + n).join(''); i += n;
+          return Object.assign({}, op, { t: t });
+        }) : r.ops;
+        if (ok && (!showMarks || r.empty || i === ch.length)) r = Object.assign({}, r, { target: orig, ops: ops });
+      }
+    }
     if (toGerman && word.art) row.appendChild(el('span', ((r.articleWrong || r.articleMissing ? 'fix ' : '') + gCls(word)).trim(), word.art + ' '));
     const g = toGerman ? nounCls(word) : '';   // the noun in its article's colour too; the marked letters keep their marks
     if (!showMarks || r.empty) row.appendChild(el('span', g, r.target));
@@ -1824,10 +1839,40 @@
     });
     // A meaning: the word's other meanings follow it on the same line, in the plain text colour.
     if (!toGerman) {
-      const others = word.en.filter(function (m) { return lo(m) !== lo(r.target); });
+      const bare = function (m) { return lo(String(m).replace(/\s*\([^)]*\)/g, '').trim()).replace(/^(der|die|das|ein|eine|the|an|a|to) (?=\S)/, ''); };
+      const others = (r.twin || word).en.filter(function (m) { return bare(m) !== bare(r.target); });   // (the answer itself, with its article or hint, is not repeated)   // (a word written the same: its own other meanings; both words are listed in the notes)
       if (others.length) row.appendChild(el('span', 'more', ' / ' + others.join(' / ')));
     }
   }
+
+  // Other words written exactly as this one is shown (Hebrew without points: זקן is זָקָן beard and זָקֵן old)
+  function twinsOf(word) {
+    if (!word || !word.de) return [];
+    if (!twinMap || twinMap.src !== WORDS) {
+      twinMap = { src: WORDS, by: {} };
+      WORDS.forEach(function (o) { if (o.de && o.en && o.en.length) { const k = (o.art || '') + '|' + o.de; (twinMap.by[k] = twinMap.by[k] || []).push(o); } });
+    }
+    return (twinMap.by[(word.art || '') + '|' + word.de] || []).filter(function (o) { return o.id !== word.id; });
+  }
+  let twinMap = null;
+  // The notes line that shows every word written alike: each with its points, how it is said and its meanings
+  function twinsNote(word) {
+    const tw = twinsOf(word);
+    if (!tw.length) return null;
+    const d = el('div', 'twins');
+    d.appendChild(document.createTextNode(T('Written the same:') + ' '));
+    const pointed = HE && [word].concat(tw).every(function (o) { return o.hp; });   // Hebrew: each with its points and sound; elsewhere the shown word is the same, only the meanings
+    if (!pointed) { const b = el('b', '', E.display(word)); d.appendChild(b); d.appendChild(document.createTextNode(' ')); }
+    [word].concat(tw).forEach(function (o, i) {
+      if (i) d.appendChild(document.createTextNode(' · '));
+      if (pointed) { const b = el('b', '', o.hp); b.dir = 'rtl'; d.appendChild(b); d.appendChild(document.createTextNode(' ' + (o.tr ? o.tr + ' ' : ''))); }
+      const m = el('span', '', o.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); }).join(' / '));
+      if (MHE && !HE) m.dir = 'rtl';
+      d.appendChild(m);
+    });
+    return d;
+  }
+  window.kwTwins = function (id) { const w = WORDS.find(function (x) { return x.id === id; }); return w ? twinsOf(w).map(function (o) { return o.id; }) : null; };   // for tests
 
   function submit(heard) {
     if (current.gram) { submitGrammar(); return; }
@@ -1836,6 +1881,14 @@
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
     const voice = voiceOn();
     let r = heard || E.grade(word, dir, typed(), WORDS);
+    // A word written the same as another one (זקן: beard, and old): on its card, with nothing to tell them apart, either meaning is right
+    if (!heard && dir === 'd2e' && !current.listen && r.grade !== 'correct' && !r.empty) {
+      twinsOf(word).forEach(function (o) {
+        if (r.grade === 'correct') return;
+        const alt = E.grade(o, dir, typed(), WORDS);
+        if (alt.grade === 'correct' || (alt.grade === 'almost' && r.grade !== 'almost')) { r = alt; r.twin = o; }
+      });
+    }
     // By ear, a word that sounds the same counts too (sie and Sie).
     if (current.listen && r.grade === 'wrong' && !r.empty) {
       const sound = voiced(word).toLowerCase();
@@ -1958,6 +2011,8 @@
       if (word.tr) say.appendChild(el('i', '', word.tr));
       if (say.childNodes.length) $('correctRow').appendChild(say);
     }
+    const twinLine = twinsNote(word);
+    if (twinLine) notes.appendChild(twinLine);
     if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', T('Typed as it sounds, in Latin letters. In Hebrew letters: ') + word.de));
     if (r.confusedWith) {
       const other = r.confusedWith;
@@ -3287,7 +3342,7 @@
     const n = null;   // half the word (rounded up); one more letter when asked again
     const w = current.word, input = $('answer');
     let text;
-    const upto = function (a) { const k = n === null ? Math.ceil(a.length / 2) + (current.hint ? 1 : 0) : n; return a.slice(0, Math.max(1, Math.min(k, a.length - 1))).join(''); };   // two letters (three the second time; a stranger: half), never the whole word
+    const upto = function (a) { const k = n === null ? Math.ceil(a.length / 2) + (current.hint ? 1 : 0) : n; return a.length < 2 ? '' : a.slice(0, Math.max(1, Math.min(k, a.length - 1))).join(''); };   // the last letter is never given: a one-letter word (I) gets none   // two letters (three the second time; a stranger: half), never the whole word
     if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + upto(Array.from(w.de));
     else {
       const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
@@ -3314,6 +3369,7 @@
         if (lo(text).indexOf(lo(cand)) !== 0) { text = cand; grown = true; }   // never less than the first hint
       }
     }
+    if (!text.trim()) { input.focus(); return; }   // nothing to give (a one-letter word): no hint, the letter is typed
     if (more || (grown && current.freeHint && Array.from(text).length > 1) || (current.freeHint && current.hint)) current.freeHint = false;
     current.hint = true;
     fastBar(0);
@@ -3451,6 +3507,10 @@
       [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
     });
     if (mode === 'question' && current.listen) return en.concat(de);
+    // a word written the same as another (זקן: beard and old): either meaning is the answer
+    if (mode === 'question' && current.dir === 'd2e') twinsOf(w).forEach(function (o) {
+      o.en.forEach(function (m) { const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); }); });
+    });
     const all = $('answer').lang === FLC ? de : en;
     if (!suffix || mode !== 'question') return all;
     // The end of the word is written after the caret: only the part in front of it is typed (the colours, the lit keys)
@@ -3646,10 +3706,22 @@
     let keep = null;
     kbFade.on = !!on;
     if (on && current) {   // only the letters of the answer (its main spelling or meaning, fixed for the card) …
-      if (current.fadeText === undefined) current.fadeText = lo(answerTargets()[0] || '');
+      if (current.fadeText === undefined) {
+        current.fadeText = lo(answerTargets()[0] || '');
+        // a word written the same as another (זקן: beard, old): the first meaning of each is lit too
+        current.fadeAlso = current.dir === 'd2e' && mode === 'question' && !current.listen ? twinsOf(current.word).map(function (o) { return lo(String(o.en[0] || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()); }).filter(Boolean) : [];
+      }
+      const had = lo(prefix + $('answer').value), all = [current.fadeText].concat(current.fadeAlso || []);
+      const on2 = all.length > 1 ? all.filter(function (t) { return t.indexOf(had) === 0; }) : [];
       keep = {};
-      Array.from(current.fadeText).forEach(function (c) { keep[c] = (keep[c] || 0) + 1; });
-      Array.from(lo(prefix + $('answer').value)).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
+      if (on2.length) on2.forEach(function (t) {   // the answers still open after what is typed: their letters still to come
+        const k = {}; Array.from(t.slice(had.length)).forEach(function (c) { k[c] = (k[c] || 0) + 1; });
+        Object.keys(k).forEach(function (c) { keep[c] = Math.max(keep[c] || 0, k[c]); });
+      });
+      else {
+        Array.from(current.fadeText).forEach(function (c) { keep[c] = (keep[c] || 0) + 1; });
+        Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
+      }
     }
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '';
@@ -3768,6 +3840,7 @@
   window.kwVerbTexts = function () { const out = []; Object.keys(VERBS).forEach(function (id) { const f = verbForms(id); if (f) f.forEach(function (x, i) { if (x) out.push(verbItem(id, i).de); }); }); return out; };   // for the recordings
   window.kwCurObj = function () { return current; };   // for tests
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], tier: data.lad.tier, card: ladCard && ladCard.type, form: ladCard && ladCard.form }; };   // for tests
+  window.kwFadeNow = function () { if (current) current.longFade = true; };   // for tests: the keys fade to the answer's letters now
   window.kwSort = function () { return current && current.sort ? { id: current.sort.id, kind: current.sort.kind, miss: current.sort.miss, items: current.sort.items, places: current.sort.places } : null; };   // for tests
   window.kwVerb = function () { const t = {}; Object.keys(data.lad.items).forEach(function (k) { const it = data.lad.items[k]; if (it.dir === 'tense') t[it.id] = it.step; }); return { group: data.group, tense: t, vsort: data.vsort, mode: mode, gram: current && current.gram ? current.gram.gaps.join(' ') : '' }; };   // for tests
   window.kwRoundGo = function (kind, id) { preview = groupInfo(kind, id); if (!preview) return false; preview.back = { mode: mode, go: '', tab: true, hint: true }; startRound(); return true; };   // for tests

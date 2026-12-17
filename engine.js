@@ -148,7 +148,7 @@
     }
     const a = Array.from(body), k = Math.min(Math.ceil(a.length / 2) + (extra || 0), a.length - 1);
     if (side === 'end') return { pre: lead, post: k >= 1 ? a.slice(a.length - k).join('') : '' };
-    return { pre: lead + a.slice(0, Math.max(1, k)).join(''), post: '' };
+    return { pre: lead + a.slice(0, k).join(''), post: '' };   // a one-letter word (I): nothing of it in front, the letter is typed
   }
   // Grades one typed answer. dir is the direction of the question.
   // Returns { grade: 'correct' | 'almost' | 'wrong', ops, target, ... }.
