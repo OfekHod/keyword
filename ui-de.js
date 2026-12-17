@@ -344,6 +344,12 @@
     'Wrong is fine': 'Falsch ist okay', 'You see the right one, and it sticks a little more': 'Du siehst das richtige, und es bleibt ein bisschen besser hängen',
     'New words come along': 'Neue Wörter kommen dazu', 'The ones you swipe right join your game': 'Die du richtig wischst, kommen in dein Spiel',
     'Start swiping · 15 swipes': 'Los wischen · 15-mal',
+    // the matching board's intro (app.js matchIntro) and a verb's unlock card (app.js tenseUpCard)
+    'Match': 'Zuordnen', 'Drag the word.': 'Zieh das Wort.', 'Drop it on its meaning.': 'Lass es auf seiner Bedeutung los.',
+    'Hold a word': 'Halt ein Wort fest', 'Or tap it, then tap a box': 'Oder tipp es an, dann ein Feld', 'Drop it on its meaning': 'Lass es auf seiner Bedeutung los',
+    'A wrong box shakes, the right one nods': 'Ein falsches Feld schüttelt sich, das richtige nickt', 'All matched: on you go': 'Alles zugeordnet: weiter geht’s', 'No score, no clock': 'Keine Punkte, keine Uhr',
+    'A friend shares more': 'Ein Freund zeigt mehr', '{v} opened up': '{v} hat sich geöffnet', 'You know it well now. Here are its other times.': 'Du kennst es jetzt gut. Hier sind seine anderen Zeiten.',
+    'Tap one to hear it.': 'Tipp eine an, um sie zu hören.', 'Open its forms': 'Seine Formen öffnen', 'Later': 'Später',
     'Case · Listening': 'Fall · Hören', 'Case file': 'Akte', 'The missing key': 'Der verschwundene Schlüssel', '{n} people · {m} clues': '{n} Personen · {m} Hinweise', 'Case {n}': 'Fall {n}',
     'Listen to the witness': 'Hör der Zeugin zu', 'A few short sentences in {l} describe the person': 'Ein paar kurze Sätze auf {L} beschreiben die Person',
     'Look at the lineup': 'Schau dir die Gegenüberstellung an', 'Hair, glasses, a hat… and what they hold': 'Haare, Brille, ein Hut … und was sie in der Hand halten',

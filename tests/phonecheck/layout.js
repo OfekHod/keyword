@@ -24,6 +24,8 @@ window.KW_STAGES={
   letters:{when:function(cl){return cl.contains('is-letters');},ok:['label','prompt','sub','verbSort','goRow','wordIcon']},
   // a case's cover (app.js suspectStart): its title, the case file and its steps in the board, and "Open the case"
   cover:{when:function(cl){return cl.contains('is-cover');},ok:['label','prompt','verbSort','goRow','touch-row']},
+  // the matching board's intro (app.js matchIntro): the Swipe card's parts, its own demo, and "Got it"
+  mintro:{when:function(cl){return cl.contains('is-mintro');},ok:['groupCard','sw-label','sw-slogan','sw-demo','sw-steps','sw-gap','sw-go','goRow','touch-row']},
   // the Swipe card (app.js showBonusCard): its parts stand in the card's column (#groupCard is display: contents), with its start button
   swipe:{when:function(cl){return cl.contains('is-swipe');},ok:['groupCard','sw-label','sw-slogan','sw-meta','sw-line','sw-demo','sw-steps','sw-gap','sw-go','sw-skip','goRow','touch-row']},
   // the sorting / matching board: label, verb, meaning, tiles and boxes; the Continue button only once it is sorted
@@ -48,7 +50,7 @@ window.kwStage=function(card,vis,name){
     var keys=[e.id].concat(typeof e.className==='string'?e.className.trim().split(/\s+/):[]);
     if(!keys.some(function(k){return k&&ok.indexOf(k)>=0;}))bad.push('stage '+type+' shows '+name(e));});
   if(rule.noGo&&rule.noGo(m)){var g=document.getElementById('gkGo');if(g&&vis(g))bad.push('stage '+type+' shows '+name(g)+' while sorting');}
-  if(type!=='group'&&type!=='swipe'){var gc=card.querySelector('.gc-go');if(gc&&vis(gc))bad.push('stage '+type+' shows the chooser button '+name(gc));}
+  if(type!=='group'&&type!=='swipe'&&type!=='mintro'){var gc=card.querySelector('.gc-go');if(gc&&vis(gc))bad.push('stage '+type+' shows the chooser button '+name(gc));}
   return bad;
 };
 // A drag board holds still while it is played: the boxes, the line and the tile area keep their place and size (±1 px)

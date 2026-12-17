@@ -827,6 +827,16 @@
     fresh.forEach(function (v) { makeRoom(S, '@' + v); });   // a verb opened comes into the learning group as a new word does
   }
   function tenseStep(S, id) { const it = S.items[key(id, 'tense')]; return it ? it.step : 0; }
+  // A verb just made a friend (app.js tenseUpCard): the tense part its unlock card offers. parts: its parts in order, each
+  // { open: its forms on the ladder, done: every form of it learned }; offered: per part, offered on such a card before.
+  // The first part not open, when each one before it is done (as tenses come in on their own, app.js tenseDue); -1: none.
+  function tenseUnlock(parts, offered) {
+    for (let p = 0; p < parts.length; p++) {
+      if (parts[p].open) { if (!parts[p].done) return -1; continue; }
+      return offered && offered[p] ? -1 : p;
+    }
+    return -1;
+  }
   // A card put aside for a while (a tense warm-up skipped): it rests parkCards cards
   function rest(S, id) { S.park[id] = S.n + S.p.parkCards; }
 
@@ -981,7 +991,7 @@
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
     rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, addTense: addTense, tenseStep: tenseStep, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
+    fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds
   };
