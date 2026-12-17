@@ -1020,6 +1020,40 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; wk.push(c.id + '|' + c.dir); L.answer(S, c, 'right'); }
   check('ladder: the welcome warm-up: the meaning side only, a step up each (at least warmDone), then nothing (no lagoon)',
     [wk.length >= 2 && wk.every(function (k) { return /\|d2e$/.test(k); }), item(S, 'Apfel', 'd2e').step >= 5, item(S, 'Buch', 'd2e').step >= 2, S.group, c && c.type === 'lagoon'], [true, true, true, null, false]);
+  // blending in: every group round light (warmDone), every side asked at least once, never a form above groupForm
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  ['Apfel', 'Buch'].forEach(function (id) { item(S, id, 'd2e').step = 5; item(S, id, 'e2d').step = 4; });
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone);
+  const once = {}, lightForms = {};
+  let lights = 0;
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; once[c.key] = (once[c.key] || 0) + 1; lightForms[c.form] = 1; if (c.light) lights++; L.answer(S, c, 'right'); }
+  check('blend in: words already past the light level: every side asked once, in a light form, and their steps kept',
+    [Object.keys(once).sort(), Object.keys(once).every(function (k) { return once[k] === 1; }), lights, Object.keys(lightForms).every(function (f) { return ['picture', 'tiles', 'halfStart'].indexOf(f) >= 0; }), item(S, 'Apfel', 'd2e').step, item(S, 'Buch', 'e2d').step, S.group],
+    [['Apfel|d2e', 'Apfel|e2d', 'Buch|d2e', 'Buch|e2d'], true, 4, true, 5, 4, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone);
+  const seenF = {};
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; seenF[c.form] = 1; L.answer(S, c, 'right'); }
+  check('blend in: new words climb to warmDone in light forms only (pictures, word parts; no typing)',
+    [Object.keys(seenF).every(function (f) { return ['picture', 'tiles', 'halfStart'].indexOf(f) >= 0; }), ['Apfel', 'Buch'].every(function (id) { return item(S, id, 'd2e').step >= S.p.warmDone && item(S, id, 'e2d').step >= S.p.warmDone; }), S.group],
+    [true, true, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }]);
+  item(S, 'Apfel', 'd2e').step = 5; item(S, 'Apfel', 'e2d').step = 5;
+  L.startGroup(S, ['Apfel'], S.p.warmDone);
+  const asks = {};
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; asks[c.key] = (asks[c.key] || 0) + 1; L.answer(S, c, 'wrong'); }
+  check('blend in: a side missed is asked again until it is let go (groupLetGo), and the round still ends',
+    [asks['Apfel|d2e'] <= S.p.groupLetGo && asks['Apfel|d2e'] >= 1, asks['Apfel|e2d'] <= S.p.groupLetGo && asks['Apfel|e2d'] >= 1, S.group, n < 12], [true, true, null, true]);
+  const g0 = { asks: {}, done: 2 }, it0 = { id: 'Apfel', dir: 'd2e', step: 5 };
+  check('blend in: the done rule (groupOpen): not asked yet is open; asked once at its top is done; below it, open until groupLetGo asks',
+    [L.groupOpen(L.newState(), g0, it0, 2), (g0.asks['Apfel|d2e'] = 1, L.groupOpen(L.newState(), g0, it0, 2)), (it0.step = 1, L.groupOpen(L.newState(), g0, it0, 2)), (g0.asks['Apfel|d2e'] = 3, L.groupOpen(L.newState(), g0, it0, 2))],
+    [true, false, true, false]);
 
   // support: a sentence climbs only as far as its words
   S = L.newState();

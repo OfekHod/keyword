@@ -10,7 +10,7 @@ window.kwFit=function(tag){
       var sc=e.closest('[style*="overflow"],.re-box,.re-words');if(r.bottom>vh+1||r.right>vw+1||r.left<-1)bad.push('off screen '+name(e)+' '+Math.round(r.bottom)+'>'+vh);});}
   else if(card&&vis(card)){var c=card.getBoundingClientRect();
     if(c.bottom>vh+1)bad.push('card below screen '+Math.round(c.bottom)+'>'+vh);
-    card.querySelectorAll('*').forEach(function(e){if(!vis(e)||e.closest('.vs-tile.lifted'))return;var r=e.getBoundingClientRect();
+    card.querySelectorAll('*').forEach(function(e){if(!vis(e)||e.closest('.vs-tile.lifted')||(e.closest('.bd-map')&&e.closest('.bd-map')!==e))return;   /* the blended card's small map: its world is clipped by the panel (the panel itself is checked) */var r=e.getBoundingClientRect();
       if(r.bottom>c.bottom+1||r.right>c.right+1||r.left<c.left-1)bad.push('out of card '+name(e)+' b'+Math.round(r.bottom)+'/'+Math.round(c.bottom)+' r'+Math.round(r.right)+'/'+Math.round(c.right));});
     var kb=document.querySelector('.gkb');if(kb&&vis(kb)){var k=kb.getBoundingClientRect();if(k.bottom>vh+1)bad.push('keyboard below screen');}
     bad=bad.concat(kwStage(card,vis,name));}

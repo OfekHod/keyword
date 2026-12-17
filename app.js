@@ -154,6 +154,7 @@
       if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
       if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
       out.ignored = obj(saved.ignored);
+      if (typeof saved.blendAt === 'number') out.blendAt = saved.blendAt;   // the card of the last offer to blend in (one per BLEND_EVERY cards)
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
       if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
       if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0 };   // how often the Swipe card and a case's cover were shown (full, then short)
@@ -418,9 +419,10 @@
   // start from the lift of a finger, and the keys of the game's keyboard act
   // on the press: so a sound that was refused there is kept for a moment and
   // started by the lift that follows.
+  const FX_MORE = {};   // more sounds made as they are first needed: name → { uri(), dur } (blending in)
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
-    const uri = name === 'swish' ? swishClip() : name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
+    const uri = FX_MORE[name] ? FX_MORE[name].uri() : name === 'swish' ? swishClip() : name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
       : name === 'sticker' ? fxClip(STICKER_NOTES, 'sine', 0.62, 0.3)   // a new sticker in the book (the lagoon's showcase)
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
       : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
@@ -449,7 +451,7 @@
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
-  function fxDur(name) { return name === 'swish' ? 0 : name === 'chime' ? 150 : name === 'nope' ? 320 : name === 'fast' ? 290 :   // the word follows the right-answer sound quickly (a third of the old pause)
+  function fxDur(name) { return FX_MORE[name] ? FX_MORE[name].dur : name === 'swish' ? 0 : name === 'chime' ? 150 : name === 'nope' ? 320 : name === 'fast' ? 290 :   // the word follows the right-answer sound quickly (a third of the old pause)
      name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 2300 : 520; }
   function afterFx(fn) {
     const w = (fx.until || 0) - Date.now();
@@ -727,7 +729,7 @@
     document.querySelectorAll('.race-car').forEach(function (c) { c.remove(); });
     const r = $('card').getBoundingClientRect(), size = 72;
     // under the bar that stands below the card (group progress, or momentum)
-    const under = !$('groupBar').hidden ? $('groupBar') : !$('momBar').hidden ? $('momBar') : null;
+    const under = !$('momBar').hidden ? $('momBar') : null;
     const top = under ? under.getBoundingClientRect().bottom - 6 : r.bottom + 2;
     const car = document.createElement('img');
     car.className = 'race-car';
@@ -947,37 +949,89 @@
     if (data.debug) { const at = $('debug').scrollTop; renderDebug(); $('debug').scrollTop = at; }
   }
 
-  // The group bar under the card. Every right answer in a group round (a word, a picture's word, a sentence) sends a burst of
-  // blue sparks from the card into the end of the bar's fill (rounds.js KW_SPARKS), and the bar grows as they land; a right
-  // answer that did not move it (a card already done for the round) still sends a few. No number is shown: the bar is the feedback.
-  let gbLast = { id: null, show: 0, real: 0, t: null }, gbHit = false;
-  function groupHitMark() { if (data.group) gbHit = true; }   // a right answer: the next drawing of the bar sparks
+  // ---- blending in: the strip over the cards of every group round and warm-up (the same look and progression for all):
+  // "BLENDING IN · <group>" (a warm-up: "WARMING UP"), "k of N feel at home", and a face per word: its picture in a ring
+  // that fills as its cards get done for the round (groupInfo: every side asked once, each to the light level). A full ring:
+  // that word feels at home; all full: the group is done. A right answer sends glowing sparks from the answer into that
+  // word's ring (rounds.js KW_SPARKS), which grows a step as they land and pulses. Rings never go back within a round.
+  let bsLast = { key: '', v: {} }, gbHit = null;
+  function groupHitMark(id) { if (data.group) gbHit = id || true; }   // a right answer: the next drawing of the strip sparks (into that word's ring)
+  const RING = 150.8;   // the ring's length (r 24 in a 50 box)
+  function stripWords(g) {   // { id: 0..1 } for each word of the round
+    const run = data.group && data.group.again, out = {};
+    g.words.forEach(function (id) {
+      const cs = g.cards.filter(function (c) { return c.id === id && c.ss === undefined; });
+      if (run) { const left = run.q.filter(function (c) { return c.id === id; }).length; out[id] = cs.length ? Math.max(0, 1 - left / cs.length) : 1; }
+      else out[id] = cs.length ? cs.reduce(function (a, c) { return a + Math.min(1, c.v); }, 0) / cs.length : 1;
+    });
+    return out;
+  }
+  function stripWarm(id) { return id === 'welcome' || INTRO_STEP.test(id) || WARM.some(function (x) { return x.id === id; }); }   // the warm-ups and the introductions: "Warming up"
+  function stripFace(id) {
+    const f = el('span', 'bs-face');
+    f.dataset.id = id;
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 50 50');
+    svg.setAttribute('aria-hidden', 'true');
+    ['bs-bg', 'bs-arc'].forEach(function (k) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', 25); c.setAttribute('cy', 25); c.setAttribute('r', 23);
+      c.setAttribute('class', k);
+      svg.appendChild(c);
+    });
+    f.appendChild(svg);
+    const pic = lazyPicFor(id), ic = pic ? pic.src : iconOf(id), w = byId[id];
+    if (ic) { const im = el('img'); im.src = ic; im.alt = ''; f.appendChild(im); }
+    else f.appendChild(el('i', 'bs-let', String(w ? w.de : id).replace(/^\s+/, '').slice(0, 1)));
+    f.title = w ? E.display(w) : id;
+    return f;
+  }
+  function ringTo(f, v) {
+    const arc = f.querySelector('.bs-arc');
+    if (arc) arc.style.strokeDashoffset = (RING * (1 - Math.max(0, Math.min(1, v)))).toFixed(1);
+    f.classList.toggle('home', v >= 0.999);
+  }
   function renderMeters() {
     $('meters').hidden = true;   // no meters under the card: the ladder decides, and nothing shows a percentage
     $('momBar').hidden = true;
-    const ag = activeGroup(), g = ag && ag.kind !== 'verb' ? ag : null;   // tenses show no bar (their warm-ups included)
-    const bar = $('groupBar');
-    bar.hidden = !g;
-    if (matchOn()) matchFit();   // the bar under the card takes room from a matching board
+    const ag = activeGroup(), g = ag && ag.kind !== 'verb' ? ag : null;   // tenses show no strip (their warm-ups included)
+    const strip = $('blendStrip');
     const hit = gbHit;
-    gbHit = false;
-    if (!g) return;
-    $('gbName').textContent = T(g.title);
-    $('gbPct').textContent = '';   // no number: the bar says it
-    const run = data.group && data.group.again, real = run ? E.againShare(run) : g.progress, key = g.key + (run ? '|again' : '');
-    const same = gbLast.id === key, show = E.barShow(same ? gbLast : null, real), grew = same && show > gbLast.show + 0.001;
-    const fill = $('gbFill'), w = (100 * show).toFixed(1) + '%';
-    clearTimeout(gbLast.t);
-    const land = hit && same && window.KW_SPARKS ? window.KW_SPARKS(fill.parentNode, show, { tone: 'blue', quick: true, small: !grew }) : 0;
-    gbLast = { id: key, show: show, real: real, t: null };
-    if (land) {   // the bar grows as the sparks land, then glows once
-      if (grew) gbLast.t = setTimeout(function () { fill.style.width = w; }, Math.round(land * 0.55));
-      setTimeout(function () { bar.classList.remove('gb-land'); void bar.offsetWidth; bar.classList.add('gb-land'); }, land);
-    } else fill.style.width = w;
-    bar.classList.toggle('full', real >= 1);
-    const open = groupOpenCards(g).length;
-    $('gbNote').textContent = run ? T('Each card once more') + T(' · Esc leaves, progress is kept') : (open ? T('{a} of {b} cards not familiar enough yet', { a: open, b: g.cards.filter(function (c) { return !c.side; }).length }) : T('Every card is familiar enough now')) + T(' · Esc leaves, progress is kept');
+    gbHit = null;
+    const was = strip.hidden;
+    strip.hidden = !g;
+    if (was !== strip.hidden && matchOn()) matchFit();   // the strip over the cards takes room from a matching board
+    if (!g) { bsLast = { key: '', v: {} }; return; }
+    const run = data.group && data.group.again, key = g.key + (run ? '|again' : '');
+    const same = bsLast.key === key, real = stripWords(g), v = {};
+    g.words.forEach(function (id) { v[id] = same && bsLast.v[id] !== undefined ? Math.max(bsLast.v[id], real[id]) : real[id]; });
+    const faces = $('bsFaces');
+    if (!same || faces.children.length !== g.words.length) {
+      faces.textContent = '';
+      g.words.forEach(function (id) { const f = stripFace(id); faces.appendChild(f); ringTo(f, v[id]); });
+    }
+    $('bsName').textContent = T(stripWarm(g.id) ? 'Warming up' : 'Blending in') + ' · ' + T(g.title).replace(/^(Step|Schritt|שלב) \d+ · |^(Warm-up|Aufwärmen|חימום) · /, '');
+    const home = g.words.filter(function (id) { return v[id] >= 0.999; }).length;
+    const count = $('bsCount'), text = T('{a} of {b} feel at home', { a: home, b: g.words.length });
+    strip.classList.toggle('full', home === g.words.length);
+    const hitId = hit && hit !== true && v[hit] !== undefined ? hit : null;
+    const target = hitId ? faces.querySelector('.bs-face[data-id="' + (window.CSS && CSS.escape ? CSS.escape(hitId) : hitId) + '"]') : null;
+    const from = !$('feedback').hidden ? $('feedback') : !$('picCard').hidden ? $('picCard') : !$('answerArea').hidden ? $('answerArea') : $('prompt');
+    const land = hit && same && window.KW_SPARKS ? window.KW_SPARKS(target || count, 0.5, { quick: true, center: true, from: from, small: !target || v[hitId] <= (bsLast.v[hitId] || 0) + 0.001 }) : 0;
+    Array.prototype.forEach.call(faces.children, function (f) {
+      const id = f.dataset.id;
+      if (f === target && land) {   // it grows a step as the sparks land, and pulses
+        setTimeout(function () { ringTo(f, v[id]); f.classList.remove('gulp'); void f.offsetWidth; f.classList.add('gulp'); }, Math.round(land * 0.8));
+      } else ringTo(f, v[id]);
+    });
+    if (land && count.textContent !== text) setTimeout(function () { count.textContent = text; }, Math.round(land * 0.8)); else count.textContent = text;
+    bsLast = { key: key, v: v };
   }
+  window.kwStrip = function () {   // for tests: the strip as drawn
+    const st = $('blendStrip');
+    return { shown: !st.hidden, name: $('bsName').textContent, count: $('bsCount').textContent, faces: Array.prototype.map.call($('bsFaces').children, function (f) { const a = f.querySelector('.bs-arc'); return { id: f.dataset.id, off: a ? a.style.strokeDashoffset : '', home: f.classList.contains('home'), pic: !!f.querySelector('img') }; }) };
+  };
+  window.kwStripHit = function (id) { groupHitMark(id); renderStats(); };   // for tests: a right answer of this word in the round
 
   // Three modes share one set of cards and confidences and differ only in
   // which words they practice and bring in: A1 (the normal list), A2 (the
@@ -1383,7 +1437,7 @@
     if (runFresh) rightRun++; else if (result === 'wrong' || result === 'skip') rightRun = 0;
     L.answer(data.lad, c, result);
     data.lad.t = Date.now();
-    if (data.group && c.id && (c.type === 'word' || c.type === 'picture') && (result === 'right' || result === 'almost')) (data.group.ok || (data.group.ok = {}))[c.id] = 1;   // a word answered right in the round: its sentences may come
+    if (data.group && c.id && (c.type === 'word' || c.type === 'picture') && (result === 'right' || result === 'almost')) { (data.group.ok || (data.group.ok = {}))[c.id] = 1; if (!gbHit) groupHitMark(c.id); }   // a word answered right in the round: its sentences may come (its ring sparks)
     debugLog('Ladder · ' + (c.type === 'word' ? c.dir + ' ' + c.form : c.type) + ' · ' + result, [c.key || c.id || c.f || '']);
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
@@ -2138,7 +2192,7 @@
     const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
     const round = activeGroup();
     let roundDone = false, rankWas = '', stepWas = 0;
-    if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) groupHitMark();   // the bar under the card sparks
+    if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) groupHitMark(current.word && current.word.id);   // the strip over the cards sparks into its ring
     if (round && data.group.again && !current.practice) E.againAnswered(data.group.again);   // practised again: each card counts once answered, right or not
     if (!current.practice) {
       rankWas = sideRank(word.id, dir);
@@ -4684,7 +4738,7 @@
     noteAt = performance.now();
     current = { note: o };
     flag('');
-    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'welcome' ? ' is-circle is-welcome' : o.kind === 'circle-done' ? ' is-circle-done' : ''));
+    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'welcome' ? ' is-circle is-welcome' : o.kind === 'circle-done' ? ' is-circle-done' : o.kind === 'blend' ? ' is-blend' : o.kind === 'blended' ? ' is-blend is-blended' : ''));
     if (o.kind === 'welcome' && o.circle && !o.circle.warm) {   // the welcome back card: its warm-up words picked now (none: it just goes on)
       const ids = o.circle.warm = warmPick();
       if (ids.length) o.onGo = function () { warmGo(ids); };
@@ -4693,6 +4747,7 @@
     $('label').textContent = o.label || '';
     $('prompt').textContent = o.title || '';
     setSub(o.sub || '');
+    if (o.kind === 'blend') blendTitle(o);   // the word in orange, the group's name in bold
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -4700,6 +4755,8 @@
     box.textContent = '';
     const ws = (o.ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
     if (o.circle) box.appendChild(circleView(o));   // a circle's card (rounds.js): its goal and closest words, or its friends and words met
+    if (o.blend) box.appendChild(blendView(o));   // blending in: the offer (its word and the ring of its friends)
+    if (o.blended) box.appendChild(blendedView(o));   // blended in: the circle of faces, the map moment
     if (ws.length) {
       const list = el('ul', 'nc-list' + (o.pics ? ' nc-pics' : ''));
       ws.forEach(function (w) {
@@ -4712,7 +4769,7 @@
       });
       box.appendChild(list);
     }
-    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '')), go = el('button', 'gc-go', o.button || T(o.again ? 'Continue' : 'Play on'));
+    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '') + (o.stack ? ' nc-stack' : '')), go = el('button', 'gc-go', o.button || T(o.again ? 'Continue' : 'Play on'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); noteGo(); });
     if (o.again) {   // a group's end: Practice again on the left, Play on (the main one, Enter) on the right
@@ -4723,7 +4780,7 @@
     }
     row.appendChild(go);
     if (o.quiet) {   // with Practice again: a quiet link on a line of its own under the two
-      const q = el('button', 'nc-quiet' + (o.again ? ' nc-link' : ''), o.quiet);
+      const q = el('button', 'nc-quiet' + (o.again || o.stack ? ' nc-link' : ''), o.quiet);
       q.type = 'button';
       q.addEventListener('click', function (e) { e.stopPropagation(); noteQuiet(); });
       row.appendChild(q);
@@ -5027,6 +5084,7 @@
       setTimeout(function () { over.remove(); }, 260);
       partyOn = null;
       renderStats();
+      blendOffer(o.id);   // its group: the offer to blend in comes as the next card (blendOffer decides: one per BLEND_EVERY cards)
       setTimeout(friendParty, 300);
     };
     const onKey = function (e) {
@@ -5063,6 +5121,331 @@
       }
     });
   }
+  // ---- blending in (the mocks BlendOffer, BlendRound, Blended). A word of a group (groups.js) that becomes a friend: after
+  // its celebration, a card "Mutual friends — <word> has a circle of its own" (at most one per BLEND_EVERY cards, never in a
+  // round, a step or by voice): the word in the middle, the group's other words in a ring round it (the ones already met:
+  // an orange ring and MET). "Blend in" spins the ring faster and faster (a rising sweep) and pulls the faces into the word,
+  // which swells and bursts (a chord): "Let's blend in", then the group round. Its end (groupStep): "You blended in!" — the
+  // faces join hands (rising chimes), then the course's own map zooms from the world to the group's country, which lights up
+  // and settles into its new colour, pins for its words, and the map button gets a "+N".
+  const BLEND_EVERY = 20;
+  const blendStill = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; };
+  function blendable(id) { return !!groupById[id] && !/^starter/.test(id) && id !== 'welcome' && !WARM.some(function (x) { return x.id === id; }); }
+  function blendWords(id) { const g = groupById[id]; return g ? g.words.filter(function (w) { return byId[w] && !data.ignored[w]; }) : []; }
+  // the group's country on the map: its own topic, or the topic most of its words have
+  function blendTopic(id) {
+    const g = groupById[id];
+    if (!g) return '';
+    if (g.topic) return topicGroups[g.topic] ? g.topic : '';
+    const n = {};
+    let best = '';
+    g.words.forEach(function (w) { const t = byId[w] && byId[w].topic; if (t && topicGroups[t]) { n[t] = (n[t] || 0) + 1; if (!best || n[t] > n[best]) best = t; } });
+    return best;
+  }
+  // a sequence of sounds at their times (ms), each waiting while a word is being said (never over it, at most 2.5 s more);
+  // alive(): the card is still on
+  function blendLater(ms, fn, alive) {
+    const t0 = Date.now() + ms;
+    const go = function () {
+      if (alive && !alive()) return;
+      if (speaking() && Date.now() - t0 < 2500) { setTimeout(go, 100); return; }
+      fn();
+    };
+    setTimeout(go, ms);
+  }
+  // blend sounds: tones (a phone plays them as a recording made once, fxClip); the sweep is a glide of its own
+  function blendTones(name, notes, shape, peak, len) {
+    if (!FX_MORE[name]) { const total = Math.max.apply(null, notes.map(function (x) { return x[1]; })) + len + 0.05; FX_MORE[name] = { uri: function () { return fxClip(notes, shape, total, Math.min(0.42, peak * 2.2)); }, dur: Math.round(total * 1000) }; }
+    if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ snd: name, at: Date.now(), speaking: speaking(), on: !!data.sound });   // for tests
+    tones(name, notes, shape, peak, len);
+  }
+  function blendSweep() {
+    if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ snd: 'sweep', at: Date.now(), speaking: speaking(), on: !!data.sound });   // for tests
+    if (!data.sound) return;
+    if (!FX_MORE.sweep) FX_MORE.sweep = { uri: sweepClip, dur: 2150 };
+    if (fxPlay('sweep')) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(1400, t + 2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 2.2);
+    } catch (e) { /* no sound */ }
+  }
+  function sweepClip() {   // the same glide as a recording: 180 → 1400 Hz in 2 s, louder as it rises, a quick fade
+    const rate = 22050, len = 2.15, n = Math.floor(rate * len), pcm = new Int16Array(n);
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate, f = 180 * Math.pow(1400 / 180, Math.min(t, 2) / 2);
+      ph += f / rate;
+      const wave = 4 * Math.abs(ph - Math.floor(ph + 0.5)) - 1;
+      const env = t < 1.6 ? 0.12 * t / 1.6 : 0.12 * Math.pow(0.01, (t - 1.6) / 0.5);
+      pcm[i] = Math.max(-32767, Math.min(32767, wave * env * 32767));
+    }
+    return wavUri(pcm, rate);
+  }
+  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], MAJOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17];
+  const blendHz = function (base, semis) { return Math.round(base * Math.pow(2, semis / 12) * 100) / 100; };
+
+  // ---- the offer
+  function blendOffer(id) {
+    const g = groupOf[id], S = data.lad;
+    if (!g || !blendable(g.id) || data.groupDone['words:' + g.id] || data.group || S.group || starterOn() || voiceOn()) return false;
+    if (typeof data.blendAt === 'number' && S.n - data.blendAt < BLEND_EVERY && S.n >= data.blendAt) return false;
+    const ws = blendWords(g.id);
+    if (ws.length < 3 || ws.indexOf(id) < 0 || !window.KW_NOTE) return false;
+    if (ws.every(function (w) { return met(w) && isFriend(w); })) return false;   // friends with all of them already
+    data.blendAt = S.n;
+    save();
+    window.KW_NOTE(blendNote(g.id, id));
+    return true;
+  }
+  function blendNote(gid, id) {
+    const ws = blendWords(gid), others = ws.filter(function (w) { return w !== id; }).slice(0, 9);
+    const metN = others.filter(function (w) { return !!data.lad.words[w]; }).length;
+    const o = { kind: 'blend', label: T('Mutual friends'), title: T('{w} has a circle of its own'), blend: { id: gid, word: id, others: others, met: metN, n: ws.length },
+      button: T('Blend in · {n} words', { n: ws.length }), quiet: T('Maybe later'), stack: true };
+    o.wait = function (done) { blendSpin(o, function () { blendGo(gid); done(); }); };
+    return o;
+  }
+  window.kwBlendOffer = function (id, force) {   // for tests: the offer for this word's group (force: whatever the spacing)
+    if (force) data.blendAt = undefined;
+    return blendOffer(id) ? (next(), true) : false;
+  };
+  window.kwBlendGroupOf = function (id) { return groupOf[id] ? groupOf[id].id : ''; };   // for tests
+  window.kwBlendWords = function (gid) { return blendWords(gid); };   // for tests
+  function blendGo(gid) {   // the round: its words join the game (its matching board brings them in)
+    const ws = blendWords(gid);
+    ws.forEach(function (w) { data.groupIds[w] = true; });
+    rebuildWords();
+    data.group = { kind: 'words', id: gid, last: null, at: Date.now(), seen: {}, blend: 1 };
+    data.lad.group = null;
+    save();
+  }
+  // its title: the word in orange where {w} stands
+  function blendTitle(o) {
+    const p = $('prompt'), w = byId[o.blend.word], parts = String(o.title).split('{w}');
+    p.textContent = '';
+    parts.forEach(function (s, i) {
+      if (i) { const b = el('span', 'bl-w', E.display(w)); b.dir = 'auto'; p.appendChild(b); }
+      if (s) p.appendChild(document.createTextNode(s));
+    });
+    const sub = $('sub'), g = groupById[o.blend.id], line = String(T('Its friends hang out at {g}.')).split('{g}');
+    sub.textContent = '';
+    line.forEach(function (s, i) { if (i) sub.appendChild(el('b', '', T(g.name))); if (s) sub.appendChild(document.createTextNode(s)); });
+    const m = o.blend.met;
+    if (m) sub.appendChild(document.createTextNode(' ' + T(m === 1 ? "You've already met one of them." : "You've already met {n} of them.", { n: m })));
+  }
+  function blendFace(id, cls) {
+    const f = el('span', cls), pic = lazyPicFor(id), ic = pic ? pic.src : iconOf(id), w = byId[id];
+    if (ic) { const im = el('img'); im.src = ic; im.alt = ''; f.appendChild(im); }
+    else f.appendChild(el('i', 'bl-let', E.display(w)));
+    return f;
+  }
+  function blendView(o) {
+    const b = o.blend, wrap = el('div', 'bl'), stage = el('div', 'bl-stage' + (b.others.length > 6 ? ' many' : ''));
+    const spin = el('div', 'bl-spin'), orbit = el('div', 'bl-orbit');
+    spin.appendChild(orbit);
+    b.others.forEach(function (id, i) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / b.others.length, met1 = !!data.lad.words[id];
+      const p = el('div', 'bl-pal' + (met1 ? ' met' : ''));
+      p.style.setProperty('--cx', Math.cos(a).toFixed(3));
+      p.style.setProperty('--cy', Math.sin(a).toFixed(3));
+      p.style.setProperty('--d', (0.6 + i * 0.15).toFixed(2) + 's');
+      p.style.setProperty('--w', (1.8 + i * 0.2).toFixed(2) + 's');
+      p.appendChild(blendFace(id, 'bl-pic'));
+      const nm = el('b', '', E.display(byId[id]));
+      nm.dir = 'auto';
+      p.appendChild(nm);
+      if (met1) p.appendChild(el('u', 'bl-met', T('MET')));
+      tapSay(p, byId[id]);
+      spin.appendChild(p);
+    });
+    stage.appendChild(spin);
+    const hub = el('div', 'bl-hub');
+    hub.appendChild(blendFace(b.word, 'bl-hpic'));
+    const hn = el('b', '', E.display(byId[b.word]));
+    hn.dir = 'auto';
+    hub.appendChild(hn);
+    tapSay(hub, byId[b.word]);
+    stage.appendChild(hub);
+    stage.appendChild(el('div', 'bl-burst'));
+    stage.appendChild(el('div', 'bl-joined', T("Let's blend in")));
+    wrap.appendChild(stage);
+    const leg = el('div', 'bl-legend');
+    const key = function (cls, text) { const s = el('span'); s.appendChild(el('i', cls)); s.appendChild(document.createTextNode(T(text))); leg.appendChild(s); };
+    if (b.met) key('bl-k met', 'already met (in your words)');
+    key('bl-k', 'new faces');
+    wrap.appendChild(leg);
+    wrap.appendChild(el('div', 'bl-ask', T('Want to blend in?')));
+    if (!o.rung) {   // the faces pop out round the word, a soft rising note each
+      o.rung = true;
+      const notes = b.others.map(function (x, i) { return [blendHz(523.25, PENTA[i % PENTA.length]), i * 0.15]; });
+      blendLater(600, function () { blendTones('blpals' + notes.length, notes, 'sine', 0.09, 0.3); }, function () { return mode === 'note' && current && current.note === o; });
+    }
+    return wrap;
+  }
+  // "Blend in": the ring spins up (2 s, the sweep), the faces are pulled into the word, it swells and bursts (a chord), "Let's blend in"
+  function blendSpin(o, then) {
+    const stage = $('groupCard').querySelector('.bl-stage');
+    const alive = function () { return mode === 'note' && current && current.note === o; };
+    $('groupCard').querySelectorAll('.gc-go, .nc-quiet').forEach(function (x) { x.disabled = true; });
+    const end = function () { if (alive()) then(); };
+    if (!stage || blendStill()) {
+      if (stage) stage.classList.add('done');
+      blendLater(0, function () { blendTones('blchord', [[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21]], 'sine', 0.1, 0.6); }, alive);
+      setTimeout(end, 1100);
+      return;
+    }
+    stage.classList.add('go');
+    blendLater(0, blendSweep, alive);
+    blendLater(2000, function () { blendTones('blchord', [[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21]], 'sine', 0.1, 0.6); }, alive);
+    setTimeout(function () { if (alive()) stage.classList.add('done'); }, 2300);
+    setTimeout(end, 3200);
+  }
+
+  // ---- the end: "You blended in!"
+  function blendedNote(info, from, again) {
+    const t = blendTopic(info.id), ids = info.words.slice();
+    const to = t ? topicState(t).progress : 0;
+    const o = { kind: 'blended', label: T('{g} circle', { g: T(info.title) }), title: T('You blended in!'), ids: [], chime: false,
+      blended: { id: info.id, words: ids, topic: t, from: typeof from === 'number' && from >= 0 ? from : to, to: to, again: !!again },
+      button: T('Carry on'), quiet: t && window.KW_MAP_OPEN ? T('Open the map') : '', stack: true,
+      onQuiet: function () { blendMapOpen(t); return true; } };
+    return o;
+  }
+  window.kwBlended = function (id) {   // for tests: the end card of this group now (as if its round had just ended)
+    const info = groupInfo('words', id);
+    if (!info || !window.KW_NOTE) return false;
+    window.KW_NOTE(blendedNote(info, 0, false));
+    data.group = null; data.lad.group = null;
+    next();
+    return true;
+  };
+  function blendMapOpen(t) {
+    mapBadge(0);
+    if (!window.KW_MAP_OPEN) return;
+    window.KW_MAP_OPEN(function () { if (t && window.kwMapTap) window.kwMapTap(t); });
+  }
+  function mapBadge(n) {   // "+N" on the map button (0: gone); it goes when the map is opened
+    const b = $('mapBtn');
+    if (!b) return;
+    b.querySelectorAll('.map-plus').forEach(function (x) { x.remove(); });
+    if (n > 0) b.appendChild(el('b', 'map-plus', '+' + n));
+  }
+  if ($('mapBtn')) $('mapBtn').addEventListener('click', function () { mapBadge(0); }, true);
+  // the map's own colours (map.js fill)
+  const MAP_SEA = '#14283d', MAP_GREY = '#2b313b', MAP_GOLD = '#c9a74a', MAP_EDGE = '#11151b', MAP_NOW = '#4a8f5c';
+  function mapFill(p) {
+    if (p >= 0.999) return MAP_GOLD;
+    if (p <= 0) return MAP_GREY;
+    const t = 0.25 + 0.75 * p, mix = function (a, b) { return Math.round(a + (b - a) * t); };
+    return 'rgb(' + mix(48, 78) + ',' + mix(62, 160) + ',' + mix(70, 92) + ')';
+  }
+  function mapData(done) {   // the course's map (map-<course>.js), loaded once when it is not there yet
+    const all = window.KW_MAP || {};
+    if (all[FL]) { done(all[FL]); return; }
+    const own = document.querySelector('script[src*="map.js"]'), v = ((own && own.getAttribute('src') || '').match(/\?v=[^&#]*/) || [''])[0];
+    const sc = document.createElement('script');
+    sc.src = 'map-' + FL + '.js' + v;
+    sc.onload = function () { done((window.KW_MAP || {})[FL] || null); };
+    sc.onerror = function () { done(null); };
+    document.head.appendChild(sc);
+  }
+  function blendedView(o) {
+    const b = o.blended, wrap = el('div', 'bd'), circle = el('div', 'bd-circle'), n = b.words.length;
+    circle.appendChild(el('div', 'bd-hands'));
+    b.words.forEach(function (id, i) {
+      const f = el('div', 'bd-f');
+      f.style.setProperty('--a', Math.round(-90 + i * 360 / n) + 'deg');
+      f.style.setProperty('--d', (0.5 + i * 0.15).toFixed(2) + 's');
+      const s = blendFace(id, 'bd-pic');
+      f.appendChild(s);
+      tapSay(f, byId[id]);
+      circle.appendChild(f);
+    });
+    circle.style.setProperty('--ring', (0.5 + n * 0.15 + 0.2).toFixed(2) + 's');
+    wrap.appendChild(circle);
+    wrap.appendChild(el('p', 'bd-line', T("They're part of your circles now.")));
+    const alive = function () { return mode === 'note' && current && current.note === o; };
+    let box = null;
+    if (b.topic) {
+      box = el('div', 'bd-map');
+      box.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(box);
+    }
+    if (!o.played) {
+      o.played = true;
+      // the faces join one by one, a note higher each, the circle closes (C6); later the country lights up (a chord)
+      const notes = [[523.25, 0]].concat(b.words.map(function (x, i) { return [blendHz(587.33, MAJOR[i % MAJOR.length]), 0.35 + i * 0.15]; }));
+      notes.push([1046.5, 0.35 + n * 0.15 + 0.25]);
+      blendLater(150, function () { blendTones('bdjoin' + n, notes, 'sine', 0.08, 0.4); }, alive);
+      if (b.topic) blendLater(blendStill() ? 600 : 3900, function () { blendTones('bdlit', [[784, 0], [1046.5, 0.05], [1318.5, 0.1]], 'sine', 0.1, 0.5); }, alive);
+      setTimeout(function () { mapBadge(n); }, blendStill() ? 0 : 4600);
+    }
+    if (box) setTimeout(function () { mapData(function (M) { if (M && box.isConnected) blendMap(box, M, b); }); }, 0);
+    return wrap;
+  }
+  // the small map: the whole world, then the continent, then the country (1.6 s from 2.5 s); it lights up and settles
+  // into its new colour (3.9 s), its words' pins pop in, its name comes (4.9 s)
+  function blendMap(box, M, b) {
+    const c = (M.countries || []).find(function (x) { return x.t === b.topic; });
+    if (!c) { box.remove(); return; }
+    // the three views: the world, its continent (its countries' extent), the country (about half the panel's height)
+    const W = box.clientWidth || 300, H = box.clientHeight || 150;
+    const view = function (x0, y0, x1, y1, pad) {
+      const sc = Math.min(W / (x1 - x0), H / (y1 - y0)) * pad;
+      return { s: sc, x: W / 2 - sc * (x0 + x1) / 2, y: H / 2 - sc * (y0 + y1) / 2 };
+    };
+    const same = M.countries.filter(function (x) { return x.k === c.k; });
+    const ext = same.reduce(function (e, x) { return [Math.min(e[0], x.x - x.r), Math.min(e[1], x.y - x.r), Math.max(e[2], x.x + x.r), Math.max(e[3], x.y + x.r)]; }, [c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r]);
+    const v0 = view(0, 0, M.w, M.h, 0.95), v1 = view(ext[0], ext[1], ext[2], ext[3], 0.9);
+    const k = Math.max(v1.s * 1.15, Math.min(1.8, H * 0.5 / (2 * c.r)));
+    const v2 = { s: k, x: W / 2 - k * c.x, y: H * 0.45 - k * c.y };
+    const px = function (n) { return (n / k).toFixed(2); };   // so many screen pixels, in the map's units at the end
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = function (tag, at) { const e = document.createElementNS(NS, tag); Object.keys(at || {}).forEach(function (q) { e.setAttribute(q, at[q]); }); return e; };
+    const land = function (d, fill, more) { return s('path', Object.assign({ d: d, fill: fill, stroke: MAP_EDGE, 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }, more || {})); };
+    const svg = s('svg', { class: 'bd-world', width: M.w, height: M.h, viewBox: '0 0 ' + M.w + ' ' + M.h });
+    svg.appendChild(s('path', { d: M.coast, fill: 'none', stroke: '#1b3d5f', 'stroke-width': 28, 'stroke-linejoin': 'round', opacity: 0.6 }));
+    svg.appendChild(s('path', { d: M.coast, fill: 'none', stroke: '#21486e', 'stroke-width': 14, 'stroke-linejoin': 'round' }));
+    svg.appendChild(s('path', { d: M.coast, fill: MAP_EDGE }));
+    const st = {};
+    topicsNow().forEach(function (x) { st[x.t] = x.progress; });
+    M.countries.forEach(function (x) { if (x !== c) svg.appendChild(land(x.d, mapFill(st[x.t] || 0))); });
+    const steps = {};
+    mapSteps().forEach(function (x) { steps[x.id] = x; });
+    (M.steps || []).forEach(function (x) { const q = steps[x.id]; if (q) svg.appendChild(land(x.d, q.done ? MAP_GOLD : q.current ? MAP_NOW : MAP_GREY)); });
+    (M.tenses || []).concat(M.games || []).forEach(function (x) { svg.appendChild(land(x.d, MAP_GREY, { opacity: 0.8 })); });
+    svg.appendChild(s('path', { d: c.d, fill: '#5cf0a0', class: 'bd-halo' }));
+    const f0 = mapFill(b.from), f1 = mapFill(Math.max(b.to, 0.01));
+    const target = land(c.d, f1, { class: 'bd-target', 'stroke-width': 2 });
+    target.style.setProperty('--f0', f0);
+    target.style.setProperty('--f1', f1);
+    svg.appendChild(target);
+    const n = b.words.length, pr = Math.min(c.r * 0.42, 22 / k);
+    b.words.forEach(function (id, i) {   // a pin for each word, in a small ring round the middle
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n, rr = n > 1 ? pr : 0;
+      const p = s('circle', { cx: (c.x + Math.cos(a) * rr).toFixed(1), cy: (c.y + Math.sin(a) * rr * 0.8).toFixed(1), r: px(4.5), fill: '#fff', stroke: MAP_EDGE, 'stroke-width': px(1.5), class: 'bd-pin' });
+      p.style.animationDelay = (4.3 + i * 0.1).toFixed(2) + 's';
+      svg.appendChild(p);
+    });
+    const lbl = s('text', { x: c.x, y: (c.y + pr * 0.8 + 20 / k).toFixed(1), 'text-anchor': 'middle', 'font-size': px(14), 'font-weight': 700, fill: '#fff', class: 'bd-lbl', 'paint-order': 'stroke', stroke: MAP_EDGE, 'stroke-width': px(3.5), 'stroke-linejoin': 'round' });
+    lbl.textContent = topicName(b.topic);
+    svg.appendChild(lbl);
+    box.appendChild(svg);
+    box.appendChild(el('div', 'bd-cap', T('{t} lit up on your map', { t: topicName(b.topic) })));
+    const tf = function (v) { return 'translate(' + v.x.toFixed(1) + 'px,' + v.y.toFixed(1) + 'px) scale(' + v.s.toFixed(4) + ')'; };
+    svg.style.transform = tf(v2);   // where it ends (also the still version)
+    if (!blendStill() && svg.animate) svg.animate([{ transform: tf(v0) }, { transform: tf(v1), offset: 0.45 }, { transform: tf(v2) }], { duration: 1600, delay: 2500, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' });
+    if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ map: b.topic, v0: v0, v1: v1, v2: v2, from: f0, to: f1 });   // for tests
+  }
+  function topicName(t) { const f = String(t).replace(/ and /g, ' & '), m = /^A2 · (.*)$/.exec(f); return m ? T(m[1]) + ' (A2)' : T(f); }   // as the map names it (map.js full)
+  function topicsNow() { return Object.keys(topicGroups).map(topicState); }
   function noteGo() {   // the main button, Enter
     const o = mode === 'note' && current && current.note;
     if (!o || o.gone) return;
@@ -5854,16 +6237,20 @@ body.phone .card.is-pier .big-go{display:none}
       if (!g) return null;
       words = g.words.filter(function (w) { return byId[w] && !data.ignored[w]; });
       if (words.length < 2) return null;
-      // each card: how far it is to the group's step (ladder.js groupDone, the warm-up warmDone); asked groupLetGo times in
-      // the round, or resting: let go, done for the round
+      // each card: how far it is to the group's step (every group and warm-up is played light, blending in: ladder.js
+      // warmDone); asked groupLetGo times in the round, or resting: let go, done for the round. While its round is on,
+      // a side not asked yet in it is not done (every side once, right or wrong: ladder.js groupOpen).
       const lg = S.group && S.group.key && S.group.key.indexOf(kind + ':' + id + '|') === 0 ? S.group : null;
+      const live = !!(data.group && data.group.kind === kind && data.group.id === id && !data.group.again);
+      const asked = lg ? lg.asks || {} : live ? data.group.asks || {} : null;
       const wu = g.welcome && data.warm ? data.warm.base || {} : null;   // the welcome back warm-up: the meaning side only, each a step up from where it was
-      const done = WARM.indexOf(g) >= 0 || wu ? S.p.warmDone : S.p.groupDone;
+      const done = S.p.warmDone;
       words.forEach(function (w) {
         (byId[w].fn || wu ? ['d2e'] : E.DIRS).forEach(function (d) {
-          const it = S.items[w + '|' + d], asks = lg && lg.asks ? lg.asks[w + '|' + d] || 0 : 0, top = wu ? Math.max(done, (wu[w] || 0) + 1) : done;
-          const b = wu ? Math.min(wu[w] || 0, top - 1) : 0;   // (the warm-up's bar starts empty)
-          const v = !it ? 0 : it.step >= top || asks >= S.p.groupLetGo || L.parked(S, w) ? 1 : Math.max(0, Math.min(0.95, (it.step - b) / (top - b)));
+          const it = S.items[w + '|' + d], asks = asked ? asked[w + '|' + d] || 0 : 0, top = wu ? Math.max(done, (wu[w] || 0) + 1) : done;
+          const b = wu ? Math.min(wu[w] || 0, top - 1) : 0;   // (the warm-up's ring starts empty)
+          const part = function () { return it ? Math.max(0, Math.min(0.95, (it.step - b) / (top - b))) : 0; };
+          const v = !it ? 0 : L.parked(S, w) ? 1 : asked && !asks ? Math.min(0.5, part()) : it.step >= top || asks >= S.p.groupLetGo ? 1 : part();
           cards.push({ id: w, dir: d, v: v });
         });
       });
@@ -6279,7 +6666,7 @@ body.phone .card.is-pier .big-go{display:none}
     b.classList.add('ok');
     if (!ladCard) picCredit(ch.w);   // a picture of the ladder is answered whole, below
     save();
-    if (data.group) { groupHitMark(); renderStats(); }   // a word found in a group's picture: the bar sparks too
+    if (data.group) { groupHitMark(ch.w && ch.w.id); renderStats(); }   // a word found in a group's picture: its ring sparks too
     if (--s.left > 0) { if (voice) { tick(); wordSay(ch.w); } else chime(); return; }
     // all found: the last word to its end, the chime, a moment to look, the next card
     s.done = true;
@@ -8845,7 +9232,10 @@ body.phone .card.is-pier .big-go{display:none}
     if (data.group.again && againStep(info)) return true;   // a finished group practised again: its own simple run (its end: below)
     const g = data.group, S = data.lad, warm = WARM.some(function (x) { return x.id === info.id; }), wu = info.id === 'welcome' && !!data.warm;   // wu: the welcome back warm-up
     let open = g.again ? [] : info.cards.filter(function (c) { return c.v < 1; });
+    const blends = blendable(info.id) && !g.again && !warm && !wu;   // a group of words (not a step, not a warm-up): it ends with "You blended in!"
+    if (blends && g.mapFrom === undefined) { const bt = blendTopic(info.id); g.mapFrom = bt ? topicState(bt).progress : -1; }   // its country as it was (the map moment at its end)
     if (!open.length) {
+      const wasDone = !!data.groupDone[info.key];
       data.groupDone[info.key] = true;
       const at = g.at;
       data.mapLast = mapKey(g);   // the map opens on it next time
@@ -8859,6 +9249,12 @@ body.phone .card.is-pier .big-go{display:none}
         save();
         window.KW_CIRCLE_TICK();
         if (noteCard()) return true;
+      }
+      if (blends && window.KW_NOTE) {   // blended in: the faces join hands, then its country lights up on the map
+        notice = '';
+        window.KW_NOTE(blendedNote(info, g.mapFrom, wasDone));
+        save();
+        return noteCard();
       }
       if (window.KW_NOTE) {   // the end card of the rounds: the group's words with their meanings (the next card comes after it)
         notice = '';
@@ -8885,10 +9281,12 @@ body.phone .card.is-pier .big-go{display:none}
     const ids = g.wave === 1 ? waveWords(info) : info.words;
     L.meet(S, ids.map(function (id) { return byId[id]; }).filter(Boolean), 'group');   // the board brought them in
     const gkey = info.key + '|' + (g.wave || 0);
-    if (!S.group || S.group.key !== gkey) {
-      L.startGroup(S, ids, warm || wu ? S.p.warmDone : S.p.groupDone, warm || wu, wu ? { base: data.warm.base, dirs: ['d2e'], calm: true } : null);   // the welcome warm-up: its meaning side a step up each, no swipe card after it
+    if (!S.group || S.group.key !== gkey) {   // every group and warm-up light (blending in: warmDone, every side once); its asks go on into its second board
+      const was = S.group && S.group.key && S.group.key.indexOf(info.key + '|') === 0 ? S.group.asks : g.asks;
+      L.startGroup(S, ids, S.p.warmDone, warm || wu, Object.assign({ asks: was || {} }, wu ? { base: data.warm.base, dirs: ['d2e'], calm: true } : {}));   // the welcome warm-up: its meaning side a step up each, no swipe card after it
       S.group.key = gkey;
     }
+    g.asks = S.group.asks;   // (kept with the round too: the rings know a side not asked yet)
     if (g.wave === 1) {   // the first board: only its words, no sentence yet (they use the others)
       const o1 = open.filter(function (c) { return c.ss === undefined && ids.indexOf(c.id) >= 0; });
       if (o1.length) open = o1; else { g.wave = 2; g.matched = false; save(); return groupStep(); }

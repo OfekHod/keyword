@@ -139,6 +139,8 @@
     '{n} more to close the circle': 'עוד {n} לסגירת המעגל',
     'See the circle': 'למעגל',
     'Keep playing': 'להמשיך לשחק',
+    // blending in (app.js: the offer, the strip over a round's cards, "You blended in!")
+    'Mutual friends': 'חברים משותפים', '{w} has a circle of its own': 'למילה {w} יש מעגל משלה', 'Its friends hang out at {g}.': 'החברים שלה נפגשים בקבוצה {g}.', 'You\'ve already met one of them.': 'אחד מהם כבר הכרתם.', 'You\'ve already met {n} of them.': '{n} מהם כבר הכרתם.', 'already met (in your words)': 'כבר הכרתם (במילים שלכם)', 'new faces': 'פנים חדשות', 'MET': 'מוכר', 'Want to blend in?': 'רוצים להשתלב?', 'Blend in · {n} words': 'להשתלב · {n} מילים', 'Maybe later': 'אולי אחר כך', 'Let\'s blend in': 'בואו נשתלב', 'Blending in': 'משתלבים', 'Warming up': 'מתחממים', '{a} of {b} feel at home': '{a} מתוך {b} מרגישים בבית', '{g} circle': 'המעגל: {g}', 'You blended in!': 'השתלבתם!', 'They\'re part of your circles now.': 'עכשיו הם חלק מהמעגלים שלכם.', '{t} lit up on your map': '{t} נדלק במפה שלכם', 'Carry on': 'ממשיכים', 'Open the map': 'לפתוח את המפה',
     'Circle {n}: {a} of {b} friends made': 'מעגל {n}: {a} מתוך {b} חברים',
     'Introductions': 'היכרות',
     'Meet {n} words': 'הכירו {n} מילים',

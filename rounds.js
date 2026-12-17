@@ -310,13 +310,13 @@
   // (0: none flew, e.g. the reduced-motion setting), for the bar to grow as they land.
   function sparks(track, share, o) {
     o = o || {};
-    const from = $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');
+    const from = o.from && o.from.offsetParent ? o.from : $('prompt') && $('prompt').offsetParent ? $('prompt') : $('card');   // o.from: where they fly from (the answer)
     if (!track || !from || !document.body.animate) return 0;
     if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
     const a = from.getBoundingClientRect(), t = track.getBoundingClientRect();
     if (!t.width || !a.width) return 0;
     const sx = a.left + Math.min(a.width, 220) / 2, sy = a.top + a.height / 2;
-    const tx = t.left + Math.max(10, t.width * Math.max(0, Math.min(1, share)) - 6), ty = t.top + t.height / 2;
+    const tx = o.center ? t.left + t.width / 2 : t.left + Math.max(10, t.width * Math.max(0, Math.min(1, share)) - 6), ty = t.top + t.height / 2;   // o.center: into its middle (a ring)
     const phone = document.body.classList.contains('phone'), N = o.small ? (phone ? 6 : 8) : phone ? 16 : 22;
     const spread = o.quick ? 200 : 320, base = o.quick ? 760 : 1050, vary = o.quick ? 220 : 350;
     for (let i = 0; i < N; i++) {
