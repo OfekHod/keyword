@@ -96,7 +96,9 @@
                           // (questions need words like "heißen" that the course brings late; 0: off)
     qaEarly: 2,                    // the first this many question rounds: easy level-1 questions as tiles, whatever is in play
     roundSize: 3,
-    roundKinds: ['story', 'qa', 'sent', 'gram'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
+    roundKinds: ['qa', 'sent', 'gram'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
+                          // (a story is not one of them: it ends every beat, before its game; storyEvery)
+    storyEvery: true,     // every beat ends with a story (when course.story(S) says one can be shown), then the game between beats
                           // story: a story (story.js), when course.story(S) says one can be shown now; struggling: only the story turns
                           // (a "Who took the key?" case, suspect.js: the card between beats, its turn with the lagoon: lagoonEvery)
     roundGaps: [1, 2, 3, 5, 8],    // rounds until a sentence or question at this step comes again
@@ -565,7 +567,7 @@
         const kind = kinds[at % kinds.length], st = kind === 'story' ? storyRound(S, course) : null;
         S.roundTurn = kind;
         return st ? st[0] : anyWordCard(S, course, rng, false);
-      }
+      }   // (with the story at every beat's end, struggling's S slot is a word card: no story among roundKinds)
       for (let k = 0; k < kinds.length; k++) {
         const kind = kinds[(at + k) % kinds.length], cards = make(kind);
         if (cards) { S.roundTurn = kind; S.queue = cards.slice(1); return cards[0]; }
@@ -607,6 +609,12 @@
     return card;
   }
 
+  // The game between beats (and a circle's prize), by turns: the swipe card (the lagoon), then a "Who took the key?" case
+  // when one can be made (not struggling), else the swipe card
+  function breakCard(S, course) {
+    const sus = (S.breakTurn = (S.breakTurn || 0) + 1) % 2 === 0 && S.tier !== 'struggling' && suspectRound(S, course);
+    return sus ? sus[0] : { type: 'lagoon', why: 'beat' };
+  }
   // The next card. rng: a random source (Math.random by default).
   function next(S, course, rng) {
     rng = rng || Math.random;
@@ -623,10 +631,11 @@
       S.at = 0;
       if (ended) {
         S.beats++;
-        if (S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0) {
-          const sus = (S.breakTurn = (S.breakTurn || 0) + 1) % 2 === 0 && S.tier !== 'struggling' && suspectRound(S, course);
-          return serve(S, sus ? sus[0] : { type: 'lagoon', why: 'beat' });
-        }
+        // a beat's end: a story, then the game between beats (to ease it)
+        const st = S.p.storyEvery ? storyRound(S, course) : null;
+        const game = S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0 ? breakCard(S, course) : null;
+        if (st && game) { S.queue.push(game); return serve(S, st[0]); }
+        if (st || game) return serve(S, st ? st[0] : game);
       }
     }
     const slot = S.beat[S.at++];
@@ -954,7 +963,7 @@
   }
 
   return {
-    DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
+    DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
     rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,

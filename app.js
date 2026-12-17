@@ -4396,7 +4396,11 @@
     later(ends + 100, function () { joinedFx(); fireworks(); });
   }
   // The choice at a circle's end: explore (more new words), strengthen (no new words until the next circle's end), '' (a break)
-  window.KW_CIRCLE_CHOICE = function (c) { if (c) L.answer(data.lad, { type: 'choice', circle: true }, c); save(); renderStats(); };
+  // A circle won: its choice, then a game as its prize (the next of the games between beats), before the cards go on
+  window.KW_CIRCLE_CHOICE = function (c) {
+    if (c) { L.answer(data.lad, { type: 'choice', circle: true }, c); data.lad.queue.unshift(L.breakCard(data.lad, course())); }
+    save(); renderStats();
+  };
   // A new friend: the screen dims, the word comes up big with its picture, fireworks, the word check's fanfare; then the
   // circle's bar fills its part with a chime, and the count goes up. One at a time (more wait their turn).
   const partyQ = [];

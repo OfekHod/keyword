@@ -1227,7 +1227,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     return out;
   };
   check('suspect: between beats by turns, the lagoon, then a case; no case to make, or struggling: the lagoon', [breaks(true), breaks(false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
-    [['lagoon', 'suspect', 'lagoon', 'suspect'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['story', 'qa', 'sent', 'gram']]);
+    [['lagoon', 'suspect', 'lagoon', 'suspect'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['qa', 'sent', 'gram']]);
   // Key Lineup (games/lineup.js): a run of 5 cases can always be made, for a fresh A1 player of German (the words A1 assumes
   // known) and a fresh Hebrew beginner after step 1, with easy words to top up or none at all; the first case only of theirs
   const lineup = function (c, mine, easy) {
@@ -1580,15 +1580,23 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: the tier from the last 4 typed answers', [tier([1, 1, 1]), tier([0, 0, 1, 1, 1, 1]), tier([1, 1, 1, 0]), tier([1, 1, 1, 0.5]), tier([1, 1, 0.5, 0]), tier([1, 0, 0, 0])],
     ['normal', 'strong', 'normal', 'normal', 'struggling', 'struggling']);
   check('story: a struggling beat has one S slot', LD.DEFAULTS.beats.struggling.split('S').length - 1, 1);
-  // the S slot: a story is one of its turns (roundKinds), like questions, sentences, grammar and cases; struggling: only
-  // the story turn plays (a story), the other turns give a word card
-  const sSlot = function (turn, hist, can) {
+  // a story ends every beat (storyEvery), then the game between beats; no story to read: the game alone; the S slot
+  // is never a story (struggling: a word card)
+  const beatEnd = function (can, turn) {
+    const S = LD.newState();
+    S.beat = 'W'; S.at = 1; S.started = true; S.breakTurn = turn || 0;
+    const C = { words: [{ id: 'a' }], story: function () { return can; }, suspect: function () { return true; } };
+    const a = LD.next(S, C, function () { return 0.5; }).type;
+    return [a, S.queue.map(function (c) { return c.type; })];
+  };
+  const sSlot = function (turn, hist) {
     const S = LD.newState();
     S.beat = 'S'; S.at = 0; S.started = true; S.roundTurn = turn; S.hist = hist || []; S.tier = LD.tierOf(S);
-    return LD.next(S, { words: [{ id: 'a' }], story: function () { return can !== false; } }, function () { return 0.5; }).type;
+    return LD.next(S, { words: [{ id: 'a' }], story: function () { return true; } }, function () { return 0.5; }).type;
   };
-  check('story: one of the S turns: the first S slot, the turn after a case; after a story the other kinds first (none here: a story again)', [sSlot(''), sSlot('gram'), sSlot('story')], ['story', 'story', 'story']);
-  check('story: struggling: the story turn a story; the other turns, or no story to read: a word card (here a new word)', [sSlot('gram', [0, 0, 0, 0]), sSlot('story', [0, 0, 0, 0]) !== 'story', sSlot('gram', [0, 0, 0, 0], false) !== 'story'], ['story', true, true]);
+  check('story: every beat ends with a story, then its game (by turns); no story: the game alone; the S slot never a story',
+    [beatEnd(true), beatEnd(true, 1), beatEnd(false), sSlot('') !== 'story', sSlot('gram', [0, 0, 0, 0]) !== 'story'],
+    [['story', ['lagoon']], ['story', ['suspect']], ['lagoon', []], true, true]);
   // a word looked up: in play, a step down and due at once; not in play, first in line of the new words
   const S = LD.newState();
   S.words.a = true; S.items['a|d2e'] = { id: 'a', dir: 'd2e', step: 3, due: 50 }; S.n = 10;
