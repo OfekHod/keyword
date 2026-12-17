@@ -1010,6 +1010,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   let nones = 0;
   while (S.group && n < 60) { c = L.next(S, course, rng); n++; if (c.type === 'none') nones++; L.answer(S, c, 'wrong'); }
   check('ladder: a group that is all misses still ends (a card is let go after groupLetGo asks or when its word rests)', [S.group, n < 20, nones], [null, true, 0]);
+  // the welcome back warm-up: words in play, their meaning side only, each a step up from where it was; no swipe card after it
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  item(S, 'Apfel', 'd2e').step = 4; item(S, 'Buch', 'd2e').step = 1;
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone, true, { base: { Apfel: 4, Buch: 1 }, dirs: ['d2e'], calm: true });
+  const wk = [];
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; wk.push(c.id + '|' + c.dir); L.answer(S, c, 'right'); }
+  check('ladder: the welcome warm-up: the meaning side only, a step up each (at least warmDone), then nothing (no lagoon)',
+    [wk.length >= 2 && wk.every(function (k) { return /\|d2e$/.test(k); }), item(S, 'Apfel', 'd2e').step >= 5, item(S, 'Buch', 'd2e').step >= 2, S.group, c && c.type === 'lagoon'], [true, true, true, null, false]);
 
   // support: a sentence climbs only as far as its words
   S = L.newState();
