@@ -369,6 +369,18 @@
   // touch has started it, and keeps it sounding where tones made live are
   // silenced (the ring switch of an iPhone mutes those).
   const fx = { els: {}, pending: null, until: 0, keep: false };   // keep: a game's answer sound leaves the word being said alone
+  // 16-bit mono samples as a WAV file in a data address
+  function wavUri(pcm, rate) {
+    const n = pcm.length, head = new DataView(new ArrayBuffer(44)), put = function (at, s) { for (let i = 0; i < s.length; i++) head.setUint8(at + i, s.charCodeAt(i)); };
+    put(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); put(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+    head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(36, 'data'); head.setUint32(40, n * 2, true);
+    const bytes = new Uint8Array(44 + n * 2);
+    bytes.set(new Uint8Array(head.buffer), 0);
+    bytes.set(new Uint8Array(pcm.buffer), 44);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
   function fxClip(notes, shape, len, peak) {
     const rate = 22050, n = Math.floor(rate * len), pcm = new Int16Array(n);
     notes.forEach(function (note) {
@@ -380,15 +392,22 @@
         pcm[i] = Math.max(-32767, Math.min(32767, pcm[i] + wave * env * peak * (note[2] || 1) * 32767));   // note[2]: its own loudness (1 if not given)
       }
     });
-    const head = new DataView(new ArrayBuffer(44)), put = function (at, s) { for (let i = 0; i < s.length; i++) head.setUint8(at + i, s.charCodeAt(i)); };
-    put(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); put(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
-    head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(36, 'data'); head.setUint32(40, n * 2, true);
-    const bytes = new Uint8Array(44 + n * 2);
-    bytes.set(new Uint8Array(head.buffer), 0);
-    bytes.set(new Uint8Array(pcm.buffer), 44);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-    return 'data:audio/wav;base64,' + btoa(bin);
+    return wavUri(pcm, rate);
+  }
+  // The card flicked off the deck: a short breath of noise through a band that slides down (1800 → 600 Hz), very soft.
+  // The same sound as swish() makes live, as a recording for a phone (fxClip only knows tones).
+  function swishClip() {
+    const rate = 22050, len = 0.28, n = Math.floor(rate * len), pcm = new Int16Array(n);
+    let low = 0, band = 0, seed = 7;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate, fc = 1800 * Math.pow(600 / 1800, t / len), f = 2 * Math.sin(Math.PI * fc / rate);
+      seed = (seed * 16807) % 2147483647;   // the same noise every time (a fixed seed)
+      const x = seed / 1073741823.5 - 1, high = x - low - 0.8 * band;
+      band += f * high; low += f * band;
+      const env = t < 0.05 ? t / 0.05 : Math.pow(0.001, (t - 0.05) / (len - 0.05));
+      pcm[i] = Math.max(-32767, Math.min(32767, band * env * 0.09 * 32767));
+    }
+    return wavUri(pcm, rate);
   }
   window.kwClip = fxClip;   // for tests
   window.kwClass = function (text) { return loadDict().then(function () { return analyseClassText(text); }); };   // for tests
@@ -399,7 +418,7 @@
   // started by the lift that follows.
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
-    const uri = name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
+    const uri = name === 'swish' ? swishClip() : name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
       : name === 'sticker' ? fxClip(STICKER_NOTES, 'sine', 0.62, 0.3)   // a new sticker in the book (the lagoon's showcase)
       : name === 'tick' ? fxClip([[1318.5, 0]], 'sine', 0.14, 0.22)
       : name === 'miss' ? fxClip([[261.6, 0], [207.7, 0.05]], 'sine', 0.2, 0.2)   // a wrong key on the faded keyboard: a small, soft low step down
@@ -428,7 +447,7 @@
     if (p && p.then) p.then(function () { el.primed = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
-  function fxDur(name) { return name === 'chime' ? 150 : name === 'nope' ? 320 : name === 'fast' ? 290 :   // the word follows the right-answer sound quickly (a third of the old pause)
+  function fxDur(name) { return name === 'swish' ? 0 : name === 'chime' ? 150 : name === 'nope' ? 320 : name === 'fast' ? 290 :   // the word follows the right-answer sound quickly (a third of the old pause)
      name === 'tick' ? 150 : name === 'miss' ? 210 : name === 'win' ? 900 : name === 'pop' ? 140 : name === 'joined' ? 2300 : 520; }
   function afterFx(fn) {
     const w = (fx.until || 0) - Date.now();
@@ -462,7 +481,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -483,9 +502,12 @@
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, fxWake, true); });
   // step: the lagoon's combo (0 = the first right swipe): each one a note higher on a major scale, up to a fifth
   const CHIME_STEPS = [0, 2, 4, 5, 7];
-  function chime(step) {
+  // the right answers in a row (winChime): a step higher each, up to six steps (a major sixth), then it stays there
+  const RUN_STEPS = [0, 2, 4, 5, 7, 9];
+  function chime(step, scale) {
     if (!data.sound) return;
-    const rate = step > 0 ? Math.pow(2, CHIME_STEPS[Math.min(step, CHIME_STEPS.length - 1)] / 12) : 1;
+    scale = scale || CHIME_STEPS;
+    const rate = step > 0 ? Math.pow(2, scale[Math.min(step, scale.length - 1)] / 12) : 1;
     fx.rate = rate;
     try { if (fxPlay('chime')) return; } finally { fx.rate = 1; }
     try {
@@ -507,6 +529,61 @@
         osc.start(t);
         osc.stop(t + 0.34);
       });
+    } catch (e) { /* no sound available */ }
+  }
+  // Right answers in a row (ladAnswer counts them): each one rings a step higher, and from three on the card says so.
+  // A wrong answer or "I don't know" starts again from nothing; a helped one ('almost') neither adds nor breaks it.
+  let rightRun = 0, runFresh = false;   // runFresh: the latest answer was a clean right one
+  function winChime() { chime(runFresh ? Math.min(rightRun, RUN_STEPS.length) - 1 : 0, RUN_STEPS); }
+  // A right answer's little win, about half a second: its chime, and on the card a soft green ring pulsing out from its edge,
+  // with a small "🔥 3 in a row" from three right in a row. What is written on the card stays still; the ring fades by itself, the chip leaves with the card.
+  function rightAnswer() { winChime(); winCard(); }
+  function winCard() {
+    const card = $('card');
+    card.querySelectorAll('.win-ring, .win-run').forEach(function (n) { n.remove(); });
+    if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      const ring = el('i', 'win-ring'), cs = getComputedStyle(card), w = card.offsetWidth || 300, h = card.offsetHeight || 400;
+      ring.setAttribute('aria-hidden', 'true');
+      // over the card's own edge (its borders are not all the same width), growing about 7 px outward on every side
+      ring.style.cssText = 'top:-' + cs.borderTopWidth + ';right:-' + cs.borderRightWidth + ';bottom:-' + cs.borderBottomWidth + ';left:-' + cs.borderLeftWidth +
+        ';--rx:' + (1 + 14 / w).toFixed(4) + ';--ry:' + (1 + 14 / h).toFixed(4);
+      card.appendChild(ring);
+      const gone = function () { ring.remove(); };
+      ring.addEventListener('animationend', gone);
+      setTimeout(gone, 900);   // a page that draws no frames still loses it
+    }
+    if (runFresh && rightRun >= 3) {
+      // in the label, so it leaves with the card's label (a new card writes its own); it stands in the card's top corner
+      const chip = el('span', 'win-run', '🔥 ' + T('{n} in a row', { n: rightRun }));
+      chip.setAttribute('aria-hidden', 'true');
+      $('label').appendChild(chip);
+    }
+  }
+  // The card flicked off the deck: a very soft swish (a phone: its recording, only when no word is being said; one sound at a time there)
+  function swish() {
+    if (!data.sound) return;
+    if (COARSE) {
+      try { if ((player && !player.paused) || (synth && synth.speaking)) return; fxStart('swish'); } catch (e) { /* no sound */ }
+      return;
+    }
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime, len = 0.28;
+      const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const noise = audio.createBufferSource(), band = audio.createBiquadFilter(), g = audio.createGain();
+      noise.buffer = buf;
+      band.type = 'bandpass'; band.Q.value = 1.2;
+      band.frequency.setValueAtTime(1800, now);
+      band.frequency.exponentialRampToValueAtTime(600, now + len);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.06, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+      noise.connect(band); band.connect(g); g.connect(audio.destination);
+      noise.start(now); noise.stop(now + len);
     } catch (e) { /* no sound available */ }
   }
 
@@ -899,16 +976,16 @@
     next();
   }
 
-  // A gentle, damped head-shake for a wrong answer: a few swings that die
-  // out over half a second.
+  // A short, soft head-shake for a wrong answer, no drama: four small swings
+  // that die out in about a third of a second.
   function shake(node) {
     if (node && node.id === 'answer') node = node.parentNode;   // with the hint that stands in front of it
     if (!node || !node.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     node.animate([
-      { transform: 'translateX(0)' }, { transform: 'translateX(-8px)', offset: 0.14 }, { transform: 'translateX(7px)', offset: 0.32 },
-      { transform: 'translateX(-5px)', offset: 0.5 }, { transform: 'translateX(3px)', offset: 0.68 }, { transform: 'translateX(-1.5px)', offset: 0.84 },
+      { transform: 'translateX(0)' }, { transform: 'translateX(-6px)', offset: 0.2 }, { transform: 'translateX(5px)', offset: 0.4 },
+      { transform: 'translateX(-3px)', offset: 0.6 }, { transform: 'translateX(2px)', offset: 0.8 },
       { transform: 'translateX(0)' }
-    ], { duration: 520, easing: 'ease-in-out' });
+    ], { duration: 360, easing: 'ease-in-out' });
   }
 
   function days(n) { n = Math.round(n * 10) / 10; return n + (n === 1 ? ' day' : ' days'); }
@@ -934,7 +1011,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run').forEach(function (n) { n.remove(); }); $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -977,7 +1054,9 @@
   // The name stands in the bottom left corner of the card, set into it like the flag.
   // When the name changes, the old one stays for half a second; then the new
   // one travels in from the left edge of the card and pushes it out of the corner.
-  function rankTab(rk, changed) {
+  // step: the side's step on the ladder, shown as six small bars after the name (to a close friend); grew: a right answer
+  // just moved it up, and the bar it filled pops in with a few tiny sparks (after the new name has come in, if it changed).
+  function rankTab(rk, changed, step, grew) {
     const tab = $('rankTab'), card = $('card');
     card.querySelectorAll('.rank-ghost').forEach(function (g) { g.remove(); });
     rankRun = null;
@@ -990,6 +1069,7 @@
     tab.className = 'rank-tab rank-' + rk;
     tab.textContent = (RANK_MARK[rk] ? RANK_MARK[rk] + ' ' : '') + T(RANK[rk]);
     tab.title = T(RANK_TIP[rk]);
+    if (step != null) tab.appendChild(rankPips(step, grew, changed ? 0.85 : 0.05));
     if (!old) return;
     old.removeAttribute('id');
     old.classList.add('rank-ghost');
@@ -1026,6 +1106,25 @@
     setTimeout(done, wait + run + 250);   // a page that draws no frames (a hidden tab) still ends with the name in place
   }
   let rankRun = null;
+  // The bars are drawn by CSS: a still screen (or reduced motion) shows the new bar simply filled, the sparks never.
+  function rankPips(step, grew, delay) {
+    const box = el('span', 'rank-pips'), n = Math.min(6, Math.max(0, step));
+    box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 6; i++) {
+      const pip = el('i', i < n ? 'on' : '');
+      if (grew && step <= 6 && i === n - 1) {
+        pip.className = 'on new';
+        pip.style.animationDelay = delay + 's';
+        for (let j = 0; j < 6; j++) {
+          const a = j / 6 * Math.PI * 2, spark = el('b', 'spark');
+          spark.style.cssText = '--x:' + Math.round(Math.cos(a) * 11) + 'px;--y:' + Math.round(Math.sin(a) * 7) + 'px;animation-delay:' + delay + 's';
+          pip.appendChild(spark);
+        }
+      }
+      box.appendChild(pip);
+    }
+    return box;
+  }
   // The flag in the corner of the card: the language of what is shown on it.
   function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (lang === 'de' ? FLC : lang === 'en' ? ML : lang) : ''); rankTab(''); translit(null); }   // a new card: no name until it is given one
   // Hebrew: how the word on the card is said, in Latin letters, in a line under it. Only where
@@ -1078,55 +1177,59 @@
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
 
-  // Card change: a copy of the old card slides out to the left while the real
-  // card, already holding the new content and the live text box, slides in
-  // from the right. Typing is never blocked by it.
+  // Card change, like a deck: a copy of the old card lies on top of the real
+  // one, lifts a little (150 ms) and is flicked away up and to the left,
+  // turning and fading, with a very soft swish. The real card, already holding
+  // the new content and the live text box, waited under it (a little lower,
+  // smaller and dimmer) and rises into its place with a small spring.
+  // Transform and opacity only, so a phone keeps it smooth; nothing stays
+  // see-through or moved when it ends. Typing is never blocked by it.
   let cardAt = 0;   // when the card on screen came: Enter does nothing for the first half second
   let slideFromX = 0;   // phone: the old card leaves from where a swipe left it
   function slideCard() {
     cardAt = performance.now();
     const card = $('card');
-    if (mode === 'idle' || !card.animate || anyDialogOpen() ||
-        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (mode === 'idle' || !card.animate || anyDialogOpen()) return;
     document.querySelectorAll('.card-ghost').forEach(function (g) { g.remove(); });
+    // a card still rising from the change before is put in its place first: the copy is taken where it rests
+    card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out', id: 'slide' });   // still: only a quick fade
+      return;
+    }
     const r = card.getBoundingClientRect();
     const ghost = card.cloneNode(true);
     ghost.removeAttribute('id');
     ghost.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+    ghost.querySelectorAll('.win-ring').forEach(function (n) { n.remove(); });
     ghost.classList.add('card-ghost');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
-    ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:1;' +
+    // over the card (z-index 3: the card is 2), lifted: a deeper shadow under it from the start (a shadow is not animated)
+    ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:3;flex:none;will-change:transform,opacity;' +
+      'box-shadow:0 18px 30px -12px rgba(0,0,0,.45);transform-origin:50% 100%;' +
       'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
-    card.parentNode.insertBefore(ghost, card);   // same layer as the card, and under it
-    // The old card is pushed off to the left, turning a little as a card in
-    // the hand does, while the new one travels in from the right and settles.
-    const far = Math.min(r.width + 80, r.left + r.width + 40);
-    ghost.style.willChange = 'transform, opacity';
-    if (document.body.classList.contains('phone')) {
-      // On a phone: a straight push, nothing turned or scaled, so it stays smooth.
-      ghost.style.boxShadow = 'none';
-      const o2 = ghost.animate([{ transform: 'translate3d(' + slideFromX + 'px, 0, 0)' }, { transform: 'translate3d(' + (-far) + 'px, 0, 0)' }], { duration: 340, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'forwards' });
-      o2.onfinish = o2.oncancel = function () { ghost.remove(); };
-      setTimeout(function () { ghost.remove(); }, 460);
-      card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
-      card.animate([{ transform: 'translate3d(' + far + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 340, easing: 'cubic-bezier(.3, 0, .2, 1)', id: 'slide' });
-      return;
-    }
-    const out = ghost.animate(
-      [{ transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)', opacity: 1 },
-       { transform: 'translate3d(' + (-far * 0.55) + 'px, 0, 0) rotate(-2deg) scale(.98)', opacity: 0.7, offset: 0.55 },
-       { transform: 'translate3d(' + (-far) + 'px, 0, 0) rotate(-3deg) scale(.96)', opacity: 0 }],
-      { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    card.parentNode.insertBefore(ghost, card.nextSibling);
+    const far = -(r.width * 1.15 + 40), swiped = slideFromX;
+    const flick = 'translate3d(' + (far + swiped) + 'px, -30px, 0) rotate(-9deg)';
+    // swiped away: the finger already lifted it, so it goes on from where it was left, at once
+    const out = ghost.animate(swiped ?
+      [{ transform: 'translate3d(' + swiped + 'px, 0, 0)', opacity: 1, easing: 'cubic-bezier(.3, .5, .6, 1)' },
+       { transform: flick, opacity: 0 }] :
+      [{ transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, easing: 'ease-out' },
+       { transform: 'translate3d(0, -4px, 0) scale(1.015)', opacity: 1, offset: 0.28, easing: 'cubic-bezier(.5, 0, .75, .4)' },
+       { transform: flick, opacity: 0 }],
+      { duration: swiped ? 320 : 530, fill: 'forwards' });
     out.onfinish = out.oncancel = function () { ghost.remove(); };
-    setTimeout(function () { ghost.remove(); }, 760); // in case the animation never reports back
-    card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
-    card.animate(
-      // solid all the way: a see-through new card would let the old one show and seem to lie under it
-      [{ transform: 'translate3d(' + far + 'px, 0, 0) rotate(2.5deg) scale(.97)' },
-       { transform: 'translate3d(' + far * 0.5 + 'px, 0, 0) rotate(1.4deg) scale(.985)', offset: 0.4 },
-       { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)' }],
-      { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)', id: 'slide' });
+    setTimeout(function () { ghost.remove(); }, swiped ? 450 : 680);   // in case the animation never reports back
+    if (swiped) swish(); else setTimeout(swish, 150);
+    // the new card, waiting under it, rises once the old one is on its way (held under until then)
+    const rise = card.animate(
+      [{ transform: 'translate3d(0, 10px, 0) scale(.955)', transformOrigin: '50% 100%', opacity: 0.7 },
+       { transform: 'translate3d(0, 0, 0) scale(1)', transformOrigin: '50% 100%', opacity: 1 }],
+      { duration: 420, delay: swiped ? 80 : 260, easing: 'cubic-bezier(.3, 1.35, .5, 1)', fill: 'backwards', id: 'slide' });
+    // a page that runs no animations (put aside, or a test browser) still ends with the card whole and in its place
+    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, (swiped ? 80 : 260) + 420 + 200);
   }
 
   // ------------------------------------------------ der, die or das?
@@ -1246,6 +1349,8 @@
     const c = ladCard;
     if (!c) return;
     ladCard = null;
+    runFresh = result === 'right';
+    if (runFresh) rightRun++; else if (result === 'wrong' || result === 'skip') rightRun = 0;
     L.answer(data.lad, c, result);
     data.lad.t = Date.now();
     if (data.group && c.id && (c.type === 'word' || c.type === 'picture') && (result === 'right' || result === 'almost')) (data.group.ok || (data.group.ok = {}))[c.id] = 1;   // a word answered right in the round: its sentences may come
@@ -1287,6 +1392,7 @@
 
   function next() {
     const was = current;   // the card being left
+    runFresh = false;   // a run is told on the card it was made on only
     if (mode === 'bonus') mode = 'idle';
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
@@ -1516,7 +1622,7 @@
     // The name of how well this side is known (its step); a close friend gets a gold card.
     const rk = sideRank(word.id, dir);
     if (rk === 'close') setCard('is-known');
-    rankTab(rk);
+    rankTab(rk, false, stepOf(word.id, dir));
     $('prompt').textContent = listen ? '🔊' : toGerman ? meanings(word) : E.display(word);
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
@@ -1563,7 +1669,7 @@
     lt.idleAt = Date.now(); lt.helpAt = 0;
     flag('en');
     $('label').textContent = tx('English → German');
-    rankTab(sideRank(word.id, 'e2d'));
+    rankTab(sideRank(word.id, 'e2d'), false, stepOf(word.id, 'e2d'));
     $('prompt').textContent = meanings(word);
     setSub(plan.parts ? 'Tap the word parts in order' : 'Tap the letters in order');
     $('sub').className = 'sub';
@@ -1803,10 +1909,10 @@
     $('card').classList.add(skipped ? 'is-wrong' : 'is-correct');
     setSub(skipped ? '' : lt.slips ? T(lt.slips > 1 ? '✓ Done · {n} slips' : '✓ Done · {n} slip', { n: lt.slips }) : '✓ Right');
     $('sub').className = 'sub ss-verdict lt-said ' + (skipped ? 'bad' : 'ok');
-    if (!skipped) chime(); else buzz();
+    if (!skipped) rightAnswer(); else buzz();
     say(word);   // the word said, after the sound
-    const rankNow = sideRank(id, 'e2d');
-    rankTab(rankNow, rankNow !== rankWas);
+    const rankNow = sideRank(id, 'e2d'), stepNow = stepOf(id, 'e2d');
+    rankTab(rankNow, rankNow !== rankWas, stepNow, stepNow > stepWas);
     debugLog(E.display(word) + ' · ' + tx('English → German') + ' · letter tiles · ' + (skipped ? 'skipped' : lt.slips + ' slips'),
       ['Step ' + stepWas + ' → ' + stepOf(id, 'e2d'), 'Name: ' + (rankNow !== rankWas ? RANK[rankWas] + ' → ' : '') + RANK[rankNow]]);
     goLabel('next');
@@ -1989,12 +2095,13 @@
     const keyed = !inStarter() && (!!current.keyHelp || !!current.fadeUsed);
     const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
     const round = activeGroup();
-    let roundDone = false, rankWas = '';
+    let roundDone = false, rankWas = '', stepWas = 0;
     if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) groupHitMark();   // the bar under the card sparks
     if (round && data.group.again && !current.practice) E.againAnswered(data.group.again);   // practised again: each card counts once answered, right or not
     if (!current.practice) {
       rankWas = sideRank(word.id, dir);
-      const stepWas = stepOf(word.id, dir), wasMastered = isMastered(word.id), ever = data.lad.ever || (data.lad.ever = {}), wasEver = !!ever[word.id];
+      stepWas = stepOf(word.id, dir);
+      const wasMastered = isMastered(word.id), ever = data.lad.ever || (data.lad.ever = {}), wasEver = !!ever[word.id];
       const articleSlip = r.grade !== 'wrong' && (r.articleWrong || r.articleMissing);
       const result = r.empty ? 'skip' : r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !secondTry && !hinted && !articleSlip ? 'right' : 'almost';
       ladAnswer(result);
@@ -2013,7 +2120,8 @@
     mode = 'feedback';
     setCard('is-' + r.grade);
     showIcon(word);
-    if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) chime();
+    if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) winChime();
+    if (r.grade === 'correct') winCard();
     if (r.grade === 'wrong') buzz();
     // An answer typed in the language being learned is heard after it, right or wrong (the same rule on every card:
     // only a typed German/Hebrew/... answer is said; a German → English card said its word when it started, nothing follows).
@@ -2057,7 +2165,7 @@
     if (r.caseWrong) notes.appendChild(el('div', '', T('Check the capital letters: nouns start with a capital, other words do not.')));
     // A step on the ladder is told on the card.
     const rankNow = rankWas ? sideRank(word.id, dir) : '';
-    if (rankNow) rankTab(rankNow, rankNow !== rankWas);
+    if (rankNow) rankTab(rankNow, rankNow !== rankWas, stepOf(word.id, dir), stepOf(word.id, dir) > stepWas);
     // The numbers behind the card are not shown on it: they go to the details panel (F1).
     const lines = conf.split(' · ');
     if (rankNow) lines.push('Name: ' + (rankNow !== rankWas ? RANK[rankWas] + ' → ' : '') + RANK[rankNow]);
@@ -2348,7 +2456,7 @@
     $('prompt').textContent = p.q;
     setSub(p.qen);
     $('sub').className = 'sub gold';
-    if (right) chime(); else buzz();
+    if (right) rightAnswer(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(g === 'correct' ? 'Correct' : g === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
@@ -3187,7 +3295,7 @@
     else tapText($('prompt'), c.de);
     setSub(c.en);
     $('sub').className = 'sub gold';
-    if (right) chime(); else buzz();
+    if (right) rightAnswer(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
@@ -6430,7 +6538,7 @@
     else if (q.kind === 'gap') storyBook(q.id, 'e2d', result);
     if (q.id) c.res.push({ id: q.id, result: result });
     const right = result === 'right' || result === 'almost';
-    if (right) chime(); else if (result !== 'skip') buzz();
+    if (right) rightAnswer(); else if (result !== 'skip') buzz();
     if (right) $('card').classList.add('is-correct');
     const st = c.st, w = q.id && byId[q.id];
     const shown = q.kind === 'story' ? st.a[0] : q.kind === 'gap' ? q.w : w ? STY.mainMeaning(w) : '';
@@ -7983,7 +8091,7 @@
     }
     setSub(vEn || it.en);
     $('sub').className = 'sub gold';
-    if (right) chime(); else buzz();
+    if (right) rightAnswer(); else buzz();
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(secondTry ? 'Correct on the second try' : right ? 'Correct' : empty ? 'Here it is' : 'Not quite');

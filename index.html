@@ -239,8 +239,27 @@ window.KW_V = '20261217202234';
   .rank-step .badge { margin-left: 2px; }
   /* How well the card is known: a tab set into the bottom left corner of the card. */
   .rank-tab { position: absolute; right: 0; bottom: 0; padding: 9px 22px 10px 42px; border-bottom-right-radius: 13px; border-top-left-radius: 18px; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #fff; transform-origin: right bottom;
-    -webkit-mask-image: linear-gradient(270deg, #000 62%, transparent); mask-image: linear-gradient(270deg, #000 62%, transparent); }
+    -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 72px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 72px), transparent); }   /* the fade a fixed length: the bars after the name do not widen it */
   .rank-tab[hidden] { display: none; }
+  /* The side's steps to a close friend: six small bars after the name. A right answer that moved it up fills the next one
+     with a pop (green for a moment) and a few tiny sparks; a still screen shows it simply filled. */
+  .rank-pips { display: inline-flex; gap: 3px; margin-inline-start: 10px; vertical-align: middle; }
+  .rank-pips i { position: relative; width: 10px; height: 5px; border-radius: 3px; background: currentColor; opacity: .28; }
+  .rank-pips i.on { opacity: 1; }
+  .rank-pips i.new { animation: kwPip .5s cubic-bezier(.3, 1.7, .5, 1) both; }
+  @keyframes kwPip { 0% { transform: scaleX(.2); background: var(--good); } 60% { transform: scale(1.25, 1.5); background: var(--good); } 100% { transform: none; } }
+  .rank-pips .spark { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: var(--good); opacity: 0; pointer-events: none; animation: kwSpark .55s ease-out forwards; }
+  @keyframes kwSpark { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(var(--x), var(--y)); opacity: 0; } }
+  /* A right answer's little win: a soft green ring pulses out from the card's edge (app.js winCard sets its place and growth) */
+  .win-ring { position: absolute; z-index: 4; border: 2px solid var(--good); border-radius: inherit; pointer-events: none; opacity: 0; animation: kwWinRing .6s ease-out; }
+  @keyframes kwWinRing { 0% { opacity: .9; transform: none; } 100% { opacity: 0; transform: scale(var(--rx, 1.03), var(--ry, 1.02)); } }
+  /* ... and from three right in a row, a small chip in the card's top corner: "🔥 3 in a row" */
+  .win-run { position: absolute; z-index: 4; top: 6px; inset-inline-end: 12px; padding: 0 9px; border-radius: 999px; background: var(--gold-bg); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    color: var(--gold); font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; pointer-events: none; animation: kwRunPop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+  @keyframes kwRunPop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  /* the copy of the card being flicked away is a still picture: nothing in it plays again */
+  .card-ghost, .card-ghost * { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .rank-pips i.new, .win-run { animation: none; } .rank-pips .spark, .win-ring { display: none; } }
   /* The card never grows: in the rare case that its notes are too long, they scroll inside it. */
   #feedback { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .card > .label, .card > .prompt, .card > .sub, .card > .answer-area, .card > .hint-board { flex: none; }
@@ -834,6 +853,9 @@ window.KW_V = '20261217202234';
   body.phone .card.has-icon .label, body.phone .card.has-icon .prompt, body.phone .card.has-icon .sub { padding-right: 60px; }
   body.phone .lang-flag { height: 27px; border-radius: 10px 10px 0 0; }
   body.phone .rank-tab { font-size: 12px; padding: 4px 12px 5px 24px; border-bottom-right-radius: 11px; border-top-left-radius: 12px; }
+  body.phone .rank-tab { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 44px), transparent); }
+  body.phone .rank-pips { gap: 2px; margin-inline-start: 7px; } body.phone .rank-pips i { width: 7px; height: 4px; }
+  body.phone .win-run { top: 3px; inset-inline-end: 8px; font-size: 12px; line-height: 19px; padding: 0 8px; }
   body.phone .verdict { font-size: 15px; margin-top: 6px; }
   body.phone .rows { margin-top: 4px; row-gap: 2px; }
   body.phone .rows .v { font-size: 19px; }
