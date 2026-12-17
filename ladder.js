@@ -15,7 +15,8 @@
 // Use: const S = Ladder.newState(); card = Ladder.next(S, course, rng); ... Ladder.answer(S, card, 'right').
 // course: { words: [{ id, oneWay, pic }] in the order new words should come, sentences: [{ key, ids, long, hear }],
 //   questions: [{ key, lvl, qids, aids, long }], grammar: [{ key, ids }] (gap sentences), singles: { id: picture },
-//   scenes: [{ f, ids }], lagoon: { id: true } (words with a lagoon picture) }.
+//   scenes: [{ f, ids }], lagoon: { id: true } (words with a lagoon picture), known: { id: true } (words the player said
+//   are known in the start's level check: never in the swipe bank) }.
 // result: 'right' (first try) | 'almost' (a slip, or right at the second try) | 'wrong' | 'skip' ("I don't know").
 (function (root, factory) {
   const api = factory();
@@ -115,7 +116,7 @@
     lagoonTop: 2,         // the lagoon plays own words up to this step (their meaning side), and the bank's words (not in play)
     // The swipe bank (S.bank): the Swipe game's words to explore, words the player does not know yet. Each with a picture,
     // from a little further on in the course (the next new words stay the regular game's), never a word in play or one
-    // the player said is known (S.knownSkip). While in the bank the regular game does not bring the word (nextNewWord);
+    // the player said is known (course.known: the start's level check). While in the bank the regular game does not bring the word (nextNewWord);
     // it leaves only by its word check, and then the bank takes the next one from the course (it stays at its size).
     lagoonBank: 20,       // words in the bank
     lagoonBankSkip: 6,    // the bank starts past the next this many new words of the course (the ones the game brings next)
@@ -154,7 +155,6 @@
       bank: null,       // the swipe bank: id → { ok: right swipes in a row, last: the swipe it was last swiped (S.lagN), n: swipes }
                         // (null: made at its first use; an old save's S.lag, the words on their way in then, go into it first)
       lagN: 0,          // swipes so far in the Swipe game (the bank's clock: least recently swiped first)
-      knownSkip: {},    // id → true: words the player said are known (the start's level check): never in the bank
       sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null,
       sSlots: 0,        // S slots so far
       wanted: []        // words looked up (a word tapped for its meaning) not in play yet: the next new words, in this order
@@ -789,11 +789,11 @@
   // The swipe bank (S.bank, p.lagoonBank): made at its first use, then kept full. A word leaves it only when it comes into
   // play (its word check passed, or brought some other way), or when it is no longer a lagoon word or the player said it is
   // known; then the bank takes the next word of the course: one with a picture, past the next lagoonBankSkip new words, not
-  // in play, not known (S.knownSkip), not looked up (S.wanted: those come next by the regular game).
+  // in play, not known (course.known: the level check's known words), not looked up (S.wanted: those come next by the regular game).
   // An old save: its S.lag (the words on their way in then) go into the bank first, their progress kept (a word that was
   // waiting for its word check: ready for it), the ones closest first. Returns the bank's ids, in the order they joined.
   function lagoonBank(S, course) {
-    const p = S.p, lag = course.lagoon || course.singles || {}, known = S.knownSkip || {}, wanted = {};
+    const p = S.p, lag = course.lagoon || course.singles || {}, known = course.known || {}, wanted = {};
     (S.wanted || []).forEach(function (id) { wanted[id] = true; });
     const fits = function (id) { return !!lag[id] && !S.words[id] && !known[id]; };
     if (!S.bank || typeof S.bank !== 'object') {
