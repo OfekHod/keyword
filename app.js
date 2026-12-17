@@ -6855,10 +6855,9 @@ body.phone .card.is-pier .big-go{display:none}
       const box = storyCard(label);
       v = c.view = { box: box, list: el('div', 'st-story'), cur: null };
       const head = el('div', 'st-head');
-      const t0 = el('div', 'st-title', c.st.t[0]), t1 = el('div', 'st-title-en', c.st.t[1]);
-      t0.dir = t1.dir = 'auto';
+      const t0 = el('div', 'st-title', c.st.t[0]);   // (the title's meaning stays on the cover: here it would read as a sentence's)
+      t0.dir = 'auto';
       head.appendChild(t0);
-      head.appendChild(t1);
       v.list.appendChild(head);
       for (let k = 0; k < i; k++) { const p = storyLine(k, { tap: true }); p.classList.add('st-past'); v.list.appendChild(p); }
       box.appendChild(v.list);
@@ -6928,21 +6927,40 @@ body.phone .card.is-pier .big-go{display:none}
   // green (a slip). All in: a soft chime, the meaning stays on the line, and the story goes on by itself once the sentence
   // has been said. Meaning (the sentence's meaning shown) or Skip: not asked for that sentence. Booked lightly: on the
   // story's own record (data.story.ord: sentences built, of them without a slip, skipped), never on the ladder or the tier.
-  function storyOrdOff() {
-    const c = current.story;
-    if (c.ord && c.ord.wrap && c.ord.wrap.parentNode) c.ord.wrap.remove();
-    if (c.ord) clearTimeout(c.ord.timer);
+  function storyOrdOff(leave) {   // leave: the sentence before's line fades up and away where it is (out of the flow at once)
+    const c = current.story, o = c.ord;
     c.ord = null;
+    if (!o) return;
+    clearTimeout(o.timer);
+    const w = o.wrap;
+    if (!w || !w.parentNode) return;
+    if (!leave || !w.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { w.remove(); return; }
+    w.style.cssText = 'position:absolute;margin:0;pointer-events:none;left:' + w.offsetLeft + 'px;top:' + w.offsetTop + 'px;width:' + w.offsetWidth + 'px;';
+    w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(function () { w.remove(); }, 240);
+  }
+  // The tiles come in one by one from below (a soft ease, 70 ms apart) once their sentence is there: after the book has
+  // opened, or after the line before has gone
+  function storyOrdIn(o, base) {
+    if (!document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const anims = [o.line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: base, easing: 'ease-out', fill: 'backwards' })];
+    o.items.forEach(function (it, k) {
+      anims.push(it.node.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 420, delay: base + 60 + k * 70, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' }));
+    });
+    o.inAnims = anims;
+    setTimeout(function () { anims.forEach(function (a) { try { a.finish(); } catch (e) { /* gone */ } }); }, base + 60 + o.items.length * 70 + 480);   // (a page that draws no frames: in their places)
   }
   function storyOrd() {
     const c = current.story, v = c.view, mean = c.st.s[c.at][1] || '';
-    storyOrdOff();
+    const leaving = !!(c.ord && c.ord.wrap && c.ord.wrap.parentNode);
+    storyOrdOff(true);
     const words = STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [];
     if (c.en || words.length < 2) return;
     const wrap = el('div', 'st-ord'), tiles = el('div', 'vs-tiles ord-tiles st-ord-tiles'), line = el('div', 'vs-bin ss-line ord-line st-ord-line');
     if (/[֐-׿]/.test(mean)) tiles.dir = line.dir = 'rtl';   // a Hebrew meaning is put in order from the right
+    wrap.appendChild(line);   // the meaning's line right under the story, the words to put on it under that
     wrap.appendChild(tiles);
-    wrap.appendChild(line);
     v.box.insertBefore(wrap, v.en.nextSibling);
     const items = ordShuffle(words), o = c.ord = { si: c.at, words: words, items: items, placed: [], miss: 0, tiles: tiles, line: line, wrap: wrap, done: false, timer: 0 };
     items.forEach(function (it) {
@@ -6954,6 +6972,8 @@ body.phone .card.is-pier .big-go{display:none}
       tiles.appendChild(b);
     });
     lineHold(line, words);
+    tiles.style.minHeight = Math.ceil(tiles.getBoundingClientRect().height) + 'px';   // its room stays as its words leave: nothing under it moves
+    storyOrdIn(o, c.hush ? 880 : leaving ? 260 : 200);
     setSub('Put its meaning in order');
   }
   function storyOrdTry(it) {
@@ -6973,8 +6993,7 @@ body.phone .card.is-pier .big-go{display:none}
     const glide = glideFrom($('verbSort'), it.node);
     it.placed = true;
     it.node.classList.remove('yes');
-    tileOut(it.node);
-    o.line.appendChild(it.node);
+    o.line.appendChild(it.node);   // the words left close up behind it, gliding (a tidy row, no holes)
     o.placed.push(it);
     const line = o.line;
     if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }
@@ -6998,7 +7017,7 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current.story;
     if (!c.ord || c.ord.done) return;
     storyOrdBook('skip');
-    storyOrdOff();
+    storyOrdOff(true);
     setSub('');
     $('sub').className = 'sub';
     if (on) storyOn(); else storyGoLabel();
@@ -7009,6 +7028,7 @@ body.phone .card.is-pier .big-go{display:none}
     save();
   }
   window.kwStoryOrd = function () { const c = current && current.story, o = c && c.ord; return o ? { words: o.words.slice(), tiles: o.items.filter(function (x) { return !x.placed; }).map(function (x) { return x.text; }), placed: o.placed.map(function (x) { return x.text; }), miss: o.miss, done: o.done } : null; };   // for tests
+  window.kwStoryOrdIn = function () { const o = current && current.story && current.story.ord; return o && o.inAnims ? o.inAnims : null; };   // for tests: the tiles coming in
   window.kwStoryOrdTap = function (text) { const c = current && current.story, o = c && c.ord, it = o && o.items.find(function (x) { return !x.placed && x.text === text; }); if (it) it.node.click(); return !!it; };   // for tests
   // on through the story: the next sentence, else the questions, else the game
   function storyOn() {

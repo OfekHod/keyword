@@ -113,3 +113,6 @@ body.phone .st-ord { gap: 6px; margin-top: 6px; }
   body.phone .verb-sort .st-ord .vs-bin.ord-line, body.phone .verb-sort .st-ord .vs-bin.ord-line.ok { min-height: 32px; gap: 4px; padding: 2px 2px 4px; }
 }
 .verb-sort .st-ord .vs-bin.ord-line { align-content: flex-start; }   /* the words put in come in at the top of the line's room */
+/* the story's line is a box of its own (dashed all round): its room reads as "the meaning goes here", not as a gap */
+.verb-sort .st-ord .vs-bin.ord-line, body.phone .verb-sort .st-ord .vs-bin.ord-line { border: 2px dashed var(--line); border-radius: 12px; padding: 6px 6px; }
+.verb-sort .st-ord .vs-bin.ord-line.ok, body.phone .verb-sort .st-ord .vs-bin.ord-line.ok { border-color: var(--good); padding: 6px 6px; }

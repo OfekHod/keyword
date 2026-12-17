@@ -1,7 +1,7 @@
 // A story's flow (app.js storyOpen, storyOrd, storyPicked): the cover; the opening sampled at many times of its motion (the
 // first page's font sizes and places must never change: it is laid out before, under the cover); each sentence's meaning
 // put in order (a wrong tile first: a slip; then right: on by itself), Meaning on one sentence (not asked), Skip on
-// another; each question picked and on by itself. stop=cover|mid|page|ord|q stops there for a screenshot.
+// another; each question picked and on by itself. stop=cover|mid|page|ord|glide|settled|q stops there (glide: sentence 2's tiles coming in; settled: sentence 2, its tiles in) for a screenshot.
 // usage: cat layout.js driver_storyflow.js > $W/driver.js; URL=http://localhost:PORT/phone.html QS="?w=390&h=844&q=phone%3D1%26story%3Da1-markt" run.sh 60000
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var log=[];
 var STOP=(location.search.match(/stop=(\w+)/)||[])[1]||'',ID=(location.search.match(/story=([\w-]+)/)||[])[1]||'a1-markt';
@@ -55,6 +55,8 @@ function sentence(){
   var s=kwStory();if(!s)return out();
   if(s.phase!=='read'){return question();}
   at=s.at;var o=kwStoryOrd();fit('read '+(at+1));
+  if(at===1&&STOP==='glide'){var ia=kwStoryOrdIn()||[];ia.forEach(function(a){a.pause();a.currentTime=420;});window.setTimeout=function(){return 0;};log.push('tiles coming in: '+ia.length+' animations, held at 420 ms · SHOT ready');return out();}
+  if(at===1&&STOP==='settled'){later(function(){fit('settled');log.push('settled: '+JSON.stringify(kwStoryOrd())+' SHOT ready');out();window.setTimeout=function(){return 0;};},1500);return;}
   log.push('READ '+(at+1)+' "'+txt('#verbSort .st-cur')+'" sub "'+txt('#sub')+'" go "'+txt('#touchGo')+'" order '+(o?JSON.stringify(o.words)+' tiles '+JSON.stringify(o.tiles):'none'));
   if(!o){key('Enter');return later(sentence,400);}
   if(at===1){q('#verbSort .st-en-btn').click();log.push('  Meaning: ord '+JSON.stringify(kwStoryOrd())+' meaning "'+txt('#verbSort .st-en')+'" go "'+txt('#touchGo')+'"');key('Enter');return later(sentence,400);}
