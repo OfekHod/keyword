@@ -9008,7 +9008,8 @@ body.phone .card.is-pier .big-go{display:none}
       if (g === 'correct') abWave();
       setPrefix('');
       current.hinted = hinted;
-      revealIntro(g === 'correct' || g === 'almost', g && g !== 'correct' && g !== 'almost' ? said : '');
+      // a friend only when guessed without help: a guess right with the hint is a word met, and goes on as an unknown word (no red: it was not wrong)
+      revealIntro((g === 'correct' || g === 'almost') && !hinted, g && g !== 'correct' && g !== 'almost' ? said : '');
       save();
       return;
     }

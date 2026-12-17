@@ -522,7 +522,13 @@
       else again(clearB, 'mp-glow');
     }
     function clearHelp() { tiles.forEach(function (t) { t.classList.remove('mp-glow'); }); giveB.classList.remove('mp-ready', 'mp-glow'); clearB.classList.remove('mp-glow'); }
-    function tapped() { const c = G.queue[0]; if (c && c.ready) c.hintAt = performance.now() + HINT_MS; clearHelp(); }
+    // two seconds after the counter holds exactly what the customer asked for, Give glows (until the next tap), so it is clear it must be pressed
+    let readyTok = 0;
+    function tapped() {
+      const c = G.queue[0]; if (c && c.ready) c.hintAt = performance.now() + HINT_MS; clearHelp();
+      const tok = ++readyTok;
+      later(2000, function () { const c2 = G.queue[0]; if (tok === readyTok && c2 && !c2.busy && G.tray.length && matches(c2)) giveB.classList.add('mp-ready'); });
+    }
 
     // ---- the counter: each thing a neat little pile of its pictures (up to PILE), its count beside it
     function counts() { const m = {}; G.tray.forEach(function (i) { m[i] = (m[i] || 0) + 1; }); return m; }
