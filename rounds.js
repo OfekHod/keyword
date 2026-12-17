@@ -1,4 +1,4 @@
-// KeyWord, circles (this file was "rounds"): the game cut into circles with a goal: make 3 friends (a friend: a word whose
+// KeyWord, circles (this file was "rounds"): the game cut into circles with a goal: make 5 friends (a friend: a word whose
 // meaning is at step 5 or above, ladder.js). A circle starts once the introductions (the A1 / A2 warm-up, or the first
 // beginner step) are done, with its card (the goal and the words closest to friendship). Every new friend is celebrated
 // (app.js KW_FRIEND_PARTY); the circle's end card names its friends and the words met in it, and asks what next: meet new
@@ -53,7 +53,7 @@
   const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   const E = root.Engine, LD = root.KW_LADDER;
   if (!E || !LD) return;
-  const FIRST_GOAL = 3, GOAL = 5;   // friends to make: in the first circle, and in every circle after it
+  const FIRST_GOAL = 5, GOAL = 5;   // friends to make: in the first circle, and in every circle after it
   const KEY = 'keyword.round.' + CO.id;
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
@@ -102,6 +102,7 @@
   // ---- the round: the friends there were when it began, and its goal
   let round = null;
   try { round = JSON.parse(read(KEY)); } catch (e) { round = null; }
+  if (round && round.n === 1 && round.goal < FIRST_GOAL) round.goal = FIRST_GOAL;   // a first circle begun when its goal was 3: now 5
   function begin() {
     const S = lad(), prev = round && round.circle && round.n ? { n: round.n, made: Math.min(round.goal, gained().length) } : null, n = prev ? prev.n + 1 : 1;
     round = { circle: 1, n: n, goal: n === 1 ? FIRST_GOAL : GOAL, prev: prev, base: friends().slice(), seen: [], cheered: [], at: Date.now(), rest: false,
@@ -378,6 +379,8 @@
       root.KW_FRIEND_PARTY({ id: id, made: Math.min(i + 1, round.goal), goal: round.goal, n: round.n });
     });
     else list.forEach(function (id) { if (ch.indexOf(id) < 0) ch.push(id); });
+    // a circle's 4th friend: the phone rings on the next card (call.js; once, or again in a later circle if put off)
+    if (list.length >= 4 && list.length < round.goal && root.KW_CALL) root.KW_CALL.due(round.n);
     write(KEY, JSON.stringify(round));
     bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
     bar.querySelector('b').textContent = T('Circle {n} · make {g} friends', { n: round.n, g: round.goal });
