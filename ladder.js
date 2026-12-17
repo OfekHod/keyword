@@ -222,7 +222,10 @@
     S.fg.forEach(function (id) { g[id] = true; });
     return g;
   }
-  function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (meaningStep(S, id) >= 5) n++; }); return n; }
+  // A friend: its meaning known without help (step 5) AND the word itself written in full, right, at least once (its writing
+  // side past the 'typed' step 4). A word without a writing side: its meaning alone.
+  function isFriend(S, id) { const w = S.items[key(id, 'e2d')]; return meaningStep(S, id) >= 5 && (!w || w.step >= 5); }
+  function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (isFriend(S, id)) n++; }); return n; }
   // The highest form all the given words support (need: the step each form needs), -1: none
   function support(S, ids, need) {
     let low = 99;
@@ -1012,7 +1015,7 @@
 
   return {
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
-    rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
+    rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,

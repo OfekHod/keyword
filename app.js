@@ -1466,7 +1466,7 @@
   // A word on the ladder
   function met(id) { return !!data.lad.words[id]; }
   function stepOf(id, dir) { const it = data.lad.items[id + '|' + dir]; return it ? it.step : 0; }
-  function isFriend(id) { return L.meaningStep(data.lad, id) >= 5; }
+  function isFriend(id) { return L.isFriend(data.lad, id); }   // its meaning known and the word written in full once (ladder.js)
   function isMastered(id) { return met(id) && L.wordStep(data.lad, id) >= 6; }
   // The name of one side, by its step: a stranger below 4, familiar at 4, a friend at 5, a close friend at 6
   function sideRank(id, dir) { const s = stepOf(id, dir); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
@@ -1691,7 +1691,7 @@
       setCard('is-new is-known-new');
       const label = $('label');
       label.textContent = T('New word · ');
-      label.appendChild(el('span', 'knew', T('✓ New friend')));
+      label.appendChild(el('span', 'knew', T('✓ You knew it')));   // a friend once it is also written in full
     }
     showIcon(word);
     setSub(meanings(word));
@@ -5139,7 +5139,7 @@
     stage.appendChild(rays);
     stage.appendChild(card);
     box.appendChild(stage);
-    box.appendChild(el('p', 'fp-line', T('You know what it means now, without help. It stays with you.')));
+    box.appendChild(el('p', 'fp-line', T('You know what it means, and you wrote it yourself. It stays with you.')));
     const prog = el('div', 'fp-prog'), top = el('div', 'fp-top'), cnt = el('b', 'fp-count', T('{a} of {b} friends', { a: o.made - 1, b: o.goal }));
     top.appendChild(el('span', '', T('Circle {n}', { n: o.n })));
     top.appendChild(cnt);
@@ -7303,7 +7303,7 @@ body.phone .card.is-pier .big-go{display:none}
   // A word a clue may use: a friend (its meaning at step 5 or more), known (a word set aside, or put high as known), or a
   // word of a beginner step or warm-up just finished (the first case)
   function susStepWord(id) { return STARTER_ALL.concat(STARTER_ALL.warm || []).some(function (g) { return !!data.groupDone['words:' + g.id] && g.words.indexOf(id) >= 0; }); }
-  function susUsable(id) { return !!byId[id] && (!!data.ignored[id] || (met(id) && L.meaningStep(data.lad, id) >= 5) || susStepWord(id)); }
+  function susUsable(id) { return !!byId[id] && (!!data.ignored[id] || (met(id) && isFriend(id)) || susStepWord(id)); }
   // Words due first, then words still climbing; a close friend less often. fresh: the step just done, first of all.
   function susWeight(fresh) {
     return function (id) {

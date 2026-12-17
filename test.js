@@ -796,6 +796,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // the course: the Hebrew course has questions (features.js), and the ladder's S slot brings a round of them
   check('he-qa: features: the Hebrew course has questions', [F.has('he', 'questions'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'questions'; })], [true, false]);
   const questions = P.map(function (p) { return { key: p.key, lvl: p.lvl, qids: p.qids, aids: p.aids, long: false }; });
+  {   // a friend: the meaning known AND the word written in full once (a right guess of a new word alone is not enough)
+    const F0 = L.newState();
+    F0.words.x = { at: 0 }; F0.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 5 }; F0.items['x|e2d'] = { id: 'x', dir: 'e2d', step: 4 };
+    const a = L.isFriend(F0, 'x'); F0.items['x|e2d'].step = 5;
+    check('friend: meaning known and written in full once', [a, L.isFriend(F0, 'x'), L.friends(F0)], [false, true, 1]);
+  }
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
   Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 5, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });

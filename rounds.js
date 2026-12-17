@@ -67,7 +67,7 @@
     lastRaw = raw;
     try {
       const d = saved = JSON.parse(raw), S = d && d.lad;   // a friend: its meaning at step 5 or above on the ladder (ladder.js)
-      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) >= 5; }) : [];
+      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.isFriend(S, id); }) : [];
     } catch (e) { friendsNow = []; saved = null; }
     return friendsNow;
   }
@@ -94,7 +94,7 @@
     const S = lad();
     if (!S) return [];
     const st = function (id, d) { const it = S.items[id + '|' + d]; return it ? it.step : 0; };
-    return Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5 && st(id, 'd2e') >= 1; })
+    return Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id) && st(id, 'd2e') >= 1; })
       .sort(function (a, b) { return (st(b, 'd2e') - st(a, 'd2e')) || (st(b, 'e2d') - st(a, 'e2d')) || (S.words[b].at - S.words[a].at); })
       .slice(0, k).map(function (id) { return { id: id, read: Math.min(5, st(id, 'd2e')), write: Math.min(5, st(id, 'e2d')) }; });
   }
@@ -138,7 +138,7 @@
       circle: { n: round.n, run: next.run } });
   }
   function startNote() {
-    const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return LD.meaningStep(S, id) < 5; }).length : 0;   // (the words a level knows already: not counted)
+    const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id); }).length : 0;   // (the words a level knows already: not counted)
     return { kind: 'circle', label: T('Circle {n}', { n: n }), title: T('Words come and go. Friends stay.'),
       sub: n === 1 && inPlay <= 12 ? T("You've met {m} words. Now make {n} of them friends.", { m: inPlay, n: round.goal }) : n === 1 ? T('Make {n} friends: words you know without help.', { n: round.goal }) : '',
       circle: { n: n, goal: round.goal, made: 0, close: closest(4), prev: round.prev || null }, button: T("Let's go") };
