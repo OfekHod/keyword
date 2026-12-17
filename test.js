@@ -1218,16 +1218,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const res = S.results(cs, [w], true), bad = cs.clues.filter(function (o) { return !S.holds(cs.people[w], o); }).reduce(function (a, o) { return a.concat(o.ids); }, []);
   check('suspect: the words of a clue that rules out a wrong pick are wrong, the others right', res.every(function (x) { return x.ok === (bad.indexOf(x.id) < 0); }) && res.some(function (x) { return !x.ok; }) && f.clue >= 0, true);
   check('suspect: a case left unsolved: every clue word wrong', S.results(cs, [], false).every(function (x) { return !x.ok; }), true);
-  // the ladder: the card between beats takes turns, the Lazy Lagoon, then a case (when the app says one can be made, not
-  // struggling; else the lagoon again)
-  const LD = require('./ladder.js'), breaks = function (can, hist) {
+  // the ladder: the card between beats takes turns, the Lazy Lagoon, then a case (when the app says one can be made), then
+  // Market Pier (when the app says its stall can be stocked); one that cannot be made, or struggling: the lagoon in its place
+  const LD = require('./ladder.js'), breaks = function (can, hist, pier) {
     const S = LD.newState(), out = [];
     S.beat = 'W'; S.at = 1; S.started = true; S.hist = hist || [];
-    for (let i = 0; i < 4; i++) { S.at = S.beat.length; out.push(LD.next(S, { words: [{ id: 'a' }], suspect: function () { return can; } }, function () { return 0.5; }).type); S.at = S.beat.length; }
+    const course = { words: [{ id: 'a' }], suspect: function () { return can; }, pier: function () { return pier === undefined ? true : pier; } };
+    for (let i = 0; i < 6; i++) { S.at = S.beat.length; out.push(LD.next(S, course, function () { return 0.5; }).type); S.at = S.beat.length; }
     return out;
   };
-  check('suspect: between beats by turns, the lagoon, then a case; no case to make, or struggling: the lagoon', [breaks(true), breaks(false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
-    [['lagoon', 'suspect', 'lagoon', 'suspect'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['qa', 'sent', 'gram']]);
+  check('breaks: between beats by turns, the lagoon, a case, the pier; no case to make, no stall to stock, or struggling: the lagoon',
+    [breaks(true), breaks(false), breaks(true, null, false), breaks(false, null, false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
+    [['lagoon', 'suspect', 'pier', 'lagoon', 'suspect', 'pier'], ['lagoon', 'lagoon', 'pier', 'lagoon', 'lagoon', 'pier'],
+      ['lagoon', 'suspect', 'lagoon', 'lagoon', 'suspect', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon', 'lagoon', 'lagoon'],
+      ['lagoon', 'lagoon', 'lagoon', 'lagoon', 'lagoon', 'lagoon'], ['qa', 'sent', 'gram']]);
+  check('breaks: the pier card is a beat break', (function () { const S = LD.newState(); S.beat = 'W'; S.started = true; S.breakTurn = 2; S.at = 1;
+    const c = LD.next(S, { words: [{ id: 'a' }], pier: function () { return true; } }, function () { return 0.5; }); return { type: c.type, why: c.why }; })(), { type: 'pier', why: 'beat' });
   // Key Lineup (games/lineup.js): a run of 5 cases can always be made, for a fresh A1 player of German (the words A1 assumes
   // known) and a fresh Hebrew beginner after step 1, with easy words to top up or none at all; the first case only of theirs
   const lineup = function (c, mine, easy) {

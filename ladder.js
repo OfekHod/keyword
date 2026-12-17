@@ -76,7 +76,9 @@
     beats: { struggling: 'WWWWEWFSPW', normal: 'WWNWFSWRPF', strong: 'WNFNWSRNFP', explore: 'NWNFNWNFNW' },
                           // struggling: its S slot is a story only (the easiest form), else a word card
     lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: the Lazy Lagoon (skippable), then a
-                          // "Who took the key?" case (suspect.js) when course.suspect(S) says one can be made (not struggling), else the lagoon
+                          // "Who took the key?" case (suspect.js) when course.suspect(S) says one can be made, then Market Pier
+                          // (games/shop.js) when course.pier(S) says its stall can be stocked; one that cannot be made now, or a
+                          // player struggling: the lagoon
     tierLook: 4,          // the skill tier: first-try answers of the last this many typed word cards (it reacts fast, and fades fast)
     tierMin: 4,           // fewer answers than this: normal
     tierFrom: 4,          // only cards at this step or above count for the tier (the helped cards are too easy to tell)
@@ -495,6 +497,8 @@
 
   // ---- a suspect case (suspect.js): one card; the app makes the case and books its clue words as word answers (answer())
   function suspectRound(S, course) { return course.suspect && course.suspect(S) ? [{ type: 'suspect' }] : null; }
+  // Market Pier as the card between beats, when the app says its stall can be stocked (8 of the player's words with pictures)
+  function pierRound(S, course) { return course.pier && course.pier(S) ? [{ type: 'pier', why: 'beat' }] : null; }
   // ---- a story (story.js): one card; the app picks the story and books its words as word answers (answer(), lookedUp())
   function storyRound(S, course) { return course.story && course.story(S) ? [{ type: 'story' }] : null; }
 
@@ -609,11 +613,13 @@
     return card;
   }
 
-  // The game between beats (and a circle's prize), by turns: the swipe card (the lagoon), then a "Who took the key?" case
-  // when one can be made (not struggling), else the swipe card
+  // The game between beats (and a circle's prize), by turns: the swipe card (the lagoon), a "Who took the key?" case,
+  // Market Pier
   function breakCard(S, course) {
-    const sus = (S.breakTurn = (S.breakTurn || 0) + 1) % 2 === 0 && S.tier !== 'struggling' && suspectRound(S, course);
-    return sus ? sus[0] : { type: 'lagoon', why: 'beat' };
+    // by turns: the lagoon (1), a case (2), the pier (0); one that cannot be made now, or struggling: the lagoon
+    const turn = (S.breakTurn = (S.breakTurn || 0) + 1) % 3, calm = S.tier !== 'struggling';
+    const other = calm && (turn === 2 ? suspectRound(S, course) : turn === 0 ? pierRound(S, course) : null);
+    return other ? other[0] : { type: 'lagoon', why: 'beat' };
   }
   // The next card. rng: a random source (Math.random by default).
   function next(S, course, rng) {

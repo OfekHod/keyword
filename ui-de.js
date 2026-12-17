@@ -290,6 +290,11 @@
     'Give': 'Geben', 'Listen!': 'Hör zu!', 'tap to read': 'tippen zum Lesen', 'Tap the pictures to put them here': 'Tipp die Bilder an, um sie hierher zu legen',
     'Clear the counter': 'Theke leeren', 'Hear it again': 'Nochmal hören', 'Take one back': 'Eins zurücknehmen', 'Combo ×{n}!': 'Combo ×{n}!', 'Closing time!': 'Feierabend!',
     'Learn a few more words with pictures first, then come back to the market!': 'Lerne erst noch ein paar Wörter mit Bildern, dann komm zurück zum Markt!',
+    'Market Pier · your own little shop': 'Marktsteg · dein eigener kleiner Laden', 'Hear the order.': 'Hör die Bestellung.', 'Hand it over.': 'Gib sie raus.',
+    'Customers ask for your words out loud. Understanding them is the whole trick.': 'Kunden fragen laut nach deinen Wörtern. Sie zu verstehen ist der ganze Trick.',
+    'A customer asks for something, it is tapped and handed over': 'Ein Kunde fragt nach etwas, es wird angetippt und übergeben',
+    'Listen to the order': 'Hör die Bestellung', 'A number and a thing, in {L}: "{ex}"': 'Eine Zahl und ein Ding, auf {L}: „{ex}“', 'Tap the picture that many times': 'Tipp das Bild so oft an', 'Then press Give': 'Dann drück auf Geben',
+    'Make them happy': 'Mach sie glücklich', 'Right: they smile and pay. Wrong: they ask again': 'Richtig: Sie lächeln und zahlen. Falsch: Sie fragen nochmal', 'Open the stall · {n} customers': 'Stand öffnen · {n} Kunden', 'Thanks!': 'Danke!',
     // the bonus card and the lagoon's round of the lazy list
     'Bonus round!': 'Bonusrunde!', 'A quick breather': 'Kurz durchatmen', '30 seconds of quick swipes · new words': '30 Sekunden schnell wischen · neue Wörter', 'Go!': 'Los!',
     'New words': 'Neue Wörter', '{n} new words today!': '{n} neue Wörter heute!', 'How do you feel?': 'Wie fühlst du dich?', 'Strengthen my words': 'Meine Wörter festigen', 'Explore new words': 'Neue Wörter entdecken',

@@ -1337,7 +1337,7 @@
     });
     const lagoon = {};
     if (LZ) words.forEach(function (w) { if (!w.fn && lazyPicFor(w.id)) lagoon[w.id] = true; });
-    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, suspect: susCan, story: storyCan, pier: pierCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -1510,6 +1510,12 @@
       if (!lagoonOk()) { ladCard = null; return false; }
       fresh();
       showBonusCard();
+      return true;
+    }
+    if (c.type === 'pier') {   // Market Pier between beats: its stall stocked when the ladder asked (pierCan)
+      if (!pierNext) { ladCard = null; return false; }
+      fresh();
+      showPierCard();
       return true;
     }
     ladCard = null;
@@ -4873,10 +4879,174 @@
     return o.testEl || (o.testEl = { querySelector: function (q) { return q === 'h2' ? $('prompt') : $('groupCard').querySelector(q === 'button' ? '.gc-go' : q); } });
   };
   function bonusGo() {
+    if (current && current.pier) { pierGo(); return; }   // the Market Pier card (showPierCard) is a bonus card too
     if (mode !== 'bonus' || $('groupCard').hidden) return;
     ladAnswer('played');
     save();
     openGame('lazy', { bonus: true });
+  }
+  // ---- Market Pier's card between beats (ladder.js pierRound): a short round of a few customers, skippable. A card of the
+  // bonus kind (mode 'bonus': Enter opens the stall, Esc, "Not now" and the wide button skip), its stall stocked when the
+  // ladder asked (pierNext). The first two times in full (what it is, a little stall that plays an order through, three
+  // steps one by one with soft rising notes); then short: the slogan, the little stall and the button.
+  const PIER_CUSTOMERS = 6, PIER_FULL = 2;
+  const PIER_CSS = `
+.card.is-group.is-pier{border-color:#20c997;border-left-color:#20c997}
+.card.is-group.is-pier .label{color:#20c997;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.card.is-pier .prompt{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.01em;margin-top:8px}
+.card.is-pier .prompt em{font-style:normal;background:linear-gradient(90deg,#20c997,#ffd43b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card.is-pier .sub{color:var(--muted)}
+.card.is-pier .group-card{gap:0;margin-top:0}
+body.phone .card.is-pier .big-go{display:none}
+.pi-rise{animation:piRise .5s cubic-bezier(.2,.8,.2,1) both}
+.pi-stall{position:relative;flex:none;width:250px;height:230px;margin:12px auto 0;border-radius:16px;background:linear-gradient(#1c2333,#1a1d24);border:1px solid #30343a;overflow:hidden;color:#062b20}
+.pi-awn{position:absolute;left:0;right:0;top:0;height:22px;background:repeating-linear-gradient(90deg,#20c997 0 22px,#e9ecef 22px 44px);opacity:.85;border-radius:0 0 10px 10px}
+.pi-cust{position:absolute;left:150px;top:40px;width:70px;height:100px;animation:piHop 4.8s ease-in-out infinite}
+.pi-bub{position:absolute;right:104px;top:34px;max-width:160px;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;border-radius:12px 12px 2px 12px;background:#e9ecef;color:#1e2125;font-size:14px;font-weight:700;white-space:nowrap;transform-origin:100% 100%;animation:piBub 4.8s ease-in-out infinite}
+.pi-ma{animation:piMA 4.8s steps(1) infinite}.pi-mb{opacity:0;animation:piMB 4.8s steps(1) infinite}
+.pi-counter{position:absolute;left:0;right:0;bottom:0;height:78px;background:#2a2f3a;border-top:3px solid #3a4150}
+.pi-tile{position:absolute;bottom:14px;width:50px;height:50px;box-sizing:border-box;border-radius:12px;background:#f1f3f5;border:2px solid #30343a;overflow:visible}
+.pi-tile img{position:absolute;inset:4px;width:38px;height:38px;border-radius:8px;object-fit:cover}
+.pi-t0{left:16px;animation:piPress 4.8s infinite}.pi-t1{left:72px}.pi-t2{left:128px}
+.pi-badge{position:absolute;right:-7px;top:-8px;width:22px;height:22px;border-radius:50%;background:#20c997;color:#062b20;font-size:13px;font-weight:800;line-height:22px;text-align:center;opacity:0}
+.pi-b1{animation:piB1 4.8s infinite}.pi-b2{animation:piB2 4.8s infinite}.pi-b3{animation:piB3 4.8s infinite}
+.pi-give{position:absolute;right:10px;bottom:26px;padding:6px 10px;border-radius:10px;background:#20c997;color:#062b20;font-weight:800;font-size:14px;animation:piGive 4.8s infinite}
+.pi-fly{position:absolute;left:28px;bottom:30px;width:26px;height:26px;border-radius:6px;object-fit:cover;opacity:0;animation:piFly 4.8s cubic-bezier(.45,0,.3,1) infinite}
+.pi-coin{position:absolute;left:176px;top:70px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffd34d 45%,#c98a10);opacity:0;animation:piCoin 4.8s ease-out infinite}
+.pi-steps{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.pi-step{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,var(--card));border:1px solid var(--line);font-size:15px;line-height:1.35;opacity:0}
+.pi-step.on{animation:piStep .55s cubic-bezier(.2,1.3,.4,1) both}
+.pi-step .pi-n{flex:none;width:22px;height:22px;border-radius:50%;background:#20c997;color:#062b20;font-size:12px;font-weight:800;line-height:22px;text-align:center}
+.pi-step.on .pi-n{animation:piN .4s cubic-bezier(.3,1.8,.5,1) both}
+.pi-step b{font-weight:650}.pi-step span span{display:block;font-size:13px;color:var(--muted)}
+.pi-fill{flex:1 1 auto;min-height:10px}
+.card.is-pier .gc-go.pi-go{flex:none;margin-top:0;height:52px;padding:0 12px;background:#20c997;color:#062b20;font-weight:800;font-size:19px;box-shadow:0 2px 0 #12866a}
+.pi-not{flex:none;height:38px;margin-top:4px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+@keyframes piRise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes piStep{0%{transform:translateX(-24px);opacity:0}60%{transform:translateX(3px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes piN{0%{transform:scale(0)}100%{transform:none}}
+@keyframes piBub{0%,4%{transform:scale(0);opacity:0}10%,62%{transform:none;opacity:1}68%,100%{transform:scale(.6);opacity:0}}
+@keyframes piPress{0%,15%,19%,26%,30%,36%,40%,100%{transform:none}17%,28%,38%{transform:scale(.88)}}
+@keyframes piB1{0%,16%{opacity:0;transform:scale(.4)}18%,27%{opacity:1;transform:none}28%,100%{opacity:0}}
+@keyframes piB2{0%,27%{opacity:0;transform:scale(.4)}29%,37%{opacity:1;transform:none}38%,100%{opacity:0}}
+@keyframes piB3{0%,37%{opacity:0;transform:scale(.4)}39%,50%{opacity:1;transform:none}52%,100%{opacity:0}}
+@keyframes piGive{0%,48%,54%,100%{transform:none}51%{transform:scale(.9)}}
+@keyframes piFly{0%,51%{opacity:0;transform:none}53%{opacity:1}64%{opacity:1;transform:translate(130px,-120px) scale(.7)}68%,100%{opacity:0;transform:translate(140px,-110px) scale(.5)}}
+@keyframes piHop{0%,64%,78%,100%{transform:none}69%{transform:translateY(-8px)}73%{transform:translateY(1px)}}
+@keyframes piMA{0%{opacity:1}64%{opacity:0}92%{opacity:1}}
+@keyframes piMB{0%{opacity:0}64%{opacity:1}92%{opacity:0}}
+@keyframes piCoin{0%,66%{opacity:0;transform:none}70%{opacity:1}86%,100%{opacity:0;transform:translate(-40px,-60px)}}
+@media (max-height:760px){.pi-stall{zoom:.8}.card.is-pier .prompt{font-size:26px}}
+@media (max-height:640px){.pi-stall{zoom:.5;margin-top:6px}.card.is-pier .sub{display:none}.pi-steps{margin-top:8px;gap:4px}.pi-step{gap:9px;padding:4px 9px;font-size:13px;line-height:1.25}.pi-step span span{font-size:11.5px}.card.is-pier .prompt{font-size:22px;margin-top:4px}.card.is-pier .gc-go.pi-go{height:44px;font-size:17px}.pi-not{height:30px;margin-top:2px}}
+@media (prefers-reduced-motion:reduce){.pi-rise,.pi-step,.pi-step .pi-n,.pi-cust,.pi-bub,.pi-tile,.pi-badge,.pi-give,.pi-fly,.pi-coin,.pi-ma,.pi-mb{animation:none!important}.pi-step,.pi-bub,.pi-ma{opacity:1}.pi-b3{opacity:1}.pi-mb,.pi-fly,.pi-coin{display:none}}
+`;
+  function showPierCard() {
+    if (!document.getElementById('pierCss')) { const st = el('style'); st.id = 'pierCss'; st.textContent = PIER_CSS; document.head.appendChild(st); }
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const full = (data.pierSeen || 0) < PIER_FULL, cur = current = { bonus: true, pier: true };
+    data.pierSeen = (data.pierSeen || 0) + 1;
+    mode = 'bonus';
+    bonusAt = performance.now();
+    flag('de');
+    setCard('is-group is-bonus is-pier');
+    $('label').textContent = T('Market Pier · your own little shop');
+    const pr = $('prompt');
+    pr.textContent = '';
+    pr.appendChild(document.createTextNode(T('Hear the order.')));
+    pr.appendChild(el('br'));
+    pr.appendChild(el('em', '', T('Hand it over.')));
+    if (!still && pr.animate) pr.animate([{ transform: 'translateY(14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 100, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    setSub(full ? T('Customers ask for your words out loud. Understanding them is the whole trick.') : '');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    document.body.classList.add('sorting');   // nothing to type: the phone's keys make room for the card (next() brings them back)
+    const box = $('groupCard');
+    box.textContent = '';
+    // the little stall: one of the stall's own words asked for with the course's own number word (3, else 2, else just it)
+    const ws = (pierNext && pierNext.words || []).filter(function (w) { return w.pic; }), w = ws[0];
+    const nums = numberWords(), n = nums[3] ? 3 : nums[2] ? 2 : 1, ask = w ? (n > 1 ? nums[n].text + ' · ' : '') + w.text : '';
+    if (w) {
+      const stall = el('div', 'pi-stall pi-rise');
+      stall.style.animationDelay = '.4s';
+      stall.dir = 'ltr';   // (the little scene reads the same way in a right-to-left page)
+      stall.setAttribute('role', 'img');
+      stall.setAttribute('aria-label', T('A customer asks for something, it is tapped and handed over'));
+      let h = '<div class="pi-awn"></div><div class="pi-bub" dir="auto"></div>';
+      h += '<svg class="pi-cust" viewBox="0 0 70 100" aria-hidden="true"><rect x="14" y="52" width="42" height="48" rx="14" fill="#748ffc"/><circle cx="35" cy="32" r="20" fill="#e8b894"/>' +
+        '<path d="M15 28 Q16 10 35 10 Q54 10 55 28 Q48 18 35 19 Q22 18 15 28Z" fill="#7a4b2a"/><circle cx="28" cy="32" r="2.2" fill="#2b2522"/><circle cx="42" cy="32" r="2.2" fill="#2b2522"/>' +
+        '<path class="pi-ma" d="M30 41 h10" stroke="#8a4b3a" stroke-width="2" stroke-linecap="round"/><path class="pi-mb" d="M28 39 Q35 46 42 39" stroke="#8a4b3a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+      h += '<span class="pi-coin"></span><div class="pi-counter"></div>';
+      [0, 1, 2].forEach(function (k) {
+        const x = ws[k] || w;
+        let b = '';
+        if (k === 0) for (let j = 1; j <= n; j++) b += '<span class="pi-badge pi-b' + (j === n ? 3 : j) + '">' + j + '</span>';
+        h += '<div class="pi-tile pi-t' + k + '"><img src="' + escAttr(x.pic) + '" alt="">' + b + '</div>';
+      });
+      for (let j = 0; j < n; j++) h += '<img class="pi-fly" src="' + escAttr(w.pic) + '" alt="" style="animation-delay:' + (j * .06) + 's">';
+      h += '<div class="pi-give"></div>';
+      stall.innerHTML = h;
+      stall.querySelector('.pi-bub').textContent = ask;
+      stall.querySelector('.pi-give').textContent = T('Give');
+      box.appendChild(stall);
+    }
+    if (full) {   // the three steps, one by one, each with a soft note a little higher
+      const steps = el('div', 'pi-steps');
+      const ex = ask ? T('A number and a thing, in {L}: "{ex}"', { ex: ask }).replace('{L}', T((window.KW_COURSE || {}).name || 'German')) : T('Then press Give');
+      [[T('Listen to the order'), ex], [T('Tap the picture that many times'), T('Then press Give')], [T('Make them happy'), T('Right: they smile and pay. Wrong: they ask again')]].forEach(function (x, k) {
+        const s = el('div', 'pi-step'), t = el('span');
+        s.appendChild(el('span', 'pi-n', String(k + 1)));
+        t.appendChild(el('b', '', x[0]));
+        t.appendChild(el('span', '', x[1]));
+        t.dir = 'auto';
+        s.appendChild(t);
+        steps.appendChild(s);
+        const show = function () { if (current !== cur || mode !== 'bonus') return; s.classList.add('on'); pierNote([523.25, 659.25, 783.99][k]); };
+        if (still) s.classList.add('on'); else setTimeout(show, 1300 + k * 1100);
+      });
+      box.appendChild(steps);
+    }
+    box.appendChild(el('div', 'pi-fill'));
+    const go = el('button', 'gc-go pi-go pi-rise', T('Open the stall · {n} customers', { n: PIER_CUSTOMERS }));
+    go.type = 'button';
+    go.style.animationDelay = full ? '4.4s' : '.6s';
+    go.addEventListener('click', function (e) { e.stopPropagation(); pierGo(); });
+    const not = el('button', 'pi-not pi-rise', T('Not now'));
+    not.type = 'button';
+    not.style.animationDelay = full ? '4.5s' : '.7s';
+    not.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur && mode === 'bonus') next(); });
+    box.appendChild(go);
+    box.appendChild(not);
+    box.hidden = false;
+    goLabel('skip');
+    save();
+  }
+  function escAttr(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // a step of the pier's card: a soft sine note and its octave, quiet
+  function pierNote(hz) {
+    if (!data.sound || window.KW_QUIET) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime;
+      [[hz, 0, .35], [hz * 2, .04, .25]].forEach(function (x) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'sine'; o.frequency.value = x[0];
+        g.gain.setValueAtTime(0, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.001, t + x[1] + x[2]);
+        o.connect(g); g.connect(audio.destination); o.start(t + x[1]); o.stop(t + x[1] + x[2] + .05);
+      });
+    } catch (e) { /* no sound */ }
+  }
+  window.kwPierCard = function () { pierCan(); if (!pierNext) return false; slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'pier', why: 'beat' }; showPierCard(); return true; };   // for tests: the pier's card now
+  function pierGo() {
+    if (mode !== 'bonus' || !current || !current.pier || $('groupCard').hidden) return;
+    ladAnswer('played');
+    save();
+    const st = pierNext;
+    pierNext = null;
+    openGame('shop', { bonus: true, customers: PIER_CUSTOMERS, stock: st });
   }
   window.kwLazy = function () { return data.lazy; };   // for tests
   window.kwLazyList = function () { return L.lagoonRound(data.lad, course(), Math.random).map(function (c) { return c.id; }); };   // for tests: a lagoon round now
@@ -7531,17 +7701,19 @@
   window.kwNumberWords = numberWords;   // for tests
   // Market Pier's stall: one topic of things to buy (food, drinks, clothes, things at home …), picked by the player's own
   // words in it with a picture (the more, the likelier); its words as host.words gives them, the player's first.
+  // own (the pier as the card between beats): only words the player has met, the topic's first, then their others.
   // { topic, words } or null. Too few in it: another such topic tops it up.
-  window.kwShopStock = function (n) { return shopStock(n || 8); };   // for tests
+  window.kwShopStock = function (n, own) { return shopStock(n || 8, own); };   // for tests
   const SHOP_TOPIC = /food|drink|fruit|veg|cloth|accessor|kitchen|furniture|things|belonging/i;
-  function shopStock(n) {
+  function shopStock(n, own) {
     const pics = singleTags(), live = picLive(), byTopic = {}, arts = WORDS.some(function (w) { return w.art; });   // a course with articles: nouns only
     WORDS.forEach(function (w) {
       if (!w.topic || !SHOP_TOPIC.test(w.topic) || !pics[w.id] || w.fn || data.ignored[w.id] || isVerb(w) || (arts && !w.art)) return;
+      if (own && !live[w.id]) return;
       (byTopic[w.topic] = byTopic[w.topic] || []).push(w.id);
     });
-    const topics = Object.keys(byTopic).filter(function (t) { return byTopic[t].length >= 4; });
-    if (!topics.length) return null;
+    const topics = Object.keys(byTopic).filter(function (t) { return byTopic[t].length >= (own ? 3 : 4); });
+    if (!topics.length) return own ? pierOwn(n, null, []) : null;
     const weight = function (t) { return 1 + byTopic[t].filter(function (id) { return live[id]; }).length; };
     let r = Math.random() * topics.reduce(function (a, t) { return a + weight(t); }, 0), topic = topics[0];
     for (let i = 0; i < topics.length; i++) { r -= weight(topics[i]); if (r <= 0) { topic = topics[i]; break; } }
@@ -7553,7 +7725,29 @@
       const more = gameWords(n, { pic: true, only: only }).filter(function (x) { return !words.some(function (y) { return y.id === x.id; }); });
       words = words.concat(more).slice(0, n);
     }
-    return { topic: T(topic), words: words };
+    return own ? pierOwn(n, T(topic), words) : { topic: T(topic), words: words };
+  }
+  // The pier between beats: a stall still short is topped up with the player's other words with a picture (nouns first in a
+  // course with articles), so every customer asks for a word the player has met
+  function pierOwn(n, topic, words) {
+    if (words.length < n) {
+      const live = picLive(), only = {}, arts = WORDS.some(function (w) { return w.art; });
+      Object.keys(live).forEach(function (id) { const w = byId[id]; if (w && !w.fn && !isVerb(w) && (!arts || w.art)) only[id] = true; });
+      const more = gameWords(n, { pic: true, only: only }).filter(function (x) { return !words.some(function (y) { return y.id === x.id || y.pic === x.pic; }); });
+      words = words.concat(more).slice(0, n);
+    }
+    return { topic: words.length >= n ? topic : null, words: words };
+  }
+  // Market Pier can be the card between beats (ladder.js pierRound): the game is there, not in the beginner's steps, by voice
+  // or with a preview open, and the player has met 8 words with pictures for its stall
+  let pierNext = null;
+  function pierCan() {
+    pierNext = null;
+    if (!(window.KW_GAMES && window.KW_GAMES.shop) || starterOn() || preview || voiceOn() || data.group) return false;
+    const st = shopStock(8, true);
+    if (!st || st.words.length < 8) return false;
+    pierNext = st;
+    return true;
   }
   // The host of one game: everything a game may use of the app
   window.KW_GAME_HOST = function (key) {
@@ -7732,9 +7926,12 @@
     // [/lineup]
     // Market Pier (games/shop.js): the course's own number words, so a customer can ask for "vier · der Apfel"
     // clip: a word's recording (url, or '' when it has none: host.say speaks it); muted: the words are not said
-    if (key === 'shop') host.shop = { nums: numberWords(), stock: shopStock,
+    if (key === 'shop') host.shop = { nums: numberWords(),
+      // the stall: as the card between beats stocked it (only the player's own words), else a topic picked now
+      stock: function (n) { const st = host.opts && host.opts.stock; return st && st.words && st.words.length >= Math.min(n, 3) ? st : shopStock(n); },
       clip: function (id) { return AUDIO[id] ? AUDIO_DIR + AUDIO[id] + '.mp3' : ''; },
-      muted: function () { return !!(data.muted || window.KW_QUIET); } };
+      muted: function () { return !!(data.muted || window.KW_QUIET); },
+      sound: function () { return !!data.sound && !window.KW_QUIET; } };   // the stall's own little sounds: the app's sound switch
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;
@@ -7858,6 +8055,7 @@
     endHold();
     const host = gameOn = window.KW_GAME_HOST(key);
     host.bonus = !!(opts && opts.bonus);   // opened from the bonus card: it ends back on the cards
+    host.opts = opts || {};   // a game's own options (Market Pier: customers, a round of so many instead of the clock)
     try { g.start(host); } catch (e) {
       host.root.appendChild(el('div', 'kwg-msg', T('This game could not start.')));
       if (window.console) console.error(e);
