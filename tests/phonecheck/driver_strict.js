@@ -33,6 +33,11 @@ function tick() {
   log.push('b → "' + key('b') + '"');
   log.push('a → "' + key('a') + '"');
   log.push('del → "' + key('del') + '"');
+  // capitals follow the answer: shift off before the noun's first letter, shift on before a small letter
+  if (document.getElementById('gkb').classList.contains('caps')) key('shift');
+  log.push('caps off, a → "' + key('a') + '"');
+  if (!document.getElementById('gkb').classList.contains('caps')) key('shift');
+  log.push('caps on, b → "' + key('b') + '" caps now ' + document.getElementById('gkb').classList.contains('caps'));
   log.push('DONE'); out();
 }
 setTimeout(tick, 800);

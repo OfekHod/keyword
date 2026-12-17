@@ -8167,6 +8167,7 @@
     if (right === false) { kbBreath(k, false); nope(); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
     if (right) kbBreath(k, true);
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
+    if (typeof right === 'string') { if (kbInsert(right) && up) kbCaps(false); return; }   // a right letter is typed as the answer writes it: capital or not, whatever the shift says
     if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
   }
   // While only the answer's letters are lit: is this letter the next one of the answer (judged as the coloured letters judge it)?
@@ -8180,16 +8181,19 @@
     if (e !== box.value.length) return null;
     const had = Array.from(lo(prefix + box.value.slice(0, s))), c = lo(k), n = had.length, PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
     const pairs = germanTyping();
-    return answerTargets(true).some(function (t) {
+    let as = null;   // the letter as the answer writes it (capital or not)
+    const ok = answerTargets(true).some(function (t) {
       const low = Array.from(lo(t)), same = function (m) { for (let i = 0; i < m; i++) if (had[i] !== low[i]) return false; return true; };
       if (same(n)) {
-        if (low[n] === c) return true;   // the next letter of the answer
+        if (low[n] === c) { const ch = Array.from(t)[n]; if (ch && ch.toLowerCase() === k.toLowerCase()) as = ch; return true; }   // only the capital may differ (never another letter: Hebrew finals, marks)   // the next letter of the answer
         const p = pairs && PAIR[low[n]];
-        return !!p && p[0] === c;   // u where the answer has ü: the first of the pair (ue becomes ü)
+        if (!!p && p[0] === c) { const ch = Array.from(t)[n]; as = ch && ch !== lo(ch) ? c.toUpperCase() : c; return true; }   // u where the answer has ü: the first of the pair (ue becomes ü)
+        return false;
       }
       const p = pairs && n > 0 && PAIR[low[n - 1]];
       return !!p && same(n - 1) && had[n - 1] === p[0] && p[1] === c;   // … and the second
     });
+    return ok ? as || true : false;
   }
   // A short soft breath of a key: green for a right letter, red for a wrong one
   function kbBreath(k, ok) {
