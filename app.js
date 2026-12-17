@@ -5739,12 +5739,13 @@
   // A new game at A1 or A2: the words its level assumes (starter.js known) go on the ladder high, as known (step 6, both sides)
   const KNOWN_REST = 1e9;   // [level-pool] an A1 word an A2 player knows rests this many cards: for good
   function suspectKnown(lv) {
-    const S = data.lad, k = ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id]; });
+    // [level-pool] Hebrew A2 starts from nothing: no word assumed known, the A2 words only
+    const S = data.lad, k = HE && lv >= 2 ? [] : ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id]; });
     L.meet(S, k.map(function (id) { return byId[id]; }), 'known');
     k.forEach(function (id) { L.DIRS.forEach(function (d) { const it = S.items[id + '|' + d]; if (it) { it.step = 6; it.due = S.n + S.p.gaps[6]; } }); });
     // [level-pool] A2: every A1 word is known too: met, so sentences, questions and stories use it, but never asked as a card
     // (it rests on the ladder for good: no learning, friend or other card takes a resting word)
-    const a1 = lv >= 2 && LEVELS ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id]; }) : [];
+    const a1 = lv >= 2 && LEVELS && !HE ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id]; }) : [];
     L.meet(S, a1, 'known');
     a1.forEach(function (w) { S.park[w.id] = S.n + KNOWN_REST; L.DIRS.forEach(function (d) { const it = S.items[w.id + '|' + d]; if (it) { it.step = 6; it.due = S.n + KNOWN_REST; } }); });
     if (a1.length) courseC = null;
@@ -5755,8 +5756,8 @@
   // ======== [/suspect] ========
 
   // ======== [story] Stories (story.js, stories.js): the hooks for the ladder and the card ========
-  // The ladder's S slot asks course().story(S) on its story turn (ladder.js roundKinds); storyPick chooses the story (its level,
-  // not read yet, the highest share of words met). After a beginner step its own story comes first (storyFirst, in
+  // The ladder's S slot asks course().story(S) on its story turn (ladder.js roundKinds); storyPick chooses the story (not read
+  // yet, the highest share of words met, whatever its level). After a beginner step its own story comes first (storyFirst, in
   // starterStep). The card: a title, the sentences one by one (a word tapped: its meaning in a bubble, and the word goes to
   // the player's cards, ladder.js lookedUp), then the questions (story.js plan) and what moved. Its answers are booked on
   // the ladder as word answers, but never count for the tier (that is the typed word cards' alone).
