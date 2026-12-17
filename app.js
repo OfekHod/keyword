@@ -4356,6 +4356,7 @@
     const kb = $('gkb');
     if (!kb) return;
     let keep = null;
+    const wave = !!on !== !!kbFade.on;   // the keyboard going to its lit letters, or back to all: a wave over the keys, about a second
     kbFade.on = !!on;
     if (on && current) {   // only the letters of the answer (its main spelling or meaning, fixed for the card) …
       if (current.fadeText === undefined) {
@@ -4375,9 +4376,16 @@
         Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
       }
     }
+    const kr = wave ? kb.getBoundingClientRect() : null, rtl = wave && getComputedStyle(kb).direction === 'rtl';
     kb.querySelectorAll('button.ch').forEach(function (b) {
-      const k = b.dataset.k || '';
-      b.classList.toggle('kb-fade', !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k]);
+      const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
+      if (f === b.classList.contains('kb-fade')) return;
+      if (wave && kr && kr.width) {   // across the keyboard in reading order, row by row a little later: each key over .5 s
+        const r = b.getBoundingClientRect(), x = (r.left + r.width / 2 - kr.left) / kr.width, y = (r.top - kr.top) / Math.max(1, kr.height);
+        b.style.transitionDelay = ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's';
+        b.style.transitionDuration = '.5s';
+      } else { b.style.transitionDelay = '0s'; b.style.transitionDuration = '.28s'; }   // one letter used up as it is typed: soft, at once
+      b.classList.toggle('kb-fade', f);
     });
   }
   function keyHelpNext() {
