@@ -4224,6 +4224,11 @@
     box.appendChild(row);
     box.hidden = false;
     goLabel('continue');
+    if (o.kind === 'circle' && !o.rung) {   // a circle's card: its empty parts pop in, a light rising tick each
+      o.rung = true;
+      const cn = o.circle.goal;
+      for (let i = 0; i < cn; i++) setTimeout(function () { if ($('card').classList.contains('is-circle')) chime(1 + i); }, 850 + i * 100);
+    }
     if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box); }   // a circle done: its friends stamped in one by one, then the fanfare
     else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
   }
@@ -4265,6 +4270,14 @@
   function circleView(o) {
     const c = o.circle, v = el('div', 'cv');
     if (o.kind === 'circle') {
+      if (c.prev) {   // a circle after the first: the last one ticked off, then the new goal, big
+        const top = el('div', 'cv-prev', T('Circle {n} ✓ {m} friends', { n: c.prev.n, m: c.prev.made }));
+        v.appendChild(top);
+        const now = el('div', 'cv-now');
+        now.appendChild(document.createTextNode(T("Now let's make") + ' '));
+        now.appendChild(el('b', '', T('{n} friends', { n: c.goal })));
+        v.appendChild(now);
+      }
       const segs = el('div', 'cv-segs');
       for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg'));
       v.appendChild(segs);

@@ -995,6 +995,14 @@ window.KW_V = '20261217202234';
   .card.is-circle-done .label { color: var(--good); }
   .cv { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .cv-segs { display: flex; gap: 6px; flex: none; }
+  .cv-prev { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--good); padding: 1px 9px; border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); border-radius: 999px; animation: fpUp .5s cubic-bezier(.2,.8,.2,1) both; }
+  .cv-now { font-size: 22px; font-weight: 700; line-height: 1.25; animation: fpUp .5s .3s cubic-bezier(.2,.8,.2,1) both; }
+  .cv-now b { display: inline-block; color: var(--new); animation: cvBig .6s .6s cubic-bezier(.3,1.5,.5,1) both; }
+  .card.is-circle .cv-seg { animation: cvSeg .45s cubic-bezier(.3,1.4,.5,1) both; transform-origin: left center; }
+  .card.is-circle .cv-seg:nth-child(1) { animation-delay: .85s; } .card.is-circle .cv-seg:nth-child(2) { animation-delay: .95s; } .card.is-circle .cv-seg:nth-child(3) { animation-delay: 1.05s; }
+  .card.is-circle .cv-seg:nth-child(4) { animation-delay: 1.15s; } .card.is-circle .cv-seg:nth-child(5) { animation-delay: 1.25s; }
+  @keyframes cvBig { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes cvSeg { 0% { transform: scaleX(.2); opacity: 0; } 60% { transform: scaleX(1.08); opacity: 1; } 100% { transform: none; opacity: 1; } }
   .cv-seg { flex: 1; height: 8px; border-radius: 4px; border: 1.5px solid color-mix(in srgb, var(--new) 60%, var(--line)); box-sizing: border-box; }
   .cv-head { margin-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); flex: none; }
   .cv-close { display: flex; flex-direction: column; gap: 6px; }
