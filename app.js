@@ -420,7 +420,7 @@
   // start from the lift of a finger, and the keys of the game's keyboard act
   // on the press: so a sound that was refused there is kept for a moment and
   // started by the lift that follows.
-  const FX_MORE = {};   // more sounds made as they are first needed: name → { uri(), dur } (blending in)
+  const FX_MORE = { fw: { uri: function () { return fwClip(); }, dur: 1800 } };   // more sounds made as they are first needed: name → { uri(), dur } (blending in; fw: a circle's fireworks)
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
     const uri = FX_MORE[name] ? FX_MORE[name].uri() : name === 'swish' ? swishClip() : name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
@@ -486,7 +486,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -5054,28 +5054,185 @@
     node.classList.add('kw-tap');
     node.addEventListener('click', function (e) { e.stopPropagation(); sayLit(node, w); });
   }
-  // Fireworks over the card: bursts of coloured sparks, one after another (a round of new friends)
-  function fireworks() {
-    if (!document.body.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    const r = $('card').getBoundingClientRect(), colors = [['#ffd43b', '#fab005'], ['#69db7c', '#2f9e44'], ['#74c0fc', '#4c6ef5'], ['#f783ac', '#e64980']];
-    const phone = document.body.classList.contains('phone'), N = phone ? 16 : 22;
-    for (let b = 0; b < 6; b++) {
-      const cx = r.left + r.width * (0.18 + 0.64 * Math.random()), cy = r.top + r.height * (0.12 + 0.4 * Math.random()), c = colors[b % colors.length];
-      for (let i = 0; i < N; i++) {
-        const p = document.createElement('i'), size = 5 + Math.random() * 5, a = (i / N) * Math.PI * 2 + Math.random() * 0.3, d = 50 + Math.random() * 70;
-        p.className = 'kw-fw';
-        p.style.cssText = 'position:fixed;left:0;top:0;width:' + size + 'px;height:' + size + 'px;border-radius:50%;pointer-events:none;z-index:60;background:' + c[i % 2] + ';box-shadow:0 0 10px 2px ' + c[0];
-        document.body.appendChild(p);
-        const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
-        const anim = p.animate([
-          { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(.3)', opacity: 1 },
-          { transform: 'translate(' + (cx + dx) + 'px,' + (cy + dy) + 'px) scale(1)', opacity: 1, offset: 0.55 },
-          { transform: 'translate(' + (cx + dx * 1.15) + 'px,' + (cy + dy * 1.15 + 40) + 'px) scale(.4)', opacity: 0 }
-        ], { duration: 1300 + Math.random() * 300, delay: b * 380, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' });
-        anim.onfinish = function () { p.remove(); };
-      }
+  // Fireworks over the card (a circle done): the real ones (fwShow)
+  function fireworks() { fwShow(document.body); }
+  // ---- A circle done: real fireworks. Rockets go up from the bottom of the screen with a faint trail and burst into glowing
+  // sparks that spread, slow down in the air, drift down, twinkle and fade, a few soft colours, staggered over about 3 s.
+  // Each has its own quiet sound: a soft whoosh going up, then a deep soft boom with a little crackle (fwVoice). The sound
+  // comes when data.sound is on (and the voice not muted), never over a word being said: a computer plays each rocket's
+  // live through the game's audio (panned to its side); a phone plays the whole show as one primed clip ('fw', as its other
+  // sounds: tones made live are silent there). Drawn on a throwaway canvas, one frame at a time, that goes when the last
+  // spark is out. Reduced motion: no fireworks, a still warm glow for a moment.
+  // FW_PLAN: [launch s, rise s, x (part of the width), burst height (part of the height)]
+  const FW_PLAN = [[0, 0.85, 0.5, 0.27], [0.4, 0.95, 0.24, 0.2], [0.75, 0.8, 0.78, 0.24], [1.25, 0.9, 0.34, 0.38], [1.6, 0.85, 0.68, 0.33], [1.95, 0.95, 0.5, 0.16]];
+  const FW_COLS = ['#ffd27a', '#b197fc', '#8ff3ff', '#f7a3c0', '#9be8a8', '#fff3dc'];
+  function fwVoice(rate, rise, seed) {   // one rocket's sound (samples, -1..1): the whoosh up (rise s), the boom and crackle
+    const n = Math.floor(rate * (rise + 1.5)), out = new Float32Array(n), up = Math.floor(rate * rise);
+    let s = seed, low = 0, band = 0, dark = 0, ph = 0;
+    const rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };   // the same noise every time
+    for (let i = 0; i < up; i++) {   // noise through a band that rises 300 → 2000 Hz, swelling, gone just before the top
+      const p = i / up, f = 2 * Math.sin(Math.PI * 300 * Math.pow(2000 / 300, p) / rate), high = rnd() * 2 - 1 - low - 1.2 * band;
+      band += f * high; low += f * band;
+      out[i] = band * 0.08 * Math.pow(p < 0.75 ? p / 0.75 : Math.max(0, (0.97 - p) / 0.22), 1.6);
     }
+    for (let j = 0; up + j < n; j++) {   // the boom: a low sine falling 120 → 45 Hz, and a breath of dark noise
+      const t = j / rate, env = t < 0.008 ? t / 0.008 : Math.exp(-(t - 0.008) * 4.5);
+      ph += 2 * Math.PI * (45 + 75 * Math.exp(-t * 10)) / rate;
+      dark += 0.08 * (rnd() * 2 - 1 - dark);
+      out[up + j] += Math.sin(ph) * env * 0.2 + dark * Math.exp(-t * 12) * 0.4;
+    }
+    const k = 26 + Math.floor(rnd() * 14);
+    for (let c = 0; c < k; c++) {   // the crackle: tiny bright clicks, thinning out
+      const after = 0.18 + Math.pow(rnd(), 1.4) * 1.05, at = up + Math.floor(rate * after), len = Math.floor(rate * (0.002 + rnd() * 0.006));
+      const amp = (0.025 + rnd() * 0.045) * Math.max(0, 1 - after / 1.35);
+      let prev = 0;
+      for (let j = 0; j < len && at + j < n; j++) { const x = rnd() * 2 - 1; out[at + j] += (x - prev) * 0.5 * amp * (1 - j / len); prev = x; }
+    }
+    return out;
   }
+  function fwClip() {   // the whole show's sound as one recording (a phone)
+    const rate = 22050, end = Math.max.apply(null, FW_PLAN.map(function (r) { return r[0] + r[1] + 1.5; })), mix = new Float32Array(Math.ceil(rate * end));
+    FW_PLAN.forEach(function (r, i) {
+      const v = fwVoice(rate, r[1], 101 + i * 977), at = Math.floor(rate * r[0]);
+      for (let j = 0; j < v.length && at + j < mix.length; j++) mix[at + j] += v[j];
+    });
+    const pcm = new Int16Array(mix.length);
+    for (let i = 0; i < mix.length; i++) pcm[i] = Math.round(Math.tanh(mix[i] * 1.3) * 0.8 * 32767);
+    return wavUri(pcm, rate);
+  }
+  function fwLive(i) {   // one rocket's sound, live (a computer)
+    if (!data.sound || data.muted || speaking()) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = audio || new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+      const r = FW_PLAN[i], v = fwVoice(22050, r[1], 101 + i * 977), buf = audio.createBuffer(1, v.length, 22050);
+      buf.getChannelData(0).set(v);
+      const src = audio.createBufferSource(), gain = audio.createGain();
+      src.buffer = buf;
+      gain.gain.value = 0.8;
+      src.connect(gain);
+      if (audio.createStereoPanner) { const pan = audio.createStereoPanner(); pan.pan.value = (r[2] - 0.5) * 1.1; gain.connect(pan); pan.connect(audio.destination); }
+      else gain.connect(audio.destination);
+      src.start();
+    } catch (e) { /* no sound available */ }
+  }
+  // host: where the canvas goes (the page, or a celebration's own layer); o.z: its z-index there
+  function fwShow(host, o) {
+    o = o || {};
+    host = host || document.body;
+    Array.prototype.forEach.call(host.children, function (n) { if (n.classList.contains('kw-fws') || n.classList.contains('kw-fw-glow')) n.remove(); });
+    const z = o.z === undefined ? 60 : o.z;
+    if ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !window.requestAnimationFrame) {
+      const glow = el('div', 'kw-fw-glow');
+      glow.setAttribute('aria-hidden', 'true');
+      glow.style.zIndex = z;
+      host.appendChild(glow);
+      setTimeout(function () { glow.classList.add('out'); }, 2200);
+      setTimeout(function () { glow.remove(); }, 3200);
+      return;
+    }
+    const cv = document.createElement('canvas'), W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.className = 'kw-fws';
+    cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:' + z + ';';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    host.appendChild(cv);
+    const g = cv.getContext('2d');
+    if (!g) { cv.remove(); return; }
+    // a soft round glow per colour, drawn once
+    const glows = FW_COLS.map(function (c) {
+      const s = document.createElement('canvas'), x = s.getContext('2d');
+      s.width = s.height = 32;
+      const rg = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.18, c); rg.addColorStop(0.45, c + '55'); rg.addColorStop(1, c + '00');
+      x.fillStyle = rg; x.fillRect(0, 0, 32, 32);
+      return s;
+    });
+    const phone = document.body.classList.contains('phone') || W < 560, N = phone ? 50 : 72, S = Math.max(220, Math.min(380, Math.min(W, H) * 0.75));
+    const keep = o.avoid && o.avoid.getBoundingClientRect();   // o.avoid: what must stay clear (the word on its card): bursts there go below it
+    const rockets = FW_PLAN.map(function (r, i) {
+      const bx = W * (r[2] + (Math.random() - 0.5) * 0.06);
+      let by = H * (r[3] + (Math.random() - 0.5) * 0.04);
+      if (keep && keep.width && bx > keep.left - 40 && bx < keep.right + 40 && by > keep.top - 40 && by < keep.bottom + 40) by = Math.min(H * 0.72, keep.bottom + 60 + (i % 3) * 45);
+      return { at: r[0], rise: r[1], x0: bx + (Math.random() - 0.5) * 50, y0: H + 6, bx: bx, by: by, trail: [], done: false, c: i % FW_COLS.length, c2: (i + 2 + (i % 2)) % FW_COLS.length };
+    });
+    const sparks = [], flashes = [];
+    function burst(rk) {
+      for (let i = 0; i < N; i++) {
+        const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, sp = S * (0.88 + Math.random() * 0.12) * Math.sqrt(1 - u * u);   // a sphere of sparks, seen from the side
+        sparks.push({ x: rk.bx, y: rk.by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: 0, life: 1.15 + Math.random() * 0.6,
+          c: Math.random() < 0.3 ? rk.c2 : rk.c, r: 1.8 + Math.random() * 1.4, tw: Math.random() < 0.45 });
+      }
+      flashes.push({ x: rk.bx, y: rk.by, age: 0 });
+    }
+    const t0 = performance.now();
+    let last = t0;
+    if (data.sound && !data.muted && !speaking()) {
+      if (COARSE) fxPlay('fw');
+      else FW_PLAN.forEach(function (r, i) { setTimeout(function () { if (cv.isConnected) fwLive(i); }, r[0] * 1000); });
+    }
+    setTimeout(function () { cv.remove(); }, 7000);   // a page that draws no frames (put aside) still loses it
+    (function frame(now) {
+      if (!cv.isConnected) return;
+      const dt = Math.min(0.05, (now - last) / 1000), t = (now - t0) / 1000;
+      last = now;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, W, H);
+      g.globalCompositeOperation = 'lighter';
+      let busy = false;
+      rockets.forEach(function (rk) {
+        if (rk.done) return;
+        busy = true;
+        const p = (t - rk.at) / rk.rise;
+        if (p < 0) return;
+        if (p >= 1) { rk.done = true; burst(rk); return; }
+        const e = 1 - Math.pow(1 - p, 2.2), x = rk.x0 + (rk.bx - rk.x0) * e + Math.sin(p * 9 + rk.at * 5) * 1.5, y = rk.y0 + (rk.by - rk.y0) * e;
+        rk.trail.push(x, y);
+        if (rk.trail.length > 24) rk.trail.splice(0, 2);
+        for (let k = 0; k < rk.trail.length; k += 2) {   // the trail: fainter further back
+          const f = (k + 2) / rk.trail.length;
+          g.globalAlpha = 0.35 * f * f;
+          g.drawImage(glows[5], rk.trail[k] - 3, rk.trail[k + 1] - 3, 6, 6);
+        }
+        g.globalAlpha = 0.9;
+        g.drawImage(glows[0], x - 5, y - 5, 10, 10);
+      });
+      for (let i = flashes.length - 1; i >= 0; i--) {   // the moment of the burst: a soft light round it
+        const fl = flashes[i];
+        fl.age += dt;
+        if (fl.age > 0.35) { flashes.splice(i, 1); continue; }
+        busy = true;
+        g.globalAlpha = 0.28 * (1 - fl.age / 0.35);
+        g.drawImage(glows[5], fl.x - 70, fl.y - 70, 140, 140);
+      }
+      const drag = Math.exp(-1.9 * dt);
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.age += dt;
+        if (s.age >= s.life) { sparks.splice(i, 1); continue; }
+        busy = true;
+        s.vx *= drag; s.vy = s.vy * drag + 75 * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        const k = s.age / s.life;
+        let a = Math.pow(1 - k, 1.4);
+        if (s.tw && k > 0.5 && Math.random() < 0.45) a *= 0.2;   // twinkling as it dies
+        const col = FW_COLS[s.c];
+        g.globalAlpha = a * 0.55;   // a short streak behind it, the way it moves
+        g.strokeStyle = col;
+        g.lineWidth = s.r * 0.9;
+        g.beginPath(); g.moveTo(s.x - s.vx * 0.045, s.y - s.vy * 0.045); g.lineTo(s.x, s.y); g.stroke();
+        g.globalAlpha = a;
+        const d = s.r * (k < 0.12 ? 4.6 : 3.4);   // hotter (bigger, whiter) at first
+        g.drawImage(glows[s.c], s.x - d, s.y - d, d * 2, d * 2);
+      }
+      g.globalAlpha = 1;
+      if (busy || t < 0.2) requestAnimationFrame(frame); else cv.remove();
+    })(t0);
+  }
+  window.kwFireworks = function () { fwShow(document.body); };   // for tests
   // ---- circles (rounds.js): a circle's cards, every new friend's celebration, the choice at a circle's end
   function circleWord(id, cls) {   // a word with its picture (if it has one), its meaning under it; a tap says it
     const w = byId[id], d = el('div', cls);
@@ -5165,7 +5322,7 @@
     const alive = function () { return card.classList.contains('is-circle-done') && mode === 'note' && !!current && current.note === o && !o.gone; };
     // a few words met (up to SAY_MET): each chip comes in about a second apart and is said as it lands (foldWords); more: the quick cascade, unsaid
     const SAY_MET = 5, spoken = chips.length > 0 && chips.length <= SAY_MET;
-    if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); if (spoken) foldWords(chips, { first: 900, alive: alive, keep: true }); return; }
+    if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); fireworks(); if (spoken) foldWords(chips, { first: 900, alive: alive, keep: true }); return; }
     // after the fanfare: the words met, counted up as their chips come in one by one (a light tick each), a soft chime;
     // then the numbers; then, after a breath, the choices
     const metT = ends + 1000, gap = !chips.length ? 0 : spoken ? FOLD_STEP : Math.min(120, 2000 / chips.length), chipsEnd = metT + 450 + chips.length * gap, statsT = chipsEnd + 350, endT = statsT + 800;
@@ -5311,9 +5468,10 @@
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(over);
     // slow, one thing at a time: the title, then the word's card rolls in (sound, fireworks), then (a moment later) the circle's bar
-    if (still) { joinedFx(); fill(); count(); }
+    if (still) { joinedFx(); fill(); count(); if (full) fwShow(over, { z: 2, avoid: stage }); }   // (a circle complete: a still glow)
     else {
-      timers.push(setTimeout(function () { joinedFx(); partyBursts(over); }, 1250), setTimeout(fill, 3800), setTimeout(count, 4600));
+      // (a circle complete: the real fireworks)
+      timers.push(setTimeout(function () { joinedFx(); if (full) fwShow(over, { z: 2, avoid: stage }); else partyBursts(over); }, 1250), setTimeout(fill, 3800), setTimeout(count, 4600));
     }
     try { go.focus({ preventScroll: true }); } catch (e) { go.focus(); }
   }
