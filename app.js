@@ -5003,6 +5003,7 @@
     go.type = 'button';
     prog.appendChild(go);
     box.appendChild(prog);
+    if (o.pre) { prog.hidden = true; box.appendChild(go); }   // before the first circle: the friend alone, no circle to count
     over.appendChild(box);
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
     const timers = [];

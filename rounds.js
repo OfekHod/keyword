@@ -340,12 +340,24 @@
     return Math.round(spread / 2 + (base + vary / 2) * 0.85);
   }
   root.KW_SPARKS = sparks;
+  // Friends made before the first circle (in the introductions): each still gets its celebration, without a circle count.
+  // The ones there were when this was first looked at go quietly (a game from before this).
+  function cheerEarly() {
+    const k = KEY + '.early', now = friends();
+    let done = null;
+    try { done = JSON.parse(read(k)); } catch (e) { done = null; }
+    if (!Array.isArray(done)) { write(k, JSON.stringify(now)); return; }
+    const fresh = now.filter(function (id) { return done.indexOf(id) < 0; });
+    if (!fresh.length) return;
+    write(k, JSON.stringify(done.concat(fresh)));
+    if (root.KW_FRIEND_PARTY) fresh.forEach(function (id) { root.KW_FRIEND_PARTY({ id: id, pre: true }); });
+  }
   function tick() {
     build();
     const mom = $('momBar');
     if (!bar || !mom) return;
     if (!round || !round.circle || !Array.isArray(round.base)) {
-      if (!introsDone()) { bar.hidden = true; shownCount = -1; return; }   // no circle before the introductions
+      if (!introsDone()) { bar.hidden = true; shownCount = -1; cheerEarly(); return; }   // no circle before the introductions (its friends are still celebrated)
       round = null;
       begin();
     }
@@ -383,7 +395,7 @@
     // The end of the round is a card of its own: app.js next() asks KW_NOTE_NEXT before every card.
   }
   // "Start over" in the game: the rounds begin again, with the first goal.
-  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
+  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.early'); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
   function start() { tick(); setInterval(tick, 700); }
   if (document.readyState === 'complete') setTimeout(start, 400);
   else root.addEventListener('load', function () { setTimeout(start, 400); });
