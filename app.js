@@ -800,6 +800,10 @@
     const grew = friendsShown !== null && fr > friendsShown;
     friendsShown = fr;
     tile('★ ' + mastered, T(mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
+    // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
+    let met = inPlay;
+    Object.keys(S.lag || {}).forEach(function (id) { if (byId[id] && !S.words[id]) met++; });
+    tile(met, T('met'), 's-met', T('Every word you have met: the words in play and the ones from the Lazy Lagoon'));
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
     if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it
       ft.classList.add('grew');
@@ -1529,6 +1533,9 @@
     const plan = LZ.tilesPlan(lettersText(word), null, FL);   // a long word: its parts as tiles (Ein|kaufs|zen|trum), not letters
     current = { word: word, dir: 'e2d', lt: { plan: plan, slips: 0, at: 0, cells: [], tiles: [], done: false, typed: '', rest: '', weak: true }, since: performance.now() };
     const lt = current.lt, cur = current;
+    data.ltSeen = (data.ltSeen || 0) + 1;   // the tiles cards met so far: the first two get their hint early
+    lt.early = data.ltSeen <= 2;
+    lt.idleAt = Date.now(); lt.helpAt = 0;
     flag('en');
     $('label').textContent = tx('English → German');
     rankTab(sideRank(word.id, 'e2d'));
@@ -1646,6 +1653,7 @@
   function lettersTry(it) {
     const lt = current && current.lt;
     if (!lt || lt.done || mode !== 'tiles' || it.placed) return;
+    lt.idleAt = Date.now(); lt.helpAt = 0;   // a tap: the hint's clock starts again
     const cell = lt.cells[lt.at];
     if (!cell) return;
     if (it.ch !== cell.ch) {   // not the next letter (a twin of it would be: the same letter): a slip, as before
@@ -1710,6 +1718,7 @@
     if (mode !== 'tiles' || !lt || lt.done || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || !/\S/.test(e.key) || anyDialogOpen()) return false;
     e.preventDefault();
     if (e.repeat) return true;
+    lt.idleAt = Date.now(); lt.helpAt = 0;   // a letter typed: the tile hint's clock starts again
     const k = e.key.toLocaleLowerCase(), low = function (x) { return x.toLocaleLowerCase(); };
     if (lt.rest && low(lt.rest.charAt(0)) === k) { lt.rest = lt.rest.slice(1); return true; }   // the placed part, typed on
     lt.rest = '';
@@ -3765,6 +3774,25 @@
     void b.offsetWidth; b.classList.add('key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 480);
   }, 250);
+
+  // ---- the same on a tiles card (the word's parts or letters to tap): the right next tile breathes in purple. The first two
+  // tiles cards ever: 3 s after the card (or the last tap), so a new player sees what to tap; later ones after 10 s, like the keys.
+  // Then again every 5 s until a tile is tapped. Nothing is booked for it (the tiles card is a helped step already).
+  setInterval(function () {
+    const lt = mode === 'tiles' && current && current.lt;
+    if (!lt || lt.done || !lt.idleAt || anyDialogOpen() || document.hidden) return;
+    const now = Date.now(), wait = lt.helpAt ? 5000 : lt.early ? 3000 : 10000;
+    if (now - (lt.helpAt || lt.idleAt) < wait) return;
+    const cell = lt.cells[lt.at];
+    const it = cell && lt.tiles.find(function (t) { return !t.placed && t.ch === cell.ch && t.node.isConnected && !t.node.hidden; });
+    if (!it) return;
+    lt.helpAt = now;
+    lt.helped = (lt.helped || 0) + 1;
+    const b = it.node;
+    b.classList.remove('tile-help'); void b.offsetWidth; b.classList.add('tile-help');
+    setTimeout(function () { b.classList.remove('tile-help'); }, 1100);
+  }, 250);
+  window.kwTileHelp = function () { const lt = current && current.lt; return lt ? { early: !!lt.early, helped: lt.helped || 0, seen: data.ltSeen || 0 } : null; };   // for tests
 
   function kbGray() {
     const kb = $('gkb');
