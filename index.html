@@ -370,6 +370,7 @@ window.KW_V = '20261217202234';
   .vs-bin.got { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: var(--good); }
   .vs-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
   .gkb button.kb-fade { opacity: .11; }
+  .gkb button.ch.down.kb-fade { opacity: 1; }   /* held: still lit (with its bubble); it fades as the finger lifts */
   .gkb button.kb-no { background: #e03131 !important; color: #fff !important; opacity: 1; transition: none; }
   .en-choice { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
   .en-choice .en-opt { width: 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 12px 14px; font-weight: 500; }
@@ -610,11 +611,45 @@ window.KW_V = '20261217202234';
   input.answer.marked { color: transparent; caret-color: var(--ink); }
   .hint-prefix { position: absolute; left: 15px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 24px; color: var(--accent); font-weight: 600; white-space: pre; pointer-events: none; z-index: 2; }
   .hint-prefix[hidden] { display: none; }
-  #sub.half-line { font-style: normal; font-size: 20px !important; line-height: 1.1; margin-top: 0; margin-bottom: 0; font-weight: 600; letter-spacing: .04em; white-space: pre; display: flex; align-items: flex-end; gap: 0; }
-  .half-line .hl-given { color: var(--accent); white-space: pre; }
-  .half-line .hl-gap { display: inline-block; width: .62em; margin: 0 .07em; border-bottom: 2px solid var(--accent); opacity: .75; height: 1.05em; }
-  .half-line .hl-space { display: inline-block; width: .45em; }
-  @media (max-height: 600px) { #sub.half-line { font-size: 16px !important; } }
+  /* ---- The answer box as lines (a word card with part of its word given): one short line per letter, in the box only.
+     The text box stays under them (focus, typing, paste, a screen reader); only its own text and frame step back. */
+  .ab-lines { display: none; }
+  .answer-wrap.lined { background: transparent; }
+  .answer-wrap.lined .ab-lines { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: .16em; pointer-events: none; font-size: 30px; font-weight: 650; line-height: 1; white-space: pre; }
+  .answer-wrap.lined input.answer, .answer-wrap.lined input.answer:focus, body.phone .answer-wrap.lined input.answer, body.phone .answer-wrap.lined input.answer:focus {
+    color: transparent; caret-color: transparent; background: transparent; border-color: transparent; box-shadow: none; }
+  .answer-wrap.lined input.answer::selection { background: transparent; color: transparent; }
+  .answer-wrap.lined input.answer::placeholder { color: transparent; }
+  .answer-wrap.lined .box-flag, .answer-wrap.lined .hint-prefix, .answer-wrap.lined .type-marks, .answer-wrap.lined .fake-caret { visibility: hidden; }
+  .ab-art { margin-inline-end: .32em; font-weight: 700; height: 1.5em; display: flex; align-items: center; }
+  .ab-c { position: relative; flex: 0 1 .8em; min-width: .5em; height: 1.5em; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-bottom: 2.5px solid color-mix(in srgb, var(--ink) 22%, var(--card)); color: var(--ink); }
+  .ab-c.given { color: var(--muted); border-bottom-color: color-mix(in srgb, var(--ink) 30%, var(--card)); }
+  .ab-c.typed { border-bottom-color: var(--accent); }
+  .ab-c.sp { flex-basis: .3em; min-width: .3em; border-bottom-color: transparent; }
+  .ab-c.next { border-bottom-color: var(--accent); }
+  .ab-c.next::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2.5px; height: 2.5px; border-radius: 1px; background: var(--new); animation: abBlink 1s steps(1) infinite; }
+  .ab-c.drop { animation: abDrop .2s cubic-bezier(.3, 1.5, .5, 1); }
+  .ab-c.bad { color: var(--bad); border-bottom-color: var(--bad); }
+  .ab-lines.sel .ab-c.typed { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 4px 4px 0 0; }
+  /* a right answer: the lines left where the box was, turning green letter by letter, then fading */
+  .ab-ghost { position: absolute; z-index: 30; display: flex; align-items: center; justify-content: center; gap: .16em; pointer-events: none; font-weight: 650; line-height: 1; white-space: pre; animation: abGone .4s ease 1s forwards; }
+  .ab-ghost.ok .ab-c { color: var(--good); border-bottom-color: var(--good); animation: abWave .5s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: var(--d, 0s); }
+  @keyframes abDrop { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes abBlink { 50% { opacity: 0; } }
+  @keyframes abWave { 0% { transform: none; } 40% { transform: translateY(-6px); } 100% { transform: none; } }
+  @keyframes abGone { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ab-c, .ab-c.drop, .ab-ghost.ok .ab-c, .ab-c.next::after { animation: none; transition: none; } .ab-ghost { animation: none; } }
+  /* every line filled: Guess lights up and breathes softly */
+  body.phone .big-go.ab-ready { background: color-mix(in srgb, var(--accent) 88%, #fff); animation: kwGoBreathe 1.6s ease-in-out infinite; position: relative; z-index: 3; }
+  @media (prefers-reduced-motion: reduce) { body.phone .big-go.ab-ready { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
+  /* a word card: the box in the middle of the card, under the word */
+  .card.ab-mid > .answer-area, body.phone .card.ab-mid > .answer-area { margin-top: auto; margin-bottom: auto; }
+  /* a key held down on the phone's keyboard: its letter pops up above it, as on a phone's own keyboard */
+  .gkb button.ch.down { position: relative; z-index: 6; }
+  .gkb button.ch.down::after { content: attr(data-k); position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); min-width: 44px; height: 54px; padding: 0 6px; box-sizing: border-box; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center; font-size: 30px; background: color-mix(in srgb, var(--ink) 30%, var(--card)); color: var(--ink); box-shadow: 0 6px 14px -4px rgba(0, 0, 0, .55); pointer-events: none; animation: abBub .12s ease-out; }
+  @keyframes abBub { from { transform: translateX(-50%) translateY(8px) scale(.7); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .gkb button.ch.down::after { animation: none; } }
   input.answer:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .verdict { font-weight: 700; font-size: 18px; margin-top: 18px; }
   .is-correct .verdict { color: var(--good); }
@@ -1132,7 +1167,7 @@ window.KW_V = '20261217202234';
         <div class="umlaut"><small>ue</small><button type="button" data-char="ü" tabindex="-1">ü</button></div>
         <div class="umlaut"><small>ss</small><button type="button" data-char="ß" tabindex="-1">ß</button></div>
       </div>
-      <div class="answer-wrap"><i class="box-flag" id="boxFlag" aria-hidden="true"></i><div class="type-marks" id="typeMarks" aria-hidden="true"></div><i class="fake-caret" id="fakeCaret" aria-hidden="true"></i><span class="hint-prefix" id="hintPrefix" hidden></span><span class="hint-prefix hint-suffix" id="hintSuffix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer" data-ta="aria-label"></div>
+      <div class="answer-wrap"><i class="box-flag" id="boxFlag" aria-hidden="true"></i><div class="type-marks" id="typeMarks" aria-hidden="true"></div><div class="ab-lines" id="abLines" aria-hidden="true"></div><i class="fake-caret" id="fakeCaret" aria-hidden="true"></i><span class="hint-prefix" id="hintPrefix" hidden></span><span class="hint-prefix hint-suffix" id="hintSuffix" hidden></span><input class="answer" id="answer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer" data-ta="aria-label"></div>
       <div class="copy-msg" id="copyMsg"></div>
     </div>
 
