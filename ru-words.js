@@ -189,8 +189,8 @@
 племя́нница | niece | 3
 муж | husband | 1
 жена́ | wife | 1
-па́рень | boyfriend; guy | 1
-де́вушка | girlfriend; young woman | 1
+па́рень | guy; boyfriend | 1
+де́вушка | young woman; girlfriend | 1
 неве́ста | bride; fiancee | 3
 жени́х | groom; fiance | 3
 тёща | mother-in-law (wife's mother) | 3
@@ -328,10 +328,10 @@
 колбаса́ | sausage | 2
 соси́ска | frankfurter; wiener | 3
 ветчина́ | ham | 2
-котле́та | cutlet; meatball | 2
+котле́та | cutlet; patty | 2
 стейк | steak | 3
 шашлы́к | kebab; shashlik | 3
-кре́ветка | shrimp; prawn | 3
+креве́тка | shrimp; prawn | 3
 лосо́сь | salmon | 3
 икра́ | caviar | 3
 сала́т | salad | 1
@@ -559,7 +559,7 @@
 шарф | scarf | 2
 перча́тки | gloves | 2
 носки́ | socks | 1
-ту́фли | shoes | 1
+ту́фли | shoes (dress shoes) | 1
 боти́нки | ankle boots | 2
 сапоги́ | boots | 2
 кроссо́вки | trainers; sneakers | 1
@@ -806,7 +806,7 @@
 нача́льник | boss | 2 | начальница
 компа́ния | company | 2 | фирма
 би́знес | business | 2
-кли́ент | client; customer | 2 | клиентка
+клие́нт | client; customer | 2 | клиентка
 прое́кт | project | 2
 собра́ние | meeting | 2 | совещание
 догово́р | contract; agreement | 3
@@ -1053,7 +1053,7 @@
 сеть | network | 3
 социа́льные се́ти | social media | 2 | соцсети
 звоно́к | call (phone); bell | 2
-звони́ть | to call; to phone | 1 | позвонить
+звони́ть | to call (on the phone); to phone | 1 | позвонить
 нажима́ть | to press; to click | 3 | нажать
 включа́ть | to turn on; to switch on | 2 | включить
 выключа́ть | to turn off; to switch off | 2 | выключить
@@ -1306,7 +1306,7 @@
 о́бщий | common; shared | 3
 по́здний | late | 3
 совреме́нный | modern | 2
-стари́нный | ancient; antique | 3
+стари́нный | antique; old (of things) | 3
 ую́тный | cosy; cozy | 3
 живо́й | alive; lively | 3
 мёртвый | dead | 3
@@ -1386,7 +1386,7 @@
 гла́дить | to iron; to stroke | 3 | погладить
 корми́ть | to feed | 3 | покормить
 за́втракать | to have breakfast | 2 | позавтракать
-о́бедать | to have lunch | 2 | пообедать
+обе́дать | to have lunch | 2 | пообедать
 у́жинать | to have dinner | 2 | поужинать
 ре́зать | to cut | 2 | порезать; разрезать
 вари́ть | to boil; to cook | 3 | сварить
@@ -1395,7 +1395,7 @@
 пока́зывать | to show | 1 | показать
 отправля́ть | to send | 2 | отправить; послать
 получа́ть | to get; to receive | 1 | получить
-звать | to call (someone) | 2 | позвать
+звать | to call (someone over); to summon | 2 | позвать
 называ́ться | to be called (named) | 2
 приглаша́ть | to invite | 2 | пригласить
 встреча́ть | to meet | 1 | встретить
@@ -1555,7 +1555,7 @@
 к | to; towards | 1
 у | at; by (someone's place) | 2
 о | about (a topic) | 2 | об
-про | about | 3
+про | about (colloquial) | 3
 по | along; by; on | 2
 вме́сто | instead of | 3
 кро́ме | except | 3
@@ -1603,7 +1603,7 @@
   t('Pronouns', `
 я | I | 1
 ты | you (informal, one person) | 1
-вы | you (formal; several people) | 1
+вы | you (formal or plural) | 1
 он | he | 1
 она́ | she | 1
 оно́ | it | 2
@@ -1614,7 +1614,7 @@
 его́ | him; his | 1
 её | her; hers | 1
 нас | us | 2
-вас | you (object, formal; plural) | 2
+вас | you (object, formal or plural) | 2
 их | them; their | 2
 мне | to me | 2
 тебе́ | to you | 2
@@ -1622,7 +1622,7 @@
 мой | my; mine | 1 | моя; моё; мои
 твой | your (informal) | 1 | твоя; твоё; твои
 наш | our; ours | 1 | наша; наше; наши
-ваш | your (formal; plural) | 1 | ваша; ваше; ваши
+ваш | your (formal or plural) | 1 | ваша; ваше; ваши
 свой | one's own | 3 | своя; своё
 э́тот | this | 1 | эта; эти
 тот | that | 1 | та; те

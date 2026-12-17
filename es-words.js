@@ -393,7 +393,7 @@ la lata | can; tin | 3
 
   t('Eating', `
 el desayuno | breakfast | 1
-el almuerzo | lunch | 2
+el almuerzo | lunch (in Spain also a mid-morning snack) | 2
 la cena | dinner; supper | 1
 el restaurante | restaurant | 1
 el bar | bar; pub | 1
@@ -434,7 +434,7 @@ el pasillo | corridor; hallway | 2
 la entrada | entrance; ticket (show) | 1
 la puerta | door | 1
 la ventana | window | 1
-la pared | wall (inside) | 2
+la pared | wall (of a room or building) | 2
 el techo | ceiling | 3
 el tejado | roof | 3
 el suelo | floor; ground | 2
@@ -954,7 +954,7 @@ vender | to sell | 1
 gastar | to spend (money) | 2
 ahorrar | to save (money) | 3
 devolver | to give back; to return (a purchase) | 3
-deber | to owe; must | 3
+deber | must; should; to owe | 3
 prestar | to lend | 3
 `);
 
@@ -1186,7 +1186,7 @@ joven | young | 1
 viejo | old | 1
 mayor | older; elderly | 2
 nuevo | new | 1
-antiguo | ancient; former | 2
+antiguo | old (of things); antique; former | 2
 moderno | modern | 2
 fácil | easy | 1
 difícil | difficult | 1
@@ -1296,7 +1296,7 @@ traer | to bring | 2
 comer | to eat | 1
 beber | to drink | 1
 desayunar | to have breakfast | 1
-almorzar | to have lunch | 3
+almorzar | to have lunch (in Spain also a mid-morning snack) | 3
 cenar | to have dinner | 1
 cocinar | to cook | 1
 preparar | to prepare | 2
@@ -1408,7 +1408,7 @@ compartir | to share | 3
 participar | to take part | 3
 organizar | to organise | 3
 durar | to last | 3
-tardar | to take (time); to be late | 3
+tardar | to take (time); to take long | 3
 ocurrir | to occur; to happen | 3 | suceder
 significar | to mean | 3
 importar | to matter | 3

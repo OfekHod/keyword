@@ -121,7 +121,7 @@
 η μέρα | day | 1 | ημέρα
 η εβδομάδα | week | 1 | βδομάδα
 ο μήνας | month | 1
-η χρονιά | year | 1 | έτος
+η χρονιά | year (as a period) | 1 | έτος
 ο αιώνας | century | 3
 η δεκαετία | decade | 3
 το πρωί | morning | 1
@@ -452,7 +452,7 @@
 ο χυμός | juice | 1
 το κρασί | wine | 1
 η μπίρα | beer | 1
-το ποτό | drink | 1
+το ποτό | drink (usually alcoholic) | 1
 το ούζο | ouzo | 2
 το τσίπουρο | tsipouro | 3
 η πορτοκαλάδα | orangeade; orange soda | 2
@@ -828,7 +828,7 @@
 η ερώτηση | question | 1
 η απάντηση | answer | 1
 η άσκηση | exercise | 1
-η εργασία | homework; assignment; work | 2
+η εργασία | assignment; homework; work | 2
 οι εξετάσεις | exams | 2
 ο βαθμός | mark; grade; degree | 2
 το λάθος | mistake; error | 1
@@ -851,7 +851,7 @@
 το πτυχίο | degree (university) | 3
 το νηπιαγωγείο | nursery school; kindergarten | 3
 το δημοτικό | primary school | 3
-το γυμνάσιο | secondary school | 3
+το γυμνάσιο | secondary school (lower, ages 12-15); middle school; junior high | 3
 το λύκειο | high school; lyceum | 3
 η μετάφραση | translation | 2
 η σημασία | meaning; importance | 2
@@ -1149,7 +1149,7 @@
 το μπάσκετ | basketball | 1
 το τένις | tennis | 1
 το βόλεϊ | volleyball | 2
-η κολύμβηση | swimming | 3 | κολύμπι
+η κολύμβηση | swimming (sport) | 3 | κολύμπι
 το τρέξιμο | running | 2
 η γυμναστική | workout; gymnastics; PE | 2
 ο χορός | dance; dancing | 1
@@ -1332,7 +1332,7 @@
 στεγνός | dry | 2 | στεγνή; στεγνό
 βρεγμένος | wet | 2 | βρεγμένη; βρεγμένο
 σωστός | correct; right | 1 | σωστή; σωστό
-λανθασμένος | wrong; incorrect | 3 | λανθασμένη; λανθασμένο
+λανθασμένος | wrong (formal); incorrect | 3 | λανθασμένη; λανθασμένο
 αληθινός | true; real | 2 | αληθινή; αληθινό
 ψεύτικος | fake; false | 3 | ψεύτικη; ψεύτικο
 ίδιος | same; own | 1 | ίδια; ίδιο
@@ -1462,7 +1462,7 @@
 σπρώχνω | to push | 3
 τραβάω | to pull | 3 | τραβώ
 κουβαλάω | to carry | 2 | κουβαλώ
-λαμβάνω | to receive | 3
+λαμβάνω | to receive (formal) | 3
 χαιρετάω | to greet; to say hello | 3 | χαιρετώ
 φιλάω | to kiss | 2 | φιλώ
 αγκαλιάζω | to hug | 3
@@ -1715,7 +1715,7 @@
 πιο | more (before an adjective) | 1
 λιγότερο | less; fewer | 1 | λιγότερος
 αρκετός | enough; sufficient | 2 | αρκετή; αρκετό
-πάρα πολύ | too much; very much | 2
+πάρα πολύ | very much; extremely; too much | 2
 τόσο | so much; so | 2
 καθόλου | not at all; at all | 2
 η ποσότητα | quantity; amount | 2
