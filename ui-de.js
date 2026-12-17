@@ -351,7 +351,7 @@
     'Swipe the word to its picture': 'Wisch das Wort zu seinem Bild', 'Up or down. Nothing to type, no clock': 'Nach oben oder unten. Nichts zu tippen, keine Uhr',
     'Wrong is fine': 'Falsch ist okay', 'You see the right one, and it sticks a little more': 'Du siehst das richtige, und es bleibt ein bisschen besser hängen',
     'New words come along': 'Neue Wörter kommen dazu', 'The ones you swipe right join your game': 'Die du richtig wischst, kommen in dein Spiel',
-    'Start swiping · 15 swipes': 'Los wischen · 15-mal',
+    'Start swiping · 10 swipes': 'Los wischen · 10-mal',
     // the matching board's intro (app.js matchIntro) and a verb's unlock card (app.js tenseUpCard)
     'Match': 'Zuordnen', 'Drag the word.': 'Zieh das Wort.', 'Drop it on its meaning.': 'Lass es auf seiner Bedeutung los.',
     'Hold a word': 'Halt ein Wort fest', 'Or tap it, then tap a box': 'Oder tipp es an, dann ein Feld', 'Drop it on its meaning': 'Lass es auf seiner Bedeutung los',

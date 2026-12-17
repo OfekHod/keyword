@@ -1000,15 +1000,14 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: a new day: the count starts again', [ex.s.dayNew, ex.s.choice, L.next(ex.s, big, rng).type !== 'choice'], [0, '', true]);
   })();
 
-  // the lagoon: a new word needs 3 right swipes in a row over 2 games, then its word check; passed: in play at meaning
+  // the lagoon: a new word needs 4 right swipes in a row over 3 games, then its word check; passed: in play at meaning
   // step 4, writing step 1, into the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
   S = L.newState();
   const sw = function (id, ok, game, check) { return L.lagoonSwipe(S, course, { type: 'swipe', id: id, check: !!check }, ok, game); };
-  sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 1);
-  check('ladder: lagoon: 3 right swipes in one game: no word check yet, not in play', [!!S.lag.Tisch.check, L.inPlay(S, 'Tisch')], [false, false]);
+  sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 2); sw('Tisch', true, 2);
+  check('ladder: lagoon: 4 right swipes over 2 games: no word check yet, not in play', [!!S.lag.Tisch.check, L.inPlay(S, 'Tisch')], [false, false]);
   sw('Tisch', false, 2);
   check('ladder: lagoon: a wrong swipe starts again', S.lag.Tisch.ok, 0);
-  sw('Tisch', true, 2); sw('Tisch', true, 3); sw('Tisch', true, 3);
   {
     // the Swipe game: no word again within 3 cards, across rounds too
     const s = L.newState({}), lagC = { words: [], lagoon: {}, singles: {} };
@@ -1017,10 +1016,19 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     for (let r = 0; r < 30; r++) L.lagoonRound(s, lagC, Math.random, 10).forEach(function (c) { seq.push(c.id); });
     check('ladder: lagoon: no word again within 3 swipes (300 swipes, across rounds)', seq.every(function (id, i) { return seq.slice(Math.max(0, i - 3), i).indexOf(id) < 0; }), true);
   }
-  check('ladder: lagoon: 3 right in a row over 2 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
+  sw('Tisch', true, 2); sw('Tisch', true, 3); sw('Tisch', true, 3); sw('Tisch', true, 4);
+  check('ladder: lagoon: 4 right in a row over 3 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
   check('ladder: lagoon: its word check missed: it starts again', [sw('Tisch', false, 4, true), S.lag.Tisch.ok, S.lag.Tisch.check], [undefined, 0, false]);
-  sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5);
-  check('ladder: lagoon: its word check passed: it joins, meaning at step 4, writing at step 1', [sw('Tisch', true, 6, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 4, 1, false]);
+  sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5); sw('Tisch', true, 6);
+  check('ladder: lagoon: its word check passed: it joins, meaning at step 4, writing at step 1', [sw('Tisch', true, 7, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 4, 1, false]);
+  // a round is mostly pictures: however many words wait for their check, at most lagoonChecks of them, spread out
+  (function () {
+    const S3 = L.newState(), lag3 = {}, ws = [];
+    for (let i = 0; i < 12; i++) { ws.push({ id: 'n' + i }); lag3['n' + i] = 1; S3.lag['n' + i] = { ok: 4, games: [1, 2, 3], check: i < 8 }; }
+    const r = L.lagoonRound(S3, { words: ws, lagoon: lag3, singles: {} }, rng);
+    const kinds = r.map(function (c) { return c.check ? 'c' : 'P'; }).join('');
+    check('ladder: lagoon: 8 words waiting for their check: a round of 10 with 2 checks, not first, never two running', [r.length, (kinds.match(/c/g) || []).length, kinds[0], /cc/.test(kinds)], [10, 2, 'P', false]);
+  })();
   const S2 = L.newState();
   for (let i = 0; i < 20; i++) { S2.words['w' + i] = { at: i }; S2.items['w' + i + '|d2e'] = { id: 'w' + i, dir: 'd2e', step: 2, due: 0 }; }
   S2.lag.Buch = { ok: 3, games: [1, 2], check: true };

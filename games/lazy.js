@@ -7,8 +7,8 @@
   const STARS_3 = 25, STARS_2 = 16, STARS_1 = 8;   // right swipes for 3, 2, 1 stars
   // The Swipe break (opened from the bonus card, host.bonus): no clock, a round of SWIPES swipes; the bar fills with them.
   // The arcade's Lazy Lagoon keeps its 30 seconds (its stars, and the best ones saved, are counted that way).
-  const SWIPES = 15;
-  const COUNT_3 = 14, COUNT_2 = 11, COUNT_1 = 7;   // right swipes of the 15 for 3, 2, 1 stars
+  const SWIPES = 10;
+  const COUNT_3 = 9, COUNT_2 = 7, COUNT_1 = 5;   // right swipes of the 10 for 3, 2, 1 stars
   const TWO_AT = 4;         // a combo of 4: two real words on the card (the right one and a look-alike or a word of its topic), until a miss
   const FOUR_AT = 8;        // a combo of 8: 4-way cards (one word, four pictures) and two-word cards take turns, until a miss
   const TALK_TAIL = 500;    // the next card comes when the word being said has at most this much left (ms) ...
@@ -18,7 +18,7 @@
   // A right one by ear: EAR_BONUS more points; a miss by ear takes nothing off the word's lagoon confidence (it may well be
   // known by sight: a heard card asks more), but the combo goes as with any miss.
   const EAR_BONUS = 5;
-  const CARDS = 15;         // words asked of the host for a round without the lazy list (the dev page)
+  const CARDS = 10;         // words asked of the host for a round without the lazy list (the dev page)
   const T = window.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
   // The grammar cards' targets: the doors, the timeline, the persons (a hand: who; one figure or a group)
   const DOORS = ['der', 'die', 'das'];
@@ -164,14 +164,21 @@
   .lazy-trio .lazy-seg .lazy-face { border-radius: 12px; }
   .lazy-trio .lazy-row { gap: 12px; }
   .lazy-trio .lazy-gcard img { width: min(19vh, 40vw, 150px); height: min(19vh, 40vw, 150px); }
-  /* after a who or timeline match: the whole phrase and its English, where the card was */
-  .lazy-say { position: absolute; left: 50%; top: 50%; z-index: 4; width: max-content; max-width: 92vw; box-sizing: border-box; padding: 6px 14px;
-    border-radius: 10px; text-align: center; font-weight: 600; font-size: 18px; line-height: 1.25; color: var(--ink); background: var(--good-bg);
-    border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 4px 12px -4px rgba(0,0,0,.35); opacity: 0; transform: translate(-50%, -50%) scale(.96); pointer-events: none;
-    transition: opacity .2s ease, transform .25s ease; }
-  .lazy-say.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .lazy-say b { font-weight: 700; color: var(--good); } .lazy-say span { font-weight: 500; }
-  .lazy-say i { display: block; margin-top: 2px; font-style: normal; font-weight: 500; font-size: 13px; color: var(--muted); }
+  /* after every swipe, right or wrong: the word (with its article, in its colour) big and its meaning under it, where the
+     card was; it glides in (transform and opacity only) and leaves with its set. A zero-high strip centres it on the card. */
+  .lazy-rvbox { position: absolute; left: 0; right: 0; top: 50%; height: 0; z-index: 7; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+  .lazy-rv { flex: none; width: max-content; max-width: min(90vw, 560px); box-sizing: border-box; padding: 10px 22px 11px; border-radius: 14px; text-align: center;
+    background: var(--card); border: 2px solid var(--line); box-shadow: 0 10px 24px -10px rgba(0,0,0,.5); opacity: 0; will-change: transform, opacity; }
+  .lazy-rv.ok { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 13%, transparent), 0 10px 24px -10px rgba(0,0,0,.5); }
+  .lazy-rv-w { font-weight: 700; font-size: 34px; line-height: 1.15; white-space: nowrap; color: var(--ink); }
+  .lazy-rv-w.g-der { color: var(--g-der); } .lazy-rv-w.g-die { color: var(--g-die); } .lazy-rv-w.g-das { color: var(--g-das); }
+  .lazy-rv-m { margin-top: 3px; font-weight: 500; font-size: 22px; line-height: 1.2; color: var(--ink); opacity: .82; overflow-wrap: anywhere; }
+  .lazy-rv-x { margin-top: 4px; font-weight: 500; font-size: 14px; line-height: 1.2; color: var(--muted); }
+  .lazy-rv-m:empty, .lazy-rv-x:empty { display: none; }
+  .lazy-wide .lazy-rv-w { font-size: 40px; } .lazy-wide .lazy-rv-m { font-size: 24px; }
+  /* a right answer's motes, drifting up to the combo (or the count) by the bar */
+  .lazy-mote { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; opacity: 0; z-index: 8;
+    background: radial-gradient(circle, color-mix(in srgb, var(--good) 70%, #fff) 0%, var(--good) 45%, color-mix(in srgb, var(--good) 0%, transparent) 72%); }
   /* a PC: the focus ring (Tab), the edge under the mouse, the key hint of the first round */
   .lazy-halo.kf { inset: -5px; border-radius: 15px; box-shadow: 0 0 0 3px var(--accent); transition: opacity .12s ease; }
   .lazy-halo.kf.on { opacity: 1; }
@@ -236,7 +243,8 @@
   .lazy-g-gart.lazy-wide.lazy-duo { grid-template-rows: auto; grid-template-areas: "l m r"; }
   @media (prefers-reduced-motion: reduce) {
     .lazy-fx { display: none; }
-  }`;
+  }
+  .lazy-hud .lazy-count, .lazy-hud .lazy-combo { will-change: transform; }`;
 
   function addCss() {
     if (document.getElementById('lazy-css')) return;
@@ -275,7 +283,8 @@
     out: bezier(0.22, 1, 0.36, 1),        // fast start, soft landing
     inOut: bezier(0.55, 0, 0.45, 1),
     spring: bezier(0.34, 1.56, 0.64, 1),  // a little overshoot, then settles
-    rise: bezier(0.3, 1.3, 0.55, 1)       // the next card rising in: a touch of overshoot
+    rise: bezier(0.2, 0.9, 0.25, 1),      // the next card rising in: quick, then a long soft landing (no overshoot)
+    glide: bezier(0.16, 1, 0.3, 1)        // the reveal gliding in
   };
   function mix(a, b, p) { return a + (b - a) * p; }
   function sstep(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }   // 0 below a, 1 above b, smooth between
@@ -295,9 +304,12 @@
   }
   const FLY_MS = 280;    // a right swipe: the card flies on into its picture (it is swallowed about halfway)
   const GULP_MS = 300;   // the picture's gulp: one squash, one overshoot, settled
-  const RISE_MS = 240;   // the next card rising in (the player may swipe it from its first frame)
+  const RISE_MS = 300;   // the next card rising in (the player may swipe it from its first frame)
+  // After every swipe the word and its meaning are shown (the reveal) this long before the next card (ms; a who / timeline
+  // phrase a little longer; a miss longer still: the right side is looked at too). The word was said as the card came in.
+  const READ_OK = 1000, READ_PHRASE = 1400, READ_MISS = 1700;
 
-  // The 15 cards: each a word plus a wrong picture from another word; the right picture goes up or down at random.
+  // The cards (CARDS): each a word plus a wrong picture from another word; the right picture goes up or down at random.
   // Three more pictures for the 4-way cards.
   function makeDeck(words) {
     const deck = [];
@@ -782,10 +794,7 @@
         ix.forEach(function (k, q) { if ((g.oks || [g.p]).indexOf(k) >= 0) oks.push(q); });
       }
       if (!oks) oks = [ans];
-      // the phrase shown after a who or timeline match (filled then)
-      const sayEl = (kind === 'gperson' || kind === 'gtense') && midEl ? el('div', 'lazy-say', midEl) : null;
-      if (sayEl && g.rtl) sayEl.dir = 'auto';   // Hebrew: the phrase reads from the right
-      return { el: set, ts: ts, ix: ix, ans: ans, oks: oks, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: null, no: card.firstChild, c: c, i: i, spell: false, sayEl: sayEl };
+      return { el: set, ts: ts, ix: ix, ans: ans, oks: oks, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: null, no: card.firstChild, c: c, i: i, spell: false, sayEl: revealBox(midEl || set) };
     }
     let kindWas = '', gramWas = '';
     // A wide screen: the set laid out wide; round the word (ring) but for the timeline and the persons, which keep their rows
@@ -830,7 +839,15 @@
         card = chip(mid, c.w.text, c.w, '');
         if (!grid) { el('div', 'lazy-hint up', card).textContent = '⌃'; el('div', 'lazy-hint dn', card).textContent = '⌄'; }
       }
-      return { el: set, ts: ts, ans: ok, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: fake, chips: chips, no: card.firstChild, c: c, i: i, spell: kind === 'two' };
+      return { el: set, ts: ts, ans: ok, grid: grid, kind: kind, pu: ts[0], pd: ts[1], card: card, fake: fake, chips: chips, no: card.firstChild, c: c, i: i, spell: kind === 'two', sayEl: revealBox(mid) };
+    }
+    // The reveal of a set (filled after the swipe, see showReveal): in the middle, over where the word card is
+    function revealBox(mid) {
+      const box = mover(el('div', 'lazy-rv', el('div', 'lazy-rvbox', mid)));
+      box.w = el('div', 'lazy-rv-w', box); box.mean = el('div', 'lazy-rv-m', box); box.x = el('div', 'lazy-rv-x', box);
+      box.w.dir = box.mean.dir = box.x.dir = 'auto';   // Hebrew (the word or its meaning) reads from the right
+      box.m.o = 0; paint(box);
+      return box;
     }
     // The set is on: a toast when a new kind of card begins
     const GRAM_TOAST = { gart: 'der · die · das', gpl: T('One or many?'), gplear: T('One or many?'), gtense: T('When?'), gperson: T('Who?') };
@@ -908,8 +925,8 @@
       const old = cur;
       at++;
       const A = ax === 'x' ? 'x' : 'y';
-      const D = still ? 0 : (A === 'x' ? stage.clientWidth : stage.clientHeight) * 0.08, UP = still ? 0 : 34;
-      const OUT = still ? 160 : 150, IN = still ? 200 : RISE_MS, GAP = still ? 0 : 60;   // the old one mostly gone before the new one shows: no double image
+      const D = still ? 0 : (A === 'x' ? stage.clientWidth : stage.clientHeight) * 0.06, UP = still ? 0 : 28;
+      const OUT = still ? 160 : 220, IN = still ? 200 : RISE_MS, GAP = still ? 0 : 100;   // the old one (with its reveal) half gone before the new one shows: no double image
       function smooth(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
       if (timeUp || (LIMIT && played >= LIMIT) || !cardAt(at)) {   // the minute is over (the swipe was let finish), the round's last swipe landed, or no word is left
         if (pre) { pre.set.el.remove(); pre = null; }
@@ -931,7 +948,7 @@
           old.el.m[A] = dir * D * p;
           old.el.m.o = 1 - p;   // hands over to the new set: one fades as the other appears, never an empty frame
           paint(old.el);
-        }, function () { old.el.remove(); }, EASE.out);
+        }, function () { old.el.remove(); }, EASE.inOut);
         wait(GAP, function () {
           if (gone()) return;
           cur = nxt;
@@ -947,31 +964,47 @@
       });
     }
 
-    // A right answer lands: a soft glow ring opening round the picture (w: its width), a few small sparks from the point of
-    // impact and the points won, all run by the browser (no work for the page). One shot each: nothing repeats.
+    // A right answer lands: a soft glow ring opening round the picture (w: its width), the points won rising gently, and a few
+    // soft motes that drift from the point of impact up to the combo by the bar (the count while there is no combo yet),
+    // which swells a little as they arrive. All run by the browser (no work for the page); one shot each.
+    // Reduced motion: none of it, the combo only shows its number.
     function burst(x, y, pts, w, ix, iy) {
-      if (still || !wrap.animate) return;
+      if (still || !wrap.animate) { showCombo(); return; }
       const at0 = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) ', k = clamp((w || 120) / 120, 0.6, 2.4);
       const ring = el('div', 'lazy-fx lazy-gring', wrap);
-      anim(ring, [{ transform: at0 + 'scale(' + (k * 0.82).toFixed(3) + ')', opacity: 0.95 }, { transform: at0 + 'scale(' + (k * 1.22).toFixed(3) + ')', opacity: 0 }], 460, 'cubic-bezier(.2,.8,.3,1)', function () { ring.remove(); });
-      const colors = ['var(--good)', 'var(--accent)'], n = 6;
-      const sx = ix === undefined ? x : ix, sy = iy === undefined ? y : iy;
+      anim(ring, [{ transform: at0 + 'scale(' + (k * 0.84).toFixed(3) + ')', opacity: 0.9 }, { transform: at0 + 'scale(' + (k * 1.18).toFixed(3) + ')', opacity: 0 }], 560, 'cubic-bezier(.2,.8,.3,1)', function () { ring.remove(); });
+      // where the motes go: the combo once it shows (from 2 in a row), else the count; read once, here
+      const goal = streak >= 2 ? combo : count, gr = goal.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+      const tx = gr.left + gr.width / 2 - wr.left, ty = gr.top + gr.height / 2 - wr.top;
+      const sx = ix === undefined ? x : ix, sy = iy === undefined ? y : iy, n = 5;
+      let last = 0;
       for (let i = 0; i < n; i++) {
-        const s = el('div', 'lazy-fx lazy-spark', wrap);
-        const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = 28 + Math.random() * 22, sz = 0.5 + Math.random() * 0.5;
-        const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
-        s.style.background = colors[i % colors.length];
-        const pos = function (q, fall) { return 'translate3d(' + (sx + dx * q).toFixed(1) + 'px,' + (sy + dy * q + fall).toFixed(1) + 'px,0) '; };
-        anim(s, [
-          { transform: pos(0, 0) + 'scale(' + sz.toFixed(2) + ')', opacity: 1 },
-          { transform: pos(0.85, 4) + 'scale(' + (sz * 0.8).toFixed(2) + ')', opacity: 1, offset: 0.5 },
-          { transform: pos(1, 12) + 'scale(.2)', opacity: 0 }
-        ], 380 + Math.random() * 120, 'cubic-bezier(.15,.75,.35,1)', function () { s.remove(); });
+        const s = el('div', 'lazy-fx lazy-mote', wrap);
+        // a gentle arc: out a little from the impact, then curving up to the goal
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.6, r0 = 18 + Math.random() * 16;
+        const x1 = sx + Math.cos(a) * r0, y1 = sy + Math.sin(a) * r0;
+        const cx = mix(x1, tx, 0.35) + (i - (n - 1) / 2) * 26, cy = Math.min(y1, ty) - 30 - Math.random() * 40;
+        const q = function (t) { const u = 1 - t; return [u * u * x1 + 2 * u * t * cx + t * t * tx, u * u * y1 + 2 * u * t * cy + t * t * ty]; };
+        const ms = 640 + i * 55, delay = 60 + i * 40;
+        last = Math.max(last, ms + delay);
+        const kf = [{ transform: 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) scale(.4)', opacity: 0, offset: 0 }];
+        kf.push({ transform: 'translate3d(' + x1.toFixed(1) + 'px,' + y1.toFixed(1) + 'px,0) scale(1.15)', opacity: 1, offset: 0.16 });
+        [0.25, 0.5, 0.75].forEach(function (t, m) { const p = q(t); kf.push({ transform: 'translate3d(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px,0) scale(' + (1 - t * 0.35).toFixed(2) + ')', opacity: 1, offset: 0.16 + (m + 1) * 0.84 / 4 }); });
+        kf.push({ transform: 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(.45)', opacity: 0.15, offset: 1 });
+        anim(s, kf, ms, 'cubic-bezier(.45,.05,.35,1)', function () { s.remove(); }, delay);
       }
+      // the goal swells softly as the motes arrive (and the combo takes its new number then)
+      wait(last - 120, function () {
+        if (gone()) return;
+        showCombo();
+        const g = streak >= 2 ? combo : count;
+        const a = anim(g, [{ transform: 'scale(1)' }, { transform: 'scale(1.14)', offset: 0.4 }, { transform: 'scale(1)' }], 380, 'ease-out');
+        if (a) a.onfinish = function () { a.cancel(); };
+      });
       const plus = el('div', 'lazy-fx lazy-plus', wrap);
       plus.textContent = '+' + pts;
       const pp = function (dy, sc) { return 'translate3d(' + x.toFixed(1) + 'px,' + (y - 18 + dy).toFixed(1) + 'px,0) translateX(-50%) scale(' + sc + ')'; };   // centred without measuring it
-      anim(plus, [{ transform: pp(0, 0.5), opacity: 0 }, { transform: pp(-34, 1.15), opacity: 1, offset: 0.3 }, { transform: pp(-60, 1), opacity: 0 }], 820, 'ease-out', function () { plus.remove(); });
+      anim(plus, [{ transform: pp(0, 0.7), opacity: 0 }, { transform: pp(-26, 1), opacity: 1, offset: 0.3 }, { transform: pp(-48, 1), opacity: 0 }], 900, 'cubic-bezier(.2,.8,.3,1)', function () { plus.remove(); });
     }
 
     // A word check passed (the word joins the player's words): fireworks over the card, three bursts one after another
@@ -1062,26 +1095,72 @@
       }, function () { pic.m.x = 0; paint(pic); fade(pic.red, 0); fade(pic.bad, 0); }, EASE.line);
     }
 
-    // After a who or timeline match: "er trinkt · he drinks" (and "trinkt = er · ihr" when the form fits more persons),
-    // "hat getrunken · drank" (lazygram.js builds the English). Returns true when shown.
-    function phrase(s, k) {
-      const LG = window.KW_LAZYGRAM, g = s.c.gram;
-      if (!s.sayEl || !LG || !g) return false;
-      let line = '', more = '';
-      if (g.kind === 'person') {
-        const p = s.ix[k], o = s.c.who ? s.c.who[p] : WHO[p][0];
-        line = LG.whoLine(g, p, o[1], o[2]);
-        more = LG.whoAll(g);
-      } else if (g.kind === 'tense') line = LG.timeLine(g);
-      if (!line) return false;
-      const cut = line.indexOf(' · '), box = s.sayEl;
-      box.textContent = '';
-      el('b', '', box).textContent = cut > 0 ? line.slice(0, cut) : line;
-      if (cut > 0) el('span', '', box).textContent = ' · ' + line.slice(cut + 3);
-      if (more) el('i', '', box).textContent = more;
-      box.classList.add('on');
-      note('phrase', at, box.textContent);
-      return true;
+    // What the reveal says after a swipe on target k (ok: it was right): { w: the word, cls: its der / die / das colour,
+    // m: its meaning, x: a small line more }. The word cards: the word with its article and its meaning; the doors: the
+    // word with its article; one or many: the form asked and its English, both forms under it; who and timeline: the
+    // phrase and its English ("er trinkt · he drinks", lazygram.js; "trinkt = er · ihr" when the form fits more persons).
+    // A miss shows the right answer.
+    function revealOf(s, k, ok) {
+      const c = s.c, g = c.gram, LG = window.KW_LAZYGRAM, mean = c.w.en || '';
+      const split = function (line, x) { const cut = line.indexOf(' · '); return { w: cut > 0 ? line.slice(0, cut) : line, cls: '', m: cut > 0 ? line.slice(cut + 3) : '', x: x || '' }; };
+      if (!g) return { w: c.w.text, cls: c.w.cls || '', m: c.check && c.check.right ? c.check.right : mean, x: '' };
+      if (g.kind === 'art') {
+        const d = (g.doors || DOORS).indexOf(g.art), dc = g.doorCls ? g.doorCls[d] : g.art;
+        return { w: g.full, cls: DOORS.indexOf(dc) >= 0 ? 'g-' + dc : '', m: mean, x: '' };
+      }
+      if (g.kind === 'pl') {
+        const art = String(g.one).split(' ')[0];
+        return { w: g.isMany ? g.many : g.one, cls: !g.isMany && DOORS.indexOf(art) >= 0 ? 'g-' + art : '', m: g.isMany ? manyEn(mean) : mean, x: g.one + ' → ' + g.many };
+      }
+      if (LG && g.kind === 'person') {
+        const p = ok ? s.ix[k] : g.p, o = c.who ? c.who[p] : (g.who || WHO)[p][0];
+        return split(LG.whoLine(g, p, o[1], o[2]), LG.whoAll(g));
+      }
+      if (LG && g.kind === 'tense') return split(LG.timeLine(g));
+      return { w: c.w.text || g.form || '', cls: '', m: mean, x: '' };
+    }
+    // An English noun's plural, for one or many ("apple" → "apples"); a meaning of more words, or one it cannot be sure
+    // of: the meaning with "(many)"
+    function manyEn(en) {
+      const w = String(en || '').trim();
+      if (!w) return '';
+      const IRR = { man: 'men', woman: 'women', child: 'children', person: 'people', foot: 'feet', tooth: 'teeth', mouse: 'mice', knife: 'knives',
+        wife: 'wives', leaf: 'leaves', fish: 'fish', sheep: 'sheep', life: 'lives', shelf: 'shelves', glasses: 'glasses', trousers: 'trousers', jeans: 'jeans' };
+      const m = w.match(/^((?:the|a|an) )?([a-z]+)$/i);
+      if (!m) return w + ' (many)';
+      const n = m[2], lo = n.toLowerCase();
+      if (IRR[lo]) return IRR[lo];
+      if (/(s|x|z|ch|sh)$/.test(lo)) return n + 'es';
+      if (/[^aeiou]y$/.test(lo)) return n.slice(0, -1) + 'ies';
+      return n + 's';
+    }
+    // The reveal is filled as the choice is made (long words shrink until they fit: read once, before anything moves) ...
+    function fillReveal(s, k, ok) {
+      const box = s.sayEl, r = revealOf(s, k, ok);
+      if (!box || !r.w) return '';
+      box.w.textContent = r.w;
+      box.w.className = 'lazy-rv-w' + (r.cls ? ' ' + r.cls : '');
+      box.mean.textContent = r.m;
+      box.x.textContent = r.x;
+      box.classList.toggle('ok', !!ok);
+      box.w.style.fontSize = '';
+      let fs = parseInt(getComputedStyle(box.w).fontSize, 10) || 34;
+      while (fs > 18 && box.w.scrollWidth > box.w.clientWidth + 1) { fs -= 2; box.w.style.fontSize = fs + 'px'; }
+      const text = r.w + (r.m ? ' · ' + r.m : '') + (r.x ? ' | ' + r.x : '');
+      box.said = text;
+      note('reveal', at, (ok ? 'right ' : 'miss ') + text);
+      return text;
+    }
+    // ... and glides in where the card was when it is let go (a right one: as the card hits its picture; a miss: as the card
+    // comes back): up a little and to full size, transform and opacity only (reduced motion: it only fades in)
+    function showReveal(s) {
+      const box = s.sayEl;
+      if (!box || !box.said || box.shown) return;
+      box.shown = true;
+      box.m.y = still ? 0 : 14; box.m.s = still ? 1 : 0.94; box.m.o = 0; paint(box);
+      tween(still ? 200 : 380, function (p, lin) {
+        box.m.y = still ? 0 : 14 * (1 - p); box.m.s = still ? 1 : mix(0.94, 1, p); box.m.o = still ? lin : Math.min(1, lin * 2.2); paint(box);
+      }, null, still ? EASE.line : EASE.glide);
     }
     // The player chose target k (0 = the upper one; a 4-way card: 0 1 above, 2 3 below). v: the flick's speed (px/ms).
     function choose(k, v) {
@@ -1108,6 +1187,7 @@
       kf = -1; rings(true);   // the choice is made: no focus ring
       if (heard(s.kind)) reveal(s);
       if (s.fake) { const f = s.fake; tween(260, function (p) { f.m.o = 1 - 0.7 * p; paint(f); }, null, EASE.out); }   // the other word steps back
+      fillReveal(s, k, isOk(k));   // what is shown after it: the word and its meaning (see showReveal)
       if (isOk(k)) {
         right++; streak++; best = Math.max(best, streak);
         const pts = 10 + 2 * Math.min(streak - 1, 10) + (heard(s.kind) ? EAR_BONUS : 0);   // by ear: a few more
@@ -1116,9 +1196,9 @@
         const joined = s.kind === 'check' && !!(r && (r.passed || r.joined));   // a word check passed: the word joins the player's words
         if (s.kind === 'two') setTimeout(function () { if (!gone()) speak(c.w.id); }, 280);   // a two-word card: its word only now, after the right pick
         sayAfter(k);
-        showCombo(true);
-        const said = phrase(s, k);   // a who or timeline card: the whole phrase and its English where the card was
-        if (!said) pic.tag.classList.add('on');
+        // the combo's new number (and its little bump) comes when the motes reach it (burst)
+        const said = !!g && (g.kind === 'person' || g.kind === 'tense');   // a who or timeline card: a phrase to read
+        // the word and its meaning big where the card was (showReveal, at the impact); the picture's own label stays off.
         s.ts.forEach(function (t, j) { if (j !== k && isOk(j) && t.tag.textContent) t.tag.classList.add('on'); });   // the other right persons (spielt: er and ihr)
         // The card flies on into its picture with the flick's own speed: a critically damped spring (an ease-out that keeps
         // the momentum, never past the picture, no wobble), shrinking and fading as if swallowed. About halfway in it hits:
@@ -1136,6 +1216,8 @@
           host.sfx(joined ? 'joined' : 'right', true, streak - 1);
           burst(s.home.x + to.x, s.home.y + to.y, pts, to.w, s.home.x + card.m.x, s.home.y + card.m.y);
           gulp(pic);
+          showReveal(s);
+          if (s.fake) { const f = s.fake, f0 = f.m.o; tween(220, function (p) { f.m.o = f0 * (1 - p); paint(f); }, null, EASE.out); }   // the other word goes
           if (joined) { note('joined', at); fireworks(s.home.x, s.home.y); toast(T('In your words now!')); }
           if (joined && r && r.sticker && window.KW_STICKERS && window.KW_STICKERS.fly) window.KW_STICKERS.fly(wrap, r.sticker, s.home.x, s.home.y, { still: still });   // after the fireworks: its sticker to the corner book
         };
@@ -1165,15 +1247,14 @@
           card.m.o = 0; paint(card);
           // the set flows on once the word is (nearly) said: a moment to read the word and its meaning
           wait(30, prebuild);
-          afterTalk(still ? (said ? 1300 : 650) : joined ? 1900 : said ? 1500 : 600, function () { flowTo(k); }, !!g);   // a phrase: a moment longer to read it; fireworks: their main burst first
+          afterTalk(joined ? 1900 : said ? READ_PHRASE : READ_OK, function () { flowTo(k); }, !!g);   // a phrase: a moment longer to read it; fireworks: their main burst first
         }, EASE.line);
       } else {
         streak = 0;
         showCombo();
         if (feed && (g || !heard(s.kind))) credit(false);   // the lazy list: a miss takes a little off too (a word by ear: nothing, see EAR_BONUS)
         sayAfter(k);
-        s.ts.forEach(function (t, j) { if (isOk(j) && t.tag.textContent) t.tag.classList.add('on'); });   // every right one (a word card: its one picture)
-        if (pic.tag.textContent) pic.tag.classList.add('on', 'bad');
+        if (pic.tag.textContent) pic.tag.classList.add('on', 'bad');   // what the picture chosen is (the right one glows; the reveal names it)
         // The card carries on to the picture's edge, bounces off it and springs back to the middle; the picture shakes a
         // little and blushes red; the right picture glows. Reduced motion: no bounce, only the red and the glow.
         const to = s.vecs[k], ux = to.x / to.len, uy = to.y / to.len;
@@ -1190,6 +1271,10 @@
           host.sfx('wrong', true);
           blush(pic);
           springHome(card, still ? null : { x: -ux * vin * 0.35, y: -uy * vin * 0.35 });   // bounced back toward the middle
+          // ... and as it settles it gives way to the reveal: the right word and its meaning, calmly, where it was
+          const fk = s.fake, f0 = fk ? fk.m.o : 0;
+          tween(still ? 160 : 280, function (p) { card.m.o = 1 - p; paint(card); if (fk) { fk.m.o = f0 * (1 - p); paint(fk); } }, null, EASE.inOut);
+          wait(still ? 0 : 90, function () { if (!gone()) showReveal(s); });
           const no = s.no;
           tween(still ? 160 : 260, function (p) {
             fade(no, p);
@@ -1210,7 +1295,7 @@
         }, contact, EASE.line);
         else contact();
         wait(still ? 300 : 700, prebuild);
-        afterTalk(still ? 1500 : 1600, function () { flowTo(s.ans); }, !!g);   // time to read the pictures' words
+        afterTalk(READ_MISS, function () { flowTo(s.ans); }, !!g);   // time to read the word, its meaning and see the right side
       }
     }
 
@@ -1435,7 +1520,7 @@
         times: function () { return tlog; },
         fake: function () { if (cur && cur.fake && !busy) fakeNo(); return !!(cur && cur.fake); },
         state: function () {
-          return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, gram: cur && cur.c.gram ? cur.c.gram : null, oks: cur && cur.oks ? cur.oks : null, ix: cur && cur.ix ? cur.ix : null, phrase: cur && cur.sayEl && cur.sayEl.classList.contains('on') ? cur.sayEl.textContent : '', n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
+          return { word: cur ? cur.card.querySelector('.lazy-word').textContent : '', id: cur ? cur.c.w.id : '', kind: cur ? cur.kind : '', ans: cur ? cur.ans : -1, gram: cur && cur.c.gram ? cur.c.gram : null, oks: cur && cur.oks ? cur.oks : null, ix: cur && cur.ix ? cur.ix : null, phrase: cur && cur.sayEl && cur.sayEl.said && (cur.kind === 'gperson' || cur.kind === 'gtense') ? cur.sayEl.said : '', reveal: cur && cur.sayEl ? cur.sayEl.said || '' : '', n: cur ? cur.ts.length : 0, check: cur && cur.c.check ? cur.c.check : null, spell: !!(cur && cur.spell),
             two: cur && cur.spell ? cur.c.w.decoy : null, fake: cur && cur.fake, streak: streak, at: at, busy: busy, up: cur ? (cur.ts.length === 2 ? cur.ans === 0 : true) : null,
             card: cur && cur.card, kf: kf, kc: kc, wide: WIDE, vecs: cur && cur.vecs ? cur.vecs : null, chips: cur && cur.chips ? cur.chips.map(function (x) { return x === cur.fake ? 'fake' : 'word'; }) : null, left: left, ticking: ticking, timeUp: timeUp, right: right, played: played, score: score,
             ears: ears ? { n: ears.n, heard: ears.heard } : null, alike: !!(cur && cur.c.alike), conf: cur && cur.c.w ? cur.c.w.conf : null };
