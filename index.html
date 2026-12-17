@@ -418,6 +418,29 @@ window.KW_V = '20261217235110';
     .sw-label, .sw-slogan, .sw-meta, .sw-line, .sw-demo, .sw-pic.top, .sw-word, .sw-step, .sw-n, .card.is-swipe .sw-go, .sw-skip, body.phone .card.is-swipe > .go-row, .card.is-swipe > .touch-row { animation: none; }
     .sw-finger, .sw-bit { display: none; }
   }
+  /* The matching board's intro (app.js matchIntro), in the Swipe card's style: its demo, a word held and dropped on its meaning */
+  .card.is-mintro .sw-go { animation-delay: 4.4s; }
+  .mi-demo { flex: 1 1 170px; width: 248px; min-height: 140px; max-height: 210px; }
+  .mi-stage { position: absolute; left: 50%; top: 50%; width: 240px; height: 136px; margin: -68px 0 0 -120px; }
+  .mi-bin { position: absolute; top: 84px; width: 104px; height: 42px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; border: 2px dashed var(--line); background: color-mix(in srgb, var(--ink) 4%, var(--card));
+    display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mi-bin.l { left: 12px; } .mi-bin.r { right: 12px; }
+  .mi-bin.hit { animation: miHit 3.6s ease-in-out infinite; }
+  .mi-word { position: absolute; left: 50%; top: 10px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding: 6px 14px; border-radius: 10px; background: var(--card); border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+    font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 18px -8px rgba(0,0,0,.7); animation: miGlide 3.6s cubic-bezier(.45,0,.3,1) infinite; }
+  .mi-finger { position: absolute; left: 50%; top: 24px; margin-left: 6px; font-size: 28px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); animation: miFinger 3.6s cubic-bezier(.45,0,.3,1) infinite; }
+  .mi-bit { position: absolute; left: calc(50% + var(--dx)); top: 105px; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--good); opacity: 0; animation: miBurst 3.6s ease-out infinite; }
+  @keyframes miGlide { 0%, 14% { transform: translate(-50%, 0) scale(1); opacity: 0; } 18% { opacity: 1; } 24% { transform: translate(-50%, -3px) scale(1.08); }
+    54% { transform: translate(calc(-50% + var(--dx)), 77px) scale(1.04); opacity: 1; } 60%, 84% { transform: translate(calc(-50% + var(--dx)), 77px) scale(.86); opacity: 1; } 94%, 100% { transform: translate(calc(-50% + var(--dx)), 77px) scale(.86); opacity: 0; } }
+  @keyframes miFinger { 0%, 16% { transform: translateY(10px); opacity: 0; } 22% { transform: none; opacity: 1; } 54% { transform: translate(var(--dx), 77px); opacity: 1; } 64%, 100% { transform: translate(var(--dx), 92px); opacity: 0; } }
+  @keyframes miHit { 0%, 54% { border-color: var(--line); border-style: dashed; } 58% { border-color: var(--good); border-style: solid; color: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 30%, transparent); transform: scale(1.06); }
+    72% { transform: none; border-color: var(--good); border-style: solid; color: var(--good); } 90%, 100% { border-color: var(--line); box-shadow: none; } }
+  @keyframes miBurst { 0%, 55% { opacity: 0; transform: translate(0, 0); } 57% { opacity: 1; } 78%, 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+  @media (max-height: 600px) { body.phone .mi-demo { min-height: 112px; } body.phone .mi-stage { transform: scale(.8); } body.phone .card.is-mintro .sw-step div span { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mi-word { animation: none; opacity: 1; transform: translate(-50%, 0); } .mi-bin.hit { animation: none; border-color: var(--good); border-style: solid; color: var(--good); }
+    .mi-finger, .mi-bit { display: none; }
+  }
   /* sorting a verb's forms */
   .verb-sort { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
   .verb-sort[hidden] { display: none; }
@@ -1237,6 +1260,44 @@ window.KW_V = '20261217235110';
   .fp.still *, .fp.still { animation: none !important; transition: none !important; }
   .fp.still .fp-rays { display: none; }
   @media (prefers-reduced-motion: reduce) { .fp *, .fp { animation: none !important; transition: none !important; } .fp-rays { display: none; } }
+  /* a verb made a friend opens up (app.js tenseUpCard): a gold padlock clicks open, its forms fold down, each said when tapped */
+  .tu { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; background: var(--bg); color: var(--ink); animation: fpIn .3s ease both; }
+  .tu.out { animation: fpOut .25s ease both; }
+  .tu-box { width: min(440px, 100%); box-sizing: border-box; display: flex; flex-direction: column; margin: calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));
+    padding: 18px 16px 14px; border: 2px solid #ffd43b; border-radius: 12px; background: var(--card); overflow-y: auto; }
+  .tu-kick { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #ffd43b; animation: swRise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .tu-head { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+  .tu-lock { position: relative; flex: none; width: 64px; height: 64px; }
+  .tu-lock svg { display: block; animation: tuPop .6s cubic-bezier(.3,1.6,.5,1) both; }
+  .tu-shackle { transform-origin: 30px 22px; animation: tuOpen 1.4s .4s cubic-bezier(.3,1.4,.5,1) both; }
+  .tu-ring { position: absolute; inset: -14px; border-radius: 50%; border: 3px solid #ffd43b; opacity: 0; animation: tuGlow 1.2s .9s ease-out both; }
+  .tu-tx { animation: swRise .5s .2s cubic-bezier(.2,.8,.2,1) both; min-width: 0; }
+  .tu-title { font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+  .tu-verb { color: var(--accent); }
+  .tu-sub { color: color-mix(in srgb, var(--ink) 80%, var(--muted)); font-size: 15px; line-height: 1.45; }
+  .tu-forms { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
+  .tu-form { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+    transform-origin: 50% 0; animation: tuFold .6s cubic-bezier(.3,1.2,.5,1) both; }
+  .tu-form.kw-lit .tu-spk { animation: tuSay .6s ease-out; }
+  .tu-spk { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #2a2a1c; border: 1px solid #5c4a00; display: flex; align-items: center; justify-content: center; }
+  .tu-ft { min-width: 0; }
+  .tu-ft b { display: block; font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+  .tu-ft span { display: block; font-size: 14px; color: var(--muted); }
+  .tu-tap { margin: 14px 0 0; color: var(--muted); font-size: 14px; animation: swRise .5s 2.6s cubic-bezier(.2,.8,.2,1) both; }
+  .tu-gap { flex: 1 1 0; min-height: 10px; }
+  .tu-go { flex: none; height: 52px; border-radius: 12px; border: 0; background: #ffd43b; color: #3d3100; font: inherit; font-weight: 800; font-size: 19px; cursor: pointer; animation: swRise .5s 2.8s cubic-bezier(.2,.8,.2,1) both; }
+  .tu-go:focus:not(:focus-visible) { outline: none; }
+  .tu-later { flex: none; height: 38px; margin-top: 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; animation: swRise .5s 2.9s both; }
+  body.phone .tu-forms { margin-top: 18px; }
+  @media (max-height: 600px) { .tu-box { padding: 12px 14px 8px; } .tu-head { margin-top: 8px; } .tu-title { font-size: 22px; } .tu-sub { font-size: 14px; } .tu-forms { margin-top: 12px; gap: 6px; } .tu-form { padding: 8px 12px; } .tu-ft b { font-size: 17px; } .tu-tap { margin-top: 8px; } }
+  @keyframes tuOpen { 0%, 30% { transform: none; } 55%, 100% { transform: translateY(-9px) rotate(-18deg); } }
+  @keyframes tuPop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+  @keyframes tuGlow { 0%, 40% { opacity: 0; transform: scale(.6); } 70% { opacity: .9; } 100% { opacity: 0; transform: scale(1.8); } }
+  @keyframes tuFold { 0% { transform: perspective(600px) rotateX(-92deg); opacity: 0; } 60% { transform: perspective(600px) rotateX(12deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes tuSay { 0% { box-shadow: 0 0 0 0 rgba(255,212,59,.5); } 100% { box-shadow: 0 0 0 12px rgba(255,212,59,0); } }
+  .tu.still *, .tu.still { animation: none !important; }
+  .tu.still .tu-shackle { transform: translateY(-9px) rotate(-18deg); }
+  @media (prefers-reduced-motion: reduce) { .tu *, .tu { animation: none !important; } .tu-shackle { transform: translateY(-9px) rotate(-18deg); } .tu-ring { display: none; } }
   .go-row.ab-auto #gkGo { display: none; }   /* word parts check themselves */
   /* ---- blending in (app.js: the strip over a round's cards, blendView: the offer, blendedView: "You blended in!") */
   :root { --blend: #0ca678; --blend-bg: #e6fcf5; --met: #e8590c; --blend-ink: #062b20; }

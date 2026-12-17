@@ -343,6 +343,12 @@
     'Wrong is fine': 'טעות זה בסדר', 'You see the right one, and it sticks a little more': 'רואים את הנכונה, והיא נדבקת עוד קצת',
     'New words come along': 'מגיעות מילים חדשות', 'The ones you swipe right join your game': 'מה שמחליקים נכון מצטרף למשחק שלכם',
     'Start swiping · 15 swipes': 'מתחילים להחליק · 15 החלקות',
+    // the matching board's intro (app.js matchIntro) and a verb's unlock card (app.js tenseUpCard)
+    'Match': 'התאמה', 'Drag the word.': 'גוררים את המילה.', 'Drop it on its meaning.': 'משחררים אותה על הפירוש שלה.',
+    'Hold a word': 'מחזיקים מילה', 'Or tap it, then tap a box': 'או מקישים עליה, ואז על תיבה', 'Drop it on its meaning': 'משחררים אותה על הפירוש שלה',
+    'A wrong box shakes, the right one nods': 'תיבה שגויה רועדת, הנכונה מהנהנת', 'All matched: on you go': 'הכול מותאם: ממשיכים', 'No score, no clock': 'בלי ניקוד, בלי שעון',
+    'A friend shares more': 'חבר משתף עוד', '{v} opened up': '{v} נפתח', 'You know it well now. Here are its other times.': 'אתם מכירים אותו היטב עכשיו. הנה הזמנים האחרים שלו.',
+    'Tap one to hear it.': 'הקישו על אחת כדי לשמוע.', 'Open its forms': 'לפתוח את הצורות שלו', 'Later': 'אחר כך',
     'Case · Listening': 'תיק · האזנה', 'Case file': 'תיק חקירה', 'The missing key': 'המפתח שנעלם', '{n} people · {m} clues': '{n} אנשים · {m} רמזים', 'Case {n}': 'תיק {n}',
     'Listen to the witness': 'הקשיבו לעדה', 'A few short sentences in {l} describe the person': 'כמה משפטים קצרים ב{L} מתארים את האדם',
     'Look at the lineup': 'הסתכלו במסדר הזיהוי', 'Hair, glasses, a hat… and what they hold': 'שיער, משקפיים, כובע… ומה הם מחזיקים',

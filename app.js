@@ -157,7 +157,8 @@
       if (typeof saved.blendAt === 'number') out.blendAt = saved.blendAt;   // the card of the last offer to blend in (one per BLEND_EVERY cards)
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
       if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
-      if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0 };   // how often the Swipe card and a case's cover were shown (full, then short)
+      if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0, match: +saved.intros.match || 0 };   // how often the Swipe card, a case's cover and the matching board's intro were shown (full, then short)
+      out.tenseUp = obj(saved.tenseUp);   // the tense parts offered on a new friend's unlock card ("verb#part": 1), each once
       out.debug = !!saved.debug;
       if (saved.warm && Array.isArray(saved.warm.ids)) out.warm = { ids: saved.warm.ids.filter(function (x) { return typeof x === 'string'; }).slice(0, 8), base: obj(saved.warm.base) };   // the welcome back warm-up's words
       if (saved.group && saved.group.kind === 'words' && typeof saved.group.id === 'string') out.group = { kind: 'words', id: saved.group.id, last: null, at: +saved.group.at || 0, matched: !!saved.group.matched, sing: obj(saved.group.sing) };
@@ -1499,7 +1500,7 @@
     if (notice) { flash = notice; notice = ''; }
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
-    const part = tenseDue();   // a verb's next tense part: its warm-up, then its forms on the ladder
+    const part = tuTake() || tenseDue();   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
     if (part && tenseWarm(part)) { renderStats(); return; }
     for (let tries = 0; tries < 12; tries++) {
       const c = L.next(data.lad, course());
@@ -4590,7 +4591,7 @@
   // swiped up into its picture), and the three steps coming in one by one, each with a soft rising note. The main button
   // (and Enter) starts the swipes; "Not now" (and Esc) skips it. The full card the first SWIPE_FULL times, then a short one.
   const SWIPE_FULL = 2;
-  function introData() { return data.intros || (data.intros = { swipe: 0, sus: 0 }); }
+  function introData() { return data.intros || (data.intros = { swipe: 0, sus: 0, match: 0 }); }
   function showBonusCard() {
     mode = 'bonus';
     bonusAt = performance.now();
@@ -4646,6 +4647,91 @@
     goLabel(SWIPE_GO);
   }
   const SWIPE_GO = 'Start swiping · 15 swipes';
+  // The matching board's intro (the very first board, in the Swipe card's style): a label, a two-line slogan, a looping demo
+  // (a word of this board held and dropped into its meaning's box, which glows green with a little burst), three steps one
+  // by one with soft notes, and "Got it" (Enter, Esc, a skip: the board). A board met before the intros were kept: none.
+  function matchIntro(info, ids, part) {
+    const d = introData();
+    if (d.match || data.matchHint || voiceOn()) return false;
+    const ws = (ids || info.words).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (ws.length < 2) return false;
+    d.match = 1;
+    save();
+    slideCard(); $('feedback').hidden = true;
+    $('verbSort').hidden = true; $('artPick').hidden = true;
+    mode = 'bonus';
+    bonusAt = performance.now();
+    current = { bonus: true, mintro: function () { showMatch(info, ids, part); } };
+    const cur = current;
+    flag('');
+    setCard('is-bonus is-swipe is-mintro');
+    $('label').textContent = '';
+    $('prompt').textContent = '';
+    setSub('');
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    document.body.classList.add('sorting');
+    const box = $('groupCard');
+    box.textContent = '';
+    box.appendChild(el('div', 'sw-label', T('Match')));
+    const slogan = el('div', 'sw-slogan');
+    slogan.appendChild(document.createTextNode(T('Drag the word.')));
+    slogan.appendChild(el('br'));
+    slogan.appendChild(el('em', '', T('Drop it on its meaning.')));
+    box.appendChild(slogan);
+    box.appendChild(matchDemo(ws));
+    const steps = el('div', 'sw-steps');
+    [['Hold a word', 'Or tap it, then tap a box'], ['Drop it on its meaning', 'A wrong box shakes, the right one nods'], ['All matched: on you go', 'No score, no clock']].forEach(function (s, i) {
+      const row = el('div', 'sw-step'), txt = el('div');
+      row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
+      row.appendChild(el('span', 'sw-n', String(i + 1)));
+      txt.appendChild(el('b', '', T(s[0])));
+      txt.appendChild(el('span', '', T(s[1])));
+      row.appendChild(txt);
+      steps.appendChild(row);
+    });
+    box.appendChild(steps);
+    introNotes(function () { return current === cur && mode === 'bonus' && !speaking(); });
+    box.appendChild(el('div', 'sw-gap'));
+    const go = el('button', 'gc-go sw-go', T('Got it'));
+    go.type = 'button';
+    go.addEventListener('click', function (e) { e.stopPropagation(); bonusGo(); });
+    box.appendChild(go);
+    box.hidden = false;
+    goLabel('Got it');
+    return true;
+  }
+  // The demo: a word of the board above two of its meanings' boxes; a finger holds it, it glides into its box, which glows
+  // green with a little burst, and settles (a 3.6 s loop, CSS only). Its place left or right by chance.
+  function matchDemo(ws) {
+    const demo = el('div', 'sw-demo mi-demo'), stage = el('div', 'mi-stage'), right = Math.random() < 0.5;
+    demo.setAttribute('aria-hidden', 'true');
+    stage.dir = 'ltr';
+    stage.style.setProperty('--dx', (right ? 56 : -56) + 'px');
+    const mean = function (w) { return String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '').trim(); };
+    const a = ws[0], b = ws[1];
+    [[a, 'hit'], [b, '']].forEach(function (x, k) {
+      const bin = el('div', 'mi-bin ' + ((k === 0) === right ? 'r' : 'l') + (x[1] ? ' hit' : ''), mean(x[0]));
+      bin.dir = 'auto';
+      stage.appendChild(bin);
+    });
+    for (let i = 0; i < 8; i++) {
+      const ang = i / 8 * Math.PI * 2, bit = el('i', 'mi-bit');
+      bit.style.setProperty('--x', Math.round(Math.cos(ang) * 42) + 'px');
+      bit.style.setProperty('--y', Math.round(Math.sin(ang) * 26) + 'px');
+      stage.appendChild(bit);
+    }
+    const word = el('div', 'mi-word'), g = nounCls(a);
+    if (a.art && g) { word.appendChild(el('span', g, a.art)); word.appendChild(document.createTextNode(' ' + a.de)); }
+    else word.textContent = E.display(a);
+    word.dir = 'auto';
+    stage.appendChild(word);
+    stage.appendChild(el('span', 'mi-finger', '👆'));
+    demo.appendChild(stage);
+    return demo;
+  }
+  window.kwMatchIntro = function () { return !!(current && current.mintro); };   // for tests
   window.kwSwipeCard = function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showBonusCard(); return true; };   // for tests: the Swipe card now
   // The three steps' notes: soft rising sines (C5, E5, G5) as each step comes in; alive(): the card is still on
   function introNotes(alive, first) {
@@ -5020,7 +5106,13 @@
   // circle's bar fills its part with a chime, and the count goes up. One at a time (more wait their turn).
   const partyQ = [];
   let partyOn = null;
-  window.KW_FRIEND_PARTY = function (o) { if (!o || !byId[o.id]) return; partyQ.push(o); if (!partyOn) friendParty(); };
+  window.KW_FRIEND_PARTY = function (o) {
+    if (!o || !byId[o.id]) return;
+    partyQ.push(o);
+    const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
+    if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
+    if (!partyOn) friendParty();
+  };
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
   function friendParty(waited) {
     if (!partyQ.length) { partyOn = null; return; }
@@ -5028,6 +5120,7 @@
     if (speaking() && (waited || 0) < 3000) { setTimeout(function () { friendParty((waited || 0) + 100); }, 100); return; }
     hush();
     const o = partyQ.shift();
+    if (o.tense) { tenseUpCard(o); return; }
     const w = byId[o.id], still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
     const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : ''));
     over.kwO = o;
@@ -5101,6 +5194,144 @@
     }
     try { go.focus({ preventScroll: true }); } catch (e) { go.focus(); }
   }
+  // ---- a verb made a friend opens up (its tense unlock card, right after the celebration): a gold padlock clicks open, its
+  // forms of each time fold down one below the other (the first person of each tense, with its meaning), each said when
+  // tapped. "Open its forms" starts its part's warm-up (tenseWarm); "Later" (Esc): the part comes in later, the usual way.
+  // While the card is waiting or shown, tenseDue does not open that part unannounced (tuHold).
+  let tuHold = null, tuNow = null;   // tuHold: the part offered on the card; tuNow: the part asked for, started by the next card
+  function tenseUpPart(v, test) {
+    if (!has('tenses') || voiceOn() || (starterOn() && !test) || !VERBS[v] || !byId[v] || !verbForms(v) || data.ignored[v]) return null;
+    const off = data.tenseUp || {}, P = [0, 1, 2];
+    const p = L.tenseUnlock(P.map(function (q) { return { open: partOpened(v, q), done: vslots(q).every(function (i) { return tenseV(v, i) >= 1; }) }; }),
+      P.map(function (q) { return !!off[v + '#' + q]; }));
+    return p < 0 ? null : v + '#' + p;
+  }
+  // its forms on the card: the first form of each tense ("ich esse", "ich habe gegessen", "ich werde essen"), with its meaning
+  function tenseUpForms(v) {
+    const f = verbForms(v), w = byId[v];
+    return [0, 1, 2].map(function (p) {
+      const i = vslots(p)[0];
+      if (i === undefined || !f || !f[i]) return null;
+      const it = verbItem(v, i);
+      return { it: it, show: it.show, en: vEnglish(v, i, 1) || ((w.en || [])[0] || '') + ' · ' + T(VNAMES[VTENSES[p]]) };
+    }).filter(Boolean);
+  }
+  function tuTake() {   // the part asked for on the card, if it is still to open
+    const p = tuNow;
+    tuNow = null;
+    if (!p || voiceOn()) return null;
+    const vp = vsplit(p);
+    return VERBS[vp.v] && byId[vp.v] && !partOpened(vp.v, vp.p) ? p : null;
+  }
+  // a form said with its row softly lit, the light staying while it is said (as sayLit)
+  function tuSay(node, it) {
+    hush();
+    if (!data.muted) formSay(it);
+    clearTimeout(node.kwLitT);
+    node.classList.add('kw-lit');
+    const from = Date.now();
+    const off = function () {
+      if (speaking() && Date.now() - from < 5000) { node.kwLitT = setTimeout(off, 100); return; }
+      node.classList.remove('kw-lit');
+    };
+    node.kwLitT = setTimeout(off, 800);
+  }
+  function tenseUpCard(o) {
+    const v = o.id, part = o.tense, w = byId[v], forms = tenseUpForms(v);
+    if (!w || !forms.length || tenseUpPart(v, o.test) !== part) { if (tuHold === part) tuHold = null; partyOn = null; setTimeout(friendParty, 50); return; }
+    (data.tenseUp || (data.tenseUp = {}))[part] = 1;
+    save();
+    const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
+    const over = partyOn = el('div', 'tu' + (still ? ' still' : ''));
+    over.kwO = o;
+    over.setAttribute('role', 'dialog');
+    const box = el('div', 'tu-box');
+    box.appendChild(el('div', 'tu-kick', T('A friend shares more')));
+    const head = el('div', 'tu-head'), lock = el('div', 'tu-lock'), tx = el('div', 'tu-tx');
+    lock.appendChild(el('span', 'tu-ring'));
+    lock.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 60 64" width="64" height="64" aria-hidden="true"><path class="tu-shackle" d="M18 30 V20 a12 12 0 0 1 24 0 V30" fill="none" stroke="#ffd43b" stroke-width="6" stroke-linecap="round"/>' +
+      '<rect x="10" y="28" width="40" height="32" rx="8" fill="#ffd43b"/><circle cx="30" cy="42" r="4.5" fill="#5c4a00"/><rect x="28" y="44" width="4" height="8" rx="2" fill="#5c4a00"/></svg>');
+    head.appendChild(lock);
+    const title = el('div', 'tu-title'), parts = T('{v} opened up', { v: '\u0001' }).split('\u0001'), vb = el('span', 'tu-verb', vName(v));
+    vb.dir = 'auto';
+    title.appendChild(document.createTextNode(parts[0] || ''));
+    title.appendChild(vb);
+    title.appendChild(document.createTextNode(parts[1] || ''));
+    over.setAttribute('aria-label', title.textContent);
+    tx.appendChild(title);
+    tx.appendChild(el('div', 'tu-sub', T('You know it well now. Here are its other times.')));
+    head.appendChild(tx);
+    box.appendChild(head);
+    const list = el('div', 'tu-forms');
+    forms.forEach(function (f, k) {
+      const b = el('button', 'tu-form kw-tap'), spk = el('span', 'tu-spk'), t = el('span', 'tu-ft');
+      b.type = 'button';
+      b.style.animationDelay = (1.1 + k * 0.5) + 's';
+      spk.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#ffd43b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>');
+      const fb = el('b', '', f.show), fe = el('span', '', f.en);
+      fb.dir = 'auto'; fe.dir = 'auto';
+      t.appendChild(fb);
+      t.appendChild(fe);
+      b.appendChild(spk);
+      b.appendChild(t);
+      b.addEventListener('click', function (e) { e.stopPropagation(); tuSay(b, f.it); });
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+    box.appendChild(el('p', 'tu-tap', T('Tap one to hear it.')));
+    box.appendChild(el('div', 'tu-gap'));
+    const go = el('button', 'tu-go', T('Open its forms')), later = el('button', 'tu-later', T('Later'));
+    go.type = later.type = 'button';
+    box.appendChild(go);
+    box.appendChild(later);
+    over.appendChild(box);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    const timers = [], at = performance.now();
+    const close = function (open) {
+      if (over.kwGone) return;
+      over.kwGone = true;
+      timers.forEach(clearTimeout);
+      document.removeEventListener('keydown', onKey, true);
+      over.classList.add('out');
+      setTimeout(function () { over.remove(); }, 260);
+      partyOn = null;
+      if (tuHold === part) tuHold = null;
+      if (open) {
+        if (!speaking()) { introTone(1046.5); setTimeout(function () { introTone(1318.5); }, 90); }
+        tuNow = part;   // started now on a card already answered; else by the next card
+        if (!anyDialogOpen() && (mode === 'feedback' || mode === 'idle' || mode === 'sorted') && !data.group) next();
+      } else data.lad.tenseAt = data.lad.n;   // later: it comes in the usual way, not straight away
+      save();
+      renderStats();
+      setTimeout(friendParty, 300);
+    };
+    const onKey = function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat && performance.now() - at > 600) close(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(false); }
+    };
+    go.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
+    later.addEventListener('click', function (e) { e.stopPropagation(); close(false); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(over);
+    // rising soft notes: the lock lands, it clicks open, then one for each form folding down (not over a word being said)
+    if (!still) [[500, 392], [900, 523.25]].concat(forms.map(function (f, k) { return [1100 + k * 500, [659.25, 783.99, 987.77][k] || 987.77]; })).forEach(function (x) {
+      timers.push(setTimeout(function () { if (!over.kwGone && !speaking()) introTone(x[1]); }, x[0]));
+    });
+    try { go.focus({ preventScroll: true }); } catch (e) { go.focus(); }
+  }
+  window.kwTenseUp = function (v) {   // for tests: a verb's unlock card now (the first verb with tenses if none is named)
+    v = v || Object.keys(VERBS).filter(function (id) { return byId[id] && verbForms(id); })[0];
+    if (!v || !byId[v]) return null;
+    L.meet(data.lad, [{ id: v }], 'test');
+    const p = tenseUpPart(v, true);
+    if (!p) return null;
+    tuHold = p;
+    partyQ.push({ id: v, tense: p, test: true });
+    if (!partyOn) friendParty();
+    return p;
+  };
+  window.kwTenseUpPart = function (v) { return tenseUpPart(v); };   // for tests
   // The fireworks of a new friend: five bursts over the whole screen, the first and biggest around the word
   function partyBursts(over) {
     const W = window.innerWidth, H = window.innerHeight, colors = ['#b197fc', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac', '#ffffff'];
@@ -5492,6 +5723,7 @@
   function bonusGo() {
     if (current && current.pier) { pierGo(); return; }   // the Market Pier card (showPierCard) is a bonus card too
     if (mode !== 'bonus' || $('groupCard').hidden) return;
+    if (current && current.mintro) { const go = current.mintro; current.mintro = null; $('groupCard').hidden = true; go(); return; }   // the matching board's intro: the board
     ladAnswer('played');
     save();
     openGame('lazy', { bonus: true });
@@ -6184,6 +6416,7 @@ body.phone .card.is-pier .big-go{display:none}
       for (let p = 0; p < 3; p++) {
         if (partOpened(v, p)) continue;
         if (p > 0 && !vslots(p - 1).every(function (i) { return tenseV(v, i) >= 1; })) break;
+        if (tuHold === v + '#' + p) break;   // offered on its unlock card just now: not opened unannounced meanwhile
         return v + '#' + p;
       }
     }
@@ -6304,6 +6537,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // ---- a group's opening: its words sorted into boxes named by their meanings (the tense board: drag, or tap then tap); no score
   function showMatch(info, ids, part) {   // ids: the words of this board (a wave), part: ' · match 1/2'
+    if (matchIntro(info, ids, part)) return;   // the very first board: its intro card first
     const ws = (ids || info.words).map(function (id) { return byId[id]; }).filter(Boolean);
     const en = function (w) {   // its meaning; two when both are short (la estación: season, station)
       const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); });
@@ -10266,7 +10500,7 @@ body.phone .card.is-pier .big-go{display:none}
   // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FLC && !$('answerArea').hidden;
-    if (mode === 'bonus') return SWIPE_GO;   // the Swipe card: its main button starts the swipes
+    if (mode === 'bonus') return current && current.mintro ? 'Got it' : SWIPE_GO;   // the Swipe card: its main button starts the swipes (the matching intro: Got it)
     if (mode === 'sort' && current && current.sus && current.sus.cover) return 'Open the case';   // [suspect] the case's cover
     if (copying || mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover

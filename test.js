@@ -1676,5 +1676,17 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   }), []);
 })();
 
+// ---- a verb made a friend opens up (app.js tenseUpCard): which tense part its card offers (ladder.js tenseUnlock)
+(function () {
+  const L = require('./ladder.js'), fs = require('fs'), app = fs.readFileSync('./app.js', 'utf8');
+  const P = function (s) { return s.split('').map(function (c) { return { open: c !== '-', done: c === 'd' }; }); };   // per part: '-' closed, 'o' open, 'd' open and done
+  check('tense unlock: a fresh verb offers its first part', L.tenseUnlock(P('---')), 0);
+  check('tense unlock: the next part once the one before is done', [L.tenseUnlock(P('d--')), L.tenseUnlock(P('dd-'))], [1, 2]);
+  check('tense unlock: none while a part is still being learned, or all are open', [L.tenseUnlock(P('o--')), L.tenseUnlock(P('do-')), L.tenseUnlock(P('ddd')), L.tenseUnlock(P('ddo'))], [-1, -1, -1, -1]);
+  check('tense unlock: a part offered on a card before is not offered again', [L.tenseUnlock(P('---'), [true]), L.tenseUnlock(P('d--'), [true, false]), L.tenseUnlock(P('d--'), [false, true])], [-1, 1, -1]);
+  check('tense unlock: the card comes after the celebration, and its part is held from opening unannounced (app.js)',
+    [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
