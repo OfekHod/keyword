@@ -63,6 +63,24 @@
       if (arg) st.taken[kind + ':' + arg] = (st.taken[kind + ':' + arg] || 0) + 1;
       st.total = (st.total || 0) + 1;
       if (WORD.indexOf(kind) >= 0) st.lastWord = kind;
+      delete st.conn;   // (a connection declined is the special for the next picker only)
+    },
+    // Today's special: its turn, one step on after every ride (st.rot)
+    SPECIAL: ['circle', 'time', 'mystery', 'tales', 'market', 'detective'],
+    // The connection offered at a destination: a line that opened on the ride (a circle first, else a verb's tenses), or null
+    connection: function (unl) { return ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0; })[0] || null; },
+    // "Not now": the line stays open and is the next picker's special (its turn set to it)
+    decline: function (st, kind) { st.conn = kind; const i = LOGIC.SPECIAL.indexOf(kind); if (i >= 0) st.rot = i; },
+    // the special ticket. ex: the rides open besides the three regular ones; warm: the warm-up is on offer.
+    // A connection declined first, then the warm-up, then the newest ride not yet taken, then the next in turn.
+    special: function (st, ex, warm) {
+      if (st.conn && ex.indexOf(st.conn) >= 0) return st.conn;
+      if (warm) return 'shuttle';
+      const at = function (k) { return (st.unlocked[k] || {}).at || 0; };
+      let spec = ex.filter(function (k) { return LOGIC.isNew(st, k); }).sort(function (x, y) { return at(y) - at(x); })[0];
+      const rot = st.rot || 0;
+      for (let q = 0; q < LOGIC.SPECIAL.length && !spec; q++) { const k = LOGIC.SPECIAL[(rot + q) % LOGIC.SPECIAL.length]; if (ex.indexOf(k) >= 0) spec = k; }
+      return spec || null;
     },
     // a new day: what opened today starts again
     day: function (st, today) { if (st.day !== today) { st.day = today; st.today = []; } }
@@ -349,10 +367,10 @@
   // ride's name in a serif, a thin band of the ride's colour the only colour. Calm: no glow, no shine.
   let session = 0;   // rides taken since the page opened
   const plain = function (s) { return String(s).replace(/^[^\p{L}\p{N}]+/u, ''); };   // a text without its leading emoji (the paper look has none)
-  const SPECIAL = ['circle', 'time', 'mystery', 'tales', 'market', 'detective'];   // Today's special: its turn, one step on after every ride
+  // spec: the ticket's caption (true: Today's special; a text: that)
   function ticketHTML(r, i, isNew, delay, off, spec) {
     return '<button class="kr-jc' + (r.talk ? ' kr-talk' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + (spec ? ' kr-spec' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
-      '<span class="kr-tx">' + (spec ? '<small>' + esc(T('TODAY’S SPECIAL')) + '</small>' : '') + '<b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span></span>' +
+      '<span class="kr-tx">' + (spec ? '<small>' + esc(typeof spec === 'string' ? spec : T('TODAY’S SPECIAL')) + '</small>' : '') + '<b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span></span>' +
       '<span class="kr-stub">' + (isNew ? '<em class="kr-new">' + esc(T('NEW')) + '</em>' : '') + '<b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small></span>' +
       '<i class="kr-nt1" aria-hidden="true"></i><i class="kr-nt2" aria-hidden="true"></i></button>';
   }
@@ -367,9 +385,7 @@
     // on after every ride). A new game: Stranger Express only, the others grayed.
     const op = open(), REG = ['stranger', 'friends', 'swipe'];
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && k !== 'shuttle'; });
-    const at = function (k) { return (s.unlocked[k] || {}).at || 0; };
-    let spec = backPick && op.indexOf('shuttle') >= 0 ? 'shuttle' : ex.filter(function (k) { return LOGIC.isNew(s, k); }).sort(function (x, y) { return at(y) - at(x); })[0];
-    if (!spec) { const rot = s.rot || 0; for (let q = 0; q < SPECIAL.length && !spec; q++) { const k = SPECIAL[(rot + q) % SPECIAL.length]; if (ex.indexOf(k) >= 0) spec = k; } }
+    const spec = LOGIC.special(s, ex, backPick && op.indexOf('shuttle') >= 0);   // (a connection declined at the destination: it, first)
     const offWhy = function (k) {
       if (k === 'friends') { const need = Math.max(1, BOND_MIN - bondWords()); return need === 1 ? T('Meet 1 more word to open it') : T('Meet {n} more words to open it', { n: need }); }
       return T('Opens after a few more words');
@@ -862,8 +878,44 @@
       AU.noise(.04, .06, 'highpass', 3000);
       const b = 783.99 * Math.pow(2, [0, 4, 7, 12][i % 4] / 12); AU.tone(b, .6, .045, 'sine', .06); AU.tone(b * 1.5, .45, .025, 'sine', .12); AU.tone(b * 2, .3, .012, 'triangle', .16);
     }));
-    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); pickNext(); }); };
+    const cn = LOGIC.connection(unl);   // a line that opened on this ride: its connection offered before the picker
+    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn && avail(cn)) connect(cn); else pickNext(); }); };
     $('#kr-done', el).onclick = () => { tap(); s.ride = null; s.night = todayStr(); keep(); a.renderStats(); night(); };
+  }
+
+  // ---- 6b · a connection: a line that opened on the ride (Blend-in, Time Traveller), offered straight from the destination.
+  // Its ticket pulls in along the platform like a train; "Take the connection" boards it at once, "Not now" goes to the
+  // picker, where the line is Today's special (LOGIC.decline).
+  function connect(kind) {
+    const s = store(), a = A(), arg = (s.unlocked[kind] || {}).arg, r = R(kind, arg);
+    a.blank();
+    const intro = kind === 'circle' ? T('Meet the {g} words and blend in', { g: T(a.groupName(arg)).split(' · ')[0].replace(/\s+words$/i, '') }) : T('{v} — now, before, and later', { v: a.partName(arg) });
+    const plat = KINDS.indexOf(kind) % 6 + 1;
+    const el = show('<div class="kr-cn" style="--c:' + r.col + '">' +
+      '<div class="kr-cn-lbl kr-r">🚉 ' + esc(T('CONNECTION')) + '</div>' +
+      '<div class="kr-q1 kr-r" style="animation-delay:.08s">' + esc(T('Connection available')) + '</div>' +
+      '<div class="kr-cn-sub kr-r" style="animation-delay:.16s">' + esc(T('A new line opened on your ride. Change here?')) + '</div>' +
+      '<div class="kr-co-sp"></div>' +
+      '<div class="kr-cn-dep kr-r" style="animation-delay:.3s"><i></i><span>' + esc(T('Platform {n} · departs now', { n: plat })) + '</span></div>' +
+      '<div class="kr-cn-trk"><i class="kr-cn-roof" aria-hidden="true"></i><svg class="kr-cn-clk" viewBox="0 0 32 46" aria-hidden="true"><path d="M16 0V12" stroke="#3a4152" stroke-width="3"/><circle cx="16" cy="29" r="14" fill="#f4efe3" stroke="#3a4152" stroke-width="3"/><path d="M16 29V20M16 29L22 32" stroke="#1d2230" stroke-width="2" stroke-linecap="round"/></svg><div class="kr-cn-tk">' + ticketHTML(Object.assign({}, r, { hint: intro }), 0, true, 0, false, kind === 'circle' ? T('NEW LINE') : T('TIME TRAVELLER')) + '</div><div class="kr-cn-rail" aria-hidden="true"></div></div>' +
+      '<div class="kr-co-sp"></div>' +
+      '<button class="kr-btn kr-r" style="animation-delay:1.5s" id="kr-go">' + esc(T('Take the connection')) + '</button>' +
+      '<button class="kr-btn2 kr-r" style="animation-delay:1.6s" id="kr-no">' + esc(T('Not now')) + '</button>' +
+      '</div>');
+    el.dataset.s = 'conn';
+    // the train pulling in: its wheels on the rail joints, slower and slower, the brakes, then the station's chime
+    [450, 560, 680, 820, 990, 1200].forEach((ms, i) => later(ms, () => AU.noise(.08, .07 - i * .008, 'lowpass', 700, 220)));
+    later(1250, () => AU.noise(.55, .022, 'highpass', 3200, 7000));
+    later(1500, () => { AU.tone(783.99, .8, .045); AU.tone(659.25, .9, .045, 'sine', .32); AU.tone(523.25, 1.1, .04, 'sine', .64); });
+    const take = () => { const b = $('#kr-go', el); if (b.classList.contains('kr-press') || $('#kr-no', el).classList.contains('kr-press')) return; board(el, r, b); };
+    $('#kr-go', el).onclick = take;
+    $('.kr-jc', el).onclick = take;
+    $('#kr-no', el).onclick = (e) => {
+      if (e.currentTarget.classList.contains('kr-press') || $('#kr-go', el).classList.contains('kr-press')) return;
+      tap(); e.currentTarget.classList.add('kr-press');
+      LOGIC.decline(s, kind); keep();
+      later(200, pickNext);
+    };
   }
 
   // ---- done for today
@@ -1016,5 +1068,6 @@
   root.kwRidePick = function () { pick(); return picked.map(function (r) { return r.kind; }); };
   root.kwRideWelcome = function () { welcome(); };
   root.kwRideNight = function () { night(); };
+  root.kwRideConnect = function (k) { if (!avail(k)) return false; connect(k); return true; };
   root.kwRideEnd = function () { const s = store(); if (!s.ride || s.ride.phase !== 'go') return false; arrive(); return true; };
 })(typeof self !== 'undefined' ? self : this);
