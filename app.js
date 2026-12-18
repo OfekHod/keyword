@@ -1587,10 +1587,14 @@
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
     const part = tuTake() || tenseDue();   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
     if (part && tenseWarm(part)) { renderStats(); return; }
-    for (let tries = 0; tries < 12; tries++) {
+    for (let tries = 0; tries < 24; tries++) {
       const c = L.next(data.lad, course());
       save();
       if (ladShow(c, was)) { renderStats(); return; }
+      // a group round's card that cannot be shown (no picture, no form for it): let go for the round, never a dead end
+      const lg = data.lad.group;
+      if (lg && c && c.key) { lg.asks = lg.asks || {}; lg.asks[c.key] = 99; }
+      if (tries === 15 && lg) data.lad.group = null;   // still nothing: the round ends (what was learned stays)
     }
     idle();
   }
@@ -7279,11 +7283,11 @@ body.phone .card.is-pier .big-go{display:none}
       const wu = g.welcome && data.warm ? data.warm.base || {} : null;   // the welcome back warm-up: the meaning side only, each a step up from where it was
       const done = S.p.warmDone;
       words.forEach(function (w) {
-        (byId[w].fn || wu ? ['d2e'] : E.DIRS).forEach(function (d) {
+        ['d2e'].forEach(function (d) {   // blending in: the meaning side only (quick: the words met, not mastered)
           const it = S.items[w + '|' + d], asks = asked ? asked[w + '|' + d] || 0 : 0, top = wu ? Math.max(done, (wu[w] || 0) + 1) : done;
           const b = wu ? Math.min(wu[w] || 0, top - 1) : 0;   // (the warm-up's ring starts empty)
           const part = function () { return it ? Math.max(0, Math.min(0.95, (it.step - b) / (top - b))) : 0; };
-          const v = !it ? 0 : L.parked(S, w) ? 1 : asked && !asks ? Math.min(0.5, part()) : it.step >= top || asks >= S.p.groupLetGo ? 1 : part();
+          const v = !it ? 0 : L.parked(S, w) ? 1 : asked && !asks ? Math.min(0.5, part()) : it.step >= top || asks >= (S.group && S.group.letGo || S.p.groupLetGo) ? 1 : part();
           cards.push({ id: w, dir: d, v: v });
         });
       });
@@ -10553,7 +10557,7 @@ body.phone .card.is-pier .big-go{display:none}
     const gkey = info.key + '|' + (g.wave || 0);
     if (!S.group || S.group.key !== gkey) {   // every group and warm-up light (blending in: warmDone, every side once); its asks go on into its second board
       const was = S.group && S.group.key && S.group.key.indexOf(info.key + '|') === 0 ? S.group.asks : g.asks;
-      L.startGroup(S, ids, S.p.warmDone, warm || wu, Object.assign({ asks: was || {} }, wu ? { base: data.warm.base, dirs: ['d2e'], calm: true } : {}));   // the welcome warm-up: its meaning side a step up each, no swipe card after it
+      L.startGroup(S, ids, S.p.warmDone, warm || wu, Object.assign({ asks: was || {} }, wu ? { base: data.warm.base, dirs: ['d2e'], calm: true } : { dirs: ['d2e'], letGo: 2 }));   // blending in: quick, each word's meaning side once (a miss: once more)   // the welcome warm-up: its meaning side a step up each, no swipe card after it
       S.group.key = gkey;
     }
     g.asks = S.group.asks;   // (kept with the round too: the rings know a side not asked yet)
@@ -11535,6 +11539,7 @@ body.phone .card.is-pier .big-go{display:none}
     else if (mode === 'tiles' && current && current.lt) lettersSkip();   // a letter tiles card: skipped, its word shown
     else if (mode === 'tiles') next();   // the sentence's tiles are skipped
     else if (mode === 'pic') next();   // a picture card is skipped, or done
+    else if (mode === 'idle') next();   // nothing was there: try again (never a button that does nothing)
 
     else if (mode === 'copy') submitCopy();
     else if (mode === 'intro') submitIntro();

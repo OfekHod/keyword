@@ -638,7 +638,7 @@
   function groupOpen(S, g, it, top) {
     if (!it || it.dir === 'tense' || parked(S, it.id) || (g.dirs && g.dirs.indexOf(it.dir) < 0)) return false;
     const asks = (g.asks || {})[key(it.id, it.dir)] || 0;
-    return asks === 0 || (it.step < top && asks < S.p.groupLetGo);
+    return asks === 0 || (it.step < top && asks < (g.letGo || S.p.groupLetGo));
   }
 
   // The game between beats, by turns: Market Pier (the delivery game, when course.shop(S) says it can be played), the
@@ -941,6 +941,7 @@
     if (o && o.base) S.group.base = Object.assign({}, o.base);
     if (o && o.dirs) S.group.dirs = o.dirs.slice();
     if (o && o.calm) S.group.calm = true;
+    if (o && o.letGo) S.group.letGo = o.letGo;   // (blending in: a side asked this many times is let go)
   }
   function groupProgress(S, ids, done) {
     let n = 0, t = 0;
