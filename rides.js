@@ -159,7 +159,7 @@
   // ================================================================ the kinds: names and texts
   const CAT = {
     shuttle: { ic: '☀️', col: '#ffd43b', bg: '#2e2810', rt: 'dots' },
-    stranger: { ic: '🌱', col: '#69db7c', bg: '#17291c', rt: 'dots', len: 20 },
+    stranger: { ic: '🌱', col: '#69db7c', bg: '#17291c', rt: 'dots', len: 12 },
     friends: { ic: '🤝', col: '#9775fa', bg: '#231d36', rt: 'slots' },   // Bond Lane: a soft purple (the friends' colour)
     circle: { ic: '🍎', col: '#ff8787', bg: '#2e1a1d', rt: 'homes' },
     time: { ic: '⏳', col: '#3bc9db', bg: '#10292e', rt: 'dots', len: 12 },
@@ -177,7 +177,7 @@
       Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('A quick warm-up'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')],
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
-      Object.assign(o, { name: T('Stranger Express'), hint: T('Meet 5 new words · 20 cards'), goal: T('20 cards'), stub: [20, T('cards')],
+      Object.assign(o, { name: T('Stranger Express'), hint: T('Meet 4 new words · 12 cards'), goal: T('12 cards'), stub: [12, T('cards')],
         long: T('One train, five strangers on board.'), blurb: T('Five new words, each with a picture. A few old friends ride along.'), first: T('ONE TRAIN · 20 CARDS'), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       Object.assign(o, { name: T('Bond Lane'), hint: T('Make 3 new friends'), goal: T('until 3 new friends'), short: T('3 friends'), stub: [3, T('friends')],
@@ -959,6 +959,7 @@
   function friendMade(o) {
     if (!on() || o.tense) return false;
     const s = store();
+    if (s.ride && s.ride.phase !== 'go' && PLACE.friendCard === 'destination') return true;   // a friend made by a ride's last card, heard after it ended: it is on the arrival screen's new friends already, no card over it
     if (!s.ride || s.ride.phase !== 'go' || PLACE.friendCard !== 'destination') return false;
     if (s.held.some(function (x) { return x.id === o.id; })) return true;
     s.held.push({ id: o.id, made: o.made, goal: o.goal, n: o.n, pre: o.pre });

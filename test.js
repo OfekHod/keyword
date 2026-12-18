@@ -1961,16 +1961,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // Stranger Express: its beat has at least 5 new-word slots; the 5 strangers shown first are the first met
   let S = L.newState();
   const r = L.rideStart(S, 'stranger', course);
-  check('rides: Stranger Express: 20 slots, at least 5 of them new words', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length >= 5], [20, true]);
-  check('rides: Stranger Express shows 5 strangers first, and they are the first met', [r.show.length, r.show.join()], [5, 'w0,w1,w2,w3,w4']);
+  check('rides: Stranger Express: 12 slots, 4 of them new words', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [12, 4]);
+  check('rides: Stranger Express shows 4 strangers first, and they are the first met', [r.show.length, r.show.join()], [4, 'w0,w1,w2,w3']);
   let types = {}, guard = 0;
   while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'wrong'); }
-  check('rides: Stranger Express, nothing known: 20 cards, its strangers met, no break card', [S.ride.n, S.ride.met.slice(0, 5).join(), Object.keys(types).some(function (k) { return L.isBreak({ type: k }); })], [20, 'w0,w1,w2,w3,w4', false]);
+  check('rides: Stranger Express, nothing known: 12 cards, its strangers met, no break card', [S.ride.n, S.ride.met.slice(0, 4).join(), Object.keys(types).some(function (k) { return L.isBreak({ type: k }); })], [12, 'w0,w1,w2,w3', false]);
   // all right: the run of new words is still on at card 20, so the ride runs on (+5 at most)
   S = L.newState(); L.rideStart(S, 'stranger', course); guard = 0;
   let rolled = false;
   while (!L.rideDone(S) && guard++ < 60) { if (L.rideRoll(S)) rolled = true; const c = L.next(S, course, rng); L.answer(S, c, 'right'); }
-  check('rides: Stranger Express, all known: it ends at card 20 (no rolling on); more than 5 strangers met', [rolled, S.ride.n === 20, S.ride.met.length > 5], [false, true, true]);
+  check('rides: Stranger Express, all known: it ends at card 12 (no rolling on); at least 4 strangers met', [rolled, S.ride.n === 12, S.ride.met.length >= 4], [false, true, true]);
   const end = L.rideEnd(S);
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
   // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends

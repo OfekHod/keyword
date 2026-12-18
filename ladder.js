@@ -149,7 +149,7 @@
     // ---- rides (rides.js): a session is made of rides the player picks. A word ride plays the cards of this ladder with
     // its own beat, counts its cards (S.ride.n), and takes no break between beats (no story, game or case card).
     // stranger (Stranger Express): its first `show` new words are shown first (rides.js), then one beat of `len` slots with
-    //   at least 5 N; the run of new words (chainMax) goes on as ever: a run still on at card `len` runs on, `more` cards at most.
+    //   at least 4 N; the run of new words (chainMax) goes on as ever: a run still on at card `len` runs on, `more` cards at most.
     // friends (Friendship Line): the tier beats, one after another, until `goal` new friends (cap: a long ride ends anyway).
     // mystery (Small Talk Express; the id of the old Mystery Ride, kept for the saves): sentences and questions (S slots, a
     //   round of 3 each: `kinds` in turn) of the words met only, a word card between; `len` cards, the round going on at
@@ -158,7 +158,7 @@
     //   `full` of them the ride is `short` cards (a round of the 2 or 3 there are, word cards between).
     // time (Time Traveller): a verb's tense part (its warm-up first, app.js), then `len` cards of the ladder (its forms come due).
     rides: {
-      stranger: { len: 20, more: 5, show: 5, beat: 'NWWWNWWWNWWFNWWWNWFW' },
+      stranger: { len: 12, more: 3, show: 4, beat: 'NWWNWWNWFNWW' },   // (the owner: 12 cards, 4 new words, each seen again twice)
       friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR' },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends
       mystery: { len: 12, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2 },
       time: { len: 12, beat: 'WWWWWWWWWWWW' }
@@ -937,7 +937,7 @@
     if (!r) return false;
     const p = S.p.rides[r.kind] || {};
     if (r.kind === 'friends') return r.friends.length >= (p.goal || 3) || r.n >= (p.cap || 120);
-    if (r.kind === 'stranger') return r.n >= r.len;   // (the owner: 20 and done, a run of new words or not)
+    if (r.kind === 'stranger') return r.n >= r.len;   // (the owner: 12 and done, a run of new words or not)
     if (r.kind === 'mystery') return r.n >= r.len && !S.queue.some(function (c) { return !!KIND[c.type]; });   // its last round played to its end
     return r.n >= r.len;
   }
