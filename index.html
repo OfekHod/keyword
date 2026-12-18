@@ -317,7 +317,7 @@ window.KW_V = '20261218150125';
     overflow: hidden; container-type: size;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   body.phone .card.is-correct > .ok-ring, body.phone .card.ok-line > .ok-ring { inset: -2px; padding: 2.5px; }
-  .ok-ring > * { position: absolute; display: block; pointer-events: none; }
+  .ok-ring b { position: absolute; display: block; pointer-events: none; }
   .okr-ink { inset: 0; animation: kwInk 1.5s ease-in-out both; }
   .okr-half { top: 0; bottom: 0; overflow: hidden; }
   .okr-half.r { left: calc(50% - .5px); right: 0; }
@@ -901,7 +901,7 @@ window.KW_V = '20261218150125';
   .ab-c.ab-in .ab-l { animation: abPop .72s both; animation-delay: var(--d, 0s); }
   .ab-c.ab-fin .ab-l { animation: none; }
   .ab-c.given.hintl { color: var(--new); }
-  @keyframes abLine { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes abLine { 0% { opacity: 1; } 35%, 100% { opacity: 0; } }   /* (the accent gone by a third, as the green came before) */
   @keyframes abGlow { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: .62; } }
   @keyframes abDrop { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
   @keyframes abBlink { 50% { opacity: 0; } }
