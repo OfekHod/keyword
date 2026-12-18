@@ -2637,10 +2637,27 @@
     const d = editDistance(want, got);
     return d === 0 ? 'correct' : d <= Math.max(1, Math.round(want.replace(/ /g, '').length * 0.08)) ? 'almost' : 'wrong';
   }
+  // Words typed freely in a sentence (a question's gaps, a grammar sentence's gaps): each word in play moves its German
+  // side (e2d) on its ladder, as a typed word card would. Only a right (or almost) answer: a miss is the sentence's own.
+  function typedCredit(words, result) {
+    if (!STY || (result !== 'right' && result !== 'almost')) return;
+    const idx = storyIdx(), done = {};
+    (words || []).forEach(function (t) {
+      String(t || '').split(/\s+/).forEach(function (x) {
+        const wd = x.replace(/[¿?¡!;.,:"“”„«»]/g, '');
+        if (!wd || STY.art(wd, FL, lo)) return;
+        const id = STY.match(wd, idx, null, lo, FLC);
+        if (!id || done[id] || !byId[id] || byId[id].fn || !met(id)) return;
+        done[id] = true;
+        storyBook(id, 'e2d', result);
+      });
+    });
+  }
   function submitQA() {
     const q = current.qa, p = q.p, free = q.kind === 'free', typedText = $('answer').value, empty = !typedText.trim();
     const g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(free ? p.a : QAX.gapWords(p).join(' '), typedText);
     const right = g !== 'wrong';
+    if (!free && QAX) typedCredit(QAX.gapWords(p), g === 'correct' ? 'right' : right ? 'almost' : 'wrong');   // the gap words typed: each one's German side on its ladder
     const sc = qaDone(g === 'correct' ? 'clean' : right ? 'slip' : 'miss', false, right, false);
     mode = 'feedback';
     setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent is-qa');
@@ -10208,6 +10225,7 @@ body.phone .card.is-pier .big-go{display:none}
       s.queue.shift();
       if (right) s.right++;
       over = roundAnswered(result);
+      typedCredit(it.gaps, result);   // its gap words typed: each one's German side on its ladder
       if (over) s.summary = T('Grammar done · {r} of {n} right.', { r: s.right, n: s.total });   // [en-grammar] T: in the player's language
       save();
     }

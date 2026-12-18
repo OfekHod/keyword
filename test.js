@@ -915,7 +915,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     L.answer(S, c, c.type === 'lagoon' ? 'skip' : 'right');
     groupMax = Math.max(groupMax, Object.keys(L.learnGroup(S)).length);
   }
-  check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 8], [true, true, true]);
+  check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat (13 slots: about 7 beats)', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 6], [true, true, true]);
   check('ladder: a full learning group does not hold new words back, and it never grows past maxLow', [maxLowSeen >= 3, groupMax <= 3], [true, true]);
   // a new word into a full group: the group's strongest word steps out, first in line to come back
   const S3 = L.newState();

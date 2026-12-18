@@ -77,7 +77,8 @@
     // (taking turns), E an ease break (the lagoon or 3 pictures, taking turns). A slot that cannot be filled (no new word
     // allowed, no round fits) becomes a W; a W with nothing due takes an F, an F with no friend a W.
     // explore: the beat right after the player chose to explore new words.
-    beats: { struggling: 'WWWWEWFSPW', normal: 'WWNWFSWRPF', strong: 'WNFNWSRNFP', explore: 'NWNFNWNFNW' },
+    beats: { struggling: 'WWWWEWWFSWPWW', normal: 'WWNWWFSWRWPFW', strong: 'WNWFNWSWRNWFP', explore: 'NWNFWNWNFWNWW' },   // 13 slots: 3 more W each (more words moved toward friends)
+    strongJump: 2,        // a strong player's right answer: this many steps up at once, below the friend step (step 4 to 5 is always one, typed)
                           // struggling: its S slot is a story only (the easiest form), else a word card
     lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: Market Pier (the delivery game),
                           // the Lazy Lagoon (the swipe card), then a "Who took the key?" case (suspect.js) when course.suspect(S)
@@ -715,7 +716,7 @@
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
-      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : 1;   // never missed (never shown): the helped steps go faster
+      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && S.tier === 'strong' ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player: two at a time (never past 4 at once: the friend step is its own, typed)
       it.step = Math.min(Math.max(it.step + 1, Math.min(4, it.step + jump)), p.gaps.length - 1);
       it.due = S.n + p.gaps[it.step];
       if (almost) it.shown = S.n;   // helped (a second try, a hint): as good as shown
