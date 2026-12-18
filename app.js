@@ -5257,13 +5257,12 @@
     box.appendChild(swipeDemo());
     if (full) {
       const steps = el('div', 'sw-steps');
-      [['Swipe the word to its picture', 'Up or down. Nothing to type, no clock'], ['Wrong is fine', 'You see the right one, and it sticks a little more'],
-        ['New words come along', 'The ones you swipe right join your game']].forEach(function (s, i) {
+      [['Swipe the word to its picture']].forEach(function (s, i) {
         const row = el('div', 'sw-step'), txt = el('div');
         row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
         row.appendChild(el('span', 'sw-n', String(i + 1)));
         txt.appendChild(el('b', '', T(s[0])));
-        txt.appendChild(el('span', '', T(s[1])));
+        if (s[1]) txt.appendChild(el('span', '', T(s[1])));   // (headlines only, the owner's call)
         row.appendChild(txt);
         steps.appendChild(row);
       });
@@ -5319,12 +5318,12 @@
     box.appendChild(slogan);
     box.appendChild(matchDemo(ws));
     const steps = el('div', 'sw-steps');
-    [['Hold a word', 'Or tap it, then tap a box'], ['Drop it on its meaning', 'A wrong box shakes, the right one nods'], ['All matched: on you go', 'No score, no clock']].forEach(function (s, i) {
+    [['Hold a word'], ['Drop it on its meaning']].forEach(function (s, i) {
       const row = el('div', 'sw-step'), txt = el('div');
       row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
       row.appendChild(el('span', 'sw-n', String(i + 1)));
       txt.appendChild(el('b', '', T(s[0])));
-      txt.appendChild(el('span', '', T(s[1])));
+      if (s[1]) txt.appendChild(el('span', '', T(s[1])));   // (headlines only, the owner's call)
       row.appendChild(txt);
       steps.appendChild(row);
     });
@@ -8481,14 +8480,13 @@ body.phone .card.is-pier .big-go{display:none}
     current.sus.folder = folder;
     if (full) {
       const steps = el('div', 'cf-steps');
-      [['🎧', 'Listen to the witness', T('A few short sentences in {l} describe the person', { l: LNAME })], ['🔎', 'Look at the lineup', 'Hair, glasses, a hat… and what they hold'],
-        ['👆', 'Tap who did it', "A wrong pick tells you why it wasn't them"]].forEach(function (s, i) {
+      [['🎧', 'Listen to the witness'], ['🔎', 'Look at the lineup'], ['👆', 'Tap who did it']].forEach(function (s, i) {
         const row = el('div', 'sw-step cf-step'), txt = el('div');
         row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
         row.appendChild(el('span', 'sw-n', String(i + 1)));
         row.appendChild(el('i', 'cf-ico', s[0]));
         txt.appendChild(el('b', '', T(s[1])));
-        txt.appendChild(el('span', '', T(s[2])));
+        if (s[2]) txt.appendChild(el('span', '', T(s[2])));
         row.appendChild(txt);
         steps.appendChild(row);
       });
