@@ -87,94 +87,96 @@
 @keyframes kr-pulseB{0%,100%{box-shadow:0 10px 26px -10px rgba(116,143,252,.7),0 0 0 0 rgba(151,117,250,.45)}50%{box-shadow:0 10px 26px -10px rgba(116,143,252,.7),0 0 0 9px rgba(151,117,250,0)}}
 .kr-wb-card .kr-btn.kr-press{animation:kr-squish .45s cubic-bezier(.3,1.5,.5,1) both}
 
-/* ---------- 2 · pick a ride ---------- */
-.kr-pk{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 14px 16px;background:radial-gradient(ellipse at 50% 0%,#1e2130,transparent 60%)}
-.kr-hi{font-size:14px;color:#9aa1ab;font-weight:600}
-.kr-q1{font-size:29px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
-.kr-plbl{font-size:12px;font-weight:800;letter-spacing:.1em;color:#6c7480;margin:20px 2px 10px}
-.kr-list{display:flex;flex-direction:column;gap:12px}
-/* each ride button is a train ticket: a tinted body, a punched stub */
-.kr-jc{position:relative;display:flex;align-items:stretch;gap:0;width:100%;min-height:112px;padding:0;border-radius:16px;border:0;color:#e9ecef;text-align:left;overflow:hidden;
- background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--c) 26%,transparent),transparent 60%),linear-gradient(135deg,color-mix(in srgb,var(--c) 12%,#1f2226),#1b1d21 70%);
- box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 38%,#2a2e34),inset 0 1px 0 rgba(255,255,255,.08);
- -webkit-mask:radial-gradient(circle at calc(100% - 70px) 0,transparent 9px,#000 9.5px) top/100% 51% no-repeat,radial-gradient(circle at calc(100% - 70px) 100%,transparent 9px,#000 9.5px) bottom/100% 51% no-repeat;
- mask:radial-gradient(circle at calc(100% - 70px) 0,transparent 9px,#000 9.5px) top/100% 51% no-repeat,radial-gradient(circle at calc(100% - 70px) 100%,transparent 9px,#000 9.5px) bottom/100% 51% no-repeat;
- animation:kr-spring .7s cubic-bezier(.2,1,.3,1) backwards;transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .35s,filter .35s}
-.kr-jc::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);transform:translateX(-120%);animation:kr-shine 5s 1.5s infinite;pointer-events:none}
-.kr-jc:active{transform:scale(.97)}
-.kr-jc .kr-ic{flex:none;align-self:center;width:54px;height:54px;margin:0 12px 0 14px;border-radius:15px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 45%,#2a2e34),var(--cb) 75%);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 18px -4px color-mix(in srgb,var(--c) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:28px}
-.kr-jc .kr-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:14px 8px 14px 0}
-.kr-jc .kr-tx b{font-size:18px;font-weight:850;line-height:1.15;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kr-jc .kr-tx small{font-size:13px;color:color-mix(in srgb,var(--c) 30%,#a3aab4);margin-top:2px}
-.kr-jc .kr-stub{flex:none;width:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:2px dashed color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent);line-height:1}
-.kr-jc .kr-stub b{font-size:26px;font-weight:900;color:var(--c);text-shadow:0 0 14px color-mix(in srgb,var(--c) 50%,transparent)}
-.kr-jc .kr-stub small{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a929e;margin-top:3px}
-.kr-jc .kr-stub .kr-arr{font-style:normal;font-size:18px;color:var(--c);opacity:.8;margin-top:6px}
-.kr-rp .kr-ps.kr-gm{width:22px;height:22px;border-radius:7px;border-style:solid;font-size:12px;background:var(--cb)}
-.kr-rp{display:flex;align-items:center;gap:4px;margin-top:9px;white-space:nowrap}
-.kr-rp .kr-dl{display:block;height:8px;background:radial-gradient(circle,var(--c) 0 1.7px,transparent 2.2px) 0 50%/6px 8px repeat-x,linear-gradient(color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 30%,transparent)) 0 50%/100% 1.5px no-repeat}
-.kr-rp .kr-ln{display:block;width:12px;height:1.5px;background:color-mix(in srgb,var(--c) 40%,transparent)}
-.kr-rp .kr-ps{flex:none;width:17px;height:17px;border-radius:50%;border:1.5px dashed var(--c);font-size:9px;display:flex;align-items:center;justify-content:center;background:#15171a}
-.kr-rp .kr-q{flex:none;width:15px;height:15px;border-radius:50%;border:1.5px dashed var(--c);color:var(--c);font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center;background:#15171a;animation:kr-qbob 2.4s ease-in-out infinite}
-@keyframes kr-qbob{0%,100%{transform:none;opacity:.7}50%{transform:translateY(-2px);opacity:1}}
-.kr-rp em{font-style:normal;font-size:12px;line-height:1}
-.kr-rp .kr-tg{font-size:12.5px;font-weight:800;color:var(--c);margin-left:3px}
-.kr-chev{flex:none;font-size:24px;color:var(--c);opacity:.8}
-.kr-jc.kr-away{opacity:.18;filter:blur(1.5px);transform:scale(.97);pointer-events:none}
+/* ---------- 2 · pick a ride: paper tickets (the owner's picker B) ---------- */
+/* cream paper, a perforated stub with its two notches, serif names; a thin band of the ride's colour is the only colour. Calm:
+   no glow, no shine. The overlay is dark in either theme, so the notches are its colour. */
+.kr-ov{--kr-serif:ui-serif,Georgia,'Times New Roman',serif;--kr-paper:#efe9dc;--kr-stubbg:#e7e0d0;--kr-ink:#1d2230;--kr-ink2:#4f4b42;--kr-faint:#847d6d;--kr-perf:#bdb4a0}
+body.ui-rtl .kr-ov{--kr-serif:'Frank Ruhl Libre','David','Times New Roman',ui-serif,serif}
+.kr-pk{flex:1;min-height:0;display:flex;flex-direction:column;padding:22px 18px 18px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.kr-pk::-webkit-scrollbar{display:none}
+.kr-hi{font-size:15px;color:#9aa1ab}
+.kr-q1{font-family:var(--kr-serif);font-size:30px;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin-top:2px}
+.kr-list{display:flex;flex-direction:column;gap:14px;margin-top:24px}
+.kr-ov .kr-jc{--kr-band:color-mix(in srgb,var(--c) 82%,#1d2230);position:relative;flex:none;display:flex;align-items:stretch;width:100%;min-height:118px;padding:0;border:0;border-radius:10px;background:var(--kr-paper);color:var(--kr-ink);text-align:start;box-shadow:0 14px 28px -18px rgba(0,0,0,.9);
+ animation:kr-tkRise .7s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .25s ease,opacity .35s ease}
+@keyframes kr-tkRise{from{opacity:0;transform:translateY(10px)}}
+.kr-jc:active{transform:scale(.985)}
+.kr-jc:focus-visible{outline:2px solid #e9ecef;outline-offset:3px}
+.kr-jc .kr-tx{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:16px 16px 14px;overflow:hidden;border-start-start-radius:10px;border-end-start-radius:10px}
+.kr-jc .kr-tx::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--kr-band)}
+.kr-jc .kr-tx small{font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--kr-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-jc .kr-tx b{font-family:var(--kr-serif);font-size:22px;font-weight:600;line-height:1.15;margin-top:6px}
+.kr-jc .kr-tx>span{font-size:13.5px;line-height:1.3;color:var(--kr-ink2);margin-top:4px}
+.kr-jc .kr-stub{position:relative;flex:none;width:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-inline-start:2px dotted var(--kr-perf);background:var(--kr-stubbg);border-start-end-radius:10px;border-end-end-radius:10px;line-height:1}
+.kr-jc .kr-stub b{font-family:var(--kr-serif);font-size:30px;font-weight:600}
+.kr-jc .kr-stub small{max-width:76px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6f6959;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ui-rtl .kr-jc .kr-tx small,body.ui-rtl .kr-jc .kr-stub small{letter-spacing:.04em}
+.kr-jc .kr-nt1,.kr-jc .kr-nt2{position:absolute;inset-inline-end:73px;width:16px;height:16px;border-radius:50%;background:#15171a}
+.kr-jc .kr-nt1{top:-8px}.kr-jc .kr-nt2{bottom:-8px}
+/* NEW: a small rubber stamp on the stub */
+.kr-jc .kr-new{position:absolute;top:10px;left:50%;padding:1px 5px;border:1.5px solid currentColor;border-radius:4px;color:#a8433b;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.14em;line-height:1.3;opacity:.85;transform:translateX(-50%) rotate(-7deg)}
+body.ui-rtl .kr-jc .kr-new{letter-spacing:.04em}
+/* a new game: the two that open after the first ride */
+.kr-jc.kr-off{opacity:.32;filter:grayscale(1);cursor:default;pointer-events:none;box-shadow:none}
+/* Mystery Ride: lilac paper, a band of three inks, the name in italics, a big faint question mark in the paper */
+.kr-ov .kr-jc.kr-myst,.kr-xp.kr-myst{--kr-paper:#ece5ef;--kr-stubbg:#e2d8e7;--kr-band:linear-gradient(90deg,#b45fc9,#5c7cfa,#2b9e8f)}
+.kr-jc.kr-myst .kr-tx b{font-style:italic}
+.kr-jc .kr-wm{position:absolute;inset-inline-end:8px;bottom:-30px;font-family:var(--kr-serif);font-style:italic;font-size:112px;font-weight:600;line-height:1;color:#6b3d7c;opacity:.09;pointer-events:none}
+.kr-pkhint{text-align:center;font-size:13px;color:#8a919b}
+@media (max-height:620px){.kr-pk{padding-top:14px}.kr-q1{font-size:26px}.kr-list{margin-top:14px;gap:12px}.kr-ov .kr-jc{min-height:104px}.kr-jc .kr-tx{padding:14px 14px 11px}}
+@media (max-width:360px){.kr-jc .kr-tx b{font-size:20px}}
+.kr-jc.kr-away{opacity:.15;transform:scale(.98);pointer-events:none}
 .kr-jc.kr-pk{opacity:0}
-.kr-new{position:absolute;top:12px;right:-28px;width:96px;padding:3px 0;transform:rotate(38deg);background:linear-gradient(90deg,#ffd34d,#ffa94d);color:#2a1d05;font-size:10.5px;font-weight:900;letter-spacing:.14em;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.4);overflow:hidden;animation:kr-ribIn .6s .7s cubic-bezier(.3,1.6,.5,1) both}
-@keyframes kr-ribIn{0%{opacity:0;transform:rotate(38deg) scale(.3)}100%{opacity:1;transform:rotate(38deg)}}
-.kr-new::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:kr-shine 2.6s 1.4s infinite}
-.kr-jc.kr-isnew{border-color:#ffd34d55}
-.kr-jc.kr-off{opacity:.38;filter:grayscale(1);cursor:default;pointer-events:none}.kr-jc.kr-off .kr-arr,.kr-jc.kr-off .kr-rp{visibility:hidden}
-.kr-jc.kr-myst{background:linear-gradient(120deg,#1e2125 0%,#251d2e 45%,#1d2230 100%);border-color:#e599f755}
-.kr-jc.kr-myst::before,.kr-xp.kr-myst::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(229,153,247,.16) 45%,rgba(116,143,252,.16) 52%,rgba(99,230,190,.1) 58%,transparent 70%);background-size:250% 100%;animation:kr-holo 4.5s ease-in-out infinite;pointer-events:none}
-@keyframes kr-holo{0%{background-position:120% 0}100%{background-position:-120% 0}}
-.kr-jc.kr-myst .kr-ic{transform:rotate(-8deg);border-style:dashed;box-shadow:0 0 14px rgba(229,153,247,.35)}
-.kr-pkhint{text-align:center;font-size:13px;color:#6c7480}
-/* the opened ride */
+/* the opened ride: the same paper, grown from its ticket */
 .kr-dim{position:absolute;inset:0;z-index:3;background:rgba(10,12,16,.6);animation:kr-fadeIn .3s ease both}
-.kr-xp{position:absolute;z-index:4;left:18px;right:18px;top:132px;bottom:16px;border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,#1e2125),#1a1c20 60%);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 0 1px rgba(0,0,0,.3),0 0 46px -8px color-mix(in srgb,var(--c) 45%,transparent),0 24px 40px -16px rgba(0,0,0,.8);display:flex;flex-direction:column;padding:16px 16px 12px;overflow:hidden;transform-origin:50% var(--oy);animation:kr-grow .6s cubic-bezier(.2,1,.3,1) both}
+.kr-xp{--kr-band:color-mix(in srgb,var(--c) 82%,#1d2230);position:absolute;z-index:4;left:18px;right:18px;top:132px;bottom:16px;border-radius:10px;background:var(--kr-paper);color:var(--kr-ink);box-shadow:0 24px 40px -16px rgba(0,0,0,.85);display:flex;flex-direction:column;padding:20px 16px 8px;overflow:hidden;overflow-y:auto;scrollbar-width:none;transform-origin:50% var(--oy);animation:kr-grow .5s cubic-bezier(.2,1,.3,1) both}
+.kr-xp::-webkit-scrollbar{display:none}
+.kr-xp::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--kr-band)}
 @keyframes kr-grow{from{opacity:.3;transform:scaleY(.22) scaleX(.94)}to{opacity:1;transform:none}}
 .kr-xp.kr-closing{animation:kr-shrink .3s cubic-bezier(.6,0,.8,.4) both}
 @keyframes kr-shrink{to{opacity:0;transform:scaleY(.3) scaleX(.95)}}
-.kr-xh{display:flex;align-items:center;gap:10px}
-.kr-xh .kr-ic{flex:none;width:44px;height:44px;border-radius:13px;background:var(--cb);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);display:flex;align-items:center;justify-content:center;font-size:23px}
-.kr-xh small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#8a929e}
-.kr-xh b{display:block;font-size:18px;font-weight:800;line-height:1.15}
-.kr-xh .kr-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #30343a;background:#1e2125;color:#9aa1ab;font-size:14px}
-.kr-unk{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:10px 12px;border-radius:14px;border:1px dashed #e599f777;background:rgba(229,153,247,.06)}
-.kr-unk small{display:block;font-size:10px;font-weight:800;letter-spacing:.14em;color:#b9a3c4}
-.kr-unk b{display:block;font-size:19px;font-weight:900;line-height:1.15;animation:kr-unkA .9s .45s cubic-bezier(.2,.9,.3,1.2) both}
-.kr-unk em,.kr-mr em.u{font-style:normal;background:linear-gradient(90deg,#e599f7,#748ffc,#63e6be,#e599f7);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kr-holo 3s linear infinite}
-@keyframes kr-unkA{0%{opacity:0;letter-spacing:.3em;filter:blur(6px)}100%{opacity:1;letter-spacing:0;filter:none}}
-.kr-seal{flex:none;position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d6336c,#8e1238 70%);color:#ffd8e6;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.12);animation:kr-sealIn .8s .2s cubic-bezier(.3,1.7,.5,1) both}
-@keyframes kr-sealIn{0%{opacity:0;transform:scale(1.8) rotate(-30deg)}60%{opacity:1;transform:scale(.92) rotate(6deg)}100%{transform:rotate(-6deg)}}
-.kr-tl{margin-top:16px;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--c)}
-.kr-tbig{font-size:26px;font-weight:900;line-height:1.05;letter-spacing:-.01em;margin-top:3px;display:flex;align-items:center;gap:9px}
-.kr-tgt{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,var(--c) 0 3px,transparent 3.5px),radial-gradient(circle,transparent 0 7px,var(--c) 7.5px 9.5px,transparent 10px),radial-gradient(circle,transparent 0 12.5px,color-mix(in srgb,var(--c) 60%,transparent) 13px 15px,transparent 15.5px)}
-.kr-tsub{font-size:13.5px;color:#a3aab4;margin-top:6px;line-height:1.35}
+.kr-xh{flex:none;display:flex;align-items:flex-start;gap:10px}
+.kr-xh>div{min-width:0}
+.kr-xh small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--kr-faint)}
+.kr-xh b{display:block;font-family:var(--kr-serif);font-size:24px;font-weight:600;line-height:1.15;margin-top:5px}
+.kr-xp.kr-myst .kr-xh b{font-style:italic}
+.kr-xh .kr-x{margin-inline-start:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #d3cab6;background:transparent;color:#6f6959;font-size:14px}
+body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl,body.ui-rtl .kr-unk small{letter-spacing:.04em}
+.kr-unk{flex:none;display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:10px 12px;border-radius:8px;border:1px dashed #b48ac2;background:rgba(120,70,140,.05)}
+.kr-unk small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--kr-faint)}
+.kr-unk b{display:block;font-family:var(--kr-serif);font-size:20px;font-weight:600;line-height:1.15;animation:kr-fadeIn .8s .4s ease both}
+.kr-unk em{font-style:italic;color:#7b3f92}
+.kr-seal{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid #7b3f92;color:#7b3f92;font-family:var(--kr-serif);font-size:22px;font-weight:600;display:flex;align-items:center;justify-content:center;opacity:.85;transform:rotate(-8deg);animation:kr-fadeIn .6s .2s ease both}
+.kr-tl{flex:none;margin-top:16px;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--kr-faint)}
+.kr-tbig{flex:none;font-family:var(--kr-serif);font-size:24px;font-weight:600;line-height:1.1;margin-top:4px;display:flex;align-items:center;gap:9px}
+.kr-tgt{flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,var(--kr-ink) 0 3px,transparent 3.5px),radial-gradient(circle,transparent 0 7px,var(--kr-ink) 7.5px 9px,transparent 9.5px),radial-gradient(circle,transparent 0 12px,color-mix(in srgb,var(--kr-ink) 45%,transparent) 12.5px 13.5px,transparent 14px)}
+.kr-tsub{flex:none;font-size:13.5px;color:var(--kr-ink2);margin-top:6px;line-height:1.35}
 .kr-route{position:relative;height:82px;margin:14px 0 0;flex:none}
-.kr-route .kr-rl2{position:absolute;left:16px;right:16px;top:46px;height:4px;border-radius:2px;background:#2a2f37}
-.kr-route .kr-rl2 i{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,var(--c),#f2c94c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 60%,transparent);transform-origin:left center;animation:kr-drawX 1.2s .35s cubic-bezier(.5,0,.3,1) both}
+.kr-route .kr-rl2{position:absolute;left:16px;right:16px;top:46px;height:2px;border-radius:1px;background:#d6ccb7}
+.kr-route .kr-rl2 i{position:absolute;inset:0;border-radius:1px;background:var(--kr-band);transform-origin:left center;animation:kr-drawX 1.2s .35s cubic-bezier(.5,0,.3,1) both}
 @keyframes kr-drawX{from{transform:scaleX(0)}to{transform:none}}
-.kr-rn{position:absolute;top:48px;width:0;height:0}
-.kr-rn span{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:900;animation:kr-pop .55s cubic-bezier(.3,1.7,.5,1) both;animation-delay:inherit}
-.kr-rn-b span{width:30px;height:30px;margin:-15px 0 0 -15px;background:#1e2125;border:2px solid var(--c);font-size:14px}
-.kr-rn-b::after{content:"";position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2px solid var(--c);animation:kr-ringP 1.8s 2s ease-out infinite}
-.kr-rn-d span{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--c);box-shadow:0 0 6px var(--c)}
-.kr-rn-g span{width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:14px;background:var(--cb);border:2px solid var(--c);font-size:23px;box-shadow:0 0 16px color-mix(in srgb,var(--c) 50%,transparent)}
-.kr-rn-q span{width:22px;height:22px;margin:-11px 0 0 -11px;background:#15171a;border:2px dashed var(--c);color:var(--c);font-size:12px}
-.kr-rn-s span{width:32px;height:32px;margin:-16px 0 0 -16px;background:#15171a;border:2px dashed var(--c);font-size:15px;box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
-.kr-rn-f span{width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:11px;background:#2c2610;border:2px solid #f2c94c;font-size:18px;animation:kr-pop .55s cubic-bezier(.3,1.7,.5,1) both}
-.kr-rn-f span::before{animation:kr-glowG 2.2s 2.2s ease-in-out infinite}
-.kr-rlb{position:absolute;top:2px;width:80px;line-height:1.15;animation:kr-rise .5s cubic-bezier(.2,.8,.2,1) both}
-.kr-rlb b{display:block;font-size:11.5px;font-weight:800;white-space:nowrap}
-.kr-rlb small{display:block;font-size:10.5px;color:#8a929e;white-space:nowrap}
+.kr-rn{position:absolute;top:47px;width:0;height:0}
+.kr-rn span{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;animation:kr-fadeIn .5s ease both;animation-delay:inherit}
+.kr-rn-b span{width:30px;height:30px;margin:-15px 0 0 -15px;background:var(--kr-paper);border:1.5px solid var(--kr-ink);font-size:14px}
+.kr-rn-d span{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:var(--kr-ink);opacity:.7}
+.kr-rn-g span{width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:8px;background:var(--kr-stubbg);border:1.5px solid var(--kr-ink);font-size:22px}
+.kr-rn-q span{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--kr-paper);border:1.5px dashed var(--kr-ink);color:var(--kr-ink);font-family:var(--kr-serif);font-size:13px}
+.kr-rn-s span{width:32px;height:32px;margin:-16px 0 0 -16px;background:var(--kr-paper);border:1.5px dashed var(--kr-ink);font-size:15px}
+.kr-rn-f span{width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:8px;background:var(--kr-stubbg);border:1.5px solid var(--kr-ink);font-size:17px}
+.kr-rlb{position:absolute;top:2px;width:80px;line-height:1.15;animation:kr-fadeIn .5s ease both}
+.kr-rlb b{display:block;font-size:11.5px;font-weight:700;white-space:nowrap}
+.kr-rlb small{display:block;font-size:10.5px;color:var(--kr-faint);white-space:nowrap}
 .kr-rlb.kr-l{margin-left:-15px;text-align:left}
-.kr-rlb.kr-rt{margin-left:-62px;text-align:right}.kr-rlb.kr-rt b{color:#f2c94c}
-.kr-you{position:absolute;left:16px;top:48px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent),0 0 14px var(--c);animation:kr-pop .5s 1.8s cubic-bezier(.3,1.7,.5,1) both}
-.kr-blurb{font-size:13.5px;color:#c3c8cf;line-height:1.4;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid #2a2f37;margin-top:6px}
+.kr-rlb.kr-rt{margin-left:-62px;text-align:right}
+.kr-you{position:absolute;left:16px;top:47px;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--kr-band);box-shadow:0 0 0 3px var(--kr-paper);animation:kr-fadeIn .5s 1.8s ease both}
+.kr-blurb{flex:none;font-size:13.5px;color:var(--kr-ink2);line-height:1.4;padding:10px 12px;border-radius:8px;background:rgba(80,70,50,.05);border:1px solid #ddd3bf;margin-top:6px}
+.kr-perf{position:relative;flex:none;height:0;margin:6px -16px 14px;border-top:2px dotted var(--kr-perf)}
+.kr-perf::before,.kr-perf::after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:#0e1014}
+.kr-perf::before{left:-8px}.kr-perf::after{right:-8px}
+.kr-xp .kr-gobtn{height:52px;border-radius:10px;background:var(--kr-ink);color:var(--kr-paper);box-shadow:none;font-weight:700;font-size:17px}
+.kr-xp .kr-gobtn::after{display:none}
+.kr-xp .kr-back{color:#6f6959}
+@media (max-height:620px){.kr-xp .kr-blurb{display:none}.kr-xp .kr-route{margin-top:6px}.kr-xp .kr-tl{margin-top:10px}}
 .kr-gobtn{position:relative;overflow:hidden;flex:none;width:100%;height:56px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 62%,#fff));color:#10131a;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 12px 28px -12px var(--c);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .kr-gobtn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:kr-shine 3s 2.4s infinite}
 .kr-gobtn:active{transform:scale(.95)}
@@ -471,57 +473,27 @@ body.ui-rtl .kr-flag em,body.ui-rtl .kr-dflag em,body.ui-rtl .kr-plus1 b,body.ui
 body.ui-rtl .kr-route .kr-rlb b,body.ui-rtl .kr-route .kr-rlb small{display:block}
 body.ui-rtl .kr-slots .kr-sline i{transform-origin:right}
 
-/* ---------- ★ Friendship Line opens with the circle card (the prototype's B2), its almost-friends list as the game draws it */
+/* the game's own colours for the ride screens */
 .kr-ov{--bg:#15171a;--card:#1e2125;--ink:#e9ecef;--muted:#9aa1ab;--line:#30343a;--accent:#748ffc;--good:#51cf66;--new:#b197fc;--new-bg:#231d38}
-.kr-cv{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto;overflow-y:auto;scrollbar-width:none;padding:4px 6px;margin:-4px -6px}
-.kr-cv::-webkit-scrollbar{display:none}
-@keyframes kr-cvBig{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none;opacity:1}}
-@keyframes kr-cvSeg{0%{transform:scaleX(.2);opacity:0}60%{transform:scaleX(1.08);opacity:1}100%{transform:none;opacity:1}}
-@keyframes kr-fpUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
-.kr-cv-closewrap{display:flex;flex-direction:column;gap:8px}
-.kr-cv-head{margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
-.kr-cv-close{display:flex;flex-direction:column;gap:6px}
-.kr-cv-row,.kr-cv-friend{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);cursor:pointer}
-.kr-cw-pic{width:40px;height:40px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1}
-.kr-cw-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
-.kr-cw-text b{font-weight:650;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kr-cw-text span{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kr-cv-bars{display:flex;flex-direction:column;gap:4px;flex:none}
-.kr-cv-bar{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:11px;color:var(--muted)}
-.kr-cv-bar i{display:flex;gap:2px}
-.kr-cv-bar u{width:9px;height:6px;border-radius:2px;background:var(--line)}
-.kr-cv-bar u.kr-on{background:var(--accent)}.kr-cv-bar u.kr-top{background:var(--good)}
-.kr-kw-tap{transition:background-color .5s ease,border-color .5s ease,box-shadow .5s ease}
-.kr-kw-tap b{transition:color .5s ease}
-.kr-kw-tap.kw-lit{background-color:color-mix(in srgb,var(--good) 15%,var(--bg));border-color:color-mix(in srgb,var(--good) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 16%,transparent);transition-duration:.2s}
-.kr-kw-tap.kw-lit b{color:var(--good);transition-duration:.2s}
-.kr-kw-fold:not(.kr-in){opacity:0}
-
-/* ---------- ★ Friendship Line opens with the circle card ---------- */
-.kr-co{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 16px 14px;overflow-y:auto;scrollbar-width:none;background:radial-gradient(ellipse at 50% 12%,#251f3d,transparent 62%)}
-.kr-co-top{flex:none;font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--c)}
-.kr-co .kr-nl{flex:none;margin-top:14px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--new);animation:kr-spaced .9s .15s cubic-bezier(.2,.8,.2,1) both}
-.kr-slogan{flex:none;margin-top:4px;font-size:30px;line-height:1.14;font-weight:700;letter-spacing:-.01em}
-.kr-slogan .kr-s1 i{display:inline-block;font-style:normal;animation:kr-cmgo 1.6s cubic-bezier(.3,.7,.3,1) both}
-@keyframes kr-cmgo{0%{opacity:0;transform:translateX(-16px);filter:blur(3px)}35%{opacity:1;transform:none;filter:none}70%{opacity:1}100%{opacity:.62;transform:translateX(3px)}}
-.kr-slogan .kr-s2{display:inline-block;color:#fff;animation:kr-stay .8s 1.55s cubic-bezier(.3,1.5,.5,1) both;text-shadow:0 0 18px rgba(177,151,252,.55)}
-.kr-slogan .kr-s2 b{color:var(--new)}
-@keyframes kr-stay{0%{opacity:0;transform:translateY(14px) scale(.85)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
-.kr-co-segs{flex:none;margin-top:16px;display:flex;gap:6px}
-.kr-co-segs span{flex:1;height:10px;border-radius:5px;border:1.5px solid color-mix(in srgb,var(--new) 60%,var(--line));animation:kr-cvSeg .45s cubic-bezier(.3,1.4,.5,1) both;transform-origin:left center}
-.kr-co-segs span.kr-on{background:var(--new);border-color:var(--new);box-shadow:0 0 8px rgba(177,151,252,.5)}
-.kr-co-segs span.tr{border-style:dashed;animation:kr-cvSeg .45s cubic-bezier(.3,1.4,.5,1) both,kr-trPulse 1.8s 2.6s ease-in-out infinite}
-@keyframes kr-trPulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 10px 1px rgba(177,151,252,.45)}}
-.kr-co-cap{flex:none;display:flex;justify-content:space-between;margin-top:6px;font-size:12.5px;color:var(--muted)}
-.kr-co-cap b{color:var(--new)}
-.kr-co .kr-cv-closewrap{flex:none;margin-top:10px}
-.kr-co .kr-cv-row .kr-tr{flex:none;font-size:10px;font-weight:800;letter-spacing:.06em;color:#748ffc;border:1px solid #748ffc66;border-radius:6px;padding:1px 5px}
-.kr-cotk{flex:none;position:relative;display:flex;margin-top:14px;border-radius:14px;background:#f4f1e6;color:#1d2230;box-shadow:0 18px 34px -16px rgba(0,0,0,.9);animation:kr-tktIn .7s 2.1s cubic-bezier(.2,1,.3,1) both}
-.kr-cotk .kr-cl{flex:1;min-width:0;padding:10px 14px 11px}
-.kr-cotk small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#8a8577}
-.kr-cotk .kr-cl b{display:block;font-size:18px;font-weight:900;line-height:1.15;margin-top:2px}
-.kr-cotk .kr-cl span{display:block;margin-top:3px;font-size:16px;font-weight:800;color:#3b4fb0}
-.kr-cotk .kr-cs{position:relative;width:74px;border-left:2px dashed #cfc8b4;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#748ffc;border-radius:0 14px 14px 0;color:#10131a}
-.kr-cotk .kr-cs b{font-size:26px;font-weight:900;line-height:1}
-.kr-cotk .kr-cs small{color:#10131a;opacity:.75;letter-spacing:.08em}
+/* ---------- ★ Friendship Line opens with the circle card: the goal first (the owner's friends B) ---------- */
+/* "Make 3 friends" big, three seats under it that fill as friends are made, the slogan one quiet line above the button */
+.kr-co{flex:1;min-height:0;display:flex;flex-direction:column;padding:22px 20px 16px;overflow-y:auto;scrollbar-width:none;background:radial-gradient(ellipse at 50% 20%,#251f3d,transparent 62%)}
+.kr-co::-webkit-scrollbar{display:none}
+.kr-co-top{flex:none;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9aa1ab}
+body.ui-rtl .kr-co-top{letter-spacing:.04em}
+.kr-co-sp{flex:1;min-height:16px}
+.kr-co-goal{flex:none;text-align:center;font-size:clamp(32px,10.8vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1;animation:kr-rise .7s .2s cubic-bezier(.2,.8,.2,1) both}
+.kr-co-goal span{color:#b197fc}
+.kr-seats{flex:none;display:flex;justify-content:center;gap:18px;margin-top:28px}
+.kr-seat{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px dashed #8e7bd0;background:#1b1830;animation:kr-seatIn .5s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes kr-seatIn{from{opacity:0;transform:scale(.6)}}
+.kr-seat b{font-size:19px;font-weight:600;color:#7d73a3}
+.kr-seat.kr-on{border:2px solid #b197fc;background:#b197fc;box-shadow:0 0 16px rgba(177,151,252,.45)}
+.kr-seat svg{fill:none;stroke:#15171a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.kr-seat.kr-next::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:5px solid rgba(177,151,252,.14);opacity:0;animation:kr-seatB 2.6s 1.6s ease-in-out infinite}
+@keyframes kr-seatB{0%,100%{opacity:0;transform:scale(.9)}50%{opacity:1;transform:none}}
+.kr-co-cnt{flex:none;text-align:center;font-size:16px;color:#c3c8cf;margin-top:14px}
+.kr-co-slo{flex:none;text-align:center;font-size:15px;font-style:italic;color:#9aa1ab;margin-bottom:18px}
+.kr-co .kr-gobtn{color:#10131a;font-weight:900;font-size:18px;background:linear-gradient(135deg,#748ffc,#a5b4fd)}
+.kr-co .kr-gobtn::after{display:none}
 body.ui-rtl .kr-stp,body.ui-rtl .kr-dtk .kr-ink{left:46px}

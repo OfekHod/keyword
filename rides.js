@@ -312,20 +312,15 @@
     };
   }
 
-  // ---- 2 · Pick a ride: three tickets
+  // ---- 2 · Pick a ride: three paper tickets (the owner's picker B): cream paper, a perforated stub with its notches, the
+  // ride's name in a serif, a thin band of the ride's colour the only colour. Calm: no glow, no shine.
   let session = 0;   // rides taken since the page opened
-  function preview(r) {
-    if (r.rt === 'slots') return '<span class="kr-ln"></span><span class="kr-ps">🤝</span><span class="kr-ln"></span><span class="kr-ps">🤝</span><span class="kr-ln"></span><span class="kr-ps">🤝</span><span class="kr-ln"></span><em>🏁</em>';
-    if (r.rt === 'homes') return (r.homes || []).map(id => '<span class="kr-ps">' + face(id) + '</span>').join('') + '<span class="kr-ln"></span><em>🏁</em>';
-    if (r.rt === 'myst') return '<span class="kr-dl" style="width:18px"></span><span class="kr-q">?</span><span class="kr-dl" style="width:18px"></span><span class="kr-q" style="animation-delay:.4s">?</span><span class="kr-dl" style="width:18px"></span><span class="kr-q" style="animation-delay:.8s">?</span><span class="kr-dl" style="width:12px"></span><em>🏁</em>';
-    if (r.rt === 'game') return '<span class="kr-ln" style="width:22px"></span><span class="kr-ps kr-gm">' + r.ic + '</span><span class="kr-ln" style="width:22px"></span><em>🏁</em>';
-    return '<span class="kr-dl" style="width:' + Math.min(120, r.len * 6) + 'px"></span><em>🏁</em>';
-  }
-  function ticketHTML(r, i, isNew, delay) {
-    return '<button class="kr-jc' + (r.myst ? ' kr-myst' : '') + (isNew ? ' kr-isnew' : '') + '" data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';--cb:' + r.bg + ';animation-delay:' + delay.toFixed(2) + 's">' +
-      '<span class="kr-ic">' + r.ic + '</span><span class="kr-tx"><b>' + esc(r.name) + '</b><small>' + esc(r.hint) + '</small><span class="kr-rp">' + preview(r) + '</span></span>' +
-      '<span class="kr-stub"><b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small><i class="kr-arr">' + (rtl() ? '‹' : '›') + '</i></span>' +
-      (isNew ? '<span class="kr-new">' + esc(T('NEW')) + '</span>' : '') + '</button>';
+  const plain = function (s) { return String(s).replace(/^[^\p{L}\p{N}]+/u, ''); };   // a text without its leading emoji (the paper look has none)
+  function ticketHTML(r, i, isNew, delay, off) {
+    return '<button class="kr-jc' + (r.myst ? ' kr-myst' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
+      '<span class="kr-tx"><small>' + esc(T('KEYWORD RAIL')) + ' · ' + esc(T('ADMIT ONE')) + '</small><b>' + esc(r.name) + '</b><span>' + esc(off ? T('Opens after your first ride') : r.hint) + '</span>' + (r.myst ? '<i class="kr-wm" aria-hidden="true">?</i>' : '') + '</span>' +
+      '<span class="kr-stub">' + (isNew ? '<em class="kr-new">' + esc(T('NEW')) + '</em>' : '') + '<b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small></span>' +
+      '<i class="kr-nt1" aria-hidden="true"></i><i class="kr-nt2" aria-hidden="true"></i></button>';
   }
   let picked = [];
   function pick() {
@@ -336,21 +331,20 @@
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
     let cards = picked.map((r, i) => ticketHTML(r, i, !s.first && LOGIC.isNew(s, r.kind), .25 + i * .09)).join('');
-    if (s.first) cards += ['friends', 'swipe'].map((k, i) => ticketHTML(R(k), 9, false, .34 + i * .09).replace('<button class="kr-jc', '<button disabled class="kr-off kr-jc').replace(/<small>[^<]*<\/small>/, '<small>' + esc(T('Opens after your first ride')) + '</small>')).join('');   // the other two grayed out
+    if (s.first) cards += ['friends', 'swipe'].map((k, i) => ticketHTML(R(k), 9, false, .34 + i * .09, true)).join('');   // the other two grayed out
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
-      '<div class="kr-r" style="display:flex;align-items:flex-end;gap:10px"><div style="flex:1"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div><span class="kr-streak"><span class="kr-flame">🔥</span>' + streak() + '</span></div>' +
-      '<div class="kr-plbl kr-r" style="animation-delay:.15s">' + esc(T('PICK A RIDE')) + '</div>' +
+      '<div class="kr-r"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
       '<div class="kr-list">' + cards + '</div>' +
-      '<div style="flex:1;min-height:6px"></div>' +
-      '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(news ? (news === 1 ? T('🔓 A new ride opened') : T('🔓 {n} new rides opened', { n: news })) : locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open')) + '</div>' +
+      '<div style="flex:1;min-height:8px"></div>' +
+      '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(news ? (news === 1 ? T('🔓 A new ride opened') : T('🔓 {n} new rides opened', { n: news })) : locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>' +
       '</div>');
     el.dataset.s = 'pick';
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
   }
-  function routeNodes(r) {
+  function routeNodes(r, f) {   // f: the route drawn for a 314 px wide ticket, stretched to the ticket's own width
     const x0 = 16, x1 = 298, out = [];
     const add = (k, x, ic, lb, sub) => out.push({ k, x, ic: ic || '', lb, sub });
     add('b', x0, '🚉', T('Board'), T('now'));
@@ -360,8 +354,8 @@
     else { const n = r.len; for (let i = 0; i < n; i++) { const q = r.myst && [2, 4, 7].includes(i); add(q ? 'q' : 'd', 40 + i * (234 / (n - 1)), q ? '?' : ''); } }
     add('f', x1, '🏁', r.short || r.goal, T('arrived'));
     return out.map(n => { const dl = .35 + (n.x - x0) / (x1 - x0) * 1.15;
-      return '<div class="kr-rn kr-rn-' + n.k + '" style="left:' + n.x.toFixed(1) + 'px;animation-delay:' + dl.toFixed(2) + 's"><span>' + n.ic + '</span></div>' +
-        (n.k === 'b' || n.k === 'f' ? '<div class="kr-rlb ' + (n.k === 'b' ? 'kr-l' : 'kr-rt') + '" style="left:' + n.x + 'px;animation-delay:' + (dl + .12).toFixed(2) + 's"><b>' + esc(n.lb) + '</b><small>' + esc(n.sub) + '</small></div>' : ''); }).join('');
+      return '<div class="kr-rn kr-rn-' + n.k + '" style="left:' + (16 + (n.x - 16) * f).toFixed(1) + 'px;animation-delay:' + dl.toFixed(2) + 's"><span>' + n.ic + '</span></div>' +
+        (n.k === 'b' || n.k === 'f' ? '<div class="kr-rlb ' + (n.k === 'b' ? 'kr-l' : 'kr-rt') + '" style="left:' + (16 + (n.x - 16) * f).toFixed(1) + 'px;animation-delay:' + (dl + .12).toFixed(2) + 's"><b>' + esc(n.lb) + '</b><small>' + esc(n.sub) + '</small></div>' : ''); }).join('');
   }
   function openRide(el, r, idx) {
     if ($('.kr-xp', el)) return;
@@ -371,18 +365,19 @@
     [0, 2, 4, 7, 9, 12, 14, 16, 19, 21].forEach((p, k) => later(380 + k * 120, () => AU.tone(523.25 * Math.pow(2, p / 12), .22, .025)));
     later(1650, () => { AU.tone(1046.5, .6, .035); AU.tone(1568, .7, .02, 'sine', .06); });
     const cards = $$('.kr-jc', el); cards.forEach((c, i) => c.classList.add(i === idx ? 'kr-pk' : 'kr-away'));
-    const card = cards[idx], oy = Math.max(0, card.offsetTop - 132 + card.offsetHeight / 2);
+    const card = cards[idx], top = Math.max(8, Math.min(132, card.parentNode.offsetTop)), oy = Math.max(0, card.offsetTop - top + card.offsetHeight / 2);   // it opens from the list's top
     const dim = document.createElement('div'); dim.className = 'kr-dim';
-    const xp = document.createElement('div'); xp.className = 'kr-xp' + (r.myst ? ' kr-myst' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg + ';--oy:' + oy + 'px';
-    xp.innerHTML = '<div class="kr-xh"><span class="kr-ic">' + r.ic + '</span><div><small>' + esc(T('RIDE')) + '</small><b>' + esc(r.name) + '</b></div><button class="kr-x" aria-label="' + esc(T('Close')) + '">✕</button></div>' +
-      (r.myst ? '<div class="kr-unk"><span class="kr-seal">?</span><div style="text-align:start"><small>' + esc(T('YOUR TICKET SAYS')) + '</small><b>' + T('Destination: <em>unknown</em>') + ' 🎟️</b></div></div>' : '') +
+    const xp = document.createElement('div'); xp.className = 'kr-xp' + (r.myst ? ' kr-myst' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg + ';--oy:' + oy + 'px;top:' + top + 'px';
+    xp.innerHTML = '<div class="kr-xh"><div><small>' + esc(T('KEYWORD RAIL')) + ' · ' + esc(T('RIDE')) + '</small><b>' + esc(r.name) + '</b></div><button class="kr-x" aria-label="' + esc(T('Close')) + '">✕</button></div>' +
+      (r.myst ? '<div class="kr-unk"><span class="kr-seal">?</span><div style="text-align:start"><small>' + esc(T('YOUR TICKET SAYS')) + '</small><b>' + T('Destination: <em>unknown</em>') + '</b></div></div>' : '') +
       '<div class="kr-tl kr-r" style="animation-delay:.25s">' + esc(T('THE RIDE')) + '</div>' +
       '<div class="kr-tbig kr-p" style="animation-delay:.3s"><span class="kr-tgt"></span>' + esc(T('{g} to', { g: r.short || r.goal })) + ' 🏁</div>' +
       '<div class="kr-tsub kr-r" style="animation-delay:.4s">' + esc(r.long) + '</div>' +
-      '<div class="kr-route"><div class="kr-rl2"><i></i></div>' + routeNodes(r) + '<div class="kr-you"></div></div>' +
+      '<div class="kr-route"><div class="kr-rl2"><i></i></div>' + routeNodes(r, Math.max(.6, (el.clientWidth - 36 - 32 - 32) / 282)) + '<div class="kr-you"></div></div>' +
       '<div class="kr-blurb kr-r" style="animation-delay:1.6s">' + esc(r.blurb) + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
-      '<button class="kr-gobtn kr-r" style="animation-delay:1.2s">' + esc(T('🎫 All aboard')) + '</button>' +
+      '<div class="kr-perf" aria-hidden="true"></div>' +
+      '<button class="kr-gobtn kr-r" style="animation-delay:1.2s">' + esc(plain(T('🎫 All aboard'))) + '</button>' +
       '<button class="kr-back kr-r" style="animation-delay:1.3s">' + esc(rtl() ? T('Other rides') + ' →' : '← ' + T('Other rides')) + '</button>';
     el.appendChild(dim); el.appendChild(xp);
     el.dataset.s = 'ticket';
@@ -520,37 +515,25 @@
     stageEl.addEventListener('pointercancel', () => { sx = null; });
   }
 
-  // ---- 4a · Friendship Line opens with its circle card (B2): Circle n, "Words come and go. Friends stay.", the circle's
-  // parts (its friends, the three this ride makes), the words closest to friendship (folding in, each said), the ticket
+  // ---- 4a · Friendship Line opens with its circle card (the owner's "goal first"): the goal big ("Make 3 friends"), three
+  // seats under it that fill as friends are made ("0 of 3 friends"), Circle n in the top line, the slogan one quiet line
   function circleOpen(o) {
-    const a = A(), r = R('friends'), c = o.circle || {}, n = c.n || 1, goal = c.goal || 5, have = Math.min(goal, c.made || 0), need = 3, closes = have + need >= goal;
-    let segs = ''; for (let i = 0; i < goal; i++) segs += '<span class="' + (i < have ? 'kr-on' : i < have + need ? 'kr-tr' : '') + '" style="animation-delay:' + (.85 + i * .1).toFixed(2) + 's"></span>';
-    const words = T('Words come and go.').split(' '), stay = T('Friends stay.').split(' ');
-    const s1 = words.map((x, i) => '<i style="animation-delay:' + (.35 + i * .17).toFixed(2) + 's">' + esc(x) + '</i>').join(' ');
-    const s2 = esc(stay.slice(0, -1).join(' ')) + (stay.length > 1 ? ' ' : '') + '<b>' + esc(stay[stay.length - 1]) + '</b>';
-    const pips = v => { let x = ''; for (let i = 0; i < 5; i++) x += '<u class="' + (i < v ? 'kr-on' + (v >= 5 ? ' kr-top' : '') : '') + '"></u>'; return x; };
-    const rows = (c.close || []).filter(x => a.word(x.id)).slice(0, 4).map(x => { const w = a.word(x.id);
-      return '<div class="kr-cv-row kr-kw-tap" data-id="' + esc(x.id) + '"><span class="kr-cw-pic">' + face(x.id) + '</span><div class="kr-cw-text"><b>' + esc(w.text) + '</b><span>' + esc(w.en) + '</span></div>' +
-        '<div class="kr-cv-bars"><div class="kr-cv-bar"><span>' + esc(T('reading')) + '</span><i>' + pips(x.read || 0) + '</i></div><div class="kr-cv-bar"><span>' + esc(T('writing')) + '</span><i>' + pips(x.write || 0) + '</i></div></div></div>'; }).join('');
+    const a = A(), r = R('friends'), c = o.circle || {}, n = c.n || 1, need = 3;
+    const S = a.data().lad, made = Math.min(need, ((S && S.ride && S.ride.friends) || []).length);
+    const goalT = T('Make {n} friends').split('{n}');
+    let seats = ''; for (let i = 0; i < need; i++) seats += '<span class="kr-seat' + (i < made ? ' kr-on' : i === made ? ' kr-next' : '') + '" style="animation-delay:' + (.55 + i * .12).toFixed(2) + 's">' + (i < made ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : '<b>' + (i + 1) + '</b>') + '</span>';
     const el = show('<div class="kr-co" style="--c:' + r.col + '">' +
-      '<div class="kr-co-top kr-r">🤝 ' + esc(T('FRIENDSHIP LINE · YOUR RIDE')) + '</div>' +
-      '<div class="kr-nl">' + esc(T('Circle {n}', { n: n })) + '</div>' +
-      '<div class="kr-slogan"><span class="kr-s1">' + s1 + '</span><br><span class="kr-s2">' + s2 + '</span></div>' +
-      '<div class="kr-co-segs">' + segs + '</div>' +
-      '<div class="kr-co-cap kr-r" style="animation-delay:1.45s"><span>' + esc(T('{a} of {b} friends', { a: have, b: goal })) + '</span><span>' + esc(T('this ride:')) + ' <b>+' + need + (closes ? ' · ' + esc(T('it can close the circle')) : '') + '</b></span></div>' +
-      (rows ? '<div class="kr-cv-closewrap"><div class="kr-cv-head">' + esc(T('Almost friends · this ride works on them')) + '</div><div class="kr-cv-close">' + rows + '</div></div>' : '') +
-      '<div class="kr-cotk"><div class="kr-cl"><small>' + esc(T('KEYWORD RAIL · YOUR TICKET')) + '</small><b>🤝 ' + esc(r.name) + '</b><span>' + esc(r.hint) + '</span></div><div class="kr-cs"><b>3</b><small>' + esc(T('FRIENDS')) + '</small></div></div>' +
-      '<div style="flex:1;min-height:6px"></div>' +
-      '<button class="kr-gobtn" style="--c:' + r.col + '">' + esc(T('🚂 Let’s go')) + '</button></div>');
+      '<div class="kr-co-top kr-r">' + esc(r.name) + ' · ' + esc(T('Circle {n}', { n: n })) + '</div>' +
+      '<div class="kr-co-sp"></div>' +
+      '<div class="kr-co-goal">' + esc(goalT[0]) + (goalT.length > 1 ? '<span>' + need + '</span>' + esc(goalT[1]) : '') + '</div>' +
+      '<div class="kr-seats">' + seats + '</div>' +
+      '<div class="kr-co-cnt kr-r" style="animation-delay:.9s">' + esc(T('{a} of {b} friends', { a: made, b: need })) + '</div>' +
+      '<div class="kr-co-sp"></div>' +
+      '<div class="kr-co-slo kr-r" style="animation-delay:1.1s">' + esc(T('Words come and go. Friends stay.')) + '</div>' +
+      '<button class="kr-gobtn kr-r" style="--c:' + r.col + ';animation-delay:1.2s">' + esc(plain(T('🚂 Let’s go'))) + '</button></div>');
     el.dataset.s = 'circle';
-    $$('.kr-cv-row', el).forEach(x => x.addEventListener('click', () => a.say(x.dataset.id)));
-    words.forEach((x, i) => later(350 + i * 170, () => AU.tone([659.25, 587.33, 523.25, 493.88, 440][i % 5], .35, .025, 'sine')));
-    later(1550, () => { AU.chord([523.25, 659.25, 783.99, 1046.5], 1.1, .04, .04); AU.noise(.5, .015, 'highpass', 5000, 9000, .05); });
-    for (let i = 0; i < goal; i++) later(850 + i * 100, () => { const sc = [0, 2, 4, 5, 7, 9, 11, 12], f = 880 * Math.pow(2, sc[Math.min(i + 1, 7)] / 12); AU.tone(f, .4, .05); AU.tone(f * 2, .2, .014, 'sine', .02); });
-    const list = $$('.kr-cv-row', el);   // the closest words fold in one by one, a second apart, each said as it lands
-    list.forEach(x => x.classList.add('kr-kw-fold'));
-    list.forEach((x, i) => later(2000 + i * 1000, () => { x.classList.add('kr-in'); a.say(x.dataset.id); }));
-    later(2150, () => { AU.noise(.07, .12, 'bandpass', 1800, 900, 0, 2); AU.tone(220, .1, .06, 'triangle', .05); });
+    for (let i = 0; i < need; i++) later(550 + i * 120, () => { const f = 880 * Math.pow(2, [0, 4, 7][i] / 12); AU.tone(f, .4, .04); AU.tone(f * 2, .2, .012, 'sine', .02); });
+    later(1150, () => AU.chord([523.25, 659.25, 783.99], .9, .03, .05));
     const go = $('.kr-gobtn', el);
     go.onclick = () => { if (go.classList.contains('kr-press')) return; tap(); go.classList.add('kr-press'); setTimeout(() => { AU.whoosh(); closeOv(); a.next(); }, 260); };
   }
@@ -611,7 +594,7 @@
       const rr = R(kind, s.ride.arg);
       if (kind === 'friends') {
         barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of 3 friends')) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
-          '<div class="kr-slots"><div class="kr-slot">?</div><div class="kr-sline"><i></i></div><div class="kr-slot">?</div><div class="kr-sline"><i></i></div><div class="kr-slot">?</div><div class="kr-sline"><i></i></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
+          '<div class="kr-slots"><div class="kr-slot">1</div><div class="kr-sline"><i></i></div><div class="kr-slot">2</div><div class="kr-sline"><i></i></div><div class="kr-slot">3</div><div class="kr-sline"><i></i></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
       } else {
         let dots = ''; for (let i = 0; i < T0; i++) dots += '<div class="kr-d' + (kind === 'stranger' ? ' kr-sh-w' : '') + '" style="left:calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')"><i></i></div>';
         barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span>' +
