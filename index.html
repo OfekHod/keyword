@@ -1639,7 +1639,7 @@ window.KW_V = '20261218120255';
   .kw-nf-md { position: relative; width: 108px; height: 108px; border-radius: 50%; box-sizing: border-box; background: radial-gradient(circle, color-mix(in srgb, var(--new) 30%, var(--new-bg)), var(--new-bg) 70%);
     border: 3px solid var(--new); display: flex; align-items: center; justify-content: center; font-size: 54px; box-shadow: 0 0 40px color-mix(in srgb, var(--new) 60%, transparent);
     animation: kwNfIn .5s cubic-bezier(.3, 1.7, .5, 1) both; }
-  .kw-nf-md img { width: 74%; height: 74%; object-fit: contain; border-radius: 50%; }
+  .kw-nf-md img { width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; border-radius: 50%; }
   .kw-nf-md::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--new); animation: kwRing .8s .1s ease-out both; }
   .kw-nf-tg { margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: var(--new); color: var(--new-bg); font-size: 15px; font-weight: 900; letter-spacing: .02em; animation: kwPop .5s .12s cubic-bezier(.3, 1.7, .5, 1) both; }
   .kw-nf-wd { margin-top: 6px; font-size: 23px; font-weight: 800; text-align: center; padding: 0 16px; animation: kwRise .4s .18s both; }
