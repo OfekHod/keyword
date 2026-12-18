@@ -144,7 +144,7 @@
       sub: T("Let's warm up with a few of your words."), button: T('Warm up'),
       none: { sub: T('Good to see you again.'), button: T("Let's go") },
       circle: { n: round.n, run: next.run } });
-    if (root.KW_WELCOME_NOW) setTimeout(root.KW_WELCOME_NOW, 0);   // now, in place of the card left from before (not after one more answer)
+    if (root.KW_WELCOME_NOW) setTimeout(root.KW_WELCOME_NOW, 0);   // now if nothing is in the middle (the picker, a page just opened); else at a natural point (app.js)
   }
   function startNote() {
     const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id); }).length : 0;   // (the words a level knows already: not counted)
