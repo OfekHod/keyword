@@ -907,7 +907,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   S.hist = [0, 0, 0, 1, 0, 0.5, 0, 1, 0, 0];
   check('ladder: mostly missed: struggling', L.tierOf(S), 'struggling');
   const s2 = L.newState(), h0 = s2.hist.length;
-  s2.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 2, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
+  s2.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
   s2.words.x = { at: 0 };
   L.answer(s2, { type: 'word', key: 'x|d2e' }, 'right');
   check('ladder: a helped card (below tierFrom) does not count for the tier', s2.hist.length, h0);
@@ -1966,7 +1966,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   L.rideStart(S, 'friends', course); types = {}; guard = 0;
   while (!L.rideDone(S) && guard++ < 300) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, i2(guard)); }
   function i2(g) { return g % 4 ? 'right' : 'wrong'; }
-  check('rides: Bond Lane: no new word met, no intro, tense or round card', [Object.keys(S.words).length === metB, ['intro', 'tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
+  const fillB = Object.keys(S.words).length - metB, poolB = Object.keys(S.words).filter(function (id) { return !L.isFriend(S, id); }).length;
+  check('rides: Bond Lane: no tense or round card; new words only to fill a small pool (up to 6 not friends yet)', [fillB >= 0 && (fillB === 0 || poolB <= 6 + 3), ['tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
   // Small Talk Express (kind 'mystery'): sentences and questions of the words met; no new word, no intro, no tense form;
   // the phone rings once, after its last card (before the destination)
   (function () {

@@ -86,7 +86,7 @@
                           // says one can be made (not struggling); one that cannot be played: the lagoon (breakCard)
     tierLook: 4,          // the skill tier: first-try answers of the last this many typed word cards (it reacts fast, and fades fast)
     tierMin: 4,           // fewer answers than this: normal
-    tierFrom: 4,          // only cards at this step or above count for the tier (the helped cards are too easy to tell)
+    tierFrom: 2,          // only cards at this step or above count for the tier (the first two helped steps are too easy to tell)
     tierAlmost: 0.5,      // an "almost" (a spelling slip) counts this much of a right answer for the tier
     strugglingBelow: 0.75, // under this share right: struggling (2.5 of 4 or less)
     strongFrom: 1,        // this share or more: strong (4 of 4, no help)
@@ -737,6 +737,13 @@
       if ((S.chainN || 0) >= (S.p.chainMax || 0)) S.chainNext = S.n + (S.p.chainRest || 0);   // a full run: the words met get their turn before another
       endChain(S);
     }
+    if (bondOn(S)) {   // Bond Lane with too few words that are not friends yet: new words fill the gap, up to 3 in a row (the owner)
+      const r = S.ride, p = S.p.rides.friends || {}, pool = Object.keys(S.words).filter(function (id) { return !isFriend(S, id) && !parked(S, id); }).length;
+      if (pool < (p.fill || 6) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
+        const w = nextNewWord(S, course);
+        if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
+      } else r.fillRun = 0;
+    }
     if (S.at >= S.beat.length && S.ride) {   // a ride: its next beat, with no break between them
       S.beat = rideBeat(S);
       S.at = 0;
@@ -781,6 +788,7 @@
     if (ok && it.step >= p.gaps.length - 1) it.top = (it.top || 0) + 1;   // right at the top step: it rests in the friend group
     if (it.step >= p.tierFrom) S.hist.push(ok ? 1 : almost ? p.tierAlmost : 0);
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
+    S.tier = tierOf(S);   // the tier lives with every answer (a strong run gets its double steps at once, not only from the next beat)
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
       const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && (S.tier === 'strong' || (S.tier !== 'struggling' && it.dir === 'd2e')) ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player (and a normal one on the meaning side, the easier one): two at a time (never past 4 at once: the friend step is its own, typed)
