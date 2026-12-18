@@ -9499,6 +9499,7 @@ body.phone .card.is-pier .big-go{display:none}
         e.stopPropagation();
         data.needStart = false;
         data.resetV = RESET_V;
+        data.intros = null; data.matchHint = false;   // a new start: the games' first-time intros (the matching board, the swipe card…) come again
         if (again) {   // the words stay; the level (unless kept) and the steps start again
           const lv = o[2] >= 0 ? o[2] : mine;
           if (lv !== data.lad.level) { data.lad.level = lv; data.lad.order = null; data.lad.newAt = 0; courseC = null; }   // the new words start at the level now
@@ -13432,7 +13433,7 @@ body.phone .card.is-pier .big-go{display:none}
     ladCard = null;
     data.sent = { queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { queue: [], total: 0, right: 0, summary: '' };
-    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.group = null; data.ignored = {}; data.start = null;
+    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.intros = null; data.matchHint = false; data.group = null; data.ignored = {}; data.start = null;
     if (LZ) data.lazy = LZ.clean();
     startWarm();   // (the warm-ups as written, until a new level check)
     rebuildWords();

@@ -432,7 +432,9 @@
       show: function (w) { return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; } });
   }
   function shown(w) { const K = root.KW_START || {}; return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; }
+  let pagesOnly = false;
   function check() {
+    if (pagesOnly) { pagesOnly = false; close(); root.KW_QUIET = true; if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go(); return; }   // (a saved game: the level question, not the check)
     at = 4;
     const skip = wrap.querySelector('.kw-skip');
     if (skip) skip.remove();
@@ -687,11 +689,11 @@
   function go() { root.KW_QUIET = false; }
   function start() {
     const need = root.KW_START ? root.KW_START.need() : 'fresh';
-    if (again && !force && need === 'again') { if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go(); return; }
-    if (!fresh) { go(); return; }
+    if (again && !force && need === 'again') { pagesOnly = true; open(); return; }   // a major version: the overview pages again, then the level question (its words kept)
+    if (!fresh && need !== 'fresh') { go(); return; }   // (a game with no start yet gets it, even where these pages were seen once before)
     open();
   }
-  if (fresh || again) {
+  {   // (always asked: the game itself knows best whether its start is still to come, KW_START.need)
     if (document.readyState === 'complete') setTimeout(start, 300);
     else root.addEventListener('load', function () { setTimeout(start, 300); });
   }
