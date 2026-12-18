@@ -41,7 +41,7 @@
     awayDown: 3,
     introNext: 2,         // a new word's first card comes this many cards after its intro (the other side one later)
     knownAtSight: { d2e: 5, e2d: 4 },   // a new word whose meaning was guessed right: its meaning a friend, the German familiar
-    qualAfter: 2,         // ... and its German typed this many cards later (the friend step: one right, a friend)
+    qualAfter: 3,         // ... and its German typed this many cards later (the friend step: one right, a friend)
     // ---- a miss
     missGap: 4,           // a missed card comes back after this many cards, whatever its step
     missTop: 4,           // right after a miss a card is never above this step (a forgotten friend gets typing practice again)
@@ -772,7 +772,7 @@
         if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
       // known at sight: its German written (step 4, typed) comes a couple of cards later, its chance to be a friend at once
-      if (known && S.items[key(card.id, 'e2d')] && S.items[key(card.id, 'e2d')].step === 4) (S.qual || (S.qual = [])).push({ id: card.id, at: S.n + (p.qualAfter || 2) });
+      if (known && S.items[key(card.id, 'e2d')] && S.items[key(card.id, 'e2d')].step === 4) (S.qual || (S.qual = [])).push({ id: card.id, at: S.n + (p.qualAfter || 3) });
       // the run of new words: one known at sight (right, no hint) brings the next at once; it ends at 2 not known in a row
       if (result === 'right' && (S.chainOn || S.n >= (S.chainNext || 0))) { S.chainOn = true; S.chainMiss = 0; }
       else if (result === 'part') { /* partly right (right with the hint): not known, but no miss in the run */ }
