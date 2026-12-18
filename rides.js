@@ -723,7 +723,8 @@
     ar.innerHTML = '<div class="kr-halo"><span>🏁</span></div><b>' + c.ic + ' ' + esc(T('ARRIVED')) + '</b>';
     setTimeout(() => { lay.appendChild(ar); AU.whoosh(); }, fast() ? 60 : 250);
     setTimeout(() => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .05, 'sine', i * .08)), fast() ? 100 : 450);
-    setTimeout(() => { lay.remove(); a.next(); }, fast() ? 300 : 1700);
+    // what comes next (the friends' cards, the circle done, the destination) is drawn under it first, then it fades: no empty card between
+    setTimeout(() => { a.next(); ar.style.transition = 'opacity .3s ease'; setTimeout(() => { ar.style.opacity = '0'; }, 200); setTimeout(() => lay.remove(), 520); }, fast() ? 300 : 1700);
   }
   let partyWait = false;
   function destStep() {
@@ -735,8 +736,8 @@
       a.blank();
       list.forEach(function (o) { a.party(o); });
       partyWait = true;
-      let calm = 0;   // (between two cards there is a short moment with none: on once none came for a while)
-      const wait = function () { if (a.partyOn()) calm = 0; else calm++; if (calm < 3) { setTimeout(wait, 250); return; } partyWait = false; a.next(); };
+      let calm = 0;   // (on as soon as the last card starts to go: what comes next is drawn under it as it fades, no empty card between)
+      const wait = function () { if (a.partyOn()) calm = 0; else calm++; if (calm < 1) { setTimeout(wait, 60); return; } partyWait = false; a.next(); };
       setTimeout(wait, 400);
       return true;
     }

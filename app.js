@@ -5819,8 +5819,18 @@
   function circleWord(id, cls) {   // a word with its picture (if it has one), its meaning under it; a tap says it
     const w = byId[id], d = el('div', cls);
     if (!w) return d;
-    const pic = lazyPicFor(id);
-    if (pic) { const im = el('img', 'cw-pic'); im.src = pic.src; im.alt = ''; d.appendChild(im); }
+    const pic = lazyPicFor(id), tile = cls === 'cv-friend';
+    // a circle's friend tile (all the same square): its picture; else its emoji; else the word alone, large
+    const art = pic ? pic.src : tile ? iconOf(id) : '';
+    if (art) {
+      const im = el('img', pic ? 'cw-pic' : 'cw-ico');
+      im.src = art; im.alt = '';
+      if (tile) {
+        d.classList.add(pic ? 'cw-pic-t' : 'cw-ico-t');
+        im.onerror = function () { im.remove(); d.classList.remove('cw-pic-t', 'cw-ico-t'); d.classList.add('cw-plain'); };
+      }
+      d.appendChild(im);
+    } else if (tile) d.classList.add('cw-plain');
     const t = el('div', 'cw-text');
     t.appendChild(el('b', nounCls(w), E.display(w)));
     t.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
@@ -6027,17 +6037,30 @@
   }
   window.kwFriendPop = function (id) { return friendPop({ id: id }); };   // for tests
   window.KW_FRIEND_POP = function (o) { return friendPop({ id: o.id }); };   // [rides] the ride's gentle pop: this one (the same look everywhere)
-  function partyRun(o) { partyQ.push(o); if (!partyOn) { partyOn = true; setTimeout(friendParty, 1600); } }   // [rides] a friend's full card (no tense card after it)
+  function partyRun(o, ms) { partyQ.push(o); if (!partyOn) { partyOn = true; setTimeout(friendParty, ms || 1600); } }   // [rides] a friend's full card (no tense card after it)
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
+  // Several friends in a row: the screen stays up between them (fpKeep, the one that just closed), the next friend's card
+  // slides in as the last one slides out; the card under them is never seen in between. fpDrop: no next one after all.
+  let fpKeep = null;
+  function fpDrop() {
+    const k = fpKeep;
+    fpKeep = null;
+    if (!k || !k.isConnected) return;
+    k.classList.add('out');
+    setTimeout(function () { k.remove(); goSync(); }, 260);
+  }
   function friendParty(waited) {
-    if (!partyQ.length) { partyOn = null; return; }
+    if (!partyQ.length) { partyOn = null; fpDrop(); return; }
     partyOn = partyOn || true;   // (held: a word asked for now waits)
     if (speaking() && (waited || 0) < 3000) { setTimeout(function () { friendParty((waited || 0) + 100); }, 100); return; }
     hush();
     const o = partyQ.shift();
-    if (o.tense) { tenseUpCard(o); return; }
+    if (o.tense) { fpDrop(); tenseUpCard(o); return; }
+    const prev = fpKeep && fpKeep.isConnected ? fpKeep : null;
+    fpKeep = null;
     const w = byId[o.id], still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
-    const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : ''));
+    const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : '') + (prev ? ' swap' : ''));
+    const sh = prev && !still ? 700 : 0;   // the next one in a row: all of it slides in at once, its moments a little sooner
     over.kwO = o;
     over.setAttribute('role', 'dialog');
     over.setAttribute('aria-label', T('You made a new friend'));
@@ -6045,7 +6068,7 @@
     box.appendChild(el('div', 'fp-kick', full ? T('Circle {n} complete', { n: o.n }) : T('New friend')));
     box.appendChild(el('h2', 'fp-title', T('You made a new friend')));
     const stage = el('div', 'fp-stage'), rays = el('div', 'fp-rays'), card = el('div', 'fp-card');
-    for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
+    for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 - sh / 1000 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
     const pic = lazyPicFor(o.id);
     // with a picture: it fills the whole card, the word and its meaning under the card; without one: the word in the card
     const cap = pic ? el('div', 'fp-cap') : card;
@@ -6091,13 +6114,19 @@
       over.kwGone = true;
       timers.forEach(clearTimeout);
       document.removeEventListener('keydown', onKey, true);
-      over.classList.add('out');
-      setTimeout(function () { over.remove(); }, 260);
+      const nx = partyQ[0], keep = !!nx && !nx.tense && !!byId[nx.id];   // another friend next: this screen stays up for it
+      if (keep) fpKeep = over;
+      else {   // (over the destination's empty card: it waits a moment as what comes next is drawn under it)
+        const late = mode === 'idle' && !current;
+        over.classList.add('out');
+        if (late) over.classList.add('late');
+        setTimeout(function () { over.remove(); goSync(); }, late ? 420 : 260);
+      }
       partyOn = null;
       if (cur && cur.autoGo === mine) { cur.autoGo = prevGo && Date.now() < prevGo.until ? prevGo : null; goSync(); }   // the card under it: as it was
       renderStats();
       blendOffer(o.id);   // its group: the offer to blend in comes as the next card (blendOffer decides: one per BLEND_EVERY cards)
-      setTimeout(friendParty, 300);
+      setTimeout(friendParty, keep ? 0 : 300);
     };
     const onKey = function (e) {
       e.stopPropagation();
@@ -6105,18 +6134,24 @@
     };
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(over);
+    if (prev) {   // the one before slides out under it (then goes); reduced motion: it is simply replaced
+      const ob = prev.querySelector('.fp-box');
+      if (ob && !still) { ob.classList.add('fp-leave'); ob.setAttribute('aria-hidden', 'true'); over.appendChild(ob); setTimeout(function () { ob.remove(); }, 450); }
+      prev.remove();
+    }
+    goSync();
     // slow, one thing at a time: the title, then the word's card rolls in (sound, fireworks), then (a moment later) the circle's bar
     if (still) { joinedFx(); fill(); count(); if (full) fwShow(over, { z: 2, avoid: stage }); }   // (a circle complete: a still glow)
     else {
       // (a circle complete: the real fireworks)
-      timers.push(setTimeout(function () { joinedFx(); if (full) fwShow(over, { z: 2, avoid: stage }); else partyBursts(over); }, 1250), setTimeout(fill, 3800), setTimeout(count, 4600));
+      timers.push(setTimeout(function () { joinedFx(); if (full) fwShow(over, { z: 2, avoid: stage }); else partyBursts(over); }, 1250 - sh), setTimeout(fill, 3800 - sh), setTimeout(count, 4600 - sh));
     }
     over.tabIndex = -1;   // (the focus leaves the answer box)
     try { over.focus({ preventScroll: true }); } catch (e) { over.focus(); }
     // it goes on by itself, as Enter would: FP_AFTER after the celebration ends (the count's chime or the circle's fanfare and
     // fireworks; reduced motion: time to read it), and not while its word is being said (a tap) or a dialog is open.
     // Meanwhile the card under it shows no Continue (autoGo); as it goes, that card's own wait is as it was.
-    const ends = still ? (full ? 3000 : 2500) : full ? 6300 : 5400, cur = current, prevGo = cur && cur.autoGo;
+    const ends = still ? (full ? 3000 : 2500) : (full ? 6300 : 5400) - sh, cur = current, prevGo = cur && cur.autoGo;
     autoGo(ends + FP_AFTER + 3000, cur);
     const mine = cur && cur.autoGo;
     let ready = 0;
@@ -7559,7 +7594,8 @@ body.phone .card.is-pier .big-go{display:none}
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
     suspect: function () { const cs = susNext || suspectCase(); susNext = null; return !!cs && suspectGo(cs); },
     swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
-    party: partyRun, partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp, .kw-party'); }
+    party: function (o) { partyRun(o, 150); },   // (at the destination: no answer to show first, the card comes at once)
+    partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp:not(.out), .kw-party'); }   // (one fading out: done, what comes next is drawn under it)
   };
   function groupOpenCards(info) {
     const fresh = groupInfo(info.kind, info.id);
@@ -11844,6 +11880,7 @@ body.phone .card.is-pier .big-go{display:none}
     const goText = T(goName());
     if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
     const goHide = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
+      (mode === 'idle' && !current && !!document.querySelector('.fp')) ||   // [rides] the empty card under a friend's card (the destination's): no Continue to see through it
       (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);
     if ($('gkGo').hidden !== goHide) $('gkGo').hidden = goHide;   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
