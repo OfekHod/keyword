@@ -126,6 +126,7 @@
 @keyframes kr-ribIn{0%{opacity:0;transform:rotate(38deg) scale(.3)}100%{opacity:1;transform:rotate(38deg)}}
 .kr-new::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:kr-shine 2.6s 1.4s infinite}
 .kr-jc.kr-isnew{border-color:#ffd34d55}
+.kr-jc.kr-off{opacity:.38;filter:grayscale(1);cursor:default;pointer-events:none}.kr-jc.kr-off .kr-arr,.kr-jc.kr-off .kr-rp{visibility:hidden}
 .kr-jc.kr-myst{background:linear-gradient(120deg,#1e2125 0%,#251d2e 45%,#1d2230 100%);border-color:#e599f755}
 .kr-jc.kr-myst::before,.kr-xp.kr-myst::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(229,153,247,.16) 45%,rgba(116,143,252,.16) 52%,rgba(99,230,190,.1) 58%,transparent 70%);background-size:250% 100%;animation:kr-holo 4.5s ease-in-out infinite;pointer-events:none}
 @keyframes kr-holo{0%{background-position:120% 0}100%{background-position:-120% 0}}

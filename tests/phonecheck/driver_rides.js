@@ -46,13 +46,14 @@ function tick() {
   if (ph === 2) { if (document.querySelector('.kw-level, .kw-intro-full')) { play(); return setTimeout(tick, 400); } kwFreePlay(); kwNext(); ph = 3; return setTimeout(tick, 600); }
   var s = scr();
   if (ph === 3) {   // the picker
+    if (s === 'welcome' && window.SHOT !== 'welcome') { var wg = document.querySelector('.kr-scr:not(.kr-out) #kr-go'); if (wg && !wg.classList.contains('kr-press')) { log.push('welcome: ' + (document.querySelector('.kr-wb-lbl') || {}).textContent); wg.click(); } return setTimeout(tick, 300); }   // a new game's welcome first
     if (s !== 'pick') { if (window.SHOT === 'welcome' && n > 6) { kwRideWelcome(); ph = 9; return setTimeout(tick, 400); } play(); return setTimeout(tick, 300); }
-    log.push('pick: ' + [].map.call(document.querySelectorAll('.kr-jc'), function (b) { return b.dataset.id + (b.classList.contains('kr-isnew') ? '(NEW)' : ''); }).join(' '));
+    log.push('pick: ' + [].map.call(document.querySelectorAll('.kr-jc'), function (b) { return b.dataset.id + (b.classList.contains('kr-isnew') ? '(NEW)' : '') + (b.classList.contains('kr-off') ? '(OFF)' : ''); }).join(' '));
     window.PICKS = (window.PICKS || 0) + 1;
     if (window.SHOT === 'pick' && window.PICKS >= (window.SHOTN || 1)) return stop('pick');
     while (ri < KINDS.length && !prep(KINDS[ri])) { log.push('skip ' + KINDS[ri]); ri++; }
     if (ri >= KINDS.length) { log.push('all rides done'); if (window.SHOT === 'night') { document.querySelector('.kr-jc') ; kwRideNight(); return stop('night'); } return out(); }
-    var k = KINDS[ri++], btn = document.querySelector('.kr-jc[data-id="' + k + '"]');
+    var k = KINDS[ri++], btn = document.querySelector('.kr-jc[data-id="' + k + '"]:not(.kr-off)');
     log.push('ride ' + k + (btn ? ' (a ticket)' : ' (kwRideGo)'));
     cards = 0;
     if (btn) { btn.click(); if (window.SHOT === 'ticket') return setTimeout(function () { stop('ticket'); }, 2200); setTimeout(function () { var g = document.querySelector('.kr-xp .kr-gobtn'); if (g) g.click(); if (window.SHOT === 'board') setTimeout(function () { stop('board'); }, 1300); }, 1400); }

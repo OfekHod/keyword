@@ -7586,7 +7586,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwWarmPick = warmPick;   // for tests
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
-    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn,
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn, starterWords: function () { const g = starterOn() ? starterSteps().find(function (x) { return !data.groupDone['words:' + x.id]; }) : null; return g ? g.words.filter(function (id) { return byId[id]; }).slice(0, 5) : []; },
     blank: function () {   // nothing on the card (a ride's screen covers it)
       ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; });
       ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
@@ -9404,6 +9404,7 @@ body.phone .card.is-pier .big-go{display:none}
   const STARTER_GAP = 30;   // from the fourth step on, a step comes after this many cards of the free game
   function starterStep() {
     if (!starterOn() || data.group) return false;
+    if (window.KW_RIDES && window.KW_RIDES.on() && ['stranger', 'friends'].indexOf(window.KW_RIDES.riding()) < 0) return false;   // [rides] its steps come on a word ride (the first: Stranger Express)
     const steps = starterSteps(), done = data.starter.eased || (data.starter.eased = {});
     steps.forEach(function (x, k) {   // steps just finished: their words join the game
       if (!data.groupDone['words:' + x.id] || done[x.id]) return;
@@ -9497,7 +9498,8 @@ body.phone .card.is-pier .big-go{display:none}
         e.stopPropagation();
         data.needStart = false;
         data.resetV = RESET_V;
-        data.intros = null; data.matchHint = false;   // a new start: the games' first-time intros (the matching board, the swipe card…) come again
+        data.intros = null; data.matchHint = false;
+        if (window.KW_RIDES && window.KW_RIDES.firstStart) window.KW_RIDES.firstStart();   // [rides] its welcome, then Stranger Express   // a new start: the games' first-time intros (the matching board, the swipe card…) come again
         if (again) {   // the words stay; the level (unless kept) and the steps start again
           const lv = o[2] >= 0 ? o[2] : mine;
           if (lv !== data.lad.level) { data.lad.level = lv; data.lad.order = null; data.lad.newAt = 0; courseC = null; }   // the new words start at the level now
@@ -9530,6 +9532,7 @@ body.phone .card.is-pier .big-go{display:none}
   // and they lead the order new words come in); the known ones are kept out of warm-ups and the lagoon, nothing more.
   function gameFresh() { return !(data.lad.n > 1) && !Object.keys(data.lad.items).some(function (k) { const c = data.lad.items[k]; return c && (c.right || c.wrong); }); }
   function startFresh(lv, res) {
+    if (window.KW_RIDES && window.KW_RIDES.firstStart) window.KW_RIDES.firstStart();   // [rides] a new game: its welcome, then Stranger Express
     data.needStart = false;
     data.resetV = RESET_V;
     data.start = res ? startClean(res) : null;

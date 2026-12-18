@@ -162,7 +162,7 @@
     circle: { ic: '🍎', col: '#ff8787', bg: '#2e1a1d', rt: 'homes' },
     time: { ic: '⏳', col: '#3bc9db', bg: '#10292e', rt: 'dots', len: 12 },
     tales: { ic: '📖', col: '#b197fc', bg: '#231d38', rt: 'game' },
-    swipe: { ic: '💘', col: '#f783ac', bg: '#2e1a26', rt: 'dots', len: 20 },
+    swipe: { ic: '💘', col: '#f783ac', bg: '#2e1a26', rt: 'dots', len: 10 },
     market: { ic: '🛒', col: '#ff922b', bg: '#2e1f10', rt: 'game' },
     detective: { ic: '🔍', col: '#ced4da', bg: '#25282c', rt: 'game' },
     mystery: { ic: '🎟️', col: '#e599f7', bg: '#2a1d33', rt: 'myst', myst: true, len: 10 }
@@ -195,8 +195,8 @@
       Object.assign(o, { name: T('Night Train Tales'), hint: s ? T('A story · {s}', { s: s }) : T('A story'), goal: T('1 story'), stub: [1, T('story')],
         long: T('One short story. About 6 minutes.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
     } else if (kind === 'swipe') {
-      Object.assign(o, { name: T('Speed Dating'), hint: T('20 quick swipes'), goal: T('20 swipes'), stub: [20, T('swipes')],
-        long: T('Twenty quick meetings. About 3 minutes.'), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · 20 QUICK SWIPES'), kd: T('know it or not yet?') });
+      Object.assign(o, { name: T('Speed Dating'), hint: T('10 quick swipes'), goal: T('10 swipes'), stub: [10, T('swipes')],
+        long: T('Ten quick meetings. About a minute.'), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · 10 QUICK SWIPES'), kd: T('know it or not yet?') });
     } else if (kind === 'market') {
       Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 game'), stub: [1, T('game')],
         long: T('One shift at the station market. About 5 minutes.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
@@ -281,21 +281,21 @@
   // ---- 1 · Welcome back (rounds.js's welcome note, shown as the prototype's welcome)
   function welcome() {
     A().blank();
-    const s = store(), night = tod() === 2, nm = name();
+    const s = store(), night = tod() === 2, nm = name(), first = !!s.first;   // first: a new game's own welcome (no "back", no streak, no faces)
     if (avail('shuttle') || (A().warmPick() || []).length >= 3) { if (LOGIC.unlock(s, 'shuttle', undefined, Date.now())) keep(); }
     const skyBg = tod() === 0 ? 'linear-gradient(180deg,#2a2530 0,#1e2125 190px)' : tod() === 1 ? 'linear-gradient(180deg,#1f2a3a 0,#1e2125 190px)' : 'linear-gradient(180deg,#171b2e 0,#1e2125 190px)';
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]), pre = greet + (nm ? ', ' : ''), txt = pre + nm;
     let letters = ''; for (let i = 0; i < txt.length; i++) letters += '<i class="' + (i >= pre.length ? 'kr-nm' : '') + '" style="animation-delay:' + (.8 + i * .045).toFixed(2) + 's">' + (txt[i] === ' ' ? '&nbsp;' : esc(txt[i])) + '</i>';
     const stars = night ? [[12, 20, 0], [30, 58, .7], [76, 16, 1.3], [86, 52, .4], [64, 70, 1.8], [20, 82, 1], [48, 12, 2.1]].map(([l, t, d]) => '<i class="kr-st" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
-    const close = (root.KW_ROUNDS_CLOSE ? root.KW_ROUNDS_CLOSE(4) : []).map(function (x) { return x.id; }).filter(function (id) { return A().word(id); }).slice(0, 4);
+    const close = first ? [] : (root.KW_ROUNDS_CLOSE ? root.KW_ROUNDS_CLOSE(4) : []).map(function (x) { return x.id; }).filter(function (id) { return A().word(id); }).slice(0, 4);
     const faces = close.map((id, i) => '<div class="kr-fc" style="animation-delay:' + (2.95 + i * .12).toFixed(2) + 's"><span style="animation-delay:' + (i * .4) + 's">' + face(id) + '</span><b>' + esc(A().word(id).text) + '</b></div>').join('');
-    const k = streak();
+    const k = first ? 0 : streak();
     const el = show('<div class="kr-wb-card" style="background:' + skyBg + '">' +
       '<div class="kr-sky">' + stars + '<div class="kr-orb ' + (night ? 'kr-moon' : 'kr-sun') + '"><div class="kr-gl"></div>' + (night ? '' : '<div class="kr-rays"></div>') + '<div class="kr-in"></div></div></div>' +
-      '<div class="kr-wb-lbl">' + esc(T('WELCOME BACK')) + '</div>' +
+      '<div class="kr-wb-lbl">' + esc(T(first ? 'WELCOME' : 'WELCOME BACK')) + '</div>' +
       '<div class="kr-wb-ttl">' + letters + '</div>' +
       (k >= 2 ? '<div style="text-align:center;margin-top:16px" class="kr-wb-st"><span class="kr-streak kr-r" style="animation-delay:1.9s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span></div>' : '') +
-      '<div class="kr-r" style="animation-delay:2.7s;text-align:center;color:#c3c8cf;font-size:16px;margin-top:18px">' + esc(T('Your words missed you. A train is waiting.')) + '</div>' +
+      '<div class="kr-r" style="animation-delay:2.7s;text-align:center;color:#c3c8cf;font-size:16px;margin-top:18px">' + esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.')) + '</div>' +
       (faces ? '<div class="kr-r" style="animation-delay:2.85s;text-align:center;color:#6c7480;font-size:12px;font-weight:700;letter-spacing:.1em;margin-top:14px">' + esc(T('ALMOST FRIENDS')) + '</div>' +
       '<div style="display:flex;justify-content:center;gap:4px;margin-top:8px">' + faces + '</div>' : '') +
       '<div style="flex:1;min-height:10px"></div>' +
@@ -332,10 +332,11 @@
     const s = store(), a = A();
     a.blank();
     LOGIC.day(s, todayStr());
-    picked = LOGIC.tickets(s, open()).map(function (k) { return R(k, (s.unlocked[k] || {}).arg); });
+    picked = s.first ? [R('stranger')] : LOGIC.tickets(s, open()).map(function (k) { return R(k, (s.unlocked[k] || {}).arg); });   // a new game: Stranger Express only
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
-    const cards = picked.map((r, i) => ticketHTML(r, i, LOGIC.isNew(s, r.kind), .25 + i * .09)).join('');
+    let cards = picked.map((r, i) => ticketHTML(r, i, !s.first && LOGIC.isNew(s, r.kind), .25 + i * .09)).join('');
+    if (s.first) cards += ['friends', 'swipe'].map((k, i) => ticketHTML(R(k), 9, false, .34 + i * .09).replace('<button class="kr-jc', '<button disabled class="kr-off kr-jc').replace(/<small>[^<]*<\/small>/, '<small>' + esc(T('Opens after your first ride')) + '</small>')).join('');   // the other two grayed out
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
       '<div class="kr-r" style="display:flex;align-items:flex-end;gap:10px"><div style="flex:1"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div><span class="kr-streak"><span class="kr-flame">🔥</span>' + streak() + '</span></div>' +
@@ -347,7 +348,7 @@
     el.dataset.s = 'pick';
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
-    $$('.kr-jc', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
+    $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
   }
   function routeNodes(r) {
     const x0 = 16, x1 = 298, out = [];
@@ -423,12 +424,14 @@
     if (S.ride) a.L.rideEnd(S);
     s.ride = { kind: kind, arg: arg, phase: 'go', at: Date.now() };
     s.held = [];
+    const firstRide = !!s.first; s.first = 0;
     if (LOGIC.isNew(s, kind)) s.unlocked[kind].seen = true;
     keep();
     gameShown = false;
     if (LADDER.indexOf(kind) >= 0) {
       a.L.rideStart(S, kind, a.course());
       a.save();
+      if (kind === 'stranger' && firstRide && a.starterWords) { const sw = a.starterWords(); if (sw.length) S.ride.show = sw; }   // the first ride: the words the level chose (the starter's, its matching board first)
       if (kind === 'stranger') { showcase(S.ride.show.slice()); return; }
       if (kind === 'mystery') { sealed(); return; }
       if (kind === 'friends') {
@@ -870,6 +873,12 @@
   function pre() {
     if (!on()) return false;
     if (ov && ov.isConnected) { A().blank(); return true; }
+    const s = store();
+    if (s.first && !s.ride) {   // a new game: its welcome, then the picker (the starter's words come on the first ride)
+      if (root.KW_QUIET || document.querySelector('.kw-intro-full, .kw-level, .course-pick')) return false;
+      if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');   // (no "welcome back" on a new game)
+      welcome(); return true;
+    }
     const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
     if (wb) { drop(false); welcome(); return true; }
     return false;
@@ -878,7 +887,6 @@
   function gate() {
     if (!on()) return false;
     const a = A(), s = store(), S = a.data().lad;
-    if (a.starterOn()) return false;
     if (!s.ride && (root.KW_QUIET || document.querySelector('.kw-intro-full, .kw-level, .course-pick'))) return false;   // the language, the first-time intro and the level check come first (a new game, Start over)
     const r = s.ride;
     if (!r) {
@@ -947,11 +955,21 @@
     if (!wb) return false;
     drop(false); welcome(); return true;
   }
+  // a new game (its level chosen, app.js): the next turn is its welcome and a picker with Stranger Express only
+  function firstStart() {
+    if (!on()) return;
+    const s = store();
+    s.ride = null; s.held = []; s.first = 1; keep();
+    closeOv();
+    try { localStorage.removeItem('keyword.welcome.' + CO.id); localStorage.setItem('keyword.active.' + CO.id, String(Date.now())); } catch (e) { /* storage off */ }   // (no "welcome back" from an old visit)
+    if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');
+  }
   root.KW_RIDES = {
-    welcomeNow: welcomeNow,
+    welcomeNow: welcomeNow, firstStart: firstStart,
+    firstNow: function () { if (!on() || !store().first || store().ride || (ov && ov.isConnected)) return false; return pre(); },   // intro.js: the start done, the new game's welcome now
     on: on, pre: pre, gate: gate, bar: bar, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
-    swipes: function () { const s = store(); return s.ride && s.ride.kind === 'swipe' ? 20 : 0; },
+    swipes: function () { return 0; },   // always the 10 of the swipe card (the owner's call: the same every time)
     holdNotes: function () { return on(); },   // rounds.js: the circle's card and its end wait for the rides (PLACE)
     PLACE_CIRCLE: function () { return PLACE.circleCard; }, PLACE_DONE: function () { return PLACE.circleDone; },
     state: function () { return store(); }

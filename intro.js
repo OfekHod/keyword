@@ -294,6 +294,7 @@
     root.removeEventListener('keydown', keys, true);
     // the card is seen now: its word is said, as it would have been
     root.KW_QUIET = false;
+    if (root.KW_RIDES && root.KW_RIDES.firstNow && root.KW_RIDES.firstNow()) return;   // a new game: its welcome and the first ride come first
     const hear = document.getElementById('touchHear');
     if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
   }
@@ -686,7 +687,7 @@
   function finish() { note(1175, 0, 0.35); close(); }
 
   // ---- when: a new game, once its page is up; a saved game from before a major version: the old level question
-  function go() { root.KW_QUIET = false; }
+  function go() { root.KW_QUIET = false; if (root.KW_RIDES && root.KW_RIDES.firstNow) root.KW_RIDES.firstNow(); }
   function start() {
     const need = root.KW_START ? root.KW_START.need() : 'fresh';
     if (again && !force && need === 'again') { pagesOnly = true; open(); return; }   // a major version: the overview pages again, then the level question (its words kept)
