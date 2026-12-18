@@ -1967,7 +1967,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   while (!L.rideDone(S) && guard++ < 300) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, i2(guard)); }
   function i2(g) { return g % 4 ? 'right' : 'wrong'; }
   const fillB = Object.keys(S.words).length - metB, poolB = Object.keys(S.words).filter(function (id) { return !L.isFriend(S, id); }).length;
-  check('rides: Bond Lane: no tense or round card; new words only to fill a small pool (up to 6 not friends yet)', [fillB >= 0 && (fillB === 0 || poolB <= 6 + 3), ['tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
+  check('rides: Bond Lane: no tense or round card; new words only to fill a small pool (4, 6 or 8 not friends yet, by tier)', [fillB >= 0 && (fillB === 0 || poolB <= 8 + 3), ['tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
   // Small Talk Express (kind 'mystery'): sentences and questions of the words met; no new word, no intro, no tense form;
   // the phone rings once, after its last card (before the destination)
   (function () {

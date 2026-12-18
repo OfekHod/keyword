@@ -739,7 +739,8 @@
     }
     if (bondOn(S)) {   // Bond Lane with too few words that are not friends yet: new words fill the gap, up to 3 in a row (the owner)
       const r = S.ride, p = S.p.rides.friends || {}, pool = Object.keys(S.words).filter(function (id) { return !isFriend(S, id) && !parked(S, id); }).length;
-      if (pool < (p.fill || 6) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
+      const fill = ({ struggling: 4, normal: 6, strong: 8 })[S.tier] || 6;   // the pool to keep: by how the player goes (strong: 8)
+      if (pool < fill && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
       } else r.fillRun = 0;
