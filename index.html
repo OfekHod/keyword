@@ -1555,6 +1555,7 @@ window.KW_V = '20261218182805';
   /* a ride's screen over the card (rides.js, body.kr-ov-on): the card under it is never gone on from (the screen has its own
      buttons and takes the keys): no Continue on it, also while the screen comes or goes */
   body.kr-ov-on #gkGo, body.kr-ov-on #touchGo, body.kr-ov-on #keyEnter { visibility: hidden; pointer-events: none; }
+  body.kw-blank #gkGo, body.kw-blank #touchGo, body.kw-blank #keyEnter { visibility: hidden; pointer-events: none; }   /* the empty card (app.js blank): no Continue */
   /* the copy of the old card sliding away (app.js slideCard): never a Continue on it (it was pressed, or the card went on by itself) */
   .card-ghost #gkGo, .card-ghost #touchGo, .card-ghost #keyEnter { visibility: hidden !important; }
   /* ---- blending in (app.js: the strip over a round's cards, blendView: the offer, blendedView: "You blended in!") */

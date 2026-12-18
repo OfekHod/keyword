@@ -1689,6 +1689,7 @@
     if (ladCard && ladCard.type === 'warm') { L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while
     if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
     ladCard = null;
+    document.body.classList.remove('kw-blank');   // (a ride's screen blanks it again below, if one comes)
     if (window.KW_RIDES && window.KW_RIDES.pre()) { renderStats(); return; }   // [rides] a ride's screen, or the welcome back (rides.js)
     if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
     if (data.group && groupStep()) { renderStats(); return; }
@@ -7583,11 +7584,12 @@ body.phone .card.is-pier .big-go{display:none}
   window.KW_APP = {
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn, starterWords: function () { const g = starterOn() ? starterSteps().find(function (x) { return !data.groupDone['words:' + x.id]; }) : null; return g ? g.words.filter(function (id) { return byId[id]; }).slice(0, 5) : []; },
     blank: function () {   // nothing on the card (a ride's screen covers it)
+      document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; });
       ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
       $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
     },
-    noteShow: function (o) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); ladCard = null; slideCard(); setCard(''); $('feedback').hidden = true; showNoteCard(o); renderStats(); },
+    noteShow: function (o) { document.body.classList.remove('kw-blank'); ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); ladCard = null; slideCard(); setCard(''); $('feedback').hidden = true; showNoteCard(o); renderStats(); },
     word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
