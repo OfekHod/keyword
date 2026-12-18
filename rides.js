@@ -501,6 +501,19 @@
     };
     nb.onclick = () => { tap(); showWord(); };
     later(450, showWord);
+    // a swipe moves between the strangers too: towards the reading direction's start = the next one, back = the one before
+    let sx = null, sy = 0;
+    stageEl.style.touchAction = 'pan-y';
+    stageEl.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+    stageEl.addEventListener('pointerup', e => {
+      if (sx === null) return;
+      let dx = e.clientX - sx; const dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2 || k < 0 || k >= n) return;
+      if (document.documentElement.dir === 'rtl') dx = -dx;
+      if (dx < 0) { tap(); showWord(); }
+      else if (k > 0) { tap(); k -= 2; showWord(); }
+    });
+    stageEl.addEventListener('pointercancel', () => { sx = null; });
   }
 
   // ---- 4a · Friendship Line opens with its circle card (B2): Circle n, "Words come and go. Friends stay.", the circle's
@@ -911,7 +924,15 @@
     return s.ride.arg;
   }
 
+  // the welcome back, now (app.js KW_WELCOME_NOW): over a ride's screen, as pre() does at the next turn
+  function welcomeNow() {
+    if (!on() || (ov && ov.isConnected && (ov.querySelector('.kr-scr:not(.kr-out)') || {dataset:{}}).dataset.s === 'welcome')) return false;
+    const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
+    if (!wb) return false;
+    drop(false); welcome(); return true;
+  }
   root.KW_RIDES = {
+    welcomeNow: welcomeNow,
     on: on, pre: pre, gate: gate, bar: bar, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { const s = store(); return s.ride && s.ride.kind === 'swipe' ? 20 : 0; },

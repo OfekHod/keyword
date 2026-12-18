@@ -1059,7 +1059,7 @@
     frBump = false;
     friendsShown = fr;
     fr -= held;
-    tile('★ ' + mastered, T(mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
+    // (no close-friends tile in the header: the owner's call)
     // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
     let met = inPlay;
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
@@ -5367,6 +5367,7 @@
   // The player is back (rounds.js welcomeBack): the welcome card now, in place of the card left open from before. That
   // card is dropped unanswered (not booked as a miss: it comes again in its time). Not over a game, a dialog or the voice.
   window.KW_WELCOME_NOW = function () {
+    if (window.KW_RIDES && window.KW_RIDES.welcomeNow && document.body.classList.contains('kr-ov-on') && !anyDialogOpen() && !document.querySelector('.kw-intro-full, .kw-level, .round-end, .fp, .tu, .kwg')) { window.KW_RIDES.welcomeNow(); return; }   // [rides] a ride's screen up: the welcome back comes first, in its place
     if (!current || mode === 'note' || anyDialogOpen() || voiceOn() || document.body.classList.contains('kwg-on') || document.querySelector('.kw-intro-full, .kw-level, .round-end')) return;
     if (ladCard && ladCard.type === 'warm') L.rest(data.lad, ladCard.id);
     ladCard = null;
