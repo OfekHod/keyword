@@ -13,7 +13,7 @@ window.kwFit=function(tag){
     card.querySelectorAll('*').forEach(function(e){if(!vis(e)||e.closest('.vs-tile.lifted')||(e.closest('.bd-map')&&e.closest('.bd-map')!==e))return;   /* the blended card's small map: its world is clipped by the panel (the panel itself is checked) */var r=e.getBoundingClientRect();
       if(r.bottom>c.bottom+1||r.right>c.right+1||r.left<c.left-1)bad.push('out of card '+name(e)+' b'+Math.round(r.bottom)+'/'+Math.round(c.bottom)+' r'+Math.round(r.right)+'/'+Math.round(c.right));});
     /* a matching board's boxes clip what overflows them (so vis() skips it): each word chip and meaning must sit whole inside its box */
-    card.querySelectorAll('.vs-bins.match .vs-bin').forEach(function(b){var br=b.getBoundingClientRect();if(!(br.height>0))return;b.querySelectorAll('.vs-name, .vs-in .vs-tile:not(.kw-ghost)').forEach(function(e){var r=e.getBoundingClientRect();
+    card.querySelectorAll('.vs-bins.match .vs-bin').forEach(function(b){var br=b.getBoundingClientRect();if(!(br.height>0))return;b.querySelectorAll('.vs-name, .vs-in .vs-tile:not(.kw-ghost)').forEach(function(e){if(e.getAnimations&&e.getAnimations().some(function(a){return a.playState==='running';}))return;   /* a chip still gliding in */var r=e.getBoundingClientRect();
       if(r.height>0&&(r.bottom>br.bottom-1||r.top<br.top+1))bad.push('cut in its box '+name(e)+' b'+Math.round(r.bottom)+'/'+Math.round(br.bottom)+' t'+Math.round(r.top)+'/'+Math.round(br.top));});});
     var kb=document.querySelector('.gkb');if(kb&&vis(kb)){var k=kb.getBoundingClientRect();if(k.bottom>vh+1)bad.push('keyboard below screen');}
     bad=bad.concat(kwStage(card,vis,name));}
