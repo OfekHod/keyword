@@ -697,13 +697,18 @@
     setTimeout(() => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .05, 'sine', i * .08)), fast() ? 100 : 450);
     setTimeout(() => { lay.remove(); a.next(); }, fast() ? 300 : 1700);
   }
+  let partyWait = false;
   function destStep() {
     const s = store(), a = A(), r = s.ride;
+    if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') {   // each new friend's full card, one after another
       const list = s.held.splice(0);
       keep();
+      a.blank();
       list.forEach(function (o) { a.party(o); });
-      const wait = function () { if (a.partyOn()) { setTimeout(wait, 250); return; } a.next(); };
+      partyWait = true;
+      let calm = 0;   // (between two cards there is a short moment with none: on once none came for a while)
+      const wait = function () { if (a.partyOn()) calm = 0; else calm++; if (calm < 3) { setTimeout(wait, 250); return; } partyWait = false; a.next(); };
       setTimeout(wait, 400);
       return true;
     }

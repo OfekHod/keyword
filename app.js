@@ -7442,7 +7442,7 @@ body.phone .card.is-pier .big-go{display:none}
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
     suspect: function () { const cs = susNext || suspectCase(); susNext = null; return !!cs && suspectGo(cs); },
     swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
-    party: partyRun, partyOn: function () { return !!partyOn || !!document.querySelector('.fp, .kw-party'); }
+    party: partyRun, partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp, .kw-party'); }
   };
   function groupOpenCards(info) {
     const fresh = groupInfo(info.kind, info.id);
