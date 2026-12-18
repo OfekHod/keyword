@@ -1697,7 +1697,7 @@
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
     abGhostsMakeRoom();   // the last answer's green lines: a wave still playing ends first, this box comes in under it
-    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; }   // a new box: nothing kept from the last one
+    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; if (mode === 'story') current.hint = current.askedHint = false; }   // a new box: nothing kept from the last one (a story's next typed answer: its own hint)
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
     $('card').classList.toggle('ab-mid', typing());   // every typed card (a story's too): the box in the middle, under the prompt
     const input = $('answer');
@@ -3511,9 +3511,9 @@
   function submitSentence(heardTexts) {
     const s = data.sent, c = current.sent, voice = voiceOn();
     const toGerman = c.kind === 'write' || c.kind === 'speak';
-    const texts = heardTexts || [$('answer').value];
+    const texts = heardTexts || [typed()];   // (with a hint's start in front: abHint)
     const r = gradeSentence(c, texts), empty = !r.said.trim();
-    if (c.tapped && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first: a hint
+    if ((c.tapped || current.hint) && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first, or the hint: helped
     const right = r.grade !== 'wrong';
     s.queue.shift();
     if (right) s.right++;
@@ -3804,6 +3804,26 @@
     const b = $('hintBoard');
     if (!b.classList.contains('open')) $('hintIn').innerHTML = hintHtml(current.gram);
     hintOpen(!b.classList.contains('open'));
+  }
+  // The hint where a box is typed freely and no word card's hint applies (a story's typed answer, a sentence written):
+  // the start of the answer written in front of the lines, as on a word card. First half of its first word, then a letter
+  // more each time; never the whole answer. A right answer then counts as helped.
+  function abHintOK() {
+    return !!current && !current.gram && !current.qa && !(current.word && mode !== 'story') && typing() && !$('answerArea').hidden && !voiceOn() && abLined() && abWants().length > 0;
+  }
+  function abHint() {
+    const a = Array.from(abWants()[0] || ''), had = Array.from(prefix).length, input = $('answer');
+    if (a.length < 2) return;
+    const first = (a.join('').split(' ')[0] || '').length;
+    let k = had ? had + 1 : Math.max(1, Math.ceil(first / 2));
+    while (k < a.length && a[k - 1] === ' ') k++;   // a space is not a letter
+    k = Math.min(k, a.length - 1);
+    if (k <= had) return;
+    current.hint = true;
+    input.value = '';   // the hint takes the place of what was typed
+    setPrefix(a.slice(0, k).join(''));
+    paintMarks();
+    input.focus();
   }
   // The hint of a word card: the start of the answer is written into the
   // box, with the article of a noun. A right answer then earns a share only.
@@ -4788,9 +4808,9 @@
     return prefix + (/ $/.test(v) && /^ /.test(suffix) ? v.slice(0, -1) : v) + suffix;
   }
   function hintKey() {
-    if (!current || $('keyHint').hidden) return;
+    if (!current || ($('keyHint').hidden && !abHintOK())) return;
     nudge(false);
-    if (current.gram) toggleHint(); else wordHint();
+    if (current.gram) toggleHint(); else if (abHintOK()) abHint(); else wordHint();
     current.askedHint = true;   // the phone's bulb: "One more letter?" while one more can come, else it rests (dim)
     goSync();
   }
@@ -8328,7 +8348,8 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current.story, a = c.ask, t = typed().trim();
     if (!a || a.done) return;
     if (!t) { storyAskDone('skip'); return; }
-    const g = E.grade(byId[a.id], 'd2e', t, WORDS).grade;
+    let g = E.grade(byId[a.id], 'd2e', t, WORDS).grade;
+    if (g === 'correct' && current.hint) g = 'almost';   // with the hint (abHint): helped
     if (g === 'wrong') shake($('answer')); else abWave();
     storyAskDone(g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
   }
@@ -8737,6 +8758,7 @@ body.phone .card.is-pier .big-go{display:none}
       else g = gradeGerman(String(c.st.k), t);
     }
     if (!t) { storyResult(q, 'skip'); return; }
+    if (g === 'correct' && current.hint) g = 'almost';   // with the hint (abHint): helped
     if (g === 'wrong') shake($('answer'));
     if (g !== 'wrong') abWave();   // the lines turn green where the box was
     storyResult(q, g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
@@ -11224,12 +11246,15 @@ body.phone .card.is-pier .big-go{display:none}
   // A card waiting for a guess: Check, and beside it the hint's bulb (word parts: no Check, they check themselves)
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
   // The card has a hint to give now (the phone's bulb)
-  function hintOn() { return guessing() && !!current && !$('keyHint').hidden && !voiceOn(); }
+  function hintOn() { return freeTyping() && !!current && (!$('keyHint').hidden || abHintOK()) && !voiceOn(); }
+  // Every box typed freely (a card's guess, a story's typed answer): the bulb and I don't know beside it
+  function freeTyping() { return guessing() || (mode === 'story' && !!current && !!current.story && current.story.typing && !$('answerArea').hidden); }
   // After a hint: can one more ask give more? (a word's end: one more letter in front of it; with the coloured letters:
   // what was typed right and more; a grammar card: its board opens again)
   function moreHint() {
     if (!current) return false;
     if (current.gram) return true;
+    if (abHintOK()) return Array.from(prefix).length < Array.from(abWants()[0] || '').length - 1;
     if (!current.word || current.adv) return false;
     if (current.hintEnd) {
       const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1);
@@ -11257,15 +11282,15 @@ body.phone .card.is-pier .big-go{display:none}
     $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
-    const g = guessing(), b = $('gkHint');
+    const g = freeTyping(), b = $('gkHint');
     if (current !== bulb.cur || g !== bulb.ready) {   // a new card, or the box just came: the wait starts now
-      if (current !== bulb.cur) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }
+      if (current !== bulb.cur || (mode === 'story' && g)) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }   // (a story: each typed answer its own wait)
       bulb.cur = current; bulb.ready = g;
       if (g) { bulb.since = Date.now(); bulbKey(); }
     }
     $('hintBar').hidden = !g;
     $('hintBar').dir = MHE ? 'rtl' : '';
-    $('gkIdk').hidden = !(g && ((mode === 'intro' && current.stage === 'guess') || (mode === 'question' && !!current.gram)));   // I don't know: a new word's guess, a grammar card
+    $('gkIdk').hidden = !(g && !voiceOn() && abWants().length > 0);   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
     if (!on) return;
@@ -11328,7 +11353,7 @@ body.phone .card.is-pier .big-go{display:none}
     const b = $('gkIdk');
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
-    if (anyDialogOpen() || !guessing() || !(mode === 'intro' || (mode === 'question' && current.gram)) || current.abShow) return;
+    if (anyDialogOpen() || !freeTyping() || current.abShow) return;
     abShowAnswer();
   });
   // I don't know (a new word's guess, a grammar card): the box fills with the answer (its lines, letter by letter, in gold),
@@ -11337,7 +11362,7 @@ body.phone .card.is-pier .big-go{display:none}
   function abShowAnswer() {
     const cur = current, m = mode, input = $('answer'), t = abLined() ? abTarget() : null;
     const done = function () {
-      if (current !== cur || mode !== m || (m === 'intro' && cur.stage !== 'guess')) return;
+      if (current !== cur || mode !== m || (m === 'intro' && cur.stage !== 'guess') || !typing()) return;
       cur.abShow = false;
       $('abLines').classList.remove('shown');
       input.value = '';
