@@ -2035,6 +2035,25 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('rides: Stranger Express, all known: it ends at card 12 (no rolling on); at least 4 strangers met', [rolled, S.ride.n === 12, S.ride.met.length >= 4], [false, true, true]);
   const end = L.rideEnd(S);
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
+  // Time Traveller: 8 stations, all about its verb's tenses: its matching board, then 7 tense cards of that verb (no word card)
+  (function () {
+    const T = L.newState(); L.rideStart(T, 'time', course);
+    // German heißen: present ×6, past and future of ich, du, er, wir; the past part opened (its forms on the ladder)
+    const slots = []; for (let i = 0; i < 14; i++) slots.push({ i: i, t: i < 6 ? 0 : i < 10 ? 1 : 2, pick: [4, 5].indexOf(i) < 0, when: true });
+    L.addTense(T, [6, 7, 8, 9].map(function (i) { return 'heißen@' + i; }));
+    L.timeWarm(T, true);
+    T.ride.deck = L.timeDeck(T, 'heißen', slots, 1, rng);
+    const seen = [], kinds = {}; let g2 = 0;
+    while (!L.rideDone(T) && g2++ < 30) { const c = L.next(T, course, rng); seen.push(c); kinds[c.type] = (kinds[c.type] || 0) + 1; L.answer(T, c, 'right'); }
+    check('rides: Time Traveller: 8 stations (its board + 7 cards), then done', [T.ride.len, T.ride.n, T.ride.res.length, seen.length, L.rideDone(T)], [8, 8, 8, 7, true]);
+    check('rides: Time Traveller: every card a tense card of its verb (which time, pick, typed), no word card',
+      [seen.every(function (c) { return ['twhen', 'tpick', 'tense'].indexOf(c.type) >= 0 && /^heißen@\d+$/.test(c.id) && c.tf; }), kinds.twhen >= 2, kinds.tpick >= 3, kinds.tense],
+      [true, true, true, 2]);
+    check('rides: Time Traveller: the typed forms are of the tense it opened; its pouch counts the forms right',
+      [seen.filter(function (c) { return c.type === 'tense'; }).every(function (c) { const i = +c.id.split('@')[1]; return i >= 6 && i < 10; }), T.ride.tf], [true, 7]);
+    const U = L.newState(); L.rideStart(U, 'time', course); L.timeWarm(U, false); L.timeWarm(U, true);
+    check('rides: Time Traveller: its board counts once (a miss stays a miss)', [U.ride.n, U.ride.res], [1, [0]]);
+  })();
   // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends
   S = L.newState();
   for (let i = 0; i < 12; i++) { const c = L.next(S, course, rng); L.answer(S, c, i % 3 ? 'right' : 'wrong'); }

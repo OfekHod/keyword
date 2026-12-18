@@ -180,7 +180,7 @@
     stranger: { ic: '🌱', col: '#69db7c', bg: '#17291c', rt: 'dots', len: 12 },
     friends: { ic: '🤝', col: '#9775fa', bg: '#231d36', rt: 'slots' },   // Bond Lane: a soft purple (the friends' colour)
     circle: { ic: '🍎', col: '#ff8787', bg: '#2e1a1d', rt: 'homes' },
-    time: { ic: '⏳', col: '#3bc9db', bg: '#10292e', rt: 'dots', len: 12 },
+    time: { ic: '⏳', col: '#3bc9db', bg: '#10292e', rt: 'dots', len: 8 },   // 8 stations: its matching board, then 7 tense cards (ladder.js timeDeck)
     tales: { ic: '📖', col: '#b197fc', bg: '#231d38', rt: 'game' },
     swipe: { ic: '💘', col: '#f783ac', bg: '#2e1a26', rt: 'dots', len: 10 },
     market: { ic: '🛒', col: '#ff922b', bg: '#2e1f10', rt: 'game' },
@@ -208,9 +208,9 @@
         first: (g ? T('{g} Line', { g: gs }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
     } else if (kind === 'time') {
       const v = arg ? A().partName(arg) : '';
-      Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('{v} through time', { v: v }), goal: T('12 cards'), stub: [12, T('cards')],
-        long: T('One verb through its tenses, in short sentences.'), blurb: T('One verb through past, present and future, in short sentences. Tenses and word rules.'),
-        first: T('TENSES · {v} THROUGH TIME', { v: v.toUpperCase() }), kd: T('tenses & word rules') });
+      Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('{v} through time', { v: v }), goal: T('8 cards'), stub: [8, T('cards')],
+        long: T('One verb through its tenses, in short sentences.'), blurb: T('One verb through past, present and future: match its forms, then pick and type them.'),
+        first: T('TENSES · {v} THROUGH TIME', { v: v.toUpperCase() }), kd: T('only its tenses') });
     } else if (kind === 'tales') {
       const s = A().storyTitle() || '';
       Object.assign(o, { name: T('Night Train Tales'), hint: s ? T('A story · {s}', { s: s }) : T('A story'), goal: T('1 story'), stub: [1, T('story')],
@@ -755,7 +755,7 @@
     const lr = S.ride ? a.L.rideEnd(S) : null;
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
-    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.answered = !!r.answered; }
+    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.answered = !!r.answered; }
     if (k === 'circle') sum.homes = a.blendWords(r.arg).slice(0, 5);
     if (k === 'shuttle') sum.warm = (a.data().warm && a.data().warm.ids || []).length;
     if (k === 'detective') sum.cases = r.won || 0;
@@ -801,7 +801,7 @@
     if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
     else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
     else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
-    else if (id === 'time') { pouch = { n: sum.seen || 0, t: T('words practised'), s: T('through past, present and future') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
+    else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
     else if (id === 'swipe') { const n = sum.swipes || 10; pouch = { n: sum.right || 0, t: (sum.right || 0) === 1 ? T('match') : T('matches'), s: T('right swipes of {n}', { n: n }) }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
