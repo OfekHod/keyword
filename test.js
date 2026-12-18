@@ -1490,7 +1490,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // the courses with no levels yet: Beginner only (intro.js LOGIC.start; app.js KW_START.set and KW_LEVEL_ASK gray out A1 and A2)
   const S = require('./intro.js');
   let s = S.begin();
-  'kkkknnn'.split('').forEach(function (a) { if (!s.end) s = S.step(s, a === 'k'); });
+  'kkkkkkkkkk'.split('').forEach(function (a) { if (!s.end) s = S.step(s, a === 'k'); });
   check('levels: Greek, Polish and Russian have no levels yet; the level check starts them at Beginner, a course with levels where it found',
     [['el', 'pl', 'ru'].map(function (c) { return F.has(c, 'levels'); }), S.start(s, false), S.start(s, true)], [[false, false, false], 0, 2]);
   const app = require('fs').readFileSync('app.js', 'utf8');
@@ -1890,9 +1890,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   };
   check('level check: always exactly 10 cards', [run('nnnnnnnnnnnn').cards, run('kkkkkkkkkkkk').cards, run('knnknnknnknnkn').cards, run('nnnnnnnnnnnn').end], [10, 10, 10, true]);
   check('level check: never ends before the 10th card', [run('nnnnnnnnn').end, run('kkkkkkkkk').end], [false, false]);
-  check('level check: a known word jumps a whole level up; a new one stays', run('knknnn').lv, '011222');
-  check('level check: the start level: the first words known A1, A1 known A2, more is still A2', [run('knnn').level, run('kknnn').level, run('kkknnn').level, run('kkkknnn').level], [1, 2, 2, 2]);
-  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnn').title, run('knnnn').title, run('kknnn').title, run('kkknnn').title], [0, 1, 2, 3]);
+  check('level check: 2 known in a row: a level up; a new one: a level down', [run('kknkkkn').lv, run('kkkkkkkkkk').lv], ['0010011', '0011223333']);
+  check('level check: the start level: the level known most, one up when half its words were known', [run('knnnnnnnnn').level, run('kknkknknkn').level, run('kkkknknknn').level, run('kkkkkkkkkk').level, run('nnnnnnnnnn').level], [0, 1, 2, 2, 0]);
+  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnnnnnnn').title, run('knnnnnnnnn').title, run('kknkknknkn').title, run('kkkknknknn').title, run('kkkkkkkkkk').title], [0, 0, 1, 2, 3]);
   // the words of each level: the first words, A1, A2, then B1 (German) or the hardest A2 words
   const W = function (id, lvl, diff, x) { return Object.assign({ id: id, de: id, art: '', en: ['x'], lvl: lvl, diff: diff }, x || {}); };
   const words = [];

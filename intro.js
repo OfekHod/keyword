@@ -17,19 +17,24 @@
   ['gab', 'Wetterhexe', 'Eiszeit', 'Hausdach', 'Lauf', 'Leid'].forEach(function (id) { SKIP[id + '@de'] = true; });
   const LOGIC = {
     MIN: MIN, RUN: RUN, CAP: CAP,
-    begin: function () { return { lv: 0, seen: 0, run: 0, known: 0, high: -1, end: false }; },
+    // (the owner: up a level after 2 known in a row, down a level after a new one; the start level: the level whose words
+    // were known most (a tie: the harder), one above it when at least half of its words were known, else that level)
+    begin: function () { return { lv: 0, seen: 0, run: 0, rt: 0, known: 0, high: -1, k: [0, 0, 0, 0], n: [0, 0, 0, 0], end: false }; },
     step: function (s, know, top) {
       top = typeof top === 'number' ? top : TOP;
-      const n = s.seen + 1, run = know ? 0 : s.run + 1;
-      return { lv: know ? Math.min(top, s.lv + 1) : s.lv, seen: n, run: run, known: s.known + (know ? 1 : 0),
-        high: know ? Math.max(s.high, s.lv) : s.high, end: n >= CAP || (n >= MIN && run >= RUN) };
+      const t = s.lv, n = s.seen + 1, run = know ? 0 : s.run + 1, rt = know ? (s.rt || 0) + 1 : 0;
+      const k = (s.k || [0, 0, 0, 0]).slice(), m = (s.n || [0, 0, 0, 0]).slice();
+      m[t]++; if (know) k[t]++;
+      const up = know && rt >= 2;
+      return { lv: up ? Math.min(top, t + 1) : know ? t : Math.max(0, t - 1), seen: n, run: run, rt: up ? 0 : rt, known: s.known + (know ? 1 : 0),
+        high: know ? Math.max(s.high, t) : s.high, k: k, n: m, end: n >= CAP || (n >= MIN && run >= RUN) };
     },
-    // the game's start level: nothing known 0 (Beginner), the first words known 1 (A1), A1 words or more known 2 (A2)
-    level: function (s) { return s.known ? Math.min(2, s.high + 1) : 0; },
+    best: function (s) { let b = -1; (s.k || []).forEach(function (c, i) { if (c > 0 && (b < 0 || c >= s.k[b])) b = i; }); return b; },
+    level: function (s) { const b = LOGIC.best(s); if (b < 0) return 0; return Math.min(2, s.k[b] / s.n[b] >= 0.5 ? b + 1 : b); },
     // the level the game starts at: a course with no levels yet (features.js) starts at Beginner, whatever the check found
     start: function (s, levels) { return levels ? LOGIC.level(s) : 0; },
     // the result's line: 0 a fresh start, 1 the basics, 2 a lot, 3 impressive (by the level the check ended at)
-    title: function (s) { return !s.known ? 0 : s.lv <= 1 ? 1 : s.lv === 2 ? 2 : 3; },
+    title: function (s) { const l = LOGIC.level(s); return !s.known || !l ? 0 : l === 1 ? 1 : LOGIC.best(s) >= 2 ? 3 : 2; },
     // The words of each level, from the course's own data: 0 its first words (core.js), 1 A1, 2 A2, 3 the hardest (B1 where the
     // course has it, else the hardest and longest A2 words). A course without levels: by the words' difficulty (0 to 3).
     // Single real words only (no phrases), short enough for a card; o.n of each (shuffled with o.rng).
@@ -498,7 +503,7 @@
     return b;
   }
   function updateCheck() {
-    const t = T(st.seen && st.lv > 0 && st.run === 0 ? 'Nice. A harder one.' : 'Which do you know?');
+    const t = T(st.seen && st.lv > 0 && st.run === 0 && !st.rt ? 'Nice. A harder one.' : 'Which do you know?');
     if (deck.h.textContent !== t) {
       deck.h.textContent = t;
       if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
