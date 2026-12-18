@@ -217,7 +217,7 @@
   function avail(k) {
     const a = A(), u = store().unlocked[k];
     if (!u || !has(FEATURE[k])) return false;
-    if (k === 'shuttle') return (a.warmPick() || []).length >= 3;
+    if (k === 'shuttle') return backPick && (a.warmPick() || []).length >= 3;   // the warm-up: only the first ride after a welcome back
     if (k === 'friends') return bondWords() >= BOND_MIN;   // Bond Lane: words met only, so enough of them to make 3 friends from
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
     if (k === 'time') return !!u.arg && !a.partOpened(u.arg);
@@ -285,9 +285,11 @@
   root.kwRideScreen = function () { return ov && ov.isConnected ? (ov.querySelector('.kr-scr:not(.kr-out)') || {}).dataset.s || '' : ''; };   // for tests
 
   // ---- 1 · Welcome back (rounds.js's welcome note, shown as the prototype's welcome)
+  let backPick = false;   // a welcome back was just shown: its first pick may offer the warm-up
   function welcome() {
     A().blank();
-    const s = store(), night = tod() === 2, nm = name(), first = !!s.first;   // first: a new game's own welcome (no "back", no streak, no faces)
+    const s = store(), night = tod() === 2, nm = name(), first = !!s.first;
+    backPick = !first;   // first: a new game's own welcome (no "back", no streak, no faces)
     if (avail('shuttle') || (A().warmPick() || []).length >= 3) { if (LOGIC.unlock(s, 'shuttle', undefined, Date.now())) keep(); }
     const skyBg = tod() === 0 ? 'linear-gradient(180deg,#2a2530 0,#1e2125 190px)' : tod() === 1 ? 'linear-gradient(180deg,#1f2a3a 0,#1e2125 190px)' : 'linear-gradient(180deg,#171b2e 0,#1e2125 190px)';
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]), pre = greet + (nm ? ', ' : ''), txt = pre + nm;
@@ -336,7 +338,11 @@
     // four tickets: Stranger Express and Bond Lane always first (Bond Lane grayed until enough words are met), then two more
     // (the newest opened, a game: LOGIC.tickets on the rest). A new game: Stranger Express only, the others grayed.
     const op = open(), bondOk = op.indexOf('friends') >= 0, bondShow = has(FEATURE.friends);
-    const rest = LOGIC.tickets(s, op.filter(function (k) { return k !== 'stranger' && k !== 'friends'; })).slice(0, 2);
+    const ex = op.filter(function (k) { return k !== 'stranger' && k !== 'friends'; }), rest = [];
+    const at = function (k) { return (s.unlocked[k] || {}).at || 0; }, put = function (k) { if (k && rest.length < 2 && rest.indexOf(k) < 0) rest.push(k); };
+    put(ex.filter(function (k) { return !LOGIC.taken(s, k); }).sort(function (x, y) { return at(y) - at(x); })[0]);   // the newest opened, not ridden yet
+    put(['circle', 'time'].filter(function (k) { return ex.indexOf(k) >= 0 && rest.indexOf(k) < 0; }).sort(function (x, y) { return LOGIC.taken(s, x) - LOGIC.taken(s, y); })[0]);   // a ride towards more friends (Blend-in) or a verb's times
+    LOGIC.tickets(s, ex).forEach(put);   // then a game, or what was ridden least
     picked = s.first ? [R('stranger')] : ['stranger'].concat(bondOk ? ['friends'] : [], rest).map(function (k) { return R(k, (s.unlocked[k] || {}).arg); });
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
@@ -429,6 +435,7 @@
   // ================================================================ a ride: its start, its cards, its end
   let gameShown = false;   // a game ride: its game was opened on this page (a reload opens it again)
   function go(kind, arg) {
+    backPick = false;   // (the warm-up was on offer for this pick only)
     const s = store(), a = A(), S = a.data().lad;
     if (S.ride) a.L.rideEnd(S);
     s.ride = { kind: kind, arg: arg, phase: 'go', at: Date.now() };
@@ -732,7 +739,7 @@
   function destStep() {
     const s = store(), a = A(), r = s.ride;
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
-    if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0); keep(); }   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
+    if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
     if (PLACE.circleDone === 'destination' && !r.cd) {   // a circle closed on this ride: its circle-done screen
       r.cd = true; keep();
       const o = root.KW_ROUNDS_DONE ? root.KW_ROUNDS_DONE() : null;
@@ -750,7 +757,7 @@
     let pouch, faces = [], frGain = (sum.friends || []).length, tk;
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
     if (id === 'stranger') { const ml = ids(sum.met); faces = ml; pouch = { n: Math.max(sum.seen || 0, ml.length), t: T('words practised'), s: T('in your words pouch') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
-    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: Math.max(sum.seen || 0, frGain), t: T('words practised'), s: frGain === 1 ? T('1 of them became a friend') : T('{n} of them became friends', { n: frGain }) }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
+    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: Math.max(sum.seen || 0, frGain), t: T('words practised'), s: '' }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
     else if (id === 'mystery') { faces = ids(sum.met); pouch = { n: (sum.met || []).length || sum.seen || 0, t: (sum.met || []).length ? T('new words') : T('words practised'), s: sum.called ? T('+ 1 call answered 📞') : T('ten cards, one secret') }; tk = T('{a} of {b} cards', { a: 10, b: 10 }); }
     else if (id === 'time') { pouch = { n: sum.seen || 0, t: T('words practised'), s: T('through past, present and future') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }

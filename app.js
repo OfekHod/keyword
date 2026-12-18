@@ -7594,7 +7594,7 @@ body.phone .card.is-pier .big-go{display:none}
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
     groupStop: function () { data.group = null; data.lad.group = null; data.warm = null; save(); },
-    blendWords: blendWords, blendGo: blendGo, groupName: function (gid) { return groupById[gid] ? groupById[gid].name : gid; },
+    blendWords: blendWords, blendGo: blendGo, blendOffer: blendOffer, groupName: function (gid) { return groupById[gid] ? groupById[gid].name : gid; },
     groupDone: function (gid) { return !!data.groupDone['words:' + gid]; },
     partName: function (part) { return String(vName(vsplit(part).v)).replace(/\s*\([^)]*\)/g, ''); }, partOpened: function (part) { const x = vsplit(part); return partOpened(x.v, x.p); },
     partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
