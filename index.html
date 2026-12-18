@@ -1369,6 +1369,7 @@ window.KW_V = '20261218080415';
   .tu.still .tu-shackle { transform: translateY(-9px) rotate(-18deg); }
   @media (prefers-reduced-motion: reduce) { .tu *, .tu { animation: none !important; } .tu-shackle { transform: translateY(-9px) rotate(-18deg); } .tu-ring { display: none; } }
   .go-row.ab-auto #gkGo { display: none; }   /* word parts check themselves */
+  body.auto-go #gkGo, body.auto-go #touchGo, body.auto-go #keyEnter { visibility: hidden; pointer-events: none; }   /* the card goes on by itself (app.js autoGo): its place is kept */
   /* ---- blending in (app.js: the strip over a round's cards, blendView: the offer, blendedView: "You blended in!") */
   :root { --blend: #0ca678; --blend-bg: #e6fcf5; --met: #e8590c; --blend-ink: #062b20; }
   @media (prefers-color-scheme: dark) { :root { --blend: #20c997; --blend-bg: #17241f; --met: #ffa94d; } }
