@@ -2023,5 +2023,43 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     ['angry', 'at someone', 'before', '+ sentence', 'to let someone know']);
 })();
 
+// ---- [card sides] a card's direction decides its answer box, its keys and its lines (app.js answerSide), for every course,
+// every form of the ladder, short words too (רב: a heard card once spelled its 2 Hebrew letters on the English keys)
+(function () {
+  const fs = require('fs'), app = fs.readFileSync('./app.js', 'utf8'), cs = fs.readFileSync('./course.js', 'utf8'), L = require('./ladder.js');
+  const grab = function (name) {   // a function of app.js, by name, its braces matched
+    const at = app.indexOf('function ' + name + '(');
+    let i = app.indexOf('{', at), d = 0;
+    for (; i < app.length; i++) { if (app[i] === '{') d++; else if (app[i] === '}' && --d === 0) break; }
+    return app.slice(at, i + 1);
+  };
+  const COURSES = eval('(' + cs.match(/const COURSES = (\{[\s\S]*?\n {2}\});/)[1] + ')');
+  // a short word of each course: the foreign side, and its meaning
+  const SAMPLE = { de: ['ja', 'yes'], es: ['sí', 'yes'], he: ['רב', 'rabbi'], el: ['ναι', 'yes'], ru: ['да', 'yes'], pl: ['tak', 'yes'], en: ['yes', 'ja'], eh: ['father', 'אב'] };
+  const P0 = L.DEFAULTS || L.PARAMS || {}, FORMS = (P0.forms) || { e2d: ['intro', 'tiles', 'halfStart', 'halfEnd', 'typed'], d2e: ['intro', 'picture', 'halfStart', 'halfEnd', 'typed', 'listen', 'listen'] };
+  const bad = [];
+  Object.keys(COURSES).forEach(function (k) {
+    const CO = COURSES[k];
+    const side = new Function('CO', 'const HE = !!CO.he, FL = CO.id || "de", EL = FL === "el", RU = FL === "ru", SCRIPT = HE || EL || RU, FLC = CO.lang || FL, ML = CO.ml || (FL === "en" ? "de" : "en"), MHE = ML === "he";\n' +
+      grab('nonLatinLang') + '\n' + grab('nonLatinText') + '\n' + grab('answerSide') + '\nreturn { answerSide: answerSide, nonLatinText: nonLatinText, FLC: FLC, ML: ML };')(CO);
+    ['e2d', 'd2e'].forEach(function (dir) {
+      FORMS[dir].forEach(function (form) {
+        if (form === 'intro') return;
+        const s = side.answerSide(dir === 'e2d'), want = SAMPLE[k][dir === 'e2d' ? 0 : 1], heard = SAMPLE[k][0];
+        const tag = k + ' ' + dir + ' ' + form + ': ';
+        if (s.lang !== (dir === 'e2d' ? side.FLC : side.ML)) bad.push(tag + 'box ' + s.lang);
+        if (side.nonLatinText(want) !== s.script) bad.push(tag + 'the answer "' + want + '" not in the box\'s script');
+        if (s.ownKeys !== null && s.ownKeys !== side.nonLatinText(want)) bad.push(tag + 'keys');
+        if (form === 'listen' && side.nonLatinText(heard) !== side.nonLatinText(want) && side.nonLatinText(heard) === s.script) bad.push(tag + 'the heard word typed');
+      });
+    });
+  });
+  check('card sides: every course, form and direction: box language, keys and answer script agree', bad, []);
+  const box = grab('showAnswerBox');
+  check('card sides: the box takes its language before anything paints (kbLayout, setPrefix, paintMarks)',
+    [box.indexOf('input.lang = side.lang') > 0, box.indexOf('input.lang = side.lang') < box.indexOf('kbLayout('), box.indexOf('input.lang = side.lang') < box.indexOf('setPrefix('), /input\.lang = (?!side\.lang)/.test(box)], [true, true, true, false]);
+  check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);
