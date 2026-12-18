@@ -13,8 +13,8 @@
   const LADDER = ['stranger', 'friends', 'mystery', 'time'], GROUP = ['shuttle', 'circle'];
   const START = ['stranger', 'friends', 'swipe'];   // open from the start
   // a ride whose feature the course does not have never opens (features.js); null: every course has it
-  const FEATURE = { shuttle: 'words', stranger: 'words', friends: 'words', circle: 'groups', time: 'tenses', tales: null, swipe: 'lagoon', market: null, detective: 'suspect', mystery: 'calls' };
-  const MYSTERY_AFTER = 3;   // Mystery Ride opens after this many rides
+  const FEATURE = { shuttle: 'words', stranger: 'words', friends: 'words', circle: 'groups', time: 'tenses', tales: null, swipe: 'lagoon', market: null, detective: 'suspect', mystery: 'sentences' };
+  // (mystery: Small Talk Express, the old Mystery Ride's id kept for the saves; its call at the end only where the course has one: KW_CALL.has)
   // Where the game's own celebration views go (the owner decides; each is one switch):
   //   friendPop:   'ride': the gentle pop on the ride, as a friend is made; 'off': none
   //   friendCard:  'destination': the full new-friend card (app.js friendParty), one for each new friend at the destination,
@@ -27,7 +27,7 @@
   const PLACE = { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' };
 
   const LOGIC = {
-    KINDS: KINDS, WORD: WORD, GAMES: GAMES, LADDER: LADDER, GROUP: GROUP, PLACE: PLACE, FEATURE: FEATURE, MYSTERY_AFTER: MYSTERY_AFTER,
+    KINDS: KINDS, WORD: WORD, GAMES: GAMES, LADDER: LADDER, GROUP: GROUP, PLACE: PLACE, FEATURE: FEATURE,
     fresh: function () {
       const u = {};
       START.forEach(function (k) { u[k] = { at: 0 }; });
@@ -167,7 +167,7 @@
     swipe: { ic: '💘', col: '#f783ac', bg: '#2e1a26', rt: 'dots', len: 10 },
     market: { ic: '🛒', col: '#ff922b', bg: '#2e1f10', rt: 'game' },
     detective: { ic: '🔍', col: '#ced4da', bg: '#25282c', rt: 'game' },
-    mystery: { ic: '🎟️', col: '#e599f7', bg: '#2a1d33', rt: 'myst', myst: true, len: 10 }
+    mystery: { ic: '💬', col: '#e599f7', bg: '#2a1d33', rt: 'dots', talk: true, len: 12 }   // Small Talk Express: its paper toned lilac (rides.css .kr-talk)
   };
   // a kind's texts (arg: its circle, verb part or story)
   function R(kind, arg) {
@@ -206,9 +206,11 @@
     } else if (kind === 'detective') {
       Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('1 case'), stub: [1, T('case')],
         long: T('One case to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · ONE CASE'), kd: T('the case') });
-    } else if (kind === 'mystery') {
-      Object.assign(o, { name: T('Mystery Ride'), hint: T('Ticket to anywhere · 10 cards'), goal: T('10 cards'), stub: [10, T('cards')],
-        long: T('Ten cards of words and pictures. Where it goes is a secret.'), blurb: T('Somewhere along the line, something happens. You will know it when it comes.'), first: T('DESTINATION: UNKNOWN'), kd: T('ticket to anywhere') });
+    } else if (kind === 'mystery') {   // Small Talk Express
+      const call = callOk();
+      Object.assign(o, { name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call at the end') : T('Sentences and questions · 12 cards'), goal: T('12 cards'), stub: [12, T('cards')], call: call,
+        long: T('Sentences and questions, made of words you have met.'), blurb: call ? T('Put sentences in order, read them, answer questions. At the end of the line, your phone rings.') : T('Put sentences in order, read them, answer questions. No new words on this train.'),
+        first: T('SENTENCES & QUESTIONS'), kd: T('sentences & questions') });
     }
     return o;
   }
@@ -225,9 +227,12 @@
     if (k === 'swipe') return a.swipeOk();
     if (k === 'market') return a.shopOk();
     if (k === 'detective') return a.susOk();
-    if (k === 'mystery') return !!(root.KW_CALL && root.KW_CALL.has && root.KW_CALL.has());
+    if (k === 'mystery') return talkOk();
     return true;
   }
+  // Small Talk Express: enough words met, and enough sentences and questions of them (ladder.js talkReady); the call at its end
+  const talkOk = function () { const a = A(); return !!(a.L.talkReady && a.L.talkReady(a.data().lad, a.course())); };
+  const callOk = function () { return !!(root.KW_CALL && root.KW_CALL.has && root.KW_CALL.has()); };
   const BOND_MIN = 5;
   function bondWords() { const S = A().data().lad; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && A().word(id) && !A().L.isFriend(S, id); }).length; }   // met, not yet friends
   function open() { return KINDS.filter(avail); }
@@ -239,7 +244,7 @@
     if (a.storyOk()) add('tales');
     if (a.shopOk()) add('market');
     if (a.susOk()) add('detective');
-    if (s.total >= MYSTERY_AFTER && root.KW_CALL && root.KW_CALL.has && root.KW_CALL.has()) add('mystery');
+    if (talkOk()) add('mystery');
     const part = has('tenses') ? a.tenseCand() : null;
     if (part) add('time', part);
     keep();
@@ -325,8 +330,8 @@
   let session = 0;   // rides taken since the page opened
   const plain = function (s) { return String(s).replace(/^[^\p{L}\p{N}]+/u, ''); };   // a text without its leading emoji (the paper look has none)
   function ticketHTML(r, i, isNew, delay, off) {
-    return '<button class="kr-jc' + (r.myst ? ' kr-myst' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
-      '<span class="kr-tx"><b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span>' + (r.myst ? '<i class="kr-wm" aria-hidden="true">?</i>' : '') + '</span>' +
+    return '<button class="kr-jc' + (r.talk ? ' kr-talk' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
+      '<span class="kr-tx"><b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span></span>' +
       '<span class="kr-stub">' + (isNew ? '<em class="kr-new">' + esc(T('NEW')) + '</em>' : '') + '<b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small></span>' +
       '<i class="kr-nt1" aria-hidden="true"></i><i class="kr-nt2" aria-hidden="true"></i></button>';
   }
@@ -371,7 +376,8 @@
     if (r.rt === 'slots') [0, 1, 2].forEach(i => add('s', 70 + i * 80, '🤝'));
     else if (r.rt === 'homes') (r.homes.length ? r.homes : [0, 1, 2, 3, 4]).forEach((id, i) => add('s', 52 + i * 52, typeof id === 'string' ? face(id) : r.ic));
     else if (r.rt === 'game') add('g', 157, r.ic);
-    else { const n = r.len; for (let i = 0; i < n; i++) { const q = r.myst && [2, 4, 7].includes(i); add(q ? 'q' : 'd', 40 + i * (234 / (n - 1)), q ? '?' : ''); } }
+    else if (r.call) { const n = r.len; for (let i = 0; i < n - 1; i++) add('d', 40 + i * (200 / (n - 2))); add('q', 264, '📞'); }   // Small Talk Express: its cards, then the call, its last stop before the flag
+    else { const n = r.len; for (let i = 0; i < n; i++) add('d', 40 + i * (234 / (n - 1))); }
     add('f', x1, '🏁', r.short || r.goal, T('arrived'));
     return out.map(n => { const dl = .35 + (n.x - x0) / (x1 - x0) * 1.15;
       return '<div class="kr-rn kr-rn-' + n.k + '" style="left:' + (16 + (n.x - 16) * f).toFixed(1) + 'px;animation-delay:' + dl.toFixed(2) + 's"><span>' + n.ic + '</span></div>' +
@@ -381,15 +387,13 @@
     if ($('.kr-xp', el)) return;
     clearAll(); AU.tone(196, .12, .08, 'triangle');
     [523.25, 659.25, 783.99].forEach((h, k) => AU.tone(h * [1, 1.122, .89, 1.26][idx % 4], .5, .045, 'sine', .1 + k * .06));
-    if (r.myst) { [440, 523.25, 622.25, 739.99, 880].forEach((h, k) => later(200 + k * 90, () => AU.tone(h, .9, .03, 'triangle'))); later(700, () => AU.noise(.5, .025, 'bandpass', 4000, 9000, 0, 3)); }
     [0, 2, 4, 7, 9, 12, 14, 16, 19, 21].forEach((p, k) => later(380 + k * 120, () => AU.tone(523.25 * Math.pow(2, p / 12), .22, .025)));
     later(1650, () => { AU.tone(1046.5, .6, .035); AU.tone(1568, .7, .02, 'sine', .06); });
     const cards = $$('.kr-jc', el); cards.forEach((c, i) => c.classList.add(i === idx ? 'kr-pk' : 'kr-away'));
     const card = cards[idx], top = Math.max(8, Math.min(132, card.parentNode.offsetTop)), oy = Math.max(0, card.offsetTop - top + card.offsetHeight / 2);   // it opens from the list's top
     const dim = document.createElement('div'); dim.className = 'kr-dim';
-    const xp = document.createElement('div'); xp.className = 'kr-xp' + (r.myst ? ' kr-myst' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg + ';--oy:' + oy + 'px;top:' + top + 'px';
+    const xp = document.createElement('div'); xp.className = 'kr-xp' + (r.talk ? ' kr-talk' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg + ';--oy:' + oy + 'px;top:' + top + 'px';
     xp.innerHTML = '<div class="kr-xh"><div><small>' + esc(T('KEYWORD RAIL')) + ' · ' + esc(T('RIDE')) + '</small><b>' + esc(r.name) + '</b></div><button class="kr-x" aria-label="' + esc(T('Close')) + '">✕</button></div>' +
-      (r.myst ? '<div class="kr-unk"><span class="kr-seal">?</span><div style="text-align:start"><small>' + esc(T('YOUR TICKET SAYS')) + '</small><b>' + T('Destination: <em>unknown</em>') + '</b></div></div>' : '') +
       '<div class="kr-tl kr-r" style="animation-delay:.25s">' + esc(T('THE RIDE')) + '</div>' +
       '<div class="kr-tbig kr-p" style="animation-delay:.3s"><span class="kr-tgt"></span>' + esc(T('{g} to', { g: r.short || r.goal })) + ' 🏁</div>' +
       '<div class="kr-tsub kr-r" style="animation-delay:.4s">' + esc(r.long) + '</div>' +
@@ -411,7 +415,7 @@
     clearAll(); btn.classList.add('kr-press'); tap();
     const wh = document.createElement('div'); wh.className = 'kr-wh'; wh.style.setProperty('--c', r.col);
     wh.innerHTML = '<div class="kr-wbd"></div><div class="kr-tkt"><div class="kr-tb"><span>' + esc(T('KEYWORD RAIL')) + '</span><span>' + esc(T('ADMIT ONE')) + '</span></div><div class="kr-tm"><small>' + esc(T('RIDE')) + '</small><div class="kr-big">' + r.ic + ' ' + esc(r.name) + '</div>' +
-      '<small>' + esc(r.myst ? T('DESTINATION') : T('THE RIDE')) + '</small><div class="kr-tv">' + esc(r.myst ? T('unknown') + ' 🎟️' : T('{g} to', { g: r.short || r.goal }) + ' 🏁') + '</div></div>' +
+      '<small>' + esc(T('THE RIDE')) + '</small><div class="kr-tv">' + esc(T('{g} to', { g: r.short || r.goal }) + ' 🏁') + '</div></div>' +
       '<div class="kr-tp"><b></b><i></i></div><div class="kr-ts"><div><small>' + esc(T('PLATFORM')) + '</small><b>' + (KINDS.indexOf(r.kind) % 6 + 1) + '</b></div><div style="text-align:end"><small>' + esc(T('DEPARTS')) + '</small><b>' + esc(T('now')) + '</b></div></div>' +
       '<span class="kr-hole"></span><i class="kr-chad" style="--x:40px;--y:-50px"></i><i class="kr-chad" style="--x:60px;--y:-10px;animation-delay:.75s"></i><i class="kr-chad" style="--x:30px;--y:40px;animation-delay:.78s"></i>' +
       '<span class="kr-tstamp">' + esc(T('ALL ABOARD')) + '</span></div>';
@@ -425,7 +429,7 @@
       wh.insertAdjacentHTML('beforeend', '<div class="kr-bloomC"></div>' + [[22, 120, .25], [31, 180, .32], [46, 90, .28], [58, 150, .38], [71, 120, .3]].map(([t, w, d]) => '<i class="kr-sl" style="top:' + t + '%;width:' + w + 'px;animation-delay:' + d + 's"></i>').join('') +
         '<div class="kr-whc"><div class="kr-r" style="animation-delay:.5s;font-size:12px;font-weight:900;letter-spacing:.14em;opacity:.8">' + esc(r.first) + '</div>' +
         '<div class="kr-p" style="animation-delay:.6s;font-size:36px;font-weight:900;margin-top:4px;line-height:1.05">' + r.ic + ' ' + esc(r.name) + '</div>' +
-        '<div class="kr-p" style="animation-delay:.9s;margin-top:20px"><span class="kr-wchip">' + esc(r.myst ? T('Destination: unknown') : T('{g} to', { g: r.short || r.goal }) + ' 🏁') + '</span></div>' +
+        '<div class="kr-p" style="animation-delay:.9s;margin-top:20px"><span class="kr-wchip">' + esc(T('{g} to', { g: r.short || r.goal }) + ' 🏁') + '</span></div>' +
         '<div class="kr-r" style="animation-delay:1.25s;margin-top:22px;font-size:14px;font-weight:700;opacity:.8">' + esc(T('Here we go…')) + '</div></div>');
     });
     later(2400, () => AU.chord([659.25, 783.99, 1046.5], .5, .05, .08));
@@ -449,7 +453,6 @@
       a.save();
       if (kind === 'stranger' && firstRide && a.starterWords) { const sw = a.starterWords(); if (sw.length) S.ride.show = sw; }   // the first ride: the words the level chose (the starter's, its matching board first)
       if (kind === 'stranger') { showcase(S.ride.show.slice()); return; }
-      if (kind === 'mystery') { sealed(); return; }
       if (kind === 'friends') {
         const o = PLACE.circleCard !== 'ride' && root.KW_ROUNDS_CARD ? root.KW_ROUNDS_CARD() : null;
         if (o && PLACE.circleCard === 'friendship') { circleOpen(o); return; }   // B2: the prototype's opening screen
@@ -557,31 +560,6 @@
     later(1150, () => AU.chord([523.25, 659.25, 783.99], .9, .03, .05));
     const go = $('.kr-gobtn', el);
     go.onclick = () => { if (go.classList.contains('kr-press')) return; tap(); go.classList.add('kr-press'); setTimeout(() => { AU.whoosh(); closeOv(); a.next(); }, 260); };
-  }
-
-  // ---- 7a · Mystery Ride: the sealed ticket
-  function sealed() {
-    const el = show('<div class="kr-mr">' +
-      '<div class="kr-r" style="font-size:12px;font-weight:800;letter-spacing:.14em;color:#e599f7;margin-top:6px">🎟️ ' + esc(T('MYSTERY RIDE')) + '</div>' +
-      '<div class="kr-r" style="animation-delay:.1s;font-size:26px;font-weight:850;margin-top:4px">' + esc(T('Your ticket is sealed')) + '</div>' +
-      '<div class="kr-env"><div class="kr-band2"><span>' + esc(T('KEYWORD RAIL')) + '</span><span>' + esc(T('ADMIT ONE')) + '</span></div><small>' + esc(T('DESTINATION')) + '</small><div class="kr-dest"><span>' + T('Destination: <em>unknown</em>') + '</span></div>' +
-      '<div class="kr-meta"><div><small>' + esc(T('CARDS')) + '</small><b>10</b></div><div><small>' + esc(T('ON THE WAY')) + '</small><b>?</b></div><div><small>' + esc(T('DEPARTS')) + '</small><b>' + esc(T('now')) + '</b></div></div>' +
-      '<button class="kr-wax" aria-label="' + esc(T('Break the seal')) + '">?</button></div>' +
-      '<div class="kr-tap">' + esc(T('Tap the seal to open it')) + '</div>' +
-      '<div style="flex:1;min-height:10px"></div>' +
-      '<button class="kr-gobtn" style="--c:#e599f7;opacity:0;pointer-events:none;transition:opacity .5s" id="kr-mgo">' + esc(T('🚂 Ride into the unknown')) + '</button>' +
-      '</div>');
-    el.dataset.s = 'sealed';
-    [440, 523.25, 622.25].forEach((h, k) => later(500 + k * 110, () => AU.tone(h, .8, .03, 'triangle')));
-    const openIt = () => {
-      const w = $('.kr-wax', el); if (w.classList.contains('kr-crack')) return;
-      clearAll(); w.classList.add('kr-crack'); AU.noise(.08, .14, 'bandpass', 1400, 600, 0, 2); AU.tone(160, .15, .07, 'triangle');
-      later(250, () => { $('.kr-env', el).classList.add('kr-open'); [523.25, 659.25, 783.99, 987.77, 1318.5].forEach((h, i) => AU.tone(h, .7, .035, 'sine', i * .07)); AU.noise(.6, .02, 'highpass', 4000, 9000, .1); });
-      later(400, () => { $('.kr-tap', el).textContent = T('Ten cards. Something happens along the way.'); $('.kr-tap', el).style.animation = 'none'; });
-      later(900, () => { const g = $('#kr-mgo', el); g.style.opacity = 1; g.style.pointerEvents = 'auto'; });
-    };
-    $('.kr-wax', el).onclick = openIt; $('.kr-env', el).onclick = openIt;
-    $('#kr-mgo', el).onclick = (e) => { if (!$('.kr-wax', el).classList.contains('kr-crack')) { openIt(); return; } tap(); e.currentTarget.classList.add('kr-press'); later(260, () => { AU.whoosh(); closeOv(); A().next(); }); };
   }
 
   // ================================================================ the train bar (under the header, while the cards play)
@@ -715,7 +693,7 @@
     const lr = S.ride ? a.L.rideEnd(S) : null;
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
-    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; }
+    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.talk = lr.talk || 0; sum.answered = !!r.answered; }
     if (k === 'circle') sum.homes = a.blendWords(r.arg).slice(0, 5);
     if (k === 'shuttle') sum.warm = (a.data().warm && a.data().warm.ids || []).length;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
@@ -758,7 +736,7 @@
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
     if (id === 'stranger') { const ml = ids(sum.met); faces = ml; pouch = { n: Math.max(sum.seen || 0, ml.length), t: T('words practised'), s: T('in your words pouch') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
     else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: Math.max(sum.seen || 0, frGain), t: T('words practised'), s: '' }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
-    else if (id === 'mystery') { faces = ids(sum.met); pouch = { n: (sum.met || []).length || sum.seen || 0, t: (sum.met || []).length ? T('new words') : T('words practised'), s: sum.called ? T('+ 1 call answered 📞') : T('ten cards, one secret') }; tk = T('{a} of {b} cards', { a: 10, b: 10 }); }
+    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
     else if (id === 'time') { pouch = { n: sum.seen || 0, t: T('words practised'), s: T('through past, present and future') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
@@ -785,7 +763,7 @@
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + segs + '</svg><span class="kr-ringN" data-ring>' + circFrom + '</span></div>' +
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none" data-ringt>' + esc(T('{a} of {b} friends', { a: circFrom, b: goal })) + '</small></div>';
     } else {
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'market' ? (sum.items || 0) : id === 'swipe' ? (sum.right || 0) : id === 'stranger' ? ids(sum.met).length : id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'market' ? T('items served') : id === 'swipe' ? ((sum.right || 0) === 1 ? T('match') : T('matches')) : id === 'stranger' ? T('strangers met') : id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
+      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'market' ? (sum.items || 0) : id === 'swipe' ? (sum.right || 0) : id === 'stranger' ? ids(sum.met).length : id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.answered ? '📞' : '✓') + '</b><small>' + esc(id === 'market' ? T('items served') : id === 'swipe' ? ((sum.right || 0) === 1 ? T('match') : T('matches')) : id === 'stranger' ? T('strangers met') : id === 'circle' ? T('circle blended') : id === 'mystery' && sum.answered ? T('call answered') : T('ride done')) + '</small></div>';
       let sg = ''; for (let i = 0; i < goal; i++) sg += '<circle class="kr-sg ' + (i < circTo ? 'kr-on' : 'kr-bg') + '" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';   // the circle as it stands (the same tile as after a ride with friends)
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + sg + '</svg><span class="kr-ringN">' + circTo + '</span></div>' +
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none">' + esc(T('{a} of {b} friends', { a: circTo, b: goal })) + '</small></div>';
@@ -890,6 +868,7 @@
     const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
     if (wb) welcome(); else pick();
   }
+  let calling = false;   // Small Talk Express's call is on
   // next(), before a card of the ladder: no ride: the picker; a ride's end: the destination; a game ride: its game
   function gate() {
     if (!on()) return false;
@@ -909,8 +888,17 @@
     }
     if (LADDER.indexOf(r.kind) >= 0) {
       if (!S.ride) { a.L.rideStart(S, r.kind, a.course()); a.save(); }   // (a game saved before its ride: its cards again)
-      if (a.L.rideDone(S)) { arrive(); return true; }
-      if (r.kind === 'mystery' && a.L.rideCall(S)) { a.save(); if (root.KW_CALL && root.KW_CALL.ring) setTimeout(function () { root.KW_CALL.ring(); }, 600); }
+      if (calling) { a.blank(); return true; }   // Small Talk Express: its call on, the destination after it
+      if (a.L.rideDone(S)) {
+        if (a.L.rideCall(S) && callOk()) {   // Small Talk Express: its last card done, the phone rings before the destination
+          a.save(); bar(true); a.blank(); calling = true;
+          setTimeout(function () {
+            root.KW_CALL.ring(function (how) { calling = false; const rr = store().ride; if (rr) { rr.answered = how === 'done'; keep(); } A().next(); });
+          }, fast() ? 200 : 900);
+          return true;
+        }
+        arrive(); return true;
+      }
       bar();
       return false;
     }
