@@ -207,8 +207,8 @@
       Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('1 case'), stub: [1, T('case')],
         long: T('One case to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · ONE CASE'), kd: T('the case') });
     } else if (kind === 'mystery') {   // Small Talk Express
-      const call = callOk();
-      Object.assign(o, { name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call at the end') : T('Sentences and questions · 12 cards'), goal: T('12 cards'), stub: [12, T('cards')], call: call,
+      const call = callOk(), a = A(), short = !!(a.L.talkLen && a.L.talkLen(a.data().lad, a.course()) < 12);   // a short pool: a short ride (ladder.js talkLen)
+      Object.assign(o, { name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call at the end') : short ? T('Sentences and questions · 6 cards') : T('Sentences and questions · 12 cards'), goal: short ? T('6 cards') : T('12 cards'), stub: [short ? 6 : 12, T('cards')], call: call,
         long: T('Sentences and questions, made of words you have met.'), blurb: call ? T('Put sentences in order, read them, answer questions. At the end of the line, your phone rings.') : T('Put sentences in order, read them, answer questions. No new words on this train.'),
         first: T('SENTENCES & QUESTIONS'), kd: T('sentences & questions') });
     }

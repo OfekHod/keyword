@@ -1023,9 +1023,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: lagoon: its word check missed: back to 0, it stays in the bank', [sw('w12', false, true), S.bank.w12.ok, L.inBank(S, 'w12'), L.inPlay(S, 'w12')], [undefined, 0, true, false]);
     sw('w12', true); sw('w12', true);
     const had = L.lagoonBank(S, lagC).slice();
-    check('ladder: lagoon: its word check passed: it joins (meaning step 4, writing step 1), leaves the bank, the bank takes the next',
+    check('ladder: lagoon: its word check passed: it joins at free typing on both sides (step 4 and 4), leaves the bank, the bank takes the next',
       [sw('w12', true, true), item(S, 'w12', 'd2e').step, item(S, 'w12', 'e2d').step, L.inBank(S, 'w12'), Object.keys(S.bank).length,
-        Object.keys(S.bank).filter(function (id) { return had.indexOf(id) < 0; }).length], ['joined', 4, 1, false, 20, 1]);
+        Object.keys(S.bank).filter(function (id) { return had.indexOf(id) < 0; }).length], ['joined', 4, 4, false, 20, 1]);
 
     // a round: 10 swipes, 2 own words once each, 4 bank words twice each; no own words: 5 bank words twice each
     const round = function (s) { return L.lagoonRound(s, lagC, rng, 10); };
@@ -1809,11 +1809,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const course = { words: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
   check('story: a tap on a word in play: a step down, due next', [LD.lookedUp(S, 'a'), S.items['a|d2e'].step, S.items['a|d2e'].due], ['soon', 2, 11]);
   check('story: a tap on a word not in play: the next new word', [LD.lookedUp(S, 'c'), LD.lookedUp(S, 'c'), S.wanted, LD.nextNewWord(S, course).id], ['wanted', 'wanted', ['c'], 'c']);
-  // which story: the player's level, not read, the highest share of words met (a tie: the earlier one), else a lower level
-  const list = [{ id: 'x', lvl: 1 }, { id: 'y', lvl: 1 }, { id: 'z', lvl: 2 }, { id: 'b', lvl: 0 }];
-  const share = { x: 0.5, y: 0.8, z: 0.9, b: 0.1 };
+  // which story: readable (30% of its words met), not read, at or below the player's level, the nearest level, then the most words met
+  const list = [{ id: 'x', lvl: 1 }, { id: 'y', lvl: 1 }, { id: 'z', lvl: 2 }, { id: 'b', lvl: 0 }, { id: 'c', lvl: 0 }];
+  const share = { x: 0.5, y: 0.8, z: 0.9, b: 0.1, c: 0.3 };
   const pick = function (lv, read) { const r = ST.pick(list, { level: lv, read: function (id) { return (read || []).indexOf(id) >= 0; }, share: function (st) { return share[st.id]; } }); return r ? r.id : null; };
-  check('story: the pick: the most words met, whatever the level', [pick(1), pick(1, ['z']), pick(0, ['z', 'y']), pick(2, ['x', 'y', 'z', 'b'])], ['z', 'y', 'x', null]);
+  check('story: the pick: readable only, never above the level, the nearest level, then the most words met',
+    [pick(1), pick(1, ['y']), pick(2), pick(2, ['z']), pick(0), pick(0, ['c']), pick(1, ['x', 'y']), pick(2, ['x', 'y', 'z', 'b', 'c'])], ['y', 'x', 'z', 'y', 'c', null, 'c', null]);
+  // the story the new words lead to: not read, at or below the level (the nearest), the fewest new words to readable, the shorter
+  const tl = [{ id: 'long', lvl: 0, n: 40 }, { id: 'short', lvl: 0, n: 10 }, { id: 'a1', lvl: 1, n: 30 }, { id: 'a2', lvl: 2, n: 5 }];
+  const tg = function (lv, read, met) { const r = ST.target(tl, { level: lv, read: function (id) { return (read || []).indexOf(id) >= 0; },
+    ids: function (st) { const o = []; for (let i = 0; i < st.n; i++) o.push(st.id + i); return o; }, met: function (id) { return (met || []).indexOf(id) >= 0; } }); return r ? r.id : null; };
+  check('story: the story first: the nearest level at or below, the fewest new words to readable, never above the level',
+    [tg(0), tg(0, ['short']), tg(0, [], ['long0', 'long1', 'long2', 'long3', 'long4', 'long5', 'long6', 'long7', 'long8', 'long9', 'long10', 'long11']), tg(1), tg(2), tg(0, ['short', 'long'])], ['short', 'long', 'long', 'a1', 'a2', null]);
   const pickT = function (lv) { const l2 = [{ id: 'p', lvl: 2 }, { id: 'q', lvl: 0 }, { id: 'r', lvl: 1 }]; return ST.pick(l2, { level: lv, read: function () { return false; }, share: function () { return 0.5; } }).id; };
   check('story: the pick: a tie goes to the level nearest the player\'s', [pickT(0), pickT(1), pickT(2)], ['q', 'r', 'p']);
   // the questions by tier
@@ -1983,6 +1990,25 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       [Object.keys(T.words).sort().join() === met, T.ride.met.length, ['intro', 'tense', 'grammar', 'story', 'picture', 'scene', 'lagoon'].filter(function (k) { return ty[k]; }), ty.sentence > 0, ty.question > 0, (ty.sentence + ty.question) * 2 >= T.ride.n, keys.indexOf('qx') < 0],
       [true, 0, [], true, true, true, true]);
     check('rides: Small Talk Express: 12 cards or a round more, the phone rings once at its end, its sentences counted', [T.ride.n >= 12 && T.ride.n < 15, rings.length, rings[0] === T.ride.n, T.ride.talk === ty.sentence + ty.question], [true, 1, true, true]);
+  })();
+  // Small Talk Express with a part of the words met: a sentence or question with 30% of its words met (in play or looked up)
+  // comes at its first form only (put in order, its meaning shown); its words shown count as met (wanted); 2 open the ride,
+  // a short ride then; a story's line first
+  (function () {
+    const tw = []; for (let i = 0; i < 20; i++) tw.push({ id: 'u' + i });
+    const sents = [{ key: 'p1', ids: ['u0', 'u1', 'u2'] }, { key: 'p2', ids: ['u3', 'u4', 'u5', 'u6'] }, { key: 'p3', ids: ['u7', 'u8', 'u9'] },
+      { key: 'st:x:0', ids: ['u1', 'u10'], story: true, top: 1, hear: false }];
+    const qs = [{ key: 'pq', lvl: 1, qids: ['u11', 'u12'], aids: ['u13'] }];
+    const tc = { words: tw, sentences: sents, questions: qs, singles: {}, lagoon: {}, scenes: [], front: { u1: 1, u10: 1 } };
+    const T = L.newState();
+    L.meet(T, [{ id: 'u7' }]);
+    check('rides: Small Talk Express: one sentence of a part met: not open', [L.talkPool(T, tc).n, L.talkReady(T, tc)], [1, false]);
+    L.lookedUp(T, 'u3'); L.lookedUp(T, 'u10');
+    check('rides: Small Talk Express: a word looked up counts as met: 2 sentences, open, a short ride (25% met: not yet)', [L.talkPool(T, tc).n, L.talkReady(T, tc), L.talkLen(T, tc)], [2, true, 6]);
+    L.rideStart(T, 'mystery', tc);
+    const c = L.next(T, tc, function () { return 0.5; });
+    check('rides: Small Talk Express: the story\'s line first, put in order with its meaning shown, its words shown met (wanted)',
+      [c.key, c.part, c.form, T.wanted.indexOf('u1') >= 0, T.ride.len], ['st:x:0', true, 'orderSeen', true, 6]);
   })();
 })();
 
