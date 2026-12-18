@@ -89,6 +89,7 @@
     'Ten quick meetings.': 'Zehn schnelle Begegnungen.',
     'One shift at the station market.': 'Eine Schicht am Bahnhofsmarkt.',
     'One case to crack.': 'Ein Fall zum Lösen.',
+    'items served': 'Waren verkauft',
     '20 quick swipes': '20 schnelle Wischer',
     '20 swipes': '20 Wischer',
     'swipes': 'Wischer',

@@ -10212,6 +10212,7 @@ body.phone .card.is-pier .big-go{display:none}
         done = true;
         res = res || {};
         const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
+        window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
         data.games = data.games || {};
         const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
         g.plays = (g.plays || 0) + 1;
@@ -12093,6 +12094,7 @@ body.phone .card.is-pier .big-go{display:none}
   setInterval(function () { if (!document.hidden) goSync(); }, 300);   // the hint can come and go with the card (it writes only what changed)
   function goLabel(text) {
     goEn = text;
+    document.body.classList.remove('kw-blank');   // a card with its own button: not the empty card any more
     if ($('answerArea').hidden) $('goRow').classList.remove('ab-auto');   // no box on this card: its button shows (the lines' auto-check hid it on a typed card before)
     text = T(text);
     $('keyEnter').lastChild.textContent = ' ' + text;

@@ -699,6 +699,7 @@
     // shut, a soft "thanks" and sparkles, the coins fly to the purse one clink each; then they turn and walk off.
     function served(c) {
       tutorialDone = true;
+      G.items = (G.items || 0) + (c.order.units || 0);   // the things handed over, all customers together
       clearHelp();
       const frac = Math.max(0, c.pat / c.patMax), mult = 1 + .25 * Math.min(G.combo, 4);
       const base = c.order.units * 5 + c.order.lines.length * 5, tip = Math.round(12 * frac);
@@ -898,7 +899,7 @@
       banner(T('Closing time!'));
       const stars = LIMIT ? (G.served >= LIMIT ? 3 : G.served >= LIMIT - 2 ? 2 : G.served >= 1 ? 1 : 0)
         : G.served >= STARS[2] ? 3 : G.served >= STARS[1] ? 2 : G.served >= STARS[0] ? 1 : 0;
-      later(1500, function () { stop(); host.end({ score: G.coins, stars: stars }); });
+      later(1500, function () { stop(); host.end({ score: G.coins, stars: stars, items: G.items || 0 }); });
     }
 
     // ---- input
