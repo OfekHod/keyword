@@ -59,6 +59,66 @@
       ]
     }
   };
+  // English (en: for German speakers, eh: for Hebrew speakers): Maya, one voice and picture for both, the meanings in the
+  // learner's language (ml: the meaning key's label, mlName: its name in the tips, mdir: the meanings' direction).
+  // Word times: faster-whisper (small.en) word stamps inside each phrase's span measured from the voice's energy.
+  const MAYA = {
+    name: 'Maya', sub: 'Café Maya · mobile', pic: 'calls/maya.jpg', audio: 'calls/maya.wav', rtl: false, shift: 0,
+    rec: { hello: ['hello', 'audio-en/w-hello.mp3'], nice: ['nice', 'audio-en/w-nice.mp3'], to: ['to', 'audio-en/w-to.mp3'], see: ['to see', 'audio-en/w-to-see.mp3'], you: ['you', 'audio-en/you.mp3'],
+      come: ['come in', 'audio-en/w-come-in.mp3'], in: ['in', 'audio-en/w-in.mp3'], 'it\'s': ['it', 'audio-en/it.mp3'], cold: ['cold', 'audio-en/cold.mp3'], outside: ['outside', 'audio-en/outside.mp3'],
+      'i\'m': ['I', 'audio-en/i.mp3'], and: ['and', 'audio-en/and.mp3'], this: ['this', 'audio-en/this.mp3'], is: ['to be', 'audio-en/to-be.mp3'], my: ['my', 'audio-en/my.mp3'],
+      little: ['small, little', 'audio-en/small-or-little.mp3'], 'café': ['café', 'audio-en/cafe.mp3'], we: ['we', 'audio-en/we.mp3'], have: ['to have', 'audio-en/to-have.mp3'],
+      fresh: ['fresh', 'audio-en/fresh.mp3'], coffee: ['coffee', 'audio-en/coffee.mp3'], warm: ['warm', 'audio-en/warm.mp3'], apple: ['apple', 'audio-en/apple.mp3'], cake: ['cake', 'audio-en/cake.mp3'],
+      best: ['best', 'audio-en/best.mp3'], hot: ['hot', 'audio-en/hot.mp3'], chocolate: ['chocolate', 'audio-en/chocolate.mp3'], town: ['city, town', 'audio-en/city-or-town.mp3'],
+      sit: ['to sit', 'audio-en/to-sit.mp3'], wherever: ['where', 'audio-en/where.mp3'], like: ['to like', 'audio-en/to-like.mp3'], what: ['what', 'audio-en/what.mp3'], drink: ['to drink', 'audio-en/to-drink.mp3'] },
+    wt: [[0.2, 0.78], [0.77, 1.13], [1.13, 1.24], [1.24, 1.51], [1.51, 2.21], [2.54, 2.62], [2.62, 2.97], [2.97, 3.25], [3.25, 3.57], [3.57, 4.22], [4.95, 5.12], [5.12, 5.57],
+      [5.96, 6.16], [6.16, 6.29], [6.29, 6.63], [6.63, 6.88], [6.88, 7.07], [7.07, 7.64], [8.29, 8.44], [8.44, 8.63], [8.63, 8.84], [8.84, 9.56], [9.68, 10.02], [10.02, 10.36], [10.36, 10.75],
+      [11.13, 11.28], [11.28, 11.43], [11.43, 11.85], [11.85, 12.17], [12.17, 12.57], [12.57, 12.75], [12.75, 13.13], [13.57, 13.8], [13.8, 14.02], [14.02, 14.26], [14.26, 14.66],
+      [15.33, 15.43], [15.43, 15.55], [15.55, 15.63], [15.63, 15.84], [15.84, 15.95], [15.95, 16.34]],
+    ph: [[0.2, 0.78, 'Hello!'], [0.77, 2.21, 'Nice to see you.'], [2.54, 4.22, 'Come in, it\'s cold outside.'], [4.95, 5.57, 'I\'m Maya,'],
+      [5.96, 7.64, 'and this is my little café.'], [8.29, 9.56, 'We have fresh coffee,'], [9.68, 10.75, 'warm apple cake,'],
+      [11.13, 13.13, 'and the best hot chocolate in town.'], [13.57, 14.66, 'Sit wherever you like.'], [15.33, 16.34, 'What would you like to drink?']]
+  };
+  CALLERS.en = Object.assign({}, MAYA, {
+    ml: 'DE', mlName: 'German', mdir: 'ltr',
+    sent: [[[0, 1], 'Hallo! Schön, dich zu sehen.'], [[2], 'Komm rein, es ist kalt draußen.'], [[3, 4], 'Ich bin Maya, und das ist mein kleines Café.'],
+      [[5, 6, 7], 'Wir haben frischen Kaffee, warmen Apfelkuchen und den besten Kakao der Stadt.'], [[8], 'Setz dich, wo du willst.'], [[9], 'Was möchtest du trinken?']],
+    dict: {
+      hello: ['hallo'], nice: ['schön, nett', 'nice to see you = schön, dich zu sehen'], to: ['zu'], see: ['sehen'], you: ['du, dich'],
+      come: ['kommen', 'come in = komm rein'], in: ['in, herein', 'come in = komm rein · in town = in der Stadt'], 'it\'s': ['es ist', 'it\'s = it is'], cold: ['kalt'], outside: ['draußen'],
+      'i\'m': ['ich bin', 'I\'m = I am'], maya: ['Maya', 'ein Name'], and: ['und'], this: ['das, dies'], is: ['ist', 'to be: I am, you are, it is'], my: ['mein'], little: ['klein'], 'café': ['Café'],
+      we: ['wir'], have: ['haben'], fresh: ['frisch'], coffee: ['Kaffee'], warm: ['warm'], apple: ['Apfel', 'apple cake = Apfelkuchen'], cake: ['Kuchen'], the: ['der, die, das'],
+      best: ['beste, am besten', 'good → better → best'], hot: ['heiß', 'hot chocolate = Kakao'], chocolate: ['Schokolade', 'hot chocolate = Kakao'], town: ['Stadt'],
+      sit: ['sitzen, sich setzen', 'sit = setz dich'], wherever: ['wo (auch immer)', 'sit wherever you like = setz dich, wo du willst'], like: ['mögen', 'would like = möchten'],
+      what: ['was'], would: ['würde', 'would you like = möchtest du'], drink: ['trinken']
+    },
+    quiz: [
+      { q: 'What\'s her name?', hint: 'Wie heißt sie?', opts: ['Mia', 'Maya', 'May'], ok: [1], clip: [4.9, 5.65] },
+      { q: 'What\'s it like outside?', hint: 'Wie ist es draußen?', pics: true, opts: [['❄️', 'cold'], ['☀️', 'warm'], ['🌧️', 'wet']], ok: [0], clip: [2.5, 4.3] },
+      { q: 'What does the café have?', hint: 'Tippe die 3 Sachen, die sie hat', pics: true, opts: [['☕', 'coffee'], ['🍕', 'pizza'], ['🥧', 'apple cake'], ['🍺', 'beer'], ['🍫', 'hot chocolate'], ['🍵', 'tea']], ok: [0, 2, 4], clip: [8.2, 13.2] },
+      { q: 'What does she ask you?', hint: 'Was fragt sie dich?', opts: ['Was möchtest du trinken?', 'Wo wohnst du?', 'Wie alt bist du?'], ok: [0], clip: [15.25, 16.45] }
+    ]
+  });
+  CALLERS.eh = Object.assign({}, MAYA, {
+    ml: 'עב', mlName: 'Hebrew', mdir: 'rtl',
+    sent: [[[0, 1], 'שלום! נעים לראות אותך.'], [[2], 'תיכנס, קר בחוץ.'], [[3, 4], 'אני מאיה, וזה בית הקפה הקטן שלי.'],
+      [[5, 6, 7], 'יש לנו קפה טרי, עוגת תפוחים חמה והשוקו החם הכי טוב בעיר.'], [[8], 'שב איפה שאתה רוצה.'], [[9], 'מה תרצה לשתות?']],
+    dict: {
+      hello: ['שלום'], nice: ['נחמד, נעים', 'nice to see you = נעים לראות אותך'], to: ['ל־'], see: ['לראות'], you: ['אתה, אותך'],
+      come: ['לבוא', 'come in = תיכנס'], in: ['בתוך, פנימה', 'come in = תיכנס · in town = בעיר'], 'it\'s': ['זה', 'it\'s = it is'], cold: ['קר'], outside: ['בחוץ'],
+      'i\'m': ['אני', 'I\'m = I am'], maya: ['מאיה', 'שם'], and: ['ו־'], this: ['זה'], is: ['הוא, זה', 'to be: I am, you are, it is'], my: ['שלי'], little: ['קטן'], 'café': ['בית קפה'],
+      we: ['אנחנו'], have: ['יש (לנו)', 'we have = יש לנו'], fresh: ['טרי'], coffee: ['קפה'], warm: ['חם, חמים'], apple: ['תפוח', 'apple cake = עוגת תפוחים'], cake: ['עוגה'], the: ['ה־'],
+      best: ['הכי טוב', 'good → better → best'], hot: ['חם', 'hot chocolate = שוקו חם'], chocolate: ['שוקולד', 'hot chocolate = שוקו חם'], town: ['עיר'],
+      sit: ['לשבת', 'sit = שב'], wherever: ['איפה ש…', 'sit wherever you like = שב איפה שאתה רוצה'], like: ['לאהוב, לרצות', 'would like = לרצות'],
+      what: ['מה'], would: ['היה…', 'would you like = תרצה'], drink: ['לשתות']
+    },
+    quiz: [
+      { q: 'What\'s her name?', hint: 'איך קוראים לה?', opts: ['Mia', 'Maya', 'May'], ok: [1], clip: [4.9, 5.65] },
+      { q: 'What\'s it like outside?', hint: 'איך בחוץ?', pics: true, opts: [['❄️', 'cold'], ['☀️', 'warm'], ['🌧️', 'wet']], ok: [0], clip: [2.5, 4.3] },
+      { q: 'What does the café have?', hint: 'לחצו על 3 הדברים שיש לה', pics: true, opts: [['☕', 'coffee'], ['🍕', 'pizza'], ['🥧', 'apple cake'], ['🍺', 'beer'], ['🍫', 'hot chocolate'], ['🍵', 'tea']], ok: [0, 2, 4], clip: [8.2, 13.2] },
+      { q: 'What does she ask you?', hint: 'מה היא שואלת אותך?', opts: ['מה תרצה לשתות?', 'איפה אתה גר?', 'בן כמה אתה?'], ok: [0], clip: [15.25, 16.45] }
+    ]
+  });
 
   let open = false;   // (the circles' call at a 4th friend is gone with the circles: the call is Small Talk Express's, at its end)
   // the sound may only start after the player has touched the page. iOS counts only a lifted finger (touchend, click),
@@ -312,6 +372,10 @@ function run(R, C, circleN) {
   R.querySelector('.qwho').textContent = 'What did ' + first + ' say?';
   R.querySelector('.vmt').textContent = 'Voicemail from ' + first;
   $('subs').dir = C.rtl ? 'rtl' : 'ltr';
+  // the meanings in the learner's language (English courses: German or Hebrew), its own direction and key label
+  const mdir = C.mdir || 'ltr';
+  $('en').dir = mdir; $('bub').querySelector('span').dir = mdir; $('bub').querySelector('em').dir = 'auto';
+  $('k-en').querySelector('b').textContent = C.ml || 'EN';
   A.src = C.audio; A2.src = C.audio;
 
   // sound: the voice plays straight from its player (iOS mutes it when it goes through made sound), and small made tones
@@ -543,7 +607,7 @@ function run(R, C, circleN) {
     ['#k-again', 'Missed something?', 'The sentence is said again.'],
     ['#tbar', 'Go back in time', 'Drag the bar. Each mark is the start of a sentence.'],
     ['#k-slow', 'Too fast?', 'Slow it down. Tap again for even slower.'],
-    ['#k-en', 'The whole sentence in English', 'And CC hides the words, for a real listening test.']
+    ['#k-en', 'The whole sentence in ' + (C.mlName || 'English'), 'And CC hides the words, for a real listening test.']
   ];
   function coach() { cplay = !A.paused; hold(); cstep = 0; $('coach').classList.add('on'); tipShow(); }
   function tipShow() {
@@ -589,7 +653,7 @@ function run(R, C, circleN) {
     $('qlater').hidden = false;
     const q = Q[qi], picked = {};
     let firstTry = true;
-    $('q').innerHTML = '<h4 dir="auto">' + q.q + '</h4><div class="hint">' + q.hint + '</div><div class="opts' + (q.pics ? ' pics' : '') + '">' +
+    $('q').innerHTML = '<h4 dir="auto">' + q.q + '</h4><div class="hint" dir="' + mdir + '">' + q.hint + '</div><div class="opts' + (q.pics ? ' pics' : '') + '">' +
       q.opts.map((o, i) => '<button class="opt" dir="auto" data-i="' + i + '">' + (q.pics ? '<big>' + o[0] + '</big>' + o[1] : o) + '</button>').join('') +
       '</div><button class="hear">🔊 Hear that part again</button>';
     $('q').animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
@@ -618,7 +682,7 @@ function run(R, C, circleN) {
     $('cont').addEventListener('click', finished);
     $('callback').addEventListener('click', callBack);
     $('script').addEventListener('click', () => {
-      $('q').innerHTML = '<h4>The call</h4><div class="script">' + SENT.map(x => '<p dir="auto">' + x.w.map(i => W[i].t).join(' ') + '<span dir="ltr">' + x.en + '</span></p>').join('') + '</div><button class="gbtn" id="cont2">Continue</button><button class="gbtn q" id="cb2">Call ' + first + ' back</button>';
+      $('q').innerHTML = '<h4>The call</h4><div class="script">' + SENT.map(x => '<p dir="auto">' + x.w.map(i => W[i].t).join(' ') + '<span dir="' + mdir + '">' + x.en + '</span></p>').join('') + '</div><button class="gbtn" id="cont2">Continue</button><button class="gbtn q" id="cb2">Call ' + first + ' back</button>';
       $('cont2').addEventListener('click', finished);
       $('cb2').addEventListener('click', callBack);
     });
