@@ -1893,6 +1893,19 @@
     return !data.lad.queue.some(function (x) { return x.type === 'sentence' || x.type === 'question' || x.type === 'grammar'; });
   }
 
+  // The one place a card's answer side is decided: german (the foreign word is typed: English → German, a copy of it) or
+  // not (its meaning). lang: the box's language; rtl: written from the right (null: the course has no such choice);
+  // ownKeys: the phone's keys of a non-Latin language (null: one keyboard only). The lines (abWants) keep only answers in
+  // the box's own script, so what is shown, what is wanted and the keys typed with cannot disagree.
+  function answerSide(german) {
+    const lang = german ? FLC : ML;
+    return { lang: lang, rtl: HE ? !!german : MHE ? !german : null, ownKeys: HE || SCRIPT ? !!german : MHE ? !german : null, script: nonLatinLang(lang) };
+  }
+  window.kwAnswerSide = function (dir) { return answerSide(dir === 'e2d'); };   // for tests
+  function nonLatinLang(lang) { return /^(he|el|ru)$/.test(lang); }
+  function nonLatinText(t) { return /[Ͱ-Ͽἀ-῿Ѐ-ӿ֐-׿]/.test(String(t || '')); }
+  // An answer the box can take as its lines: written in the box's own script (an English box: no Hebrew word; a Hebrew one: no Latin spelling)
+  function inBoxScript(t) { return nonLatinText(t) === nonLatinLang($('answer').lang); }
   function showAnswerBox(german, placeholder) {
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
@@ -1901,28 +1914,25 @@
     if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; if (mode === 'story') current.hint = current.askedHint = false; }   // a new box: nothing kept from the last one (a story's next typed answer: its own hint)
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
     $('card').classList.toggle('ab-mid', typing());   // every typed card (a story's too): the box in the middle, under the prompt
-    const input = $('answer');
-    if (HE) {   // a Hebrew answer is written from the right; the phone shows its Hebrew keys
-      input.dir = german ? 'rtl' : 'ltr';
+    const input = $('answer'), side = answerSide(german);
+    // The box's language first, and nothing of the last box left in it: everything painted from here on (the lines, the
+    // lit keys, the colours) reads the language from the box, so it is never the last card's (a Hebrew copy box before a
+    // heard card left its Hebrew word as the heard card's lines, on the English keys)
+    input.lang = side.lang;
+    input.value = '';
+    if (side.rtl !== null) {   // a Hebrew answer is written from the right
+      input.dir = side.rtl ? 'rtl' : 'ltr';
       $('typeMarks').dir = input.dir;
-      $('hintPrefix').classList.toggle('rtl', german);
-      kbLayout(german);
-    } else if (SCRIPT) kbLayout(german);   // Greek, Russian: their own keys for their own words
-    else if (MHE) {   // English for Hebrew speakers: the Hebrew meaning is written from the right, on the Hebrew keys
-      input.dir = german ? 'ltr' : 'rtl';
-      $('typeMarks').dir = input.dir;
-      $('hintPrefix').classList.toggle('rtl', !german);
-      kbLayout(!german);
+      $('hintPrefix').classList.toggle('rtl', side.rtl);
     }
+    if (side.ownKeys !== null) kbLayout(side.ownKeys);   // the phone shows the keys of the language typed (Hebrew, Greek, Russian)
     setPrefix('');
     $('umlauts').hidden = (ML === 'de' ? german : !german) || HE || MHE || (ONE && COARSE);   // the umlauts: for the German side
-    input.value = '';
     $('copyMsg').textContent = '';
     input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/ to practice, or press Enter$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
-    input.lang = german ? FLC : ML;
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FLC) : ML + (MHE ? ' rtl' : ''));
     $('gkb').classList.toggle('en-typing', ML !== 'en' ? german : !german);
-    kbTint(german ? FLC : ML);   // the umlaut and article keys fade while English is typed
+    kbTint(side.lang);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     paintMarks();
     goSync();   // the box is ready: the bulb's wait starts now
@@ -2561,14 +2571,14 @@
     current.copyGuide = only && toGerman;   // a German word to copy that is not on the card: on its lines, in gold
     if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
     // A meaning missed: it is on the card now, so it is not typed again; the German word is written instead
-    else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; startCopy(); renderOffer(); }
+    else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; current.listen = false; startCopy(); renderOffer(); }
     else if (!voice && missed) { startCopy(); renderOffer(); }
     // A right meaning of a word that is not a close friend yet: the German
     // word can be typed too, on the same card. It is there to be copied, so
     // nothing is scored, and an empty box moves on.
     else if (!voice && !toGerman && sideRank(word.id, dir) !== 'close') {
       current.write = true;
-      current.dir = 'e2d';   // from here on the card is a German copy box
+      current.dir = 'e2d'; current.listen = false;   // from here on the card is a German copy box (heard no more: the word is on the card)
       startCopy();
       renderOffer();
     }
@@ -4182,7 +4192,10 @@
       const c = current.sent, de = c.kind === 'write' || c.kind === 'speak';
       return (de ? [c.de] : String(c.en || '').split(/\s*[\/|]\s*/)).map(abPlain).filter(Boolean);
     }
-    if (current.word) return answerTargets(true).filter(function (t) { return !HE || $('answer').lang !== FLC || !/[a-z]/i.test(t); });   // Hebrew: its letters, not the Latin spelling
+    if (current.word) {   // only answers in the box's script (Hebrew: its letters, not the Latin spelling; an English box: never the Hebrew word)
+      const heard = mode === 'question' && current.listen ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed still counts: submit)
+      return answerTargets(true).filter(function (t) { return inBoxScript(t) && heard.indexOf(t) < 0; });
+    }
     return [];
   }
   // The answer the lines spell: the one that fits the given start and end, and what is typed (it stays while it can)
@@ -4672,6 +4685,7 @@
   // Every text the box would take as right: the German word, or each English
   // meaning (with and without "to"); by ear, either. Nothing for a word met
   // on an adventure before it has been answered.
+  function foreignForms(w) { return HE ? HEB.spellings(w).concat(HEB.acceptTransliteration ? HEB.translits(w) : []) : [E.display(w)]; }
   function answerTargets(forKeys) {
     // a tense card: the form it asks for (the colours, the key that glows after a pause, the guide while copying)
     if (current && current.gram && current.gram.verb && typing()) return [current.gram.gaps.join(' ')];
@@ -4679,7 +4693,7 @@
     if (!current || !current.word || current.gram || current.sent || !typing()) return [];
     if (current.adv && mode === 'question' && !forKeys) return [];   // nothing shown gives an adventure word away; the keys still lean to its letters
     // Hebrew: the word as it is typed (no nikud, any accepted spelling), or as it sounds in Latin letters
-    const w = current.word, de = HE ? HEB.spellings(w).concat(HEB.acceptTransliteration ? HEB.translits(w) : []) : [E.display(w)], en = [];
+    const w = current.word, de = foreignForms(w), en = [];
     w.en.forEach(function (m) {
       const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
       [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
@@ -5117,6 +5131,18 @@
   window.kwGramGo = function (i) { const it = gramItem(i || 0); if (!it) return false; const s = data.gram; s.queue = [i || 0]; s.total = 1; s.right = 0; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(it); return true; };   // for tests: a grammar gap sentence [he-grammar], [en-grammar]
   window.kwTenseGo = function (v, i) { v = v || Object.keys(VERBS).filter(function (k) { return byId[k]; })[0]; if (!VERBS[v] || !verbForms(v)) return false; slideCard(); setCard(''); $('feedback').hidden = true; showGrammar(verbItem(v, i || 0)); return true; };   // for tests: a tense card of a verb
   window.kwWordGo = function (id, dir, half) { const w = byId[id]; if (!w) return false; L.meet(data.lad, [w], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = L.cardOf(data.lad, id, dir || 'e2d', course()); showQuestion(w, dir || 'e2d', false, false, half); return true; };   // for tests: a word card now (half: 'start' | 'end', a half-word card)
+  window.kwCardGo = function (c) { if (!c || (c.id && !byId[c.id])) return false; if (c.id) L.meet(data.lad, [byId[c.id]], 'test'); data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); return ladShow(c, current); };   // for tests: a ladder card as the ladder would serve it ({type:'word', id, dir, form})
+  // A word card's three parts against its direction (answerSide): the box's language, the keys, the lines. [] when they agree.
+  function sidesDisagree() {
+    if (!current || !current.word || !(mode === 'question' || mode === 'copy') || $('answerArea').hidden || voiceOn()) return [];
+    const want = answerSide(current.dir === 'e2d'), kb = $('gkb'), bad = [], t = abTarget();
+    if ($('answer').lang !== want.lang) bad.push('box ' + $('answer').lang + ' not ' + want.lang);
+    if (want.ownKeys !== null && kb && kb.classList.contains('he') !== want.ownKeys) bad.push('keys ' + (want.ownKeys ? 'Latin' : 'foreign'));
+    if (t && nonLatinText(t) !== want.script) bad.push('lines "' + t + '"');
+    if (mode === 'question' && current.dir === 'd2e' && !current.listen && SCRIPT && !nonLatinText($('prompt').textContent)) bad.push('prompt "' + $('prompt').textContent + '"');
+    return bad;
+  }
+  window.kwSides = function () { const kb = $('gkb'); return { mode: mode, dir: current && current.dir, listen: !!(current && current.listen), prompt: $('prompt').textContent, boxLang: $('answer').lang, boxHidden: $('answerArea').hidden, kbHe: !!(kb && kb.classList.contains('he')), kbLang: kb && kb.kbLang, target: abTarget() || '', bad: sidesDisagree() }; };   // for tests: what the card shows, wants, and offers to type with
   window.kwIntroGo = function (id) { const w = byId[id]; if (!w) return false; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); $('feedback').hidden = true; showIntro(w); return true; };   // for tests: a new word's first look (the guess)
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
