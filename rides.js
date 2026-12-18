@@ -182,9 +182,10 @@
         long: T('Words you have met, until three of them become friends.'), blurb: T('No fixed length. The train pulls in when the third friend is made.'), first: T('UNTIL 3 NEW FRIENDS'), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
-      Object.assign(o, { name: g ? T('{g} Line', { g: g }) : T('Circle Line'), hint: T('Blend into the {g} circle', { g: g }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
+      const gs = g.split(' · ')[0];   // (the topic's own name: "Pronouns · I, you, he …" → "Pronouns")
+      Object.assign(o, { name: g ? T('{g} Line', { g: gs }) : T('Circle Line'), hint: T('Blend into the {g} circle', { g: g }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
         long: T('Sit with the {g} circle until its words feel at home.', { g: g }), blurb: T('The group round, with its own big green bar. Blend in and the circle is yours.'),
-        first: (g ? T('{g} Line', { g: g }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
+        first: (g ? T('{g} Line', { g: gs }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
     } else if (kind === 'time') {
       const v = arg ? A().partName(arg) : '';
       Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('{v} through time', { v: v }), goal: T('12 cards'), stub: [12, T('cards')],
@@ -321,7 +322,7 @@
   const plain = function (s) { return String(s).replace(/^[^\p{L}\p{N}]+/u, ''); };   // a text without its leading emoji (the paper look has none)
   function ticketHTML(r, i, isNew, delay, off) {
     return '<button class="kr-jc' + (r.myst ? ' kr-myst' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
-      '<span class="kr-tx"><small>' + esc(T('KEYWORD RAIL')) + ' · ' + esc(T('ADMIT ONE')) + '</small><b>' + esc(r.name) + '</b><span>' + esc(off ? T('Opens after your first ride') : r.hint) + '</span>' + (r.myst ? '<i class="kr-wm" aria-hidden="true">?</i>' : '') + '</span>' +
+      '<span class="kr-tx"><b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span>' + (r.myst ? '<i class="kr-wm" aria-hidden="true">?</i>' : '') + '</span>' +
       '<span class="kr-stub">' + (isNew ? '<em class="kr-new">' + esc(T('NEW')) + '</em>' : '') + '<b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small></span>' +
       '<i class="kr-nt1" aria-hidden="true"></i><i class="kr-nt2" aria-hidden="true"></i></button>';
   }
@@ -330,11 +331,19 @@
     const s = store(), a = A();
     a.blank();
     LOGIC.day(s, todayStr());
-    picked = s.first ? [R('stranger')] : LOGIC.tickets(s, open()).map(function (k) { return R(k, (s.unlocked[k] || {}).arg); });   // a new game: Stranger Express only
+    // four tickets: Stranger Express and Bond Lane always first (Bond Lane grayed until enough words are met), then two more
+    // (the newest opened, a game: LOGIC.tickets on the rest). A new game: Stranger Express only, the others grayed.
+    const op = open(), bondOk = op.indexOf('friends') >= 0, bondShow = has(FEATURE.friends);
+    const rest = LOGIC.tickets(s, op.filter(function (k) { return k !== 'stranger' && k !== 'friends'; })).slice(0, 2);
+    picked = s.first ? [R('stranger')] : ['stranger'].concat(bondOk ? ['friends'] : [], rest).map(function (k) { return R(k, (s.unlocked[k] || {}).arg); });
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
     let cards = picked.map((r, i) => ticketHTML(r, i, !s.first && LOGIC.isNew(s, r.kind), .25 + i * .09)).join('');
-    if (s.first) cards += ['friends', 'swipe'].map((k, i) => ticketHTML(R(k), 9, false, .34 + i * .09, true)).join('');   // the other two grayed out
+    if (s.first) cards += ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k])).map((k, i) => ticketHTML(R(k), 9, false, .34 + i * .09, true)).join('');   // the others grayed out
+    else if (!bondOk && bondShow) {   // Bond Lane in its place, grayed: how many more words to meet
+      const need = Math.max(1, BOND_MIN - bondWords()), off = ticketHTML(R('friends'), 9, false, .34, need === 1 ? T('Meet 1 more word to open it') : T('Meet {n} more words to open it', { n: need }));
+      const at = cards.indexOf('<button', 1); cards = at > 0 ? cards.slice(0, at) + off + cards.slice(at) : cards + off;
+    }
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +

@@ -96,8 +96,8 @@ body.ui-rtl .kr-ov{--kr-serif:'Frank Ruhl Libre','David','Times New Roman',ui-se
 .kr-pk::-webkit-scrollbar{display:none}
 .kr-hi{font-size:15px;color:#9aa1ab}
 .kr-q1{font-family:var(--kr-serif);font-size:30px;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin-top:2px}
-.kr-list{display:flex;flex-direction:column;gap:14px;margin-top:24px}
-.kr-ov .kr-jc{--kr-band:color-mix(in srgb,var(--c) 82%,#1d2230);position:relative;flex:none;display:flex;align-items:stretch;width:100%;min-height:118px;padding:0;border:0;border-radius:10px;background:var(--kr-paper);color:var(--kr-ink);text-align:start;box-shadow:0 14px 28px -18px rgba(0,0,0,.9);
+.kr-list{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.kr-ov .kr-jc{--kr-band:color-mix(in srgb,var(--c) 82%,#1d2230);position:relative;flex:none;display:flex;align-items:stretch;width:100%;min-height:100px;padding:0;border:0;border-radius:10px;background:var(--kr-paper);color:var(--kr-ink);text-align:start;box-shadow:0 14px 28px -18px rgba(0,0,0,.9);
  animation:kr-tkRise .7s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .25s ease,opacity .35s ease}
 @keyframes kr-tkRise{from{opacity:0;transform:translateY(10px)}}
 .kr-jc:active{transform:scale(.985)}
@@ -123,7 +123,7 @@ body.ui-rtl .kr-jc .kr-new{letter-spacing:.04em}
 .kr-jc.kr-myst .kr-tx b{font-style:italic}
 .kr-jc .kr-wm{position:absolute;inset-inline-end:8px;bottom:-30px;font-family:var(--kr-serif);font-style:italic;font-size:112px;font-weight:600;line-height:1;color:#6b3d7c;opacity:.09;pointer-events:none}
 .kr-pkhint{text-align:center;font-size:13px;color:#8a919b}
-@media (max-height:620px){.kr-pk{padding-top:14px}.kr-q1{font-size:26px}.kr-list{margin-top:14px;gap:12px}.kr-ov .kr-jc{min-height:104px}.kr-jc .kr-tx{padding:14px 14px 11px}}
+@media (max-height:620px){.kr-pk{padding-top:12px}.kr-q1{font-size:24px}.kr-list{margin-top:10px;gap:8px}.kr-ov .kr-jc{min-height:84px}.kr-jc .kr-tx{padding:9px 12px 8px}.kr-jc .kr-tx b{font-size:19px;margin-top:0}.kr-jc .kr-tx span{font-size:12.5px}}   /* four tickets on a small phone */
 @media (max-width:360px){.kr-jc .kr-tx b{font-size:20px}}
 .kr-jc.kr-away{opacity:.15;transform:scale(.98);pointer-events:none}
 .kr-jc.kr-pk{opacity:0}

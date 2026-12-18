@@ -90,6 +90,8 @@
     'One shift at the station market.': 'Eine Schicht am Bahnhofsmarkt.',
     'One case to crack.': 'Ein Fall zum Lösen.',
     'items served': 'Waren verkauft',
+    'Meet 1 more word to open it': 'Lerne noch 1 Wort kennen, um sie zu öffnen',
+    'Meet {n} more words to open it': 'Lerne noch {n} Wörter kennen, um sie zu öffnen',
     '20 quick swipes': '20 schnelle Wischer',
     '20 swipes': '20 Wischer',
     'swipes': 'Wischer',

@@ -86,6 +86,8 @@
     'One shift at the station market.': 'משמרת אחת בשוק התחנה.',
     'One case to crack.': 'תיק אחד לפענח.',
     'items served': 'פריטים שהוגשו',
+    'Meet 1 more word to open it': 'הכירו עוד מילה אחת כדי לפתוח',
+    'Meet {n} more words to open it': 'הכירו עוד {n} מילים כדי לפתוח',
     '20 quick swipes': '20 החלקות מהירות',
     '20 swipes': '20 החלקות',
     'swipes': 'החלקות',
