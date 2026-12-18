@@ -1572,6 +1572,92 @@ window.KW_V = '20261218102148';
     .bl-burst { display: none; }
     .bbar-fill::after, .bbar-head::after { display: none; }
   }
+  /* ---- The look of the approved prototype (the journey flow): the card on a phone, its slide (app.js slideCard), the
+     header's MET and FRIENDS tiles, a new friend's quick pop (app.js friendPop) and the confetti of a round or circle done.
+     Each kind of card keeps its colour (--kc): its thick edge, its label and a faint tint at its top. A page read from the
+     right (the Hebrew interface) has the thick edge on the right. */
+  :root { --k-line: color-mix(in srgb, var(--ink) 16%, var(--line)); --k-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 1px 2px rgba(20, 24, 40, .08), 0 12px 28px -10px rgba(20, 24, 40, .28);
+    --sm-bg: color-mix(in srgb, var(--ink) 6%, var(--card)); --sm-line: color-mix(in srgb, var(--ink) 30%, var(--card)); --sm-foot: color-mix(in srgb, var(--ink) 50%, var(--card));
+    --sf-bg: color-mix(in srgb, var(--accent) 9%, var(--card)); --sf-line: color-mix(in srgb, var(--accent) 35%, var(--card)); --sf-foot: color-mix(in srgb, var(--accent) 75%, var(--card)); --dot-off: color-mix(in srgb, var(--ink) 16%, var(--card)); }
+  @media (prefers-color-scheme: dark) { :root { --k-line: #3b3f45; --k-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 12px 28px -8px rgba(0, 0, 0, .6);
+    --sm-bg: #2d3034; --sm-line: #64676b; --sm-foot: #b1b3b6; --sf-bg: #262b38; --sf-line: #434d70; --sf-foot: #5f74c2; --dot-off: #3a3f4a; } }
+  .card { --kc: var(--accent); }
+  .card.is-new, .card.is-circle { --kc: var(--new); }
+  .card.is-adv { --kc: var(--note); }
+  .card.is-sent, .card.was-sent { --kc: var(--sent); }
+  .card.is-weak { --kc: var(--weak); }
+  .card.is-known { --kc: var(--gold); }
+  .card.is-group, .card.is-circle-done { --kc: var(--good); }
+  .card.is-blend { --kc: var(--blend); }
+  .card.is-correct { --kc: var(--good); }
+  .card.is-almost { --kc: var(--warn); }
+  .card.is-wrong { --kc: var(--bad); }
+  body.phone #card { border: 1px solid var(--k-line); border-left: 5px solid var(--kc); border-radius: 14px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--kc) 8%, var(--card)), var(--card) 45%); box-shadow: var(--k-shadow);
+    transition: border-color .2s ease, box-shadow .3s ease, opacity .3s ease; }
+  html[dir="rtl"] body.phone #card { border-left-width: 1px; border-right: 5px solid var(--kc); }
+  body.phone .lang-flag { border-radius: 9px 13px 0 0 / 13px 13px 0 0; }
+  html[dir="rtl"] body.phone .lang-flag { border-radius: 13px 9px 0 0 / 13px 13px 0 0; }
+  body.phone #card > .label { color: color-mix(in srgb, var(--kc) 75%, var(--muted)); font-weight: 700; letter-spacing: .09em; }
+  body.phone #card > .prompt:not(.sentence):not(.listening) { font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+  body.phone #card > .prompt.sentence { font-weight: 700; }
+  /* the drawn green line of a right answer follows the card's edges (5 px on the thick side) */
+  body.phone #card.is-correct::after, body.phone #card.ok-line::after { inset: -1px -1px -1px -5px; padding: 1.5px 1.5px 1.5px 5px; }
+  html[dir="rtl"] body.phone #card.is-correct::after, html[dir="rtl"] body.phone #card.ok-line::after { inset: -1px -5px -1px -1px; padding: 1.5px 5px 1.5px 1.5px; }
+  /* right: the edge turns green, a soft green glow round it and a small thump; almost and wrong: a faint ring of their colour */
+  body.phone #card.is-correct { border-color: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 16%, transparent), 0 0 30px color-mix(in srgb, var(--good) 22%, transparent), var(--k-shadow);
+    animation: kwThump .45s cubic-bezier(.3, 1.6, .5, 1); transition: border-color .5s ease .85s, box-shadow .3s ease; }
+  body.phone #card.is-almost { border-color: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 12%, transparent), var(--k-shadow); }
+  body.phone #card.is-wrong { border-color: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 12%, transparent), var(--k-shadow); }
+  @keyframes kwThump { 0% { transform: none; } 35% { transform: scale(1.018); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { body.phone #card.is-correct { animation: none; } }
+  /* the header: MET and FRIENDS as two small tiles, the number over its name, the circle's dots under the friends */
+  body.phone .stats .stat { flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 58px; padding: 3px 9px 5px; line-height: 1.15;
+    border-radius: 10px; border-width: 1px; border-bottom-width: 3px; color: var(--muted); }
+  body.phone .stats .stat b { display: inline-block; font-size: 17px; font-weight: 700; }
+  body.phone .stats .stat span { font-size: 9.5px; letter-spacing: .04em; }
+  body.phone .stats .s-met { background: var(--sm-bg); border-color: var(--sm-line); border-bottom-color: var(--sm-foot); }
+  body.phone .stats .s-met b { color: var(--ink); }
+  body.phone .stats .s-friends { min-width: 84px; background: var(--sf-bg); border-color: var(--sf-line); border-bottom-color: var(--sf-foot); }
+  body.phone .stats .s-friends b { font-size: 18px; color: var(--accent); }
+  body.phone .stats .s-friends .circ { position: static; transform: none; display: flex; gap: 3px; margin-top: 2px; }
+  body.phone .stats .s-friends .circ u { width: 6px; height: 6px; border: 0; background: var(--dot-off); transition: background-color .3s, box-shadow .3s; }
+  body.phone .stats .s-friends .circ u.on { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+  body.phone .stats .s-friends .plus1 { display: none; }
+  .stats .stat.grew b, .stats .s-friends.grew b { animation: kwHopN .55s cubic-bezier(.3, 1.6, .5, 1); }
+  .stats .s-friends.grew { animation: kwFrGlow 1s ease-out; }
+  .stats .s-friends .circ u.nw { animation: kwHopN .6s cubic-bezier(.3, 1.8, .5, 1); }
+  @keyframes kwHopN { 0% { transform: none; } 35% { transform: scale(1.45); } 100% { transform: none; } }
+  @keyframes kwFrGlow { 0% { box-shadow: 0 0 0 0 rgba(177, 151, 252, .8); } 40% { box-shadow: 0 0 0 6px rgba(177, 151, 252, .25), 0 0 24px rgba(177, 151, 252, .6); } 100% { box-shadow: 0 0 0 0 rgba(177, 151, 252, 0); } }
+  @media (max-width: 359px) { body.phone .stats .stat { min-width: 50px; padding: 3px 6px 5px; } body.phone .stats .s-friends { min-width: 66px; } body.phone .stats .stat b { font-size: 15px; } body.phone .stats .s-friends b { font-size: 16px; } body.phone .stats .stat span { font-size: 9px; } }
+  @media (prefers-reduced-motion: reduce) { .stats .stat.grew b, .stats .s-friends.grew b, .stats .s-friends.grew, .stats .s-friends .circ u.nw { animation: none; } }
+  /* a new friend: a quick pop over the card (about a second), then it flies into the FRIENDS tile */
+  .kw-nfbd { position: fixed; inset: 0; z-index: 65; pointer-events: none; animation: kwFadeIn .25s ease both;
+    background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--new-bg) 78%, transparent), color-mix(in srgb, var(--bg) 55%, transparent) 70%); }
+  .kw-nfbd.out { animation: kwFadeO .45s ease both; }
+  .kw-nf { position: fixed; left: 0; right: 0; z-index: 66; display: flex; flex-direction: column; align-items: center; pointer-events: none; color: var(--ink); }
+  .kw-nf-md { position: relative; width: 108px; height: 108px; border-radius: 50%; box-sizing: border-box; background: radial-gradient(circle, color-mix(in srgb, var(--new) 30%, var(--new-bg)), var(--new-bg) 70%);
+    border: 3px solid var(--new); display: flex; align-items: center; justify-content: center; font-size: 54px; box-shadow: 0 0 40px color-mix(in srgb, var(--new) 60%, transparent);
+    animation: kwNfIn .5s cubic-bezier(.3, 1.7, .5, 1) both; }
+  .kw-nf-md img { width: 74%; height: 74%; object-fit: contain; border-radius: 50%; }
+  .kw-nf-md::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--new); animation: kwRing .8s .1s ease-out both; }
+  .kw-nf-tg { margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: var(--new); color: var(--new-bg); font-size: 15px; font-weight: 900; letter-spacing: .02em; animation: kwPop .5s .12s cubic-bezier(.3, 1.7, .5, 1) both; }
+  .kw-nf-wd { margin-top: 6px; font-size: 23px; font-weight: 800; text-align: center; padding: 0 16px; animation: kwRise .4s .18s both; }
+  .kw-nf .sp { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3px; border-radius: 50%; opacity: 0; animation: kwSpark .8s .1s ease-out both; }
+  .kw-nf.out { animation: kwNfOut .5s cubic-bezier(.6, 0, .4, 1) both; }
+  @keyframes kwNfIn { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: none; } }
+  @keyframes kwNfOut { to { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.18); } }
+  @keyframes kwRing { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+  @keyframes kwPop { 0% { opacity: 0; transform: scale(.4); } 65% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+  @keyframes kwRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes kwSpark { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
+  @keyframes kwFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes kwFadeO { to { opacity: 0; } }
+  /* confetti (a round or a circle done): falls once from the top of the screen */
+  .kw-cf { position: fixed; left: 0; right: 0; top: 0; height: 0; z-index: 75; pointer-events: none; }
+  .kw-cf i { position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; animation: kwFall var(--du) var(--dl) cubic-bezier(.25, .6, .45, 1) both; }
+  @keyframes kwFall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), 110vh) rotate(var(--rt)); opacity: .85; } }
+  @media (prefers-reduced-motion: reduce) { .kw-nf, .kw-nf *, .kw-nf *::before, .kw-nfbd { animation-duration: .01ms !important; animation-delay: 0s !important; } .kw-nf .sp, .kw-cf { display: none !important; } }
 </style>
 <link rel="stylesheet" href="suspect.css?v=20261218102148">
 <link rel="stylesheet" href="story.css?v=20261218102148">
