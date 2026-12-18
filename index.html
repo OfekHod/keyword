@@ -357,6 +357,7 @@ window.KW_V = '20261218131345';
   .hint-bar { display: none; }
   body.phone .go-row .hint-bar { display: flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 50px; margin: 0 auto; min-width: 0; }
   body.phone .go-row .hint-bar[hidden] { display: none; }
+  @media (max-height: 600px) { body.phone .go-row .hint-bar { height: 40px; } body.phone .go-row .bulb-hint { height: 38px; } body.phone .go-row .idk-pill { height: 34px; } }   /* a small phone: the hint row fits inside the card */
   .bulb-hint { display: flex; align-items: center; height: 46px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 15px; color: color-mix(in srgb, var(--gold) 80%, var(--muted)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
   .bulb-hint.gone { visibility: hidden; pointer-events: none; }
   .bulb-hint .b { display: inline-block; font-size: 21px; line-height: 1; opacity: .32; filter: grayscale(.7); }
