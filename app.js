@@ -2300,7 +2300,7 @@
     else if (r.articleMissing) row.appendChild(el('span', 'bad', '___ '));
     if (!showMarks) { row.appendChild(el('span', 'extra', r.typed)); return; }
     r.ops.forEach(function (op) {
-      if (op.kind === 'sub' || op.kind === 'swap' || (op.kind === 'case' && r.caseWrong)) row.appendChild(el('span', 'bad', op.y));
+      if (op.kind === 'sub' || op.kind === 'swap' || (op.kind === 'case' && r.caseWrong)) row.appendChild(el('span', /^\s+$/.test(op.y) ? '' : 'bad', op.y));
       else if (op.kind === 'extra') row.appendChild(el('span', 'extra', op.y));
       else if (op.kind === 'miss') row.appendChild(el('span', 'bad', '_'));
       else row.appendChild(el('span', '', op.y));
@@ -2342,7 +2342,7 @@
     if (!showMarks || r.empty) row.appendChild(el('span', g, r.target));
     else r.ops.forEach(function (op) {
       if (op.kind === 'extra') return;
-      if (op.kind === 'sub' || op.kind === 'swap' || op.kind === 'miss' || (op.kind === 'case' && r.caseWrong)) row.appendChild(el('span', 'fix', op.t));
+      if (op.kind === 'sub' || op.kind === 'swap' || op.kind === 'miss' || (op.kind === 'case' && r.caseWrong)) row.appendChild(el('span', /^\s+$/.test(op.t) ? '' : 'fix', op.t));   // (a space: never underlined)
       else if (op.kind === 'case' || op.kind === 'plain') row.appendChild(el('span', 'note', op.t));
       else row.appendChild(el('span', g, op.t));
     });

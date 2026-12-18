@@ -1903,6 +1903,10 @@ window.KW_V = '20261218205103';
   @keyframes hdSweep { to { transform: translateX(100%); } }
   @media (prefers-reduced-motion: reduce) { body.hd-min .stats.pulse-m, body.hd-min .stats.pulse-f, body.hd-min .stats.pulse-f::after { animation: none; } }
   @media (max-width: 359px) { body.hd-min .stats { padding: 0 10px; } body.hd-min .stats .stat span { font-size: 12px !important; } body.hd-min .stats .stat.s-friends::before { margin: 0 6px; } }
+
+  /* a gap between words stays blank in every state, the answer shown (gold) included: no line under it (the owner) */
+  .ab-c.sp { border-bottom-color: transparent !important; }
+  .ab-c.sp::after { display: none !important; }
 </style>
 <link rel="stylesheet" href="suspect.css?v=20261218205103">
 <link rel="stylesheet" href="story.css?v=20261218205103">

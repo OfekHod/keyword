@@ -355,16 +355,19 @@
       return T('Opens after a few more words');
     };
     let cards = '', n = 0;
+    s.seenT = s.seenT || {}; let seenNow = false;
     picked = [];
     const add = function (k, off, sp) {
+      const fresh = !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
-      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && !s.first && LOGIC.isNew(s, k), .25 + (n++) * .09, off || false, sp);
+      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, fresh || (!off && !s.first && LOGIC.isNew(s, k)), .25 + (n++) * .09, off || false, sp);
     };
     if (s.first) { add('stranger'); ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k])).forEach(function (k) { add(k, true); }); }
     else {
       REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
       if (spec) add(spec, false, true);
     }
+    if (seenNow) keep();
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
