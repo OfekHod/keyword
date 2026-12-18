@@ -86,7 +86,10 @@
   const CO = root.KW_COURSE || { id: 'de', name: 'German', store: 'keyword.v1' };
   if (CO.pending) return;   // no language picked yet: the page opens again once one is
   const SEEN = 'keyword.intro.' + CO.id, force = /[?&]intro=1/.test(location.search);
-  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function read(k) {
+    if (k === CO.store && root.KW_SAVE_NOW) root.KW_SAVE_NOW();   // (app.js writes its save right after a tap's frame: a save still waiting is written first)
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   let again = false, saved = null;   // a major version of the start (KW_RESET, starter.js): a saved game gets the old level question
   try { saved = JSON.parse(read(CO.store) || 'null'); again = !!saved && ((+saved.resetV || 0) < (root.KW_RESET || 1) || !!saved.needStart); } catch (e) { again = false; }

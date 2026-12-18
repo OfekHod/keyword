@@ -202,9 +202,24 @@
     S.t = now;
     return S;
   }
-  function save() {
+  // The whole game is written at once, as one text. A tap may ask for it several times (an answer, then the next card's
+  // tries at the ladder): the asks of one moment are written together once, right after the frame they belong to, so a
+  // tap never waits for the writing. Whoever reads the save (rounds.js), and leaving or hiding the page, writes it at once
+  // (saveNow): nothing is ever lost.
+  let saveAsk = null;
+  function saveNow() {
+    if (saveAsk) { clearTimeout(saveAsk.t); saveAsk = null; }
     try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }
+  function save() {
+    if (saveAsk) return;
+    const ask = saveAsk = { t: setTimeout(function () { if (saveAsk === ask) saveNow(); }, 250) };   // (a page that draws no frames)
+    requestAnimationFrame(function () { setTimeout(function () { if (saveAsk === ask) saveNow(); }, 0); });   // after the frame
+  }
+  window.KW_SAVE_NOW = function () { if (saveAsk) saveNow(); };   // rounds.js: the save as it is now, before it is read
+  window.addEventListener('pagehide', function () { if (saveAsk) saveNow(); });
+  window.addEventListener('beforeunload', function () { if (saveAsk) saveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && saveAsk) saveNow(); });
   // Priority words: the owner's notes plus anything marked as a class word.
   // A line of notes that is a sentence, not a word or a short phrase: four
   // words or more (an article aside), or three with a common verb form in them.
@@ -1234,7 +1249,7 @@
     card.querySelectorAll('.rank-ghost').forEach(function (g) { g.remove(); });
     rankRun = null;
     tab.style.transform = tab.style.opacity = '';
-    if (tab.getAnimations) tab.getAnimations().forEach(function (an) { an.cancel(); });
+    if (rankBreath) { rankBreath.cancel(); rankBreath = null; }   // (the tab's only animation is its breath, below: cancelled without asking the page for all its animations, which costs a style pass on every card)
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
     tab.hidden = !rk;
@@ -1273,12 +1288,12 @@
       rankRun = null;
       old.remove();
       tab.style.transform = tab.style.opacity = '';
-      tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .55, 1)' });
+      rankBreath = tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .55, 1)' });
     };
     requestAnimationFrame(frame);
     setTimeout(done, wait + run + 250);   // a page that draws no frames (a hidden tab) still ends with the name in place
   }
-  let rankRun = null;
+  let rankRun = null, rankBreath = null;
   // The bars are drawn by CSS: a still screen (or reduced motion) shows the new bar simply filled, the sparks never.
   function rankPips(step, grew, delay) {
     const box = el('span', 'rank-pips'), n = Math.min(6, Math.max(0, step));
@@ -4568,7 +4583,7 @@
     const c = $('fakeCaret'), input = $('answer');
     if (!c || !document.body.classList.contains('phone')) return;
     const area = input.closest('.answer-area');
-    if (!input.offsetParent || (area && area.hidden) || voiceOn() || input.parentNode.classList.contains('lined')) { c.classList.add('off'); return; }   // on the lines the next line blinks instead
+    if ((area && area.hidden) || voiceOn() || input.parentNode.classList.contains('lined') || !input.offsetParent) { c.classList.add('off'); return; }   // on the lines the next line blinks instead   // (offsetParent last: it costs a layout, the others nothing)
     const cs = getComputedStyle(input), at = caretOf(input), text = input.value.slice(0, at);
     caretCtx = caretCtx || document.createElement('canvas').getContext('2d');
     caretCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;   // (a phone's browser may give no shorthand font)
@@ -4758,15 +4773,21 @@
       }
     }
     const kr = wave ? kb.getBoundingClientRect() : null, rtl = wave && getComputedStyle(kb).direction === 'rtl';
+    // the keys that change, and (for the wave) where each stands, all read first; then all written (no layout per key)
+    const turn = [];
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
       if (f === b.classList.contains('kb-fade')) return;
-      if (wave && kr && kr.width) {   // across the keyboard in reading order, row by row a little later: each key over .5 s
-        const r = b.getBoundingClientRect(), x = (r.left + r.width / 2 - kr.left) / kr.width, y = (r.top - kr.top) / Math.max(1, kr.height);
+      turn.push({ b: b, f: f, r: wave && kr && kr.width ? b.getBoundingClientRect() : null });
+    });
+    turn.forEach(function (t) {
+      const b = t.b, r = t.r;
+      if (r) {   // across the keyboard in reading order, row by row a little later: each key over .5 s
+        const x = (r.left + r.width / 2 - kr.left) / kr.width, y = (r.top - kr.top) / Math.max(1, kr.height);
         b.style.transitionDelay = ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's';
         b.style.transitionDuration = '.5s';
       } else { b.style.transitionDelay = '0s'; b.style.transitionDuration = '.28s'; }   // one letter used up as it is typed: soft, at once
-      b.classList.toggle('kb-fade', f);
+      b.classList.toggle('kb-fade', t.f);
     });
   }
   function keyHelpNext() {
@@ -11723,7 +11744,8 @@ body.phone .card.is-pier .big-go{display:none}
   function goSync() {
     if (!$('gkGo') || !bulb) return;
     document.body.classList.toggle('auto-go', autoGoing());   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
-    $('gkGo').textContent = T(goName());
+    const goText = T(goName());
+    if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
     $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
       (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
@@ -11735,7 +11757,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (g) { bulb.since = Date.now(); bulbKey(); }
     }
     $('hintBar').hidden = !g;
-    $('hintBar').dir = MHE ? 'rtl' : '';
+    if ($('hintBar').dir !== (MHE ? 'rtl' : '')) $('hintBar').dir = MHE ? 'rtl' : '';
     $('gkIdk').hidden = !(g && !voiceOn() && abWants().length > 0);   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
@@ -12490,7 +12512,7 @@ body.phone .card.is-pier .big-go{display:none}
     return forms.some(function (f) {
       if (f.indexOf('ß') === -1) return false;
       for (let n = Math.max(1, typed.length - 3); n <= Math.min(f.length, typed.length + 3); n++) {
-        if (f[n - 1] === 'ß' && E.align(f.slice(0, n), typed).cost === 0) return true;
+        if (f[n - 1] === 'ß' && E.alignCost(f.slice(0, n), typed, 0) === 0) return true;
       }
       return false;
     });
@@ -12826,7 +12848,8 @@ body.phone .card.is-pier .big-go{display:none}
       if (lower.length < 4) return null;
       let near = lower.length < 6 ? [] : WORDS.filter(function (w) {
         if (capital && !w.art) return false;
-        return E.align(w.de, tok).cost <= Math.min(1, E.tolerance(w.de));
+        const most = Math.min(1, E.tolerance(w.de));
+        return E.alignCost(w.de, tok, most) <= most;
       });
       // The same with umlauts and capitals aside, also for a short word
       // (Gluk -> Glück): one letter off, the same first letter.

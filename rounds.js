@@ -55,7 +55,10 @@
   if (!E || !LD) return;
   const FIRST_GOAL = 5, GOAL = 5;   // friends to make: in the first circle, and in every circle after it
   const KEY = 'keyword.round.' + CO.id;
-  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function read(k) {
+    if (k === CO.store && root.KW_SAVE_NOW) root.KW_SAVE_NOW();   // (app.js writes its save right after a tap's frame: a save still waiting is written first)
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   const $ = function (id) { return document.getElementById(id); };
 
@@ -423,8 +426,9 @@
     else list.forEach(function (id) { if (ch.indexOf(id) < 0) ch.push(id); });
     // a circle's 4th friend: the phone rings on the next card (call.js; once, or again in a later circle if put off)
     write(KEY, JSON.stringify(round));
-    bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
-    bar.querySelector('b').textContent = T('Circle {n} · make {g} friends', { n: round.n, g: round.goal });
+    if (bar.hidden !== mom.hidden) bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
+    const head = bar.querySelector('b'), headText = T('Circle {n} · make {g} friends', { n: round.n, g: round.goal });
+    if (head.textContent !== headText) head.textContent = headText;   // (every 700 ms: written only when it changes)
     const fill = bar.querySelector('i'), count = bar.querySelector('span'), text = n + ' / ' + round.goal;
     if (shownCount >= 0 && n > shownCount && !bar.hidden) {
       // a new friend: green sparks fly from the card into the bar, and the bar fills as they land
