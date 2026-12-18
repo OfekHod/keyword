@@ -72,6 +72,7 @@
     'WELCOME': 'ברוכים הבאים',
     'Your first train is waiting.': 'הרכבת הראשונה שלכם מחכה.',
     'Opens after your first ride': 'נפתח אחרי הנסיעה הראשונה',
+    '🎟️ New tickets': '🎟️ כרטיסים חדשים',
     '20 quick swipes': '20 החלקות מהירות',
     '20 swipes': '20 החלקות',
     'swipes': 'החלקות',

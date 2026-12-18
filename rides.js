@@ -792,11 +792,9 @@
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="font-size:30px;height:44px;display:flex;align-items:center">🤝</div><b class="kr-n" style="color:#c0a8ff">' + fr + '</b><small>' + esc(T('friends so far')) + '</small></div>';
     }
-    const k = streak();
-    tiles += '<div class="kr-tile kr-fire kr-r" style="animation-delay:3.75s"><b style="display:flex;align-items:flex-end;gap:4px;font-size:22px;height:44px"><span class="kr-fwd"><i>🔥</i></span><span style="color:#ffc078;font-size:22px;font-weight:800">' + k + '</span></b>' +
-      '<b class="kr-n" style="color:#ffc078;font-size:15px;margin-top:4px" data-stk>' + esc(r1 ? T('today') : T('kept')) + '</b><small style="color:#ffc078">' + esc(T('days in a row')) + '</small></div>';
+    // (days in a row: not part of a ride's summary; the two tiles share the line)
     const U = (unl || []).map(function (kk) { const x = R(kk, (s.unlocked[kk] || {}).arg); return { ic: x.ic, cap: kk === 'circle' ? T('CIRCLE LINE') : kk === 'time' ? T('TIME TRAVELLER') : T('NEW RIDE'), name: kk === 'circle' ? T('the {g} circle', { g: T(a.groupName(s.unlocked.circle.arg)) }) : kk === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name }; });
-    const uls = U.length ? '<div class="kr-hlab kr-r" style="animation-delay:' + (5.2 + bd) + 's;margin-top:14px;color:#f2c94c">' + esc(T('🔓 Unlocked')) + '</div><div class="kr-uls">' + U.map((u, i) => '<div class="kr-ul" style="--d:' + (5.4 + bd + i * .3).toFixed(2) + 's"><span class="kr-ui">' + u.ic + '<i class="kr-lk">🔓</i></span><span style="min-width:0"><small>' + esc(u.cap) + '</small><b>' + esc(u.name) + '</b></span></div>').join('') + '</div>' : '';
+    const uls = U.length ? '<div class="kr-hlab kr-r" style="animation-delay:' + (5.2 + bd) + 's;margin-top:14px;color:#f2c94c">' + esc(T('🎟️ New tickets')) + '</div><div class="kr-uls">' + U.map((u, i) => '<div class="kr-ul" style="--d:' + (5.4 + bd + i * .3).toFixed(2) + 's"><span class="kr-ui">' + u.ic + '<i class="kr-lk">🔓</i></span><span style="min-width:0"><small>' + esc(u.cap) + '</small><b>' + esc(u.name) + '</b></span></div>').join('') + '</div>' : '';
     const btnAt = (U.length ? 5.4 + U.length * .3 + .4 : 5.2) + bd;
     const badgeHTML = badge ? '<div class="kr-ifb" style="--d:5.3s"><span class="kr-bz">⚡</span><div><b>' + esc(T('Instant friends')) + '</b><span class="kr-t">' + esc(T('{a} strangers met · {b} already friends', { a: (sum.met || []).length, b: frGain })) + '</span></div></div>' : '';
     let dts = ''; const nd = rr.len || (id === 'friends' ? 11 : 5); for (let i = 0; i < Math.min(nd, 20); i++) dts += '<i style="--i:' + i + '"></i>';
@@ -826,11 +824,14 @@
     later(1300, () => AU.noise(.28, .03, 'bandpass', 1800, 600));
     later(2000, () => { AU.tone(98, .28, .14, 'triangle'); AU.noise(.13, .1, 'lowpass', 900, 200); });
     later(2100, () => [783.99, 987.77, 1174.66].forEach((h, kk) => AU.tone(h, .6, .04, 'sine', kk * .06)));
-    const steps = Math.max(1, Math.min(6, faces.length || 3)), P = [0, 2, 4, 7, 9, 12];
-    for (let i = 0; i < steps; i++) later(2950 + i * 120, () => {
-      const v = Math.round(pouch.n * (i + 1) / steps);
+    // the pouch fills word by word: a soft drop for each one, quick at first and settling, the pitch rising as it fills
+    const steps = Math.max(1, Math.min(30, pouch.n || 1)), gap = Math.max(45, Math.min(130, 1500 / steps));
+    for (let i = 0; i < steps; i++) later(2950 + Math.round(gap * i * (0.85 + 0.3 * i / steps)), () => {
+      const v = Math.round(pouch.n * (i + 1) / steps), f = (i + 1) / steps;
       $('[data-pc]', el).textContent = v; $('[data-pn]', el).textContent = v; restartAnim($('[data-pc]', el), 'kr-hop'); restartAnim($('[data-pouch]', el), 'kr-bump');
-      AU.tone(523.25 * Math.pow(2, P[i] / 12), .22, .045); AU.tone(1046.5 * Math.pow(2, P[i] / 12), .08, .014, 'triangle');
+      AU.noise(.05, .035, 'lowpass', 900 + f * 900, 300);   // the word dropping into the cloth
+      AU.tone(330 * Math.pow(2, f * 1.1), .12, .03, 'sine'); AU.tone(660 * Math.pow(2, f * 1.1), .05, .008, 'triangle', .01);
+      if (i === steps - 1) later(120, () => { AU.tone(1046.5, .4, .035); AU.tone(1567.98, .3, .015, 'triangle', .05); });   // full
     });
     if (showFriends) {
       for (let i = 0; i < frGain; i++) later(3950 + i * 150, () => { AU.tone(i % 2 ? 1174.66 : 987.77, .5, .055); AU.tone(i % 2 ? 2349.3 : 1975.5, .25, .018, 'triangle'); });
@@ -839,7 +840,6 @@
         AU.tone([1318.5, 1567.98, 1760, 2093][Math.min(3, kk - circFrom)], .7, .04); AU.tone(659.25, .9, .025, 'triangle');
       });
     }
-    later(4950, () => { const f = $('.kr-tile.kr-fire', el); restartAnim(f, 'kr-glow'); restartAnim($('.kr-fwd', el), 'kr-go'); AU.chord([392, 523.25, 659.25], .8, .05, .06); });
     if (badge) later(5350, () => { AU.noise(.25, .05, 'bandpass', 2000, 6000); [783.99, 987.77, 1174.66, 1567.98].forEach((h, i) => AU.tone(h, .6, .045, 'sine', .05 + i * .07)); });
     U.forEach((u, i) => later(5450 + bd * 1000 + i * 300, () => {
       AU.noise(.04, .06, 'highpass', 3000);
