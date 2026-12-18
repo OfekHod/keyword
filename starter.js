@@ -30,7 +30,7 @@
   };
   // A1 and A2 start with one short warm-up round of five easy words at their level (the rest come later in the game)
   // A1 and A2 start with one short warm-up round of five words at their level, the look words of the first "Who took the
-  // key?" case (suspect.js), which comes right after it. The very basics (a man, a woman, tall, short) are assumed known (K1).
+  // key?" case (suspect.js), which comes later between trains (the swipe card comes right after the warm-up). The very basics (a man, a woman, tall, short) are assumed known (K1).
   const W1 = {
     de: ['Brille', 'Haar', 'schwarz', 'Jacke', 'jung'],
     es: ['gafas', 'pelo', 'negro', 'chaqueta', 'joven'],

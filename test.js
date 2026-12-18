@@ -188,12 +188,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('pictures, de: a noun is not a verb (train is Zug, not trainieren; rain is Regen)', [maps.de.train, maps.de.rain], [['Zug'], ['Regen']]);
   check('pictures, de: der Star is no star in the sky', maps.de.star, undefined);
   check('pictures, ru: to go by vehicle is not a walk', (maps.ru.go || []).indexOf('ехать'), -1);
-  check('pictures: every picture is there, at most 60 KB', PIC.pics.filter(function (p) { const f = 'pics/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 60 * 1024; }).map(function (p) { return p.f; }), []);
+  check('pictures: every picture is there, at most 90 KB', PIC.pics.filter(function (p) { const f = 'pics/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 90 * 1024; }).map(function (p) { return p.f; }), []);
   // single-word pictures: a thing to a noun, a doing to a verb
   const one = { de: PIC.singleMap(lists.de), he: PIC.singleMap(lists.he) };
   check('single pictures, de: coffee, ticket, swim, run', [one.de.coffee, one.de.ticket, one.de.swim, one.de.run], [['Kaffee'], ['Fahrkarte', 'Ticket'], ['schwimmen'], ['laufen']]);
   check('single pictures, he: coffee, ticket, swim, run', [one.he.coffee, one.he.ticket, one.he.swim, one.he.run], [['קפה'], ['כרטיס'], ['לשחות'], ['לרוץ']]);
-  check('single pictures: every picture is there, at most 35 KB', PIC.singles.filter(function (p) { const f = 'pics/s/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 35 * 1024; }).map(function (p) { return p.f; }), []);
+  check('single pictures: every picture is there, at most 60 KB', PIC.singles.filter(function (p) { const f = 'pics/s/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 60 * 1024; }).map(function (p) { return p.f; }), []);
 })();
 // English for German speakers (en-words.js): the German course turned around.
 (function () {
@@ -690,6 +690,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 (function () {
   const R = require('./rounds.js');
   check('rounds: done at the goal, not before, not without a round', [R.due({ base: [], goal: 5 }, 5), R.due({ base: [], goal: 5 }, 6), R.due({ base: [], goal: 5 }, 4), R.due(null, 9), R.due({ goal: 5 }, 9)], [true, true, false, false, false]);
+  check('circles: days in a row (a first day, the same day again, the next day, after a gap)',
+    [R.days(null, 'Tue', 'Mon'), R.days({ last: 'Tue', run: 3 }, 'Tue', 'Mon'), R.days({ last: 'Mon', run: 3 }, 'Tue', 'Mon'), R.days({ last: 'Sat', run: 3 }, 'Tue', 'Mon')],
+    [{ last: 'Tue', run: 1 }, { last: 'Tue', run: 3 }, { last: 'Tue', run: 4 }, { last: 'Tue', run: 1 }]);
+  check('circles: welcome back after an hour away or on a new day, not on a first visit or a short pause',
+    [R.away(0, 5e6, 3600000, true), R.away(1e6, 1e6 + 600000, 3600000, false), R.away(1e6, 1e6 + 3700000, 3600000, false), R.away(1e6, 1e6 + 1000, 3600000, true)], [false, false, true, true]);
   const q = [{ t: 'step done' }, { t: 'next step' }], round = function () { return { t: 'round' }; };
   check('rounds: the queued notes first, then the round, then nothing', [R.take(q, round).t, R.take(q, round).t, R.take(q, round).t, R.take(q, function () { return null; }), R.take([], null)], ['step done', 'next step', 'round', null, null]);
   // a new A1 game: the warm-up's 5 friends are named on its end card; the round's end card names only the friends made after it
@@ -791,6 +796,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // the course: the Hebrew course has questions (features.js), and the ladder's S slot brings a round of them
   check('he-qa: features: the Hebrew course has questions', [F.has('he', 'questions'), F.gaps().some(function (g) { return g.course === 'he' && g.feature === 'questions'; })], [true, false]);
   const questions = P.map(function (p) { return { key: p.key, lvl: p.lvl, qids: p.qids, aids: p.aids, long: false }; });
+  {   // a friend: the meaning known AND the word written in full once (a right guess of a new word alone is not enough)
+    const F0 = L.newState();
+    F0.words.x = { at: 0 }; F0.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 5 }; F0.items['x|e2d'] = { id: 'x', dir: 'e2d', step: 4 };
+    const a = L.isFriend(F0, 'x'); F0.items['x|e2d'].step = 5;
+    check('friend: meaning known and written in full once', [a, L.isFriend(F0, 'x'), L.friends(F0)], [false, true, 1]);
+  }
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
   Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 5, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
@@ -842,6 +853,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('ladder: an intro not known puts both sides on step 1', [item(S, 'Haus', 'd2e').step, item(S, 'Haus', 'e2d').step], [1, 1]);
   const it = item(S, 'Haus', 'e2d');
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
+  check('ladder: a new word guessed wrong (its answer shown) climbs one step at a time', it.step, 2);
+  it.step = 1; it.wrong = 0; delete it.shown;
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
   check('ladder: a never-missed card climbs the helped steps fast (1 → 4) and waits its gap', [it.step, it.due - S.n], [4, S.p.gaps[4]]);
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'wrong');
   check('ladder: a miss is one step down and comes back after missGap cards', [it.step, it.due - S.n], [3, S.p.missGap]);
@@ -850,7 +864,14 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');
   check('ladder: from step 4 one "almost" does not climb', it.step, 4);
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');
-  check('ladder: ... two in a row count as a right answer', it.step, 5);
+  check('ladder: ... two in a row would climb, but not to friend so soon after the answer was shown (friendGap)', [it.step, it.due - S.n], [4, S.p.friendGap]);
+  S.n += S.p.friendGap;
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
+  check('ladder: ... a right answer once that is behind it: friend', it.step, 5);
+  it.step = 4; delete it.shown;
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');
+  check('ladder: ... two "almost" in a row count as a right answer (but a second try is a help: friend only later)', it.step, 4);
   it.step = 6;
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'wrong');
   check('ladder: a mastered word missed drops to typing (missTop), never two steps at once below it', it.step, 4);
@@ -943,9 +964,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     S.n += 5; S.items[f1 + '|d2e'].seen = S.items[f1 + '|e2d'].seen = S.n;   // (shown just now, as next() does)
     L.answer(S, { type: 'word', key: f1 + '|e2d' }, 'right');
     check('ladder: both sides right at the top step: the word leaves the friend group', Object.keys(L.friendGroup(S)).indexOf(f1), -1);
+    // a run of new words: a new word known at sight brings the next at once; 2 not known in a row end it; no daily cap
+    {
+      const s = L.newState({ maxLow: 50 }), seq = [];
+      let c = L.next(s, big, rng), guard = 0;
+      while (c.type !== 'intro' && guard++ < 200) { L.answer(s, c, c.type === 'lagoon' ? 'skip' : 'right'); c = L.next(s, big, rng); }
+      const res = ['right', 'right', 'skip', 'right', 'skip', 'skip'];
+      res.forEach(function (r) { seq.push(c.type); L.answer(s, c, r); c = L.next(s, big, rng); });
+      check('ladder: new words in a run: known brings the next, one miss goes on, 2 misses in a row end it', [seq.join(','), c.type !== 'intro' || !s.chainOn], ['intro,intro,intro,intro,intro,intro', true]);
+      const t = L.newState({ maxLow: 50 });
+      let k = 0, n = 0;
+      while (n++ < 400) { const d = L.next(t, big, rng); if (d.type === 'intro') k++; L.answer(t, d, d.type === 'lagoon' ? 'skip' : d.type === 'choice' ? 'strengthen' : 'right'); }
+      check('ladder: no daily cap on new words (a strong player keeps meeting them)', k > 30, true);
+    }
     // the day: dayNew new words, then the choice card; explore: the explore beat, more new words; strengthen: no more today
     const day = function (choice) {
-      const s = L.newState({ maxLow: 50 });
+      const s = L.newState({ maxLow: 50, choiceCard: true, dayNew: 10, chainMax: 0 });
       L.today(s, 'Mon');
       const out = { news: 0, choice: 0, afterChoice: [] };
       let seenChoice = false;
@@ -966,23 +1000,120 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: a new day: the count starts again', [ex.s.dayNew, ex.s.choice, L.next(ex.s, big, rng).type !== 'choice'], [0, '', true]);
   })();
 
-  // the lagoon: a new word needs 3 right swipes in a row over 2 games, then its word check; passed: in play at meaning
-  // step 4, writing step 1, into the learning group; a wrong swipe starts again; a heard swipe lifts a meaning
-  S = L.newState();
-  const sw = function (id, ok, game, check) { return L.lagoonSwipe(S, course, { type: 'swipe', id: id, check: !!check }, ok, game); };
-  sw('Tisch', true, 1); sw('Tisch', true, 1); sw('Tisch', true, 1);
-  check('ladder: lagoon: 3 right swipes in one game: no word check yet, not in play', [!!S.lag.Tisch.check, L.inPlay(S, 'Tisch')], [false, false]);
-  sw('Tisch', false, 2);
-  check('ladder: lagoon: a wrong swipe starts again', S.lag.Tisch.ok, 0);
-  sw('Tisch', true, 2); sw('Tisch', true, 3); sw('Tisch', true, 3);
-  check('ladder: lagoon: 3 right in a row over 2 games: the word check is next', [S.lag.Tisch.check, L.lagoonRound(S, { words: course.words, lagoon: { Tisch: 1 }, singles: {} }, rng, 6).some(function (x) { return x.id === 'Tisch' && x.check; })], [true, true]);
-  check('ladder: lagoon: its word check missed: it starts again', [sw('Tisch', false, 4, true), S.lag.Tisch.ok, S.lag.Tisch.check], [undefined, 0, false]);
-  sw('Tisch', true, 4); sw('Tisch', true, 5); sw('Tisch', true, 5);
-  check('ladder: lagoon: its word check passed: it joins, meaning at step 4, writing at step 1', [sw('Tisch', true, 6, true), item(S, 'Tisch', 'd2e').step, item(S, 'Tisch', 'e2d').step, !!S.lag.Tisch], ['joined', 4, 1, false]);
-  const S2 = L.newState();
+  // the Swipe game (the lagoon): a bank of 20 words not in play, past the next 6 new words; a word that gets 2 right in a
+  // row has its next card as its word check; passed: in play at meaning step 4, writing step 1, into the learning group,
+  // and the bank takes the next word; a wrong swipe or a missed check: back to 0, it stays
+  (function () {
+    const ws = [], lagC = { words: ws, lagoon: {}, singles: {} };
+    for (let i = 0; i < 200; i++) { ws.push({ id: 'w' + i }); lagC.lagoon['w' + i] = 1; }
+    const ids = function (from, to) { const o = []; for (let i = from; i < to; i++) o.push('w' + i); return o; };
+    let S = L.newState();
+    S.wanted = ['w9'];
+    lagC.known = { w7: true };
+    const b0 = L.lagoonBank(S, lagC);
+    check('ladder: lagoon: the bank: 20 words, past the next 6 new words, never a known or a looked-up one',
+      [b0.length, b0[0], b0.indexOf('w7'), b0.indexOf('w9'), b0[19]], [20, 'w6', -1, -1, 'w27']);
+    S.wanted = [];
+    check('ladder: lagoon: a bank word never comes as a new word (nextNewWord skips the bank)',
+      [L.nextNewWord(S, lagC).id, (L.meet(S, ids(0, 6).map(function (id) { return { id: id }; })), L.nextNewWord(S, lagC).id)], ['w0', 'w7']);
+    L.meet(S, [{ id: 'w7' }]);
+    check('ladder: lagoon: the next new word after the bank', L.nextNewWord(S, lagC).id, 'w9');
+    lagC.known.w10 = true;
+    const b1 = L.lagoonBank(S, lagC);
+    check('ladder: lagoon: a word said known leaves the bank, the next takes its place (past the regular game\'s next 6: w9, w10, w28..w31)', [b1.length, b1.indexOf('w10'), b1.indexOf('w32') >= 0], [20, -1, true]);
+    const sw = function (id, ok, chk) { return L.lagoonSwipe(S, lagC, { type: 'swipe', id: id, bank: true, check: !!chk }, ok); };
+    for (let i = 0; i < 10; i++) sw('w11', true);
+    check('ladder: lagoon: right swipes alone never bring a word in (only its word check)', [L.inBank(S, 'w11'), L.inPlay(S, 'w11'), L.lagoonReady(S, 'w11')], [true, false, true]);
+    sw('w12', true); sw('w12', false);
+    check('ladder: lagoon: a wrong swipe starts again', [S.bank.w12.ok, L.lagoonReady(S, 'w12')], [0, false]);
+    sw('w12', true); sw('w12', true);
+    check('ladder: lagoon: 2 right in a row: its word check next', L.lagoonReady(S, 'w12'), true);
+    check('ladder: lagoon: its word check missed: back to 0, it stays in the bank', [sw('w12', false, true), S.bank.w12.ok, L.inBank(S, 'w12'), L.inPlay(S, 'w12')], [undefined, 0, true, false]);
+    sw('w12', true); sw('w12', true);
+    const had = L.lagoonBank(S, lagC).slice();
+    check('ladder: lagoon: its word check passed: it joins (meaning step 4, writing step 1), leaves the bank, the bank takes the next',
+      [sw('w12', true, true), item(S, 'w12', 'd2e').step, item(S, 'w12', 'e2d').step, L.inBank(S, 'w12'), Object.keys(S.bank).length,
+        Object.keys(S.bank).filter(function (id) { return had.indexOf(id) < 0; }).length], ['joined', 4, 1, false, 20, 1]);
+
+    // a round: 10 swipes, 2 own words once each, 4 bank words twice each; no own words: 5 bank words twice each
+    const round = function (s) { return L.lagoonRound(s, lagC, rng, 10); };
+    const shape = function (r, s) {
+      const n = {};
+      r.forEach(function (c) { n[c.id] = (n[c.id] || 0) + 1; });
+      const bank = Object.keys(n).filter(function (id) { return !L.inPlay(s, id); }), own = Object.keys(n).filter(function (id) { return L.inPlay(s, id); });
+      return [r.length, bank.length, bank.every(function (id) { return n[id] === 2; }), own.length, own.every(function (id) { return n[id] === 1; })];
+    };
+    lagC.known = {};
+    let s = L.newState();
+    check('ladder: lagoon: no own word: a round of 10, 5 bank words twice each', shape(round(s), s), [10, 5, true, 0, true]);
+    s = L.newState();
+    L.meet(s, ids(0, 4).map(function (id) { return { id: id }; }));
+    item(s, 'w0', 'd2e').step = 2; item(s, 'w3', 'd2e').step = 2;
+    const r1 = round(s);
+    check('ladder: lagoon: a round: 4 bank words twice each, 2 own words (the weakest: w1, w2) once each', [shape(r1, s), r1.filter(function (c) { return !c.bank; }).map(function (c) { return c.id; }).sort().join()], [[10, 4, true, 2, true], 'w1,w2']);
+    // the bank words of a round: the ones closest to their word check first, then the least recently swiped
+    s.bank.w20.ok = 1; s.bank.w10.last = 5; s.bank.w11.last = 3;
+    const pickedNow = round(s).filter(function (c) { return c.bank; }).map(function (c) { return c.id; }).filter(function (id, i, a) { return a.indexOf(id) === i; });
+    check('ladder: lagoon: the round\'s bank words: progress first, then the least recently swiped', [pickedNow[0], pickedNow.indexOf('w10'), pickedNow.indexOf('w11')], ['w20', -1, -1]);
+    // played: right, right, then its check within the round (spacing allows); 30 rounds: never a word again within 3 swipes
+    s = L.newState();
+    L.meet(s, ids(0, 2).map(function (id) { return { id: id }; }));
+    const seq = [], log = [];
+    let joined = 0, maxDistinct = 0, maxTimes = 0;
+    for (let k = 0; k < 30; k++) {
+      const r = round(s), flow = { n: 0, last: false, checks: 0, done: {} }, n = {};
+      let line = '';
+      r.forEach(function (c, i) {
+        L.lagoonCheckNow(s, c, flow);
+        seq.push(c.id);
+        n[c.id] = (n[c.id] || 0) + 1;
+        line += (c.check ? 'C' : c.bank ? 'b' : 'o');
+        const ok = (k * 10 + i) % 7 !== 3;   // now and then a wrong one
+        if (L.lagoonSwipe(s, lagC, c, ok) === 'joined') joined++;
+      });
+      log.push(line);
+      maxDistinct = Math.max(maxDistinct, Object.keys(n).filter(function (id) { return !L.inPlay(s, id) || s.words[id].from === 'lagoon'; }).length);
+      Object.keys(n).forEach(function (id) { maxTimes = Math.max(maxTimes, n[id]); });
+    }
+    check('ladder: lagoon: no word again within 3 swipes (30 rounds played, across rounds)', seq.every(function (id, i) { return seq.slice(Math.max(0, i - 3), i).indexOf(id) < 0; }), true);
+    check('ladder: lagoon: rounds played: at most 5 bank words a round, a word at most 3 times, words join, the bank stays at 20',
+      [maxDistinct <= 5, maxTimes <= 3, joined >= 5, Object.keys(s.bank).length], [true, true, true, 20]);
+    check('ladder: lagoon: the checks: never a round\'s first card, never two running, at most 3 a round',
+      log.every(function (l) { return l[0] !== 'C' && !/CC/.test(l) && (l.match(/C/g) || []).length <= 3; }), true);
+    // a word one right swipe from ready: right, then its check, in the same round
+    s = L.newState();
+    L.lagoonBank(s, lagC);
+    s.bank.w6.ok = 1;
+    const r2 = round(s), fl = { n: 0, last: false, checks: 0, done: {} }, path = [];
+    r2.forEach(function (c) { L.lagoonCheckNow(s, c, fl); const res = L.lagoonSwipe(s, lagC, c, true); if (c.id === 'w6') path.push(c.check ? 'check' : 'right'); if (res) path.push(res); });
+    check('ladder: lagoon: a word one right from ready: right, then its check in the same round: it joins', path.join(' '), 'right check joined');
+    // with only own words (no bank left): no word again within 3 swipes either
+    const s6 = L.newState({}), o6 = { words: [], lagoon: {}, singles: {} };
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(function (id) { o6.lagoon[id] = 1; s6.words[id] = { at: 0 }; ['d2e', 'e2d'].forEach(function (d) { s6.items[id + '|' + d] = { id: id, dir: d, step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });
+    const seq6 = [];
+    for (let r = 0; r < 30; r++) L.lagoonRound(s6, o6, Math.random, 10).forEach(function (c) { seq6.push(c.id); });
+    check('ladder: lagoon: no word again within 3 swipes (own words only, 300 swipes, across rounds)', [seq6.length, seq6.every(function (id, i) { return seq6.slice(Math.max(0, i - 3), i).indexOf(id) < 0; })], [300, true]);
+    // many words ready for their check: at most lagoonChecks, not first, never two running
+    const S3 = L.newState();
+    L.lagoonBank(S3, lagC);
+    Object.keys(S3.bank).forEach(function (id) { S3.bank[id].ok = 2; });
+    const r3 = L.lagoonRound(S3, lagC, rng);
+    const kinds = r3.map(function (c) { return c.check ? 'c' : 'P'; }).join('');
+    check('ladder: lagoon: every bank word waiting for its check: a round of 10 with 3 checks, not first, never two running', [r3.length, (kinds.match(/c/g) || []).length, kinds[0], /cc/.test(kinds)], [10, 3, 'P', false]);
+    // an old save: its words on their way in (S.lag) go into the bank first, a word waiting for its check ready for it
+    const So = L.newState();
+    So.lag = { w50: { ok: 4, games: [1, 2, 3], check: true }, w51: { ok: 1, games: [1], check: false }, w2: { ok: 3, games: [1], check: false } };
+    So.bank = undefined;
+    L.fix(So);
+    L.meet(So, [{ id: 'w2' }]);
+    const bo = L.lagoonBank(So, lagC);
+    check('ladder: lagoon: an old save: its S.lag into the bank (progress kept, a word in play not), then the bank fills up',
+      [bo.length, bo.slice(0, 2).join(), So.bank.w50.ok, So.bank.w51.ok, L.lagoonReady(So, 'w50'), L.inBank(So, 'w2'), So.lag], [20, 'w50,w51', 2, 1, true, false, undefined]);
+  })();
+  const S2 = L.newState(), c2 = { words: [{ id: 'Buch' }], lagoon: { Buch: 1 }, singles: {} };
   for (let i = 0; i < 20; i++) { S2.words['w' + i] = { at: i }; S2.items['w' + i + '|d2e'] = { id: 'w' + i, dir: 'd2e', step: 2, due: 0 }; }
-  S2.lag.Buch = { ok: 3, games: [1, 2], check: true };
-  L.lagoonSwipe(S2, course, { type: 'swipe', id: 'Buch', check: true }, true, 3);
+  S2.bank = { Buch: { ok: 2, last: 0, n: 2 } };
+  L.lagoonSwipe(S2, c2, { type: 'swipe', id: 'Buch', bank: true, check: true }, true);
   const lg = L.learningIds(S2);
   check('ladder: lagoon: a word that joins comes into the learning group; its strongest (of equals the newest, w7) steps out, first in line', [!!L.learnGroup(S2).Buch, lg.indexOf('w7'), Object.keys(L.learnGroup(S2)).length], [true, L.maxLowOf(S2), L.maxLowOf(S2)]);
   S = L.newState();
@@ -1005,6 +1136,50 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   let nones = 0;
   while (S.group && n < 60) { c = L.next(S, course, rng); n++; if (c.type === 'none') nones++; L.answer(S, c, 'wrong'); }
   check('ladder: a group that is all misses still ends (a card is let go after groupLetGo asks or when its word rests)', [S.group, n < 20, nones], [null, true, 0]);
+  // the welcome back warm-up: words in play, their meaning side only, each a step up from where it was; no swipe card after it
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  item(S, 'Apfel', 'd2e').step = 4; item(S, 'Buch', 'd2e').step = 1;
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone, true, { base: { Apfel: 4, Buch: 1 }, dirs: ['d2e'], calm: true });
+  const wk = [];
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; wk.push(c.id + '|' + c.dir); L.answer(S, c, 'right'); }
+  check('ladder: the welcome warm-up: the meaning side only, a step up each (at least warmDone), then nothing (no lagoon)',
+    [wk.length >= 2 && wk.every(function (k) { return /\|d2e$/.test(k); }), item(S, 'Apfel', 'd2e').step >= 5, item(S, 'Buch', 'd2e').step >= 2, S.group, c && c.type === 'lagoon'], [true, true, true, null, false]);
+  // blending in: every group round light (warmDone), every side asked at least once, never a form above groupForm
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  ['Apfel', 'Buch'].forEach(function (id) { item(S, id, 'd2e').step = 5; item(S, id, 'e2d').step = 4; });
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone);
+  const once = {}, lightForms = {};
+  let lights = 0;
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; once[c.key] = (once[c.key] || 0) + 1; lightForms[c.form] = 1; if (c.light) lights++; L.answer(S, c, 'right'); }
+  check('blend in: words already past the light level: every side asked once, in a light form, and their steps kept',
+    [Object.keys(once).sort(), Object.keys(once).every(function (k) { return once[k] === 1; }), lights, Object.keys(lightForms).every(function (f) { return ['picture', 'tiles', 'halfStart'].indexOf(f) >= 0; }), item(S, 'Apfel', 'd2e').step, item(S, 'Buch', 'e2d').step, S.group],
+    [['Apfel|d2e', 'Apfel|e2d', 'Buch|d2e', 'Buch|e2d'], true, 4, true, 5, 4, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone);
+  const seenF = {};
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; seenF[c.form] = 1; L.answer(S, c, 'right'); }
+  check('blend in: new words climb to warmDone in light forms only (pictures, word parts; no typing)',
+    [Object.keys(seenF).every(function (f) { return ['picture', 'tiles', 'halfStart'].indexOf(f) >= 0; }), ['Apfel', 'Buch'].every(function (id) { return item(S, id, 'd2e').step >= S.p.warmDone && item(S, id, 'e2d').step >= S.p.warmDone; }), S.group],
+    [true, true, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }]);
+  item(S, 'Apfel', 'd2e').step = 5; item(S, 'Apfel', 'e2d').step = 5;
+  L.startGroup(S, ['Apfel'], S.p.warmDone);
+  const asks = {};
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; asks[c.key] = (asks[c.key] || 0) + 1; L.answer(S, c, 'wrong'); }
+  check('blend in: a side missed is asked again until it is let go (groupLetGo), and the round still ends',
+    [asks['Apfel|d2e'] <= S.p.groupLetGo && asks['Apfel|d2e'] >= 1, asks['Apfel|e2d'] <= S.p.groupLetGo && asks['Apfel|e2d'] >= 1, S.group, n < 12], [true, true, null, true]);
+  const g0 = { asks: {}, done: 2 }, it0 = { id: 'Apfel', dir: 'd2e', step: 5 };
+  check('blend in: the done rule (groupOpen): not asked yet is open; asked once at its top is done; below it, open until groupLetGo asks',
+    [L.groupOpen(L.newState(), g0, it0, 2), (g0.asks['Apfel|d2e'] = 1, L.groupOpen(L.newState(), g0, it0, 2)), (it0.step = 1, L.groupOpen(L.newState(), g0, it0, 2)), (g0.asks['Apfel|d2e'] = 3, L.groupOpen(L.newState(), g0, it0, 2))],
+    [true, false, true, false]);
 
   // support: a sentence climbs only as far as its words
   S = L.newState();
@@ -1215,14 +1390,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('suspect: a case left unsolved: every clue word wrong', S.results(cs, [], false).every(function (x) { return !x.ok; }), true);
   // the ladder: the card between beats takes turns, the Lazy Lagoon, then a case (when the app says one can be made, not
   // struggling; else the lagoon again)
-  const LD = require('./ladder.js'), breaks = function (can, hist) {
+  const LD = require('./ladder.js'), breaks = function (can, hist, shop) {
     const S = LD.newState(), out = [];
     S.beat = 'W'; S.at = 1; S.started = true; S.hist = hist || [];
-    for (let i = 0; i < 4; i++) { S.at = S.beat.length; out.push(LD.next(S, { words: [{ id: 'a' }], suspect: function () { return can; } }, function () { return 0.5; }).type); S.at = S.beat.length; }
+    for (let i = 0; i < 4; i++) { S.at = S.beat.length; out.push(LD.next(S, { words: [{ id: 'a' }], suspect: function () { return can; }, shop: function () { return !!shop; } }, function () { return 0.5; }).type); S.at = S.beat.length; }
     return out;
   };
-  check('suspect: between beats by turns, the lagoon, then a case; no case to make, or struggling: the lagoon', [breaks(true), breaks(false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
-    [['lagoon', 'suspect', 'lagoon', 'suspect'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['story', 'qa', 'sent', 'gram']]);
+  check('between beats by turns: delivery (Market Pier), the swipe card, a case; no delivery or no case to make, or struggling: the swipe card',
+    [breaks(true, null, true), breaks(true), breaks(false), breaks(true, [0, 0, 0, 0]), LD.DEFAULTS.roundKinds],
+    [['shop', 'lagoon', 'suspect', 'shop'], ['lagoon', 'lagoon', 'suspect', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['lagoon', 'lagoon', 'lagoon', 'lagoon'], ['qa', 'sent', 'gram']]);
   // Key Lineup (games/lineup.js): a run of 5 cases can always be made, for a fresh A1 player of German (the words A1 assumes
   // known) and a fresh Hebrew beginner after step 1, with easy words to top up or none at all; the first case only of theirs
   const lineup = function (c, mine, easy) {
@@ -1560,7 +1736,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // Stories (story.js, stories.js): the checker's promises in every course, the ladder's story slot, a word looked up, the
 // story chosen, and its questions by tier.
 (function () {
-  const LD = require('./ladder.js'), ST = require('./story.js'), cp = require('child_process');
+  const LD = require('./ladder.js'), ST = require('./story.js'), STS = require('./stories.js'), cp = require('child_process');
   let ok = true;
   try { cp.execFileSync(process.execPath, ['story-check.js'], { stdio: 'pipe' }); } catch (e) { ok = String(e.stdout || e.message).split('\n').filter(function (x) { return /^FAIL/.test(x); }).slice(0, 4); }
   check('story: every story of every course passes story-check.js', ok, true);
@@ -1575,15 +1751,23 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: the tier from the last 4 typed answers', [tier([1, 1, 1]), tier([0, 0, 1, 1, 1, 1]), tier([1, 1, 1, 0]), tier([1, 1, 1, 0.5]), tier([1, 1, 0.5, 0]), tier([1, 0, 0, 0])],
     ['normal', 'strong', 'normal', 'normal', 'struggling', 'struggling']);
   check('story: a struggling beat has one S slot', LD.DEFAULTS.beats.struggling.split('S').length - 1, 1);
-  // the S slot: a story is one of its turns (roundKinds), like questions, sentences, grammar and cases; struggling: only
-  // the story turn plays (a story), the other turns give a word card
-  const sSlot = function (turn, hist, can) {
+  // a story ends every beat (storyEvery), then the game between beats; no story to read: the game alone; the S slot
+  // is never a story (struggling: a word card)
+  const beatEnd = function (can, turn) {
+    const S = LD.newState();
+    S.beat = 'W'; S.at = 1; S.started = true; S.breakTurn = turn || 0;
+    const C = { words: [{ id: 'a' }], story: function () { return can; }, suspect: function () { return true; }, shop: function () { return true; } };
+    const a = LD.next(S, C, function () { return 0.5; }).type;
+    return [a, S.queue.map(function (c) { return c.type; })];
+  };
+  const sSlot = function (turn, hist) {
     const S = LD.newState();
     S.beat = 'S'; S.at = 0; S.started = true; S.roundTurn = turn; S.hist = hist || []; S.tier = LD.tierOf(S);
-    return LD.next(S, { words: [{ id: 'a' }], story: function () { return can !== false; } }, function () { return 0.5; }).type;
+    return LD.next(S, { words: [{ id: 'a' }], story: function () { return true; } }, function () { return 0.5; }).type;
   };
-  check('story: one of the S turns: the first S slot, the turn after a case; after a story the other kinds first (none here: a story again)', [sSlot(''), sSlot('gram'), sSlot('story')], ['story', 'story', 'story']);
-  check('story: struggling: the story turn a story; the other turns, or no story to read: a word card (here a new word)', [sSlot('gram', [0, 0, 0, 0]), sSlot('story', [0, 0, 0, 0]) !== 'story', sSlot('gram', [0, 0, 0, 0], false) !== 'story'], ['story', true, true]);
+  check('story: every beat ends with a story, then its game (by turns: delivery, swipe, suspect); no story: the game alone; the S slot never a story',
+    [beatEnd(true), beatEnd(true, 1), beatEnd(true, 2), beatEnd(true, 3), beatEnd(false), sSlot('') !== 'story', sSlot('gram', [0, 0, 0, 0]) !== 'story'],
+    [['story', ['shop']], ['story', ['lagoon']], ['story', ['suspect']], ['story', ['shop']], ['shop', []], true, true]);
   // a word looked up: in play, a step down and due at once; not in play, first in line of the new words
   const S = LD.newState();
   S.words.a = true; S.items['a|d2e'] = { id: 'a', dir: 'd2e', step: 3, due: 50 }; S.n = 10;
@@ -1607,6 +1791,57 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: the questions of a struggling, normal and strong player', [plan('struggling', 3), plan('normal', 3), plan('strong', 3)],
     [['mean:pick3', 'story:pick3'], ['mean:pick4', 'mean:pick4', 'story:pick4'], ['mean:typed4', 'gap:typed', 'story:typed4']]);
   check('story: a word just met is always picked, never typed', plan('strong', 1).filter(function (x) { return /^mean|^gap/.test(x); }).every(function (x) { return /pick/.test(x); }), true);
+  // a sentence's meaning put in order: its words as tiles, no punctuation, a sentence's first word small unless the story
+  // writes it with a capital elsewhere (a name, a German noun, I)
+  const mst = { t: ['', 'Lena and Tom'], s: [['', 'The man is tall. Lena is short!'], ['', 'I am small, you are big.'], ['', 'Der Mann hat Geld. Geld ist gut.']], q: ['', 'Who is Lena?'] };
+  const caps = ST.meanCaps(mst);
+  check('story: a meaning\'s tiles', mst.s.map(function (s) { return ST.meanTiles(s[1], caps).join(' '); }).concat(ST.meanTiles('גבר ואישה.', caps).join(' ')),
+    ['the man is tall Lena is short', 'I am small you are big', 'der Mann hat Geld Geld ist gut', 'גבר ואישה']);
+  check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
+    return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
+  }), []);
+})();
+
+// ---- a verb made a friend opens up (app.js tenseUpCard): which tense part its card offers (ladder.js tenseUnlock)
+(function () {
+  const L = require('./ladder.js'), fs = require('fs'), app = fs.readFileSync('./app.js', 'utf8');
+  const P = function (s) { return s.split('').map(function (c) { return { open: c !== '-', done: c === 'd' }; }); };   // per part: '-' closed, 'o' open, 'd' open and done
+  check('tense unlock: a fresh verb offers its first part', L.tenseUnlock(P('---')), 0);
+  check('tense unlock: the next part once the one before is done', [L.tenseUnlock(P('d--')), L.tenseUnlock(P('dd-'))], [1, 2]);
+  check('tense unlock: none while a part is still being learned, or all are open', [L.tenseUnlock(P('o--')), L.tenseUnlock(P('do-')), L.tenseUnlock(P('ddd')), L.tenseUnlock(P('ddo'))], [-1, -1, -1, -1]);
+  check('tense unlock: a part offered on a card before is not offered again', [L.tenseUnlock(P('---'), [true]), L.tenseUnlock(P('d--'), [true, false]), L.tenseUnlock(P('d--'), [false, true])], [-1, 1, -1]);
+  check('tense unlock: the card comes after the celebration, and its part is held from opening unannounced (app.js)',
+    [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
+})();
+
+// ---- the level check at the start of a new game (intro.js): when it stops, how it jumps, the level it gives
+(function () {
+  const S = require('./intro.js');
+  const run = function (answers) {   // 'k' known, 'n' new: the cards shown until the check ends, its levels and its result
+    let s = S.begin();
+    const lv = [];
+    for (let i = 0; i < answers.length && !s.end; i++) { lv.push(s.lv); s = S.step(s, answers[i] === 'k'); }
+    return { cards: lv.length, lv: lv.join(''), end: s.end, level: S.level(s), title: S.title(s) };
+  };
+  check('level check: all of the first 5 new: it ends at 5, a fresh start (Beginner)', run('nnnnnnnn'), { cards: 5, lv: '00000', end: true, level: 0, title: 0 });
+  check('level check: never before 5 cards, even with 3 new in a row', [run('nnnkn').end, run('nnnknnn').cards, run('knnnk').cards], [false, 7, 5]);
+  check('level check: after the 5th it ends at the 3rd new in a row', [run('knknnn').cards, run('kknnn').cards, run('knknknnn').cards], [6, 5, 8]);
+  check('level check: a known word jumps a whole level up; a new one stays', run('knknnn').lv, '011222');
+  check('level check: at most 15 cards', [run('knnknnknnknnknnknn').cards, run('kkkkkkkkkkkkkkkkkk').cards], [15, 15]);
+  check('level check: the start level: the first words known A1, A1 known A2, more is still A2', [run('knnn').level, run('kknnn').level, run('kkknnn').level, run('kkkknnn').level], [1, 2, 2, 2]);
+  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnn').title, run('knnnn').title, run('kknnn').title, run('kkknnn').title], [0, 1, 2, 3]);
+  // the words of each level: the first words, A1, A2, then B1 (German) or the hardest A2 words
+  const W = function (id, lvl, diff, x) { return Object.assign({ id: id, de: id, art: '', en: ['x'], lvl: lvl, diff: diff }, x || {}); };
+  const words = [];
+  for (let i = 0; i < 8; i++) { words.push(W('core' + i, 'A1', 0)); words.push(W('easy' + i, 'A1', 1)); words.push(W('mid' + i, 'A2', 2, { a2new: true })); words.push(W('hard' + i, 'B1', 3)); }
+  words.push(W('ein Satz', 'A1', 0), W('ab', 'A1', 0), W('und', 'A1', 1, { fn: true }));
+  const rng = function () { return 0.5; };
+  const T4 = S.tiers(words, { levels: true, rng: rng }), pre = function (t) { return T4[t].map(function (w) { return w.id.replace(/\d+$/, ''); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(); };
+  check('level check words: the first words, A1, A2, B1; no phrases, short words or function words', [pre(0), pre(1), pre(2), pre(3), T4[0].length], ['core', 'easy', 'mid', 'hard', 8]);
+  const noB1 = words.filter(function (w) { return w.lvl !== 'B1'; }).concat([W('longest', 'A2', 3, { a2new: true })]);
+  check('level check words: no B1 in the course: the hardest, longest A2 words are the top level', S.tiers(noB1, { levels: true, rng: rng })[3][0] && S.tiers(noB1, { levels: true, rng: rng })[3].map(function (w) { return w.id; }).indexOf('longest') >= 0, true);
+  check('level check words: a course without levels goes by difficulty', S.tiers(words, { levels: false, rng: rng }).map(function (t) { return t.length; }), [8, 8, 8, 8]);
+  check('level check: the next word, from the nearest level that still has one', [S.next([[1], [2], [3], [4]], [0, 0, 0, 0], 1).w, S.next([[1], [], [3], []], [0, 0, 0, 0], 1).w, S.next([[1], [], [], []], [0, 0, 0, 0], 3).w, S.next([[1], [], [], []], [1, 0, 0, 0], 0)], [2, 3, 1, null]);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

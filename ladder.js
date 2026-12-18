@@ -15,7 +15,8 @@
 // Use: const S = Ladder.newState(); card = Ladder.next(S, course, rng); ... Ladder.answer(S, card, 'right').
 // course: { words: [{ id, oneWay, pic }] in the order new words should come, sentences: [{ key, ids, long, hear }],
 //   questions: [{ key, lvl, qids, aids, long }], grammar: [{ key, ids }] (gap sentences), singles: { id: picture },
-//   scenes: [{ f, ids }], lagoon: { id: true } (words with a lagoon picture) }.
+//   scenes: [{ f, ids }], lagoon: { id: true } (words with a lagoon picture), known: { id: true } (words the player said
+//   are known in the start's level check: never in the swipe bank) }.
 // result: 'right' (first try) | 'almost' (a slip, or right at the second try) | 'wrong' | 'skip' ("I don't know").
 (function (root, factory) {
   const api = factory();
@@ -46,6 +47,7 @@
     floor: 1,             // and never below this one (the new-word card is shown once)
     almostUpBelow: 4,     // an "almost" on a helped step (tiles, half word) counts as right
     almostPair: 2,        // from step 4 on: this many "almost" in a row count as one right (spelling slips do not block)
+    friendGap: 10,        // shown the answer (a miss, a second try, a hint, a new word not known): no side reaches step 5 (friend) within this many cards of it
     cleanJump: 3,         // a card never missed yet climbs the helped steps (below 4) this many steps at a time
     parkMisses: 3,        // missed this many times in a row: the word rests ...
     parkCards: 30,        // ... for this many cards (no stuck loops); it does not hold new words back meanwhile
@@ -64,7 +66,10 @@
     // both did, the word leaves and the friend seen longest ago comes in. A friend missed drops back to the learning side.
     friendGroup: { struggling: 4, normal: 6, strong: 8 },
     // R cars: any word in play outside both groups, by chance (variety)
-    dayNew: 10,           // new words a day before the choice card: strengthen (no more today) or explore ...
+    chainMax: 20,
+    chainRest: 25,        // after a full run: this many cards before another can start         // a run of new words (a new word known at sight brings the next at once, until 2 not known in a row): at most this many
+    dayNew: 0,            // (0: no daily cap) new words a day before the choice card: strengthen (no more today) or explore ...
+    choiceCard: false,    // the choice card at the day's limit (explore / strengthen); off: a circle's end asks instead (rounds.js, answer({type:'choice'}))
     exploreAdd: 10,       // ... this many more, starting with the explore beat
     exploreRoom: 5,       // in the explore beat the learning group may grow by this many
     // ---- the beat: one letter per card slot. W a word of the learning group, F a word of the friend group, R any other
@@ -74,8 +79,9 @@
     // explore: the beat right after the player chose to explore new words.
     beats: { struggling: 'WWWWEWFSPW', normal: 'WWNWFSWRPF', strong: 'WNFNWSRNFP', explore: 'NWNFNWNFNW' },
                           // struggling: its S slot is a story only (the easiest form), else a word card
-    lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: the Lazy Lagoon (skippable), then a
-                          // "Who took the key?" case (suspect.js) when course.suspect(S) says one can be made (not struggling), else the lagoon
+    lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: Market Pier (the delivery game),
+                          // the Lazy Lagoon (the swipe card), then a "Who took the key?" case (suspect.js) when course.suspect(S)
+                          // says one can be made (not struggling); one that cannot be played: the lagoon (breakCard)
     tierLook: 4,          // the skill tier: first-try answers of the last this many typed word cards (it reacts fast, and fades fast)
     tierMin: 4,           // fewer answers than this: normal
     tierFrom: 4,          // only cards at this step or above count for the tier (the helped cards are too easy to tell)
@@ -95,7 +101,9 @@
                           // (questions need words like "heißen" that the course brings late; 0: off)
     qaEarly: 2,                    // the first this many question rounds: easy level-1 questions as tiles, whatever is in play
     roundSize: 3,
-    roundKinds: ['story', 'qa', 'sent', 'gram'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
+    roundKinds: ['qa', 'sent', 'gram'],   // the S slot's rounds take turns in this order (one that cannot be made: the next)
+                          // (a story is not one of them: it ends every beat, before its game; storyEvery)
+    storyEvery: true,     // every beat ends with a story (when course.story(S) says one can be shown), then the game between beats
                           // story: a story (story.js), when course.story(S) says one can be shown now; struggling: only the story turns
                           // (a "Who took the key?" case, suspect.js: the card between beats, its turn with the lagoon: lagoonEvery)
     roundGaps: [1, 2, 3, 5, 8],    // rounds until a sentence or question at this step comes again
@@ -104,18 +112,29 @@
     // ---- pictures and the lagoon
     picGap: 30,           // cards before the same picture may come again
     picLift: 2,           // a word found in a picture climbs its meaning side up to this step (recognising is not recalling)
-    lagoonSwipes: 12,     // swipes in a lagoon round (one minute)
-    lagoonTop: 2,         // the lagoon plays words up to this step (their meaning side), and new ones (step 0)
-    lagoonNewShare: 0.4,  // share of a round's swipes for words not in play yet; a right swipe brings the word in at step 1
-    lagoonRight: 3,       // a new lagoon word: this many right swipes in a row ...
-    lagoonGames: 2,       // ... over at least this many lagoon games, then its word check (four English words)
-    lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps
-    lagoonAhead: 8,       // the lagoon's new words: from the next this many new words of the course with a picture (it never runs far ahead)
+    lagoonSwipes: 10,     // swipes in a lagoon round (the swipe break: 10 swipes)
+    lagoonTop: 2,         // the lagoon plays own words up to this step (their meaning side), and the bank's words (not in play)
+    // The swipe bank (S.bank): the Swipe game's words to explore, words the player does not know yet. Each with a picture,
+    // from a little further on in the course (the next new words stay the regular game's), never a word in play or one
+    // the player said is known (course.known: the start's level check). While in the bank the regular game does not bring the word (nextNewWord);
+    // it leaves only by its word check, and then the bank takes the next one from the course (it stays at its size).
+    lagoonBank: 20,       // words in the bank
+    lagoonBankSkip: 6,    // the bank starts past the next this many new words of the course (the ones the game brings next)
+    lagoonOwn: 2,         // a round: this many own words (in play, steps 1..lagoonTop, the weakest first), once each: easy wins;
+    lagoonTwice: 2,       // the rest bank words, each this many times in the round (about 4 of them; 5 when there is no own word)
+    lagoonRight: 2,       // a bank word: this many right swipes in a row (one round or more; a wrong one starts again): its next
+                          // card is its word check (its picture, four English words)
+    lagoonChecks: 3,      // at most this many word checks in a round, never the first card, never two running
+    lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps (missed: back to 0 right, it stays)
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
     // ---- groups and the warm-up: the same rules, only the group's words
     groupDone: 4,         // a group is done when every card of its words is at this step
     warmDone: 2,          // the warm-up's five words: done when each card climbed once
     groupLetGo: 3,        // a card asked this many times in a group round is let go for the round (no endless loop)
+    // blending in (app.js: every group round and warm-up is played light, at warmDone): every side is asked at least once,
+    // right or wrong, and never in a form above this step (pictures, picking, word parts; no full typing). A side above it,
+    // asked in the lighter form: a right answer keeps its step (an easy form lifts nothing), a miss counts as any miss.
+    groupForm: 2,
     // ---- tenses: each verb form is a card of its own on the same ladder (dir 'tense'), brought in when its part opens
     tenseSpread: 2,       // the forms of a part come due this many cards apart
     lagoonAfterWarm: true // the lagoon card right after the warm-up
@@ -133,7 +152,9 @@
       hist: [],         // 1/0: first-try answers of the word cards, newest last
       beat: '', at: 0, beats: 0, tier: 'normal', started: false,
       picTurn: 0, easeTurn: 0, roundTurn: '', rounds: 0, qaRounds: 0,
-      lag: {},          // the lagoon's new words on their way in: id → { ok: right swipes in a row, games, check: its word check next }
+      bank: null,       // the swipe bank: id → { ok: right swipes in a row, last: the swipe it was last swiped (S.lagN), n: swipes }
+                        // (null: made at its first use; an old save's S.lag, the words on their way in then, go into it first)
+      lagN: 0,          // swipes so far in the Swipe game (the bank's clock: least recently swiped first)
       sents: {}, qas: {}, grams: {}, lastRound: [], recent: [], forms: [], seenPic: {}, queue: [], group: null,
       sSlots: 0,        // S slots so far
       wanted: []        // words looked up (a word tapped for its meaning) not in play yet: the next new words, in this order
@@ -214,7 +235,10 @@
     S.fg.forEach(function (id) { g[id] = true; });
     return g;
   }
-  function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (meaningStep(S, id) >= 5) n++; }); return n; }
+  // A friend: its meaning known without help (step 5) AND the word itself written in full, right, at least once (its writing
+  // side past the 'typed' step 4). A word without a writing side: its meaning alone.
+  function isFriend(S, id) { const w = S.items[key(id, 'e2d')]; return meaningStep(S, id) >= 5 && (!w || w.step >= 5); }
+  function friends(S) { let n = 0; Object.keys(S.words).forEach(function (id) { if (isFriend(S, id)) n++; }); return n; }
   // The highest form all the given words support (need: the step each form needs), -1: none
   function support(S, ids, need) {
     let low = 99;
@@ -323,13 +347,13 @@
   }
   function dayLimit(S) { return S.dayLimit || S.p.dayNew; }
   function newWordOk(S, course) {
-    if (S.group) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
+    if (S.group || S.holdNew) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
     if (S.p.dayNew > 0 && (S.dayNew || 0) >= dayLimit(S)) return false;
     return !!nextNewWord(S, course);
   }
   // The day's new words are used up: the choice card, unless strengthen was chosen today
   function choiceDue(S, course) {
-    if (S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
+    if (!S.p.choiceCard || S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
     return !!nextNewWord(S, course);
   }
   // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
@@ -384,20 +408,23 @@
     });
     return best === null || bestMiss > 2 ? null : course.words[idx[best]];
   }
+  // The next new word. Never a word of the swipe bank (S.bank): it comes in only by its word check in the Swipe game.
   function nextNewWord(S, course) {
-    const ws = course.words || [];
+    const ws = course.words || [], bank = S.bank || {};
     if (S.wanted && S.wanted.length) {   // a word looked up first: the player asked for it
       const idx = wordIndex(course);
       S.wanted = S.wanted.filter(function (id) { return !S.words[id] && idx[id] !== undefined; });
-      if (S.wanted.length) return ws[idx[S.wanted[0]]];
+      const id = S.wanted.filter(function (x) { return !bank[x]; })[0];
+      if (id !== undefined) return ws[idx[id]];
     }
     if (S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
       const w = wantedForQa(S, course);
-      if (w) return w;
+      if (w && !bank[w.id]) return w;
     }
     S.newAt = S.newAt || 0;
     while (S.newAt < ws.length && S.words[ws[S.newAt].id]) S.newAt++;
-    return S.newAt < ws.length ? ws[S.newAt] : null;
+    for (let i = S.newAt; i < ws.length; i++) if (!S.words[ws[i].id] && !bank[ws[i].id]) return ws[i];
+    return null;
   }
   function bring(S, w, from, step) {
     S.words[w.id] = { at: S.n, from: from };
@@ -492,6 +519,8 @@
 
   // ---- a suspect case (suspect.js): one card; the app makes the case and books its clue words as word answers (answer())
   function suspectRound(S, course) { return course.suspect && course.suspect(S) ? [{ type: 'suspect' }] : null; }
+  // Market Pier as the card between beats, when the app says its stall can be stocked (8 of the player's words with pictures)
+  function pierRound(S, course) { return course.pier && course.pier(S) ? [{ type: 'pier', why: 'beat' }] : null; }
   // ---- a story (story.js): one card; the app picks the story and books its words as word answers (answer(), lookedUp())
   function storyRound(S, course) { return course.story && course.story(S) ? [{ type: 'story' }] : null; }
 
@@ -564,7 +593,7 @@
         const kind = kinds[at % kinds.length], st = kind === 'story' ? storyRound(S, course) : null;
         S.roundTurn = kind;
         return st ? st[0] : anyWordCard(S, course, rng, false);
-      }
+      }   // (with the story at every beat's end, struggling's S slot is a word card: no story among roundKinds)
       for (let k = 0; k < kinds.length; k++) {
         const kind = kinds[(at + k) % kinds.length], cards = make(kind);
         if (cards) { S.roundTurn = kind; S.queue = cards.slice(1); return cards[0]; }
@@ -589,8 +618,10 @@
     const g = S.group, mine = {};
     g.ids.forEach(function (id) { mine[id] = true; });
     g.asks = g.asks || {};
-    // a card is let go for the round once it reached `done`, was asked groupLetGo times, or its word is resting
-    const open = function (it) { return mine[it.id] && it.step < g.done && (g.asks[key(it.id, it.dir)] || 0) < S.p.groupLetGo && !parked(S, it.id); };
+    // a card is let go for the round once it was asked (at least once) and reached `done`, or was asked groupLetGo times,
+    // or its word is resting (o.base, startGroup: each card a step up from where it was, at least `done`; o.dirs: only these sides)
+    const top = function (it) { return g.base ? Math.max(g.done, (g.base[it.id] || 0) + 1) : g.done; };
+    const open = function (it) { return groupOpen(S, g, it, top(it)) && mine[it.id]; };
     const byId = {};
     (course.words || []).forEach(function (w) { byId[w.id] = w; });
     const fresh = g.ids.filter(function (id) { return !inPlay(S, id) && byId[id]; });
@@ -598,14 +629,37 @@
     const done = g.ids.every(function (id) { return DIRS.every(function (d) { const it = S.items[key(id, d)]; return !it || !open(it); }); });
     if (done) {
       S.group = null;
-      if (g.warm && S.p.lagoonAfterWarm) return { type: 'lagoon', why: 'warm-up' };
+      if (g.warm && !g.calm && S.p.lagoonAfterWarm) return { type: 'lagoon', why: 'warm-up' };
       return null;
     }
     const card = anyWordCard(S, course, rng, false, open);
     if (card.key) g.asks[card.key] = (g.asks[card.key] || 0) + 1;
+    // light: never a form above groupForm (the welcome warm-up, g.base, keeps each side's own form: a step up from where it was)
+    const cap = S.p.groupForm;
+    if (card.type === 'word' && !g.base && typeof cap === 'number' && card.step > cap) {
+      card.form = formOf(S, { id: card.id, dir: card.dir, step: cap }, course);
+      card.light = true;
+    }
     return card;
   }
+  // A side still open in a group round g (top: its step to reach): not resting, one of the round's sides, and either never
+  // asked in this round (every side once, right or wrong) or below its top and asked fewer than groupLetGo times
+  function groupOpen(S, g, it, top) {
+    if (!it || it.dir === 'tense' || parked(S, it.id) || (g.dirs && g.dirs.indexOf(it.dir) < 0)) return false;
+    const asks = (g.asks || {})[key(it.id, it.dir)] || 0;
+    return asks === 0 || (it.step < top && asks < S.p.groupLetGo);
+  }
 
+  // The game between beats, by turns: Market Pier (the delivery game, when course.shop(S) says it can be played), the
+  // swipe card (the lagoon), then a "Who took the key?" case (when one can be made, not struggling). One that cannot be
+  // played: the swipe card. (A circle's prize is always the swipe card: app.js KW_CIRCLE_CHOICE.)
+  function breakCard(S, course) {
+    const turn = (S.breakTurn = (S.breakTurn || 0) + 1) % 3;
+    if (turn === 1 && course.shop && course.shop(S)) return { type: 'shop', why: 'beat' };
+    const sus = turn === 0 && S.tier !== 'struggling' && suspectRound(S, course);
+    return sus ? sus[0] : { type: 'lagoon', why: 'beat' };
+  }
+  function endChain(S) { S.chainOn = false; S.chainMiss = 0; S.chainN = 0; }
   // The next card. rng: a random source (Math.random by default).
   function next(S, course, rng) {
     rng = rng || Math.random;
@@ -613,6 +667,11 @@
     if (S.group) {
       const g = groupCard(S, course, rng);
       if (g) return serve(S, g);
+    }
+    if (S.chainOn) {   // a run of new words: the next new word now
+      if ((S.chainN || 0) < (S.p.chainMax || 0) && newWordOk(S, course)) { S.chainN = (S.chainN || 0) + 1; return serve(S, introCard(S, nextNewWord(S, course))); }
+      if ((S.chainN || 0) >= (S.p.chainMax || 0)) S.chainNext = S.n + (S.p.chainRest || 0);   // a full run: the words met get their turn before another
+      endChain(S);
     }
     if (S.at >= S.beat.length) {   // a beat is over: the next one, chosen by how the last answers went
       const ended = S.started;
@@ -622,10 +681,11 @@
       S.at = 0;
       if (ended) {
         S.beats++;
-        if (S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0) {
-          const sus = (S.breakTurn = (S.breakTurn || 0) + 1) % 2 === 0 && S.tier !== 'struggling' && suspectRound(S, course);
-          return serve(S, sus ? sus[0] : { type: 'lagoon', why: 'beat' });
-        }
+        // a beat's end: a story, then the game between beats (to ease it)
+        const st = S.p.storyEvery ? storyRound(S, course) : null;
+        const game = S.p.lagoonEvery > 0 && S.beats % S.p.lagoonEvery === 0 ? breakCard(S, course) : null;
+        if (st && game) { S.queue.push(game); return serve(S, st[0]); }
+        if (st || game) return serve(S, st ? st[0] : game);
       }
     }
     const slot = S.beat[S.at++];
@@ -635,28 +695,43 @@
   }
 
   // ---------------------------------------------------------------- answers
-  function up(S, it) { it.step = Math.min(S.p.gaps.length - 1, it.step + 1); it.due = S.n + S.p.gaps[it.step]; }
-  function answerWord(S, it, result) {
+  function up(S, it) { const was = it.step; it.step = Math.min(S.p.gaps.length - 1, it.step + 1); it.due = S.n + S.p.gaps[it.step]; notFresh(S, it, was); }
+  // A side does not become a friend from an answer given soon after the answer was shown to the player (a miss, its copy,
+  // a second try, a hint, a new word guessed wrong): it stays one step below and comes again once that is behind it.
+  function notFresh(S, it, was) {
+    const p = S.p, gap = p.friendGap || 0;
+    if (it.step >= 5 && was < 5 && it.shown != null && S.n - it.shown < gap) { it.step = 4; it.due = Math.max(S.n + 1, it.shown + gap); }
+  }
+  function answerWord(S, it, result, light) {
     const p = S.p, ok = result === 'right', almost = result === 'almost';
+    if (light && (ok || almost)) {   // a lighter form than its step (a group round): right keeps the step, it comes again in its time
+      it.asks++; it.right++; it.miss = 0; it.almost = 0;
+      it.due = Math.max(it.due, S.n + p.gaps[it.step]);
+      return;
+    }
     it.asks++;
     if (ok && it.step >= p.gaps.length - 1) it.top = (it.top || 0) + 1;   // right at the top step: it rests in the friend group
     if (it.step >= p.tierFrom) S.hist.push(ok ? 1 : almost ? p.tierAlmost : 0);
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
-      const jump = ok && it.wrong === 0 && it.step < 4 ? Math.max(1, p.cleanJump) : 1;   // never missed: the helped steps go faster
+      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : 1;   // never missed (never shown): the helped steps go faster
       it.step = Math.min(Math.max(it.step + 1, Math.min(4, it.step + jump)), p.gaps.length - 1);
       it.due = S.n + p.gaps[it.step];
+      if (almost) it.shown = S.n;   // helped (a second try, a hint): as good as shown
+      notFresh(S, it, was);
       return;
     }
     if (almost) {
       it.miss = 0;
+      it.shown = S.n;   // a second try or a hint: the answer was as good as shown
       it.almost++;
       if (it.almost >= p.almostPair) { it.almost = 0; it.right++; up(S, it); return; }
       it.due = S.n + Math.ceil(p.gaps[it.step] / 2);   // it stays, and comes back a little sooner
       return;
     }
     it.wrong++;
+    it.shown = S.n;   // a miss: the answer is shown (and copied)
     it.almost = 0;
     it.miss++;
     it.step = Math.max(p.floor, Math.min(it.step - 1, p.missTop));
@@ -686,15 +761,20 @@
         if (!it) return;
         it.step = known ? p.knownAtSight[d] : 1;
         it.due = S.n + (known ? p.gaps[it.step] : p.introNext + i);
+        if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
+      // the run of new words: one known at sight (right, no hint) brings the next at once; it ends at 2 not known in a row
+      if (result === 'right' && (S.chainOn || S.n >= (S.chainNext || 0))) { S.chainOn = true; S.chainMiss = 0; }
+      else if (S.chainOn && ++S.chainMiss >= 2) endChain(S);
       return;
     }
     if (card.type === 'choice') {   // explore: more new words today, the explore beat first; anything else: no more today
-      if (result === 'explore') { S.dayLimit = dayLimit(S) + p.exploreAdd; S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; }
-      else S.choice = 'strengthen';
+      // (a circle's end, rounds.js: explore: more new words; strengthen: no new words until the next circle's end, holdNew)
+      if (result === 'explore') { S.dayLimit = dayLimit(S) + p.exploreAdd; S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; S.holdNew = false; }
+      else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
-    if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result); return; }
+    if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result, !!card.light); return; }
     if (KIND[card.type]) { answerRound(S, card, result); return; }
     if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
       if (result !== 'right' && result !== 'almost') return;   // a wrong tap costs nothing
@@ -705,68 +785,136 @@
     }
   }
 
-  // ---------------------------------------------------------------- the Lazy Lagoon
-  // One round of swipes: own words at steps 1..lagoonTop (their meaning side) and new ones (not in play, with a picture).
-  // Each { type: 'swipe', id, heard }: a step-1 word comes heard (the word only heard, the picture picked).
+  // ---------------------------------------------------------------- the Lazy Lagoon (the Swipe game)
+  // The swipe bank (S.bank, p.lagoonBank): made at its first use, then kept full. A word leaves it only when it comes into
+  // play (its word check passed, or brought some other way), or when it is no longer a lagoon word or the player said it is
+  // known; then the bank takes the next word of the course: one with a picture, past the next lagoonBankSkip new words, not
+  // in play, not known (course.known: the level check's known words), not looked up (S.wanted: those come next by the regular game).
+  // An old save: its S.lag (the words on their way in then) go into the bank first, their progress kept (a word that was
+  // waiting for its word check: ready for it), the ones closest first. Returns the bank's ids, in the order they joined.
+  function lagoonBank(S, course) {
+    const p = S.p, lag = course.lagoon || course.singles || {}, known = course.known || {}, wanted = {};
+    (S.wanted || []).forEach(function (id) { wanted[id] = true; });
+    const fits = function (id) { return !!lag[id] && !S.words[id] && !known[id]; };
+    if (!S.bank || typeof S.bank !== 'object') {
+      S.bank = {};
+      const old = S.lag || {};
+      Object.keys(old).filter(fits).sort(function (a, b) { return (old[b].check ? 99 : old[b].ok || 0) - (old[a].check ? 99 : old[a].ok || 0); })
+        .slice(0, p.lagoonBank).forEach(function (id) {
+          const r = old[id] || {};
+          S.bank[id] = { ok: r.check ? p.lagoonRight : Math.min(r.ok || 0, p.lagoonRight - 1), last: 0, n: 1 };
+        });
+      delete S.lag;
+    }
+    const bank = S.bank;
+    Object.keys(bank).forEach(function (id) { if (!fits(id)) delete bank[id]; });
+    let size = Object.keys(bank).length;
+    if (size < p.lagoonBank) {
+      const ws = course.words || [];
+      let skip = p.lagoonBankSkip || 0;
+      for (let i = S.newAt || 0; i < ws.length && size < p.lagoonBank; i++) {
+        const id = ws[i].id;
+        if (S.words[id] || bank[id]) continue;
+        if (skip > 0) { skip--; continue; }   // the next new words: the regular game brings them
+        if (!fits(id) || wanted[id]) continue;
+        bank[id] = { ok: 0, last: 0, n: 0 };
+        size++;
+      }
+    }
+    return Object.keys(bank);
+  }
+  function inBank(S, id) { return !!(S.bank && S.bank[id]); }
+  // A bank word ready for its word check (lagoonRight right swipes in a row)
+  function lagoonReady(S, id) { return inBank(S, id) && S.bank[id].ok >= S.p.lagoonRight; }
+
+  // One round of swipes (p.lagoonSwipes), with repetition inside it: lagoonOwn own words (in play, meaning step 1..lagoonTop,
+  // the weakest first) once each, the rest bank words lagoonTwice times each (about 4; 5 when there is no own word). The bank
+  // words of a round: the ones closest to their word check first, then the least recently swiped. No word again within 3
+  // swipes (across rounds too: S.lagRecent; a list too small for it: as far apart as it allows).
+  // Each { type: 'swipe', id, heard, bank }: a step-1 own word comes heard (the word only heard, the picture picked);
+  // check: a bank word ready for its word check at its first card of the round (never the round's first card, never two
+  // running, at most lagoonChecks). As the round is played the host asks again card by card (lagoonCheckNow): a word that
+  // gets ready during the round has its next card as its check.
   function lagoonRound(S, course, rng, n) {
     rng = rng || Math.random;
-    const p = S.p, size = n || p.lagoonSwipes, sing = course.singles || {}, lag = course.lagoon || sing;
-    const own = Object.keys(S.words).filter(function (id) { const s = meaningStep(S, id); return s >= 1 && s <= p.lagoonTop && lag[id]; });
-    const fresh = [];
-    const ws = course.words || [];
-    for (let i = S.newAt || 0, ahead = 0; i < ws.length && fresh.length < size && ahead < p.lagoonAhead; i++) {
-      if (S.words[ws[i].id] || !lag[ws[i].id]) continue;   // (a word without a picture never comes in by the lagoon: it does not hold the window)
-      ahead++;
-      fresh.push(ws[i].id);
+    const p = S.p, size = n || p.lagoonSwipes, lag = course.lagoon || course.singles || {};
+    const bankIds = lagoonBank(S, course), bank = S.bank;
+    // own words: the weakest first (of equals: at random)
+    const own = Object.keys(S.words).filter(function (id) { const s = meaningStep(S, id); return s >= 1 && s <= p.lagoonTop && lag[id]; })
+      .map(function (id) { return [meaningStep(S, id), rng(), id]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+      .map(function (x) { return x[2]; });
+    const nOwn = Math.min(p.lagoonOwn, own.length), twice = Math.max(1, p.lagoonTwice || 2);
+    const picked = bankIds.slice().sort(function (a, b) { return bank[b].ok - bank[a].ok || bank[a].last - bank[b].last; })
+      .slice(0, Math.ceil((size - nOwn) / twice));
+    // the plan: each pass the round's bank words once, an own word in the middle of the first passes
+    const plan = [];
+    for (let t = 0; t < twice; t++) {
+      picked.forEach(function (id, i) { plan.push(id); if (i === Math.floor(picked.length / 2) - 1 && t < nOwn) plan.push(own[t]); });
+      if (picked.length < 2 && t < nOwn) plan.push(own[t]);
     }
-    const out = [];
-    // the lagoon's new words: a way in of its own (no room asked); the ones closest to their word check first
-    const lp = S.lag || {};
-    Object.keys(lp).forEach(function (id) { if (lp[id].ok > 0 && !S.words[id] && lag[id] && fresh.indexOf(id) < 0) fresh.push(id); });   // on their way in: they stay
-    fresh.sort(function (a, b) { return ((lp[b] && lp[b].ok) || 0) - ((lp[a] && lp[a].ok) || 0); });
-    let nFresh = Math.min(Math.round(size * p.lagoonNewShare), fresh.length);
-    if (!own.length) nFresh = size;
-    const weights = own.map(function (id) { return 1 + (p.lagoonTop - meaningStep(S, id)); });   // the weaker, the more often
-    let last = '', fi = 0;
-    for (let k = 0; k < size; k++) {
-      let id = null;
-      const wantFresh = fresh.length && (k % Math.max(1, Math.round(size / Math.max(1, nFresh))) === 0 || !own.length) && fi < nFresh;
-      if (wantFresh) id = fresh[fi++ % fresh.length];
-      else if (own.length) {
-        const tot = weights.reduce(function (a, b, i) { return a + (own[i] === last ? 0 : b); }, 0);
-        let r = rng() * tot;
-        for (let i = 0; i < own.length; i++) { if (own[i] === last) continue; r -= weights[i]; if (r < 0) { id = own[i]; break; } }
-        if (!id) id = own[0];
+    for (let t = twice; t < nOwn; t++) plan.push(own[t]);
+    // too few: more own words (the weakest first, again and again), then more of the bank's
+    const more = own.slice(nOwn).concat(own.slice(0, nOwn)).concat(picked);
+    for (let i = 0; plan.length < size && more.length && i < size * 3; i++) plan.push(more[i % more.length]);
+    plan.splice(size);
+    // in order, no word again within NO_AGAIN cards
+    const NO_AGAIN = 3, recent = (S.lagRecent || []).slice(-NO_AGAIN);
+    const blocked = function (id, depth) { return recent.slice(Math.max(0, recent.length - depth)).indexOf(id) >= 0; };
+    const out = [], okAt = {};
+    bankIds.forEach(function (id) { okAt[id] = bank[id].ok; });
+    while (plan.length) {
+      let j = -1;
+      for (let depth = NO_AGAIN; depth >= 1 && j < 0; depth--) {
+        for (let i = 0; i < plan.length; i++) {
+          if (blocked(plan[i], depth)) continue;
+          if (!out.length && lagoonReady(S, plan[i]) && plan.some(function (x) { return !lagoonReady(S, x) && !blocked(x, depth); })) continue;   // not a check first
+          j = i; break;
+        }
       }
-      if (!id) break;
-      const c = { type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1 };
-      if (!inPlay(S, id) && lp[id] && lp[id].check) c.check = true;   // its word check: its picture, four English words
-      out.push(c);
-      last = id;
+      if (j < 0) break;   // (only one word to play)
+      const id = plan.splice(j, 1)[0];
+      recent.push(id); if (recent.length > NO_AGAIN) recent.shift();
+      out.push({ type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1, bank: !!bank[id] });
     }
+    S.lagRecent = recent.slice();
+    // the word checks as the round stands now (no swipe made yet)
+    const flow = { n: 0, last: false, checks: 0, done: {} };
+    out.forEach(function (c) { lagoonCheckNow(S, c, flow); });
     return out;
   }
-  // One swipe. A new word: lagoonRight right swipes in a row (a wrong one starts again) over at least lagoonGames games,
-  // then its word check; passed: it joins (meaning at lagoonJoin.d2e, writing at lagoonJoin.e2d) into the learning group
-  // (makeRoom); missed: it starts again. Not one of the day's new words (the lagoon is a way in of its own).
-  // A word in play: right on a heard step-1 word: its meaning to step 2. game: which lagoon game this is. Returns 'joined'.
-  function lagoonSwipe(S, course, card, ok, game) {
+  // A card of the round about to be shown: is it its word check? A bank word ready for it, not the round's first card, not
+  // right after another check, at most lagoonChecks a round, once a word a round. flow: the round so far
+  // ({ n: cards, last: the last was a check, checks, done: { id: true } }), moved on. Sets and returns card.check.
+  function lagoonCheckNow(S, card, flow) {
+    const id = card.id;
+    card.check = !!card.bank && lagoonReady(S, id) && flow.n > 0 && !flow.last && flow.checks < (S.p.lagoonChecks || 3) && !flow.done[id];
+    flow.n++;
+    flow.last = card.check;
+    if (card.check) { flow.checks++; flow.done[id] = true; }
+    return card.check;
+  }
+  // One swipe. A bank word: right counts its right swipes in a row (lagoonRight: its next card is its word check), wrong
+  // starts again. Its word check passed: it leaves the bank and joins (meaning at lagoonJoin.d2e, writing at lagoonJoin.e2d)
+  // into the learning group (makeRoom), and the bank takes the next word; missed: back to 0, it stays. Not one of the day's
+  // new words (the lagoon is a way in of its own).
+  // A word in play: right on a heard step-1 word: its meaning to step 2. Returns 'joined' when a word joined.
+  function lagoonSwipe(S, course, card, ok) {
     if (!card) return;
     const id = card.id, p = S.p;
     if (!inPlay(S, id)) {
-      const lag = S.lag || (S.lag = {}), r = lag[id] || (lag[id] = { ok: 0, games: [], check: false });
-      if (!ok) { r.ok = 0; r.games = []; r.check = false; return; }
-      if (!(card.check && r.check)) {
-        r.ok++;
-        if (r.games.indexOf(game) < 0) r.games.push(game);
-        if (r.ok >= p.lagoonRight && r.games.length >= p.lagoonGames) r.check = true;
-        return;
-      }
+      if (!inBank(S, id)) return;
+      const r = S.bank[id];
+      S.lagN = (S.lagN || 0) + 1;
+      r.last = S.lagN;
+      r.n = (r.n || 0) + 1;
+      if (!ok) { r.ok = 0; return; }
+      if (!(card.check && r.ok >= p.lagoonRight)) { r.ok++; return; }
       const w = (course.words || []).filter(function (x) { return x.id === id; })[0] || { id: id };
       bring(S, w, 'lagoon', 1);
       DIRS.forEach(function (d, i) { const it = S.items[key(id, d)]; if (it) { it.step = p.lagoonJoin[d] || 1; it.due = S.n + p.introNext + i; } });
       makeRoom(S, id);   // into the learning group, as a new word comes in
-      delete lag[id];
+      delete S.bank[id];
+      lagoonBank(S, course);   // and the bank takes the next word
       return 'joined';
     }
     if (!ok) return;
@@ -778,7 +926,15 @@
 
   // ---------------------------------------------------------------- groups
   // A group round (or the warm-up: done = warmDone): the next cards come from its words only, until each is at `done`.
-  function startGroup(S, ids, done, warm) { S.group = { ids: ids.slice(), done: typeof done === 'number' ? done : S.p.groupDone, warm: !!warm, asks: {} }; }
+  // o (optional, the welcome back warm-up): base { id: its meaning step at the start }: each card a step up from there;
+  // dirs: only these sides; calm: no swipe card after it (a warm-up of words already in play, then the game goes on).
+  // o.asks: the asks so far (a round going on with more of its words: its second board)
+  function startGroup(S, ids, done, warm, o) {
+    S.group = { ids: ids.slice(), done: typeof done === 'number' ? done : S.p.groupDone, warm: !!warm, asks: Object.assign({}, (o && o.asks) || {}) };
+    if (o && o.base) S.group.base = Object.assign({}, o.base);
+    if (o && o.dirs) S.group.dirs = o.dirs.slice();
+    if (o && o.calm) S.group.calm = true;
+  }
   function groupProgress(S, ids, done) {
     let n = 0, t = 0;
     done = typeof done === 'number' ? done : S.p.groupDone;
@@ -801,6 +957,16 @@
     fresh.forEach(function (v) { makeRoom(S, '@' + v); });   // a verb opened comes into the learning group as a new word does
   }
   function tenseStep(S, id) { const it = S.items[key(id, 'tense')]; return it ? it.step : 0; }
+  // A verb just made a friend (app.js tenseUpCard): the tense part its unlock card offers. parts: its parts in order, each
+  // { open: its forms on the ladder, done: every form of it learned }; offered: per part, offered on such a card before.
+  // The first part not open, when each one before it is done (as tenses come in on their own, app.js tenseDue); -1: none.
+  function tenseUnlock(parts, offered) {
+    for (let p = 0; p < parts.length; p++) {
+      if (parts[p].open) { if (!parts[p].done) return -1; continue; }
+      return offered && offered[p] ? -1 : p;
+    }
+    return -1;
+  }
   // A card put aside for a while (a tense warm-up skipped): it rests parkCards cards
   function rest(S, id) { S.park[id] = S.n + S.p.parkCards; }
 
@@ -952,10 +1118,10 @@
   }
 
   return {
-    DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
-    rank: rank, lowCount: lowCount, friends: friends, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe,
-    lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, addTense: addTense, tenseStep: tenseStep, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
+    DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
+    rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe, lagoonBank: lagoonBank, lagoonCheckNow: lagoonCheckNow, lagoonReady: lagoonReady, inBank: inBank,
+    lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
+    fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds
   };

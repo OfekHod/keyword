@@ -20,7 +20,7 @@ man = args[1] if len(args) > 1 else os.path.join(src, 'gram.json' if gram else '
 here = os.path.dirname(os.path.abspath(__file__)); repo = os.path.dirname(os.path.dirname(here))
 out = os.path.join(repo, 'pics', 'g' if gram else 's'); os.makedirs(out, exist_ok=True)
 data = json.load(open(man, encoding='utf-8'))
-W, H = 512, 341
+W, H = 768, 512
 def find(c, e):
     if e.get('same_image_as'): c = e['same_image_as']
     names = [e['file']] if e.get('file') else [p + c + x for p in ('', 'S_', 'D_') for x in ('.jpg', '.png', '.webp', '.jpeg')]
@@ -37,7 +37,7 @@ for c in sorted(data):
     im = im.crop((x, y, x + w, y + h)).resize((W, H), Image.LANCZOS)
     for q in range(86, 20, -4):
         b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6)
-        if b.tell() <= 35 * 1024: break
+        if b.tell() <= 60 * 1024: break
     name = ('l_' if lazy else '') + c.replace(' ', '_')
     open(os.path.join(out, name + '.webp'), 'wb').write(b.getvalue())
     print(name, q, b.tell())

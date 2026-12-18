@@ -1,4 +1,4 @@
-# Makes pics/*.webp (640x427, at most 60 KB each) and pics.js from the source pictures and their tags.
+# Makes pics/*.webp (768x512, at most 90 KB each) and pics.js from the source pictures and their tags.
 # usage: python tools/pics/make.py <folder with b01_….jpg and tags.json>
 import sys, os, io, json
 from PIL import Image
@@ -7,7 +7,7 @@ here = os.path.dirname(os.path.abspath(__file__)); repo = os.path.dirname(os.pat
 out = os.path.join(repo, 'pics'); os.makedirs(out, exist_ok=True)
 tags = json.load(open(os.path.join(src, 'tags.json'), encoding='utf-8'))
 CROP_TOP = {'b10_hotel_street_taxi': 70}   # its top shows the word HOTEL
-W, H = 640, 427
+W, H = 768, 512
 for name in sorted(tags):
     im = Image.open(os.path.join(src, name + '.jpg')).convert('RGB')
     top = CROP_TOP.get(name, 0)
@@ -18,7 +18,7 @@ for name in sorted(tags):
     im = im.resize((W, H), Image.LANCZOS)
     for q in range(90, 30, -4):
         b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6)
-        if b.tell() <= 60 * 1024: break
+        if b.tell() <= 90 * 1024: break
     open(os.path.join(out, name + '.webp'), 'wb').write(b.getvalue())
     print(name, q, b.tell())
 lines = ',\n'.join("    { f: '%s', tags: %s }" % (n, json.dumps(tags[n])) for n in sorted(tags))

@@ -202,7 +202,34 @@
     }
     return '';
   }
-  const api = { place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
+  // ---- a sentence's meaning put in order (app.js storyOrd): its words as tiles, without punctuation; a word that starts
+  // a sentence is written small (it would give the order away), unless the story writes it with a capital elsewhere too
+  // (a name, a German noun, I)
+  const LETTER = /[0-9A-Za-zÀ-ÿĀ-žΑ-ωА-я֐-׿]/, END = /[.!?:]["“”»']?$/;
+  function meanCaps(st) {
+    const caps = {};
+    const lines = [st.t && st.t[1], st.q && st.q[1]].concat((st.s || []).map(function (s) { return s[1]; }));
+    lines.forEach(function (text) {
+      const parts = String(text || '').split(/\s+/).filter(Boolean);
+      for (let k = 1; k < parts.length; k++) {
+        const x = parts[k].replace(LEAD, '').replace(TRAIL, '');
+        if (/^[A-ZÄÖÜ]/.test(x) && !END.test(parts[k - 1])) caps[x] = true;
+      }
+    });
+    return caps;
+  }
+  function meanTiles(text, caps) {
+    const parts = String(text || '').split(/\s+/).filter(Boolean), out = [];
+    parts.forEach(function (p, k) {
+      const x = p.replace(LEAD, '').replace(TRAIL, '');
+      if (!LETTER.test(x)) return;
+      const first = !out.length || END.test(parts[k - 1]);
+      const keep = /^I(['’]|$)/.test(x) || (caps && caps[x]) || /^[A-ZÄÖÜ]{2,}$/.test(x);
+      out.push(first && !keep ? x.charAt(0).toLowerCase() + x.slice(1) : x);
+    });
+    return out;
+  }
+  const api = { meanCaps: meanCaps, meanTiles: meanTiles, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);
