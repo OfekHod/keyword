@@ -12875,6 +12875,9 @@ body.phone .card.is-pier .big-go{display:none}
   const KB_TINT = { de: ['#3a3a3a', '#dd3333', '#ffce3a', 'Deutsch'], en: ['#c8303f', '#e9ecf3', '#3c4a9e', 'English'], he: ['#2f6fe0', '#eef2fb', '#2f6fe0', 'עברית'],
     es: ['#c8102e', '#ffc400', '#c8102e', 'Español'], el: ['#0d5eaf', '#ffffff', '#0d5eaf', 'Ελληνικά'], ru: ['#ffffff', '#0039a6', '#d52b1e', 'Русский'], pl: ['#ffffff', '#dc143c', '#ffffff', 'Polski'] };
   const KB_HUE = { de: '#f04a3a', he: '#45a8ff', es: '#f5ae1c', el: '#1fbfa6', ru: '#8b72ff', pl: '#ec4f8c', en: '#ff8a3d' };   // en: as the language learned (en, eh)
+  // the foreign language's own keys (its top row: ä ö ü ß, der die das …) do nothing while the player's own language is typed
+  function kbForeignKey(b) { const k = b.dataset.k || ''; return /[^\x00-\x7F]/.test(k) || /^[a-z]{2,4}$/i.test(k) && b.classList.contains('art'); }
+  function kbForeignOff(b) { const kb = $('gkb'); return !!(kb && kb.classList.contains('kb-ml') && b && b.classList.contains('kb-for')); }
   function kbTint(lang) {
     const kb = $('gkb'), t = KB_TINT[lang];
     if (!kb) return;
@@ -12890,6 +12893,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     kb.classList.toggle('kb-fl', !own && !!hue);
     kb.classList.toggle('kb-ml', own);
+    kb.querySelectorAll('.r.fl button').forEach(function (b) { b.classList.toggle('kb-for', kbForeignKey(b)); });   // (its own keys: dim and still while the own language is typed)
     if (hue && !own) kb.style.setProperty('--kh', hue);
     if (!t) return;
     // the new colours go into the hidden set of blobs, which then fades in over the shown one (opacity only)
@@ -13068,7 +13072,7 @@ body.phone .card.is-pier .big-go{display:none}
       const b = p === false ? null : p || (e.target.closest ? e.target.closest('button') : null);
       e.preventDefault();
       if (!b) return;
-      if (b.classList.contains('kb-fade') || kbNotNext(b)) { kbNo(b); return; }   // only the word's letters lit: only the right next key types (else a red shake)
+      if (b.classList.contains('kb-fade') || kbNotNext(b) || kbForeignOff(b)) { kbNo(b); return; }   // only the word's letters lit: only the right next key types (else a red shake)
       lift();
       held = b;
       b.classList.add('down');
