@@ -559,15 +559,26 @@
   // A right answer's little win, about half a second: its chime, and on the card a soft green ring pulsing out from its edge,
   // with a small "🔥 3 in a row" from three right in a row. What is written on the card stays still; the ring fades by itself, the chip leaves with the card.
   function rightAnswer() { winChime(); winCard(); }
+  // The card's size, kept by a watcher as it changes (read by winCard without asking the page for a layout)
+  const cardBox = { w: 0, h: 0 };
+  (function () {
+    const c = document.getElementById('card');
+    if (!c) return;
+    if (!window.ResizeObserver) { cardBox.w = 0; return; }
+    new ResizeObserver(function (es) {
+      const e = es[es.length - 1], b = e.borderBoxSize && (e.borderBoxSize[0] || e.borderBoxSize);
+      if (b && b.inlineSize) { cardBox.w = b.inlineSize; cardBox.h = b.blockSize; } else { cardBox.w = c.offsetWidth; cardBox.h = c.offsetHeight; }
+    }).observe(c);
+  })();
   function winCard() {
     const card = $('card');
     card.querySelectorAll('.win-ring, .win-run').forEach(function (n) { n.remove(); });
     if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      const ring = el('i', 'win-ring'), cs = getComputedStyle(card), w = card.offsetWidth || 300, h = card.offsetHeight || 400;
+      // over the card's own edge (index.html .win-ring: its borders are not all the same width), growing about 7 px outward on
+      // every side. The card's size comes from a watcher (cardBox), never asked of the page here: no style or layout pass forced.
+      const ring = el('i', 'win-ring'), w = cardBox.w || 300, h = cardBox.h || 400;
       ring.setAttribute('aria-hidden', 'true');
-      // over the card's own edge (its borders are not all the same width), growing about 7 px outward on every side
-      ring.style.cssText = 'top:-' + cs.borderTopWidth + ';right:-' + cs.borderRightWidth + ';bottom:-' + cs.borderBottomWidth + ';left:-' + cs.borderLeftWidth +
-        ';--rx:' + (1 + 14 / w).toFixed(4) + ';--ry:' + (1 + 14 / h).toFixed(4);
+      ring.style.cssText = '--rx:' + (1 + 14 / w).toFixed(4) + ';--ry:' + (1 + 14 / h).toFixed(4);
       card.appendChild(ring);
       const gone = function () { ring.remove(); };
       ring.addEventListener('animationend', gone);
@@ -992,6 +1003,12 @@
   let flash = '';
   let goEn = 'check';   // the go button's word in English (it is shown in the player's language)
 
+  // A class whose CSS animation plays again: the page is made to draw the element without it first only when it still has it
+  // (a second flash before the first one ended). Mostly it has not, and adding it is enough: no forced style and layout pass.
+  function replay(node, cls) {
+    if (node.classList.contains(cls)) { node.classList.remove(cls); void node.offsetWidth; }
+    node.classList.add(cls);
+  }
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -1029,17 +1046,29 @@
   function renderStats() {
     if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
-    box.textContent = '';
-    // One small tile per count: the number, and under it what it counts.
+    // One small tile per count: the number, and under it what it counts. The tiles are made once and kept: each drawing
+    // only writes what changed (their numbers), so nothing in the header is built again and styled anew on every answer.
+    const kept = renderStats.tiles || (renderStats.tiles = {});
+    let at = 0;
+    const put = function (node, text) { if (node.textContent !== text) node.textContent = text; };
     const tile = function (num, label, cls, title, click) {
-      const d = el(click ? 'button' : 'span', 'stat ' + cls);
-      if (click) { d.type = 'button'; d.addEventListener('click', click); }
-      d.appendChild(el('b', '', String(num)));
-      d.appendChild(el('span', '', label));
-      if (title) d.title = title;
-      box.appendChild(d);
+      let d = kept[cls];
+      if (!d) {
+        d = kept[cls] = el(click ? 'button' : 'span', 'stat ' + cls);
+        if (click) { d.type = 'button'; d.addEventListener('click', click); }
+        d.appendChild(d.kwNum = el('b', '', ''));
+        d.appendChild(d.kwLabel = el('span', '', ''));
+      }
+      put(d.kwNum, String(num));
+      put(d.kwLabel, label);
+      if (d.title !== (title || '')) d.title = title || '';
+      if (box.children[at] !== d) box.insertBefore(d, box.children[at] || null);
+      at++;
       return d;
     };
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // a count that grew: its number gives a little hop (a transform animation played again: no class to take off and put back)
+    const hop = function (node, ms, ease) { if (!still && node.animate) node.animate([{ transform: 'none' }, { transform: 'scale(1.45)', offset: 0.35 }, { transform: 'none' }], { duration: ms, easing: ease }); };
     let fr = 0, mastered = 0, inPlay = 0;
     Object.keys(S.words).forEach(function (id) {
       if (!byId[id]) return;
@@ -1059,21 +1088,32 @@
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
     Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
     const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from Speed Dating and the ones you looked up'));
-    if (metShown !== null && met > metShown) mt.classList.add('grew');   // the count gives a little hop
+    if (metShown !== null && met > metShown) hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)');   // the count gives a little hop
     metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
     const cc = window.KW_CIRCLE ? window.KW_CIRCLE() : null;
+    let dots = ft.querySelector(':scope > .circ');
     if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js); one just lit hops
       const lit = Math.max(0, cc.made - held), was = circShown;
-      const dots = el('i', 'circ');
-      dots.setAttribute('aria-label', T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal }));
-      for (let i = 0; i < cc.goal; i++) dots.appendChild(el('u', i < lit ? (was !== null && i >= was ? 'on nw' : 'on') : ''));
+      if (!dots) { dots = el('i', 'circ'); ft.appendChild(dots); }
+      const say = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
+      if (dots.getAttribute('aria-label') !== say) dots.setAttribute('aria-label', say);
+      while (dots.children.length > cc.goal) dots.lastChild.remove();
+      while (dots.children.length < cc.goal) dots.appendChild(el('u', ''));
+      for (let i = 0; i < cc.goal; i++) {
+        const u = dots.children[i], on = i < lit;
+        if (u.classList.contains('on') !== on) u.classList.toggle('on', on);
+        if (on && was !== null && i >= was) hop(u, 600, 'cubic-bezier(.3, 1.8, .5, 1)');
+      }
       circShown = lit;
-      ft.appendChild(dots);
-      ft.title = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
-    }
-    if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it
-      ft.classList.add('grew');
+      if (ft.title !== say) ft.title = say;
+    } else if (dots) dots.remove();
+    ft.querySelectorAll(':scope > .plus1').forEach(function (n) { n.remove(); });
+    if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it; a soft glow round the tile (a layer of its own, by opacity)
+      hop(ft.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)');
+      let glow = ft.querySelector(':scope > .fr-glow');
+      if (!glow) { glow = el('i', 'fr-glow'); glow.setAttribute('aria-hidden', 'true'); ft.insertBefore(glow, ft.firstChild); }
+      if (!still && glow.animate) glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
       ft.appendChild(el('i', 'plus1', '+1'));
     }
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
@@ -1081,6 +1121,7 @@
     const done = ids.filter(function (id) { return S.words[id] && isFriend(id); }).length;
     const what = !LEVELS ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
     tile(done + '/' + ids.length, T('of ' + what), 's-share', T('Friends and close friends out of all words of this mode'));
+    while (box.children.length > at) box.children[box.children.length - 1].remove();
     $('barFill').style.width = (ids.length ? Math.min(100, 100 * done / ids.length) : 0) + '%';
 
     const pool = $('pool');
@@ -1117,7 +1158,7 @@
     tr.style.setProperty('--p', p.toFixed(4));
     tr.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     tr.classList.toggle('full', p >= 0.999);
-    if (grow) { tr.classList.remove('grew'); void tr.offsetWidth; tr.classList.add('grew'); }
+    if (grow) replay(tr, 'grew');
   }
   function renderMeters() {
     $('meters').hidden = true;   // no meters under the card: the ladder decides, and nothing shows a percentage
@@ -1260,9 +1301,9 @@
   // just moved it up, and the bar it filled pops in with a few tiny sparks (after the new name has come in, if it changed).
   function rankTab(rk, changed, step, grew) {
     const tab = $('rankTab'), card = $('card');
-    card.querySelectorAll('.rank-ghost').forEach(function (g) { g.remove(); });
+    card.querySelectorAll('.rank-wrap, .rank-ghost').forEach(function (g) { g.remove(); });
     rankRun = null;
-    tab.style.transform = tab.style.opacity = '';
+    if (rankSlide) { rankSlide.cancel(); rankSlide = null; }
     if (rankBreath) { rankBreath.cancel(); rankBreath = null; }   // (the tab's only animation is its breath, below: cancelled without asking the page for all its animations, which costs a style pass on every card)
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
@@ -1275,39 +1316,39 @@
     if (!old) return;
     old.removeAttribute('id');
     old.classList.add('rank-ghost');
+    // One movement with one easing: the new name glides in from the left edge and, from the moment it touches the old one,
+    // pushes it out of the corner. Then it breathes once. Both are transform animations (the GPU's), their paths worked out
+    // here once (sampled along the easing); the old name is cut at the card's edge by a box around it that hides what
+    // leaves it (overflow), not by a clip redrawn on every frame.
     card.insertBefore(old, tab);
-    // One movement with one easing, drawn frame by frame: the new name
-    // glides in from the left edge and, from the moment it touches the old
-    // one, pushes it out of the corner. Then it breathes once.
-    const wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 300, run = 520;
+    const ro = old.getBoundingClientRect(), wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 300, run = 520;   // (read together: one layout)
+    const wrap = el('div', 'rank-wrap');
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.style.width = Math.ceil(ro.width) + 'px'; wrap.style.height = Math.ceil(ro.height) + 'px';
+    card.insertBefore(wrap, tab);
+    wrap.appendChild(old);
     const ease = function (p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
-    const token = rankRun = {};
-    let t0 = 0;
-    tab.style.transform = 'translate3d(' + (-far) + 'px, 0, 0)';
-    tab.style.opacity = '0';
-    const frame = function (now) {
-      if (rankRun !== token) return;
-      if (!t0) t0 = now + wait;
-      const p = Math.max(0, Math.min(1, (now - t0) / run));
-      const x = -far * (1 - ease(p)), ox = Math.max(0, x + wOld);
-      tab.style.transform = 'translate3d(' + x + 'px, 0, 0)';
-      tab.style.opacity = String(Math.min(1, p * 5));
-      old.style.transform = 'translate3d(' + ox + 'px, 0, 0)';
-      old.style.clipPath = 'inset(0 ' + ox + 'px 0 0)';
-      if (p < 1) { requestAnimationFrame(frame); return; }
-      done();
-    };
+    const token = rankRun = {}, N = 26, inK = [], outK = [];
+    for (let i = 0; i <= N; i++) {
+      const p = i / N, x = -far * (1 - ease(p)), ox = Math.max(0, x + wOld);
+      inK.push({ transform: 'translate3d(' + x.toFixed(2) + 'px, 0, 0)', opacity: Math.min(1, p * 5), offset: p });
+      outK.push({ transform: 'translate3d(' + ox.toFixed(2) + 'px, 0, 0)', offset: p });
+    }
+    // (the opacity's own corner, at a fifth of the way, as before)
+    inK.splice(Math.ceil(N / 5), 0, { transform: 'translate3d(' + (-far * (1 - ease(0.2))).toFixed(2) + 'px, 0, 0)', opacity: 1, offset: 0.2 });
+    inK.sort(function (a, b) { return a.offset - b.offset; });
+    rankSlide = tab.animate(inK, { duration: run, delay: wait, easing: 'linear', fill: 'backwards' });
+    old.animate(outK, { duration: run, delay: wait, easing: 'linear', fill: 'both' });
     const done = function () {
       if (rankRun !== token) return;
-      rankRun = null;
-      old.remove();
-      tab.style.transform = tab.style.opacity = '';
+      rankRun = null; rankSlide = null;
+      wrap.remove();
       rankBreath = tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .55, 1)' });
     };
-    requestAnimationFrame(frame);
+    rankSlide.onfinish = done;
     setTimeout(done, wait + run + 250);   // a page that draws no frames (a hidden tab) still ends with the name in place
   }
-  let rankRun = null, rankBreath = null;
+  let rankRun = null, rankBreath = null, rankSlide = null;
   // The bars are drawn by CSS: a still screen (or reduced motion) shows the new bar simply filled, the sparks never.
   function rankPips(step, grew, delay) {
     const box = el('span', 'rank-pips'), n = Math.min(6, Math.max(0, step));
@@ -2002,7 +2043,7 @@
   }
   // A wrong tile is never put in: it shakes its head quickly, in red (the line stays as it is)
   function lettersNope(node) {
-    node.classList.remove('lt-nope'); void node.offsetWidth; node.classList.add('lt-nope');
+    replay(node, 'lt-nope');
     node.addEventListener('animationend', function () { node.classList.remove('lt-nope'); }, { once: true });
   }
   function lettersTry(it) {
@@ -4118,7 +4159,7 @@
         c.textContent = ch;
         c.classList.remove('ab-in', 'ab-fin'); c.style.removeProperty('--pc');
         if (ch && ch.trim() && !still && ab.fill) abPopIn(c, ab.fill, popK++);   // put in by the game: it jumps onto its line (abPopIn)
-        else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) { c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
+        else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) replay(c, 'drop');
       }
       if (ch) filled++;
       if (!ch && nx < 0 && (j >= T.length || raw === HOLE) && want !== ' ') nx = j;   // a gap between words is never a line to stand on
@@ -4291,6 +4332,7 @@
   function abSpan(c) {   // the letter in its own span: it pops, its line stays where it is
     if (c.querySelector('.ab-l') || !c.textContent) return;
     const s = el('span', 'ab-l', c.textContent);
+    s.dataset.l = c.textContent;   // (its jump's two coloured copies, index.html .ab-l::before/::after)
     c.textContent = '';
     c.appendChild(s);
   }
@@ -4302,7 +4344,7 @@
     c.classList.remove('drop', 'ab-fin');
     c.style.setProperty('--pc', color);
     c.style.setProperty('--d', (k * 0.07).toFixed(3) + 's');
-    c.classList.remove('ab-in'); void c.offsetWidth; c.classList.add('ab-in');
+    replay(c, 'ab-in');
   }
   function abPopDone() { document.querySelectorAll('#abLines .ab-in:not(.ab-fin)').forEach(function (c) { c.classList.add('ab-fin'); }); }
   function abWaveTime(cells) {   // the step between letters: about 70 ms, quicker for a long answer (the whole wave in about 1.6 s at most)
@@ -4323,9 +4365,7 @@
   function okLine() {   // the green line drawn around the card (index.html .card.ok-line); again from the start
     const card = $('card');
     if (card.classList.contains('is-correct')) return;   // a right answer's card draws it already
-    card.classList.remove('ok-line');
-    void card.offsetWidth;
-    card.classList.add('ok-line');
+    replay(card, 'ok-line');
   }
   function abWave() {
     okLine();
@@ -4559,7 +4599,7 @@
     if (k && phone) kbBreath(k, false);   // the key itself: a red breath
     nope();
     const cell = !phone && abLined() ? $('abLines').querySelector('.ab-c.next') : null;
-    if (cell) { cell.classList.remove('no'); void cell.offsetWidth; cell.classList.add('no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
+    if (cell) { replay(cell, 'no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
     else if (!phone) shake($('answer'));
     // as a wrong letter typed and taken back was: it counts as one (the keys fade after two; the answer was not sure)
     if (!kbFade.on && mode === 'question' && current && current.word && !current.gram && !current.sent) {
@@ -4592,10 +4632,20 @@
     check();
     window.addEventListener('resize', check);
   })();
-  let caretCtx = null, caretAt = '';
+  let caretCtx = null, caretAt = '', caretSig = '';
+  // The caret's watch (every 250 ms): it looks again only when something it stands by has changed (what the box holds, the
+  // caret, the box's own looks, the card, the screen), read from the page's script alone: an idle card costs no style pass.
+  function caretWatch() {
+    if (document.hidden) return;
+    const input = $('answer'), area = $('answerArea');
+    const sig = [input.value, caretOf(input), input.dir, input.className, input.style.cssText, input.parentNode.className, area.hidden, area.className, $('card').className, document.body.className, mode, innerWidth, innerHeight].join('|');
+    if (sig === caretSig) return;
+    fakeCaret();
+  }
   function fakeCaret() {
     const c = $('fakeCaret'), input = $('answer');
     if (!c || !document.body.classList.contains('phone')) return;
+    caretSig = [input.value, caretOf(input), input.dir, input.className, input.style.cssText, input.parentNode.className, $('answerArea').hidden, $('answerArea').className, $('card').className, document.body.className, mode, innerWidth, innerHeight].join('|');
     const area = input.closest('.answer-area');
     if ((area && area.hidden) || voiceOn() || input.parentNode.classList.contains('lined') || !input.offsetParent) { c.classList.add('off'); return; }   // on the lines the next line blinks instead   // (offsetParent last: it costs a layout, the others nothing)
     const cs = getComputedStyle(input), at = caretOf(input), text = input.value.slice(0, at);
@@ -4611,9 +4661,9 @@
     c.style.left = Math.round(x) + 'px';
     c.style.fontSize = cs.fontSize;
     const key = input.value + '|' + at;
-    if (key !== caretAt) { caretAt = key; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }   // solid again after each letter
+    if (key !== caretAt) { caretAt = key; c.getAnimations().forEach(function (a) { a.currentTime = 0; }); }   // solid again after each letter (its blink set back to the start: no layout)
   }
-  setInterval(fakeCaret, 250);
+  setInterval(caretWatch, 250);
   function paintMarks() {
     placeSuffix();
     kbGray();
@@ -4786,23 +4836,30 @@
         Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
       }
     }
-    const kr = wave ? kb.getBoundingClientRect() : null, rtl = wave && getComputedStyle(kb).direction === 'rtl';
-    // the keys that change, and (for the wave) where each stands, all read first; then all written (no layout per key)
-    const turn = [];
+    // The wave: across the keyboard in reading order, row by row a little later, each key over .5 s. Each key's delay (--kd)
+    // is measured once for the keyboard as it stands and kept; the wave itself is one class on the keyboard (kb-wave) that
+    // gives every key its own delay, then the keys' own classes: no style written per key, no layout read per wave.
+    // Without it a key goes at once (.28 s): one letter used up as it is typed. (A running fade keeps the timing it began with.)
+    if (wave) kbWaveDelays(kb);
+    kb.classList.toggle('kb-wave', wave);
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
-      if (f === b.classList.contains('kb-fade')) return;
-      turn.push({ b: b, f: f, r: wave && kr && kr.width ? b.getBoundingClientRect() : null });
+      if (f !== b.classList.contains('kb-fade')) b.classList.toggle('kb-fade', f);
     });
-    turn.forEach(function (t) {
-      const b = t.b, r = t.r;
-      if (r) {   // across the keyboard in reading order, row by row a little later: each key over .5 s
-        const x = (r.left + r.width / 2 - kr.left) / kr.width, y = (r.top - kr.top) / Math.max(1, kr.height);
-        b.style.transitionDelay = ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's';
-        b.style.transitionDuration = '.5s';
-      } else { b.style.transitionDelay = '0s'; b.style.transitionDuration = '.28s'; }   // one letter used up as it is typed: soft, at once
-      b.classList.toggle('kb-fade', t.f);
+  }
+  function kbWaveDelays(kb) {
+    const sig = [kb.classList.contains('he'), kb.classList.contains('en-typing'), document.documentElement.dir, window.innerWidth, window.innerHeight].join();
+    if (kb.waveSig === sig) return;
+    const kr = kb.getBoundingClientRect();
+    if (!kr.width) return;
+    const rtl = getComputedStyle(kb).direction === 'rtl';
+    const rs = Array.from(kb.querySelectorAll('button.ch')).map(function (b) { return { b: b, r: b.getBoundingClientRect() }; });   // all read first, then all written
+    rs.forEach(function (o) {
+      if (!o.r.width) return;   // (a row not shown now: measured when it is)
+      const x = (o.r.left + o.r.width / 2 - kr.left) / kr.width, y = (o.r.top - kr.top) / Math.max(1, kr.height);
+      o.b.style.setProperty('--kd', ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's');
     });
+    kb.waveSig = sig;   // (the rows shown change only with the classes in sig: they are measured again then)
   }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
@@ -4815,13 +4872,13 @@
   }
   setInterval(function () {
     const kb = $('gkb');
-    if (!kb || !document.body.classList.contains('phone')) return;
+    if (!kb || document.hidden || !document.body.classList.contains('phone')) return;   // (a hidden page: nothing to light; the clock goes on by the time)
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (hardNow() || inStarter()) && !current.gram && !current.noFade;   // a player finding it hard (the ladder's tier), a word low on its ladder, the beginner's steps
     if (on && current.shownAt && now - current.shownAt > 15000) current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
     const fadeWas = !!kbFade.on;
-    kbFade(fade);
+    if (fade || fadeWas) kbFade(fade);   // (off and staying off: no key to look at)
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || (current.redN || 0) >= 2)) current.fadeUsed = true;   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder
     if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
@@ -4837,8 +4894,8 @@
     keyIdle.last = now;
     keyIdle.guided = true;
     current.keyHelp = true;
-    all.forEach(function (x) { x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
-    void b.offsetWidth; b.classList.add('key-help');
+    all.forEach(function (x) { if (x !== b) x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
+    replay(b, 'key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 480);
   }, 250);
 
@@ -4856,7 +4913,7 @@
     lt.helpAt = now;
     lt.helped = (lt.helped || 0) + 1;
     const b = it.node;
-    b.classList.remove('tile-help'); void b.offsetWidth; b.classList.add('tile-help');
+    replay(b, 'tile-help');
     setTimeout(function () { b.classList.remove('tile-help'); }, 1100);
   }, 250);
   window.kwTileHelp = function () { const lt = current && current.lt; return lt ? { early: !!lt.early, helped: lt.helped || 0, seen: data.ltSeen || 0 } : null; };   // for tests
@@ -7864,7 +7921,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!ch.ok) {   // not in the picture: a soft no, the chip breathes red and can be tapped again
       ch.tried = true;
       b.classList.add('tried');
-      b.classList.remove('pic-bad'); void b.offsetWidth; b.classList.add('pic-bad');
+      replay(b, 'pic-bad');
       clearTimeout(b.breathT);
       b.breathT = setTimeout(function () { b.classList.remove('pic-bad'); }, 380);
       nope();   // the same soft "nope" as every red shake
@@ -11762,8 +11819,9 @@ body.phone .card.is-pier .big-go{display:none}
     document.body.classList.toggle('auto-go', autoGoing());   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     const goText = T(goName());
     if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
-    $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
-      (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
+    const goHide = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
+      (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);
+    if ($('gkGo').hidden !== goHide) $('gkGo').hidden = goHide;   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
     const g = freeTyping(), b = $('gkHint');
@@ -11772,21 +11830,22 @@ body.phone .card.is-pier .big-go{display:none}
       bulb.cur = current; bulb.ready = g;
       if (g) { bulb.since = Date.now(); bulbKey(); }
     }
-    $('hintBar').hidden = !g;
+    if ($('hintBar').hidden !== !g) $('hintBar').hidden = !g;   // (each written only when it changes: no style pass for nothing)
     if ($('hintBar').dir !== (MHE ? 'rtl' : '')) $('hintBar').dir = MHE ? 'rtl' : '';
-    $('gkIdk').hidden = !(g && !voiceOn() && abWants().length > 0);   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
+    const idk = !(g && !voiceOn() && abWants().length > 0);
+    if ($('gkIdk').hidden !== idk) $('gkIdk').hidden = idk;   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
     if (!on) return;
     const used = !!current.askedHint && !moreHint();
     const name = T(current.askedHint && !current.gram ? 'One more letter?' : 'Need a hint?');
     if ($('gkHintText').textContent !== name) $('gkHintText').textContent = name;
-    b.setAttribute('aria-label', name);
+    if (b.getAttribute('aria-label') !== name) b.setAttribute('aria-label', name);
     if (!bulb.lit && Date.now() - bulb.at >= BULB_WAIT) { bulb.lit = true; b.classList.add('lit'); }
     if (current.askedHint) { b.classList.remove('lit'); b.classList.toggle('on', !used); }   // after a hint: lit at once (no second glide), or at rest
     b.classList.toggle('used', used);
   }
-  setInterval(goSync, 300);   // the hint can come and go with the card
+  setInterval(function () { if (!document.hidden) goSync(); }, 300);   // the hint can come and go with the card (it writes only what changed)
   function goLabel(text) {
     goEn = text;
     if ($('answerArea').hidden) $('goRow').classList.remove('ab-auto');   // no box on this card: its button shows (the lines' auto-check hid it on a typed card before)
@@ -11800,7 +11859,7 @@ body.phone .card.is-pier .big-go{display:none}
     let since = 0, was = null;
     setInterval(function () {
       const b = $('gkGo');
-      if (!b) return;
+      if (!b || document.hidden) return;
       const waiting = mode === 'feedback' && !anyDialogOpen();
       if (!waiting || current !== was || !since) { since = waiting ? Date.now() : 0; was = current; b.classList.remove('kb-breathe'); return; }
       if (Date.now() - since >= 5000) b.classList.add('kb-breathe');
@@ -12004,7 +12063,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbBreath(k, ok) {
     const b = Array.from($('gkb').querySelectorAll('button')).filter(function (x) { return x.dataset.k === k && x.offsetParent !== null; })[0];
     if (!b) return;
-    b.classList.remove('kb-ok', 'kb-bad'); void b.offsetWidth; b.classList.add(ok ? 'kb-ok' : 'kb-bad');
+    b.classList.remove(ok ? 'kb-bad' : 'kb-ok'); replay(b, ok ? 'kb-ok' : 'kb-bad');
     clearTimeout(b.breathT);
     b.breathT = setTimeout(function () { b.classList.remove('kb-ok', 'kb-bad'); }, 380);
   }
@@ -12030,7 +12089,18 @@ body.phone .card.is-pier .big-go{display:none}
     kb.classList.toggle('kb-ml', own);
     if (hue && !own) kb.style.setProperty('--kh', hue);
     if (!t) return;
-    for (let i = 0; i < 3; i++) kb.style.setProperty('--kc' + i, t[i]);
+    // the new colours go into the hidden set of blobs, which then fades in over the shown one (opacity only)
+    const sig = t.slice(0, 3).join();
+    if (kb.kbTintSig !== sig) {
+      const first = kb.kbTintSig === undefined;
+      kb.kbTintSig = sig;
+      [kb.querySelector('.kb-wash')].concat(Array.from(kb.querySelectorAll('.sp-sheen'))).forEach(function (box) {
+        if (!box) return;
+        const sets = box.querySelectorAll(':scope > .kb-set'), on = first ? sets[0] : box.querySelector(':scope > .kb-set:not(.on)') || sets[0];
+        for (let i = 0; i < 3; i++) on.style.setProperty('--kc' + i, t[i]);
+        sets.forEach(function (s) { s.classList.toggle('on', s === on); });
+      });
+    }
     kb.querySelectorAll('.sp-name').forEach(function (n) { if (n.textContent !== t[3]) n.textContent = t[3]; });
   }
   function kbLayout(hebrew) {
@@ -12079,7 +12149,7 @@ body.phone .card.is-pier .big-go{display:none}
     return !(want[k] || want[lo(k)]);
   }
   function kbNo(b) {
-    b.classList.remove('kb-no'); void b.offsetWidth; b.classList.add('kb-no');
+    replay(b, 'kb-no');
     setTimeout(function () { b.classList.remove('kb-no'); }, 380);
     shake($('answer'));
   }
@@ -12174,13 +12244,15 @@ body.phone .card.is-pier .big-go{display:none}
       kb.appendChild(r);
     });
     // the language being typed, as a whisper of its flag's colours: a faint wash behind the keys, a little more on the space key, which names it (kbTint)
+    // (two sets of blobs each: a new language's colours fade in over the old ones, kbTint)
+    const blobs = function (box) { for (let s = 0; s < 2; s++) { const set = el('span', 'kb-set' + (s ? '' : ' on')); for (let i = 0; i < 3; i++) set.appendChild(el('i', 'kb-blob b' + i)); box.appendChild(set); } };
     const wash = el('div', 'kb-wash');
-    for (let i = 0; i < 3; i++) wash.appendChild(el('i', 'kb-blob b' + i));
+    blobs(wash);
     kb.insertBefore(wash, kb.firstChild);
     kb.querySelectorAll('button.sp').forEach(function (b) {
       b.textContent = '';
       const sh = el('span', 'sp-sheen');
-      for (let i = 0; i < 3; i++) sh.appendChild(el('i', 'kb-blob b' + i));
+      blobs(sh);
       b.appendChild(sh);
       b.appendChild(el('span', 'sp-name', T('space')));
     });
@@ -12293,8 +12365,13 @@ body.phone .card.is-pier .big-go{display:none}
       window.visualViewport.addEventListener('resize', function () { straighten(false); unzoom(); });
       window.visualViewport.addEventListener('scroll', unzoom);
     }
+    // a zoom only comes with fingers on the screen: the 600 ms watch looks only in the few seconds after a touch (asking the
+    // viewport for its offsets makes the page lay itself out, which an idle card need not pay every 600 ms)
+    let touchedAt = Date.now();
+    ['touchstart', 'touchend'].forEach(function (t) { document.addEventListener(t, function () { touchedAt = Date.now(); }, { passive: true, capture: true }); });
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (t) { window.visualViewport.addEventListener(t, function () { touchedAt = Date.now(); }); });
     document.addEventListener('touchend', function () { setTimeout(unzoom, 50); }, { passive: true });
-    setInterval(unzoom, 600);
+    setInterval(function () { if (!document.hidden && Date.now() - touchedAt < 4000) unzoom(); }, 600);
     // The box never asks the phone to bring it into view: a card still travelling in from the side would pull the whole page after it.
     (function () {
       const box = $('answer'), plain = box.focus.bind(box);
