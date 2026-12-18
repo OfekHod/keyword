@@ -223,7 +223,9 @@
   // tap never waits for the writing. Whoever reads the save (rounds.js), and leaving or hiding the page, writes it at once
   // (saveNow): nothing is ever lost.
   let saveAsk = null;
+  let wipedAll = false;   // (Start over: nothing is written once the page is erased and going)
   function saveNow() {
+    if (wipedAll) return;
     if (saveAsk) { clearTimeout(saveAsk.t); saveAsk = null; }
     try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }
@@ -13545,7 +13547,24 @@ body.phone .card.is-pier .big-go{display:none}
   // Back to an empty pool: every confidence is erased and the game begins
   // again with the "words in the first pool" setting. Class words, settings
   // and the voice are kept.
+  // Start over = a first visit: every course's saved game, the rides, the rounds, the tips and the language are erased and the page
+  // opens again from the very beginning (the language, the overview, the level). Nothing is reset in place, so nothing is left over.
   function startOver() {
+    if (!window.KW_TEST) {
+      try {
+        const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(k)) ks.push(k); }
+        ks.forEach(function (k) { localStorage.removeItem(k); });
+        sessionStorage.clear();
+        sessionStorage.setItem('kw-wipe', '1');
+      } catch (e) { /* storage closed: the in-place reset below */ }
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      wipedAll = true;
+      location.replace(location.pathname + location.search);
+      return;
+    }
+    startOverInPlace();
+  }
+  function startOverInPlace() {
     data.lad = freshLad(1);
     courseC = null;
     ladCard = null;
