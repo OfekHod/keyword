@@ -32,12 +32,16 @@
     const en = g.en.map(function (m) { return String(m).trim(); }).filter(Boolean);
     if (!en.length) return;
     if (UK[g.id] && en[0] !== UK[g.id]) { const k = en.indexOf(UK[g.id]); if (k > 0) en.splice(k, 1); en.unshift(UK[g.id]); }
-    const alt = [];
-    en.slice(1).forEach(function (m) { if (alt.indexOf(m) < 0 && m !== en[0]) alt.push(m); });
+    // the word to type is the meaning without its note: "angry (at someone)" is typed "angry", its note shown small
+    // beside the prompt (w.note; app.js); w.full keeps the meaning as the German list has it (en-verbs.js finds a verb by it)
+    const parts = en.map(E.splitNote), main = parts[0].text, alt = [];
+    parts.slice(1).forEach(function (p) { if (alt.indexOf(p.text) < 0 && p.text !== main) alt.push(p.text); });
     const de = (g.art ? g.art + ' ' : '') + g.de, mean = [de];
     (g.deAlt || []).forEach(function (a) { if (mean.indexOf(a) < 0) mean.push(a); });
-    const w = { id: g.id, de: en[0], art: '', en: mean, ens: en.slice(), ml: 'de', lvl: LEVELS[en[0]] || 'A2', deAlt: alt, topic: g.topic,
-      diff: E ? E.difficulty(g) : g.diff };
+    const w = { id: g.id, de: main, art: '', en: mean, ens: en.slice(), ml: 'de', lvl: LEVELS[en[0]] || LEVELS[main] || 'A2', deAlt: alt, topic: g.topic,
+      diff: E.difficulty(g) };
+    if (parts[0].note) w.note = parts[0].note;
+    if (en[0] !== main) w.full = en[0];
     if (g.early) w.early = true;
     if (w.lvl === 'A2') { w.a2 = true; w.a2new = true; }   // an A2 word: in the A2 mode, out of the A1 mode (app.js a1Pool, a2Pool)
     list.push(w);

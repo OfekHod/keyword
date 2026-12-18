@@ -19,7 +19,8 @@
 @keyframes kr-hopN{0%{transform:none}35%{transform:scale(1.45)}100%{transform:none}}
 @keyframes kr-ring{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.9);opacity:0}}
 @keyframes kr-spark{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
-@keyframes kr-glowG{0%,100%{box-shadow:0 0 0 0 rgba(242,201,76,0)}50%{box-shadow:0 0 14px 1px rgba(242,201,76,.4)}}
+@keyframes kr-glowG{0%,100%{opacity:0}50%{opacity:1}}
+.kr-flag::before,.kr-rn-f span::before{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 14px 1px rgba(242,201,76,.4);opacity:0;pointer-events:none}
 @keyframes kr-bloom{from{transform:scale(0)}to{transform:scale(34)}}
 @keyframes kr-twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes kr-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
@@ -164,7 +165,8 @@
 .kr-rn-g span{width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:14px;background:var(--cb);border:2px solid var(--c);font-size:23px;box-shadow:0 0 16px color-mix(in srgb,var(--c) 50%,transparent)}
 .kr-rn-q span{width:22px;height:22px;margin:-11px 0 0 -11px;background:#15171a;border:2px dashed var(--c);color:var(--c);font-size:12px}
 .kr-rn-s span{width:32px;height:32px;margin:-16px 0 0 -16px;background:#15171a;border:2px dashed var(--c);font-size:15px;box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
-.kr-rn-f span{width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:11px;background:#2c2610;border:2px solid #f2c94c;font-size:18px;animation:kr-pop .55s cubic-bezier(.3,1.7,.5,1) both,kr-glowG 2.2s 2.2s ease-in-out infinite}
+.kr-rn-f span{width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:11px;background:#2c2610;border:2px solid #f2c94c;font-size:18px;animation:kr-pop .55s cubic-bezier(.3,1.7,.5,1) both}
+.kr-rn-f span::before{animation:kr-glowG 2.2s 2.2s ease-in-out infinite}
 .kr-rlb{position:absolute;top:2px;width:80px;line-height:1.15;animation:kr-rise .5s cubic-bezier(.2,.8,.2,1) both}
 .kr-rlb b{display:block;font-size:11.5px;font-weight:800;white-space:nowrap}
 .kr-rlb small{display:block;font-size:10.5px;color:#8a929e;white-space:nowrap}
@@ -252,9 +254,9 @@
 .kr-kd{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:#8a929e;font-weight:600}
 .kr-lft{flex:none;white-space:nowrap;margin-left:auto;font-size:12px;color:#8a929e;font-variant-numeric:tabular-nums}
 .kr-lft.kr-near{color:#ffe08a;font-weight:700}
-.kr-track{position:relative;height:30px;margin-top:4px}
+.kr-track{position:relative;height:30px;margin-top:4px;container-type:inline-size}
 .kr-track .kr-base{position:absolute;left:8px;right:36px;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:#2a2f37}
-.kr-track .kr-fill{position:absolute;left:8px;top:50%;height:2px;margin-top:-1px;border-radius:1px;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#15171a),var(--c));box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent);transition:width .75s cubic-bezier(.3,1.35,.5,1)}
+.kr-track .kr-fill{position:absolute;left:8px;top:50%;height:2px;margin-top:-1px;border-radius:1px;width:calc(100% - 8px);transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#15171a),var(--c));box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent);transition:transform .75s cubic-bezier(.3,1.35,.5,1),width .75s cubic-bezier(.3,1.35,.5,1)}
 .kr-d{position:absolute;top:50%;width:0;height:0}
 .kr-d i{position:absolute;display:block;background:#3a3f48;transition:background-color .25s;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%}
 .kr-sh-w i{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
@@ -265,13 +267,15 @@
 .kr-d.kr-just i{animation:kr-dotPop .6s cubic-bezier(.3,1.8,.5,1) both}
 .kr-d.kr-cur i{background:var(--c);opacity:.4}
 @keyframes kr-dotPop{0%{transform:scale(.2);filter:brightness(2.4)}55%{transform:scale(1.8);filter:brightness(1.6)}100%{transform:none;filter:none}}
-.kr-mk{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent),0 0 14px var(--c);transition:left .75s cubic-bezier(.3,1.35,.5,1),opacity .4s;z-index:1}
+.kr-mk{position:absolute;top:50%;left:8px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent),0 0 14px var(--c);transition:transform .75s cubic-bezier(.3,1.35,.5,1),opacity .4s;z-index:1}
 .kr-mk::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--c);animation:kr-ringP 1.6s ease-out infinite}
 @keyframes kr-ringP{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 .kr-mk.kr-gone{opacity:0}
 .kr-flag{position:absolute;right:0;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:9px;border:1px solid #30343a;background:#1e2125;display:flex;align-items:center;justify-content:center;font-size:15px;filter:grayscale(.6);opacity:.7;transition:all .5s}
-.kr-flag.kr-near{filter:none;opacity:1;border-color:#f2c94c77;animation:kr-glowG 2.2s ease-in-out infinite}
-.kr-flag.kr-on{filter:none;opacity:1;border-color:#f2c94c;background:#2c2610;animation:kr-stnPop .8s cubic-bezier(.3,1.7,.5,1) both,kr-glowG 2.2s 1s ease-in-out infinite}
+.kr-flag.kr-near{filter:none;opacity:1;border-color:#f2c94c77}
+.kr-flag.kr-near::before{animation:kr-glowG 2.2s ease-in-out infinite}
+.kr-flag.kr-on{filter:none;opacity:1;border-color:#f2c94c;background:#2c2610;animation:kr-stnPop .8s cubic-bezier(.3,1.7,.5,1) both}
+.kr-flag.kr-on::before{animation:kr-glowG 2.2s 1s ease-in-out infinite}
 .kr-flag span{display:inline-block;transform-origin:15% 90%}
 .kr-flag.kr-on span{animation:kr-waveF .5s .3s ease-in-out 6}
 @keyframes kr-waveF{0%,100%{transform:rotate(0) skewY(0)}25%{transform:rotate(-10deg) skewY(6deg)}75%{transform:rotate(8deg) skewY(-6deg)}}

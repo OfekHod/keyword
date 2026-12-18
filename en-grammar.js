@@ -130,7 +130,7 @@
     ["She asked a question.", "ask", "past", ["asked"], "Sie hat eine Frage gestellt.", "היא שאלה שאלה.", ["fragen","Frage"], ["לשאול","שאלה"]],
     ["We walked to the station.", "walk", "past", ["walked"], "Wir sind zu Fuß zum Bahnhof gegangen.", "הלכנו ברגל לתחנה.", ["gehen","Bahnhof"], ["ללכת","תחנה"]],
     ["I liked the cake very much.", "like", "past", ["liked"], "Der Kuchen hat mir sehr gut geschmeckt.", "מאוד אהבתי את העוגה.", ["mögen","Kuchen","sehr"], ["לאהוב","עוגה","מאוד"]],
-    ["He married his girlfriend in June.", "marry", "past", ["married"], "Er hat seine Freundin im Juni geheiratet.", "הוא התחתן עם החברה שלו ביוני.", ["Freundin","Juni"], ["חברה","יוני"]],
+    ["He married his girlfriend in June.", "marry", "past", ["married"], "Er hat seine Freundin im Juni geheiratet.", "הוא התחתן עם החברה שלו ביוני.", ["Freundin","Juni"], ["חבר","יוני"]],
     ["The children laughed at the funny dog.", "laugh", "past", ["laughed"], "Die Kinder haben über den lustigen Hund gelacht.", "הילדים צחקו על הכלב המצחיק.", ["Kind","lachen","lustig","Hund"], ["ילד","לצחוק","מצחיק","כלב"]],
     ["I needed help with my suitcase.", "need", "past", ["needed"], "Ich brauchte Hilfe mit meinem Koffer.", "הייתי צריך עזרה עם המזוודה שלי.", ["brauchen","Hilfe","Koffer"], ["להצטרך","מזוודה"]],
     ["I went to the cinema yesterday.", "go", "past", ["went"], "Ich bin gestern ins Kino gegangen.", "הלכתי אתמול לקולנוע.", ["gehen","Kino","gestern"], ["ללכת","קולנוע","אתמול"]],
