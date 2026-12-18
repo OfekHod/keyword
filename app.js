@@ -992,6 +992,12 @@
   let flash = '';
   let goEn = 'check';   // the go button's word in English (it is shown in the player's language)
 
+  // A class whose CSS animation plays again: the page is made to draw the element without it first only when it still has it
+  // (a second flash before the first one ended). Mostly it has not, and adding it is enough: no forced style and layout pass.
+  function replay(node, cls) {
+    if (node.classList.contains(cls)) { node.classList.remove(cls); void node.offsetWidth; }
+    node.classList.add(cls);
+  }
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -1117,7 +1123,7 @@
     tr.style.setProperty('--p', p.toFixed(4));
     tr.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     tr.classList.toggle('full', p >= 0.999);
-    if (grow) { tr.classList.remove('grew'); void tr.offsetWidth; tr.classList.add('grew'); }
+    if (grow) replay(tr, 'grew');
   }
   function renderMeters() {
     $('meters').hidden = true;   // no meters under the card: the ladder decides, and nothing shows a percentage
@@ -2002,7 +2008,7 @@
   }
   // A wrong tile is never put in: it shakes its head quickly, in red (the line stays as it is)
   function lettersNope(node) {
-    node.classList.remove('lt-nope'); void node.offsetWidth; node.classList.add('lt-nope');
+    replay(node, 'lt-nope');
     node.addEventListener('animationend', function () { node.classList.remove('lt-nope'); }, { once: true });
   }
   function lettersTry(it) {
@@ -4118,7 +4124,7 @@
         c.textContent = ch;
         c.classList.remove('ab-in', 'ab-fin'); c.style.removeProperty('--pc');
         if (ch && ch.trim() && !still && ab.fill) abPopIn(c, ab.fill, popK++);   // put in by the game: it jumps onto its line (abPopIn)
-        else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) { c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
+        else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) replay(c, 'drop');
       }
       if (ch) filled++;
       if (!ch && nx < 0 && (j >= T.length || raw === HOLE) && want !== ' ') nx = j;   // a gap between words is never a line to stand on
@@ -4291,6 +4297,7 @@
   function abSpan(c) {   // the letter in its own span: it pops, its line stays where it is
     if (c.querySelector('.ab-l') || !c.textContent) return;
     const s = el('span', 'ab-l', c.textContent);
+    s.dataset.l = c.textContent;   // (its jump's two coloured copies, index.html .ab-l::before/::after)
     c.textContent = '';
     c.appendChild(s);
   }
@@ -4302,7 +4309,7 @@
     c.classList.remove('drop', 'ab-fin');
     c.style.setProperty('--pc', color);
     c.style.setProperty('--d', (k * 0.07).toFixed(3) + 's');
-    c.classList.remove('ab-in'); void c.offsetWidth; c.classList.add('ab-in');
+    replay(c, 'ab-in');
   }
   function abPopDone() { document.querySelectorAll('#abLines .ab-in:not(.ab-fin)').forEach(function (c) { c.classList.add('ab-fin'); }); }
   function abWaveTime(cells) {   // the step between letters: about 70 ms, quicker for a long answer (the whole wave in about 1.6 s at most)
@@ -4559,7 +4566,7 @@
     if (k && phone) kbBreath(k, false);   // the key itself: a red breath
     nope();
     const cell = !phone && abLined() ? $('abLines').querySelector('.ab-c.next') : null;
-    if (cell) { cell.classList.remove('no'); void cell.offsetWidth; cell.classList.add('no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
+    if (cell) { replay(cell, 'no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
     else if (!phone) shake($('answer'));
     // as a wrong letter typed and taken back was: it counts as one (the keys fade after two; the answer was not sure)
     if (!kbFade.on && mode === 'question' && current && current.word && !current.gram && !current.sent) {
@@ -4786,23 +4793,30 @@
         Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
       }
     }
-    const kr = wave ? kb.getBoundingClientRect() : null, rtl = wave && getComputedStyle(kb).direction === 'rtl';
-    // the keys that change, and (for the wave) where each stands, all read first; then all written (no layout per key)
-    const turn = [];
+    // The wave: across the keyboard in reading order, row by row a little later, each key over .5 s. Each key's delay (--kd)
+    // is measured once for the keyboard as it stands and kept; the wave itself is one class on the keyboard (kb-wave) that
+    // gives every key its own delay, then the keys' own classes: no style written per key, no layout read per wave.
+    // Without it a key goes at once (.28 s): one letter used up as it is typed. (A running fade keeps the timing it began with.)
+    if (wave) kbWaveDelays(kb);
+    kb.classList.toggle('kb-wave', wave);
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
-      if (f === b.classList.contains('kb-fade')) return;
-      turn.push({ b: b, f: f, r: wave && kr && kr.width ? b.getBoundingClientRect() : null });
+      if (f !== b.classList.contains('kb-fade')) b.classList.toggle('kb-fade', f);
     });
-    turn.forEach(function (t) {
-      const b = t.b, r = t.r;
-      if (r) {   // across the keyboard in reading order, row by row a little later: each key over .5 s
-        const x = (r.left + r.width / 2 - kr.left) / kr.width, y = (r.top - kr.top) / Math.max(1, kr.height);
-        b.style.transitionDelay = ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's';
-        b.style.transitionDuration = '.5s';
-      } else { b.style.transitionDelay = '0s'; b.style.transitionDuration = '.28s'; }   // one letter used up as it is typed: soft, at once
-      b.classList.toggle('kb-fade', t.f);
+  }
+  function kbWaveDelays(kb) {
+    const sig = [kb.classList.contains('he'), kb.classList.contains('en-typing'), document.documentElement.dir, window.innerWidth, window.innerHeight].join();
+    if (kb.waveSig === sig) return;
+    const kr = kb.getBoundingClientRect();
+    if (!kr.width) return;
+    const rtl = getComputedStyle(kb).direction === 'rtl';
+    const rs = Array.from(kb.querySelectorAll('button.ch')).map(function (b) { return { b: b, r: b.getBoundingClientRect() }; });   // all read first, then all written
+    rs.forEach(function (o) {
+      if (!o.r.width) return;   // (a row not shown now: measured when it is)
+      const x = (o.r.left + o.r.width / 2 - kr.left) / kr.width, y = (o.r.top - kr.top) / Math.max(1, kr.height);
+      o.b.style.setProperty('--kd', ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's');
     });
+    kb.waveSig = sig;   // (the rows shown change only with the classes in sig: they are measured again then)
   }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
@@ -4837,8 +4851,8 @@
     keyIdle.last = now;
     keyIdle.guided = true;
     current.keyHelp = true;
-    all.forEach(function (x) { x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
-    void b.offsetWidth; b.classList.add('key-help');
+    all.forEach(function (x) { if (x !== b) x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
+    replay(b, 'key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 480);
   }, 250);
 
@@ -4856,7 +4870,7 @@
     lt.helpAt = now;
     lt.helped = (lt.helped || 0) + 1;
     const b = it.node;
-    b.classList.remove('tile-help'); void b.offsetWidth; b.classList.add('tile-help');
+    replay(b, 'tile-help');
     setTimeout(function () { b.classList.remove('tile-help'); }, 1100);
   }, 250);
   window.kwTileHelp = function () { const lt = current && current.lt; return lt ? { early: !!lt.early, helped: lt.helped || 0, seen: data.ltSeen || 0 } : null; };   // for tests
@@ -7863,7 +7877,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!ch.ok) {   // not in the picture: a soft no, the chip breathes red and can be tapped again
       ch.tried = true;
       b.classList.add('tried');
-      b.classList.remove('pic-bad'); void b.offsetWidth; b.classList.add('pic-bad');
+      replay(b, 'pic-bad');
       clearTimeout(b.breathT);
       b.breathT = setTimeout(function () { b.classList.remove('pic-bad'); }, 380);
       nope();   // the same soft "nope" as every red shake
@@ -11995,7 +12009,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbBreath(k, ok) {
     const b = Array.from($('gkb').querySelectorAll('button')).filter(function (x) { return x.dataset.k === k && x.offsetParent !== null; })[0];
     if (!b) return;
-    b.classList.remove('kb-ok', 'kb-bad'); void b.offsetWidth; b.classList.add(ok ? 'kb-ok' : 'kb-bad');
+    b.classList.remove(ok ? 'kb-bad' : 'kb-ok'); replay(b, ok ? 'kb-ok' : 'kb-bad');
     clearTimeout(b.breathT);
     b.breathT = setTimeout(function () { b.classList.remove('kb-ok', 'kb-bad'); }, 380);
   }
@@ -12082,7 +12096,7 @@ body.phone .card.is-pier .big-go{display:none}
     return !(want[k] || want[lo(k)]);
   }
   function kbNo(b) {
-    b.classList.remove('kb-no'); void b.offsetWidth; b.classList.add('kb-no');
+    replay(b, 'kb-no');
     setTimeout(function () { b.classList.remove('kb-no'); }, 380);
     shake($('answer'));
   }
