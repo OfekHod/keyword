@@ -291,6 +291,18 @@
 
   // ---- 1 · Welcome back (rounds.js's welcome note, shown as the prototype's welcome)
   let backPick = false;   // a welcome back was just shown: its first pick may offer the warm-up
+  // [the station] the welcome is a station (the owner): a canopy with its clock over the sky, a departures board of the rides open
+  const STATION = '<svg class="kr-stn" viewBox="0 0 360 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+    '<path d="M0 62 L180 30 L360 62 L360 72 L0 72 Z" fill="#141821"/><rect x="0" y="72" width="360" height="4" fill="#232a38"/>' +
+    '<rect x="40" y="76" width="6" height="84" fill="#1a1f2b"/><rect x="314" y="76" width="6" height="84" fill="#1a1f2b"/><rect x="177" y="76" width="6" height="84" fill="#1a1f2b"/>' +
+    '<circle cx="180" cy="98" r="13" fill="#f4efe3" stroke="#232a38" stroke-width="3"/><path d="M180 98 V89 M180 98 L186 101" stroke="#1d2230" stroke-width="2" stroke-linecap="round"/>' +
+    '<rect x="0" y="146" width="360" height="14" fill="#11151d"/><rect x="0" y="146" width="360" height="2" fill="#e9c46a" opacity=".55"/></svg>';
+  function depBoard() {   // the next departures: the rides open now (at most 3), each on its platform
+    const ks = open().filter(function (k) { return k !== 'shuttle'; }).slice(0, 3);
+    if (!ks.length) return '';
+    return '<div class="kr-board kr-r" style="animation-delay:2.6s"><div class="kr-bh"><span>' + esc(T('DEPARTURES')) + '</span><span>' + esc(T('PLATFORM')) + '</span></div>' +
+      ks.map(function (k, i) { const r = R(k, (store().unlocked[k] || {}).arg); return '<div class="kr-br"><i style="background:' + r.col + '"></i><b>' + esc(r.name) + '</b><em>' + (i + 1) + '</em></div>'; }).join('') + '</div>';
+  }
   function welcome() {
     A().blank();
     const s = store(), night = tod() === 2, nm = name(), first = !!s.first;
@@ -304,15 +316,16 @@
     const faces = close.map((id, i) => '<div class="kr-fc" style="animation-delay:' + (2.95 + i * .12).toFixed(2) + 's"><span style="animation-delay:' + (i * .4) + 's">' + face(id) + '</span><b>' + esc(A().word(id).text) + '</b></div>').join('');
     const k = first ? 0 : streak();
     const el = show('<div class="kr-wb-card" style="background:' + skyBg + '">' +
-      '<div class="kr-sky">' + stars + '<div class="kr-orb ' + (night ? 'kr-moon' : 'kr-sun') + '"><div class="kr-gl"></div>' + (night ? '' : '<div class="kr-rays"></div>') + '<div class="kr-in"></div></div></div>' +
+      '<div class="kr-sky">' + stars + '<div class="kr-orb ' + (night ? 'kr-moon' : 'kr-sun') + '"><div class="kr-gl"></div>' + (night ? '' : '<div class="kr-rays"></div>') + '<div class="kr-in"></div></div>' + STATION + '</div>' +
       '<div class="kr-wb-lbl">' + esc(T(first ? 'WELCOME' : 'WELCOME BACK')) + '</div>' +
       '<div class="kr-wb-ttl">' + letters + '</div>' +
       (k >= 2 ? '<div style="text-align:center;margin-top:16px" class="kr-wb-st"><span class="kr-streak kr-r" style="animation-delay:1.9s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span></div>' : '') +
       '<div class="kr-r" style="animation-delay:2.7s;text-align:center;color:#c3c8cf;font-size:16px;margin-top:18px">' + esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.')) + '</div>' +
       (faces ? '<div class="kr-r" style="animation-delay:2.85s;text-align:center;color:#6c7480;font-size:12px;font-weight:700;letter-spacing:.1em;margin-top:14px">' + esc(T('ALMOST FRIENDS')) + '</div>' +
       '<div style="display:flex;justify-content:center;gap:4px;margin-top:8px">' + faces + '</div>' : '') +
+      depBoard() +
       '<div style="flex:1;min-height:10px"></div>' +
-      '<button class="kr-btn" id="kr-go">' + esc(T('Choose a ride')) + '</button>' +
+      '<button class="kr-btn" id="kr-go">🎟️ ' + esc(T('Buy a ticket')) + '</button>' +
       '</div>');
     el.dataset.s = 'welcome';
     const s2 = [[300, 392, .9], [800, 523.25, .5], [1100, 659.25, .5], [1400, 783.99, .6], [2500, 523.25, .5], [2560, 659.25, .5], [2620, 1046.5, .7], [2950, 880, .2], [3070, 987.77, .2], [3190, 1046.5, .2], [3310, 1174.66, .3]];

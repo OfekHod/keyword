@@ -688,7 +688,7 @@
     s.appendChild(chips);
     if (onlyBeginner()) { const lr = levelRow(); lr.classList.add('si-r'); s.appendChild(delay(lr, 0.5)); }
     s.appendChild(delay(el('p', 'si-sub si-small si-r', T('The game keeps adjusting as you play.')), 0.6));
-    goButton(p.f, T('Board Stranger Express'));
+    goButton(p.f, T('To the station'));
   }
   function finish() { note(1175, 0, 0.35); close(); }
 
