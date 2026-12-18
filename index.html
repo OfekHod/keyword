@@ -1417,9 +1417,11 @@ window.KW_V = '20261218080415';
   .bl-pic img { width: 62%; height: 62%; object-fit: contain; }
   .bl-let { font-style: normal; font-size: 10px; font-weight: 700; line-height: 1.05; text-align: center; padding: 2px; overflow: hidden; overflow-wrap: anywhere; }
   .bl-pal.met .bl-pic { border-color: var(--met); box-shadow: 0 0 0 3px color-mix(in srgb, var(--met) 18%, transparent); }
-  .bl-pal b { font-size: 12px; font-weight: 650; line-height: 1.2; margin-top: 3px; white-space: nowrap; }
+  .bl-pal b { font-size: 11px; font-weight: 600; line-height: 1.2; margin-top: 3px; white-space: nowrap; max-width: calc(var(--ps) * 1.35); overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .bl-pal.met b { color: var(--met); }
   .bl-met { display: block; margin-top: 1px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--met) 20%, var(--card)); color: var(--met); text-decoration: none; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .bl-stage.many .bl-pal b { display: none; }   /* many faces: their pictures only (MET stays) */
+  .bl-stage.many .bl-pal b { font-size: 10px; }   /* many faces: their meanings a size smaller */
+  .bl-stage.tight .bl-pal b { visibility: hidden; }   /* no room (a small screen): their pictures only */
   .bl-hub { position: absolute; left: 50%; top: 50%; width: var(--hub); height: var(--hub); margin: calc(var(--hub) / -2) 0 0 calc(var(--hub) / -2); box-sizing: border-box; border-radius: 50%; cursor: pointer;
     background: color-mix(in srgb, var(--met) 14%, var(--card)); border: 3px solid var(--met); display: flex; flex-direction: column; align-items: center; justify-content: center;
     animation: blHub .6s .2s cubic-bezier(.3,1.5,.5,1) both; }

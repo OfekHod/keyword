@@ -5824,6 +5824,7 @@
     else f.appendChild(el('i', 'bl-let', E.display(w)));
     return f;
   }
+  function blendMean(id) { const w = byId[id], m = w && w.en && w.en.length ? String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim() : ''; return m || (w ? E.display(w) : ''); }
   function blendView(o) {
     const b = o.blend, wrap = el('div', 'bl'), stage = el('div', 'bl-stage' + (b.others.length > 6 ? ' many' : ''));
     const spin = el('div', 'bl-spin'), orbit = el('div', 'bl-orbit');
@@ -5836,14 +5837,24 @@
       p.style.setProperty('--d', (0.6 + i * 0.15).toFixed(2) + 's');
       p.style.setProperty('--w', (1.8 + i * 0.2).toFixed(2) + 's');
       p.appendChild(blendFace(id, 'bl-pic'));
-      const nm = el('b', '', E.display(byId[id]));
+      const nm = el('b', '', blendMean(id));   // its meaning under its face (met: the orange ring says it)
       nm.dir = 'auto';
       p.appendChild(nm);
-      if (met1) p.appendChild(el('u', 'bl-met', T('MET')));
       tapSay(p, byId[id]);
       spin.appendChild(p);
     });
     stage.appendChild(spin);
+    // a small screen: the meanings would run into each other or the word in the middle: their pictures only (its tap says it)
+    const fits = function () {
+      if (!stage.isConnected) return;
+      const ls = [].slice.call(stage.querySelectorAll('.bl-pal b')), hubR = hub.getBoundingClientRect();
+      const hit = function (x, y) { return x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1; };
+      const rs = ls.map(function (b) { return b.getBoundingClientRect(); }), pics = [].slice.call(stage.querySelectorAll('.bl-pic')).map(function (n) { return n.getBoundingClientRect(); });
+      const bad = rs.some(function (x, i) { return hit(x, hubR) || rs.some(function (y, j) { return j > i && hit(x, y); }) || pics.some(function (y, j) { return j !== i && hit(x, y); }) || ls[i].scrollWidth > ls[i].clientWidth + 1; });
+      stage.classList.toggle('tight', bad);
+    };
+    afterPaint(fits);
+    setTimeout(fits, 700);   // (the faces have popped out)
     const hub = el('div', 'bl-hub');
     hub.appendChild(blendFace(b.word, 'bl-hpic'));
     const hn = el('b', '', E.display(byId[b.word]));
