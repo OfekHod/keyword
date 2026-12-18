@@ -1831,7 +1831,35 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       .map(function (q) { return q.kind + ':' + q.form + (q.n ? q.n : ''); });
   };
   check('story: the questions of a struggling, normal and strong player', [plan('struggling', 3), plan('normal', 3), plan('strong', 3)],
-    [['mean:pick3', 'story:pick3'], ['mean:pick4', 'mean:pick4', 'story:pick4'], ['mean:typed4', 'gap:typed', 'story:typed4']]);
+    [['mean:pick3', 'story:pick2'], ['mean:pick4', 'mean:pick4', 'story:pick2'], ['mean:typed4', 'gap:typed', 'story:pick2']]);
+  // 3 questions on the story, each picked of 2: its own question and two "What happened in the story?" (story.js gists),
+  // in every course, for every story and tier: one line of it (not the first, two different ones), one of another story
+  const comp = function (c, st, tier, seed) {
+    return ST.plan(st, { tier: tier, ws: [], step: function () { return 0; }, skip: function () { return false; }, list: STS[c], seed: seed, course: c })
+      .filter(function (q) { return q.kind === 'story' || q.kind === 'gist'; });
+  };
+  const compBad = [];
+  Object.keys(STS).forEach(function (c) {
+    STS[c].forEach(function (st) {
+      ['struggling', 'normal', 'strong'].forEach(function (tier) {
+        const qs = comp(c, st, tier, 1);
+        const opts = qs.map(function (q) { return q.kind === 'story' ? st.a.slice(0, q.n).map(function (t, k) { return { t: t, ok: k === 0 }; }) : ST.gistLines(st, STS[c], q); });
+        const gs = qs.filter(function (q) { return q.kind === 'gist'; });
+        const fine = qs.length === 3 && qs[0].kind === 'story' && gs.length === 2 && qs.every(function (q) { return q.form === 'pick' && q.n === 2; }) &&
+          opts.every(function (o) { return o.length === 2 && o.filter(function (x) { return x.ok; }).length === 1 && o[0].t !== o[1].t && o.every(function (x) { return x.t; }); }) &&
+          gs[0].si !== gs[1].si && gs.every(function (g) { return g.si > 0 && g.from !== st.id && !st.s.some(function (s) { return s[0] === STS[c].find(function (x) { return x.id === g.from; }).s[g.fi][0]; }); });
+        if (!fine) compBad.push(c + ' ' + st.id + ' ' + tier);
+      });
+    });
+  });
+  check('story: every course\'s plan: 3 questions on the story, each of 2 options, exactly one right (failing listed)', compBad.slice(0, 6), []);
+  const g1 = JSON.stringify(ST.gists(STS.de[12], STS.de, { seed: 3, course: 'de' }));
+  check('story: the gist questions: the same story and seed, the same questions', JSON.stringify(ST.gists(STS.de[12], STS.de, { seed: 3, course: 'de' })), g1);
+  check('story: the gist questions: a line of another story has no name in it (Tom, Lina, a city)', Object.keys(STS).filter(function (c) {
+    return STS[c].some(function (st) { return ST.gists(st, STS[c], { course: c }).some(function (g) { const o = STS[c].find(function (x) { return x.id === g.from; }); return /\b(Tom|Lina|Berlin|Hamburg)\b|רון|נועה/.test(o.s[g.fi][0]); }); });
+  }), []);
+  check('story: app.js asks the 3 questions on the story at the end, the gist with its prompt in the player\'s language',
+    [/q\.kind === 'story' \|\| q\.kind === 'gist'; \}\);/.test(require('fs').readFileSync('./app.js', 'utf8')), /T\('What happened in the story\?'\)/.test(require('fs').readFileSync('./app.js', 'utf8'))], [true, true]);
   check('story: a word just met is always picked, never typed', plan('strong', 1).filter(function (x) { return /^mean|^gap/.test(x); }).every(function (x) { return /pick/.test(x); }), true);
   // a sentence's meaning put in order: its words as tiles, no punctuation, a sentence's first word small unless the story
   // writes it with a capital elsewhere (a name, a German noun, I)
