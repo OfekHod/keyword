@@ -1048,6 +1048,12 @@ window.KW_V = '20261218174433';
   .sub.gold { color: var(--gold); font-weight: 600; font-size: 20px; }
   .sub.gold.done, body.phone .sub.gold.done { color: var(--good); }   /* all matched / all in place: green */
   .sub.gold.knew, body.phone .sub.gold.knew { color: var(--good); }   /* a new word's meaning guessed right: it stays green (app.js knewFly) */
+  /* its green letters flying one by one from the box to their places in it (app.js knewFly): copies over the card, each in
+     its place (following the line if it moves) and three boxes (across, up, its size), transform and opacity only; the box's own letters go at once, its lines fade */
+  .knew-train { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; z-index: 31; pointer-events: none; }
+  .knew-car { position: absolute; display: block; white-space: pre; }
+  .knew-car span { display: block; transform-origin: 50% 55%; }
+  .ab-ghost.knew-off .ab-l, .ab-ghost.knew-off .ab-art { opacity: 0; }
   .v.right { color: var(--good); }
   .notes .gold, .notes b.gold { color: var(--gold); font-weight: 600; }
   /* Voice mode: one big button starts the microphone. */
@@ -1546,6 +1552,11 @@ window.KW_V = '20261218174433';
   @media (prefers-reduced-motion: reduce) { .tu *, .tu { animation: none !important; } .tu-shackle { transform: translateY(-9px) rotate(-18deg); } .tu-ring { display: none; } }
   .go-row.ab-auto #gkGo { display: none; }   /* word parts check themselves */
   body.auto-go #gkGo, body.auto-go #touchGo, body.auto-go #keyEnter { visibility: hidden; pointer-events: none; }   /* the card goes on by itself (app.js autoGo): its place is kept */
+  /* a ride's screen over the card (rides.js, body.kr-ov-on): the card under it is never gone on from (the screen has its own
+     buttons and takes the keys): no Continue on it, also while the screen comes or goes */
+  body.kr-ov-on #gkGo, body.kr-ov-on #touchGo, body.kr-ov-on #keyEnter { visibility: hidden; pointer-events: none; }
+  /* the copy of the old card sliding away (app.js slideCard): never a Continue on it (it was pressed, or the card went on by itself) */
+  .card-ghost #gkGo, .card-ghost #touchGo, .card-ghost #keyEnter { visibility: hidden !important; }
   /* ---- blending in (app.js: the strip over a round's cards, blendView: the offer, blendedView: "You blended in!") */
   :root { --blend: #0ca678; --blend-bg: #e6fcf5; --met: #e8590c; --blend-ink: #062b20; }
   @media (prefers-color-scheme: dark) { :root { --blend: #20c997; --blend-bg: #17241f; --met: #ffa94d; } }
