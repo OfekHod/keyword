@@ -113,7 +113,7 @@
   // Back after a while (over an hour since the last answer, or a new day), a circle going: the welcome back card first
   // (a greeting by the hour, the player's name, days in a row, a short warm-up of a few words).
   // Not on the very first visit, not when a circle has just begun. Days in a row count by the date.
-  const DAYS = 'keyword.days.' + CO.id, ACTIVE = 'keyword.active.' + CO.id, AWAY = 3600000;
+  const DAYS = 'keyword.days.' + CO.id, ACTIVE = 'keyword.active.' + CO.id, PEND = 'keyword.welcome.' + CO.id, AWAY = 3600000;
   let seenRaw = null;
   function welcomeBack() {
     const now = new Date(), today = now.toDateString(), yd = new Date(now.getTime() - 86400000).toDateString();
@@ -127,8 +127,12 @@
       seenRaw = raw;
       if (!first || !last || back) write(ACTIVE, String(now.getTime()));
     }
-    if (!back) return;   // (checked every tick, so it also works when the app was left open and is opened again)
+    // a welcome found but not yet shown is kept (PEND): the page may reload before its card comes (a new version, a phone
+    // that drops the page), and the time of being here is already written: it would be lost
+    const pend = +read(PEND) || 0;
+    if (!back && !(pend && now.getTime() - pend < 1800000)) return;   // (checked every tick, so it also works when the app was left open and is opened again)
     if (!round || !round.circle || notes.some(function (o) { return o.kind === 'circle' || o.kind === 'welcome'; })) return;
+    if (back || !pend) write(PEND, String(now.getTime()));
     // Short and light: a greeting, days in a row (2 or more), one line, a few words to warm up with (app.js picks them as the
     // card comes, KW_WARM_PICK) and one button that starts that warm-up (KW_WARM_GO); no words to warm up: it just goes on.
     const h = now.getHours(), name = saved && saved.me && saved.me.name;
@@ -277,6 +281,7 @@
   root.KW_NOTE = function (o) { notes.push(o); return true; };
   root.KW_NOTE_NEXT = function (noRound) {   // noRound: a group round is on
     const o = LOGIC.take(notes, noRound ? function () { return null; } : roundNote);
+    if (o && o.kind === 'welcome') { try { localStorage.removeItem(PEND); } catch (e) { /* storage unavailable */ } }   // shown: no longer pending
     if (o && o.kind === 'group' && round && Array.isArray(round.base)) { LOGIC.seen(round, o.ids, friends()); write(KEY, JSON.stringify(round)); }   // its friends are celebrated here
     return o;
   };
@@ -402,7 +407,7 @@
     // The end of the round is a card of its own: app.js next() asks KW_NOTE_NEXT before every card.
   }
   // "Start over" in the game: the rounds begin again, with the first goal.
-  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.early'); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
+  root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.early'); localStorage.removeItem(PEND); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
   function start() { tick(); setInterval(tick, 700); }
   if (document.readyState === 'complete') setTimeout(start, 400);
   else root.addEventListener('load', function () { setTimeout(start, 400); });

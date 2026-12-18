@@ -8164,14 +8164,8 @@ body.phone .card.is-pier .big-go{display:none}
     o.done = true;   // all in: the meaning stays on its line, in green
     line.classList.add('ok');
     afterPaint(function () { chime(); });
-    // the words were not said one by one: now the whole meaning, in its own language, after the chime
-    if (!data.muted && !window.KW_QUIET) {
-      const mean = o.words.join(' '), ml = /[\u0590-\u05ff]/.test(mean) ? 'he' : 'en';
-      c.said = wait(450).then(function () {
-        if (!current || current.story !== c) return false;
-        return (navigator.onLine === false ? Promise.resolve(false) : playUrl(liveUrl(mean, ml), mean)).then(function (ok) { return ok === false ? speakAsync(mean, ml) : ok; });
-      });
-    }
+    // the meaning (English, or Hebrew) is not said, not word by word, not as a whole: only the course's own language is
+    c.said = Promise.resolve(false);
     storyOrdBook(o.miss ? 'slip' : 'right');
     $('sub').className = 'sub ss-verdict ok';
     setSub(T(o.miss ? '✓ Done' : '✓ Right') + (o.miss ? T(o.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: o.miss }) : ''));
