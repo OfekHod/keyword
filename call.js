@@ -1,14 +1,12 @@
-// KeyWord: a phone call. In the first circle, right after the 4th friend, the next card is cut in on by a ringing phone,
-// full screen: a café owner calls (German: Jonas, Hebrew: Noa), talks for 15 seconds with live captions (tap a word: its
-// meaning and its recording; pause, say again, slower, a time bar), hangs up, and a few questions check what was understood.
-// "Not now" (on the ringing screen and after the call) puts it off to the next circle. Courses without a call: nothing happens.
-// rounds.js calls KW_CALL.due(circle) when a circle has 4 friends; the files are in calls/. Made from the mock
+// KeyWord: a phone call, at the end of Small Talk Express (rides.js): a ringing phone, full screen: a café owner calls
+// (German: Jonas, Hebrew: Noa), talks for 15 seconds with live captions (tap a word: its meaning and its recording; pause,
+// say again, slower, a time bar), hangs up, and a few questions check what was understood. Courses without a call: the
+// ride ends without one (KW_CALL.has). The files are in calls/. Made from the mock
 // "Jonas is calling" (artifact 5dd066d4). Voices: ElevenLabs (dialogue-v3) via Leonardo; word times measured from the voice.
 (function (root) {
   'use strict';
   const COURSE = (root.KW_COURSE && root.KW_COURSE.id) || 'de';
   const KEY = 'kw.call.' + COURSE;
-  const read = function () { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
   const write = function (v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
 
   const CALLERS = {
@@ -62,19 +60,7 @@
     }
   };
 
-  let armed = false, open = false;
-  // a circle has its 4th friend: once the friend's celebration is over and the next card is up, 3 seconds, and it rings
-  function due(n) {
-    const C0 = CALLERS[COURSE], st = read();
-    if (!C0 || armed || open || (st && st.s === 'done') || (st && st.s === 'later' && n <= st.n)) return;
-    armed = true;
-    let calm = 0;
-    const wait = setInterval(function () {
-      const busy = (root.kwParty && root.kwParty()) || document.querySelector('.fp') || document.hidden;
-      calm = busy ? 0 : calm + 1;
-      if (calm >= 10) { clearInterval(wait); armed = false; start(n); }   // 10 × 300 ms: 3 seconds of the card on its own
-    }, 300);
-  }
+  let open = false;   // (the circles' call at a 4th friend is gone with the circles: the call is Small Talk Express's, at its end)
   // the sound may only start after the player has touched the page. iOS counts only a lifted finger (touchend, click),
   // not a finger put down, and mutes made sound under the silent switch unless the page says it plays like a player
   let ac = null;
@@ -100,7 +86,6 @@
     run(R, CALLERS[COURSE], n);
   }
   function close(state, n) {
-    if (state) write(state === 'later' ? { s: 'later', n: n } : { s: 'done' });
     open = false;
     if (host) {
       const h = host;
@@ -113,7 +98,7 @@
     if (cb) setTimeout(function () { cb(state || 'later'); }, 0);
   }
   // ring(cb): the call now (Small Talk Express, at the end of its line); cb(how) once it is over
-  root.KW_CALL = { due: due, ring: function (cb) { if (!CALLERS[COURSE] || open) { if (cb) setTimeout(function () { cb(''); }, 0); return false; } start(0, cb); return true; }, open: function () { return open; }, reset: function () { write(null); }, has: function () { return !!CALLERS[COURSE]; } };
+  root.KW_CALL = { due: function () {}, ring: function (cb) { if (!CALLERS[COURSE] || open) { if (cb) setTimeout(function () { cb(''); }, 0); return false; } start(0, cb); return true; }, open: function () { return open; }, reset: function () { write(null); }, has: function () { return !!CALLERS[COURSE]; } };
 
 const CSS = `
 :host{--ink:#fff;--dim:rgba(255,255,255,.5);--warm:#ffb547;--green:#34c759;--red:#ff3b30;all:initial}
