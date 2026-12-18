@@ -33,6 +33,10 @@ button.st-tok:hover { background: color-mix(in srgb, var(--sent) 14%, transparen
 .st-opt:disabled { cursor: default; opacity: 1; }
 .st-opt.ok { border-color: var(--good); background: var(--good-bg); }
 .st-opt.bad { border-color: var(--bad); background: var(--bad-bg); }
+.st-opt-en { display: none; font-size: 14px; color: var(--muted); margin-top: 3px; }   /* a gist's line: its meaning under it (Meaning, or once answered) */
+.st-opts-en .st-opt-en { display: block; }
+.st-gist-q { font-size: 20px; }
+.st-gist-en { align-self: flex-start; }
 .st-sum { display: flex; flex-direction: column; margin-top: 10px; overflow: auto; min-height: 0; }
 .st-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .st-w { font-weight: 600; }

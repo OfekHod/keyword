@@ -10,9 +10,10 @@
 //   then the highest share of words met, then the earlier one.
 // - Story first: the game picks the story the new words lead to (target: not read, at or below the level, the fewest new
 //   words to readable); its words come first in the order new words come in (app.js storyFront), the next one once it is read.
-// - The questions: by the ladder's tier. Struggling: one word, picked of 3, and the story question picked of 3. Normal: two
-//   words, picked of 4, and the story question picked. Strong: one word's meaning typed, one word typed into its gap, and
-//   the story question's key word typed. A word just met (step 0 or 1) is always picked.
+// - The questions: by the ladder's tier. Struggling: one word, picked of 3. Normal: two words, picked of 4. Strong: one
+//   word's meaning typed, one word typed into its gap. A word just met (step 0 or 1) is always picked. Then, for every tier,
+//   3 questions on the story, each picked of 2: the story's own question, and twice "What happened in the story?" (a line
+//   of it against a line of another story of the course: gists).
 (function (root) {
   'use strict';
 
@@ -151,8 +152,9 @@
 
   // ---- the questions
   // o: { tier, ws (words(): the story's words with ids), step(id) (its meaning step, 0: not met), skip(id) (a function
-  // word, a name: never asked), content(id) (a word that carries meaning: asked first), rng }. Returns [{ kind: 'mean' | 'gap' | 'story', form: 'pick' | 'typed', n (options),
-  // id, si, ti, w }].
+  // word, a name: never asked), content(id) (a word that carries meaning: asked first), rng, list (the course's stories:
+  // the gist questions), seed, lo, course }. Returns [{ kind: 'mean' | 'gap' | 'story' | 'gist', form: 'pick' | 'typed',
+  // n (options), id, si, ti, w (gist: si, from, fi) }].
   function plan(story, o) {
     const rng = o.rng || Math.random, tier = o.tier || 'normal';
     const seen = {}, cands = [];
@@ -180,11 +182,92 @@
         else mean(g, false, 4);
       }
     } else cands.slice(0, 2).forEach(function (x) { mean(x, false, 4); });
-    if (story.q && story.a && story.a.length >= 2) {
-      const typed = tier === 'strong' && !!story.k;
-      out.push({ kind: 'story', form: typed ? 'typed' : 'pick', n: tier === 'struggling' ? 3 : Math.min(4, story.a.length) });
-    }
+    // then 3 questions on the story, each picked of 2: its own question (the right answer and one wrong one), and two
+    // "What happened in the story?" (gists(): a line of it against a line of another story of the course, o.list)
+    if (story.q && story.a && story.a.length >= 2) out.push({ kind: 'story', form: 'pick', n: 2 });
+    if (o.list) gists(story, o.list, { seed: o.seed, lo: o.lo, course: o.course }).forEach(function (g) { out.push(g); });
     return out;
+  }
+  // ---- "What happened in the story?": a line of the story against a line of another story of the same course
+  // A seeded chance (the same story, the same seed: the same questions)
+  function seeded(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const loPlain = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').replace(/[ךםןףץ]/g, function (x) { return { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[x]; }); };
+  // The names of a course's stories (m: '' a name, a sound; and the places), as lo gives them
+  function namesOf(list, lo) {
+    const out = {};
+    list.forEach(function (st) { Object.keys(st.m || {}).forEach(function (k) { if (st.m[k] === '') out[lo(k)] = true; }); });
+    Object.keys(PLACES).forEach(function (k) { out[lo(k)] = true; });
+    return out;
+  }
+  function hasName(text, names, lo) {
+    return tokens(text).some(function (x) {
+      const k = lo(x.w), a = k.replace(/^[והבלמשכ]/, ''), b = a.replace(/^[והבלמשכ]/, '');
+      return names[k] || names[a] || names[b] || names[k.replace(/'s$/, '')];
+    });
+  }
+  // a word with a capital inside a line (Moskau, Θεσσαλονίκη, Happy Birthday): a name (German: every noun, so not there)
+  function capInside(text) {
+    const parts = String(text).split(/\s+/).filter(Boolean);
+    return parts.some(function (p, k) {
+      if (!k || /[.!?:…]["“”»']?$/.test(parts[k - 1]) || /^[„«“"'(\-–—]/.test(p)) return false;
+      const w = p.replace(LEAD, '').replace(TRAIL, '');
+      return w !== 'I' && !/^I'/.test(w) && w.charAt(0) !== w.charAt(0).toLowerCase();
+    });
+  }
+  function bagOf(text, lo) { const b = {}; tokens(text).forEach(function (x) { const k = lo(x.w); if (k) b[k] = true; }); return b; }
+  function alike(a, b) {   // the share of words two lines have in common (0..1)
+    const ka = Object.keys(a), kb = Object.keys(b);
+    if (!ka.length || !kb.length) return 0;
+    const both = ka.filter(function (k) { return b[k]; }).length;
+    return both / (ka.length + kb.length - both);
+  }
+  // Two questions: [{ kind: 'gist', form: 'pick', n: 2, si (its line), from (the other story's id), fi (its line) }].
+  // Its lines: not the first, of 4 words or more (else 3 or more), two different ones. The other line: of a story of the
+  // course at a level near this one's, of a length near its own, with no name in it, alike to no line of this story.
+  // o: { seed (default 0), lo, course (de: no capital taken for a name) }
+  function gists(story, list, o) {
+    o = o || {};
+    const lo = o.lo || loPlain, rng = seeded(String(story.id) + ':' + (o.seed || 0)), names = namesOf(list, lo);
+    const len = function (t) { return tokens(t).length; };
+    const own = story.s.map(function (s) { return bagOf(s[0], lo); });
+    let mine = [];
+    [4, 3, 1].some(function (min) {
+      mine = story.s.map(function (s, i) { return i; }).filter(function (i) { return i > 0 && len(story.s[i][0]) >= min; });
+      if (mine.length < 2 && story.s.length > 1) mine = story.s.map(function (s, i) { return i; }).filter(function (i) { return len(story.s[i][0]) >= min; });
+      return mine.length >= 2;
+    });
+    mine = mine.map(function (i) { return [rng(), i]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).slice(0, 2);
+    const others = [];
+    list.forEach(function (st) {
+      if (st.id === story.id || Math.abs((st.lvl || 0) - (story.lvl || 0)) > 1) return;
+      st.s.forEach(function (s, fi) {
+        if (fi === 0 || len(s[0]) < 3 || hasName(s[0], names, lo) || (o.course !== 'de' && capInside(s[0]))) return;
+        const bag = bagOf(s[0], lo);
+        if (own.some(function (b) { return alike(b, bag) >= 0.5; })) return;
+        if (story.s.some(function (x) { return x[0] === s[0] || x[1] === s[1]; })) return;
+        others.push({ st: st, fi: fi, n: len(s[0]), lv: Math.abs((st.lvl || 0) - (story.lvl || 0)), r: rng() });
+      });
+    });
+    const used = {}, out = [];
+    mine.forEach(function (si) {
+      const n = len(story.s[si][0]);
+      const best = others.filter(function (x) { return !used[x.st.id + ':' + x.fi]; })
+        .map(function (x) { return [x.lv * 4 + Math.abs(x.n - n) / Math.max(n, 1) * 6 + (used[x.st.id] ? 2 : 0) + x.r * 1.5, x]; })
+        .sort(function (a, b) { return a[0] - b[0]; })[0];
+      if (!best) return;
+      used[best[1].st.id + ':' + best[1].fi] = used[best[1].st.id] = true;
+      out.push({ kind: 'gist', form: 'pick', n: 2, si: si, from: best[1].st.id, fi: best[1].fi });
+    });
+    return out;
+  }
+  // A gist question's two lines: [{ t: the line, en: its meaning, ok }] (the story's line first)
+  function gistLines(story, list, q) {
+    const st = list.filter(function (x) { return x.id === q.from; })[0], s = st && st.s[q.fi];
+    return [{ t: story.s[q.si][0], en: story.s[q.si][1], ok: true }].concat(s ? [{ t: s[0], en: s[1], ok: false }] : []);
   }
   // A word's kind, for the options of a meaning picked: 'noun' (it has an article), 'verb' (its meaning starts "to "), 'other'
   function kindOf(w) { return w.art ? 'noun' : /^to /.test(String(w.en && w.en[0] || '')) ? 'verb' : 'other'; }
@@ -254,7 +337,7 @@
     });
     return out;
   }
-  const api = { meanCaps: meanCaps, meanTiles: meanTiles, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
+  const api = { meanCaps: meanCaps, meanTiles: meanTiles, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);

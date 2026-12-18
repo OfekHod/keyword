@@ -8844,7 +8844,8 @@ body.phone .card.is-pier .big-go{display:none}
     const qs = STY.plan(st, { tier: data.lad.tier || 'normal', ws: ws.filter(function (x) { return x.id && byId[x.id]; }),
       step: function (id) { return met(id) ? L.meaningStep(data.lad, id) : 0; },
       skip: function (id) { const w = byId[id]; return !w || !!w.fn || !!data.ignored[id] || lo(STY.mainMeaning(w)) === lo(w.de.split('~')[0]); },   // never a word that means itself (so: so)
-      content: function (id) { return STY.kindOf(byId[id]) !== 'other'; } }).filter(function (q) { return q.kind === 'story'; });   // at the end: only the story's own question (its words are asked sentence by sentence, storyAsk)
+      content: function (id) { return STY.kindOf(byId[id]) !== 'other'; }, list: storyList(), seed: d.read[st.id], lo: lo, course: FL })
+      .filter(function (q) { return q.kind === 'story' || q.kind === 'gist'; });   // at the end: 3 questions on the story, each of 2 (its words are asked sentence by sentence, storyAsk)
     current = { story: { st: st, ws: ws, phase: 'intro', at: -1, qi: -1, qs: qs, taps: {}, res: [], en: false, typing: false, asked: {} }, word: null, dir: 'd2e' };
     storyIntro();
   }
@@ -9407,7 +9408,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!c) return;
     if (c.phase === 'intro') return storySay(c.st.t[0]);
     if (c.phase === 'read') return storySay(c.st.s[c.at][0]);
-    if (c.phase === 'q') { const q = c.qs[c.qi]; return storySay(q.kind === 'story' ? c.st.q[0] : c.st.s[q.si][0]); }
+    if (c.phase === 'q') { const q = c.qs[c.qi]; return q.kind === 'gist' ? Promise.resolve(false) : storySay(q.kind === 'story' ? c.st.q[0] : c.st.s[q.si][0]); }   // (a gist: its answer not said before it is picked)
   }
   // A word's meaning in the story: its own (a little word: der → the), or its word's first meanings, with its base form
   function storyMeaning(x) {
@@ -9559,9 +9560,20 @@ body.phone .card.is-pier .big-go{display:none}
     c.qi = i;
     q.done = false;
     const st = c.st, w = q.id && byId[q.id];
-    const name = q.kind === 'story' ? T('Story · question') : q.kind === 'gap' ? T('Story · missing word') : T('Story · meaning');
+    const name = q.kind === 'story' || q.kind === 'gist' ? T('Story · question') : q.kind === 'gap' ? T('Story · missing word') : T('Story · meaning');
     const box = storyCard(name);
-    if (q.kind === 'story') {
+    if (q.kind === 'gist') {   // "What happened in the story?": a line of it, a line of another story (story.js gists)
+      const ql = el('div', 'st-line st-q st-gist-q', T('What happened in the story?'));
+      ql.dir = 'auto';
+      box.appendChild(ql);
+      const opts = STY.gistLines(st, storyList(), q);
+      storyOptions(box, opts.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }), function (ok) { return ok ? 'right' : 'wrong'; });
+      const list = box.querySelector('.st-opts'), tog = el('button', 'st-en-btn st-gist-en', T('Meaning'));   // the lines' meanings: shown when asked for, as a sentence's
+      tog.type = 'button';
+      tog.addEventListener('click', function (e) { e.stopPropagation(); const on = list.classList.toggle('st-opts-en'); tog.textContent = T(on ? 'Hide meaning' : 'Meaning'); storyFitSoon(); });
+      box.appendChild(tog);
+      setSub(T('Pick the answer'));
+    } else if (q.kind === 'story') {
       const ql = el('div', 'st-line st-q');
       ql.dir = 'auto';
       tapText(ql, st.q[0]);   // its words tapped for their meaning, as the story's
@@ -9580,7 +9592,7 @@ body.phone .card.is-pier .big-go{display:none}
         setSub(T('Type the missing word of the answer'));
         storyTypeBox(true, k.charAt(0) + '…');
       } else {
-        const opts = st.a.slice(0, q.n || 3).map(function (t, k) { return { t: t, ok: k === 0 }; });
+        const opts = st.a.slice(0, q.n || 2).map(function (t, k) { return { t: t, ok: k === 0 }; });
         storyOptions(box, opts.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }), function (ok) { return ok ? 'right' : 'wrong'; });
         setSub(T('Pick the answer'));
       }
@@ -9616,6 +9628,7 @@ body.phone .card.is-pier .big-go{display:none}
       const b = el('button', 'st-opt', o.t);
       b.type = 'button';
       b.dir = 'auto';
+      if (o.en) { const m = el('span', 'st-opt-en', o.en); m.dir = 'auto'; m.style.textAlign = /[\u0590-\u05FF]/.test(o.t) ? 'right' : 'left'; b.appendChild(m); }   // (a gist's line: its meaning, shown when asked for, on the line's side)
       o.node = b;
       b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) storyPicked(o, opts, judge(o.ok)); });
       list.appendChild(b);
@@ -9643,6 +9656,7 @@ body.phone .card.is-pier .big-go{display:none}
     return wait(gap + 120).then(function () {
       if (current !== cur) return false;
       if (q.kind === 'story') return storySay(c.st.a[0]);
+      if (q.kind === 'gist') return storySay(c.st.s[q.si][0]);
       return w ? wordSay(w) : false;
     });
   }
@@ -9657,7 +9671,8 @@ body.phone .card.is-pier .big-go{display:none}
     if (right) rightAnswer(); else if (result !== 'skip') buzz();
     if (right) $('card').classList.add('is-correct');
     const st = c.st, w = q.id && byId[q.id];
-    const shown = q.kind === 'story' ? st.a[0] : q.kind === 'gap' ? q.w : w ? STY.mainMeaning(w) : '';
+    const shown = q.kind === 'story' ? st.a[0] : q.kind === 'gist' ? st.s[q.si][1] : q.kind === 'gap' ? q.w : w ? STY.mainMeaning(w) : '';
+    if (q.kind === 'gist') { const ol = document.querySelector('#verbSort .st-opts'), tg = document.querySelector('#verbSort .st-gist-en'); if (ol) ol.classList.add('st-opts-en'); if (tg) tg.hidden = true; }   // answered: both lines' meanings shown
     setSub('');
     const sub = $('sub');
     sub.className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
