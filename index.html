@@ -1123,6 +1123,14 @@ window.KW_V = '20261218080415';
   .gkb.tint button:is(.ch, .sp, .art):not(.down) { background: color-mix(in srgb, var(--card) 86%, transparent); }
   .gkb.tint button.fn:not(.on):not(.down) { background: color-mix(in srgb, color-mix(in srgb, var(--ink) 16%, var(--card)) 86%, transparent); }
   @media (prefers-reduced-motion: reduce) { .gkb .kb-blob { animation: none; } .gkb .kb-wash, .gkb .sp-sheen, .gkb .kb-blob { transition: none; } }
+  /* each language's keyboard in its own tone (mocks: KeyColors, subtle): the foreign language every key, the own one only ⇧ ⌫ 🔊 */
+  .gkb button { transition-property: opacity, scale, background-color; }
+  body.phone .gkb { transition: background-color .35s ease; }
+  body.phone .gkb.kb-fl { background: color-mix(in srgb, var(--kh) 6%, color-mix(in srgb, var(--ink) 9%, var(--bg))); }
+  .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 8%, var(--card)); }
+  .gkb.kb-fl button.fn:not(.on):not(.down) { background: color-mix(in srgb, var(--kh) 10%, color-mix(in srgb, var(--ink) 16%, var(--card))); }
+  .gkb.kb-ml button.fn:not(.on):not(.down) { background: color-mix(in srgb, var(--accent) 14%, color-mix(in srgb, var(--ink) 16%, var(--card))); }
+  @media (prefers-color-scheme: dark) { .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 9%, var(--card)); } body.phone .gkb.kb-fl { background: color-mix(in srgb, var(--kh) 7.5%, color-mix(in srgb, var(--ink) 9%, var(--bg))); } }
   .gkb .go { flex: 1.7 1 0; height: 52px; border-radius: 5px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; }
   .gkb .r:last-child .fn { height: 52px; }
   .gkb .go.down { background: color-mix(in srgb, var(--accent) 80%, #000); }

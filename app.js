@@ -11326,10 +11326,16 @@ body.phone .card.is-pier .big-go{display:none}
   // the keyboard takes the faint colours of the flag of the language being typed, and the space key its name
   const KB_TINT = { de: ['#3a3a3a', '#dd3333', '#ffce3a', 'Deutsch'], en: ['#c8303f', '#e9ecf3', '#3c4a9e', 'English'], he: ['#2f6fe0', '#eef2fb', '#2f6fe0', 'עברית'],
     es: ['#c8102e', '#ffc400', '#c8102e', 'Español'], el: ['#0d5eaf', '#ffffff', '#0d5eaf', 'Ελληνικά'], ru: ['#ffffff', '#0039a6', '#d52b1e', 'Русский'], pl: ['#ffffff', '#dc143c', '#ffffff', 'Polski'] };
+  const KB_HUE = { de: '#f04a3a', he: '#45a8ff', es: '#f5ae1c', el: '#1fbfa6', ru: '#8b72ff', pl: '#ec4f8c', en: '#ff8a3d' };   // en: as the language learned (en, eh)
   function kbTint(lang) {
     const kb = $('gkb'), t = KB_TINT[lang];
     if (!kb) return;
     kb.classList.toggle('tint', !!t);
+    // every key in the foreign language's own tone (the mocks' KeyColors, subtle); the player's own language: only ⇧ ⌫ 🔊
+    const own = lang !== FLC, hue = KB_HUE[lang] || '';
+    kb.classList.toggle('kb-fl', !own && !!hue);
+    kb.classList.toggle('kb-ml', own);
+    if (hue && !own) kb.style.setProperty('--kh', hue);
     if (!t) return;
     for (let i = 0; i < 3; i++) kb.style.setProperty('--kc' + i, t[i]);
     kb.querySelectorAll('.sp-name').forEach(function (n) { if (n.textContent !== t[3]) n.textContent = t[3]; });
