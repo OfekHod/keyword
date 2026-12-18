@@ -9317,7 +9317,7 @@ body.phone .card.is-pier .big-go{display:none}
     sub.className = 're-sub';
     sub.textContent = T(again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.');
     box.appendChild(h); box.appendChild(sub);
-    const mine = data.lad.level || 0;
+    const mine = LEVELS ? data.lad.level || 0 : 0;   // [levels] a course with no levels yet: Beginner only (A1 and A2 grayed out, coming soon)
     (again ? [['Keep my level · ' + ['Beginner', 'A1', 'A2'][Math.min(2, mine)], 'As chosen before', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five words for how people look', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -9325,6 +9325,7 @@ body.phone .card.is-pier .big-go{display:none}
       b.innerHTML = '<b></b><span></span>';
       b.firstChild.textContent = T(o[0]);
       b.lastChild.textContent = T(o[1]);
+      if (!LEVELS && o[2] > 0) { b.disabled = true; b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); b.lastChild.textContent = T('Coming soon'); box.appendChild(b); return; }   // not selectable
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         data.needStart = false;
@@ -9403,7 +9404,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.KW_START = {
     // what the start of this game needs: 'fresh' (a new game: the level check), 'again' (a major version: the level question), ''
     need: function () { return gameFresh() ? 'fresh' : data.needStart ? 'again' : ''; },
-    set: function (lv, res) { if (!gameFresh()) return false; startFresh(Math.max(0, Math.min(2, +lv || 0)), res); return true; },
+    set: function (lv, res) { if (!gameFresh()) return false; startFresh(LEVELS ? Math.max(0, Math.min(2, +lv || 0)) : 0, res); return true; },   // [levels] none yet: Beginner
     // the example word of the intro: the course's apple, else its first word with a picture
     example: function () {
       const ok = function (w) { return w && !w.custom && w.en && w.en.length; };
