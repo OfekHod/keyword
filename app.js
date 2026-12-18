@@ -837,12 +837,33 @@
   // mastered word, otherwise after the time set in the settings. Enter moves
   // on at once. Nothing moves while a copy box or a dialog is open.
   const CELEBRATE_MS = 3000;
+  // A card that goes on by itself (a timer or a sound that ends in next(), or in the card's next stage): its wide
+  // Continue / Skip button (the phone's #gkGo, a tablet's #touchGo, the Enter hint on a computer) is not shown meanwhile;
+  // Enter still goes on at once. autoGo(ms): called where the move is set up, ms the longest the wait can take. It holds
+  // for that card in that mode only (a new card, or another mode, and the button is back), and past ms (and a margin) the
+  // button comes back by itself: no card is ever left without a way on. autoGoEnd(): the move came on the same card (its
+  // next stage follows): the button is back at once.
+  function autoGo(ms, cur) {
+    cur = cur || current;
+    if (!cur) return;
+    cur.autoGo = { mode: mode, until: Date.now() + (ms > 0 ? ms : 8000) + 1500 };
+    goSync();
+  }
+  function autoGoEnd(cur) {
+    cur = cur || current;
+    if (!cur || !cur.autoGo) return;
+    cur.autoGo = null;
+    goSync();
+  }
+  function autoGoing() { const a = current && current.autoGo; return !!a && a.mode === mode && Date.now() < a.until; }
+  window.kwAutoGo = autoGoing;   // for tests
   let holdTimer = null;
   function endHold() { clearTimeout(holdTimer); holdTimer = null; }
   function autoNext(ms, typed) {
     endHold();
     if (!voiceOn() && !typed) return;   // typing: the card waits for Enter (a right answer moves on by typedNext)
     if (mode !== 'feedback' || !(ms > 0)) return;
+    autoGo(ms);   // (a dialog open when the time is up: it stays, and the button comes back)
     holdTimer = setTimeout(function () {
       holdTimer = null;
       if (mode === 'feedback' && !anyDialogOpen()) next();
@@ -860,6 +881,7 @@
     endHold();
     if (voiceOn() || mode !== 'feedback') return;
     const cur = current, t0 = Date.now(), min = 1500 + (extra || 0), most = 8000 + (extra || 0);
+    autoGo(most);
     const poll = setInterval(function () {
       const age = Date.now() - t0;
       if (current !== cur || mode !== 'feedback') { clearInterval(poll); return; }
@@ -867,6 +889,25 @@
       clearInterval(poll);
       next();
     }, 100);
+  }
+  // A question's (or a sentence's) answer shown: on by itself once it has been said, no press needed: at least `least` ms
+  // after this call (a moment to see it; a miss a little longer), and at most SAID_MOST ms after the saying starts. later:
+  // a function given the saying function, for an answer said once something else has ended (ordThen); else said now.
+  // The button is hidden meanwhile (autoGo); muted or offline, the saying ends at once and only `least` counts.
+  const SAID_MOST = 3500;
+  function saidNext(say, least, later) {
+    const cur = current, m = mode, t0 = Date.now();
+    autoGo((later ? 15000 : 0) + SAID_MOST + least);   // (ordThen waits up to 15 s for words still being said)
+    const on = function () {
+      setTimeout(function () { if (current === cur && mode === m && !anyDialogOpen()) next(); }, Math.max(0, least - (Date.now() - t0)));
+    };
+    const start = function () {
+      if (current !== cur) return;
+      let said;
+      try { said = say(); } catch (e) { said = null; }
+      Promise.race([Promise.resolve(said), wait(SAID_MOST)]).then(on, on);
+    };
+    if (later) later(start); else start();
   }
   // A copy typed right (the German word after a meaning, a form copied): the same green moment and sound, then on a
   // 1.5 s later (after the word, if it is being said); an empty box just goes on
@@ -878,11 +919,13 @@
     $('answerArea').hidden = true;   // nothing more to type while it shows
     const cur = current, t0 = Date.now();
     cur.abDone = true;   // its green moment: a second Enter changes nothing
+    autoGo(8000, cur);
     const poll = setInterval(function () {
       if (current !== cur) { clearInterval(poll); return; }
       const age = Date.now() - t0;
       if (anyDialogOpen() || age < 1500 || (age < 8000 && (speaking() || sayWait))) return;
       clearInterval(poll);
+      autoGoEnd(cur);   // (fn may be the same card's next stage: its button is back)
       fn();
     }, 100);
   }
@@ -2509,7 +2552,8 @@
     // a phone plays one sound at a time: the chime, then the answer, after the words being said (they are not cut off)
     const busy = COARSE && ordPending();
     if (!busy) chime();
-    ordThen(function () { if (busy) chime(); sayText(p.a, 'de'); });
+    // then on by itself once the answer has been said (no Continue to press)
+    saidNext(function () { if (busy) chime(); return sayText(p.a, 'de'); }, st.miss ? 1800 : 1200, ordThen);
     goLabel('next');
     goSync();
     renderStats();
@@ -2628,8 +2672,7 @@
     $('keyTab').hidden = false;
     renderStats();
     if (!right && !empty) shake($('card'));
-    sayText(p.a, 'de');
-    if (right) typedNext(6000);   // the answer said, then on by itself
+    saidNext(function () { return sayText(p.a, 'de'); }, right ? 1200 : 1800);   // the answer said, then on by itself (a miss too: no Continue to press)
   }
   function sayText(text, lang) {
     if (data.muted && !voiceOn()) return Promise.resolve(false);
@@ -3335,10 +3378,11 @@
     const busy = COARSE && ordPending();
     if (!busy) afterPaint(function () { chime(); });   // sound after the frame that shows the line done
     // then the whole sentence, once every word placed has been said; just said in one go: not again
-    ordThen(function () {
+    // then on by itself once it has been said (no Continue to press)
+    saidNext(function () {
       if (busy) chime();
-      if (!ordClipFluent(c.de) && !ordWhole(c.de)) sayText(c.de, 'de');
-    });
+      if (!ordClipFluent(c.de) && !ordWhole(c.de)) return sayText(c.de, 'de');
+    }, s.miss || enMiss ? 1800 : 1200, ordThen);
     goLabel('next');
     goSync();
     renderStats();
@@ -5967,7 +6011,7 @@
     const o = mode === 'note' && current && current.note;
     if (!o || o.gone) return;
     o.gone = true;
-    if (o.wait) { o.wait(function () { if (current && current.note === o) next(); }); return; }
+    if (o.wait) { autoGo(3500); o.wait(function () { if (current && current.note === o) next(); }); return; }   // (its spin, then on)
     if (o.onGo) o.onGo();
     next();
   }
@@ -6565,8 +6609,9 @@ body.phone .card.is-pier .big-go{display:none}
       $('card').classList.add('is-correct');
       goLabel('next');
       // on by itself: the board's last word said, a moment to see it all green
-      const cur = current;
-      Promise.race([cur.sort.said || Promise.resolve(), wait(2500)]).then(function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 1400); });
+      const cur = current, on = function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 1400); };
+      autoGo(2500 + 1400);
+      Promise.race([cur.sort.said || Promise.resolve(), wait(2500)]).then(on, on);   // (a word that could not be said: on all the same)
       return;
     }
     const s = current.sort, st = vsortOf(s.id), allowed = /^tense3/.test(s.kind) && !/\./.test(s.kind) ? 2 : 1, tag = s.id + '|' + s.kind;
@@ -7208,18 +7253,20 @@ body.phone .card.is-pier .big-go{display:none}
       if (HE) said.lang = 'he';
       s.said.appendChild(el('div', 'hear-en', s.hear.en)).dir = 'auto';
       s.said.hidden = false;
-      Promise.race([wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); }), wait(7000)]).then(function () {
-        setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 900);
-      });
+      autoGo(7000 + 900);
+      const on = function () { setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 900); };
+      Promise.race([wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); }), wait(7000)]).then(on, on);
       return;
     }
     chime();   // the sound first, then the word
     // on as soon as the word is said (never longer than a moment); a single picture goes on at once, a scene keeps a short look
     // the chime, then the word said to its end (a moment for the chime first; never longer than ~3 s)
-    Promise.race([voice ? wait(300).then(function () { return wordSay(ch.w); }) : wait(450), wait(voice ? 3200 : s.single ? 1300 : 1700)]).then(function () {
+    autoGo(3200 + 300);
+    const on = function () {
       if (current !== cur) return;
       setTimeout(function () { if (current === cur && mode === 'pic') next(); }, s.single ? 80 : 300);
-    });
+    };
+    Promise.race([voice ? wait(300).then(function () { return wordSay(ch.w); }) : wait(450), wait(voice ? 3200 : s.single ? 1300 : 1700)]).then(on, on);
   }
   window.kwHearGo = function (text) {   // for tests: a hearing card of this sentence (or the first fitting one); its words met first
     const t = HEAR_SENT.filter(function (x) { return text ? x[0] === text : x[2].length >= 3 && x[0].length > (HE ? 20 : 30); })[0];   // [hear-he] Hebrew too
@@ -7689,7 +7736,8 @@ body.phone .card.is-pier .big-go{display:none}
     c.folder.classList.add('open');
     introTone(196);
     const cur = current;
-    setTimeout(function () { if (current === cur && c.cover) suspectPlay(); }, 1000);
+    autoGo(1000);   // the flap opening: Open the case is not shown again
+    setTimeout(function () { autoGoEnd(cur); if (current === cur && c.cover) suspectPlay(); }, 1000);
   }
   window.kwSuspectOpen = suspectOpen;   // for tests
   // The lineup itself (suspect.js play): the witness's clues read, the suspects tapped
@@ -10964,14 +11012,18 @@ body.phone .card.is-pier .big-go{display:none}
       const cur = current;
       if (cur.sort.waitGo) return;
       cur.sort.waitGo = true;
-      Promise.race([cur.sort.said, wait(2500)]).then(function () { if (current === cur && mode === 'sorted') next(); });
+      autoGo(2500);
+      const on = function () { if (current === cur && mode === 'sorted') next(); };
+      Promise.race([cur.sort.said, wait(2500)]).then(on, on);
     }
     else if (mode === 'sort' || mode === 'sorted') { next(); }   // a sort skipped: that verb's tenses rest for 15 cards (its warm-up comes back then, not the typing); or done
     else if (mode === 'feedback' && current && current.saying) {   // the answer still being said (a tense form, a sentence): on once it ends
       const cur = current;
       if (cur.waitGo) return;
       cur.waitGo = true;
-      Promise.race([cur.said, wait(6000)]).then(function () { if (current === cur && mode === 'feedback') next(); });
+      autoGo(6000);
+      const on = function () { if (current === cur && mode === 'feedback') next(); };
+      Promise.race([cur.said, wait(6000)]).then(on, on);
     }
     else if (mode === 'feedback') next();
   }
@@ -11018,6 +11070,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
     if (!$('gkGo') || !bulb) return;
+    document.body.classList.toggle('auto-go', autoGoing());   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     $('gkGo').textContent = T(goName());
     $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with

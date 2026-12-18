@@ -75,10 +75,17 @@
       if (calm >= 10) { clearInterval(wait); armed = false; start(n); }   // 10 × 300 ms: 3 seconds of the card on its own
     }, 300);
   }
-  // the sound may only start after the player has touched the page: the first touch after a call is due unlocks it
+  // the sound may only start after the player has touched the page. iOS counts only a lifted finger (touchend, click),
+  // not a finger put down, and mutes made sound under the silent switch unless the page says it plays like a player
   let ac = null;
-  function unlock() { if (!ac) { try { ac = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); }
-  if (CALLERS[COURSE]) { root.addEventListener('pointerdown', unlock, true); root.addEventListener('keydown', unlock, true); }
+  function unlock() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
+    if (!ac) { try { ac = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { ac = null; } }
+    if (ac && ac.state !== 'running') {
+      try { ac.resume(); const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); } catch (e) { /* not now */ }
+    }
+  }
+  if (CALLERS[COURSE]) ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { root.addEventListener(ev, unlock, true); });
 
   let host = null;
   function start(n) {
@@ -318,10 +325,8 @@ function run(R, C, circleN) {
   $('subs').dir = C.rtl ? 'rtl' : 'ltr';
   A.src = C.audio; A2.src = C.audio;
 
-  // sound: the voice through an analyser (it moves the rings), and small made tones
+  // sound: the voice plays straight from its player (iOS mutes it when it goes through made sound), and small made tones
   unlock();
-  let an = null, buf = null;
-  try { const src = ac.createMediaElementSource(A); an = ac.createAnalyser(); an.fftSize = 512; buf = new Uint8Array(512); src.connect(an); an.connect(ac.destination); } catch (e) { an = null; }
   function tone(f, t0, dur, vol, type) {
     if (!ac) return;
     const o = ac.createOscillator(), g = ac.createGain();
@@ -331,7 +336,8 @@ function run(R, C, circleN) {
   }
   const now = () => ac ? ac.currentTime : 0;
   // iOS lets a player start later only if a touch started it once: answering does that
-  function prime(a) { try { const m = a.muted; a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.muted = m; }, () => { a.muted = m; }); else { a.pause(); a.muted = m; } } catch (e) { /* not now */ } }
+  // (the players are never muted otherwise, so a prime always ends unmuted, also when two overlap)
+  function prime(a) { if (inCall) return; try { a.muted = true; const p = a.play(); const back = () => { if (!inCall) a.pause(); a.muted = false; }; if (p && p.then) p.then(back, back); else back(); } catch (e) { a.muted = false; } }
 
   // ---- 1. the phone rings
   let ringT = null, ringing = false;
@@ -379,7 +385,8 @@ function run(R, C, circleN) {
   function bind(el, d) {
     el.addEventListener('pointerdown', e => { if (d.down(e)) { el.setPointerCapture(e.pointerId); if (el === acc) acc.classList.add('drag'); } });
     el.addEventListener('pointermove', e => d.move(e));
-    el.addEventListener('pointerup', () => { d.up(); if (el === acc && ringing) acc.classList.remove('drag'); });
+    // the finger lifting is the touch iOS accepts: a slide answers mid-move, so the players are readied here
+    el.addEventListener('pointerup', () => { d.up(); if (el === acc && ringing) acc.classList.remove('drag'); if (!inCall) { unlock(); prime(A); prime(A2); } });
     el.addEventListener('pointercancel', () => d.up());
   }
   bind($('slide'), sl); bind(acc, ac2);
@@ -422,7 +429,10 @@ function run(R, C, circleN) {
     t0 = performance.now(); cur = -1; A.currentTime = 0; A2.pause(); wordStop = 0; showSent(0); ticks();
     setTimeout(() => { if (inCall) play(); }, mail ? 700 : 1100);
   }
-  function play() { unlock(); A2.pause(); wordStop = 0; A.playbackRate = SPEEDS[slowI]; A.preservesPitch = true; A.play().catch(() => {}); holdKey(false); }
+  // if the phone refuses to start the voice without a touch, it shows paused, and the next touch on the call starts it
+  let blocked = false;
+  function play() { unlock(); A.muted = false; A2.pause(); wordStop = 0; A.playbackRate = SPEEDS[slowI]; A.preservesPitch = true; blocked = false; holdKey(false); A.play().catch(() => { if (inCall && !gone) { blocked = true; holdKey(true); } }); }
+  R.addEventListener('touchend', () => { if (blocked && inCall && A.paused) play(); }, true);
   function hold() { A.pause(); holdKey(true); }
   function holdKey(on) { $('k-hold').classList.toggle('on', on); $('k-hold').querySelector('b').textContent = on ? '▶' : '⏸'; $('k-hold').querySelector('span').textContent = on ? 'go on' : 'pause'; }
   function sentAt(t) { let k = 0; SENT.forEach((x, i) => { if (t >= x.s - 0.25) k = i; }); return k; }
@@ -443,10 +453,11 @@ function run(R, C, circleN) {
   root.addEventListener('resize', fit);
   let lv = 0;
   function level() {
-    if (!an || A.paused) return (lv *= 0.85);
-    an.getByteTimeDomainData(buf);
-    let m = 0; for (let i = 0; i < buf.length; i += 4) m = Math.max(m, Math.abs(buf[i] - 128));
-    return (lv = lv * 0.7 + Math.min(1, m / 55) * 0.3);
+    if (A.paused) return (lv *= 0.85);
+    // the rings move with the words: loud inside a word's time, a small flutter so it looks like a voice
+    const t = A.currentTime, on = W.some(w => t >= w.s && t <= w.e);
+    const m = on ? 0.55 + 0.35 * Math.abs(Math.sin(t * 23)) : 0;
+    return (lv = lv * 0.7 + m * 0.3);
   }
   function frame() {
     if (gone) return;
