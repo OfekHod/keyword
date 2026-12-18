@@ -1881,11 +1881,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     for (let i = 0; i < answers.length && !s.end; i++) { lv.push(s.lv); s = S.step(s, answers[i] === 'k'); }
     return { cards: lv.length, lv: lv.join(''), end: s.end, level: S.level(s), title: S.title(s) };
   };
-  check('level check: all of the first 5 new: it ends at 5, a fresh start (Beginner)', run('nnnnnnnn'), { cards: 5, lv: '00000', end: true, level: 0, title: 0 });
-  check('level check: never before 5 cards, even with 3 new in a row', [run('nnnkn').end, run('nnnknnn').cards, run('knnnk').cards], [false, 7, 5]);
-  check('level check: after the 5th it ends at the 3rd new in a row', [run('knknnn').cards, run('kknnn').cards, run('knknknnn').cards], [6, 5, 8]);
+  check('level check: always exactly 10 cards', [run('nnnnnnnnnnnn').cards, run('kkkkkkkkkkkk').cards, run('knnknnknnknnkn').cards, run('nnnnnnnnnnnn').end], [10, 10, 10, true]);
+  check('level check: never ends before the 10th card', [run('nnnnnnnnn').end, run('kkkkkkkkk').end], [false, false]);
   check('level check: a known word jumps a whole level up; a new one stays', run('knknnn').lv, '011222');
-  check('level check: at most 15 cards', [run('knnknnknnknnknnknn').cards, run('kkkkkkkkkkkkkkkkkk').cards], [15, 15]);
   check('level check: the start level: the first words known A1, A1 known A2, more is still A2', [run('knnn').level, run('kknnn').level, run('kkknnn').level, run('kkkknnn').level], [1, 2, 2, 2]);
   check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnn').title, run('knnnn').title, run('kknnn').title, run('kkknnn').title], [0, 1, 2, 3]);
   // the words of each level: the first words, A1, A2, then B1 (German) or the hardest A2 words

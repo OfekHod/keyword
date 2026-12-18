@@ -1015,9 +1015,19 @@
       clearInterval(poll);
       // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
       // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
-      const was = cur.autoGo;
+      const was = cur.autoGo, st0 = cur.stage;
       fn();
-      if (current === cur && cur.autoGo === was) autoGoEnd(cur);
+      if (current !== cur || cur.autoGo !== was) return;
+      if (cur.stage !== st0) { autoGoEnd(cur); return; }   // the same card's next stage: its own button
+      // the card is done but did not move on (a friend's pop, a ride's screen held it): no Continue on it (the owner: never
+      // after a copy); it goes on by itself once nothing covers it, the button back only if it truly cannot (10 s)
+      let tries = 0;
+      const again = setInterval(function () {
+        if (current !== cur) { clearInterval(again); return; }
+        if (++tries > 50) { clearInterval(again); autoGoEnd(cur); return; }
+        if (anyDialogOpen() || document.querySelector('.fp, .kwg, .kw-intro-full') || (document.body.classList.contains('kr-ov-on'))) return;
+        fn();
+      }, 200);
     }, 100);
   }
 

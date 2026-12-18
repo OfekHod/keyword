@@ -507,6 +507,7 @@
     'KNOW': 'KENN ICH',
     'NEW': 'NEU',
     '{n} of 5': '{n} von 5',
+    '{n} of 10': '{n} von 10',
     'a few more': 'noch ein paar',
     'Swipe left': 'Links wischen',
     'Swipe right': 'Rechts wischen',

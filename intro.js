@@ -11,7 +11,7 @@
   // ---- the pure part (test.js): the check's rule and its words
   // At least MIN words; after that it ends at the RUN-th "new to me" in a row (all of the first 5 new: it ends at 5); CAP at most.
   // A known word: the next one is a level harder (a big jump: the first words, A1, A2, the hardest); a new one: the same level.
-  const MIN = 5, RUN = 3, CAP = 15, TOP = 3;
+  const MIN = 10, RUN = 99, CAP = 10, TOP = 3;   // the owner: exactly 10 cards, always (predictable), the level decided from them
   // words of a course's list that make a poor test of a level (a past form, a word from a song, a compound of the notes)
   const SKIP = {};
   ['gab', 'Wetterhexe', 'Eiszeit', 'Hausdach', 'Lauf', 'Leid'].forEach(function (id) { SKIP[id + '@de'] = true; });
@@ -504,7 +504,7 @@
       if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     }
     deck.bars.forEach(function (x, i) { x.className = i <= st.lv ? 'on' : ''; });
-    deck.count.textContent = st.seen < LOGIC.MIN ? T('{n} of 5', { n: st.seen + 1 }) : T('a few more');
+    deck.count.textContent = T('{n} of 10', { n: st.seen + 1 });
   }
   function makeCard(depth) {
     const e = el('div', 'si-sc'), c = { el: e, d: { x: depth, v: 0, to: depth }, x: 0, y: 0, rs: 1, top: false, flying: false, held: false };
