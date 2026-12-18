@@ -729,17 +729,7 @@
   function destStep() {
     const s = store(), a = A(), r = s.ride;
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
-    if (s.held.length && PLACE.friendCard === 'destination') {   // each new friend's full card, one after another
-      const list = s.held.splice(0);
-      keep();
-      a.blank();
-      list.forEach(function (o) { a.party(o); });
-      partyWait = true;
-      let calm = 0;   // (on as soon as the last card starts to go: what comes next is drawn under it as it fades, no empty card between)
-      const wait = function () { if (a.partyOn()) calm = 0; else calm++; if (calm < 1) { setTimeout(wait, 60); return; } partyWait = false; a.next(); };
-      setTimeout(wait, 400);
-      return true;
-    }
+    if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0); keep(); }   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
     if (PLACE.circleDone === 'destination' && !r.cd) {   // a circle closed on this ride: its circle-done screen
       r.cd = true; keep();
       const o = root.KW_ROUNDS_DONE ? root.KW_ROUNDS_DONE() : null;
@@ -812,8 +802,8 @@
       '<span class="kr-pcnt" data-pc>0</span><div class="kr-flyz">' + ffs + '</div></div><div class="kr-tx"><b><span data-pn>0</span> ' + esc(pouch.t) + '</b><span>' + esc(pouch.s) + '</span></div><div class="kr-stack">' + stack + '</div></div>' +
       '<div class="kr-tiles">' + tiles + '</div>' + badgeHTML + uls +
       '<div style="flex:1;min-height:14px"></div>' +
-      '<button class="kr-btn kr-r" style="animation-delay:' + btnAt + 's" id="kr-more">' + esc(T('🚂 New ride')) + '</button>' +
-      '<button class="kr-btn2 kr-r" style="animation-delay:' + (btnAt + .1) + 's" id="kr-done">' + esc(T('🌙 Done for today')) + '</button>' +
+      '<button class="kr-btn kr-r" style="animation-delay:' + btnAt + 's" id="kr-more">' + esc(plain(T('🚂 New ride'))) + '</button>' +
+      '<button class="kr-btn2 kr-r" style="animation-delay:' + (btnAt + .1) + 's" id="kr-done">' + esc(plain(T('🌙 Done for today'))) + '</button>' +
       '</div>' + conf);
     el.dataset.s = 'dest';
     [0, 150, 320, 520, 760].forEach((ms, i) => later(ms, () => AU.noise(.09, .08 - i * .011, 'lowpass', 650)));
@@ -862,7 +852,7 @@
       '<div class="kr-r" style="animation-delay:1.8s;margin-top:4px;color:#7d8594;font-size:14px">' + esc(T('Your words rest tonight. Your friends stay.')) + '</div>' +
       (wait.length ? '<div class="kr-r" style="animation-delay:2.2s;margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#c9a94a">' + esc(T('OPENED TODAY · WAITING FOR YOU')) + '</div><div style="display:flex;gap:10px">' +
         wait.map((kk, i) => '<span style="width:46px;height:46px;border-radius:13px;background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.35);display:flex;align-items:center;justify-content:center;font-size:22px;animation:kr-glimmer 3.2s ' + (i * .5) + 's ease-in-out infinite">' + CAT[kk].ic + '</span>').join('') + '</div></div>' : '') +
-      '<button class="kr-link kr-r" style="animation-delay:2.6s;margin-top:40px;font-size:14px" id="kr-again">' + esc(T('🚂 One more ride')) + '</button>' +
+      '<button class="kr-link kr-r" style="animation-delay:2.6s;margin-top:40px;font-size:14px" id="kr-again">' + esc(plain(T('🚂 One more ride'))) + '</button>' +
       '</div>', true);
     el.dataset.s = 'night';
     [783.99, 659.25, 523.25, 392].forEach((hz, i) => AU.tone(hz, 1.1, .04, 'sine', i * .22));

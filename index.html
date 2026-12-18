@@ -459,6 +459,7 @@ window.KW_V = '20261218185204';
   .gc-chip.gc-now { border-color: var(--good); box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 25%, transparent); font-weight: 600; }
   /* The Swipe card (app.js showBonusCard): a calm intro of the swipe break; its parts rise in, the steps one by one, the
      button last. Its children sit in the card's own column (display: contents) so "Not now" can stand under the wide button. */
+  .card.is-swipe:not(.is-mintro), .kwg-lazy { --accent: #ec5f99; --new: #ffa8c9; }   /* the swipe card and its game: Speed Dating's pink (rides.js), its accents only */
   .card.is-swipe { border-color: var(--accent); border-left-color: var(--accent); }
   .card.is-swipe > .label, .card.is-swipe > .prompt, .card.is-swipe > .sub { display: none; }
   .card.is-swipe .group-card:not([hidden]) { display: contents; }

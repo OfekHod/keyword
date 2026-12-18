@@ -10126,7 +10126,7 @@ body.phone .card.is-pier .big-go{display:none}
   // The host of one game: everything a game may use of the app
   window.KW_GAME_HOST = function (key) {
     if (!document.getElementById('kwgCss')) { const st = el('style'); st.id = 'kwgCss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
-    const box = el('div', 'kwg'), x = el('button', 'kwg-x', '✕'), root = el('div', 'kwg-root'), credited = {};
+    const box = el('div', 'kwg kwg-' + key), x = el('button', 'kwg-x', '✕'), root = el('div', 'kwg-root'), credited = {};   // (kwg-<game>: a game's own colours, e.g. the swipe game's Speed Dating pink)
     root.style.cssText = 'position:absolute;inset:0;';
     if (key === 'lazy') {   // the swipe card: the calm look of the cards, the course's flag along the top
       box.classList.add('kwg-calm');
