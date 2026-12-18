@@ -1013,14 +1013,13 @@
     if (data.debug) { const at = $('debug').scrollTop; renderDebug(); $('debug').scrollTop = at; }
   }
 
-  // ---- blending in: the strip over the cards of every group round and warm-up (the same look and progression for all):
-  // "BLENDING IN · <group>" (a warm-up: "WARMING UP"), "k of N feel at home", and a face per word: its picture in a ring
-  // that fills as its cards get done for the round (groupInfo: every side asked once, each to the light level). A full ring:
-  // that word feels at home; all full: the group is done. A right answer sends glowing sparks from the answer into that
-  // word's ring (rounds.js KW_SPARKS), which grows a step as they land and pulses. Rings never go back within a round.
-  let bsLast = { key: '', v: {} }, gbHit = null;
-  function groupHitMark(id) { if (data.group) gbHit = id || true; }   // a right answer: the next drawing of the strip sparks (into that word's ring)
-  const RING = 150.8;   // the ring's length (r 24 in a 50 box)
+  // ---- blending in: the bar over the cards of every group round and warm-up (the same look and progression for all):
+  // "BLENDING IN · <group>" (a warm-up: "WARMING UP"), "k of N feel at home", and under it one thick glossy bar that fills
+  // as the round's cards get done (groupInfo: every side of every word asked once, each to the light level; the bar is the
+  // mean of the words' shares). A right answer sends glowing sparks from the answer into the bar's leading edge (rounds.js
+  // KW_SPARKS); as they land the bar grows with a little bounce, a glow and a spark. The bar never goes back within a round.
+  let bsLast = { key: '', v: {}, p: 0 }, gbHit = null;
+  function groupHitMark(id) { if (data.group) gbHit = id || true; }   // a right answer: the next drawing of the bar sparks
   function stripWords(g) {   // { id: 0..1 } for each word of the round
     const run = data.group && data.group.again, out = {};
     g.words.forEach(function (id) {
@@ -1031,69 +1030,46 @@
     return out;
   }
   function stripWarm(id) { return id === 'welcome' || INTRO_STEP.test(id) || WARM.some(function (x) { return x.id === id; }); }   // the warm-ups and the introductions: "Warming up"
-  function stripFace(id) {
-    const f = el('span', 'bs-face');
-    f.dataset.id = id;
-    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 50 50');
-    svg.setAttribute('aria-hidden', 'true');
-    ['bs-bg', 'bs-arc'].forEach(function (k) {
-      const c = document.createElementNS(NS, 'circle');
-      c.setAttribute('cx', 25); c.setAttribute('cy', 25); c.setAttribute('r', 23);
-      c.setAttribute('class', k);
-      svg.appendChild(c);
-    });
-    f.appendChild(svg);
-    const pic = lazyPicFor(id), ic = pic ? pic.src : iconOf(id), w = byId[id];
-    if (ic) { const im = el('img'); im.src = ic; im.alt = ''; f.appendChild(im); }
-    else f.appendChild(el('i', 'bs-let', String(w ? w.de : id).replace(/^\s+/, '').slice(0, 1)));
-    f.title = w ? E.display(w) : id;
-    return f;
-  }
-  function ringTo(f, v) {
-    const arc = f.querySelector('.bs-arc');
-    if (arc) arc.style.strokeDashoffset = (RING * (1 - Math.max(0, Math.min(1, v)))).toFixed(1);
-    f.classList.toggle('home', v >= 0.999);
+  function barTo(p, grow) {
+    const tr = $('bbTrack');
+    p = Math.max(0, Math.min(1, p));
+    tr.style.setProperty('--p', p.toFixed(4));
+    tr.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    tr.classList.toggle('full', p >= 0.999);
+    if (grow) { tr.classList.remove('grew'); void tr.offsetWidth; tr.classList.add('grew'); }
   }
   function renderMeters() {
     $('meters').hidden = true;   // no meters under the card: the ladder decides, and nothing shows a percentage
     $('momBar').hidden = true;
-    const ag = activeGroup(), g = ag && ag.kind !== 'verb' ? ag : null;   // tenses show no strip (their warm-ups included)
+    const ag = activeGroup(), g = ag && ag.kind !== 'verb' ? ag : null;   // tenses show no bar (their warm-ups included)
     const strip = $('blendStrip');
     const hit = gbHit;
     gbHit = null;
     const was = strip.hidden;
     strip.hidden = !g;
-    if (was !== strip.hidden && matchOn()) matchFit();   // the strip over the cards takes room from a matching board
-    if (!g) { bsLast = { key: '', v: {} }; return; }
+    if (was !== strip.hidden && matchOn()) matchFit();   // the bar over the cards takes room from a matching board
+    if (!g) { bsLast = { key: '', v: {}, p: 0 }; return; }
     const run = data.group && data.group.again, key = g.key + (run ? '|again' : '');
     const same = bsLast.key === key, real = stripWords(g), v = {};
     g.words.forEach(function (id) { v[id] = same && bsLast.v[id] !== undefined ? Math.max(bsLast.v[id], real[id]) : real[id]; });
-    const faces = $('bsFaces');
-    if (!same || faces.children.length !== g.words.length) {
-      faces.textContent = '';
-      g.words.forEach(function (id) { const f = stripFace(id); faces.appendChild(f); ringTo(f, v[id]); });
-    }
+    const tr = $('bbTrack');
+    if (!same) { tr.classList.add('jump'); barTo(0); void tr.offsetWidth; tr.classList.remove('jump'); }   // a new round: from empty, without sliding back
     $('bsName').textContent = T(stripWarm(g.id) ? 'Warming up' : 'Blending in') + ' · ' + T(g.title).replace(/^(Step|Schritt|שלב) \d+ · |^(Warm-up|Aufwärmen|חימום) · /, '');
     const home = g.words.filter(function (id) { return v[id] >= 0.999; }).length;
+    const p = g.words.length ? g.words.reduce(function (a, id) { return a + Math.max(0, Math.min(1, v[id])); }, 0) / g.words.length : 0;
     const count = $('bsCount'), text = T('{a} of {b} feel at home', { a: home, b: g.words.length });
     strip.classList.toggle('full', home === g.words.length);
-    const hitId = hit && hit !== true && v[hit] !== undefined ? hit : null;
-    const target = hitId ? faces.querySelector('.bs-face[data-id="' + (window.CSS && CSS.escape ? CSS.escape(hitId) : hitId) + '"]') : null;
+    const grows = p > bsLast.p + 0.0005;
     const from = !$('feedback').hidden ? $('feedback') : !$('picCard').hidden ? $('picCard') : !$('answerArea').hidden ? $('answerArea') : $('prompt');
-    const land = hit && same && window.KW_SPARKS ? window.KW_SPARKS(target || count, 0.5, { quick: true, center: true, from: from, small: !target || v[hitId] <= (bsLast.v[hitId] || 0) + 0.001 }) : 0;
-    Array.prototype.forEach.call(faces.children, function (f) {
-      const id = f.dataset.id;
-      if (f === target && land) {   // it grows a step as the sparks land, and pulses
-        setTimeout(function () { ringTo(f, v[id]); f.classList.remove('gulp'); void f.offsetWidth; f.classList.add('gulp'); }, Math.round(land * 0.8));
-      } else ringTo(f, v[id]);
-    });
-    if (land && count.textContent !== text) setTimeout(function () { count.textContent = text; }, Math.round(land * 0.8)); else count.textContent = text;
-    bsLast = { key: key, v: v };
+    const land = hit && same && window.KW_SPARKS ? window.KW_SPARKS($('bbHead'), 0.5, { quick: true, center: true, from: from, small: !grows }) : 0;
+    if (land) setTimeout(function () { barTo(p, grows); count.textContent = text; }, Math.round(land * 0.8));   // it grows as the sparks land
+    else { barTo(p, same && grows); count.textContent = text; }
+    bsLast = { key: key, v: v, p: p };
   }
-  window.kwStrip = function () {   // for tests: the strip as drawn
-    const st = $('blendStrip');
-    return { shown: !st.hidden, name: $('bsName').textContent, count: $('bsCount').textContent, faces: Array.prototype.map.call($('bsFaces').children, function (f) { const a = f.querySelector('.bs-arc'); return { id: f.dataset.id, off: a ? a.style.strokeDashoffset : '', home: f.classList.contains('home'), pic: !!f.querySelector('img') }; }) };
+  window.kwStrip = function () {   // for tests: the bar as drawn (and the round's words with their shares)
+    const st = $('blendStrip'), tr = $('bbTrack'), v = bsLast.v;
+    return { shown: !st.hidden, name: $('bsName').textContent, count: $('bsCount').textContent, p: parseFloat(tr.style.getPropertyValue('--p')) || 0,
+      faces: Object.keys(v).map(function (id) { return { id: id, off: v[id].toFixed(2), home: v[id] >= 0.999, pic: true }; }) };
   };
   window.kwStripHit = function (id) { groupHitMark(id); renderStats(); };   // for tests: a right answer of this word in the round
 
@@ -6985,7 +6961,32 @@ body.phone .card.is-pier .big-go{display:none}
     }
     h = Math.max(24, Math.min(92, h));   // below 32 only when nothing else fits: tight, but in the card
     boxes.forEach(function (b) { b.style.height = h + 'px'; });
-    bins.classList.toggle('low', h < 60);
+    // Each box must hold its meaning and its word's chip whole (the chip never cut by the box's bottom edge), centered
+    // with even room above and below: a chip of each box's own word is tried in it, unseen, in the roomiest layout that
+    // fits: the meaning over the chip, else side by side (wrapping), else on one row (a long meaning cut short with "…").
+    const ghosts = [];
+    boxes.forEach(function (b) {
+      const pl = current && current.sort && current.sort.places && current.sort.places[b.dataset.k], inn = b.querySelector('.vs-in');
+      if (!pl || !inn || inn.querySelector('.vs-tile')) return;
+      const g = el('span', ('vs-tile ok kw-ghost ' + nounCls(pl.w)).trim(), pl.key);
+      g.setAttribute('aria-hidden', 'true');
+      inn.appendChild(g);
+      ghosts.push(g);
+    });
+    const whole = function () {
+      return Array.prototype.every.call(boxes, function (b) {
+        const r = b.getBoundingClientRect(), cs = getComputedStyle(b), lo = r.bottom - (parseFloat(cs.borderBottomWidth) || 0) - 1, hi = r.top + (parseFloat(cs.borderTopWidth) || 0) + 1;
+        return Array.prototype.every.call(b.querySelectorAll('.vs-name, .vs-in .vs-tile'), function (e) { const q = e.getBoundingClientRect(); return q.bottom <= lo && q.top >= hi; });
+      });
+    };
+    bins.classList.remove('low', 'flat');
+    if (!whole()) { bins.classList.add('low'); if (!whole()) bins.classList.add('flat'); }
+    if (!whole()) {   // even one row does not fit: the boxes grow to hold it (only on the smallest screens with the biggest groups)
+      let need = h;
+      boxes.forEach(function (b) { b.style.height = 'auto'; need = Math.max(need, Math.ceil(b.getBoundingClientRect().height)); });
+      boxes.forEach(function (b) { b.style.height = need + 'px'; });
+    }
+    ghosts.forEach(function (g) { g.remove(); });
     matchSeen = matchKey();
   }
   // again once the layout has settled (fonts, right-to-left text), and whenever the card changes its size
@@ -8642,8 +8643,8 @@ body.phone .card.is-pier .big-go{display:none}
       data.starter.endAt = data.lad.n;
       if (!data.starter.lv && k === 2 && steps.length > 3) notice = 'The game opens up now · the next step comes in a while';
     });
-    if (suspectFirst()) return true;   // [suspect] right after step 1 or a warm-up: the first lineup case
-    if (storyFirst()) return true;   // [story] right after a beginner step: its story
+    if (!data.group && suspectFirst()) return true;   // [suspect] right after step 1 or a warm-up: the first lineup case (never in a round)
+    if (!data.group && storyFirst()) return true;   // [story] right after a beginner step: its story
     const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
     if (!g) { data.starter.done = true; data.starter.lagoon = 1; notice ='Starter steps done · new words come by themselves from here'; save(); return false; }
     if (k >= 3 && data.lad.n - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
