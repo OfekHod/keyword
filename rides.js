@@ -100,7 +100,7 @@
   const AU = {
     a: null, m: null, on: false,
     ctx() {
-      if (!this.on || (A() && A().data().muted)) return null;
+      if (!this.on || document.hidden || (A() && A().data().muted)) return null;   // (the page put away: no sound, none kept for its return)
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       if (!this.a) { this.a = new C(); this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(this.a.destination); }
       if (this.a.state === 'suspended') this.a.resume();
@@ -837,7 +837,7 @@
       AU.noise(.04, .06, 'highpass', 3000);
       const b = 783.99 * Math.pow(2, [0, 4, 7, 12][i % 4] / 12); AU.tone(b, .6, .045, 'sine', .06); AU.tone(b * 1.5, .45, .025, 'sine', .12); AU.tone(b * 2, .3, .012, 'triangle', .16);
     }));
-    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); pick(); }); };
+    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); pickNext(); }); };
     $('#kr-done', el).onclick = () => { tap(); s.ride = null; s.night = todayStr(); keep(); a.renderStats(); night(); };
   }
 
@@ -857,7 +857,7 @@
       '</div>', true);
     el.dataset.s = 'night';
     [783.99, 659.25, 523.25, 392].forEach((hz, i) => AU.tone(hz, 1.1, .04, 'sine', i * .22));
-    $('#kr-again', el).onclick = () => { tap(); s.night = ''; keep(); pick(); };
+    $('#kr-again', el).onclick = () => { tap(); s.night = ''; keep(); pickNext(); };
   }
 
   // ================================================================ app.js asks
@@ -871,9 +871,15 @@
       if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');   // (no "welcome back" on a new game)
       welcome(); return true;
     }
+    if (s.ride) return false;   // a ride going (or at its destination): the welcome back waits for its end (the game goes on where it was)
     const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
     if (wb) { drop(false); welcome(); return true; }
     return false;
+  }
+  // the ride's end (New ride, One more ride): the picker, or first the welcome back that waited for it
+  function pickNext() {
+    const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
+    if (wb) welcome(); else pick();
   }
   // next(), before a card of the ladder: no ride: the picker; a ride's end: the destination; a game ride: its game
   function gate() {
@@ -940,9 +946,10 @@
     return s.ride.arg;
   }
 
-  // the welcome back, now (app.js KW_WELCOME_NOW): over a ride's screen, as pre() does at the next turn
+  // the welcome back, now (app.js KW_WELCOME_NOW): over the picker or the night screen, as pre() does at the next turn (a ride
+  // going, or at its destination: never; it waits for the ride's end, pickNext)
   function welcomeNow() {
-    if (!on() || (ov && ov.isConnected && (ov.querySelector('.kr-scr:not(.kr-out)') || {dataset:{}}).dataset.s === 'welcome')) return false;
+    if (!on() || store().ride || (ov && ov.isConnected && (ov.querySelector('.kr-scr:not(.kr-out)') || {dataset:{}}).dataset.s === 'welcome')) return false;
     const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
     if (!wb) return false;
     drop(false); welcome(); return true;

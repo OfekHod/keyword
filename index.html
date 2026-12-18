@@ -3,8 +3,52 @@
 <head>
 <meta charset="utf-8">
 <script>
+// The page put away (the app switched away, the phone locked) stops the game's clock with it. A phone freezes a page in
+// the background: every timer that came due meanwhile would run at once on its return (the sounds of a whole screen in
+// one burst, cards going on that were never seen). So a timer's time counts only while the page is shown: one due while
+// away waits, and on the return goes on from where it was (the rest of its wait, in its own order). An interval skips
+// its turns while away. (The page told it is hidden before it is frozen; told it is back when it shows again.)
+(function () {
+  var ST = window.setTimeout, CT = window.clearTimeout, SI = window.setInterval, now = function () { return performance.now(); };
+  var awayAt = 0, gone = 0, timers = new Map();
+  var clock = function () { return now() - gone - (awayAt ? now() - awayAt : 0); };   // the time the page has been shown
+  function arm(t) { t.n = ST.call(window, function () { fire(t); }, Math.max(0, t.due - clock())); }
+  function fire(t) {
+    t.n = 0;
+    if (awayAt) return;   // away: it waits for the return (parked)
+    if (t.due - clock() > 1) return arm(t);   // (time spent away: the rest of its wait)
+    timers.delete(t.id);
+    t.fn.apply(window, t.args);
+  }
+  window.setTimeout = function (fn, ms) {
+    if (typeof fn !== 'function') return ST.apply(window, arguments);
+    var t = { fn: fn, args: Array.prototype.slice.call(arguments, 2), due: clock() + (+ms || 0), n: 0 };
+    arm(t);
+    t.id = t.n;   // its id: the browser's own first one (unique; a later wait of it gets another, kept inside)
+    timers.set(t.id, t);
+    return t.id;
+  };
+  window.clearTimeout = function (id) { var t = timers.get(id); if (t) { if (t.n) CT.call(window, t.n); timers.delete(id); } else CT.call(window, id); };
+  window.setInterval = function (fn, ms) {
+    if (typeof fn !== 'function') return SI.apply(window, arguments);
+    var args = Array.prototype.slice.call(arguments, 2);
+    return SI.call(window, function () { if (!awayAt) fn.apply(window, args); }, ms);
+  };
+  function hide() { if (!awayAt) awayAt = now(); }
+  function show() {
+    if (!awayAt) return;
+    gone += now() - awayAt; awayAt = 0;
+    timers.forEach(function (t) { if (!t.n) arm(t); });   // the parked ones go on
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hide(); else show(); }, true);
+  window.addEventListener('pagehide', hide, true);
+  window.addEventListener('pageshow', function () { if (!document.hidden) show(); }, true);
+  window.KW_AWAY = function () { return !!awayAt; };
+})();
 // A copy kept by the browser is replaced as soon as a newer version is out:
-// the version is asked for afresh, and the page reopens under a new address.
+// the version is asked for afresh, and the page reopens under a new address. On the page's opening: at once. Found when
+// the game is come back to: at the next card (app.js KW_NEW_VERSION), never in the middle of a screen; the card on the
+// screen then and the ride's screens come back as they were (app.js keeps the card, rides.js its screen).
 window.KW_V = '20261218184609';
 (function () {
   if (location.protocol === 'file:') return;
@@ -18,7 +62,9 @@ window.KW_V = '20261218184609';
     if (!v || v === window.KW_V || new RegExp('[?&]r=' + v + '(&|$)').test(location.search)) return;
     var keep = location.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^r=/.test(p); });
     keep.push('r=' + v);
-    location.replace(location.pathname + '?' + keep.join('&') + location.hash);
+    var url = location.pathname + '?' + keep.join('&') + location.hash;
+    if (window.KW_NEW_VERSION && window.KW_NEW_VERSION(url)) return;   // (the game is on: at its next card)
+    location.replace(url);
   }).catch(function () {});
   }
   check();

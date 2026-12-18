@@ -474,6 +474,7 @@
     return el;
   }
   function fxStart(name) {
+    if (document.hidden) return;   // the page put away: no sound (none kept to ring out on its return)
     const el = fxEl(name);
     el.real = true;
     el.muted = false;
@@ -542,7 +543,7 @@
   // the right answers in a row (winChime): a step higher each, up to six steps (a major sixth), then it stays there
   const RUN_STEPS = [0, 2, 4, 5, 7, 9];
   function chime(step, scale) {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     scale = scale || CHIME_STEPS;
     const rate = step > 0 ? Math.pow(2, scale[Math.min(step, scale.length - 1)] / 12) : 1;
     fx.rate = rate;
@@ -612,7 +613,7 @@
   }
   // The card flicked off the deck: a very soft swish (a phone: its recording, only when no word is being said; one sound at a time there)
   function wakeAudio() {
-    if (!data.sound || data.muted) return;
+    if (!data.sound || document.hidden || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -627,7 +628,7 @@
   function swish() {
     return;   // the card change makes no sound (the owner's ask); kept for a sound that may come back
     // eslint-disable-next-line no-unreachable
-    if (!data.sound || data.muted) return;
+    if (!data.sound || document.hidden || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -656,7 +657,7 @@
     [261.63, 0.6, 0.7], [523.25, 0.6, 0.8], [659.25, 0.6, 0.7], [783.99, 0.6, 0.7], [1046.5, 0.6, 0.8],
     [2093, 0.7, 0.5], [3136, 0.82, 0.4], [2637, 0.95, 0.45], [4186, 1.08, 0.3], [3136, 1.22, 0.35], [2637, 1.38, 0.3], [3520, 1.55, 0.25], [4186, 1.75, 0.2]];
   function tones(name, notes, shape, peak, len) {
-    if (!data.sound || fxPlay(name)) return;
+    if (!data.sound || document.hidden || fxPlay(name)) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -686,7 +687,7 @@
 
   // A soft, low two-note tone for a wrong answer.
   function buzz() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (fxPlay('buzz')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -712,7 +713,7 @@
 
   // A softer, shorter "not this": a wrong guess at a new word, a copy that is not the word yet.
   function nope() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (fxPlay('nope')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -738,7 +739,7 @@
 
   // A fast answer: a short rising whoosh with a bright ping on top.
   function zoom() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (fxPlay('fast')) return;   // a phone: the clip (tones made live stay silent there)
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -800,7 +801,7 @@
   // A word just became mastered: a rising arpeggio with a soft tail, about
   // 1.4 seconds, in place of the short chime.
   function fanfare() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -1629,6 +1630,7 @@
     const c = ladCard;
     if (!c) return;
     ladCard = null;
+    cardKeep(null);   // answered: a reopened page shows the next one
     runFresh = result === 'right';
     if (runFresh) rightRun++; else if (result === 'wrong' || result === 'skip') rightRun = 0;
     L.answer(data.lad, c, result);
@@ -1670,6 +1672,29 @@
   // A player who finds it hard just now (the ladder's tier), or a word still low on its ladder: the keyboard helps sooner
   function hardNow() { return data.lad.tier === 'struggling' || !!(current && current.word && current.dir && stepOf(current.word.id, current.dir) < 4); }
 
+  // The card on the screen, kept for this visit (sessionStorage): a page the phone dropped in the background and reloads,
+  // or one reopened for a new version, shows the same card again, not another one. Kept while unanswered; an answer, or
+  // any other card, and it is let go. Only the ladder's plain cards (a word, a new word, a picture); and only if no card
+  // was served since (the ladder's card count, S.n, the same).
+  const CARD_KEY = 'keyword.card.' + STORE, CARD_KINDS = { word: 1, intro: 1, picture: 1 };
+  let cardChecked = false, cardSaved = null;
+  try { cardSaved = JSON.parse(sessionStorage.getItem(CARD_KEY)); } catch (e) { cardSaved = null; }   // (read before the first card lets it go)
+  function cardKeep(c) {
+    try {
+      if (c && CARD_KINDS[c.type]) sessionStorage.setItem(CARD_KEY, JSON.stringify({ c: c, n: data.lad.n }));
+      else sessionStorage.removeItem(CARD_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function cardBack() {   // once, on the page's first card
+    if (cardChecked) return null;
+    cardChecked = true;
+    const k = cardSaved;
+    cardSaved = null;
+    return k && k.c && CARD_KINDS[k.c.type] && k.n === data.lad.n && (!k.c.id || byId[k.c.id]) ? k.c : null;
+  }
+  // A newer version found when the game is come back to (index.html): the page reopens at the next card, not mid-screen
+  let newVersion = '';
+  window.KW_NEW_VERSION = function (url) { if (performance.now() < 8000) return false; newVersion = url; return true; };   // (a page just opened: at once)
   function next() {
     const was = current;   // the card being left
     abGhostsLeave();   // the green lines of a right answer go with their card (a wave still playing goes on in its copy, sliding away)
@@ -1689,6 +1714,12 @@
     if (ladCard && ladCard.type === 'warm') { L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while
     if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
     ladCard = null;
+    cardKeep(null);
+    if (newVersion && !anyDialogOpen() && !document.querySelector('.kwg, .fp, .kr-ov, .kr-arrive, .kr-pop, .kw-intro-full, .kw-level')) {   // a newer version found on the return: now, between two cards
+      saveNow();
+      location.replace(newVersion);
+      return;
+    }
     document.body.classList.remove('kw-blank');   // (a ride's screen blanks it again below, if one comes)
     if (window.KW_RIDES && window.KW_RIDES.pre()) { renderStats(); return; }   // [rides] a ride's screen, or the welcome back (rides.js)
     if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
@@ -1700,10 +1731,12 @@
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
     const part = (window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_RIDES.tensePart() : tuTake() || tenseDue();   // [rides] a verb's part only on its Time Traveller ride   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
     if (part && tenseWarm(part)) { renderStats(); return; }
+    const back = cardBack();   // the page reopened (a phone that dropped it, a new version): the card it showed, again
+    if (back && ladShow(back, was)) { cardKeep(back); renderStats(); return; }
     for (let tries = 0; tries < 24; tries++) {
       const c = L.next(data.lad, course());
       save();
-      if (ladShow(c, was)) { renderStats(); return; }
+      if (ladShow(c, was)) { cardKeep(c); renderStats(); return; }
       // a group round's card that cannot be shown (no picture, no form for it): let go for the round, never a dead end
       const lg = data.lad.group;
       if (lg && c && c.key) { lg.asks = lg.asks || {}; lg.asks[c.key] = 99; }
@@ -4517,7 +4550,7 @@
   // rising tune); a letter taken back: a low soft tick. Tones made live (no recording), short and quiet, never in the way.
   const AB_NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.5];   // C5 … E6
   function abTone(hz, len, peak) {
-    if (!data.sound || data.muted || window.KW_QUIET) return;
+    if (!data.sound || document.hidden || data.muted || window.KW_QUIET) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -5377,7 +5410,7 @@
   }
   // A quiet note (and its octave, softer); kind 'thud': a low square thump (the case's stamp landing)
   function introTone(hz, kind) {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -5444,10 +5477,16 @@
   // button + onGo (Enter), quiet + onQuiet (Esc; it may give a note to show in its place), wait (takes over going on), chime,
   // stay (it waits for its button even with no other way: noteAuto).
   let noteAt = 0;
-  // The player is back (rounds.js welcomeBack): the welcome card now, in place of the card left open from before. That
-  // card is dropped unanswered (not booked as a miss: it comes again in its time). Not over a game, a dialog or the voice.
+  // The player is back (rounds.js welcomeBack). The game come back to goes on where it was (the owner's call): the welcome
+  // comes at a natural point, never in place of what is on the screen. [rides] Over the picker (or the night screen), in
+  // its place; a ride going: at its end (rides.js). No rides: only on a page just opened (its first card, not yet met: it is
+  // dropped unanswered, not booked as a miss); else it is the next card. Not over a game, a dialog or the voice.
   window.KW_WELCOME_NOW = function () {
-    if (window.KW_RIDES && window.KW_RIDES.welcomeNow && document.body.classList.contains('kr-ov-on') && !anyDialogOpen() && !document.querySelector('.kw-intro-full, .kw-level, .round-end, .fp, .tu, .kwg')) { window.KW_RIDES.welcomeNow(); return; }   // [rides] a ride's screen up: the welcome back comes first, in its place
+    if (window.KW_RIDES && window.KW_RIDES.on && window.KW_RIDES.on()) {
+      if (window.KW_RIDES.welcomeNow && document.body.classList.contains('kr-ov-on') && !anyDialogOpen() && !document.querySelector('.kw-intro-full, .kw-level, .round-end, .fp, .tu, .kwg')) window.KW_RIDES.welcomeNow();
+      return;
+    }
+    if (performance.now() > 15000) return;
     if (!current || mode === 'note' || anyDialogOpen() || voiceOn() || document.body.classList.contains('kwg-on') || document.querySelector('.kw-intro-full, .kw-level, .round-end')) return;
     if (ladCard && ladCard.type === 'warm') L.rest(data.lad, ladCard.id);
     ladCard = null;
@@ -5696,7 +5735,7 @@
     return wavUri(pcm, rate);
   }
   function fwLive(i) {   // one rocket's sound, live (a computer)
-    if (!data.sound || data.muted || speaking()) return;
+    if (!data.sound || document.hidden || data.muted || speaking()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -5764,7 +5803,7 @@
     }
     const t0 = performance.now();
     let last = t0;
-    if (data.sound && !data.muted && !speaking()) {
+    if (data.sound && !data.muted && !speaking() && !document.hidden) {
       if (COARSE) fxPlay('fw');
       else FW_PLAN.forEach(function (r, i) { setTimeout(function () { if (cv.isConnected) fwLive(i); }, r[0] * 1000); });
     }
@@ -6378,7 +6417,7 @@
   }
   function blendSweep() {
     if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ snd: 'sweep', at: Date.now(), speaking: speaking(), on: !!data.sound });   // for tests
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (!FX_MORE.sweep) FX_MORE.sweep = { uri: sweepClip, dur: 2150 };
     if (fxPlay('sweep')) return;
     try {
@@ -6912,7 +6951,7 @@ body.phone .card.is-pier .big-go{display:none}
   function escAttr(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // a step of the pier's card: a soft sine note and its octave, quiet
   function pierNote(hz) {
-    if (!data.sound || window.KW_QUIET) return;
+    if (!data.sound || document.hidden || window.KW_QUIET) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -7277,7 +7316,7 @@ body.phone .card.is-pier .big-go{display:none}
     sortDone();
   }
   function tick() {   // a form in its place: a small, light tick
-    if (!data.sound || fxPlay('tick')) return;
+    if (!data.sound || document.hidden || fxPlay('tick')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -8773,7 +8812,7 @@ body.phone .card.is-pier .big-go{display:none}
   // A book opening: a paper swish as the cover turns (0-0.7 s), a soft thump as it lands (0.72 s), a warm little chord as
   // the page shows (from 0.8 s): with storyOpen's motion
   function bookFx() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -13605,7 +13644,9 @@ body.phone .card.is-pier .big-go{display:none}
   if (synth) synth.addEventListener('voiceschanged', loadVoices);
   tenseMigrate();   // a game from before the ladder: its tense forms onto the ladder, once
   awayCheck();
-  next();
+  // The first card once every file is there (the rides', the games'): a game reopened on a ride's screen (its picker, its
+  // destination, a game) shows that screen at once, not a card of the ladder first (said aloud) that a screen then covers.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { next(); }); else next();
   // Days away (ladder.js away): a side whose step holds fewer days than the player was away comes due now; away more than
   // three times its hold, it also steps down one (never below the first step). Checked at the start and when the app comes back.
   function awayCheck() {
