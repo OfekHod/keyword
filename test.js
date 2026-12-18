@@ -2014,6 +2014,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     ['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'].forEach(function (k) { keys[k] = true; });
     check('rides: every text in German and in Hebrew (missing listed)', Object.keys(keys).filter(function (k) { return !(k in ctx.self.KW_UI_DE) || !(k in ctx.self.KW_UI_HE); }), []);
   })();
+  (function () {   // the Blend-in ride's destination: its words met on the ride (not before it) and its cards played
+    const ws = ['a', 'b', 'c', 'd'], S = { words: { a: {} }, n: 40 }, r = RL.circleStart(ws, S);
+    S.words.b = {}; S.words.c = {}; S.n = 52;
+    const sm = RL.circleSum(ws, S, r);
+    check('rides: Blend-in ride: words met = its words new on the ride, cards = the cards played on it', [r.met0, sm.met, sm.n, RL.circleSum(ws, S, {}).n], [['a'], ['b', 'c'], 12, 0]);
+  })();
   check('rides: the defaults of the celebrations (one switch each)', RL.PLACE, { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' });
 
   const words = []; for (let i = 0; i < 80; i++) words.push({ id: 'w' + i });

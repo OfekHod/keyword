@@ -82,6 +82,10 @@
       for (let q = 0; q < LOGIC.SPECIAL.length && !spec; q++) { const k = LOGIC.SPECIAL[(rot + q) % LOGIC.SPECIAL.length]; if (ex.indexOf(k) >= 0) spec = k; }
       return spec || null;
     },
+    // the Blend-in ride (its words and the ladder's state S): at its start, its words met already and the card clock;
+    // at its end, what it brought: its words met on it (not before) and the cards it played
+    circleStart: function (ws, S) { return { met0: ws.filter(function (w) { return !!S.words[w]; }), n0: S.n || 0 }; },
+    circleSum: function (ws, S, r) { const m0 = r.met0 || []; return { met: ws.filter(function (w) { return !!S.words[w] && m0.indexOf(w) < 0; }), n: Math.max(0, (S.n || 0) - (r.n0 != null ? r.n0 : (S.n || 0))) }; },
     // a new day: what opened today starts again
     day: function (st, today) { if (st.day !== today) { st.day = today; st.today = []; } }
   };
@@ -516,7 +520,10 @@
     }
     closeOv();
     if (kind === 'shuttle') { if (!a.warmGo(a.warmPick())) return drop(true); a.next(); return; }
-    if (kind === 'circle') { a.blendGo(arg); a.next(); return; }
+    if (kind === 'circle') {   // the Blend-in ride: the words met before it and the cards so far (its destination counts from them), then its words shown first
+      Object.assign(s.ride, LOGIC.circleStart(a.blendWords(arg), a.data().lad)); keep();
+      a.blendGo(arg); circleIntro(arg); return;
+    }
     game();
   }
   function game() {
@@ -601,6 +608,64 @@
     stageEl.addEventListener('pointercancel', () => { sx = null; });
   }
 
+  // ---- 3b · the Blend-in ride (its {g} Line): the circle's words first, one by one as Stranger Express shows its strangers
+  // (picture, word, said aloud) but with what each means; then all of them on one screen, and Start
+  function circleIntro(gid) {
+    const r = R('circle', gid), a = A();
+    const ids = a.blendWords(gid).filter(id => a.word(id));
+    if (!ids.length) { closeOv(); a.next(); return; }
+    const n = ids.length, gn = T(a.groupName(gid)).split(' · ')[0].replace(/\s+words$/i, '');
+    const el = show('<div class="kr-sc-w kr-ci" style="--c:' + r.col + ';--cb:' + r.bg + '">' +
+      '<div class="kr-sc-top kr-r">' + r.ic + ' ' + esc(r.first) + '</div><div class="kr-sc-q kr-r" style="animation-delay:.1s">' + esc(T('Meet the {g} words and blend in', { g: gn })) + '</div>' +
+      '<div class="kr-sc-stage"></div><div class="kr-dots5">' + '<i></i>'.repeat(n) + '</div>' +
+      '<button class="kr-nextb"><i></i><span>' + esc(T('Next ›')) + '</span></button></div>');
+    el.dataset.s = 'circleintro';
+    let k = -1; const stageEl = $('.kr-sc-stage', el), nb = $('.kr-nextb', el), fill = $('.kr-nextb i', el), lab = $('.kr-nextb span', el);
+    const DUR = 3200;
+    const showWord = () => {
+      k++; clearAll();
+      const oldW = $('.kr-wd', stageEl); if (oldW) { oldW.classList.remove('kr-in'); oldW.classList.add('kr-out'); setTimeout(() => oldW.remove(), 320); }
+      $$('.kr-dots5 i', el).forEach((d, i) => { d.className = i === k ? 'kr-on' : i < k ? 'kr-dn' : ''; });
+      if (k >= n) { done(); return; }
+      const id = ids[k], w = a.word(id);
+      const d = document.createElement('div'); d.className = 'kr-wd kr-in'; d.style.cssText = 'position:absolute;inset:0;justify-content:center';
+      const spk = sp([['#ffd34d', -90, -50], ['#fff', 84, -60], [r.col, -80, 60], ['#ff7fb8', 90, 50], ['#748ffc', 0, -100]]);
+      d.innerHTML = '<div class="kr-wn">' + esc(T('WORD {i} OF {n}', { i: k + 1, n: n })) + '</div>' +
+        (w.pic ? '<div class="kr-wpic">' + spk + '<span>' + face(id) + '</span></div>' : '<div class="kr-wpic kr-nopic">' + spk + '</div>') +
+        '<div class="kr-wword">' + esc(w.text) + '</div><div class="kr-wmean kr-ci-mean">' + esc(w.en) + '</div>';
+      setTimeout(() => stageEl.appendChild(d), oldW ? 160 : 0);
+      later(oldW ? 160 : 0, () => { const b = 523.25 * Math.pow(2, [0, 2, 4, 7, 9][k % 5] / 12); AU.tone(b, .5, .05); AU.tone(b * 2, .35, .018, 'triangle', .08); AU.noise(.25, .012, 'highpass', 5000, 0, .05); });
+      later((oldW ? 160 : 0) + 500, () => a.say(id));
+      lab.textContent = k === n - 1 ? T('Got them ›') : T('Next ›');
+      fill.style.setProperty('--du', DUR + 'ms'); restartAnim(fill, 'kr-run');
+      if (!root.KW_INTRO_HOLD) later(DUR, showWord);   // (tests: KW_INTRO_HOLD keeps a word on for its screenshot)
+    };
+    const done = () => {
+      fill.classList.remove('kr-run');
+      const sm = document.createElement('div'); sm.className = 'kr-wd kr-in'; sm.style.cssText = 'position:absolute;inset:0;justify-content:center';
+      sm.innerHTML = '<div class="kr-wn">' + esc(T('ALL {n} WORDS', { n: n })) + '</div><div class="kr-ci-all">' + ids.map((id, i) => { const w = a.word(id); return '<span style="animation-delay:' + (.1 + i * .07).toFixed(2) + 's"><em>' + face(id) + '</em><b>' + esc(w.text) + '</b><small>' + esc(w.en) + '</small></span>'; }).join('') + '</div>';
+      setTimeout(() => stageEl.appendChild(sm), 160);
+      ids.forEach((w, i) => later(200 + i * 80, () => AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .3, .035)));
+      nb.outerHTML = '<button class="kr-gobtn kr-r" style="--c:' + r.col + '" id="kr-startR">' + esc(T('🚂 Start the ride')) + '</button>';
+      $('#kr-startR', el).onclick = (e) => { if (e.currentTarget.classList.contains('kr-press')) return; tap(); e.currentTarget.classList.add('kr-press'); later(260, () => { AU.whoosh(); closeOv(); A().next(); }); };
+    };
+    nb.onclick = () => { tap(); showWord(); };
+    later(450, showWord);
+    // a swipe moves between the words too (as on Stranger Express)
+    let sx = null, sy = 0;
+    stageEl.style.touchAction = 'pan-y';
+    stageEl.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+    stageEl.addEventListener('pointerup', e => {
+      if (sx === null) return;
+      let dx = e.clientX - sx; const dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2 || k < 0 || k >= n) return;
+      if (document.documentElement.dir === 'rtl') dx = -dx;
+      if (dx < 0) { tap(); showWord(); }
+      else if (k > 0) { tap(); k -= 2; showWord(); }
+    });
+    stageEl.addEventListener('pointercancel', () => { sx = null; });
+  }
+
   // ---- 4a · Friendship Line opens with its circle card (the owner's "goal first"): the goal big ("Make 3 friends"), three
   // seats under it that fill as friends are made ("0 of 3 friends"), Circle n in the top line, the slogan one quiet line
   function circleOpen(o) {
@@ -641,6 +706,7 @@
   function bar(off) {
     const s = store(), a = A();
     const S = a && a.data().lad, r = S && S.ride;
+    if (!off && on() && s.ride && s.ride.phase === 'go' && s.ride.kind === 'circle' && a.data().group && !(ov && ov.isConnected)) { circleBar(); return; }
     if (off || !on() || !r || !s.ride || s.ride.phase !== 'go' || (ov && ov.isConnected)) {
       if (barEl) { barEl.remove(); barEl = null; barSig = ''; }
       return;
@@ -709,8 +775,42 @@
       else AU.tone(293.66, .35, .035, 'triangle');
     }
   }
-  function burst(i, col) {
-    const T0 = (A().data().lad.ride || {}).len || 20, x = 'calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')';
+  // the Blend-in ride: the train line of 10 stations (no percentage bar: app.js hides its own on this ride), passed as its round
+  // gets done (app.js groupP: 0..1, never going back): station floor(p × 10); the 10th, the flag, when the round is done (the
+  // round's end is the ride's arrival: gate())
+  const CB = 10; let cbShown = -1;
+  function circleBar() {
+    const a = A(), c = CAT.circle;
+    if (!barEl || barEl.dataset.k !== 'circle') {
+      if (barEl) barEl.remove();
+      barEl = document.createElement('div');
+      barEl.className = 'kr-jb kr-rideW';
+      barEl.dataset.k = 'circle';
+      barEl.style.cssText = '--c:' + c.col + ';--cb:' + c.bg;
+      let dots = ''; for (let i = 0; i < CB; i++) dots += '<div class="kr-d" style="left:calc(8px + (100% - 44px) * ' + (i / (CB - 1)).toFixed(4) + ')"><i></i></div>';
+      barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span><span class="kr-lft"></span></div>' +
+        '<div class="kr-track" style="margin-top:2px"><div class="kr-base"></div><div class="kr-fill"></div>' + dots + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
+      const main = document.querySelector('main');
+      if (main) main.insertBefore(barEl, main.firstChild); else document.body.appendChild(barEl);
+      barSig = ''; cbShown = -1;
+    }
+    const p = a.groupP ? a.groupP() : 0, st = a.data().group ? Math.min(CB - 1, Math.floor(p * CB + 1e-9)) : CB;
+    const sig = 'c' + st;
+    if (sig === barSig) return;
+    barSig = sig;
+    const W = barEl, just = cbShown >= 0 && st > cbShown;
+    $$('.kr-d', W).forEach((d, i) => { d.classList.remove('kr-done', 'kr-miss', 'kr-just', 'kr-cur'); if (i < st) d.classList.add('kr-done'); else if (i === st) d.classList.add('kr-cur'); if (just && i === st - 1) d.classList.add('kr-just'); });
+    const tk = $('.kr-track', W);
+    if (trackW.el !== tk) { if (trackRO) { trackRO.disconnect(); trackRO.observe(tk); } trackW.el = tk; trackW.w = 0; }
+    trackW.f = Math.min(st, CB - 1) / (CB - 1); trackW.end = st >= CB; fillTo();
+    $('.kr-mk', W).classList.toggle('kr-gone', st >= CB);
+    $('.kr-flag', W).classList.toggle('kr-near', st > 0 && st >= CB - 3 && st < CB);
+    if (just) { burst(st - 1, c.col, CB); const fq = 392 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16][Math.min(st - 1, 9)] / 12); AU.tone(fq, .35, .06); AU.tone(fq * 1.5, .4, .03, 'sine', .06); }
+    cbShown = st;
+  }
+  root.kwCircleBar = function () { return barEl && barEl.dataset.k === 'circle' ? { st: cbShown, dots: $$('.kr-d', barEl).length, done: $$('.kr-d.kr-done', barEl).length } : null; };   // for tests
+  function burst(i, col, n) {
+    const T0 = n || (A().data().lad.ride || {}).len || 20, x = 'calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')';
     const b = document.createElement('div'); b.className = 'kr-burst'; b.style.left = x;
     b.innerHTML = '<u></u>' + [[0, -20, col], [15, -14, '#ffd34d'], [20, 0, '#fff'], [15, 14, col], [0, 20, '#ffd34d'], [-15, 14, '#fff'], [-20, 0, col], [-15, -14, '#ffd34d']].map(([x2, y, c]) => '<b style="--x:' + x2 + 'px;--y:' + y + 'px;background:' + c + '"></b>').join('');
     const p = document.createElement('span'); p.className = 'kr-plus1'; p.style.left = x; p.innerHTML = '<b>+1</b>';
@@ -756,7 +856,10 @@
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
     if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.answered = !!r.answered; }
-    if (k === 'circle') sum.homes = a.blendWords(r.arg).slice(0, 5);
+    if (k === 'circle') {   // its words met on this ride (not met before it), and its cards
+      sum.homes = a.blendWords(r.arg).slice(0, 5);
+      Object.assign(sum, LOGIC.circleSum(a.blendWords(r.arg), S, r));
+    }
     if (k === 'shuttle') sum.warm = (a.data().warm && a.data().warm.ids || []).length;
     if (k === 'detective') sum.cases = r.won || 0;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
