@@ -1583,6 +1583,7 @@
   // The course as the ladder sees it: the words in the order they come in (worked out once per game, ladder.js courseOrder,
   // from the level question), the sentences, the questions, the grammar gap sentences, the single pictures and the scenes.
   let courseC = null, courseKey = '';
+  var storyReady = false;   // [story] the stories' part of this file is set up (app.js [story], below): story first, its lines
   function courseOrderNow() {
     const S = data.lad;
     if (!Array.isArray(S.order) || !S.order.length) {
@@ -1591,11 +1592,13 @@
       // the words that were new to the player in the level check (intro.js) come first: the first circle starts with them
       const first = (data.start && data.start.newIds || []).filter(function (id) { return S.order.indexOf(id) >= 0; });
       if (first.length) S.order = first.concat(S.order.filter(function (id) { return first.indexOf(id) < 0; }));
+      delete S.storyTo; S.storyN = 0;   // [story] a new order (the level chosen): its story first chosen again
     }
+    storyFront(S);   // [story] the words of the story the new words lead to come next (after the level check's new words)
     return S.order;
   }
   function course() {
-    const only = modeOnly(), k = [data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length].join('|');
+    const only = modeOnly(), k = [data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : ''].join('|');
     if (courseC && courseKey === k && courseC._w === WORDS) return courseC;
     const seen = {}, words = [];
     const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !only[id]) return; seen[id] = true; words.push(w); };
@@ -1611,6 +1614,9 @@
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
       sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t), hear: !HEN || t[2].filter(function (id) { return HEN.right(byId[id], t[0]); }).length >= 2 });   // [en-hear] English: 2 words heard in it
     });
+    // [story] the lines of the story the new words lead to, as sentences to put in order (their meaning shown): the player
+    // meets its lines before the story (ladder.js roundOf: they come first; s.top: put in order only; never a hearing card)
+    if (has('sentences') && !voiceOn()) storyLines().forEach(function (x) { if (!flagged[x.key]) sentences.push(x); });
     // [he-sent] the Hebrew course's sentences (he-sentences.js) come through SENTENCES above: sentence rounds and hearing cards alike
     // the beginner's sentences heard again: those of a step done (by ear only)
     if (sentHear() && !voiceOn()) STARTER.concat(WARM).forEach(function (x) {
@@ -1633,7 +1639,9 @@
     const lagoon = {};
     const checkKnown = startKnown();   // a word the level check said is known: never in the lagoon (nor the swipe bank: course.known)
     if (LZ) words.forEach(function (w) { if (!w.fn && !checkKnown[w.id] && lazyPicFor(w.id)) lagoon[w.id] = true; });
-    courseC = { _w: WORDS, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    const front = {};   // [story] the words of the story the new words lead to (never in the swipe bank; their sentences first)
+    storyFrontIds().forEach(function (id) { front[id] = true; });
+    courseC = { _w: WORDS, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -1869,6 +1877,7 @@
   function roundItem(c) {
     if (c.type === 'grammar') { const i = +String(c.key).slice(1); return gramItem(i) ? i : null; }
     if (c.type === 'question') return qaPair(c.key) ? { qa: c.key, kind: c.form } : null;
+    if (/^st:/.test(c.key)) { const t = storyLineOf(c.key); return t && !sentLong(t) ? { t: t, kind: 'order', ear: c.form === 'orderHeard' && sentHear() } : null; }   // [story] a story's line: put in order
     if (/^ss:/.test(c.key)) { const p = c.key.split(':'); return groupById[p[1]] && groupById[p[1]].sents && groupById[p[1]].sents[+p[2]] ? { heard: p[1], i: p[2] } : null; }
     const t = sentByDe(c.key), i = SENTENCES.indexOf(t);
     if (i < 0) return null;
@@ -8670,26 +8679,76 @@ body.phone .card.is-pier .big-go{display:none}
 
   // ======== [story] Stories (story.js, stories.js): the hooks for the ladder and the card ========
   // The ladder's S slot asks course().story(S) on its story turn (ladder.js roundKinds); storyPick chooses the story (not read
-  // yet, the highest share of words met, whatever its level). After a beginner step its own story comes first (storyFirst, in
+  // yet, readable: 30% of its words met, at or below the level: the nearest level, then the highest share of words met). After a beginner step its own story comes first (storyFirst, in
   // starterStep). The card: a title, the sentences one by one (a word tapped: its meaning in a bubble, and the word goes to
   // the player's cards, ladder.js lookedUp), then the questions (story.js plan) and what moved. Its answers are booked on
   // the ladder as word answers, but never count for the tier (that is the typed word cards' alone).
   const STY = window.KW_STORY || null, STORIES_ALL = window.KW_STORIES || {};
   let storyNext = null, storyIdxC = null, storyIdxW = null;
+  storyReady = true;   // (the course built before this line: no story first yet; built again now)
+  courseC = null;
   function storyData() { return data.story || (data.story = { read: {}, first: {}, ord: {} }); }
   function storyClean(x) { const o = x && typeof x === 'object' ? x : {}, ob = function (v) { return v && typeof v === 'object' ? v : {}; }; return { read: ob(o.read), first: ob(o.first), ord: ob(o.ord) }; }
   function storyList() { return STORIES_ALL[FL] || []; }
   function storyIdx() { if (!storyIdxC || storyIdxW !== WORDS) { storyIdxC = STY.index(WORDS, verbForms, lo); storyIdxW = WORDS; } return storyIdxC; }
   function storyWords(st) { return STY.words(st, storyIdx(), lo, FLC, FL); }
-  function storyKnown(id) { return !!byId[id] && (met(id) || !!data.ignored[id]); }
+  // met: in play, or looked up / shown on a sentence card and waiting for its first card (S.wanted)
+  function storyMetWord(id) { return met(id) || (data.lad.wanted || []).indexOf(id) >= 0; }
+  function storyKnown(id) { return !!byId[id] && (storyMetWord(id) || !!data.ignored[id]); }
   function storyShare(st) { const ids = STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id]; }); return ids.length ? ids.filter(storyKnown).length / ids.length : 0; }
   function storyStepDone(n) { const g = STARTER_ALL[n - 1]; return !!(g && data.groupDone['words:' + g.id]); }
   function storyLevel() { const lv = data.lad.level || 0; return lv > 0 ? lv : data.starter && data.starter.done ? 1 : 0; }
   function storyPick() {
     if (!STY) return null;
     const level = storyLevel();
-    return STY.pick(storyList(), { level: level, read: function (id) { return !!storyData().read[id]; }, share: storyShare,
-      open: function (st) { return st.lvl > 0 || level > 0 || storyStepDone(st.step || 1); } });
+    return STY.pick(storyList(), { level: level, read: function (id) { return !!storyData().read[id]; }, share: storyShare,   // readable only (story.js MIN met)
+      open: function (st) { return st.lvl > 0 || level > 0 || storyStepDone(st.step || 1) || st.id === data.lad.storyTo; } });
+  }
+  // ---- [story first] The story the new words lead to (story.js target): chosen at the start (a beginner or A1 story at or
+  // below the player's level, the fewest new words to readable), its running words (no names, no little words) put first
+  // in the order new words come in (S.order, after the level check's new words), so the first Stranger Express rides bring
+  // them; once it is read, the next one the same way (at or below the level), its words first of the words still to come.
+  // Kept with the order on the ladder's state: S.storyTo (its id, '' none), S.storyN (how many were chosen; the first: a
+  // beginner or A1 story), so a new order (the level chosen, start over) chooses again.
+  function storyIds(st) { return STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id] && !byId[id].custom && !data.ignored[id]; }); }
+  function storyFront(S) {
+    if (!storyReady || !STY || !Array.isArray(S.order) || !S.order.length) return false;
+    const list = storyList(), d = storyData();
+    if (!list.length || (S.storyTo && !d.read[S.storyTo] && list.some(function (x) { return x.id === S.storyTo; }))) return false;
+    if (S.storyTo === '' && S.storyAt === S.order.length + ':' + Object.keys(d.read).length) return false;   // (none left: not sought again until one is read)
+    const lv = storyLevel(), st = STY.target(list, { level: S.storyN ? lv : Math.min(1, lv), read: function (id) { return !!d.read[id]; }, ids: storyIds, met: storyMetWord });
+    S.storyTo = st ? st.id : '';
+    S.storyAt = S.order.length + ':' + Object.keys(d.read).length;
+    if (!st) return false;
+    S.storyN = (S.storyN || 0) + 1;
+    const fresh = {}, isNew = {}, inOrder = {};
+    S.order.forEach(function (id) { inOrder[id] = true; });
+    const ids = storyIds(st).filter(function (id) { return !S.words[id] && inOrder[id]; });
+    ids.forEach(function (id) { fresh[id] = true; });
+    (data.start && data.start.newIds || []).forEach(function (id) { isNew[id] = true; });
+    const head = S.order.filter(function (id) { return !fresh[id] && (S.words[id] || isNew[id]); });
+    S.order = head.concat(ids, S.order.filter(function (id) { return !fresh[id] && !S.words[id] && !isNew[id]; }));
+    S.newAt = 0;   // (the ladder's place in the order: found again)
+    return true;
+  }
+  function storyTargetSt() { const t = storyReady ? data.lad.storyTo || '' : ''; return t ? storyList().find(function (x) { return x.id === t; }) || null : null; }
+  function storyFrontIds() { const st = storyTargetSt(); return st ? storyIds(st) : []; }
+  // its lines as sentences (course(): put in order, their meaning shown): [text, meaning, ids], key 'st:<story>:<line>'
+  function storyLines() {
+    const st = storyTargetSt();
+    if (!st) return [];
+    const out = [];
+    st.s.forEach(function (x, i) {
+      const t = storyLineOf('st:' + st.id + ':' + i);
+      if (t && t[2].length) out.push({ key: 'st:' + st.id + ':' + i, ids: t[2], long: sentLong(t), story: true, top: 1, hear: false });
+    });
+    return out;
+  }
+  function storyLineOf(key) {
+    const m = /^st:(.+):(\d+)$/.exec(key), st = m && storyList().find(function (x) { return x.id === m[1]; }), x = st && st.s[+m[2]];
+    if (!x || !x[1]) return null;
+    const ids = storyIds(Object.assign({}, st, { s: [x] }));
+    return [x[0], x[1], ids.filter(function (id, i) { return ids.indexOf(id) === i; })];
   }
   function storyOk() { return !!STY && !voiceOn() && storyList().length > 0; }
   // the ladder asks (course().story): one can be shown now (not in a group round)
@@ -8710,6 +8769,7 @@ body.phone .card.is-pier .big-go{display:none}
   function storyStart(st) {
     const d = storyData(), ws = storyWords(st);
     d.read[st.id] = (d.read[st.id] || 0) + 1;
+    if (st.id === data.lad.storyTo) courseC = null;   // [story first] read: the next story the new words lead to (course() → storyFront)
     const qs = STY.plan(st, { tier: data.lad.tier || 'normal', ws: ws.filter(function (x) { return x.id && byId[x.id]; }),
       step: function (id) { return met(id) ? L.meaningStep(data.lad, id) : 0; },
       skip: function (id) { const w = byId[id]; return !w || !!w.fn || !!data.ignored[id] || lo(STY.mainMeaning(w)) === lo(w.de.split('~')[0]); },   // never a word that means itself (so: so)

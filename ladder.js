@@ -16,7 +16,9 @@
 // course: { words: [{ id, oneWay, pic }] in the order new words should come, sentences: [{ key, ids, long, hear }],
 //   questions: [{ key, lvl, qids, aids, long }], grammar: [{ key, ids }] (gap sentences), singles: { id: picture },
 //   scenes: [{ f, ids }], lagoon: { id: true } (words with a lagoon picture), known: { id: true } (words the player said
-//   are known in the start's level check: never in the swipe bank) }.
+//   are known in the start's level check: never in the swipe bank), front: { id: true } (the words of the story the new
+//   words lead to: never in the swipe bank; sentences with them first), sentences may hold a story's lines ({ story: true,
+//   top: 1 }: put in order only) }.
 // result: 'right' (first try) | 'almost' (a slip, or right at the second try) | 'wrong' | 'skip' ("I don't know").
 (function (root, factory) {
   const api = factory();
@@ -97,6 +99,9 @@
     gramNeed: [4],                 // every word of it familiar
     qaFriends: [0, 0, 40, 90, 160, 260],   // friends (meaning at step 5) that open question level 1..5 (qa.js)
     qaShare: 0.5,                  // at least this share of a question's own words in play
+    talkShare: 0.3,                // a sentence or question with this share of its words met (in play or looked up, S.wanted) but not
+                                   // all of them in play: usable at its first form only, put in order with its meaning shown (orderSeen,
+                                   // tiles), so a card asks nothing of a word not met; its words shown count as met (S.wanted)
     qaWordEvery: 3,       // every this many new words, one is the missing word of the question closest to complete
                           // (questions need words like "heißen" that the course brings late; 0: off)
     qaEarly: 2,                    // the first this many question rounds: easy level-1 questions as tiles, whatever is in play
@@ -125,7 +130,8 @@
     lagoonRight: 2,       // a bank word: this many right swipes in a row (one round or more; a wrong one starts again): its next
                           // card is its word check (its picture, four English words)
     lagoonChecks: 3,      // at most this many word checks in a round, never the first card, never two running
-    lagoonJoin: { d2e: 4, e2d: 1 },   // its word check passed: it joins at these steps (missed: back to 0 right, it stays)
+    lagoonJoin: { d2e: 4, e2d: 4 },   // its word check passed: it joins at free typing on both sides (two right typed answers: a friend;
+                          // a miss steps back as ever). Missed check: back to 0 right, it stays
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
     // ---- groups and the warm-up: the same rules, only the group's words
     groupDone: 4,         // a group is done when every card of its words is at this step
@@ -145,13 +151,14 @@
     // friends (Friendship Line): the tier beats, one after another, until `goal` new friends (cap: a long ride ends anyway).
     // mystery (Small Talk Express; the id of the old Mystery Ride, kept for the saves): sentences and questions (S slots, a
     //   round of 3 each: `kinds` in turn) of the words met only, a word card between; `len` cards, the round going on at
-    //   card `len` played to its end. The phone rings after its last card (rides.js, call.js). Opens with `need` words in
-    //   play and at least `pool` sentences and questions that can be made of them (talkPool).
+    //   card `len` played to its end. The phone rings after its last card (rides.js, call.js). Opens with at least `pool`
+    //   sentences and questions that can be made of the words met (talkPool, sentences and questions mixed); with fewer than
+    //   `full` of them the ride is `short` cards (a round of the 2 or 3 there are, word cards between).
     // time (Time Traveller): a verb's tense part (its warm-up first, app.js), then `len` cards of the ladder (its forms come due).
     rides: {
       stranger: { len: 20, more: 5, show: 5, beat: 'NWWWNWWWNWWFNWWWNWFW' },
       friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR' },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends
-      mystery: { len: 12, beat: 'SWSWSW', kinds: ['qa', 'sent'], need: 8, pool: 6 },
+      mystery: { len: 12, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2 },
       time: { len: 12, beat: 'WWWWWWWWWWWW' }
     }
   };
@@ -263,6 +270,21 @@
     let k = -1;
     for (let i = 0; i < need.length; i++) if (low >= need[i]) k = i;
     return k;
+  }
+  // A word met: in play, or looked up / shown in a sentence and waiting for its first card (S.wanted)
+  function metWord(S, id) { return !!S.words[id] || (S.wanted || []).indexOf(id) >= 0; }
+  function metShare(S, ids) {
+    const u = ids.filter(function (id, i) { return ids.indexOf(id) === i; });
+    return u.length ? u.filter(function (id) { return metWord(S, id); }).length / u.length : 0;
+  }
+  // A sentence or question not all of whose words are in play, usable at its first form (talkShare of its words met; one
+  // too long to put in order: no)
+  function partOk(S, ids, long) { return !long && !!ids && ids.length > 0 && metShare(S, ids) >= S.p.talkShare; }
+  function qaIds(q) { return (q.qids || []).concat(q.aids || []); }
+  // The words shown on a sentence or question card count as met: one not in play is wanted (its first card comes later)
+  function shownMet(S, ids) {
+    S.wanted = S.wanted || [];
+    (ids || []).forEach(function (id) { if (id && !S.words[id] && S.wanted.indexOf(id) < 0) S.wanted.push(id); });
   }
   // How the last answers went: 'struggling' | 'normal' | 'strong'
   function tierOf(S) {
@@ -489,6 +511,7 @@
     const store = storeOf(S, kind), need = kind === 'qa' ? p.qaNeed : kind === 'gram' ? p.gramNeed : p.sentNeed;
     const forms = kind === 'qa' ? p.qaForms : kind === 'gram' ? p.gramForms : p.sentForms;
     let pool = [];
+    const front = course.front || {}, near = function (ids) { return ids.filter(function (id) { return front[id]; }).length; };
     if (kind === 'qa') {
       const level = qaLevel(S);
       const early = S.qaRounds < p.qaEarly && !talkOn(S);   // (Small Talk Express: only questions of the words met)
@@ -497,18 +520,22 @@
         const sup = support(S, q.aids, need);
         const share = q.qids.length ? q.qids.filter(function (id) { return inPlay(S, id); }).length / q.qids.length : 1;
         if (early && q.lvl === 1 && !store[q.key]) { pool.push({ x: q, sup: Math.max(0, sup), early: true, share: share }); return; }
-        if (sup < 0 || share < p.qaShare || (q.long && sup < 1)) return;
-        pool.push({ x: q, sup: sup, share: share });
+        const full = sup >= 0 && share >= p.qaShare && !(q.long && sup < 1);
+        if (!full && !partOk(S, qaIds(q), q.long)) return;   // a part met: its first form only (tiles, the answer's meaning shown)
+        pool.push({ x: q, sup: full ? sup : 0, share: share, part: !full, near: near(qaIds(q)) });
       });
     } else {
       (kind === 'gram' ? course.grammar || [] : course.sentences || []).forEach(function (s) {
         if (last[s.key]) return;
-        const sup = support(S, s.ids, need);
-        if (sup < 0 || (s.long && sup < p.longFrom)) return;
-        pool.push({ x: s, sup: sup, share: 1 });
+        let sup = support(S, s.ids, need);
+        const full = sup >= 0 && !(s.long && sup < p.longFrom);
+        if (!full && (kind === 'gram' || !partOk(S, s.ids, s.long))) return;   // a part met: put in order, its meaning shown
+        if (!full) sup = 0;
+        if (typeof s.top === 'number') sup = Math.min(sup, s.top);   // (a story's line: put in order only)
+        pool.push({ x: s, sup: sup, share: 1, part: !full, near: s.story ? 99 : near(s.ids) });
       });
     }
-    if (pool.length < size) return null;
+    if (pool.length < (talkOn(S) ? 1 : size)) return null;   // (Small Talk Express: a round of the 1 to 3 there are)
     // due first (the most overdue, then the lower step), then new ones (the best supported first), then the soonest due
     const due = [], fresh = [], later = [];
     pool.forEach(function (c) {
@@ -517,7 +544,9 @@
       if (!rec) fresh.push(c); else if (rec.due <= S.rounds) due.push(c); else later.push(c);
     });
     due.sort(function (a, b) { return (store[a.x.key].due - store[b.x.key].due) || (store[a.x.key].step - store[b.x.key].step) || (a.r - b.r); });
-    fresh.sort(function (a, b) { return (b.share - a.share) || (b.sup - a.sup) || (a.r - b.r); });
+    // new ones: the lines of the story the new words lead to first (course.front: its words; a line of it: s.story), then
+    // those with the most of its words, then as before
+    fresh.sort(function (a, b) { return ((b.near || 0) - (a.near || 0)) || (b.share - a.share) || (b.sup - a.sup) || (a.r - b.r); });
     later.sort(function (a, b) { return (store[a.x.key].due - store[b.x.key].due) || (a.r - b.r); });
     const pick = due.slice(0, size - 1).concat(fresh).concat(due.slice(size - 1)).concat(later).slice(0, size);
     S.rounds++;
@@ -531,7 +560,10 @@
         rec = store[c.x.key] = { step: Math.min(start, Math.max(0, c.sup)), due: S.rounds, n: 0 };
       }
       const step = Math.min(rec.step, Math.max(0, c.sup));
-      return { type: TYPE[kind], key: c.x.key, ids: (kind === 'qa' ? c.x.aids : c.x.ids).slice(), step: step, form: forms[step] };
+      const card = { type: TYPE[kind], key: c.x.key, ids: (kind === 'qa' ? c.x.aids : c.x.ids).slice(), step: step, form: forms[step] };
+      if (c.part) { card.part = true; card.form = kind === 'sent' ? 'orderSeen' : forms[0]; }   // not every word met: put in order, its meaning shown
+      if (kind !== 'gram') shownMet(S, kind === 'qa' ? qaIds(c.x) : c.x.ids);
+      return card;
     });
     cards.sort(function (a, b) { return a.step - b.step; });   // the easiest first
     return cards;
@@ -840,6 +872,7 @@
     S.queue = S.queue.filter(function (c) { return !isBreak(c); });   // a break waiting (the swipe card after a warm-up): not in a ride
     S.started = true;
     S.at = 0;
+    if (kind === 'mystery') S.ride.len = talkLen(S, course);   // a short pool: a short ride
     if (kind === 'stranger') {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
       S.ride.show = peekNew(S, course, p.show || 5);
@@ -900,21 +933,29 @@
     r.called = true;
     return true;
   }
-  // Small Talk Express: the sentences and questions that can be made of the words in play now (as roundOf would pick
-  // them at their first form: every word of a sentence in play; a question's answer words in play and half its words)
+  // Small Talk Express: the sentences and questions that can be made of the words met now (as roundOf would pick them at
+  // their first form: every word of a sentence in play, or talkShare of its words met; a question's answer words in play
+  // and half its words, or talkShare of all its words met)
   function talkPool(S, course) {
     const p = S.p, level = qaLevel(S);
-    const sent = (course.sentences || []).filter(function (s) { return !s.long && s.ids && s.ids.length && support(S, s.ids, p.sentNeed) >= 0; }).length;
+    const sent = (course.sentences || []).filter(function (s) { return !s.long && s.ids && s.ids.length && (support(S, s.ids, p.sentNeed) >= 0 || partOk(S, s.ids, false)); }).length;
     const qa = (course.questions || []).filter(function (q) {
-      if (q.lvl > level || q.long || support(S, q.aids, p.qaNeed) < 0) return false;
+      if (q.lvl > level || q.long) return false;
+      if (partOk(S, qaIds(q), false)) return true;
+      if (support(S, q.aids, p.qaNeed) < 0) return false;
       return !q.qids.length || q.qids.filter(function (id) { return inPlay(S, id); }).length / q.qids.length >= p.qaShare;
     }).length;
     return { sent: sent, qa: qa, n: sent + qa, words: Object.keys(S.words).length };
   }
-  // Small Talk Express can be ridden: enough words met, and enough sentences and questions of them (a round of one kind)
+  // Small Talk Express can be ridden: at least `pool` sentences and questions of the words met (of either kind)
   function talkReady(S, course) {
     const p = S.p.rides.mystery || {}, t = talkPool(S, course);
-    return t.words >= (p.need || 8) && t.n >= (p.pool || 6) && Math.max(t.sent, t.qa) >= S.p.roundSize;
+    return t.words >= (p.need || 0) && t.n >= (p.pool || 2);
+  }
+  // Small Talk Express's length: `len` cards, `short` when fewer than `full` sentences and questions can be made
+  function talkLen(S, course) {
+    const p = S.p.rides.mystery || {};
+    return course && talkPool(S, course).n < (p.full || 0) ? p.short || p.len : p.len;
   }
   // The ride ends (done, or dropped): what it was. The game starts its next ride with a fresh beat, no break before it.
   function rideEnd(S) {
@@ -934,9 +975,9 @@
   // An old save: its S.lag (the words on their way in then) go into the bank first, their progress kept (a word that was
   // waiting for its word check: ready for it), the ones closest first. Returns the bank's ids, in the order they joined.
   function lagoonBank(S, course) {
-    const p = S.p, lag = course.lagoon || course.singles || {}, known = course.known || {}, wanted = {};
+    const p = S.p, lag = course.lagoon || course.singles || {}, known = course.known || {}, wanted = {}, front = course.front || {};
     (S.wanted || []).forEach(function (id) { wanted[id] = true; });
-    const fits = function (id) { return !!lag[id] && !S.words[id] && !known[id]; };
+    const fits = function (id) { return !!lag[id] && !S.words[id] && !known[id] && !front[id]; };   // (the words of the story the new words lead to: the regular game's)
     if (!S.bank || typeof S.bank !== 'object') {
       S.bank = {};
       const old = S.lag || {};
@@ -1266,6 +1307,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });

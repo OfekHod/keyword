@@ -5,8 +5,11 @@
 //
 // The rules, in short:
 // - When: the ladder's S slot, its story turn (ladder.js roundKinds), when course().story(S) says one can be shown now.
-// - Which: of the stories not read yet (beginner ones: once their step is done), the one with the highest share of words
-//   the player has met, whatever its level; a tie: the one nearest the player's level, then the earlier one.
+// - Which: of the stories not read yet (beginner ones: once their step is done, or the story the new words lead to), at or
+//   below the player's level and readable (MIN of its words met: in play or looked up), the one nearest the player's level,
+//   then the highest share of words met, then the earlier one.
+// - Story first: the game picks the story the new words lead to (target: not read, at or below the level, the fewest new
+//   words to readable); its words come first in the order new words come in (app.js storyFront), the next one once it is read.
 // - The questions: by the ladder's tier. Struggling: one word, picked of 3, and the story question picked of 3. Normal: two
 //   words, picked of 4, and the story question picked. Strong: one word's meaning typed, one word typed into its gap, and
 //   the story question's key word typed. A word just met (step 0 or 1) is always picked.
@@ -110,16 +113,38 @@
   }
 
   // ---- which story
+  // A story is readable once the player has met MIN of its running words (names and the little words not counted: idsOf).
+  const MIN = 0.3;
   // list: the course's stories; o: { level (0 beginner, 1 A1, 2 A2), open(story) (a beginner story: its step done),
-  // read(id), share(story) (0..1: its words the player has met) }. Returns a story or null.
+  // read(id), share(story) (0..1: its words the player has met), min (default MIN) }. Returns a story or null.
   function pick(list, o) {
-    // the most words met wins; a tie: the level nearest the player's, then the earlier one
-    const lv = Math.max(0, Math.min(2, o.level || 0));
+    // only a readable story at or below the player's level; the one nearest the level, then the most words met, then the earlier one
+    const lv = Math.max(0, Math.min(2, o.level || 0)), min = typeof o.min === 'number' ? o.min : MIN;
     let b = null, bs = -Infinity;
     list.forEach(function (st, i) {
-      if (o.read(st.id) || (o.open && !o.open(st))) return;
-      const s = Math.round(o.share(st) * 1e4) * 10 - Math.abs((st.lvl || 0) - lv) - i * 1e-6;
+      if (o.read(st.id) || (o.open && !o.open(st)) || (st.lvl || 0) > lv) return;
+      const sh = o.share(st);
+      if (!(sh >= min)) return;
+      const s = -Math.abs((st.lvl || 0) - lv) * 1e6 + Math.round(sh * 1e4) - i * 1e-6;
       if (s > bs) { bs = s; b = st; }
+    });
+    return b;
+  }
+  // The story the new words lead to (app.js storyFront: its words come first in the order new words come in). Of the stories
+  // not read, at or below o.level: the one nearest the level, then the one that needs the fewest new words to be readable
+  // (a short one, or one half met), then the shorter, then the earlier. o: { level, read(id), ids(story) (its running word
+  // ids), met(id), min }. Returns a story or null.
+  function target(list, o) {
+    const lv = Math.max(0, Math.min(2, o.level || 0)), min = typeof o.min === 'number' ? o.min : MIN;
+    let b = null, bk = null;
+    list.forEach(function (st, i) {
+      if (o.read(st.id) || (st.lvl || 0) > lv) return;
+      const ids = o.ids(st);
+      if (!ids.length) return;
+      const have = ids.filter(o.met).length, need = Math.max(0, Math.ceil(min * ids.length) - have);
+      const k = [Math.abs((st.lvl || 0) - lv), need, ids.length, i];
+      const less = !bk || k.reduce(function (r, x, j) { return r || (x < bk[j] ? -1 : x > bk[j] ? 1 : 0); }, 0) < 0;
+      if (less) { b = st; bk = k; }
     });
     return b;
   }
@@ -229,7 +254,7 @@
     });
     return out;
   }
-  const api = { meanCaps: meanCaps, meanTiles: meanTiles, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
+  const api = { meanCaps: meanCaps, meanTiles: meanTiles, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);
