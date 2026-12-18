@@ -371,9 +371,9 @@
     s.seenT = s.seenT || {}; let seenNow = false;
     picked = [];
     const add = function (k, off, sp) {
-      const fresh = !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
+      const fresh = !off && !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
-      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, fresh || (!off && !s.first && LOGIC.isNew(s, k)), .25 + (n++) * .09, off || false, sp);
+      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), .25 + (n++) * .09, off || false, sp);
     };
     if (s.first) { add('stranger'); if (has(FEATURE.swipe) && op.indexOf('swipe') >= 0) add('swipe'); ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k]) && !(k === 'swipe' && op.indexOf('swipe') >= 0)).forEach(function (k) { add(k, true); }); }   // a new game: Stranger Express and Speed Dating (when it has words) open
     else {
