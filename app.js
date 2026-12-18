@@ -1897,8 +1897,7 @@
       label.textContent = T('New word · ');
       label.appendChild(el('span', 'knew', T('✓ You knew it')));   // a friend once it is also written in full
     } else if (right && !quiet) chime();   // right with the hint: no friend, its chime all the same
-    showIcon(word);
-    setSub(meanings(word));
+    setSub(meanings(word));   // (no picture: a new word comes as a word, the owner's call)
     $('sub').className = 'sub gold' + (right || known ? ' knew' : ''); // the translation is shown in gold; guessed right, in green
     if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
       $('sub').textContent = '';
@@ -9425,7 +9424,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (window.KW_NOTE) {
       const intro = INTRO_STEP.test(g.id);   // the introductions (the warm-up, the first step): the first words, with their pictures
       window.KW_NOTE({ label: intro ? T('Introductions') : T('Coming up'), title: intro ? T('Meet {n} words', { n: g.words.length }) : T(g.name),
-        sub: T(g.about || '') + (steps.length > 1 && !intro ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''), pics: intro,
+        sub: T(g.about || '') + (steps.length > 1 && !intro ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''), pics: false,
         ids: g.words, button: T(intro ? "Let's meet them" : k > 0 ? 'Next step' : 'Start'), wait: g.id === 'starter7' && !data.me ? askName : null });
       if (noteCard()) return true;
     }

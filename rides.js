@@ -484,7 +484,7 @@
       if (k >= n) { done(); return; }
       const id = ids[k], w = a.word(id);
       const d = document.createElement('div'); d.className = 'kr-wd kr-in'; d.style.cssText = 'position:absolute;inset:0;justify-content:center';
-      d.innerHTML = '<div class="kr-wn">' + esc(T('STRANGER {i} OF {n}', { i: k + 1, n: n })) + '</div><div class="kr-wpic"><span>' + face(id) + '</span>' + sp([['#ffd34d', -90, -50], ['#fff', 84, -60], [r.col, -80, 60], ['#ff7fb8', 90, 50], ['#748ffc', 0, -100]]) + '</div>' +
+      d.innerHTML = '<div class="kr-wn">' + esc(T('STRANGER {i} OF {n}', { i: k + 1, n: n })) + '</div><div class="kr-wpic kr-nopic">' + sp([['#ffd34d', -90, -50], ['#fff', 84, -60], [r.col, -80, 60], ['#ff7fb8', 90, 50], ['#748ffc', 0, -100]]) + '</div>' +
         '<div class="kr-wword">' + esc(w.text) + '</div><div class="kr-wmean">' + esc(T('What could it mean?')) + '</div>';
       setTimeout(() => stageEl.appendChild(d), oldW ? 160 : 0);
       later(oldW ? 160 : 0, () => { const b = 523.25 * Math.pow(2, [0, 2, 4, 7, 9][k % 5] / 12); AU.tone(b, .5, .05); AU.tone(b * 2, .35, .018, 'triangle', .08); AU.noise(.25, .012, 'highpass', 5000, 0, .05); });
@@ -496,7 +496,7 @@
     const done = () => {
       fill.classList.remove('kr-run');
       const sm = document.createElement('div'); sm.className = 'kr-wd kr-in'; sm.style.cssText = 'position:absolute;inset:0;justify-content:center';
-      sm.innerHTML = '<div class="kr-wn">' + esc(T('TODAY’S {n} STRANGERS', { n: n })) + '</div><div class="kr-sum5" style="margin-top:18px">' + ids.map((id, i) => '<span style="animation-delay:' + (.1 + i * .09).toFixed(2) + 's"><em>' + face(id) + '</em>' + esc(a.word(id).text) + '</span>').join('') + '</div>' +
+      sm.innerHTML = '<div class="kr-wn">' + esc(T('TODAY’S {n} STRANGERS', { n: n })) + '</div><div class="kr-sum5" style="margin-top:18px">' + ids.map((id, i) => '<span style="animation-delay:' + (.1 + i * .09).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>').join('') + '</div>' +
         '<div class="kr-r" style="animation-delay:.6s;margin-top:22px;color:#a3aab4;font-size:15px">' + esc(T('Guess what they mean on the ride.')) + '<br>' + esc(T('Guess right and more strangers board.')) + '</div>';
       setTimeout(() => stageEl.appendChild(sm), 160);
       ids.forEach((w, i) => later(200 + i * 90, () => AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .3, .035)));
@@ -760,7 +760,7 @@
     const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && a.L.isFriend(S, w); }).length;
     let pouch, faces = [], frGain = (sum.friends || []).length, tk;
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
-    if (id === 'stranger') { const ml = ids(sum.met); faces = ml; pouch = { n: ml.length, t: T('strangers met'), s: T('in your words pouch') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
+    if (id === 'stranger') { const ml = ids(sum.met); faces = ml; pouch = { n: Math.max(sum.seen || 0, ml.length), t: T('words practised'), s: T('in your words pouch') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
     else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: Math.max(sum.seen || 0, frGain), t: T('words practised'), s: frGain === 1 ? T('1 of them became a friend') : T('{n} of them became friends', { n: frGain }) }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
     else if (id === 'mystery') { faces = ids(sum.met); pouch = { n: (sum.met || []).length || sum.seen || 0, t: (sum.met || []).length ? T('new words') : T('words practised'), s: sum.called ? T('+ 1 call answered 📞') : T('ten cards, one secret') }; tk = T('{a} of {b} cards', { a: 10, b: 10 }); }
     else if (id === 'time') { pouch = { n: sum.seen || 0, t: T('words practised'), s: T('through past, present and future') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
@@ -789,7 +789,7 @@
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + segs + '</svg><span class="kr-ringN" data-ring>' + circFrom + '</span></div>' +
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none" data-ringt>' + esc(T('{a} of {b} friends', { a: circFrom, b: goal })) + '</small></div>';
     } else {
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
+      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'stranger' ? ids(sum.met).length : id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'stranger' ? T('strangers met') : id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
       let sg = ''; for (let i = 0; i < goal; i++) sg += '<circle class="kr-sg ' + (i < circTo ? 'kr-on' : 'kr-bg') + '" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';   // the circle as it stands (the same tile as after a ride with friends)
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + sg + '</svg><span class="kr-ringN">' + circTo + '</span></div>' +
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none">' + esc(T('{a} of {b} friends', { a: circTo, b: goal })) + '</small></div>';
