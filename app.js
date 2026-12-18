@@ -12332,6 +12332,13 @@ body.phone .card.is-pier .big-go{display:none}
     kb.classList.toggle('tint', !!t);
     // every key in the foreign language's own tone (the mocks' KeyColors, subtle); the player's own language: only ⇧ ⌫ 🔊
     const own = lang !== FLC, hue = KB_HUE[lang] || '';
+    const was = kb.kbLang; kb.kbLang = lang;
+    if (was !== undefined && was !== lang) {   // a change of language: it rolls across the keys as a wave (from the side the new language is read from)
+      const rt = lang === 'he', w = kb.getBoundingClientRect(), wd = w.width || 1;
+      kb.classList.toggle('kb-rtl', rt);
+      kb.querySelectorAll('button').forEach(function (b) { const r = b.getBoundingClientRect(), x = Math.max(0, Math.min(1, (r.left + r.width / 2 - w.left) / wd)); b.style.setProperty('--kx', (rt ? 1 - x : x).toFixed(3)); });
+      kb.classList.add('kb-wave'); clearTimeout(kb.kbWaveT); kb.kbWaveT = setTimeout(function () { kb.classList.remove('kb-wave'); }, 1100);
+    }
     kb.classList.toggle('kb-fl', !own && !!hue);
     kb.classList.toggle('kb-ml', own);
     if (hue && !own) kb.style.setProperty('--kh', hue);
@@ -12345,7 +12352,7 @@ body.phone .card.is-pier .big-go{display:none}
         if (!box) return;
         const sets = box.querySelectorAll(':scope > .kb-set'), on = first ? sets[0] : box.querySelector(':scope > .kb-set:not(.on)') || sets[0];
         for (let i = 0; i < 3; i++) on.style.setProperty('--kc' + i, t[i]);
-        sets.forEach(function (s) { s.classList.toggle('on', s === on); });
+        sets.forEach(function (s) { s.classList.toggle('on', s === on); s.classList.toggle('kb-in', !first && s === on); s.classList.toggle('kb-out', !first && s !== on); });   // (the new colours sweep in as a wave, the old fade behind it)
       });
     }
     kb.querySelectorAll('.sp-name').forEach(function (n) { if (n.textContent !== t[3]) n.textContent = t[3]; });
