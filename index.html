@@ -1308,8 +1308,25 @@ window.KW_V = '20261218150125';
   .cv-bar u.on { background: var(--accent); } .cv-bar u.top { background: var(--good); }
   .cv-friends { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; flex: none; }
   .cv-friend { flex-direction: column; text-align: center; gap: 4px; padding: 8px 6px; background: var(--new-bg); border-color: color-mix(in srgb, var(--new) 45%, var(--line)); }
-  .cv-friend .cw-pic { width: 56px; height: 56px; }
-  .cv-friend { position: relative; overflow: visible; }
+  /* a circle's friends (circleWord 'cv-friend'): every tile the same square. A picture fills it, the word and its meaning
+     on a soft shade at its foot; no picture: the word's emoji on a soft glow, or else the word itself, large. The stamp
+     sits small in a corner, off the word. */
+  .cv-friend { position: relative; overflow: visible; display: block; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 14px; }
+  .cv-friend .cw-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 13px; }
+  .cv-friend .cw-ico { position: absolute; left: 50%; top: 40%; width: 46%; height: 46%; transform: translate(-50%, -50%); object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.3)); }
+  .cv-friend.cw-ico-t, .cv-friend.cw-plain { background: radial-gradient(110% 85% at 50% 32%, color-mix(in srgb, var(--new) 30%, var(--card)), color-mix(in srgb, var(--new) 8%, var(--card)) 75%); }
+  .cv-friend .cw-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 6px; border-radius: 0 0 13px 13px; align-items: center; text-align: center; }
+  .cv-friend .cw-text b { max-width: 100%; font-size: 15px; }
+  .cv-friend .cw-text span { max-width: 100%; font-size: 11.5px; }
+  .cv-friend.cw-pic-t .cw-text { padding-top: 22px; color: #fff; background: linear-gradient(to bottom, transparent, rgba(12,14,20,.62) 45%, rgba(12,14,20,.88)); }
+  .cv-friend.cw-pic-t .cw-text span { color: rgba(255,255,255,.82); }
+  .cv-friend.cw-plain .cw-text { top: 0; justify-content: center; gap: 3px; padding: 16px 8px 8px; }
+  .cv-friend.cw-plain .cw-text b, .cv-friend.cw-plain .cw-text span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .cv-friend.cw-plain .cw-text b { font-size: 19px; line-height: 1.15; }
+  .cv-friend .cv-seal { top: 5px; right: 5px; padding: 0 4px; border-width: 1.5px; border-radius: 5px; font-size: 9px; letter-spacing: .04em; line-height: 1.5; z-index: 2; background: color-mix(in srgb, var(--card) 85%, transparent); }
+  html[dir="rtl"] .cv-friend .cv-seal { right: auto; left: 5px; }
+  .cv-friend .cv-gloss { border-radius: 13px; }
+  .cv { overflow-x: hidden; }   /* (a tile's sparks and stamp: no sideways scroll bar) */
   .cv-slow .cv-friend:not(.in) { opacity: 0; }
   .cv-gloss { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; pointer-events: none; }
   .cv-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; border-radius: 12px; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); }
@@ -1350,6 +1367,17 @@ window.KW_V = '20261218150125';
     background: radial-gradient(120% 70% at 50% 38%, color-mix(in srgb, var(--new) 34%, transparent), transparent 66%), color-mix(in srgb, var(--bg) 97%, transparent);
     animation: fpIn .3s ease both; color: var(--ink); }
   .fp.out { animation: fpOut .25s ease both; }
+  .fp.out.late { animation: fpOut .25s .15s ease both; }
+  /* the next friend in a row (app.js fpKeep): the screen stays, the next card slides in whole as the last one slides out */
+  .fp.swap:not(.out) { animation: none; }
+  .fp.swap > .fp-box:not(.fp-leave) { position: relative; z-index: 1; animation: fpSwapIn .45s cubic-bezier(.2,.8,.2,1) both; }
+  .fp.swap .fp-kick, .fp.swap .fp-title, .fp.swap .fp-cap, .fp.swap .fp-line, .fp.swap .fp-prog { animation: none; }
+  .fp.swap .fp-card { animation: fpSwapPop .6s .1s cubic-bezier(.22,1,.36,1) both, fpGlow 2.4s ease-in-out 1.2s infinite; }
+  .fp-box.fp-leave { position: absolute; top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; z-index: 0; pointer-events: none; animation: fpSwapOut .4s ease both; }
+  .fp { --fp-dir: 1; } html[dir="rtl"] .fp { --fp-dir: -1; }   /* (a page read from the right: the next one comes from the left) */
+  @keyframes fpSwapIn { from { transform: translateX(calc(var(--fp-dir) * 70px)); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fpSwapOut { from { opacity: 1; } to { transform: translateX(calc(var(--fp-dir) * -70px)); opacity: 0; } }
+  @keyframes fpSwapPop { 0% { transform: scale(.9); } 60% { transform: scale(1.04); } 100% { transform: none; } }
   /* a circle done, its fireworks (app.js fwShow): reduced motion has a still glow in their place */
   .kw-fw-glow { position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: 1; transition: opacity .8s ease;
     background: radial-gradient(60% 40% at 50% 30%, rgba(255, 214, 130, .2), rgba(177, 151, 252, .08) 55%, transparent 75%); }
