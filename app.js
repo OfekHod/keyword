@@ -1133,7 +1133,7 @@
     if (metShown !== null && met > metShown) hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)');   // the count gives a little hop
     metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
-    const cc = window.KW_CIRCLE ? window.KW_CIRCLE() : null;
+    const cc = window.KW_CIRCLE && !(window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_CIRCLE() : null;   // [rides] no circles (the owner): met and friends alone
     let dots = ft.querySelector(':scope > .circ');
     if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js); one just lit hops
       const lit = Math.max(0, cc.made - held), was = circShown;

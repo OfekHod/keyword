@@ -703,7 +703,7 @@
     const lr = S.ride ? a.L.rideEnd(S) : null;
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
-    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.talk = lr.talk || 0; sum.answered = !!r.answered; }
+    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.answered = !!r.answered; }
     if (k === 'circle') sum.homes = a.blendWords(r.arg).slice(0, 5);
     if (k === 'shuttle') sum.warm = (a.data().warm && a.data().warm.ids || []).length;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
@@ -729,7 +729,7 @@
     const s = store(), a = A(), r = s.ride;
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
-    if (PLACE.circleDone === 'destination' && !r.cd) {   // a circle closed on this ride: its circle-done screen
+    if (false && PLACE.circleDone === 'destination' && !r.cd) {   // (the owner: no circles any more)   // a circle closed on this ride: its circle-done screen
       r.cd = true; keep();
       const o = root.KW_ROUNDS_DONE ? root.KW_ROUNDS_DONE() : null;
       if (o) { a.noteShow(o); return true; }
@@ -745,18 +745,19 @@
     const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && a.L.isFriend(S, w); }).length;
     let pouch, faces = [], frGain = (sum.friends || []).length, tk;
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
-    if (id === 'stranger') { const ml = ids(sum.met); faces = ml; pouch = { n: Math.max(sum.seen || 0, ml.length), t: T('words practised'), s: T('in your words pouch') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
-    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: Math.max(sum.seen || 0, frGain), t: T('words practised'), s: '' }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
+    if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
+    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
     else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
     else if (id === 'time') { pouch = { n: sum.seen || 0, t: T('words practised'), s: T('through past, present and future') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
-    else if (id === 'swipe') { const n = sum.swipes || 10; pouch = { n: n, t: T('quick meetings'), s: T('know it or not yet?') }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
-    else { pouch = { n: 1, t: id === 'tales' ? T('story read') : id === 'market' ? T('shift served') : T('case cracked'), s: rr.hint }; tk = rr.goal; }
-    if (!faces.length) faces = ids(sum.friends);
+    else if (id === 'swipe') { const n = sum.swipes || 10; pouch = { n: sum.right || 0, t: (sum.right || 0) === 1 ? T('match') : T('matches'), s: T('right swipes of {n}', { n: n }) }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
+    else if (id === 'market') { pouch = { n: sum.items || 0, t: T('items served'), s: rr.hint }; tk = rr.goal; }
+    else { pouch = { n: 1, t: id === 'tales' ? T('story read') : T('case cracked'), s: rr.hint }; tk = rr.goal; }
+    if (!faces.length && id !== 'stranger') faces = ids(sum.friends);
     const circ = root.KW_CIRCLE ? root.KW_CIRCLE() : sum.circ, goal = circ ? circ.goal : 5;
     const circTo = circ ? circ.made : 0, circFrom = Math.max(0, circTo - frGain), circN = circ ? circ.n : 1;
-    const badge = id === 'stranger' && frGain > 0, bd = badge ? .9 : 0;
+    const badge = false, bd = 0;   // (Instant friends: the bag says it now, clicked at first sight)
     const showFriends = frGain > 0;
     const now = new Date(), dd = now.toLocaleDateString(rtl() ? 'he' : root.KW_T && root.KW_T.lang && root.KW_T.lang() === 'de' ? 'de' : 'en-GB', { day: 'numeric', month: 'short' });
     const mins = Math.max(1, Math.round((sum.end - sum.at) / 60000));
@@ -765,22 +766,14 @@
     const ffs = faces.slice(0, 6).map((f, i) => '<span class="kr-ff" style="--sx:' + SX[i] + 'px;--sy:' + SY[i] + 'px;--dl:' + (t0 + i * .12).toFixed(2) + 's">' + face(f) + '</span>').join('');
     const stack = faces.slice(0, 3).map((f, i) => '<i style="animation-delay:' + (3.5 + i * .06).toFixed(2) + 's">' + face(f) + '</i>').join('');
     let tiles = '';
-    if (showFriends) {
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="display:flex;height:44px;align-items:center">' + ids(sum.friends).slice(0, 3).map((f, i) => '<span class="kr-fa" style="animation-delay:' + (3.9 + i * .15).toFixed(2) + 's">' + face(f) + sp([['#ffd34d', -24, -20], ['#b197fc', 22, -24]]) + '</span>').join('') + '</div>' +
-        '<b class="kr-n" style="color:#c0a8ff;margin-top:4px">+' + frGain + '</b><small>' + esc(frGain === 1 ? T('friend made') : T('friends made')) + '</small></div>';
-      let segs = ''; for (let i = 0; i < goal; i++) segs += '<circle class="kr-sg kr-bg" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';
-      for (let i = 0; i < goal; i++) { if (i < circFrom) segs += '<circle class="kr-sg kr-on" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';
-        else if (i < circTo) segs += '<circle class="kr-sg kr-nw" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)" style="animation-delay:' + (4.35 + (i - circFrom) * .2).toFixed(2) + 's"></circle>'; }
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + segs + '</svg><span class="kr-ringN" data-ring>' + circFrom + '</span></div>' +
-        '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none" data-ringt>' + esc(T('{a} of {b} friends', { a: circFrom, b: goal })) + '</small></div>';
-    } else {
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'market' ? (sum.items || 0) : id === 'swipe' ? (sum.right || 0) : id === 'stranger' ? ids(sum.met).length : id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.answered ? '📞' : '✓') + '</b><small>' + esc(id === 'market' ? T('items served') : id === 'swipe' ? ((sum.right || 0) === 1 ? T('match') : T('matches')) : id === 'stranger' ? T('strangers met') : id === 'circle' ? T('circle blended') : id === 'mystery' && sum.answered ? T('call answered') : T('ride done')) + '</small></div>';
-      let sg = ''; for (let i = 0; i < goal; i++) sg += '<circle class="kr-sg ' + (i < circTo ? 'kr-on' : 'kr-bg') + '" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';   // the circle as it stands (the same tile as after a ride with friends)
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + sg + '</svg><span class="kr-ringN">' + circTo + '</span></div>' +
-        '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none">' + esc(T('{a} of {b} friends', { a: circTo, b: goal })) + '</small></div>';
-    }
+    // the two tiles under the bag (the owner's call: no circles): the friends made on this ride, and the words met on it
+    const metN = ids(sum.met).length;
+    tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="display:flex;height:44px;align-items:center">' + (frGain ? ids(sum.friends).slice(0, 3).map((f, i) => '<span class="kr-fa" style="animation-delay:' + (3.9 + i * .15).toFixed(2) + 's">' + face(f) + sp([['#ffd34d', -24, -20], ['#b197fc', 22, -24]]) + '</span>').join('') : '<span style="font-size:30px;opacity:.5">🤝</span>') + '</div>' +
+      '<b class="kr-n" style="color:#c0a8ff;margin-top:4px">' + (frGain ? '+' : '') + frGain + '</b><small>' + esc(frGain === 1 ? T('new friend') : T('new friends')) + '</small></div>';
+    tiles += '<div class="kr-tile kr-r" style="animation-delay:3.85s"><div style="display:flex;height:44px;align-items:center;font-size:30px">' + (metN ? '👋' : '<span style="opacity:.5">👋</span>') + '</div>' +
+      '<b class="kr-n" style="color:#69db7c;margin-top:4px">' + (metN ? '+' : '') + metN + '</b><small>' + esc(metN === 1 ? T('word met') : T('words met')) + '</small></div>';
     // (days in a row: not part of a ride's summary; the two tiles share the line)
-    const U = (unl || []).map(function (kk) { const x = R(kk, (s.unlocked[kk] || {}).arg); return { ic: x.ic, cap: kk === 'circle' ? T('CIRCLE LINE') : kk === 'time' ? T('TIME TRAVELLER') : T('NEW RIDE'), name: kk === 'circle' ? T('the {g} circle', { g: T(a.groupName(s.unlocked.circle.arg)) }) : kk === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name }; });
+    const U = (unl || []).map(function (kk) { const x = R(kk, (s.unlocked[kk] || {}).arg); return { ic: x.ic, cap: kk === 'circle' ? T('NEW LINE') : kk === 'time' ? T('TIME TRAVELLER') : T('NEW RIDE'), name: kk === 'circle' ? T('{g} Line', { g: T(a.groupName(s.unlocked.circle.arg)).split(' · ')[0] }) : kk === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name }; });
     const uls = U.length ? '<div class="kr-hlab kr-r" style="animation-delay:' + (5.2 + bd) + 's;margin-top:14px;color:#f2c94c">' + esc(T('🎟️ New tickets')) + '</div><div class="kr-uls">' + U.map((u, i) => '<div class="kr-ul" style="--d:' + (5.4 + bd + i * .3).toFixed(2) + 's"><span class="kr-ui">' + u.ic + '<i class="kr-lk">🔓</i></span><span style="min-width:0"><small>' + esc(u.cap) + '</small><b>' + esc(u.name) + '</b></span></div>').join('') + '</div>' : '';
     const btnAt = (U.length ? 5.4 + U.length * .3 + .4 : 5.2) + bd;
     const badgeHTML = badge ? '<div class="kr-ifb" style="--d:5.3s"><span class="kr-bz">⚡</span><div><b>' + esc(T('Instant friends')) + '</b><span class="kr-t">' + esc(T('{a} strangers met · {b} already friends', { a: (sum.met || []).length, b: frGain })) + '</span></div></div>' : '';
@@ -825,10 +818,6 @@
     });
     if (showFriends) {
       for (let i = 0; i < frGain; i++) later(3950 + i * 150, () => { AU.tone(i % 2 ? 1174.66 : 987.77, .5, .055); AU.tone(i % 2 ? 2349.3 : 1975.5, .25, .018, 'triangle'); });
-      for (let kk = circFrom; kk < circTo; kk++) later(4450 + (kk - circFrom) * 200, () => {
-        const rg = $('[data-ring]', el); rg.textContent = kk + 1; restartAnim(rg, 'kr-hop'); $('[data-ringt]', el).textContent = kk + 1 >= goal ? T('closed! {a} of {b}', { a: goal, b: goal }) : T('{a} of {b} friends', { a: kk + 1, b: goal });
-        AU.tone([1318.5, 1567.98, 1760, 2093][Math.min(3, kk - circFrom)], .7, .04); AU.tone(659.25, .9, .025, 'triangle');
-      });
     }
     if (badge) later(5350, () => { AU.noise(.25, .05, 'bandpass', 2000, 6000); [783.99, 987.77, 1174.66, 1567.98].forEach((h, i) => AU.tone(h, .6, .045, 'sine', .05 + i * .07)); });
     U.forEach((u, i) => later(5450 + bd * 1000 + i * 300, () => {

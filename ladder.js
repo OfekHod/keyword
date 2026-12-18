@@ -874,7 +874,8 @@
   function rideTrack(S, card, result) {
     const r = S.ride;
     if (['right', 'almost', 'wrong', 'skip'].indexOf(result) >= 0 && card.type !== 'choice') r.res.push(result === 'wrong' || result === 'skip' ? 0 : 1);   // the bar's dots
-    if (card.type === 'sentence' || card.type === 'question') r.talk = (r.talk || 0) + 1;   // sentences and questions practised
+    if (card.type === 'sentence' || card.type === 'question') r.talk = (r.talk || 0) + 1;
+    if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;   // a stranger known at first sight (the destination's bag)   // sentences and questions practised
     (card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : [])).forEach(function (id) {
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
       if (id && S.words[id] && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
