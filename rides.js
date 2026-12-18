@@ -850,6 +850,7 @@
     if (!on()) return false;
     const a = A(), s = store(), S = a.data().lad;
     if (a.starterOn()) return false;
+    if (!s.ride && (root.KW_QUIET || document.querySelector('.kw-intro-full, .kw-level, .course-pick'))) return false;   // the language, the first-time intro and the level check come first (a new game, Start over)
     const r = s.ride;
     if (!r) {
       if (S.ride) a.L.rideEnd(S);
