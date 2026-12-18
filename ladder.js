@@ -57,7 +57,7 @@
     // ---- the two groups and new words
     // W cars: the learning group, the first maxLow words with a side below learnTop (in the order they came in; resting
     // ones aside). Only its sides that are due come; a side at learnTop waits for the other. A new word (an N slot, up
-    // to the day's dayNew) always comes: into the group, its strongest word stepping out, first in line to come back
+    // always comes: into the group, its strongest word stepping out, first in line to come back
     // (makeRoom). The words beyond it wait their turn (after a break), so the group's words come back soon.
     maxLow: { struggling: 6, normal: 8, strong: 10 },
     verbPlaces: 1,        // a verb's tense forms learned take one place of the learning group; at most this many verbs at once
@@ -69,9 +69,7 @@
     // R cars: any word in play outside both groups, by chance (variety)
     chainMax: 20,
     chainRest: 25,        // after a full run: this many cards before another can start         // a run of new words (a new word known at sight brings the next at once, until 2 not known in a row): at most this many
-    dayNew: 0,            // (0: no daily cap) new words a day before the choice card: strengthen (no more today) or explore ...
-    choiceCard: false,    // the choice card at the day's limit (explore / strengthen); off: a circle's end asks instead (rounds.js, answer({type:'choice'}))
-    exploreAdd: 10,       // ... this many more, starting with the explore beat
+    // (no daily limit on new words: a circle's end may ask explore / strengthen, rounds.js, answer({type:'choice'}))
     exploreRoom: 5,       // in the explore beat the learning group may grow by this many
     // ---- the beat: one letter per card slot. W a word of the learning group, F a word of the friend group, R any other
     // word in play, N new word, S a round (3 sentences or 3 questions, taking turns), P a scene or a hearing card
@@ -347,15 +345,8 @@
     });
     return dueCard(S, rng, function (it) { return it.dir === 'tense' ? one[verbOf(it.id)] === it : inGroup(g, it) && it.step < top; }, false, course);
   }
-  function dayLimit(S) { return S.dayLimit || S.p.dayNew; }
   function newWordOk(S, course) {
     if (S.group || S.holdNew) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
-    if (S.p.dayNew > 0 && (S.dayNew || 0) >= dayLimit(S)) return false;
-    return !!nextNewWord(S, course);
-  }
-  // The day's new words are used up: the choice card, unless strengthen was chosen today
-  function choiceDue(S, course) {
-    if (!S.p.choiceCard || S.group || !(S.p.dayNew > 0) || S.choice === 'strengthen' || (S.dayNew || 0) < dayLimit(S)) return false;
     return !!nextNewWord(S, course);
   }
   // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
@@ -380,10 +371,10 @@
     S.words[out].at = (hi + next) / 2;   // the first of the waiting words
     return out;
   }
-  // A new day (the app gives the date): the day's count of new words starts again
+  // A new day (the app gives the date): a 'strengthen' chosen at a circle's end holds no longer
   function today(S, day) {
     if (S.day === day) return;
-    S.day = day; S.dayNew = 0; S.dayLimit = 0; S.choice = '';
+    S.day = day; S.choice = '';
   }
   function wordIndex(course) {
     if (!course._byId) { course._byId = {}; (course.words || []).forEach(function (w, i) { course._byId[w.id] = i; }); }
@@ -436,7 +427,6 @@
   }
   function introCard(S, w) {
     S.newCount = (S.newCount || 0) + 1;
-    S.dayNew = (S.dayNew || 0) + 1;
     bring(S, w, 'intro', 0);
     makeRoom(S, w.id);
     return { type: 'intro', id: w.id, step: 0, form: 'intro', key: w.id };
@@ -583,7 +573,6 @@
   function slotCard(S, course, slot, rng) {
     if (slot === 'N') {
       if (newWordOk(S, course)) return introCard(S, nextNewWord(S, course));
-      if (choiceDue(S, course)) return { type: 'choice', n: S.dayNew || 0 };   // answer(): 'explore' | 'strengthen'
       return anyWordCard(S, course, rng, false);
     }
     if (slot === 'F' || slot === 'R') return anyWordCard(S, course, rng, true, null, slot);
@@ -788,7 +777,7 @@
     }
     if (card.type === 'choice') {   // explore: more new words today, the explore beat first; anything else: no more today
       // (a circle's end, rounds.js: explore: more new words; strengthen: no new words until the next circle's end, holdNew)
-      if (result === 'explore') { S.dayLimit = dayLimit(S) + p.exploreAdd; S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; S.holdNew = false; }
+      if (result === 'explore') { S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; S.holdNew = false; }
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }

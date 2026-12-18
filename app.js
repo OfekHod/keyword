@@ -10013,7 +10013,7 @@ body.phone .card.is-pier .big-go{display:none}
     box.appendChild(el('div', 'dbg-head', 'Details · newest first · F1 closes'));
     // where the game stands right now
     const S = data.lad, now = el('div', 'dbg-now');
-    now.appendChild(el('div', '', 'Ladder: card ' + S.n + ' · ' + S.tier + ' · beat ' + (S.beat || '–') + ' at ' + S.at + ' · ' + Object.keys(S.words).length + ' words in play, ' + L.lowCount(S) + ' still learning · ' + (S.dayNew || 0) + ' new today'));
+    now.appendChild(el('div', '', 'Ladder: card ' + S.n + ' · ' + S.tier + ' · beat ' + (S.beat || '–') + ' at ' + S.at + ' · ' + Object.keys(S.words).length + ' words in play, ' + L.lowCount(S) + ' still learning · ' + (S.newCount || 0) + ' new so far'));
     if (data.group) now.appendChild(el('div', '', 'Group round: ' + data.group.kind + ' ' + data.group.id));
     box.appendChild(now);
     if (!dbg.length) box.appendChild(el('div', 'dbg-empty', 'Answer a card and what it changed is listed here.'));
