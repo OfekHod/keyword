@@ -9294,7 +9294,6 @@ body.phone .card.is-pier .big-go{display:none}
     coachSave(k);
     const tip = el('div', 'ord-tip st-coach');
     tip.dir = 'auto';
-    tip.appendChild(el('span', 'st-coach-i', '👆'));
     tip.appendChild(el('span', '', T('Tap any word to see what it means')));
     tip.setAttribute('role', 'status');
     line.appendChild(tip);
