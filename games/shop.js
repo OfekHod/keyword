@@ -94,6 +94,9 @@
 .mp-hint{font-size:14px;font-weight:600;color:#ffe2bf;opacity:.8;animation:mpFade .4s ease-out}
 .mp-chip{position:relative;display:flex;align-items:center;gap:6px;height:46px;padding:0 10px 0 4px;border:0;border-radius:13px;background:rgba(255,246,228,.16);color:#fff6e4;font:800 18px system-ui,sans-serif;cursor:pointer;transition:opacity .15s}
 .mp-chip.mp-away{opacity:0;transition:none}
+.mp-ct{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05}
+.mp-en{font-size:11.5px;font-weight:700;opacity:.88;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.mp-en:empty{display:none}
 .mp-pile{position:relative;display:block;height:38px}
 .mp-pile img{position:absolute;left:0;bottom:0;width:34px;height:34px;border-radius:9px;object-fit:cover;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.28),0 0 0 2px #fff6e4}
 .mp-pile img.mp-hide{opacity:0}
@@ -561,7 +564,7 @@
       keys.forEach(function (i) {
         let ch = have[i];
         if (!ch) {
-          ch = el('button', 'mp-chip', '<span class="mp-pile"></span><span>×<b></b></span>');
+          ch = el('button', 'mp-chip', '<span class="mp-pile"></span><span class="mp-ct"><span>×<b></b></span><small class="mp-en" dir="auto"></small></span>');
           ch.type = 'button'; ch.dataset.i = i;
           ch.setAttribute('aria-label', T('Take one back'));
           tray.appendChild(ch);
@@ -569,6 +572,7 @@
         }
         ch.classList.remove('mp-bad');
         ch.querySelector('b').textContent = m[i];
+        const en = ch.querySelector('.mp-en'); if (en && !en.textContent) en.textContent = String(stock[i].en || '');   // what it means, not only its picture
         const pile = ch.querySelector('.mp-pile'), n = Math.min(PILE, m[i]);
         while (pile.children.length > n) pile.lastChild.remove();
         while (pile.children.length < n) {

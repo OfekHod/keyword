@@ -35,7 +35,7 @@
     },                                                                                 // word); listen: heard, its meaning typed
     noPicture: 'halfStart',   // the form of a 'picture' step for a word without a picture
     names: ['stranger', 'stranger', 'stranger', 'stranger', 'familiar', 'friend', 'close friend'],   // a word's name: its weaker side
-    gaps: [1, 3, 5, 8, 15, 40, 150],   // cards until a card at this step comes again (step 6: a rare refresh)
+    gaps: [1, 2, 3, 4, 5, 20, 40],   // cards until a card at this step comes again (step 6: a rare refresh)
     // ---- days away: a side at this step holds this many days; away longer it comes due, away 3 times longer it steps down one
     holdDays: [0, 1, 1, 2, 4, 10, 30],
     awayDown: 3,
@@ -319,7 +319,8 @@
     const late = function (it) { return S.n - (it.dir === 'tense' ? Math.max(it.due, vl[verbOf(it.id)] || -1e9) : it.due); };   // a verb: from its last form at the soonest
     let best = null, bestScore = -Infinity;
     use.forEach(function (it) {
-      const score = late(it) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
+      const score = bondOn(S) ? Math.floor(late(it) / 5) * 1000 + closeness(S, it) * 10 + rng()   // Bond Lane: overdue in bands of 5 cards; within one, the word nearest to friendship
+        : late(it) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
       if (score > bestScore) { bestScore = score; best = it; }
     });
     return best;
@@ -360,6 +361,8 @@
     return dueCard(S, rng, function (it) { return it.dir === 'tense' ? one[verbOf(it.id)] === it : inGroup(g, it) && it.step < top; }, false, course);
   }
   function bondOn(S) { return !!S.ride && S.ride.kind === 'friends'; }   // Bond Lane: the words met, nothing else
+  // how near a word is to friendship: both its sides' steps together (a friend: 5 and 5)
+  function closeness(S, it) { return sidesOf(S, it.id).reduce(function (a, x) { return a + Math.min(5, x.step || 0); }, 0); }
   function newWordOk(S, course) {
     if (S.group || S.holdNew || bondOn(S)) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
     return !!nextNewWord(S, course);

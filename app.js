@@ -7602,7 +7602,7 @@ body.phone .card.is-pier .big-go{display:none}
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
     story: function () { return storyCan() && storyGo(storyNext); },
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
-    shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; showShopCard(); return true; },
+    shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
     suspect: function () { const cs = susNext || suspectCase(); susNext = null; return !!cs && suspectGo(cs); },
     swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
