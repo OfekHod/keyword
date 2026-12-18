@@ -980,8 +980,11 @@
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
       if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
       clearInterval(poll);
-      autoGoEnd(cur);   // (fn may be the same card's next stage: its button is back)
+      // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
+      // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
+      const was = cur.autoGo;
       fn();
+      if (current === cur && cur.autoGo === was) autoGoEnd(cur);
     }, 100);
   }
 
@@ -1406,6 +1409,14 @@
     // the copy keeps its ids, so the card's own looks (#card, #prompt …) stay on it: without them it drew smaller and plainer.
     // It is put after the card, so getElementById still finds the real card's parts first.
     ghost.querySelectorAll('.win-ring').forEach(function (n) { n.remove(); });
+    // the wide Continue / Skip stays on the copy as it was on the card: hidden while the card went on by itself (body.auto-go,
+    // which the new card takes away at once), so it never shows on the card sliding away
+    ['gkGo', 'touchGo', 'keyEnter'].forEach(function (id) {
+      const go = $(id), gg = ghost.querySelector('#' + id);
+      if (!go || !gg) return;
+      const cs = getComputedStyle(go);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || go.hidden) gg.style.setProperty('visibility', 'hidden', 'important');
+    });
     ghost.classList.add('card-ghost');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
@@ -1806,7 +1817,9 @@
 
   // A right guess means the word is probably known from before, so both of
   // its cards start at a higher confidence.
-  function revealIntro(known, guess) {
+  // right: the meaning was guessed right (with the hint too): it stands in green under the word, not gold. quiet: its chime
+  // is rung later (knewFly: as the guess lands there)
+  function revealIntro(known, guess, right, quiet) {
     const word = current.word;
     current.stage = 'reveal';
     $('keyHint').hidden = true; nudge(false);   // the hint was for the guess
@@ -1814,15 +1827,15 @@
     // its German at familiar (ladder.js knownAtSight); otherwise both sides start at the first step.
     if (ladCard && ladCard.type === 'intro') { ladAnswer(known ? 'right' : current.partRight ? 'part' : 'skip'); save(); }
     if (known) {
-      chime();
+      if (!quiet) chime();
       setCard('is-new is-known-new' + ($('card').classList.contains('ok-line') ? ' ok-line' : ''));   // (the green line drawn around it stays)
       const label = $('label');
       label.textContent = T('New word · ');
       label.appendChild(el('span', 'knew', T('✓ You knew it')));   // a friend once it is also written in full
-    }
+    } else if (right && !quiet) chime();   // right with the hint: no friend, its chime all the same
     showIcon(word);
     setSub(meanings(word));
-    $('sub').className = 'sub gold'; // the translation is always shown in gold
+    $('sub').className = 'sub gold' + (right || known ? ' knew' : ''); // the translation is shown in gold; guessed right, in green
     if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
       $('sub').textContent = '';
       $('sub').className = 'sub gold intro-miss';
@@ -4421,6 +4434,7 @@
     clearTimeout(abGhostsMakeRoom.t);
     wrap.classList.remove('ab-under');
     abGhosts().forEach(function (g) {
+      if (g.fading) return;   // fading out already (abGhostsFade, knewFrom): it goes by itself
       const left = (g.ends || 0) - Date.now();
       if (left <= 0) { g.remove(); return; }
       setTimeout(function () { g.style.transition = 'opacity .3s ease'; g.style.opacity = '0'; setTimeout(function () { g.remove(); }, 320); }, left);
@@ -4868,11 +4882,13 @@
     kbGuide.cap = false;
     const guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
     kbGray.cap = !!guide && guide !== 'go' && guide !== 'del' && !!kbGuide.cap;   // the next letter a capital: Shift lit too, until it is on
+    const shiftFirst = kbGray.cap && !kbShift;   // a capital next: first Shift alone is lit; its letter only once Shift is on
+    // Shift or Space the key to press: it alone is lit (no softer next letter beside it: only one key to look for)
+    const soft = !shiftFirst && guide !== ' ' && after !== guide ? after : '';
     kb.querySelectorAll('button').forEach(function (b) {
       b.classList.remove('was-wrong');   // no grey for letters once wrong here: the keyboard only ever fades to the answer's letters
-      const shiftFirst = kbGray.cap && !kbShift;   // a capital next: first Shift alone is lit; its letter only once Shift is on
       b.classList.toggle('kb-next', shiftFirst ? b.dataset.k === 'shift' : guide === b.dataset.k);
-      b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
+      b.classList.toggle('kb-after', !!soft && soft === b.dataset.k);
     });
     if ($('gkGo')) {
       $('gkGo').classList.toggle('kb-next', guide === 'go');
@@ -11018,15 +11034,22 @@ body.phone .card.is-pier .big-go{display:none}
       current.hinted = hinted;
       // a friend only when guessed without help: a guess right with the hint is a word met, and goes on as an unknown word (no red: it was not wrong)
       current.partRight = (g === 'correct' || g === 'almost') && hinted;   // right with the hint: no friend, but no miss in the run of new words either
-      const reveal = function () { setPrefix(''); revealIntro((g === 'correct' || g === 'almost') && !hinted, g && g !== 'correct' && g !== 'almost' ? said : ''); save(); };
+      const right = g === 'correct' || g === 'almost';
+      const reveal = function (quiet) { setPrefix(''); revealIntro(right && !hinted, g && !right ? said : '', right, quiet); save(); };
       if (g !== 'correct' || !abLined()) { if (g === 'correct') okLine(); reveal(); return; }
-      // right (with a hint too): the green moment first, the meaning and the box for the German word once its wave has played
+      // right (with a hint too): the green moment first; once its wave has played, the green guess glides up into its place
+      // under the word (the meaning, in green) and the box for the German word comes
       abWave();
-      if (hinted) chime();   // (unhinted, the reveal rings it)
-      const cur = current, wait = Math.max(500, abWaveLeft() - 150);
+      const cur = current, wait = Math.max(500, abWaveLeft() + 60);
       cur.abDone = true;   // its green moment: Enter and the keys change nothing meanwhile
       $('answerArea').hidden = true;
-      setTimeout(function () { if (current !== cur || mode !== 'intro' || cur.stage !== 'guess') return; cur.abDone = undefined; reveal(); }, wait);
+      setTimeout(function () {
+        if (current !== cur || mode !== 'intro' || cur.stage !== 'guess') return;
+        cur.abDone = undefined;
+        const from = knewFrom();
+        reveal(!!from);
+        if (from) knewFly(from, cur);
+      }, wait);
       return;
     }
     if (current.stage === 'meaning') {
@@ -11049,6 +11072,59 @@ body.phone .card.is-pier .big-go{display:none}
     }
     abRight(next);
   }
+  // A new word's meaning guessed right: its green lines (the wave's copy where the box was) glide up into the meaning's place
+  // under the word and settle there in green, with a soft chime as they land (FLIP: the meaning line itself is moved, from
+  // where the guess stands to its own place: transform and opacity only). knewFrom(): where the guess stands (asked before
+  // the card changes); the lines themselves fade out as the meaning leaves them.
+  const KNEW_FLY = 640;
+  function knewFrom() {
+    const g = abGhosts().filter(function (x) { return !x.fading; }).pop();
+    if (!g) return null;
+    let r = null;
+    g.querySelectorAll('.ab-c:not(.sp), .ab-art').forEach(function (c) {
+      const b = c.getBoundingClientRect();
+      if (!b.width) return;
+      r = r ? { left: Math.min(r.left, b.left), right: Math.max(r.right, b.right), top: Math.min(r.top, b.top), bottom: Math.max(r.bottom, b.bottom) } : { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+    });
+    if (!r) return null;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;   // still: the meaning is simply there, in green
+    g.fading = true;   // (no other box waits under it: it is leaving)
+    g.style.animation = 'none';
+    g.style.transition = 'opacity .22s ease-out';
+    g.style.opacity = '0';
+    setTimeout(function () { g.remove(); }, 260);
+    return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, size: parseFloat(g.style.fontSize) || 0 };
+  }
+  function knewFly(from, cur) {
+    const sub = $('sub');
+    const ring = function () { if (current === cur) chime(); };
+    if (!sub.animate || !sub.firstChild) { ring(); return; }
+    const box = sub.getBoundingClientRect(), rg = document.createRange();
+    rg.selectNodeContents(sub);
+    const t = rg.getBoundingClientRect();
+    if (!t.width || !box.width) { ring(); return; }
+    const cx = (t.left + t.right) / 2, cy = (t.top + t.bottom) / 2;
+    const fs = parseFloat(getComputedStyle(sub).fontSize) || 18;
+    const sc = Math.max(0.8, Math.min(1.8, from.size ? from.size / fs : 1));
+    const dx = from.x - cx, dy = from.y - cy;
+    const at = function (x, y, s) { return 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + s.toFixed(3) + ')'; };
+    sub.style.transformOrigin = (cx - box.left).toFixed(1) + 'px ' + (cy - box.top).toFixed(1) + 'px';
+    const an = sub.animate([
+      { transform: at(dx, dy, sc), opacity: 0.4, easing: 'cubic-bezier(.4, 0, .2, 1)' },
+      { transform: at(dx * 0.82, dy * 0.82, sc), opacity: 1, offset: 0.12, easing: 'cubic-bezier(.3, .6, .25, 1)' },
+      { transform: at(0, 0, 1.1), opacity: 1, offset: 0.66, easing: 'cubic-bezier(.4, 0, .6, 1)' },
+      { transform: at(0, 0, 0.965), opacity: 1, offset: 0.83, easing: 'cubic-bezier(.4, 0, .6, 1)' },
+      { transform: 'none', opacity: 1 }
+    ], { duration: KNEW_FLY, id: 'knew-fly' });
+    setTimeout(ring, Math.round(KNEW_FLY * 0.6));   // the chime as it lands
+    const wrap = $('answer').parentNode;   // the box for the German word fades in once the guess has left its place
+    clearTimeout(abGhostsMakeRoom.t);
+    wrap.classList.add('ab-under');
+    abGhostsMakeRoom.t = setTimeout(function () { wrap.classList.remove('ab-under'); }, 300);
+    const end = function () { sub.style.transformOrigin = ''; };
+    an.onfinish = end; an.oncancel = end;
+  }
+
   // An empty box where the foreign word must be written: it is asked for (nothing is skipped)
   function copyEmpty(input) {
     if (input.value.split(HOLE).join('').trim() !== '') return false;
@@ -11597,7 +11673,7 @@ body.phone .card.is-pier .big-go{display:none}
         function () { return wait(450); }]).then(function (ok) {
         if (!ok || current !== cur) return;
         voiceRepeat(word, function () { next(); });
-        $('sub').className = 'sub gold';
+        $('sub').className = 'sub gold' + (known ? ' knew' : '');
         $('sub').textContent = meanings(word);
       });
     });
