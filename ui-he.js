@@ -77,6 +77,7 @@
     'Circle Line': 'קו המעגל',
     '1 shift': 'משמרת 1',
     'shift': 'משמרת',
+    'Bond Lane': 'נתיב הקשר',
     '20 quick swipes': '20 החלקות מהירות',
     '20 swipes': '20 החלקות',
     'swipes': 'החלקות',

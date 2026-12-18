@@ -147,7 +147,7 @@
     // time (Time Traveller): a verb's tense part (its warm-up first, app.js), then `len` cards of the ladder (its forms come due).
     rides: {
       stranger: { len: 20, more: 5, show: 5, beat: 'NWWWNWWWNWWFNWWWNWFW' },
-      friends: { goal: 3, cap: 120 },
+      friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR' },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends
       mystery: { len: 10, beat: 'WPWWRWWPWW', callAt: 5 },
       time: { len: 12, beat: 'WWWWWWWWWWWW' }
     }
@@ -344,23 +344,24 @@
       if (lg[id] || fg[id] || recent[id] || parked(S, id)) return;
       sidesOf(S, id).forEach(function (it) { if (it.step >= 1) list.push(it); });
     });
-    Object.keys(S.items).forEach(function (k) { const it = S.items[k]; if (it.dir === 'tense' && it.step >= 1 && !inGroup(lg, it) && !parked(S, it.id) && !recent[unitOf(it)]) list.push(it); });
+    if (!bondOn(S)) Object.keys(S.items).forEach(function (k) { const it = S.items[k]; if (it.dir === 'tense' && it.step >= 1 && !inGroup(lg, it) && !parked(S, it.id) && !recent[unitOf(it)]) list.push(it); });
     return list.length ? list[Math.floor(rng() * list.length)] : null;
   }
   // A due side of the learning group (a verb in it: one of its forms, the one due longest: the verb counts as one word)
   function learnCard(S, rng, course) {
-    const g = learnGroup(S), top = S.p.learnTop, recent = recentSet(S), one = {};
+    const g = learnGroup(S), top = S.p.learnTop, recent = recentSet(S), one = {}, bond = bondOn(S);
     Object.keys(S.items).forEach(function (k) {
       const it = S.items[k];
-      if (it.dir !== 'tense' || it.step < 1 || it.step >= top || it.due > S.n || !inGroup(g, it) || parked(S, it.id)) return;
+      if (bond || it.dir !== 'tense' || it.step < 1 || it.step >= top || it.due > S.n || !inGroup(g, it) || parked(S, it.id)) return;
       const v = verbOf(it.id);
       if (recent['@' + v]) return;   // its last form a moment ago: the verb waits as a word does
       if (!one[v] || it.due < one[v].due || (it.due === one[v].due && it.step < one[v].step)) one[v] = it;
     });
     return dueCard(S, rng, function (it) { return it.dir === 'tense' ? one[verbOf(it.id)] === it : inGroup(g, it) && it.step < top; }, false, course);
   }
+  function bondOn(S) { return !!S.ride && S.ride.kind === 'friends'; }   // Bond Lane: the words met, nothing else
   function newWordOk(S, course) {
-    if (S.group || S.holdNew) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
+    if (S.group || S.holdNew || bondOn(S)) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
     return !!nextNewWord(S, course);
   }
   // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
@@ -460,14 +461,14 @@
         if (x) { const c = wordCard(S, x, course); c.lane = l; return c; }
       }
       const lg = learnGroup(S);   // the soonest of the learning group (its verb's forms), the friends (not the ones waiting their turn)
-      only = function (it) { return it.dir === 'tense' ? inGroup(lg, it) || it.step >= S.p.learnTop : lg[it.id] || wordStep(S, it.id) >= S.p.learnTop; };
+      only = function (it) { return it.dir === 'tense' ? !bondOn(S) && (inGroup(lg, it) || it.step >= S.p.learnTop) : lg[it.id] || wordStep(S, it.id) >= S.p.learnTop; };
     }
     const it = dueCard(S, rng, only, false, course);
     if (it) return wordCard(S, it, course);
     if (mayNew && newWordOk(S, course)) return introCard(S, nextNewWord(S, course));
     const soon = dueCard(S, rng, only, true, course);
     if (soon) return wordCard(S, soon, course);
-    const w = nextNewWord(S, course);   // nothing in play at all: a new word whatever the limit
+    const w = bondOn(S) ? null : nextNewWord(S, course);   // nothing in play at all: a new word whatever the limit (Bond Lane: never)
     return w && !S.group ? introCard(S, w) : { type: 'none' };
   }
 
@@ -842,7 +843,7 @@
   // beat first, then word cards.
   function rideBeat(S) {
     const r = S.ride;
-    if (r.kind === 'friends') { S.tier = tierOf(S); return S.p.beats[S.tier] || S.p.beats.normal; }
+    if (r.kind === 'friends') { S.tier = tierOf(S); return (S.p.rides.friends || {}).beat || 'WWFWWRWWFWWR'; }
     const p = S.p.rides[r.kind] || {};
     return S.beat === p.beat ? 'WWWWWWWWWW' : p.beat || 'WWWWWWWWWW';
   }

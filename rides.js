@@ -178,7 +178,7 @@
       Object.assign(o, { name: T('Stranger Express'), hint: T('Meet 5 new words · 20 cards'), goal: T('20 cards'), stub: [20, T('cards')],
         long: T('One train, five strangers on board. About 8 minutes.'), blurb: T('Five new words, each with a picture. A few old friends ride along.'), first: T('ONE TRAIN · 20 CARDS'), kd: T('mostly new words') });
     } else if (kind === 'friends') {
-      Object.assign(o, { name: T('Friendship Line'), hint: T('Make 3 new friends'), goal: T('until 3 new friends'), short: T('3 friends'), stub: [3, T('friends')],
+      Object.assign(o, { name: T('Bond Lane'), hint: T('Make 3 new friends'), goal: T('until 3 new friends'), short: T('3 friends'), stub: [3, T('friends')],
         long: T('Words you have met, until three of them become friends.'), blurb: T('No fixed length. The train pulls in when the third friend is made.'), first: T('UNTIL 3 NEW FRIENDS'), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
@@ -215,6 +215,7 @@
     const a = A(), u = store().unlocked[k];
     if (!u || !has(FEATURE[k])) return false;
     if (k === 'shuttle') return (a.warmPick() || []).length >= 3;
+    if (k === 'friends') return bondWords() >= BOND_MIN;   // Bond Lane: words met only, so enough of them to make 3 friends from
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
     if (k === 'time') return !!u.arg && !a.partOpened(u.arg);
     if (k === 'tales') return a.storyOk();
@@ -224,6 +225,8 @@
     if (k === 'mystery') return !!(root.KW_CALL && root.KW_CALL.has && root.KW_CALL.has());
     return true;
   }
+  const BOND_MIN = 5;
+  function bondWords() { const S = A().data().lad; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && A().word(id) && !A().L.isFriend(S, id); }).length; }   // met, not yet friends
   function open() { return KINDS.filter(avail); }
   // what opens now (at the destination: unlocks wait for it). Returns the kinds that opened.
   function unlockCheck() {

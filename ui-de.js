@@ -81,6 +81,7 @@
     'Circle Line': 'Kreis-Linie',
     '1 shift': '1 Schicht',
     'shift': 'Schicht',
+    'Bond Lane': 'Bond Lane',
     '20 quick swipes': '20 schnelle Wischer',
     '20 swipes': '20 Wischer',
     'swipes': 'Wischer',

@@ -1954,6 +1954,14 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   L.rideStart(S, 'friends', course); types = {}; guard = 0;
   while (!L.rideDone(S) && guard++ < 300) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'right'); }
   check('rides: Friendship Line ends at 3 new friends, with no break card (story, swipe, shop, case)', [S.ride.friends.length >= 3, Object.keys(types).filter(function (k) { return L.isBreak({ type: k }); })], [true, []]);
+  // Bond Lane: the words met only: no new word, no tense form, no round (it runs on its own beat)
+  S = L.newState();
+  for (let i = 0; i < 12; i++) { const c = L.next(S, course, rng); L.answer(S, c, i % 3 ? 'right' : 'wrong'); }
+  const metB = Object.keys(S.words).length;
+  L.rideStart(S, 'friends', course); types = {}; guard = 0;
+  while (!L.rideDone(S) && guard++ < 300) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, i2(guard)); }
+  function i2(g) { return g % 4 ? 'right' : 'wrong'; }
+  check('rides: Bond Lane: no new word met, no intro, tense or round card', [Object.keys(S.words).length === metB, ['intro', 'tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
   // Mystery Ride: 10 cards; the phone rings once, after card 5
   S = L.newState(); L.rideStart(S, 'mystery', course);
   let rings = [], k = 0; guard = 0;
