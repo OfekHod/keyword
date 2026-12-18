@@ -74,7 +74,7 @@
   if (root.KW_UI_DE) Object.assign(root.KW_UI_DE, {
     'Sticker book': 'Stickeralbum', '{a} / {b} stickers': '{a} / {b} Sticker', 'New sticker!': 'Neuer Sticker!', 'New sticker {i} of {n}': 'Neuer Sticker {i} von {n}',
     'Skip ›': 'Weiter ›', 'Page full!': 'Seite voll!', 'Open the sticker book': 'Stickeralbum öffnen', 'Close the book': 'Album schließen',
-    'Previous page': 'Vorige Seite', 'Next page': 'Nächste Seite', 'Collect a sticker: know a word well, or pass its word check in the lagoon.': 'Sammle Sticker: Kenne ein Wort gut oder bestehe seinen Wortcheck in der Lagune.'
+    'Previous page': 'Vorige Seite', 'Next page': 'Nächste Seite', 'Collect a sticker: know a word well, or pass its word check in Speed Dating.': 'Sammle Sticker: Kenne ein Wort gut oder bestehe seinen Wortcheck beim Speed-Dating.'
   });
   function T(s, v) { const t = root.KW_T; if (t) return t(s, v); return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; }
   function h(tag, cls, text) { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
@@ -251,7 +251,7 @@
       sub.appendChild(h('b', '', '📒 ' + T('{a} / {b} stickers', { a: info.got, b: info.n })));
       if (info.full) sub.appendChild(h('span', 'kws-full', '★ ' + T('Page full!')));
       head.appendChild(sub);
-      if (!info.got) head.appendChild(h('p', 'kws-bk-hint', T('Collect a sticker: know a word well, or pass its word check in the lagoon.')));
+      if (!info.got) head.appendChild(h('p', 'kws-bk-hint', T('Collect a sticker: know a word well, or pass its word check in Speed Dating.')));
       l.insertBefore(head, l.firstChild);
       return l;
     }
@@ -553,7 +553,7 @@
       });
       list.appendChild(pg);
     });
-    if (!any) list.appendChild(h('p', 'kws-bk-hint', T('Collect a sticker: know a word well, or pass its word check in the lagoon.')));
+    if (!any) list.appendChild(h('p', 'kws-bk-hint', T('Collect a sticker: know a word well, or pass its word check in Speed Dating.')));
     box.appendChild(top); box.appendChild(list);
     parent.appendChild(box);
     const still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);

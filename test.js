@@ -1865,5 +1865,65 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('level check: the next word, from the nearest level that still has one', [S.next([[1], [2], [3], [4]], [0, 0, 0, 0], 1).w, S.next([[1], [], [3], []], [0, 0, 0, 0], 1).w, S.next([[1], [], [], []], [0, 0, 0, 0], 3).w, S.next([[1], [], [], []], [1, 0, 0, 0], 0)], [2, 3, 1, null]);
 })();
 
+// ---- rides (rides.js LOGIC, ladder.js rideStart …): the three tickets, Stranger Express, Friendship Line, Mystery Ride
+(function () {
+  const RL = require('./rides.js'), L = require('./ladder.js');
+  // the slot rule: a word ride first (in turn), the newest ride not taken yet, a game or a story
+  let st = RL.fresh();
+  check('rides: the first picker: Stranger Express, Friendship Line, Speed Dating', RL.tickets(st, ['stranger', 'friends', 'swipe']), ['stranger', 'friends', 'swipe']);
+  RL.took(st, 'stranger');
+  check('rides: after Stranger Express, slot 1 is Friendship Line', RL.tickets(st, ['stranger', 'friends', 'swipe'])[0], 'friends');
+  check('rides: a ride opens once, NEW until it is taken', [RL.unlock(st, 'mystery', undefined, 5), RL.unlock(st, 'mystery', undefined, 6), RL.isNew(st, 'mystery'), RL.isNew(st, 'friends')], [true, false, true, false]);
+  RL.unlock(st, 'tales', undefined, 7);
+  check('rides: slot 2 the newest ride opened and not taken, slot 3 a game or a story (the new one first)', RL.tickets(st, ['stranger', 'friends', 'tales', 'swipe', 'mystery']), ['friends', 'tales', 'swipe']);
+  RL.took(st, 'tales');
+  check('rides: ... once taken, the next newest', RL.tickets(st, ['stranger', 'friends', 'tales', 'swipe', 'mystery']), ['friends', 'mystery', 'swipe']);
+  check('rides: fewer rides open: the tickets there are', [RL.tickets(RL.fresh(), ['stranger']), RL.tickets(RL.fresh(), ['stranger', 'friends'])], [['stranger'], ['stranger', 'friends']]);
+  check('rides: a circle opens again with a new circle once the last one was ridden', [RL.unlock(st, 'circle', 'fruit', 9), RL.unlock(st, 'circle', 'days', 10), (RL.took(st, 'circle', 'fruit'), RL.unlock(st, 'circle', 'days', 11)), st.unlocked.circle.arg], [true, false, true, 'days']);
+  (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
+    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8'), ctx = { self: {} }, keys = {};
+    ctx.self.self = ctx.self;
+    ['ui-de.js', 'ui-he.js'].forEach(function (f) { require('vm').runInNewContext(fs.readFileSync(f, 'utf8'), ctx.self); });
+    const re = /\bT\('((?:[^'\\]|\\.)*)'/g; let m;
+    while ((m = re.exec(src))) keys[m[1].replace(/\\'/g, "'")] = true;
+    ['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'].forEach(function (k) { keys[k] = true; });
+    check('rides: every text in German and in Hebrew (missing listed)', Object.keys(keys).filter(function (k) { return !(k in ctx.self.KW_UI_DE) || !(k in ctx.self.KW_UI_HE); }), []);
+  })();
+  check('rides: the defaults of the celebrations (one switch each)', RL.PLACE, { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' });
+
+  const words = []; for (let i = 0; i < 80; i++) words.push({ id: 'w' + i });
+  const course = { words: words, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
+  let sd = 7;
+  const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  // Stranger Express: its beat has at least 5 new-word slots; the 5 strangers shown first are the first met
+  let S = L.newState();
+  const r = L.rideStart(S, 'stranger', course);
+  check('rides: Stranger Express: 20 slots, at least 5 of them new words', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length >= 5], [20, true]);
+  check('rides: Stranger Express shows 5 strangers first, and they are the first met', [r.show.length, r.show.join()], [5, 'w0,w1,w2,w3,w4']);
+  let types = {}, guard = 0;
+  while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'wrong'); }
+  check('rides: Stranger Express, nothing known: 20 cards, its strangers met, no break card', [S.ride.n, S.ride.met.slice(0, 5).join(), Object.keys(types).some(function (k) { return L.isBreak({ type: k }); })], [20, 'w0,w1,w2,w3,w4', false]);
+  // all right: the run of new words is still on at card 20, so the ride runs on (+5 at most)
+  S = L.newState(); L.rideStart(S, 'stranger', course); guard = 0;
+  let rolled = false;
+  while (!L.rideDone(S) && guard++ < 60) { if (L.rideRoll(S)) rolled = true; const c = L.next(S, course, rng); L.answer(S, c, 'right'); }
+  check('rides: Stranger Express, all known: the run goes on past card 20 (on a roll), up to 25; more than 5 strangers met', [rolled, S.ride.n > 20 && S.ride.n <= 25, S.ride.met.length > 5], [true, true, true]);
+  const end = L.rideEnd(S);
+  check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
+  // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends
+  S = L.newState();
+  for (let i = 0; i < 12; i++) { const c = L.next(S, course, rng); L.answer(S, c, i % 3 ? 'right' : 'wrong'); }
+  S.queue.push({ type: 'lagoon', why: 'warm' });
+  L.rideStart(S, 'friends', course); types = {}; guard = 0;
+  while (!L.rideDone(S) && guard++ < 300) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'right'); }
+  check('rides: Friendship Line ends at 3 new friends, with no break card (story, swipe, shop, case)', [S.ride.friends.length >= 3, Object.keys(types).filter(function (k) { return L.isBreak({ type: k }); })], [true, []]);
+  // Mystery Ride: 10 cards; the phone rings once, after card 5
+  S = L.newState(); L.rideStart(S, 'mystery', course);
+  let rings = [], k = 0; guard = 0;
+  while (!L.rideDone(S) && guard++ < 40) { if (L.rideCall(S)) rings.push(S.ride.n); const c = L.next(S, course, rng); k++; L.answer(S, c, 'right'); }
+  if (L.rideCall(S)) rings.push(S.ride.n);
+  check('rides: Mystery Ride: 10 cards, the phone rings once (after card 5)', [S.ride.n, rings], [10, [5]]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

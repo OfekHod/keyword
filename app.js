@@ -998,6 +998,7 @@
   let frHold = null, frBump = false;   // a new friend's pop on its way: the header keeps the count from before (frHold) until it lands, then hops (frBump)
   function frRelease() { if (frHold) clearTimeout(frHold.t); frHold = null; frBump = true; renderStats(); }
   function renderStats() {
+    if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
     box.textContent = '';
     // One small tile per count: the number, and under it what it counts.
@@ -1028,7 +1029,7 @@
     let met = inPlay;
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
     Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
-    const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
+    const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from Speed Dating and the ones you looked up'));
     if (metShown !== null && met > metShown) mt.classList.add('grew');   // the count gives a little hop
     metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
@@ -1583,13 +1584,15 @@
     if (ladCard && ladCard.type === 'warm') { L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while
     if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
     ladCard = null;
+    if (window.KW_RIDES && window.KW_RIDES.pre()) { renderStats(); return; }   // [rides] a ride's screen, or the welcome back (rides.js)
     if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
     if (data.group && groupStep()) { renderStats(); return; }
     if (starterStep()) { renderStats(); return; }
+    if (window.KW_RIDES && window.KW_RIDES.gate()) { renderStats(); return; }   // [rides] no ride: the picker; a ride's end: its destination; a game ride: its game
     if (notice) { flash = notice; notice = ''; }
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
-    const part = tuTake() || tenseDue();   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
+    const part = (window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_RIDES.tensePart() : tuTake() || tenseDue();   // [rides] a verb's part only on its Time Traveller ride   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
     if (part && tenseWarm(part)) { renderStats(); return; }
     for (let tries = 0; tries < 24; tries++) {
       const c = L.next(data.lad, course());
@@ -5117,7 +5120,7 @@
     slogan.appendChild(el('br'));
     slogan.appendChild(el('em', '', T('Just swipe.')));
     box.appendChild(slogan);
-    box.appendChild(el('div', 'sw-meta', T('{n} swipes · about a minute', { n: 10 })));
+    box.appendChild(el('div', 'sw-meta', swipeN() > 10 ? T('{n} swipes · about 3 minutes', { n: swipeN() }) : T('{n} swipes · about a minute', { n: 10 })));
     box.appendChild(el('p', 'sw-line', T('Your hand moves the word, your eyes find the picture, and the two get linked in your memory.')));
     box.appendChild(swipeDemo());
     if (full) {
@@ -5147,7 +5150,8 @@
     box.hidden = false;
     goLabel(SWIPE_GO);
   }
-  const SWIPE_GO = 'Start swiping · 10 swipes';
+  let SWIPE_GO = 'Start swiping · 10 swipes';
+  function swipeN() { const n = window.KW_RIDES && window.KW_RIDES.swipes(); SWIPE_GO = n ? 'Start swiping · 20 swipes' : 'Start swiping · 10 swipes'; return n || 10; }   // [rides] Speed Dating: 20
   // The matching board's intro (the very first board, in the Swipe card's style): a label, a two-line slogan, a looping demo
   // (a word of this board held and dropped into its meaning's box, which glows green with a little burst), three steps one
   // by one with soft notes, and "Got it" (Enter, Esc, a skip: the board). A board met before the intros were kept: none.
@@ -5845,6 +5849,13 @@
   let partyOn = null;
   window.KW_FRIEND_PARTY = function (o) {
     if (!o || !byId[o.id]) return;
+    if ((window.KW_RIDES && window.KW_RIDES.on())) {   // [rides] a verb's tenses open its Time Traveller ride; on a ride the full card waits for the destination (rides.js PLACE)
+      const tpr = tenseUpPart(o.id);
+      if (tpr) window.KW_RIDES.unlock('time', tpr);
+      if (window.KW_RIDES.friendMade(o)) return;
+      partyRun(o);
+      return;
+    }
     partyQ.push(o);
     const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
     if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
@@ -5898,6 +5909,8 @@
     return wait + LEN;
   }
   window.kwFriendPop = function (id) { return friendPop({ id: id }); };   // for tests
+  window.KW_FRIEND_POP = function (o) { return friendPop({ id: o.id }); };   // [rides] the ride's gentle pop: this one (the same look everywhere)
+  function partyRun(o) { partyQ.push(o); if (!partyOn) { partyOn = true; setTimeout(friendParty, 1600); } }   // [rides] a friend's full card (no tense card after it)
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
   function friendParty(waited) {
     if (!partyQ.length) { partyOn = null; return; }
@@ -6240,6 +6253,7 @@
     if (ws.every(function (w) { return met(w) && isFriend(w); })) return false;   // friends with all of them already
     data.blendAt = S.n;
     save();
+    if ((window.KW_RIDES && window.KW_RIDES.on())) { window.KW_RIDES.unlock('circle', g.id); return false; }   // [rides] the circle's own ride opens (at the destination), no offer mid-play
     window.KW_NOTE(blendNote(g.id, id));
     return true;
   }
@@ -6592,7 +6606,7 @@
     if (current && current.mintro) { const go = current.mintro; current.mintro = null; $('groupCard').hidden = true; go(); return; }   // the matching board's intro: the board
     ladAnswer('played');
     save();
-    openGame('lazy', { bonus: true });
+    openGame('lazy', { bonus: true, swipes: swipeN() });
   }
   // ---- Market Pier's card between beats (ladder.js pierRound): a short round of a few customers, skippable. A card of the
   // bonus kind (mode 'bonus': Enter opens the stall, Esc, "Not now" and the wide button skip), its stall stocked when the
@@ -7403,6 +7417,33 @@ body.phone .card.is-pier .big-go{display:none}
     return true;
   }
   window.kwWarmPick = warmPick;   // for tests
+  // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
+  window.KW_APP = {
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn,
+    blank: function () {   // nothing on the card (a ride's screen covers it)
+      ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; });
+      ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
+      $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
+    },
+    noteShow: function (o) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); ladCard = null; slideCard(); setCard(''); $('feedback').hidden = true; showNoteCard(o); renderStats(); },
+    word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
+    say: function (id) { if (byId[id]) say(byId[id]); },
+    warmPick: warmPick, warmGo: warmGo,
+    groupStop: function () { data.group = null; data.lad.group = null; data.warm = null; save(); },
+    blendWords: blendWords, blendGo: blendGo, groupName: function (gid) { return groupById[gid] ? groupById[gid].name : gid; },
+    groupDone: function (gid) { return !!data.groupDone['words:' + gid]; },
+    partName: function (part) { return String(vName(vsplit(part).v)).replace(/\s*\([^)]*\)/g, ''); }, partOpened: function (part) { const x = vsplit(part); return partOpened(x.v, x.p); },
+    partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
+    tenseCand: function () { return tenseDue(); },
+    storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
+    story: function () { return storyCan() && storyGo(storyNext); },
+    shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
+    shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; showShopCard(); return true; },
+    susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
+    suspect: function () { const cs = susNext || suspectCase(); susNext = null; return !!cs && suspectGo(cs); },
+    swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
+    party: partyRun, partyOn: function () { return !!partyOn || !!document.querySelector('.fp, .kw-party'); }
+  };
   function groupOpenCards(info) {
     const fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < 1; }) : [];
@@ -9586,7 +9627,7 @@ body.phone .card.is-pier .big-go{display:none}
   const GAME_INFO = {
     memory: { name: 'Memory Cove', icon: '🃏', about: 'Flip two cards: find each word and its picture.' },
     crush: { name: 'Word Crush', icon: '🍬', about: 'Swap pictures to line up three of a word. Pop!' },
-    lazy: { name: 'Lazy Lagoon', icon: '🏝️', about: 'One word at a time: swipe it to its picture.' },
+    lazy: { name: 'Speed Dating', icon: '💘', about: 'One word at a time: swipe it to its picture.' },
     lineup: { name: 'Key Lineup', icon: '🔑', about: 'Five cases in a row: listen to the witness and catch who took the key.' },   // [lineup]
     shop: { name: 'Market Pier', icon: '🛍️', about: 'Customers ask for your words: tap each thing as many times as they want, then hand it over.' }
   };
