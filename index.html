@@ -579,6 +579,8 @@ window.KW_V = '20261218124410';
   .kw-level button.kw-lv { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; flex: none; font: inherit; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--accent); background: none; color: var(--ink); cursor: pointer; }
   .kw-level button.kw-lv b { font-size: 19px; color: var(--accent); }
   .kw-level button.kw-lv span { font-size: 14.5px; color: var(--muted); }
+  .kw-level button.kw-lv:disabled { border-color: var(--line); opacity: .55; cursor: default; }   /* [levels] a level not there yet: grayed out, coming soon */
+  .kw-level button.kw-lv:disabled b { color: var(--muted); }
   .vs-en { display: block; font-size: 11.5px; color: var(--muted); margin-top: -1px; direction: ltr; }
   .vs-in { display: flex; flex-wrap: wrap; gap: 5px; }
   /* who says it, done: the person's line holds the whole phrase in English ("we search"), on one line */
@@ -1777,6 +1779,7 @@ window.KW_V = '20261218124410';
 <script src="he-groups.js?v=20261218124410"></script><script src="he-verbs.js?v=20261218124410"></script><script src="he-sentences.js?v=20261218124410"></script>
 <script src="audio-he.js?v=20261218124410"></script>
 <script src="es-words.js?v=20261218124410"></script>
+<script src="es-levels.js?v=20261218124410"></script>
 <script src="es-groups.js?v=20261218124410"></script><script src="es-verbs.js?v=20261218124410"></script>
 <script src="audio-es.js?v=20261218124410"></script>
 <script src="el-words.js?v=20261218124410"></script>

@@ -1447,6 +1447,35 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('levels: German keeps its own levels', require('./a2.js').filter(function (w) { return w.a2new; }).length > 300, true);
 })();
 
+// ---- [levels] the Spanish course's levels (es-levels.js, made by tools/es-levels-make.js from en-levels.js): every word A1 or A2
+(function () {
+  const F = require('./features.js'), EL = require('./es-levels.js'), W = EL.list, LV = require('./en-levels.js');
+  const by = {}, n = { A1: 0, A2: 0 };
+  W.forEach(function (w) { by[w.id] = w; n[w.lvl] = (n[w.lvl] || 0) + 1; });
+  check('es levels: every Spanish word has a level, A1 or A2 (listed in es-levels.js)', W.filter(function (w) { return !w.lvlSet || (w.lvl !== 'A1' && w.lvl !== 'A2'); }).map(function (w) { return w.id; }), []);
+  check('es levels: every word listed is a word of the course', Object.keys(EL.levels).filter(function (id) { return !by[id]; }), []);
+  check('es levels: an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', W.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl === 'A2'); }).length, 0);
+  check('es levels: a good share of each level (A1 ' + n.A1 + ', A2 ' + n.A2 + ')', [n.A1 >= 600, n.A2 >= 400, n.A1 + n.A2 === W.length], [true, true, true]);
+  check('es levels: a word whose English is A1 in en-levels.js is A1 (but for the few overrides)', W.filter(function (w) { return LV[w.en[0]] === 'A1' && w.lvl !== 'A1'; }).map(function (w) { return w.id; }).length <= 5, true);
+  check('es levels: everyday words A1, harder ones A2 (casa, martes, me llamo; tormenta, tijeras)',
+    ['casa', 'martes', 'me llamo', 'tormenta', 'tijeras'].map(function (id) { return by[id] && by[id].lvl; }), ['A1', 'A1', 'A1', 'A2', 'A2']);
+  const st = require('./starter.js').es;
+  check('es levels: the A1 warm-up is A1 words, the A2 warm-up has A2 words', [st.warm[0].words.every(function (id) { return by[id] && by[id].lvl === 'A1'; }), st.warm[1].words.some(function (id) { return by[id] && by[id].lvl === 'A2'; })], [true, true]);
+  check('es levels: Spanish has levels, class words not applicable (features.js)', [F.has('es', 'levels'), F.has('es', 'classWords'), !!F.FEATURES.classWords.na.es], [true, false, true]);
+  const html = require('fs').readFileSync('index.html', 'utf8'), at = function (f) { return html.indexOf('src="' + f); };
+  check('es levels: index.html loads es-levels.js after es-words.js, before app.js', [at('es-levels.js') > at('es-words.js'), at('es-words.js') > 0, at('es-levels.js') < at('app.js')], [true, true, true]);
+  check('es levels: es-check.js finds no problem', require('./es-check.js')(W, require('./es-groups.js')), []);
+  // the courses with no levels yet: Beginner only (intro.js LOGIC.start; app.js KW_START.set and KW_LEVEL_ASK gray out A1 and A2)
+  const S = require('./intro.js');
+  let s = S.begin();
+  'kkkknnn'.split('').forEach(function (a) { if (!s.end) s = S.step(s, a === 'k'); });
+  check('levels: Greek, Polish and Russian have no levels yet; the level check starts them at Beginner, a course with levels where it found',
+    [['el', 'pl', 'ru'].map(function (c) { return F.has(c, 'levels'); }), S.start(s, false), S.start(s, true)], [[false, false, false], 0, 2]);
+  const app = require('fs').readFileSync('app.js', 'utf8');
+  check('levels: no levels: KW_START.set starts at Beginner, the old level question grays out A1 and A2',
+    [/startFresh\(LEVELS \? Math\.max\(0, Math\.min\(2, \+lv \|\| 0\)\) : 0, res\)/.test(app), /if \(!LEVELS && o\[2\] > 0\) \{ b\.disabled = true;/.test(app)], [true, true]);
+})();
+
 // ---- the Hebrew course's grammar gap sentences (he-grammar.js)
 (function () {
   const HG = require('./he-grammar.js'), HW = require('./he-words.js'), HV = require('./he-verbs.js'), F = require('./features.js');
