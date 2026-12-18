@@ -1042,7 +1042,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     L.meet(s, ids(0, 4).map(function (id) { return { id: id }; }));
     item(s, 'w0', 'd2e').step = 2; item(s, 'w3', 'd2e').step = 2;
     const r1 = round(s);
-    check('ladder: lagoon: a round: 4 bank words twice each, 2 own words (the weakest: w1, w2) once each', [shape(r1, s), r1.filter(function (c) { return !c.bank; }).map(function (c) { return c.id; }).sort().join()], [[10, 4, true, 2, true], 'w1,w2']);
+    check('ladder: lagoon: a round (Speed Dating, its own vocabulary): 5 bank words twice each, no own word', [shape(r1, s), r1.filter(function (c) { return !c.bank; }).length], [[10, 5, true, 0, true], 0]);
     // the bank words of a round: the ones closest to their word check first, then the least recently swiped
     s.bank.w20.ok = 1; s.bank.w10.last = 5; s.bank.w11.last = 3;
     const pickedNow = round(s).filter(function (c) { return c.bank; }).map(function (c) { return c.id; }).filter(function (id, i, a) { return a.indexOf(id) === i; });

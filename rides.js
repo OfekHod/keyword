@@ -362,7 +362,7 @@
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, fresh || (!off && !s.first && LOGIC.isNew(s, k)), .25 + (n++) * .09, off || false, sp);
     };
-    if (s.first) { add('stranger'); ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k])).forEach(function (k) { add(k, true); }); }
+    if (s.first) { add('stranger'); if (has(FEATURE.swipe) && op.indexOf('swipe') >= 0) add('swipe'); ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k]) && !(k === 'swipe' && op.indexOf('swipe') >= 0)).forEach(function (k) { add(k, true); }); }   // a new game: Stranger Express and Speed Dating (when it has words) open
     else {
       REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
       if (spec) add(spec, false, true);

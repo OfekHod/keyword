@@ -125,7 +125,7 @@
     // it leaves only by its word check, and then the bank takes the next one from the course (it stays at its size).
     lagoonBank: 20,       // words in the bank
     lagoonBankSkip: 6,    // the bank starts past the next this many new words of the course (the ones the game brings next)
-    lagoonOwn: 2,         // a round: this many own words (in play, steps 1..lagoonTop, the weakest first), once each: easy wins;
+    lagoonOwn: 0,         // (the owner: Speed Dating is new words only, its own vocabulary) a round: this many own words (in play, steps 1..lagoonTop, the weakest first), once each: easy wins;
     lagoonTwice: 2,       // the rest bank words, each this many times in the round (about 4 of them; 5 when there is no own word)
     lagoonRight: 2,       // a bank word: this many right swipes in a row (one round or more; a wrong one starts again): its next
                           // card is its word check (its picture, four English words)
