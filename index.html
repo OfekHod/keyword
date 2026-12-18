@@ -1678,6 +1678,17 @@ window.KW_V = '20261218143049';
   .kw-cf i { position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; animation: kwFall var(--du) var(--dl) cubic-bezier(.25, .6, .45, 1) both; }
   @keyframes kwFall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), 110vh) rotate(var(--rt)); opacity: .85; } }
   @media (prefers-reduced-motion: reduce) { .kw-nf, .kw-nf *, .kw-nf *::before, .kw-nfbd { animation-duration: .01ms !important; animation-delay: 0s !important; } .kw-nf .sp, .kw-cf { display: none !important; } }
+  /* The top bar stays in every scene: the full-screen scenes (a friend's card, a tense's card, the round notes, the games, the map,
+     the first-time intro, the language choice, the rides' night screen) start just under it (--kw-head: app.js headTop). Only the phone call covers it. */
+  .fp, .tu, .round-end, .kwg, .kwm, .kw-intro-full, .course-pick, .kr-ov.kr-full { top: var(--kw-head, 0px) !important; }
+  html.kw-headed .fp-box { padding-top: 24px !important; }
+  html.kw-headed .tu-box { margin-top: 10px !important; }
+  html.kw-headed .kw-intro-full { padding-top: 22px !important; }
+  html.kw-headed .kw-intro-full .kw-skip { top: 12px !important; }
+  html.kw-headed .kwg-x { top: 10px !important; }
+  html.kw-headed .lu-wrap { padding-top: 8px !important; }
+  html.kw-headed .mp-hud { padding-top: 8px !important; }
+  html.kw-headed .kwm-top { padding-top: 10px !important; }
 </style>
 <link rel="stylesheet" href="suspect.css?v=20261218143049">
 <link rel="stylesheet" href="story.css?v=20261218143049">
