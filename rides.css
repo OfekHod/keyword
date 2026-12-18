@@ -118,11 +118,9 @@ body.ui-rtl .kr-jc .kr-tx small,body.ui-rtl .kr-jc .kr-stub small{letter-spacing
 body.ui-rtl .kr-jc .kr-new{letter-spacing:.04em}
 /* a new game: the two that open after the first ride */
 .kr-jc.kr-off{opacity:.32;filter:grayscale(1);cursor:default;pointer-events:none;box-shadow:none}
-/* Mystery Ride: lilac paper, a band of three inks, the name in italics, a big faint question mark in the paper */
+/* Small Talk Express: lilac paper, a band of three inks (the old Mystery Ride's look, the owner's pick) */
 .kr-ov .kr-jc:not(.kr-off),.kr-xp{--kr-paper:color-mix(in srgb,var(--c) 10%,#efe9dc);--kr-stubbg:color-mix(in srgb,var(--c) 14%,#e7e0d0)}   /* each ticket's paper slightly toned by its ride's colour */
-.kr-ov .kr-jc.kr-myst,.kr-xp.kr-myst{--kr-paper:#ece5ef;--kr-stubbg:#e2d8e7;--kr-band:linear-gradient(90deg,#b45fc9,#5c7cfa,#2b9e8f)}
-.kr-jc.kr-myst .kr-tx b{font-style:italic}
-.kr-jc .kr-wm{position:absolute;inset-inline-end:8px;bottom:-30px;font-family:var(--kr-serif);font-style:italic;font-size:112px;font-weight:600;line-height:1;color:#6b3d7c;opacity:.09;pointer-events:none}
+.kr-ov .kr-jc.kr-talk,.kr-xp.kr-talk{--kr-paper:#ece5ef;--kr-stubbg:#e2d8e7;--kr-band:linear-gradient(90deg,#b45fc9,#5c7cfa,#2b9e8f)}
 .kr-pkhint{text-align:center;font-size:13px;color:#8a919b}
 @media (max-height:620px){.kr-pk{padding-top:12px}.kr-q1{font-size:24px}.kr-list{margin-top:10px;gap:8px}.kr-ov .kr-jc{min-height:84px}.kr-jc .kr-tx{padding:9px 12px 8px}.kr-jc .kr-tx b{font-size:19px;margin-top:0}.kr-jc .kr-tx span{font-size:12.5px}}   /* four tickets on a small phone */
 @media (max-width:360px){.kr-jc .kr-tx b{font-size:20px}}
@@ -140,9 +138,9 @@ body.ui-rtl .kr-jc .kr-new{letter-spacing:.04em}
 .kr-xh>div{min-width:0}
 .kr-xh small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--kr-faint)}
 .kr-xh b{display:block;font-family:var(--kr-serif);font-size:24px;font-weight:600;line-height:1.15;margin-top:5px}
-.kr-xp.kr-myst .kr-xh b{font-style:italic}
 .kr-xh .kr-x{margin-inline-start:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #d3cab6;background:transparent;color:#6f6959;font-size:14px}
-body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl,body.ui-rtl .kr-unk small{letter-spacing:.04em}
+body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl{letter-spacing:.04em}
+.kr-tl{letter-spacing:.04em}
 .kr-unk{flex:none;display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:10px 12px;border-radius:8px;border:1px dashed #b48ac2;background:rgba(120,70,140,.05)}
 .kr-unk small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:var(--kr-faint)}
 .kr-unk b{display:block;font-family:var(--kr-serif);font-size:20px;font-weight:600;line-height:1.15;animation:kr-fadeIn .8s .4s ease both}
@@ -343,25 +341,6 @@ body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl,body.ui-rtl .kr-unk small{letter-spa
 .kr-arrive .kr-halo{position:relative;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#4a3d14,#2c2610 70%);border:2px solid #f2c94c;display:flex;align-items:center;justify-content:center;font-size:48px;animation:kr-pop .7s .1s cubic-bezier(.3,1.7,.5,1) both,kr-glowG 2s 1s ease-in-out infinite}
 .kr-arrive .kr-halo span{display:inline-block;transform-origin:15% 90%;animation:kr-waveF .55s .5s ease-in-out 4}
 .kr-arrive b{margin-top:16px;font-size:13px;font-weight:800;letter-spacing:.16em;color:#f2c94c;animation:kr-rise .5s .35s both}
-
-/* ---------- 7a · the sealed ticket ---------- */
-.kr-mr{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:16px 20px 20px;background:radial-gradient(ellipse at 50% 40%,#2a1d3a,#15171a 68%);text-align:center}
-.kr-env{position:relative;width:290px;margin-top:30px;border-radius:18px;background:linear-gradient(160deg,#f4ecdf,#e8dcc6);color:#2b2230;box-shadow:0 30px 50px -18px rgba(0,0,0,.9),0 0 60px -10px rgba(229,153,247,.4);padding:24px 18px 20px;animation:kr-envIn .8s cubic-bezier(.2,1.2,.3,1) both}
-@keyframes kr-envIn{from{transform:translateY(80px) rotate(6deg);opacity:0}to{transform:rotate(-2deg);opacity:1}}
-.kr-env.kr-open{transform:rotate(-2deg)}
-.kr-env .kr-band2{margin:-24px -18px 14px;padding:9px 16px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,#e599f7,#9775fa);color:#1b1430;font-size:10.5px;font-weight:900;letter-spacing:.16em;display:flex;justify-content:space-between}
-.kr-env small{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;color:#8a7f90}
-.kr-env .kr-dest{font-size:28px;font-weight:900;line-height:1.1;margin-top:4px;min-height:62px;display:flex;align-items:center;justify-content:center;filter:blur(7px);opacity:.35;transition:filter .9s ease,opacity .9s ease}
-.kr-env.kr-open .kr-dest{filter:none;opacity:1}
-.kr-env .kr-dest em{font-style:normal;background:linear-gradient(90deg,#c2255c,#7048e8,#0ca678,#c2255c);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kr-holo 3s linear infinite}
-.kr-env .kr-meta{display:flex;justify-content:space-around;margin-top:12px;padding-top:12px;border-top:2px dashed #cfc3ad;opacity:0;transition:opacity .6s .5s}
-.kr-env.kr-open .kr-meta{opacity:1}
-.kr-env .kr-meta b{display:block;font-size:20px;font-weight:900}
-.kr-wax{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-30px 0 0 -42px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#e64980,#a61e4d 60%,#7a1238);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 5px rgba(255,255,255,.1),inset 0 -6px 10px rgba(0,0,0,.25);color:#ffd8e6;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;animation:kr-sealIn .8s .5s cubic-bezier(.3,1.7,.5,1) both,kr-wobble 2.4s 1.6s ease-in-out infinite}
-@keyframes kr-wobble{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(4deg) scale(1.04)}}
-.kr-wax.kr-crack{animation:kr-crack .55s cubic-bezier(.5,0,.8,.4) both}
-@keyframes kr-crack{0%{transform:scale(1)}30%{transform:scale(1.15) rotate(8deg)}100%{transform:scale(.2) rotate(-40deg) translateY(160px);opacity:0}}
-.kr-mr .kr-tap{margin-top:18px;font-size:14px;color:#b9a3c4;animation:blinkC 1.8s ease-in-out infinite}
 
 /* ---------- 6 · the destination ---------- */
 .kr-de{flex:1;min-height:0;display:flex;flex-direction:column;padding:2px 16px 12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;background:radial-gradient(ellipse at 50% 10%,#1c2620,transparent 60%)}

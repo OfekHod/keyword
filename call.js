@@ -87,10 +87,10 @@
   }
   if (CALLERS[COURSE]) ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { root.addEventListener(ev, unlock, true); });
 
-  let host = null;
-  function start(n) {
+  let host = null, after = null;   // after: told how the call ended ('done' or 'later'), once it is closed (a ride's call)
+  function start(n, cb) {
     if (open) return;
-    open = true;
+    open = true; after = cb || null;
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* nothing focused */ }
     host = document.createElement('div');
     host.style.cssText = 'position:fixed;inset:0;z-index:2147483000';
@@ -108,8 +108,12 @@
       if (h.animate) h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = function () { h.remove(); };
       else h.remove();
     }
+    const cb = after;
+    after = null;
+    if (cb) setTimeout(function () { cb(state || 'later'); }, 0);
   }
-  root.KW_CALL = { due: due, ring: function () { start(0); }, reset: function () { write(null); }, has: function () { return !!CALLERS[COURSE]; } };
+  // ring(cb): the call now (Small Talk Express, at the end of its line); cb(how) once it is over
+  root.KW_CALL = { due: due, ring: function (cb) { if (!CALLERS[COURSE] || open) { if (cb) setTimeout(function () { cb(''); }, 0); return false; } start(0, cb); return true; }, open: function () { return open; }, reset: function () { write(null); }, has: function () { return !!CALLERS[COURSE]; } };
 
 const CSS = `
 :host{--ink:#fff;--dim:rgba(255,255,255,.5);--warm:#ffb547;--green:#34c759;--red:#ff3b30;all:initial}

@@ -1902,7 +1902,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('level check: the next word, from the nearest level that still has one', [S.next([[1], [2], [3], [4]], [0, 0, 0, 0], 1).w, S.next([[1], [], [3], []], [0, 0, 0, 0], 1).w, S.next([[1], [], [], []], [0, 0, 0, 0], 3).w, S.next([[1], [], [], []], [1, 0, 0, 0], 0)], [2, 3, 1, null]);
 })();
 
-// ---- rides (rides.js LOGIC, ladder.js rideStart …): the three tickets, Stranger Express, Friendship Line, Mystery Ride
+// ---- rides (rides.js LOGIC, ladder.js rideStart …): the three tickets, Stranger Express, Friendship Line, Small Talk Express
 (function () {
   const RL = require('./rides.js'), L = require('./ladder.js');
   // the slot rule: a word ride first (in turn), the newest ride not taken yet, a game or a story
@@ -1962,12 +1962,30 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   while (!L.rideDone(S) && guard++ < 300) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, i2(guard)); }
   function i2(g) { return g % 4 ? 'right' : 'wrong'; }
   check('rides: Bond Lane: no new word met, no intro, tense or round card', [Object.keys(S.words).length === metB, ['intro', 'tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
-  // Mystery Ride: 10 cards; the phone rings once, after card 5
-  S = L.newState(); L.rideStart(S, 'mystery', course);
-  let rings = [], k = 0; guard = 0;
-  while (!L.rideDone(S) && guard++ < 40) { if (L.rideCall(S)) rings.push(S.ride.n); const c = L.next(S, course, rng); k++; L.answer(S, c, 'right'); }
-  if (L.rideCall(S)) rings.push(S.ride.n);
-  check('rides: Mystery Ride: 10 cards, the phone rings once (after card 5)', [S.ride.n, rings], [10, [5]]);
+  // Small Talk Express (kind 'mystery'): sentences and questions of the words met; no new word, no intro, no tense form;
+  // the phone rings once, after its last card (before the destination)
+  (function () {
+    const tw = []; for (let i = 0; i < 30; i++) tw.push({ id: 't' + i });
+    const sents = [], qs = [];
+    for (let i = 0; i < 10; i++) sents.push({ key: 's' + i, ids: ['t' + i, 't' + (i + 1)] });
+    for (let i = 0; i < 6; i++) qs.push({ key: 'q' + i, lvl: 1, aids: ['t' + i], qids: ['t' + (i + 2)] });
+    qs.push({ key: 'qx', lvl: 1, aids: ['zz'], qids: ['zy'] });   // its words never met: never on the ride
+    const tc = { words: tw, sentences: sents, questions: qs, singles: {}, lagoon: {}, scenes: [] };
+    let T = L.newState();
+    check('rides: Small Talk Express: not ready with no words met', L.talkReady(T, tc), false);
+    for (let i = 0; i < 40 && Object.keys(T.words).length < 12; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }
+    const met = Object.keys(T.words).sort().join();
+    const pool = L.talkPool(T, tc);
+    check('rides: Small Talk Express: ready with 8+ words met and their sentences and questions', [pool.words >= 8, pool.sent >= 3, pool.qa >= 3, L.talkReady(T, tc)], [true, true, true, true]);
+    L.rideStart(T, 'mystery', tc);
+    const ty = {}, keys = []; let rings = [], g = 0;
+    while (!L.rideDone(T) && g++ < 60) { const c = L.next(T, tc, rng); ty[c.type] = (ty[c.type] || 0) + 1; if (c.key) keys.push(c.key); L.answer(T, c, g % 5 ? 'right' : 'wrong'); if (L.rideCall(T)) rings.push(T.ride.n); }
+    if (L.rideCall(T)) rings.push(T.ride.n);
+    check('rides: Small Talk Express: no new word met, no intro, tense or grammar card; mostly sentences and questions',
+      [Object.keys(T.words).sort().join() === met, T.ride.met.length, ['intro', 'tense', 'grammar', 'story', 'picture', 'scene', 'lagoon'].filter(function (k) { return ty[k]; }), ty.sentence > 0, ty.question > 0, (ty.sentence + ty.question) * 2 >= T.ride.n, keys.indexOf('qx') < 0],
+      [true, 0, [], true, true, true, true]);
+    check('rides: Small Talk Express: 12 cards or a round more, the phone rings once at its end, its sentences counted', [T.ride.n >= 12 && T.ride.n < 15, rings.length, rings[0] === T.ride.n, T.ride.talk === ty.sentence + ty.question], [true, 1, true, true]);
+  })();
 })();
 
 // ---- [notes] what is typed (answer-check.js): no typed answer of any course holds brackets (a note is shown, never typed)
