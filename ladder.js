@@ -662,10 +662,17 @@
     return sus ? sus[0] : { type: 'lagoon', why: 'beat' };
   }
   function endChain(S) { S.chainOn = false; S.chainMiss = 0; S.chainN = 0; }
+  // A light break between beats (a story, Market Pier, the swipe card, a case): none while a group round is on (blending
+  // in, a group round, a warm-up: only the round). Queued ones wait in the queue and come once the round is over.
+  const BREAKS = { story: 1, shop: 1, pier: 1, lagoon: 1, suspect: 1 };
+  function isBreak(c) { return !!(c && BREAKS[c.type]); }
   // The next card. rng: a random source (Math.random by default).
   function next(S, course, rng) {
     rng = rng || Math.random;
-    if (S.queue.length) return serve(S, S.queue.shift());
+    if (S.queue.length) {
+      const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
+      if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
+    }
     // a new word known at sight: its German typed (the friend step) a couple of cards later, before anything else
     const qn = (S.qual || []).findIndex(function (q) { return S.n >= q.at; });
     if (qn >= 0) {

@@ -559,7 +559,12 @@ window.KW_V = '20261218102148';
   .vs-tiles.match.tiny .vs-tile { font-size: 15px; padding: 5px 9px; }
   .vs-tiles.match.micro { gap: 4px; margin-bottom: 2px; }
   .vs-tiles.match.micro .vs-tile { font-size: 14px; padding: 3px 7px; }
-  .vs-bins.match.low .vs-bin { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 4px 8px; }
+  .vs-bins.match .vs-bin { justify-content: center; }   /* the meaning and its chip in the middle: even room above and below (app.js matchFit) */
+  .vs-bins.match .vs-in .vs-tile.kw-ghost { visibility: hidden; }   /* a chip tried in its box while the board is fitted */
+  .vs-bins.match.low .vs-bin { flex-direction: row; align-items: center; align-content: center; justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; padding: 4px 8px; }
+  .vs-bins.match.flat .vs-bin { flex-wrap: nowrap; }
+  .vs-bins.match.flat .vs-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vs-bins.match.flat .vs-in { flex: none; flex-wrap: nowrap; }
   .vs-bins.match.low .vs-name { font-size: 14px; }
   .vs-bins.match.low .vs-in .vs-tile { font-size: 14px; padding: 1px 7px; }
   .ss-picks { display: flex; flex-direction: column; gap: 10px; }
@@ -1422,29 +1427,41 @@ window.KW_V = '20261218102148';
   /* ---- blending in (app.js: the strip over a round's cards, blendView: the offer, blendedView: "You blended in!") */
   :root { --blend: #0ca678; --blend-bg: #e6fcf5; --met: #e8590c; --blend-ink: #062b20; }
   @media (prefers-color-scheme: dark) { :root { --blend: #20c997; --blend-bg: #17241f; --met: #ffa94d; } }
-  .blend-strip { flex: none; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--blend-bg); border: 1px solid color-mix(in srgb, var(--blend) 40%, var(--line)); }
+  /* the bar over a round's cards: one thick glossy bar that fills as the round goes (app.js renderMeters) */
+  .blend-strip { flex: none; margin: 0 0 8px; padding: 0 2px; }
   .blend-strip[hidden] { display: none; }
-  .bs-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  #bsName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--blend); }
-  #bsCount { flex: none; font-size: 14px; color: var(--blend); font-variant-numeric: tabular-nums; }
-  .bs-faces { display: flex; justify-content: space-between; gap: 4px; margin-top: 8px; }
-  .bs-face { position: relative; flex: 0 1 44px; min-width: 0; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
-  .bs-face svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-  html[dir="rtl"] .bs-face svg { transform: rotate(-90deg) scaleY(-1); }   /* right to left: the ring fills the other way round */
-  .bs-bg { fill: none; stroke: color-mix(in srgb, var(--blend) 22%, var(--card)); stroke-width: 3.5; }
-  .bs-arc { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 150.8; stroke-dashoffset: 150.8; transition: stroke-dashoffset .9s cubic-bezier(.3,.7,.2,1), stroke .4s ease; }
-  .bs-face.home .bs-arc { stroke: var(--blend); }
-  .bs-face img { position: relative; width: 60%; height: 60%; object-fit: contain; }
-  .bs-let { position: relative; font-style: normal; font-weight: 700; font-size: 15px; color: var(--muted); }
-  .bs-face.home { animation: bsBob 2.4s ease-in-out infinite; }
-  .bs-face.gulp { animation: bsGulp .55s ease-out; }
-  @keyframes bsBob { 0%, 100% { transform: none; } 50% { transform: translateY(-2px); } }
-  @keyframes bsGulp { 0% { transform: none; } 40% { transform: scale(1.2); } 100% { transform: none; } }
-  body.phone .blend-strip { margin: 0 0 6px; padding: 6px 10px 7px; }
+  .bs-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 4px 5px; line-height: 1.2; }
+  #bsName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blend); }
+  #bsCount { flex: none; font-size: 13px; font-weight: 700; color: var(--blend); font-variant-numeric: tabular-nums; }
+  .bbar-track { --p: 0; --bbar-h: 18px; position: relative; height: var(--bbar-h); border-radius: 999px; overflow: hidden; isolation: isolate;
+    background: color-mix(in srgb, var(--blend) 16%, var(--card));
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(255,255,255,.05); }
+  .bbar-fill { position: absolute; inset: 0; border-radius: 999px; transform: translateX(calc((var(--p) - 1) * 100%)); will-change: transform;
+    transition: transform .95s cubic-bezier(.22,.9,.28,1);
+    background: linear-gradient(180deg, #8ff5c9 0%, #3ddc97 38%, var(--blend) 62%, #087f5b 100%);
+    box-shadow: inset 0 -3px 5px rgba(0,60,40,.35), 0 0 10px color-mix(in srgb, var(--blend) 55%, transparent); }
+  html[dir="rtl"] .bbar-fill { transform: translateX(calc((1 - var(--p)) * 100%)); }
+  .bbar-fill::before { content: ''; position: absolute; left: 6px; right: 6px; top: 2px; height: 36%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.12)); }   /* the gloss */
+  .bbar-fill::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 34%; border-radius: 999px; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,.55) 50%, transparent 100%);
+    transform: translateX(-120%) skewX(-20deg); animation: bbarSheen 2.6s cubic-bezier(.45,.05,.55,.95) infinite; }   /* the sheen running along it */
+  .bbar-head { position: absolute; top: 50%; inset-inline-end: 0; width: 0; height: 0; }   /* the leading edge: where the sparks land */
+  .bbar-head::after { content: ''; position: absolute; left: calc(var(--bbar-h) * -1.1); top: calc(var(--bbar-h) * -1.1); width: calc(var(--bbar-h) * 2.2); height: calc(var(--bbar-h) * 2.2); border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(160,255,215,.7) 30%, transparent 70%); opacity: 0; transform: scale(.3); pointer-events: none; }
+  .bbar-track.grew { animation: bbarPop .6s cubic-bezier(.3,1.6,.5,1); }
+  .bbar-track.grew .bbar-head::after { animation: bbarSpark .7s ease-out; }
+  .bbar-track.grew .bbar-fill { animation: bbarGlow .8s ease-out; }
+  .bbar-track.full .bbar-fill { background: linear-gradient(180deg, #b2f2bb 0%, #51cf66 38%, var(--blend) 62%, #087f5b 100%); animation: bbarFull 2.4s ease-in-out infinite; }
+  .bbar-track.jump .bbar-fill { transition: none; }
+  @keyframes bbarSheen { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(330%) skewX(-20deg); } }
+  @keyframes bbarPop { 0% { transform: none; } 35% { transform: scaleY(1.3) scaleX(1.012); } 65% { transform: scaleY(.92); } 100% { transform: none; } }
+  @keyframes bbarSpark { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes bbarGlow { 0% { filter: none; } 30% { filter: brightness(1.35) saturate(1.2); } 100% { filter: none; } }
+  @keyframes bbarFull { 0%, 100% { box-shadow: inset 0 -3px 5px rgba(0,60,40,.35), 0 0 8px color-mix(in srgb, var(--blend) 50%, transparent); } 50% { box-shadow: inset 0 -3px 5px rgba(0,60,40,.35), 0 0 16px color-mix(in srgb, var(--blend) 85%, transparent); } }
+  body.phone .blend-strip { margin: 0 0 6px; }
+  body.phone .bs-top { margin-bottom: 4px; }
   body.phone #bsName { font-size: 10.5px; } body.phone #bsCount { font-size: 12px; }
-  body.phone .bs-faces { margin-top: 5px; }
-  body.phone .bs-face { flex-basis: 34px; }
-  @media (max-height: 600px) { body.phone .bs-face { flex-basis: 28px; } body.phone .bs-faces { margin-top: 3px; } body.phone .blend-strip { padding: 5px 10px 6px; } }
+  body.phone .bbar-track { --bbar-h: 16px; }
+  @media (max-height: 600px) { body.phone .bbar-track { --bbar-h: 14px; } body.phone .bs-top { margin-bottom: 3px; } body.phone .blend-strip { margin-bottom: 5px; } }
   /* the offer: the word in the middle, its group's other words in a ring round it */
   .card.is-blend { border-color: var(--blend); border-left-color: var(--blend); }
   .card.is-blend .label { color: var(--blend); }
@@ -1550,9 +1567,10 @@ window.KW_V = '20261218102148';
   @keyframes bdPin { 0% { transform: scale(0); } 70% { transform: scale(1.4); } 100% { transform: none; } }
   @keyframes bdFade { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    .bs-face, .bs-arc, .bl-pal, .bl-orbit, .bl-hub, .bl-spin, .bl-burst, .bl-joined, .bl-legend, .bl-ask, .card.is-blend .label, .card.is-blend .prompt, .card.is-blend .sub, .card.is-blend .gc-go, .card.is-blend .nc-quiet,
+    .bbar-fill, .bbar-fill::after, .bbar-track, .bbar-head::after, .bl-pal, .bl-orbit, .bl-hub, .bl-spin, .bl-burst, .bl-joined, .bl-legend, .bl-ask, .card.is-blend .label, .card.is-blend .prompt, .card.is-blend .sub, .card.is-blend .gc-go, .card.is-blend .nc-quiet,
     .bd-circle, .bd-hands, .bd-f, .bd-pic, .bd-line, .bd-map, .bd-target, .bd-halo, .bd-pin, .bd-lbl, .bd-cap, .map-plus { animation: none !important; transition: none !important; }
     .bl-burst { display: none; }
+    .bbar-fill::after, .bbar-head::after { display: none; }
   }
 </style>
 <link rel="stylesheet" href="suspect.css?v=20261218102148">
@@ -1579,7 +1597,7 @@ window.KW_V = '20261218102148';
   <button type="button" class="hint-offer" id="hintOffer" tabindex="-1"><span data-t>Press <kbd>Tab</kbd> for a hint</span><span class="go-arrow">↑</span></button>
   <div class="blend-strip" id="blendStrip" hidden>
     <div class="bs-top"><span id="bsName"></span><b id="bsCount"></b></div>
-    <div class="bs-faces" id="bsFaces"></div>
+    <div class="bbar-track" id="bbTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="bbar-fill"><i class="bbar-head" id="bbHead"></i></i></div>
   </div>
   <div class="past-box" id="pastBox" hidden></div>
   <section class="card" id="card">

@@ -1819,6 +1819,29 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
 })();
 
+// ---- blending in: no light break while a group round is on (ladder.js next): the queued story, Market Pier, swipe card
+// or case waits, the round's own cards come; once the round is over the break comes
+(function () {
+  const L = require('./ladder.js'), words = [{ id: 'a', de: 'a', en: ['a'] }, { id: 'b', de: 'b', en: ['b'] }];
+  const C = { words: words, story: function () { return true; }, suspect: function () { return true; }, shop: function () { return true; } }, rng = function () { return 0.5; };
+  const S = L.newState();
+  L.meet(S, words, 'group');
+  S.queue = [{ type: 'story' }, { type: 'shop', why: 'beat' }, { type: 'lagoon', why: 'circle' }, { type: 'suspect' }];
+  L.startGroup(S, ['a', 'b'], S.p.warmDone, false);
+  const seen = [];
+  for (let i = 0; i < 6 && S.group; i++) { const c = L.next(S, C, rng); seen.push(c.type); if (c.key) L.answer(S, c, 'right'); }
+  check('blending in: no break offered while a group round is on (only its words); the breaks wait in the queue',
+    [S.group, seen.length > 0 && seen.every(function (t) { return t === 'word' || t === 'intro'; }), S.queue.map(function (c) { return c.type; })],
+    [null, true, ['story', 'shop', 'lagoon', 'suspect']]);
+  check('blending in: once the round is over the waiting break comes', L.next(S, C, rng).type, 'story');
+  // the beat's end in a group round brings no break either (the group's card comes; the beat ends after the round)
+  const S2 = L.newState();
+  L.meet(S2, words, 'group');
+  S2.beat = 'W'; S2.at = 1; S2.started = true;
+  L.startGroup(S2, ['a', 'b'], S2.p.warmDone, false);
+  check('blending in: a beat ending during a group round: the round\'s card, no story or game', [L.next(S2, C, rng).type, S2.queue.length], ['word', 0]);
+})();
+
 // ---- the level check at the start of a new game (intro.js): when it stops, how it jumps, the level it gives
 (function () {
   const S = require('./intro.js');
