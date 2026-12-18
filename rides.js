@@ -182,9 +182,9 @@
         long: T('Words you have met, until three of them become friends.'), blurb: T('No fixed length. The train pulls in when the third friend is made.'), first: T('UNTIL 3 NEW FRIENDS'), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
-      Object.assign(o, { name: T('Circle Line · {g}', { g: g }), hint: T('Blend into the {g} circle', { g: g }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
+      Object.assign(o, { name: g ? T('{g} Line', { g: g }) : T('Circle Line'), hint: T('Blend into the {g} circle', { g: g }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
         long: T('Sit with the {g} circle until its words feel at home. About 3 minutes.', { g: g }), blurb: T('The group round, with its own big green bar. Blend in and the circle is yours.'),
-        first: T('CIRCLE LINE · {g}', { g: g.toUpperCase() }), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
+        first: (g ? T('{g} Line', { g: g }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
     } else if (kind === 'time') {
       const v = arg ? A().partName(arg) : '';
       Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('{v} through time', { v: v }), goal: T('12 cards'), stub: [12, T('cards')],
@@ -790,7 +790,9 @@
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none" data-ringt>' + esc(T('{a} of {b} friends', { a: circFrom, b: goal })) + '</small></div>';
     } else {
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="font-size:30px;height:44px;display:flex;align-items:center">🤝</div><b class="kr-n" style="color:#c0a8ff">' + fr + '</b><small>' + esc(T('friends so far')) + '</small></div>';
+      let sg = ''; for (let i = 0; i < goal; i++) sg += '<circle class="kr-sg ' + (i < circTo ? 'kr-on' : 'kr-bg') + '" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';   // the circle as it stands (the same tile as after a ride with friends)
+      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + sg + '</svg><span class="kr-ringN">' + circTo + '</span></div>' +
+        '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none">' + esc(T('{a} of {b} friends', { a: circTo, b: goal })) + '</small></div>';
     }
     // (days in a row: not part of a ride's summary; the two tiles share the line)
     const U = (unl || []).map(function (kk) { const x = R(kk, (s.unlocked[kk] || {}).arg); return { ic: x.ic, cap: kk === 'circle' ? T('CIRCLE LINE') : kk === 'time' ? T('TIME TRAVELLER') : T('NEW RIDE'), name: kk === 'circle' ? T('the {g} circle', { g: T(a.groupName(s.unlocked.circle.arg)) }) : kk === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name }; });
@@ -822,7 +824,10 @@
     later(880, () => AU.noise(.7, .03, 'highpass', 2600, 6500));
     later(1150, () => { AU.tone(1318.5, .9, .05); AU.tone(1046.5, 1.1, .05, 'sine', .24); });
     later(1300, () => AU.noise(.28, .03, 'bandpass', 1800, 600));
-    later(2000, () => { AU.tone(98, .28, .14, 'triangle'); AU.noise(.13, .1, 'lowpass', 900, 200); });
+    // the ARRIVED stamp (kr-stampIn, 1.8s): a short swoosh as it comes down, a soft rubber thunk and a crisp tack as it lands, a paper whisper after
+    later(1800, () => AU.noise(.2, .025, 'bandpass', 3200, 900));
+    later(2050, () => { AU.tone(110, .22, .12, 'triangle'); AU.noise(.09, .09, 'lowpass', 700, 180); AU.noise(.03, .05, 'highpass', 4200); AU.tone(1760, .06, .012, 'triangle', .01); });
+    later(2160, () => AU.noise(.3, .012, 'highpass', 6000, 2500));
     later(2100, () => [783.99, 987.77, 1174.66].forEach((h, kk) => AU.tone(h, .6, .04, 'sine', kk * .06)));
     // the pouch fills word by word: a soft drop for each one, quick at first and settling, the pitch rising as it fills
     const steps = Math.max(1, Math.min(30, pouch.n || 1)), gap = Math.max(45, Math.min(130, 1500 / steps));

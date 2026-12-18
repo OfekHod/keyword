@@ -67,8 +67,8 @@
     // both did, the word leaves and the friend seen longest ago comes in. A friend missed drops back to the learning side.
     friendGroup: { struggling: 4, normal: 6, strong: 8 },
     // R cars: any word in play outside both groups, by chance (variety)
-    chainMax: 20,
-    chainRest: 25,        // after a full run: this many cards before another can start         // a run of new words (a new word known at sight brings the next at once, until 2 not known in a row): at most this many
+    chainMax: 6,
+    chainRest: 6,         // after a full run: this many cards before another can start         // a run of new words (a new word known at sight brings the next at once, until 2 not known in a row): at most this many
     // (no daily limit on new words: a circle's end may ask explore / strengthen, rounds.js, answer({type:'choice'}))
     exploreRoom: 5,       // in the explore beat the learning group may grow by this many
     // ---- the beat: one letter per card slot. W a word of the learning group, F a word of the friend group, R any other

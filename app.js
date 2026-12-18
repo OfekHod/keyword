@@ -7326,8 +7326,8 @@ body.phone .card.is-pier .big-go{display:none}
       $('card').classList.add('is-correct');
       goLabel('next');
       // on by itself: the board's last word said, a moment to see it all green
-      const cur = current, on = function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 1400); };
-      autoGo(SAID_MOST + 1400);
+      const cur = current, on = function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 700); };
+      autoGo(SAID_MOST + 700);
       afterSpeech(cur.sort.said || Promise.resolve()).then(on, on);   // (a word that could not be said: on all the same)
       return;
     }

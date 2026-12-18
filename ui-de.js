@@ -77,6 +77,8 @@
     'Your first train is waiting.': 'Dein erster Zug wartet.',
     'Opens after your first ride': 'Öffnet nach deiner ersten Fahrt',
     '🎟️ New tickets': '🎟️ Neue Tickets',
+    '{g} Line': '{g}-Linie',
+    'Circle Line': 'Kreis-Linie',
     '20 quick swipes': '20 schnelle Wischer',
     '20 swipes': '20 Wischer',
     'swipes': 'Wischer',
