@@ -5358,7 +5358,8 @@
     box.appendChild(swipeDemo());
     if (full) {
       const steps = el('div', 'sw-steps');
-      [['Swipe the word to its picture']].forEach(function (s, i) {
+      const list = [['Swipe the word to its picture']];
+      list.forEach(function (s, i) {
         const row = el('div', 'sw-step'), txt = el('div');
         row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
         row.appendChild(el('span', 'sw-n', String(i + 1)));
@@ -5368,7 +5369,7 @@
         steps.appendChild(row);
       });
       box.appendChild(steps);
-      introNotes(function () { return current === cur && mode === 'bonus'; });
+      introNotes(function () { return current === cur && mode === 'bonus'; }, null, list.length);
     }
     box.appendChild(el('div', 'sw-gap'));
     const go = el('button', 'gc-go sw-go', T(SWIPE_GO));   // (a computer: the card's own button; a phone: the wide one under it)
@@ -5419,7 +5420,8 @@
     box.appendChild(slogan);
     box.appendChild(matchDemo(ws));
     const steps = el('div', 'sw-steps');
-    [['Hold a word'], ['Drop it on its meaning']].forEach(function (s, i) {
+    const list = [['Hold a word'], ['Drop it on its meaning']];
+    list.forEach(function (s, i) {
       const row = el('div', 'sw-step'), txt = el('div');
       row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
       row.appendChild(el('span', 'sw-n', String(i + 1)));
@@ -5429,7 +5431,7 @@
       steps.appendChild(row);
     });
     box.appendChild(steps);
-    introNotes(function () { return current === cur && mode === 'bonus' && !speaking(); });
+    introNotes(function () { return current === cur && mode === 'bonus' && !speaking(); }, null, list.length);
     box.appendChild(el('div', 'sw-gap'));
     const go = el('button', 'gc-go sw-go', T('Got it'));
     go.type = 'button';
@@ -5470,11 +5472,12 @@
   }
   window.kwMatchIntro = function () { return !!(current && current.mintro); };   // for tests
   window.kwSwipeCard = function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showBonusCard(); return true; };   // for tests: the Swipe card now
-  // The three steps' notes: soft rising sines (C5, E5, G5) as each step comes in; alive(): the card is still on
-  function introNotes(alive, first) {
+  // The steps' notes: soft rising sines (C5, E5, G5) as each step comes in, one note for each step shown (n of them, at
+  // most 3); alive(): the card is still on
+  function introNotes(alive, first, n) {
     const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (still) return;
-    (first || []).concat([[1300, 523.25], [2400, 659.25], [3500, 783.99]]).forEach(function (x) {
+    (first || []).concat([[1300, 523.25], [2400, 659.25], [3500, 783.99]].slice(0, n || 0)).forEach(function (x) {
       setTimeout(function () { if (alive()) introTone(x[1], x[2]); }, x[0]);
     });
   }
@@ -7714,7 +7717,7 @@ body.phone .card.is-pier .big-go{display:none}
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
     shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
-    suspect: function () { const cs = susNext || suspectCase(); susNext = null; return !!cs && suspectGo(cs); },
+    suspect: function (n) { const cs = (!n && susNext) || suspectCase(); susNext = null; return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
     swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
     party: function (o) { partyRun(o, 150); },   // (at the destination: no answer to show first, the card comes at once)
     partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp:not(.out), .kw-party'); }   // (one fading out: done, what comes next is drawn under it)
@@ -8549,7 +8552,7 @@ body.phone .card.is-pier .big-go{display:none}
   // "Open the case" (the main button, Enter) swings the folder's flap open and the lineup begins (suspectPlay).
   // The full cover the first SUS_FULL times; then a short one: the title, the folder, the button.
   const SUS_FULL = 3;
-  function suspectStart(cs, bare) {
+  function suspectStart(cs, bare, n) {   // n: cases before it on this ride (then the short cover, "Case 2 of 3")
     mode = 'sort';
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
@@ -8557,11 +8560,12 @@ body.phone .card.is-pier .big-go{display:none}
     document.body.classList.add('sorting');   // the phone's keys fade, as on a board
     current = { sus: { cs: cs, cover: !bare }, word: null, dir: 'd2e' };
     if (bare) { suspectPlay(); return; }
-    const cur = current, d = introData(), full = (d.sus || 0) < SUS_FULL;
+    const cur = current, d = introData(), full = !n && (d.sus || 0) < SUS_FULL;
     d.sus = (d.sus || 0) + 1;
     setCard('is-sort is-sus is-cover' + (full ? '' : ' sus-short'));
     flag('de');
-    $('label').textContent = T('Case · Listening');
+    const of = typeof n === 'number' && window.KW_RIDES && window.KW_RIDES.ROUNDS ? window.KW_RIDES.ROUNDS.detective : 0;
+    $('label').textContent = of ? T('Case {a} of {b}', { a: n + 1, b: of }) : T('Case · Listening');   // [rides] Platform Detective: its 3 cases
     $('prompt').textContent = T('Who took the key?');
     setSub('');
     const box = $('verbSort');
@@ -8599,8 +8603,7 @@ body.phone .card.is-pier .big-go{display:none}
       box.appendChild(steps);
     }
     const alive = function () { return current === cur && cur.sus.cover; };
-    introNotes(alive, full ? [[900, 196, 'thud']] : []);
-    if (!full) setTimeout(function () { if (alive()) introTone(196, 'thud'); }, 900);
+    introNotes(alive, [[900, 196, 'thud']], full ? 3 : 0);   // the stamp's thud; a note for each step (the short cover: none)
     goLabel('Open the case');
     goSync();
     save();
@@ -8655,6 +8658,7 @@ body.phone .card.is-pier .big-go{display:none}
       },
       solved: function (res) {
         suspectResults(cs, res);
+        if (window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver(true);   // [rides] Platform Detective: a case cracked
         mode = 'sorted';
         $('card').classList.add('is-correct');
         goLabel('next');
@@ -8676,7 +8680,7 @@ body.phone .card.is-pier .big-go{display:none}
     data.lad.t = Date.now();
     save();
   }
-  function suspectGo(cs, bare) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs, bare); save(); return true; }   // bare: straight to the lineup (tests)
+  function suspectGo(cs, bare, n) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs, bare, n); save(); return true; }   // bare: straight to the lineup (tests)
   // Right after beginner step 1 or a warm-up: the first case, easy, its words those of the step
   function suspectFirst() {
     if (!SUS || voiceOn()) return false;
@@ -9611,6 +9615,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (q.kind === 'mean') storyBook(q.id, 'd2e', result);
     else if (q.kind === 'gap') storyBook(q.id, 'e2d', result);
     if (q.id) c.res.push({ id: q.id, result: result });
+    if (c.qi >= c.qs.length - 1 && window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver();   // [rides] the story's last question: its round over
     const right = result === 'right' || result === 'almost';
     if (right) rightAnswer(); else if (result !== 'skip') buzz();
     if (right) $('card').classList.add('is-correct');
@@ -10501,6 +10506,7 @@ body.phone .card.is-pier .big-go{display:none}
         done = true;
         res = res || {};
         const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
+        if (window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver();   // [rides] a game ride's game: its round over (a reload now: the destination)
         window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
         data.games = data.games || {};
         const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
@@ -10537,7 +10543,8 @@ body.phone .card.is-pier .big-go{display:none}
         next: function (o) {   // o.known: a two-word card comes, a word the player knows (with another real word to pair) if there is one;
           // o.four: a 4-way card may come (combo 8): a word the player knows, with the 3 other pictures (item.four)
           // Now and then a grammar card (one in four when one fits, never two in a row), weighted toward the weak items
-          const share = typeof window.kwGramShare === 'number' ? window.kwGramShare : LG ? LG.SHARE : 0;
+          // [rides] none on Speed Dating: its 10 swipes are its words' (ladder.js focusTail: all right, 2 or 3 new words)
+          const share = typeof window.kwGramShare === 'number' ? window.kwGramShare : rideKind() === 'swipe' ? 0 : LG ? LG.SHARE : 0;
           if (LG && !gramLast && (round.gramN || 0) < GRAM_MAX && Math.random() < share) {
             const keys = gramKeys();
             for (let t = 0; t < 3 && keys.length; t++) {

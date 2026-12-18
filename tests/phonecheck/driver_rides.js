@@ -10,6 +10,7 @@ function go() { var g = document.getElementById('gkGo'); if (g) g.dispatchEvent(
 function type(v) { var a = document.getElementById('answer'); a.value = v; a.dispatchEvent(new Event('input', { bubbles: true })); }
 var KINDS = (window.RIDES || 'stranger,friends,swipe,shuttle,circle,time,tales,market,detective,mystery').split(',');
 if (window.FASTR) window.KW_RIDES_FAST = true;
+window.lazyTest = true; window.lazyFrame = window.lazyFrame || function (fn) { return setTimeout(fn, 16); };   // Speed Dating's swipes played through (lazy.js window.lazyGame)
 function scr() { return window.kwRideScreen ? window.kwRideScreen() : ''; }
 function stop(why) { stopped = true; log.push('stop ' + why); out(); }
 function popWatch() { if (window.KW_FRIEND_POP && !window.KW_FRIEND_POP.w) { var f = window.KW_FRIEND_POP; window.KW_FRIEND_POP = function (o) { window.POPS = (window.POPS || 0) + 1; return f(o); }; window.KW_FRIEND_POP.w = 1; } if (window.DBG && window.KW_APP && !KW_APP.party.w) { var pf = KW_APP.party; KW_APP.party = function (o) { log.push('party ' + o.id + ' riding=' + KW_RIDES.riding() + ' scr=' + scr()); return pf(o); }; KW_APP.party.w = 1; } if (window.DBG && window.KW_FRIEND_PARTY && !KW_FRIEND_PARTY.w) { var fpf = KW_FRIEND_PARTY; window.KW_FRIEND_PARTY = function (o) { var st = KW_RIDES.state(); log.push('FP ' + o.id + (o.pre ? ' pre' : '') + ' made=' + o.made + ' phase=' + (st.ride && st.ride.phase) + ' held=' + st.held.length + ' t=' + n); return fpf(o); }; KW_FRIEND_PARTY.w = 1; } }
@@ -18,9 +19,22 @@ function play() {
   var c = kwCur();
   var fp = document.querySelector('.fp');   // a friend's full card (it goes on by itself; a tap goes on early)
   if (fp) { if (!fp.kwSeen) { fp.kwSeen = Date.now(); var rd = window.KW_RIDES && KW_RIDES.riding && KW_RIDES.riding(); window.FPS = window.FPS || { ride: 0, dest: 0 }; window.FPS[rd ? 'ride' : 'dest']++; if (window.DBG || rd) log.push('fp seen ' + (fp.kwO && fp.kwO.id) + ' riding=' + rd + ' t=' + n); } else if (Date.now() - fp.kwSeen > 700) { var g = fp.querySelector('.fp-go'); (g || fp).click(); } return; }
-  if (document.querySelector('.kwg')) { var x = document.querySelector('.kwg .kwg-x, .kwg [aria-label="Close"]'); if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
+  if (document.querySelector('.kwg-lazy') && KW_RIDES.riding() === 'swipe') {   // Speed Dating: its swipes played, all right (lazy.js lazyGame), then Continue on its end
+    var ag = document.querySelector('.kwg-lazy .kwg-end .kwg-again');
+    if (ag) { if (!window.SWEND) { window.SWEND = 1; var lz = KW_APP.data().lad; log.push('swipe end: ' + ((document.querySelector('.kwg-end h2') || {}).textContent || '') + ' · ' + ((document.querySelector('.kwg-end .kwg-lzh') || {}).textContent || '') + ' · played ' + (window.SWN || 0)); } ag.click(); return; }
+    var lg = window.lazyGame && lazyGame.state();
+    if (lg && lg.card && !lg.busy && lg.card !== window.SWLAST) { window.SWLAST = lg.card; window.SWN = (window.SWN || 0) + 1; lazyGame.choose(lg.n > 2 ? true : lg.up); }
+    return;
+  }
+  if (document.querySelector('.kwg')) { var x =document.querySelector('.kwg .kwg-x, .kwg [aria-label="Close"]'); if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
   if (c.mode === 'note') { var b = document.querySelector('#groupCard .gc-go'); if (b) b.click(); return; }
-  if (c.mode === 'bonus') { kwNext(); return; }
+  if (c.mode === 'bonus') { var sg = KW_RIDES.riding() === 'swipe' && document.querySelector('#groupCard .sw-go'); if (sg) { if (!window.SWGO) { window.SWGO = 1; sg.click(); } return; } kwNext(); return; }   // Speed Dating's swipe card: Start swiping (other bonus cards: skipped)
+  if (c.mode === 'sort' && KW_RIDES.riding() === 'detective' && window.kwSuspect && kwSuspect()) {   // Platform Detective: each case opened and solved (its cover, the witness, the right one tapped)
+    if (document.querySelector('#verbSort .cf-folder')) { if (!window.SUSOPEN || Date.now() - window.SUSOPEN > 1500) { window.SUSOPEN = Date.now(); log.push('case: ' + document.getElementById('label').textContent); kwSuspectOpen(); } return; }
+    var sp = document.querySelectorAll('#verbSort .sus-p'), cs = kwSuspect();
+    if (sp.length && document.querySelector('#verbSort .sus-clue.on')) sp[cs.ans].click();
+    return;
+  }
   if (c.mode === 'sort') { var ke = document.getElementById('touchGo'); if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && ke) ke.click(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
   if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
   if (c.mode === 'intro' && c.stage === 'guess') { type(String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
@@ -85,7 +99,7 @@ function tick() {
     if (s === 'dest') {
       var r = KW_RIDES.state();
       var sm = (r.ride && r.ride.sum) || {};
-      log.push('dest ' + sm.kind + ' cards ' + sm.n + ' met ' + (sm.met || []).length + ' friends ' + (sm.friends || []).length + (sm.extra ? ' extra ' + sm.extra : '') + (sm.called ? ' called' : '') + (sm.kind === 'mystery' ? ' talk ' + sm.talk + (sm.answered ? ' answered' : '') + ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' tile ' + ((document.querySelector('.kr-tile') || {}).textContent || '') : '') + ' · pops ' + (window.POPS || 0) + ' cards mid-ride ' + ((window.FPS || {}).ride || 0) + ' before dest ' + ((window.FPS || {}).dest || 0) + ' · tiles ' + document.querySelectorAll('.kr-tile').length + ' unlocked ' + [].map.call(document.querySelectorAll('.kr-ul b'), function (x) { return x.textContent; }).join(', '));
+      log.push('dest ' + sm.kind + ' cards ' + sm.n + ' met ' + (sm.met || []).length + ' friends ' + (sm.friends || []).length + (sm.extra ? ' extra ' + sm.extra : '') + (sm.called ? ' called' : '') + (sm.kind === 'detective' || sm.kind === 'swipe' ? ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' cases ' + sm.cases : '') + (sm.kind === 'mystery' ? ' talk ' + sm.talk + (sm.answered ? ' answered' : '') + ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' tile ' + ((document.querySelector('.kr-tile') || {}).textContent || '') : '') + ' · pops ' + (window.POPS || 0) + ' cards mid-ride ' + ((window.FPS || {}).ride || 0) + ' before dest ' + ((window.FPS || {}).dest || 0) + ' · tiles ' + document.querySelectorAll('.kr-tile').length + ' unlocked ' + [].map.call(document.querySelectorAll('.kr-ul b'), function (x) { return x.textContent; }).join(', '));
       if (sm.kind === 'mystery') log.push('talk cards: ' + (window.TALKLOG || []).join(' '));
       if (window.SHOT === 'dest' && (!window.SHOTK || window.SHOTK === (r.ride && r.ride.kind))) return setTimeout(function () { stop('dest'); }, window.FASTR ? 2500 : 6500);
       document.querySelector('#kr-more').click(); ph = 3; return setTimeout(tick, 800);

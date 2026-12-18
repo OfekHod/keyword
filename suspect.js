@@ -439,7 +439,7 @@
   // quiet() (no sound now), reduced(), solved(result) (the case done: { wrong, words }).
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   function play(box, cs, host) {
-    const T = host.T, k = cs.clues.length, st = { heard: 0, ready: false, done: false, wrong: [], talk: 0, peek: {} };
+    const T = host.T, k = cs.clues.length, st = { heard: 0, ready: false, done: false, wrong: [], talk: 0, peek: {}, seen: {} };
     const wrap = el('div', 'sus sus-n' + cs.people.length + ' sus-t' + cs.tier);
     wrap.innerHTML = DEFS;
     const wall = el('div', 'sus-wall'), list = el('ol', 'sus-clues');
@@ -466,20 +466,22 @@
       mn.dir = mrtl ? 'rtl' : 'ltr'; mn.lang = cs.mean;
       li.appendChild(sp); li.appendChild(tx); li.appendChild(mn);
       sp.addEventListener('click', function (e) { e.stopPropagation(); if (j < st.heard) again(j); });
-      li.addEventListener('click', function (e) { e.stopPropagation(); if (j >= st.heard) return; st.peek[j] = true; paint(); again(j); });   // a line tapped: said again, with its English (a help)
+      // a line tapped: said again; its writing in the course's language shown first (the owner: a hidden line, its first tap),
+      // then its English (a help: the clue's words count as almost)
+      li.addEventListener('click', function (e) { e.stopPropagation(); if (j >= st.heard) return; if (showText(j)) st.peek[j] = true; else st.seen[j] = true; paint(); again(j); });
       list.appendChild(li);
       return { li: li, tx: tx, mn: mn };
     });
     wrap.appendChild(wall);
     wrap.appendChild(list);
     box.appendChild(wrap);
-    const showText = function () { return cs.show.text || st.done || host.quiet(); };
+    const showText = function (j) { return cs.show.text || st.done || host.quiet() || !!st.seen[j]; };
     function paint() {
       lines.forEach(function (x, j) {
         const o = cs.clues[j];
         x.li.classList.toggle('on', j < st.heard);
-        x.tx.textContent = showText() ? o.text : '• • •';
-        x.tx.classList.toggle('mask', !showText());
+        x.tx.textContent = showText(j) ? o.text : '• • •';
+        x.tx.classList.toggle('mask', !showText(j));
         x.mn.textContent = st.peek[j] ? o.en : '';   // the English only for a line tapped
       });
     }
@@ -507,7 +509,7 @@
     function ready() {
       st.ready = true;
       wrap.classList.add('ready');
-      host.sub(T('Who did it? Tap them.'), T('Tap a line for its English.'), 'go');
+      host.sub(T('Who did it? Tap them.'), showText(-1) ? T('Tap a line for its English.') : T('Tap a line to read it, again for its English.'), 'go');
     }
     function again(j) {   // a line heard again at once (what was being said stops)
       host.hush();
