@@ -11,9 +11,12 @@ var KINDS = (window.RIDES || 'stranger,friends,swipe,shuttle,circle,time,tales,m
 if (window.FASTR) window.KW_RIDES_FAST = true;
 function scr() { return window.kwRideScreen ? window.kwRideScreen() : ''; }
 function stop(why) { stopped = true; log.push('stop ' + why); out(); }
-function play() {   // one step of a card: answer it right
+function popWatch() { if (window.KW_FRIEND_POP && !window.KW_FRIEND_POP.w) { var f = window.KW_FRIEND_POP; window.KW_FRIEND_POP = function (o) { window.POPS = (window.POPS || 0) + 1; return f(o); }; window.KW_FRIEND_POP.w = 1; } if (window.DBG && window.KW_APP && !KW_APP.party.w) { var pf = KW_APP.party; KW_APP.party = function (o) { log.push('party ' + o.id + ' riding=' + KW_RIDES.riding() + ' scr=' + scr()); return pf(o); }; KW_APP.party.w = 1; } if (window.DBG && window.KW_FRIEND_PARTY && !KW_FRIEND_PARTY.w) { var fpf = KW_FRIEND_PARTY; window.KW_FRIEND_PARTY = function (o) { var st = KW_RIDES.state(); log.push('FP ' + o.id + (o.pre ? ' pre' : '') + ' made=' + o.made + ' phase=' + (st.ride && st.ride.phase) + ' held=' + st.held.length + ' t=' + n); return fpf(o); }; KW_FRIEND_PARTY.w = 1; } }
+function play() {
+  popWatch();   // one step of a card: answer it right
   var c = kwCur();
-  if (document.querySelector('.fp .fp-go')) { document.querySelector('.fp .fp-go').click(); return; }
+  var fp = document.querySelector('.fp');   // a friend's full card (it goes on by itself; a tap goes on early)
+  if (fp) { if (!fp.kwSeen) { fp.kwSeen = Date.now(); var rd = window.KW_RIDES && KW_RIDES.riding && KW_RIDES.riding(); window.FPS = window.FPS || { ride: 0, dest: 0 }; window.FPS[rd ? 'ride' : 'dest']++; if (window.DBG) log.push('fp seen ' + (fp.kwO && fp.kwO.id) + ' riding=' + rd + ' t=' + n); } else if (Date.now() - fp.kwSeen > 700) { var g = fp.querySelector('.fp-go'); (g || fp).click(); } return; }
   if (document.querySelector('.kwg')) { var x = document.querySelector('.kwg .kwg-x, .kwg [aria-label="Close"]'); if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
   if (c.mode === 'note') { var b = document.querySelector('#groupCard .gc-go'); if (b) b.click(); return; }
   if (c.mode === 'bonus') { kwNext(); return; }
@@ -65,7 +68,7 @@ function tick() {
     if (s === 'dest') {
       var r = KW_RIDES.state();
       var sm = (r.ride && r.ride.sum) || {};
-      log.push('dest ' + sm.kind + ' cards ' + sm.n + ' met ' + (sm.met || []).length + ' friends ' + (sm.friends || []).length + (sm.extra ? ' extra ' + sm.extra : '') + (sm.called ? ' called' : '') + ' · tiles ' + document.querySelectorAll('.kr-tile').length + ' unlocked ' + [].map.call(document.querySelectorAll('.kr-ul b'), function (x) { return x.textContent; }).join(', '));
+      log.push('dest ' + sm.kind + ' cards ' + sm.n + ' met ' + (sm.met || []).length + ' friends ' + (sm.friends || []).length + (sm.extra ? ' extra ' + sm.extra : '') + (sm.called ? ' called' : '') + ' · pops ' + (window.POPS || 0) + ' cards mid-ride ' + ((window.FPS || {}).ride || 0) + ' before dest ' + ((window.FPS || {}).dest || 0) + ' · tiles ' + document.querySelectorAll('.kr-tile').length + ' unlocked ' + [].map.call(document.querySelectorAll('.kr-ul b'), function (x) { return x.textContent; }).join(', '));
       if (window.SHOT === 'dest' && (!window.SHOTK || window.SHOTK === (r.ride && r.ride.kind))) return setTimeout(function () { stop('dest'); }, window.FASTR ? 2500 : 6500);
       document.querySelector('#kr-more').click(); ph = 3; return setTimeout(tick, 800);
     }

@@ -26,6 +26,8 @@
     },
     // the game's start level: nothing known 0 (Beginner), the first words known 1 (A1), A1 words or more known 2 (A2)
     level: function (s) { return s.known ? Math.min(2, s.high + 1) : 0; },
+    // the level the game starts at: a course with no levels yet (features.js) starts at Beginner, whatever the check found
+    start: function (s, levels) { return levels ? LOGIC.level(s) : 0; },
     // the result's line: 0 a fresh start, 1 the basics, 2 a lot, 3 impressive (by the level the check ended at)
     title: function (s) { return !s.known ? 0 : s.lv <= 1 ? 1 : s.lv === 2 ? 2 : 3; },
     // The words of each level, from the course's own data: 0 its first words (core.js), 1 A1, 2 A2, 3 the hardest (B1 where the
@@ -155,6 +157,11 @@
     '.kw-intro-full .si-lvl span { width: 30px; height: 5px; border-radius: 3px; background: var(--line, #ddd); transition: background .5s; }',
     '.kw-intro-full .si-lvl span.on { background: linear-gradient(90deg, #748ffc, #9775fa); }',
     '.kw-intro-full .si-count { font-size: 12px; color: var(--muted, #777); margin-top: 6px; }',
+    // a course with no levels yet (features.js "levels"): Beginner only, A1 and A2 grayed out, coming soon
+    '.kw-intro-full .si-lvls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 13px; }',
+    '.kw-intro-full .si-lvls .si-lv { padding: 3px 10px; border-radius: 999px; font-weight: 800; border: 2px solid var(--accent, #3b5bdb); color: var(--accent, #3b5bdb); }',
+    '.kw-intro-full .si-lvls .si-lv.off { border-color: var(--line, #ddd); color: var(--muted, #777); opacity: .6; }',
+    '.kw-intro-full .si-lvls .si-soon { color: var(--muted, #777); font-size: 12px; }',
     '.kw-intro-full .si-btns { display: flex; gap: 10px; flex: none; direction: ltr; }',
     '.kw-intro-full .si-sb { flex: 1; min-width: 0; height: 60px; border-radius: 16px; font: inherit; cursor: pointer; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1;',
     ' transition: transform .12s ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }',
@@ -406,6 +413,17 @@
     if (n > 0) { s.classList.add('si-np'); s.querySelectorAll('.si-r, .si-p').forEach(function (x) { x.classList.remove('si-r', 'si-p'); x.style.animationDelay = ''; }); }
   }
 
+  // A course with no levels yet (features.js "levels": KW_START.levels false): it starts at Beginner whatever the check finds;
+  // A1 and A2 are shown grayed out, coming soon (here, and in the old level question: app.js KW_LEVEL_ASK).
+  function onlyBeginner() { return !!root.KW_START && !root.KW_START.levels; }
+  function levelRow() {
+    const row = el('div', 'si-lvls');
+    row.appendChild(el('span', 'si-lv on', T('Beginner')));
+    ['A1', 'A2'].forEach(function (k) { const c = row.appendChild(el('span', 'si-lv off', T(k))); c.setAttribute('aria-disabled', 'true'); });
+    row.appendChild(el('span', 'si-soon', T('Coming soon')));
+    return row;
+  }
+
   // ---- the level check
   let st = null, TI = null, used = null, cur = null, newIds = [], knownIds = [];
   function words() {
@@ -427,6 +445,7 @@
     [0, 1, 2].forEach(function (lv) {
       const b = el('button', 'kw-lv', ['Beginner', 'A1', 'A2'][lv]);
       b.type = 'button';
+      if (lv && onlyBeginner()) { b.disabled = true; b.classList.add('off'); b.title = T('Coming soon'); hooks.appendChild(b); return; }   // not selectable
       b.addEventListener('click', function (e) { e.stopPropagation(); if (root.KW_START) root.KW_START.set(lv, null); close(); });
       hooks.appendChild(b);
     });
@@ -451,6 +470,7 @@
     const lvl = el('div', 'si-lvl'), bars = [];
     for (let i = 0; i < 4; i++) bars.push(lvl.appendChild(el('span', '')));
     box.appendChild(lvl);
+    if (onlyBeginner()) box.appendChild(levelRow());
     const count = box.appendChild(el('div', 'si-count'));
     const row = el('div', 'si-btns');
     row.appendChild(swipeButton(false)); row.appendChild(swipeButton(true));
@@ -646,7 +666,7 @@
       for (let i = 0; i < 5; i++) { const nx = LOGIC.next(TI, used, st.lv); if (!nx) break; first.push(nx.w.id); used[nx.t]++; }
     }
     const all = first.concat(newIds.filter(function (id) { return first.indexOf(id) < 0; }));
-    if (root.KW_START) root.KW_START.set(LOGIC.level(st), { newIds: all, knownIds: knownIds });
+    if (root.KW_START) root.KW_START.set(LOGIC.start(st, !onlyBeginner()), { newIds: all, knownIds: knownIds });   // Beginner only: never above it
     const p = parts(), s = p.s, by = {};
     (root.WORDS || []).forEach(function (w) { by[w.id] = w; });
     s.appendChild(el('div', 'si-goal si-p', '🎯'));
@@ -657,6 +677,7 @@
     const chips = delay(el('div', 'si-chips si-r'), 0.4);
     first.forEach(function (id) { const w = by[id]; if (!w) return; const c = el('span', 'si-chip ' + (root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : ''), shown(w)); c.dir = 'auto'; chips.appendChild(c); });
     s.appendChild(chips);
+    if (onlyBeginner()) { const lr = levelRow(); lr.classList.add('si-r'); s.appendChild(delay(lr, 0.5)); }
     s.appendChild(delay(el('p', 'si-sub si-small si-r', T('The game keeps adjusting as you play.')), 0.6));
     goButton(p.f, T('Meet your first word'));
   }
