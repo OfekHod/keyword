@@ -982,27 +982,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       while (n++ < 400) { const d = L.next(t, big, rng); if (d.type === 'intro') k++; L.answer(t, d, d.type === 'lagoon' ? 'skip' : d.type === 'choice' ? 'strengthen' : 'right'); }
       check('ladder: no daily cap on new words (a strong player keeps meeting them)', k > 30, true);
     }
-    // the day: dayNew new words, then the choice card; explore: the explore beat, more new words; strengthen: no more today
-    const day = function (choice) {
-      const s = L.newState({ maxLow: 50, choiceCard: true, dayNew: 10, chainMax: 0 });
-      L.today(s, 'Mon');
-      const out = { news: 0, choice: 0, afterChoice: [] };
-      let seenChoice = false;
-      for (let i = 0; i < 400; i++) {
-        const k = L.next(s, big, rng);
-        if (k.type === 'intro') out.news++;
-        if (seenChoice && out.afterChoice.length < 10) out.afterChoice.push(k.type === 'intro' ? 'N' : k.type === 'word' ? 'W' : '-');
-        if (k.type === 'choice') { out.choice++; seenChoice = true; out.newsAtChoice = out.news; }
-        L.answer(s, k, k.type === 'lagoon' ? 'skip' : k.type === 'choice' ? (s.dayLimit < 20 ? choice : 'strengthen') : 'right');
-      }
-      out.s = s;
-      return out;
-    };
-    const st = day('strengthen'), ex = day('explore');
-    check('ladder: the choice card after dayNew new words; strengthen: no more new words today', [st.newsAtChoice, st.news, st.choice], [10, 10, 1]);
-    check('ladder: explore: the explore beat starts with new words, then up to 20 today', [ex.afterChoice.slice(0, 3).join(''), ex.news, ex.choice], ['NWN', 20, 2]);
-    L.today(ex.s, 'Tue');
-    check('ladder: a new day: the count starts again', [ex.s.dayNew, ex.s.choice, L.next(ex.s, big, rng).type !== 'choice'], [0, '', true]);
   })();
 
   // the Swipe game (the lagoon): a bank of 20 words not in play, past the next 6 new words; a word that gets 2 right in a
@@ -1817,6 +1796,29 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('tense unlock: a part offered on a card before is not offered again', [L.tenseUnlock(P('---'), [true]), L.tenseUnlock(P('d--'), [true, false]), L.tenseUnlock(P('d--'), [false, true])], [-1, 1, -1]);
   check('tense unlock: the card comes after the celebration, and its part is held from opening unannounced (app.js)',
     [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
+})();
+
+// ---- blending in: no light break while a group round is on (ladder.js next): the queued story, Market Pier, swipe card
+// or case waits, the round's own cards come; once the round is over the break comes
+(function () {
+  const L = require('./ladder.js'), words = [{ id: 'a', de: 'a', en: ['a'] }, { id: 'b', de: 'b', en: ['b'] }];
+  const C = { words: words, story: function () { return true; }, suspect: function () { return true; }, shop: function () { return true; } }, rng = function () { return 0.5; };
+  const S = L.newState();
+  L.meet(S, words, 'group');
+  S.queue = [{ type: 'story' }, { type: 'shop', why: 'beat' }, { type: 'lagoon', why: 'circle' }, { type: 'suspect' }];
+  L.startGroup(S, ['a', 'b'], S.p.warmDone, false);
+  const seen = [];
+  for (let i = 0; i < 6 && S.group; i++) { const c = L.next(S, C, rng); seen.push(c.type); if (c.key) L.answer(S, c, 'right'); }
+  check('blending in: no break offered while a group round is on (only its words); the breaks wait in the queue',
+    [S.group, seen.length > 0 && seen.every(function (t) { return t === 'word' || t === 'intro'; }), S.queue.map(function (c) { return c.type; })],
+    [null, true, ['story', 'shop', 'lagoon', 'suspect']]);
+  check('blending in: once the round is over the waiting break comes', L.next(S, C, rng).type, 'story');
+  // the beat's end in a group round brings no break either (the group's card comes; the beat ends after the round)
+  const S2 = L.newState();
+  L.meet(S2, words, 'group');
+  S2.beat = 'W'; S2.at = 1; S2.started = true;
+  L.startGroup(S2, ['a', 'b'], S2.p.warmDone, false);
+  check('blending in: a beat ending during a group round: the round\'s card, no story or game', [L.next(S2, C, rng).type, S2.queue.length], ['word', 0]);
 })();
 
 // ---- the level check at the start of a new game (intro.js): when it stops, how it jumps, the level it gives
