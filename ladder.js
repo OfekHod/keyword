@@ -56,7 +56,7 @@
     sameFormMax: 2,       // at most this many word cards of one form in a row (tiles, tiles...), when there is a choice
     // ---- the two groups and new words
     // W cars: the learning group, the first maxLow words with a side below learnTop (in the order they came in; resting
-    // ones aside). Only its sides that are due come; a side at learnTop waits for the other. A new word (an N slot, up
+    // ones aside). Only its sides that are due come; a side at learnTop waits for the other. A new word (an N slot)
     // always comes: into the group, its strongest word stepping out, first in line to come back
     // (makeRoom). The words beyond it wait their turn (after a break), so the group's words come back soon.
     maxLow: { struggling: 6, normal: 8, strong: 10 },
