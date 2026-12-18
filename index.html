@@ -1907,6 +1907,11 @@ window.KW_V = '20261218214254';
   /* a gap between words stays blank in every state, the answer shown (gold) included: no line under it (the owner) */
   .ab-c.sp { border-bottom-color: transparent !important; }
   .ab-c.sp::after { display: none !important; }
+
+  /* a friend's mark: a small stamp in the card's corner, as the tickets' NEW (the owner: only friends, calm) */
+  .rank-tab.rank-fr { right: 14px; bottom: 12px; padding: 3px 8px 3px; border: 1.5px solid color-mix(in srgb, #b197fc 60%, transparent); border-radius: 6px; background: color-mix(in srgb, #b197fc 10%, transparent);
+    color: #c9b6ff; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; transform: rotate(-3deg); -webkit-mask-image: none; mask-image: none; box-shadow: none; animation: none; }
+  html[dir="rtl"] .rank-tab.rank-fr { right: auto; left: 14px; letter-spacing: .04em; transform: rotate(3deg); }
 </style>
 <link rel="stylesheet" href="suspect.css?v=20261218214254">
 <link rel="stylesheet" href="story.css?v=20261218214254">

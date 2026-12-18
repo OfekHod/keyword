@@ -1353,10 +1353,13 @@
     if (rankBreath) { rankBreath.cancel(); rankBreath = null; }   // (the tab's only animation is its breath, below: cancelled without asking the page for all its animations, which costs a style pass on every card)
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
+    if (rk !== 'close' && rk !== 'old') rk = '';   // (the owner: only a friend is marked, a quiet stamp in the corner, no bars, no motion)
     tab.hidden = !rk;
     if (!rk) return;
-    tab.className = 'rank-tab rank-' + rk;
-    tab.textContent = (RANK_MARK[rk] ? RANK_MARK[rk] + ' ' : '') + T(RANK[rk]);
+    tab.className = 'rank-tab rank-fr';
+    tab.textContent = '★ ' + T('Friend');
+    tab.title = T(RANK_TIP[rk]);
+    return;
     tab.title = T(RANK_TIP[rk]);
     if (step != null) tab.appendChild(rankPips(step, grew, changed ? 0.85 : 0.05));
     if (!old) return;
@@ -5317,7 +5320,7 @@
   // ---- the Lazy Lagoon's card: the ladder offers it after each beat (ladder.js lagoonEvery), skippable. Never by voice, in the
   // beginner's steps or with a preview open, and only when the lagoon has a round to play.
   function lagoonOk() {
-    if (!LZ || !(window.KW_GAMES && window.KW_GAMES.lazy) || starterOn() || preview || voiceOn() || data.muted && false) return false;
+    if (!LZ || !(window.KW_GAMES && window.KW_GAMES.lazy) || (starterOn() && !(window.KW_RIDES && window.KW_RIDES.on())) || preview || voiceOn() || data.muted && false) return false;
     return L.lagoonRound(data.lad, course(), Math.random, 4).length >= 2;
   }
   let bonusAt = 0;   // when the bonus card came: an Enter meant for the card before does not start it
