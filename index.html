@@ -1047,6 +1047,7 @@ window.KW_V = '20261218155209';
   .sub.retry { color: var(--warn); font-weight: 600; }
   .sub.gold { color: var(--gold); font-weight: 600; font-size: 20px; }
   .sub.gold.done, body.phone .sub.gold.done { color: var(--good); }   /* all matched / all in place: green */
+  .sub.gold.knew, body.phone .sub.gold.knew { color: var(--good); }   /* a new word's meaning guessed right: it stays green (app.js knewFly) */
   .v.right { color: var(--good); }
   .notes .gold, .notes b.gold { color: var(--gold); font-weight: 600; }
   /* Voice mode: one big button starts the microphone. */
@@ -1271,6 +1272,14 @@ window.KW_V = '20261218155209';
   .gkb button[disabled] { opacity: .35; }
   .gkb button.kb-after { background: color-mix(in srgb, var(--accent) 22%, var(--card)) !important; }
   .gkb button.kb-next, .gkb button.art.kb-next { background: var(--accent) !important; color: #fff !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  /* the lit key (the one to press next; never the softer one after it): a soft white shine glows up on it and fades, about
+     every second, so the eye finds it. Opacity and scale only, on its own layer (app.js kbGray) */
+  .gkb button.kb-next { position: relative; }
+  .gkb button.kb-next::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse 70% 60% at 34% 30%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .22) 38%, rgba(255, 255, 255, 0) 72%);
+    animation: kwKeyShine 1.15s ease-in-out infinite; }
+  @keyframes kwKeyShine { 0% { opacity: 0; transform: scale(.82); } 42% { opacity: 1; transform: scale(1); } 85%, 100% { opacity: 0; transform: scale(1.04); } }
+  @media (prefers-reduced-motion: reduce) { .gkb button.kb-next::before { animation: none; opacity: 0; } }
   /* a tiles card left alone: the right next tile breathes once in purple (the colour of the key hint) */
   /* A key's or tile's flash (the hint's purple, a right key's green, a wrong one's red): a layer of its own over the key's
      face, under its letter, holding the flash at its fullest (the face tinted, a soft ring round it), that breathes in and
