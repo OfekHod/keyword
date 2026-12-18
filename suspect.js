@@ -262,22 +262,34 @@
     const weight = function (x) { return x.ids.reduce(function (s, id) { return s + (o.weight ? Math.max(0.05, +o.weight(id) || 0) : 1); }, 0) / x.ids.length; };
     const sexes = ['m', 'f'].filter(function (s) { return ok(W[s === 'm' ? 'man' : 'woman']); });
     if (!sexes.length) return null;
+    // o.avoid: the clues of the cases before this one on a ride ([[{ a, v, neg }]]): never the same clues again, and a kind
+    // of look not asked yet first
+    const usedKind = {}, usedSig = {};
+    (o.avoid || []).forEach(function (cl) { cl = (cl || []).filter(function (x) { return x && x.a !== 'sex'; }); cl.forEach(function (x) { usedKind[x.a] = true; }); if (cl.length) usedSig[sig(cl)] = true; });
     for (let attempt = 0; attempt < 40; attempt++) {
       const sex = pick(r, sexes), opts = options(c, sex, ok, T.neg);
       // the clues: a weighted draw, no two that clash; a strong player's case has a negation when one is possible
       const chosen = [], pool = opts.slice();
+      // each kind of look (height, hair, glasses, a thing held...) about as likely as another, whatever its number of values
+      // (13 things held, 2 heights); a kind an earlier case of the ride asked about: not again while another is possible
+      const per = {};
+      opts.forEach(function (x) { per[x.a] = (per[x.a] || 0) + 1; });
+      const kw = function (x) { return weight(x) / per[x.a]; };
       const draw = function (list) {
-        const fine = list.filter(function (x) { return chosen.every(function (y) { return !clash(x, y); }); });
+        let fine = list.filter(function (x) { return chosen.every(function (y) { return !clash(x, y); }); });
+        const fresh = fine.filter(function (x) { return !usedKind[x.a]; });
+        if (fresh.length) fine = fresh;
         if (!fine.length) return null;
         let sum = 0;
-        fine.forEach(function (x) { sum += weight(x); });
+        fine.forEach(function (x) { sum += kw(x); });
         let at = r() * sum;
-        for (let i = 0; i < fine.length; i++) { at -= weight(fine[i]); if (at <= 0) return fine[i]; }
+        for (let i = 0; i < fine.length; i++) { at -= kw(fine[i]); if (at <= 0) return fine[i]; }
         return fine[fine.length - 1];
       };
       if (T.neg) { const n = draw(pool.filter(function (x) { return x.neg; })); if (n) chosen.push(n); }
       while (chosen.length < T.k - 1) { const x = draw(pool); if (!x) break; chosen.push(x); }
       if (!chosen.length) return null;
+      if (usedSig[sig(chosen)]) continue;   // the same clues as an earlier case of the ride: another draw
       for (let i = chosen.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = chosen[i]; chosen[i] = chosen[j]; chosen[j] = t; }
       const clues = [{ a: 'sex', v: sex, ids: [W[sex === 'm' ? 'man' : 'woman']] }].concat(chosen);
       const k = clues.length, n = Math.min(k + 2, Math.max(k + 1, T.n[0] + Math.floor(r() * (T.n[1] - T.n[0] + 1))));   // fewer clues than the tier wants (few words yet): fewer suspects too
@@ -304,6 +316,19 @@
     return null;
   }
 
+  // a case's clues (not its sex) as one key: { tall } and { glasses } differ, { tall, glasses } is { glasses, tall }
+  function sig(cl) { return cl.filter(function (x) { return x.a !== 'sex'; }).map(function (x) { return (x.neg ? '!' : '') + keyOf(x); }).sort().join('+'); }
+  // ---- Platform Detective (rides.js): a ride's case. Its clues may use any word of the course a suspect can show (the
+  // player's own words asked most, o.usable / o.weight as make's; o.exists(id): the word is in the course), never the
+  // clues of an earlier case of the ride (before: their clue lists) and a kind of look not asked yet first, so even the
+  // easiest cases (a man or a woman and one more thing) take turns: tall, glasses, a hat, red hair, a banana...
+  function rideCase(c, o, before) {
+    o = o || {};
+    const mine = function (id) { return !!(o.usable && o.usable(id)); }, there = function (id) { return o.exists ? !!o.exists(id) : true; };
+    return make(c, { tier: o.tier, rnd: o.rnd, avoid: before || [],
+      usable: function (id) { return mine(id) || there(id); },
+      weight: function (id) { return mine(id) ? Math.max(1, o.weight ? +o.weight(id) || 0 : 1) * 1.5 : 1; } });
+  }
   // A wrong pick: the first clue (in the order heard) that suspect i fails, and what is true of them instead.
   // → { clue: index, no: "No! Number two.", fact: "She isn't wearing glasses.", noEn, factEn }
   function feedback(cs, i) {
@@ -575,7 +600,7 @@
 
   // (DEFS: the drawing's shared gradient, put once in a page that draws suspects; run / RUN: Key Lineup's five cases)
   const api = { IDS: IDS, TX: TX, LANG: LANG, MEAN: MEAN, ITEMS: ITEMS, HAIR: HAIR, BOOLS: BOOLS, NEG_OK: NEG_OK, TIERS: TIERS, RUN: RUN, DEFS: DEFS,
-    make: make, run: run, holds: holds, text: text, feedback: feedback, caught: caught, results: results, sentences: sentences, verify: verify, rng: rng, options: options, draw: draw, play: play };
+    make: make, rideCase: rideCase, sig: sig, run: run, holds: holds, text: text, feedback: feedback, caught: caught, results: results, sentences: sentences, verify: verify, rng: rng, options: options, draw: draw, play: play };
 
   // (the card's texts in German and Hebrew are in ui-de.js and ui-he.js, as every card's)
   root.KW_SUSPECT = api;

@@ -1415,6 +1415,29 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const res = S.results(cs, [w], true), bad = cs.clues.filter(function (o) { return !S.holds(cs.people[w], o); }).reduce(function (a, o) { return a.concat(o.ids); }, []);
   check('suspect: the words of a clue that rules out a wrong pick are wrong, the others right', res.every(function (x) { return x.ok === (bad.indexOf(x.id) < 0); }) && res.some(function (x) { return !x.ok; }) && f.clue >= 0, true);
   check('suspect: a case left unsolved: every clue word wrong', S.results(cs, [], false).every(function (x) { return !x.ok; }), true);
+  // Platform Detective (rides): a ride's 3 cases differ (other clues, other suspects); a new A1 player (a man, a woman, tall,
+  // short known) still gets all sorts of looks at the easiest tier, over 20 rides
+  ['de', 'he', 'es'].forEach(function (c) {
+    const known = ST[c].known[1], r = S.rng(77 + c.charCodeAt(0)), kinds = {}, bad = [];
+    for (let k = 0; k < 20; k++) {
+      const before = [], cases = [];
+      for (let i = 0; i < 3; i++) {
+        const x = S.rideCase(c, { tier: 0, rnd: r, usable: function (id) { return known.indexOf(id) >= 0; }, weight: function () { return 4; } }, before);
+        if (!x) { bad.push('no case ' + k + '/' + i); break; }
+        before.push(x.clues.map(function (o) { return { a: o.a, v: o.v, neg: o.neg }; }));
+        cases.push(x);
+        x.clues.slice(1).forEach(function (o) { kinds[o.a] = true; });
+      }
+      const sigs = cases.map(function (x) { return S.sig(x.clues); }), looks = cases.map(function (x) { return JSON.stringify(x.people.map(function (p) { return [p.sex, p.height, p.hair, p.item, p.hat, p.glasses]; })); });
+      if (new Set(sigs).size !== cases.length) bad.push('same clues ' + sigs.join(' | '));
+      if (new Set(looks).size !== cases.length) bad.push('same suspects ' + k);
+      const ks = cases.map(function (x) { return x.clues.slice(1).map(function (o) { return o.a; }); });
+      if (new Set(ks.map(String)).size !== cases.length) bad.push('the same kind of clue twice in a ride ' + ks.join(' | '));
+      if (cases.some(function (x) { return x.people.length !== 3 || x.clues.length !== 2; })) bad.push('not 3 suspects, 2 clues at the easiest tier');
+    }
+    check('suspect, ' + c + ': a ride\'s 3 cases differ (clues and suspects), the easiest 2 clues', bad, []);
+    check('suspect, ' + c + ': 20 easiest rides ask about 5 or more kinds of look', Object.keys(kinds).length >= 5 || Object.keys(kinds), true);
+  });
   // the ladder: the card between beats takes turns, the Lazy Lagoon, then a case (when the app says one can be made, not
   // struggling; else the lagoon again)
   const LD = require('./ladder.js'), breaks = function (can, hist, shop) {
