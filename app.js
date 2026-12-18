@@ -11949,15 +11949,24 @@ body.phone .card.is-pier .big-go{display:none}
     if (kbText !== null && box.value === kbText && kbCaret >= 0 && kbCaret <= box.value.length) return kbCaret;
     return box.selectionStart === null ? box.value.length : box.selectionStart;
   }
-  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; }, { passive: true }); });   // a tap in the box moves the caret: the phone's word counts again
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; kbMovedOn = current; }, { passive: true }); });
+  // Where the game's keys type: at the end of the answer, unless the player put the caret elsewhere on this card (a tap in the box).
+  // The phone's own count of the caret can lag behind fast typing; trusting it let a wrong letter slip past the check.
+  let kbMovedOn = null;
+  function kbSpan(box) {
+    const n = box.value.length;
+    if (kbMovedOn !== current || !current) return { s: n, e: n };
+    const known = kbText !== null && box.value === kbText;
+    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    return { s: s, e: e };
+  }   // a tap in the box moves the caret: the phone's word counts again
   function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() && !(current && current.abShow) ? $('answer') : null; }   // (not while I don't know fills the box)
   function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); $('gkb').querySelectorAll('button[data-k="shift"]').forEach(function (k) { k.classList.toggle('on', kbShift); k.classList.toggle('kb-next', !!kbGray.cap && !kbShift); }); if (kbGray.cap) kbGray(); }   // (a capital led to: Shift lit until it is on, then its letter)
   function kbInsert(text) {
     const box = kbBox();
     if (!box) return false;
     if (abHoles()) { abFill(text); return true; }   // lines still to fill after a miss: the letter goes onto the first empty one
-    const known = kbText !== null && box.value === kbText && box.selectionStart === box.selectionEnd;   // nothing selected: the keyboard's own count of the caret
-    const s = known ? caretOf(box) : box.selectionStart === null ? box.value.length : box.selectionStart, e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    const sp = kbSpan(box), s = sp.s, e = sp.e;   // (the end of the answer, unless the caret was put elsewhere)
     box.value = box.value.slice(0, s) + text + box.value.slice(e);
     box.setSelectionRange(s + text.length, s + text.length);
     kbNote(box);
@@ -12023,8 +12032,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!(kbFade.on || abStrict()) || k.length !== 1 || !/\p{L}/u.test(k)) return null;
     const box = kbBox();
     if (!box || !answerTargets(true).length) return null;
-    const known = kbText !== null && box.value === kbText;
-    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    const sp = kbSpan(box), s = sp.s, e = sp.e;
     if (e !== box.value.length) return null;
     const typed = Array.from(lo(prefix + box.value.slice(0, s))), c = lo(k), PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
     const pairs = germanTyping(), lined = abLined();
@@ -12113,8 +12121,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbWanted() {
     const box = kbBox(), want = {};
     if (!box) return want;
-    const known = kbText !== null && box.value === kbText;
-    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    const sp = kbSpan(box), s = sp.s, e = sp.e;
     if (e !== box.value.length) return want;
     const plainEs = function (x) { return MARK_BASE ? Array.from(x).map(function (c) { return MARK_BASE[c] || c; }).join('') : x; };
     const had0 = lo(prefix + box.value.slice(0, s));   // text that is selected (a wrong try) is typed over
@@ -12137,7 +12144,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbNotNext(b) {
     if (!kbFade.on || !(b.classList.contains('ch') || b.classList.contains('sp') || b.classList.contains('art'))) return false;
     const box = kbBox();
-    if (!box || caretOf(box) !== box.value.length) return false;   // a caret inside the word: as before
+    if (!box || kbSpan(box).s !== box.value.length) return false;   // a caret inside the word (put there): as before
     const want = kbWanted(), k = b.dataset.k || '';
     return !(want[k] || want[lo(k)]);
   }
