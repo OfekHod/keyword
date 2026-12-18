@@ -939,7 +939,8 @@
     if (s.held.some(function (x) { return x.id === o.id; })) return true;
     s.held.push({ id: o.id, made: o.made, goal: o.goal, n: o.n, pre: o.pre });
     keep();
-    if (PLACE.friendPop === 'ride' && !o.pre) setTimeout(function () { friendPop(o.id, s.ride && s.ride.kind === 'stranger'); }, 600);
+    // (a friend of the first round, made before the circles start (o.pre), gets its pop too)
+    if (PLACE.friendPop === 'ride') setTimeout(function () { friendPop(o.id, s.ride && s.ride.kind === 'stranger'); }, 600);
     return true;
   }
   // a ride that opens (app.js: a circle's blend offer, a verb's tenses): it waits for the destination

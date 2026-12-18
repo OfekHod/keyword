@@ -809,6 +809,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     F0.words.x = { at: 0 }; F0.items['x|d2e'] = { id: 'x', dir: 'd2e', step: 5 }; F0.items['x|e2d'] = { id: 'x', dir: 'e2d', step: 4 };
     const a = L.isFriend(F0, 'x'); F0.items['x|e2d'].step = 5;
     check('friend: meaning known and written in full once', [a, L.isFriend(F0, 'x'), L.friends(F0)], [false, true, 1]);
+    // a word the level assumes known (from 'known': not counted) is the player's own once its card is answered, and a ride
+    // counts it as its friend then (never before: not in the ride's friends at its start)
+    F0.words.k = { at: 0, from: 'known' }; F0.items['k|d2e'] = { id: 'k', dir: 'd2e', step: 6, due: 0 }; F0.items['k|e2d'] = { id: 'k', dir: 'e2d', step: 6, due: 0 };
+    L.rideStart(F0, 'friends');
+    const base = F0.ride.base.indexOf('k') >= 0;
+    L.answer(F0, { type: 'word', key: 'k|d2e', id: 'k', dir: 'd2e' }, 'right');
+    check('friend: a level\'s known word counts once answered', [base, F0.words.k.from, F0.ride.friends.indexOf('k') >= 0], [false, 'level', true]);
   }
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
