@@ -716,7 +716,7 @@
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
-      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && S.tier === 'strong' ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player: two at a time (never past 4 at once: the friend step is its own, typed)
+      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && (S.tier === 'strong' || (S.tier !== 'struggling' && it.dir === 'd2e')) ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player (and a normal one on the meaning side, the easier one): two at a time (never past 4 at once: the friend step is its own, typed)
       it.step = Math.min(Math.max(it.step + 1, Math.min(4, it.step + jump)), p.gaps.length - 1);
       it.due = S.n + p.gaps[it.step];
       if (almost) it.shown = S.n;   // helped (a second try, a hint): as good as shown
