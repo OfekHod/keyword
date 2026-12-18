@@ -37,9 +37,9 @@
     tenses: { name: 'Tense cards', courses: ['de', 'he', 'en', 'eh'], needs: 'a verb table' },
     articles: { name: 'Article cards', courses: ['de', 'es', 'el'], needs: 'nouns with their article',
       na: { he: 'no article to choose', en: 'one article, "the"', eh: 'one article, "the"' } },
-    levels: { name: 'Levels (A1, A2)', courses: ['de', 'he', 'en', 'eh'], needs: 'each word marked A1 or A2' },
+    levels: { name: 'Levels (A1, A2)', courses: ['de', 'he', 'en', 'eh', 'es'], needs: 'each word marked A1 or A2' },
     classWords: { name: 'Class words (own list, F2)', courses: ['de'], needs: 'a class word list',
-      na: { he: 'A1 and A2 only', en: 'A1 and A2 only', eh: 'A1 and A2 only' } },
+      na: { he: 'A1 and A2 only', en: 'A1 and A2 only', eh: 'A1 and A2 only', es: 'A1 and A2 only' } },
     calls: { name: 'Phone call (a caller talks, captions, questions after)', courses: ['de', 'he'], optional: true, needs: 'a recorded call with word times, meanings and questions (call.js, calls/)' },
     textbook: { name: 'Textbook words first', courses: ['he'], optional: true, needs: 'the textbook\'s word list (he-book.js)' }
   };

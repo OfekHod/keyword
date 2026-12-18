@@ -79,6 +79,50 @@
     ops.reverse();
     return { cost: cost[n][m], ops: ops };
   }
+  // align's cost alone (the same steps and the same prices), without the steps and without building tables: for the
+  // checks that only ask "how far apart", run over the whole vocabulary (lookalikes, another word typed). limit: only
+  // whether the cost is within it matters; past it the answer is limit + 1 (two rows in a row all past the limit: no
+  // path to the end can come back under it, since a step goes down at most two rows and never costs less than nothing).
+  let acPrev2 = new Float64Array(64), acPrev = new Float64Array(64), acRow = new Float64Array(64);
+  let acLow = new Map();   // a text's letters, each made small as align makes them (the same words are compared again and again)
+  function acLetters(s) {
+    let a = acLow.get(s);
+    if (a) return a;
+    if (acLow.size > 6000) acLow = new Map();
+    a = Array.from(s).map(function (c) { return c.toLowerCase(); });
+    acLow.set(s, a);
+    return a;
+  }
+  function alignCost(target, typed, limit) {
+    const tl = acLetters(target), yl = acLetters(typed);
+    const n = tl.length, m = yl.length, lim = typeof limit === 'number' ? limit : Infinity;
+    if (acRow.length < m + 1) { acPrev2 = new Float64Array(m + 1); acPrev = new Float64Array(m + 1); acRow = new Float64Array(m + 1); }
+    let p2 = acPrev2, p1 = acPrev, row = acRow, prevMin = Infinity;
+    for (let i = 0; i <= n; i++) {
+      let rowMin = Infinity;
+      for (let j = 0; j <= m; j++) {
+        if (i === 0 && j === 0) { row[0] = 0; rowMin = 0; continue; }
+        let best = Infinity;
+        if (i > 0 && j > 0) {
+          const same = tl[i - 1] === yl[j - 1], plain = UMLAUT_BASE[tl[i - 1]] === yl[j - 1];
+          const c = p1[j - 1] + (same || plain ? 0 : 1);
+          if (c < best) best = c;
+        }
+        if (i > 0 && j > 1 && DIGRAPH[tl[i - 1]] === yl[j - 2] + yl[j - 1] && p1[j - 2] < best) best = p1[j - 2];
+        if (i > 1 && j > 0 && yl[j - 1] === 'ß' && tl[i - 2] === 's' && tl[i - 1] === 's' && p2[j - 1] < best) best = p2[j - 1];
+        if (i > 1 && j > 1 && tl[i - 1] === yl[j - 2] && tl[i - 2] === yl[j - 1] && tl[i - 1] !== tl[i - 2] && p2[j - 2] + 1 < best) best = p2[j - 2] + 1;
+        if (i > 0 && p1[j] + 1 < best) best = p1[j] + 1;
+        if (j > 0 && row[j - 1] + 1 < best) best = row[j - 1] + 1;
+        row[j] = best;
+        if (best < rowMin) rowMin = best;
+      }
+      if (rowMin > lim && prevMin > lim) return lim + 1;
+      prevMin = rowMin;
+      const t = p2; p2 = p1; p1 = row; row = t;
+    }
+    const out = p1[m];
+    return out > lim ? lim + 1 : out;
+  }
 
   // Letter mistakes allowed for an "almost". Umlauts count as two letters, so
   // "süß" is measured like "suess".
@@ -133,6 +177,20 @@
   function englishAnswers(word) { return (word.enAlt ? word.en.concat(word.enAlt) : word.en).map(word.ml === 'de' ? normDe : word.ml === 'he' ? normHe : normEn).filter(Boolean); }   // enAlt: other spellings of a meaning (eh-words.js)
 
   function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
+
+  // A meaning made the word to learn (en-words.js, eh-words.js): its note in brackets is not typed. "twelve (masculine)" ->
+  // { text: 'twelve', note: 'masculine' }; "to let (someone) know" -> { text: 'to let someone know', note: '' } (a bracket
+  // inside the phrase is part of it); "two (feminine, before a noun)" -> note 'feminine, before a noun'.
+  const NOTE_ABBR = { 'm.': 'masculine', 'f.': 'feminine', 'pl.': 'plural', 'sg.': 'singular' };
+  function splitNote(s) {
+    let text = String(s).replace(/\s+/g, ' ').trim();
+    const notes = [];
+    let m;
+    while ((m = /\s*\(([^()]*)\)\s*$/.exec(text)) && m.index > 0) { notes.unshift(m[1].trim()); text = text.slice(0, m.index).trim(); }
+    text = text.replace(/\(([^()]*)\)/g, '$1').replace(/\s+/g, ' ').trim();
+    const note = notes.join(', ').replace(/\b[mf]\.|\bpl\.|\bsg\./g, function (x) { return NOTE_ABBR[x]; }).replace(/\s+/g, ' ').trim();
+    return { text: text, note: note };
+  }
 
   // The half of an answer a card starts with (a stranger's card), or a hint.
   // side 'start': the first half (rounded up) stands in front of the box: pre.
@@ -200,7 +258,7 @@
         if (other.id === word.id) continue;
         const theirs = german ? germanAnswers(other) : englishAnswers(other);
         const hit = theirs.some(function (c) {
-          return Math.abs(c.length - typed.length) <= 2 && align(c, typed).cost === 0;
+          return Math.abs(c.length - typed.length) <= 2 && alignCost(c, typed, 0) === 0;
         });
         if (hit) { result.grade = 'wrong'; result.confusedWith = other; break; }
       }
@@ -212,7 +270,7 @@
       const mine = englishAnswers(word);
       for (let k = 0; k < allWords.length; k++) {
         const other = allWords[k];
-        if (other.id === word.id || align(plainTarget ? germanAnswers(other)[0] || '' : other.de, typed).cost !== 0) continue;
+        if (other.id === word.id || alignCost(plainTarget ? germanAnswers(other)[0] || '' : other.de, typed, 0) !== 0) continue;
         if (englishAnswers(other).some(function (e) { return mine.indexOf(e) !== -1; })) {
           result.grade = 'retry'; result.synonym = other; result.confusedWith = null;
           return result;
@@ -225,7 +283,7 @@
       const mine = germanAnswers(word);
       for (let k = 0; k < allWords.length; k++) {
         const other = allWords[k];
-        if (other.id === word.id || other.ml !== word.ml || !englishAnswers(other).some(function (e) { return align(e, typed).cost === 0; })) continue;
+        if (other.id === word.id || other.ml !== word.ml || !englishAnswers(other).some(function (e) { return alignCost(e, typed, 0) === 0; })) continue;
         if (germanAnswers(other).some(function (e) { return mine.indexOf(e) !== -1; })) {
           result.grade = 'retry'; result.synonym = other; result.confusedWith = null;
           return result;
@@ -255,7 +313,8 @@
     // Very short words differ by a letter all the time (in/an, er/es), so
     // three-letter words must also start alike (von/vor).
     if (short === 3 && a.de[0].toLowerCase() !== b.de[0].toLowerCase()) return false;
-    return align(a.de, b.de).cost <= (short >= 9 ? 2 : 1);
+    const most = short >= 9 ? 2 : 1;
+    return alignCost(a.de, b.de, most) <= most;
   }
   // A form that is also another tense, through a person the tense table leaves out: Hebrew "she" in the
   // present can be "she" in the past (גרה: she lives / she lived). forms: the 12 Hebrew forms in slot order
@@ -277,7 +336,7 @@
     (word.en || []).forEach(function (m) {
       const en = normEn(m).replace(/^to /, '');
       if (!en) return;
-      near = Math.min(near, align(de, en).cost / Math.max(de.length, en.length));
+      near = Math.min(near, alignCost(de, en) / Math.max(de.length, en.length));
     });
     if (near <= 0.34) s -= 2; else if (near <= 0.5) s -= 1;
     if (/[äöüß]/.test(de)) s += 0.5;
@@ -384,7 +443,7 @@
   return {
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH, sentHow: sentHow, enTiles: enTiles, tokenWord: tokenWord,
     againRun: againRun, againNext: againNext, againAnswered: againAnswered, againShare: againShare, againOver: againOver, barShow: barShow,
-    align: align, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint,
+    align: align, alignCost: alignCost, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, splitNote: splitNote, halfHint: halfHint,
     fastLimit: fastLimit, fastFor: fastFor, difficulty: difficulty, tenseTwins: tenseTwins
   };
 });

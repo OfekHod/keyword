@@ -102,6 +102,22 @@
 
   let data = load();
   if (HEB) HEB.points = !!(HE && data.points);
+  // Words merged into one (eh-words.js: שנים עשר into שתים עשרה, both "twelve"): a saved game's progress moves to the word kept
+  (function () {
+    const M = BASE.merged, S = data.lad;
+    if (!M || !S || !S.words || !S.items) return;
+    Object.keys(M).forEach(function (from) {
+      const to = M[from];
+      if (S.words[from]) { if (!S.words[to]) S.words[to] = S.words[from]; delete S.words[from]; }
+      E.DIRS.forEach(function (d) {
+        const a = S.items[from + '|' + d];
+        if (!a) return;
+        if (!S.items[to + '|' + d]) S.items[to + '|' + d] = Object.assign({}, a, { id: to });
+        delete S.items[from + '|' + d];
+      });
+      if (S.park) delete S.park[from];
+    });
+  })();
   rebuildWords();
 
   function cleanCustom(list) {
@@ -202,9 +218,26 @@
     S.t = now;
     return S;
   }
-  function save() {
+  // The whole game is written at once, as one text. A tap may ask for it several times (an answer, then the next card's
+  // tries at the ladder): the asks of one moment are written together once, right after the frame they belong to, so a
+  // tap never waits for the writing. Whoever reads the save (rounds.js), and leaving or hiding the page, writes it at once
+  // (saveNow): nothing is ever lost.
+  let saveAsk = null;
+  let wipedAll = false;   // (Start over: nothing is written once the page is erased and going)
+  function saveNow() {
+    if (wipedAll) return;
+    if (saveAsk) { clearTimeout(saveAsk.t); saveAsk = null; }
     try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }
+  function save() {
+    if (saveAsk) return;
+    const ask = saveAsk = { t: setTimeout(function () { if (saveAsk === ask) saveNow(); }, 250) };   // (a page that draws no frames)
+    requestAnimationFrame(function () { setTimeout(function () { if (saveAsk === ask) saveNow(); }, 0); });   // after the frame
+  }
+  window.KW_SAVE_NOW = function () { if (saveAsk) saveNow(); };   // rounds.js: the save as it is now, before it is read
+  window.addEventListener('pagehide', function () { if (saveAsk) saveNow(); });
+  window.addEventListener('beforeunload', function () { if (saveAsk) saveNow(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && saveAsk) saveNow(); });
   // Priority words: the owner's notes plus anything marked as a class word.
   // A line of notes that is a sentence, not a word or a short phrase: four
   // words or more (an article aside), or three with a common verb form in them.
@@ -443,6 +476,7 @@
     return el;
   }
   function fxStart(name) {
+    if (document.hidden) return;   // the page put away: no sound (none kept to ring out on its return)
     const el = fxEl(name);
     el.real = true;
     el.muted = false;
@@ -463,7 +497,7 @@
     fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
     if (!COARSE) return false;
     try {
-      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
+      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && name !== 'nfpop' && name !== 'nfland' && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
@@ -487,7 +521,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw', 'nfpop', 'nfland'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -511,7 +545,7 @@
   // the right answers in a row (winChime): a step higher each, up to six steps (a major sixth), then it stays there
   const RUN_STEPS = [0, 2, 4, 5, 7, 9];
   function chime(step, scale) {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     scale = scale || CHIME_STEPS;
     const rate = step > 0 ? Math.pow(2, scale[Math.min(step, scale.length - 1)] / 12) : 1;
     fx.rate = rate;
@@ -537,6 +571,9 @@
       });
     } catch (e) { /* no sound available */ }
   }
+  // A right answer's chime at once, with the tap, over a word still being said (a phone: the word is not cut off for it).
+  // The sound of a right answer is never held back until the words or an animation end.
+  function chimeNow() { fx.keep = true; try { chime(); } finally { fx.keep = false; } }
   // Right answers in a row (ladAnswer counts them): each one rings a step higher, and from three on the card says so.
   // A wrong answer or "I don't know" starts again from nothing; a helped one ('almost') neither adds nor breaks it.
   let rightRun = 0, runFresh = false;   // runFresh: the latest answer was a clean right one
@@ -544,15 +581,26 @@
   // A right answer's little win, about half a second: its chime, and on the card a soft green ring pulsing out from its edge,
   // with a small "🔥 3 in a row" from three right in a row. What is written on the card stays still; the ring fades by itself, the chip leaves with the card.
   function rightAnswer() { winChime(); winCard(); }
+  // The card's size, kept by a watcher as it changes (read by winCard without asking the page for a layout)
+  const cardBox = { w: 0, h: 0 };
+  (function () {
+    const c = document.getElementById('card');
+    if (!c) return;
+    if (!window.ResizeObserver) { cardBox.w = 0; return; }
+    new ResizeObserver(function (es) {
+      const e = es[es.length - 1], b = e.borderBoxSize && (e.borderBoxSize[0] || e.borderBoxSize);
+      if (b && b.inlineSize) { cardBox.w = b.inlineSize; cardBox.h = b.blockSize; } else { cardBox.w = c.offsetWidth; cardBox.h = c.offsetHeight; }
+    }).observe(c);
+  })();
   function winCard() {
     const card = $('card');
     card.querySelectorAll('.win-ring, .win-run').forEach(function (n) { n.remove(); });
     if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      const ring = el('i', 'win-ring'), cs = getComputedStyle(card), w = card.offsetWidth || 300, h = card.offsetHeight || 400;
+      // over the card's own edge (index.html .win-ring: its borders are not all the same width), growing about 7 px outward on
+      // every side. The card's size comes from a watcher (cardBox), never asked of the page here: no style or layout pass forced.
+      const ring = el('i', 'win-ring'), w = cardBox.w || 300, h = cardBox.h || 400;
       ring.setAttribute('aria-hidden', 'true');
-      // over the card's own edge (its borders are not all the same width), growing about 7 px outward on every side
-      ring.style.cssText = 'top:-' + cs.borderTopWidth + ';right:-' + cs.borderRightWidth + ';bottom:-' + cs.borderBottomWidth + ';left:-' + cs.borderLeftWidth +
-        ';--rx:' + (1 + 14 / w).toFixed(4) + ';--ry:' + (1 + 14 / h).toFixed(4);
+      ring.style.cssText = '--rx:' + (1 + 14 / w).toFixed(4) + ';--ry:' + (1 + 14 / h).toFixed(4);
       card.appendChild(ring);
       const gone = function () { ring.remove(); };
       ring.addEventListener('animationend', gone);
@@ -567,7 +615,7 @@
   }
   // The card flicked off the deck: a very soft swish (a phone: its recording, only when no word is being said; one sound at a time there)
   function wakeAudio() {
-    if (!data.sound || data.muted) return;
+    if (!data.sound || document.hidden || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -582,7 +630,7 @@
   function swish() {
     return;   // the card change makes no sound (the owner's ask); kept for a sound that may come back
     // eslint-disable-next-line no-unreachable
-    if (!data.sound || data.muted) return;
+    if (!data.sound || document.hidden || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -611,7 +659,7 @@
     [261.63, 0.6, 0.7], [523.25, 0.6, 0.8], [659.25, 0.6, 0.7], [783.99, 0.6, 0.7], [1046.5, 0.6, 0.8],
     [2093, 0.7, 0.5], [3136, 0.82, 0.4], [2637, 0.95, 0.45], [4186, 1.08, 0.3], [3136, 1.22, 0.35], [2637, 1.38, 0.3], [3520, 1.55, 0.25], [4186, 1.75, 0.2]];
   function tones(name, notes, shape, peak, len) {
-    if (!data.sound || fxPlay(name)) return;
+    if (!data.sound || document.hidden || fxPlay(name)) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -641,7 +689,7 @@
 
   // A soft, low two-note tone for a wrong answer.
   function buzz() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (fxPlay('buzz')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -667,7 +715,7 @@
 
   // A softer, shorter "not this": a wrong guess at a new word, a copy that is not the word yet.
   function nope() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (fxPlay('nope')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -693,7 +741,7 @@
 
   // A fast answer: a short rising whoosh with a bright ping on top.
   function zoom() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (fxPlay('fast')) return;   // a phone: the clip (tones made live stay silent there)
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -755,7 +803,7 @@
   // A word just became mastered: a rising arpeggio with a soft tail, about
   // 1.4 seconds, in place of the short chime.
   function fanfare() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -965,8 +1013,21 @@
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
       if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
       clearInterval(poll);
-      autoGoEnd(cur);   // (fn may be the same card's next stage: its button is back)
+      // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
+      // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
+      const was = cur.autoGo, st0 = cur.stage;
       fn();
+      if (current !== cur || cur.autoGo !== was) return;
+      if (cur.stage !== st0) { autoGoEnd(cur); return; }   // the same card's next stage: its own button
+      // the card is done but did not move on (a friend's pop, a ride's screen held it): no Continue on it (the owner: never
+      // after a copy); it goes on by itself once nothing covers it, the button back only if it truly cannot (10 s)
+      let tries = 0;
+      const again = setInterval(function () {
+        if (current !== cur) { clearInterval(again); return; }
+        if (++tries > 50) { clearInterval(again); autoGoEnd(cur); return; }
+        if (anyDialogOpen() || document.querySelector('.fp, .kwg, .kw-intro-full') || (document.body.classList.contains('kr-ov-on'))) return;
+        fn();
+      }, 200);
     }, 100);
   }
 
@@ -977,6 +1038,12 @@
   let flash = '';
   let goEn = 'check';   // the go button's word in English (it is shown in the player's language)
 
+  // A class whose CSS animation plays again: the page is made to draw the element without it first only when it still has it
+  // (a second flash before the first one ended). Mostly it has not, and adding it is enough: no forced style and layout pass.
+  function replay(node, cls) {
+    if (node.classList.contains(cls)) { node.classList.remove(cls); void node.offsetWidth; }
+    node.classList.add(cls);
+  }
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -984,6 +1051,13 @@
     return n;
   }
   function meanings(word) { return word.en.join(' / '); }
+  // The word as the prompt shows it; its note (the English courses: "twelve" · masculine, en-words.js / eh-words.js) small
+  // beside it, never part of what is typed
+  function promptWord(word) {
+    const p = $('prompt');
+    p.textContent = E.display(word);
+    if (word.note) p.appendChild(el('span', 'prompt-note', word.note));
+  }
   function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open || !!(CO.isOpen && CO.isOpen()); }
   function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy' || (mode === 'story' && !!current && !!current.story && current.story.typing); }
   function verbCard() { return !!(current && current.gram && current.gram.verb); }   // a card of a verb's tenses (its group round)
@@ -993,46 +1067,99 @@
   // (never while a game is open: a click in the game would put the keys into the answer box behind it)
   function focusAnswer() { if (typing() && !anyDialogOpen() && !document.body.classList.contains('kwg-on')) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
 
-  let friendsShown = null;   // the friends count last shown (a new friend: a small "+1")
+  let friendsShown = null;   // the friends count last seen (a new friend: a small "+1")
+  let metShown = null, circShown = null;   // the words met and the circle's lit dots last shown (a hop when they grow)
+  let frHold = null, frBump = false;   // a new friend's pop on its way: the header keeps the count from before (frHold) until it lands, then hops (frBump)
+  function frRelease() { if (frHold) clearTimeout(frHold.t); frHold = null; frBump = true; renderStats(); }
+  // the top bar's bottom edge, for the full-screen scenes that start under it (index.html --kw-head)
+  function headTop() {
+    const h = document.querySelector('header'); if (!h) return;
+    const b = Math.max(0, Math.round(h.getBoundingClientRect().bottom));
+    const de = document.documentElement;
+    if (de.style.getPropertyValue('--kw-head') !== b + 'px') de.style.setProperty('--kw-head', b + 'px');
+    de.classList.toggle('kw-headed', b > 0);
+  }
+  (function () {
+    const h = document.querySelector('header');
+    if (h && window.ResizeObserver) new ResizeObserver(headTop).observe(h);
+    addEventListener('resize', headTop); addEventListener('orientationchange', headTop); addEventListener('scroll', headTop, { passive: true });
+    headTop();
+  })();
   function renderStats() {
+    if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
-    box.textContent = '';
-    // One small tile per count: the number, and under it what it counts.
+    const hdMin = !!(window.KW_RIDES && window.KW_RIDES.on());   // [rides] the minimal header (the owner's pick, E): a K mark and one capsule, "12 met · 7 friends"
+    if (document.body.classList.contains('hd-min') !== hdMin) document.body.classList.toggle('hd-min', hdMin);
+    const pulse = function (c) { if (!hdMin) return; box.classList.remove('pulse-m', 'pulse-f'); void box.offsetWidth; box.classList.add(c); };
+    // One small tile per count: the number, and under it what it counts. The tiles are made once and kept: each drawing
+    // only writes what changed (their numbers), so nothing in the header is built again and styled anew on every answer.
+    const kept = renderStats.tiles || (renderStats.tiles = {});
+    let at = 0;
+    const put = function (node, text) { if (node.textContent !== text) node.textContent = text; };
     const tile = function (num, label, cls, title, click) {
-      const d = el(click ? 'button' : 'span', 'stat ' + cls);
-      if (click) { d.type = 'button'; d.addEventListener('click', click); }
-      d.appendChild(el('b', '', String(num)));
-      d.appendChild(el('span', '', label));
-      if (title) d.title = title;
-      box.appendChild(d);
+      let d = kept[cls];
+      if (!d) {
+        d = kept[cls] = el(click ? 'button' : 'span', 'stat ' + cls);
+        if (click) { d.type = 'button'; d.addEventListener('click', click); }
+        d.appendChild(d.kwNum = el('b', '', ''));
+        d.appendChild(d.kwLabel = el('span', '', ''));
+      }
+      put(d.kwNum, String(num));
+      put(d.kwLabel, label);
+      if (d.title !== (title || '')) d.title = title || '';
+      if (box.children[at] !== d) box.insertBefore(d, box.children[at] || null);
+      at++;
       return d;
     };
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // a count that grew: its number gives a little hop (a transform animation played again: no class to take off and put back)
+    const hop = function (node, ms, ease) { if (!still && node.animate) node.animate([{ transform: 'none' }, { transform: 'scale(1.45)', offset: 0.35 }, { transform: 'none' }], { duration: ms, easing: ease }); };
     let fr = 0, mastered = 0, inPlay = 0;
     Object.keys(S.words).forEach(function (id) {
-      if (!byId[id]) return;
+      if (!byId[id] || S.words[id].from === 'known') return;   // the words a level (A1, A2) assumes known: neither met nor friends in the counts
       inPlay++;
       if (isFriend(id)) fr++;
       if (isMastered(id)) mastered++;
     });
-    const grew = friendsShown !== null && fr > friendsShown;
+    // a new friend: its pop (friendPop) flies into the tile first, so the count from before stays until it lands (frHold)
+    if (friendsShown !== null && fr > friendsShown && !frHold && !popStill()) frHold = { from: friendsShown, t: setTimeout(frRelease, 1400) };
+    const grew = frBump || (!frHold && friendsShown !== null && fr > friendsShown), held = frHold ? Math.max(0, fr - frHold.from) : 0;
+    frBump = false;
     friendsShown = fr;
-    tile('★ ' + mastered, T(mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
+    fr -= held;
+    // (no close-friends tile in the header: the owner's call)
     // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
     let met = inPlay;
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
     Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
-    tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
+    const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from Speed Dating and the ones you looked up'));
+    if (metShown !== null && met > metShown) { hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)'); pulse('pulse-m'); }   // the count gives a little hop
+    metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
-    const cc = window.KW_CIRCLE ? window.KW_CIRCLE() : null;
-    if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js)
-      const dots = el('i', 'circ');
-      dots.setAttribute('aria-label', T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal }));
-      for (let i = 0; i < cc.goal; i++) dots.appendChild(el('u', i < cc.made ? 'on' : ''));
-      ft.appendChild(dots);
-      ft.title = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
-    }
-    if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it
-      ft.classList.add('grew');
+    const cc = window.KW_CIRCLE && !(window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_CIRCLE() : null;   // [rides] no circles (the owner): met and friends alone
+    let dots = ft.querySelector(':scope > .circ');
+    if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js); one just lit hops
+      const lit = Math.max(0, cc.made - held), was = circShown;
+      if (!dots) { dots = el('i', 'circ'); ft.appendChild(dots); }
+      const say = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
+      if (dots.getAttribute('aria-label') !== say) dots.setAttribute('aria-label', say);
+      while (dots.children.length > cc.goal) dots.lastChild.remove();
+      while (dots.children.length < cc.goal) dots.appendChild(el('u', ''));
+      for (let i = 0; i < cc.goal; i++) {
+        const u = dots.children[i], on = i < lit;
+        if (u.classList.contains('on') !== on) u.classList.toggle('on', on);
+        if (on && was !== null && i >= was) hop(u, 600, 'cubic-bezier(.3, 1.8, .5, 1)');
+      }
+      circShown = lit;
+      if (ft.title !== say) ft.title = say;
+    } else if (dots) dots.remove();
+    ft.querySelectorAll(':scope > .plus1').forEach(function (n) { n.remove(); });
+    if (grew) pulse('pulse-f');
+    if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it; a soft glow round the tile (a layer of its own, by opacity)
+      hop(ft.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)');
+      let glow = ft.querySelector(':scope > .fr-glow');
+      if (!glow) { glow = el('i', 'fr-glow'); glow.setAttribute('aria-hidden', 'true'); ft.insertBefore(glow, ft.firstChild); }
+      if (!still && glow.animate) glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
       ft.appendChild(el('i', 'plus1', '+1'));
     }
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
@@ -1040,6 +1167,7 @@
     const done = ids.filter(function (id) { return S.words[id] && isFriend(id); }).length;
     const what = !LEVELS ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
     tile(done + '/' + ids.length, T('of ' + what), 's-share', T('Friends and close friends out of all words of this mode'));
+    while (box.children.length > at) box.children[box.children.length - 1].remove();
     $('barFill').style.width = (ids.length ? Math.min(100, 100 * done / ids.length) : 0) + '%';
 
     const pool = $('pool');
@@ -1076,7 +1204,7 @@
     tr.style.setProperty('--p', p.toFixed(4));
     tr.setAttribute('aria-valuenow', String(Math.round(p * 100)));
     tr.classList.toggle('full', p >= 0.999);
-    if (grow) { tr.classList.remove('grew'); void tr.offsetWidth; tr.classList.add('grew'); }
+    if (grow) replay(tr, 'grew');
   }
   function renderMeters() {
     $('meters').hidden = true;   // no meters under the card: the ladder decides, and nothing shows a percentage
@@ -1219,10 +1347,10 @@
   // just moved it up, and the bar it filled pops in with a few tiny sparks (after the new name has come in, if it changed).
   function rankTab(rk, changed, step, grew) {
     const tab = $('rankTab'), card = $('card');
-    card.querySelectorAll('.rank-ghost').forEach(function (g) { g.remove(); });
+    card.querySelectorAll('.rank-wrap, .rank-ghost').forEach(function (g) { g.remove(); });
     rankRun = null;
-    tab.style.transform = tab.style.opacity = '';
-    if (tab.getAnimations) tab.getAnimations().forEach(function (an) { an.cancel(); });
+    if (rankSlide) { rankSlide.cancel(); rankSlide = null; }
+    if (rankBreath) { rankBreath.cancel(); rankBreath = null; }   // (the tab's only animation is its breath, below: cancelled without asking the page for all its animations, which costs a style pass on every card)
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
     tab.hidden = !rk;
@@ -1234,39 +1362,39 @@
     if (!old) return;
     old.removeAttribute('id');
     old.classList.add('rank-ghost');
+    // One movement with one easing: the new name glides in from the left edge and, from the moment it touches the old one,
+    // pushes it out of the corner. Then it breathes once. Both are transform animations (the GPU's), their paths worked out
+    // here once (sampled along the easing); the old name is cut at the card's edge by a box around it that hides what
+    // leaves it (overflow), not by a clip redrawn on every frame.
     card.insertBefore(old, tab);
-    // One movement with one easing, drawn frame by frame: the new name
-    // glides in from the left edge and, from the moment it touches the old
-    // one, pushes it out of the corner. Then it breathes once.
-    const wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 300, run = 520;
+    const ro = old.getBoundingClientRect(), wOld = old.offsetWidth, far = Math.max(0, card.clientWidth - tab.offsetWidth), wait = 300, run = 520;   // (read together: one layout)
+    const wrap = el('div', 'rank-wrap');
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.style.width = Math.ceil(ro.width) + 'px'; wrap.style.height = Math.ceil(ro.height) + 'px';
+    card.insertBefore(wrap, tab);
+    wrap.appendChild(old);
     const ease = function (p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
-    const token = rankRun = {};
-    let t0 = 0;
-    tab.style.transform = 'translate3d(' + (-far) + 'px, 0, 0)';
-    tab.style.opacity = '0';
-    const frame = function (now) {
-      if (rankRun !== token) return;
-      if (!t0) t0 = now + wait;
-      const p = Math.max(0, Math.min(1, (now - t0) / run));
-      const x = -far * (1 - ease(p)), ox = Math.max(0, x + wOld);
-      tab.style.transform = 'translate3d(' + x + 'px, 0, 0)';
-      tab.style.opacity = String(Math.min(1, p * 5));
-      old.style.transform = 'translate3d(' + ox + 'px, 0, 0)';
-      old.style.clipPath = 'inset(0 ' + ox + 'px 0 0)';
-      if (p < 1) { requestAnimationFrame(frame); return; }
-      done();
-    };
+    const token = rankRun = {}, N = 26, inK = [], outK = [];
+    for (let i = 0; i <= N; i++) {
+      const p = i / N, x = -far * (1 - ease(p)), ox = Math.max(0, x + wOld);
+      inK.push({ transform: 'translate3d(' + x.toFixed(2) + 'px, 0, 0)', opacity: Math.min(1, p * 5), offset: p });
+      outK.push({ transform: 'translate3d(' + ox.toFixed(2) + 'px, 0, 0)', offset: p });
+    }
+    // (the opacity's own corner, at a fifth of the way, as before)
+    inK.splice(Math.ceil(N / 5), 0, { transform: 'translate3d(' + (-far * (1 - ease(0.2))).toFixed(2) + 'px, 0, 0)', opacity: 1, offset: 0.2 });
+    inK.sort(function (a, b) { return a.offset - b.offset; });
+    rankSlide = tab.animate(inK, { duration: run, delay: wait, easing: 'linear', fill: 'backwards' });
+    old.animate(outK, { duration: run, delay: wait, easing: 'linear', fill: 'both' });
     const done = function () {
       if (rankRun !== token) return;
-      rankRun = null;
-      old.remove();
-      tab.style.transform = tab.style.opacity = '';
-      tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .55, 1)' });
+      rankRun = null; rankSlide = null;
+      wrap.remove();
+      rankBreath = tab.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .55, 1)' });
     };
-    requestAnimationFrame(frame);
+    rankSlide.onfinish = done;
     setTimeout(done, wait + run + 250);   // a page that draws no frames (a hidden tab) still ends with the name in place
   }
-  let rankRun = null;
+  let rankRun = null, rankBreath = null, rankSlide = null;
   // The bars are drawn by CSS: a still screen (or reduced motion) shows the new bar simply filled, the sparks never.
   function rankPips(step, grew, delay) {
     const box = el('span', 'rank-pips'), n = Math.min(6, Math.max(0, step));
@@ -1338,21 +1466,22 @@
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
 
-  // Card change, like a deck: a copy of the old card lies on top of the real
-  // one, lifts a little (150 ms) and is flicked away up and to the left,
-  // turning and fading, with a very soft swish. The real card, already holding
-  // the new content and the live text box, waited under it (a little lower,
-  // smaller and dimmer) and rises into its place with a small spring.
-  // Transform and opacity only, so a phone keeps it smooth; nothing stays
+  // Card change, as in the approved prototype: a copy of the old card lies on top of the real one and slides out to the
+  // side (50 px, a small turn, fading: 300 ms, easing in); the real card, already holding the new content and the live text
+  // box, slides in from the other side (46 px, a small turn the other way) with a little spring (550 ms), starting as the old
+  // one is mostly gone (220 ms). It is mostly in about a quarter second later, and answers are taken from then on (cardAt).
+  // A page read from the right (the Hebrew interface) slides the mirrored way: the cards go out to the right and come in
+  // from the left, the way its pages turn. Transform and opacity only, so a phone keeps it smooth; nothing stays
   // see-through or moved when it ends. Typing is never blocked by it.
-  let cardAt = 0;   // when the card on screen came: Enter does nothing for the first half second
+  let cardAt = 0;   // when the card on screen came: Enter does nothing until it is mostly in
   let slideFromX = 0;   // phone: the old card leaves from where a swipe left it
+  const SLIDE_OUT = 300, SLIDE_AT = 220, SLIDE_IN = 550, SLIDE_READY = 420;
   function slideCard() {
     cardAt = performance.now();
     const card = $('card');
     if (mode === 'idle' || !card.animate || anyDialogOpen()) return;
     document.querySelectorAll('.card-ghost').forEach(function (g) { g.remove(); });
-    // a card still rising from the change before is put in its place first: the copy is taken where it rests
+    // a card still sliding in from the change before is put in its place first: the copy is taken where it rests
     card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out', id: 'slide' });   // still: only a quick fade
@@ -1364,37 +1493,35 @@
     // the copy keeps its ids, so the card's own looks (#card, #prompt …) stay on it: without them it drew smaller and plainer.
     // It is put after the card, so getElementById still finds the real card's parts first.
     ghost.querySelectorAll('.win-ring').forEach(function (n) { n.remove(); });
+    // the wide Continue / Skip never shows on the copy sliding away (index.html .card-ghost #gkGo): it was pressed, or the card
+    // went on by itself; its place is kept, so nothing on the copy moves
+    ['gkGo', 'touchGo', 'keyEnter'].forEach(function (id) {
+      const gg = ghost.querySelector('#' + id);
+      if (gg) gg.style.setProperty('visibility', 'hidden', 'important');
+    });
     ghost.classList.add('card-ghost');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
-    // over the card (z-index 3: the card is 2), lifted: a deeper shadow under it from the start (a shadow is not animated)
     ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:3;flex:none;will-change:transform,opacity;' +
-      'box-shadow:0 18px 30px -12px rgba(0,0,0,.45);transform-origin:50% 100%;' +
       'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
     card.parentNode.insertBefore(ghost, card.nextSibling);
-    const far = -(r.width * 1.1 + 40), swiped = slideFromX;
-    const flick = 'translate3d(' + (far + swiped) + 'px, -24px, 0) rotate(-7deg)';
-    // a soft glide: a gentle lift, then it sails off to the side, still whole for most of the way and fading only at the end
-    // swiped away: the finger already lifted it, so it goes on from where it was left, at once
-    const OUT = swiped ? 460 : 760, DELAY = swiped ? 120 : 300, RISE = 600;
-    const out = ghost.animate(swiped ?
-      [{ transform: 'translate3d(' + swiped + 'px, 0, 0) rotate(' + (swiped / 60).toFixed(2) + 'deg)', opacity: 1, easing: 'cubic-bezier(.25, .6, .35, 1)' },
-       { transform: flick, opacity: 0 }] :
-      [{ transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, easing: 'cubic-bezier(.33, 0, .2, 1)' },
-       { transform: 'translate3d(0, -6px, 0) scale(1.012)', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.45, .05, .3, 1)' },
-       { transform: 'translate3d(' + (far * 0.62) + 'px, -16px, 0) rotate(-4.5deg)', opacity: 0.92, offset: 0.7, easing: 'cubic-bezier(.3, 0, .6, 1)' },
-       { transform: flick, opacity: 0 }],
-      { duration: OUT, fill: 'forwards' });
+    const dir = document.documentElement.dir === 'rtl' ? -1 : 1, swiped = slideFromX;
+    // swiped away: the finger already moved it, so it goes on from where it was left, the way it was swiped
+    const sd = swiped ? (swiped < 0 ? 1 : -1) : dir;
+    const from = swiped ? 'translate3d(' + swiped + 'px, 0, 0) rotate(' + (swiped / 60).toFixed(2) + 'deg)' : 'none';
+    const out = ghost.animate([{ transform: from, opacity: 1 },
+      { transform: 'translate3d(' + (swiped - sd * 50) + 'px, 0, 0) rotate(' + (swiped / 60 - sd * 1.5).toFixed(2) + 'deg)', opacity: 0 }],
+      { duration: SLIDE_OUT, easing: 'cubic-bezier(.6, 0, .8, .4)', fill: 'forwards' });
     out.onfinish = out.oncancel = function () { ghost.remove(); };
-    setTimeout(function () { ghost.remove(); }, OUT + 150);   // in case the animation never reports back
+    setTimeout(function () { ghost.remove(); }, SLIDE_OUT + 150);   // in case the animation never reports back
     if (swiped) swish(); else setTimeout(swish, 170);
-    // the new card, waiting under it, glides up once the old one is on its way (held under until then); no overshoot
+    // the new card, waiting under it (unseen), slides in from the other side once the old one is mostly gone
     const rise = card.animate(
-      [{ transform: 'translate3d(0, 14px, 0) scale(.968)', transformOrigin: '50% 100%', opacity: 0.55 },
-       { transform: 'translate3d(0, 0, 0) scale(1)', transformOrigin: '50% 100%', opacity: 1 }],
-      { duration: RISE, delay: DELAY, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards', id: 'slide' });
+      [{ transform: 'translate3d(' + (sd * 46) + 'px, 0, 0) rotate(' + (sd * 1.5) + 'deg)', opacity: 0 },
+       { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 }],
+      { duration: SLIDE_IN, delay: SLIDE_AT, easing: 'cubic-bezier(.2, 1.25, .35, 1)', fill: 'backwards', id: 'slide' });
     // a page that runs no animations (put aside, or a test browser) still ends with the card whole and in its place
-    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, DELAY + RISE + 200);
+    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, SLIDE_AT + SLIDE_IN + 200);
   }
 
   // ------------------------------------------------ der, die or das?
@@ -1519,6 +1646,7 @@
     const c = ladCard;
     if (!c) return;
     ladCard = null;
+    cardKeep(null);   // answered: a reopened page shows the next one
     runFresh = result === 'right';
     if (runFresh) rightRun++; else if (result === 'wrong' || result === 'skip') rightRun = 0;
     L.answer(data.lad, c, result);
@@ -1560,6 +1688,29 @@
   // A player who finds it hard just now (the ladder's tier), or a word still low on its ladder: the keyboard helps sooner
   function hardNow() { return data.lad.tier === 'struggling' || !!(current && current.word && current.dir && stepOf(current.word.id, current.dir) < 4); }
 
+  // The card on the screen, kept for this visit (sessionStorage): a page the phone dropped in the background and reloads,
+  // or one reopened for a new version, shows the same card again, not another one. Kept while unanswered; an answer, or
+  // any other card, and it is let go. Only the ladder's plain cards (a word, a new word, a picture); and only if no card
+  // was served since (the ladder's card count, S.n, the same).
+  const CARD_KEY = 'keyword.card.' + STORE, CARD_KINDS = { word: 1, intro: 1, picture: 1 };
+  let cardChecked = false, cardSaved = null;
+  try { cardSaved = JSON.parse(sessionStorage.getItem(CARD_KEY)); } catch (e) { cardSaved = null; }   // (read before the first card lets it go)
+  function cardKeep(c) {
+    try {
+      if (c && CARD_KINDS[c.type]) sessionStorage.setItem(CARD_KEY, JSON.stringify({ c: c, n: data.lad.n }));
+      else sessionStorage.removeItem(CARD_KEY);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function cardBack() {   // once, on the page's first card
+    if (cardChecked) return null;
+    cardChecked = true;
+    const k = cardSaved;
+    cardSaved = null;
+    return k && k.c && CARD_KINDS[k.c.type] && k.n === data.lad.n && (!k.c.id || byId[k.c.id]) ? k.c : null;
+  }
+  // A newer version found when the game is come back to (index.html): the page reopens at the next card, not mid-screen
+  let newVersion = '';
+  window.KW_NEW_VERSION = function (url) { if (performance.now() < 8000) return false; newVersion = url; return true; };   // (a page just opened: at once)
   function next() {
     const was = current;   // the card being left
     abGhostsLeave();   // the green lines of a right answer go with their card (a wave still playing goes on in its copy, sliding away)
@@ -1579,18 +1730,33 @@
     if (ladCard && ladCard.type === 'warm') { L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while
     if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
     ladCard = null;
+    cardKeep(null);
+    if (newVersion && !anyDialogOpen() && !document.querySelector('.kwg, .fp, .kr-ov, .kr-arrive, .kr-pop, .kw-intro-full, .kw-level')) {   // a newer version found on the return: now, between two cards
+      saveNow();
+      location.replace(newVersion);
+      return;
+    }
+    document.body.classList.remove('kw-blank');   // (a ride's screen blanks it again below, if one comes)
+    if (window.KW_RIDES && window.KW_RIDES.pre()) { renderStats(); return; }   // [rides] a ride's screen, or the welcome back (rides.js)
     if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
+    // [rides] a ride owns its cards: a group round only on a group ride (Blend-in, the warm-up), never the first words' steps
+    // (a new game's first words come as Stranger Express's showcase), never a game's card in another ride (ladShow)
+    const rideK = rideKind();
+    if (rideK && data.group && ['circle', 'shuttle'].indexOf(rideK) < 0) { data.group = null; data.lad.group = null; }
     if (data.group && groupStep()) { renderStats(); return; }
-    if (starterStep()) { renderStats(); return; }
+    if (!(window.KW_RIDES && window.KW_RIDES.on()) && starterStep()) { renderStats(); return; }
+    if (window.KW_RIDES && window.KW_RIDES.gate()) { renderStats(); return; }   // [rides] no ride: the picker; a ride's end: its destination; a game ride: its game
     if (notice) { flash = notice; notice = ''; }
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
-    const part = tuTake() || tenseDue();   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
+    const part = (window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_RIDES.tensePart() : tuTake() || tenseDue();   // [rides] a verb's part only on its Time Traveller ride   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
     if (part && tenseWarm(part)) { renderStats(); return; }
+    const back = cardBack();   // the page reopened (a phone that dropped it, a new version): the card it showed, again
+    if (back && ladShow(back, was)) { cardKeep(back); renderStats(); return; }
     for (let tries = 0; tries < 24; tries++) {
       const c = L.next(data.lad, course());
       save();
-      if (ladShow(c, was)) { renderStats(); return; }
+      if (ladShow(c, was)) { cardKeep(c); renderStats(); return; }
       // a group round's card that cannot be shown (no picture, no form for it): let go for the round, never a dead end
       const lg = data.lad.group;
       if (lg && c && c.key) { lg.asks = lg.asks || {}; lg.asks[c.key] = 99; }
@@ -1613,7 +1779,11 @@
     renderStats();
   }
   // One card of the ladder on screen. false: it cannot be shown (no picture, no sound, ...): the ladder gives another.
+  // [rides] the ride going now ('' none): what it may show is its own business
+  function rideKind() { return window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding ? window.KW_RIDES.riding() : ''; }
+  const GAME_CARD = { lagoon: 1, swipe: 1, shop: 1, pier: 1, suspect: 1, story: 1, scene: 1 };
   function ladShow(c, was) {
+    if (c && GAME_CARD[c.type] && rideKind()) { ladCard = null; return false; }   // [rides] by design: no game, swipe or story card inside a ride (its own ride opens it)
     const fresh = function () { slideCard(); setCard(''); $('feedback').hidden = true; };
     const word = c.id ? byId[c.id] : null;
     ladCard = c;
@@ -1758,7 +1928,7 @@
     setCard('is-new');
     flag('de');
     $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
-    $('prompt').textContent = E.display(word);
+    promptWord(word);
     translit(word);
     setSub('');   // the box says it: a guess at the meaning
     showAnswerBox(false, 'Type your guess');
@@ -1770,7 +1940,9 @@
 
   // A right guess means the word is probably known from before, so both of
   // its cards start at a higher confidence.
-  function revealIntro(known, guess) {
+  // right: the meaning was guessed right (with the hint too): it stands in green under the word, not gold. quiet: its chime
+  // rang already (submitIntro: with the press, before the green wave)
+  function revealIntro(known, guess, right, quiet) {
     const word = current.word;
     current.stage = 'reveal';
     $('keyHint').hidden = true; nudge(false);   // the hint was for the guess
@@ -1778,15 +1950,14 @@
     // its German at familiar (ladder.js knownAtSight); otherwise both sides start at the first step.
     if (ladCard && ladCard.type === 'intro') { ladAnswer(known ? 'right' : current.partRight ? 'part' : 'skip'); save(); }
     if (known) {
-      chime();
+      if (!quiet) chime();
       setCard('is-new is-known-new' + ($('card').classList.contains('ok-line') ? ' ok-line' : ''));   // (the green line drawn around it stays)
       const label = $('label');
       label.textContent = T('New word · ');
       label.appendChild(el('span', 'knew', T('✓ You knew it')));   // a friend once it is also written in full
-    }
-    showIcon(word);
-    setSub(meanings(word));
-    $('sub').className = 'sub gold'; // the translation is always shown in gold
+    } else if (right && !quiet) chime();   // right with the hint: no friend, its chime all the same
+    setSub(meanings(word));   // (no picture: a new word comes as a word, the owner's call)
+    $('sub').className = 'sub gold' + (right || known ? ' knew' : ''); // the translation is shown in gold; guessed right, in green
     if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
       $('sub').textContent = '';
       $('sub').className = 'sub gold intro-miss';
@@ -1811,7 +1982,8 @@
     const rk = sideRank(word.id, dir);
     if (rk === 'close') setCard('is-known');
     rankTab(rk, false, stepOf(word.id, dir));
-    $('prompt').textContent = listen ? '🔊' : toGerman ? meanings(word) : E.display(word);
+    if (listen || toGerman) $('prompt').textContent = listen ? '🔊' : meanings(word);
+    else promptWord(word);
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
@@ -1966,7 +2138,7 @@
   }
   // A wrong tile is never put in: it shakes its head quickly, in red (the line stays as it is)
   function lettersNope(node) {
-    node.classList.remove('lt-nope'); void node.offsetWidth; node.classList.add('lt-nope');
+    replay(node, 'lt-nope');
     node.addEventListener('animationend', function () { node.classList.remove('lt-nope'); }, { once: true });
   }
   function lettersTry(it) {
@@ -2576,11 +2748,10 @@
     if (note) ver.appendChild(el('span', 'ss-en', note));
     said.appendChild(ver);
     $('verbSort').appendChild(said);
-    // a phone plays one sound at a time: the chime, then the answer, after the words being said (they are not cut off)
-    const busy = COARSE && ordPending();
-    if (!busy) chime();
+    // the chime at once, with the last tap (over the words still being said: they are not cut off), then the answer
+    chimeNow();
     // then on by itself once the answer has been said (no Continue to press)
-    saidNext(function () { if (busy) chime(); return sayText(p.a, 'de'); }, st.miss ? 1800 : 1200, ordThen);
+    saidNext(function () { return sayText(p.a, 'de'); }, st.miss ? 1800 : 1200, ordThen);
     goLabel('next');
     goSync();
     renderStats();
@@ -3448,13 +3619,11 @@
     const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     ordSaidFit(said, s.tiles);
-    // a phone plays one sound at a time: its chime waits for the words being said (it would cut them off)
-    const busy = COARSE && ordPending();
-    if (!busy) afterPaint(function () { chime(); });   // sound after the frame that shows the line done
+    // the chime at once, with the last tap (over the words still being said: they are not cut off)
+    chimeNow();
     // then the whole sentence, once every word placed has been said; just said in one go: not again
     // then on by itself once it has been said (no Continue to press)
     saidNext(function () {
-      if (busy) chime();
       if (!ordClipFluent(c.de) && !ordWhole(c.de)) return sayText(c.de, 'de');
     }, s.miss || enMiss ? 1800 : 1200, ordThen);
     goLabel('next');
@@ -4082,7 +4251,7 @@
         c.textContent = ch;
         c.classList.remove('ab-in', 'ab-fin'); c.style.removeProperty('--pc');
         if (ch && ch.trim() && !still && ab.fill) abPopIn(c, ab.fill, popK++);   // put in by the game: it jumps onto its line (abPopIn)
-        else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) { c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
+        else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) replay(c, 'drop');
       }
       if (ch) filled++;
       if (!ch && nx < 0 && (j >= T.length || raw === HOLE) && want !== ' ') nx = j;   // a gap between words is never a line to stand on
@@ -4255,6 +4424,7 @@
   function abSpan(c) {   // the letter in its own span: it pops, its line stays where it is
     if (c.querySelector('.ab-l') || !c.textContent) return;
     const s = el('span', 'ab-l', c.textContent);
+    s.dataset.l = c.textContent;   // (its jump's two coloured copies, index.html .ab-l::before/::after)
     c.textContent = '';
     c.appendChild(s);
   }
@@ -4266,7 +4436,7 @@
     c.classList.remove('drop', 'ab-fin');
     c.style.setProperty('--pc', color);
     c.style.setProperty('--d', (k * 0.07).toFixed(3) + 's');
-    c.classList.remove('ab-in'); void c.offsetWidth; c.classList.add('ab-in');
+    replay(c, 'ab-in');
   }
   function abPopDone() { document.querySelectorAll('#abLines .ab-in:not(.ab-fin)').forEach(function (c) { c.classList.add('ab-fin'); }); }
   function abWaveTime(cells) {   // the step between letters: about 70 ms, quicker for a long answer (the whole wave in about 1.6 s at most)
@@ -4287,9 +4457,7 @@
   function okLine() {   // the green line drawn around the card (index.html .card.ok-line); again from the start
     const card = $('card');
     if (card.classList.contains('is-correct')) return;   // a right answer's card draws it already
-    card.classList.remove('ok-line');
-    void card.offsetWidth;
-    card.classList.add('ok-line');
+    replay(card, 'ok-line');
   }
   function abWave() {
     okLine();
@@ -4377,6 +4545,13 @@
       setTimeout(function () { g.remove(); }, 220);
     });
   }
+  // Every copy of the lines and every letter in flight gone at once (a story's card: its page is laid out anew)
+  function abGhostsGone() {
+    if (knewFly.end) knewFly.end();
+    abGhosts().forEach(function (g) { g.remove(); });
+    clearTimeout(abGhostsMakeRoom.t);
+    $('answer').parentNode.classList.remove('ab-under');
+  }
   // The wave still playing: how long it has to go (ms; 0: none)
   function abWaveLeft() { return abGhosts().reduce(function (m, g) { return Math.max(m, (g.ends || 0) - Date.now()); }, 0); }
   // A new box on the same card: a wave still playing ends first (its lines then fade out; the new box's fade in), else the ghost goes now
@@ -4385,6 +4560,7 @@
     clearTimeout(abGhostsMakeRoom.t);
     wrap.classList.remove('ab-under');
     abGhosts().forEach(function (g) {
+      if (g.fading) return;   // fading out already (abGhostsFade, knewFrom): it goes by itself
       const left = (g.ends || 0) - Date.now();
       if (left <= 0) { g.remove(); return; }
       setTimeout(function () { g.style.transition = 'opacity .3s ease'; g.style.opacity = '0'; setTimeout(function () { g.remove(); }, 320); }, left);
@@ -4395,6 +4571,7 @@
   // The card changes: a wave still playing goes on in the card that slides away (its copy, slideCard); the rest go now.
   // Each ghost is told how far it got (--el), so its copy goes on from there and does not start again.
   function abGhostsLeave() {
+    if (knewFly.end) knewFly.end();   // a new word's letters still flying: in their place at once, never left over the next card
     abGhosts().forEach(function (g) {
       if (!g.born || Date.now() >= g.ends) { g.remove(); return; }
       g.style.setProperty('--el', ((Date.now() - g.born) / 1000).toFixed(3) + 's');
@@ -4405,7 +4582,7 @@
   // rising tune); a letter taken back: a low soft tick. Tones made live (no recording), short and quiet, never in the way.
   const AB_NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.5];   // C5 … E6
   function abTone(hz, len, peak) {
-    if (!data.sound || data.muted || window.KW_QUIET) return;
+    if (!data.sound || document.hidden || data.muted || window.KW_QUIET) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -4523,7 +4700,7 @@
     if (k && phone) kbBreath(k, false);   // the key itself: a red breath
     nope();
     const cell = !phone && abLined() ? $('abLines').querySelector('.ab-c.next') : null;
-    if (cell) { cell.classList.remove('no'); void cell.offsetWidth; cell.classList.add('no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
+    if (cell) { replay(cell, 'no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
     else if (!phone) shake($('answer'));
     // as a wrong letter typed and taken back was: it counts as one (the keys fade after two; the answer was not sure)
     if (!kbFade.on && mode === 'question' && current && current.word && !current.gram && !current.sent) {
@@ -4556,12 +4733,22 @@
     check();
     window.addEventListener('resize', check);
   })();
-  let caretCtx = null, caretAt = '';
+  let caretCtx = null, caretAt = '', caretSig = '';
+  // The caret's watch (every 250 ms): it looks again only when something it stands by has changed (what the box holds, the
+  // caret, the box's own looks, the card, the screen), read from the page's script alone: an idle card costs no style pass.
+  function caretWatch() {
+    if (document.hidden) return;
+    const input = $('answer'), area = $('answerArea');
+    const sig = [input.value, caretOf(input), input.dir, input.className, input.style.cssText, input.parentNode.className, area.hidden, area.className, $('card').className, document.body.className, mode, innerWidth, innerHeight].join('|');
+    if (sig === caretSig) return;
+    fakeCaret();
+  }
   function fakeCaret() {
     const c = $('fakeCaret'), input = $('answer');
     if (!c || !document.body.classList.contains('phone')) return;
+    caretSig = [input.value, caretOf(input), input.dir, input.className, input.style.cssText, input.parentNode.className, $('answerArea').hidden, $('answerArea').className, $('card').className, document.body.className, mode, innerWidth, innerHeight].join('|');
     const area = input.closest('.answer-area');
-    if (!input.offsetParent || (area && area.hidden) || voiceOn() || input.parentNode.classList.contains('lined')) { c.classList.add('off'); return; }   // on the lines the next line blinks instead
+    if ((area && area.hidden) || voiceOn() || input.parentNode.classList.contains('lined') || !input.offsetParent) { c.classList.add('off'); return; }   // on the lines the next line blinks instead   // (offsetParent last: it costs a layout, the others nothing)
     const cs = getComputedStyle(input), at = caretOf(input), text = input.value.slice(0, at);
     caretCtx = caretCtx || document.createElement('canvas').getContext('2d');
     caretCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;   // (a phone's browser may give no shorthand font)
@@ -4575,9 +4762,9 @@
     c.style.left = Math.round(x) + 'px';
     c.style.fontSize = cs.fontSize;
     const key = input.value + '|' + at;
-    if (key !== caretAt) { caretAt = key; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }   // solid again after each letter
+    if (key !== caretAt) { caretAt = key; c.getAnimations().forEach(function (a) { a.currentTime = 0; }); }   // solid again after each letter (its blink set back to the start: no layout)
   }
-  setInterval(fakeCaret, 250);
+  setInterval(caretWatch, 250);
   function paintMarks() {
     placeSuffix();
     kbGray();
@@ -4750,17 +4937,30 @@
         Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
       }
     }
-    const kr = wave ? kb.getBoundingClientRect() : null, rtl = wave && getComputedStyle(kb).direction === 'rtl';
+    // The wave: across the keyboard in reading order, row by row a little later, each key over .5 s. Each key's delay (--kd)
+    // is measured once for the keyboard as it stands and kept; the wave itself is one class on the keyboard (kb-wave) that
+    // gives every key its own delay, then the keys' own classes: no style written per key, no layout read per wave.
+    // Without it a key goes at once (.28 s): one letter used up as it is typed. (A running fade keeps the timing it began with.)
+    if (wave) kbWaveDelays(kb);
+    kb.classList.toggle('kb-wave', wave);
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
-      if (f === b.classList.contains('kb-fade')) return;
-      if (wave && kr && kr.width) {   // across the keyboard in reading order, row by row a little later: each key over .5 s
-        const r = b.getBoundingClientRect(), x = (r.left + r.width / 2 - kr.left) / kr.width, y = (r.top - kr.top) / Math.max(1, kr.height);
-        b.style.transitionDelay = ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's';
-        b.style.transitionDuration = '.5s';
-      } else { b.style.transitionDelay = '0s'; b.style.transitionDuration = '.28s'; }   // one letter used up as it is typed: soft, at once
-      b.classList.toggle('kb-fade', f);
+      if (f !== b.classList.contains('kb-fade')) b.classList.toggle('kb-fade', f);
     });
+  }
+  function kbWaveDelays(kb) {
+    const sig = [kb.classList.contains('he'), kb.classList.contains('en-typing'), document.documentElement.dir, window.innerWidth, window.innerHeight].join();
+    if (kb.waveSig === sig) return;
+    const kr = kb.getBoundingClientRect();
+    if (!kr.width) return;
+    const rtl = getComputedStyle(kb).direction === 'rtl';
+    const rs = Array.from(kb.querySelectorAll('button.ch')).map(function (b) { return { b: b, r: b.getBoundingClientRect() }; });   // all read first, then all written
+    rs.forEach(function (o) {
+      if (!o.r.width) return;   // (a row not shown now: measured when it is)
+      const x = (o.r.left + o.r.width / 2 - kr.left) / kr.width, y = (o.r.top - kr.top) / Math.max(1, kr.height);
+      o.b.style.setProperty('--kd', ((rtl ? 1 - x : x) * 0.42 + y * 0.12).toFixed(3) + 's');
+    });
+    kb.waveSig = sig;   // (the rows shown change only with the classes in sig: they are measured again then)
   }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
@@ -4773,13 +4973,13 @@
   }
   setInterval(function () {
     const kb = $('gkb');
-    if (!kb || !document.body.classList.contains('phone')) return;
+    if (!kb || document.hidden || !document.body.classList.contains('phone')) return;   // (a hidden page: nothing to light; the clock goes on by the time)
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (hardNow() || inStarter()) && !current.gram && !current.noFade;   // a player finding it hard (the ladder's tier), a word low on its ladder, the beginner's steps
     if (on && current.shownAt && now - current.shownAt > 15000) current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
     const fadeWas = !!kbFade.on;
-    kbFade(fade);
+    if (fade || fadeWas) kbFade(fade);   // (off and staying off: no key to look at)
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || (current.redN || 0) >= 2)) current.fadeUsed = true;   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder
     if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
@@ -4795,8 +4995,8 @@
     keyIdle.last = now;
     keyIdle.guided = true;
     current.keyHelp = true;
-    all.forEach(function (x) { x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
-    void b.offsetWidth; b.classList.add('key-help');
+    all.forEach(function (x) { if (x !== b) x.classList.remove('key-help'); });   // a short flash, again every half second until the key is typed
+    replay(b, 'key-help');
     setTimeout(function () { b.classList.remove('key-help'); }, 480);
   }, 250);
 
@@ -4814,7 +5014,7 @@
     lt.helpAt = now;
     lt.helped = (lt.helped || 0) + 1;
     const b = it.node;
-    b.classList.remove('tile-help'); void b.offsetWidth; b.classList.add('tile-help');
+    replay(b, 'tile-help');
     setTimeout(function () { b.classList.remove('tile-help'); }, 1100);
   }, 250);
   window.kwTileHelp = function () { const lt = current && current.lt; return lt ? { early: !!lt.early, helped: lt.helped || 0, seen: data.ltSeen || 0 } : null; };   // for tests
@@ -4826,11 +5026,13 @@
     kbGuide.cap = false;
     const guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
     kbGray.cap = !!guide && guide !== 'go' && guide !== 'del' && !!kbGuide.cap;   // the next letter a capital: Shift lit too, until it is on
+    const shiftFirst = kbGray.cap && !kbShift;   // a capital next: first Shift alone is lit; its letter only once Shift is on
+    // Shift or Space the key to press: it alone is lit (no softer next letter beside it: only one key to look for)
+    const soft = !shiftFirst && guide !== ' ' && after !== guide ? after : '';
     kb.querySelectorAll('button').forEach(function (b) {
       b.classList.remove('was-wrong');   // no grey for letters once wrong here: the keyboard only ever fades to the answer's letters
-      const shiftFirst = kbGray.cap && !kbShift;   // a capital next: first Shift alone is lit; its letter only once Shift is on
       b.classList.toggle('kb-next', shiftFirst ? b.dataset.k === 'shift' : guide === b.dataset.k);
-      b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
+      b.classList.toggle('kb-after', !!soft && soft === b.dataset.k);
     });
     if ($('gkGo')) {
       $('gkGo').classList.toggle('kb-next', guide === 'go');
@@ -5113,18 +5315,17 @@
     slogan.appendChild(el('br'));
     slogan.appendChild(el('em', '', T('Just swipe.')));
     box.appendChild(slogan);
-    box.appendChild(el('div', 'sw-meta', T('{n} swipes · about a minute', { n: 10 })));
+    box.appendChild(el('div', 'sw-meta', swipeN() > 10 ? T('{n} swipes · about 3 minutes', { n: swipeN() }) : T('{n} swipes · about a minute', { n: 10 })));
     box.appendChild(el('p', 'sw-line', T('Your hand moves the word, your eyes find the picture, and the two get linked in your memory.')));
     box.appendChild(swipeDemo());
     if (full) {
       const steps = el('div', 'sw-steps');
-      [['Swipe the word to its picture', 'Up or down. Nothing to type, no clock'], ['Wrong is fine', 'You see the right one, and it sticks a little more'],
-        ['New words come along', 'The ones you swipe right join your game']].forEach(function (s, i) {
+      [['Swipe the word to its picture']].forEach(function (s, i) {
         const row = el('div', 'sw-step'), txt = el('div');
         row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
         row.appendChild(el('span', 'sw-n', String(i + 1)));
         txt.appendChild(el('b', '', T(s[0])));
-        txt.appendChild(el('span', '', T(s[1])));
+        if (s[1]) txt.appendChild(el('span', '', T(s[1])));   // (headlines only, the owner's call)
         row.appendChild(txt);
         steps.appendChild(row);
       });
@@ -5143,7 +5344,8 @@
     box.hidden = false;
     goLabel(SWIPE_GO);
   }
-  const SWIPE_GO = 'Start swiping · 10 swipes';
+  let SWIPE_GO = 'Start swiping · 10 swipes';
+  function swipeN() { const n = window.KW_RIDES && window.KW_RIDES.swipes(); SWIPE_GO = n ? 'Start swiping · 20 swipes' : 'Start swiping · 10 swipes'; return n || 10; }   // [rides] Speed Dating: 20
   // The matching board's intro (the very first board, in the Swipe card's style): a label, a two-line slogan, a looping demo
   // (a word of this board held and dropped into its meaning's box, which glows green with a little burst), three steps one
   // by one with soft notes, and "Got it" (Enter, Esc, a skip: the board). A board met before the intros were kept: none.
@@ -5179,12 +5381,12 @@
     box.appendChild(slogan);
     box.appendChild(matchDemo(ws));
     const steps = el('div', 'sw-steps');
-    [['Hold a word', 'Or tap it, then tap a box'], ['Drop it on its meaning', 'A wrong box shakes, the right one nods'], ['All matched: on you go', 'No score, no clock']].forEach(function (s, i) {
+    [['Hold a word'], ['Drop it on its meaning']].forEach(function (s, i) {
       const row = el('div', 'sw-step'), txt = el('div');
       row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
       row.appendChild(el('span', 'sw-n', String(i + 1)));
       txt.appendChild(el('b', '', T(s[0])));
-      txt.appendChild(el('span', '', T(s[1])));
+      if (s[1]) txt.appendChild(el('span', '', T(s[1])));   // (headlines only, the owner's call)
       row.appendChild(txt);
       steps.appendChild(row);
     });
@@ -5240,7 +5442,7 @@
   }
   // A quiet note (and its octave, softer); kind 'thud': a low square thump (the case's stamp landing)
   function introTone(hz, kind) {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -5307,9 +5509,16 @@
   // button + onGo (Enter), quiet + onQuiet (Esc; it may give a note to show in its place), wait (takes over going on), chime,
   // stay (it waits for its button even with no other way: noteAuto).
   let noteAt = 0;
-  // The player is back (rounds.js welcomeBack): the welcome card now, in place of the card left open from before. That
-  // card is dropped unanswered (not booked as a miss: it comes again in its time). Not over a game, a dialog or the voice.
+  // The player is back (rounds.js welcomeBack). The game come back to goes on where it was (the owner's call): the welcome
+  // comes at a natural point, never in place of what is on the screen. [rides] Over the picker (or the night screen), in
+  // its place; a ride going: at its end (rides.js). No rides: only on a page just opened (its first card, not yet met: it is
+  // dropped unanswered, not booked as a miss); else it is the next card. Not over a game, a dialog or the voice.
   window.KW_WELCOME_NOW = function () {
+    if (window.KW_RIDES && window.KW_RIDES.on && window.KW_RIDES.on()) {
+      if (window.KW_RIDES.welcomeNow && document.body.classList.contains('kr-ov-on') && !anyDialogOpen() && !document.querySelector('.kw-intro-full, .kw-level, .round-end, .fp, .tu, .kwg')) window.KW_RIDES.welcomeNow();
+      return;
+    }
+    if (performance.now() > 15000) return;
     if (!current || mode === 'note' || anyDialogOpen() || voiceOn() || document.body.classList.contains('kwg-on') || document.querySelector('.kw-intro-full, .kw-level, .round-end')) return;
     if (ladCard && ladCard.type === 'warm') L.rest(data.lad, ladCard.id);
     ladCard = null;
@@ -5388,7 +5597,7 @@
       for (let i = 0; i < cn; i++) setTimeout(function () { if ($('card').classList.contains('is-circle')) chime(1 + i); }, 850 + i * 100);
     }
     if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box, o); }   // a circle done: its friends stamped in one by one, then the fanfare
-    else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
+    else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); fallConfetti(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
     // its list of words (the warm-up's, a step's, the closest to friendship): folded in one by one, each said as it lands
     const rows = Array.prototype.filter.call(box.querySelectorAll('.nc-list li, .cv-close .cv-row'), function (n) { return !!n.kwWord; });
     if (rows.length && !o.folded) {
@@ -5496,6 +5705,23 @@
   }
   // Fireworks over the card (a circle done): the real ones (fwShow)
   function fireworks() { fwShow(document.body); }
+  // The prototype's confetti: 34 small pieces fall once from the top of the screen, a little after the card comes (about 3 s).
+  // Reduced motion: none.
+  function fallConfetti() {
+    if (popStill()) return;
+    document.querySelectorAll('.kw-cf').forEach(function (n) { n.remove(); });
+    const box = el('div', 'kw-cf'), CC = ['#ffd34d', '#69db7c', '#ff7fb8', '#748ffc', '#fff', '#ffa94d'];
+    box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 34; i++) {
+      const r = function (m) { return ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1; };
+      const c = el('i');
+      c.style.cssText = 'left:' + (r(1) * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + Math.round((r(2) - 0.5) * 160) + 'px;--rt:' + Math.round(360 + r(3) * 720) +
+        'deg;--du:' + (1.8 + r(4) * 1.4).toFixed(2) + 's;--dl:' + (0.2 + r(5) * 0.6).toFixed(2) + 's;border-radius:' + (i % 3 ? '2px' : '50%');
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4200);
+  }
   // ---- A circle done: real fireworks. Rockets go up from the bottom of the screen with a faint trail and burst into glowing
   // sparks that spread, slow down in the air, drift down, twinkle and fade, a few soft colours, staggered over about 3 s.
   // Each has its own quiet sound: a soft whoosh going up, then a deep soft boom with a little crackle (fwVoice). The sound
@@ -5541,7 +5767,7 @@
     return wavUri(pcm, rate);
   }
   function fwLive(i) {   // one rocket's sound, live (a computer)
-    if (!data.sound || data.muted || speaking()) return;
+    if (!data.sound || document.hidden || data.muted || speaking()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -5609,7 +5835,7 @@
     }
     const t0 = performance.now();
     let last = t0;
-    if (data.sound && !data.muted && !speaking()) {
+    if (data.sound && !data.muted && !speaking() && !document.hidden) {
       if (COARSE) fxPlay('fw');
       else FW_PLAN.forEach(function (r, i) { setTimeout(function () { if (cv.isConnected) fwLive(i); }, r[0] * 1000); });
     }
@@ -5677,8 +5903,18 @@
   function circleWord(id, cls) {   // a word with its picture (if it has one), its meaning under it; a tap says it
     const w = byId[id], d = el('div', cls);
     if (!w) return d;
-    const pic = lazyPicFor(id);
-    if (pic) { const im = el('img', 'cw-pic'); im.src = pic.src; im.alt = ''; d.appendChild(im); }
+    const pic = lazyPicFor(id), tile = cls === 'cv-friend';
+    // a circle's friend tile (all the same square): its picture; else its emoji; else the word alone, large
+    const art = pic ? pic.src : tile ? iconOf(id) : '';
+    if (art) {
+      const im = el('img', pic ? 'cw-pic' : 'cw-ico');
+      im.src = art; im.alt = '';
+      if (tile) {
+        d.classList.add(pic ? 'cw-pic-t' : 'cw-ico-t');
+        im.onerror = function () { im.remove(); d.classList.remove('cw-pic-t', 'cw-ico-t'); d.classList.add('cw-plain'); };
+      }
+      d.appendChild(im);
+    } else if (tile) d.classList.add('cw-plain');
     const t = el('div', 'cw-text');
     t.appendChild(el('b', nounCls(w), E.display(w)));
     t.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
@@ -5810,7 +6046,7 @@
         timers.push(setTimeout(function () { chime(2 + i * 2); }, 480));
       });
     });
-    later(ends + 100, function () { joinedFx(); fireworks(); });
+    later(ends + 100, function () { joinedFx(); fireworks(); fallConfetti(); });
   }
   // The choice at a circle's end: explore (more new words), strengthen (no new words until the next circle's end), '' (a break)
   // A circle won: its choice, then the swipe card as its prize, before the cards go on
@@ -5824,22 +6060,91 @@
   let partyOn = null;
   window.KW_FRIEND_PARTY = function (o) {
     if (!o || !byId[o.id]) return;
+    if ((window.KW_RIDES && window.KW_RIDES.on())) {   // [rides] a verb's tenses open its Time Traveller ride; on a ride the full card waits for the destination (rides.js PLACE)
+      const tpr = tenseUpPart(o.id);
+      if (tpr) window.KW_RIDES.unlock('time', tpr);
+      if (window.KW_RIDES.friendMade(o)) return;
+      partyRun(o);
+      return;
+    }
     partyQ.push(o);
     const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
     if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
-    // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile)
-    if (!partyOn) { partyOn = true; setTimeout(friendParty, 1600); }
+    // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile),
+    // after the friend's quick pop into the header (friendPop)
+    const popWait = friendPop(o);
+    if (!partyOn) { partyOn = true; setTimeout(friendParty, Math.max(1600, popWait + 150)); }
   };
+  // ---- A new friend's quick pop (the prototype's): a medallion with its picture springs up over the card with a chord and a
+  // few sparks, holds for about a second, then flies into the FRIENDS tile; as it lands the count hops, a circle dot lights
+  // with its glow and a high note rings. No button: the game goes on by itself. Several friends at once pop one after another.
+  // Returns how long until the last one lands (ms). Reduced motion: no pop, the count changes at once.
+  function popStill() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; }
+  let popEnd = 0;
+  const NF_NOTES = [[523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [2093, 0.26, 0.35]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];
+  FX_MORE.nfpop = { uri: function () { return fxClip(NF_NOTES, 'sine', 0.75, 0.3); }, dur: 500 };
+  FX_MORE.nfland = { uri: function () { return fxClip(NF_LAND, 'sine', 0.45, 0.26); }, dur: 300 };
+  function friendPop(o) {
+    const w = byId[o.id];
+    if (!w || popStill() || voiceOn()) { if (frHold) frRelease(); return 0; }
+    const now = Date.now(), at = Math.max(now, popEnd), wait = at - now, LEN = 1540;
+    popEnd = at + LEN + 80;
+    if (frHold) clearTimeout(frHold.t);   // the count waits for the pop now
+    setTimeout(function () {
+      const bd = el('div', 'kw-nfbd'), nf = el('div', 'kw-nf'), md = el('div', 'kw-nf-md'), pic = lazyPicFor(o.id);
+      if (pic) { const im = el('img'); im.src = pic.src; im.alt = ''; md.appendChild(im); } else md.appendChild(el('span', '', '🤝'));
+      [['#ffd34d', -64, -40], ['#9775fa', 66, -34], ['#3cc8b6', -58, 46], ['#ff7fb8', 60, 44], ['#fff', 0, -70]].forEach(function (s) {
+        const sp = el('i', 'sp'); sp.style.cssText = 'background:' + s[0] + ';--x:' + s[1] + 'px;--y:' + s[2] + 'px'; md.appendChild(sp);
+      });
+      nf.appendChild(md);
+      nf.appendChild(el('div', 'kw-nf-tg', '🤝 ' + T('New friend')));
+      nf.appendChild(el('div', 'kw-nf-wd ' + nounCls(w), E.display(w)));
+      nf.setAttribute('aria-hidden', 'true');
+      const cr = $('card').getBoundingClientRect();
+      nf.style.top = Math.max(60, Math.round(cr.top + Math.min(90, cr.height * 0.14))) + 'px';
+      document.body.appendChild(bd);
+      document.body.appendChild(nf);
+      // where it flies: the middle of the FRIENDS tile (a page read from the right has it mirrored: measured, not assumed)
+      const aim = function () {
+        const ft = document.querySelector('#stats .s-friends'), m = md.getBoundingClientRect();
+        if (!ft) return;
+        const r = ft.getBoundingClientRect();
+        nf.style.setProperty('--fx', Math.round(r.left + r.width / 2 - (m.left + m.width / 2)) + 'px');
+        nf.style.setProperty('--fy', Math.round(r.top + r.height / 2 - (m.top + m.height / 2)) + 'px');
+      };
+      aim();
+      tones('nfpop', NF_NOTES, 'sine', 0.13, 0.45);
+      setTimeout(function () { aim(); nf.classList.add('out'); bd.classList.add('out'); }, 1050);
+      setTimeout(function () { nf.remove(); bd.remove(); frRelease(); tones('nfland', NF_LAND, 'sine', 0.11, 0.4); }, LEN);
+    }, wait);
+    return wait + LEN;
+  }
+  window.kwFriendPop = function (id) { return friendPop({ id: id }); };   // for tests
+  window.KW_FRIEND_POP = function (o) { return friendPop({ id: o.id }); };   // [rides] the ride's gentle pop: this one (the same look everywhere)
+  function partyRun(o, ms) { partyQ.push(o); if (!partyOn) { partyOn = true; setTimeout(friendParty, ms || 1600); } }   // [rides] a friend's full card (no tense card after it)
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
+  // Several friends in a row: the screen stays up between them (fpKeep, the one that just closed), the next friend's card
+  // slides in as the last one slides out; the card under them is never seen in between. fpDrop: no next one after all.
+  let fpKeep = null;
+  function fpDrop() {
+    const k = fpKeep;
+    fpKeep = null;
+    if (!k || !k.isConnected) return;
+    k.classList.add('out');
+    setTimeout(function () { k.remove(); goSync(); }, 260);
+  }
   function friendParty(waited) {
-    if (!partyQ.length) { partyOn = null; return; }
+    if (!partyQ.length) { partyOn = null; fpDrop(); return; }
     partyOn = partyOn || true;   // (held: a word asked for now waits)
     if (speaking() && (waited || 0) < 3000) { setTimeout(function () { friendParty((waited || 0) + 100); }, 100); return; }
     hush();
     const o = partyQ.shift();
-    if (o.tense) { tenseUpCard(o); return; }
+    if (o.tense) { fpDrop(); tenseUpCard(o); return; }
+    const prev = fpKeep && fpKeep.isConnected ? fpKeep : null;
+    fpKeep = null;
     const w = byId[o.id], still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
-    const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : ''));
+    const full = o.made >= o.goal, over = partyOn = el('div', 'fp' + (still ? ' still' : '') + (prev ? ' swap' : ''));
+    const sh = prev && !still ? 700 : 0;   // the next one in a row: all of it slides in at once, its moments a little sooner
     over.kwO = o;
     over.setAttribute('role', 'dialog');
     over.setAttribute('aria-label', T('You made a new friend'));
@@ -5847,7 +6152,7 @@
     box.appendChild(el('div', 'fp-kick', full ? T('Circle {n} complete', { n: o.n }) : T('New friend')));
     box.appendChild(el('h2', 'fp-title', T('You made a new friend')));
     const stage = el('div', 'fp-stage'), rays = el('div', 'fp-rays'), card = el('div', 'fp-card');
-    for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
+    for (let i = 0; i < 16; i++) { const r = el('i'); r.style.setProperty('--r', (i * 22.5) + 'deg'); r.style.animationDelay = (1.35 - sh / 1000 + (i % 3) * 0.05) + 's'; rays.appendChild(r); }
     const pic = lazyPicFor(o.id);
     // with a picture: it fills the whole card, the word and its meaning under the card; without one: the word in the card
     const cap = pic ? el('div', 'fp-cap') : card;
@@ -5893,13 +6198,19 @@
       over.kwGone = true;
       timers.forEach(clearTimeout);
       document.removeEventListener('keydown', onKey, true);
-      over.classList.add('out');
-      setTimeout(function () { over.remove(); }, 260);
+      const nx = partyQ[0], keep = !!nx && !nx.tense && !!byId[nx.id];   // another friend next: this screen stays up for it
+      if (keep) fpKeep = over;
+      else {   // (over the destination's empty card: it waits a moment as what comes next is drawn under it)
+        const late = mode === 'idle' && !current;
+        over.classList.add('out');
+        if (late) over.classList.add('late');
+        setTimeout(function () { over.remove(); goSync(); }, late ? 420 : 260);
+      }
       partyOn = null;
       if (cur && cur.autoGo === mine) { cur.autoGo = prevGo && Date.now() < prevGo.until ? prevGo : null; goSync(); }   // the card under it: as it was
       renderStats();
       blendOffer(o.id);   // its group: the offer to blend in comes as the next card (blendOffer decides: one per BLEND_EVERY cards)
-      setTimeout(friendParty, 300);
+      setTimeout(friendParty, keep ? 0 : 300);
     };
     const onKey = function (e) {
       e.stopPropagation();
@@ -5907,18 +6218,24 @@
     };
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(over);
+    if (prev) {   // the one before slides out under it (then goes); reduced motion: it is simply replaced
+      const ob = prev.querySelector('.fp-box');
+      if (ob && !still) { ob.classList.add('fp-leave'); ob.setAttribute('aria-hidden', 'true'); over.appendChild(ob); setTimeout(function () { ob.remove(); }, 450); }
+      prev.remove();
+    }
+    goSync();
     // slow, one thing at a time: the title, then the word's card rolls in (sound, fireworks), then (a moment later) the circle's bar
     if (still) { joinedFx(); fill(); count(); if (full) fwShow(over, { z: 2, avoid: stage }); }   // (a circle complete: a still glow)
     else {
       // (a circle complete: the real fireworks)
-      timers.push(setTimeout(function () { joinedFx(); if (full) fwShow(over, { z: 2, avoid: stage }); else partyBursts(over); }, 1250), setTimeout(fill, 3800), setTimeout(count, 4600));
+      timers.push(setTimeout(function () { joinedFx(); if (full) fwShow(over, { z: 2, avoid: stage }); else partyBursts(over); }, 1250 - sh), setTimeout(fill, 3800 - sh), setTimeout(count, 4600 - sh));
     }
     over.tabIndex = -1;   // (the focus leaves the answer box)
     try { over.focus({ preventScroll: true }); } catch (e) { over.focus(); }
     // it goes on by itself, as Enter would: FP_AFTER after the celebration ends (the count's chime or the circle's fanfare and
     // fireworks; reduced motion: time to read it), and not while its word is being said (a tap) or a dialog is open.
     // Meanwhile the card under it shows no Continue (autoGo); as it goes, that card's own wait is as it was.
-    const ends = still ? (full ? 3000 : 2500) : full ? 6300 : 5400, cur = current, prevGo = cur && cur.autoGo;
+    const ends = still ? (full ? 3000 : 2500) : (full ? 6300 : 5400) - sh, cur = current, prevGo = cur && cur.autoGo;
     autoGo(ends + FP_AFTER + 3000, cur);
     const mine = cur && cur.autoGo;
     let ready = 0;
@@ -6132,7 +6449,7 @@
   }
   function blendSweep() {
     if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ snd: 'sweep', at: Date.now(), speaking: speaking(), on: !!data.sound });   // for tests
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     if (!FX_MORE.sweep) FX_MORE.sweep = { uri: sweepClip, dur: 2150 };
     if (fxPlay('sweep')) return;
     try {
@@ -6172,6 +6489,7 @@
     if (ws.every(function (w) { return met(w) && isFriend(w); })) return false;   // friends with all of them already
     data.blendAt = S.n;
     save();
+    if ((window.KW_RIDES && window.KW_RIDES.on())) { window.KW_RIDES.unlock('circle', g.id); return false; }   // [rides] the circle's own ride opens (at the destination), no offer mid-play
     window.KW_NOTE(blendNote(g.id, id));
     return true;
   }
@@ -6524,7 +6842,7 @@
     if (current && current.mintro) { const go = current.mintro; current.mintro = null; $('groupCard').hidden = true; go(); return; }   // the matching board's intro: the board
     ladAnswer('played');
     save();
-    openGame('lazy', { bonus: true });
+    openGame('lazy', { bonus: true, swipes: swipeN() });
   }
   // ---- Market Pier's card between beats (ladder.js pierRound): a short round of a few customers, skippable. A card of the
   // bonus kind (mode 'bonus': Enter opens the stall, Esc, "Not now" and the wide button skip), its stall stocked when the
@@ -6665,7 +6983,7 @@ body.phone .card.is-pier .big-go{display:none}
   function escAttr(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // a step of the pier's card: a soft sine note and its octave, quiet
   function pierNote(hz) {
-    if (!data.sound || window.KW_QUIET) return;
+    if (!data.sound || document.hidden || window.KW_QUIET) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -7030,7 +7348,7 @@ body.phone .card.is-pier .big-go{display:none}
     sortDone();
   }
   function tick() {   // a form in its place: a small, light tick
-    if (!data.sound || fxPlay('tick')) return;
+    if (!data.sound || document.hidden || fxPlay('tick')) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -7060,25 +7378,23 @@ body.phone .card.is-pier .big-go{display:none}
     dropQ = p.catch(function () {});
     return p;
   }
-  function ringAfter(said) {   // the chime, unless it rang already with the last drop (the sound first, then the word)
+  function ringAfter() {   // the chime at once, unless it rang already with the last drop (never after the word being said)
     if (current && current.sort && current.sort.rung) return;
-    if (!said) { chime(); return; }
-    const cur = current;
-    Promise.race([said, wait(1800)]).then(function () { if (current === cur) chime(); });
+    chimeNow();
   }
   function sortDone() {
     if (current.sort.match) {   // a group's matching: done, on to its cards
       if (data.group) data.group.matched = true;
       save();
-      ringAfter(current.sort.said);
+      ringAfter();
       mode = 'sorted';
       setSub('All matched ✓');
       $('sub').className = 'sub gold done';   // done: in green
       $('card').classList.add('is-correct');
       goLabel('next');
       // on by itself: the board's last word said, a moment to see it all green
-      const cur = current, on = function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 1400); };
-      autoGo(SAID_MOST + 1400);
+      const cur = current, on = function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 700); };
+      autoGo(SAID_MOST + 700);
       afterSpeech(cur.sort.said || Promise.resolve()).then(on, on);   // (a word that could not be said: on all the same)
       return;
     }
@@ -7115,7 +7431,7 @@ body.phone .card.is-pier .big-go{display:none}
       tiles.appendChild(list);
     }
     save();
-    ringAfter(s.said);
+    ringAfter();
     mode = 'sorted';
     setSub(line);
     $('sub').className = 'sub gold' + (pass ? ' done' : '');   // in place: in green
@@ -7335,6 +7651,35 @@ body.phone .card.is-pier .big-go{display:none}
     return true;
   }
   window.kwWarmPick = warmPick;   // for tests
+  // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
+  window.KW_APP = {
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn, starterWords: function () { const g = starterOn() ? starterSteps().find(function (x) { return !data.groupDone['words:' + x.id]; }) : null; return g ? g.words.filter(function (id) { return byId[id]; }).slice(0, 5) : []; },
+    blank: function () {   // nothing on the card (a ride's screen covers it)
+      document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
+      ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; });
+      ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
+      $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
+    },
+    noteShow: function (o) { document.body.classList.remove('kw-blank'); ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); ladCard = null; slideCard(); setCard(''); $('feedback').hidden = true; showNoteCard(o); renderStats(); },
+    word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
+    say: function (id) { if (byId[id]) say(byId[id]); },
+    warmPick: warmPick, warmGo: warmGo,
+    groupStop: function () { data.group = null; data.lad.group = null; data.warm = null; save(); },
+    blendWords: blendWords, blendGo: blendGo, blendOffer: blendOffer, groupName: function (gid) { return groupById[gid] ? groupById[gid].name : gid; },
+    groupDone: function (gid) { return !!data.groupDone['words:' + gid]; },
+    partName: function (part) { return String(vName(vsplit(part).v)).replace(/\s*\([^)]*\)/g, ''); }, partOpened: function (part) { const x = vsplit(part); return partOpened(x.v, x.p); },
+    partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
+    tenseCand: function () { return tenseDue(); },
+    storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
+    story: function () { return storyCan() && storyGo(storyNext); },
+    shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
+    shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
+    susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
+    suspect: function () { const cs = susNext || suspectCase(); susNext = null; return !!cs && suspectGo(cs); },
+    swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
+    party: function (o) { partyRun(o, 150); },   // (at the destination: no answer to show first, the card comes at once)
+    partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp:not(.out), .kw-party'); }   // (one fading out: done, what comes next is drawn under it)
+  };
   function groupOpenCards(info) {
     const fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < 1; }) : [];
@@ -7719,7 +8064,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!ch.ok) {   // not in the picture: a soft no, the chip breathes red and can be tapped again
       ch.tried = true;
       b.classList.add('tried');
-      b.classList.remove('pic-bad'); void b.offsetWidth; b.classList.add('pic-bad');
+      replay(b, 'pic-bad');
       clearTimeout(b.breathT);
       b.breathT = setTimeout(function () { b.classList.remove('pic-bad'); }, 380);
       nope();   // the same soft "nope" as every red shake
@@ -7939,7 +8284,8 @@ body.phone .card.is-pier .big-go{display:none}
     p.at = data.group ? data.group.n || 0 : 0;   // when it was last asked: a missed one waits a few cards before it comes again
     if (p.w >= 3) p.r = 2;   // asked three times: let go, done for the round
     mode = 'sorted';
-    if (current && current.ssHush) { /* a phone: the chime after the words being said (ssTiles) */ } else if (right || (current && current.ssSlips)) chime(); else nope();
+    if (current && current.ssHush) chimeNow();   // a phone with the words still being said: the chime at once, over them (ssTiles)
+    else if (right || (current && current.ssSlips)) chime(); else nope();
     setSub('');   // the result on the card itself: the sentence, green
     $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
     $('sub').appendChild(el('span', 'ss-v', T(right ? '✓ Right' : '✗ Not quite · it is')));
@@ -8017,8 +8363,7 @@ body.phone .card.is-pier .big-go{display:none}
         if (picked.length < words.length) return;
         line.classList.add('ok');
         cur.ssSlips = slips;   // a full line is a right one: its sound, also after slips
-        const busy = voice && COARSE && ordPending();   // a phone plays one sound at a time: the chime waits for the words
-        cur.ssHush = busy;
+        cur.ssHush = voice && COARSE && ordPending();   // a phone: the chime at once all the same, over the words being said (ssResult)
         const keep = $('sub').innerHTML, keepCls = $('sub').className;
         ssResult(gid, key, part, slips <= 1, answer);   // one slip is forgiven
         // the verdict under the board, the line and the tiles left over stay where they are
@@ -8035,7 +8380,6 @@ body.phone .card.is-pier .big-go{display:none}
         if (!voice) { ssSay(answer); return; }
         // then the whole sentence once the words end; just said in one go from its recording: not again
         ordThen(function () {
-          if (busy) chime();
           if (!(orig === answer && (ordClipFluent(orig) || ordWhole(orig)))) ssSay(answer);
         });
       });
@@ -8203,14 +8547,13 @@ body.phone .card.is-pier .big-go{display:none}
     current.sus.folder = folder;
     if (full) {
       const steps = el('div', 'cf-steps');
-      [['🎧', 'Listen to the witness', T('A few short sentences in {l} describe the person', { l: LNAME })], ['🔎', 'Look at the lineup', 'Hair, glasses, a hat… and what they hold'],
-        ['👆', 'Tap who did it', "A wrong pick tells you why it wasn't them"]].forEach(function (s, i) {
+      [['🎧', 'Listen to the witness'], ['🔎', 'Look at the lineup'], ['👆', 'Tap who did it']].forEach(function (s, i) {
         const row = el('div', 'sw-step cf-step'), txt = el('div');
         row.style.setProperty('--d', (1.3 + i * 1.1) + 's');
         row.appendChild(el('span', 'sw-n', String(i + 1)));
         row.appendChild(el('i', 'cf-ico', s[0]));
         txt.appendChild(el('b', '', T(s[1])));
-        txt.appendChild(el('span', '', T(s[2])));
+        if (s[2]) txt.appendChild(el('span', '', T(s[2])));
         row.appendChild(txt);
         steps.appendChild(row);
       });
@@ -8376,6 +8719,8 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function storyCard(label) {
     mode = 'story';
+    abGhostsGone();   // nothing of an answer before (its lines' copy, letters in flight) stays over the story
+    $('groupCard').hidden = true; $('picCard').hidden = true; $('artPick').hidden = true;   // (a story started straight from another card)
     setCard('is-sent is-story');
     flag('de');
     $('label').textContent = label;
@@ -8492,7 +8837,7 @@ body.phone .card.is-pier .big-go{display:none}
       anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
       layer.remove();
       c.openAnims = null;
-      if (current && current.story === c && c.phase === 'read') storySayNow();
+      if (current && current.story === c && c.phase === 'read') { storySayNow(); storyFitSoon(); storyCoachSoon(); }
     };
     setTimeout(done, 880);
   }
@@ -8501,7 +8846,7 @@ body.phone .card.is-pier .big-go{display:none}
   // A book opening: a paper swish as the cover turns (0-0.7 s), a soft thump as it lands (0.72 s), a warm little chord as
   // the page shows (from 0.8 s): with storyOpen's motion
   function bookFx() {
-    if (!data.sound) return;
+    if (!data.sound || document.hidden) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -8553,6 +8898,7 @@ body.phone .card.is-pier .big-go{display:none}
       c.at = i;
       $('label').textContent = label;
       v.list.querySelectorAll('.ord-tip').forEach(function (t) { t.remove(); });
+      storyCoachOff(false);   // (the first stories' bubble that tells how: it goes with its sentence)
       v.cur.classList.remove('st-cur');
       v.cur.classList.add('st-past');
       v.cur.querySelectorAll('.st-ask').forEach(function (n) { n.classList.remove('st-ask'); });
@@ -8610,7 +8956,7 @@ body.phone .card.is-pier .big-go{display:none}
     storyEn();
     if (!storyAsk(line)) storyOrd();   // its hardest word to translate first (typed); then its meaning put in order
     storyGoLabel();
-    if (!c.hush) storySayNow();
+    if (!c.hush) { storySayNow(); storyFitSoon(); storyCoachSoon(); }
   }
   function storyGoLabel() {
     const c = current.story;
@@ -8629,7 +8975,70 @@ body.phone .card.is-pier .big-go{display:none}
     v.en.textContent = c.st.s[c.at][1];
     v.en.hidden = !c.en;
     v.tog.textContent = T(c.en ? 'Hide meaning' : 'Meaning');
+    storyFitSoon();
   }
+  // The phone: a story's page always fits its room, whatever the sentence's length, its language and direction, the
+  // keys up or down. Its parts never shrink into each other (story.css: each keeps its own height, the meaning and the
+  // buttons always under the sentence); while they are taller than the room, a step at a time: smaller letters and
+  // buttons (st-fit1); Meaning and the speaker up beside the card's name (st-fit2); smaller still (st-fit3); while a word
+  // is typed, the ride's bar over the card steps aside for it (st-fit4); at the very last the page scrolls in its room,
+  // the word asked kept in sight (st-fit-scroll). Asked anew whenever the page
+  // changes (a sentence, the box coming or going, the meaning shown, the tiles) and when the screen does.
+  const ST_FITS = ['st-fit1', 'st-fit2', 'st-fit3', 'st-fit4'];
+  function storyFit() {
+    const card = $('card'), box = $('verbSort');
+    card.classList.remove('st-fit1', 'st-fit2', 'st-fit3', 'st-fit4', 'st-fit-scroll');
+    box.scrollTop = 0;
+    if (mode !== 'story' || !current || !current.story || box.hidden || !document.body.classList.contains('phone')) return;
+    if (current.story.opening) return;   // (the cover's layer over the page: asked again once it is open)
+    card.classList.add('st-measure');   // (no easing meanwhile: each step measured at its own size)
+    const over = function () { return box.scrollHeight > box.clientHeight + 1; };
+    try {
+      for (let i = 0; i < ST_FITS.length && over(); i++) {
+        if (ST_FITS[i] === 'st-fit4' && $('answerArea').hidden) continue;   // (only while a word is typed)
+        card.classList.add(ST_FITS[i]);
+        if (ST_FITS[i] === 'st-fit2' && !storyBtnsUp()) card.classList.remove('st-fit2');
+      }
+      if (card.classList.contains('st-fit2') && !storyBtnsUp()) card.classList.remove('st-fit2');   // (the card's name moved meanwhile)
+      ['st-fit3', 'st-fit1'].forEach(function (k) {   // a later step made room enough: the earlier ones it no longer needs go
+        if (!card.classList.contains(k) || over() || (k === 'st-fit1' && card.classList.contains('st-fit3'))) return;   // (fit3 is fit1's smaller still)
+        card.classList.remove(k);
+        if (card.classList.contains('st-fit2') && !storyBtnsUp()) { card.classList.add(k); storyBtnsUp(); return; }
+        if (over()) { card.classList.add(k); if (card.classList.contains('st-fit2')) storyBtnsUp(); }
+      });
+      if (over()) {
+        card.classList.remove('st-fit2');   // (scrolling: the buttons scroll with the page, never cut off over it)
+        card.classList.add('st-fit-scroll');
+        const t = box.querySelector('.st-cur .st-ask') || box.querySelector('.st-cur');
+        if (t) { const b = box.getBoundingClientRect(), r = t.getBoundingClientRect(); if (r.bottom > b.bottom || r.top < b.top) box.scrollTop += r.top - b.top - 4; }
+      }
+    } finally {
+      void card.offsetWidth;
+      card.classList.remove('st-measure');
+    }
+  }
+  // st-fit2: Meaning and the speaker on the line of the card's name (its far end), if they fit there beside it
+  function storyBtnsUp() {
+    const box = $('verbSort'), row = box.querySelector(':scope > .st-btns'), lab = $('label'), sub = $('sub'), fl = $('flag');
+    if (!row || !lab.textContent || !lab.getClientRects().length) return false;
+    const b = box.getBoundingClientRect(), l = lab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    const text = function (n) { if (!n.textContent || !n.getClientRects().length) return null; const rg = document.createRange(); rg.selectNodeContents(n); return rg.getBoundingClientRect(); };
+    const f = fl && fl.getClientRects().length ? fl.getBoundingClientRect().bottom : -Infinity;
+    // its foot on the name's line (the question under it stays clear), never up into the flag
+    const top = Math.max(l.bottom + 1 - r.height, f + 1);
+    row.style.setProperty('--st-bt', (top - b.top).toFixed(1) + 'px');
+    const r2 = row.getBoundingClientRect();
+    const clear = function (t) { return !t || r2.left >= t.right + 8 || r2.right <= t.left - 8 || r2.bottom <= t.top + 3 || r2.top >= t.bottom - 3; };   // (a line's box is a little taller than its letters)
+    return clear(text(lab)) && clear(text(sub));   // (the name's and the question's own letters: never under the buttons)
+  }
+  function storyFitSoon() {
+    storyFit();
+    afterPaint(storyFit);
+    clearTimeout(storyFitSoon.t);
+    storyFitSoon.t = setTimeout(storyFit, 450);   // (the keys and the lines settled)
+  }
+  window.addEventListener('resize', function () { if (mode === 'story') storyFitSoon(); });
+  window.kwStoryFit = function () { storyFit(); return ['st-fit1', 'st-fit2', 'st-fit3', 'st-fit4', 'st-fit-scroll'].filter(function (k) { return $('card').classList.contains(k); }).join(' '); };   // for tests
   // ---- each sentence's meaning put in order, as an ordering card's English: its words as tiles (the same tiles, line and
   // feedback), tapped into the line in order. A wrong word: it shakes its head, the line too, the right next one nods in
   // green (a slip). All in: a soft chime, the meaning stays on the line, and the story goes on by itself once the sentence
@@ -8664,18 +9073,21 @@ body.phone .card.is-pier .big-go{display:none}
     if (tok) afterPaint(function () { try { tok.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } });
     setSub(T('What does {w} mean here? Type it', { w: x.w }));
     storyTypeBox(false, '');
+    storyFitSoon();
     return true;
   }
   function storyAskTyped() {
     const c = current.story, a = c.ask, t = typed().trim();
     if (!a || a.done) return;
-    const only = boxOnly();   // typed on the lines: the answer shown in the box only (boxShown)
-    if (!t) { if (only) abGold(); storyAskDone('skip', only); boxShown(only, false); return; }
+    // a story's page moves as the box goes (the sentence's other lines come back): no copy of the lines is left where the
+    // box was (abWave, abGold would float over the story); the answer is told in the verdict line instead, in green when
+    // right (the card's green line too), and the word asked turns green in the sentence
+    if (!t) { storyAskDone('skip', false); boxShown(false, false); return; }
     let g = E.grade(byId[a.id], 'd2e', t, WORDS).grade;
     if (g === 'correct' && current.hint) g = 'almost';   // with the hint (abHint): helped
-    if (g === 'wrong') { shake($('answer')); if (only) abGold(); } else abWave();
-    storyAskDone(g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong', only);
-    boxShown(only, g !== 'wrong');
+    if (g === 'wrong') shake($('answer')); else okLine();
+    storyAskDone(g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong', false);
+    boxShown(false, g !== 'wrong');
   }
   function storyAskDone(result, only) {
     const c = current.story, a = c.ask, cur = current;
@@ -8702,6 +9114,7 @@ body.phone .card.is-pier .big-go{display:none}
     save();
     renderStats();
     storyGoLabel();
+    storyFitSoon();   // (the box gone: the page has its room back)
     // on by itself to its meaning in order: once the word has been said (at least a moment to see the answer, at most 3 s)
     const t0 = Date.now(), least = right ? 1100 : 1700, q = { kind: 'mean', id: a.id };
     autoGo(SAID_MOST + least);   // no button meanwhile
@@ -8721,6 +9134,8 @@ body.phone .card.is-pier .big-go{display:none}
     setSub('');
     storyOrd();
     storyGoLabel();   // (no meaning to put in order, shown or too short: Next, read at the player's pace, as before)
+    storyFitSoon();
+    storyCoachSoon();   // (the first story: how a word's meaning is seen, once the word asked is done)
   }
   window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, en: byId[a.id] ? STY.mainMeaning(byId[a.id]) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
   // At most n tiles: the words in order, joined into n runs as even as can be (9 words, 4 tiles: 3 2 2 2)
@@ -8781,6 +9196,7 @@ body.phone .card.is-pier .big-go{display:none}
     tiles.style.minHeight = Math.ceil(tiles.getBoundingClientRect().height) + 'px';   // its room stays as its words leave: nothing under it moves
     storyOrdIn(o, c.hush ? 880 : leaving ? 260 : 200);
     setSub('Put its meaning in order');
+    storyFitSoon();
   }
   function storyOrdTry(it) {
     const c = current.story, o = c.ord;
@@ -8815,6 +9231,7 @@ body.phone .card.is-pier .big-go{display:none}
     $('sub').className = 'sub ss-verdict ok';
     setSub(T(o.miss ? '✓ Done' : '✓ Right') + (o.miss ? T(o.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: o.miss }) : ''));
     storyGoLabel();
+    storyFitSoon();
     // on by itself, once the sentence has been said (at least a moment to see it, at most 3 s)
     const t0 = Date.now(), said = c.said || Promise.resolve(), cur = current;
     autoGo(SAID_MOST + 1100);   // no button meanwhile
@@ -8870,8 +9287,60 @@ body.phone .card.is-pier .big-go{display:none}
     const m = w.en.map(function (y) { return String(y).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(function (y, i, all) { return y && all.indexOf(y) === i; });   // (you, you (informal): you once)
     return m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 26 ? m[0] + ', ' + m[1] : m[0], base: lo(w.de.split('~')[0]) !== lo(x.w) ? E.display(w) : '' } : null;
   }
+  // The first stories of a course: how a word's meaning is seen, said once. A small bubble over a word of the sentence
+  // being read ("Tap any word to see what it means"), the word softly ringed; any tap takes it away (tipsOff). Never
+  // while a word is typed (after it: storyAskOn). It comes again on the next stories until a story's word has been
+  // tapped, at most three times; kept per course (localStorage).
+  const COACH_KEY = 'kw.storyTap.' + CO.id;
+  function coachState() { try { const o = JSON.parse(localStorage.getItem(COACH_KEY)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function coachSave(o) { try { localStorage.setItem(COACH_KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
+  function storyCoachSoon() {
+    const c = current && current.story;
+    if (!c || c.coached || c.phase !== 'read') return;
+    const k = coachState();
+    if (k.done || (k.n || 0) >= 3) return;
+    clearTimeout(storyCoachSoon.t);
+    storyCoachSoon.t = setTimeout(function () { storyCoach(c); }, 900);
+  }
+  function storyCoach(c) {
+    if (!current || current.story !== c || mode !== 'story' || c.phase !== 'read' || c.opening || c.coached || (c.ask && !c.ask.on)) return;
+    const line = c.view && c.view.cur;
+    if (!line || !line.isConnected || line.querySelector('.ord-tip')) return;   // (a word's bubble open already: the player knows)
+    const ws = c.ws.filter(function (x) { return x.si === c.at; }), toks = line.querySelectorAll('.st-tok');
+    let b = null;
+    ws.forEach(function (x, i) { if (!b && x.id && byId[x.id] && toks[i] && !toks[i].classList.contains('st-ask')) b = toks[i]; });
+    if (!b) return;
+    c.coached = true;
+    const k = coachState();
+    k.n = (k.n || 0) + 1;
+    coachSave(k);
+    const tip = el('div', 'ord-tip st-coach');
+    tip.dir = 'auto';
+    tip.appendChild(el('span', '', T('Tap any word to see what it means')));
+    tip.setAttribute('role', 'status');
+    line.appendChild(tip);
+    const W = line.clientWidth, tw = Math.min(tip.offsetWidth, W);
+    const left = Math.max(0, Math.min(W - tw, b.offsetLeft + b.offsetWidth / 2 - tw / 2));
+    tip.style.left = left + 'px';
+    tip.style.setProperty('--ar', (b.offsetLeft + b.offsetWidth / 2 - left) + 'px');
+    tip.classList.add('up');
+    tip.style.top = (b.offsetTop - tip.offsetHeight - 8) + 'px';
+    const card = $('card').getBoundingClientRect(), lab = $('label').getBoundingClientRect();
+    if (tip.getBoundingClientRect().top < Math.max(card.top + 4, lab.top)) {   // over it there is no room: under it
+      tip.classList.remove('up');
+      tip.style.top = (b.offsetTop + b.offsetHeight + 8) + 'px';
+    }
+    b.classList.add('st-coach-on');
+  }
+  function storyCoachOff(learned) {
+    document.querySelectorAll('.st-coach').forEach(function (t) { t.remove(); });
+    document.querySelectorAll('.st-coach-on').forEach(function (n) { n.classList.remove('st-coach-on'); });
+    if (learned) { const k = coachState(); if (!k.done) { k.done = true; coachSave(k); } }
+  }
+  window.kwStoryCoach = function () { const t = document.querySelector('.st-coach'); return { shown: t ? t.textContent : '', state: coachState() }; };   // for tests
   // A word tapped: its meaning over it, it is said, and it goes to the player's cards (once a story)
   function storyTap(x, b, line) {
+    storyCoachOff(true);   // a story's word tapped: the bubble that tells how is not needed again
     const c = current.story, a = c.ask;
     if (c.phase === 'read' && a && !a.done && x.si === c.at && x.ti === a.ti) { wordTip(x, b, line, null); storyAskDone('skip'); return; }   // the word asked: tapped, its answer
     wordTip(x, b, line, c.taps);
@@ -8879,6 +9348,7 @@ body.phone .card.is-pier .big-go{display:none}
   // A word of a line tapped (a story's, a sentence card's, a question card's): its meaning in a bubble over it, the word
   // said, and once a card (taps: id → what L.lookedUp did) the word to the player's cards. The line is the bubble's frame.
   function wordTip(x, b, line, taps) {
+    storyCoachOff(false);   // (its bubble is never taken for the word's)
     if (b.classList.contains('tipped') && line.querySelector('.ord-tip')) { tipsOff(); return; }   // the same word again: the bubble goes
     const m = storyMeaning(x);
     line.querySelectorAll('.st-tok').forEach(function (n) { n.classList.toggle('tipped', n === b); });
@@ -8909,6 +9379,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // Every word bubble closed (a tap on the same word again, or anywhere else on the screen)
   function tipsOff() {
+    storyCoachOff(false);
     document.querySelectorAll('.st-tok .ord-tip, .st-line .ord-tip, .tap-line .ord-tip').forEach(function (t) { t.remove(); });
     document.querySelectorAll('.st-tok.tipped').forEach(function (n) { n.classList.remove('tipped'); });
   }
@@ -9001,6 +9472,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     goLabel(q.form === 'typed' ? 'check' : 'skip');
     storyReplay();
+    storyFitSoon();
   }
   function storyTypeBox(german, ph) {
     current.story.typing = true;
@@ -9075,6 +9547,7 @@ body.phone .card.is-pier .big-go{display:none}
     goLabel('next');
     save();
     renderStats();
+    storyFitSoon();
   }
   function storyCheckTyped() {
     const c = current.story, q = c.qs[c.qi], t = typed().trim();
@@ -9088,11 +9561,9 @@ body.phone .card.is-pier .big-go{display:none}
     }
     if (g === 'correct' && current.hint) g = 'almost';   // with the hint (abHint): helped
     if (g === 'wrong' && t) shake($('answer'));
-    const only = boxOnly();
-    if (t && g !== 'wrong') abWave();   // the lines turn green where the box was
-    else if (only) abGold();   // a miss (or nothing typed): the right answer in the lines, in gold
-    storyResult(q, !t ? 'skip' : g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong', only);
-    boxShown(only, !!t && g !== 'wrong');
+    if (t && g !== 'wrong') okLine();   // (no copy of the lines left where the box was: the answer is told in the verdict, storyAskTyped)
+    storyResult(q, !t ? 'skip' : g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong', false);
+    boxShown(false, !!t && g !== 'wrong');
     // as a picked answer: the right answer said, then on by itself (at least 1 s, a wrong one longer to see it; at most 3 s)
     const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1500 : 1600;
     autoGo(SAID_MOST + least);
@@ -9128,6 +9599,7 @@ body.phone .card.is-pier .big-go{display:none}
   const STARTER_GAP = 30;   // from the fourth step on, a step comes after this many cards of the free game
   function starterStep() {
     if (!starterOn() || data.group) return false;
+    if (window.KW_RIDES && window.KW_RIDES.on() && ['stranger', 'friends'].indexOf(window.KW_RIDES.riding()) < 0) return false;   // [rides] its steps come on a word ride (the first: Stranger Express)
     const steps = starterSteps(), done = data.starter.eased || (data.starter.eased = {});
     steps.forEach(function (x, k) {   // steps just finished: their words join the game
       if (!data.groupDone['words:' + x.id] || done[x.id]) return;
@@ -9148,7 +9620,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (window.KW_NOTE) {
       const intro = INTRO_STEP.test(g.id);   // the introductions (the warm-up, the first step): the first words, with their pictures
       window.KW_NOTE({ label: intro ? T('Introductions') : T('Coming up'), title: intro ? T('Meet {n} words', { n: g.words.length }) : T(g.name),
-        sub: T(g.about || '') + (steps.length > 1 && !intro ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''), pics: intro,
+        sub: T(g.about || '') + (steps.length > 1 && !intro ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''), pics: false,
         ids: g.words, button: T(intro ? "Let's meet them" : k > 0 ? 'Next step' : 'Start'), wait: g.id === 'starter7' && !data.me ? askName : null });
       if (noteCard()) return true;
     }
@@ -9208,7 +9680,7 @@ body.phone .card.is-pier .big-go{display:none}
     sub.className = 're-sub';
     sub.textContent = T(again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.');
     box.appendChild(h); box.appendChild(sub);
-    const mine = data.lad.level || 0;
+    const mine = LEVELS ? data.lad.level || 0 : 0;   // [levels] a course with no levels yet: Beginner only (A1 and A2 grayed out, coming soon)
     (again ? [['Keep my level · ' + ['Beginner', 'A1', 'A2'][Math.min(2, mine)], 'As chosen before', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five words for how people look', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -9216,10 +9688,13 @@ body.phone .card.is-pier .big-go{display:none}
       b.innerHTML = '<b></b><span></span>';
       b.firstChild.textContent = T(o[0]);
       b.lastChild.textContent = T(o[1]);
+      if (!LEVELS && o[2] > 0) { b.disabled = true; b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); b.lastChild.textContent = T('Coming soon'); box.appendChild(b); return; }   // not selectable
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         data.needStart = false;
         data.resetV = RESET_V;
+        data.intros = null; data.matchHint = false;
+        if (window.KW_RIDES && window.KW_RIDES.firstStart) window.KW_RIDES.firstStart();   // [rides] its welcome, then Stranger Express   // a new start: the games' first-time intros (the matching board, the swipe card…) come again
         if (again) {   // the words stay; the level (unless kept) and the steps start again
           const lv = o[2] >= 0 ? o[2] : mine;
           if (lv !== data.lad.level) { data.lad.level = lv; data.lad.order = null; data.lad.newAt = 0; courseC = null; }   // the new words start at the level now
@@ -9252,6 +9727,7 @@ body.phone .card.is-pier .big-go{display:none}
   // and they lead the order new words come in); the known ones are kept out of warm-ups and the lagoon, nothing more.
   function gameFresh() { return !(data.lad.n > 1) && !Object.keys(data.lad.items).some(function (k) { const c = data.lad.items[k]; return c && (c.right || c.wrong); }); }
   function startFresh(lv, res) {
+    if (window.KW_RIDES && window.KW_RIDES.firstStart) window.KW_RIDES.firstStart();   // [rides] a new game: its welcome, then Stranger Express
     data.needStart = false;
     data.resetV = RESET_V;
     data.start = res ? startClean(res) : null;
@@ -9294,7 +9770,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.KW_START = {
     // what the start of this game needs: 'fresh' (a new game: the level check), 'again' (a major version: the level question), ''
     need: function () { return gameFresh() ? 'fresh' : data.needStart ? 'again' : ''; },
-    set: function (lv, res) { if (!gameFresh()) return false; startFresh(Math.max(0, Math.min(2, +lv || 0)), res); return true; },
+    set: function (lv, res) { if (!gameFresh()) return false; startFresh(LEVELS ? Math.max(0, Math.min(2, +lv || 0)) : 0, res); return true; },   // [levels] none yet: Beginner
     // the example word of the intro: the course's apple, else its first word with a picture
     example: function () {
       const ok = function (w) { return w && !w.custom && w.en && w.en.length; };
@@ -9518,7 +9994,7 @@ body.phone .card.is-pier .big-go{display:none}
   const GAME_INFO = {
     memory: { name: 'Memory Cove', icon: '🃏', about: 'Flip two cards: find each word and its picture.' },
     crush: { name: 'Word Crush', icon: '🍬', about: 'Swap pictures to line up three of a word. Pop!' },
-    lazy: { name: 'Lazy Lagoon', icon: '🏝️', about: 'One word at a time: swipe it to its picture.' },
+    lazy: { name: 'Speed Dating', icon: '💘', about: 'One word at a time: swipe it to its picture.' },
     lineup: { name: 'Key Lineup', icon: '🔑', about: 'Five cases in a row: listen to the witness and catch who took the key.' },   // [lineup]
     shop: { name: 'Market Pier', icon: '🛍️', about: 'Customers ask for your words: tap each thing as many times as they want, then hand it over.' }
   };
@@ -9653,7 +10129,7 @@ body.phone .card.is-pier .big-go{display:none}
     return out;
   }
   const GAME_CSS =
-    'body.kwg-on > :not(.kwg) { visibility: hidden; }' +
+    'body.kwg-on > :not(.kwg):not(header) { visibility: hidden; }' +
     '.kwg { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;' +
     ' background: radial-gradient(120% 70% at 50% 0%, #3a1478 0%, #1c0b46 45%, #0b0620 100%); }' +
     '.kwg::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; background-image: linear-gradient(rgba(52,231,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,79,216,.22) 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(transparent 40%, #000); -webkit-mask-image: linear-gradient(transparent 40%, #000); }' +
@@ -9849,7 +10325,7 @@ body.phone .card.is-pier .big-go{display:none}
   // The host of one game: everything a game may use of the app
   window.KW_GAME_HOST = function (key) {
     if (!document.getElementById('kwgCss')) { const st = el('style'); st.id = 'kwgCss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
-    const box = el('div', 'kwg'), x = el('button', 'kwg-x', '✕'), root = el('div', 'kwg-root'), credited = {};
+    const box = el('div', 'kwg kwg-' + key), x = el('button', 'kwg-x', '✕'), root = el('div', 'kwg-root'), credited = {};   // (kwg-<game>: a game's own colours, e.g. the swipe game's Speed Dating pink)
     root.style.cssText = 'position:absolute;inset:0;';
     if (key === 'lazy') {   // the swipe card: the calm look of the cards, the course's flag along the top
       box.classList.add('kwg-calm');
@@ -9935,6 +10411,7 @@ body.phone .card.is-pier .big-go{display:none}
         done = true;
         res = res || {};
         const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
+        window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
         data.games = data.games || {};
         const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
         g.plays = (g.plays || 0) + 1;
@@ -10872,15 +11349,26 @@ body.phone .card.is-pier .big-go{display:none}
       current.hinted = hinted;
       // a friend only when guessed without help: a guess right with the hint is a word met, and goes on as an unknown word (no red: it was not wrong)
       current.partRight = (g === 'correct' || g === 'almost') && hinted;   // right with the hint: no friend, but no miss in the run of new words either
-      const reveal = function () { setPrefix(''); revealIntro((g === 'correct' || g === 'almost') && !hinted, g && g !== 'correct' && g !== 'almost' ? said : ''); save(); };
+      const right = g === 'correct' || g === 'almost';
+      const reveal = function (quiet) { setPrefix(''); revealIntro(right && !hinted, g && !right ? said : '', right, quiet); save(); };
       if (g !== 'correct' || !abLined()) { if (g === 'correct') okLine(); reveal(); return; }
-      // right (with a hint too): the green moment first, the meaning and the box for the German word once its wave has played
+      // right (with a hint too): its chime at once, with the press (never after the animation); the green moment; once its
+      // wave has played, the green letters fly one by one up into their places under the word (the meaning, in green:
+      // knewFly) and the box for the German word comes
+      chime();
       abWave();
-      if (hinted) chime();   // (unhinted, the reveal rings it)
-      const cur = current, wait = Math.max(500, abWaveLeft() - 150);
+      const cur = current, wait = Math.max(500, abWaveLeft() + 60);
       cur.abDone = true;   // its green moment: Enter and the keys change nothing meanwhile
       $('answerArea').hidden = true;
-      setTimeout(function () { if (current !== cur || mode !== 'intro' || cur.stage !== 'guess') return; cur.abDone = undefined; reveal(); }, wait);
+      autoGo(wait, cur);   // it goes on by itself: no Continue meanwhile (the box is away, so its lines' auto-check no longer hides it)
+      setTimeout(function () {
+        if (current !== cur || mode !== 'intro' || cur.stage !== 'guess') return;
+        cur.abDone = undefined;
+        const from = knewFrom();
+        reveal(true);   // (its chime rang with the press)
+        autoGoEnd(cur);   // the German word's box is there now (its lines check themselves: no Continue there either)
+        if (from) knewFly(from, cur);
+      }, wait);
       return;
     }
     if (current.stage === 'meaning') {
@@ -10903,6 +11391,168 @@ body.phone .card.is-pier .big-go{display:none}
     }
     abRight(next);
   }
+  // A new word's meaning guessed right: once the green wave has played, the green letters leave the box one by one, like the
+  // cars of a fast train, each on a short curved path (up first, then across, a small overshoot and settle) to its own place
+  // in the meaning under the word; a letter of the meaning that was not typed ("the" of "the year") pops in at its place as
+  // the train passes, a typed letter with no place there fades where it was. All in green, transform and opacity only, on
+  // copies of the letters (knew-car) over the card; the meaning line itself (its plain text) waits unseen under them and takes
+  // their place the moment the last one lands, letter for letter where they stand: no jump. The chime is not tied to it (it
+  // rang with the press: submitIntro). A Hebrew meaning (eh) runs from the right, its own way. Reduced motion: no flight,
+  // the meaning simply stands there in green.
+  // knewFrom(): the letters where the guess stands, each with its place on screen (asked before the card changes); their
+  // lines fade out as the letters leave them.
+  const KNEW_FLY = 620;   // ms: about the whole train, its first letter off to its last one in place
+  function knewMotion() { return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // Each letter (with its marks: niqqud, accents) of what root shows, in reading order: its text and its box on screen
+  function knewBits(root) {
+    const out = [], rg = document.createRange(), tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let re;
+    try { re = new RegExp('\\P{M}\\p{M}*', 'gu'); } catch (e) { re = /[\s\S][\u0300-\u036f\u0591-\u05c7]*/g; }
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const s = n.nodeValue;
+      re.lastIndex = 0;
+      for (let m = re.exec(s); m; m = re.exec(s)) {
+        if (/^\s/.test(m[0])) continue;
+        rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+        let r = null;
+        Array.from(rg.getClientRects()).forEach(function (x) { if (!r || x.width > r.width) r = x; });
+        if (!r || (!r.width && !r.height)) continue;
+        out.push({ ch: m[0], l: r.left, t: r.top, w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }
+    }
+    return out;
+  }
+  // Which typed letter goes to which letter of the meaning: the guess as one run of the meaning if it is one (typed "year",
+  // shown "the year"), else the longest common sequence. For each letter of the meaning: its typed letter (an index), or -1
+  function knewMatch(a, b) {
+    const k = function (c) { return c.normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7]/g, '').toLowerCase(); };
+    const A = a.map(k), B = b.map(k), map = B.map(function () { return -1; });
+    if (!A.length) return map;
+    for (let s = 0; s + A.length <= B.length; s++) {
+      if (A.every(function (c, i) { return B[s + i] === c; })) { A.forEach(function (c, i) { map[s + i] = i; }); return map; }
+    }
+    const L = [];
+    for (let i = 0; i <= A.length; i++) { L.push(new Array(B.length + 1).fill(0)); }
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    for (let i = 0, j = 0; i < A.length && j < B.length;) {
+      if (A[i] === B[j]) { map[j] = i; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    }
+    return map;
+  }
+  function knewFrom() {
+    const g = abGhosts().filter(function (x) { return !x.fading; }).pop();
+    if (!g || !knewMotion()) return null;   // still: the meaning is simply there, in green (the lines go as a box comes: abGhostsMakeRoom)
+    const bits = knewBits(g);
+    if (!bits.length) return null;
+    g.fading = true;   // (no other box waits under it: it is leaving)
+    g.classList.add('knew-off');   // its letters: copies of them take off from here at once (knewFly), the lines fade
+    g.style.animation = 'none';
+    g.style.transition = 'opacity .26s ease-out';
+    g.style.opacity = '0';
+    setTimeout(function () { g.remove(); }, 300);
+    return { bits: bits, size: parseFloat(g.style.fontSize) || 0 };
+  }
+  function knewFly(from, cur) {
+    const sub = $('sub'), card = $('card');
+    if (!sub.animate) return;
+    const to = knewBits(sub);
+    if (!to.length) return;
+    const cs = getComputedStyle(sub), fs = parseFloat(cs.fontSize) || 18;
+    const c = card.getBoundingClientRect(), ox = c.left + card.clientLeft, oy = c.top + card.clientTop;
+    const layer = el('div', 'knew-train');
+    layer.setAttribute('aria-hidden', 'true');
+    ['fontFamily', 'fontWeight', 'fontStyle', 'fontSize', 'letterSpacing', 'color'].forEach(function (p) { layer.style[p] = cs[p]; });
+    const map = knewMatch(from.bits.map(function (b) { return b.ch; }), to.map(function (b) { return b.ch; }));
+    const n = to.length, F = n > 24 ? 340 : 400;   // one letter's flight
+    const step = Math.max(9, Math.min(42, (KNEW_FLY - F) / Math.max(1, n - 1)));   // between two letters: a fast train
+    const s0 = from.size ? Math.max(0.6, Math.min(2, from.size / fs)) : 1;   // the letter's size in the box, as it leaves
+    const anims = [], used = {};
+    // a car: its place (the line's letter), then three boxes, each its own transform: across (x), up (y), its size; x and y
+    // eased apart, so the path curves
+    const cars = [];
+    const car = function (b) {
+      const o = el('span', 'knew-car'), x = el('span'), y = el('span'), t = el('span', '', b.ch);
+      o.style.left = (b.l - ox).toFixed(2) + 'px'; o.style.top = (b.t - oy).toFixed(2) + 'px';
+      o.style.height = o.style.lineHeight = b.h.toFixed(2) + 'px';
+      y.appendChild(t); x.appendChild(y); o.appendChild(x); layer.appendChild(o);
+      return { o: o, x: x, y: y, t: t, l: b.l - ox, top: b.t - oy };
+    };
+    to.forEach(function (b, i) {
+      const k = car(b), j = map[i], d = i * step;
+      cars.push(k);
+      if (j < 0) {   // not typed: it pops in at its place as the train comes by
+        anims.push(k.t.animate([
+          { opacity: 0, transform: 'scale(.3)', easing: 'cubic-bezier(.2, .8, .3, 1)' },
+          { opacity: 1, transform: 'scale(1.14)', offset: 0.6, easing: 'cubic-bezier(.4, 0, .5, 1)' },
+          { opacity: 1, transform: 'none' }
+        ], { duration: 240, delay: d + F * 0.5, fill: 'backwards' }));
+        return;
+      }
+      used[j] = true;
+      const a = from.bits[j], dx = a.x - b.x, dy = a.y - b.y;
+      const px = function (v) { return v.toFixed(2) + 'px'; };
+      // up (or down) first, a little past its line and back onto it; across later, also just past and back
+      anims.push(k.y.animate([{ transform: 'translate3d(0,' + px(dy) + ',0)' }, { transform: 'none' }],
+        { duration: F, delay: d, fill: 'backwards', easing: 'cubic-bezier(.3, .75, .32, 1.12)' }));
+      anims.push(k.x.animate([{ transform: 'translate3d(' + px(dx) + ',0,0)' }, { transform: 'none' }],
+        { duration: F, delay: d, fill: 'backwards', easing: 'cubic-bezier(.55, .05, .3, 1.06)' }));
+      anims.push(k.t.animate([
+        { transform: 'scale(' + s0.toFixed(3) + ')', easing: 'cubic-bezier(.3, .6, .4, 1)' },
+        { transform: 'scale(' + (Math.max(s0, 1) * 1.16).toFixed(3) + ')', offset: 0.42, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+        { transform: 'scale(1.04, .95)', offset: 0.82, easing: 'cubic-bezier(.3, .6, .4, 1)' },
+        { transform: 'none' }
+      ], { duration: F, delay: d, fill: 'backwards' }));
+    });
+    from.bits.forEach(function (a, j) {   // typed, with no place in the meaning: it fades out where it stood
+      if (used[j]) return;
+      const k = car(a);
+      k.t.style.fontSize = from.size ? from.size + 'px' : '';
+      anims.push(k.t.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, .3em, 0) scale(.5)' }],
+        { duration: 260, delay: j * step, fill: 'both', easing: 'cubic-bezier(.4, 0, .7, .4)' }));
+    });
+    card.appendChild(layer);
+    sub.style.opacity = '0';   // (unseen while the letters fly: they take its place, then it takes theirs)
+    let done = false;
+    const end = function () {
+      if (done) return;
+      done = true;
+      if (knewFly.end === end) knewFly.end = null;
+      layer.remove();
+      sub.style.opacity = '';
+    };
+    if (knewFly.end) knewFly.end();   // (one flight at a time)
+    knewFly.end = end;
+    const total = (n - 1) * step + F + 40;
+    Promise.all(anims.map(function (x) { return x.finished; })).then(end, end);
+    setTimeout(end, total + 700);   // a page that draws no frames still gets its line
+    // the line may still move while they fly (a word's picture that does not come takes its room back, a wrap changes):
+    // each letter's place follows it, eased over a moment, so they still land exactly on it
+    const follow = function () {
+      const now = knewBits(sub);
+      if (now.length !== cars.length) return;
+      const r = card.getBoundingClientRect(), x0 = r.left + card.clientLeft, y0 = r.top + card.clientTop;
+      now.forEach(function (b, i) {
+        const k = cars[i], l = b.l - x0, t = b.t - y0, dl = k.l - l, dt = k.top - t;
+        if (Math.abs(dl) < 0.5 && Math.abs(dt) < 0.5) return;
+        k.l = l; k.top = t;
+        k.o.style.transition = 'none';
+        k.o.style.left = l.toFixed(2) + 'px'; k.o.style.top = t.toFixed(2) + 'px';
+        k.o.style.transform = 'translate3d(' + dl.toFixed(2) + 'px,' + dt.toFixed(2) + 'px,0)';
+        void k.o.offsetWidth;
+        k.o.style.transition = 'transform .16s cubic-bezier(.3, .7, .4, 1)';
+        k.o.style.transform = '';
+      });
+    };
+    const check = setInterval(function () {   // the card moved on meanwhile: the line as it is
+      if (done || current !== cur) { clearInterval(check); end(); return; }
+      follow();
+    }, 40);
+    const wrap = $('answer').parentNode;   // the box for the German word fades in once the letters have left it
+    clearTimeout(abGhostsMakeRoom.t);
+    wrap.classList.add('ab-under');
+    abGhostsMakeRoom.t = setTimeout(function () { wrap.classList.remove('ab-under'); }, Math.round(total * 0.55));
+  }
+
   // An empty box where the foreign word must be written: it is asked for (nothing is skipped)
   function copyEmpty(input) {
     if (input.value.split(HOLE).join('').trim() !== '') return false;
@@ -11451,7 +12101,7 @@ body.phone .card.is-pier .big-go{display:none}
         function () { return wait(450); }]).then(function (ok) {
         if (!ok || current !== cur) return;
         voiceRepeat(word, function () { next(); });
-        $('sub').className = 'sub gold';
+        $('sub').className = 'sub gold' + (known ? ' knew' : '');
         $('sub').textContent = meanings(word);
       });
     });
@@ -11532,7 +12182,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
     else if (mode === 'story' && current && current.story) storyEnter();   // [story] on through the story
-    else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < 500) return;   // an Enter meant for the card before
+    else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < SLIDE_READY) return;   // an Enter meant for the card before (until the new one is mostly in)
     else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
     else if (mode === 'tiles' && current && current.lt) lettersSkip();   // a letter tiles card: skipped, its word shown
@@ -11614,9 +12264,12 @@ body.phone .card.is-pier .big-go{display:none}
   function goSync() {
     if (!$('gkGo') || !bulb) return;
     document.body.classList.toggle('auto-go', autoGoing());   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
-    $('gkGo').textContent = T(goName());
-    $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
-      (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
+    const goText = T(goName());
+    if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
+    const goHide = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
+      (mode === 'idle' && !current && !!document.querySelector('.fp')) ||   // [rides] the empty card under a friend's card (the destination's): no Continue to see through it
+      (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);
+    if ($('gkGo').hidden !== goHide) $('gkGo').hidden = goHide;   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
     const g = freeTyping(), b = $('gkHint');
@@ -11625,23 +12278,25 @@ body.phone .card.is-pier .big-go{display:none}
       bulb.cur = current; bulb.ready = g;
       if (g) { bulb.since = Date.now(); bulbKey(); }
     }
-    $('hintBar').hidden = !g;
-    $('hintBar').dir = MHE ? 'rtl' : '';
-    $('gkIdk').hidden = !(g && !voiceOn() && abWants().length > 0);   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
+    if ($('hintBar').hidden !== !g) $('hintBar').hidden = !g;   // (each written only when it changes: no style pass for nothing)
+    if ($('hintBar').dir !== (MHE ? 'rtl' : '')) $('hintBar').dir = MHE ? 'rtl' : '';
+    const idk = !(g && !voiceOn() && abWants().length > 0);
+    if ($('gkIdk').hidden !== idk) $('gkIdk').hidden = idk;   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
     if (!on) return;
     const used = !!current.askedHint && !moreHint();
     const name = T(current.askedHint && !current.gram ? 'One more letter?' : 'Need a hint?');
     if ($('gkHintText').textContent !== name) $('gkHintText').textContent = name;
-    b.setAttribute('aria-label', name);
+    if (b.getAttribute('aria-label') !== name) b.setAttribute('aria-label', name);
     if (!bulb.lit && Date.now() - bulb.at >= BULB_WAIT) { bulb.lit = true; b.classList.add('lit'); }
     if (current.askedHint) { b.classList.remove('lit'); b.classList.toggle('on', !used); }   // after a hint: lit at once (no second glide), or at rest
     b.classList.toggle('used', used);
   }
-  setInterval(goSync, 300);   // the hint can come and go with the card
+  setInterval(function () { if (!document.hidden) goSync(); }, 300);   // the hint can come and go with the card (it writes only what changed)
   function goLabel(text) {
     goEn = text;
+    document.body.classList.remove('kw-blank');   // a card with its own button: not the empty card any more
     if ($('answerArea').hidden) $('goRow').classList.remove('ab-auto');   // no box on this card: its button shows (the lines' auto-check hid it on a typed card before)
     text = T(text);
     $('keyEnter').lastChild.textContent = ' ' + text;
@@ -11653,7 +12308,7 @@ body.phone .card.is-pier .big-go{display:none}
     let since = 0, was = null;
     setInterval(function () {
       const b = $('gkGo');
-      if (!b) return;
+      if (!b || document.hidden) return;
       const waiting = mode === 'feedback' && !anyDialogOpen();
       if (!waiting || current !== was || !since) { since = waiting ? Date.now() : 0; was = current; b.classList.remove('kb-breathe'); return; }
       if (Date.now() - since >= 5000) b.classList.add('kb-breathe');
@@ -11743,15 +12398,24 @@ body.phone .card.is-pier .big-go{display:none}
     if (kbText !== null && box.value === kbText && kbCaret >= 0 && kbCaret <= box.value.length) return kbCaret;
     return box.selectionStart === null ? box.value.length : box.selectionStart;
   }
-  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; }, { passive: true }); });   // a tap in the box moves the caret: the phone's word counts again
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; kbMovedOn = current; }, { passive: true }); });
+  // Where the game's keys type: at the end of the answer, unless the player put the caret elsewhere on this card (a tap in the box).
+  // The phone's own count of the caret can lag behind fast typing; trusting it let a wrong letter slip past the check.
+  let kbMovedOn = null;
+  function kbSpan(box) {
+    const n = box.value.length;
+    if (kbMovedOn !== current || !current) return { s: n, e: n };
+    const known = kbText !== null && box.value === kbText;
+    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    return { s: s, e: e };
+  }   // a tap in the box moves the caret: the phone's word counts again
   function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() && !(current && current.abShow) ? $('answer') : null; }   // (not while I don't know fills the box)
   function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); $('gkb').querySelectorAll('button[data-k="shift"]').forEach(function (k) { k.classList.toggle('on', kbShift); k.classList.toggle('kb-next', !!kbGray.cap && !kbShift); }); if (kbGray.cap) kbGray(); }   // (a capital led to: Shift lit until it is on, then its letter)
   function kbInsert(text) {
     const box = kbBox();
     if (!box) return false;
     if (abHoles()) { abFill(text); return true; }   // lines still to fill after a miss: the letter goes onto the first empty one
-    const known = kbText !== null && box.value === kbText && box.selectionStart === box.selectionEnd;   // nothing selected: the keyboard's own count of the caret
-    const s = known ? caretOf(box) : box.selectionStart === null ? box.value.length : box.selectionStart, e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    const sp = kbSpan(box), s = sp.s, e = sp.e;   // (the end of the answer, unless the caret was put elsewhere)
     box.value = box.value.slice(0, s) + text + box.value.slice(e);
     box.setSelectionRange(s + text.length, s + text.length);
     kbNote(box);
@@ -11817,8 +12481,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!(kbFade.on || abStrict()) || k.length !== 1 || !/\p{L}/u.test(k)) return null;
     const box = kbBox();
     if (!box || !answerTargets(true).length) return null;
-    const known = kbText !== null && box.value === kbText;
-    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    const sp = kbSpan(box), s = sp.s, e = sp.e;
     if (e !== box.value.length) return null;
     const typed = Array.from(lo(prefix + box.value.slice(0, s))), c = lo(k), PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
     const pairs = germanTyping(), lined = abLined();
@@ -11849,7 +12512,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbBreath(k, ok) {
     const b = Array.from($('gkb').querySelectorAll('button')).filter(function (x) { return x.dataset.k === k && x.offsetParent !== null; })[0];
     if (!b) return;
-    b.classList.remove('kb-ok', 'kb-bad'); void b.offsetWidth; b.classList.add(ok ? 'kb-ok' : 'kb-bad');
+    b.classList.remove(ok ? 'kb-bad' : 'kb-ok'); replay(b, ok ? 'kb-ok' : 'kb-bad');
     clearTimeout(b.breathT);
     b.breathT = setTimeout(function () { b.classList.remove('kb-ok', 'kb-bad'); }, 380);
   }
@@ -11871,11 +12534,29 @@ body.phone .card.is-pier .big-go{display:none}
     kb.classList.toggle('tint', !!t);
     // every key in the foreign language's own tone (the mocks' KeyColors, subtle); the player's own language: only ⇧ ⌫ 🔊
     const own = lang !== FLC, hue = KB_HUE[lang] || '';
+    const was = kb.kbLang; kb.kbLang = lang;
+    if (was !== undefined && was !== lang) {   // a change of language: it rolls across the keys as a wave (from the side the new language is read from)
+      const rt = lang === 'he', w = kb.getBoundingClientRect(), wd = w.width || 1;
+      kb.classList.toggle('kb-rtl', rt);
+      kb.querySelectorAll('button').forEach(function (b) { const r = b.getBoundingClientRect(), x = Math.max(0, Math.min(1, (r.left + r.width / 2 - w.left) / wd)); b.style.setProperty('--kx', (rt ? 1 - x : x).toFixed(3)); });
+      kb.classList.add('kb-wave'); clearTimeout(kb.kbWaveT); kb.kbWaveT = setTimeout(function () { kb.classList.remove('kb-wave'); }, 1100);
+    }
     kb.classList.toggle('kb-fl', !own && !!hue);
     kb.classList.toggle('kb-ml', own);
     if (hue && !own) kb.style.setProperty('--kh', hue);
     if (!t) return;
-    for (let i = 0; i < 3; i++) kb.style.setProperty('--kc' + i, t[i]);
+    // the new colours go into the hidden set of blobs, which then fades in over the shown one (opacity only)
+    const sig = t.slice(0, 3).join();
+    if (kb.kbTintSig !== sig) {
+      const first = kb.kbTintSig === undefined;
+      kb.kbTintSig = sig;
+      [kb.querySelector('.kb-wash')].concat(Array.from(kb.querySelectorAll('.sp-sheen'))).forEach(function (box) {
+        if (!box) return;
+        const sets = box.querySelectorAll(':scope > .kb-set'), on = first ? sets[0] : box.querySelector(':scope > .kb-set:not(.on)') || sets[0];
+        for (let i = 0; i < 3; i++) on.style.setProperty('--kc' + i, t[i]);
+        sets.forEach(function (s) { s.classList.toggle('on', s === on); s.classList.toggle('kb-in', !first && s === on); s.classList.toggle('kb-out', !first && s !== on); });   // (the new colours sweep in as a wave, the old fade behind it)
+      });
+    }
     kb.querySelectorAll('.sp-name').forEach(function (n) { if (n.textContent !== t[3]) n.textContent = t[3]; });
   }
   function kbLayout(hebrew) {
@@ -11896,8 +12577,7 @@ body.phone .card.is-pier .big-go{display:none}
   function kbWanted() {
     const box = kbBox(), want = {};
     if (!box) return want;
-    const known = kbText !== null && box.value === kbText;
-    const s = caretOf(box), e = known ? s : box.selectionEnd === null ? s : box.selectionEnd;
+    const sp = kbSpan(box), s = sp.s, e = sp.e;
     if (e !== box.value.length) return want;
     const plainEs = function (x) { return MARK_BASE ? Array.from(x).map(function (c) { return MARK_BASE[c] || c; }).join('') : x; };
     const had0 = lo(prefix + box.value.slice(0, s));   // text that is selected (a wrong try) is typed over
@@ -11920,12 +12600,12 @@ body.phone .card.is-pier .big-go{display:none}
   function kbNotNext(b) {
     if (!kbFade.on || !(b.classList.contains('ch') || b.classList.contains('sp') || b.classList.contains('art'))) return false;
     const box = kbBox();
-    if (!box || caretOf(box) !== box.value.length) return false;   // a caret inside the word: as before
+    if (!box || kbSpan(box).s !== box.value.length) return false;   // a caret inside the word (put there): as before
     const want = kbWanted(), k = b.dataset.k || '';
     return !(want[k] || want[lo(k)]);
   }
   function kbNo(b) {
-    b.classList.remove('kb-no'); void b.offsetWidth; b.classList.add('kb-no');
+    replay(b, 'kb-no');
     setTimeout(function () { b.classList.remove('kb-no'); }, 380);
     shake($('answer'));
   }
@@ -12020,13 +12700,15 @@ body.phone .card.is-pier .big-go{display:none}
       kb.appendChild(r);
     });
     // the language being typed, as a whisper of its flag's colours: a faint wash behind the keys, a little more on the space key, which names it (kbTint)
+    // (two sets of blobs each: a new language's colours fade in over the old ones, kbTint)
+    const blobs = function (box) { for (let s = 0; s < 2; s++) { const set = el('span', 'kb-set' + (s ? '' : ' on')); for (let i = 0; i < 3; i++) set.appendChild(el('i', 'kb-blob b' + i)); box.appendChild(set); } };
     const wash = el('div', 'kb-wash');
-    for (let i = 0; i < 3; i++) wash.appendChild(el('i', 'kb-blob b' + i));
+    blobs(wash);
     kb.insertBefore(wash, kb.firstChild);
     kb.querySelectorAll('button.sp').forEach(function (b) {
       b.textContent = '';
       const sh = el('span', 'sp-sheen');
-      for (let i = 0; i < 3; i++) sh.appendChild(el('i', 'kb-blob b' + i));
+      blobs(sh);
       b.appendChild(sh);
       b.appendChild(el('span', 'sp-name', T('space')));
     });
@@ -12139,8 +12821,13 @@ body.phone .card.is-pier .big-go{display:none}
       window.visualViewport.addEventListener('resize', function () { straighten(false); unzoom(); });
       window.visualViewport.addEventListener('scroll', unzoom);
     }
+    // a zoom only comes with fingers on the screen: the 600 ms watch looks only in the few seconds after a touch (asking the
+    // viewport for its offsets makes the page lay itself out, which an idle card need not pay every 600 ms)
+    let touchedAt = Date.now();
+    ['touchstart', 'touchend'].forEach(function (t) { document.addEventListener(t, function () { touchedAt = Date.now(); }, { passive: true, capture: true }); });
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (t) { window.visualViewport.addEventListener(t, function () { touchedAt = Date.now(); }); });
     document.addEventListener('touchend', function () { setTimeout(unzoom, 50); }, { passive: true });
-    setInterval(unzoom, 600);
+    setInterval(function () { if (!document.hidden && Date.now() - touchedAt < 4000) unzoom(); }, 600);
     // The box never asks the phone to bring it into view: a card still travelling in from the side would pull the whole page after it.
     (function () {
       const box = $('answer'), plain = box.focus.bind(box);
@@ -12381,7 +13068,7 @@ body.phone .card.is-pier .big-go{display:none}
     return forms.some(function (f) {
       if (f.indexOf('ß') === -1) return false;
       for (let n = Math.max(1, typed.length - 3); n <= Math.min(f.length, typed.length + 3); n++) {
-        if (f[n - 1] === 'ß' && E.align(f.slice(0, n), typed).cost === 0) return true;
+        if (f[n - 1] === 'ß' && E.alignCost(f.slice(0, n), typed, 0) === 0) return true;
       }
       return false;
     });
@@ -12552,7 +13239,9 @@ body.phone .card.is-pier .big-go{display:none}
     if (!wants.length) return false;
     const all = wants.map(norm);
     if (all.indexOf(had) < 0) return false;
-    if (all.some(function (w) { return w.length > had.length && w.indexOf(had) === 0; })) return false;   // a longer answer goes on from it: Enter decides
+    // a longer answer goes on from it: Enter decides (but every line filled: nothing more goes in, it is checked now and not
+    // 280 ms later by the lines' own check: the sound with the last letter, "שלוש" of "שלוש / שלושה" too)
+    if (!(abLined() && $('abLines').classList.contains('full')) && all.some(function (w) { return w.length > had.length && w.indexOf(had) === 0; })) return false;
     if (copying && cur.word && !cur.gram && $('answer').lang === FLC && !exactCopy(cur.word, v)) return false;   // a copy: capitals and umlauts as written
     return true;
   }
@@ -12717,7 +13406,8 @@ body.phone .card.is-pier .big-go{display:none}
       if (lower.length < 4) return null;
       let near = lower.length < 6 ? [] : WORDS.filter(function (w) {
         if (capital && !w.art) return false;
-        return E.align(w.de, tok).cost <= Math.min(1, E.tolerance(w.de));
+        const most = Math.min(1, E.tolerance(w.de));
+        return E.alignCost(w.de, tok, most) <= most;
       });
       // The same with umlauts and capitals aside, also for a short word
       // (Gluk -> Glück): one letter off, the same first letter.
@@ -13057,13 +13747,30 @@ body.phone .card.is-pier .big-go{display:none}
   // Back to an empty pool: every confidence is erased and the game begins
   // again with the "words in the first pool" setting. Class words, settings
   // and the voice are kept.
+  // Start over = a first visit: every course's saved game, the rides, the rounds, the tips and the language are erased and the page
+  // opens again from the very beginning (the language, the overview, the level). Nothing is reset in place, so nothing is left over.
   function startOver() {
+    if (!window.KW_TEST) {
+      try {
+        const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(k)) ks.push(k); }
+        ks.forEach(function (k) { localStorage.removeItem(k); });
+        sessionStorage.clear();
+        sessionStorage.setItem('kw-wipe', '1');
+      } catch (e) { /* storage closed: the in-place reset below */ }
+      try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      wipedAll = true;
+      location.replace(location.pathname + location.search);
+      return;
+    }
+    startOverInPlace();
+  }
+  function startOverInPlace() {
     data.lad = freshLad(1);
     courseC = null;
     ladCard = null;
     data.sent = { queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { queue: [], total: 0, right: 0, summary: '' };
-    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.group = null; data.ignored = {}; data.start = null;
+    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.intros = null; data.matchHint = false; data.group = null; data.ignored = {}; data.start = null;
     if (LZ) data.lazy = LZ.clean();
     startWarm();   // (the warm-ups as written, until a new level check)
     rebuildWords();
@@ -13124,7 +13831,9 @@ body.phone .card.is-pier .big-go{display:none}
   if (synth) synth.addEventListener('voiceschanged', loadVoices);
   tenseMigrate();   // a game from before the ladder: its tense forms onto the ladder, once
   awayCheck();
-  next();
+  // The first card once every file is there (the rides', the games'): a game reopened on a ride's screen (its picker, its
+  // destination, a game) shows that screen at once, not a card of the ladder first (said aloud) that a screen then covers.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { next(); }); else next();
   // Days away (ladder.js away): a side whose step holds fewer days than the player was away comes due now; away more than
   // three times its hold, it also steps down one (never below the first step). Checked at the start and when the app comes back.
   function awayCheck() {

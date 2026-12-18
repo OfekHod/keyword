@@ -18,7 +18,7 @@ function check(words, groups) {
     if (!Array.isArray(w.en) || !w.en.length || w.en.length > 3 || w.en.some(function (m) { return typeof m !== 'string' || !m.trim() || /[^\x20-\x7E]/.test(m); })) say(w, 'English meanings: 1 to 3, plain text');
     if (!(w.diff === 1 || w.diff === 2 || w.diff === 3)) say(w, 'diff must be 1, 2 or 3');
     if (!w.topic) say(w, 'no topic');
-    if (w.lvl !== 'A2') say(w, 'lvl must be A2');
+    if (w.lvl !== 'A1' && w.lvl !== 'A2') say(w, 'lvl must be A1 or A2 (es-levels.js)');
     if (!Array.isArray(w.deAlt)) say(w, 'deAlt must be a list');
     else w.deAlt.forEach(function (a) {
       if (!spanish.test(a)) say(w, 'an accepted answer has other characters: ' + a);
@@ -49,7 +49,7 @@ function check(words, groups) {
 
 module.exports = check;
 if (require.main === module) {
-  const words = require('./es-words.js'), groups = require('./es-groups.js');
+  const words = require('./es-levels.js').list, groups = require('./es-groups.js');
   const bad = check(words, groups);
   bad.forEach(function (b) { console.log('PROBLEM ' + b); });
   const d = [0, 0, 0, 0], topics = {}, order = [];

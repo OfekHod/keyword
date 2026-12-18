@@ -1,0 +1,101 @@
+// The rides (rides.js): welcome → picker → each kind of ride → its destination → New ride, played through headless.
+// RIDES: the kinds to ride, in turn (default: all); SHOT: stop on this screen for a screenshot ('pick', 'ticket', 'board',
+// 'showcase', 'bar', 'dest', 'night', 'welcome', 'call': Small Talk Express's call ringing; 'talk': its first sentence or
+// question card, TALKT: 'sentence' or 'question'). FASTR: the screens' timings shortened (KW_RIDES_FAST).
+var P = document.createElement('pre'); P.id = 'OUT'; P.style.display = 'none'; document.body.appendChild(P);
+var log = [], n = 0, ph = 0, ri = 0, cards = 0, stopped = false;
+window.addEventListener('error', function (e) { log.push('ERR ' + e.message + ' @' + e.filename + ':' + e.lineno); });
+function out() { P.textContent = log.join('\n'); }
+function go() { var g = document.getElementById('gkGo'); if (g) g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }
+function type(v) { var a = document.getElementById('answer'); a.value = v; a.dispatchEvent(new Event('input', { bubbles: true })); }
+var KINDS = (window.RIDES || 'stranger,friends,swipe,shuttle,circle,time,tales,market,detective,mystery').split(',');
+if (window.FASTR) window.KW_RIDES_FAST = true;
+function scr() { return window.kwRideScreen ? window.kwRideScreen() : ''; }
+function stop(why) { stopped = true; log.push('stop ' + why); out(); }
+function popWatch() { if (window.KW_FRIEND_POP && !window.KW_FRIEND_POP.w) { var f = window.KW_FRIEND_POP; window.KW_FRIEND_POP = function (o) { window.POPS = (window.POPS || 0) + 1; return f(o); }; window.KW_FRIEND_POP.w = 1; } if (window.DBG && window.KW_APP && !KW_APP.party.w) { var pf = KW_APP.party; KW_APP.party = function (o) { log.push('party ' + o.id + ' riding=' + KW_RIDES.riding() + ' scr=' + scr()); return pf(o); }; KW_APP.party.w = 1; } if (window.DBG && window.KW_FRIEND_PARTY && !KW_FRIEND_PARTY.w) { var fpf = KW_FRIEND_PARTY; window.KW_FRIEND_PARTY = function (o) { var st = KW_RIDES.state(); log.push('FP ' + o.id + (o.pre ? ' pre' : '') + ' made=' + o.made + ' phase=' + (st.ride && st.ride.phase) + ' held=' + st.held.length + ' t=' + n); return fpf(o); }; KW_FRIEND_PARTY.w = 1; } }
+function play() {
+  popWatch();   // one step of a card: answer it right
+  var c = kwCur();
+  var fp = document.querySelector('.fp');   // a friend's full card (it goes on by itself; a tap goes on early)
+  if (fp) { if (!fp.kwSeen) { fp.kwSeen = Date.now(); var rd = window.KW_RIDES && KW_RIDES.riding && KW_RIDES.riding(); window.FPS = window.FPS || { ride: 0, dest: 0 }; window.FPS[rd ? 'ride' : 'dest']++; if (window.DBG || rd) log.push('fp seen ' + (fp.kwO && fp.kwO.id) + ' riding=' + rd + ' t=' + n); } else if (Date.now() - fp.kwSeen > 700) { var g = fp.querySelector('.fp-go'); (g || fp).click(); } return; }
+  if (document.querySelector('.kwg')) { var x = document.querySelector('.kwg .kwg-x, .kwg [aria-label="Close"]'); if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
+  if (c.mode === 'note') { var b = document.querySelector('#groupCard .gc-go'); if (b) b.click(); return; }
+  if (c.mode === 'bonus') { kwNext(); return; }
+  if (c.mode === 'sort') { var ke = document.getElementById('touchGo'); if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && ke) ke.click(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
+  if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
+  if (c.mode === 'intro' && c.stage === 'guess') { type(String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
+  if (c.mode === 'intro' || c.mode === 'copy') { type(c.de || ''); go(); return; }
+  if (c.mode === 'story' || c.mode === 'suspect' || c.mode === 'idle' && !scr()) { kwNext(); return; }
+  go();
+}
+function callRoot() { var hs = document.body.children; for (var i = 0; i < hs.length; i++) if (hs[i].shadowRoot && hs[i].shadowRoot.getElementById('phone')) return hs[i].shadowRoot; return null; }
+function prep(k) {   // a ride that needs something first: its circle, its verb
+  var s = KW_RIDES.state();
+  if (k === 'circle') { var ws = Object.keys(KW_APP.data().lad.words), g = ''; for (var i = 0; i < ws.length && !g; i++) { var gid = kwBlendGroupOf(ws[i]); if (gid && kwBlendWords(gid).length >= 3) g = gid; } if (!g) return false; s.unlocked.circle = { at: Date.now(), arg: g }; }
+  if (k === 'time') { var p = KW_APP.tenseCand(); if (!p) { var vs = Object.keys(KW_APP.data().lad.words); for (var j = 0; j < vs.length && !p; j++) p = window.kwTenseUpPart(vs[j]); } if (!p) return false; s.unlocked.time = { at: Date.now(), arg: p }; }
+  if (k === 'shuttle' && KW_APP.warmPick().length < 3) return false;
+  if (k === 'mystery' && !KW_APP.L.talkReady(KW_APP.data().lad, KW_APP.course())) { var S0 = KW_APP.data().lad, t0 = KW_APP.L.talkPool(S0, KW_APP.course()); log.push('talk not open: words ' + t0.words + ' sentences ' + t0.sent + ' questions ' + t0.qa); return false; }
+  return true;
+}
+function tick() {
+  n++; out();
+  if (n % 40 === 0) { var cc = window.kwCur ? kwCur() : {}; log.push('· t' + n + ' ph' + ph + ' ' + cc.mode + ' ' + scr()); }
+  if (stopped) return;
+  if (n > (window.MAXT || 900)) { log.push('end ' + n + ' screen ' + scr()); return out(); }
+  if (ph === 0) { var sk = document.querySelector('.kw-intro-full .kw-skip'); if (sk) { sk.click(); ph = 1; } return setTimeout(tick, 400); }
+  if (ph === 1) { var lv = document.querySelectorAll('.kw-level button.kw-lv'); if (lv.length) { lv[window.LV || 1].click(); ph = 2; log.push('level'); } else { var sk2 = document.querySelector('.kw-intro-full .kw-skip'); if (sk2) sk2.click(); } return setTimeout(tick, 400); }
+  var nm = document.querySelector('.kw-level input.kw-name'); if (nm) { nm.value = 'Lina'; document.querySelector('.kw-level .re-row button').click(); return setTimeout(tick, 400); }
+  if (ph === 2) { if (document.querySelector('.kw-level, .kw-intro-full')) { play(); return setTimeout(tick, 400); } kwFreePlay(); kwNext(); ph = 3; return setTimeout(tick, 600); }
+  var s = scr();
+  if (ph === 3) {   // the picker
+    if (s === 'welcome' && window.SHOT !== 'welcome') { var wg = document.querySelector('.kr-scr:not(.kr-out) #kr-go'); if (wg && !wg.classList.contains('kr-press')) { log.push('welcome: ' + (document.querySelector('.kr-wb-lbl') || {}).textContent); wg.click(); } return setTimeout(tick, 300); }   // a new game's welcome first
+    if (s !== 'pick') { if (window.SHOT === 'welcome' && n > 6) { kwRideWelcome(); ph = 9; return setTimeout(tick, 400); } play(); return setTimeout(tick, 300); }
+    log.push('pick: ' + [].map.call(document.querySelectorAll('.kr-jc'), function (b) { return b.dataset.id + (b.classList.contains('kr-isnew') ? '(NEW)' : '') + (b.classList.contains('kr-off') ? '(OFF)' : ''); }).join(' '));
+    window.PICKS = (window.PICKS || 0) + 1;
+    if (window.SHOT === 'pick' && window.PICKS >= (window.SHOTN || 1)) return stop('pick');
+    while (ri < KINDS.length && !prep(KINDS[ri])) { log.push('skip ' + KINDS[ri]); ri++; }
+    if (ri >= KINDS.length) { log.push('all rides done'); if (window.SHOT === 'night') { document.querySelector('.kr-jc') ; kwRideNight(); return stop('night'); } return out(); }
+    var k = KINDS[ri++], btn = document.querySelector('.kr-jc[data-id="' + k + '"]:not(.kr-off)');
+    if (!btn && window.SHOT === 'ticket' && window.SHOTK === k) {   // its ticket for the screenshot: the other new rides marked taken, the picker again
+      var st2 = KW_RIDES.state(); Object.keys(st2.unlocked).forEach(function (u) { var tk = u + (st2.unlocked[u].arg ? ':' + st2.unlocked[u].arg : ''); if (u !== k && !st2.taken[tk]) st2.taken[tk] = 1; }); kwRidePick();
+      btn = document.querySelector('.kr-scr:not(.kr-out) .kr-jc[data-id="' + k + '"]:not(.kr-off)');
+      log.push('ticket for the shot: ' + (btn ? 'there' : 'not there') + ' · opened ' + Object.keys(st2.unlocked).join(' '));
+    }
+    log.push('ride ' + k + (btn ? ' (a ticket)' : ' (kwRideGo)'));
+    cards = 0;
+    if (btn) { btn.click(); if (window.SHOT === 'ticket' && (!window.SHOTK || window.SHOTK === k)) return setTimeout(function () { stop('ticket'); }, 2200); setTimeout(function () { var g = document.querySelector('.kr-xp .kr-gobtn'); if (g) g.click(); if (window.SHOT === 'board') setTimeout(function () { stop('board'); }, 1300); }, 1400); }
+    else kwRideGo(k);
+    ph = 4; return setTimeout(tick, 1000);
+  }
+  if (ph === 4) {   // on the ride
+    if (s === 'board' || s === 'ticket') return setTimeout(tick, 500);
+    if (s === 'pick') { log.push('back at the picker'); ph = 3; return setTimeout(tick, 300); }
+    if (s === 'showcase') { if (window.SHOT === 'showcase') return setTimeout(function () { stop('showcase'); }, 1500); var nb = document.querySelector('#kr-startR') || document.querySelector('.kr-nextb'); if (nb) nb.click(); return setTimeout(tick, 400); }
+    if (s === 'circle') { if (window.SHOT === 'circle') return setTimeout(function () { stop('circle'); }, 4500); var cg = document.querySelector('.kr-co .kr-gobtn'); if (cg) cg.click(); return setTimeout(tick, 500); }
+    var ph2 = callRoot();
+    if (ph2) {   // a phone call (Small Talk Express's, at the end of its line): answered, hung up, its questions answered
+      var vis = function (id) { var e = ph2.getElementById(id); return e && !e.hidden; };
+      if (!window.CALLSEEN) { window.CALLSEEN = 1; log.push('call rings · ride cards ' + ((KW_APP.data().lad.ride || {}).n) + ' talk ' + ((KW_APP.data().lad.ride || {}).talk)); if (window.SHOT === 'call') return setTimeout(function () { stop('call'); }, 1200); }
+      if (vis('s-ring') && !ph2.getElementById('s-ring').classList.contains('going')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      else if (vis('s-call')) { if (!window.CALLAT) window.CALLAT = n; else if (n - window.CALLAT > 4) ph2.getElementById('hang').click(); }
+      else if (vis('s-quiz')) { var ct = ph2.getElementById('cont'); if (ct) { if (!ct.kwDone) { ct.kwDone = 1; ct.click(); log.push('call done'); } } else [].forEach.call(ph2.querySelectorAll('.opt:not(.ok)'), function (b) { b.click(); }); }
+      return setTimeout(tick, 500);
+    }
+    if (window.SHOT === 'talk' && KW_RIDES.riding() === 'mystery') { var cc2 = kwCur(); if (cc2.card === (window.TALKT || 'sentence')) return setTimeout(function () { stop('talk ' + cc2.card + ' ' + cc2.form); }, 900); }
+    if (s === 'dest') {
+      var r = KW_RIDES.state();
+      var sm = (r.ride && r.ride.sum) || {};
+      log.push('dest ' + sm.kind + ' cards ' + sm.n + ' met ' + (sm.met || []).length + ' friends ' + (sm.friends || []).length + (sm.extra ? ' extra ' + sm.extra : '') + (sm.called ? ' called' : '') + (sm.kind === 'mystery' ? ' talk ' + sm.talk + (sm.answered ? ' answered' : '') + ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' tile ' + ((document.querySelector('.kr-tile') || {}).textContent || '') : '') + ' · pops ' + (window.POPS || 0) + ' cards mid-ride ' + ((window.FPS || {}).ride || 0) + ' before dest ' + ((window.FPS || {}).dest || 0) + ' · tiles ' + document.querySelectorAll('.kr-tile').length + ' unlocked ' + [].map.call(document.querySelectorAll('.kr-ul b'), function (x) { return x.textContent; }).join(', '));
+      if (sm.kind === 'mystery') log.push('talk cards: ' + (window.TALKLOG || []).join(' '));
+      if (window.SHOT === 'dest' && (!window.SHOTK || window.SHOTK === (r.ride && r.ride.kind))) return setTimeout(function () { stop('dest'); }, window.FASTR ? 2500 : 6500);
+      document.querySelector('#kr-more').click(); ph = 3; return setTimeout(tick, 800);
+    }
+    if (window.SHOT === 'bar' && document.querySelector('main > .kr-jb') && cards >= (window.BARAT || 6) && (!window.SHOTK || KW_RIDES.riding() === window.SHOTK)) return setTimeout(function () { stop('bar'); }, 900);
+    if (window.SHOT === 'pop' && document.querySelector('.kr-pop .kr-nf, .kr-pop .kr-sbp')) return stop('pop');
+    if (KW_RIDES.riding() === 'mystery') { var cu = kwCur(), sig = cu.card + ':' + cu.form + ':' + KW_APP.data().lad.ride.n; if (sig !== window.TALKSIG) { window.TALKSIG = sig; (window.TALKLOG = window.TALKLOG || []).push(cu.card + (cu.form ? '/' + cu.form : '')); } }
+    play();
+    return setTimeout(tick, document.querySelector('.kr-pop') ? 250 : 350);
+  }
+  if (ph === 9) { if (scr() === 'welcome') return setTimeout(function () { stop('welcome'); }, 3800); return setTimeout(tick, 300); }
+}
+setTimeout(tick, 1500);

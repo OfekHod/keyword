@@ -11,7 +11,7 @@
   // ---- the pure part (test.js): the check's rule and its words
   // At least MIN words; after that it ends at the RUN-th "new to me" in a row (all of the first 5 new: it ends at 5); CAP at most.
   // A known word: the next one is a level harder (a big jump: the first words, A1, A2, the hardest); a new one: the same level.
-  const MIN = 5, RUN = 3, CAP = 15, TOP = 3;
+  const MIN = 10, RUN = 99, CAP = 10, TOP = 3;   // the owner: exactly 10 cards, always (predictable), the level decided from them
   // words of a course's list that make a poor test of a level (a past form, a word from a song, a compound of the notes)
   const SKIP = {};
   ['gab', 'Wetterhexe', 'Eiszeit', 'Hausdach', 'Lauf', 'Leid'].forEach(function (id) { SKIP[id + '@de'] = true; });
@@ -26,6 +26,8 @@
     },
     // the game's start level: nothing known 0 (Beginner), the first words known 1 (A1), A1 words or more known 2 (A2)
     level: function (s) { return s.known ? Math.min(2, s.high + 1) : 0; },
+    // the level the game starts at: a course with no levels yet (features.js) starts at Beginner, whatever the check found
+    start: function (s, levels) { return levels ? LOGIC.level(s) : 0; },
     // the result's line: 0 a fresh start, 1 the basics, 2 a lot, 3 impressive (by the level the check ended at)
     title: function (s) { return !s.known ? 0 : s.lv <= 1 ? 1 : s.lv === 2 ? 2 : 3; },
     // The words of each level, from the course's own data: 0 its first words (core.js), 1 A1, 2 A2, 3 the hardest (B1 where the
@@ -86,7 +88,10 @@
   const CO = root.KW_COURSE || { id: 'de', name: 'German', store: 'keyword.v1' };
   if (CO.pending) return;   // no language picked yet: the page opens again once one is
   const SEEN = 'keyword.intro.' + CO.id, force = /[?&]intro=1/.test(location.search);
-  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function read(k) {
+    if (k === CO.store && root.KW_SAVE_NOW) root.KW_SAVE_NOW();   // (app.js writes its save right after a tap's frame: a save still waiting is written first)
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   let again = false, saved = null;   // a major version of the start (KW_RESET, starter.js): a saved game gets the old level question
   try { saved = JSON.parse(read(CO.store) || 'null'); again = !!saved && ((+saved.resetV || 0) < (root.KW_RESET || 1) || !!saved.needStart); } catch (e) { again = false; }
@@ -152,6 +157,11 @@
     '.kw-intro-full .si-lvl span { width: 30px; height: 5px; border-radius: 3px; background: var(--line, #ddd); transition: background .5s; }',
     '.kw-intro-full .si-lvl span.on { background: linear-gradient(90deg, #748ffc, #9775fa); }',
     '.kw-intro-full .si-count { font-size: 12px; color: var(--muted, #777); margin-top: 6px; }',
+    // a course with no levels yet (features.js "levels"): Beginner only, A1 and A2 grayed out, coming soon
+    '.kw-intro-full .si-lvls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 13px; }',
+    '.kw-intro-full .si-lvls .si-lv { padding: 3px 10px; border-radius: 999px; font-weight: 800; border: 2px solid var(--accent, #3b5bdb); color: var(--accent, #3b5bdb); }',
+    '.kw-intro-full .si-lvls .si-lv.off { border-color: var(--line, #ddd); color: var(--muted, #777); opacity: .6; }',
+    '.kw-intro-full .si-lvls .si-soon { color: var(--muted, #777); font-size: 12px; }',
     '.kw-intro-full .si-btns { display: flex; gap: 10px; flex: none; direction: ltr; }',
     '.kw-intro-full .si-sb { flex: 1; min-width: 0; height: 60px; border-radius: 16px; font: inherit; cursor: pointer; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1;',
     ' transition: transform .12s ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }',
@@ -284,6 +294,7 @@
     root.removeEventListener('keydown', keys, true);
     // the card is seen now: its word is said, as it would have been
     root.KW_QUIET = false;
+    if (root.KW_RIDES && root.KW_RIDES.firstNow && root.KW_RIDES.firstNow()) return;   // a new game: its welcome and the first ride come first
     const hear = document.getElementById('touchHear');
     if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
   }
@@ -403,6 +414,17 @@
     if (n > 0) { s.classList.add('si-np'); s.querySelectorAll('.si-r, .si-p').forEach(function (x) { x.classList.remove('si-r', 'si-p'); x.style.animationDelay = ''; }); }
   }
 
+  // A course with no levels yet (features.js "levels": KW_START.levels false): it starts at Beginner whatever the check finds;
+  // A1 and A2 are shown grayed out, coming soon (here, and in the old level question: app.js KW_LEVEL_ASK).
+  function onlyBeginner() { return !!root.KW_START && !root.KW_START.levels; }
+  function levelRow() {
+    const row = el('div', 'si-lvls');
+    row.appendChild(el('span', 'si-lv on', T('Beginner')));
+    ['A1', 'A2'].forEach(function (k) { const c = row.appendChild(el('span', 'si-lv off', T(k))); c.setAttribute('aria-disabled', 'true'); });
+    row.appendChild(el('span', 'si-soon', T('Coming soon')));
+    return row;
+  }
+
   // ---- the level check
   let st = null, TI = null, used = null, cur = null, newIds = [], knownIds = [];
   function words() {
@@ -411,7 +433,9 @@
       show: function (w) { return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; } });
   }
   function shown(w) { const K = root.KW_START || {}; return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; }
+  let pagesOnly = false;
   function check() {
+    if (pagesOnly) { pagesOnly = false; close(); root.KW_QUIET = true; if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go(); return; }   // (a saved game: the level question, not the check)
     at = 4;
     const skip = wrap.querySelector('.kw-skip');
     if (skip) skip.remove();
@@ -424,6 +448,7 @@
     [0, 1, 2].forEach(function (lv) {
       const b = el('button', 'kw-lv', ['Beginner', 'A1', 'A2'][lv]);
       b.type = 'button';
+      if (lv && onlyBeginner()) { b.disabled = true; b.classList.add('off'); b.title = T('Coming soon'); hooks.appendChild(b); return; }   // not selectable
       b.addEventListener('click', function (e) { e.stopPropagation(); if (root.KW_START) root.KW_START.set(lv, null); close(); });
       hooks.appendChild(b);
     });
@@ -448,6 +473,7 @@
     const lvl = el('div', 'si-lvl'), bars = [];
     for (let i = 0; i < 4; i++) bars.push(lvl.appendChild(el('span', '')));
     box.appendChild(lvl);
+    if (onlyBeginner()) box.appendChild(levelRow());
     const count = box.appendChild(el('div', 'si-count'));
     const row = el('div', 'si-btns');
     row.appendChild(swipeButton(false)); row.appendChild(swipeButton(true));
@@ -478,7 +504,7 @@
       if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     }
     deck.bars.forEach(function (x, i) { x.className = i <= st.lv ? 'on' : ''; });
-    deck.count.textContent = st.seen < LOGIC.MIN ? T('{n} of 5', { n: st.seen + 1 }) : T('a few more');
+    deck.count.textContent = T('{n} of 10', { n: st.seen + 1 });
   }
   function makeCard(depth) {
     const e = el('div', 'si-sc'), c = { el: e, d: { x: depth, v: 0, to: depth }, x: 0, y: 0, rs: 1, top: false, flying: false, held: false };
@@ -643,7 +669,7 @@
       for (let i = 0; i < 5; i++) { const nx = LOGIC.next(TI, used, st.lv); if (!nx) break; first.push(nx.w.id); used[nx.t]++; }
     }
     const all = first.concat(newIds.filter(function (id) { return first.indexOf(id) < 0; }));
-    if (root.KW_START) root.KW_START.set(LOGIC.level(st), { newIds: all, knownIds: knownIds });
+    if (root.KW_START) root.KW_START.set(LOGIC.start(st, !onlyBeginner()), { newIds: all, knownIds: knownIds });   // Beginner only: never above it
     const p = parts(), s = p.s, by = {};
     (root.WORDS || []).forEach(function (w) { by[w.id] = w; });
     s.appendChild(el('div', 'si-goal si-p', '🎯'));
@@ -654,20 +680,21 @@
     const chips = delay(el('div', 'si-chips si-r'), 0.4);
     first.forEach(function (id) { const w = by[id]; if (!w) return; const c = el('span', 'si-chip ' + (root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : ''), shown(w)); c.dir = 'auto'; chips.appendChild(c); });
     s.appendChild(chips);
+    if (onlyBeginner()) { const lr = levelRow(); lr.classList.add('si-r'); s.appendChild(delay(lr, 0.5)); }
     s.appendChild(delay(el('p', 'si-sub si-small si-r', T('The game keeps adjusting as you play.')), 0.6));
     goButton(p.f, T('Meet your first word'));
   }
   function finish() { note(1175, 0, 0.35); close(); }
 
   // ---- when: a new game, once its page is up; a saved game from before a major version: the old level question
-  function go() { root.KW_QUIET = false; }
+  function go() { root.KW_QUIET = false; if (root.KW_RIDES && root.KW_RIDES.firstNow) root.KW_RIDES.firstNow(); }
   function start() {
     const need = root.KW_START ? root.KW_START.need() : 'fresh';
-    if (again && !force && need === 'again') { if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go(); return; }
-    if (!fresh) { go(); return; }
+    if (again && !force && need === 'again') { pagesOnly = true; open(); return; }   // a major version: the overview pages again, then the level question (its words kept)
+    if (!fresh && need !== 'fresh') { go(); return; }   // (a game with no start yet gets it, even where these pages were seen once before)
     open();
   }
-  if (fresh || again) {
+  {   // (always asked: the game itself knows best whether its start is still to come, KW_START.need)
     if (document.readyState === 'complete') setTimeout(start, 300);
     else root.addEventListener('load', function () { setTimeout(start, 300); });
   }
