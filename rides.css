@@ -248,7 +248,7 @@ body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl{letter-spacing:.04em}
 
 /* ---------- 3b · the ride ---------- */
 .kr-jb{flex:none;padding:2px 14px 10px;border-bottom:1px solid #22252b;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--c) 6%,transparent))}
-.kr-jl{display:flex;align-items:center;gap:8px;height:28px}
+.kr-jl{display:flex;align-items:center;gap:8px;height:28px}.kr-jl[hidden]{display:none}
 .kr-ji{flex:none;width:26px;height:26px;border-radius:8px;background:var(--cb);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);display:flex;align-items:center;justify-content:center;font-size:15px}
 .kr-cnt{flex:none;white-space:nowrap;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .kr-cnt b{display:inline-block;color:var(--c);font-weight:900}
@@ -479,3 +479,4 @@ body.ui-rtl .kr-co-top{letter-spacing:.04em}
 .kr-co .kr-gobtn{color:#10131a;font-weight:900;font-size:18px;background:linear-gradient(135deg,#748ffc,#a5b4fd)}
 .kr-co .kr-gobtn::after{display:none}
 body.ui-rtl .kr-stp,body.ui-rtl .kr-dtk .kr-ink{left:46px}
+.kr-jc.kr-spec .kr-tx small{color:color-mix(in srgb,var(--c) 70%,#1d2230);margin-bottom:2px}

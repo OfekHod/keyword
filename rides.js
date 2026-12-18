@@ -329,9 +329,10 @@
   // ride's name in a serif, a thin band of the ride's colour the only colour. Calm: no glow, no shine.
   let session = 0;   // rides taken since the page opened
   const plain = function (s) { return String(s).replace(/^[^\p{L}\p{N}]+/u, ''); };   // a text without its leading emoji (the paper look has none)
-  function ticketHTML(r, i, isNew, delay, off) {
-    return '<button class="kr-jc' + (r.talk ? ' kr-talk' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
-      '<span class="kr-tx"><b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span></span>' +
+  const SPECIAL = ['circle', 'time', 'mystery', 'tales', 'market', 'detective'];   // Today's special: its turn, one step on after every ride
+  function ticketHTML(r, i, isNew, delay, off, spec) {
+    return '<button class="kr-jc' + (r.talk ? ' kr-talk' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + (spec ? ' kr-spec' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
+      '<span class="kr-tx">' + (spec ? '<small>' + esc(T('TODAY’S SPECIAL')) + '</small>' : '') + '<b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span></span>' +
       '<span class="kr-stub">' + (isNew ? '<em class="kr-new">' + esc(T('NEW')) + '</em>' : '') + '<b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small></span>' +
       '<i class="kr-nt1" aria-hidden="true"></i><i class="kr-nt2" aria-hidden="true"></i></button>';
   }
@@ -340,23 +341,32 @@
     const s = store(), a = A();
     a.blank();
     LOGIC.day(s, todayStr());
-    // four tickets: Stranger Express and Bond Lane always first (Bond Lane grayed until enough words are met), then two more
-    // (the newest opened, a game: LOGIC.tickets on the rest). A new game: Stranger Express only, the others grayed.
-    const op = open(), bondOk = op.indexOf('friends') >= 0, bondShow = has(FEATURE.friends);
-    const ex = op.filter(function (k) { return k !== 'stranger' && k !== 'friends'; }), rest = [];
-    const at = function (k) { return (s.unlocked[k] || {}).at || 0; }, put = function (k) { if (k && rest.length < 2 && rest.indexOf(k) < 0) rest.push(k); };
-    put(ex.filter(function (k) { return !LOGIC.taken(s, k); }).sort(function (x, y) { return at(y) - at(x); })[0]);   // the newest opened, not ridden yet
-    put(['circle', 'time'].filter(function (k) { return ex.indexOf(k) >= 0 && rest.indexOf(k) < 0; }).sort(function (x, y) { return LOGIC.taken(s, x) - LOGIC.taken(s, y); })[0]);   // a ride towards more friends (Blend-in) or a verb's times
-    LOGIC.tickets(s, ex).forEach(put);   // then a game, or what was ridden least
-    picked = s.first ? [R('stranger')] : ['stranger'].concat(bondOk ? ['friends'] : [], rest).map(function (k) { return R(k, (s.unlocked[k] || {}).arg); });
+    // four tickets (the owner's call): Stranger Express, Bond Lane and Speed Dating always (grayed until they can open), then
+    // one "Today's special" that takes turns through all the other rides: a ride just opened first (NEW), the warm-up on the
+    // first pick after a welcome back, else the next open one in SPECIAL's order from where the turn stands (s.rot: one step
+    // on after every ride). A new game: Stranger Express only, the others grayed.
+    const op = open(), REG = ['stranger', 'friends', 'swipe'];
+    const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && k !== 'shuttle'; });
+    const at = function (k) { return (s.unlocked[k] || {}).at || 0; };
+    let spec = backPick && op.indexOf('shuttle') >= 0 ? 'shuttle' : ex.filter(function (k) { return LOGIC.isNew(s, k); }).sort(function (x, y) { return at(y) - at(x); })[0];
+    if (!spec) { const rot = s.rot || 0; for (let q = 0; q < SPECIAL.length && !spec; q++) { const k = SPECIAL[(rot + q) % SPECIAL.length]; if (ex.indexOf(k) >= 0) spec = k; } }
+    const offWhy = function (k) {
+      if (k === 'friends') { const need = Math.max(1, BOND_MIN - bondWords()); return need === 1 ? T('Meet 1 more word to open it') : T('Meet {n} more words to open it', { n: need }); }
+      return T('Opens after a few more words');
+    };
+    let cards = '', n = 0;
+    picked = [];
+    const add = function (k, off, sp) {
+      if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
+      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && !s.first && LOGIC.isNew(s, k), .25 + (n++) * .09, off || false, sp);
+    };
+    if (s.first) { add('stranger'); ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k])).forEach(function (k) { add(k, true); }); }
+    else {
+      REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
+      if (spec) add(spec, false, true);
+    }
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
-    let cards = picked.map((r, i) => ticketHTML(r, i, !s.first && LOGIC.isNew(s, r.kind), .25 + i * .09)).join('');
-    if (s.first) cards += ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k])).map((k, i) => ticketHTML(R(k), 9, false, .34 + i * .09, true)).join('');   // the others grayed out
-    else if (!bondOk && bondShow) {   // Bond Lane in its place, grayed: how many more words to meet
-      const need = Math.max(1, BOND_MIN - bondWords()), off = ticketHTML(R('friends'), 9, false, .34, need === 1 ? T('Meet 1 more word to open it') : T('Meet {n} more words to open it', { n: need }));
-      const at = cards.indexOf('<button', 1); cards = at > 0 ? cards.slice(0, at) + off + cards.slice(at) : cards + off;
-    }
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
@@ -596,10 +606,10 @@
           '<div class="kr-slots"><div class="kr-slot">1</div><div class="kr-sline"><i></i></div><div class="kr-slot">2</div><div class="kr-sline"><i></i></div><div class="kr-slot">3</div><div class="kr-sline"><i></i></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
       } else {
         let dots = ''; for (let i = 0; i < T0; i++) dots += '<div class="kr-d' + (kind === 'stranger' ? ' kr-sh-w' : '') + '" style="left:calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')"><i></i></div>';
-        barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span>' +
+        barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span>' +   // (the owner: the line alone says it; no counts over it)
           (kind === 'stranger' ? '<span class="kr-strg"><b>0</b> <span>' + esc(T('strangers')) + '</span></span><span class="kr-cnt2">· ' + T('<b>0</b> of {n}', { n: T0 }) + '</span>'
             : '<span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n}', { n: T0 })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span>') + '<span class="kr-lft"></span></div>' +
-          '<div class="kr-track"><div class="kr-base"></div><div class="kr-fill"></div>' + dots + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
+          '<div class="kr-track" style="margin-top:2px"><div class="kr-base"></div><div class="kr-fill"></div>' + dots + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
       }
       const main = document.querySelector('main');
       if (main) main.insertBefore(barEl, main.firstChild); else document.body.appendChild(barEl);
@@ -701,6 +711,7 @@
     if (!sum.friends) sum.friends = s.held.map(function (o) { return o.id; });
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     LOGIC.took(s, k, r.arg);
+    s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
     session++;
     r.phase = 'arrived'; r.sum = sum;
     keep(); a.save();

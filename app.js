@@ -1735,8 +1735,12 @@
     document.body.classList.remove('kw-blank');   // (a ride's screen blanks it again below, if one comes)
     if (window.KW_RIDES && window.KW_RIDES.pre()) { renderStats(); return; }   // [rides] a ride's screen, or the welcome back (rides.js)
     if (noteCard()) { renderStats(); return; }   // a note first (a round done, a group done, a step to start): the next card waits
+    // [rides] a ride owns its cards: a group round only on a group ride (Blend-in, the warm-up), never the first words' steps
+    // (a new game's first words come as Stranger Express's showcase), never a game's card in another ride (ladShow)
+    const rideK = rideKind();
+    if (rideK && data.group && ['circle', 'shuttle'].indexOf(rideK) < 0) { data.group = null; data.lad.group = null; }
     if (data.group && groupStep()) { renderStats(); return; }
-    if (starterStep()) { renderStats(); return; }
+    if (!(window.KW_RIDES && window.KW_RIDES.on()) && starterStep()) { renderStats(); return; }
     if (window.KW_RIDES && window.KW_RIDES.gate()) { renderStats(); return; }   // [rides] no ride: the picker; a ride's end: its destination; a game ride: its game
     if (notice) { flash = notice; notice = ''; }
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
@@ -1771,7 +1775,11 @@
     renderStats();
   }
   // One card of the ladder on screen. false: it cannot be shown (no picture, no sound, ...): the ladder gives another.
+  // [rides] the ride going now ('' none): what it may show is its own business
+  function rideKind() { return window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding ? window.KW_RIDES.riding() : ''; }
+  const GAME_CARD = { lagoon: 1, swipe: 1, shop: 1, pier: 1, suspect: 1, story: 1, scene: 1 };
   function ladShow(c, was) {
+    if (c && GAME_CARD[c.type] && rideKind()) { ladCard = null; return false; }   // [rides] by design: no game, swipe or story card inside a ride (its own ride opens it)
     const fresh = function () { slideCard(); setCard(''); $('feedback').hidden = true; };
     const word = c.id ? byId[c.id] : null;
     ladCard = c;
