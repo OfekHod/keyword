@@ -912,7 +912,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     c = L.next(S, course, rng);
     kinds[c.type] = (kinds[c.type] || 0) + 1;
     if (c.type === 'intro') maxLowSeen = Math.max(maxLowSeen, L.lowCount(S));
-    L.answer(S, c, c.type === 'lagoon' ? 'skip' : 'right');
+    L.answer(S, c, c.type === 'lagoon' || c.type === 'intro' ? 'skip' : 'right');   // (new words not known at sight)
     groupMax = Math.max(groupMax, Object.keys(L.learnGroup(S)).length);
   }
   check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat (13 slots: about 7 beats)', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 6], [true, true, true]);
@@ -947,7 +947,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       if (c.lane === 'W' && !lg[c.id]) wOut++;
       if (c.lane === 'F') { if (!fg[c.id]) fOut++; if (lastF[c.id]) fBack.push(S.n - lastF[c.id]); lastF[c.id] = S.n; }
       if (c.lane === 'R' && (lg[c.id] || fg[c.id])) rIn++;
-      L.answer(S, c, c.type === 'lagoon' ? 'skip' : c.type === 'choice' ? 'strengthen' : 'right');
+      L.answer(S, c, c.type === 'lagoon' || c.type === 'intro' ? 'skip' : c.type === 'choice' ? 'strengthen' : 'right');   // (new words not known at sight: no qualifying cards, no runs)
     }
     check('ladder: W cars only from the learning group, F cars only from the friend group, R cars from neither', [wOut, fOut, rIn], [0, 0, 0]);
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
@@ -970,8 +970,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       let c = L.next(s, big, rng), guard = 0;
       while (c.type !== 'intro' && guard++ < 200) { L.answer(s, c, c.type === 'lagoon' ? 'skip' : 'right'); c = L.next(s, big, rng); }
       const res = ['right', 'right', 'skip', 'right', 'skip', 'skip'];
-      res.forEach(function (r) { seq.push(c.type); L.answer(s, c, r); c = L.next(s, big, rng); });
+      const qual = [];
+      res.forEach(function (r) {
+        seq.push(c.type); L.answer(s, c, r); c = L.next(s, big, rng);
+        while (c.type === 'word' && c.dir === 'e2d' && c.step === 4 && guard++ < 400) { qual.push(c.id); L.answer(s, c, 'right'); c = L.next(s, big, rng); }   // a known word's German typed (its qualifying card)
+      });
       check('ladder: new words in a run: known brings the next, one miss goes on, 2 misses in a row end it', [seq.join(','), c.type !== 'intro' || !s.chainOn], ['intro,intro,intro,intro,intro,intro', true]);
+      check('ladder: a new word known at sight: its German typed soon after (the friend step), one right and it is a friend', [qual.length, qual.every(function (id) { return L.isFriend(s, id); })], [3, true]);
       const t = L.newState({ maxLow: 50 });
       let k = 0, n = 0;
       while (n++ < 400) { const d = L.next(t, big, rng); if (d.type === 'intro') k++; L.answer(t, d, d.type === 'lagoon' ? 'skip' : d.type === 'choice' ? 'strengthen' : 'right'); }
