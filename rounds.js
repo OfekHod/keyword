@@ -70,7 +70,7 @@
     lastRaw = raw;
     try {
       const d = saved = JSON.parse(raw), S = d && d.lad;   // a friend: its meaning at step 5 or above on the ladder (ladder.js)
-      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return LD.isFriend(S, id); }) : [];
+      friendsNow = S && S.words && S.items ? Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && LD.isFriend(S, id); }) : [];   // (not the words a level assumes known)
     } catch (e) { friendsNow = []; saved = null; }
     return friendsNow;
   }

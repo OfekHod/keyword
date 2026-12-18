@@ -753,7 +753,7 @@
   // ---- 6 · the destination
   function dest(sum, unl) {
     const s = store(), a = A(), id = sum.kind, rr = R(id, sum.arg), r1 = session <= 1;
-    const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return a.L.isFriend(S, w); }).length;
+    const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && a.L.isFriend(S, w); }).length;
     let pouch, faces = [], frGain = (sum.friends || []).length, tk;
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
     if (id === 'stranger') { const ml = ids(sum.met); faces = ml; pouch = { n: ml.length, t: T('strangers met'), s: T('in your words pouch') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }

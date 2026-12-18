@@ -1094,7 +1094,7 @@
     const hop = function (node, ms, ease) { if (!still && node.animate) node.animate([{ transform: 'none' }, { transform: 'scale(1.45)', offset: 0.35 }, { transform: 'none' }], { duration: ms, easing: ease }); };
     let fr = 0, mastered = 0, inPlay = 0;
     Object.keys(S.words).forEach(function (id) {
-      if (!byId[id]) return;
+      if (!byId[id] || S.words[id].from === 'known') return;   // the words a level (A1, A2) assumes known: neither met nor friends in the counts
       inPlay++;
       if (isFriend(id)) fr++;
       if (isMastered(id)) mastered++;
