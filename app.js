@@ -1213,8 +1213,8 @@
     const strip = $('blendStrip');
     const hit = gbHit;
     gbHit = null;
-    const was = strip.hidden;
-    strip.hidden = !g;
+    const was = strip.hidden, onCircle = !!(g && window.KW_RIDES && window.KW_RIDES.riding() === 'circle');   // [rides] the Blend-in ride: its train line of stations instead (rides.js circleBar, from bsLast.p)
+    strip.hidden = !g || onCircle;
     if (was !== strip.hidden && matchOn()) matchFit();   // the bar over the cards takes room from a matching board
     if (!g) { bsLast = { key: '', v: {}, p: 0 }; return; }
     const run = data.group && data.group.again, key = g.key + (run ? '|again' : '');
@@ -1229,10 +1229,11 @@
     strip.classList.toggle('full', home === g.words.length);
     const grows = p > bsLast.p + 0.0005;
     const from = !$('feedback').hidden ? $('feedback') : !$('picCard').hidden ? $('picCard') : !$('answerArea').hidden ? $('answerArea') : $('prompt');
-    const land = hit && same && window.KW_SPARKS ? window.KW_SPARKS($('bbHead'), 0.5, { quick: true, center: true, from: from, small: !grows }) : 0;
+    const land = hit && same && !onCircle && window.KW_SPARKS ? window.KW_SPARKS($('bbHead'), 0.5, { quick: true, center: true, from: from, small: !grows }) : 0;
     if (land) setTimeout(function () { barTo(p, grows); count.textContent = text; }, Math.round(land * 0.8));   // it grows as the sparks land
     else { barTo(p, same && grows); count.textContent = text; }
     bsLast = { key: key, v: v, p: p };
+    if (onCircle) window.KW_RIDES.bar();   // (its stations from this round's share, now drawn)
   }
   window.kwStrip = function () {   // for tests: the bar as drawn (and the round's words with their shares)
     const st = $('blendStrip'), tr = $('bbTrack'), v = bsLast.v;
@@ -7728,6 +7729,7 @@ body.phone .card.is-pier .big-go{display:none}
     groupStop: function () { data.group = null; data.lad.group = null; data.warm = null; save(); },
     blendWords: blendWords, blendGo: blendGo, blendOffer: blendOffer, groupName: function (gid) { return groupById[gid] ? groupById[gid].name : gid; },
     groupDone: function (gid) { return !!data.groupDone['words:' + gid]; },
+    groupP: function () { return data.group && bsLast.key ? bsLast.p : 0; },   // the round's share done (0..1, as its bar over the cards: never going back)
     partName: function (part) { return String(vName(vsplit(part).v)).replace(/\s*\([^)]*\)/g, ''); }, partOpened: function (part) { const x = vsplit(part); return partOpened(x.v, x.p); },
     partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
     tenseCand: function () { return tenseDue(); },

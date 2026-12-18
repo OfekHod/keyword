@@ -230,6 +230,8 @@
     'A new line opened on your ride. Change here?': 'Auf deiner Fahrt hat sich eine neue Linie geöffnet. Hier umsteigen?',
     'Platform {n} · departs now': 'Gleis {n} · fährt jetzt ab',
     'Meet the {g} words and blend in': 'Lerne die Wörter zu {g} kennen und werde Teil davon',
+    'WORD {i} OF {n}': 'WORT {i} VON {n}',
+    'ALL {n} WORDS': 'ALLE {n} WÖRTER',
     '{v} — now, before, and later': '{v} – jetzt, vorher und später',
     'Take the connection': 'Anschluss nehmen',
     'TIME TRAVELLER': 'ZEITREISENDER',

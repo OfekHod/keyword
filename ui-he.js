@@ -226,6 +226,8 @@
     'A new line opened on your ride. Change here?': 'בנסיעה שלכם נפתח קו חדש. מחליפים כאן?',
     'Platform {n} · departs now': 'רציף {n} · יוצאת עכשיו',
     'Meet the {g} words and blend in': 'הכירו את המילים של {g} והשתלבו',
+    'WORD {i} OF {n}': 'מילה {i} מתוך {n}',
+    'ALL {n} WORDS': 'כל {n} המילים',
     '{v} — now, before, and later': '{v} – עכשיו, קודם ואחר כך',
     'Take the connection': 'עולים על הרכבת המקשרת',
     'TIME TRAVELLER': 'נוסע בזמן',

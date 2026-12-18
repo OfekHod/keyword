@@ -1,6 +1,6 @@
 // The rides (rides.js): welcome → picker → each kind of ride → its destination → New ride, played through headless.
 // RIDES: the kinds to ride, in turn (default: all); SHOT: stop on this screen for a screenshot ('pick', 'ticket', 'board',
-// 'showcase', 'bar', 'dest', 'night', 'welcome', 'call': Small Talk Express's call ringing; 'talk': its first sentence or
+// 'showcase', 'circleintro' (CIAT 'all': its last screen), 'bar' (BARST: the Blend-in ride's station reached), 'dest', 'night', 'welcome', 'call': Small Talk Express's call ringing; 'talk': its first sentence or
 // question card, TALKT: 'sentence' or 'question'). FASTR: the screens' timings shortened (KW_RIDES_FAST).
 var P = document.createElement('pre'); P.id = 'OUT'; P.style.display = 'none'; document.body.appendChild(P);
 var log = [], n = 0, ph = 0, ri = 0, cards = 0, stopped = false;
@@ -10,6 +10,7 @@ function go() { var g = document.getElementById('gkGo'); if (g) g.dispatchEvent(
 function type(v) { var a = document.getElementById('answer'); a.value = v; a.dispatchEvent(new Event('input', { bubbles: true })); }
 var KINDS = (window.RIDES || 'stranger,friends,swipe,shuttle,circle,time,tales,market,detective,mystery').split(',');
 if (window.FASTR) window.KW_RIDES_FAST = true;
+if (window.SHOT === 'circleintro' && window.CIAT !== 'all') window.KW_INTRO_HOLD = true;   // the Blend-in ride's first word stays (no turning to the next) for its screenshot
 window.lazyTest = true; window.lazyFrame = window.lazyFrame || function (fn) { return setTimeout(fn, 16); };   // Speed Dating's swipes played through (lazy.js window.lazyGame)
 function scr() { return window.kwRideScreen ? window.kwRideScreen() : ''; }
 function stop(why) { stopped = true; log.push('stop ' + why); out(); }
@@ -95,6 +96,14 @@ function tick() {
     if (s === 'board' || s === 'ticket') return setTimeout(tick, 500);
     if (s === 'pick') { log.push('back at the picker'); ph = 3; return setTimeout(tick, 300); }
     if (s === 'showcase') { if (window.SHOT === 'showcase') return setTimeout(function () { stop('showcase'); }, 1500); var nb = document.querySelector('#kr-startR') || document.querySelector('.kr-nextb'); if (nb) nb.click(); return setTimeout(tick, 400); }
+    if (s === 'circleintro') {   // the Blend-in ride's words first (rides.js circleIntro): Next through them, then Start (CIAT 'all': the shot on the last screen)
+      var ci = document.querySelector('.kr-scr:not(.kr-out) .kr-ci'), st = ci && ci.querySelector('#kr-startR');
+      if (ci && !window.CIL) { window.CIL = 1; log.push('circle intro: ' + ci.querySelectorAll('.kr-dots5 i').length + ' words · ' + (ci.querySelector('.kr-sc-q') || {}).textContent); }
+      if (window.SHOT === 'circleintro' && (window.CIAT === 'all' ? st : ci && ci.querySelector('.kr-wd.kr-in .kr-wmean'))) return setTimeout(function () { stop('circleintro'); }, window.CIAT === 'all' ? 1800 : 1400);   // (a word's screen: held there by KW_INTRO_HOLD)
+      if (st) { log.push('circle intro: all ' + ci.querySelectorAll('.kr-ci-all>span').length + ' shown, Start'); st.click(); } else { var cn2 = ci && ci.querySelector('.kr-nextb'); if (cn2 && ci.querySelector('.kr-wd')) cn2.click(); }
+      return setTimeout(tick, 400);
+    }
+    if (KW_RIDES.riding() === 'circle' && window.kwCircleBar) { var cb = kwCircleBar(); if (cb && cb.st !== window.CBST) { window.CBST = cb.st; log.push('circle bar: station ' + cb.st + ' of ' + cb.dots + ' · strip ' + (document.getElementById('blendStrip').hidden ? 'hidden' : 'SHOWN')); } }
     if (s === 'circle') { if (window.SHOT === 'circle') return setTimeout(function () { stop('circle'); }, 4500); var cg = document.querySelector('.kr-co .kr-gobtn'); if (cg) cg.click(); return setTimeout(tick, 500); }
     var ph2 = callRoot();
     if (ph2) {   // a phone call (Small Talk Express's, at the end of its line): answered, hung up, its questions answered
@@ -114,7 +123,7 @@ function tick() {
       if (window.SHOT === 'dest' && (!window.SHOTK || window.SHOTK === (r.ride && r.ride.kind))) return setTimeout(function () { stop('dest'); }, window.FASTR ? 2500 : 6500);
       document.querySelector('#kr-more').click(); ph = 3; return setTimeout(tick, 800);
     }
-    if (window.SHOT === 'bar' && document.querySelector('main > .kr-jb') && cards >= (window.BARAT || 6) && (!window.SHOTK || KW_RIDES.riding() === window.SHOTK)) return setTimeout(function () { stop('bar'); }, 900);
+    if (window.SHOT === 'bar' && document.querySelector('main > .kr-jb') && cards >= (window.BARAT || 6) && (!window.SHOTK || KW_RIDES.riding() === window.SHOTK) && (!window.BARST || (window.kwCircleBar && (kwCircleBar() || {}).st >= window.BARST)) && kwCur().mode !== 'note') return setTimeout(function () { stop('bar'); }, 900);
     if (window.SHOT === 'pop' && document.querySelector('.kr-pop .kr-nf, .kr-pop .kr-sbp')) return stop('pop');
     if (KW_RIDES.riding() === 'mystery') { var cu = kwCur(), sig = cu.card + ':' + cu.form + ':' + KW_APP.data().lad.ride.n; if (sig !== window.TALKSIG) { window.TALKSIG = sig; (window.TALKLOG = window.TALKLOG || []).push(cu.card + (cu.form ? '/' + cu.form : '')); } }
     play();
