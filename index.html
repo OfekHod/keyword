@@ -222,6 +222,8 @@ window.KW_V = '20261218153534';
   .card.is-sent .label, .card.was-sent .label { color: var(--sent); }
   .prompt.heard-right { color: var(--good); }
   .prompt.sentence { font-size: 28px; font-weight: 600; line-height: 1.3; }
+  /* A word's note (en-words.js, eh-words.js: "twelve" · masculine): small beside it, never typed */
+  .prompt .prompt-note { font-size: 0.45em; font-weight: 500; color: var(--muted); margin-inline-start: 0.5em; white-space: nowrap; vertical-align: middle; unicode-bidi: isolate; direction: ltr; }
   .notes button.flag { margin-top: 10px; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   .card.is-weak { border-color: var(--weak); background: var(--weak-bg); }
   .card.is-known { border-color: var(--gold); background: var(--gold-bg); }

@@ -446,7 +446,7 @@
     "to (formal)": "not a verb (preposition)"
   };
   // a word's table: by its English word (en-words.js and eh-words.js keep the ids of the German and Hebrew courses)
-  function byWord(words) { const out = {}; (words || []).forEach(function (w) { if (T[w.de]) out[w.id] = T[w.de]; }); return out; }
+  function byWord(words) { const out = {}; (words || []).forEach(function (w) { const k = w.full || w.de; if (T[k]) out[w.id] = T[k]; }); return out; }   // full: the meaning with its note (en-words.js, eh-words.js)
   // a typed word in its British form, for grading: gotten = got, learnt = learned, organize = organise …
   const SAME = { gotten: 'got', learnt: 'learned', dreamt: 'dreamed', spelt: 'spelled', smelt: 'smelled', shined: 'shone',
     traveled: 'travelled', quarreled: 'quarrelled', practice: 'practise', practices: 'practises', practiced: 'practised', favor: 'favour' };

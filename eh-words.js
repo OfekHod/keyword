@@ -53,19 +53,49 @@
     Object.keys(map).forEach(function (id) { const f = map[id]; if (f && f.charAt(0) !== '_' && !said[f]) said[f] = s[0] + f; });
   });
 
-  const list = [], audio = {}, has = {};
+  // ---- the word to type is the English meaning without its note: "twelve (masculine)" is typed "twelve", its note
+  // ("masculine") shown small beside the prompt (w.note; app.js). w.full keeps the meaning as the Hebrew list has it
+  // (en-verbs.js finds a verb's table by it).
+  // Hebrew words that differ only by gender (שתים עשרה, שנים עשר: twelve; אתה, את: you, singular) are one English word:
+  // the first one keeps its id and takes the others' Hebrew as meanings too (any of them is right); the others are left
+  // out, their ids in list.merged (old id -> kept id: app.js moves a saved game's progress across).
+  const E = node ? require('./engine.js') : root.Engine;
+  const GENDER = /\b(masculine|feminine|male|female|to a (man|woman|male|female)|before a noun)\b/;
+  const rest = function (note) {   // the note without its gender: what still tells the word apart (singular, plural)
+    return String(note || '').split(',').map(function (s) { return s.replace(new RegExp(GENDER.source, 'g'), '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(', ');
+  };
+  const list = [], audio = {}, has = {}, merged = {}, byKey = {};
+  const add = function (out, m) { if (m && out.indexOf(m) < 0) out.push(m); };
   (HEBREW || []).forEach(function (h) {
     const ens = h.en.map(function (m) { return String(m).trim(); }).filter(Boolean);
     if (!ens.length) return;
+    const parts = ens.map(E.splitNote), main = parts[0].text;
+    const gendered = parts.some(function (p) { return GENDER.test(p.note); }), key = main.toLowerCase() + '|' + rest(parts[0].note);
     const alt = [];
-    ens.slice(1).concat(spellings(ens[0])).forEach(function (m) { if (alt.indexOf(m) < 0 && m !== ens[0]) alt.push(m); });
-    ens.slice(1).forEach(function (m) { spellings(m).forEach(function (v) { if (alt.indexOf(v) < 0 && v !== ens[0]) alt.push(v); }); });
+    parts.slice(1).forEach(function (p) { if (p.text !== main) add(alt, p.text); });
+    spellings(main).forEach(function (v) { add(alt, v); });
+    parts.slice(1).forEach(function (p) { spellings(p.text).forEach(function (v) { if (v !== main) add(alt, v); }); });
+    const keep = byKey[key];
+    if (keep && (gendered || keep.gendered)) {   // the same English, another gender: one word
+      add(keep.w.en, h.de);
+      (h.deAlt || []).forEach(function (a) { if (a !== h.de && keep.w.en.indexOf(a) < 0) add(keep.w.enAlt, a); });
+      alt.forEach(function (a) { if (a !== keep.w.de) add(keep.w.deAlt, a); });
+      ens.forEach(function (m) { add(keep.w.ens, m); });
+      keep.gendered = true;
+      if (keep.w.note !== rest(keep.w.note)) keep.w.note = rest(keep.w.note);   // it stands for both genders now
+      if (!keep.w.note) delete keep.w.note;
+      merged[h.id] = keep.w.id;
+      return;
+    }
     // its meaning: the Hebrew word as typed; its other spellings (ktiv chaser) count too, but are not shown as more meanings
-    const w = { id: h.id, de: ens[0], art: '', en: [h.de], enAlt: (h.deAlt || []).filter(function (a) { return a !== h.de; }), ens: ens.slice(), ml: 'he', mh: h.he, mt: h.tr, lvl: LEVELS[ens[0]] || 'A2', deAlt: alt, topic: h.topic, diff: h.diff };
+    const w = { id: h.id, de: main, art: '', en: [h.de], enAlt: (h.deAlt || []).filter(function (a) { return a !== h.de; }), ens: ens.slice(), ml: 'he', mh: h.he, mt: h.tr, lvl: LEVELS[ens[0]] || LEVELS[main] || 'A2', deAlt: alt, topic: h.topic, diff: h.diff };
+    if (parts[0].note) w.note = parts[0].note;
+    if (ens[0] !== main) w.full = ens[0];
     if (h.alike) w.alike = true;
     if (w.lvl === 'A2') { w.a2 = true; w.a2new = true; }   // an A2 word: in the A2 mode, out of the A1 mode (app.js a1Pool, a2Pool)
     list.push(w);
     has[w.id] = true;
+    if (!byKey[key]) byKey[key] = { w: w, gendered: gendered };
     const f = said[slug(ens[0])];
     if (f) audio[w.id] = f;
   });
@@ -79,5 +109,6 @@
   root.GROUPS_EH = groups;
   root.AUDIO_EH_WORD = audio;   // id -> path of its English recording (course.js plays them from ./)
   root.KW_SPELLINGS = spellings;
+  list.merged = merged;
   if (node) { module.exports = list; list.audio = audio; list.groups = groups; }   // for the tests
 })(typeof self !== 'undefined' ? self : this);

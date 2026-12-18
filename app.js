@@ -102,6 +102,22 @@
 
   let data = load();
   if (HEB) HEB.points = !!(HE && data.points);
+  // Words merged into one (eh-words.js: שנים עשר into שתים עשרה, both "twelve"): a saved game's progress moves to the word kept
+  (function () {
+    const M = BASE.merged, S = data.lad;
+    if (!M || !S || !S.words || !S.items) return;
+    Object.keys(M).forEach(function (from) {
+      const to = M[from];
+      if (S.words[from]) { if (!S.words[to]) S.words[to] = S.words[from]; delete S.words[from]; }
+      E.DIRS.forEach(function (d) {
+        const a = S.items[from + '|' + d];
+        if (!a) return;
+        if (!S.items[to + '|' + d]) S.items[to + '|' + d] = Object.assign({}, a, { id: to });
+        delete S.items[from + '|' + d];
+      });
+      if (S.park) delete S.park[from];
+    });
+  })();
   rebuildWords();
 
   function cleanCustom(list) {
@@ -1016,6 +1032,13 @@
     return n;
   }
   function meanings(word) { return word.en.join(' / '); }
+  // The word as the prompt shows it; its note (the English courses: "twelve" · masculine, en-words.js / eh-words.js) small
+  // beside it, never part of what is typed
+  function promptWord(word) {
+    const p = $('prompt');
+    p.textContent = E.display(word);
+    if (word.note) p.appendChild(el('span', 'prompt-note', word.note));
+  }
   function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open || !!(CO.isOpen && CO.isOpen()); }
   function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy' || (mode === 'story' && !!current && !!current.story && current.story.typing); }
   function verbCard() { return !!(current && current.gram && current.gram.verb); }   // a card of a verb's tenses (its group round)
@@ -1835,7 +1858,7 @@
     setCard('is-new');
     flag('de');
     $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
-    $('prompt').textContent = E.display(word);
+    promptWord(word);
     translit(word);
     setSub('');   // the box says it: a guess at the meaning
     showAnswerBox(false, 'Type your guess');
@@ -1888,7 +1911,8 @@
     const rk = sideRank(word.id, dir);
     if (rk === 'close') setCard('is-known');
     rankTab(rk, false, stepOf(word.id, dir));
-    $('prompt').textContent = listen ? '🔊' : toGerman ? meanings(word) : E.display(word);
+    if (listen || toGerman) $('prompt').textContent = listen ? '🔊' : meanings(word);
+    else promptWord(word);
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box

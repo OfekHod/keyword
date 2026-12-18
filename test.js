@@ -628,14 +628,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 (function () {
   const fs = require('fs'), EH = require('./eh-words.js'), HEW = require('./he-words.js'), ST = require('./starter.js'), by = {};
   EH.forEach(function (w) { by[w.id] = w; });
-  const heIds = HEW.map(function (w) { return w.id; }).join('|');
-  check('hebrew speakers: every Hebrew word, same ids', [EH.length, EH.map(function (w) { return w.id; }).join('|') === heIds], [HEW.length, true]);
+  // [notes] every Hebrew word, same ids; a word alike but for gender (שנים עשר: twelve) is in the one kept (שתים עשרה), its Hebrew a meaning there
+  const M = EH.merged || {}, heIds = HEW.filter(function (w) { return !M[w.id]; }).map(function (w) { return w.id; }).join('|');
+  check('hebrew speakers: every Hebrew word, same ids (the merged ones in the word kept)', [EH.length + Object.keys(M).length, EH.map(function (w) { return w.id; }).join('|') === heIds,
+    Object.keys(M).filter(function (id) { const k = by[M[id]], h = HEW.find(function (x) { return x.id === id; }); return !k || k.en.indexOf(h.de) < 0; })], [HEW.length, true, []]);
+  check('hebrew speakers [notes]: twelve is typed "twelve", either Hebrew is right; a note shows beside the word, never typed',
+    [by['שתים עשרה'].de, !!by['שנים עשר'], M['שנים עשר'], E.grade(by['שתים עשרה'], 'd2e', 'שנים עשר', EH).grade, E.grade(by['שתים עשרה'], 'd2e', 'שתים עשרה', EH).grade,
+      by['אתה'].de, by['אתה'].note, by['אתם'].note, by['אביב'].de, by['אביב'].note, by['למזוג'].full],
+    ['twelve', false, 'שתים עשרה', 'correct', 'correct', 'you', 'singular', 'plural', 'spring', 'season', 'to pour (a drink)']);
   check('hebrew speakers: every word has English, and Hebrew without nikud as its meaning', EH.filter(function (w) {
     return !/[a-z]/i.test(w.de) || !w.en.length || !w.en.every(function (m) { return /[א-ת]/.test(m) && !/[\u0591-\u05C7]/.test(m); }) || w.ml !== 'he';
   }).map(function (w) { return w.id; }), []);
   const h0 = HEW.find(function (w) { return w.id === 'שולחן'; }) || HEW[0];
   check('hebrew speakers: the word is the first English meaning, the meaning the Hebrew word', [by[h0.id].de, by[h0.id].en[0], by['לעבוד'].de], [h0.en[0], h0.de, 'to work']);
-  check('hebrew speakers: same difficulty, topics and groups (the level is the English word\'s: en-levels.js)', [EH.every(function (w, i) { return w.diff === HEW[i].diff && w.topic === HEW[i].topic; }), EH.groups.length > 90], [true, true]);
+  const heBy = {};
+  HEW.forEach(function (w) { heBy[w.id] = w; });
+  check('hebrew speakers: same difficulty, topics and groups (the level is the English word\'s: en-levels.js)', [EH.every(function (w) { return w.diff === heBy[w.id].diff && w.topic === heBy[w.id].topic; }), EH.groups.length > 90], [true, true]);
   const eg = function (id, dir, typed) { return E.grade(by[id], dir, typed, EH).grade; };
   check('hebrew speakers: English typed: "to" and capitals optional, a typo is almost', [eg('לעבוד', 'e2d', 'work'), eg('לעבוד', 'e2d', 'To Work'), eg('שולחן', 'e2d', 'tabel'), eg('שולחן', 'e2d', 'chair')], ['correct', 'correct', 'almost', 'wrong']);
   check('hebrew speakers: Hebrew typed: nikud and final letters do not matter', [eg('שולחן', 'd2e', 'שולחן'), eg('שולחן', 'd2e', 'שֻׁלְחָן'), eg('שולחן', 'd2e', 'שולחנ'), eg('שולחן', 'd2e', 'כיסא')], ['correct', 'correct', 'correct', 'wrong']);
@@ -1446,8 +1454,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   Object.keys(C).forEach(function (c) {
     const list = C[c], n = { A1: 0, A2: 0 };
     list.forEach(function (w) { n[w.lvl] = (n[w.lvl] || 0) + 1; });
-    check('levels ' + c + ': every English word is listed in en-levels.js, A1 or A2', list.filter(function (w) { return LV[w.de] !== 'A1' && LV[w.de] !== 'A2'; }).map(function (w) { return w.de; }), []);
-    check('levels ' + c + ': each word has the level of its English word', list.filter(function (w) { return w.lvl !== LV[w.de]; }).length, 0);
+    check('levels ' + c + ': every English word is listed in en-levels.js, A1 or A2', list.filter(function (w) { const k = w.full || w.de; return LV[k] !== 'A1' && LV[k] !== 'A2'; }).map(function (w) { return w.de; }), []);   // full: with its note (en-words.js)
+    check('levels ' + c + ': each word has the level of its English word', list.filter(function (w) { return w.lvl !== LV[w.full || w.de]; }).length, 0);
     check('levels ' + c + ': an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', list.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl === 'A2'); }).length, 0);
     check('levels ' + c + ': a good share of each level (500 words at least)', [n.A1 >= 500, n.A2 >= 500], [true, true]);
     check('levels ' + c + ': has levels, class words not applicable', [F.has(c, 'levels'), F.has(c, 'classWords'), !!F.FEATURES.classWords.na[c]], [true, false, true]);
@@ -1625,7 +1633,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 (function () {
   const V = require('./en-verbs.js'), T = V.table, EN = require('./en-words.js'), EH = require('./eh-words.js'), F = require('./features.js');
   const isVerb = function (w) { return /^to /.test(w.de) || /^(can|must|may|should)$/.test(w.de); };
-  const lost = EN.concat(EH).filter(function (w) { return isVerb(w) && !T[w.de] && !V.skip[w.de]; }).map(function (w) { return w.de; });
+  const lost = EN.concat(EH).filter(function (w) { const k = w.full || w.de; return isVerb(w) && !T[k] && !V.skip[k]; }).map(function (w) { return w.de; });   // full: with its note
   check('English tenses: every verb of the en and eh lists has a table or is left out with a reason', lost, []);
   check('English tenses: the ones left out say why', Object.keys(V.skip).filter(function (k) { return !(V.skip[k].length > 5) || T[k]; }), []);
   check('English tenses: every table is 13 plain forms', Object.keys(T).filter(function (k) { const f = T[k]; return f.length !== 13 || !f.every(function (x) { return typeof x === 'string' && /^[a-z][a-zA-Z' ]*[a-zA-Z]$/.test(x) && x.indexOf('  ') < 0; }); }), []);
@@ -1952,6 +1960,17 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   while (!L.rideDone(S) && guard++ < 40) { if (L.rideCall(S)) rings.push(S.ride.n); const c = L.next(S, course, rng); k++; L.answer(S, c, 'right'); }
   if (L.rideCall(S)) rings.push(S.ride.n);
   check('rides: Mystery Ride: 10 cards, the phone rings once (after card 5)', [S.ride.n, rings], [10, [5]]);
+})();
+
+// ---- [notes] what is typed (answer-check.js): no typed answer of any course holds brackets (a note is shown, never typed)
+(function () {
+  const A = require('./answer-check.js');
+  check('typed answers: no brackets in any course (' + A.COURSES.join(' ') + ')', A.COURSES.filter(function (c) { return A.check(c).bracket.length; }).map(function (c) { return c + ': ' + A.check(c).bracket.slice(0, 3).join('; '); }), []);
+  check('typed answers: no slash, "e.g.", "+", "…" or ";" in what is typed', A.COURSES.filter(function (c) { return A.check(c).marks.length; }), []);
+  const EN = require('./en-words.js'), byEn = {};
+  EN.forEach(function (w) { byEn[w.id] = w; });
+  check('typed answers: the English course types "angry", its note "at someone" beside it', [byEn['böse'].de, byEn['böse'].note, byEn['bevor'].de, byEn['bevor'].note, byEn['Bescheid sagen'].de],
+    ['angry', 'at someone', 'before', '+ sentence', 'to let someone know']);
 })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');

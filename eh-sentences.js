@@ -4768,7 +4768,7 @@
     const w = byId[id];
     if (!w || inHe(w, toks)) return id;
     const alt = [];
-    (w.ens || []).forEach(function (m) { (sameMeaning[E.normEn(m)] || []).forEach(function (x) { if (x.id !== id && taken.indexOf(x.id) < 0 && alt.indexOf(x) < 0 && !/\(grammar\)/.test(x.de) && inHe(x, toks)) alt.push(x); }); });
+    (w.ens || []).forEach(function (m) { (sameMeaning[E.normEn(m)] || []).forEach(function (x) { if (x.id !== id && taken.indexOf(x.id) < 0 && alt.indexOf(x) < 0 && !/grammar/.test(x.note || '') &&inHe(x, toks)) alt.push(x); }); });
     return alt.length === 1 && !(inEn(w, en) && !inEn(alt[0], en)) ? alt[0].id : id;
   };
   const byId = {};
