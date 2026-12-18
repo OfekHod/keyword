@@ -765,6 +765,7 @@
       });
       // the run of new words: one known at sight (right, no hint) brings the next at once; it ends at 2 not known in a row
       if (result === 'right' && (S.chainOn || S.n >= (S.chainNext || 0))) { S.chainOn = true; S.chainMiss = 0; }
+      else if (result === 'part') { /* partly right (right with the hint): not known, but no miss in the run */ }
       else if (S.chainOn && ++S.chainMiss >= 2) endChain(S);
       return;
     }

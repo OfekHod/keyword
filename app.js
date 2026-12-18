@@ -1753,7 +1753,7 @@
     $('keyHint').hidden = true; nudge(false);   // the hint was for the guess
     // The word is in play from its first sight (the ladder brought it in): a right guess puts its meaning at friend and
     // its German at familiar (ladder.js knownAtSight); otherwise both sides start at the first step.
-    if (ladCard && ladCard.type === 'intro') { ladAnswer(known ? 'right' : 'skip'); save(); }
+    if (ladCard && ladCard.type === 'intro') { ladAnswer(known ? 'right' : current.partRight ? 'part' : 'skip'); save(); }
     if (known) {
       chime();
       setCard('is-new is-known-new');
@@ -8049,6 +8049,7 @@ body.phone .card.is-pier .big-go{display:none}
   // sentence comes in under the others, which settle to their smaller size; the list scrolls up to show the whole story.
   function storyRead(i) {
     const c = current.story;
+    autoGoEnd(current);   // (a wait cut short by Enter: its button back on the new step)
     const label = T('Story · {a}/{b}', { a: i + 1, b: c.st.s.length });
     let v = c.view;
     if (c.phase === 'read' && v && i === c.at + 1 && v.box.contains(v.list)) {   // on to the next sentence: in place
@@ -8200,21 +8201,33 @@ body.phone .card.is-pier .big-go{display:none}
     storyGoLabel();
     // on by itself to its meaning in order: once the word has been said (at least a moment to see the answer, at most 3 s)
     const t0 = Date.now(), least = right ? 1100 : 1700, q = { kind: 'mean', id: a.id };
-    Promise.race([result === 'skip' ? Promise.resolve() : storyAnswerSay(q), wait(3000)]).then(function () {
-      a.timer = setTimeout(function () { if (current === cur && c.phase === 'read' && c.ask === a) storyAskOn(); }, Math.max(0, least - (Date.now() - t0)));
-    });
+    autoGo(3000 + least);   // no button meanwhile
+    const on = function () {
+      a.timer = setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'read' && c.ask === a) storyAskOn(); }, Math.max(0, least - (Date.now() - t0)));
+    };
+    Promise.race([result === 'skip' ? Promise.resolve() : storyAnswerSay(q), wait(3000)]).then(on, on);
   }
   function storyAskOn() {
     const c = current.story, a = c.ask;
     if (!a || a.on) return;
     a.on = true;
     clearTimeout(a.timer);
+    autoGoEnd(current);
     $('sub').className = 'sub';
     setSub('');
     storyOrd();
     storyGoLabel();   // (no meaning to put in order, shown or too short: Next, read at the player's pace, as before)
   }
   window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, en: byId[a.id] ? STY.mainMeaning(byId[a.id]) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
+  // At most n tiles: the words in order, joined into n runs as even as can be (9 words, 4 tiles: 3 2 2 2)
+  function tilesGroup(words, n) {
+    if (words.length <= n) return words;
+    const out = [], base = Math.floor(words.length / n), extra = words.length % n;
+    let at = 0;
+    for (let k = 0; k < n; k++) { const len = base + (k < extra ? 1 : 0); out.push(words.slice(at, at + len).join(' ')); at += len; }
+    return out;
+  }
+  window.kwTilesGroup = tilesGroup;   // for tests
   function storyOrdOff(leave) {   // leave: the sentence before's line fades up and away where it is (out of the flow at once)
     const c = current.story, o = c.ord;
     c.ord = null;
@@ -8243,7 +8256,7 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current.story, v = c.view, mean = c.st.s[c.at][1] || '';
     const leaving = !!(c.ord && c.ord.wrap && c.ord.wrap.parentNode);
     storyOrdOff(true);
-    const words = STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [];
+    const words = tilesGroup(STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [], 4);
     if (c.en || words.length < 2) return;
     const wrap = el('div', 'st-ord'), tiles = el('div', 'vs-tiles ord-tiles st-ord-tiles'), line = el('div', 'vs-bin ss-line ord-line st-ord-line');
     if (/[֐-׿]/.test(mean)) tiles.dir = line.dir = 'rtl';   // a Hebrew meaning is put in order from the right
@@ -8298,10 +8311,12 @@ body.phone .card.is-pier .big-go{display:none}
     setSub(T(o.miss ? '✓ Done' : '✓ Right') + (o.miss ? T(o.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: o.miss }) : ''));
     storyGoLabel();
     // on by itself, once the sentence has been said (at least a moment to see it, at most 3 s)
-    const t0 = Date.now(), said = c.said || Promise.resolve();
-    Promise.race([said, wait(3000)]).then(function () {
-      o.timer = setTimeout(function () { if (current && current.story === c && c.ord === o && c.phase === 'read') storyOn(); }, Math.max(0, 1100 - (Date.now() - t0)));
-    });
+    const t0 = Date.now(), said = c.said || Promise.resolve(), cur = current;
+    autoGo(3000 + 1100);   // no button meanwhile
+    const on = function () {
+      o.timer = setTimeout(function () { autoGoEnd(cur); if (current && current.story === c && c.ord === o && c.phase === 'read') storyOn(); }, Math.max(0, 1100 - (Date.now() - t0)));
+    };
+    Promise.race([said, wait(3000)]).then(on, on);
   }
   // Skip (or Meaning): this sentence's ordering is not asked; Skip goes straight on
   function storyOrdSkip(on) {
@@ -8430,6 +8445,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function storyQ(i) {
     const c = current.story, q = c.qs[i];
+    autoGoEnd(current);   // (a wait cut short by Enter: its button back on the new step)
     c.phase = 'q';
     c.qi = i;
     q.done = false;
@@ -8507,9 +8523,9 @@ body.phone .card.is-pier .big-go{display:none}
     // an answer picked: the right answer said, then on by itself once it has been said (at least 1 s, a wrong one a
     // little longer to see the right one; at most 3 s)
     const cur = current, qi = c.qi, t0 = Date.now(), least = o.ok ? 1000 : 1600;
-    Promise.race([storyAnswerSay(q), wait(3000)]).then(function () {
-      setTimeout(function () { if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0)));
-    });
+    autoGo(3000 + least);
+    const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0))); };
+    Promise.race([storyAnswerSay(q), wait(3000)]).then(on, on);
   }
   // A question's right answer said, after the answer's sound: the story's answer, else the word
   function storyAnswerSay(q) {
@@ -8569,9 +8585,9 @@ body.phone .card.is-pier .big-go{display:none}
     storyResult(q, g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
     // as a picked answer: the right answer said, then on by itself (at least 1 s, a wrong one longer to see it; at most 3 s)
     const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1500 : 1600;
-    Promise.race([storyAnswerSay(q), wait(3000)]).then(function () {
-      setTimeout(function () { if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0)));
-    });
+    autoGo(3000 + least);
+    const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0))); };
+    Promise.race([storyAnswerSay(q), wait(3000)]).then(on, on);
   }
   // Enter, or the wide button: on through the story
   function storyEnter() {
@@ -10341,6 +10357,7 @@ body.phone .card.is-pier .big-go{display:none}
       setPrefix('');
       current.hinted = hinted;
       // a friend only when guessed without help: a guess right with the hint is a word met, and goes on as an unknown word (no red: it was not wrong)
+      current.partRight = (g === 'correct' || g === 'almost') && hinted;   // right with the hint: no friend, but no miss in the run of new words either
       revealIntro((g === 'correct' || g === 'almost') && !hinted, g && g !== 'correct' && g !== 'almost' ? said : '');
       save();
       return;
