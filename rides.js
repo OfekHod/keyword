@@ -198,7 +198,7 @@
       Object.assign(o, { name: T('Speed Dating'), hint: T('10 quick swipes'), goal: T('10 swipes'), stub: [10, T('swipes')],
         long: T('Ten quick meetings. About a minute.'), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · 10 QUICK SWIPES'), kd: T('know it or not yet?') });
     } else if (kind === 'market') {
-      Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 game'), stub: [1, T('game')],
+      Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 shift'), stub: [1, T('shift')],
         long: T('One shift at the station market. About 5 minutes.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
     } else if (kind === 'detective') {
       Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('1 case'), stub: [1, T('case')],
