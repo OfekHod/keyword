@@ -382,10 +382,12 @@ function run(R, C, circleN) {
   unlock();
   function tone(f, t0, dur, vol, type) {
     if (!ac) return;
+    try {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) { /* a closed or interrupted audio: no tone */ }
   }
   const now = () => ac ? ac.currentTime : 0;
   // iOS lets a player start later only if a touch started it once: answering does that
@@ -445,12 +447,14 @@ function run(R, C, circleN) {
   bind($('slide'), sl); bind(acc, ac2);
   function resetAnswer() { sl.reset(); ac2.reset(); acc.classList.remove('drag'); fill.style.width = ''; txt.style.opacity = ''; accB.style.boxShadow = ''; }
   function answer() {
-    if (!ringing) return;
+    if (!ringing) { if (!inCall && !gone) resetAnswer(); return; }   // (not ringing: the handle goes back, never left stuck up)
     ringing = false; clearTimeout(ringT);
-    unlock(); prime(A); prime(A2);
-    tone(880, now(), 0.08, 0.12); tone(1320, now() + 0.07, 0.18, 0.1);
+    // the call goes on first; the sound after, each part on its own (a phone whose audio throws never stops the answer)
     setTimeout(() => $('s-ring').classList.add('going'), 180);   // the buttons drop away, the name fades
     setTimeout(startCall, 520);
+    try { unlock(); } catch (e) { /* no sound */ }
+    try { prime(A); prime(A2); } catch (e) { /* no sound */ }
+    try { tone(880, now(), 0.08, 0.12); tone(1320, now() + 0.07, 0.18, 0.1); } catch (e) { /* no sound */ }
   }
   function decline() {
     if (!ringing) return;
@@ -479,7 +483,7 @@ function run(R, C, circleN) {
     $('ctime').classList.toggle('mail', mail);
     $('cav').animate([{ transform: 'scale(.82)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.9,.3,1)' });
     $('keys').animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, delay: 120, fill: 'backwards', easing: 'ease-out' });
-    t0 = performance.now(); cur = -1; A.currentTime = 0; A2.pause(); wordStop = 0; showSent(0); ticks();
+    t0 = performance.now(); cur = -1; try { A.currentTime = 0; A2.pause(); } catch (e) { /* not loaded yet: it starts at 0 anyway */ } wordStop = 0; showSent(0); ticks();
     setTimeout(() => { if (inCall) play(); }, mail ? 700 : 1100);
   }
   // if the phone refuses to start the voice without a touch, it shows paused, and the next touch on the call starts it
