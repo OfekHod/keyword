@@ -130,6 +130,8 @@
     lagoonRight: 2,       // a bank word: this many right swipes in a row (one round or more; a wrong one starts again): its next
                           // card is its word check (its picture, four English words)
     lagoonChecks: 3,      // at most this many word checks in a round, never the first card, never two running
+    lagoonFocusAt: 6,     // (the owner: a round played all right brings 2 or 3 new words) after this many swipes of a round,
+    lagoonFocus: 3,       // only this many of its bank words, the closest to their word check (lagoonRound)
     lagoonJoin: { d2e: 4, e2d: 4 },   // its word check passed: it joins at free typing on both sides (two right typed answers: a friend;
                           // a miss steps back as ever). Missed check: back to 0 right, it stays
     lagoonGrammarFrom: 3, // the lagoon's grammar cards use only words at this step or above
@@ -1067,11 +1069,51 @@
       recent.push(id); if (recent.length > NO_AGAIN) recent.shift();
       out.push({ type: 'swipe', id: id, heard: inPlay(S, id) && meaningStep(S, id) === 1, bank: !!bank[id] });
     }
-    S.lagRecent = recent.slice();
+    focusTail(S, out, size);
+    S.lagRecent = (S.lagRecent || []).concat(out.map(function (c) { return c.id; })).slice(-NO_AGAIN);
     // the word checks as the round stands now (no swipe made yet)
     const flow = { n: 0, last: false, checks: 0, done: {} };
     out.forEach(function (c) { lagoonCheckNow(S, c, flow); });
     return out;
+  }
+  // The round's last swipes (from p.lagoonFocusAt on): only lagoonFocus of its bank words, the closest to their word check
+  // once the swipes before are played all right, so that a round played all right brings 2 or 3 new words in. Each swipe
+  // goes to a ready word whose check may come now (not right after another check, at most lagoonChecks), else to the
+  // closest word not ready yet, never the same word twice running. (The checks themselves are set as the round is played,
+  // lagoonCheckNow: a wrong swipe only means fewer.) out: the round's cards, changed in place.
+  function focusTail(S, out, size) {
+    const p = S.p, at = p.lagoonFocusAt || 0, R = p.lagoonRight, max = p.lagoonChecks || 3;
+    if (!p.lagoonFocus || !at || out.length <= at || size <= at) return;
+    const head = out.slice(0, at), ok = {}, joined = {}, f = { n: 0, last: false, checks: 0, done: {} }, order = [];
+    head.forEach(function (c) {
+      if (!c.bank) { f.n++; f.last = false; return; }
+      if (!(c.id in ok)) { ok[c.id] = S.bank[c.id].ok; order.push(c.id); }
+      const chk = ok[c.id] >= R && f.n > 0 && !f.last && f.checks < max && !f.done[c.id];
+      f.n++; f.last = chk;
+      if (chk) { f.checks++; f.done[c.id] = joined[c.id] = true; } else ok[c.id]++;
+    });
+    const focus = order.filter(function (id) { return !joined[id]; })
+      .sort(function (a, b) { return ok[b] - ok[a] || order.indexOf(a) - order.indexOf(b); }).slice(0, p.lagoonFocus);
+    const tail = [], rest = out.slice(at).filter(function (c) { return !joined[c.id]; });
+    let prev = head[head.length - 1].id;
+    for (let i = at; i < size; i++) {
+      const can = focus.filter(function (id) { return !joined[id] && id !== prev; });
+      if (!can.length) {   // its focus words all in (or only the one just swiped left): the round's other cards
+        const j = rest.findIndex(function (c) { return c.id !== prev && !joined[c.id]; });
+        if (j < 0) break;
+        const c = rest.splice(j, 1)[0];
+        tail.push(c); prev = c.id; f.last = false;
+        continue;
+      }
+      const chk = can.filter(function (id) { return ok[id] >= R && !f.last && f.checks < max && !f.done[id]; });
+      const wait = can.filter(function (id) { return ok[id] < R; }).sort(function (a, b) { return ok[b] - ok[a]; });
+      const id = chk[0] || wait[0] || can[0], isChk = id === chk[0];
+      f.last = isChk;
+      if (isChk) { f.checks++; f.done[id] = joined[id] = true; } else ok[id]++;
+      tail.push({ type: 'swipe', id: id, heard: false, bank: true });
+      prev = id;
+    }
+    if (tail.length) out.splice(at, out.length - at, ...tail);
   }
   // A card of the round about to be shown: is it its word check? A bank word ready for it, not the round's first card, not
   // right after another check, at most lagoonChecks a round, once a word a round. flow: the round so far

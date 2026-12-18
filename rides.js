@@ -204,8 +204,8 @@
       Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 shift'), stub: [1, T('shift')],
         long: T('One shift at the station market.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
     } else if (kind === 'detective') {
-      Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('1 case'), stub: [1, T('case')],
-        long: T('One case to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · ONE CASE'), kd: T('the case') });
+      Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('3 cases'), stub: [ROUNDS.detective, T('cases')],
+        long: T('Three cases to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · THREE CASES'), kd: T('the cases') });
     } else if (kind === 'mystery') {   // Small Talk Express
       const call = callOk(), a = A(), short = !!(a.L.talkLen && a.L.talkLen(a.data().lad, a.course()) < 12);   // a short pool: a short ride (ladder.js talkLen)
       Object.assign(o, { name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call at the end') : short ? T('Sentences and questions · 6 cards') : T('Sentences and questions · 12 cards'), goal: short ? T('6 cards') : T('12 cards'), stub: [short ? 6 : 12, T('cards')], call: call,
@@ -463,7 +463,11 @@
   }
 
   // ================================================================ a ride: its start, its cards, its end
-  let gameShown = false;   // a game ride: its game was opened on this page (a reload opens it again)
+  // A game ride: its game ROUNDS[kind] times (the owner: Platform Detective, 3 cases), then its destination. r.played: the
+  // rounds over (its end reached: gameOver; or its card left: a skip, a close); r.open: a round on (a reload mid-round plays
+  // it again; one that had reached its end never: a reload there goes on to the destination, not into the game again)
+  const ROUNDS = { detective: 3 };
+  let gameShown = false;   // a game ride: its game was opened on this page
   function go(kind, arg) {
     backPick = false;   // (the warm-up was on offer for this pick only)
     const s = store(), a = A(), S = a.data().lad;
@@ -493,10 +497,19 @@
     game();
   }
   function game() {
-    const s = store(), a = A(), k = s.ride.kind;
+    const s = store(), a = A(), r = s.ride, k = r.kind, n = r.played || 0;
     gameShown = true;
-    const ok = k === 'tales' ? a.story() : k === 'market' ? a.shop() : k === 'detective' ? a.suspect() : k === 'swipe' ? a.swipe() : false;
-    if (!ok) drop(true);
+    r.open = true; keep();
+    const ok = k === 'tales' ? a.story() : k === 'market' ? a.shop() : k === 'detective' ? a.suspect(n) : k === 'swipe' ? a.swipe() : false;
+    if (!ok) { if (n) { r.open = false; keep(); gameShown = false; arrive(); } else drop(true); }   // (no next case: the ride ends with what it had)
+  }
+  // app.js: the game ride's round reached its end (the last swipe, the shift over, the case solved, the story read); won: a case solved
+  function gameOver(won) {
+    const r = store().ride;
+    if (!on() || !r || r.phase !== 'go' || GAMES.indexOf(r.kind) < 0 || !r.open) return;
+    r.open = false; r.played = (r.played || 0) + 1;
+    if (won) r.won = (r.won || 0) + 1;
+    keep();
   }
   // a ride left: none going (again: the picker)
   function drop(again) {
@@ -722,6 +735,7 @@
     if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.answered = !!r.answered; }
     if (k === 'circle') sum.homes = a.blendWords(r.arg).slice(0, 5);
     if (k === 'shuttle') sum.warm = (a.data().warm && a.data().warm.ids || []).length;
+    if (k === 'detective') sum.cases = r.won || 0;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
     if (k === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; sum.right = g ? g.right : 0; sum.swipes = g && g.swipes ? g.swipes : 10; }
     if (!sum.friends) sum.friends = s.held.map(function (o) { return o.id; });
@@ -769,7 +783,8 @@
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
     else if (id === 'swipe') { const n = sum.swipes || 10; pouch = { n: sum.right || 0, t: (sum.right || 0) === 1 ? T('match') : T('matches'), s: T('right swipes of {n}', { n: n }) }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
     else if (id === 'market') { pouch = { n: sum.items || 0, t: T('items served'), s: rr.hint }; tk = rr.goal; }
-    else { pouch = { n: 1, t: id === 'tales' ? T('story read') : T('case cracked'), s: rr.hint }; tk = rr.goal; }
+    else if (id === 'detective') { pouch = { n: sum.cases || 0, t: sum.cases === 1 ? T('case cracked') : T('cases cracked'), s: rr.hint }; tk = rr.goal; }
+    else { pouch = { n: 1, t: T('story read'), s: rr.hint }; tk = rr.goal; }
     if (!faces.length && id !== 'stranger') faces = ids(sum.friends);
     const circ = root.KW_CIRCLE ? root.KW_CIRCLE() : sum.circ, goal = circ ? circ.goal : 5;
     const circTo = circ ? circ.made : 0, circFrom = Math.max(0, circTo - frGain), circN = circ ? circ.n : 1;
@@ -919,7 +934,9 @@
       return false;
     }
     if (GROUP.indexOf(r.kind) >= 0) { if (a.data().group) return false; arrive(); return true; }
-    if (!gameShown) { a.blank(); game(); return true; }
+    if (gameShown && r.open) { r.open = false; r.played = (r.played || 0) + 1; keep(); }   // its card left before its end (skipped, closed)
+    gameShown = false;
+    if ((r.played || 0) < (ROUNDS[r.kind] || 1)) { a.blank(); game(); return true; }   // the next round (or the first; a reload mid-round: that round again)
     arrive();
     return true;
   }
@@ -979,7 +996,7 @@
   root.KW_RIDES = {
     welcomeNow: welcomeNow, firstStart: firstStart,
     firstNow: function () { if (!on() || !store().first || store().ride || (ov && ov.isConnected)) return false; return pre(); },   // intro.js: the start done, the new game's welcome now
-    on: on, pre: pre, gate: gate, bar: bar, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
+    on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return 0; },   // always the 10 of the swipe card (the owner's call: the same every time)
     holdNotes: function () { return on(); },   // rounds.js: the circle's card and its end wait for the rides (PLACE)

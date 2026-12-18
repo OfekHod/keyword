@@ -1033,16 +1033,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       const n = {};
       r.forEach(function (c) { n[c.id] = (n[c.id] || 0) + 1; });
       const bank = Object.keys(n).filter(function (id) { return !L.inPlay(s, id); }), own = Object.keys(n).filter(function (id) { return L.inPlay(s, id); });
-      return [r.length, bank.length, bank.every(function (id) { return n[id] === 2; }), own.length, own.every(function (id) { return n[id] === 1; })];
+      return [r.length, bank.length, r.slice(0, 5).every(function (c, i, a) { return a.findIndex(function (x) { return x.id === c.id; }) === i; }) && bank.every(function (id) { return n[id] <= 3; }), own.length, own.every(function (id) { return n[id] === 1; })];   // (its first 5 swipes: 5 words; the last ones on the closest, lagoonFocus)
     };
     lagC.known = {};
     let s = L.newState();
-    check('ladder: lagoon: no own word: a round of 10, 5 bank words twice each', shape(round(s), s), [10, 5, true, 0, true]);
+    check('ladder: lagoon: no own word: a round of 10, 5 bank words (its first 5 swipes, then the closest again)', shape(round(s), s), [10, 5, true, 0, true]);
     s = L.newState();
     L.meet(s, ids(0, 4).map(function (id) { return { id: id }; }));
     item(s, 'w0', 'd2e').step = 2; item(s, 'w3', 'd2e').step = 2;
     const r1 = round(s);
-    check('ladder: lagoon: a round (Speed Dating, its own vocabulary): 5 bank words twice each, no own word', [shape(r1, s), r1.filter(function (c) { return !c.bank; }).length], [[10, 5, true, 0, true], 0]);
+    check('ladder: lagoon: a round (Speed Dating, its own vocabulary): 5 bank words, no own word', [shape(r1, s), r1.filter(function (c) { return !c.bank; }).length], [[10, 5, true, 0, true], 0]);
     // the bank words of a round: the ones closest to their word check first, then the least recently swiped
     s.bank.w20.ok = 1; s.bank.w10.last = 5; s.bank.w11.last = 3;
     const pickedNow = round(s).filter(function (c) { return c.bank; }).map(function (c) { return c.id; }).filter(function (id, i, a) { return a.indexOf(id) === i; });
@@ -1067,7 +1067,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       maxDistinct = Math.max(maxDistinct, Object.keys(n).filter(function (id) { return !L.inPlay(s, id) || s.words[id].from === 'lagoon'; }).length);
       Object.keys(n).forEach(function (id) { maxTimes = Math.max(maxTimes, n[id]); });
     }
-    check('ladder: lagoon: no word again within 3 swipes (30 rounds played, across rounds)', seq.every(function (id, i) { return seq.slice(Math.max(0, i - 3), i).indexOf(id) < 0; }), true);
+    check('ladder: lagoon: no word again within 3 swipes in a round\'s first swipes (30 rounds played, across rounds), never twice running after them (the focus words)',
+      seq.every(function (id, i) { return seq.slice(Math.max(0, i - (i % 10 < s.p.lagoonFocusAt ? 3 : 1)), i).indexOf(id) < 0; }), true);
     check('ladder: lagoon: rounds played: at most 5 bank words a round, a word at most 3 times, words join, the bank stays at 20',
       [maxDistinct <= 5, maxTimes <= 3, joined >= 5, Object.keys(s.bank).length], [true, true, true, 20]);
     check('ladder: lagoon: the checks: never a round\'s first card, never two running, at most 3 a round',
@@ -1077,7 +1078,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     L.lagoonBank(s, lagC);
     s.bank.w6.ok = 1;
     const r2 = round(s), fl = { n: 0, last: false, checks: 0, done: {} }, path = [];
-    r2.forEach(function (c) { L.lagoonCheckNow(s, c, fl); const res = L.lagoonSwipe(s, lagC, c, true); if (c.id === 'w6') path.push(c.check ? 'check' : 'right'); if (res) path.push(res); });
+    r2.forEach(function (c) { L.lagoonCheckNow(s, c, fl); const res = L.lagoonSwipe(s, lagC, c, true); if (c.id === 'w6') { path.push(c.check ? 'check' : 'right'); if (res) path.push(res); } });
     check('ladder: lagoon: a word one right from ready: right, then its check in the same round: it joins', path.join(' '), 'right check joined');
     // with only own words (no bank left): no word again within 3 swipes either
     const s6 = L.newState({}), o6 = { words: [], lagoon: {}, singles: {} };
@@ -1092,6 +1093,19 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const r3 = L.lagoonRound(S3, lagC, rng);
     const kinds = r3.map(function (c) { return c.check ? 'c' : 'P'; }).join('');
     check('ladder: lagoon: every bank word waiting for its check: a round of 10 with 3 checks, not first, never two running', [r3.length, (kinds.match(/c/g) || []).length, kinds[0], /cc/.test(kinds)], [10, 3, 'P', false]);
+    // Speed Dating played all right (the owner): one round of 10 swipes, the checks as they come: 2 or 3 new words in; the
+    // round's last swipes (from lagoonFocusAt) go to at most lagoonFocus words
+    [function () {}, function (s) { s.bank.w6.ok = 1; s.bank.w8.ok = 1; }, function (s) { Object.keys(s.bank).slice(0, 3).forEach(function (id) { s.bank[id].ok = 2; }); }].forEach(function (prep, k) {
+      const sp = L.newState();
+      L.lagoonBank(sp, lagC);
+      prep(sp);
+      const rp = L.lagoonRound(sp, lagC, rng, 10), fp = { n: 0, last: false, checks: 0, done: {} };
+      let jp = 0;
+      rp.forEach(function (c) { L.lagoonCheckNow(sp, c, fp); if (L.lagoonSwipe(sp, lagC, c, true) === 'joined') jp++; });
+      const tailIds = rp.slice(sp.p.lagoonFocusAt).map(function (c) { return c.id; }).filter(function (id, i, a) { return a.indexOf(id) === i; });
+      check('ladder: lagoon: Speed Dating all right, one round of 10 swipes (bank ' + ['fresh', 'two words one right', 'three ready'][k] + '): 2 or 3 new words, the last swipes on at most 3 words, never one twice running',
+        [rp.length, jp >= 2 && jp <= 3, tailIds.length <= 3, rp.every(function (c, i) { return !i || rp[i - 1].id !== c.id; })], [10, true, true, true]);
+    });
     // an old save: its words on their way in (S.lag) go into the bank first, a word waiting for its check ready for it
     const So = L.newState();
     So.lag = { w50: { ok: 4, games: [1, 2, 3], check: true }, w51: { ok: 1, games: [1], check: false }, w2: { ok: 3, games: [1], check: false } };
