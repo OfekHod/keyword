@@ -9586,7 +9586,7 @@ body.phone .card.is-pier .big-go{display:none}
       const b = el('button', 'st-opt', o.t);
       b.type = 'button';
       b.dir = 'auto';
-      if (o.en) { const m = el('span', 'st-opt-en', o.en); m.dir = 'auto'; b.appendChild(m); }   // (a gist's line: its meaning, shown when asked for)
+      if (o.en) { const m = el('span', 'st-opt-en', o.en); m.dir = 'auto'; m.style.textAlign = /[\u0590-\u05FF]/.test(o.t) ? 'right' : 'left'; b.appendChild(m); }   // (a gist's line: its meaning, shown when asked for, on the line's side)
       o.node = b;
       b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) storyPicked(o, opts, judge(o.ok)); });
       list.appendChild(b);

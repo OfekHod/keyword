@@ -31,5 +31,5 @@ function tick(){n++;out();if(n>400){log.push('stop');return out();}
   return setTimeout(tick,300);}
  key('Enter');return setTimeout(tick,300);}
 var CRS=(location.search.match(/course=(\w+)/)||[])[1];
-if(CRS&&window.KW_COURSE&&(KW_COURSE.pending||KW_COURSE.id!==CRS)&&!sessionStorage.getItem('sq.re')){sessionStorage.setItem('sq.re','1');localStorage.setItem('keyword.course',CRS);localStorage.setItem('keyword.reset','9');location.reload();}   // (seed.js missed: the course set, once)
+if(CRS&&(!window.KW_COURSE||KW_COURSE.pending||KW_COURSE.id!==CRS)&&!sessionStorage.getItem('sq.re')){sessionStorage.setItem('sq.re','1');localStorage.setItem('keyword.course',CRS);localStorage.setItem('keyword.reset','9');location.reload();}   // (seed.js missed: the course set, once)
 else{log.push('load '+FLAG());out();setTimeout(tick,800);}
