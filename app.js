@@ -9526,7 +9526,8 @@ body.phone .card.is-pier .big-go{display:none}
       stock: function (n) { const st = host.opts && host.opts.stock; return st && st.words && st.words.length >= Math.min(n, 3) ? st : shopStock(n); },
       clip: function (id) { return AUDIO[id] ? AUDIO_DIR + AUDIO[id] + '.mp3' : ''; },
       muted: function () { return !!(data.muted || window.KW_QUIET); },
-      sound: function () { return !!data.sound && !window.KW_QUIET; } };   // the stall's own little sounds: the app's sound switch
+      sound: function () { return !!data.sound && !window.KW_QUIET; },   // the stall's own little sounds: the app's sound switch
+      webAudio: !COARSE };   // a phone: the app's own sounds and voice (an iPhone keeps the page's Web Audio silent on its silent switch, and before a touch)
     host.close = function (toMap) {
       if (host.closed) return;
       host.closed = true;

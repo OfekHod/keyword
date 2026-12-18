@@ -316,7 +316,8 @@
 
     // ---- the stall's own little sounds, soft and short, on the same audio clock as the voice (host.shop.sound: the app's
     // sound switch; a host without it: its own effects)
-    const sfxOn = function () { return host.shop && typeof host.shop.sound === 'function' ? !!host.shop.sound() : null; };
+    const own = !(host.shop && host.shop.webAudio === false);   // false (a phone): the host's sounds and voice, not this page's Web Audio
+    const sfxOn = function () { return own && host.shop && typeof host.shop.sound === 'function' ? !!host.shop.sound() : (own ? null : (host.shop.sound && !host.shop.sound() ? false : null)); };
     function tones(list, type, vol, filter) {
       const a = audio();
       if (!a) return;
@@ -372,6 +373,7 @@
     let actx = null, playing = [];
     const bufs = {};
     function audio() {
+      if (!own) return null;
       if (!actx) { try { const C = window.AudioContext || window.webkitAudioContext; actx = C ? new C() : null; } catch (e) { actx = null; } }
       if (actx && actx.state === 'suspended') actx.resume();
       return actx;
