@@ -141,7 +141,8 @@
   const fast = function () { return RM || !!root.KW_RIDES_FAST; };
   const later = (ms, f) => { const id = setTimeout(f, fast() ? Math.min(ms, Math.max(60, ms * .4)) : ms); TM.push(id); return id; };
   const clearAll = () => { TM.forEach(clearTimeout); TM = []; };
-  const restartAnim = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  // (the page is made to lay itself out only when the animation is still on: else putting the class on starts it)
+  const restartAnim = (el, cls) => { if (!el) return; if (el.classList.contains(cls)) { el.classList.remove(cls); void el.offsetWidth; } el.classList.add(cls); };
   const sp = (list) => list.map(([c, x, y]) => '<i class="kr-sp" style="background:' + c + ';--x:' + x + 'px;--y:' + y + 'px"></i>').join('');
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
@@ -578,6 +579,18 @@
 
   // ================================================================ the train bar (under the header, while the cards play)
   let barEl = null, barSig = '', shownMet = 0, rolled = false, lastRes = 0;
+  // The train's line and marker move by transform (the GPU's), not by width and left: the line is drawn at its full length and
+  // scaled, so it needs the track's width, kept here by a watcher (never asked of the page while drawing).
+  const trackW = { w: 0, f: 0, end: false, el: null };
+  const trackRO = window.ResizeObserver ? new ResizeObserver(function (es) { const e = es[es.length - 1]; trackW.w = e.contentRect.width; fillTo(); }) : null;
+  function fillTo() {
+    const tr = trackW.el; if (!tr || !barEl || !barEl.contains(tr)) return;
+    const fill = $('.kr-fill', tr), mk = $('.kr-mk', tr), f = trackW.f, w = trackW.w;
+    mk.style.transform = 'translateX(calc((100cqw - 44px) * ' + f.toFixed(4) + '))';
+    if (!w) { fill.style.transform = ''; fill.style.width = trackW.end ? 'calc(100% - 8px)' : 'calc((100% - 44px) * ' + f.toFixed(4) + ')'; return; }   // (no watcher, or not laid out yet: as before)
+    fill.style.width = '';
+    fill.style.transform = 'scaleX(' + (trackW.end ? 1 : Math.max(0, (w - 44) * f / Math.max(1, w - 8))).toFixed(4) + ')';
+  }
   function bar(off) {
     const s = store(), a = A();
     const S = a && a.data().lad, r = S && S.ride;
@@ -627,8 +640,10 @@
     const ds = $$('.kr-d', W), done = Math.min(res.length, T0 + 5);
     ds.forEach((d, i) => { d.classList.remove('kr-done', 'kr-miss', 'kr-just', 'kr-cur'); if (i < done) d.classList.add(res[i] ? 'kr-done' : 'kr-miss'); else if (i === done) d.classList.add('kr-cur'); if (i === just) d.classList.add('kr-just'); });
     const f = Math.min(done, T0 - 1) / (T0 - 1);
-    $('.kr-fill', W).style.width = done >= T0 ? 'calc(100% - 8px)' : 'calc((100% - 44px) * ' + f.toFixed(4) + ')';
-    $('.kr-mk', W).style.left = 'calc(8px + (100% - 44px) * ' + f.toFixed(4) + ')'; $('.kr-mk', W).classList.toggle('kr-gone', done >= T0);
+    const tk = $('.kr-track', W);
+    if (trackW.el !== tk) { if (trackRO) { trackRO.disconnect(); trackRO.observe(tk); } trackW.el = tk; trackW.w = 0; }
+    trackW.f = f; trackW.end = done >= T0; fillTo();
+    $('.kr-mk', W).classList.toggle('kr-gone', done >= T0);
     const cb = $('.kr-cnt b, .kr-cnt2 b', W); if (cb) { cb.textContent = Math.min(done, T0); if (just != null && just < T0) restartAnim(cb, 'kr-bump'); }
     const roll = a.L.rideRoll(S), left = T0 - done, lf = $('.kr-lft', W), fl = $('.kr-flag', W);
     if (kind === 'stranger') {
