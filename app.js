@@ -1747,13 +1747,14 @@
     $('groupCard').hidden = true;
     $('verbSort').hidden = true;
     $('picCard').hidden = true;
+    $('timePick').hidden = true;
     document.body.classList.remove('sorting');
     endHold();
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
     keepCard();
     closePreview();
-    if (ladCard && ladCard.type === 'warm') { L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while
+    if (ladCard && ladCard.type === 'warm') { if (ladCard.time) timeWarmed(false); else L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while (Time Traveller's board: its station missed, the ride goes on)
     if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
     ladCard = null;
     cardKeep(null);
@@ -1775,7 +1776,8 @@
     if (notice) { flash = notice; notice = ''; }
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
-    const part = (window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_RIDES.tensePart() : tuTake() || tenseDue();   // [rides] a verb's part only on its Time Traveller ride   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
+    if (rideK === 'time' && timeStation()) { renderStats(); return; }   // [rides] Time Traveller: its one matching board, then its deck of tense cards
+    const part = (window.KW_RIDES && window.KW_RIDES.on()) ? null : tuTake() || tenseDue();   // [rides] a verb's part only on its Time Traveller ride (timeStation)   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
     if (part && tenseWarm(part)) { renderStats(); return; }
     const back = cardBack();   // the page reopened (a phone that dropped it, a new version): the card it showed, again
     if (back && ladShow(back, was)) { cardKeep(back); renderStats(); return; }
@@ -1826,6 +1828,7 @@
       showQuestion(word, c.dir, f === 'listen' && canHear && !voice, false, half);
       return true;
     }
+    if (c.type === 'twhen' || c.type === 'tpick') { fresh(); if (showTimeCard(c)) return true; ladCard = null; return false; }   // [rides] Time Traveller's tense cards
     if (c.type === 'tense') {
       const form = tenseCardOf(c.id);
       if (form) { fresh(); if (form.sort) showSort(form.sort, form.step); else showGrammar(form); return true; }
@@ -7289,7 +7292,7 @@ body.phone .card.is-pier .big-go{display:none}
     $('groupCard').hidden = true;   // one stage at a time: the tense chooser that opened this board goes (its round may start right here)
     $('artPick').hidden = true;
     flag('de');
-    $('label').textContent = T(VNAMES[VTENSES[vp.p]]) + ' · ' + T(kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 ? ' · ' + T('{a} of {b}', { a: round + 1, b: 2 }) : '');
+    $('label').textContent = T(VNAMES[VTENSES[vp.p]]) + ' · ' + T(kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 && !(ladCard && ladCard.time) ? ' · ' + T('{a} of {b}', { a: round + 1, b: 2 }) : '');
     $('prompt').textContent = w ? E.display(w) : id;
     setSub(w ? meanings(w) : '');
     $('sub').className = 'sub gold';
@@ -7465,7 +7468,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (pass) { st.done[s.kind] = true; line = s.miss ? 'Done, with one slip.' : 'All in place!'; }
     else if (!sortRepeated[tag]) { sortRepeated[tag] = true; line = T('{n} slips · again soon.', { n: s.miss }); }
     else { sortSkipped[tag] = true; line = T('{n} slips · back next time.', { n: s.miss }); L.rest(data.lad, vsplit(s.id).v); }   // skipped: the verb rests a while
-    if (ladCard && ladCard.type === 'warm') ladCard = null;
+    if (ladCard && ladCard.type === 'warm') { if (ladCard.time) timeWarmed(pass); ladCard = null; }   // [rides] Time Traveller's board: its station, right or not
     // who says it, done: each box's person line becomes the whole phrase in English ("we" → "we search"), on the same line
     if (/^people/.test(s.kind)) s.places.forEach(function (pl) {
       const v = vsplit(s.id).v, e = pl.i >= 0 ? vEnglish(v, pl.i, 1) : '', n = pl.node.querySelector('.vs-en');
@@ -7615,6 +7618,147 @@ body.phone .card.is-pier .big-go{display:none}
     showSort(id, step);
     return true;
   }
+  // ---- [rides] Time Traveller (rides.js 'time', its arg "verb#part"): 8 stations about this verb's tenses only. Station 1:
+  // one matching board, its forms into their tenses (the first board of the part's tense sort; for the present, present and
+  // past); then its deck (ladder.js timeDeck): which time is it?, the right form for a time word, the form typed.
+  function timeArg() { const r = window.KW_RIDES && window.KW_RIDES.state && window.KW_RIDES.state().ride; return r && r.kind === 'time' && r.arg ? String(r.arg) : ''; }
+  function timeWarmed(ok) { const r = data.lad.ride; if (r && r.kind === 'time') { L.timeWarm(data.lad, ok); save(); } }
+  function timeStation() {
+    const S = data.lad, r = S.ride, arg = timeArg();
+    if (!r || r.kind !== 'time' || !arg || r.deck) return false;
+    const vp = vsplit(arg), v = vp.v, f = verbForms(v);
+    if (!f || !byId[v] || voiceOn()) return false;
+    if (!r.warmed) {   // its board: once (left or done, the ride goes on)
+      const k = vp.p === 2 ? 'tense3' : 'tense2', n = vslots(0).length + vslots(1).length + (k === 'tense3' ? vslots(2).length : 0);
+      ladCard = { type: 'warm', id: v, part: arg, time: 1 };
+      S.tenseAt = S.n;
+      slideCard(); setCard(''); $('feedback').hidden = true;
+      showSort(arg, n > 6 ? k + '.0' : k);
+      return true;
+    }
+    if (!partOpened(v, vp.p)) openPart(arg);   // its forms on the ladder (the ticket is ridden)
+    const tw = E.tenseTwins(FL, v, f) || [], slots = [];
+    VSLOTS.forEach(function (sl, i) {
+      const t = VTENSES.indexOf(sl[2]);
+      if (t < 0 || !f[i]) return;
+      const same = function (j) { return j !== i && VSLOTS[j][2] !== sl[2] && f[j] === f[i]; };
+      slots.push({ i: i, t: t, pick: timeOpts(v, i).length >= 2, when: !tw[i] && !VSLOTS.some(function (x, j) { return same(j); }) });
+    });
+    r.deck = L.timeDeck(S, v, slots, vp.p);
+    save();
+    return false;
+  }
+  // The forms to pick from for slot i: its own, and the same person's in the other tenses (one each, none the same)
+  function timeOpts(v, i) {
+    const f = verbForms(v), sl = VSLOTS[i], out = [{ i: i, f: f[i] }], seen = {};
+    seen[f[i]] = 1;
+    VTENSES.forEach(function (t) {
+      if (t === sl[2]) return;
+      const j = VSLOTS.findIndex(function (x, k) { return x[2] === t && x[0] === sl[0] && f[k]; });
+      if (j >= 0 && !seen[f[j]]) { seen[f[j]] = 1; out.push({ i: j, f: f[j] }); }
+    });
+    return out.length >= 2 ? out : [];
+  }
+  // The word that tells the time (a sentence's hint), per course and tense
+  const TT_WORDS = HE ? { present: 'עכשיו', past: 'אתמול', future: 'מחר' } : ES ? { present: 'ahora', past: 'ayer', future: 'mañana' }
+    : EL ? { present: 'τώρα', past: 'χθες', future: 'αύριο' } : RU ? { present: 'сейчас', past: 'вчера', future: 'завтра' }
+    : PL ? { present: 'teraz', past: 'wczoraj', future: 'jutro' } : ENV ? { present: 'every day', past: 'yesterday', perfect: 'already' }
+    : { present: 'jetzt', past: 'gestern', future: 'morgen' };
+  const TT_WHEN = { present: 'Now', past: 'Before', future: 'Later' };
+  // A sentence of the course with this very form in it and a word of its time (gestern, morgen …): the gap to fill
+  function timeSentence(v, i) {
+    const f = verbForms(v)[i], t = VSLOTS[i][2], tw = TT_WORDS[t];
+    if (!tw || !GRAMMAR.length) return null;
+    for (let k = 0; k < GRAMMAR.length; k++) {
+      const g = GRAMMAR[k];
+      if (!g || g[2] !== t || (g[1] !== v && g[1] !== vName(v)) || g[3].join(' ') !== f) continue;
+      if (g[0].toLowerCase().indexOf(tw.toLowerCase()) < 0) continue;
+      const it = gramItem(k);
+      if (it) return it;
+    }
+    return null;
+  }
+  function showTimeCard(c) {
+    const m = String(c.id).match(/^(.*)@(\d+)$/);
+    if (!m || voiceOn()) return false;
+    const v = m[1], i = +m[2], f = verbForms(v), sl = VSLOTS[i], w = byId[v];
+    if (!f || !sl || !w || !f[i]) return false;
+    const t = sl[2], who = vWho(v, i), when = c.type === 'twhen';
+    let opts;
+    if (when) opts = VTENSES.map(function (x) { return { t: x, name: ENV ? T(VNAMES[x]) : T(TT_WHEN[x]), sub: ENV ? '' : T(VNAMES[x]), ok: x === t }; });
+    else {
+      const os = timeOpts(v, i);
+      if (!os.length) return false;
+      opts = os.map(function (o) { return { name: o.f, ok: o.i === i }; }).map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    }
+    const sent = when ? null : timeSentence(v, i);
+    mode = 'tpick';
+    current = { tt: { v: v, i: i, when: when, opts: opts, miss: 0, sent: sent }, word: null, dir: 'e2d', practice: true };
+    flag('de');
+    setCard('is-tt');
+    $('label').textContent = '⏳ ' + T('Time Traveller') + ' · ' + (when ? T('when is it?') : T('pick the form'));
+    timePrompt(false);
+    setSub(when ? T('Now, before or later?') : '(' + E.display(w) + (meanings(w) ? ' · ' + String(meanings(w)).split(/[,;·]/)[0].trim() : '') + ')');
+    $('sub').className = 'sub';
+    $('answerArea').hidden = true;
+    $('keyHint').hidden = true;
+    $('keyTab').hidden = true;
+    const box = $('timePick');
+    box.textContent = '';
+    box.className = 'art-pick tt-pick' + (when ? ' tt-when' : '');
+    opts.forEach(function (o, k) {
+      const b = el('button', 'tt-b' + (o.t ? ' tt-' + o.t : ''));
+      b.type = 'button';
+      b.dataset.k = k;
+      const nm = el('b', '', o.name);
+      nm.dir = 'auto';
+      b.appendChild(nm);
+      if (o.sub) b.appendChild(el('small', '', o.sub));
+      b.addEventListener('click', function (e) { e.stopPropagation(); timeTap(k); });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+    document.body.classList.add('sorting');   // nothing to type: the phone's keys go, the card gets the room (index.html)
+    goLabel('next');
+    return true;
+  }
+  // The card's line: the sentence with its gap (or its time word, the person and a gap); answered: the form in it
+  function timePrompt(done) {
+    const tt = current.tt, v = tt.v, i = tt.i, f = verbForms(v)[i], t = VSLOTS[i][2], p = $('prompt');
+    p.textContent = '';
+    p.classList.add('sentence');
+    if (HE) p.dir = 'rtl';
+    if (tt.when) { p.appendChild(el('span', 'tt-form' + (done ? ' tt-ok' : ''), vWho(v, i) + ' ' + f)); return; }
+    if (tt.sent) { p.appendChild(document.createTextNode(done ? tt.sent.de : gapText(tt.sent))); return; }
+    p.appendChild(el('span', 'tt-word', TT_WORDS[t]));
+    p.appendChild(document.createTextNode(' ' + vWho(v, i) + ' '));
+    p.appendChild(el('span', done ? 'tt-form tt-ok' : 'tt-gap', done ? f : '___'));
+  }
+  function timeTap(k) {
+    if (mode !== 'tpick' || !current || !current.tt) return;
+    const tt = current.tt, o = tt.opts[k], bs = $('timePick').querySelectorAll('button'), b = bs[k];
+    if (!o || !b || b.disabled) return;
+    if (!o.ok) {   // a wrong tap takes that one away: the choice goes on between the ones left
+      tt.miss++;
+      b.disabled = true; b.classList.add('wrong');
+      buzz(); shake($('card'));
+      return;
+    }
+    mode = 'tdone';
+    bs.forEach(function (x, j) { x.disabled = true; x.classList.add(j === k ? 'right' : x.classList.contains('wrong') ? 'wrong' : 'off'); });
+    setCard(tt.miss ? 'is-almost is-tt' : 'is-correct is-tt');
+    timePrompt(true);
+    const t = VSLOTS[tt.i][2];
+    setSub(T(VNAMES[t]) + (TT_WORDS[t] ? ' · ' + TT_WORDS[t] : ''));
+    $('sub').className = 'sub gold';
+    ladAnswer(tt.miss ? 'wrong' : 'right');
+    chime();
+    save();
+    renderStats();
+    const v = tt.v, i = tt.i;
+    saidNext(function () { return data.muted ? Promise.resolve(false) : formSay(verbItem(v, i)); }, 1300);
+  }
+  window.kwTimePick = function () { return current && current.tt ? current.tt.opts.findIndex(function (o) { return o.ok; }) : -1; };   // for tests: the right button
   // Forms practised before the ladder (their old confidences): moved onto it once, each at its step
   function tenseMigrate() {
     const old = data.oldVerbs;
@@ -7717,7 +7861,7 @@ body.phone .card.is-pier .big-go{display:none}
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn, starterWords: function () { const g = starterOn() ? starterSteps().find(function (x) { return !data.groupDone['words:' + x.id]; }) : null; return g ? g.words.filter(function (id) { return byId[id]; }).slice(0, 5) : []; },
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
-      ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; });
+      ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });
       ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
       $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
     },
@@ -12316,7 +12460,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     // a word card, typed or spoken: left, as "I don't know" (the ladder brings it back soon)
     if (mode === 'feedback' && current && current.saying) { enterAction(); return true; }   // the answer still being said: on once it ends
-    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic' || mode === 'bonus') { next(); return true; }
+    if (mode === 'feedback' || mode === 'copy' || mode === 'question' || mode === 'article' || mode === 'pic' || mode === 'bonus' || mode === 'tpick' || mode === 'tdone') { next(); return true; }
     if (mode === 'intro') { $('answer').value = ''; submitIntro(); return true; }
     if (mode === 'tiles' && current && current.lt) { lettersSkip(); return true; }   // a letter tiles card: its word shown first, as an empty answer does
     if (mode === 'sorted' && current && current.lt) { next(); return true; }
@@ -13097,6 +13241,10 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'article' && !anyDialogOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const pick = (ES ? { '1': 'el', '2': 'la' } : EL ? { '1': 'ο', '2': 'η', '3': 'το' } : { '1': 'der', '2': 'die', '3': 'das' })[e.key];
       if (pick) { e.preventDefault(); if (!e.repeat) artPick(pick); return; }
+      if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
+    }
+    if ((mode === 'tpick' || mode === 'tdone') && !anyDialogOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) {   // [rides] Time Traveller's choice: its buttons by number, Enter on
+      if (mode === 'tpick' && /^[1-9]$/.test(e.key)) { e.preventDefault(); const b = $('timePick').querySelectorAll('button')[+e.key - 1]; if (b && !e.repeat) timeTap(+b.dataset.k); return; }
       if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) next(); return; }
     }
     if (mode === 'pic' && !anyDialogOpen() && /^[1-9]$/.test(e.key) && current && current.pic) {   // a picture's chips by number

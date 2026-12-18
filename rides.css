@@ -515,3 +515,12 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 @keyframes kr-cnRail{from{background-position:calc(var(--kr-dir) * 220px) 0}to{background-position:0 0}}
 .kr-cn #kr-go{margin-top:14px}
 @media (max-height:620px){.kr-cn{padding-top:12px}.kr-cn .kr-q1{font-size:24px}.kr-cn-sub{font-size:14px}}
+/* Time Traveller's tense cards (app.js showTimeCard): the forms to pick, one under the other; now, before or later side by side */
+.art-pick.tt-pick{flex-direction:column;gap:10px}
+.art-pick.tt-pick.tt-when{flex-direction:row}
+.art-pick.tt-pick .tt-b{color:#3bc9db;font-size:22px;padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;min-width:0}
+.art-pick.tt-pick .tt-b small{font-size:13px;font-weight:600;opacity:.75}
+.art-pick.tt-pick .tt-b.right{background:#3bc9db;border-color:#3bc9db;color:#0b2226}
+.card.is-tt .tt-word{display:inline-block;padding:0 8px;border-radius:8px;background:rgba(59,201,219,.16);color:#3bc9db;font-weight:800}
+.card.is-tt .tt-gap{color:#3bc9db;font-weight:800;letter-spacing:1px}
+.card.is-tt .tt-ok{color:#3bc9db;font-weight:800}
