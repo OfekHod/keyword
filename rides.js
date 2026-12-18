@@ -176,33 +176,33 @@
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
       Object.assign(o, { name: T('Stranger Express'), hint: T('Meet 5 new words · 20 cards'), goal: T('20 cards'), stub: [20, T('cards')],
-        long: T('One train, five strangers on board. About 8 minutes.'), blurb: T('Five new words, each with a picture. A few old friends ride along.'), first: T('ONE TRAIN · 20 CARDS'), kd: T('mostly new words') });
+        long: T('One train, five strangers on board.'), blurb: T('Five new words, each with a picture. A few old friends ride along.'), first: T('ONE TRAIN · 20 CARDS'), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       Object.assign(o, { name: T('Bond Lane'), hint: T('Make 3 new friends'), goal: T('until 3 new friends'), short: T('3 friends'), stub: [3, T('friends')],
         long: T('Words you have met, until three of them become friends.'), blurb: T('No fixed length. The train pulls in when the third friend is made.'), first: T('UNTIL 3 NEW FRIENDS'), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
       Object.assign(o, { name: g ? T('{g} Line', { g: g }) : T('Circle Line'), hint: T('Blend into the {g} circle', { g: g }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
-        long: T('Sit with the {g} circle until its words feel at home. About 3 minutes.', { g: g }), blurb: T('The group round, with its own big green bar. Blend in and the circle is yours.'),
+        long: T('Sit with the {g} circle until its words feel at home.', { g: g }), blurb: T('The group round, with its own big green bar. Blend in and the circle is yours.'),
         first: (g ? T('{g} Line', { g: g }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
     } else if (kind === 'time') {
       const v = arg ? A().partName(arg) : '';
       Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('{v} through time', { v: v }), goal: T('12 cards'), stub: [12, T('cards')],
-        long: T('One verb through its tenses, in short sentences. About 5 minutes.'), blurb: T('One verb through past, present and future, in short sentences. Tenses and word rules.'),
+        long: T('One verb through its tenses, in short sentences.'), blurb: T('One verb through past, present and future, in short sentences. Tenses and word rules.'),
         first: T('TENSES · {v} THROUGH TIME', { v: v.toUpperCase() }), kd: T('tenses & word rules') });
     } else if (kind === 'tales') {
       const s = A().storyTitle() || '';
       Object.assign(o, { name: T('Night Train Tales'), hint: s ? T('A story · {s}', { s: s }) : T('A story'), goal: T('1 story'), stub: [1, T('story')],
-        long: T('One short story. About 6 minutes.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
+        long: T('One short story.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
     } else if (kind === 'swipe') {
       Object.assign(o, { name: T('Speed Dating'), hint: T('10 quick swipes'), goal: T('10 swipes'), stub: [10, T('swipes')],
-        long: T('Ten quick meetings. About a minute.'), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · 10 QUICK SWIPES'), kd: T('know it or not yet?') });
+        long: T('Ten quick meetings.'), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · 10 QUICK SWIPES'), kd: T('know it or not yet?') });
     } else if (kind === 'market') {
       Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 shift'), stub: [1, T('shift')],
-        long: T('One shift at the station market. About 5 minutes.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
+        long: T('One shift at the station market.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
     } else if (kind === 'detective') {
       Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('1 case'), stub: [1, T('case')],
-        long: T('One case to crack. About 6 minutes.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · ONE CASE'), kd: T('the case') });
+        long: T('One case to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · ONE CASE'), kd: T('the case') });
     } else if (kind === 'mystery') {
       Object.assign(o, { name: T('Mystery Ride'), hint: T('Ticket to anywhere · 10 cards'), goal: T('10 cards'), stub: [10, T('cards')],
         long: T('Ten cards of words and pictures. Where it goes is a secret.'), blurb: T('Somewhere along the line, something happens. You will know it when it comes.'), first: T('DESTINATION: UNKNOWN'), kd: T('ticket to anywhere') });
