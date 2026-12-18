@@ -12007,7 +12007,18 @@ body.phone .card.is-pier .big-go{display:none}
     kb.classList.toggle('kb-ml', own);
     if (hue && !own) kb.style.setProperty('--kh', hue);
     if (!t) return;
-    for (let i = 0; i < 3; i++) kb.style.setProperty('--kc' + i, t[i]);
+    // the new colours go into the hidden set of blobs, which then fades in over the shown one (opacity only)
+    const sig = t.slice(0, 3).join();
+    if (kb.kbTintSig !== sig) {
+      const first = kb.kbTintSig === undefined;
+      kb.kbTintSig = sig;
+      [kb.querySelector('.kb-wash')].concat(Array.from(kb.querySelectorAll('.sp-sheen'))).forEach(function (box) {
+        if (!box) return;
+        const sets = box.querySelectorAll(':scope > .kb-set'), on = first ? sets[0] : box.querySelector(':scope > .kb-set:not(.on)') || sets[0];
+        for (let i = 0; i < 3; i++) on.style.setProperty('--kc' + i, t[i]);
+        sets.forEach(function (s) { s.classList.toggle('on', s === on); });
+      });
+    }
     kb.querySelectorAll('.sp-name').forEach(function (n) { if (n.textContent !== t[3]) n.textContent = t[3]; });
   }
   function kbLayout(hebrew) {
@@ -12152,13 +12163,15 @@ body.phone .card.is-pier .big-go{display:none}
       kb.appendChild(r);
     });
     // the language being typed, as a whisper of its flag's colours: a faint wash behind the keys, a little more on the space key, which names it (kbTint)
+    // (two sets of blobs each: a new language's colours fade in over the old ones, kbTint)
+    const blobs = function (box) { for (let s = 0; s < 2; s++) { const set = el('span', 'kb-set' + (s ? '' : ' on')); for (let i = 0; i < 3; i++) set.appendChild(el('i', 'kb-blob b' + i)); box.appendChild(set); } };
     const wash = el('div', 'kb-wash');
-    for (let i = 0; i < 3; i++) wash.appendChild(el('i', 'kb-blob b' + i));
+    blobs(wash);
     kb.insertBefore(wash, kb.firstChild);
     kb.querySelectorAll('button.sp').forEach(function (b) {
       b.textContent = '';
       const sh = el('span', 'sp-sheen');
-      for (let i = 0; i < 3; i++) sh.appendChild(el('i', 'kb-blob b' + i));
+      blobs(sh);
       b.appendChild(sh);
       b.appendChild(el('span', 'sp-name', T('space')));
     });
