@@ -119,6 +119,7 @@ body.ui-rtl .kr-jc .kr-new{letter-spacing:.04em}
 /* a new game: the two that open after the first ride */
 .kr-jc.kr-off{opacity:.32;filter:grayscale(1);cursor:default;pointer-events:none;box-shadow:none}
 /* Mystery Ride: lilac paper, a band of three inks, the name in italics, a big faint question mark in the paper */
+.kr-ov .kr-jc:not(.kr-off),.kr-xp{--kr-paper:color-mix(in srgb,var(--c) 10%,#efe9dc);--kr-stubbg:color-mix(in srgb,var(--c) 14%,#e7e0d0)}   /* each ticket's paper slightly toned by its ride's colour */
 .kr-ov .kr-jc.kr-myst,.kr-xp.kr-myst{--kr-paper:#ece5ef;--kr-stubbg:#e2d8e7;--kr-band:linear-gradient(90deg,#b45fc9,#5c7cfa,#2b9e8f)}
 .kr-jc.kr-myst .kr-tx b{font-style:italic}
 .kr-jc .kr-wm{position:absolute;inset-inline-end:8px;bottom:-30px;font-family:var(--kr-serif);font-style:italic;font-size:112px;font-weight:600;line-height:1;color:#6b3d7c;opacity:.09;pointer-events:none}

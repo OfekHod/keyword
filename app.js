@@ -10212,7 +10212,7 @@ body.phone .card.is-pier .big-go{display:none}
         done = true;
         res = res || {};
         const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
-        window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
+        window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
         data.games = data.games || {};
         const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
         g.plays = (g.plays || 0) + 1;

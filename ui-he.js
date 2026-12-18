@@ -85,6 +85,8 @@
     'Ten quick meetings.': 'עשר פגישות מהירות.',
     'One shift at the station market.': 'משמרת אחת בשוק התחנה.',
     'One case to crack.': 'תיק אחד לפענח.',
+    'match': 'התאמה',
+    'matches': 'התאמות',
     'items served': 'פריטים שהוגשו',
     'Meet 1 more word to open it': 'הכירו עוד מילה אחת כדי לפתוח',
     'Meet {n} more words to open it': 'הכירו עוד {n} מילים כדי לפתוח',

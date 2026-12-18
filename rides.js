@@ -103,7 +103,7 @@
       if (!this.on || (A() && A().data().muted)) return null;
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       if (!this.a) { this.a = new C(); this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(this.a.destination); }
-      if (this.a.state === 'suspended') this.a.resume();
+      if (this.a.state !== 'running') { try { this.a.resume(); } catch (e) {} }   // (an iPhone leaves it 'interrupted' after a word is played, e.g. all through Speed Dating: 'suspended' alone missed it and the arrival stayed silent)
       return this.a;
     },
     tone(hz, len, vol, type, at) {
@@ -134,6 +134,8 @@
   };
   addEventListener('pointerdown', () => { AU.on = true; AU.ctx(); }, true);
   addEventListener('keydown', () => { AU.on = true; AU.ctx(); }, true);
+  ['touchend', 'click'].forEach(function (ev) { addEventListener(ev, () => { AU.on = true; AU.ctx(); }, true); });   // (a phone counts a lifted finger, not a press, as the tap that may start sound)
+  addEventListener('visibilitychange', () => { if (!document.hidden && AU.a && AU.a.state !== 'running') { try { AU.a.resume(); } catch (e) {} } });
   const tap = () => AU.tone(392, .1, .07, 'triangle');
 
   // ---- timers that die with the screen
@@ -158,7 +160,7 @@
   const CAT = {
     shuttle: { ic: '☀️', col: '#ffd43b', bg: '#2e2810', rt: 'dots' },
     stranger: { ic: '🌱', col: '#69db7c', bg: '#17291c', rt: 'dots', len: 20 },
-    friends: { ic: '🤝', col: '#748ffc', bg: '#1f2333', rt: 'slots' },
+    friends: { ic: '🤝', col: '#9775fa', bg: '#231d36', rt: 'slots' },   // Bond Lane: a soft purple (the friends' colour)
     circle: { ic: '🍎', col: '#ff8787', bg: '#2e1a1d', rt: 'homes' },
     time: { ic: '⏳', col: '#3bc9db', bg: '#10292e', rt: 'dots', len: 12 },
     tales: { ic: '📖', col: '#b197fc', bg: '#231d38', rt: 'game' },
@@ -710,6 +712,7 @@
     if (k === 'circle') sum.homes = a.blendWords(r.arg).slice(0, 5);
     if (k === 'shuttle') sum.warm = (a.data().warm && a.data().warm.ids || []).length;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
+    if (k === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; sum.right = g ? g.right : 0; sum.swipes = g && g.swipes ? g.swipes : 10; }
     if (!sum.friends) sum.friends = s.held.map(function (o) { return o.id; });
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     LOGIC.took(s, k, r.arg);
@@ -752,7 +755,7 @@
     else if (id === 'time') { pouch = { n: sum.seen || 0, t: T('words practised'), s: T('through past, present and future') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
-    else if (id === 'swipe') { pouch = { n: 20, t: T('quick meetings'), s: T('know it or not yet?') }; tk = T('{a} of {b} swipes', { a: 20, b: 20 }); }
+    else if (id === 'swipe') { const n = sum.swipes || 10; pouch = { n: n, t: T('quick meetings'), s: T('know it or not yet?') }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
     else { pouch = { n: 1, t: id === 'tales' ? T('story read') : id === 'market' ? T('shift served') : T('case cracked'), s: rr.hint }; tk = rr.goal; }
     if (!faces.length) faces = ids(sum.friends);
     const circ = root.KW_CIRCLE ? root.KW_CIRCLE() : sum.circ, goal = circ ? circ.goal : 5;
@@ -775,7 +778,7 @@
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + segs + '</svg><span class="kr-ringN" data-ring>' + circFrom + '</span></div>' +
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none" data-ringt>' + esc(T('{a} of {b} friends', { a: circFrom, b: goal })) + '</small></div>';
     } else {
-      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'market' ? (sum.items || 0) : id === 'stranger' ? ids(sum.met).length : id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'market' ? T('items served') : id === 'stranger' ? T('strangers met') : id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
+      tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s;--c:' + rr.col + '"><div style="font-size:30px;height:44px;display:flex;align-items:center">' + rr.ic + '</div><b class="kr-n" style="color:' + rr.col + '">' + (id === 'market' ? (sum.items || 0) : id === 'swipe' ? (sum.right || 0) : id === 'stranger' ? ids(sum.met).length : id === 'circle' ? faces.length + '/' + faces.length : id === 'mystery' && sum.called ? '📞' : '✓') + '</b><small>' + esc(id === 'market' ? T('items served') : id === 'swipe' ? ((sum.right || 0) === 1 ? T('match') : T('matches')) : id === 'stranger' ? T('strangers met') : id === 'circle' ? T('circle blended') : id === 'mystery' && sum.called ? T('call answered') : T('ride done')) + '</small></div>';
       let sg = ''; for (let i = 0; i < goal; i++) sg += '<circle class="kr-sg ' + (i < circTo ? 'kr-on' : 'kr-bg') + '" cx="31" cy="31" r="26" transform="rotate(' + (-90 + i * 360 / goal + 6) + ' 31 31)"></circle>';   // the circle as it stands (the same tile as after a ride with friends)
       tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="position:relative;width:50px;height:50px"><svg class="kr-ringS" width="50" height="50" viewBox="0 0 62 62" aria-hidden="true">' + sg + '</svg><span class="kr-ringN">' + circTo + '</span></div>' +
         '<b style="font-size:14px;font-weight:800;margin-top:4px;color:#d0bfff">' + esc(T('Circle {n}', { n: circN })) + '</b><small style="margin-top:1px;text-transform:none">' + esc(T('{a} of {b} friends', { a: circTo, b: goal })) + '</small></div>';

@@ -89,6 +89,8 @@
     'Ten quick meetings.': 'Zehn schnelle Begegnungen.',
     'One shift at the station market.': 'Eine Schicht am Bahnhofsmarkt.',
     'One case to crack.': 'Ein Fall zum Lösen.',
+    'match': 'Match',
+    'matches': 'Matches',
     'items served': 'Waren verkauft',
     'Meet 1 more word to open it': 'Lerne noch 1 Wort kennen, um sie zu öffnen',
     'Meet {n} more words to open it': 'Lerne noch {n} Wörter kennen, um sie zu öffnen',
