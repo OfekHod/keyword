@@ -302,7 +302,7 @@
     'mode: {m}': 'מצב: {m}', 'class': 'שיעור', 'Switch between A1, A2 and class words': 'מעבר בין A1, A2 ומילים מהשיעור',
     'Switch between A1 and A2 words': 'מעבר בין מילים של A1 ושל A2',   // [levels]
     // the name of a card (how well it is known)
-    'Stranger': 'זר', 'Familiar face': 'פנים מוכרות', 'Friend': 'חבר', 'Close friend': 'חבר קרוב', 'Old friend': 'חבר ותיק',
+    'Stranger': 'זר', 'Familiar face': 'פנים מוכרות', 'Friend': 'חבר', 'Almost friends': 'כמעט חברים', 'Get this one right: a new friend': 'תשובה נכונה: חבר חדש', 'Close friend': 'חבר קרוב', 'Old friend': 'חבר ותיק',
     'Drifting apart': 'מתרחקים', 'Lost touch': 'התרחקו', 'Catching up': 'נפגשים מחדש',
     'You have only just met': 'רק הכרתם', 'You have seen it around': 'כבר ראיתם אותה פה ושם', 'Nearly there': 'כמעט שם',
     'You know it in both directions': 'אתם יודעים אותה בשני הכיוונים', 'A close friend for a long time: it hardly fades any more': 'חבר קרוב כבר הרבה זמן: כמעט לא דוהה יותר',

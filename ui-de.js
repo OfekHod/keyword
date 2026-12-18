@@ -306,7 +306,7 @@
     'mode: {m}': 'Modus: {m}', 'class': 'Kurs', 'Switch between A1, A2 and class words': 'Zwischen A1, A2 und Kurswörtern wechseln',
     'Switch between A1 and A2 words': 'Zwischen A1- und A2-Wörtern wechseln',   // [levels]
     // the name of a card (how well it is known)
-    'Stranger': 'Fremder', 'Familiar face': 'Bekanntes Gesicht', 'Friend': 'Freund', 'Close friend': 'Enger Freund', 'Old friend': 'Alter Freund',
+    'Stranger': 'Fremder', 'Familiar face': 'Bekanntes Gesicht', 'Friend': 'Freund', 'Almost friends': 'Fast Freunde', 'Get this one right: a new friend': 'Richtig beantwortet: ein neuer Freund', 'Close friend': 'Enger Freund', 'Old friend': 'Alter Freund',
     'Drifting apart': 'Entfremdet', 'Lost touch': 'Aus den Augen', 'Catching up': 'Wiedersehen',
     'You have only just met': 'Ihr habt euch gerade erst kennengelernt', 'You have seen it around': 'Du hast es schon mal gesehen', 'Nearly there': 'Fast geschafft',
     'You know it in both directions': 'Du kannst es in beide Richtungen', 'A close friend for a long time: it hardly fades any more': 'Schon lange ein enger Freund: es verblasst kaum noch',

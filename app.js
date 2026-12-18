@@ -1353,12 +1353,26 @@
     if (rankBreath) { rankBreath.cancel(); rankBreath = null; }   // (the tab's only animation is its breath, below: cancelled without asking the page for all its animations, which costs a style pass on every card)
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const old = changed && !tab.hidden && tab.animate && !still ? tab.cloneNode(true) : null;
-    if (rk !== 'close' && rk !== 'old') rk = '';   // (the owner: only a friend is marked, a quiet stamp in the corner, no bars, no motion)
-    tab.hidden = !rk;
-    if (!rk) return;
-    tab.className = 'rank-tab rank-fr';
-    tab.textContent = '★ ' + T('Friend');
-    tab.title = T(RANK_TIP[rk]);
+    // (the owner: a quiet stamp in the corner from the card's start: a friend (the word, both sides), or "almost friends":
+    // this side's right answer makes it a friend; no other names, no bars)
+    const cw = rk && current && current.word, cd = current && current.dir;
+    let st = '';
+    if (cw && !(data.lad.words[cw.id] && data.lad.words[cw.id].from === 'known')) {
+      if (isFriend(cw.id)) st = 'fr';
+      else {
+        const d = stepOf(cw.id, 'd2e'), e = data.lad.items[cw.id + '|e2d'];
+        if (cd === 'e2d' ? (e && e.step === 4 && d >= 5) : (d === 4 && (!e || e.step >= 5))) st = 'al';
+      }
+    }
+    const was = tab.hidden ? '' : tab.dataset.st || '';
+    tab.hidden = !st;
+    tab.dataset.st = st;
+    if (!st) return;
+    tab.className = 'rank-tab rank-fr' + (st === 'al' ? ' rank-al' : '');
+    tab.textContent = st === 'fr' ? '★ ' + T('Friend') : T('Almost friends');
+    tab.title = st === 'fr' ? T('You know it in both directions') : T('Get this one right: a new friend');
+    if (was === 'al' && st === 'fr' && tab.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches))
+      tab.animate([{ transform: 'rotate(-3deg) scale(1.6)', opacity: 0 }, { transform: 'rotate(-3deg) scale(.92)', opacity: 1, offset: .7 }, { transform: 'rotate(-3deg) scale(1)' }], { duration: 420, easing: 'ease-out' });   // stamped: almost → friend
     return;
     tab.title = T(RANK_TIP[rk]);
     if (step != null) tab.appendChild(rankPips(step, grew, changed ? 0.85 : 0.05));
