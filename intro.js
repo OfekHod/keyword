@@ -126,11 +126,12 @@
     '.kw-intro-full .si-wcard.fr { border-color: #9775fa; animation: kwSiPop .7s cubic-bezier(.2, .9, .3, 1.2) both, kwSiGlow 2.4s ease-in-out infinite; }',
     '.kw-intro-full .si-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .08em; background: #9775fa33; color: #8f6cf0; }',
     '@media (prefers-color-scheme: dark) { .kw-intro-full .si-tag { color: #c0a8ff; } }',
-    '.kw-intro-full .si-fan { position: relative; height: 150px; width: 240px; margin: 0 auto 6px; }',
-    '.kw-intro-full .si-tk { position: absolute; left: 20px; right: 20px; top: 40px; height: 74px; border-radius: 10px; background: color-mix(in srgb, var(--c) 14%, #f4efe3); color: #1d2230; border-top: 5px solid var(--c); box-shadow: 0 10px 24px -10px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; transform: rotate(var(--r)) translateY(calc(var(--r) * -1.2)); animation: kwSiTk .6s cubic-bezier(.3, 1.4, .5, 1) both; }',
-    '.kw-intro-full .si-tk b { font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 700; }',
-    '@keyframes kwSiTk { from { opacity: 0; transform: translateY(40px) rotate(0); } }',
-    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-tk { animation: none; } }',
+    '.kw-intro-full .si-fan { position: relative; height: 170px; width: 300px; margin: 0 auto 6px; }',
+    '.kw-intro-full .si-tk { position: absolute; left: 50%; top: 61px; width: 210px; margin-left: -105px; height: 46px; border-radius: 10px; background: color-mix(in srgb, var(--c) 14%, #f4efe3); color: #1d2230; border-top: 5px solid var(--c); box-shadow: 0 10px 24px -10px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }',
+    '.kw-intro-full .si-page.cur .si-tk { animation: kwSiTk .7s cubic-bezier(.3, 1.4, .5, 1) var(--d) both; }',
+    '.kw-intro-full .si-tk b { font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 700; line-height: 1.15; }',
+    '@keyframes kwSiTk { from { opacity: 0; transform: translate(var(--x), 60px) rotate(0deg) scale(.9); } to { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }',
+    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-page.cur .si-tk { animation: none; opacity: 1; } }',
     '.kw-intro-full .si-emo { display: flex; gap: 12px; margin-bottom: 26px; }',
     '.kw-intro-full .si-emo .si-wcard { min-width: 0; padding: 14px; font-size: 30px; line-height: 1.2; }',
     '.kw-intro-full .si-ring { display: block; }',
@@ -406,9 +407,9 @@
       sub.textContent = T("Get its meaning, write it once yourself, and it's yours."); delay(sub, 0.5);
     } else {   // the rides: three tickets fan in (Stranger Express, Bond Lane, Speed Dating)
       const fan = el('div', 'si-fan si-r');
-      [['Stranger Express', '#69db7c', -9], ['Bond Lane', '#9775fa', 0], ['Speed Dating', '#f783ac', 9]].forEach(function (t, i) {
+      [['Stranger Express', '#69db7c', -3, -16, -52], ['Bond Lane', '#9775fa', 1, 8, 0], ['Speed Dating', '#f783ac', -2, -4, 52]].forEach(function (t, i) {
         const k = fan.appendChild(el('div', 'si-tk'));
-        k.style.setProperty('--c', t[1]); k.style.setProperty('--r', t[2] + 'deg'); k.style.animationDelay = (0.15 + i * 0.15) + 's';
+        k.style.setProperty('--c', t[1]); k.style.setProperty('--r', t[2] + 'deg'); k.style.setProperty('--x', t[3] + 'px'); k.style.setProperty('--y', t[4] + 'px'); k.style.setProperty('--d', (0.3 + i * 0.5) + 's');   // one after another, half a second apart
         k.appendChild(el('b', '', T(t[0])));
       });
       s.appendChild(fan);
