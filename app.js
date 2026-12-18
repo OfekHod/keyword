@@ -7736,7 +7736,7 @@ body.phone .card.is-pier .big-go{display:none}
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
     shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
-    suspect: function (n) { const cs = (!n && susNext) || suspectCase(); susNext = null; return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
+    suspect: function (n) { susNext = null; const cs = suspectRideCase(n || 0); return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
     swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
     party: function (o) { partyRun(o, 150); },   // (at the destination: no answer to show first, the card comes at once)
     partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp:not(.out), .kw-party'); }   // (one fading out: done, what comes next is drawn under it)
@@ -8545,7 +8545,7 @@ body.phone .card.is-pier .big-go{display:none}
   const SUS = window.KW_SUSPECT || null;
   let susNext = null;   // the case made when the ladder asked if one could be (shown when its card comes)
   function susData() { return data.sus || (data.sus = { first: {} }); }
-  function susClean(x) { const o = x && typeof x === 'object' ? x : {}; return { first: o.first && typeof o.first === 'object' ? o.first : {} }; }
+  function susClean(x) { const o = x && typeof x === 'object' ? x : {}; return { first: o.first && typeof o.first === 'object' ? o.first : {}, ride: Array.isArray(o.ride) ? o.ride.filter(Array.isArray).slice(-3) : [] }; }
   // A word a clue may use: a friend (its meaning at step 5 or more), known (a word set aside, or put high as known), or a
   // word of a beginner step or warm-up just finished (the first case)
   function susStepWord(id) { return STARTER_ALL.concat(STARTER_ALL.warm || []).some(function (g) { return !!data.groupDone['words:' + g.id] && g.words.indexOf(id) >= 0; }); }
@@ -8565,6 +8565,19 @@ body.phone .card.is-pier .big-go{display:none}
   function suspectCase(tier, fresh, any) {   // any: in a group round too (tests)
     if (!SUS || voiceOn() || (data.group && !fresh && !any)) return null;
     return SUS.make(FL, { usable: susUsable, weight: susWeight(fresh), tier: typeof tier === 'number' ? tier : suspectTier() });
+  }
+  // [rides] Platform Detective's case n (0, 1, 2): any word of the course a suspect can show (the player's own asked most),
+  // never the clues of the ride's earlier cases (data.sus.ride), a kind of look not asked yet first (suspect.js rideCase).
+  // cs.ride: a game, not a lesson: its words are never booked on the ladder (no step climbs, no friend made; suspectResults)
+  function suspectRideCase(n) {
+    if (!SUS || voiceOn()) return null;
+    const d = susData();
+    if (!n || !Array.isArray(d.ride)) d.ride = [];
+    const cs = SUS.rideCase(FL, { usable: susUsable, exists: function (id) { return !!byId[id]; }, weight: susWeight(), tier: suspectTier() }, d.ride);
+    if (!cs) return null;
+    cs.ride = true;
+    d.ride.push(cs.clues.map(function (o) { return { a: o.a, v: o.v, neg: o.neg }; }));
+    return cs;
   }
   // the ladder asks (course().suspect); a beginner step or warm-up just done and its first case not had yet: that one (easy)
   function susCan() { const g = susFirstDue(); susNext = g ? suspectCase(0, g.words) : suspectCase(); if (g && susNext) susData().first[g.id] = true; return !!susNext; }
@@ -8694,6 +8707,7 @@ body.phone .card.is-pier .big-go{display:none}
   // Each clue word: a word answer of its meaning side (d2e). Right: the case solved, and no wrong pick was one its clue rules
   // out; wrong: a wrong pick its clue should have prevented. A case left unsolved books nothing (a skip is no answer).
   function suspectResults(cs, res) {
+    if (cs.ride) return;   // [rides] Platform Detective: a game; its clue words climb nothing, make no friend
     (res.words || []).forEach(function (x) {
       const k = x.id + '|d2e', it = data.lad.items[k];
       if (!byId[x.id] || data.ignored[x.id] || !it) return;
