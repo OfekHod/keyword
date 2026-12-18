@@ -417,7 +417,7 @@
     write(KEY, JSON.stringify(round));
     const list = gained(), n = Math.min(list.length, round.goal);
     // every new friend is celebrated, once (app.js): the circle's count as it is with it
-    const ch = round.cheered || (round.cheered = []);
+    const ch = round.cheered || (round.cheered = []), chN = ch.length;
     if (shownCount >= 0 && root.KW_FRIEND_PARTY) list.forEach(function (id, i) {
       if (ch.indexOf(id) >= 0) return;
       ch.push(id);
@@ -425,7 +425,7 @@
     });
     else list.forEach(function (id) { if (ch.indexOf(id) < 0) ch.push(id); });
     // a circle's 4th friend: the phone rings on the next card (call.js; once, or again in a later circle if put off)
-    write(KEY, JSON.stringify(round));
+    if (ch.length !== chN) write(KEY, JSON.stringify(round));   // (written above already: again only if a friend was added)
     if (bar.hidden !== mom.hidden) bar.hidden = mom.hidden;   // shown exactly where and when the momentum bar would be
     const head = bar.querySelector('b'), headText = T('Circle {n} · make {g} friends', { n: round.n, g: round.goal });
     if (head.textContent !== headText) head.textContent = headText;   // (every 700 ms: written only when it changes)
@@ -446,7 +446,7 @@
   }
   // "Start over" in the game: the rounds begin again, with the first goal.
   root.addEventListener('kw-start-over', function () { close(); notes.length = 0; round = null; shownCount = -1; lastRaw = null; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.early'); localStorage.removeItem(PEND); } catch (e) { /* storage unavailable */ } setTimeout(tick, 300); });
-  function start() { tick(); setInterval(tick, 700); }
+  function start() { tick(); setInterval(function () { if (!document.hidden) tick(); }, 700); }   // (a hidden page: nothing to show; the time away is counted on the next tick, as before)
   if (document.readyState === 'complete') setTimeout(start, 400);
   else root.addEventListener('load', function () { setTimeout(start, 400); });
 })(typeof self !== 'undefined' ? self : this);

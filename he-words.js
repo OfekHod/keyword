@@ -1728,7 +1728,7 @@
 גֶּרְמָנִית | germanit | German (language) | 1
 זוֹאוֹלוֹגְיָה | zo'ologya | zoology | 3
 יִידִישׁ | yidish | yiddish | 2
-יַפָּנִית | yapanit | japanese (language) | 2
+יַפָּנִית | yapanit | Japanese (language) | 2
 כִּימִיקָל | kimikal | chemical | 3
 לִמּוּדִים | limudim | studies | 2 | לימודים
 מֶחְקָר | mechkar | research; study | 3

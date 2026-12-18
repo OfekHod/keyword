@@ -178,6 +178,20 @@
 
   function display(word) { return (word.art ? word.art + ' ' : '') + word.de; }
 
+  // A meaning made the word to learn (en-words.js, eh-words.js): its note in brackets is not typed. "twelve (masculine)" ->
+  // { text: 'twelve', note: 'masculine' }; "to let (someone) know" -> { text: 'to let someone know', note: '' } (a bracket
+  // inside the phrase is part of it); "two (feminine, before a noun)" -> note 'feminine, before a noun'.
+  const NOTE_ABBR = { 'm.': 'masculine', 'f.': 'feminine', 'pl.': 'plural', 'sg.': 'singular' };
+  function splitNote(s) {
+    let text = String(s).replace(/\s+/g, ' ').trim();
+    const notes = [];
+    let m;
+    while ((m = /\s*\(([^()]*)\)\s*$/.exec(text)) && m.index > 0) { notes.unshift(m[1].trim()); text = text.slice(0, m.index).trim(); }
+    text = text.replace(/\(([^()]*)\)/g, '$1').replace(/\s+/g, ' ').trim();
+    const note = notes.join(', ').replace(/\b[mf]\.|\bpl\.|\bsg\./g, function (x) { return NOTE_ABBR[x]; }).replace(/\s+/g, ' ').trim();
+    return { text: text, note: note };
+  }
+
   // The half of an answer a card starts with (a stranger's card), or a hint.
   // side 'start': the first half (rounded up) stands in front of the box: pre.
   // side 'end': the last half (rounded up) stands after the caret: post; the start is typed.
@@ -429,7 +443,7 @@
   return {
     DEFAULTS: DEFAULTS, DIRS: DIRS, DIGRAPH: DIGRAPH, sentHow: sentHow, enTiles: enTiles, tokenWord: tokenWord,
     againRun: againRun, againNext: againNext, againAnswered: againAnswered, againShare: againShare, againOver: againOver, barShow: barShow,
-    align: align, alignCost: alignCost, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, halfHint: halfHint,
+    align: align, alignCost: alignCost, tolerance: tolerance, lookalike: lookalike, normEn: normEn, normDe: normDe, normHe: normHe, grade: grade, display: display, splitNote: splitNote, halfHint: halfHint,
     fastLimit: fastLimit, fastFor: fastFor, difficulty: difficulty, tenseTwins: tenseTwins
   };
 });
