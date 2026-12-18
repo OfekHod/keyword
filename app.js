@@ -1088,6 +1088,9 @@
   function renderStats() {
     if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
+    const hdMin = !!(window.KW_RIDES && window.KW_RIDES.on());   // [rides] the minimal header (the owner's pick, E): a K mark and one capsule, "12 met · 7 friends"
+    if (document.body.classList.contains('hd-min') !== hdMin) document.body.classList.toggle('hd-min', hdMin);
+    const pulse = function (c) { if (!hdMin) return; box.classList.remove('pulse-m', 'pulse-f'); void box.offsetWidth; box.classList.add(c); };
     // One small tile per count: the number, and under it what it counts. The tiles are made once and kept: each drawing
     // only writes what changed (their numbers), so nothing in the header is built again and styled anew on every answer.
     const kept = renderStats.tiles || (renderStats.tiles = {});
@@ -1130,7 +1133,7 @@
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
     Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
     const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from Speed Dating and the ones you looked up'));
-    if (metShown !== null && met > metShown) hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)');   // the count gives a little hop
+    if (metShown !== null && met > metShown) { hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)'); pulse('pulse-m'); }   // the count gives a little hop
     metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
     const cc = window.KW_CIRCLE && !(window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_CIRCLE() : null;   // [rides] no circles (the owner): met and friends alone
@@ -1151,6 +1154,7 @@
       if (ft.title !== say) ft.title = say;
     } else if (dots) dots.remove();
     ft.querySelectorAll(':scope > .plus1').forEach(function (n) { n.remove(); });
+    if (grew) pulse('pulse-f');
     if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it; a soft glow round the tile (a layer of its own, by opacity)
       hop(ft.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)');
       let glow = ft.querySelector(':scope > .fr-glow');

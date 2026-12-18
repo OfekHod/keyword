@@ -1881,6 +1881,28 @@ window.KW_V = '20261218194754';
   html.kw-headed .mp-hud { padding-top: 8px !important; }
   html.kw-headed .kwm-top { padding-top: 10px !important; }
   .sw-steps .sw-step:only-child .sw-n { display: none; }   /* a single step (the swipe card): its headline alone, no number */
+
+  /* [rides] the minimal header (E): the logo a K mark, met and friends in one quiet capsule that glows only on a change */
+  body.hd-min .brand { font-size: 0; flex: none; width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #4c6ef5, #845ef7); }
+  body.hd-min .brand::before { content: 'K'; font-size: 17px; font-weight: 800; color: #fff; letter-spacing: -.04em; }
+  body.hd-min .brand span, body.hd-min .brand[data-mode]::after { display: none; }
+  body.hd-min .stats { position: relative; flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 0; margin: 0 4px; padding: 0 14px; border-radius: 999px; background: #202328; border: 1px solid var(--line, #2e3238); overflow: hidden; }
+  body.hd-min .stats .stat { display: none; }
+  body.hd-min .stats .stat.s-met, body.hd-min .stats .stat.s-friends { display: inline-flex !important; flex-direction: row !important; align-items: baseline !important; gap: 5px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; line-height: 1.2; }
+  body.hd-min .stats .stat.s-friends::before { content: '·'; color: #555c66; margin: 0 9px; font-size: 15px; }
+  body.hd-min .stats .stat b { font-size: 16px !important; color: var(--text, #e9ecef); }
+  body.hd-min .stats .stat.s-friends b { color: #b197fc; }
+  body.hd-min .stats .stat span { font-size: 13px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--muted); }
+  body.hd-min .stats .fr-glow, body.hd-min .stats .circ { display: none; }
+  body.hd-min .stats::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(177,151,252,.25) 50%, transparent 70%); transform: translateX(-100%); pointer-events: none; }
+  body.hd-min .stats.pulse-m { animation: hdPulseM 1.1s ease; }
+  body.hd-min .stats.pulse-f { animation: hdPulseF 1.3s ease; }
+  body.hd-min .stats.pulse-f::after { animation: hdSweep 1.1s ease; }
+  @keyframes hdPulseM { 30% { box-shadow: 0 0 0 3px rgba(233,236,239,.10), 0 0 16px rgba(233,236,239,.18); } }
+  @keyframes hdPulseF { 30% { box-shadow: 0 0 0 3px rgba(177,151,252,.22), 0 0 22px rgba(177,151,252,.5); border-color: #6a5aa8; } }
+  @keyframes hdSweep { to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { body.hd-min .stats.pulse-m, body.hd-min .stats.pulse-f, body.hd-min .stats.pulse-f::after { animation: none; } }
+  @media (max-width: 359px) { body.hd-min .stats { padding: 0 10px; } body.hd-min .stats .stat span { font-size: 12px !important; } body.hd-min .stats .stat.s-friends::before { margin: 0 6px; } }
 </style>
 <link rel="stylesheet" href="suspect.css?v=20261218194754">
 <link rel="stylesheet" href="story.css?v=20261218194754">
