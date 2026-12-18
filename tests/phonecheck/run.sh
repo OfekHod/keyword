@@ -5,7 +5,7 @@
 H=$(cd "$(dirname "$0")" && pwd); R=${R:-$(cd "$H/../.." && pwd)}; W=${W:-${TMPDIR:-/tmp}/kw-phonecheck}
 mkdir -p "$W"; cd "$W" || exit 1; cp "$H/phone.html" "$H/layout.js" .; [ -f seed.js ] || : > seed.js; [ -f driver.js ] || cat "$H/layout.js" "$H/driver_layout.js" > driver.js
 cp "$R"/*.js "$R"/*.css .; rm -rf games; cp -r "$R/games" .   # the game files (all of them: words, courses, app, the arcade games)
-rm -rf pics; cp -r "$R/pics" .   # the picture cards' pictures
+if [ -z "$KEEP_PICS" ] || [ ! -d pics ]; then rm -rf pics; cp -r "$R/pics" .; fi   # the picture cards' pictures
 cp "$R/index.html" index.html; [ -n "$COARSE" ] && sed -i "s/  const COARSE = !!(window.matchMedia.*/  const COARSE = true;/" app.js ; if [ -n "$WRAP" ]; then for f in app.js course.js es-words.js es-groups.js; do { echo "try{"; cat $f; echo "}catch(e){(window.ERRS=window.ERRS||[]).push(\"$f \"+e.message+\" \"+String(e.stack).slice(0,300))}"; } > _t.js; mv _t.js $f; done; fi
 sed -i 's#\(<script src="[a-z0-9-]*\.js\)?v=[0-9]*"#\1"#g' index.html
 sed -i 's#<script src="words.js"></script>#<script src="pre.js"></script><script src="words.js"></script>#; s#<script src="engine.js"></script>#<script src="engine.js"></script><script src="seed.js"></script>#; s#</body>#<script src="driver.js"></script></body>#' index.html

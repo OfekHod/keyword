@@ -38,9 +38,9 @@ function tick(){n++;out();if(n>8000){log.push('stop');return out();}
    if(made.length<5){var S=kwLad(),ids=Object.keys(S.words).filter(function(id){var it=S.items[id+'|d2e'];return it&&it.step>=1&&it.step<5&&made.indexOf(id)<0;});
      if(ids.length){var id=ids[0];made.push(id);S.items[id+'|d2e'].step=5;log.push('FRIEND '+id);cw=0;kwNext();return setTimeout(tick,1500);}}
  }
- var fp=document.querySelector('.fp');if(fp&&!fp.kwSeen){fp.kwSeen=1;var o=kwParty();log.push('PARTY  '+(o?o.id+' '+o.made+'/'+o.goal+' circle '+o.n:'?')+' · '+fp.querySelector('.fp-kick').textContent+' / '+fp.querySelector('.fp-title').textContent+' / word '+fp.querySelector('.fp-word').textContent+' pic '+!!fp.querySelector('.fp-pic'));
+ var fp=document.querySelector('.fp');if(fp&&!fp.kwSeen){fp.kwSeen=1;fp.kwAt=Date.now();var o=kwParty();log.push('PARTY  '+(o?o.id+' '+o.made+'/'+o.goal+' circle '+o.n:'?')+' · '+fp.querySelector('.fp-kick').textContent+' / '+fp.querySelector('.fp-title').textContent+' / word '+fp.querySelector('.fp-word').textContent+' pic '+!!fp.querySelector('.fp-pic'));
    setTimeout(function(){log.push('  2.5s: count "'+fp.querySelector('.fp-count').textContent+'" left "'+fp.querySelector('.fp-left').textContent+'" segs full '+fp.querySelectorAll('.fp-seg.full').length+' · header lit '+document.querySelectorAll('.s-friends .circ u.on').length);
-     if(STOP==='party'&&made.length===1)return cdone();fp.querySelector('.fp-go').click();setTimeout(function(){if(made.length>=3)kwNext();tick();},700);},5100);return;}
+     if(STOP==='party'&&made.length===1)return cdone();var gone=function(){if(document.querySelector('.fp'))return setTimeout(gone,200);log.push('  party went on by itself at '+(Date.now()-fp.kwAt)+'ms');if(made.length>=3)kwNext();tick();};setTimeout(gone,200);},5100);return;}
  if(fp)return setTimeout(tick,300);
  if(c.mode==='note'&&cur&&cur.note){var nt=cur.note;if(seen(cur,'NOTE   '+nt.label+' / '+nt.title+(document.querySelector('.nc-pic')?' [pics '+document.querySelectorAll('.nc-pic').length+']':'')+(nt.ids&&nt.ids.length?' · '+nt.ids.join(', '):''))){
    if(nt.kind==='round'||/done!$/.test(nt.title))(nt.ids||[]).forEach(function(id){if(celebrated[id]&&nt.kind==='round')twice.push(id+' ('+celebrated[id]+' / '+nt.title+')');else if(!celebrated[id])celebrated[id]=nt.title;});}

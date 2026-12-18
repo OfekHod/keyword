@@ -337,7 +337,8 @@
       again: T('Get to know them better'), onAgain: function () { choose('strengthen'); },
       quiet: T('Take a break'), onQuiet: function () {
         choose('');
-        return { kind: 'break', label: T('Circle {n} · done', { n: round.n - 1 }), title: T('Time for a break'), sub: T('Your friends will wait for you here.'), button: T('Play on') };
+        return { kind: 'break', label: T('Circle {n} · done', { n: round.n - 1 }), title: T('Time for a break'), sub: T('Your friends will wait for you here.'), button: T('Play on'),
+          stay: true };   // (a break asked for: it waits for its button, never goes on by itself)
       } };
   }
   root.addEventListener('keydown', function (e) {
