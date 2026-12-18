@@ -116,3 +116,7 @@ body.phone .st-ord { gap: 6px; margin-top: 6px; }
 /* the story's line is a box of its own (dashed all round): its room reads as "the meaning goes here", not as a gap */
 .verb-sort .st-ord .vs-bin.ord-line, body.phone .verb-sort .st-ord .vs-bin.ord-line { border: 2px dashed var(--line); border-radius: 12px; padding: 6px 6px; }
 .verb-sort .st-ord .vs-bin.ord-line.ok, body.phone .verb-sort .st-ord .vs-bin.ord-line.ok { border-color: var(--good); padding: 6px 6px; }
+/* the word asked in the sentence being read (storyAsk): marked until answered, then green or red */
+.st-tok.st-ask { background: color-mix(in srgb, var(--accent, #4263eb) 16%, transparent); color: var(--accent, #4263eb); border-radius: 6px; box-shadow: inset 0 -2px 0 var(--accent, #4263eb); transition: background .3s, color .3s, box-shadow .3s; }
+.st-tok.st-ask.st-ask-ok { background: color-mix(in srgb, var(--good, #2f9e44) 16%, transparent); color: var(--good, #2f9e44); box-shadow: inset 0 -2px 0 var(--good, #2f9e44); }
+.st-tok.st-ask.st-ask-no { background: var(--warn-bg); color: var(--warn); box-shadow: inset 0 -2px 0 var(--warn); }

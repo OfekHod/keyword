@@ -41,6 +41,7 @@
     awayDown: 3,
     introNext: 2,         // a new word's first card comes this many cards after its intro (the other side one later)
     knownAtSight: { d2e: 5, e2d: 4 },   // a new word whose meaning was guessed right: its meaning a friend, the German familiar
+    qualAfter: 3,         // ... and its German typed this many cards later (the friend step: one right, a friend)
     // ---- a miss
     missGap: 4,           // a missed card comes back after this many cards, whatever its step
     missTop: 4,           // right after a miss a card is never above this step (a forgotten friend gets typing practice again)
@@ -77,7 +78,8 @@
     // (taking turns), E an ease break (the lagoon or 3 pictures, taking turns). A slot that cannot be filled (no new word
     // allowed, no round fits) becomes a W; a W with nothing due takes an F, an F with no friend a W.
     // explore: the beat right after the player chose to explore new words.
-    beats: { struggling: 'WWWWEWFSPW', normal: 'WWNWFSWRPF', strong: 'WNFNWSRNFP', explore: 'NWNFNWNFNW' },
+    beats: { struggling: 'WWWWEWWFSWPWW', normal: 'WWNWWFSWRWPFW', strong: 'WNWFNWSWRNWFP', explore: 'NWNFWNWNFWNWW' },   // 13 slots: 3 more W each (more words moved toward friends)
+    strongJump: 2,        // a strong player's right answer: this many steps up at once, below the friend step (step 4 to 5 is always one, typed)
                           // struggling: its S slot is a story only (the easiest form), else a word card
     lagoonEvery: 1,       // after every this many beats (0: never) a card between them, by turns: Market Pier (the delivery game),
                           // the Lazy Lagoon (the swipe card), then a "Who took the key?" case (suspect.js) when course.suspect(S)
@@ -664,6 +666,12 @@
   function next(S, course, rng) {
     rng = rng || Math.random;
     if (S.queue.length) return serve(S, S.queue.shift());
+    // a new word known at sight: its German typed (the friend step) a couple of cards later, before anything else
+    const qn = (S.qual || []).findIndex(function (q) { return S.n >= q.at; });
+    if (qn >= 0) {
+      const q = S.qual.splice(qn, 1)[0], it = S.items[key(q.id, 'e2d')];
+      if (it && S.words[q.id] && it.step === 4 && !parked(S, q.id)) return serve(S, wordCard(S, it, course));
+    }
     if (S.group) {
       const g = groupCard(S, course, rng);
       if (g) return serve(S, g);
@@ -715,7 +723,7 @@
     if (S.hist.length > p.tierLook * 2) S.hist = S.hist.slice(-p.tierLook);
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
-      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : 1;   // never missed (never shown): the helped steps go faster
+      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && (S.tier === 'strong' || (S.tier !== 'struggling' && it.dir === 'd2e')) ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player (and a normal one on the meaning side, the easier one): two at a time (never past 4 at once: the friend step is its own, typed)
       it.step = Math.min(Math.max(it.step + 1, Math.min(4, it.step + jump)), p.gaps.length - 1);
       it.due = S.n + p.gaps[it.step];
       if (almost) it.shown = S.n;   // helped (a second try, a hint): as good as shown
@@ -763,8 +771,11 @@
         it.due = S.n + (known ? p.gaps[it.step] : p.introNext + i);
         if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
+      // known at sight: its German written (step 4, typed) comes a couple of cards later, its chance to be a friend at once
+      if (known && S.items[key(card.id, 'e2d')] && S.items[key(card.id, 'e2d')].step === 4) (S.qual || (S.qual = [])).push({ id: card.id, at: S.n + (p.qualAfter || 3) });
       // the run of new words: one known at sight (right, no hint) brings the next at once; it ends at 2 not known in a row
       if (result === 'right' && (S.chainOn || S.n >= (S.chainNext || 0))) { S.chainOn = true; S.chainMiss = 0; }
+      else if (result === 'part') { /* partly right (right with the hint): not known, but no miss in the run */ }
       else if (S.chainOn && ++S.chainMiss >= 2) endChain(S);
       return;
     }
