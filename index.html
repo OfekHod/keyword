@@ -1186,12 +1186,12 @@ window.KW_V = '20261218153103';
   .gkb.tint button:is(.ch, .sp, .art):not(.down) { background: color-mix(in srgb, var(--card) 86%, transparent); }
   .gkb.tint button.fn:not(.on):not(.down) { background: color-mix(in srgb, color-mix(in srgb, var(--ink) 16%, var(--card)) 86%, transparent); }
   @media (prefers-reduced-motion: reduce) { .gkb .kb-blob { animation: none; } .gkb .kb-wash, .gkb .sp-sheen, .gkb .kb-blob { transition: none; } }
-  /* each language's keyboard in its own tone (the mocks' board 10, the stronger keys): only the letter keys lean ~15-17% toward the
+  /* each language's keyboard in its own tone (the mocks' board 10, the stronger keys): only the letter keys lean ~8-9% toward the
      language's colour, with a faint coloured top edge; the keyboard behind them and ⇧ ⌫ 🔊 stay as they are. The player's own language: as today */
-  .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 15%, var(--card)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kh) 30%, transparent), 0 1px 0 rgba(0, 0, 0, .16); }
+  .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 8%, var(--card)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kh) 18%, transparent), 0 1px 0 rgba(0, 0, 0, .16); }
   .gkb.kb-ml button.fn:not(.on):not(.down) { background: color-mix(in srgb, var(--accent) 14%, color-mix(in srgb, var(--ink) 16%, var(--card))); }
   @media (prefers-color-scheme: dark) {
-    .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 17%, var(--card)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kh) 22%, transparent), 0 1px 0 rgba(0, 0, 0, .28); }
+    .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 9%, var(--card)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kh) 14%, transparent), 0 1px 0 rgba(0, 0, 0, .28); }
   }
   .gkb .go { flex: 1.7 1 0; height: 52px; border-radius: 5px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; }
   .gkb .r:last-child .fn { height: 52px; }
