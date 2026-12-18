@@ -412,7 +412,7 @@
         const hud = el('div', 'lazy-hud', wrap);
     const fill = el('div', 'lazy-fill', el('div', 'lazy-clip', el('div', 'lazy-bar', hud)));
     const count = el('div', 'lazy-count', hud);   // seconds left (the Swipe break: swipes made of the round)
-    const LIMIT = host.bonus ? SWIPES : 0;   // a round of LIMIT swipes, no clock (0: the arcade's 30 seconds)
+    const LIMIT = host.bonus ? (host.opts && host.opts.swipes) || SWIPES : 0;   // a round of LIMIT swipes, no clock (0: the arcade's 30 seconds)
     if (LIMIT) hud.classList.add('by-count');
     const combo = el('div', 'lazy-combo', hud);
     const stage = el('div', 'lazy-stage', wrap);
@@ -1551,5 +1551,5 @@
     });
   }
 
-  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Lazy Lagoon'), icon: '🏝️', start: start, kindOf: kindOf, heard: heard, duoOf: duoOf, trioOf: trioOf, EAR_BONUS: EAR_BONUS, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
+  (window.KW_GAMES = window.KW_GAMES || {}).lazy = { name: T('Speed Dating'), icon: '💘', start: start, kindOf: kindOf, heard: heard, duoOf: duoOf, trioOf: trioOf, EAR_BONUS: EAR_BONUS, pickDir: pickDir, tabOrder: tabOrder, TWO_AT: TWO_AT, FOUR_AT: FOUR_AT, DOORS: DOORS, PERS: PERS };
 })();
