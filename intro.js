@@ -120,8 +120,13 @@
     '.kw-intro-full .si-emo .si-wcard { min-width: 0; padding: 14px; font-size: 30px; line-height: 1.2; }',
     '.kw-intro-full .si-ring { display: block; }',
     '.kw-intro-full .si-ring circle.fill { animation: kwSiFill 2.2s .4s cubic-bezier(.3, .7, .3, 1) both; transform: rotate(-90deg); transform-origin: 75px 75px; }',
-    '.kw-intro-full .si-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; flex: none; direction: ltr; }',
-    '.kw-intro-full .si-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line, #ddd); transition: all .3s; }',
+    // the pages' pager: the pages side by side, the one under the finger follows it (a right-to-left page: mirrored, dots too)
+    '.kw-intro-full .si-pager { position: relative; flex: 1 1 0; min-height: 0; align-self: stretch; margin: 0 -20px; clip-path: inset(-100vh 0); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }',
+    '.kw-intro-full .si-page { position: absolute; inset: 0; padding: 0 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; will-change: transform; }',
+    '.kw-intro-full .si-page:not(.cur), .kw-intro-full .si-page:not(.cur) * { animation-play-state: paused !important; }',
+    '.kw-intro-full .si-page.si-np .si-wcard.fr { animation: kwSiGlow 2.4s ease-in-out infinite; }',
+    '.kw-intro-full .si-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0; flex: none; }',
+    '.kw-intro-full .si-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line, #ddd); transition: background-color .25s; }',
     '.kw-intro-full .si-dots i.on { width: 20px; border-radius: 4px; background: var(--accent, #3b5bdb); }',
     '.kw-intro-full .si-go { position: relative; overflow: hidden; flex: none; height: 56px; border-radius: 16px; border: 0; width: 100%; background: var(--accent, #3b5bdb); color: #fff; font: inherit; font-weight: 800; font-size: 19px; cursor: pointer; animation: kwSiPulse 2s 1.2s infinite; }',
     '.kw-intro-full .si-go::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .4), transparent); animation: kwSiShine 3.2s 1.5s infinite; pointer-events: none; }',
@@ -129,31 +134,37 @@
     '.kw-intro-full .si-cap { font-size: 12px; font-weight: 800; letter-spacing: .12em; color: var(--accent, #3b5bdb); }',
     '.kw-intro-full .si-check h2.si-big { font-size: 26px; margin-top: 6px; }',
     '.kw-intro-full .si-check p.si-sub { font-size: 14px; margin: 4px 0 22px; }',
-    '.kw-intro-full .si-stack { position: relative; width: 250px; max-width: 100%; height: 190px; flex: none; direction: ltr; }',
+    '.kw-intro-full .si-stack { position: relative; width: 250px; max-width: 100%; height: 190px; flex: none; direction: ltr; margin-bottom: 8px; }',
+    // the cards: moved by script only (transform and opacity, one frame at a time), never by a transition
     '.kw-intro-full .si-sc { position: absolute; inset: 0; border-radius: 22px; background: var(--card, #fff); border: 2px solid var(--line, #ddd); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;',
-    ' transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .45s, border-color .3s; user-select: none; -webkit-user-select: none; }',
-    '.kw-intro-full .si-sc.top { touch-action: none; cursor: grab; box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .35); }',
-    '.kw-intro-full .si-sc.drag { transition: none; cursor: grabbing; }',
-    '.kw-intro-full .si-sc b { display: block; max-width: 100%; font-size: 23px; color: var(--ink, #222); padding: 0 14px; text-align: center; line-height: 1.15; white-space: nowrap; overflow: hidden; unicode-bidi: isolate; }',
-    '.kw-intro-full .si-sc.back { transform: translateY(14px) scale(.93); opacity: .55; }',
-    '.kw-intro-full .si-sc.back2 { transform: translateY(26px) scale(.86); opacity: .25; }',
-    '.kw-intro-full .si-sc.outR { transform: translateX(330px) rotate(18deg) !important; opacity: 0; border-color: #37b24d; }',
-    '.kw-intro-full .si-sc.outL { transform: translateX(-330px) rotate(-18deg) !important; opacity: 0; border-color: #f08a24; }',
-    '.kw-intro-full .si-sc .si-hint { position: absolute; bottom: 14px; font-size: 12px; color: var(--muted, #777); letter-spacing: .06em; }',
-    '.kw-intro-full .si-sc .si-stamp { position: absolute; top: 14px; padding: 2px 9px; border-radius: 8px; border: 2px solid; font-size: 13px; font-weight: 800; letter-spacing: .08em; opacity: 0; }',
-    '.kw-intro-full .si-sc .si-stamp.k { left: 14px; color: #2f9e44; border-color: #37b24d; transform: rotate(-10deg); }',
-    '.kw-intro-full .si-sc .si-stamp.n { right: 14px; color: #e8590c; border-color: #f08a24; transform: rotate(10deg); }',
+    ' box-shadow: 0 10px 26px -12px rgba(0, 0, 0, .35); will-change: transform, opacity; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }',
+    '.kw-intro-full .si-sc.top { cursor: grab; }',
+    '.kw-intro-full .si-sc.held { cursor: grabbing; }',
+    '.kw-intro-full .si-sc b { display: block; max-width: 100%; font-size: 23px; color: var(--ink, #222); padding: 0 14px; text-align: center; line-height: 1.15; white-space: nowrap; overflow: hidden; unicode-bidi: isolate; position: relative; }',
+    '.kw-intro-full .si-sc .si-tint { position: absolute; inset: 0; opacity: 0; pointer-events: none; }',
+    '.kw-intro-full .si-sc .si-tint.k { background: linear-gradient(135deg, rgba(55, 178, 77, .55), rgba(55, 178, 77, .15)); }',
+    '.kw-intro-full .si-sc .si-tint.n { background: linear-gradient(225deg, rgba(240, 62, 62, .5), rgba(240, 62, 62, .12)); }',
+    '.kw-intro-full .si-sc .si-stamp { position: absolute; top: 16px; padding: 3px 10px; border-radius: 9px; border: 3px solid; font-size: 15px; font-weight: 900; letter-spacing: .08em; opacity: 0; background: var(--card, #fff); }',
+    '.kw-intro-full .si-sc .si-stamp.k { left: 16px; color: #2f9e44; border-color: #37b24d; }',
+    '.kw-intro-full .si-sc .si-stamp.n { right: 16px; color: #e03131; border-color: #f03e3e; }',
+    '@media (prefers-color-scheme: dark) { .kw-intro-full .si-sc .si-stamp.k { color: #69db7c; } .kw-intro-full .si-sc .si-stamp.n { color: #ff8787; } }',
     '.kw-intro-full .si-lvl { display: flex; gap: 4px; justify-content: center; margin-top: 10px; direction: ltr; }',
     '.kw-intro-full .si-lvl span { width: 30px; height: 5px; border-radius: 3px; background: var(--line, #ddd); transition: background .5s; }',
     '.kw-intro-full .si-lvl span.on { background: linear-gradient(90deg, #748ffc, #9775fa); }',
     '.kw-intro-full .si-count { font-size: 12px; color: var(--muted, #777); margin-top: 6px; }',
     '.kw-intro-full .si-btns { display: flex; gap: 10px; flex: none; direction: ltr; }',
-    '.kw-intro-full .si-sb { flex: 1; min-width: 0; height: 54px; border-radius: 16px; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; padding: 0 6px; }',
-    '.kw-intro-full .si-sb.no { border: 2px solid #f08a2466; background: #f08a2414; color: #e8590c; }',
+    '.kw-intro-full .si-sb { flex: 1; min-width: 0; height: 60px; border-radius: 16px; font: inherit; cursor: pointer; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1;',
+    ' transition: transform .12s ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }',
+    '.kw-intro-full .si-sb:active { transform: scale(.96); }',
+    '.kw-intro-full .si-sb .l1 { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 16px; font-weight: 800; white-space: nowrap; }',
+    '.kw-intro-full .si-sb .l1 .ar { font-size: 18px; }',
+    '.kw-intro-full .si-sb .l2 { max-width: 100%; font-size: 12.5px; font-weight: 700; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '.kw-intro-full .si-sb.no { border: 2px solid #f03e3e59; background: #f03e3e12; color: #e03131; }',
     '.kw-intro-full .si-sb.yes { border: 2px solid #37b24d66; background: #37b24d14; color: #2f9e44; }',
-    '@media (prefers-color-scheme: dark) { .kw-intro-full .si-sb.no { color: #ffb070; } .kw-intro-full .si-sb.yes { color: #69db7c; } }',
+    '@media (prefers-color-scheme: dark) { .kw-intro-full .si-sb.no { color: #ff8787; } .kw-intro-full .si-sb.yes { color: #69db7c; } }',
+    '@media (max-width: 340px) { .kw-intro-full .si-sb .l1 { font-size: 14.5px; gap: 4px; } }',
     '.kw-intro-full .si-hooks { display: none; }',
-    'html[dir="rtl"] .kw-intro-full .si-cap, html[dir="rtl"] .kw-intro-full .si-tag, html[dir="rtl"] .kw-intro-full .si-hint, html[dir="rtl"] .kw-intro-full .si-stamp { letter-spacing: 0; }',
+    'html[dir="rtl"] .kw-intro-full .si-cap, html[dir="rtl"] .kw-intro-full .si-tag, html[dir="rtl"] .kw-intro-full .si-stamp { letter-spacing: 0; }',
     // the result
     '.kw-intro-full .si-goal { font-size: 44px; line-height: 1.2; }',
     '.kw-intro-full .si-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; max-width: 320px; }',
@@ -170,7 +181,7 @@
     '@keyframes kwSiShine { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(230%); } }',
     '@keyframes kwSiPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #748ffc) 50%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }',
     '@media (max-height: 600px) { .kw-intro-full h2.si-big { font-size: 26px; } .kw-intro-full .si-check h2.si-big { font-size: 22px; } .kw-intro-full .si-check p.si-sub { margin-bottom: 14px; }',
-    ' .kw-intro-full .si-stack { height: 160px; } .kw-intro-full .si-faces, .kw-intro-full .si-emo { margin-bottom: 18px; } .kw-intro-full .si-go { height: 50px; } .kw-intro-full .si-sb { height: 48px; } }',
+    ' .kw-intro-full .si-stack { height: 160px; } .kw-intro-full .si-faces, .kw-intro-full .si-emo { margin-bottom: 18px; } .kw-intro-full .si-go { height: 50px; } .kw-intro-full .si-sb { height: 54px; } }',
     '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
   ].join('\n');
   document.head.appendChild(css);
@@ -195,12 +206,55 @@
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function delay(e, s) { e.style.animationDelay = s + 's'; return e; }
-  // a word too long for its card gets smaller until it fits on one line
-  function shrink(b, px) { let f = px; b.style.fontSize = f + 'px'; while (b.scrollWidth > b.clientWidth + 1 && f > 13) { f--; b.style.fontSize = f + 'px'; } }
+  // a word too long for its card gets smaller to fit on one line (measured once or twice, not a pixel at a time)
+  function shrink(b, px) {
+    b.style.fontSize = px + 'px';
+    for (let k = 0; k < 2; k++) {
+      const sw = b.scrollWidth, cw = b.clientWidth;
+      if (sw <= cw + 1 || px <= 13) return;
+      px = Math.max(13, Math.floor(px * (cw - 28) / Math.max(1, sw - 28)) - (k ? 1 : 0));
+      b.style.fontSize = px + 'px';
+    }
+  }
+
+  // ---- motion: one requestAnimationFrame loop moves the pages and the cards (transform and opacity only, no reads)
+  // A job is called every frame with the time since the last one (s); it returns true while it still has to move.
+  const jobs = [];
+  let raf = 0, lastT = 0;
+  function animate(fn) { jobs.push(fn); if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } }
+  function frame(t) {
+    raf = 0;
+    const dt = lastT ? Math.min(0.05, Math.max(0, (t - lastT) / 1000)) : 1 / 60;
+    lastT = t;
+    const now = jobs.splice(0, jobs.length);
+    now.forEach(function (fn) { let more = false; try { more = fn(dt); } catch (e) { more = false; } if (more) jobs.push(fn); });
+    if (jobs.length) raf = requestAnimationFrame(frame);
+  }
+  // a spring (o: { x, v, to }; v per second): k its stiffness, z its damping (1: no overshoot). True while it moves.
+  function spring(o, dt, k, z, eps) {
+    const c = 2 * Math.sqrt(k) * z;
+    eps = eps || 0.001;
+    for (let t = dt; t > 1e-6; t -= 0.004) { const h = Math.min(t, 0.004); o.v += (-k * (o.x - o.to) - c * o.v) * h; o.x += o.v * h; }
+    if (Math.abs(o.x - o.to) < eps && Math.abs(o.v) < eps * 20) { o.x = o.to; o.v = 0; return false; }
+    return true;
+  }
+  // the finger's speed (px per second) over its last 100 ms
+  function tracker() {
+    const s = [];
+    return {
+      add: function (e) { s.push([e.timeStamp || performance.now(), e.clientX, e.clientY]); while (s.length > 2 && s[s.length - 1][0] - s[0][0] > 100) s.shift(); },
+      v: function () {
+        if (s.length < 2) return [0, 0];
+        const a = s[0], b = s[s.length - 1], dt = (b[0] - a[0]) / 1000;
+        return dt > 0.005 ? [(b[1] - a[1]) / dt, (b[2] - a[2]) / dt] : [0, 0];
+      }
+    };
+  }
 
   let wrap = null, at = 0, keys = null;
   function open() {
     if (wrap) wrap.remove();
+    deck = null;
     write(SEEN, '1');
     root.KW_QUIET = true;
     wrap = el('div', 'kw-intro-full');
@@ -216,16 +270,17 @@
       e.stopPropagation();
       if (e.repeat) return;
       if (at < 4 && e.key === 'Enter') { e.preventDefault(); onGo(); }
+      else if (at < 4 && pg && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); toPage(at + ((e.key === 'ArrowRight') !== pg.rtl ? 1 : -1)); }
       else if (at === 4 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); choose(e.key === 'ArrowRight'); }
       else if (at === 5 && e.key === 'Enter') { e.preventDefault(); finish(); }
     };
     root.addEventListener('keydown', keys, true);
     document.body.appendChild(wrap);
-    page(0);
+    pages();
   }
   function close() {
     if (!wrap) return;
-    wrap.remove(); wrap = null;
+    wrap.remove(); wrap = null; pg = null; deck = null;
     root.removeEventListener('keydown', keys, true);
     // the card is seen now: its word is said, as it would have been
     root.KW_QUIET = false;
@@ -234,12 +289,85 @@
   }
   function parts() { const s = wrap.querySelector('.si-stage'), d = wrap.querySelector('.si-dots'), f = wrap.querySelector('.si-foot'); s.textContent = ''; d.textContent = ''; f.textContent = ''; return { s: s, d: d, f: f }; }
   function goButton(f, text) { const b = el('button', 'si-go', text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); onGo(); }); f.appendChild(b); return b; }
-  function onGo() { if (at < 3) { note([523, 659, 784][at], 0, 0.35); page(at + 1); } else if (at === 3) { note(1047, 0, 0.35); check(); } else if (at === 5) finish(); }
+  function onGo() { if (at < 3) toPage(at + 1); else if (at === 3) { note(1047, 0, 0.35); check(); } else if (at === 5) finish(); }
 
-  // ---- the four pages
-  function page(n) {
+  // ---- the four pages, side by side in a pager: a finger drags them (the page follows it 1:1, a little resistance past the
+  // first and the last), let go they snap to the nearest page, or to the next one on a quick flick; Next slides the same way.
+  // A page's little animations play when it becomes the current one. The dots follow the pages as they move.
+  let pg = null;
+  function pages() {
+    const p = parts(), pager = el('div', 'si-pager'), list = [], dots = [];
+    for (let n = 0; n < 4; n++) { const pe = el('div', 'si-page'); page(n, pe); pager.appendChild(pe); list.push(pe); }
+    p.s.appendChild(pager);
+    for (let i = 0; i < 4; i++) dots.push(p.d.appendChild(el('i', '')));
+    pg = { el: pager, pages: list, dots: dots, go: goButton(p.f, T('Next')), pos: { x: 0, v: 0, to: 0 }, rtl: getComputedStyle(wrap).direction === 'rtl', moving: false, held: false };
+    setPage(0);
+    renderPages();
+    pagerDrag(pg);
+  }
+  function renderPages() {
+    const x = pg.pos.x, sg = pg.rtl ? -1 : 1;
+    pg.pages.forEach(function (pe, i) {
+      const d = i - x, show = Math.abs(d) < 0.999;
+      pe.style.visibility = show ? '' : 'hidden';
+      if (show) pe.style.transform = 'translate3d(' + (d * 100 * sg).toFixed(3) + '%, 0, 0)';
+    });
+    pg.dots.forEach(function (dt, i) { const f = Math.max(0, 1 - Math.abs(i - x)); dt.style.width = (7 + 13 * f).toFixed(2) + 'px'; dt.className = f > 0.5 ? 'on' : ''; });
+  }
+  function setPage(n) {
     at = n;
-    const p = parts(), s = p.s, big = el('h2', 'si-big si-r'), sub = el('p', 'si-sub si-r');
+    pg.pages.forEach(function (pe, i) { pe.classList.toggle('cur', i === n); pe.setAttribute('aria-hidden', i === n ? 'false' : 'true'); });
+    pg.go.textContent = T(n < 3 ? 'Next' : 'Find my level');
+  }
+  function toPage(n, v) {   // slide (a spring, from where the pages are and as fast as they move) to page n
+    if (!pg) return;
+    n = Math.max(0, Math.min(3, n));
+    if (n > at) note([523, 659, 784][n - 1], 0, 0.35);
+    if (n !== at) setPage(n);
+    pg.pos.to = n;
+    if (typeof v === 'number') pg.pos.v = Math.max(-12, Math.min(12, v));
+    if (pg.moving) return;
+    const me = pg;
+    me.moving = true;
+    animate(function (dt) {
+      if (pg !== me || me.held) { me.moving = false; return false; }
+      const more = spring(me.pos, dt, 210, 0.9, 0.0005);
+      renderPages();
+      if (!more) me.moving = false;
+      return more;
+    });
+  }
+  function pagerDrag(me) {
+    let id = null, sx = 0, x0 = 0, from = 0, W = 1, tr = null, queued = false;
+    const sg = me.rtl ? -1 : 1, rubber = function (d) { return 0.32 * d / (1 + d); };
+    me.el.addEventListener('pointerdown', function (e) {
+      if (id !== null || pg !== me || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      id = e.pointerId; sx = e.clientX; x0 = me.pos.x; from = at; W = me.el.clientWidth || 1;
+      tr = tracker(); tr.add(e);
+      me.held = true; me.pos.v = 0;
+      try { me.el.setPointerCapture(id); } catch (x) { /* fine */ }
+    });
+    me.el.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      tr.add(e);
+      let x = x0 - sg * (e.clientX - sx) / W;
+      if (x < 0) x = -rubber(-x); else if (x > 3) x = 3 + rubber(x - 3);
+      me.pos.x = x;
+      if (!queued) { queued = true; animate(function () { queued = false; if (pg === me && me.held) renderPages(); return false; }); }
+    });
+    const up = function (e) {
+      if (e.pointerId !== id) return;
+      id = null; tr.add(e); me.held = false;
+      const vp = -sg * tr.v()[0] / W, moved = Math.abs(me.pos.x - x0) * W;   // pages per second, px
+      let n = Math.round(me.pos.x);
+      if (moved > 8 && Math.abs(vp) * W > 350) n = vp > 0 ? Math.floor(me.pos.x) + 1 : Math.ceil(me.pos.x) - 1;   // a flick: on in its direction
+      toPage(Math.max(from - 1, Math.min(from + 1, n)), vp);
+    };
+    me.el.addEventListener('pointerup', up);
+    me.el.addEventListener('pointercancel', up);
+  }
+  function page(n, s) {
+    const big = el('h2', 'si-big si-r'), sub = el('p', 'si-sub si-r');
     if (n === 0) {
       const faces = el('div', 'si-faces si-r');
       ['🙂', '😶', '🤔'].forEach(function (f, i) { faces.appendChild(el('div', 'si-face', f)).style.animationDelay = (i * 0.4) + 's'; });
@@ -271,12 +399,12 @@
       sub.textContent = T('The game learns you: what you forget comes back, what you know rests.'); delay(sub, 0.5);
     }
     s.appendChild(big); s.appendChild(sub);
-    for (let i = 0; i < 4; i++) p.d.appendChild(el('i', i === n ? 'on' : ''));
-    goButton(p.f, T(n < 3 ? 'Next' : 'Find my level'));
+    // the first page rises in; the others come in by sliding, so they are whole while a finger drags them in (no rise, no pop)
+    if (n > 0) { s.classList.add('si-np'); s.querySelectorAll('.si-r, .si-p').forEach(function (x) { x.classList.remove('si-r', 'si-p'); x.style.animationDelay = ''; }); }
   }
 
   // ---- the level check
-  let st = null, TI = null, used = null, cur = null, fly = false, newIds = [], knownIds = [];
+  let st = null, TI = null, used = null, cur = null, newIds = [], knownIds = [];
   function words() {
     const E = root.Engine, K = root.KW_START || {};
     return LOGIC.tiers(root.WORDS || [], { levels: !!K.levels, course: CO.id, diff: function (w) { return typeof w.diff === 'number' ? w.diff : E ? E.difficulty(w) : 1; },
@@ -288,7 +416,7 @@
     const skip = wrap.querySelector('.kw-skip');
     if (skip) skip.remove();
     wrap.classList.add('kw-level');
-    TI = words(); used = [0, 0, 0, 0]; st = LOGIC.begin(); newIds = []; knownIds = []; fly = false;
+    TI = words(); used = [0, 0, 0, 0]; st = LOGIC.begin(); newIds = []; knownIds = []; pg = null;
     cur = LOGIC.next(TI, used, 0);
     if (!cur) { results(); return; }
     // the old level question's buttons, hidden: a test driver may still pick a level straight away (Beginner, A1, A2)
@@ -300,108 +428,213 @@
       hooks.appendChild(b);
     });
     wrap.appendChild(hooks);
-    drawCheck(true);
+    drawCheck();
   }
-  function peekAt(k) {   // the cards behind: the next word of this level, then the next of the level above (as they may come)
-    const t = cur.t, up = Math.min(TI.length - 1, t + 1);
-    const w = k === 1 ? TI[t][used[t] + 1] : TI[up][used[up] + (up === t ? 2 : 0)];
-    return w || null;
-  }
-  function drawCheck(first) {
+  // The check's screen is built once; each answer only moves the cards and changes its texts in place.
+  // The stack: the word's card on top, two blank cards under it (the next word depends on the answer, so it is written on
+  // the card under the moment the top one is thrown). Depth d of a card: 0 on top, 1 and 2 under it (smaller, lower).
+  let deck = null;
+  const LIFT = 0.85;   // how far the cards under rise while the top one is dragged out (of one step)
+  function drawCheck() {
     const p = parts(), s = p.s, box = el('div', 'si-check');
     s.appendChild(box);
     s.style.width = '100%';
-    const cap = el('div', 'si-cap', T('YOUR LEVEL')), h = el('h2', 'si-big', T(st.seen && st.lv > 0 && st.run === 0 ? 'Nice. A harder one.' : 'Which do you know?'));
-    const sub = el('p', 'si-sub', T('Swipe right if you know it, left if not. The game starts at your level.'));
-    if (first) { cap.className += ' si-r'; h.className += ' si-r'; sub.className += ' si-r'; }
+    const cap = el('div', 'si-cap si-r', T('YOUR LEVEL')), h = el('h2', 'si-big si-r', T('Which do you know?'));
+    const sub = el('p', 'si-sub si-r', T('Swipe right if you know it, left if not. The game starts at your level.'));
     box.appendChild(cap); box.appendChild(h); box.appendChild(sub);
     const stack = el('div', 'si-stack');
     box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.alignItems = 'center'; box.style.width = '100%';
-    [peekAt(2), peekAt(1)].forEach(function (w, k) {
-      const c = el('div', 'si-sc ' + (k ? 'back' : 'back2'));
-      if (w) { const b = el('b', root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : '', shown(w)); b.dir = 'auto'; c.appendChild(b); }
-      stack.appendChild(c);
-    });
-    const top = el('div', 'si-sc top'), b = el('b', root.KW_START && root.KW_START.cls ? root.KW_START.cls(cur.w) : '', shown(cur.w));
-    b.dir = 'auto';
-    top.appendChild(el('span', 'si-stamp k', T('KNOW')));
-    top.appendChild(el('span', 'si-stamp n', T('NEW')));
-    top.appendChild(b);
-    top.appendChild(el('span', 'si-hint', T('swipe →  know · ←  new')));
-    stack.appendChild(top);
     box.appendChild(stack);
-    const lvl = el('div', 'si-lvl');
-    for (let i = 0; i < 4; i++) lvl.appendChild(el('span', i <= st.lv ? 'on' : ''));
+    const lvl = el('div', 'si-lvl'), bars = [];
+    for (let i = 0; i < 4; i++) bars.push(lvl.appendChild(el('span', '')));
     box.appendChild(lvl);
-    box.appendChild(el('div', 'si-count', st.seen < LOGIC.MIN ? T('{n} of 5', { n: st.seen + 1 }) : T('a few more')));
-    const row = el('div', 'si-btns'), no = el('button', 'si-sb no', T('← New to me')), yes = el('button', 'si-sb yes', T('I know it →'));
-    no.type = yes.type = 'button';
-    no.dir = yes.dir = 'ltr';   // the arrows at the outer edges, in a right-to-left page too
-    no.addEventListener('click', function (e) { e.stopPropagation(); choose(false); });
-    yes.addEventListener('click', function (e) { e.stopPropagation(); choose(true); });
-    row.appendChild(no); row.appendChild(yes);
+    const count = box.appendChild(el('div', 'si-count'));
+    const row = el('div', 'si-btns');
+    row.appendChild(swipeButton(false)); row.appendChild(swipeButton(true));
     p.f.appendChild(row);
-    stack.querySelectorAll('b').forEach(function (x) { shrink(x, 23); });
-    drag(top);
+    deck = { stack: stack, cards: [], p: 0, thr: 100, rising: false, h: h, bars: bars, count: count };
+    const cards = [makeCard(0), makeCard(1), makeCard(2)];
+    for (let i = cards.length - 1; i >= 0; i--) stack.appendChild(cards[i].el);
+    deck.cards = cards;
+    deck.thr = Math.max(60, Math.min(110, stack.offsetWidth * 0.36));   // past this far, let go: thrown
+    crown(cards[0], cur.w, false);
+    updateCheck();
+    renderAll();
   }
-  // A real swipe: the card follows the finger and tilts; let go past the line, it flies off (right: known, left: new)
-  function lean(top, dx) {
-    top.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 18) + 'deg)';
-    const k = Math.min(1, Math.abs(dx) / 90);
-    top.style.borderColor = dx > 0 ? 'rgba(55, 178, 77, ' + k + ')' : dx < 0 ? 'rgba(240, 138, 36, ' + k + ')' : '';
-    top.querySelector('.si-stamp.k').style.opacity = dx > 0 ? k : 0;
-    top.querySelector('.si-stamp.n').style.opacity = dx < 0 ? k : 0;
+  // "← Swipe left / New to me" and "Swipe right → / I know it": the arrows at the outer edges (in a right-to-left page too)
+  function swipeButton(know) {
+    const b = el('button', 'si-sb ' + (know ? 'yes' : 'no')), l1 = el('span', 'l1'), ar = el('span', 'ar', know ? '→' : '←'), tx = el('span', 'tx', T(know ? 'Swipe right' : 'Swipe left'));
+    const l2 = el('span', 'l2', T(know ? 'I know it' : 'New to me'));
+    b.type = 'button'; b.dir = 'ltr'; tx.dir = l2.dir = 'auto';
+    if (know) { l1.appendChild(tx); l1.appendChild(ar); } else { l1.appendChild(ar); l1.appendChild(tx); }
+    b.appendChild(l1); b.appendChild(l2);
+    b.addEventListener('click', function (e) { e.stopPropagation(); choose(know); });
+    return b;
   }
-  function drag(top) {
-    let sx = null, dx = 0, id = null;
-    top.addEventListener('pointerdown', function (e) {
-      if (fly) return;
-      sx = e.clientX; dx = 0; id = e.pointerId;
-      try { top.setPointerCapture(id); } catch (x) { /* fine */ }
-      top.classList.add('drag');
+  function updateCheck() {
+    const t = T(st.seen && st.lv > 0 && st.run === 0 ? 'Nice. A harder one.' : 'Which do you know?');
+    if (deck.h.textContent !== t) {
+      deck.h.textContent = t;
+      if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    }
+    deck.bars.forEach(function (x, i) { x.className = i <= st.lv ? 'on' : ''; });
+    deck.count.textContent = st.seen < LOGIC.MIN ? T('{n} of 5', { n: st.seen + 1 }) : T('a few more');
+  }
+  function makeCard(depth) {
+    const e = el('div', 'si-sc'), c = { el: e, d: { x: depth, v: 0, to: depth }, x: 0, y: 0, rs: 1, top: false, flying: false, held: false };
+    c.tk = e.appendChild(el('i', 'si-tint k')); c.tn = e.appendChild(el('i', 'si-tint n'));
+    c.sk = e.appendChild(el('span', 'si-stamp k', T('KNOW'))); c.sn = e.appendChild(el('span', 'si-stamp n', T('NEW')));
+    c.b = e.appendChild(el('b', '')); c.b.dir = 'auto';
+    cardDrag(c);
+    return c;
+  }
+  function crown(c, w, reveal) {   // the card becomes the top one, with its word
+    c.top = true;
+    c.el.classList.add('top');
+    c.b.className = root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : '';
+    c.b.textContent = shown(w);
+    shrink(c.b, 23);
+    if (reveal && c.b.animate) c.b.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
+  function renderCard(c) {
+    const d = c.d.x - (c.top || c.flying ? 0 : deck.p * LIFT);
+    const s = 1 - 0.05 * d, ty = 10 * d, o = d <= 1 ? 1 : Math.max(0, 1 - (d - 1) * 0.6);
+    const rot = Math.max(-30, Math.min(30, c.x * 0.075 * c.rs));
+    c.el.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px, ' + (c.y + ty).toFixed(1) + 'px, 0) rotate(' + rot.toFixed(2) + 'deg) scale(' + s.toFixed(4) + ')';
+    c.el.style.opacity = o.toFixed(3);
+    if (!c.top && !c.flying) return;
+    const k = Math.max(-1, Math.min(1, c.x / deck.thr)), a = Math.abs(k);   // the tint and the label grow with the drag
+    c.tk.style.opacity = k > 0 ? a.toFixed(3) : '0';
+    c.tn.style.opacity = k < 0 ? a.toFixed(3) : '0';
+    const so = Math.min(1, a * 1.6).toFixed(3), sc = 'scale(' + (0.6 + 0.4 * Math.min(1, a * 1.3)).toFixed(3) + ')';
+    c.sk.style.opacity = k > 0 ? so : '0'; c.sk.style.transform = 'rotate(-12deg) ' + sc;
+    c.sn.style.opacity = k < 0 ? so : '0'; c.sn.style.transform = 'rotate(12deg) ' + sc;
+  }
+  function renderAll() { if (deck) deck.cards.forEach(renderCard); }
+  // the cards under move up a step (a spring: they settle with the smallest bounce)
+  function rise() {
+    if (deck.rising) return;
+    const me = deck;
+    me.rising = true;
+    animate(function (dt) {
+      if (deck !== me) return false;
+      let more = false;
+      me.cards.forEach(function (c) { if (spring(c.d, dt, 320, 0.78)) more = true; });
+      renderAll();
+      if (!more) me.rising = false;
+      return more;
     });
-    top.addEventListener('pointermove', function (e) {
-      if (sx === null || e.pointerId !== id) return;
-      dx = e.clientX - sx;
-      lean(top, dx);
+  }
+  // A real swipe: the card follows the finger 1:1 (it tilts the way it is pulled: held low, the other way), the cards under
+  // rise as it goes. Let go past the line, or flicked fast either way, it is thrown; else it springs back from where it is.
+  function cardDrag(c) {
+    let id = null, sx = 0, sy = 0, tr = null, queued = false, back = null;
+    const paint = function () { if (!queued) { queued = true; animate(function () { queued = false; if (deck && !c.flying) renderAll(); return false; }); } };
+    c.el.addEventListener('pointerdown', function (e) {
+      if (!deck || !c.top || c.flying || id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      id = e.pointerId; sx = e.clientX - c.x; sy = e.clientY - c.y;   // taken where it is (also on its way back)
+      const r = c.el.getBoundingClientRect();
+      c.rs = e.clientY > r.top + r.height * 0.6 ? -1 : 1;
+      tr = tracker(); tr.add(e);
+      c.held = true; back = null;
+      c.el.classList.add('held');
+      try { c.el.setPointerCapture(id); } catch (x) { /* fine */ }
+    });
+    c.el.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id || c.flying) return;
+      tr.add(e);
+      c.x = e.clientX - sx; c.y = e.clientY - sy;
+      deck.p = Math.min(1, Math.abs(c.x) / deck.thr);
+      paint();
     });
     const up = function (e) {
-      if (sx === null || e.pointerId !== id) return;
-      sx = null;
-      top.classList.remove('drag');
-      if (Math.abs(dx) > Math.min(90, top.offsetWidth * 0.3)) { choose(dx > 0); return; }
-      top.style.transform = ''; top.style.borderColor = '';
-      top.querySelectorAll('.si-stamp').forEach(function (x) { x.style.opacity = 0; });
+      if (e.pointerId !== id) return;
+      id = null; c.held = false;
+      c.el.classList.remove('held');
+      if (c.flying || !deck) return;
+      tr.add(e);
+      const v = tr.v(), vx = v[0], vy = v[1];
+      const flick = Math.abs(vx) > 500 && Math.abs(vx) > Math.abs(vy) * 0.8 && Math.abs(c.x) > 14 && (vx > 0) === (c.x > 0);
+      const past = Math.abs(c.x) > deck.thr && !(Math.abs(vx) > 500 && (vx > 0) !== (c.x > 0));   // (flicked back: no)
+      if (e.type !== 'pointercancel' && (flick || past)) { commit(c.x > 0, vx, vy); return; }
+      back = { x: { x: c.x, v: vx, to: 0 }, y: { x: c.y, v: vy, to: 0 } };
+      const me = back;
+      animate(function (dt) {
+        if (back !== me || c.held || c.flying || !deck) return false;
+        const a = spring(me.x, dt, 340, 0.62, 0.05), b = spring(me.y, dt, 340, 0.62, 0.05);
+        c.x = me.x.x; c.y = me.y.x;
+        deck.p = Math.min(1, Math.abs(c.x) / deck.thr);
+        renderAll();
+        return a || b;
+      });
     };
-    top.addEventListener('pointerup', up);
-    top.addEventListener('pointercancel', up);
+    c.el.addEventListener('pointerup', up);
+    c.el.addEventListener('pointercancel', up);
   }
-  root.kwStartPeek = function (dx) { const top = wrap && wrap.querySelector('.si-sc.top'); if (top) { top.classList.add('drag'); lean(top, dx); } return !!top; };   // for tests: a card held mid-swipe
-  function choose(know) {
-    if (fly || at !== 4 || !cur) return;
-    fly = true;
+  // thrown: on along the way it went, as fast as it went (from a button: it speeds up from rest, in a little arc)
+  function fling(c, know, vx, vy) {
+    const dir = know ? 1 : -1, W = root.innerWidth || 400, endX = dir * (W / 2 + 300);
+    const x0 = c.x, y0 = c.y, thrown = Math.abs(vx) > 1;
+    const speed = Math.max(Math.abs(vx), 1500), T1 = thrown ? Math.max(0.16, Math.min(0.42, Math.abs(endX - x0) / speed)) : 0.38;
+    const vy0 = Math.max(-1600, Math.min(1600, vy || 0));
+    let t = 0;
+    c.flying = true; c.top = false;
+    c.el.classList.remove('top', 'held');
+    c.el.style.pointerEvents = 'none';
+    if (!thrown) c.rs = 1;
+    animate(function (dt) {
+      t = Math.min(T1, t + dt);
+      const q = t / T1;
+      if (thrown) { c.x = x0 + (endX - x0) * q; c.y = y0 + vy0 * t; }
+      else { const e = q * q * (2.2 - 1.2 * q); c.x = x0 + (endX - x0) * e; c.y = y0 - 60 * Math.sin(q * Math.PI / 2); }
+      if (deck) renderCard(c);
+      if (q >= 1) { c.el.remove(); return false; }
+      return true;
+    });
+  }
+  function choose(know) { commit(know, 0, 0); }
+  function commit(know, vx, vy) {
+    if (!deck || at !== 4 || !cur) return;
+    const c = deck.cards[0];
+    if (!c || c.flying) return;
     note(know ? 880 : 523, 0, 0.25);
-    const top = wrap.querySelector('.si-sc.top');
-    if (top) { top.classList.remove('drag'); top.style.transform = ''; top.classList.add(know ? 'outR' : 'outL'); }
+    // the rule (LOGIC, unchanged): the answer counted, the next word picked
     const w = cur.w;
-    setTimeout(function () {
-      if (!wrap) return;
-      (know ? knownIds : newIds).push(w.id);
-      used[cur.t]++;
-      st.lv = cur.t;   // (the level of the word shown, should its own have run out)
-      const was = st.lv;
-      st = LOGIC.step(st, know, TI.length - 1);
-      cur = st.end ? null : LOGIC.next(TI, used, st.lv);
-      fly = false;
-      if (!cur) { chord(); results(); return; }
-      if (st.lv > was) { note(1047, 0.05, 0.3); note(1319, 0.12, 0.4); }
-      drawCheck(false);
-    }, 420);
+    (know ? knownIds : newIds).push(w.id);
+    used[cur.t]++;
+    st.lv = cur.t;   // (the level of the word shown, should its own have run out)
+    const was = st.lv;
+    st = LOGIC.step(st, know, TI.length - 1);
+    cur = st.end ? null : LOGIC.next(TI, used, st.lv);
+    // the card thrown; the ones under move up a step from where the drag had lifted them
+    deck.cards.shift();
+    const lift = deck.p * LIFT;
+    deck.p = 0;
+    if (!c.x && !c.y) c.x = know ? 0.01 : -0.01;
+    fling(c, know, vx, vy);
+    deck.cards.forEach(function (k) { k.d.x -= lift; k.d.to -= 1; });
+    if (!cur) {   // the end: the rest of the stack fades away, then the result
+      deck.cards.forEach(function (k) { k.d.to = 3; });
+      rise();
+      const me = deck;
+      setTimeout(function () { if (wrap && deck === me && at === 4) { chord(); results(); } }, 380);
+      return;
+    }
+    if (st.lv > was) { note(1047, 0.05, 0.3); note(1319, 0.12, 0.4); }
+    crown(deck.cards[0], cur.w, true);
+    const n = makeCard(3);   // a new blank card at the back
+    n.d.to = 2;
+    renderCard(n);
+    deck.stack.insertBefore(n.el, deck.stack.firstChild);
+    deck.cards.push(n);
+    updateCheck();
+    rise();
   }
+  root.kwStartPeek = function (dx) { const c = deck && deck.cards[0]; if (!c) return false; c.x = dx; deck.p = Math.min(1, Math.abs(dx) / deck.thr); renderAll(); return true; };   // for tests: a card held mid-swipe
 
   // ---- the result: the level found, the first circle's words, and the game starts there
   function results() {
-    at = 5;
+    at = 5; deck = null;
     wrap.classList.remove('kw-level');
     const hooks = wrap.querySelector('.si-hooks');
     if (hooks) hooks.remove();
