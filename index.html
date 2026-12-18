@@ -357,7 +357,7 @@ window.KW_V = '20261218144352';
   .hint-bar { display: none; }
   body.phone .go-row .hint-bar { display: flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 50px; margin: 0 auto; min-width: 0; }
   body.phone .go-row .hint-bar[hidden] { display: none; }
-  @media (max-height: 600px) { body.phone .go-row .hint-bar { height: 40px; } body.phone .go-row .bulb-hint { height: 38px; } body.phone .go-row .idk-pill { height: 34px; } }   /* a small phone: the hint row fits inside the card */
+  @media (max-height: 600px) { body.phone .go-row .hint-bar { height: 40px; } body.phone .go-row .bulb-hint { height: 38px; } body.phone .go-row .idk-pill { height: 38px; } }   /* a small phone: the hint row fits inside the card */
   .bulb-hint { display: flex; align-items: center; height: 46px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 15px; color: color-mix(in srgb, var(--gold) 80%, var(--muted)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
   .bulb-hint.gone { visibility: hidden; pointer-events: none; }
   .bulb-hint .b { display: inline-block; font-size: 21px; line-height: 1; opacity: .32; filter: grayscale(.7); }
@@ -380,9 +380,9 @@ window.KW_V = '20261218144352';
     .bulb-hint.lit .t { animation: none; max-width: 190px; opacity: 1; transform: none; margin-inline-start: 9px; }
   }
   /* I don't know (a new word's guess only): a quiet outline pill beside the bulb */
-  .idk-pill { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: none; font: inherit; font-size: 14px; color: var(--muted); white-space: nowrap; flex: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  .idk-pill { height: 46px; padding: 0 12px; border: 0; border-radius: 0; background: none; font: inherit; font-size: 15px; color: var(--muted); white-space: nowrap; flex: none; text-decoration: underline dotted color-mix(in srgb, currentColor 60%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }   /* like the hint beside it: a dotted underline, no frame */
   .idk-pill[hidden] { display: none; }
-  .idk-pill.down { background: color-mix(in srgb, var(--line) 40%, transparent); }
+  .idk-pill.down { opacity: .6; }
   /* Continue: wide, right under the box (phone) */
   .big-go { display: none; }
   body.phone .big-go { display: block; order: 9; width: 100%; margin: 3px 0 0; height: 50px; flex: none; font: inherit; font-size: 19px; font-weight: 700; color: #fff; background: var(--accent); border: 0; border-radius: 12px;
