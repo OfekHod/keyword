@@ -463,7 +463,7 @@
     fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
     if (!COARSE) return false;
     try {
-      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
+      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && name !== 'nfpop' && name !== 'nfland' && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
@@ -487,7 +487,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw', 'nfpop', 'nfland'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -993,7 +993,10 @@
   // (never while a game is open: a click in the game would put the keys into the answer box behind it)
   function focusAnswer() { if (typing() && !anyDialogOpen() && !document.body.classList.contains('kwg-on')) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
 
-  let friendsShown = null;   // the friends count last shown (a new friend: a small "+1")
+  let friendsShown = null;   // the friends count last seen (a new friend: a small "+1")
+  let metShown = null, circShown = null;   // the words met and the circle's lit dots last shown (a hop when they grow)
+  let frHold = null, frBump = false;   // a new friend's pop on its way: the header keeps the count from before (frHold) until it lands, then hops (frBump)
+  function frRelease() { if (frHold) clearTimeout(frHold.t); frHold = null; frBump = true; renderStats(); }
   function renderStats() {
     const S = data.lad, box = $('stats');
     box.textContent = '';
@@ -1014,20 +1017,28 @@
       if (isFriend(id)) fr++;
       if (isMastered(id)) mastered++;
     });
-    const grew = friendsShown !== null && fr > friendsShown;
+    // a new friend: its pop (friendPop) flies into the tile first, so the count from before stays until it lands (frHold)
+    if (friendsShown !== null && fr > friendsShown && !frHold && !popStill()) frHold = { from: friendsShown, t: setTimeout(frRelease, 1400) };
+    const grew = frBump || (!frHold && friendsShown !== null && fr > friendsShown), held = frHold ? Math.max(0, fr - frHold.from) : 0;
+    frBump = false;
     friendsShown = fr;
+    fr -= held;
     tile('★ ' + mastered, T(mastered === 1 ? 'close friend' : 'close friends'), 's-close', T('Words you know in both directions. Open the list'), function () { openWords('mastered'); });
     // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
     let met = inPlay;
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
     Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
-    tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
+    const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from the Lazy Lagoon and the ones you looked up'));
+    if (metShown !== null && met > metShown) mt.classList.add('grew');   // the count gives a little hop
+    metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
     const cc = window.KW_CIRCLE ? window.KW_CIRCLE() : null;
-    if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js)
+    if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js); one just lit hops
+      const lit = Math.max(0, cc.made - held), was = circShown;
       const dots = el('i', 'circ');
       dots.setAttribute('aria-label', T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal }));
-      for (let i = 0; i < cc.goal; i++) dots.appendChild(el('u', i < cc.made ? 'on' : ''));
+      for (let i = 0; i < cc.goal; i++) dots.appendChild(el('u', i < lit ? (was !== null && i >= was ? 'on nw' : 'on') : ''));
+      circShown = lit;
       ft.appendChild(dots);
       ft.title = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
     }
@@ -1338,21 +1349,22 @@
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
 
-  // Card change, like a deck: a copy of the old card lies on top of the real
-  // one, lifts a little (150 ms) and is flicked away up and to the left,
-  // turning and fading, with a very soft swish. The real card, already holding
-  // the new content and the live text box, waited under it (a little lower,
-  // smaller and dimmer) and rises into its place with a small spring.
-  // Transform and opacity only, so a phone keeps it smooth; nothing stays
+  // Card change, as in the approved prototype: a copy of the old card lies on top of the real one and slides out to the
+  // side (50 px, a small turn, fading: 300 ms, easing in); the real card, already holding the new content and the live text
+  // box, slides in from the other side (46 px, a small turn the other way) with a little spring (550 ms), starting as the old
+  // one is mostly gone (220 ms). It is mostly in about a quarter second later, and answers are taken from then on (cardAt).
+  // A page read from the right (the Hebrew interface) slides the mirrored way: the cards go out to the right and come in
+  // from the left, the way its pages turn. Transform and opacity only, so a phone keeps it smooth; nothing stays
   // see-through or moved when it ends. Typing is never blocked by it.
-  let cardAt = 0;   // when the card on screen came: Enter does nothing for the first half second
+  let cardAt = 0;   // when the card on screen came: Enter does nothing until it is mostly in
   let slideFromX = 0;   // phone: the old card leaves from where a swipe left it
+  const SLIDE_OUT = 300, SLIDE_AT = 220, SLIDE_IN = 550, SLIDE_READY = 420;
   function slideCard() {
     cardAt = performance.now();
     const card = $('card');
     if (mode === 'idle' || !card.animate || anyDialogOpen()) return;
     document.querySelectorAll('.card-ghost').forEach(function (g) { g.remove(); });
-    // a card still rising from the change before is put in its place first: the copy is taken where it rests
+    // a card still sliding in from the change before is put in its place first: the copy is taken where it rests
     card.getAnimations().forEach(function (an) { if (an.id === 'slide') an.cancel(); });
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out', id: 'slide' });   // still: only a quick fade
@@ -1367,34 +1379,26 @@
     ghost.classList.add('card-ghost');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
-    // over the card (z-index 3: the card is 2), lifted: a deeper shadow under it from the start (a shadow is not animated)
     ghost.style.cssText = 'position:fixed;margin:0;box-sizing:border-box;pointer-events:none;z-index:3;flex:none;will-change:transform,opacity;' +
-      'box-shadow:0 18px 30px -12px rgba(0,0,0,.45);transform-origin:50% 100%;' +
       'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
     card.parentNode.insertBefore(ghost, card.nextSibling);
-    const far = -(r.width * 1.1 + 40), swiped = slideFromX;
-    const flick = 'translate3d(' + (far + swiped) + 'px, -24px, 0) rotate(-7deg)';
-    // a soft glide: a gentle lift, then it sails off to the side, still whole for most of the way and fading only at the end
-    // swiped away: the finger already lifted it, so it goes on from where it was left, at once
-    const OUT = swiped ? 460 : 760, DELAY = swiped ? 120 : 300, RISE = 600;
-    const out = ghost.animate(swiped ?
-      [{ transform: 'translate3d(' + swiped + 'px, 0, 0) rotate(' + (swiped / 60).toFixed(2) + 'deg)', opacity: 1, easing: 'cubic-bezier(.25, .6, .35, 1)' },
-       { transform: flick, opacity: 0 }] :
-      [{ transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, easing: 'cubic-bezier(.33, 0, .2, 1)' },
-       { transform: 'translate3d(0, -6px, 0) scale(1.012)', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.45, .05, .3, 1)' },
-       { transform: 'translate3d(' + (far * 0.62) + 'px, -16px, 0) rotate(-4.5deg)', opacity: 0.92, offset: 0.7, easing: 'cubic-bezier(.3, 0, .6, 1)' },
-       { transform: flick, opacity: 0 }],
-      { duration: OUT, fill: 'forwards' });
+    const dir = document.documentElement.dir === 'rtl' ? -1 : 1, swiped = slideFromX;
+    // swiped away: the finger already moved it, so it goes on from where it was left, the way it was swiped
+    const sd = swiped ? (swiped < 0 ? 1 : -1) : dir;
+    const from = swiped ? 'translate3d(' + swiped + 'px, 0, 0) rotate(' + (swiped / 60).toFixed(2) + 'deg)' : 'none';
+    const out = ghost.animate([{ transform: from, opacity: 1 },
+      { transform: 'translate3d(' + (swiped - sd * 50) + 'px, 0, 0) rotate(' + (swiped / 60 - sd * 1.5).toFixed(2) + 'deg)', opacity: 0 }],
+      { duration: SLIDE_OUT, easing: 'cubic-bezier(.6, 0, .8, .4)', fill: 'forwards' });
     out.onfinish = out.oncancel = function () { ghost.remove(); };
-    setTimeout(function () { ghost.remove(); }, OUT + 150);   // in case the animation never reports back
+    setTimeout(function () { ghost.remove(); }, SLIDE_OUT + 150);   // in case the animation never reports back
     if (swiped) swish(); else setTimeout(swish, 170);
-    // the new card, waiting under it, glides up once the old one is on its way (held under until then); no overshoot
+    // the new card, waiting under it (unseen), slides in from the other side once the old one is mostly gone
     const rise = card.animate(
-      [{ transform: 'translate3d(0, 14px, 0) scale(.968)', transformOrigin: '50% 100%', opacity: 0.55 },
-       { transform: 'translate3d(0, 0, 0) scale(1)', transformOrigin: '50% 100%', opacity: 1 }],
-      { duration: RISE, delay: DELAY, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards', id: 'slide' });
+      [{ transform: 'translate3d(' + (sd * 46) + 'px, 0, 0) rotate(' + (sd * 1.5) + 'deg)', opacity: 0 },
+       { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 }],
+      { duration: SLIDE_IN, delay: SLIDE_AT, easing: 'cubic-bezier(.2, 1.25, .35, 1)', fill: 'backwards', id: 'slide' });
     // a page that runs no animations (put aside, or a test browser) still ends with the card whole and in its place
-    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, DELAY + RISE + 200);
+    setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, SLIDE_AT + SLIDE_IN + 200);
   }
 
   // ------------------------------------------------ der, die or das?
@@ -5388,7 +5392,7 @@
       for (let i = 0; i < cn; i++) setTimeout(function () { if ($('card').classList.contains('is-circle')) chime(1 + i); }, 850 + i * 100);
     }
     if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box, o); }   // a circle done: its friends stamped in one by one, then the fanfare
-    else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
+    else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); fallConfetti(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
     // its list of words (the warm-up's, a step's, the closest to friendship): folded in one by one, each said as it lands
     const rows = Array.prototype.filter.call(box.querySelectorAll('.nc-list li, .cv-close .cv-row'), function (n) { return !!n.kwWord; });
     if (rows.length && !o.folded) {
@@ -5496,6 +5500,23 @@
   }
   // Fireworks over the card (a circle done): the real ones (fwShow)
   function fireworks() { fwShow(document.body); }
+  // The prototype's confetti: 34 small pieces fall once from the top of the screen, a little after the card comes (about 3 s).
+  // Reduced motion: none.
+  function fallConfetti() {
+    if (popStill()) return;
+    document.querySelectorAll('.kw-cf').forEach(function (n) { n.remove(); });
+    const box = el('div', 'kw-cf'), CC = ['#ffd34d', '#69db7c', '#ff7fb8', '#748ffc', '#fff', '#ffa94d'];
+    box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 34; i++) {
+      const r = function (m) { return ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1; };
+      const c = el('i');
+      c.style.cssText = 'left:' + (r(1) * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + Math.round((r(2) - 0.5) * 160) + 'px;--rt:' + Math.round(360 + r(3) * 720) +
+        'deg;--du:' + (1.8 + r(4) * 1.4).toFixed(2) + 's;--dl:' + (0.2 + r(5) * 0.6).toFixed(2) + 's;border-radius:' + (i % 3 ? '2px' : '50%');
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4200);
+  }
   // ---- A circle done: real fireworks. Rockets go up from the bottom of the screen with a faint trail and burst into glowing
   // sparks that spread, slow down in the air, drift down, twinkle and fade, a few soft colours, staggered over about 3 s.
   // Each has its own quiet sound: a soft whoosh going up, then a deep soft boom with a little crackle (fwVoice). The sound
@@ -5810,7 +5831,7 @@
         timers.push(setTimeout(function () { chime(2 + i * 2); }, 480));
       });
     });
-    later(ends + 100, function () { joinedFx(); fireworks(); });
+    later(ends + 100, function () { joinedFx(); fireworks(); fallConfetti(); });
   }
   // The choice at a circle's end: explore (more new words), strengthen (no new words until the next circle's end), '' (a break)
   // A circle won: its choice, then the swipe card as its prize, before the cards go on
@@ -5827,9 +5848,56 @@
     partyQ.push(o);
     const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
     if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
-    // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile)
-    if (!partyOn) { partyOn = true; setTimeout(friendParty, 1600); }
+    // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile),
+    // after the friend's quick pop into the header (friendPop)
+    const popWait = friendPop(o);
+    if (!partyOn) { partyOn = true; setTimeout(friendParty, Math.max(1600, popWait + 150)); }
   };
+  // ---- A new friend's quick pop (the prototype's): a medallion with its picture springs up over the card with a chord and a
+  // few sparks, holds for about a second, then flies into the FRIENDS tile; as it lands the count hops, a circle dot lights
+  // with its glow and a high note rings. No button: the game goes on by itself. Several friends at once pop one after another.
+  // Returns how long until the last one lands (ms). Reduced motion: no pop, the count changes at once.
+  function popStill() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; }
+  let popEnd = 0;
+  const NF_NOTES = [[523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [2093, 0.26, 0.35]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];
+  FX_MORE.nfpop = { uri: function () { return fxClip(NF_NOTES, 'sine', 0.75, 0.3); }, dur: 500 };
+  FX_MORE.nfland = { uri: function () { return fxClip(NF_LAND, 'sine', 0.45, 0.26); }, dur: 300 };
+  function friendPop(o) {
+    const w = byId[o.id];
+    if (!w || popStill() || voiceOn()) { if (frHold) frRelease(); return 0; }
+    const now = Date.now(), at = Math.max(now, popEnd), wait = at - now, LEN = 1540;
+    popEnd = at + LEN + 80;
+    if (frHold) clearTimeout(frHold.t);   // the count waits for the pop now
+    setTimeout(function () {
+      const bd = el('div', 'kw-nfbd'), nf = el('div', 'kw-nf'), md = el('div', 'kw-nf-md'), pic = lazyPicFor(o.id);
+      if (pic) { const im = el('img'); im.src = pic.src; im.alt = ''; md.appendChild(im); } else md.appendChild(el('span', '', '🤝'));
+      [['#ffd34d', -64, -40], ['#9775fa', 66, -34], ['#3cc8b6', -58, 46], ['#ff7fb8', 60, 44], ['#fff', 0, -70]].forEach(function (s) {
+        const sp = el('i', 'sp'); sp.style.cssText = 'background:' + s[0] + ';--x:' + s[1] + 'px;--y:' + s[2] + 'px'; md.appendChild(sp);
+      });
+      nf.appendChild(md);
+      nf.appendChild(el('div', 'kw-nf-tg', '🤝 ' + T('New friend')));
+      nf.appendChild(el('div', 'kw-nf-wd ' + nounCls(w), E.display(w)));
+      nf.setAttribute('aria-hidden', 'true');
+      const cr = $('card').getBoundingClientRect();
+      nf.style.top = Math.max(60, Math.round(cr.top + Math.min(90, cr.height * 0.14))) + 'px';
+      document.body.appendChild(bd);
+      document.body.appendChild(nf);
+      // where it flies: the middle of the FRIENDS tile (a page read from the right has it mirrored: measured, not assumed)
+      const aim = function () {
+        const ft = document.querySelector('#stats .s-friends'), m = md.getBoundingClientRect();
+        if (!ft) return;
+        const r = ft.getBoundingClientRect();
+        nf.style.setProperty('--fx', Math.round(r.left + r.width / 2 - (m.left + m.width / 2)) + 'px');
+        nf.style.setProperty('--fy', Math.round(r.top + r.height / 2 - (m.top + m.height / 2)) + 'px');
+      };
+      aim();
+      tones('nfpop', NF_NOTES, 'sine', 0.13, 0.45);
+      setTimeout(function () { aim(); nf.classList.add('out'); bd.classList.add('out'); }, 1050);
+      setTimeout(function () { nf.remove(); bd.remove(); frRelease(); tones('nfland', NF_LAND, 'sine', 0.11, 0.4); }, LEN);
+    }, wait);
+    return wait + LEN;
+  }
+  window.kwFriendPop = function (id) { return friendPop({ id: id }); };   // for tests
   window.kwParty = function () { return partyOn ? partyOn.kwO : null; };   // for tests
   function friendParty(waited) {
     if (!partyQ.length) { partyOn = null; return; }
@@ -11532,7 +11600,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'history') historyClose();
     else if (mode === 'preview') startRound();
     else if (mode === 'story' && current && current.story) storyEnter();   // [story] on through the story
-    else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < 500) return;   // an Enter meant for the card before
+    else if ((mode === 'question' || mode === 'intro') && performance.now() - cardAt < SLIDE_READY) return;   // an Enter meant for the card before (until the new one is mostly in)
     else if (mode === 'question' && current && current.ss) submitSS();
     else if (mode === 'question') submit();
     else if (mode === 'tiles' && current && current.lt) lettersSkip();   // a letter tiles card: skipped, its word shown
