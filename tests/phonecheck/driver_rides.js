@@ -38,7 +38,7 @@ function tick() {
   if (stopped) return;
   if (n > (window.MAXT || 900)) { log.push('end ' + n + ' screen ' + scr()); return out(); }
   if (ph === 0) { var sk = document.querySelector('.kw-intro-full .kw-skip'); if (sk) { sk.click(); ph = 1; } return setTimeout(tick, 400); }
-  if (ph === 1) { var lv = document.querySelectorAll('.kw-level button.kw-lv'); if (lv.length) { lv[window.LV || 1].click(); ph = 2; log.push('level'); } return setTimeout(tick, 400); }
+  if (ph === 1) { var lv = document.querySelectorAll('.kw-level button.kw-lv'); if (lv.length) { lv[window.LV || 1].click(); ph = 2; log.push('level'); } else { var sk2 = document.querySelector('.kw-intro-full .kw-skip'); if (sk2) sk2.click(); } return setTimeout(tick, 400); }
   var nm = document.querySelector('.kw-level input.kw-name'); if (nm) { nm.value = 'Lina'; document.querySelector('.kw-level .re-row button').click(); return setTimeout(tick, 400); }
   if (ph === 2) { if (document.querySelector('.kw-level, .kw-intro-full')) { play(); return setTimeout(tick, 400); } kwFreePlay(); kwNext(); ph = 3; return setTimeout(tick, 600); }
   var s = scr();
