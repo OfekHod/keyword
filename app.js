@@ -1012,6 +1012,20 @@
   let metShown = null, circShown = null;   // the words met and the circle's lit dots last shown (a hop when they grow)
   let frHold = null, frBump = false;   // a new friend's pop on its way: the header keeps the count from before (frHold) until it lands, then hops (frBump)
   function frRelease() { if (frHold) clearTimeout(frHold.t); frHold = null; frBump = true; renderStats(); }
+  // the top bar's bottom edge, for the full-screen scenes that start under it (index.html --kw-head)
+  function headTop() {
+    const h = document.querySelector('header'); if (!h) return;
+    const b = Math.max(0, Math.round(h.getBoundingClientRect().bottom));
+    const de = document.documentElement;
+    if (de.style.getPropertyValue('--kw-head') !== b + 'px') de.style.setProperty('--kw-head', b + 'px');
+    de.classList.toggle('kw-headed', b > 0);
+  }
+  (function () {
+    const h = document.querySelector('header');
+    if (h && window.ResizeObserver) new ResizeObserver(headTop).observe(h);
+    addEventListener('resize', headTop); addEventListener('orientationchange', headTop); addEventListener('scroll', headTop, { passive: true });
+    headTop();
+  })();
   function renderStats() {
     if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
@@ -9784,7 +9798,7 @@ body.phone .card.is-pier .big-go{display:none}
     return out;
   }
   const GAME_CSS =
-    'body.kwg-on > :not(.kwg) { visibility: hidden; }' +
+    'body.kwg-on > :not(.kwg):not(header) { visibility: hidden; }' +
     '.kwg { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;' +
     ' background: radial-gradient(120% 70% at 50% 0%, #3a1478 0%, #1c0b46 45%, #0b0620 100%); }' +
     '.kwg::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; background-image: linear-gradient(rgba(52,231,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,79,216,.22) 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(transparent 40%, #000); -webkit-mask-image: linear-gradient(transparent 40%, #000); }' +
