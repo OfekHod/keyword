@@ -633,7 +633,7 @@
     const roll = a.L.rideRoll(S), left = T0 - done, lf = $('.kr-lft', W), fl = $('.kr-flag', W);
     if (kind === 'stranger') {
       const m = r.met.length;
-      if (m > shownMet) { const was = shownMet; shownMet = m; if (m > 5 && was >= 5) bonusPop(r.met[m - 1]); else { const sb = $('.kr-strg b', W); sb.textContent = m; restartAnim(sb, 'kr-bump'); AU.tone(1318.5, .25, .02, 'triangle'); } }
+      if (m > shownMet) { const was = shownMet; shownMet = m; { const sb = $('.kr-strg b', W); sb.textContent = m; restartAnim(sb, 'kr-bump'); AU.tone(1318.5, .25, .02, 'triangle'); } }
       $('.kr-strg b', W).textContent = shownMet; $('.kr-strg>span', W).textContent = shownMet === 1 ? T('stranger') : T('strangers');
     }
     lf.classList.toggle('kr-roll', roll); fl.classList.toggle('kr-roll', roll);
