@@ -1130,6 +1130,20 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; wk.push(c.id + '|' + c.dir); L.answer(S, c, 'right'); }
   check('ladder: the welcome warm-up: the meaning side only, a step up each (at least warmDone), then nothing (no lagoon)',
     [wk.length >= 2 && wk.every(function (k) { return /\|d2e$/.test(k); }), item(S, 'Apfel', 'd2e').step >= 5, item(S, 'Buch', 'd2e').step >= 2, S.group, c && c.type === 'lagoon'], [true, true, true, null, false]);
+  // blending in, quick (app.js): the meaning side only, a side let go after 2 asks: about one card a word
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone, false, { dirs: ['d2e'], letGo: 2 });
+  const qk = [];
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; qk.push(c.id + '|' + c.dir); L.answer(S, c, 'right'); }
+  check('ladder: a quick blend-in round: the meaning sides only, a card or two a word', [qk.every(function (k) { return /\|d2e$/.test(k); }), qk.length <= 4, S.group], [true, true, null]);
+  S = L.newState();
+  L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
+  L.startGroup(S, ['Apfel', 'Buch'], S.p.warmDone, false, { dirs: ['d2e'], letGo: 2 });
+  n = 0;
+  while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; L.answer(S, c, 'wrong'); }
+  check('ladder: a quick blend-in round of misses ends after 2 asks a word', n <= 5, true);
   // blending in: every group round light (warmDone), every side asked at least once, never a form above groupForm
   S = L.newState();
   L.meet(S, [{ id: 'Apfel' }, { id: 'Buch' }]);
