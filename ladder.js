@@ -915,14 +915,14 @@
     });
   }
   // The run of new words still on after the ride's last card: it runs on (Stranger Express)
-  function rideRoll(S) { const r = S.ride; return !!r && r.kind === 'stranger' && r.n >= r.len && !!S.chainOn; }
+  function rideRoll(S) { return false; }   // (no rolling on past the 20th card any more)
   // The ride is over (its next card would be one too many)
   function rideDone(S) {
     const r = S.ride;
     if (!r) return false;
     const p = S.p.rides[r.kind] || {};
     if (r.kind === 'friends') return r.friends.length >= (p.goal || 3) || r.n >= (p.cap || 120);
-    if (r.kind === 'stranger') return r.n >= r.len && (!S.chainOn || r.n >= r.len + (p.more || 0));
+    if (r.kind === 'stranger') return r.n >= r.len;   // (the owner: 20 and done, a run of new words or not)
     if (r.kind === 'mystery') return r.n >= r.len && !S.queue.some(function (c) { return !!KIND[c.type]; });   // its last round played to its end
     return r.n >= r.len;
   }

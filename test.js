@@ -1949,7 +1949,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   S = L.newState(); L.rideStart(S, 'stranger', course); guard = 0;
   let rolled = false;
   while (!L.rideDone(S) && guard++ < 60) { if (L.rideRoll(S)) rolled = true; const c = L.next(S, course, rng); L.answer(S, c, 'right'); }
-  check('rides: Stranger Express, all known: the run goes on past card 20 (on a roll), up to 25; more than 5 strangers met', [rolled, S.ride.n > 20 && S.ride.n <= 25, S.ride.met.length > 5], [true, true, true]);
+  check('rides: Stranger Express, all known: it ends at card 20 (no rolling on); more than 5 strangers met', [rolled, S.ride.n === 20, S.ride.met.length > 5], [false, true, true]);
   const end = L.rideEnd(S);
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
   // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends
