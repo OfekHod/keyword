@@ -9261,7 +9261,8 @@ body.phone .card.is-pier .big-go{display:none}
           const r = { joined: fresh && res === 'joined', rose: L.meaningStep(data.lad, id) > was };
           r.passed = r.joined;
           if (r.joined) { round.brought.push(id); rebuildWords(); }
-          if (r.rose) { round.rising.push(id); stickerFromCheck(round, id, r); }   // a word that rose: its sticker, if it is new (r.sticker)
+          if (r.rose) round.rising.push(id);
+          if (r.joined) stickerFromCheck(round, id, r);   // its word check passed: its sticker, if it is new (r.sticker). A word in play that only rose (step 1 to 2) gets none: its sticker comes as a friend
           save();
           return r;
         }
@@ -9298,7 +9299,7 @@ body.phone .card.is-pier .big-go{display:none}
       stickerSweep();   // words known well in the cards are in the book already
       window.kwLazyOrder = function () { return round.seq.map(function (id, i) { return round.seq.indexOf(id) === i ? 'N' : 'R'; }).join(''); };   // for tests: N a word's first swipe of the round, R again
       let gramLast = false;
-      const gramRecent = [];
+      const gramRecent = [], GRAM_MAX = 3;   // at most 3 grammar cards in a round of the bank's swipes
       host.lazy = {
         // A grammar answer: its own item's confidence (the word's never moves). Returns { before, after }.
         gram: function (key, ok) {
@@ -9311,19 +9312,19 @@ body.phone .card.is-pier .big-go{display:none}
           // o.four: a 4-way card may come (combo 8): a word the player knows, with the 3 other pictures (item.four)
           // Now and then a grammar card (one in four when one fits, never two in a row), weighted toward the weak items
           const share = typeof window.kwGramShare === 'number' ? window.kwGramShare : LG ? LG.SHARE : 0;
-          if (LG && !gramLast && Math.random() < share) {
+          if (LG && !gramLast && (round.gramN || 0) < GRAM_MAX && Math.random() < share) {
             const keys = gramKeys();
             for (let t = 0; t < 3 && keys.length; t++) {
               const gk = LG.pick(data.lazy.gram, keys, gramRecent);
               const gi = gk && lagoonGramItem(gk);
-              if (gi) { gramLast = true; if (round.flow) round.flow.last = false; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
+              if (gi) { gramLast = true; round.gramN = (round.gramN || 0) + 1; if (round.flow) round.flow.last = false; gramRecent.push(gk); if (gramRecent.length > 8) gramRecent.shift(); return gi; }
               keys.splice(keys.indexOf(gk), 1);
             }
           }
           gramLast = false;
           const S = data.lad;
           // (a bank word that joined meanwhile keeps its other card of the round: a swipe of a word in play now, the spacing kept)
-          if (!round.q.length) { round.q = L.lagoonRound(S, course(), Math.random); round.flow = { n: 0, last: false, checks: 0, done: {} }; }
+          if (!round.q.length) { round.q = L.lagoonRound(S, course(), Math.random); round.flow = { n: 0, last: false, checks: 0, done: {} }; round.gramN = 0; }
           if (!round.q.length) return null;
           // a two-word or 4-way card: a word in play with another real word to pair, when the round has one
           let k = 0;
