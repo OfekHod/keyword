@@ -128,3 +128,47 @@ body.phone .st-story .st-line.st-past { display: none; }
 body.phone .st-story .st-line.st-past:has(+ .st-cur) { display: flex; opacity: .55; }
 body.phone .card.is-story.st-asking .st-story .st-line.st-past { display: none; }
 body.phone .card.is-story.st-asking .st-head { display: none; }
+/* ---- a story's page always fits its room (app.js storyFit): its parts never shrink into each other (the meaning, the
+   buttons, the tiles always under the sentence); while too tall, a step at a time: st-fit1 smaller letters and buttons,
+   st-fit2 Meaning and the speaker up on the line of the card's name, st-fit3 smaller still, st-fit-scroll the page
+   scrolls in its room. st-measure: no easing while it is measured. */
+.card.is-story .verb-sort > * { flex-shrink: 0; }
+body.phone .st-story { flex: 0 0 auto; }
+.card.st-measure .verb-sort, .card.st-measure .verb-sort * { transition: none !important; }
+body.phone .card.st-fit1 .verb-sort { gap: 6px; }
+body.phone .card.st-fit1 .st-story { gap: 6px; }
+body.phone .card.st-fit1 .st-line { margin-top: 0; }
+body.phone .card.st-fit1 .st-story .st-line.st-cur { font-size: 19px; }
+body.phone .card.st-fit1 .st-story .st-line.st-past { font-size: 15px; }
+body.phone .card.st-fit1 .st-en { font-size: 14px; margin-top: 2px; }
+body.phone .card.st-fit1 .st-btns { margin-top: 2px; gap: 6px; }
+body.phone .card.st-fit1 .st-en-btn { min-height: 28px; padding: 2px 12px; font-size: 13px; }
+body.phone .card.st-fit2 .verb-sort > .st-btns { position: absolute; top: var(--st-bt, 0px); inset-inline-end: 0; margin: 0; z-index: 2; }
+body.phone .card.st-fit2 .verb-sort > .st-btns .st-en-btn { min-height: 24px; padding: 1px 11px; font-size: 12.5px; }
+body.phone .card.st-fit3 .st-story .st-line.st-cur { font-size: 17px; line-height: 1.25; }
+body.phone .card.st-fit3 .st-story .st-line.st-past { display: none; }
+body.phone .card.st-fit3 .verb-sort, body.phone .card.st-fit3 .st-story { gap: 4px; }
+body.phone .card.st-fit3 .st-story { padding: 0 2px; }
+body.phone .card.st-fit3 .st-en { font-size: 13px; }
+body.phone .card.st-fit3 > .sub { font-size: 13px; }
+body.phone .card.is-story.st-fit-scroll .verb-sort { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+/* a story's verdict on one line: what was asked, and its answer (no copy of the box's lines is left over the page) */
+.card.is-story .sub.ss-verdict { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.card.is-story .sub.ss-verdict.ok .ss-en { color: var(--good); font-weight: 600; animation: stSay .35s cubic-bezier(.2, .8, .3, 1.2) both; }
+@keyframes stSay { from { opacity: 0; transform: translateY(4px) scale(.96); } }
+/* a story's words can be tapped for their meaning: a faint dotted underline (as Need a hint? and I don't know have) */
+.st-line button.st-tok, .verb-sort .tap-tok { text-decoration: underline dotted color-mix(in srgb, currentColor 38%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: .2em; text-decoration-skip-ink: none; }
+.st-line .st-tok.st-ask, .st-line .st-tok.st-gap { text-decoration: none; }
+/* the first stories: how a word's meaning is seen, said once (app.js storyCoach) */
+.ord-tip.st-coach { background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; white-space: normal; animation: kwTipIn .25s ease-out, stCoachBob 1.8s ease-in-out .4s 3; }
+.ord-tip.st-coach::before { border-bottom-color: var(--accent); }
+.ord-tip.st-coach.up::before { border-top-color: var(--accent); border-bottom-color: transparent; }
+.st-coach-i { display: inline-block; margin-inline-end: 6px; }
+.st-tok.st-coach-on { box-shadow: 0 0 0 2px var(--accent); animation: stCoachRing 1.8s ease-in-out .4s 3; }
+@keyframes stCoachBob { 50% { transform: translateY(-3px); } }
+@keyframes stCoachRing { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ord-tip.st-coach, .st-tok.st-coach-on { animation: none; } .card.is-story .sub.ss-verdict.ok .ss-en { animation: none; } }
+/* st-fit4: a word typed on a short phone: the ride's bar over the card steps aside while it is typed (it is back with the box gone) */
+body.phone:has(#card.is-story.st-fit4) .kr-jb { display: none; }
+/* a short phone: the card's flag a thin band, so the card's name under it is never hidden by it */
+@media (max-height: 600px) { body.phone .card.is-story > .lang-flag { height: 9px; } }
