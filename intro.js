@@ -126,6 +126,11 @@
     '.kw-intro-full .si-wcard.fr { border-color: #9775fa; animation: kwSiPop .7s cubic-bezier(.2, .9, .3, 1.2) both, kwSiGlow 2.4s ease-in-out infinite; }',
     '.kw-intro-full .si-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .08em; background: #9775fa33; color: #8f6cf0; }',
     '@media (prefers-color-scheme: dark) { .kw-intro-full .si-tag { color: #c0a8ff; } }',
+    '.kw-intro-full .si-fan { position: relative; height: 150px; width: 240px; margin: 0 auto 6px; }',
+    '.kw-intro-full .si-tk { position: absolute; left: 20px; right: 20px; top: 40px; height: 74px; border-radius: 10px; background: color-mix(in srgb, var(--c) 14%, #f4efe3); color: #1d2230; border-top: 5px solid var(--c); box-shadow: 0 10px 24px -10px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; transform: rotate(var(--r)) translateY(calc(var(--r) * -1.2)); animation: kwSiTk .6s cubic-bezier(.3, 1.4, .5, 1) both; }',
+    '.kw-intro-full .si-tk b { font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 700; }',
+    '@keyframes kwSiTk { from { opacity: 0; transform: translateY(40px) rotate(0); } }',
+    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-tk { animation: none; } }',
     '.kw-intro-full .si-emo { display: flex; gap: 12px; margin-bottom: 26px; }',
     '.kw-intro-full .si-emo .si-wcard { min-width: 0; padding: 14px; font-size: 30px; line-height: 1.2; }',
     '.kw-intro-full .si-ring { display: block; }',
@@ -305,7 +310,8 @@
   }
   function parts() { const s = wrap.querySelector('.si-stage'), d = wrap.querySelector('.si-dots'), f = wrap.querySelector('.si-foot'); s.textContent = ''; d.textContent = ''; f.textContent = ''; return { s: s, d: d, f: f }; }
   function goButton(f, text) { const b = el('button', 'si-go', text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); onGo(); }); f.appendChild(b); return b; }
-  function onGo() { if (at < 3) toPage(at + 1); else if (at === 3) { note(1047, 0, 0.35); check(); } else if (at === 5) finish(); }
+  const LAST = 2;   // the pages: 0..LAST (the owner: three)
+  function onGo() { if (at < LAST) toPage(at + 1); else if (at === LAST) { note(1047, 0, 0.35); check(); } else if (at === 5) finish(); }
 
   // ---- the four pages, side by side in a pager: a finger drags them (the page follows it 1:1, a little resistance past the
   // first and the last), let go they snap to the nearest page, or to the next one on a quick flick; Next slides the same way.
@@ -313,9 +319,9 @@
   let pg = null;
   function pages() {
     const p = parts(), pager = el('div', 'si-pager'), list = [], dots = [];
-    for (let n = 0; n < 4; n++) { const pe = el('div', 'si-page'); page(n, pe); pager.appendChild(pe); list.push(pe); }
+    for (let n = 0; n <= LAST; n++) { const pe = el('div', 'si-page'); page(n, pe); pager.appendChild(pe); list.push(pe); }
     p.s.appendChild(pager);
-    for (let i = 0; i < 4; i++) dots.push(p.d.appendChild(el('i', '')));
+    for (let i = 0; i <= LAST; i++) dots.push(p.d.appendChild(el('i', '')));
     pg = { el: pager, pages: list, dots: dots, go: goButton(p.f, T('Next')), pos: { x: 0, v: 0, to: 0 }, rtl: getComputedStyle(wrap).direction === 'rtl', moving: false, held: false };
     setPage(0);
     renderPages();
@@ -333,11 +339,11 @@
   function setPage(n) {
     at = n;
     pg.pages.forEach(function (pe, i) { pe.classList.toggle('cur', i === n); pe.setAttribute('aria-hidden', i === n ? 'false' : 'true'); });
-    pg.go.textContent = T(n < 3 ? 'Next' : 'Find my level');
+    pg.go.textContent = T(n < LAST ? 'Next' : 'Find my level');
   }
   function toPage(n, v) {   // slide (a spring, from where the pages are and as fast as they move) to page n
     if (!pg) return;
-    n = Math.max(0, Math.min(3, n));
+    n = Math.max(0, Math.min(LAST, n));
     if (n > at) note([523, 659, 784][n - 1], 0, 0.35);
     if (n !== at) setPage(n);
     pg.pos.to = n;
@@ -367,7 +373,7 @@
       if (e.pointerId !== id) return;
       tr.add(e);
       let x = x0 - sg * (e.clientX - sx) / W;
-      if (x < 0) x = -rubber(-x); else if (x > 3) x = 3 + rubber(x - 3);
+      if (x < 0) x = -rubber(-x); else if (x > LAST) x = LAST + rubber(x - LAST);
       me.pos.x = x;
       if (!queued) { queued = true; animate(function () { queued = false; if (pg === me && me.held) renderPages(); return false; }); }
     });
@@ -398,21 +404,16 @@
       s.appendChild(card);
       big.textContent = T('Know it. Write it.\nFriends.'); delay(big, 0.3); big.style.marginTop = '28px';
       sub.textContent = T("Get its meaning, write it once yourself, and it's yours."); delay(sub, 0.5);
-    } else if (n === 2) {
-      const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('width', '150'); svg.setAttribute('height', '150'); svg.setAttribute('viewBox', '0 0 150 150'); svg.setAttribute('class', 'si-ring si-p');
-      svg.innerHTML = '<circle cx="75" cy="75" r="60" fill="none" stroke="var(--line, #ddd)" stroke-width="10"/>' +
-        '<circle class="fill" cx="75" cy="75" r="60" fill="none" stroke="#9775fa" stroke-width="10" stroke-linecap="round" stroke-dasharray="377"/>' +
-        '<text x="75" y="86" text-anchor="middle" font-size="34" font-weight="900" fill="currentColor">3</text>';
-      s.appendChild(svg);
-      big.textContent = T('Close your\nfirst circle.'); delay(big, 0.3); big.style.marginTop = '24px';
-      sub.textContent = T('Three friends. Then five. Then a whole country on your map.'); delay(sub, 0.5);
-    } else {
-      const emo = el('div', 'si-emo');
-      ['📖', '🛍️', '🔍'].forEach(function (x, i) { delay(emo.appendChild(el('div', 'si-wcard si-p', x)), i * 0.15); });
-      s.appendChild(emo);
-      big.textContent = T('Stories. Games.\nNo pressure.'); delay(big, 0.3);
-      sub.textContent = T('The game learns you: what you forget comes back, what you know rests.'); delay(sub, 0.5);
+    } else {   // the rides: three tickets fan in (Stranger Express, Bond Lane, Speed Dating)
+      const fan = el('div', 'si-fan si-r');
+      [['Stranger Express', '#69db7c', -9], ['Bond Lane', '#9775fa', 0], ['Speed Dating', '#f783ac', 9]].forEach(function (t, i) {
+        const k = fan.appendChild(el('div', 'si-tk'));
+        k.style.setProperty('--c', t[1]); k.style.setProperty('--r', t[2] + 'deg'); k.style.animationDelay = (0.15 + i * 0.15) + 's';
+        k.appendChild(el('b', '', T(t[0])));
+      });
+      s.appendChild(fan);
+      big.textContent = T('Pick a ride.\nMeet. Bond. Repeat.'); delay(big, 0.3); big.style.marginTop = '22px';
+      sub.textContent = T('Short rides with stories and games. What you forget comes back.'); delay(sub, 0.5);
     }
     s.appendChild(big); s.appendChild(sub);
     // the first page rises in; the others come in by sliding, so they are whole while a finger drags them in (no rise, no pop)
@@ -681,13 +682,13 @@
     const h = el('h2', 'si-big si-r', T(['A fresh start.', 'You know the basics.', 'You know a lot.', 'Impressive.'][LOGIC.title(st)]));
     h.style.marginTop = '10px';
     s.appendChild(h);
-    s.appendChild(delay(el('p', 'si-sub si-r', T('Your first circle starts with:')), 0.2));
+    s.appendChild(delay(el('p', 'si-sub si-r', T('Your first ride brings:')), 0.2));
     const chips = delay(el('div', 'si-chips si-r'), 0.4);
     first.forEach(function (id) { const w = by[id]; if (!w) return; const c = el('span', 'si-chip ' + (root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : ''), shown(w)); c.dir = 'auto'; chips.appendChild(c); });
     s.appendChild(chips);
     if (onlyBeginner()) { const lr = levelRow(); lr.classList.add('si-r'); s.appendChild(delay(lr, 0.5)); }
     s.appendChild(delay(el('p', 'si-sub si-small si-r', T('The game keeps adjusting as you play.')), 0.6));
-    goButton(p.f, T('Meet your first word'));
+    goButton(p.f, T('Board Stranger Express'));
   }
   function finish() { note(1175, 0, 0.35); close(); }
 
