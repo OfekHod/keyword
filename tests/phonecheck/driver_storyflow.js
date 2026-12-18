@@ -20,7 +20,7 @@ function step0(){
     var lv=document.querySelectorAll('.kw-level button.kw-lv');if(lv[1])lv[1].click();
     var nm=q('.kw-level input.kw-name');if(nm){nm.value='Tester';nm.dispatchEvent(new Event('input',{bubbles:true}));}
     var go=q('.kw-level .re-row button');if(go)go.click();
-    later(function(){var ng=q('#groupCard .gc-go');if(ng)ng.click();if(window.kwFreePlay)kwFreePlay();
+    var tries=0;later(function go1(){if(!window.kwStoryGo||!window.kwCur){if(++tries<40)return later(go1,500);log.push('no game');return out();}var ng=q('#groupCard .gc-go');if(ng)ng.click();if(window.kwFreePlay)kwFreePlay();
       var id=kwStoryGo(ID);log.push('story '+id+' · '+JSON.stringify(kwStory()));later(cover,1500);},1200);
   },800);
 }
@@ -54,6 +54,14 @@ function page(){
 function sentence(){
   var s=kwStory();if(!s)return out();
   if(s.phase!=='read'){return question();}
+  var ak=window.kwStoryAsk&&kwStoryAsk();
+  if(ak&&!ak.done){   // its hardest word first (storyAsk): sentence 1 typed right, 2 tapped (its answer), 3 typed wrong, then right again
+    fit('ask '+(s.at+1));log.push('ASK '+(s.at+1)+' "'+ak.w+'" ('+ak.en+') marked '+!!q('#verbSort .st-cur .st-ask')+' box '+!q('#answerArea').hidden+' sub "'+txt('#sub')+'" go shown '+(q('#gkGo')&&getComputedStyle(q('#gkGo')).display!=='none'&&!q('#gkGo').hidden));
+    if(s.at===1){q('#verbSort .st-cur .st-ask').click();}
+    else{var a=q('#answer');a.value=s.at===2?'xyzq':ak.en;a.dispatchEvent(new Event('input',{bubbles:true}));later(function(){if(!kwStoryAsk().done)key('Enter');},300);}
+    later(function(){var k2=kwStoryAsk();log.push('  answered: '+JSON.stringify(k2)+' sub "'+txt('#sub')+'" box '+!q('#answerArea').hidden);},700);
+    return later(function(){var k3=kwStoryAsk();log.push('  4.5 s later: on to the ordering by itself: '+!!(k3&&k3.on)+' ord '+!!kwStoryOrd());sentence();},4500);
+  }
   at=s.at;var o=kwStoryOrd();fit('read '+(at+1));
   if(at===1&&STOP==='glide'){var ia=kwStoryOrdIn()||[];ia.forEach(function(a){a.pause();a.currentTime=420;});window.setTimeout=function(){return 0;};log.push('tiles coming in: '+ia.length+' animations, held at 420 ms · SHOT ready');return out();}
   if(at===1&&STOP==='settled'){later(function(){fit('settled');log.push('settled: '+JSON.stringify(kwStoryOrd())+' SHOT ready');out();window.setTimeout=function(){return 0;};},1500);return;}
@@ -86,4 +94,4 @@ function question(){
   later(function(){var s2=kwStory();log.push('  0.6 s later: '+JSON.stringify(s2&&{phase:s2.phase,qi:s2.qi}));},600);
   later(function(){var s2=kwStory();log.push('  3.5 s later: '+JSON.stringify(s2&&{phase:s2.phase,qi:s2.qi})+(opts.length?' (on by itself: '+(!s2||s2.qi!==qi)+')':''));if(s2&&s2.qi===qi&&s2.phase==='q')key('Enter');later(question,400);},3500);
 }
-setTimeout(step0,1500);
+setTimeout(step0,1500);setInterval(out,500);

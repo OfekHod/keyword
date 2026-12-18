@@ -3810,7 +3810,7 @@
   function abWants() {
     if (!current || voiceOn() || !typing() || $('answerArea').hidden) return [];
     if (mode === 'story') {   // [story] a typed answer of a story: the missing word, or the word's main meaning
-      const c = current.story, q = c && c.qs && c.qs[c.qi], w = q && q.id && byId[q.id];
+      const c = current.story, q = c && (c.phase === 'read' ? c.ask : c.qs && c.qs[c.qi]), w = q && q.id && byId[q.id];
       if (!q || !c.typing) return [];
       const t = q.kind === 'story' ? String(c.st.k) : q.kind === 'gap' ? q.w : w ? String(STY.mainMeaning(w)).replace(/\s*\([^)]*\)/g, '') : '';
       return [abPlain(t)].filter(Boolean);
@@ -7825,8 +7825,8 @@ body.phone .card.is-pier .big-go{display:none}
     const qs = STY.plan(st, { tier: data.lad.tier || 'normal', ws: ws.filter(function (x) { return x.id && byId[x.id]; }),
       step: function (id) { return met(id) ? L.meaningStep(data.lad, id) : 0; },
       skip: function (id) { const w = byId[id]; return !w || !!w.fn || !!data.ignored[id] || lo(STY.mainMeaning(w)) === lo(w.de.split('~')[0]); },   // never a word that means itself (so: so)
-      content: function (id) { return STY.kindOf(byId[id]) !== 'other'; } });   // a noun or a verb is asked before a little word
-    current = { story: { st: st, ws: ws, phase: 'intro', at: -1, qi: -1, qs: qs, taps: {}, res: [], en: false, typing: false }, word: null, dir: 'd2e' };
+      content: function (id) { return STY.kindOf(byId[id]) !== 'other'; } }).filter(function (q) { return q.kind === 'story'; });   // at the end: only the story's own question (its words are asked sentence by sentence, storyAsk)
+    current = { story: { st: st, ws: ws, phase: 'intro', at: -1, qi: -1, qs: qs, taps: {}, res: [], en: false, typing: false, asked: {} }, word: null, dir: 'd2e' };
     storyIntro();
   }
   function storyCard(label) {
@@ -8009,6 +8009,7 @@ body.phone .card.is-pier .big-go{display:none}
       v.list.querySelectorAll('.ord-tip').forEach(function (t) { t.remove(); });
       v.cur.classList.remove('st-cur');
       v.cur.classList.add('st-past');
+      v.cur.querySelectorAll('.st-ask').forEach(function (n) { n.classList.remove('st-ask'); });
       v.cur.querySelectorAll('.tipped').forEach(function (n) { n.classList.remove('tipped'); });
     } else {
       c.phase = 'read';
@@ -8061,13 +8062,13 @@ body.phone .card.is-pier .big-go{display:none}
     $('sub').className = 'sub';
     c.en = false;   // each sentence: its meaning hidden, to be put in order (Meaning shows it instead)
     storyEn();
-    storyOrd();
+    if (!storyAsk(line)) storyOrd();   // its hardest word to translate first (typed); then its meaning put in order
     storyGoLabel();
     if (!c.hush) storySayNow();
   }
   function storyGoLabel() {
     const c = current.story;
-    if (c.ord && !c.ord.done) { goLabel('skip'); return; }
+    if ((c.ask && !c.ask.done) || (c.ord && !c.ord.done)) { goLabel('skip'); return; }
     goLabel(c.at + 1 < c.st.s.length ? 'Next' : c.qs.length ? 'Questions' : 'Next');
   }
   // The sentence said (its promise kept: a sentence put in order goes on once it has been said)
@@ -8088,6 +8089,84 @@ body.phone .card.is-pier .big-go{display:none}
   // green (a slip). All in: a soft chime, the meaning stays on the line, and the story goes on by itself once the sentence
   // has been said. Meaning (the sentence's meaning shown) or Skip: not asked for that sentence. Booked lightly: on the
   // story's own record (data.story.ord: sentences built, of them without a slip, skipped), never on the ladder or the tier.
+  // ---- each sentence: its hardest word marked, its meaning typed (a tap on it: the answer). Hardest: a word not met yet,
+  // else the lowest on its ladder, a friend last; never a little word (der, und), a name, a word that means itself, one put
+  // aside, or one asked already in this story. A noun, verb or adjective before another, the longer first. Booked as a
+  // story's meaning question (storyBook). Then the sentence's meaning put in order, as before.
+  function storyAskPick(si) {
+    const c = current.story, S = data.lad;
+    const rank = function (id) { return !met(id) ? 0 : isFriend(id) ? 10 : 1 + L.meaningStep(S, id) / 10; };
+    const ok = c.ws.filter(function (x) {
+      const w = x.si === si && x.id && !x.art && byId[x.id];
+      return w && !w.fn && !data.ignored[x.id] && !c.asked[x.id] && lo(STY.mainMeaning(w)) !== lo(w.de.split('~')[0]) && lo(STY.mainMeaning(w)) !== lo(x.w);
+    });
+    ok.sort(function (a, b) {
+      return (rank(a.id) - rank(b.id)) || ((STY.kindOf(byId[a.id]) === 'other') - (STY.kindOf(byId[b.id]) === 'other')) || (b.w.length - a.w.length);
+    });
+    return ok[0] || null;
+  }
+  function storyAsk(line) {
+    const c = current.story, x = storyAskPick(c.at);
+    c.ask = null;
+    if (!x) return false;
+    c.asked[x.id] = true;
+    c.ask = { kind: 'mean', id: x.id, w: x.w, ti: x.ti, si: c.at, done: false, on: false, timer: 0 };
+    storyOrdOff(true);
+    const tok = line.querySelectorAll('.st-tok')[c.ws.filter(function (y) { return y.si === c.at; }).indexOf(x)];
+    if (tok) tok.classList.add('st-ask');
+    setSub(T('What does {w} mean here? Type it', { w: x.w }));
+    storyTypeBox(false, '');
+    return true;
+  }
+  function storyAskTyped() {
+    const c = current.story, a = c.ask, t = typed().trim();
+    if (!a || a.done) return;
+    if (!t) { storyAskDone('skip'); return; }
+    const g = E.grade(byId[a.id], 'd2e', t, WORDS).grade;
+    if (g === 'wrong') shake($('answer')); else abWave();
+    storyAskDone(g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
+  }
+  function storyAskDone(result) {
+    const c = current.story, a = c.ask, cur = current;
+    if (!a || a.done) return;
+    a.done = true;
+    a.result = result;
+    storyBook(a.id, 'd2e', result);
+    c.res.push({ id: a.id, result: result });
+    const right = result === 'right' || result === 'almost';
+    if (right) rightAnswer(); else if (result !== 'skip') buzz();
+    setSub('');
+    const sub = $('sub'), w = byId[a.id];
+    sub.className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
+    sub.appendChild(el('span', 'ss-v', T(result === 'right' ? '✓ Right' : result === 'almost' ? 'Close enough' : result === 'skip' ? 'Here it is' : 'Not quite')));
+    const m = el('span', 'ss-en', a.w + ' = ' + (w ? STY.mainMeaning(w) : ''));
+    m.dir = 'auto';
+    sub.appendChild(m);
+    const tok = c.view && c.view.cur && c.view.cur.querySelector('.st-ask');
+    if (tok) tok.classList.add(right ? 'st-ask-ok' : 'st-ask-no');
+    $('answerArea').hidden = true;
+    c.typing = false;
+    document.body.classList.add('sorting');
+    save();
+    renderStats();
+    storyGoLabel();
+    // on by itself to its meaning in order: once the word has been said (at least a moment to see the answer, at most 3 s)
+    const t0 = Date.now(), least = right ? 1100 : 1700, q = { kind: 'mean', id: a.id };
+    Promise.race([result === 'skip' ? Promise.resolve() : storyAnswerSay(q), wait(3000)]).then(function () {
+      a.timer = setTimeout(function () { if (current === cur && c.phase === 'read' && c.ask === a) storyAskOn(); }, Math.max(0, least - (Date.now() - t0)));
+    });
+  }
+  function storyAskOn() {
+    const c = current.story, a = c.ask;
+    if (!a || a.on) return;
+    a.on = true;
+    clearTimeout(a.timer);
+    $('sub').className = 'sub';
+    setSub('');
+    storyOrd();
+    storyGoLabel();   // (no meaning to put in order, shown or too short: Next, read at the player's pace, as before)
+  }
+  window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, en: byId[a.id] ? STY.mainMeaning(byId[a.id]) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
   function storyOrdOff(leave) {   // leave: the sentence before's line fades up and away where it is (out of the flow at once)
     const c = current.story, o = c.ord;
     c.ord = null;
@@ -8223,7 +8302,11 @@ body.phone .card.is-pier .big-go{display:none}
     return m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 26 ? m[0] + ', ' + m[1] : m[0], base: lo(w.de.split('~')[0]) !== lo(x.w) ? E.display(w) : '' } : null;
   }
   // A word tapped: its meaning over it, it is said, and it goes to the player's cards (once a story)
-  function storyTap(x, b, line) { wordTip(x, b, line, current.story.taps); }
+  function storyTap(x, b, line) {
+    const c = current.story, a = c.ask;
+    if (c.phase === 'read' && a && !a.done && x.si === c.at && x.ti === a.ti) { wordTip(x, b, line, null); storyAskDone('skip'); return; }   // the word asked: tapped, its answer
+    wordTip(x, b, line, c.taps);
+  }
   // A word of a line tapped (a story's, a sentence card's, a question card's): its meaning in a bubble over it, the word
   // said, and once a card (taps: id → what L.lookedUp did) the word to the player's cards. The line is the bubble's frame.
   function wordTip(x, b, line, taps) {
@@ -8448,6 +8531,8 @@ body.phone .card.is-pier .big-go{display:none}
     if (c.phase === 'intro') { storyOpen(); return; }
     if (c.phase === 'read') {
       if (c.opening) return;   // the book still opening
+      if (c.ask && !c.ask.done) { storyAskTyped(); return; }
+      if (c.ask && !c.ask.on) { storyAskOn(); return; }
       if (c.ord && !c.ord.done) storyOrdSkip(true); else storyOn();
       return;
     }
