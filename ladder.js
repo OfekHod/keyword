@@ -137,7 +137,20 @@
     groupForm: 2,
     // ---- tenses: each verb form is a card of its own on the same ladder (dir 'tense'), brought in when its part opens
     tenseSpread: 2,       // the forms of a part come due this many cards apart
-    lagoonAfterWarm: true // the lagoon card right after the warm-up
+    lagoonAfterWarm: true, // the lagoon card right after the warm-up
+    // ---- rides (rides.js): a session is made of rides the player picks. A word ride plays the cards of this ladder with
+    // its own beat, counts its cards (S.ride.n), and takes no break between beats (no story, game or case card).
+    // stranger (Stranger Express): its first `show` new words are shown first (rides.js), then one beat of `len` slots with
+    //   at least 5 N; the run of new words (chainMax) goes on as ever: a run still on at card `len` runs on, `more` cards at most.
+    // friends (Friendship Line): the tier beats, one after another, until `goal` new friends (cap: a long ride ends anyway).
+    // mystery (Mystery Ride): `len` cards of words and pictures; the phone rings after card `callAt` (rides.js, call.js).
+    // time (Time Traveller): a verb's tense part (its warm-up first, app.js), then `len` cards of the ladder (its forms come due).
+    rides: {
+      stranger: { len: 20, more: 5, show: 5, beat: 'NWWWNWWWNWWFNWWWNWFW' },
+      friends: { goal: 3, cap: 120 },
+      mystery: { len: 10, beat: 'WPWWRWWPWW', callAt: 5 },
+      time: { len: 12, beat: 'WWWWWWWWWWWW' }
+    }
   };
 
   const DIRS = ['d2e', 'e2d'];
@@ -260,6 +273,7 @@
   // Every card goes out through serve: the card clock moves, and the word is remembered for the spacing.
   function serve(S, card) {
     S.n++;
+    if (S.ride && card.type !== 'none') S.ride.n++;   // a ride counts its cards
     card.at = S.n;
     if (card.key && S.items[card.key]) S.items[card.key].seen = S.n;   // when a side was last shown: the friend group's turns
     S.forms.push(card.type === 'word' ? card.form : card.type);
@@ -404,6 +418,10 @@
   // The next new word. Never a word of the swipe bank (S.bank): it comes in only by its word check in the Swipe game.
   function nextNewWord(S, course) {
     const ws = course.words || [], bank = S.bank || {};
+    if (S.ride && S.ride.show && S.ride.show.length) {   // Stranger Express: the strangers shown before the ride board first, in turn
+      const idx0 = wordIndex(course), sid = S.ride.show.filter(function (x) { return !S.words[x] && idx0[x] !== undefined; })[0];
+      if (sid !== undefined) return ws[idx0[sid]];
+    }
     if (S.wanted && S.wanted.length) {   // a word looked up first: the player asked for it
       const idx = wordIndex(course);
       S.wanted = S.wanted.filter(function (id) { return !S.words[id] && idx[id] !== undefined; });
@@ -427,6 +445,7 @@
   }
   function introCard(S, w) {
     S.newCount = (S.newCount || 0) + 1;
+    if (S.ride && S.ride.met.indexOf(w.id) < 0) S.ride.met.push(w.id);   // a ride's strangers met
     bring(S, w, 'intro', 0);
     makeRoom(S, w.id);
     return { type: 'intro', id: w.id, step: 0, form: 'intro', key: w.id };
@@ -581,7 +600,7 @@
       const kinds = S.p.roundKinds, at = kinds.indexOf(S.roundTurn) + 1;
       const make = function (kind) { return kind === 'story' ? storyRound(S, course) : roundOf(S, course, kind, rng); };
       if (S.tier === 'struggling') {   // struggling: the turns go on, but only a story is played (else a word card)
-        const kind = kinds[at % kinds.length], st = kind === 'story' ? storyRound(S, course) : null;
+        const kind = kinds[at % kinds.length], st = kind === 'story' && !S.ride ? storyRound(S, course) : null;   // (a ride: no story in it)
         S.roundTurn = kind;
         return st ? st[0] : anyWordCard(S, course, rng, false);
       }   // (with the story at every beat's end, struggling's S slot is a word card: no story among roundKinds)
@@ -593,13 +612,13 @@
     }
     if (slot === 'P') return picCard(S, course, rng) || anyWordCard(S, course, rng, true);
     if (slot === 'E') {
-      const lagoon = S.easeTurn % 2 === 0;
+      const lagoon = S.easeTurn % 2 === 0 && !S.ride;   // a ride: never the swipe card in it (3 pictures, else a word card)
       S.easeTurn++;
       if (lagoon) return { type: 'lagoon', why: 'ease' };
       const a = singleCard(S, course), b = a && singleCard(S, course), c = b && singleCard(S, course);
       if (c) { S.queue = [b, c]; return a; }
       [a, b].forEach(function (x) { if (x) delete S.seenPic[x.f]; });
-      return { type: 'lagoon', why: 'ease' };
+      return S.ride ? anyWordCard(S, course, rng, true) : { type: 'lagoon', why: 'ease' };
     }
     return anyWordCard(S, course, rng, true);
   }
@@ -677,7 +696,11 @@
       if ((S.chainN || 0) >= (S.p.chainMax || 0)) S.chainNext = S.n + (S.p.chainRest || 0);   // a full run: the words met get their turn before another
       endChain(S);
     }
-    if (S.at >= S.beat.length) {   // a beat is over: the next one, chosen by how the last answers went
+    if (S.at >= S.beat.length && S.ride) {   // a ride: its next beat, with no break between them
+      S.beat = rideBeat(S);
+      S.at = 0;
+      S.ride.beats = (S.ride.beats || 0) + 1;
+    } else if (S.at >= S.beat.length) {   // a beat is over: the next one, chosen by how the last answers went
       const ended = S.started;
       S.started = true;
       S.tier = tierOf(S);
@@ -756,6 +779,10 @@
   }
   // A card answered. card: what next() gave; result: 'right' | 'almost' | 'wrong' | 'skip' (a lagoon offer: 'played' or 'skip').
   function answer(S, card, result) {
+    answerCard(S, card, result);
+    if (S.ride && card) rideTrack(S, card, result);
+  }
+  function answerCard(S, card, result) {
     const p = S.p;
     if (!card) return;
     if (card.type === 'intro') {
@@ -790,6 +817,84 @@
         if (it && it.step >= 1 && it.step < p.picLift) it.step++;
       });
     }
+  }
+
+  // ---------------------------------------------------------------- rides (rides.js picks them; S.ride: the one going on)
+  // A ride of cards on this ladder: S.ride = { kind, n: its cards so far, len, base: the friends there were at its start,
+  //   friends: the new friends made in it, met: the new words met in it, show: Stranger Express's strangers shown first }.
+  // Nothing else changes: the same slots, the same run of new words, the same knownAtSight and its typed card (qual).
+  function rideStart(S, kind, course) {
+    const p = (S.p.rides || {})[kind];
+    if (!p) return null;
+    const base = Object.keys(S.words).filter(function (id) { return isFriend(S, id); });
+    S.ride = { kind: kind, n: 0, len: p.len || 0, base: base, friends: [], met: [], show: [], seen: [], res: [], beats: 0, called: false };
+    S.queue = S.queue.filter(function (c) { return !isBreak(c); });   // a break waiting (the swipe card after a warm-up): not in a ride
+    S.started = true;
+    S.at = 0;
+    if (kind === 'stranger') {
+      S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
+      S.ride.show = peekNew(S, course, p.show || 5);
+    }
+    S.beat = kind === 'friends' ? rideBeat(S) : p.beat;
+    return S.ride;
+  }
+  // The beat of a ride: Friendship Line the tier's beat (chosen afresh each time, as between beats); the others their own
+  // beat first, then word cards.
+  function rideBeat(S) {
+    const r = S.ride;
+    if (r.kind === 'friends') { S.tier = tierOf(S); return S.p.beats[S.tier] || S.p.beats.normal; }
+    const p = S.p.rides[r.kind] || {};
+    return S.beat === p.beat ? 'WWWWWWWWWW' : p.beat || 'WWWWWWWWWW';
+  }
+  // The next k new words, as nextNewWord would bring them one after another (nothing changes)
+  function peekNew(S, course, k) {
+    const keep = { words: S.words, newCount: S.newCount, newAt: S.newAt, wanted: (S.wanted || []).slice() }, out = [];
+    S.words = Object.assign({}, S.words);
+    for (let i = 0; i < k; i++) {
+      const w = nextNewWord(S, course);
+      if (!w) break;
+      out.push(w.id);
+      S.words[w.id] = { at: S.n, from: 'peek' };
+      S.newCount = (S.newCount || 0) + 1;
+    }
+    S.words = keep.words; S.newCount = keep.newCount; S.newAt = keep.newAt; S.wanted = keep.wanted;
+    return out;
+  }
+  // After each answer in a ride: a word of the card that became a friend (and was none at the start) counts for it
+  function rideTrack(S, card, result) {
+    const r = S.ride;
+    if (['right', 'almost', 'wrong', 'skip'].indexOf(result) >= 0 && card.type !== 'choice') r.res.push(result === 'wrong' || result === 'skip' ? 0 : 1);   // the bar's dots
+    (card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : [])).forEach(function (id) {
+      if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
+      if (id && S.words[id] && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
+    });
+  }
+  // The run of new words still on after the ride's last card: it runs on (Stranger Express)
+  function rideRoll(S) { const r = S.ride; return !!r && r.kind === 'stranger' && r.n >= r.len && !!S.chainOn; }
+  // The ride is over (its next card would be one too many)
+  function rideDone(S) {
+    const r = S.ride;
+    if (!r) return false;
+    const p = S.p.rides[r.kind] || {};
+    if (r.kind === 'friends') return r.friends.length >= (p.goal || 3) || r.n >= (p.cap || 120);
+    if (r.kind === 'stranger') return r.n >= r.len && (!S.chainOn || r.n >= r.len + (p.more || 0));
+    return r.n >= r.len;
+  }
+  // Mystery Ride: true once, when its card callAt is behind it (the phone rings then)
+  function rideCall(S) {
+    const r = S.ride, p = r && S.p.rides[r.kind];
+    if (!r || r.called || !p || !p.callAt || r.n < p.callAt) return false;
+    r.called = true;
+    return true;
+  }
+  // The ride ends (done, or dropped): what it was. The game starts its next ride with a fresh beat, no break before it.
+  function rideEnd(S) {
+    const r = S.ride;
+    S.ride = null;
+    if (!r) return null;
+    endChain(S);
+    S.beat = ''; S.at = 0; S.started = false;
+    return r;
   }
 
   // ---------------------------------------------------------------- the Lazy Lagoon (the Swipe game)
@@ -1130,6 +1235,7 @@
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
-    today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds
+    today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds,
+    rideStart: rideStart, rideDone: rideDone, rideRoll: rideRoll, rideCall: rideCall, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });
