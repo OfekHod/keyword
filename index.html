@@ -619,7 +619,8 @@ window.KW_V = '20261218102148';
   @media (prefers-reduced-motion: reduce) { .ord-tip { animation: none; } }
   /* an ordering card: the words above, the line they are put in order on below; both wrap */
   .verb-sort .vs-bin.ord-line, body.phone .verb-sort .vs-bin.ord-line { height: auto; min-height: 54px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px;
-    border: 0; border-bottom: 2px dashed var(--line); border-radius: 0; padding: 8px 2px 10px; margin: 0; cursor: default; overflow: visible; }
+    border: 0; border-bottom: 2px dashed var(--line); border-radius: 0; padding: 8px 2px 10px; margin: 0; cursor: default; overflow: visible;
+    align-content: flex-start; }   /* its words fill its room from the top: a word that starts a new row moves none of the ones in */
   .verb-sort .vs-bin.ord-line.ok { border-color: var(--good); }
   .ord-tiles { min-height: 0; align-content: flex-start; align-items: flex-start; }   /* the room kept for the verdict does not stretch the tiles */
   .sub.ss-verdict.ord-said { margin: 8px 0 0; min-height: 0; }   /* a beginner's sentence: the verdict under the board */
@@ -636,9 +637,8 @@ window.KW_V = '20261218102148';
   @media (prefers-reduced-motion: reduce) { .vs-tile.yes { animation: none; border-color: var(--good); } }
   body.phone .ord-tiles .vs-tile, body.phone .ord-line .vs-tile { font-size: 16px; padding: 6px 10px; }
   body.phone .card.is-order .ss-right { font-size: 18px; }
-  /* checked: the line's tiles step down a size, so the right sentence fits above them on a small phone */
-  body.phone .verb-sort .vs-bin.ord-line.ok { gap: 5px; min-height: 0; padding: 4px 2px 6px; }
-  body.phone .ord-line.ok .vs-tile { font-size: 14px; padding: 3px 7px; box-shadow: none; }
+  /* checked: the line's words turn green where they are, at their size (no padding, gap or size change: nothing moves) */
+  body.phone .ord-line.ok .vs-tile { box-shadow: none; }
   @media (max-height: 600px) { body.phone .card.is-order .ss-right { font-size: 16px; } body.phone .card.is-order .sub.ss-verdict .ss-en { font-size: 14px; } }
   /* a question and answer card: under the question, its English (first form only) and the answer's meaning; the answer's
      template on a line: fixed words, and gaps that keep their word's width and fill in green */
@@ -658,6 +658,7 @@ window.KW_V = '20261218102148';
   .qa-gap.ab-g { display: inline-flex; gap: .12em; padding: 0 1px; font-size: 1.15em; border-bottom: 0; color: var(--ink); vertical-align: bottom; min-height: 0; }
   .qa-gap.ab-g .ab-c { width: .72em; height: 1.35em; border-bottom-width: 2px; font-weight: 650; }
   .qa-typing .qa-gap.ab-g.cur { background: none; }
+  .qa-gap.qa-gold .ab-c.typed { color: var(--gold); border-bottom-color: color-mix(in srgb, var(--gold) 70%, var(--card)); }   /* a miss: the right words in their gaps, in gold */
   @media (prefers-reduced-motion: reduce) { .ab-c.ab-ok, .ab-ghost.ok .ab-c { animation: none; box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--good) 35%, transparent); } }
   .ss-line.qa-typed { margin-bottom: 8px; }
   body.phone .qa-line { font-size: 16px; line-height: 1.25; gap: 4px 6px; }
@@ -824,17 +825,30 @@ window.KW_V = '20261218102148';
   .ab-ghost.ok .ab-art { color: var(--good); }
   @keyframes abPop {
     0% { transform: translateY(0) scale(1); color: var(--ink); text-shadow: none; animation-timing-function: cubic-bezier(.12, .85, .3, 1); }
-    30% { transform: translateY(-.62em) scale(1.3); color: color-mix(in srgb, var(--good) 55%, #fff); text-shadow: 0 0 .35em color-mix(in srgb, var(--good) 70%, transparent); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    30% { transform: translateY(-.62em) scale(1.3); color: color-mix(in srgb, var(--pc, var(--good)) 55%, #fff); text-shadow: 0 0 .35em color-mix(in srgb, var(--pc, var(--good)) 70%, transparent); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
     46% { transform: translateY(-.5em) scale(1.2); animation-timing-function: cubic-bezier(.55, 0, .85, .35); }
-    74% { transform: translateY(.05em) scale(1.06, .9); color: var(--good); text-shadow: 0 0 .2em color-mix(in srgb, var(--good) 40%, transparent); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-    100% { transform: none; color: var(--good); text-shadow: none; } }
+    74% { transform: translateY(.05em) scale(1.06, .9); color: var(--pc, var(--good)); text-shadow: 0 0 .2em color-mix(in srgb, var(--pc, var(--good)) 40%, transparent); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+    100% { transform: none; color: var(--pc, var(--good)); text-shadow: none; } }
+  /* a letter the game puts in (a hint: purple; I don't know, a miss's right answer: gold): the wave's jump, in its own colour,
+     one after the other (--d); its line stays where it is. Typing meanwhile lands them at once (ab-fin). */
+  .ab-c.ab-in { color: var(--pc); }
+  .ab-c.ab-in .ab-l { animation: abPop .72s both; animation-delay: var(--d, 0s); }
+  .ab-c.ab-fin .ab-l { animation: none; }
+  .ab-c.given.hintl { color: var(--new); }
   @keyframes abLine { 0% { border-bottom-color: var(--accent); } 35% { border-bottom-color: color-mix(in srgb, var(--good) 60%, #fff); } 100% { border-bottom-color: var(--good); } }
   @keyframes abGlow { 0% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--good) 55%, transparent), inset 0 -10px 14px -10px color-mix(in srgb, var(--good) 45%, transparent); }
     100% { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--good) 35%, transparent), inset 0 -8px 12px -10px color-mix(in srgb, var(--good) 30%, transparent); } }
   @keyframes abDrop { 0% { transform: translateY(-10px); opacity: 0; } 100% { transform: none; opacity: 1; } }
   @keyframes abBlink { 50% { opacity: 0; } }
   @keyframes abGone { to { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .ab-c, .ab-c.drop, .ab-ghost.ok .ab-c, .ab-ghost.ok .ab-l, .ab-c.ab-ok .ab-l, .ab-ghost.ok .ab-art, .ab-c.next::after, .ab-c.no { animation: none; transition: none; } .ab-ghost { animation: none; } .ab-ghost.ok .ab-c, .ab-c.ab-ok { border-bottom-color: var(--good); } }
+  /* a typed answer shown in its box only: the feedback writes it nowhere else (app.js boxOnly); its lines stay in sight while
+     the card shows it (keep: no fading), green when right, the right answer in gold on a miss (abGold, as I don't know fills them) */
+  #feedback.box-only .rows { display: none; }
+  .ab-ghost.keep { animation: none; }
+  .ab-ghost.gold .ab-c.typed { color: var(--gold); border-bottom-color: color-mix(in srgb, var(--gold) 70%, var(--card)); }
+  /* the word to copy after a miss: its letters wait faintly in gold on their lines, each typed over (abPaint, current.copyGuide) */
+  .ab-lines.guide .ab-c:not(.typed):not(.given)::before { content: attr(data-g); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--gold); opacity: .42; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .ab-c.ab-in .ab-l { animation: none; } .ab-c, .ab-c.drop, .ab-ghost.ok .ab-c, .ab-ghost.ok .ab-l, .ab-c.ab-ok .ab-l, .ab-ghost.ok .ab-art, .ab-c.next::after, .ab-c.no { animation: none; transition: none; } .ab-ghost { animation: none; } .ab-ghost.ok .ab-c, .ab-c.ab-ok { border-bottom-color: var(--good); } }
   /* every line filled: Guess lights up and breathes softly */
   body.phone .big-go.ab-ready { background: color-mix(in srgb, var(--accent) 88%, #fff); animation: kwGoBreathe 1.6s ease-in-out infinite; position: relative; z-index: 3; }
   @media (prefers-reduced-motion: reduce) { body.phone .big-go.ab-ready { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
@@ -1466,11 +1480,14 @@ window.KW_V = '20261218102148';
   .bl-pic img { width: 62%; height: 62%; object-fit: contain; }
   .bl-let { font-style: normal; font-size: 10px; font-weight: 700; line-height: 1.05; text-align: center; padding: 2px; overflow: hidden; overflow-wrap: anywhere; }
   .bl-pal.met .bl-pic { border-color: var(--met); box-shadow: 0 0 0 3px color-mix(in srgb, var(--met) 18%, transparent); }
-  .bl-pal b { font-size: 11px; font-weight: 600; line-height: 1.2; margin-top: 3px; white-space: nowrap; max-width: calc(var(--ps) * 1.35); overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .bl-pal b { flex: none; font-size: var(--blf, 11px); font-weight: 600; line-height: 1.15; margin-top: 3px; white-space: nowrap; width: max-content; max-width: calc(var(--ps) * 1.8); overflow: hidden; text-overflow: ellipsis; text-align: center; color: var(--ink); unicode-bidi: isolate; }
   .bl-pal.met b { color: var(--met); }
+  .bl-stage.wrap .bl-pal b { white-space: normal; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }   /* no room on one line: two */
+  .bl-stage.tight .bl-pal b { overflow-wrap: anywhere; }   /* still none: broken anywhere, never hidden */
+  .bl-pal.mean { z-index: 2; }   /* tapped: its meaning in place of its word for 2 s, over its neighbours */
+  .bl-pal.mean b { color: var(--muted); font-style: italic; background: var(--card); border-radius: 6px; padding: 0 4px; box-shadow: 0 0 0 1px var(--line); }
   .bl-met { display: block; margin-top: 1px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--met) 20%, var(--card)); color: var(--met); text-decoration: none; font-size: 10px; line-height: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .bl-stage.many .bl-pal b { font-size: 10px; }   /* many faces: their meanings a size smaller */
-  .bl-stage.tight .bl-pal b { visibility: hidden; }   /* no room (a small screen): their pictures only */
+  .bl-stage.many .bl-pal b { font-size: var(--blf, 10px); }   /* many faces: their words a size smaller */
   .bl-hub { position: absolute; left: 50%; top: 50%; width: var(--hub); height: var(--hub); margin: calc(var(--hub) / -2) 0 0 calc(var(--hub) / -2); box-sizing: border-box; border-radius: 50%; cursor: pointer;
     background: color-mix(in srgb, var(--met) 14%, var(--card)); border: 3px solid var(--met); display: flex; flex-direction: column; align-items: center; justify-content: center;
     animation: blHub .6s .2s cubic-bezier(.3,1.5,.5,1) both; }
