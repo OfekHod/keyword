@@ -1667,7 +1667,7 @@
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
   window.kwNext = function () { next(); };   // for tests
-  window.kwFreePlay = function () { if (data.starter) data.starter.done = true; data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
+  window.kwFreePlay = function () { if (data.starter && !(window.KW_RIDES && window.KW_RIDES.on())) data.starter.done = true; /* [rides] tests play the real new game's state */ data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
   window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
   window.kwCourseNow = function () { return course(); };   // for tests: the ladder's course (words, sentences, questions...)
   window.kwOpenPart = function (id) { openPart(id); };   // for tests: a tense part's forms onto the ladder
@@ -6521,13 +6521,14 @@
   function blendOffer(id) {
     const g = groupOf[id], S = data.lad;
     if (!g || !blendable(g.id) || data.groupDone['words:' + g.id] || data.group || S.group || starterOn() || voiceOn()) return false;
-    if (typeof data.blendAt === 'number' && S.n - data.blendAt < BLEND_EVERY && S.n >= data.blendAt) return false;
     const ws = blendWords(g.id);
-    if (ws.length < 3 || ws.indexOf(id) < 0 || !window.KW_NOTE) return false;
+    if (ws.length < 3 || ws.indexOf(id) < 0) return false;
     if (ws.every(function (w) { return met(w) && isFriend(w); })) return false;   // friends with all of them already
+    if (window.KW_RIDES && window.KW_RIDES.on()) { window.KW_RIDES.unlock('circle', g.id); return false; }   // [rides] every new friend's topic opens its line (at the destination), no spacing, no offer mid-play
+    if (typeof data.blendAt === 'number' && S.n - data.blendAt < BLEND_EVERY && S.n >= data.blendAt) return false;
+    if (!window.KW_NOTE) return false;
     data.blendAt = S.n;
     save();
-    if ((window.KW_RIDES && window.KW_RIDES.on())) { window.KW_RIDES.unlock('circle', g.id); return false; }   // [rides] the circle's own ride opens (at the destination), no offer mid-play
     window.KW_NOTE(blendNote(g.id, id));
     return true;
   }
@@ -9683,7 +9684,7 @@ body.phone .card.is-pier .big-go{display:none}
   // ---- the beginner's steps: three group rounds in order, before anything else
   function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
   const INTRO_STEP = /^starter(1|A1|A2)$/;   // the introductions: after them the first circle starts (rounds.js)
-  function starterOn() { return !!(data.starter && !data.starter.done && starterSteps().length); }
+  function starterOn() { return !(window.KW_RIDES && window.KW_RIDES.on()) && !!(data.starter && !data.starter.done && starterSteps().length); }   // [rides] the old first steps are not played: never "on" (they held Blend-in, Time Traveller, Speed Dating)
   function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
   const STARTER_GAP = 30;   // from the fourth step on, a step comes after this many cards of the free game
   function starterStep() {

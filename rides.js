@@ -240,7 +240,14 @@
   function unlockCheck() {
     const s = store(), a = A(), now = Date.now(), out = [];
     const add = function (k, arg) { if (has(FEATURE[k]) && LOGIC.unlock(s, k, arg, now)) out.push(k); };
-    s.pend.splice(0).forEach(function (p) { add(p.kind, p.arg); });
+    s.cq = s.cq || [];
+    s.pend.splice(0).forEach(function (p) {
+      if (p.kind === 'circle' && p.arg && s.unlocked.circle && s.unlocked.circle.arg && s.unlocked.circle.arg !== p.arg && !(s.taken['circle:' + s.unlocked.circle.arg] > 0)) { if (s.cq.indexOf(p.arg) < 0) s.cq.push(p.arg); return; }   // another topic's line is open: this one waits its turn
+      add(p.kind, p.arg);
+    });
+    if (s.cq.length && (!s.unlocked.circle || s.taken['circle:' + s.unlocked.circle.arg] > 0 || !avail('circle'))) {   // the open line ridden (or gone): the next topic in the queue opens
+      while (s.cq.length) { const g = s.cq.shift(); if (a.blendWords(g).length >= 3 && !a.groupDone(g)) { add('circle', g); break; } }
+    }
     if (a.storyOk()) add('tales');
     if (a.shopOk()) add('market');
     if (a.susOk()) add('detective');
