@@ -1693,7 +1693,8 @@
   function isFriend(id) { return L.isFriend(data.lad, id); }   // its meaning known and the word written in full once (ladder.js)
   function isMastered(id) { return met(id) && L.wordStep(data.lad, id) >= 6; }
   // The name of one side, by its step: a stranger below 4, familiar at 4, a friend at 5, a close friend at 6
-  function sideRank(id, dir) { const s = stepOf(id, dir); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
+  // (a word the level assumes known, from 'known': no friend on its card until it was answered, ladder.js answer)
+  function sideRank(id, dir) { const s = data.lad.words[id] && data.lad.words[id].from === 'known' ? Math.min(4, stepOf(id, dir)) : stepOf(id, dir); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
   function wordRank(id) { const s = L.wordStep(data.lad, id); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
   function metIds() { return Object.keys(data.lad.words).filter(function (id) { return byId[id]; }); }
   // A player who finds it hard just now (the ladder's tier), or a word still low on its ladder: the keyboard helps sooner
@@ -1821,6 +1822,10 @@
     if (c.type === 'sentence' || c.type === 'question' || c.type === 'grammar') {
       const item = roundItem(c);
       if (!item) { ladCard = null; return false; }
+      if (c.type !== 'grammar') {   // [met] all the words on it are met (not only its listed ids: ich, ist, du ...)
+        const qp = item.qa ? qaPair(item.qa) : null, sg = item.heard ? groupById[item.heard].sents[+item.i] : null;
+        lineMet(c.ids, qp ? [qp.q, qp.a] : [item.t ? item.t[0] : sg ? sg[0] : SENTENCES[item.i] && SENTENCES[item.i][0]]);
+      }
       const s = c.type === 'grammar' ? data.gram : data.sent;
       if (c.slot === 'S' || !s.total) { s.at = 0; s.right = 0; s.total = 1 + data.lad.queue.filter(function (x) { return x.type === c.type; }).length; }   // a round's first card
       s.at++;
@@ -8436,6 +8441,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function showTiles(gid, i) {
     const t = ssText(gid, i);
+    lineMet(null, [t[0]]);   // [met] its words met
     mode = 'tiles';
     current = { ss: { gid: gid, i: i, part: 'tile', text: t[0] }, word: null, dir: 'e2d' };
     ssCard(gid, 'is-sort', 'build the sentence');
@@ -8448,6 +8454,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function showReply(gid, j) {
     const g = groupById[gid], q = ssText(gid, g.qa[j][0]), a = ssText(gid, g.qa[j][1]);
+    lineMet(null, [q[0], a[0]]);   // [met] the words of the question and of its answer met
     mode = 'tiles';
     current = { ss: { gid: gid, i: 'q' + j, part: 'reply', text: a[0] }, word: null, dir: 'e2d' };
     ssCard(gid, 'is-sort', 'answer what you hear');
@@ -8460,6 +8467,7 @@ body.phone .card.is-pier .big-go{display:none}
   // Heard only: in a step the meaning is picked from three; heard again in the free game (later) it is typed in English
   function showListen(gid, i, later) {
     const g = groupById[gid], t = ssText(gid, i);
+    lineMet(null, [t[0]]);   // [met] its words met
     if (later) {
       mode = 'question';
       current = { ss: { gid: gid, i: i, part: later ? 'heard' : 'listen', text: t[1], heard: t[0] }, word: null, dir: 'd2e', noFade: true };
@@ -8729,6 +8737,21 @@ body.phone .card.is-pier .big-go{display:none}
   // met: in play, or looked up / shown on a sentence card and waiting for its first card (S.wanted)
   function storyMetWord(id) { return met(id) || (data.lad.wanted || []).indexOf(id) >= 0; }
   function storyKnown(id) { return !!byId[id] && (storyMetWord(id) || !!data.ignored[id]); }
+  // [met] every word of the course on a line shown (a sentence, a question and its answer, a beginner's sentence) is met
+  // from then on: one not in play waits in S.wanted (as ladder.js shownMet does with a round's ids)
+  function textIds(text) {
+    if (!STY || !text) return [];
+    const idx = storyIdx(), out = [];
+    STY.tokens(String(text)).forEach(function (x) { const id = x.w && !STY.art(x.w, FL, lo) ? STY.match(x.w, idx, null, lo, FLC) : ''; if (id && byId[id] && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  function lineMet(ids, texts) {
+    const S = data.lad;
+    S.wanted = S.wanted || [];
+    (texts || []).forEach(function (t) { ids = (ids || []).concat(textIds(t)); });
+    (ids || []).forEach(function (id) { if (id && byId[id] && !data.ignored[id] && !S.words[id] && S.wanted.indexOf(id) < 0) S.wanted.push(id); });
+  }
+  window.kwTextIds = textIds;   // for tests
   function storyShare(st) { const ids = STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id]; }); return ids.length ? ids.filter(storyKnown).length / ids.length : 0; }
   function storyStepDone(n) { const g = STARTER_ALL[n - 1]; return !!(g && data.groupDone['words:' + g.id]); }
   function storyLevel() { const lv = data.lad.level || 0; return lv > 0 ? lv : data.starter && data.starter.done ? 1 : 0; }

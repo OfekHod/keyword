@@ -831,6 +831,10 @@
   }
   // A card answered. card: what next() gave; result: 'right' | 'almost' | 'wrong' | 'skip' (a lagoon offer: 'played' or 'skip').
   function answer(S, card, result) {
+    // a word a level assumes known (app.js suspectKnown: from 'known', neither met nor a friend in the counts) is the
+    // player's own once its card was answered: from then on it counts (met, and a friend if it is one)
+    const own = !card ? [] : card.type === 'word' || card.type === 'intro' ? [card.id] : card.type === 'picture' || card.type === 'scene' || card.type === 'hear' ? card.ids || [] : [];
+    own.forEach(function (id) { if (id && S.words[id] && S.words[id].from === 'known') S.words[id].from = 'level'; });
     answerCard(S, card, result);
     if (S.ride && card) rideTrack(S, card, result);
   }
@@ -878,7 +882,7 @@
   function rideStart(S, kind, course) {
     const p = (S.p.rides || {})[kind];
     if (!p) return null;
-    const base = Object.keys(S.words).filter(function (id) { return isFriend(S, id); });
+    const base = Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && isFriend(S, id); });   // (a level's assumed words: a friend of the ride once answered in it)
     S.ride = { kind: kind, n: 0, len: p.len || 0, base: base, friends: [], met: [], show: [], seen: [], res: [], beats: 0, called: false, talk: 0 };
     S.queue = S.queue.filter(function (c) { return !isBreak(c); });   // a break waiting (the swipe card after a warm-up): not in a ride
     S.started = true;
@@ -922,7 +926,7 @@
     if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;   // a stranger known at first sight (the destination's bag)   // sentences and questions practised
     (card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : [])).forEach(function (id) {
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
-      if (id && S.words[id] && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
+      if (id && S.words[id] && S.words[id].from !== 'known' && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
     });
   }
   // The run of new words still on after the ride's last card: it runs on (Stranger Express)
