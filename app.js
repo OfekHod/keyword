@@ -3148,11 +3148,11 @@
       ocFlush(o);
     }).catch(function () { ocGiveUp(o); });
   }
-  function ocGiveUp(o) {   // no recording after all: what waited for it is said the other way
+  function ocGiveUp(o, voice) {   // no recording after all: what waited for it is said the other way (voice: the recording would not play: the device's voice)
     if (o.fail) return;
     o.fail = true;
     if (oc !== o || current !== o.cur || o.run) return;
-    if (o.want) { o.want = false; sayText(o.de, 'de'); return; }
+    if (o.want) { o.want = false; if (voice) sentVoice(o.de); else sayText(o.de, 'de'); return; }
     for (let k = o.said; k <= o.stop; k++) ordSpeak(o.words[k], false);
   }
   function ocWait(o) { if (!o.late) o.late = setTimeout(function () { if (!o.ready) ocGiveUp(o); }, 1500); }   // a slow network: not held up long
@@ -3208,8 +3208,9 @@
       clearTimeout(run.safe);
       if (playFin === fin) { playFin = null; player.onended = player.onerror = null; }
       if (o.run === run) o.run = null;
+      if (run.unwatch) run.unwatch();
       if (v === false && o.src !== o.url) { o.src = o.url; ocStart(o, from, whole); return; }   // a phone that will not play the fetched copy: the file itself
-      if (v === false) { o.said = from; ocGiveUp(o); return; }
+      if (v === false) { o.said = from; if (whole) o.want = true; ocGiveUp(o, true); return; }   // (the whole sentence: the voice says it)
       if (whole) { o.said = Math.max(o.said, run.n0); o.stop = o.n - 1; } else o.said = from + 1;   // heard whole: the words placed before it are said; one placed meanwhile is still to say
       if (!whole && v === 'end' && o.said <= o.stop) { run.gap = setTimeout(function () { ocFlush(o); }, 110); return; }   // the next word placed: on its own, after a short breath
       ocFlush(o);   // a word placed just as it stopped
@@ -3239,6 +3240,8 @@
       // a safety net: a phone that never ends it (no time going on, no 'ended') does not hold up the words after it
       const to = whole ? o.w[last][1] : o.w[from][1];
       run.safe = setTimeout(function () { if (done) return; try { if (!player.paused) player.pause(); } catch (e) { /* ignore */ } fin(whole || from >= last ? true : 'end'); }, (to - run.t) * 1000 + 2000);
+      // taken but silent (its time not moving: a phone that neither plays it nor says why): it could not play, the next way says it
+      run.unwatch = clipStartWatch(run.t, function () { if (done) return; try { if (!player.paused) player.pause(); } catch (e) { /* ignore */ } fin(false); }, o.src !== o.url ? BLOB_START : SAY_START);   // (the copy in memory starts at once)
       watch();
     };
     // the answer sound first (a phone plays one sound at a time; the whole sentence after the chime everywhere)
@@ -3249,7 +3252,25 @@
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
     if (HE) return ssSay(text).then(end, end);   // [he-qa] [hear-he] the Hebrew course's sentences (questions, hearing cards): audio-sent/he-<key>.mp3, else the voice
-    return playUrl('audio-sent/' + sentKey(text) + '.mp3', text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; }).then(end, end);
+    return playUrl('audio-sent/' + sentKey(text) + '.mp3', text, '', SAY_START).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; }).then(end, end);
+  }
+  // A sentence said by the device's voice only (its recording would not play)
+  function sentVoice(text) {
+    if (data.muted && !voiceOn()) return Promise.resolve(false);
+    const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
+    return speakAsync(text, 'de', VOICE_START).then(end, end);
+  }
+  // A sentence's recording that a phone takes (play() goes through) and then keeps silent, with no error and no end: its
+  // time not moving SAY_START ms after play() means it could not play, and the voice says the sentence instead. Without
+  // this the answer of a question or sentence card waited out the clip's safety net in silence (5 s and more), then went on.
+  const SAY_START = 1500, BLOB_START = 800, VOICE_START = 1200;   // BLOB_START: the fetched copy (in memory); VOICE_START: the device's voice not started by then (a phone's voice not woken): not waited for
+  function clipStartWatch(t0, bad, ms) {
+    const at = Date.now(), most = ms || SAY_START;
+    const look = setInterval(function () {
+      if (!player.paused && player.currentTime > (t0 || 0) + 0.05) { clearInterval(look); return; }   // sounding
+      if (Date.now() - at >= most) { clearInterval(look); bad(); }
+    }, 100);
+    return function () { clearInterval(look); };
   }
   function showSentence(item) {
     if (item.qa) { showQA(item); return; }
@@ -8273,8 +8294,8 @@ body.phone .card.is-pier .big-go{display:none}
   function ssSay(text) {   // the sentence's recording, or the device's voice
     const url = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(text) + '.mp3';
     if (data.muted && !voiceOn()) return Promise.resolve(false);
-    if (FLC === 'en') return playUrl(url, text).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FLC), text) : ok; }).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });   // the English course: the step sentences are recorded, the others go to the online voice
-    return playUrl(url, text).then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
+    if (FLC === 'en') return playUrl(url, text, '', SAY_START).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FLC), text, '', SAY_START) : ok; }).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; });   // the English course: the step sentences are recorded, the others go to the online voice
+    return playUrl(url, text, '', SAY_START).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; });   // (a recording that stays silent: the voice, at once)
   }
   // English typed for a sentence heard: right when most of its words are there (articles and contractions aside)
   function enWords(text) {
@@ -11759,15 +11780,17 @@ body.phone .card.is-pier .big-go{display:none}
 
   // Plays one file to its end. Resolves true when done, false when it could
   // not play, and 'stop' when something else took over.
-  function playUrl(url, text, id) {
+  // startMs: a clip taken by play() but not sounding by then (no error, no end: a phone that keeps it silent) could not play
+  function playUrl(url, text, id, startMs) {
     const log = sndLog('clip', text, url, id);
     return new Promise(function (resolve) {
       if (playFin) playFin('stop');
-      let done = false;
+      let done = false, unwatch = null;
       function fin(v) {
         if (done) return;
         done = true;
         clearTimeout(t);
+        if (unwatch) unwatch();
         if (log) log.result = v;
         if (playFin === fin) { playFin = null; player.onended = player.onerror = null; }
         resolve(v);
@@ -11791,12 +11814,15 @@ body.phone .card.is-pier .big-go{display:none}
         player.src = url;
         const p = player.play();
         if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
+        if (startMs && !done) unwatch = clipStartWatch(0, function () { if (done) return; try { player.pause(); } catch (e) { /* ignore */ } fin(false); });
       };
       start();
     });
   }
   // The browser's own voice, for a word without a recording.
-  function speakAsync(text, lang) {
+  // startMs: the voice not started by then (a phone whose voice no touch has woken stays silent, no end, no error): not
+  // waited for any longer (false)
+  function speakAsync(text, lang, startMs) {
     return new Promise(function (resolve) {
       if (!synth) { resolve(false); return; }
       sndLog('speech', text, '', lang);
@@ -11806,12 +11832,16 @@ body.phone .card.is-pier .big-go{display:none}
         if (!v) { resolve(false); return; }
         u.voice = v; u.lang = v.lang; u.rate = 0.9;
       } else u.lang = MLV;
-      let done = false;
+      let done = false, began = false;
       const fin = function () { if (!done) { done = true; resolve(true); } };
       setTimeout(fin, 7000);
       u.onend = u.onerror = fin;
+      u.onstart = function () { began = true; };
       if (synth.speaking || synth.pending) synth.cancel();   // each call can hold up a phone a little: only when there is something to stop
-      afterFx(function () { synth.speak(u); });
+      afterFx(function () {
+        synth.speak(u);
+        if (startMs) setTimeout(function () { if (!done && !began) { done = true; resolve(false); } }, startMs);
+      });
     });
   }
   function spokenEnglish(word) {
@@ -11880,6 +11910,14 @@ body.phone .card.is-pier .big-go{display:none}
     if (woke || !COARSE || playFin || !player.paused || ordPending()) return;   // (not between two words placed: it would take the player from them)
     woke = true;
     try { player.src = SILENCE; const p = player.play(); if (p && p.catch) p.catch(function () { woke = false; }); } catch (e) { woke = false; }
+  }, true);
+  // A phone's voice too speaks only once a touch has started it: a silent word at the first lift of a finger, so a sentence
+  // whose recording will not play can be said by the voice later (an iPhone keeps an unwoken voice silent, with no end)
+  let voiceWoke = false;
+  document.addEventListener('touchend', function () {
+    if (voiceWoke || !COARSE || !synth || !window.SpeechSynthesisUtterance || synth.speaking || synth.pending) return;
+    voiceWoke = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) { voiceWoke = false; }
   }, true);
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('keydown', unlock, true);
