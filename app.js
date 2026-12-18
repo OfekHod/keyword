@@ -913,8 +913,8 @@
   // 1.5 s later (after the word, if it is being said); an empty box just goes on
   function abRight(fn) {
     const input = $('answer');
-    if (!input.value.trim() || !input.parentNode.classList.contains('lined')) { fn(); return; }
-    abWave();
+    if (!input.value.trim() || !input.parentNode.classList.contains('lined')) { if (input.value.trim()) okLine(); fn(); return; }
+    abWave();   // (the line around the card too)
     chime();
     $('answerArea').hidden = true;   // nothing more to type while it shows
     const cur = current, t0 = Date.now();
@@ -1344,6 +1344,7 @@
     }
     const r = card.getBoundingClientRect();
     const ghost = card.cloneNode(true);
+    card.querySelectorAll(':scope > .ab-ghost').forEach(function (n) { n.remove(); });   // a green wave still playing: it goes on in the copy (abGhostsLeave)
     // the copy keeps its ids, so the card's own looks (#card, #prompt …) stay on it: without them it drew smaller and plainer.
     // It is put after the card, so getElementById still finds the real card's parts first.
     ghost.querySelectorAll('.win-ring').forEach(function (n) { n.remove(); });
@@ -1544,7 +1545,7 @@
 
   function next() {
     const was = current;   // the card being left
-    document.querySelectorAll('.ab-ghost').forEach(function (g) { g.remove(); });   // the green lines of a right answer go with their card
+    abGhostsLeave();   // the green lines of a right answer go with their card (a wave still playing goes on in its copy, sliding away)
     runFresh = false;   // a run is told on the card it was made on only
     if (mode === 'bonus') mode = 'idle';
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
@@ -1695,8 +1696,8 @@
   function showAnswerBox(german, placeholder) {
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
-    document.querySelectorAll('.ab-ghost').forEach(function (g) { g.remove(); });   // the last answer's green lines
-    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; }   // a new box: nothing kept from the last one
+    abGhostsMakeRoom();   // the last answer's green lines: a wave still playing ends first, this box comes in under it
+    if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; if (mode === 'story') current.hint = current.askedHint = false; }   // a new box: nothing kept from the last one (a story's next typed answer: its own hint)
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
     $('card').classList.toggle('ab-mid', typing());   // every typed card (a story's too): the box in the middle, under the prompt
     const input = $('answer');
@@ -1756,7 +1757,7 @@
     if (ladCard && ladCard.type === 'intro') { ladAnswer(known ? 'right' : current.partRight ? 'part' : 'skip'); save(); }
     if (known) {
       chime();
-      setCard('is-new is-known-new');
+      setCard('is-new is-known-new' + ($('card').classList.contains('ok-line') ? ' ok-line' : ''));   // (the green line drawn around it stays)
       const label = $('label');
       label.textContent = T('New word · ');
       label.appendChild(el('span', 'knew', T('✓ You knew it')));   // a friend once it is also written in full
@@ -2667,7 +2668,11 @@
     setSub(p.qen);
     $('sub').className = 'sub gold';
     if (right) rightAnswer(); else buzz();
-    if (q.gaps) q.gaps.forEach(function (g, k) { (g.cells || []).forEach(function (c, i) { c.classList.remove('next', 'kept'); if (right) { c.classList.add('ab-ok'); c.style.setProperty('--d', (k * 4 + i) * 0.065 + 's'); } }); });   // the gaps' lines: green in a wave
+    if (q.gaps) {   // the gaps' lines: green in a wave, letter by letter (abWave's pop: the letters up, their lines staying)
+      const all = [];
+      q.gaps.forEach(function (g) { (g.cells || []).forEach(function (c) { c.classList.remove('next', 'kept'); if (right) { c.classList.add('ab-ok'); all.push(c); } }); });
+      if (all.length) abStagger(all);
+    }
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
     setVerdict(g === 'correct' ? 'Correct' : g === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
@@ -3506,9 +3511,9 @@
   function submitSentence(heardTexts) {
     const s = data.sent, c = current.sent, voice = voiceOn();
     const toGerman = c.kind === 'write' || c.kind === 'speak';
-    const texts = heardTexts || [$('answer').value];
+    const texts = heardTexts || [typed()];   // (with a hint's start in front: abHint)
     const r = gradeSentence(c, texts), empty = !r.said.trim();
-    if (c.tapped && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first: a hint
+    if ((c.tapped || current.hint) && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first, or the hint: helped
     const right = r.grade !== 'wrong';
     s.queue.shift();
     if (right) s.right++;
@@ -3744,9 +3749,47 @@
     ], true) + '<p>After mit, von, zu … the plural adds an n: <span>mit den Kinder<b>n</b></span>.</p>';
   }
   function hintOpen(on) {
-    const b = $('hintBoard');
+    const b = $('hintBoard'), was = b.classList.contains('open');
     b.classList.toggle('open', on);
     b.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (on && !was && current && current.gram) hintGrow(b);
+  }
+  // A grammar card's rule opening: it comes first over the whole card, large and readable, then shrinks into its place
+  // above the box (about 1.5 s; transform and opacity only). The real board shows itself as the big one lands.
+  function hintGrow(b) {
+    document.querySelectorAll('.hint-full').forEach(function (n) { n.remove(); });
+    if (!b.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const card = $('card'), inner = b.firstElementChild;
+    b.style.transition = 'none';   // its place, as it will be once open (its own slide-open skipped: the big one brings it)
+    const to = inner.getBoundingClientRect();
+    void b.offsetWidth;
+    b.style.transition = '';
+    if (!to.width || !to.height) return;
+    const full = el('div', 'hint-in hint-full');
+    full.innerHTML = $('hintIn').innerHTML;
+    full.setAttribute('aria-hidden', 'true');
+    const m = 8;
+    full.style.left = m + 'px'; full.style.top = m + 'px';
+    full.style.width = (card.clientWidth - 2 * m) + 'px'; full.style.height = (card.clientHeight - 2 * m) + 'px';
+    card.appendChild(full);
+    const f = full.getBoundingClientRect();
+    const end = 'translate(' + (to.left - f.left).toFixed(1) + 'px, ' + (to.top - f.top).toFixed(1) + 'px) scale(' + (to.width / f.width).toFixed(4) + ', ' + (to.height / f.height).toFixed(4) + ')';
+    const DUR = 1500;
+    const a = full.animate([
+      { transform: 'translateY(10px) scale(.97)', opacity: 0, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+      { transform: 'none', opacity: 1, offset: 0.14 },
+      { transform: 'none', opacity: 1, offset: 0.6, easing: 'cubic-bezier(.55, 0, .25, 1)' },
+      { transform: end, opacity: 1, offset: 0.92 },
+      { transform: end, opacity: 0 }
+    ], { duration: DUR, fill: 'forwards' });
+    Array.from(full.children).forEach(function (c) {   // its words fade as it shrinks (no squeezed letters)
+      c.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.72 }, { opacity: 0 }], { duration: DUR, fill: 'forwards' });
+    });
+    inner.animate([{ opacity: 0 }, { opacity: 0, offset: 0.84 }, { opacity: 1 }], { duration: DUR });
+    const gone = function () { full.remove(); };
+    a.onfinish = a.oncancel = gone;
+    setTimeout(gone, DUR + 200);
+    full.addEventListener('click', function (e) { e.stopPropagation(); a.finish(); });   // a tap: straight to its place
   }
   // The key shows on grammar cards only; any other card closes the board.
   function hintSync(cls) {
@@ -3761,6 +3804,26 @@
     const b = $('hintBoard');
     if (!b.classList.contains('open')) $('hintIn').innerHTML = hintHtml(current.gram);
     hintOpen(!b.classList.contains('open'));
+  }
+  // The hint where a box is typed freely and no word card's hint applies (a story's typed answer, a sentence written):
+  // the start of the answer written in front of the lines, as on a word card. First half of its first word, then a letter
+  // more each time; never the whole answer. A right answer then counts as helped.
+  function abHintOK() {
+    return !!current && !current.gram && !current.qa && !(current.word && mode !== 'story') && typing() && !$('answerArea').hidden && !voiceOn() && abLined() && abWants().length > 0;
+  }
+  function abHint() {
+    const a = Array.from(abWants()[0] || ''), had = Array.from(prefix).length, input = $('answer');
+    if (a.length < 2) return;
+    const first = (a.join('').split(' ')[0] || '').length;
+    let k = had ? had + 1 : Math.max(1, Math.ceil(first / 2));
+    while (k < a.length && a[k - 1] === ' ') k++;   // a space is not a letter
+    k = Math.min(k, a.length - 1);
+    if (k <= had) return;
+    current.hint = true;
+    input.value = '';   // the hint takes the place of what was typed
+    setPrefix(a.slice(0, k).join(''));
+    paintMarks();
+    input.focus();
   }
   // The hint of a word card: the start of the answer is written into the
   // box, with the article of a noun. A right answer then earns a share only.
@@ -3951,20 +4014,16 @@
       }
       if (ch) filled++;
       if (!ch && nx < 0 && (j >= T.length || raw === HOLE) && want !== ' ') nx = j;   // a gap between words is never a line to stand on
-      // place by place, as the lines are: only a letter that is not the one on its line is red (with the colours shown, or
-      // once checked); u typed last where the line wants ü is the start of ue, not a slip
-      const pair = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[lo(want || '')];
-      const wrong = !!ch && (!!marks || bad) && (want === undefined || lo(ch) !== lo(want)) && !(!bad && pair && j === T.length - 1 && lo(ch) === pair[0]);
+      // place by place, as the lines are: only a letter that is not the one on its line is red, and only once checked (a miss).
+      // While typing no letter turns red: where each letter is checked as it comes, a wrong one is never typed (abStrict: its key flashes red)
+      const wrong = !!ch && bad && (want === undefined || lo(ch) !== lo(want));
       c.classList.toggle('typed', !!ch);
       c.classList.toggle('kept', !!ch && kept[j] === ch && !bad);
       c.classList.toggle('bad', wrong);
       c.classList.toggle('sp', (want === ' ' && (!ch || ch === ' ')) || (!want && ch === ' '));
     }
     for (let j = 0; j < n; j++) ab.cells[ab.zone + j].classList.toggle('next', j === nx);
-    if (PHONE && abCopyFL()) {   // the word written out again: Shift on by itself for its capital, off for its small letters (abCopyFL)
-      const capK = input.value + '|' + nx;
-      if (current.abCapK !== capK) { current.abCapK = capK; const want = nx >= 0 ? a[np + nx] || '' : ''; kbCaps(want !== want.toLowerCase()); }
-    }
+    // the word written out again (abCopyFL): its capital is never put in by itself; the phone's Shift is led to (kbGray), as the next key is
     ab.typed = T;
     const full = slots > 0 && filled >= slots && T.indexOf(HOLE) < 0;
     box.classList.toggle('full', full);
@@ -4067,6 +4126,9 @@
   // A computer's keys (and a paste) while lines wait to be filled: through abFill / abUnfill, never into a kept letter
   $('answer').addEventListener('beforeinput', function (e) {
     if (e.isComposing) return;
+    if (current && current.abShow) { e.preventDefault(); return; }   // I don't know is filling the box
+    // a computer's keyboard where each letter is checked as it comes (abStrict): a wrong letter is not typed (the next line flashes red)
+    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /\p{L}/u.test(e.data) && !abHoles() && kbJudge(e.data) === false) { e.preventDefault(); abNo(''); return; }
     if (e.inputType === 'insertText' && e.data && !e.data.trim() && abLined()) { e.preventDefault(); return; }   // a space on the lines: never typed, they put it in themselves
     if (!abHoles()) return;
     e.preventDefault();
@@ -4107,12 +4169,48 @@
     kbNote(input);
   }
   $('answer').addEventListener('input', abSpace);   // (before the listeners below: they see the answer as the lines hold it)
-  // A right answer on the lines: its letters turn green in a small wave, where the box was, while the answer shows
+  // A right answer on the lines: its letters pop up and turn green one by one, where the box was, while the answer shows.
+  // The wave plays on a copy of the lines (a ghost in the card), so nothing that comes next can cut it short: a box that
+  // comes on the same card (the copy after it, a new word's German) waits under it until the wave has played, and a card
+  // that changes sooner takes the ghost along as it slides away (slideCard). Every right typed answer gets it (okLine:
+  // and the green line drawn around the card), whatever was typed (any language), with a hint or not.
+  const AB_POP = 0.72;   // s: one letter's pop (index.html abPop)
+  function abSpan(c) {   // the letter in its own span: it pops, its line stays where it is
+    if (c.querySelector('.ab-l') || !c.textContent) return;
+    const s = el('span', 'ab-l', c.textContent);
+    c.textContent = '';
+    c.appendChild(s);
+  }
+  function abWaveTime(cells) {   // the step between letters: about 70 ms, quicker for a long answer (the whole wave in about 1.6 s at most)
+    const n = cells.filter(function (c) { return !c.classList.contains('sp'); }).length;
+    return Math.max(0.03, Math.min(0.07, 0.95 / Math.max(1, n - 1)));
+  }
+  function abStagger(cells) {   // each letter its delay (--d); a gap between words has none of its own. Returns when the last pop ends (s)
+    const step = abWaveTime(cells);
+    let i = 0;
+    cells.forEach(function (c) {
+      if (c.classList.contains('sp')) return;
+      abSpan(c);
+      c.style.setProperty('--d', (i * step).toFixed(3) + 's');
+      i++;
+    });
+    return Math.max(0, i - 1) * step + AB_POP;
+  }
+  function okLine() {   // the green line drawn around the card (index.html .card.ok-line); again from the start
+    const card = $('card');
+    if (card.classList.contains('is-correct')) return;   // a right answer's card draws it already
+    card.classList.remove('ok-line');
+    void card.offsetWidth;
+    card.classList.add('ok-line');
+  }
   function abWave() {
+    okLine();
     const box = $('abLines');
-    if (!box || !$('answer').parentNode.classList.contains('lined') || (current && current.qa && current.qa.gaps)) return;   // a question's lines are its gaps
+    if (!box || !$('answer').parentNode.classList.contains('lined') || (current && current.qa && current.qa.gaps)) return;   // a question's lines are its gaps (qaMirror greens them)
     const r = box.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    if (current && current.abWaved === $('answer').value && Date.now() - (current.abWavedAt || 0) < 1500) return;   // once per right answer (an auto-check and Enter both coming)
+    if (current) { current.abWaved = $('answer').value; current.abWavedAt = Date.now(); }
     const g = box.cloneNode(true);
     g.removeAttribute('id');
     g.classList.add('ab-ghost', 'ok');
@@ -4120,9 +4218,38 @@
     const card = $('card'), c = card.getBoundingClientRect();   // placed in the card: it moves with it (a card still sliding in)
     g.style.left = (r.left - c.left - card.clientLeft) + 'px'; g.style.top = (r.top - c.top - card.clientTop) + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
     g.style.fontSize = getComputedStyle(box).fontSize;
-    Array.from(g.querySelectorAll('.ab-c, .ab-art')).forEach(function (c, i) { c.classList.remove('next', 'drop', 'bad', 'kept'); c.style.setProperty('--d', (i * 0.065) + 's'); });
+    const cells = Array.from(g.querySelectorAll('.ab-c, .ab-art'));
+    cells.forEach(function (x) { x.classList.remove('next', 'drop', 'bad', 'kept'); });
+    const len = abStagger(cells);
+    g.born = Date.now();
+    g.ends = g.born + len * 1000;   // the wave has played (a box coming on this card waits until then)
     card.appendChild(g);
     setTimeout(function () { g.remove(); }, 4600);   // it stays while the word is said (the card moves on by itself)
+  }
+  function abGhosts() { return Array.from(document.querySelectorAll('#card > .ab-ghost')); }
+  // The wave still playing: how long it has to go (ms; 0: none)
+  function abWaveLeft() { return abGhosts().reduce(function (m, g) { return Math.max(m, (g.ends || 0) - Date.now()); }, 0); }
+  // A new box on the same card: a wave still playing ends first (its lines then fade out; the new box's fade in), else the ghost goes now
+  function abGhostsMakeRoom() {
+    const wrap = $('answer').parentNode;
+    clearTimeout(abGhostsMakeRoom.t);
+    wrap.classList.remove('ab-under');
+    abGhosts().forEach(function (g) {
+      const left = (g.ends || 0) - Date.now();
+      if (left <= 0) { g.remove(); return; }
+      setTimeout(function () { g.style.transition = 'opacity .3s ease'; g.style.opacity = '0'; setTimeout(function () { g.remove(); }, 320); }, left);
+    });
+    const left = abWaveLeft();
+    if (left > 0) { wrap.classList.add('ab-under'); abGhostsMakeRoom.t = setTimeout(function () { wrap.classList.remove('ab-under'); }, left + 120); }
+  }
+  // The card changes: a wave still playing goes on in the card that slides away (its copy, slideCard); the rest go now.
+  // Each ghost is told how far it got (--el), so its copy goes on from there and does not start again.
+  function abGhostsLeave() {
+    abGhosts().forEach(function (g) {
+      if (!g.born || Date.now() >= g.ends) { g.remove(); return; }
+      g.style.setProperty('--el', ((Date.now() - g.born) / 1000).toFixed(3) + 's');
+    });
+    setTimeout(function () { abGhosts().forEach(function (g) { g.remove(); }); }, 0);   // (no slide: nothing took them)
   }
   // Each letter typed: a soft note, a step up the C major scale for each place in the word (the word fills in as a small
   // rising tune); a letter taken back: a low soft tick. Tones made live (no recording), short and quiet, never in the way.
@@ -4230,6 +4357,36 @@
     // The end of the word is written after the caret: only the part in front of it is typed (the colours, the lit keys)
     const end = lo(suffix);
     return all.filter(function (t) { return lo(t).length > end.length && lo(t).slice(-end.length) === end; }).map(function (t) { return t.slice(0, t.length - suffix.length); });
+  }
+  // Where the box checks each letter as it comes (the cards that had the coloured letters: a word card that is not a friend's
+  // yet, a copy, a tense form, a beginner's sentence): a wrong letter is never typed. Its key flashes red with the soft "nope"
+  // (abNo; a computer's keyboard: the next line flashes red), and the box shows only right letters, never red ones.
+  function abStrict() {
+    if (!current || voiceOn() || !typing() || mode === 'story' || $('answerArea').hidden) return false;
+    if (mode === 'intro' && current.stage === 'guess') return false;   // a guess at a new word: no letter is told
+    if (mode === 'question' && current.word && !current.adv && !current.gram && !current.sent && /^(friend|close)$/.test(sideRank(current.word.id, current.dir))) return false;   // asked without the colours
+    return answerTargets().length > 0;
+  }
+  function abNo(k) {
+    const phone = document.body.classList.contains('phone');
+    if (k && phone) kbBreath(k, false);   // the key itself: a red breath
+    nope();
+    const cell = !phone && abLined() ? $('abLines').querySelector('.ab-c.next') : null;
+    if (cell) { cell.classList.remove('no'); void cell.offsetWidth; cell.classList.add('no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
+    else if (!phone) shake($('answer'));
+    // as a wrong letter typed and taken back was: it counts as one (the keys fade after two; the answer was not sure)
+    if (!kbFade.on && mode === 'question' && current && current.word && !current.gram && !current.sent) {
+      if (current.dir === 'e2d') current.redN = (current.redN || 0) + 1;
+      current.anyBack = true;
+    }
+  }
+  // Typing the hint again (dupSwallow takes it out): its next letter is no wrong letter
+  function dupNext(c) {
+    if (!prefix || !typing() || $('answer').value) return false;
+    const p = lo(prefix);
+    let alive = dup && dup.p === p ? dup.alive : null;
+    if (!alive) { const full = p.replace(/\s+$/, ''), forms = [full], m = full.match(ART_SPLIT); if (m) forms.push(m[2]); alive = forms.map(function (f) { return [f, 0]; }); }
+    return alive.some(function (x) { let i = x[1]; if (x[0].charAt(i) === ' ') i++; return i < x[0].length && x[0].charAt(i) === c; });
   }
   // While typing: each letter on light green when it is the letter of the
   // answer at that place, on light red when it is not.
@@ -4515,10 +4672,12 @@
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
     if (kbFade.on) kbFade(true);   // a letter typed: the used-up ones fade at once
+    kbGuide.cap = false;
     const guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
+    kbGray.cap = !!guide && guide !== 'go' && guide !== 'del' && !!kbGuide.cap;   // the next letter a capital: Shift lit too, until it is on
     kb.querySelectorAll('button').forEach(function (b) {
       b.classList.remove('was-wrong');   // no grey for letters once wrong here: the keyboard only ever fades to the answer's letters
-      b.classList.toggle('kb-next', guide === b.dataset.k);
+      b.classList.toggle('kb-next', guide === b.dataset.k || (b.dataset.k === 'shift' && kbGray.cap && !kbShift));
       b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
     });
     if ($('gkGo')) {
@@ -4578,6 +4737,7 @@
       let ch2 = t.charAt(at + 1);
       if (ch2 === ' ' && (lined || (ART_ONLY.test(t.slice(0, at + 1)) && current.word && current.word.art))) ch2 = t.charAt(at + 2);   // the space after an article comes by itself
       kbGuide.after = low.length === at + 1 ? 'go' : HE ? ch2 : ch2.toLowerCase();   // the key after it, shown much softer
+      kbGuide.cap = ch !== ch.toLowerCase();   // a capital: Shift is led to as well (kbGray)
       return HE ? ch : ch.toLowerCase();
     }
     kbGuide.after = '';
@@ -4648,9 +4808,9 @@
     return prefix + (/ $/.test(v) && /^ /.test(suffix) ? v.slice(0, -1) : v) + suffix;
   }
   function hintKey() {
-    if (!current || $('keyHint').hidden) return;
+    if (!current || ($('keyHint').hidden && !abHintOK())) return;
     nudge(false);
-    if (current.gram) toggleHint(); else wordHint();
+    if (current.gram) toggleHint(); else if (abHintOK()) abHint(); else wordHint();
     current.askedHint = true;   // the phone's bulb: "One more letter?" while one more can come, else it rests (dim)
     goSync();
   }
@@ -8199,7 +8359,8 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current.story, a = c.ask, t = typed().trim();
     if (!a || a.done) return;
     if (!t) { storyAskDone('skip'); return; }
-    const g = E.grade(byId[a.id], 'd2e', t, WORDS).grade;
+    let g = E.grade(byId[a.id], 'd2e', t, WORDS).grade;
+    if (g === 'correct' && current.hint) g = 'almost';   // with the hint (abHint): helped
     if (g === 'wrong') shake($('answer')); else abWave();
     storyAskDone(g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
   }
@@ -8608,6 +8769,7 @@ body.phone .card.is-pier .big-go{display:none}
       else g = gradeGerman(String(c.st.k), t);
     }
     if (!t) { storyResult(q, 'skip'); return; }
+    if (g === 'correct' && current.hint) g = 'almost';   // with the hint (abHint): helped
     if (g === 'wrong') shake($('answer'));
     if (g !== 'wrong') abWave();   // the lines turn green where the box was
     storyResult(q, g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong');
@@ -10383,13 +10545,18 @@ body.phone .card.is-pier .big-go{display:none}
       const said = (prefix + input.value).trim(), hinted = !!current.hint;
       const g = said === '' || said === prefix.trim() ? null : E.grade(word, 'd2e', said, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
-      if (g === 'correct') abWave();
-      setPrefix('');
       current.hinted = hinted;
       // a friend only when guessed without help: a guess right with the hint is a word met, and goes on as an unknown word (no red: it was not wrong)
       current.partRight = (g === 'correct' || g === 'almost') && hinted;   // right with the hint: no friend, but no miss in the run of new words either
-      revealIntro((g === 'correct' || g === 'almost') && !hinted, g && g !== 'correct' && g !== 'almost' ? said : '');
-      save();
+      const reveal = function () { setPrefix(''); revealIntro((g === 'correct' || g === 'almost') && !hinted, g && g !== 'correct' && g !== 'almost' ? said : ''); save(); };
+      if (g !== 'correct' || !abLined()) { if (g === 'correct') okLine(); reveal(); return; }
+      // right (with a hint too): the green moment first, the meaning and the box for the German word once its wave has played
+      abWave();
+      if (hinted) chime();   // (unhinted, the reveal rings it)
+      const cur = current, wait = Math.max(500, abWaveLeft() - 150);
+      cur.abDone = true;   // its green moment: Enter and the keys change nothing meanwhile
+      $('answerArea').hidden = true;
+      setTimeout(function () { if (current !== cur || mode !== 'intro' || cur.stage !== 'guess') return; cur.abDone = undefined; reveal(); }, wait);
       return;
     }
     if (current.stage === 'meaning') {
@@ -11035,6 +11202,7 @@ body.phone .card.is-pier .big-go{display:none}
     return false;
   }
   function enterAction() {
+    if (current && current.abShow) return;   // I don't know is filling the box: it goes on by itself
     if (current && current.abDone && (mode === 'copy' || mode === 'intro')) return;   // a copy right: it moves on by itself
     if (abHoles()) { $('answer').value = $('answer').value.split(HOLE).join(''); paintMarks(); }   // Enter with lines still empty: what is there is checked
     if (mode === 'history') historyClose();
@@ -11089,12 +11257,15 @@ body.phone .card.is-pier .big-go{display:none}
   // A card waiting for a guess: Check, and beside it the hint's bulb (word parts: no Check, they check themselves)
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
   // The card has a hint to give now (the phone's bulb)
-  function hintOn() { return guessing() && !!current && !$('keyHint').hidden && !voiceOn(); }
+  function hintOn() { return freeTyping() && !!current && (!$('keyHint').hidden || abHintOK()) && !voiceOn(); }
+  // Every box typed freely (a card's guess, a story's typed answer): the bulb and I don't know beside it
+  function freeTyping() { return guessing() || (mode === 'story' && !!current && !!current.story && current.story.typing && !$('answerArea').hidden); }
   // After a hint: can one more ask give more? (a word's end: one more letter in front of it; with the coloured letters:
   // what was typed right and more; a grammar card: its board opens again)
   function moreHint() {
     if (!current) return false;
     if (current.gram) return true;
+    if (abHintOK()) return Array.from(prefix).length < Array.from(abWants()[0] || '').length - 1;
     if (!current.word || current.adv) return false;
     if (current.hintEnd) {
       const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1);
@@ -11106,7 +11277,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // The bulb lights up after BULB_WAIT with no key: counted from the card being ready to type, or from the last key
   // (any key: a letter, a wrong letter the keys refuse, Delete, Check and its miss). Once lit it stays lit on that card.
-  var BULB_WAIT = 4000;   // var: the box can come before this line has run (the first card)
+  var BULB_WAIT = 7000;   // 7 s (the owner: 3 s longer than the 4 s before). var: the box can come before this line has run (the first card)
   var bulb = { cur: null, ready: false, at: 0, since: 0, lit: false, timer: 0 };
   function bulbKey() {
     if (!bulb) return;
@@ -11122,15 +11293,15 @@ body.phone .card.is-pier .big-go{display:none}
     $('gkGo').hidden = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note';   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
     $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
     if (!guessing()) $('gkGo').classList.remove('ab-ready');
-    const g = guessing(), b = $('gkHint');
+    const g = freeTyping(), b = $('gkHint');
     if (current !== bulb.cur || g !== bulb.ready) {   // a new card, or the box just came: the wait starts now
-      if (current !== bulb.cur) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }
+      if (current !== bulb.cur || (mode === 'story' && g)) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }   // (a story: each typed answer its own wait)
       bulb.cur = current; bulb.ready = g;
       if (g) { bulb.since = Date.now(); bulbKey(); }
     }
     $('hintBar').hidden = !g;
     $('hintBar').dir = MHE ? 'rtl' : '';
-    $('gkIdk').hidden = !(g && mode === 'intro' && current.stage === 'guess');   // I don't know: only for a new word's guess
+    $('gkIdk').hidden = !(g && !voiceOn() && abWants().length > 0);   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
     if (!on) return;
@@ -11180,7 +11351,7 @@ body.phone .card.is-pier .big-go{display:none}
   $('gkHint').addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     const b = $('gkHint');
-    if (anyDialogOpen() || !hintOn() || b.classList.contains('used') || Date.now() - bulb.since < 700) return;
+    if (anyDialogOpen() || !hintOn() || b.classList.contains('used') || Date.now() - bulb.since < 700 || current.abShow) return;
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
     bulb.lit = true;
@@ -11193,11 +11364,41 @@ body.phone .card.is-pier .big-go{display:none}
     const b = $('gkIdk');
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
-    if (anyDialogOpen() || !guessing() || mode !== 'intro') return;
-    $('answer').value = '';
-    paintMarks();
-    kbKey('go');
+    if (anyDialogOpen() || !freeTyping() || current.abShow) return;
+    abShowAnswer();
   });
+  // I don't know (a new word's guess, a grammar card): the box fills with the answer (its lines, letter by letter, in gold),
+  // not written above; a moment later the card goes on as not known (as Enter on an empty box: a new word's meaning and
+  // the box for its German word; a grammar card's answer shown, booked as a skip)
+  function abShowAnswer() {
+    const cur = current, m = mode, input = $('answer'), t = abLined() ? abTarget() : null;
+    const done = function () {
+      if (current !== cur || mode !== m || (m === 'intro' && cur.stage !== 'guess') || !typing()) return;
+      cur.abShow = false;
+      $('abLines').classList.remove('shown');
+      input.value = '';
+      paintMarks();
+      kbKey('go');
+    };
+    if (!t) { done(); return; }
+    const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, rest = a.slice(np, a.length - ns);
+    cur.abShow = true;   // the keys and Enter rest while it shows
+    cur.abAutoVal = rest.join('');   // (no auto-check of the filled lines)
+    $('abLines').classList.add('shown');
+    input.value = '';
+    let i = 0;
+    const step = function () {
+      if (current !== cur || !cur.abShow) return;
+      while (i < rest.length && rest[i] === ' ') i++;
+      i++;
+      input.value = rest.slice(0, i).join('');
+      cur.abAutoVal = input.value;
+      paintMarks();
+      if (i < rest.length) setTimeout(step, 55);
+      else setTimeout(done, 1500);   // read it
+    };
+    step();
+  }
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkIdk').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
 
   // ------------------------------------------------------------- the phone
@@ -11216,8 +11417,8 @@ body.phone .card.is-pier .big-go{display:none}
     return box.selectionStart === null ? box.value.length : box.selectionStart;
   }
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; }, { passive: true }); });   // a tap in the box moves the caret: the phone's word counts again
-  function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() ? $('answer') : null; }
-  function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); const k = $('gkShift'); if (k) k.classList.toggle('on', kbShift); }
+  function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() && !(current && current.abShow) ? $('answer') : null; }   // (not while I don't know fills the box)
+  function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); $('gkb').querySelectorAll('button[data-k="shift"]').forEach(function (k) { k.classList.toggle('on', kbShift); k.classList.toggle('kb-next', !!kbGray.cap && !kbShift); }); }   // (a capital led to: Shift lit until it is on)
   function kbInsert(text) {
     const box = kbBox();
     if (!box) return false;
@@ -11244,7 +11445,8 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
-    bulbKey();   // a key, any key: the bulb waits 4 s more
+    if (current && current.abShow && k !== 'hear') return;   // I don't know is filling the box: nothing else meanwhile
+    bulbKey();   // a key, any key: the bulb waits 7 s more
     if (k === 'go') { if (!voiceOn()) { if (mode === 'group') next(); else enterAction(); } kbCaps(false); return; }   // under a group card the wide button reads Skip: it skips (Go! is on the card); the Swipe card's starts the swipes
     if (k === 'hint') { if (mode === 'preview') foldPreview(); else if (mode === 'history') historyForward(); else hintKey(); return; }
     if (k === 'back') { historyBack(); return; }
@@ -11256,12 +11458,13 @@ body.phone .card.is-pier .big-go{display:none}
       const box = kbBox();
       if (!box || !current || !(mode === 'intro' || mode === 'copy' || current.dir === 'e2d')) return;
       if (prefix || abHoles()) return;   // the hint already holds the article (or a miss kept it)
+      if (abStrict() && !answerTargets(true).some(function (t) { return lo(t).indexOf(lo(k + ' ' + box.value.replace(ART_LEAD, ''))) === 0; })) { abNo(k); return; }   // the wrong article: not put in (abStrict)
       box.value = box.value.replace(ART_LEAD, '');
       box.setSelectionRange(0, 0);
       kbInsert(k + ' ');
       box.setSelectionRange(box.value.length, box.value.length);
       kbText = box.value; kbCaret = box.value.length;   // the caret stands after the whole answer at once (not after the article for a moment)
-      if (FL === 'de') kbCaps(true);
+      if (FL === 'de' && !abCopyFL()) kbCaps(true);   // (a word copied: Shift is led to, not put on)
       paintMarks();
       return;
     }
@@ -11271,19 +11474,19 @@ body.phone .card.is-pier .big-go{display:none}
       const b = kbBox(), s = b ? (b.selectionStart === null ? b.value.length : b.selectionStart) : 0;
       if (b && b.selectionEnd === s && (s === 0 ? !prefix || / $/.test(prefix) : b.value.charAt(s - 1) === ' ')) return;   // after a hint ("to look") a first space is fine
     }
-    // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red
-    const right = kbJudge(k);
-    if (right === false) { kbBreath(k, false); nope(); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
-    if (right) kbBreath(k, true);
+    // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red.
+    // The same where the box checks each letter as it comes (abStrict): a wrong one is never typed, its key flashes red with the "nope"
+    const right = kbJudge(kbShift && k.length === 1 ? k.toUpperCase() : k);   // (as typed: a copied word's capital needs Shift)
+    if (right === false) { abNo(k); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
+    if (right && kbFade.on) kbBreath(k, true);
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
     if (typeof right === 'string') { if (kbInsert(right) && up) kbCaps(false); }   // a right letter is typed as the answer writes it: capital or not, whatever the shift says
     else if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
-    if (up && abCopyFL() && abLined()) { current.abCapK = undefined; paintMarks(); }   // a copied word's next capital (two in a row): its Shift on again
   }
   // While only the answer's letters are lit: is this letter the next one of the answer (judged as the coloured letters judge it)?
   // null where it cannot be told (another key, the caret not at the end, no answer known): the key just types.
   function kbJudge(k) {
-    if (!kbFade.on || k.length !== 1 || !/\p{L}/u.test(k)) return null;
+    if (!(kbFade.on || abStrict()) || k.length !== 1 || !/\p{L}/u.test(k)) return null;
     const box = kbBox();
     if (!box || !answerTargets(true).length) return null;
     const known = kbText !== null && box.value === kbText;
@@ -11297,7 +11500,13 @@ body.phone .card.is-pier .big-go{display:none}
       const had = lined && low[typed.length] === ' ' ? typed.concat(' ') : typed, n = had.length;   // on the lines the gap after a word comes by itself: the next word's first letter is next
       const same = function (m) { for (let i = 0; i < m; i++) if (had[i] !== low[i]) return false; return true; };
       if (same(n)) {
-        if (low[n] === c) { const ch = Array.from(t)[n]; if (ch && ch.toLowerCase() === k.toLowerCase()) as = ch; return true; }   // only the capital may differ (never another letter: Hebrew finals, marks)   // the next letter of the answer
+        if (low[n] === c) {
+          const ch = Array.from(t)[n];
+          if (ch && ch !== ch.toLowerCase() && k === k.toLowerCase() && abCopyFL()) return false;   // a copied word's capital: typed with Shift (the small letter is a wrong key)
+          if (ch && ch.toLowerCase() === k.toLowerCase()) as = ch;
+          return true;
+        }   // only the capital may differ (never another letter: Hebrew finals, marks)   // the next letter of the answer
+        if (MARK_BASE && MARK_BASE[low[n]] === c && !abCopyFL()) return true;   // the plain letter for one with its mark (the mark is optional; a word copied: written as it is)
         const p = pairs && PAIR[low[n]];
         if (!!p && p[0] === c) { const ch = Array.from(t)[n]; as = ch && ch !== lo(ch) ? c.toUpperCase() : c; return true; }   // u where the answer has ü: the first of the pair (ue becomes ü)
         return false;
@@ -11305,6 +11514,7 @@ body.phone .card.is-pier .big-go{display:none}
       const p = pairs && n > 0 && PAIR[low[n - 1]];
       return !!p && same(n - 1) && had[n - 1] === p[0] && p[1] === c;   // … and the second
     });
+    if (!ok && dupNext(c)) return null;   // the hint typed again: it is taken out (dupSwallow)
     return ok ? as || true : false;
   }
   // A short soft breath of a key: green for a right letter, red for a wrong one
@@ -11466,7 +11676,7 @@ body.phone .card.is-pier .big-go{display:none}
       rows.splice(4, 0, EL ? { keys: Array.from('άέήίόύώ'), cls: 'heb top' } : { keys: ['ё', 'ъ', '-'], cls: 'heb top' },
         { keys: Array.from(EL ? 'ςερτυθιοπ' : 'йцукенгшщзх'), cls: 'heb' },
         { keys: Array.from(EL ? 'ασδφγηξκλ' : 'фывапролджэ'), cls: 'heb' },
-        { keys: Array.from(EL ? 'ζχψωβνμ' : 'ячсмитьбю').concat(['del']), cls: 'heb' });
+        { keys: ['shift'].concat(Array.from(EL ? 'ζχψωβνμ' : 'ячсмитьбю'), ['del']), cls: 'heb' });   // (their own Shift: a capital is typed with it, kbGray leads to it)
     }
     rows.forEach(function (row) {
       const r = el('div', 'r' + (row.cls ? ' ' + row.cls : ''));
@@ -11475,7 +11685,7 @@ body.phone .card.is-pier .big-go{display:none}
         b.type = 'button';
         b.tabIndex = -1;
         b.dataset.k = k;
-        if (k === 'shift') b.id = 'gkShift';
+        if (k === 'shift' && !$('gkShift')) b.id = 'gkShift';   // (Greek, Russian: a second Shift on their own rows)
         if (k === 'hint') b.id = 'gkHint';
         r.appendChild(b);
       });
