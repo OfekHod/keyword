@@ -4677,7 +4677,8 @@
     kbGray.cap = !!guide && guide !== 'go' && guide !== 'del' && !!kbGuide.cap;   // the next letter a capital: Shift lit too, until it is on
     kb.querySelectorAll('button').forEach(function (b) {
       b.classList.remove('was-wrong');   // no grey for letters once wrong here: the keyboard only ever fades to the answer's letters
-      b.classList.toggle('kb-next', guide === b.dataset.k || (b.dataset.k === 'shift' && kbGray.cap && !kbShift));
+      const shiftFirst = kbGray.cap && !kbShift;   // a capital next: first Shift alone is lit; its letter only once Shift is on
+      b.classList.toggle('kb-next', shiftFirst ? b.dataset.k === 'shift' : guide === b.dataset.k);
       b.classList.toggle('kb-after', !!after && after !== guide && after === b.dataset.k);
     });
     if ($('gkGo')) {
@@ -5154,6 +5155,14 @@
   // (next() asks first), so nothing is said or shown under it. o: label, title, sub, ids (the words, said when tapped),
   // button + onGo (Enter), quiet + onQuiet (Esc; it may give a note to show in its place), wait (takes over going on), chime.
   let noteAt = 0;
+  // The player is back (rounds.js welcomeBack): the welcome card now, in place of the card left open from before. That
+  // card is dropped unanswered (not booked as a miss: it comes again in its time). Not over a game, a dialog or the voice.
+  window.KW_WELCOME_NOW = function () {
+    if (!current || mode === 'note' || anyDialogOpen() || voiceOn() || document.body.classList.contains('kwg-on') || document.querySelector('.kw-intro-full, .kw-level, .round-end')) return;
+    if (ladCard && ladCard.type === 'warm') L.rest(data.lad, ladCard.id);
+    ladCard = null;
+    next();
+  };
   function noteCard() {
     const o = window.KW_NOTE_NEXT ? window.KW_NOTE_NEXT(!!data.group) : null;   // in a group round: no round-end card (it comes after the group)
     if (!o) return false;
@@ -5267,6 +5276,8 @@
   function sayLit(node, w) {
     say(w);
     clearTimeout(node.kwLitT);
+    // only the word being said is lit: the one before goes dark now (its voice may still be reported as speaking)
+    if (node.parentNode) Array.prototype.forEach.call(node.parentNode.children, function (n) { if (n !== node && n.classList.contains('kw-lit')) { clearTimeout(n.kwLitT); n.classList.remove('kw-lit'); } });
     node.classList.add('kw-lit');
     const from = Date.now();
     const off = function () {
@@ -8351,6 +8362,8 @@ body.phone .card.is-pier .big-go{display:none}
     storyOrdOff(true);
     const tok = line.querySelectorAll('.st-tok')[c.ws.filter(function (y) { return y.si === c.at; }).indexOf(x)];
     if (tok) tok.classList.add('st-ask');
+    $('card').classList.add('st-asking');   // (the phone: the sentence alone while its word is typed)
+    if (tok) afterPaint(function () { try { tok.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } });
     setSub(T('What does {w} mean here? Type it', { w: x.w }));
     storyTypeBox(false, '');
     return true;
@@ -8384,6 +8397,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (tok) tok.classList.add(right ? 'st-ask-ok' : 'st-ask-no');
     $('answerArea').hidden = true;
     c.typing = false;
+    $('card').classList.remove('st-asking');
     document.body.classList.add('sorting');
     save();
     renderStats();
@@ -11418,7 +11432,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { document.getElementById('answer').addEventListener(t, function () { kbText = null; }, { passive: true }); });   // a tap in the box moves the caret: the phone's word counts again
   function kbBox() { return typing() && !$('answerArea').hidden && !anyDialogOpen() && !voiceOn() && !(current && current.abShow) ? $('answer') : null; }   // (not while I don't know fills the box)
-  function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); $('gkb').querySelectorAll('button[data-k="shift"]').forEach(function (k) { k.classList.toggle('on', kbShift); k.classList.toggle('kb-next', !!kbGray.cap && !kbShift); }); }   // (a capital led to: Shift lit until it is on)
+  function kbCaps(on) { kbShift = !!on; $('gkb').classList.toggle('caps', kbShift); $('gkb').querySelectorAll('button[data-k="shift"]').forEach(function (k) { k.classList.toggle('on', kbShift); k.classList.toggle('kb-next', !!kbGray.cap && !kbShift); }); if (kbGray.cap) kbGray(); }   // (a capital led to: Shift lit until it is on, then its letter)
   function kbInsert(text) {
     const box = kbBox();
     if (!box) return false;

@@ -120,3 +120,11 @@ body.phone .st-ord { gap: 6px; margin-top: 6px; }
 .st-tok.st-ask { background: color-mix(in srgb, var(--accent, #4263eb) 16%, transparent); color: var(--accent, #4263eb); border-radius: 6px; box-shadow: inset 0 -2px 0 var(--accent, #4263eb); transition: background .3s, color .3s, box-shadow .3s; }
 .st-tok.st-ask.st-ask-ok { background: color-mix(in srgb, var(--good, #2f9e44) 16%, transparent); color: var(--good, #2f9e44); box-shadow: inset 0 -2px 0 var(--good, #2f9e44); }
 .st-tok.st-ask.st-ask-no { background: var(--warn-bg); color: var(--warn); box-shadow: inset 0 -2px 0 var(--warn); }
+/* the phone: no little scrolling window: the sentence being read in full view, the one before it faded above it, the
+   others out of sight (the whole story stays in the book); while a word is typed, the sentence alone. The word bubbles
+   are never clipped. */
+body.phone .st-story { overflow: visible; }
+body.phone .st-story .st-line.st-past { display: none; }
+body.phone .st-story .st-line.st-past:has(+ .st-cur) { display: flex; opacity: .55; }
+body.phone .card.is-story.st-asking .st-story .st-line.st-past { display: none; }
+body.phone .card.is-story.st-asking .st-head { display: none; }

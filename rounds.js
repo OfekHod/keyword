@@ -131,7 +131,7 @@
     // that drops the page), and the time of being here is already written: it would be lost
     const pend = +read(PEND) || 0;
     if (!back && !(pend && now.getTime() - pend < 1800000)) return;   // (checked every tick, so it also works when the app was left open and is opened again)
-    if (!round || !round.circle || notes.some(function (o) { return o.kind === 'circle' || o.kind === 'welcome'; })) return;
+    if (!round || !round.circle || notes.some(function (o) { return o.kind === 'welcome'; })) return;   // (a circle's card waiting: the welcome comes right after it, never lost)
     if (back || !pend) write(PEND, String(now.getTime()));
     // Short and light: a greeting, days in a row (2 or more), one line, a few words to warm up with (app.js picks them as the
     // card comes, KW_WARM_PICK) and one button that starts that warm-up (KW_WARM_GO); no words to warm up: it just goes on.
@@ -141,6 +141,7 @@
       sub: T("Let's warm up with a few of your words."), button: T('Warm up'),
       none: { sub: T('Good to see you again.'), button: T("Let's go") },
       circle: { n: round.n, run: next.run } });
+    if (root.KW_WELCOME_NOW) setTimeout(root.KW_WELCOME_NOW, 0);   // now, in place of the card left from before (not after one more answer)
   }
   function startNote() {
     const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id); }).length : 0;   // (the words a level knows already: not counted)
