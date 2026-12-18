@@ -63,6 +63,16 @@ function tick() {
   var s = scr();
   if (ph === 3) {   // the picker
     if (s === 'welcome' && window.SHOT !== 'welcome') { var wg = document.querySelector('.kr-scr:not(.kr-out) #kr-go'); if (wg && !wg.classList.contains('kr-press')) { log.push('welcome: ' + (document.querySelector('.kr-wb-lbl') || {}).textContent); wg.click(); } return setTimeout(tick, 300); }   // a new game's welcome first
+    if (s === 'conn') {   // a connection offered after the destination (a line that opened on the ride): taken the first time, declined after
+      var cn = document.querySelector('.kr-scr:not(.kr-out) .kr-cn'); if (!cn || cn.kwDone) return setTimeout(tick, 300);
+      cn.kwDone = 1; window.CONN = (window.CONN || 0) + 1;
+      var cj = cn.querySelector('.kr-jc'), ck = cj.dataset.id;
+      log.push('connection ' + ck + ': ' + cj.querySelector('b').textContent + ' · ' + cj.querySelector('.kr-tx>span').textContent + ' · ' + cn.querySelector('.kr-cn-dep').textContent);
+      if (window.SHOT === 'conn') return setTimeout(function () { stop('conn'); }, 3200);
+      if (window.CONN === 1) { log.push('connection taken'); cn.querySelector('#kr-go').click(); ph = 4; return setTimeout(tick, 1000); }
+      log.push('connection declined'); window.DECL = ck; cn.querySelector('#kr-no').click(); return setTimeout(tick, 600);
+    }
+    if (s === 'pick' && window.DECL) { var spj = document.querySelector('.kr-scr:not(.kr-out) .kr-jc.kr-spec'); log.push('special after declining ' + window.DECL + ': ' + (spj ? spj.dataset.id : 'none') + (spj && spj.dataset.id === window.DECL ? ' (ok)' : ' (WRONG)')); window.DECL = ''; }
     if (s !== 'pick') { if (window.SHOT === 'welcome' && n > 6) { kwRideWelcome(); ph = 9; return setTimeout(tick, 400); } play(); return setTimeout(tick, 300); }
     log.push('pick: ' + [].map.call(document.querySelectorAll('.kr-jc'), function (b) { return b.dataset.id + (b.classList.contains('kr-isnew') ? '(NEW)' : '') + (b.classList.contains('kr-off') ? '(OFF)' : ''); }).join(' '));
     window.PICKS = (window.PICKS || 0) + 1;

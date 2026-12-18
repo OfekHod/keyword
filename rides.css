@@ -488,3 +488,30 @@ body.ui-rtl .kr-stp,body.ui-rtl .kr-dtk .kr-ink{left:46px}
 .kr-br b{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-br em{font-style:normal;font-weight:700;width:22px;text-align:center;border:1px solid #3a4152;border-radius:4px}
 body.ui-rtl .kr-bh,body.ui-rtl .kr-br{letter-spacing:0}
+/* ---------- 6b · a connection: the line that opened on the ride, its ticket pulling in along the platform ---------- */
+.kr-cn{--kr-dir:-1;flex:1;min-height:0;display:flex;flex-direction:column;padding:22px 18px 16px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;background:radial-gradient(ellipse at 50% 58%,color-mix(in srgb,var(--c) 12%,#15171a),#15171a 68%)}
+.kr-cn::-webkit-scrollbar{display:none}
+body.ui-rtl .kr-cn{--kr-dir:1}
+.kr-cn-lbl{flex:none;font-size:12px;font-weight:800;letter-spacing:.14em;color:#f2c94c}
+body.ui-rtl .kr-cn-lbl{letter-spacing:.04em}
+.kr-cn .kr-q1{margin-top:4px}
+.kr-cn-sub{flex:none;font-size:15px;color:#a3aab4;margin-top:6px;line-height:1.35}
+.kr-cn-dep{flex:none;align-self:flex-start;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:6px;background:#0d1016;border:1px solid #2a3140;color:#f2d27a;font:600 13px/1.2 ui-monospace,Menlo,Consolas,monospace}
+body.ui-rtl .kr-cn-dep{font-family:inherit}
+.kr-cn-dep i{flex:none;width:7px;height:7px;border-radius:50%;background:#69db7c;box-shadow:0 0 6px #69db7c;animation:kr-glowG 1.2s ease-in-out infinite}
+.kr-cn-trk{position:relative;flex:none;margin:10px -18px 0;padding:104px 18px 16px}
+/* the station over the platform the ticket pulls in at: its canopy, a warm light under the eave, its clock, two pillars */
+.kr-cn-roof{position:absolute;left:0;right:0;top:0;height:50px;background:linear-gradient(180deg,#2a3142,#222837);clip-path:polygon(0 62%,50% 0,100% 62%,100% 100%,0 100%)}
+.kr-cn-trk::before{content:"";position:absolute;left:0;right:0;top:50px;height:4px;background:#3a4152;box-shadow:0 8px 22px rgba(242,201,76,.16)}
+.kr-cn-trk::after{content:"";position:absolute;left:30px;right:30px;top:54px;bottom:4px;border-left:6px solid #262c39;border-right:6px solid #262c39}
+.kr-cn-clk{position:absolute;left:50%;top:54px;width:32px;height:46px;margin-left:-16px}
+@media (max-height:700px){.kr-cn-trk{padding-top:68px}.kr-cn-clk{display:none}}
+.kr-cn-tk{position:relative;z-index:1;animation:kr-cnIn 1.15s .45s cubic-bezier(.2,.75,.25,1) both}
+@keyframes kr-cnIn{0%{opacity:0;transform:translateX(calc(var(--kr-dir) * 115%))}12%{opacity:1}82%{transform:translateX(calc(var(--kr-dir) * -1.6%))}100%{opacity:1;transform:none}}
+.kr-cn .kr-jc{animation:none;box-shadow:0 18px 30px -16px rgba(0,0,0,.95),0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.kr-cn .kr-jc .kr-tx>span{font-size:14px}
+/* the rail under it: two steel lines on their sleepers, the sleepers running by as it brakes */
+.kr-cn-rail{position:absolute;left:0;right:0;bottom:2px;height:10px;border-top:2px solid #3a4152;border-bottom:2px solid #3a4152;background:repeating-linear-gradient(90deg,#262b35 0 6px,transparent 6px 22px);animation:kr-cnRail 1.15s .45s cubic-bezier(.2,.75,.25,1) both}
+@keyframes kr-cnRail{from{background-position:calc(var(--kr-dir) * 220px) 0}to{background-position:0 0}}
+.kr-cn #kr-go{margin-top:14px}
+@media (max-height:620px){.kr-cn{padding-top:12px}.kr-cn .kr-q1{font-size:24px}.kr-cn-sub{font-size:14px}}

@@ -1943,6 +1943,17 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('rides: ... once taken, the next newest', RL.tickets(st, ['stranger', 'friends', 'tales', 'swipe', 'mystery']), ['friends', 'mystery', 'swipe']);
   check('rides: fewer rides open: the tickets there are', [RL.tickets(RL.fresh(), ['stranger']), RL.tickets(RL.fresh(), ['stranger', 'friends'])], [['stranger'], ['stranger', 'friends']]);
   check('rides: a circle opens again with a new circle once the last one was ridden', [RL.unlock(st, 'circle', 'fruit', 9), RL.unlock(st, 'circle', 'days', 10), (RL.took(st, 'circle', 'fruit'), RL.unlock(st, 'circle', 'days', 11)), st.unlocked.circle.arg], [true, false, true, 'days']);
+  (function () {   // a connection at the destination (Blend-in first, else Time Traveller); declined, it is the next picker's special
+    const c = RL.fresh();
+    [RL.unlock(c, 'tales', undefined, 20), RL.unlock(c, 'circle', 'fruit', 30), RL.unlock(c, 'time', 'gehen', 30)];
+    const ex = ['circle', 'time', 'tales'], before = RL.special(c, ex, false);
+    RL.decline(c, 'time');
+    const after = [RL.special(c, ex, false), RL.special(c, ex, true), c.unlocked.time.arg];
+    RL.took(c, 'stranger');
+    check('rides: a connection: circle first, else time; declined, it is the next special (over the warm-up), once',
+      [RL.connection(['tales', 'time', 'circle']), RL.connection(['time']), RL.connection(['tales']), before, after, RL.special(c, ex, false)],
+      ['circle', 'time', null, 'circle', ['time', 'time', 'gehen'], 'circle']);
+  })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
     const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8'), ctx = { self: {} }, keys = {};
     ctx.self.self = ctx.self;
