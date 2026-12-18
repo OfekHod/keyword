@@ -60,6 +60,7 @@ function tick() {
     if (s === 'board' || s === 'ticket') return setTimeout(tick, 500);
     if (s === 'pick') { log.push('back at the picker'); ph = 3; return setTimeout(tick, 300); }
     if (s === 'showcase') { if (window.SHOT === 'showcase') return setTimeout(function () { stop('showcase'); }, 1500); var nb = document.querySelector('#kr-startR') || document.querySelector('.kr-nextb'); if (nb) nb.click(); return setTimeout(tick, 400); }
+    if (s === 'circle') { if (window.SHOT === 'circle') return setTimeout(function () { stop('circle'); }, 4500); var cg = document.querySelector('.kr-co .kr-gobtn'); if (cg) cg.click(); return setTimeout(tick, 500); }
     if (s === 'sealed') { if (window.SHOT === 'sealed') return stop('sealed'); var w = document.querySelector('.kr-wax'); if (w && !w.classList.contains('kr-crack')) w.click(); else { var mg = document.querySelector('#kr-mgo'); if (mg) mg.click(); } return setTimeout(tick, 500); }
     if (s === 'dest') {
       var r = KW_RIDES.state();
