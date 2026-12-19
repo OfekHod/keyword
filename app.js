@@ -9225,6 +9225,7 @@ body.phone .card.is-pier .big-go{display:none}
   // sentence comes in under the others, which settle to their smaller size; the list scrolls up to show the whole story.
   function storyRead(i) {
     const c = current.story;
+    try { const ln = c.st.s[i]; if (ln) lineMet(null, [Array.isArray(ln) ? ln[0] : ln]); } catch (e) { /* no words */ }   // (the owner: every word of a story line read is met, to be practised later)
     autoGoEnd(current);   // (a wait cut short by Enter: its button back on the new step)
     const label = T('Story · {a}/{b}', { a: i + 1, b: c.st.s.length });
     let v = c.view;
