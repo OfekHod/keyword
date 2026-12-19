@@ -5066,7 +5066,8 @@
     if (!kb || document.hidden || !document.body.classList.contains('phone')) return;   // (a hidden page: nothing to light; the clock goes on by the time)
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
     const val = $('answer').value, now = Date.now(), hard = on && (hardNow() || inStarter()) && !current.gram && !current.noFade;   // a player finding it hard (the ladder's tier), a word low on its ladder, the beginner's steps
-    if (on && current.shownAt && now - current.shownAt > 15000) current.longFade = true;   // 15 s without an answer: any card, either way
+    if (on && val !== (current.fadeVal || '')) { current.fadeVal = val; current.typedAt = now; }   // (the owner: typing starts the 15 s again)
+    if (on && current.shownAt && now - Math.max(current.shownAt, current.typedAt || 0) > 15000) current.longFade = true;   // 15 s with nothing typed: any card, either way
     const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
     const fadeWas = !!kbFade.on;
     if (fade) abCutWrong();   // narrowed (and while it is): what was typed wrong goes, from its first wrong letter (fast typing, a hint, 2 misses, 15 s); the right start stays
