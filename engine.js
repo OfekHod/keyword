@@ -205,7 +205,11 @@
       lead = to ? m.slice(0, 3) : ''; body = to ? m.slice(3) : m;
     }
     const a = Array.from(body), k = Math.min(Math.ceil(a.length / 2) + (extra || 0), a.length - 1);
-    if (side === 'end') return { pre: lead, post: k >= 1 ? a.slice(a.length - k).join('') : '' };
+    if (side === 'end') {   // a space just before the end goes with it (on the lines a gap is never typed: the typed part ends with a letter)
+      let e = k;
+      while (e >= 1 && e < a.length - 1 && /\s/.test(a[a.length - e - 1])) e++;
+      return { pre: lead, post: e >= 1 ? a.slice(a.length - e).join('') : '' };
+    }
     return { pre: lead + a.slice(0, k).join(''), post: '' };   // a one-letter word (I): nothing of it in front, the letter is typed
   }
   // Grades one typed answer. dir is the direction of the question.

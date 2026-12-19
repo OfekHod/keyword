@@ -676,6 +676,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   A.forEach(function (w) { by[w.id] = w; });
   // the end half: rounded up, never the whole word; the article stands in front and is never part of it
   check('half hint: end of a noun, its article in front', E.halfHint(by['Bahnhof'], 'e2d', 'end'), { pre: 'der ', post: 'nhof' });
+  check('half hint: the end of a phrase never starts after its space (the typed part ends with a letter)', E.halfHint({ en: ['to be on the way'] }, 'd2e', 'end'), { pre: 'to ', post: ' the way' });
   check('half hint: end of an odd word is rounded up', E.halfHint(by['Mittwoch'], 'e2d', 'end').post, 'woch');
   check('half hint: the start, as before', E.halfHint(by['Bahnhof'], 'e2d', 'start'), { pre: 'der Bahn', post: '' });
   check('half hint: a Hint press adds one letter in front of the end', E.halfHint(by['Bahnhof'], 'e2d', 'end', 1).post, 'hnhof');
