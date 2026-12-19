@@ -62,6 +62,7 @@
     // always comes: into the group, its strongest word stepping out, first in line to come back
     // (makeRoom). The words beyond it wait their turn (after a break), so the group's words come back soon.
     maxLow: { struggling: 6, normal: 8, strong: 10 },
+    bondLow: { struggling: 5, normal: 6, strong: 7 },   // Bond Lane's learning group (the owner: a focus set, the closest to a friend first)
     verbPlaces: 1,        // a verb's tense forms learned take one place of the learning group; at most this many verbs at once
     learnTop: 5,          // a word leaves the learning group when both sides reach this step (typed right without help once)
     // F cars: the friend group, this many words with both sides at learnTop or above, taking turns (the one seen longest
@@ -228,9 +229,14 @@
     });
     Object.keys(vs).sort(function (a, b) { return (vs[b] - vs[a]) || (a < b ? -1 : 1); }).slice(0, S.p.verbPlaces)   // the newest verb opened (an older one's forms, at TENSE_DONE already, come by the R cars)
       .forEach(function (v) { out.push({ k: '@' + v, at: vs[v], verb: v }); });
+    if (S.ride && S.ride.kind === 'friends') {   // Bond Lane (the owner): the words closest to a friend first (both sides' steps), then the order they came in
+      const near = function (u) { return u.verb ? -1 : sidesOf(S, u.k).reduce(function (n, it) { return n + Math.min(it.step, S.p.learnTop); }, 0); };
+      return out.sort(function (a, b) { return (near(b) - near(a)) || (a.at - b.at) || (a.k < b.k ? -1 : 1); });
+    }
     return out.sort(function (a, b) { return (a.at - b.at) || (a.k < b.k ? -1 : 1); });
   }
-  function maxLowOf(S) { const m = S.p.maxLow; return typeof m === 'number' ? m : (m && m[S.tier]) || 8; }
+  function maxLowOf(S) { const m = S.ride && S.ride.kind === 'friends' && S.p.bondLow ? S.p.bondLow : S.p.maxLow;   // (Bond Lane: its own smaller focus set)
+    return typeof m === 'number' ? m : (m && m[S.tier]) || 8; }
   function exploring(S) { return !!S.p.beats.explore && S.beat === S.p.beats.explore; }
   function groupCap(S) { return maxLowOf(S) + (exploring(S) ? S.p.exploreRoom : 0); }
   // The learning group: the first groupCap learning words (the rest wait their turn)

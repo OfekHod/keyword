@@ -5030,8 +5030,21 @@
   function abCutWrong() {
     const box = $('answer'), had = Array.from(lo(prefix + box.value)), pre = Array.from(prefix).length;
     if (!box.value) return;
+    const PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }, pairs = germanTyping();
+    const ts = answerTargets(true);
+    if (!ts.length) return;   // (no answer known: nothing is cut)
     let good = 0;
-    answerTargets().forEach(function (t) { const low = Array.from(lo(t)); let k = 0; while (k < had.length && k < low.length && had[k] === low[k]) k++; if (k > good) good = k; });
+    ts.forEach(function (t) {   // how far the typed letters are a right start (ae for ä and the like, as the keys judge them)
+      const low = Array.from(lo(t));
+      let i = 0, j = 0;
+      while (i < had.length && j < low.length) {
+        if (had[i] === low[j]) { i++; j++; continue; }
+        const p = pairs && PAIR[low[j]];
+        if (p && had[i] === p[0] && (i + 1 === had.length || had[i + 1] === p[1])) { i += i + 1 === had.length ? 1 : 2; j++; continue; }
+        break;
+      }
+      if (i > good) good = i;
+    });
     if (good >= had.length) return;
     box.value = Array.from(box.value).slice(0, Math.max(0, good - pre)).join('');
     kbText = box.value; kbCaret = box.value.length;
@@ -5055,7 +5068,7 @@
     if (on && current.shownAt && now - current.shownAt > 15000) current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
     const fadeWas = !!kbFade.on;
-    if (fade && !fadeWas && !current.hint) abCutWrong();   // the keyboard narrows: what was typed wrong goes (from its first wrong letter), the right start stays
+    if (fade) abCutWrong();   // narrowed (and while it is): what was typed wrong goes, from its first wrong letter (fast typing, a hint, 2 misses, 15 s); the right start stays
     if (fade || fadeWas) kbFade(fade);   // (off and staying off: no key to look at)
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || (current.redN || 0) >= 2)) current.fadeUsed = true;   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder

@@ -2076,6 +2076,17 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   function i2(g) { return g % 4 ? 'right' : 'wrong'; }
   const fillB = Object.keys(S.words).length - metB, poolB = Object.keys(S.words).filter(function (id) { return !L.isFriend(S, id); }).length;
   check('rides: Bond Lane: no tense or round card; new words only to fill a small pool (4, 6 or 8 not friends yet, by tier)', [fillB >= 0 && (fillB === 0 || poolB <= 8 + 3), ['tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
+  // Bond Lane's focus set: 5/6/7 words by tier, the closest to a friend first
+  {
+    const B = L.newState(), ws = course.words.slice(0, 12);
+    L.meet(B, ws, 'test');
+    ws.forEach(function (w, i) { ['d2e', 'e2d'].forEach(function (d) { const it = B.items[w.id + '|' + d]; if (it) it.step = i % 5; }); });   // steps 0..4, in turn
+    L.rideStart(B, 'friends', course); B.tier = 'normal';
+    const g = Object.keys(L.learnGroup(B)), top = ws.filter(function (w, i) { return i % 5 === 4; }).map(function (w) { return w.id; });
+    check('rides: Bond Lane focus set: 6 words (normal), the ones closest to a friend in it', [g.length, top.every(function (id) { return g.indexOf(id) >= 0; })], [6, true]);
+    B.tier = 'strong'; const g7 = Object.keys(L.learnGroup(B)).length; B.tier = 'struggling'; const g5 = Object.keys(L.learnGroup(B)).length;
+    check('rides: Bond Lane focus set: 5 struggling, 7 strong', [g5, g7], [5, 7]);
+  }
   // Small Talk Express (kind 'mystery'): sentences and questions of the words met; no new word, no intro, no tense form;
   // the phone rings once, after its last card (before the destination)
   (function () {
