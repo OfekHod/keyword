@@ -245,6 +245,7 @@
     'Your new words become friends': 'המילים החדשות נהיות חברים', 'NEXT TRAIN': 'הרכבת הבאה',
     'Your strangers are waiting. Make them friends?': 'הזרים שלכם מחכים. נהפוך אותם לחברים?', 'Pick your connection.': 'בחרו רכבת מקשרת.',
     'Connections available': 'יש רכבות מקשרות', 'Departing now': 'יוצאות עכשיו',
+    'Quick swipes, new words': 'החלקות מהירות, מילים חדשות', 'Ready for a quick round?': 'מוכנים לסיבוב מהיר?',
     'TIME TRAVELLER': 'נוסע בזמן',
     'NEW RIDE': 'נסיעה חדשה',
     '🔓 Unlocked': '🔓 נפתח',

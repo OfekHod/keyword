@@ -249,6 +249,7 @@
     'Your new words become friends': 'Deine neuen Wörter werden Freunde', 'NEXT TRAIN': 'NÄCHSTER ZUG',
     'Your strangers are waiting. Make them friends?': 'Deine Fremden warten. Freunde werden?', 'Pick your connection.': 'Wähle deinen Anschluss.',
     'Connections available': 'Anschlüsse verfügbar', 'Departing now': 'Fährt jetzt ab',
+    'Quick swipes, new words': 'Schnell wischen, neue Wörter', 'Ready for a quick round?': 'Bereit für eine schnelle Runde?',
     'TIME TRAVELLER': 'ZEITREISENDER',
     'NEW RIDE': 'NEUE FAHRT',
     '🔓 Unlocked': '🔓 Freigeschaltet',

@@ -9894,7 +9894,12 @@ body.phone .card.is-pier .big-go{display:none}
     $('answerArea').hidden = true;
     c.typing = false;
     document.body.classList.add('sorting');
-    goLabel('next');
+    const lastQ = c.qi >= c.qs.length - 1 && window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding && window.KW_RIDES.riding() === 'tales';
+    if (lastQ) {   // (the owner: the story's last question answered on a ride: no Continue, on to the destination by itself)
+      document.body.classList.add('kw-blank');
+      const mine = current;
+      setTimeout(function () { if (current === mine) next(); }, 2400);
+    } else goLabel('next');
     save();
     renderStats();
     storyFitSoon();

@@ -71,9 +71,11 @@
     connection: function (unl) { return ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0; })[0] || null; },
     // the connections offered at a destination: the lines that opened on the ride, and after Stranger Express always
     // Bond Lane (the owner: the strangers met go on to become friends). open(k): it can be ridden now
+    // the ride that always follows (the owner): new words → Bond Lane; a story, Small Talk → Bond Lane; Bond Lane → Speed Dating
+    FOLLOW: { stranger: ['friends'], tales: ['friends'], mystery: ['friends'], friends: ['swipe'] },
     connections: function (unl, from, open) {
       const out = ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0 && open(k); });
-      if (from === 'stranger' && open('friends')) out.push('friends');
+      (LOGIC.FOLLOW[from] || []).forEach(function (k) { if (open(k) && out.indexOf(k) < 0) out.push(k); });
       return out;
     },
     // "Not now": the line stays open and is the next picker's special (its turn set to it)
@@ -422,7 +424,7 @@
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
       '<div class="kr-list">' + cards + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
-      '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(news ? (news === 1 ? T('🔓 A new ride opened') : T('🔓 {n} new rides opened', { n: news })) : locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>' +
+      '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>' +
       '</div>');
     el.dataset.s = 'pick';
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
@@ -1003,12 +1005,12 @@
     const tk = kinds.map(function (kind) {
       const arg = (s.unlocked[kind] || {}).arg, r = R(kind, arg);
       const intro = kind === 'circle' ? T('Meet the {g} words and blend in', { g: T(a.groupName(arg)).split(' · ')[0].replace(/\s+words$/i, '') })
-        : kind === 'time' ? T('{v} — now, before, and later', { v: a.partName(arg) }) : T('Your new words become friends');
+        : kind === 'time' ? T('{v} — now, before, and later', { v: a.partName(arg) }) : kind === 'swipe' ? T('Quick swipes, new words') : T('Your new words become friends');
       const cap = kind === 'circle' ? T('NEW LINE') : kind === 'time' ? T('TIME TRAVELLER') : T('NEXT TRAIN');
       return { kind: kind, r: r, intro: intro, cap: cap };
     });
     const r0 = tk[0].r, plat = KINDS.indexOf(kinds[0]) % 6 + 1, news = kinds.some(function (k) { return k !== 'friends'; });
-    const sub = one ? (news ? T('A new line opened on your ride. Change here?') : T('Your strangers are waiting. Make them friends?')) : T('Pick your connection.');
+    const sub = one ? (news ? T('A new line opened on your ride. Change here?') : kinds[0] === 'swipe' ? T('Ready for a quick round?') : T('Your strangers are waiting. Make them friends?')) : T('Pick your connection.');
     const el = show('<div class="kr-cn' + (one ? '' : ' kr-cn-n') + '" style="--c:' + r0.col + '">' +
       '<div class="kr-cn-lbl kr-r">🚉 ' + esc(T('CONNECTION')) + '</div>' +
       '<div class="kr-q1 kr-r" style="animation-delay:.08s">' + esc(one ? T('Connection available') : T('Connections available')) + '</div>' +
