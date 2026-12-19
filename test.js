@@ -873,7 +873,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
   check('ladder: a never-missed card climbs the helped steps fast (1 → 4) and waits its gap', [it.step, it.due - S.n], [4, S.p.gaps[4]]);
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'wrong');
-  check('ladder: a miss is one step down and comes back after missGap cards', [it.step, it.due - S.n], [3, S.p.missGap]);
+  check('ladder: the foreign side below friend: one miss keeps its step, comes back after missGap cards', [it.step, it.due - S.n], [4, S.p.missGap]);
+  L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'wrong');
+  check('ladder: the foreign side below friend: 2 misses in a row are one step down', [it.step, it.due - S.n], [3, S.p.missGap]);
+  { const d = item(S, 'Haus', 'd2e'), st = d.step, m = d.miss; d.step = 4; d.miss = 0; L.answer(S, { type: 'word', key: 'Haus|d2e' }, 'wrong'); check('ladder: the meaning side: a miss is one step down', d.step, 3); d.step = st; d.miss = m; }
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'right');
   check('ladder: once missed, one step at a time', it.step, 4);
   L.answer(S, { type: 'word', key: 'Haus|e2d' }, 'almost');

@@ -46,6 +46,7 @@
     qualAfter: 3,         // ... and its German typed this many cards later (the friend step: one right, a friend)
     // ---- a miss
     missGap: 4,           // a missed card comes back after this many cards, whatever its step
+    missPair: 2,          // the foreign side below friend: a step down for every this many misses in a row
     missTop: 4,           // right after a miss a card is never above this step (a forgotten friend gets typing practice again)
     floor: 1,             // and never below this one (the new-word card is shown once)
     almostUpBelow: 4,     // an "almost" on a helped step (tiles, half word) counts as right
@@ -823,7 +824,9 @@
     it.shown = S.n;   // a miss: the answer is shown (and copied)
     it.almost = 0;
     it.miss++;
-    it.step = Math.max(p.floor, Math.min(it.step - 1, p.missTop));
+    // (the owner) the foreign word typed, not yet a friend (step 4 or below): one step down only for every 2 misses in a row
+    const pair = it.dir === 'e2d' && it.step <= 4 && p.missPair > 1;
+    if (!pair || it.miss % p.missPair === 0) it.step = Math.max(p.floor, Math.min(it.step - 1, p.missTop));
     it.due = S.n + p.missGap;
     if (it.miss >= p.parkMisses) { it.miss = 0; S.park[it.id] = S.n + p.parkCards; it.due = S.n + p.parkCards; }
   }
