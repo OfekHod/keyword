@@ -4123,14 +4123,8 @@
     if (!(mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) || !current || !current.word || current.adv || voiceOn()) return;
     // A drifting word comes with a free first letter; asking then gives one more, as a hint that counts.
     if (current.hintEnd && endHint()) return;
-    const coloured = marksShown() && !current.listen;
-    if (current.hint && !current.freeHint && !coloured) {   // no colours: the hint stays what it was, and what was typed after it goes
-      const box = $('answer');
-      if (box.value) { box.value = ''; setPrefix(prefix); paintMarks(); }
-      box.focus();
-      return;
-    }
-    const more = !!current.hint && !coloured, again = !!current.hint && !current.freeHint;
+    const coloured = true;   // (the owner: a hint always keeps what was typed right, takes away from the first wrong letter on, and gives letters more)
+    const more = !!current.hint && !marksShown(), again = !!current.hint && !current.freeHint;
     const n = null;   // half the word (rounded up); one more letter when asked again
     const w = current.word, input = $('answer');
     let text;
@@ -5032,6 +5026,18 @@
     });
     kb.waveSig = sig;   // (the rows shown change only with the classes in sig: they are measured again then)
   }
+  // the typed answer cut back to its right start (the longest start of any accepted answer); prefix (a hint) is never cut
+  function abCutWrong() {
+    const box = $('answer'), had = Array.from(lo(prefix + box.value)), pre = Array.from(prefix).length;
+    if (!box.value) return;
+    let good = 0;
+    answerTargets().forEach(function (t) { const low = Array.from(lo(t)); let k = 0; while (k < had.length && k < low.length && had[k] === low[k]) k++; if (k > good) good = k; });
+    if (good >= had.length) return;
+    box.value = Array.from(box.value).slice(0, Math.max(0, good - pre)).join('');
+    kbText = box.value; kbCaret = box.value.length;
+    paintMarks();
+    try { box.setSelectionRange(box.value.length, box.value.length); } catch (e) { /* not focused */ }
+  }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
     const ts = answerTargets().map(lo);
@@ -5049,6 +5055,7 @@
     if (on && current.shownAt && now - current.shownAt > 15000) current.longFade = true;   // 15 s without an answer: any card, either way
     const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
     const fadeWas = !!kbFade.on;
+    if (fade && !fadeWas && !current.hint) abCutWrong();   // the keyboard narrows: what was typed wrong goes (from its first wrong letter), the right start stays
     if (fade || fadeWas) kbFade(fade);   // (off and staying off: no key to look at)
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || (current.redN || 0) >= 2)) current.fadeUsed = true;   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder
