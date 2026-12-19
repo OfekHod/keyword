@@ -352,8 +352,10 @@
     const vl = S.vLast || {};
     const late = function (it) { return S.n - (it.dir === 'tense' ? Math.max(it.due, vl[verbOf(it.id)] || -1e9) : it.due); };   // a verb: from its last form at the soonest
     let best = null, bestScore = -Infinity;
+    const weak = !bondOn(S) && S.ride && S.ride.kind === 'stranger' && S.n % 2 === 1;   // Stranger Express (the owner): card by card in turn the most overdue, then the weakest (lowest step), then overdue …
     use.forEach(function (it) {
       const score = bondOn(S) ? Math.floor(late(it) / 5) * 1000 + closeness(S, it) * 10 + rng()   // Bond Lane: overdue in bands of 5 cards; within one, the word nearest to friendship
+        : weak ? -it.step * 1000 + late(it) * 10 + rng()   // the weakest; then the more overdue
         : late(it) * 100 - it.step * 10 + rng();   // most overdue; then the lower step; then by chance
       if (score > bestScore) { bestScore = score; best = it; }
     });

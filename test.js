@@ -2076,6 +2076,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   function i2(g) { return g % 4 ? 'right' : 'wrong'; }
   const fillB = Object.keys(S.words).length - metB, poolB = Object.keys(S.words).filter(function (id) { return !L.isFriend(S, id); }).length;
   check('rides: Bond Lane: no tense or round card; new words only to fill a small pool (4, 6 or 8 not friends yet, by tier)', [fillB >= 0 && (fillB === 0 || poolB <= 8 + 3), ['tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
+  // Stranger Express: its word cards in turn the most overdue and the weakest (ladder.js dueCard)
+  check('rides: Stranger Express alternates overdue and weakest', [/S\.ride\.kind === 'stranger' && S\.n % 2 === 1/.test(require('fs').readFileSync(__dirname + '/ladder.js', 'utf8'))], [true]);
   // Bond Lane's focus set: 5/6/7 words by tier, the closest to a friend first
   {
     const B = L.newState(), ws = course.words.slice(0, 12);
