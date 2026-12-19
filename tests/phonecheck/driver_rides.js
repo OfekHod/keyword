@@ -71,11 +71,12 @@ function tick() {
     if (s === 'conn') {   // a connection offered after the destination (a line that opened on the ride): taken the first time, declined after
       var cn = document.querySelector('.kr-scr:not(.kr-out) .kr-cn'); if (!cn || cn.kwDone) return setTimeout(tick, 300);
       cn.kwDone = 1; window.CONN = (window.CONN || 0) + 1;
-      var cj = cn.querySelector('.kr-jc'), ck = cj.dataset.id;
-      log.push('connection ' + ck + ': ' + cj.querySelector('b').textContent + ' · ' + cj.querySelector('.kr-tx>span').textContent + ' · ' + cn.querySelector('.kr-cn-dep').textContent);
+      var cjs = [].slice.call(cn.querySelectorAll('.kr-jc')), cj = cjs[0], ck = cj.dataset.id;   // (several: the new lines first, Bond Lane after Stranger Express)
+      log.push('connection ' + cjs.map(function (x) { return x.dataset.id + ': ' + x.querySelector('b').textContent + ' · ' + x.querySelector('.kr-tx>span').textContent; }).join(' | ') + ' · ' + cn.querySelector('.kr-cn-dep').textContent);
       if (window.SHOT === 'conn') return setTimeout(function () { stop('conn'); }, 3200);
-      if (window.CONN === 1) { log.push('connection taken'); cn.querySelector('#kr-go').click(); ph = 4; return setTimeout(tick, 1000); }
-      log.push('connection declined'); window.DECL = ck; cn.querySelector('#kr-no').click(); return setTimeout(tick, 600);
+      if (window.CONN === 1) { log.push('connection taken: ' + ck); cj.click(); ph = 4; return setTimeout(tick, 1000); }
+      var nw = cjs.map(function (x) { return x.dataset.id; }).filter(function (k) { return k !== 'friends'; })[0];
+      log.push('connection declined'); window.DECL = nw || ''; cn.querySelector('#kr-no').click(); return setTimeout(tick, 600);
     }
     if (s === 'pick' && window.DECL) { var spj = document.querySelector('.kr-scr:not(.kr-out) .kr-jc.kr-spec'); log.push('special after declining ' + window.DECL + ': ' + (spj ? spj.dataset.id : 'none') + (spj && spj.dataset.id === window.DECL ? ' (ok)' : ' (WRONG)')); window.DECL = ''; }
     if (s !== 'pick') { if (window.SHOT === 'welcome' && n > 6) { kwRideWelcome(); ph = 9; return setTimeout(tick, 400); } play(); return setTimeout(tick, 300); }

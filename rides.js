@@ -69,6 +69,13 @@
     SPECIAL: ['circle', 'time', 'mystery', 'tales', 'market', 'detective'],
     // The connection offered at a destination: a line that opened on the ride (a circle first, else a verb's tenses), or null
     connection: function (unl) { return ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0; })[0] || null; },
+    // the connections offered at a destination: the lines that opened on the ride, and after Stranger Express always
+    // Bond Lane (the owner: the strangers met go on to become friends). open(k): it can be ridden now
+    connections: function (unl, from, open) {
+      const out = ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0 && open(k); });
+      if (from === 'stranger' && open('friends')) out.push('friends');
+      return out;
+    },
     // "Not now": the line stays open and is the next picker's special (its turn set to it)
     decline: function (st, kind) { st.conn = kind; const i = LOGIC.SPECIAL.indexOf(kind); if (i >= 0) st.rot = i; },
     // the special ticket. ex: the rides open besides the three regular ones; warm: the warm-up is on offer.
@@ -981,42 +988,55 @@
       AU.noise(.04, .06, 'highpass', 3000);
       const b = 783.99 * Math.pow(2, [0, 4, 7, 12][i % 4] / 12); AU.tone(b, .6, .045, 'sine', .06); AU.tone(b * 1.5, .45, .025, 'sine', .12); AU.tone(b * 2, .3, .012, 'triangle', .16);
     }));
-    const cn = LOGIC.connection(unl);   // a line that opened on this ride: its connection offered before the picker
-    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn && avail(cn)) connect(cn); else pickNext(); }); };
+    const cn = LOGIC.connections(unl, sum.kind, avail);   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
+    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn); else pickNext(); }); };
     $('#kr-done', el).onclick = () => { tap(); s.ride = null; s.night = todayStr(); keep(); a.renderStats(); night(); };
   }
 
   // ---- 6b · a connection: a line that opened on the ride (Blend-in, Time Traveller), offered straight from the destination.
   // Its ticket pulls in along the platform like a train; "Take the connection" boards it at once, "Not now" goes to the
   // picker, where the line is Today's special (LOGIC.decline).
-  function connect(kind) {
-    const s = store(), a = A(), arg = (s.unlocked[kind] || {}).arg, r = R(kind, arg);
+  function connect(kinds) {
+    if (typeof kinds === 'string') kinds = [kinds];
+    const s = store(), a = A(), one = kinds.length === 1;
     a.blank();
-    const intro = kind === 'circle' ? T('Meet the {g} words and blend in', { g: T(a.groupName(arg)).split(' · ')[0].replace(/\s+words$/i, '') }) : T('{v} — now, before, and later', { v: a.partName(arg) });
-    const plat = KINDS.indexOf(kind) % 6 + 1;
-    const el = show('<div class="kr-cn" style="--c:' + r.col + '">' +
+    const tk = kinds.map(function (kind) {
+      const arg = (s.unlocked[kind] || {}).arg, r = R(kind, arg);
+      const intro = kind === 'circle' ? T('Meet the {g} words and blend in', { g: T(a.groupName(arg)).split(' · ')[0].replace(/\s+words$/i, '') })
+        : kind === 'time' ? T('{v} — now, before, and later', { v: a.partName(arg) }) : T('Your new words become friends');
+      const cap = kind === 'circle' ? T('NEW LINE') : kind === 'time' ? T('TIME TRAVELLER') : T('NEXT TRAIN');
+      return { kind: kind, r: r, intro: intro, cap: cap };
+    });
+    const r0 = tk[0].r, plat = KINDS.indexOf(kinds[0]) % 6 + 1, news = kinds.some(function (k) { return k !== 'friends'; });
+    const sub = one ? (news ? T('A new line opened on your ride. Change here?') : T('Your strangers are waiting. Make them friends?')) : T('Pick your connection.');
+    const el = show('<div class="kr-cn' + (one ? '' : ' kr-cn-n') + '" style="--c:' + r0.col + '">' +
       '<div class="kr-cn-lbl kr-r">🚉 ' + esc(T('CONNECTION')) + '</div>' +
-      '<div class="kr-q1 kr-r" style="animation-delay:.08s">' + esc(T('Connection available')) + '</div>' +
-      '<div class="kr-cn-sub kr-r" style="animation-delay:.16s">' + esc(T('A new line opened on your ride. Change here?')) + '</div>' +
+      '<div class="kr-q1 kr-r" style="animation-delay:.08s">' + esc(one ? T('Connection available') : T('Connections available')) + '</div>' +
+      '<div class="kr-cn-sub kr-r" style="animation-delay:.16s">' + esc(sub) + '</div>' +
       '<div class="kr-co-sp"></div>' +
-      '<div class="kr-cn-dep kr-r" style="animation-delay:.3s"><i></i><span>' + esc(T('Platform {n} · departs now', { n: plat })) + '</span></div>' +
-      '<div class="kr-cn-trk"><i class="kr-cn-roof" aria-hidden="true"></i><svg class="kr-cn-clk" viewBox="0 0 32 46" aria-hidden="true"><path d="M16 0V12" stroke="#3a4152" stroke-width="3"/><circle cx="16" cy="29" r="14" fill="#f4efe3" stroke="#3a4152" stroke-width="3"/><path d="M16 29V20M16 29L22 32" stroke="#1d2230" stroke-width="2" stroke-linecap="round"/></svg><div class="kr-cn-tk">' + ticketHTML(Object.assign({}, r, { hint: intro }), 0, true, 0, false, kind === 'circle' ? T('NEW LINE') : T('TIME TRAVELLER')) + '</div><div class="kr-cn-rail" aria-hidden="true"></div></div>' +
+      '<div class="kr-cn-dep kr-r" style="animation-delay:.3s"><i></i><span>' + esc(one ? T('Platform {n} · departs now', { n: plat }) : T('Departing now')) + '</span></div>' +
+      '<div class="kr-cn-trk"><i class="kr-cn-roof" aria-hidden="true"></i><svg class="kr-cn-clk" viewBox="0 0 32 46" aria-hidden="true"><path d="M16 0V12" stroke="#3a4152" stroke-width="3"/><circle cx="16" cy="29" r="14" fill="#f4efe3" stroke="#3a4152" stroke-width="3"/><path d="M16 29V20M16 29L22 32" stroke="#1d2230" stroke-width="2" stroke-linecap="round"/></svg>' +
+      tk.map(function (t, i) { return '<div class="kr-cn-tk" data-i="' + i + '" style="--c:' + t.r.col + ';animation-delay:' + (0.45 + i * 0.35).toFixed(2) + 's">' + ticketHTML(Object.assign({}, t.r, { hint: t.intro }), 0, t.kind !== 'friends', 0, false, t.cap) + '</div>'; }).join('') +
+      '<div class="kr-cn-rail" aria-hidden="true"></div></div>' +
       '<div class="kr-co-sp"></div>' +
-      '<button class="kr-btn kr-r" style="animation-delay:1.5s" id="kr-go">' + esc(T('Take the connection')) + '</button>' +
-      '<button class="kr-btn2 kr-r" style="animation-delay:1.6s" id="kr-no">' + esc(T('Not now')) + '</button>' +
+      (one ? '<button class="kr-btn kr-r" style="animation-delay:1.5s" id="kr-go">' + esc(T('Take the connection')) + '</button>' : '') +
+      '<button class="kr-btn2 kr-r" style="animation-delay:' + (one ? 1.6 : 1.2 + kinds.length * 0.35).toFixed(2) + 's" id="kr-no">' + esc(T('Not now')) + '</button>' +
       '</div>');
     el.dataset.s = 'conn';
     // the train pulling in: its wheels on the rail joints, slower and slower, the brakes, then the station's chime
     [450, 560, 680, 820, 990, 1200].forEach((ms, i) => later(ms, () => AU.noise(.08, .07 - i * .008, 'lowpass', 700, 220)));
     later(1250, () => AU.noise(.55, .022, 'highpass', 3200, 7000));
     later(1500, () => { AU.tone(783.99, .8, .045); AU.tone(659.25, .9, .045, 'sine', .32); AU.tone(523.25, 1.1, .04, 'sine', .64); });
-    const take = () => { const b = $('#kr-go', el); if (b.classList.contains('kr-press') || $('#kr-no', el).classList.contains('kr-press')) return; board(el, r, b); };
-    $('#kr-go', el).onclick = take;
-    $('.kr-jc', el).onclick = take;
+    const busy = () => !!el.querySelector('.kr-press');
+    const take = (i, b) => { if (busy()) return; board(el, tk[i].r, b); };
+    $$('.kr-cn-tk', el).forEach(function (n) { const i = +n.dataset.i; n.querySelector('.kr-jc').onclick = (e) => take(i, e.currentTarget); });
+    if (one) $('#kr-go', el).onclick = (e) => take(0, e.currentTarget);
     $('#kr-no', el).onclick = (e) => {
-      if (e.currentTarget.classList.contains('kr-press') || $('#kr-go', el).classList.contains('kr-press')) return;
+      if (busy()) return;
       tap(); e.currentTarget.classList.add('kr-press');
-      LOGIC.decline(s, kind); keep();
+      const nw = kinds.filter(function (k) { return k !== 'friends'; })[0];
+      if (nw) LOGIC.decline(s, nw);   // a new line declined: the next picker's special
+      keep();
       later(200, pickNext);
     };
   }
@@ -1172,6 +1192,6 @@
   root.kwRidePick = function () { pick(); return picked.map(function (r) { return r.kind; }); };
   root.kwRideWelcome = function () { welcome(); };
   root.kwRideNight = function () { night(); };
-  root.kwRideConnect = function (k) { if (!avail(k)) return false; connect(k); return true; };
+  root.kwRideConnect = function (k) { const ks = [].concat(k).filter(avail); if (!ks.length) return false; connect(ks); return true; };
   root.kwRideEnd = function () { const s = store(); if (!s.ride || s.ride.phase !== 'go') return false; arrive(); return true; };
 })(typeof self !== 'undefined' ? self : this);

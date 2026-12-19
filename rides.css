@@ -523,6 +523,9 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 .kr-cn-rail{position:absolute;left:0;right:0;bottom:2px;height:10px;border-top:2px solid #3a4152;border-bottom:2px solid #3a4152;background:repeating-linear-gradient(90deg,#262b35 0 6px,transparent 6px 22px);animation:kr-cnRail 1.15s .45s cubic-bezier(.2,.75,.25,1) both}
 @keyframes kr-cnRail{from{background-position:calc(var(--kr-dir) * 220px) 0}to{background-position:0 0}}
 .kr-cn #kr-go{margin-top:14px}
+.kr-cn-n .kr-cn-tk+.kr-cn-tk{margin-top:12px}
+.kr-cn-n .kr-cn-trk{padding-bottom:18px}
+.kr-cn-n #kr-no{margin-top:14px}
 @media (max-height:620px){.kr-cn{padding-top:12px}.kr-cn .kr-q1{font-size:24px}.kr-cn-sub{font-size:14px}}
 /* Time Traveller's tense cards (app.js showTimeCard): the forms to pick, one under the other; now, before or later side by side */
 .art-pick.tt-pick{flex-direction:column;gap:10px}
