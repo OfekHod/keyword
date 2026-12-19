@@ -1713,7 +1713,8 @@
   function wordRank(id) { const s = L.wordStep(data.lad, id); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
   function metIds() { return Object.keys(data.lad.words).filter(function (id) { return byId[id]; }); }
   // A player who finds it hard just now (the ladder's tier), or a word still low on its ladder: the keyboard helps sooner
-  function hardNow() { return data.lad.tier === 'struggling' || !!(current && current.word && current.dir && stepOf(current.word.id, current.dir) < 4); }
+  function friendStep() { return !!(current && current.word && current.dir && stepOf(current.word.id, current.dir) >= 4); }   // the side's step to a friend (and on): typed on the free keys
+  function hardNow() { return !friendStep() && (data.lad.tier === 'struggling' || !!(current && current.word && current.dir && stepOf(current.word.id, current.dir) < 4)); }   // (the owner: the friend step starts on the free keys, whoever plays)
 
   // The card on the screen, kept for this visit (sessionStorage): a page the phone dropped in the background and reloads,
   // or one reopened for a new version, shows the same card again, not another one. Kept while unanswered; an answer, or
@@ -5071,7 +5072,7 @@
     if (fade) abCutWrong();   // narrowed (and while it is): what was typed wrong goes, from its first wrong letter (fast typing, a hint, 2 misses, 15 s); the right start stays
     if (fade || fadeWas) kbFade(fade);   // (off and staying off: no key to look at)
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
-    if (fade && (current.longFade || (current.redN || 0) >= 2)) current.fadeUsed = true;   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder
+    if (fade && (current.longFade || (current.redN || 0) >= 2 || friendStep())) current.fadeUsed = true;   // (on the friend step any narrowing is help: no friend made on the narrowed keys)   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder
     if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
