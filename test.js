@@ -964,11 +964,24 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       c = L.next(S, big, rng);
       if (c.lane) lanes[c.lane] = (lanes[c.lane] || 0) + 1;
       if (c.lane === 'W' && !lg[c.id]) wOut++;
-      if (c.lane === 'F') { if (!fg[c.id]) fOut++; if (lastF[c.id]) fBack.push(S.n - lastF[c.id]); lastF[c.id] = S.n; }
+      if (c.lane === 'F') { if (!fg[c.id] && S.fTurn % 2 === 1) fOut++; if (lastF[c.id]) fBack.push(S.n - lastF[c.id]); lastF[c.id] = S.n; }
       if (c.lane === 'R' && (lg[c.id] || fg[c.id])) rIn++;
       L.answer(S, c, c.type === 'lagoon' || c.type === 'intro' ? 'skip' : c.type === 'choice' ? 'strengthen' : 'right');   // (new words not known at sight: no qualifying cards, no runs)
     }
-    check('ladder: W cars only from the learning group, F cars only from the friend group, R cars from neither', [wOut, fOut, rIn], [0, 0, 0]);
+    check('ladder: W cars only from the learning group, F cars (the longest-unseen turn) only from the friend group, R cars from neither', [wOut, fOut, rIn], [0, 0, 0]);
+    // friend cards in turn (the owner): Bond Lane the newest friend, then the weakest; elsewhere the longest unseen, then the weakest
+    (function () {
+      const F = L.newState();
+      for (let i = 0; i < 20; i++) { put(F, 'g' + i, 6, i); F.words['g' + i].fr = i; ['d2e', 'e2d'].forEach(function (d) { const it = F.items['g' + i + '|' + d]; it.seen = 100 + i; it.right = 5; it.wrong = 0; }); }
+      F.items['g3|e2d'].wrong = 4;   // the weakest
+      F.ride = { kind: 'friends', n: 0, len: 12, base: [], friends: [], met: [], show: [], seen: [], res: [] };
+      F.fTurn = 0;
+      const a = L.friendCard(F), b = L.friendCard(F);
+      check('ladder: Bond Lane friend cards: the newest friend, then the weakest', [a && a.id, b && b.id], ['g19', 'g3']);
+      F.ride.kind = 'stranger'; F.fTurn = 0;
+      const c1 = L.friendCard(F), c2 = L.friendCard(F);
+      check('ladder: Stranger Express friend cards: the longest unseen, then the weakest', [c1 && c1.id, c2 && c2.id], ['g0', 'g3']);
+    })();
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
     check('ladder: a friend of the group comes back within the session (median under 40 cards)', fBack.length > 5 && fBack[fBack.length >> 1] < 40, true);

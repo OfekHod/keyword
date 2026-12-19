@@ -362,9 +362,30 @@
     });
     return best;
   }
-  // A side of the friend group: the one seen longest ago (a side right at the top step rests while the other is not)
+  // A friend card. Turn by turn (S.fTurn), two ways (the owner):
+  //   Stranger Express (and the rest): the side of the friend group seen longest ago (every friend's turn comes), then the weakest friend;
+  //   Bond Lane: the newest friend, then the weakest friend.
+  // The weakest: the friend missed most for its answers (misses / answers), then seen longest ago.
   function friendCard(S) {
-    const g = friendGroup(S), recent = recentSet(S);
+    const recent = recentSet(S), bond = bondOn(S);
+    S.fTurn = (S.fTurn || 0) + 1;
+    const weakTurn = S.fTurn % 2 === 0;
+    const side = function (id) {   // a friend's side to ask: the one seen longest ago (a side right at the top step rests while the other is not)
+      let best = null;
+      sidesOf(S, id).forEach(function (it) { if (it.step < S.p.learnTop || topDone(it)) return; if (!best || seenAt(it) < seenAt(best)) best = it; });
+      return best;
+    };
+    if (bond || weakTurn) {
+      const fr = Object.keys(S.words).filter(function (id) { return !recent[id] && !parked(S, id) && S.words[id].from !== 'known' && isFriend(S, id) && side(id); });
+      if (fr.length) {
+        const rate = function (id) { let w = 0, n = 0; sidesOf(S, id).forEach(function (it) { w += it.wrong || 0; n += (it.wrong || 0) + (it.right || 0); }); return w / (n + 1); };
+        const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); };
+        const when = function (id) { const w = S.words[id]; return w.fr != null ? w.fr : w.at || 0; };
+        fr.sort(weakTurn ? function (x, y) { return (rate(y) - rate(x)) || (last(x) - last(y)); } : function (x, y) { return (when(y) - when(x)) || (last(x) - last(y)); });
+        return side(fr[0]);
+      }
+    }
+    const g = friendGroup(S);
     let best = null;
     Object.keys(g).forEach(function (id) {
       if (recent[id]) return;
@@ -877,7 +898,7 @@
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
-    if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) answerWord(S, it, result, !!card.light); return; }
+    if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) { answerWord(S, it, result, !!card.light); const w = S.words[it.id]; if (w && w.fr == null && it.dir !== 'tense' && isFriend(S, it.id)) w.fr = S.n; } return; }   // w.fr: when it became a friend (Bond Lane's newest)
     if (TIME_KINDS[card.type]) { const it = S.items[card.key]; if (it) answerWord(S, it, result, true); return; }   // a tense card picked (Time Traveller): a lighter form
     if (KIND[card.type]) { answerRound(S, card, result); return; }
     if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
@@ -1411,7 +1432,7 @@
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
-    today: today, learnGroup: learnGroup, friendGroup: friendGroup, learningIds: learningIds,
+    today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
     rideStart: rideStart, rideDone: rideDone, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });
