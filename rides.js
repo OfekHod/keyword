@@ -72,6 +72,7 @@
     // the connections offered at a destination: the lines that opened on the ride, and after Stranger Express always
     // Bond Lane (the owner: the strangers met go on to become friends). open(k): it can be ridden now
     // the ride that always follows (the owner): new words → Bond Lane; a story, Small Talk → Bond Lane; Bond Lane → Speed Dating
+    SWIPE_MAX: 20,   // more words in play not yet friends than this: no Speed Dating connection
     FOLLOW: { stranger: ['friends'], tales: ['friends'], mystery: ['friends'], friends: ['swipe'] },
     connections: function (unl, from, open) {
       const out = ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0 && open(k); });
@@ -990,7 +991,9 @@
       AU.noise(.04, .06, 'highpass', 3000);
       const b = 783.99 * Math.pow(2, [0, 4, 7, 12][i % 4] / 12); AU.tone(b, .6, .045, 'sine', .06); AU.tone(b * 1.5, .45, .025, 'sine', .12); AU.tone(b * 2, .3, .012, 'triangle', .16);
     }));
-    const cn = LOGIC.connections(unl, sum.kind, avail);   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
+    // (the owner) Speed Dating brings more words: not offered while more than 20 words in play are not friends yet
+    const notFr = function () { try { const S = A().data().lad, L = root.KW_LADDER; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && !L.isFriend(S, id); }).length; } catch (e) { return 0; } };
+    const cn = LOGIC.connections(unl, sum.kind, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); });   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
     $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn); else pickNext(); }); };
     $('#kr-done', el).onclick = () => { tap(); s.ride = null; s.night = todayStr(); keep(); a.renderStats(); night(); };
   }
