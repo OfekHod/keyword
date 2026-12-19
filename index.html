@@ -1364,7 +1364,7 @@ window.KW_V = '20261219004737';
   /* only the answer's letters lit: a right key breathes green, a wrong one red (it types nothing) */
   .gkb button.kb-ok, .gkb button.kb-bad { position: relative; z-index: 3; }
   .gkb button.kb-ok::before, .gkb button.kb-bad::before { --fl: #35a857; background: color-mix(in srgb, var(--fl) 30%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fl) 40%, transparent); animation-duration: .35s; }
-  .gkb button.kb-bad::before { --fl: #e2504c; }
+  .gkb button.kb-bad::before { --fl: #e2504c; background: color-mix(in srgb, #e03131 78%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, #e03131 45%, transparent); animation-duration: .42s; }   /* (the owner: a wrong key clearly red, as it was) */
   /* a picture card: the picture, and the words under it (each one's meaning shows under it once tapped; its room is kept from the start) */
   .card.is-pic #prompt, .card.is-pic #sub:empty { display: none; }
   .pic-card { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; min-height: 0; flex: 0 1 auto; }
