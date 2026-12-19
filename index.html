@@ -968,7 +968,7 @@ window.KW_V = '20261219111119';
   .ab-ghost.keep { animation: none; }
   .ab-ghost.gold .ab-c.typed { color: var(--gold); border-bottom-color: color-mix(in srgb, var(--gold) 70%, var(--card)); }
   /* the word to copy after a miss: its letters wait faintly in gold on their lines, each typed over (abPaint, current.copyGuide) */
-  .ab-lines.guide .ab-c:not(.typed):not(.given)::before { content: attr(data-g); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--gold); opacity: .42; pointer-events: none; }
+  .ab-lines.guide .ab-c:not(.typed):not(.given)::before { content: attr(data-g); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: .7; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .ab-c.ab-in .ab-l { animation: none; } .ab-l::before, .ab-l::after, .ab-ghost.ok .ab-c::before, .ab-ghost.ok .ab-c::after, .ab-c.ab-ok::before, .ab-c.ab-ok::after { display: none; } .ab-c, .ab-c.drop, .ab-ghost.ok .ab-c, .ab-ghost.ok .ab-l, .ab-c.ab-ok .ab-l, .ab-ghost.ok .ab-art, .ab-c.next::after, .ab-c.no { animation: none; transition: none; } .ab-ghost { animation: none; } .ab-ghost.ok .ab-c, .ab-c.ab-ok { border-bottom-color: var(--good); } }
   /* every line filled: Guess lights up and breathes softly */
   body.phone .big-go.ab-ready { background: color-mix(in srgb, var(--accent) 88%, #fff); animation: kwGoBreathe 1.6s ease-in-out infinite; position: relative; z-index: 3; }

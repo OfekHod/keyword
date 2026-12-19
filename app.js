@@ -2595,7 +2595,7 @@
     // on the same card, or Enter goes on. Nothing is scored.
     const unsure = toGerman && r.grade !== 'wrong' &&   // on a practice card too
       (r.grade !== 'correct' || r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack);
-    current.copyGuide = only && toGerman;   // a German word to copy that is not on the card: on its lines, in gold
+    current.copyGuide = toGerman;   // (the owner) the German word to copy: the whole of it on its lines, in grey, typed over
     if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
     // A meaning missed: it is on the card now, so it is not typed again; the German word is written instead
     else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; current.listen = false; startCopy(); renderOffer(); }
@@ -4105,7 +4105,7 @@
     return !!current && !current.gram && !current.qa && !(current.word && mode !== 'story') && typing() && !$('answerArea').hidden && !voiceOn() && abLined() && abWants().length > 0;
   }
   function abHint() {
-    const a = Array.from(abWants()[0] || ''), had = Array.from(prefix).length, input = $('answer');
+    const a = Array.from(abWants()[0] || ''), had = givenLen(), input = $('answer');
     if (a.length < 2) return;
     const first = (a.join('').split(' ')[0] || '').length;
     let k = had ? had + 1 : Math.max(1, Math.ceil(first / 2));
@@ -4113,7 +4113,7 @@
     k = Math.min(k, a.length - 1);
     if (k <= had) return;
     current.hint = true;
-    input.value = '';   // the hint takes the place of what was typed
+    if (!guideOn()) input.value = '';   // the hint takes the place of what was typed (guide letters: what was typed stays)
     setPrefix(a.slice(0, k).join(''));
     paintMarks();
     input.focus();
@@ -4160,7 +4160,7 @@
     if (more || (grown && current.freeHint && Array.from(text).length > 1) || (current.freeHint && current.hint)) current.freeHint = false;
     current.hint = true;
     fastBar(0);
-    input.value = '';   // the hint takes the place of what was typed
+    if (!guideOn()) input.value = '';   // the hint takes the place of what was typed (guide letters: what was typed stays)
     setPrefix(text);
     paintMarks();
     input.focus();
@@ -4179,7 +4179,7 @@
     setPrefix(h.pre, h.post);
     const had = lo(prefix + input.value);
     if (input.value && !answerTargets().some(function (t) { return lo(t).indexOf(had) === 0; })) input.value = '';
-    if (FL === 'de' && current.dir === 'e2d' && h.pre && !input.value && document.body.classList.contains('phone')) setTimeout(function () { kbCaps(true); }, 0);   // after the written article the noun starts with a capital
+    if (!guideOn() && FL === 'de' && current.dir === 'e2d' && h.pre && !input.value && document.body.classList.contains('phone')) setTimeout(function () { kbCaps(true); }, 0);   // after the written article the noun starts with a capital
     paintMarks();
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -4330,8 +4330,13 @@
     for (let j = 0; j < n; j++) ab.cells[ab.zone + j].classList.toggle('next', j === nx);
     // a copy after a miss: the word waits on its lines, faintly in gold, and each letter typed goes over its own (no row elsewhere)
     const guide = mode === 'copy' && !!current.copyGuide;
-    box.classList.toggle('guide', guide);
-    if (guide) for (let j = 0; j < n; j++) { const want = a[np + j]; ab.cells[ab.zone + j].dataset.g = want && want !== ' ' ? want : ''; }
+    const gp = Array.from(current.gPre || ''), gq = Array.from(current.gPost || '');
+    const gpOk = gp.length && !np && lo(a.slice(0, gp.length).join('')) === lo(gp.join('')), gqOk = gq.length && !ns && lo(a.slice(a.length - gq.length).join('')) === lo(gq.join(''));
+    box.classList.toggle('guide', guide || !!gpOk || !!gqOk);
+    for (let j = 0; j < n; j++) {
+      const want = a[np + j], at = np + j, on = guide || (gpOk && at < gp.length) || (gqOk && at >= a.length - gq.length);
+      ab.cells[ab.zone + j].dataset.g = on && want && want !== ' ' ? want : '';
+    }
     // the word written out again (abCopyFL): its capital is never put in by itself; the phone's Shift is led to (kbGray), as the next key is
     ab.typed = T;
     const full = slots > 0 && filled >= slots && T.indexOf(HOLE) < 0;
@@ -4669,7 +4674,13 @@
     const place = Array.from((prefix + v).replace(ART_LEAD, '').replace(/\s+/g, '')).length - 1;
     abTone(AB_NOTES[Math.max(0, Math.min(place, AB_NOTES.length - 1))], 0.14, 0.09);
   });
+  // (the owner) A hint, a half of the word, its end: grey guide letters on their lines (current.gPre / gPost); nothing is
+  // given: the whole word is typed from its start, each letter typed over its guide.
+  function guideOn() { return !!current && !current.gram && !voiceOn(); }
+  function givenLen() { return Array.from(prefix || (current && current.gPre) || '').length; }
   function setPrefix(text, end) {
+    if (guideOn()) { current.gPre = text || ''; current.gPost = end || ''; current.fadeText = undefined; text = ''; end = ''; }
+    else if (current) { current.gPre = ''; current.gPost = ''; }
     const input = $('answer'), tag = $('hintPrefix');
     if (basePad === null) { const cs0 = getComputedStyle(input); basePad = Math.min(parseFloat(cs0.paddingLeft) || 14, parseFloat(cs0.paddingRight) || 14); }   // the side without the flag
     if ((end || '') !== suffix && current) current.fadeText = undefined;   // the letters still to type are counted again
@@ -11591,7 +11602,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!right && !empty) $('correctRow').insertBefore(el('span', 'was', said), $('correctRow').firstChild);
     if (it.verb) $('correctRow').textContent = '';   // a tense form: the answer stands in the sentence above
     boxShown(only, right);
-    current.copyGuide = only;   // a form to copy after a miss: on its lines, in gold
+    current.copyGuide = true;   // a form to copy after a miss: on its lines, in grey, typed over
     const notes = $('notes');
     notes.textContent = '';
     notes.appendChild(el('div', '', (ENG && !it.verb ? ENG.what(it, T) : '(' + it.base + ') · ' + (ENV ? T(vAsk(it.kind)) : GRAM_ASK[it.kind])) + (HEG && !it.verb && it.tr ? ' · ' + it.tr : '')));   // [en-grammar] its card; [en-tenses] the tense by its name; [he-grammar] the answer as it sounds
@@ -12615,14 +12626,14 @@ body.phone .card.is-pier .big-go{display:none}
   function moreHint() {
     if (!current) return false;
     if (current.gram) return true;
-    if (abHintOK()) return Array.from(prefix).length < Array.from(abWants()[0] || '').length - 1;
+    if (abHintOK()) return givenLen() < Array.from(abWants()[0] || '').length - 1;
     if (!current.word || current.adv) return false;
     if (current.hintEnd) {
       const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1);
       return then.post.length > now.post.length;
     }
     if (!(marksShown() && !current.listen)) return false;
-    const had = Array.from(prefix).length;
+    const had = Math.max(givenLen(), Array.from(prefix + $('answer').value).length);
     return answerTargets().some(function (t) { return Array.from(t).length - 1 > had; });
   }
   // The bulb lights up after BULB_WAIT with no key: counted from the card being ready to type, or from the last key
