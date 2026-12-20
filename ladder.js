@@ -492,6 +492,8 @@
       const id = S.wanted.filter(function (x) { return !bank[x]; })[0];
       if (id !== undefined) return ws[idx[id]];
     }
+    const lw = rangeWord(S, course);   // [range] Stranger Express a level up or down: a word of that level (before a word for the questions)
+    if (lw) return lw;
     if (S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
       const w = wantedForQa(S, course);
       if (w && !bank[w.id]) return w;
@@ -500,6 +502,38 @@
     while (S.newAt < ws.length && S.words[ws[S.newAt].id]) S.newAt++;
     for (let i = S.newAt; i < ws.length; i++) if (!S.words[ws[i].id] && !bank[ws[i].id]) return ws[i];
     return null;
+  }
+  // [range] The level a Stranger Express train's next new word comes from (the owner's rule): the player's level (course.lvl.at)
+  // moved by r.lvOff: a stranger known at first sight, one level up; two not known in a row, one down; never more than one
+  // level away. course.lvl: { at: the player's level, words: [the words of each level, in the order they come in] } (app.js).
+  function rangeWord(S, course) {
+    const r = S.ride, L = course.lvl;
+    if (!r || r.kind !== 'stranger' || !r.lvOff || !L || !L.words) return null;
+    const t = L.at + r.lvOff, bank = S.bank || {};
+    if (t < 0 || t >= L.words.length || t === L.at) return null;
+    const w = (L.words[t] || []).filter(function (x) { return !S.words[x.id] && !bank[x.id]; })[0];
+    if (w) S.lvPick = w.id;
+    return w || null;
+  }
+  // [range] a stranger's first sight on Stranger Express: known (right, almost, or "I know it") or not; moves the train's level
+  function rangeStep(S, known) {
+    const r = S.ride;
+    if (!r || r.kind !== 'stranger') return;
+    if (known) { r.lvOff = Math.min(1, (r.lvOff || 0) + 1); r.lvMiss = 0; }
+    else if ((r.lvMiss = (r.lvMiss || 0) + 1) >= 2) { r.lvOff = Math.max(-1, (r.lvOff || 0) - 1); r.lvMiss = 0; }
+  }
+  // [range] The player's level after a Stranger Express train played to its end: up one when 3 of every 4 of its strangers
+  // were known at first sight, down one when none was (at least 4 met); else it stays. S.lvShift: the move, for app.js to make.
+  function rangeMove(r) {
+    const met = (r.met || []).length, known = Math.min(met, r.click || 0);
+    if (r.kind !== 'stranger' || met < 4 || r.n < r.len) return 0;
+    return known >= met * 0.75 ? 1 : known === 0 ? -1 : 0;
+  }
+  // [range] "I know it already" on a stranger's first card: it counts as known at first sight
+  function rideKnew(S, card) {
+    if (!S.ride || !card || card.type !== 'intro') return;
+    S.ride.click = (S.ride.click || 0) + 1;
+    rangeStep(S, true);
   }
   function bring(S, w, from, step) {
     S.words[w.id] = { at: S.n, from: from };
@@ -511,6 +545,7 @@
     S.newCount = (S.newCount || 0) + 1;
     if (S.ride && S.ride.met.indexOf(w.id) < 0) S.ride.met.push(w.id);   // a ride's strangers met
     bring(S, w, 'intro', 0);
+    if (S.lvPick === w.id) { S.lvN = (S.lvN || 0) + 1; S.lvPick = ''; }   // [range] a word of another level met: app.js puts it in the course
     makeRoom(S, w.id);
     return { type: 'intro', id: w.id, step: 0, form: 'intro', key: w.id };
   }
@@ -736,7 +771,7 @@
 
   // The game between beats, by turns: Market Pier (the delivery game, when course.shop(S) says it can be played), the
   // swipe card (the lagoon), then a "Who took the key?" case (when one can be made, not struggling). One that cannot be
-  // played: the swipe card. (A circle's prize is always the swipe card: app.js KW_CIRCLE_CHOICE.)
+  // played: the swipe card.
   function breakCard(S, course) {
     const turn = (S.breakTurn = (S.breakTurn || 0) + 1) % 3;
     if (turn === 1 && course.shop && course.shop(S)) return { type: 'shop', why: 'beat' };
@@ -959,7 +994,8 @@
     if (['right', 'almost', 'wrong', 'skip'].indexOf(result) >= 0 && card.type !== 'choice') r.res.push(result === 'wrong' || result === 'skip' ? 0 : 1);   // the bar's dots
     if (card.type === 'sentence' || card.type === 'question') r.talk = (r.talk || 0) + 1;
     if (card.tf && (result === 'right' || result === 'almost')) r.tf = (r.tf || 0) + 1;   // Time Traveller: tense forms right (the destination's pouch)
-    if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;   // a stranger known at first sight (the destination's bag)   // sentences and questions practised
+    if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;
+    if (card.type === 'intro' && ['right', 'almost', 'wrong', 'skip'].indexOf(result) >= 0) rangeStep(S, result === 'right' || result === 'almost');   // [range]   // a stranger known at first sight (the destination's bag)   // sentences and questions practised
     (card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : [])).forEach(function (id) {
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
       if (id && S.words[id] && S.words[id].from !== 'known' && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
@@ -1048,6 +1084,8 @@
     const r = S.ride;
     S.ride = null;
     if (!r) return null;
+    const mv = rangeMove(r);   // [range] the player's level, after a Stranger Express train
+    if (mv) S.lvShift = (S.lvShift || 0) + mv;
     endChain(S);
     S.beat = ''; S.at = 0; S.started = false;
     return r;
@@ -1433,6 +1471,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, rideKnew: rideKnew, rangeMove: rangeMove, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });

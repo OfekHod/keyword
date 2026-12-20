@@ -2,7 +2,7 @@
 // right, the 5th empty). Every card is logged once in order: the warm-up's cards (in short), note cards (the group's end,
 // round ends, with the words they name), the bonus card (skipped with Esc), group cards (taken: grp=1, else skipped),
 // miss=N: every Nth free answer left empty (default 5: 80% right; 10: 90%). Sentence and question rounds (their kind and form; played by Go), regular cards. cards=N: stop after N cards (default 60).
-window.KW_STARTER_GAP=3;var MAX=+((location.search.match(/cards=(\d+)/)||[])[1]||60),MISS=+((location.search.match(/miss=(\d+)/)||[])[1]||5),GRP=/grp=1/.test(location.search);
+var MAX=+((location.search.match(/cards=(\d+)/)||[])[1]||60),MISS=+((location.search.match(/miss=(\d+)/)||[])[1]||5),GRP=/grp=1/.test(location.search);
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last=null,k=0,num=0,t0=0,celebrated={},twice=[];
 window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
 function go(){document.getElementById('gkGo').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}

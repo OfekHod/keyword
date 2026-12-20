@@ -1,4 +1,3 @@
-window.KW_STARTER_GAP=3;
 // Plays a level (lv=0 beginner, 1 A1 warm-up, 2 A2 warm-up) and checks every new screen with kwFit (layout.js).
 // lv=t: the A1 warm-up, then a tense round: the chooser, who says it (present), the forms written, then the past
 // (which tense? and who says it) with its forms, each stage checked.

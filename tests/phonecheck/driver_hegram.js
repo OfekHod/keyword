@@ -1,4 +1,3 @@
-window.KW_STARTER_GAP=3;
 // The Hebrew course's grammar gap cards (he-grammar.js) at a phone size: after the first screens, a few items by kwGramGo
 // (the longest sentence, a two-word object gap, a short one, a preposition): each checked at its start, with a wrong
 // answer (second try), with its rule board open, and answered (right, then wrong twice on the next one).

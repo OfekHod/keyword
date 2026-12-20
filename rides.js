@@ -543,20 +543,17 @@
     if (S.ride) a.L.rideEnd(S);
     s.ride = { kind: kind, arg: arg, phase: 'go', at: Date.now() };
     s.held = [];
-    const firstRide = !!s.first; s.first = 0;
+    s.first = 0;
     if (LOGIC.isNew(s, kind)) s.unlocked[kind].seen = true;
     keep();
     gameShown = false;
     if (LADDER.indexOf(kind) >= 0) {
       a.L.rideStart(S, kind, a.course());
       a.save();
-      if (kind === 'stranger' && firstRide && a.starterWords) { const sw = a.starterWords(); if (sw.length) S.ride.show = sw; }   // the first ride: the words the level chose (the starter's, its matching board first)
       if (kind === 'stranger') { showcase(S.ride.show.slice()); return; }
       if (kind === 'friends') {
-        const o = PLACE.circleCard !== 'ride' && root.KW_ROUNDS_CARD ? root.KW_ROUNDS_CARD() : null;
-        if (o && PLACE.circleCard === 'friendship') { circleOpen(o); return; }   // B2: the prototype's opening screen
-        closeOv();
-        if (o) { a.noteShow(o); return; }   // 'card': the game's own circle card
+        const o = root.KW_ROUNDS_CARD ? root.KW_ROUNDS_CARD() : null;
+        if (o) { circleOpen(o); return; }   // B2: the prototype's opening screen (PLACE.circleCard 'friendship')
       }
       closeOv(); a.next(); return;
     }
@@ -866,17 +863,6 @@
     node.style.setProperty('--fx', (tg.left + tg.width / 2 - innerWidth / 2) + 'px');
     node.style.setProperty('--fy', (tg.top + tg.height / 2 - dy) + 'px');
   }
-  function bonusPop(id) {
-    const w = A().word(id); if (!w) return;
-    const lay = popLayer(), bd = document.createElement('div'); bd.className = 'kr-nfbd kr-g';
-    const p = document.createElement('div'); p.className = 'kr-sbp';
-    aim(p, barEl && $('.kr-strg', barEl), 196);
-    p.innerHTML = '<div class="kr-face">' + face(id) + sp([['#ffd34d', -60, -40], ['#69db7c', 62, -36], ['#fff', -54, 44], ['#74c0fc', 58, 42], ['#ffd34d', 0, -66]]) + '</div><div class="kr-pill">' + esc(T('+1 stranger on board!')) + '</div><div class="kr-wd2">' + esc(w.text) + '</div>';
-    lay.appendChild(bd); lay.appendChild(p);
-    [659.25, 783.99, 987.77, 1318.5].forEach((h, i) => AU.tone(h, .4, .045, 'sine', i * .05)); AU.noise(.4, .02, 'highpass', 5000, 9000, .1);
-    setTimeout(() => { p.classList.add('kr-out'); bd.classList.add('kr-out'); AU.tone(1567.98, .2, .03); }, fast() ? 500 : 1150);
-    setTimeout(() => { lay.remove(); if (barEl) { const sb = $('.kr-strg b', barEl); sb.textContent = shownMet; restartAnim(sb, 'kr-bump'); } AU.tone(2093, .3, .025); }, fast() ? 700 : 1600);
-  }
   // a new friend on the ride: the gentle pop that flies into FRIENDS (feat/look may bring its own: KW_FRIEND_POP)
   function friendPop(id, instant) {
     if (root.KW_FRIEND_POP) { root.KW_FRIEND_POP({ id: id, instant: instant }); return; }
@@ -927,11 +913,6 @@
     const s = store(), a = A(), r = s.ride;
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
-    if (false && PLACE.circleDone === 'destination' && !r.cd) {   // (the owner: no circles any more)   // a circle closed on this ride: its circle-done screen
-      r.cd = true; keep();
-      const o = root.KW_ROUNDS_DONE ? root.KW_ROUNDS_DONE() : null;
-      if (o) { a.noteShow(o); return true; }
-    }
     if (!r.unl) { r.unl = unlockCheck(); keep(); }
     dest(r.sum, r.unl);
     return true;
@@ -1223,8 +1204,6 @@
     on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return 0; },   // always the 10 of the swipe card (the owner's call: the same every time)
-    holdNotes: function () { return on(); },   // rounds.js: the circle's card and its end wait for the rides (PLACE)
-    PLACE_CIRCLE: function () { return PLACE.circleCard; }, PLACE_DONE: function () { return PLACE.circleDone; },
     state: function () { return store(); }
   };
   // for tests: a ride now (kind: its name, or the ticket's number on the picker), or the screens

@@ -1,4 +1,4 @@
-// KeyWord, Spanish course (Spain): the vocabulary, A1 up to A2, for an English speaker.
+// KeyWord, Spanish course (Spain): the vocabulary, A1 up to B2, for an English speaker (the B1 and B2 words in b() blocks at the end).
 // One line per word:  Spanish | English meanings (";" between them, the main one first) | difficulty 1-3 | other accepted answers (";" between them)
 // A noun is written with its definite article (el coche, la casa, el agua, las gafas); everything else has none.
 // The other accepted answers are Latin American words (carro for el coche) and the feminine of a person (profesora).
@@ -7,6 +7,8 @@
 (function (root) {
   const list = [], ids = {};
   function parts(s) { return s ? s.split(';').map(function (x) { return x.trim(); }).filter(Boolean) : []; }
+  // the B1 and B2 words: a block of a topic written at its level (tools/es-levels-make.js keeps it)
+  function b(cefr, topic, text) { const n = list.length; t(topic, text); for (let i = n; i < list.length; i++) list[i].cefr = cefr; }
   function t(topic, text) {
     text.trim().split('\n').forEach(function (line) {
       const p = line.split('|').map(function (s) { return s.trim(); });
@@ -1670,6 +1672,1461 @@ socorro | help (shout) | 3
 venga | come on | 3 | vamos
 oye | hey; listen | 3
 dígame | hello (answering the phone) | 3 | diga
+`);
+
+  b('B1', 'People', `
+el candidato | candidate | 1 | candidata
+el capitán | captain | 1 | capitana
+el campeón | champion | 1 | campeona
+el enemigo | enemy | 1 | enemiga
+el fantasma | ghost | 2
+el inmigrante | immigrant | 1
+el juez | judge | 2 | jueza
+el fotógrafo | photographer | 1 | fotógrafa
+el político | politician | 1
+el sacerdote | priest | 2 | cura
+el príncipe | prince | 1
+la princesa | princess | 1
+el prisionero | prisoner | 1 | prisionera; preso
+el desconocido | stranger | 2 | desconocida
+el aficionado | fan; supporter | 2 | aficionada; hincha
+la víctima | victim | 1
+el voluntario | volunteer | 1 | voluntaria
+el ciudadano | citizen | 2 | ciudadana
+el líder | leader | 1
+el miembro | member | 1
+el experto | expert | 1 | experta
+el principiante | beginner | 2
+el ganador | winner | 2 | ganadora
+el perdedor | loser | 2 | perdedora
+el invitado | guest | 2 | invitada
+`);
+
+  b('B1', 'Family', `
+la infancia | childhood | 2 | niñez
+el matrimonio | marriage; married couple | 2
+la generación | generation | 1
+la juventud | youth | 2
+el divorcio | divorce | 1
+divorciarse | to get divorced | 2
+comprometido | engaged (to marry); committed | 2
+el embarazo | pregnancy | 3
+el gemelo | twin | 2 | gemela; mellizo
+criar | to raise (a child); to breed | 2
+adoptar | to adopt | 1
+`);
+
+  b('B1', 'Feelings', `
+asombrado | amazed | 2
+la ambición | ambition | 1
+ambicioso | ambitious | 1
+molesto | annoyed; annoying | 2
+la actitud | attitude | 1
+la creencia | belief | 2
+calmar | to calm (down) | 1 | tranquilizar
+confundido | confused | 1
+decidido | determined | 2
+decepcionado | disappointed | 2
+avergonzado | embarrassed; ashamed | 2
+la emoción | emotion; excitement | 1
+asustar | to frighten; to scare | 2
+agradecido | grateful | 2
+la felicidad | happiness | 2
+la intención | intention | 1
+solitario | lonely; solitary | 2
+el placer | pleasure | 2
+relajado | relaxed | 1
+disgustado | upset | 2
+el respeto | respect | 1
+respetar | to respect | 1
+la preocupación | worry; concern | 2
+la confianza | trust; confidence | 2
+celoso | jealous | 2
+culpable | guilty | 2
+estresado | stressed | 1
+emocionado | excited; moved | 2
+la esperanza | hope | 2
+el enfado | anger | 2 | enojo
+enfadarse | to get angry | 2 | enojarse
+sensible | sensitive | 2
+la tristeza | sadness | 2
+enamorarse | to fall in love | 2
+satisfecho | satisfied | 2
+`);
+
+  b('B1', 'Body', `
+el dedo del pie | toe | 2
+la respiración | breathing | 2
+el aliento | breath | 3
+la cintura | waist | 2
+la ceja | eyebrow | 2
+el pulmón | lung | 2
+el puño | fist | 2
+el pulgar | thumb | 2
+el sudor | sweat | 2
+sudar | to sweat | 2
+`);
+
+  b('B1', 'Health', `
+el síntoma | symptom | 1
+el tratamiento | treatment | 1
+la emergencia | emergency | 1 | urgencia
+herir | to injure; to wound | 2 | lesionar
+herido | injured; wounded | 2
+doloroso | painful | 2
+pálido | pale | 1
+el veneno | poison | 2
+venenoso | poisonous | 2
+la forma física | fitness | 2
+sangrar | to bleed | 2
+la presión | pressure; blood pressure | 1
+la dieta | diet | 1
+recuperarse | to recover | 2
+agotado | exhausted; sold out | 2
+`);
+
+  b('B1', 'Clothes', `
+el disfraz | costume (fancy dress) | 3
+la tela | cloth; fabric | 2
+el guante | glove | 2
+la manga | sleeve | 2
+el pañuelo | handkerchief; scarf | 2
+la sandalia | sandal | 1
+probarse | to try on | 2
+de moda | fashionable; in fashion | 2
+anticuado | old-fashioned | 2
+suelto | loose | 2
+la cartera | wallet | 2 | billetera
+el uniforme | uniform | 1
+el pendiente | earring | 2 | arete
+la joya | jewel | 2
+el diamante | diamond | 1
+`);
+
+  b('B1', 'Food', `
+la mezcla | mixture; mix | 2
+la especia | spice | 2
+el vinagre | vinegar | 1
+la calabaza | pumpkin | 2
+el guisante | pea | 2 | arveja
+la alubia | bean | 2 | judía; frijol
+el melón | melon | 1
+la almendra | almond | 2
+el salmón | salmon | 1
+el guiso | stew | 2
+el aperitivo | snack; aperitif | 2
+la merienda | afternoon snack | 2
+maduro | ripe; mature | 2
+podrido | rotten | 3
+congelado | frozen | 2
+`);
+
+  b('B1', 'Drinks', `
+alcohólico | alcoholic | 1
+borracho | drunk | 2
+el champán | champagne | 1
+el cóctel | cocktail | 1
+la limonada | lemonade | 1
+el batido | milkshake; smoothie | 2
+brindar | to toast (with drinks) | 3
+la resaca | hangover | 3
+sediento | thirsty | 2
+`);
+
+  b('B1', 'Eating', `
+hornear | to bake | 2
+freír | to fry | 2
+verter | to pour | 3 | echar
+la olla | pot (cooking) | 2
+hervir | to boil | 2
+mezclar | to mix | 2
+picar | to chop; to snack; to sting | 2
+calentar | to heat; to warm up | 2
+enfriar | to cool | 2
+congelar | to freeze | 2
+fregar | to wash up; to scrub | 2
+alimentar | to feed | 2
+`);
+
+  b('B1', 'Home', `
+el estante | shelf | 2 | repisa
+la valla | fence | 2
+la tubería | pipe | 2
+el polvo | dust; powder | 2
+la suciedad | dirt | 2
+el desorden | mess | 2 | lío
+el barro | mud | 2 | lodo
+el clavo | nail (metal) | 2
+la aguja | needle | 2
+la cuerda | rope; string | 2
+la cadena | chain; channel (TV) | 2
+el hierro | iron (metal) | 2
+planchar | to iron | 2
+vaciar | to empty | 2
+decorar | to decorate | 1
+colgar | to hang; to hang up | 2
+doblar | to fold; to bend; to turn | 2
+la propiedad | property | 1
+la casa de campo | cottage; country house | 2
+`);
+
+  b('B1', 'Furniture', `
+la cuna | cot; cradle | 2
+el marco | frame | 2
+el colchón | mattress | 2
+el fregadero | sink (kitchen) | 3
+el congelador | freezer | 2
+el secador | hairdryer | 2
+`);
+
+  b('B1', 'City', `
+el tribunal | court (of law) | 2
+la cárcel | prison | 2 | prisión
+la estatua | statue | 1
+el rascacielos | skyscraper | 2
+la obra | building work; play (theatre); work (of art) | 2
+la papelera | litter bin | 2
+el cementerio | cemetery | 1
+el palacio | palace | 1
+la población | population | 2
+urbano | urban | 1
+el contenedor | container; large bin | 1
+`);
+
+  b('B1', 'Shopping', `
+la marca | brand; mark | 2
+hacer cola | to queue | 2
+la etiqueta | label; tag | 2
+el lujo | luxury | 2
+el pago | payment | 2
+el gasto | expense; spending | 2
+la ganga | bargain | 3
+el cajero | cashier; cash machine | 2 | cajera
+la devolución | return; refund | 2
+la factura | invoice; bill | 2
+consumir | to consume | 1
+el comercio | trade; commerce; shop | 2
+la garantía | guarantee; warranty | 1
+el pedido | order (purchase) | 2
+entregar | to deliver; to hand in | 2
+`);
+
+  b('B1', 'Transport', `
+el helicóptero | helicopter | 1
+el neumático | tyre | 3 | llanta
+el combustible | fuel | 2
+la vela | sail; candle | 2
+navegar | to sail; to browse (internet) | 2
+el cinturón de seguridad | seatbelt | 2
+frenar | to brake | 2
+el freno | brake | 2
+acelerar | to speed up; to accelerate | 1
+chocar | to crash; to bump into | 2
+la furgoneta | van | 2 | camioneta
+el crucero | cruise; cruise ship | 2
+transportar | to transport | 1
+el túnel | tunnel | 1
+`);
+
+  b('B1', 'Travel', `
+la expedición | expedition | 1
+explorar | to explore | 1
+el turismo | tourism | 1
+acampar | to camp | 2
+la atracción | attraction | 1
+el visado | visa | 2 | visa
+la estancia | stay | 2 | estadía
+la temporada | season (period) | 2
+la ruta | route | 1
+el recorrido | tour; route | 2
+recorrer | to travel around; to tour | 2
+`);
+
+  b('B1', 'Weather', `
+el huracán | hurricane | 1
+la inundación | flood | 2
+inundar | to flood | 2
+suave | soft; mild; smooth | 2
+el trueno | thunder | 2
+el relámpago | lightning | 2 | rayo
+la ola de calor | heatwave | 2
+el pronóstico | forecast | 3
+la humedad | humidity; damp | 2
+la gota | drop (of liquid) | 2
+el terremoto | earthquake | 2
+brillar | to shine | 2
+caluroso | hot (weather) | 2
+`);
+
+  b('B1', 'Nature', `
+el carbón | coal | 2
+la rama | branch | 2
+la semilla | seed | 2
+la superficie | surface | 2
+la cueva | cave | 2
+la roca | rock | 1
+el césped | lawn | 2
+la raíz | root | 2
+medioambiental | environmental | 2
+la contaminación | pollution | 2
+contaminar | to pollute | 2
+el petróleo | oil (crude) | 2
+la sombra | shade; shadow | 2
+el amanecer | sunrise; dawn | 2
+el atardecer | sunset; dusk | 2 | puesta de sol
+el volcán | volcano | 1
+la llama | flame | 2
+el humo | smoke | 2
+quemar | to burn | 2
+el incendio | fire (blaze) | 2
+`);
+
+  b('B1', 'Animals', `
+la pluma | feather; pen | 2
+la caza | hunting; hunt | 2
+cazar | to hunt | 2
+morder | to bite | 2
+la hormiga | ant | 2
+el águila | eagle | 2
+la paloma | pigeon; dove | 2
+la ballena | whale | 2
+el tiburón | shark | 2
+la jaula | cage | 2
+el nido | nest | 2
+la pata | leg (animal); paw | 2
+la especie | species | 2
+`);
+
+  b('B1', 'Countries', `
+la nación | nation | 1
+el continente | continent | 1
+occidental | western | 2
+oriental | eastern | 2
+mundial | worldwide; global | 2
+nativo | native | 1
+británico | British | 1
+estadounidense | American (from the US) | 3
+`);
+
+  b('B1', 'School', `
+académico | academic | 1
+el logro | achievement | 3
+el capítulo | chapter | 2
+la definición | definition | 1
+graduarse | to graduate | 2
+el laboratorio | laboratory | 1
+la literatura | literature | 1
+el poema | poem | 1
+la poesía | poetry | 1
+la traducción | translation | 1
+la investigación | research; investigation | 2
+investigar | to investigate; to research | 1
+analizar | to analyse | 1
+la conclusión | conclusion | 1
+el resumen | summary | 2
+la comparación | comparison | 1
+la presentación | presentation | 1
+cualificado | qualified | 2
+el líquido | liquid | 1
+el porcentaje | percentage | 1
+calcular | to calculate | 1
+medir | to measure | 2
+pesar | to weigh | 2
+concentrarse | to concentrate | 1
+la inteligencia | intelligence | 1
+el conocimiento | knowledge | 2
+la habilidad | skill; ability | 2
+el talento | talent | 1
+talentoso | talented | 1
+básico | basic | 1
+avanzado | advanced | 1
+`);
+
+  b('B1', 'Work', `
+anunciar | to announce; to advertise | 1
+la solicitud | application | 2
+solicitar | to apply for; to request | 2
+la campaña | campaign | 2
+el contrato | contract | 1
+contratar | to hire | 2
+despedir | to fire (dismiss); to see off | 2
+el empleo | employment; job | 2
+desempleado | unemployed | 2 | parado
+jubilarse | to retire | 3
+el gerente | manager | 2
+el beneficio | profit; benefit | 2
+el impuesto | tax | 2
+la responsabilidad | responsibility | 1
+responsable | responsible | 1
+el turno | shift; turn | 2
+la huelga | strike | 3
+experimentado | experienced | 1
+el currículum | CV | 1
+el puesto | post; position; stall | 2
+el fracaso | failure | 2
+fracasar | to fail | 2
+el objetivo | aim; objective | 1
+la meta | goal; finish line | 2
+el esfuerzo | effort | 2
+exportar | to export | 1
+invertir | to invest | 2
+la economía | economy | 1
+económico | economic; cheap | 1
+financiero | financial | 1
+la deuda | debt | 2
+la competencia | competition | 2
+competitivo | competitive | 1
+el vendedor | seller; salesperson | 2 | vendedora
+`);
+
+  b('B1', 'Hobbies', `
+la colección | collection | 1
+coleccionar | to collect | 1
+el documental | documentary | 1
+el tambor | drum | 2
+el episodio | episode | 1
+la exposición | exhibition | 1
+entretener | to entertain | 2
+el ocio | leisure | 2
+la magia | magic | 1
+el truco | trick | 2
+la fotografía | photography; photograph | 1
+la escultura | sculpture | 1
+el juego de mesa | board game | 2
+la pesca | fishing | 2
+pescar | to fish | 2
+escalar | to climb | 2
+el senderismo | hiking | 2
+patinar | to skate | 2
+el espectáculo | show | 2
+actuar | to act; to perform | 1
+el escenario | stage; setting | 2
+el público | audience; public | 1
+aplaudir | to clap; to applaud | 2
+el ritmo | rhythm | 2
+el personaje | character | 2
+el canal | channel | 1
+el torneo | tournament | 2
+marcar | to score; to dial; to mark | 2
+la victoria | victory | 1
+lanzar | to launch; to throw | 2
+dar una patada | to kick | 2
+la celebración | celebration | 1
+la ceremonia | ceremony | 1
+los fuegos artificiales | fireworks | 2
+`);
+
+  b('B1', 'Technology', `
+el acceso | access | 1
+acceder | to access | 1
+adjuntar | to attach (a file) | 2
+hacer clic | to click | 1
+teclear | to type | 2
+la versión | version | 1
+la actualización | update | 2
+actualizar | to update | 2
+la conexión | connection | 1
+cargar | to charge (a battery); to load | 2
+la red social | social network | 2
+borrar | to delete; to erase | 2
+grabar | to record | 2
+técnico | technical; technician | 1
+la técnica | technique | 1
+el mando a distancia | remote control | 2
+la función | function | 1
+el diseño | design | 2
+diseñar | to design | 2
+explotar | to explode; to exploit | 1
+la carpeta | folder | 2
+`);
+
+  b('B1', 'Society', `
+el acuerdo | agreement | 2
+arrestar | to arrest | 1 | detener
+el ambiente | atmosphere | 2
+la autoridad | authority | 1
+la batalla | battle | 1
+prohibir | to ban; to forbid | 2
+la elección | election; choice | 1
+la religión | religion | 1
+religioso | religious | 1
+rezar | to pray | 2
+la oración | prayer; sentence | 2
+pacífico | peaceful | 1
+la lucha | struggle; fight | 2
+luchar | to fight; to struggle | 2
+el arma | weapon | 2
+disparar | to shoot; to fire | 2
+el asesinato | murder | 2
+violento | violent | 1
+la violencia | violence | 1
+el robo | robbery; theft | 2
+juzgar | to judge | 2
+ilegal | illegal | 1
+inocente | innocent | 1
+castigar | to punish | 2
+el castigo | punishment | 2
+la política | politics; policy | 1
+votar | to vote | 1
+el voto | vote | 1
+la fuerza | strength; force | 2
+influir | to influence | 2
+la pobreza | poverty | 2
+la comunidad | community | 1
+la protesta | protest | 1
+protestar | to protest; to complain | 1
+la queja | complaint | 2
+quejarse | to complain | 2
+la prensa | press | 2
+el titular | headline | 2
+donar | to donate | 1
+histórico | historic; historical | 1
+el riesgo | risk | 2
+amenazar | to threaten | 2
+engañar | to deceive; to cheat on | 2
+hacer trampa | to cheat | 2
+la discusión | argument; discussion | 1
+`);
+
+  b('B1', 'Adjectives', `
+consciente | aware; conscious | 2
+descuidado | careless | 2
+práctico | practical; handy | 1
+actual | current; present-day | 2
+profundo | deep | 2
+esencial | essential | 1
+conocido | familiar; well-known | 2
+honesto | honest | 1 | honrado
+impresionante | impressive | 2
+obvio | obvious | 1
+oficial | official | 1
+preparado | prepared; ready | 1
+anterior | previous | 2
+privado | private | 1
+adecuado | suitable; appropriate; proper | 2
+fiable | reliable | 2
+romántico | romantic | 1
+afilado | sharp | 3
+brillante | shiny; bright | 1
+repentino | sudden | 2
+diminuto | tiny | 2
+plano | flat | 2
+incapaz | unable; incapable | 2
+incómodo | uncomfortable | 1
+injusto | unfair | 2
+desagradable | unpleasant | 2
+usado | used; second-hand | 1
+valioso | valuable | 2
+leal | loyal | 2
+grosero | rude | 2
+egoísta | selfish | 2
+torpe | clumsy | 2
+inútil | useless | 1
+redondo | round | 2
+fino | fine; thin | 2
+ruidoso | noisy | 2
+disponible | available | 2
+común | common | 1
+encantador | charming | 2
+atractivo | attractive | 1
+leve | slight; minor | 2
+estricto | strict | 1
+curioso | curious | 1
+capaz | able; capable | 2
+animado | lively; in good spirits | 2
+reciente | recent | 1
+`);
+
+  b('B1', 'Verbs', `
+admirar | to admire | 1
+admitir | to admit | 1
+aconsejar | to advise | 2
+permitirse | to afford | 3
+disculparse | to apologize | 2
+cometer | to commit (a crime, mistake) | 2
+confirmar | to confirm | 1
+convencer | to convince; to persuade | 2
+dudar | to doubt | 2
+animar | to encourage; to cheer up | 2
+escapar | to escape | 1 | escaparse
+enfrentarse | to face; to confront | 2
+darse prisa | to hurry | 2 | apurarse
+ignorar | to ignore; not to know | 1
+fingir | to pretend | 2
+faltar | to be missing; to lack | 2
+el límite | limit | 1
+señalar | to point at; to point out | 2
+predecir | to predict | 1
+apretar | to press; to squeeze | 2
+rechazar | to reject; to turn down | 2
+ordenar | to sort; to tidy; to order | 2
+pegar | to stick; to hit | 2
+sufrir | to suffer | 1
+sobrevivir | to survive | 1
+avisar | to warn; to let know | 2
+preguntarse | to wonder | 2
+esconder | to hide | 2
+desaparecer | to disappear | 1
+aparecer | to appear | 1
+evitar | to avoid | 2
+aumentar | to increase | 1
+reducir | to reduce | 1
+desarrollar | to develop | 2
+proteger | to protect | 1
+destruir | to destroy | 1
+reparar | to repair | 1
+depender | to depend | 1
+merecer | to deserve | 2
+el valor | value; courage | 1
+confiar | to trust | 2
+cubrir | to cover | 2
+atar | to tie | 2
+empujar | to push | 2
+el empujón | push; shove | 3
+tirar de | to pull | 2
+caerse | to fall over | 2
+perseguir | to chase | 2
+huir | to flee; to run away | 2
+alcanzar | to reach | 2
+acercarse | to approach; to come closer | 2
+callarse | to be quiet; to shut up | 2
+insistir | to insist | 1
+sugerir | to suggest | 2
+negar | to deny | 2
+reconocer | to recognise; to admit | 2
+fijarse | to notice; to pay attention | 2
+suponer | to suppose | 2
+adivinar | to guess | 2
+describir | to describe | 1
+expresar | to express | 1
+prometer | to promise | 2
+la promesa | promise | 2
+mantener | to maintain; to keep | 2
+cancelar | to cancel | 1
+dejar de | to stop (doing) | 2
+apoyar | to support; to lean | 2
+apostar | to bet | 2
+el chiste | joke (told) | 2
+dormirse | to fall asleep | 2
+`);
+
+  b('B1', 'Adverbs', `
+hacia atrás | backwards | 2
+actualmente | currently; nowadays | 2
+para siempre | forever | 2
+con frecuencia | frequently | 2
+apenas | hardly; barely | 3
+de hecho | in fact; indeed | 2
+principalmente | mainly | 1
+mientras tanto | meanwhile | 2
+al aire libre | outdoors; in the open air | 2
+especialmente | especially; particularly | 1
+rara vez | rarely | 2
+en serio | seriously | 2
+ligeramente | slightly | 2
+por todas partes | everywhere; all over | 2
+a tiempo | on time; in time | 2
+enseguida | right away | 2
+afortunadamente | fortunately | 1
+desafortunadamente | unfortunately | 1 | lamentablemente
+en realidad | actually; in reality | 2
+de vez en cuando | from time to time | 2
+cada vez más | more and more | 2
+en voz alta | aloud; out loud | 2
+de memoria | by heart | 2
+en directo | live (broadcast) | 2
+`);
+
+  b('B1', 'Time', `
+la década | decade | 1
+la época | era; time (period) | 2
+el aniversario | anniversary | 1
+la madrugada | early morning; small hours | 3
+el presente | present (time) | 1
+pasado mañana | the day after tomorrow | 2
+el rato | while (short time) | 2
+diario | daily; diary | 2
+semanal | weekly | 2
+mensual | monthly | 2
+anual | annual; yearly | 2
+la duración | duration; length | 1
+`);
+
+  b('B1', 'Quantities', `
+el montón | pile; heap; lots | 2
+el doble | double | 1
+la docena | dozen | 2
+la minoría | minority | 1
+la capa | layer; cape | 2
+la fila | row; line | 2
+el conjunto | set; group | 2
+la gama | range | 2
+abundante | plentiful; abundant | 1
+la unidad | unit; unity | 1
+la profundidad | depth | 2
+el volumen | volume | 1
+`);
+
+  b('B1', 'Conjunctions', `
+a menos que | unless | 3
+siempre que | whenever; as long as | 2
+en cuanto | as soon as | 2
+es decir | that is to say | 2
+a pesar de que | even though | 3
+como si | as if | 2
+`);
+
+  b('B1', 'Prepositions', `
+a pesar de | despite | 3
+a diferencia de | unlike | 3
+a lo largo de | throughout; along | 3
+alrededor de | around | 2
+frente a | facing; opposite | 2
+a través de | through; across | 2
+gracias a | thanks to | 2
+además de | as well as; besides | 2
+`);
+
+  b('B1', 'Phrases', `
+tener éxito | to succeed | 2
+tener suerte | to be lucky | 2
+tener ganas de | to feel like | 2
+valer la pena | to be worth it | 2
+dar igual | to not matter | 2
+cuidado | careful; watch out | 1
+que te mejores | get well soon | 3
+lo que sea | whatever | 2
+por si acaso | just in case | 3
+sin duda | without a doubt | 2
+ponerse en contacto | to get in touch | 2
+hacer falta | to be needed | 2
+llevarse bien | to get on well | 2
+en mi opinión | in my opinion | 1
+por cierto | by the way | 2
+menos mal | thank goodness | 2
+estar a punto de | to be about to | 3
+acabar de | to have just (done) | 2
+`);
+
+  b('B2', 'Numbers', `
+el billón | trillion (a million million) | 3
+la cifra | figure (number); digit | 2
+`);
+
+  b('B2', 'Time', `
+la frecuencia | frequency | 1
+la rutina | routine | 1
+la prisa | hurry; rush | 2
+la fase | phase; stage | 1
+el plazo | deadline; time limit | 2
+`);
+
+  b('B2', 'People', `
+el extraterrestre | alien (from space) | 2
+el socio | member (club); business partner | 2 | socia
+el genio | genius; temper | 2
+el rasgo | trait; feature (face) | 2
+la sabiduría | wisdom | 3
+el ser humano | human being | 2
+la debilidad | weakness | 2
+`);
+
+  b('B2', 'Family', `
+el antepasado | ancestor | 3 | antepasada
+la herencia | inheritance; heritage | 2
+heredar | to inherit | 2
+el hogar | home; household | 2
+`);
+
+  b('B2', 'Feelings', `
+la ira | rage; anger | 2
+la ansiedad | anxiety | 1
+el consuelo | comfort; consolation | 2
+el grito | scream; shout; cry | 2
+el deseo | desire; wish | 2
+la decepción | disappointment | 2
+la expectativa | expectation | 2
+la bondad | goodness; kindness | 2
+el humor | humour; mood | 1
+la ilusión | excitement; hope; illusion | 2
+la pesadilla | nightmare | 2
+la paciencia | patience | 1
+la lástima | pity; shame (what a pity) | 2
+el arrepentimiento | regret | 3
+el alivio | relief | 2
+el susto | fright; scare | 2
+el alma | soul | 2
+la compasión | sympathy; compassion | 2
+la lágrima | tear (crying) | 2
+la incertidumbre | uncertainty | 3
+el orgullo | pride | 2
+ansioso | anxious; eager | 1
+deprimido | depressed | 1
+desesperado | desperate | 1
+impresionado | impressed | 1
+aliviado | relieved | 2
+conmocionado | shocked | 3
+convencido | convinced | 1
+apasionado | passionate | 2
+afortunado | fortunate; lucky | 2
+aterrorizar | to terrify | 2
+decepcionar | to disappoint | 2
+desanimar | to discourage | 2
+consolar | to comfort; to console | 2
+arrepentirse | to regret; to repent | 3
+lamentar | to be sorry about; to regret | 2
+gritar | to scream; to shout | 2
+susurrar | to whisper | 2
+atreverse | to dare | 2
+`);
+
+  b('B2', 'Body', `
+el gen | gene | 2
+el gesto | gesture | 2
+el oído | hearing; inner ear | 2
+el talón | heel | 2
+la cadera | hip | 2
+la articulación | joint (body) | 3
+el nervio | nerve | 1
+el cráneo | skull | 2
+el tejido | tissue (body); fabric | 2
+tragar | to swallow | 2
+rascarse | to scratch (an itch) | 2
+estirar | to stretch | 2
+`);
+
+  b('B2', 'Health', `
+el remedio | remedy; cure | 2
+la discapacidad | disability | 2
+el trastorno | disorder (medical) | 3
+la obesidad | obesity | 1
+la recuperación | recovery | 2
+el cirujano | surgeon | 2 | cirujana
+la cirugía | surgery (operation) | 2
+la terapia | therapy | 1
+el terapeuta | therapist | 2
+el psicólogo | psychologist | 2 | psicóloga
+el bienestar | well-being; welfare | 2
+la quemadura | burn (injury) | 2
+el arañazo | scratch (wound) | 3
+el derrame cerebral | stroke (medical) | 3
+el daño | harm; damage | 2
+la sanidad | healthcare; public health | 2
+la enfermería | nursing; infirmary | 2
+la consulta | consultation; doctor's surgery | 2
+el golpe | blow; knock; hit | 2
+discapacitado | disabled | 2
+inconsciente | unconscious | 1
+aliviar | to relieve; to ease | 2
+`);
+
+  b('B2', 'Clothes', `
+la insignia | badge | 2
+el maquillaje | make-up | 2
+la seda | silk | 2
+a juego | matching | 2
+`);
+
+  b('B2', 'Food', `
+los lácteos | dairy products | 2
+el trigo | wheat | 2
+el grano | grain; spot (skin) | 2
+la masa | dough; mass | 1
+`);
+
+  b('B2', 'Eating', `
+la ración | portion; serving | 2
+derramar | to spill | 2
+`);
+
+  b('B2', 'Home', `
+el ladrillo | brick | 2
+la comodidad | convenience; comfort | 2
+el hormigón | concrete (material) | 3
+la grieta | crack | 3
+los cimientos | foundations (building) | 3
+el mango | handle (of a tool); mango | 2
+el asa | handle (of a cup, bag) | 3
+la vivienda | housing; dwelling | 2
+la iluminación | lighting | 1
+la hipoteca | mortgage | 3
+el interruptor | switch (light) | 3
+el pañuelo de papel | tissue (paper) | 2
+el alambre | wire | 3
+la escalera de mano | ladder | 2
+el acero | steel | 2
+barrer | to sweep | 2
+envolver | to wrap | 2
+frotar | to rub | 2
+`);
+
+  b('B2', 'City', `
+la urbanización | housing estate | 3
+las instalaciones | facilities | 2
+el alcalde | mayor | 2 | alcaldesa
+la mezquita | mosque | 3
+el desfile | parade; fashion show | 2
+el refugio | shelter; refuge | 2
+el local | premises; venue | 2
+la flecha | arrow | 2
+cercano | close; nearby (adjective) | 2
+`);
+
+  b('B2', 'Shopping', `
+la subasta | auction | 3
+la cesta | basket | 2
+el mostrador | counter (shop) | 2
+el comerciante | dealer; shopkeeper | 2
+la entrega | delivery; handing in | 2
+la cuota | fee; subscription | 2
+el préstamo | loan | 2
+el ahorro | saving | 2
+las existencias | stock (goods) | 3
+la transferencia | transfer (bank) | 1
+los comestibles | groceries | 3
+asequible | affordable | 3
+adquirir | to acquire; to purchase | 2
+financiar | to finance; to fund | 1
+`);
+
+  b('B2', 'Transport', `
+el choque | crash; collision | 2
+la tarifa | fare; rate | 2
+el carril | lane (road) | 2
+la carga | load; burden | 2
+`);
+
+  b('B2', 'Travel', `
+la cabaña | cabin; hut | 2
+la tripulación | crew | 3
+la cubierta | deck (ship); cover | 2
+el aterrizaje | landing (plane) | 3
+el pasaje | passage; ticket (plane, boat) | 2
+el complejo turístico | resort | 2
+la escala | stopover; scale | 1
+`);
+
+  b('B2', 'Weather', `
+la sequía | drought | 3
+el calentamiento global | global warming | 2
+pronosticar | to forecast | 3
+`);
+
+  b('B2', 'Nature', `
+el ramo | bunch (of flowers); bouquet | 2
+el arbusto | bush; shrub | 3
+el acantilado | cliff | 3
+la cosecha | crop; harvest | 2
+la corriente | current (water, electric) | 2
+la oscuridad | darkness | 2
+la finca | estate; farm; property | 2
+el invernadero | greenhouse | 3
+el oxígeno | oxygen | 1
+el fenómeno | phenomenon | 1
+la orilla | shore; bank (river) | 2
+el vapor | steam | 2
+el arroyo | stream; brook | 3
+la emisión | emission; broadcast | 2
+sostenible | sustainable | 2
+empinado | steep | 3
+poco profundo | shallow | 2
+cavar | to dig | 2
+flotar | to float | 1
+derretirse | to melt | 3
+evolucionar | to evolve | 1
+`);
+
+  b('B2', 'Animals', `
+el murciélago | bat (animal) | 3
+el bicho | bug; creepy-crawly | 2
+la criatura | creature | 2
+la rata | rat | 2
+la fauna | wildlife; fauna | 2
+el gusano | worm | 2
+`);
+
+  b('B2', 'School', `
+el ángulo | angle | 1
+la evaluación | assessment; evaluation | 1
+el plan de estudios | curriculum | 2
+el borrador | draft; board eraser | 2
+el cálculo | calculation; estimate | 2
+la filosofía | philosophy | 1
+la psicología | psychology | 1
+la tinta | ink | 2
+el esquema | outline; diagram | 2
+el cuestionario | questionnaire | 1
+la inscripción | registration; enrolment | 2
+la beca | scholarship; grant | 2
+el libro de texto | textbook | 2
+el ensayo | essay; rehearsal; trial | 2
+el rotulador | marker (pen) | 3
+la revisión | revision; review; check-up | 1
+el título | title; degree | 1
+obligatorio | compulsory | 1
+lógico | logical | 1
+calificar | to grade; to mark | 2
+inscribirse | to register; to enrol | 2
+aclarar | to clarify | 2
+resumir | to sum up; to summarise | 2
+redactar | to draft; to write up | 3
+deducir | to deduce; to infer | 2
+`);
+
+  b('B2', 'Work', `
+el enfoque | approach (method); focus | 2
+el presupuesto | budget; estimate (quote) | 2
+el oficinista | office worker; clerk | 2
+el asesor | consultant; adviser | 2 | asesora
+la demanda | demand; lawsuit | 1
+el emprendedor | entrepreneur | 2 | emprendedora
+el ejecutivo | executive | 1 | ejecutiva
+los comentarios | feedback; comments | 2
+las finanzas | finance; finances | 1
+el fundador | founder | 1 | fundadora
+el fondo | fund; bottom; background | 2
+la financiación | funding | 2
+la ganancia | gain; profit | 2
+la pauta | guideline | 3
+la sede | headquarters | 2
+los ingresos | income; earnings | 2
+la inversión | investment | 2
+el inversor | investor | 2 | inversora
+el periodismo | journalism | 1
+la mano de obra | labour; workforce | 3
+el liderazgo | leadership | 2
+el permiso | leave; permission; permit | 2
+el logotipo | logo | 1
+la fabricación | manufacturing | 2
+el funcionario | civil servant; official | 2 | funcionaria
+la pensión | pension; guesthouse | 1
+las prácticas | work placement; internship | 2
+el ascenso | promotion (job); rise | 2
+la propuesta | proposal | 2
+la publicidad | advertising; publicity | 2
+la contratación | hiring; recruitment | 2
+el requisito | requirement | 2
+la jubilación | retirement | 2
+la firma | signature; firm | 2
+el patrocinador | sponsor | 2 | patrocinadora
+el salario | wage; salary | 1
+la plantilla | staff; workforce; template | 2
+el lugar de trabajo | workplace | 2
+el taller | workshop; repair garage | 2
+el contable | accountant | 2
+el puesto de trabajo | job; position | 2
+empresarial | corporate; business | 2
+a tiempo parcial | part-time | 2
+a tiempo completo | full-time | 2
+dimitir | to resign | 3
+negociar | to negotiate | 1
+fabricar | to manufacture; to make | 1
+fundar | to found | 2
+patrocinar | to sponsor | 2
+archivar | to file; to archive | 2
+emprender | to undertake; to start (a business) | 2
+`);
+
+  b('B2', 'Hobbies', `
+la obra de arte | work of art; artwork | 2
+el globo | balloon; globe | 2
+la apuesta | bet | 2
+el reparto | cast (film); delivery | 2
+el campeonato | championship | 1
+el coro | choir | 2
+el coleccionista | collector | 1
+el compositor | composer | 1 | compositora
+el concurso | contest; competition; quiz show | 2
+la artesanía | crafts; handicraft | 3
+la creatividad | creativity | 1
+la derrota | defeat | 2
+el bolo | gig (concert) | 3
+la liga | league | 1
+la leyenda | legend; caption | 1
+la lotería | lottery | 1
+el monstruo | monster | 2
+el adversario | opponent | 2 | adversaria
+la orquesta | orchestra | 2
+el penalti | penalty (football) | 2
+el rompecabezas | puzzle; jigsaw | 3
+el árbitro | referee | 2 | árbitra
+el tobogán | slide (playground) | 3
+la trampa | trap; trick; cheating | 2
+el tesoro | treasure | 2
+la melodía | tune; melody | 1
+el mito | myth | 1
+la trama | plot (story) | 3
+deportivo | sporting; sports | 1
+entretenido | entertaining; enjoyable | 2
+componer | to compose | 2
+bucear | to dive (underwater) | 2
+derrotar | to defeat | 2 | vencer
+`);
+
+  b('B2', 'Technology', `
+el archivo adjunto | attachment (email) | 2
+la cobertura | coverage; signal (phone) | 2
+la base de datos | database | 2
+el disco | disc; record | 1
+los gráficos | graphics | 1
+el lanzamiento | launch; throw | 2
+la lente | lens | 2
+la programación | programming; scheduling | 1
+la búsqueda | search; pursuit | 2
+el cohete | rocket | 2
+el avance | advance; breakthrough | 2
+innovador | innovative | 1
+instantáneo | instant; instantaneous | 1
+emitir | to broadcast; to emit | 2
+programar | to schedule; to program | 1
+`);
+
+  b('B2', 'Society', `
+la agencia | agency | 1
+la asistencia | assistance; attendance | 1
+la suposición | assumption | 2
+el intento | attempt | 2
+la conciencia | awareness; conscience | 2
+el prejuicio | prejudice; bias | 2
+el bombardeo | bombing | 2
+el vínculo | bond; link | 2
+el impulso | boost; impulse | 2
+la bala | bullet | 2
+la capacidad | capacity; ability | 1
+la celda | cell (prison) | 2
+la certeza | certainty | 2
+la colonia | colony; cologne | 1
+el comandante | commander | 1
+el compromiso | commitment; engagement | 2
+la conducta | conduct; behaviour | 2
+el consumo | consumption | 2
+la polémica | controversy | 2
+la crítica | criticism; review | 1
+la defensa | defence | 1
+la manifestación | demonstration (protest) | 2
+el desacuerdo | disagreement | 2
+la diversidad | diversity | 1
+el imperio | empire | 2
+el encuentro | encounter; meeting | 2
+la ética | ethics | 1
+el alcance | extent; reach; scope | 3
+la fe | faith | 2
+la fama | fame | 1
+el hallazgo | finding; discovery | 3
+la banda | gang; band | 2
+el género | gender; genre; kind | 2
+el gobernador | governor | 1 | gobernadora
+la audiencia | hearing (court); audience | 2
+el infierno | hell | 2
+el indicio | sign; indication; clue | 3
+el juicio | trial; judgement | 2
+el jurado | jury; panel of judges | 2
+los medios | means; media | 2
+el ejército | army; military | 2
+el movimiento | movement; motion | 1
+la necesidad | need; necessity | 1
+la norma | rule; norm | 1
+el delito | crime; offence | 2
+el delincuente | criminal; offender | 2
+la pena | penalty; sorrow | 2
+el manifestante | protester | 2
+el reconocimiento | recognition | 2
+el refugiado | refugee | 2 | refugiada
+el reglamento | regulations; rules | 2
+el comentario | comment; remark | 1
+el rescate | rescue; ransom | 2
+la recompensa | reward | 2
+el tiroteo | shooting | 3
+la escasez | shortage | 3
+el disparo | shot (gun) | 2
+el esclavo | slave | 2 | esclava
+el portavoz | spokesperson | 3
+la postura | stance; posture | 2
+la supervivencia | survival | 2
+el superviviente | survivor | 2
+el sospechoso | suspect | 2 | sospechosa
+la amenaza | threat | 2
+las tropas | troops | 2
+el punto de vista | point of view; viewpoint | 2
+la votación | voting; vote | 2
+la riqueza | wealth | 2
+el testigo | witness | 2
+el asunto | matter; affair; issue | 2
+la disculpa | apology | 2
+la aprobación | approval | 1
+conservador | conservative | 1
+progresista | progressive | 2
+polémico | controversial | 2
+armado | armed | 1
+ético | ethical | 1
+sagrado | holy; sacred | 2
+sin hogar | homeless | 2
+generalizado | widespread | 2
+gobernar | to govern | 1
+acusar | to accuse | 1
+condenar | to sentence; to condemn | 2
+invadir | to invade | 1
+rescatar | to rescue | 2
+encarcelar | to imprison; to jail | 3
+atracar | to rob (a bank, shop); to dock | 3
+`);
+
+  b('B2', 'Adjectives', `
+exacto | accurate; exact | 1
+preciso | precise; accurate | 2
+apropiado | appropriate | 1
+agresivo | aggressive | 1
+asombroso | astonishing; amazing | 2
+equilibrado | balanced | 2
+beneficioso | beneficial | 1
+doblado | bent; folded | 2
+ciego | blind | 2
+atrevido | bold; daring | 2
+breve | brief | 1
+amplio | broad; wide; spacious | 2
+desafiante | challenging; defiant | 2
+colorido | colourful | 1
+completo | comprehensive; complete; full | 1
+concreto | specific; concrete | 1
+coherente | consistent; coherent | 2
+convincente | convincing | 1
+mortal | deadly; fatal; mortal | 1
+intencionado | deliberate; intentional | 3
+deprimente | depressing | 2
+detallado | detailed | 1
+lejano | distant; far-off | 2
+distinto | distinct; different | 1
+anciano | elderly; old (person) | 2
+entero | entire; whole | 2
+malvado | evil; wicked | 2
+extenso | extensive; vast | 1
+plegable | folding | 3
+posterior | subsequent; later; rear | 2
+previo | prior; previous | 1
+dorado | golden | 2
+precioso | gorgeous; beautiful; precious | 1
+grandioso | grand; magnificent | 2
+dañino | harmful | 2
+oculto | hidden | 2
+hueco | hollow | 2
+aislado | isolated | 2
+a largo plazo | long-term | 2
+a corto plazo | short-term | 2
+masivo | massive; mass | 1
+inmenso | vast; immense | 1
+máximo | maximum | 1
+mínimo | minimum; minimal | 1
+menor | minor; smaller; younger | 2
+mixto | mixed | 2
+conmovedor | moving (emotionally) | 3
+desnudo | naked | 2
+en curso | ongoing | 2
+destacado | outstanding; prominent | 2
+temporal | temporary | 2
+puntiagudo | pointed; sharp | 3
+predecible | predictable | 1
+prometedor | promising | 2
+psicológico | psychological | 1
+puro | pure | 1
+aleatorio | random | 2
+arriesgado | risky | 2
+impactante | shocking | 2
+sofisticado | sophisticated | 1
+de repuesto | spare | 2
+pegajoso | sticky | 3
+rígido | stiff; rigid | 1
+comprensivo | understanding; sympathetic | 2
+minucioso | thorough; meticulous | 3
+definitivo | final; ultimate; definitive | 2
+inesperado | unexpected | 2
+desafortunado | unfortunate | 2
+dispuesto | willing; ready | 2
+sabio | wise | 2
+`);
+
+  b('B2', 'Verbs', `
+alojar | to accommodate; to put up | 2
+acompañar | to accompany; to go with | 1
+lograr | to achieve; to manage to | 2
+adaptarse | to adapt; to adjust | 1
+ajustar | to adjust; to fit | 2
+prever | to foresee; to anticipate | 3
+atraer | to attract; to appeal to | 2
+surgir | to arise; to emerge | 2
+evaluar | to assess; to evaluate | 2
+asignar | to assign | 2
+asegurar | to ensure; to assure | 2
+soportar | to bear; to stand | 2
+rogar | to beg; to plead | 3
+culpar | to blame | 2
+impulsar | to boost; to drive (forward) | 2
+clasificar | to classify; to sort | 1
+derrumbarse | to collapse | 3
+mandar | to order; to command; to send | 2
+realizar | to carry out; to conduct | 2
+transmitir | to convey; to transmit | 2
+afrontar | to cope with; to face | 2
+criticar | to criticise | 1
+debatir | to debate | 1
+disminuir | to decrease; to decline | 2
+retrasar | to delay; to postpone | 2
+exigir | to demand | 2
+marcharse | to leave; to depart | 2
+desear | to wish; to desire | 2
+dedicar | to devote; to dedicate | 1
+exponer | to display; to exhibit; to expose | 2
+distraer | to distract | 2
+repartir | to share out; to deliver | 2
+dividir | to divide | 1
+partir | to split; to set off | 2
+arrastrar | to drag | 2
+abrazar | to hug; to embrace | 2
+destacar | to emphasise; to stand out | 2
+garantizar | to guarantee; to ensure | 2
+establecer | to establish | 1
+superar | to exceed; to overcome | 2
+excluir | to exclude | 1
+disculpar | to excuse; to forgive | 2
+ampliar | to extend; to expand | 2
+cumplir | to fulfil; to carry out | 2
+obtener | to obtain; to get | 2
+agarrar | to grasp; to grab | 2
+conceder | to grant; to award | 2
+manejar | to handle; to manage | 2
+dañar | to harm; to damage | 2
+acoger | to host; to take in | 2
+ilustrar | to illustrate | 1
+aplicar | to apply; to implement | 2
+implicar | to imply; to involve | 1
+imponer | to impose | 2
+impresionar | to impress | 1
+introducir | to insert; to introduce | 2
+aislar | to isolate | 2
+justificar | to justify | 1
+apoyarse | to lean (on) | 2
+modificar | to modify | 1
+vigilar | to monitor; to watch over | 2
+multiplicar | to multiply | 1
+obedecer | to obey | 2
+oponerse | to object; to oppose | 2
+ocupar | to occupy; to take up | 1
+ofender | to offend | 1
+percibir | to perceive | 2
+poseer | to possess; to own | 2
+elogiar | to praise | 2
+conservar | to preserve; to keep | 2
+avanzar | to advance; to progress | 2
+recuperar | to get back; to recover | 2
+reforzar | to reinforce; to strengthen | 2
+resolver | to solve; to resolve | 2
+restaurar | to restore | 1
+restringir | to restrict | 2
+retener | to retain; to hold back | 2
+revelar | to reveal | 1
+premiar | to reward; to award a prize | 2
+arruinar | to ruin | 1
+apresurarse | to rush; to hurry | 3
+satisfacer | to satisfy | 2
+seleccionar | to select | 1
+resbalar | to slip | 2
+deslizarse | to slide; to glide | 3
+especificar | to specify | 1
+especular | to speculate | 1
+estropear | to spoil; to break (a machine) | 2
+notar | to spot; to notice | 2
+estimular | to stimulate | 1
+fortalecer | to strengthen | 2
+golpear | to hit; to strike | 2
+rodear | to surround | 2
+sospechar | to suspect | 2
+jurar | to swear (an oath) | 2
+abordar | to tackle; to address (an issue) | 2
+rasgar | to tear; to rip | 2
+rastrear | to trace; to track | 3
+trasladar | to transfer; to move | 2
+atrapar | to trap; to catch | 2
+provocar | to cause; to trigger | 2
+tropezar | to trip; to stumble | 2
+someterse | to undergo; to submit (to) | 3
+unir | to unite; to join | 2
+valorar | to value; to appreciate | 2
+variar | to vary | 1
+deambular | to wander | 3
+retirar | to withdraw; to remove | 2
+presenciar | to witness | 2
+combatir | to combat; to fight | 1
+desafiar | to challenge; to defy | 2
+favorecer | to favour | 2
+liberar | to free; to release | 2
+plantear | to raise (an issue); to pose | 2
+proyectar | to project; to plan | 1
+reconstruir | to rebuild | 1
+refugiarse | to take shelter | 2
+pisar | to step on | 2
+etiquetar | to label; to tag | 2
+tratar | to treat; to try | 2
+`);
+
+  b('B2', 'Adverbs', `
+sin querer | accidentally; by mistake | 2
+al parecer | apparently | 2
+aparte | aside; apart | 2
+básicamente | basically | 1
+por consiguiente | consequently; therefore | 3
+constantemente | constantly | 1
+profundamente | deeply | 2
+a propósito | on purpose; by the way | 2
+en otro sitio | elsewhere | 2
+por completo | entirely; completely | 2
+hacia abajo | downwards | 2
+hacia arriba | upwards | 2
+a fondo | thoroughly | 2
+anteriormente | formerly; previously | 2
+plenamente | fully | 2
+poco a poco | gradually; little by little | 2
+por lo tanto | therefore; hence | 2
+al principio | initially; at first | 2
+al instante | instantly | 2
+en gran parte | largely | 2
+últimamente | lately | 2
+literalmente | literally | 1
+no obstante | nevertheless; however | 3
+hoy en día | nowadays | 2
+de lo contrario | otherwise | 3
+en general | overall; in general | 1
+en parte | partly | 2
+precisamente | precisely | 1
+relativamente | relatively | 1
+aproximadamente | roughly; approximately | 1
+de alguna manera | somehow | 2
+algún día | someday; one day | 2
+gravemente | severely; seriously | 2
+en breve | shortly; soon | 2
+terriblemente | terribly | 1
+verdaderamente | truly | 2
+en definitiva | ultimately; in short | 3
+recién | newly; just | 2
+en total | altogether; in total | 2
+de la noche a la mañana | overnight | 3
+abiertamente | openly | 1
+automáticamente | automatically | 1
+`);
+
+  b('B2', 'Prepositions', `
+junto a | alongside; next to | 2
+más allá de | beyond | 2
+en cuanto a | regarding; as for | 2
+`);
+
+  b('B2', 'Conjunctions', `
+mientras que | whereas; while | 2
+dondequiera que | wherever | 3
+`);
+
+  b('B2', 'Quantities', `
+la pulgada | inch | 3
+la tonelada | tonne; ton | 2
+la medida | measurement; measure | 2
 `);
 
   // A word that looks like its English meaning (hospital, ambulancia, millón, la estación) is an easy one,

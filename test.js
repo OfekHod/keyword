@@ -1530,16 +1530,17 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('levels: German keeps its own levels', require('./a2.js').filter(function (w) { return w.a2new; }).length > 300, true);
 })();
 
-// ---- [levels] the Spanish course's levels (es-levels.js, made by tools/es-levels-make.js from en-levels.js): every word A1 or A2
+// ---- [levels] the Spanish course's levels (es-levels.js, made by tools/es-levels-make.js from en-levels.js): every word A1, A2, B1 or B2
 (function () {
   const F = require('./features.js'), EL = require('./es-levels.js'), W = EL.list, LV = require('./en-levels.js');
-  const by = {}, n = { A1: 0, A2: 0 };
+  const by = {}, n = { A1: 0, A2: 0, B1: 0, B2: 0 };
   W.forEach(function (w) { by[w.id] = w; n[w.lvl] = (n[w.lvl] || 0) + 1; });
-  check('es levels: every Spanish word has a level, A1 or A2 (listed in es-levels.js)', W.filter(function (w) { return !w.lvlSet || (w.lvl !== 'A1' && w.lvl !== 'A2'); }).map(function (w) { return w.id; }), []);
+  check('es levels: every Spanish word has a level, A1, A2, B1 or B2 (listed in es-levels.js)', W.filter(function (w) { return !w.lvlSet || ['A1', 'A2', 'B1', 'B2'].indexOf(w.lvl) < 0; }).map(function (w) { return w.id; }), []);
   check('es levels: every word listed is a word of the course', Object.keys(EL.levels).filter(function (id) { return !by[id]; }), []);
-  check('es levels: an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', W.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl === 'A2'); }).length, 0);
-  check('es levels: a good share of each level (A1 ' + n.A1 + ', A2 ' + n.A2 + ')', [n.A1 >= 600, n.A2 >= 400, n.A1 + n.A2 === W.length], [true, true, true]);
-  check('es levels: a word whose English is A1 in en-levels.js is A1 (but for the few overrides)', W.filter(function (w) { return LV[w.en[0]] === 'A1' && w.lvl !== 'A1'; }).map(function (w) { return w.id; }).length <= 5, true);
+  check('es levels: an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', W.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl !== 'A1'); }).length, 0);
+  check('es levels: a good share of each level (A1 ' + n.A1 + ', A2 ' + n.A2 + ', B1 ' + n.B1 + ', B2 ' + n.B2 + ')', [n.A1 >= 600, n.A2 >= 400, n.B1 >= 500, n.B2 >= 500, n.A1 + n.A2 + n.B1 + n.B2 === W.length], [true, true, true, true, true]);
+  check('es levels: a B1 or B2 word is written as one (es-words.js b blocks), and none has an A1 English meaning', [W.filter(function (w) { return /^B/.test(w.lvl) && !w.cefr; }).length, W.filter(function (w) { return /^B/.test(w.lvl) && LV[w.en[0]] === 'A1'; }).map(function (w) { return w.id; })], [0, []]);
+  check('es levels: a word whose English is A1 in en-levels.js is A1 (but for the few overrides)', W.filter(function (w) { return !w.cefr && LV[w.en[0]] === 'A1' && w.lvl !== 'A1'; }).map(function (w) { return w.id; }).length <= 5, true);
   check('es levels: everyday words A1, harder ones A2 (casa, martes, me llamo; tormenta, tijeras)',
     ['casa', 'martes', 'me llamo', 'tormenta', 'tijeras'].map(function (id) { return by[id] && by[id].lvl; }), ['A1', 'A1', 'A1', 'A2', 'A2']);
   const st = require('./starter.js').es;
@@ -1556,7 +1557,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [['el', 'pl', 'ru'].map(function (c) { return F.has(c, 'levels'); }), S.start(s, false), S.start(s, true)], [[false, false, false], 0, 2]);
   const app = require('fs').readFileSync('app.js', 'utf8');
   check('levels: no levels: KW_START.set starts at Beginner, the old level question grays out A1 and A2',
-    [/startFresh\(LEVELS \? Math\.max\(0, Math\.min\(2, \+lv \|\| 0\)\) : 0, res\)/.test(app), /if \(!LEVELS && o\[2\] > 0\) \{ b\.disabled = true;/.test(app)], [true, true]);
+    [/startFresh\(LEVELS \? Math\.max\(0, Math\.min\(LVS\.length, \+lv \|\| 0\)\) : 0, res\)/.test(app), /if \(!LEVELS && o\[2\] > 0\) \{ b\.disabled = true;/.test(app)], [true, true]);
 })();
 
 // ---- the Hebrew course's grammar gap sentences (he-grammar.js)
@@ -1759,7 +1760,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('he levels: index.html loads he-levels.js after he-words.js and he-book.js, before app.js', [at('he-levels.js') > at('he-book.js'), at('he-book.js') > at('he-words.js'), at('he-levels.js') < at('app.js')], [true, true, true]);
   const cs = fs.readFileSync('course.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8');
   check('he levels: the mode button stays for a course with levels (course.js), and its modes follow features.js (app.js)',
-    [/has\(course\.id, 'levels'\)\)\) hide\(\$\('toggleClassMode'\)/.test(cs), /const LEVELS = has\('levels'\), CLASSW = has\('classWords'\)/.test(app), /const MODES = CLASSW \? \['a1', 'a2', 'class'\] : \['a1', 'a2'\]/.test(app)], [true, true, true]);
+    [/has\(course\.id, 'levels'\)\)\) hide\(\$\('toggleClassMode'\)/.test(cs), /const LEVELS = has\('levels'\), CLASSW = has\('classWords'\)/.test(app), /const MODES = CLASSW \? LVS\.concat\(\['class'\]\) : LVS/.test(app)], [true, true, true]);
 })();
 
 // ---- the Hebrew course's hearing card: its own sentence bank (he-sentences.js), recorded; [he-sent] its sentence rounds too
@@ -1941,8 +1942,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('tense unlock: the next part once the one before is done', [L.tenseUnlock(P('d--')), L.tenseUnlock(P('dd-'))], [1, 2]);
   check('tense unlock: none while a part is still being learned, or all are open', [L.tenseUnlock(P('o--')), L.tenseUnlock(P('do-')), L.tenseUnlock(P('ddd')), L.tenseUnlock(P('ddo'))], [-1, -1, -1, -1]);
   check('tense unlock: a part offered on a card before is not offered again', [L.tenseUnlock(P('---'), [true]), L.tenseUnlock(P('d--'), [true, false]), L.tenseUnlock(P('d--'), [false, true])], [-1, 1, -1]);
-  check('tense unlock: the card comes after the celebration, and its part is held from opening unannounced (app.js)',
-    [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
+  check('tense unlock: the card (kwTenseUp) comes in the celebrations\' turn, and its part is held from opening unannounced (app.js)',
+    [/partyQ\.push\(\{ id: v, tense: p \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app)], [true, true]);
 })();
 
 // ---- blending in: no light break while a group round is on (ladder.js next): the queued story, Market Pier, swipe card
@@ -1971,28 +1972,33 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // ---- the level check at the start of a new game (intro.js): when it stops, how it jumps, the level it gives
 (function () {
   const S = require('./intro.js');
-  const run = function (answers) {   // 'k' known, 'n' new: the cards shown until the check ends, its levels and its result
+  const run = function (answers, top) {   // 'k' known, 'n' new: the cards shown until the check ends, its levels and its result (top: the course's highest level)
+    top = top || 4;
     let s = S.begin();
     const lv = [];
-    for (let i = 0; i < answers.length && !s.end; i++) { lv.push(s.lv); s = S.step(s, answers[i] === 'k'); }
-    return { cards: lv.length, lv: lv.join(''), end: s.end, level: S.level(s), title: S.title(s) };
+    for (let i = 0; i < answers.length && !s.end; i++) { lv.push(s.lv); s = S.step(s, answers[i] === 'k', top); }
+    return { cards: lv.length, lv: lv.join(''), end: s.end, level: S.level(s, top), title: S.title(s, top) };
   };
   check('level check: always exactly 10 cards', [run('nnnnnnnnnnnn').cards, run('kkkkkkkkkkkk').cards, run('knnknnknnknnkn').cards, run('nnnnnnnnnnnn').end], [10, 10, 10, true]);
   check('level check: never ends before the 10th card', [run('nnnnnnnnn').end, run('kkkkkkkkk').end], [false, false]);
-  check('level check: 2 known in a row: a level up; a new one: a level down', [run('kknkkkn').lv, run('kkkkkkkkkk').lv], ['0010011', '0011223333']);
-  check('level check: the start level: the level known most, one up when half its words were known', [run('knnnnnnnnn').level, run('kknkknknkn').level, run('kkkknknknn').level, run('kkkkkkkkkk').level, run('nnnnnnnnnn').level], [0, 1, 2, 2, 0]);
-  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnnnnnnn').title, run('knnnnnnnnn').title, run('kknkknknkn').title, run('kkkknknknn').title, run('kkkkkkkkkk').title], [0, 0, 1, 2, 3]);
-  // the words of each level: the first words, A1, A2, then B1 (German) or the hardest A2 words
+  check('level check: starts at A1; up a level with every known word until the first new one', [run('kkkkkkkkkk').lv, run('kkkkkkkkkk', 2).lv], ['1234444444', '1222222222']);
+  check('level check: after the first new word, 2 known in a row a level up, a new one a level down', [run('knkkknkknk').lv, run('nnkkkk').lv], ['1211221121', '100011']);
+  check('level check: the owner\'s examples (all known: B2; A2 to B1: B1; a beginner)', [run('kkkkkkkkkk').level, run('kkknknkkkn').level, run('nnnnnnnnnn').level], [4, 3, 0]);
+  check('level check: one level up only from about 7 in 10 known (not from half)', [run('kkknknkkkn').level, run('kkknkkkkkk').level], [3, 4]);
+  check('level check: a level counts only when no level under it was clearly not known', [run('kknnnnnnnn').level, run('nkknkknkkn').level, run('kknkknknkn').level], [0, 0, 2]);
+  check('level check: never above the course\'s top level', [run('kkkkkkkkkk', 2).level, run('kkkkkkkkkk', 3).level], [2, 3]);
+  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnnnnnnn').title, run('knnnnnnnnn').title, run('knkkknkknk').title, run('kknkknknkn').title, run('kkknknkkkn').title, run('kkkkkkkkkk', 2).title], [0, 0, 1, 2, 3, 3]);
+  // the words of each level: the first words, A1, A2, then B1 and B2 where the course has them (a level of 100 words)
   const W = function (id, lvl, diff, x) { return Object.assign({ id: id, de: id, art: '', en: ['x'], lvl: lvl, diff: diff }, x || {}); };
   const words = [];
-  for (let i = 0; i < 8; i++) { words.push(W('core' + i, 'A1', 0)); words.push(W('easy' + i, 'A1', 1)); words.push(W('mid' + i, 'A2', 2, { a2new: true })); words.push(W('hard' + i, 'B1', 3)); }
+  for (let i = 0; i < 8; i++) { words.push(W('core' + i, 'A1', 0)); words.push(W('easy' + i, 'A1', 1)); words.push(W('mid' + i, 'A2', 2, { a2new: true })); words.push(W('hard' + i, 'B1', 3)); words.push(W('top' + i, 'B2', 3)); }
   words.push(W('ein Satz', 'A1', 0), W('ab', 'A1', 0), W('und', 'A1', 1, { fn: true }));
   const rng = function () { return 0.5; };
-  const T4 = S.tiers(words, { levels: true, rng: rng }), pre = function (t) { return T4[t].map(function (w) { return w.id.replace(/\d+$/, ''); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(); };
-  check('level check words: the first words, A1, A2, B1; no phrases, short words or function words', [pre(0), pre(1), pre(2), pre(3), T4[0].length], ['core', 'easy', 'mid', 'hard', 8]);
-  const noB1 = words.filter(function (w) { return w.lvl !== 'B1'; }).concat([W('longest', 'A2', 3, { a2new: true })]);
-  check('level check words: no B1 in the course: the hardest, longest A2 words are the top level', S.tiers(noB1, { levels: true, rng: rng })[3][0] && S.tiers(noB1, { levels: true, rng: rng })[3].map(function (w) { return w.id; }).indexOf('longest') >= 0, true);
-  check('level check words: a course without levels goes by difficulty', S.tiers(words, { levels: false, rng: rng }).map(function (t) { return t.length; }), [8, 8, 8, 8]);
+  const T4 = S.tiers(words, { levels: true, top: 4, rng: rng }), pre = function (t) { return T4[t].map(function (w) { return w.id.replace(/\d+$/, ''); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(); };
+  check('level check words: the first words, A1, A2, B1, B2; no phrases, short words or function words', [T4.length, pre(0), pre(1), pre(2), pre(3), pre(4), T4[0].length], [5, 'core', 'easy', 'mid', 'hard', 'top', 8]);
+  const T2 = S.tiers(words, { levels: true, rng: rng });
+  check('level check words: a course with few B words: up to A2 (its B words with A2)', [T2.length, T2[2].length], [3, 10]);
+  check('level check words: a course without levels goes by difficulty', S.tiers(words, { levels: false, rng: rng }).map(function (t) { return t.length; }), [8, 8, 8, 10]);
   check('level check: the next word, from the nearest level that still has one', [S.next([[1], [2], [3], [4]], [0, 0, 0, 0], 1).w, S.next([[1], [], [3], []], [0, 0, 0, 0], 1).w, S.next([[1], [], [], []], [0, 0, 0, 0], 3).w, S.next([[1], [], [], []], [1, 0, 0, 0], 0)], [2, 3, 1, null]);
 })();
 
@@ -2081,6 +2087,35 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('rides: Stranger Express, all known: it ends at card 12 (no rolling on); at least 4 strangers met', [rolled, S.ride.n === 12, S.ride.met.length >= 4], [false, true, true]);
   const end = L.rideEnd(S);
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
+  (function () {   // [range] Stranger Express: the next new word's level follows the strangers known at first sight (ladder.js rangeWord)
+    const lv = { at: 1, words: [[], [], []] };
+    const ws = [];
+    ['a', 'b', 'c'].forEach(function (k, l) { for (let i = 0; i < 30; i++) { const w = { id: k + i, lvl: l }; lv.words[l].push(w); if (l === 1) ws.push(w); } });
+    const C = { words: ws, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [], lvl: lv };
+    const play = function (answers) {   // the levels of the strangers after the 4 shown, by the answers given to every stranger's first card
+      const T = L.newState(); L.rideStart(T, 'stranger', C);
+      const seen = [], intro = [];
+      let i = 0, g = 0;
+      while (!L.rideDone(T) && g++ < 80) {
+        const c = L.next(T, C, rng);
+        if (c.type === 'intro') { intro.push(c.id); const a = answers[i++] || 'n'; L.answer(T, c, a === 'k' ? 'right' : 'wrong'); }
+        else L.answer(T, c, 'right');
+      }
+      intro.slice(4).forEach(function (id) { seen.push(id[0]); });
+      return { extra: seen.join(''), first: intro.slice(0, 4).map(function (id) { return id[0]; }).join(''), r: T.ride, T: T, lvN: T.lvN || 0 };
+    };
+    const all = play('kkkkkkkkkk');
+    check('range: the 4 shown strangers are of the player\'s level; known at first sight, the ones after them a level up', [all.first, all.extra.length > 0, /^c+$/.test(all.extra), all.lvN === all.extra.length], ['bbbb', true, true, true]);
+    const T = all.T, mv = L.rangeMove(all.r);
+    L.rideEnd(T);
+    check('range: a train of strangers mostly known: the player\'s level up one (S.lvShift); none known: down one', [mv, T.lvShift, L.rangeMove({ kind: 'stranger', met: ['x', 'y', 'z', 'w'], click: 0, n: 12, len: 12 }), L.rangeMove({ kind: 'stranger', met: ['x', 'y', 'z', 'w'], click: 2, n: 12, len: 12 })], [1, 1, -1, 0]);
+    check('range: a train left before its end, or another ride: the level stays', [L.rangeMove({ kind: 'stranger', met: ['x', 'y', 'z', 'w'], click: 4, n: 6, len: 12 }), L.rangeMove({ kind: 'friends', met: ['x', 'y', 'z', 'w'], click: 4, n: 12, len: 12 })], [0, 0]);
+    const none = L.newState(); L.rideStart(none, 'stranger', C);
+    const noLv = Object.assign({}, C, { lvl: null }), N2 = L.newState(); L.rideStart(N2, 'stranger', noLv);
+    let g = 0; const ids = [];
+    while (!L.rideDone(N2) && g++ < 80) { const c = L.next(N2, noLv, rng); if (c.type === 'intro') ids.push(c.id[0]); L.answer(N2, c, 'right'); }
+    check('range: a course without levels (or class mode): every stranger from its own list', /^b+$/.test(ids.join('')), true);
+  })();
   // Time Traveller: 8 stations, all about its verb's tenses: its matching board, then 7 tense cards of that verb (no word card)
   (function () {
     const T = L.newState(); L.rideStart(T, 'time', course);

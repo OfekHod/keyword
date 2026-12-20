@@ -3,6 +3,7 @@
 // CEFR list): its first meaning as it is written, else that meaning without its note in brackets ("fish (food)": fish),
 // else another of its meanings. A1 there: A1 here; anything else (A2 there, or not on the list): A2.
 // Then the judgment calls below (OVERRIDES): phrases, and meanings that are not on the list or whose match is misleading.
+// The B1 and B2 words are written as such in es-words.js (its b('B1', …) and b('B2', …) blocks, w.cefr): they keep that level.
 // Prints the counts, the words placed by an override and the words that matched no English word (A2).
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -39,7 +40,10 @@ const A1 = [
 const A2 = [
   'único',      // unique (B1); matched "only" by its second meaning
   'mayoría',    // majority; matched "most" by its second meaning
-  'copa'        // wine glass, trophy; matched "cup" by its second meaning
+  'copa',       // wine glass, trophy; matched "cup" by its second meaning
+  // written as B1 or B2 words, but their English is A1: everyday words a learner meets by A2
+  'emocionado', 'esperanza', 'dieta', 'sediento', 'escalar', 'adivinar', 'describir', 'pasado mañana', 'alrededor de', 'a través de',
+  'que te mejores', 'hogar', 'título', 'puesto de trabajo', 'mandar', 'marcharse', 'plano'
 ];
 
 const low = {};
@@ -59,22 +63,24 @@ A1.forEach(function (id) { if (!ids[id]) bad.push(id); if (over[id]) bad.push(id
 A2.forEach(function (id) { if (!ids[id]) bad.push(id); if (over[id]) bad.push(id + ' (twice)'); over[id] = 'A2'; });
 if (bad.length) { console.error('Overrides not in es-words.js: ' + bad.join(', ')); process.exit(1); }
 
-const out = { A1: [], A2: [] }, unmatched = [];
+const out = { A1: [], A2: [], B1: [], B2: [] }, unmatched = [];
 WORDS.forEach(function (w) {
+  if ((w.cefr === 'B1' || w.cefr === 'B2') && !over[w.id]) { out[w.cefr].push(w.id); return; }
   const e = fromEnglish(w);
   if (!e && !over[w.id]) unmatched.push(w.id);
   const lv = over[w.id] || (e === 'A1' ? 'A1' : 'A2');
   out[lv].push(w.id);
 });
-if (out.A1.concat(out.A2).some(function (id) { return id.indexOf('|') >= 0 || id.indexOf('"') >= 0; })) { console.error('an id with | or "'); process.exit(1); }
+if (out.A1.concat(out.A2, out.B1, out.B2).some(function (id) { return id.indexOf('|') >= 0 || id.indexOf('"') >= 0; })) { console.error('an id with | or "'); process.exit(1); }
 
 const head = [
-  '// KeyWord, Spanish course: the level of every word (es-words.js), A1 or A2 (features.js "levels"; the A1 / A2 modes in app.js).',
+  '// KeyWord, Spanish course: the level of every word (es-words.js), A1, A2, B1 or B2 (features.js "levels"; the modes in app.js).',
   '// Made by tools/es-levels-make.js (do not edit by hand: change the overrides there and run it again): a Spanish word has the',
   '// level of its English meaning in en-levels.js (KW_EN_LEVELS, the Oxford 3000/5000 CEFR levels): its first meaning, else that',
   '// meaning without its note in brackets, else another meaning. A1 there: A1; anything else (A2, or not on the list): A2.',
   '// Then a short list of judgment calls (phrases such as "me llamo", "hace frío", countries, pronouns: A1; a few misleading',
-  '// matches: A2), in the script. Each word gets lvl; an A2 word also a2 and a2new (the A1 mode leaves it out), as en-words.js.',
+  '// matches: A2), in the script. The B1 and B2 words are written as such in es-words.js. Each word gets lvl; an A2 word also a2,',
+  '// and every word above A1 a2new (the A1 mode leaves it out), as en-words.js.',
   '// A word missing here is A2; node test.js checks that none is. Loaded after es-words.js.'
 ].join('\n');
 const body = head + '\n' +
@@ -83,18 +89,21 @@ const body = head + '\n' +
   '  const LIST = node ? require(\'./es-words.js\') : root.WORDS_ES || [];\n' +
   '  const A1 = "' + out.A1.join('|') + '";\n' +
   '  const A2 = "' + out.A2.join('|') + '";\n' +
+  '  const B1 = "' + out.B1.join('|') + '";\n' +
+  '  const B2 = "' + out.B2.join('|') + '";\n' +
   '  const lv = {};\n' +
   '  A1.split(\'|\').forEach(function (id) { lv[id] = \'A1\'; });\n' +
   '  A2.split(\'|\').forEach(function (id) { lv[id] = \'A2\'; });\n' +
+  '  [[B1, \'B1\'], [B2, \'B2\']].forEach(function (x) { if (x[0]) x[0].split(\'|\').forEach(function (id) { lv[id] = x[1]; }); });\n' +
   '  LIST.forEach(function (w) {\n' +
   '    w.lvl = lv[w.id] || \'A2\';   // a word in neither list: A2 until it is placed (the test names it)\n' +
   '    w.lvlSet = !!lv[w.id];\n' +
-  '    if (w.lvl === \'A2\') { w.a2 = true; w.a2new = true; } else { w.a2 = false; w.a2new = false; }   // an A2 word: in the A2 mode, out of the A1 mode\n' +
+  '    w.a2 = w.lvl === \'A2\'; w.a2new = w.lvl !== \'A1\';   // an A2 word: in the A2 mode; any word above A1: out of the A1 mode\n' +
   '  });\n' +
   '  const api = { list: LIST, levels: lv };\n' +
   '  if (node) module.exports = api;\n' +
   '  else root.KW_LEVELS_ES = api;\n' +
   '})(typeof self !== \'undefined\' ? self : this);\n';
 fs.writeFileSync(path.join(ROOT, 'es-levels.js'), body);
-console.log('es-levels.js: ' + WORDS.length + ' words, A1 ' + out.A1.length + ', A2 ' + out.A2.length + '; overrides A1 ' + A1.length + ', A2 ' + A2.length);
+console.log('es-levels.js: ' + WORDS.length + ' words, A1 ' + out.A1.length + ', A2 ' + out.A2.length + ', B1 ' + out.B1.length + ', B2 ' + out.B2.length + '; overrides A1 ' + A1.length + ', A2 ' + A2.length);
 console.log('no English match (A2): ' + unmatched.length);
