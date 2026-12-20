@@ -2816,7 +2816,7 @@
   // The card's top: the round's count, the German question (tapped: heard again)
   function qaHead(p) {
     const s = data.sent;
-    $('label').textContent = T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });
+    $('label').textContent = rideKind() ? T('Questions') : T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });   // (the owner) a ride: each card its own station, no count of a round
     flag('de');
     rankTab('');
     tapText($('prompt'), p.q);
@@ -2944,7 +2944,7 @@
     const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = st.miss ? T(st.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: st.miss }) : '';
     ver.appendChild(el('span', 'ss-v', T(st.miss ? '✓ Done' : '✓ Right') + slips));
-    const note = sc.over ? data.sent.summary : sc.again ? T('It comes again in this round.') : '';
+    const note = sc.over ? data.sent.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     said.appendChild(ver);
     $('verbSort').appendChild(said);
@@ -3018,7 +3018,7 @@
     again = false;   // a miss comes back by the ladder, not once more in the round
     if (right) d.right++;
     const over = roundAnswered(sentResult(how));
-    if (over) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });
+    if (over && !rideKind()) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });   // (a ride: no round's tally)
     save();
     return { right: right, again: again, over: over };
   }
@@ -3421,7 +3421,7 @@
     mode = 'question';
     current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
     setCard('is-sent');
-    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
+    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME[kind]) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
     if (kind === 'listen' || toGerman || HE) $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
@@ -3557,7 +3557,7 @@
     const words = lv >= 0 ? talkTiles(t[0], single, lv) : single;
     mode = 'sort';
     setCard('is-sort is-order');
-    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.order) });
+    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME.order) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.order) });
     flag(item.ear ? 'de' : 'en');
     sentTab(t[0]);
     $('prompt').textContent = item.ear ? '🔊' : t[1];
@@ -3847,7 +3847,7 @@
     d.queue.shift();
     if (right) d.right++;
     const over = roundAnswered(sentResult(E.sentHow(s.miss)));
-    if (over) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
+    if (over && !rideKind()) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
     save();
     return (s.score = { right: right, again: again, over: over });
   }
@@ -3872,7 +3872,7 @@
     said.appendChild(ver);
     const enMiss = s.en ? s.en.miss : 0;
     if (enMiss) ver.appendChild(el('span', 'ss-en', T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })));
-    const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
+    const note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     ordSaidFit(said, s.tiles);
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
@@ -3995,7 +3995,7 @@
     s.queue.shift();
     if (right) s.right++;
     const over = roundAnswered(empty ? 'skip' : r.grade === 'correct' ? 'right' : right ? 'almost' : 'wrong');
-    if (over) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
+    if (over && !rideKind()) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
     save();
 
     const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)
