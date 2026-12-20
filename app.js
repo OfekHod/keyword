@@ -5614,12 +5614,13 @@
   }
   function kbGuide() {
     const box = kbBox();
-    if (!box || box.lang !== FLC || !current || !(current.word || verbCard())) return '';
-    if (!(mode === 'copy' || (mode === 'intro' && current.stage === 'reveal'))) return '';
+    const meaning = mode === 'intro' && !!current && current.stage === 'meaning';   // (the owner) a new word's meaning typed out: led key by key as the foreign word is
+    if (!box || (box.lang !== FLC && !meaning) || !current || !(current.word || verbCard())) return '';
+    if (!(mode === 'copy' || (mode === 'intro' && (current.stage === 'reveal' || meaning)))) return '';
     const had = lo(prefix + box.value), ts = answerTargets();
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i], low = lo(t);
-      if (HE && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
+      if (HE && !meaning && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
       if (low.indexOf(had) !== 0) continue;
       if (low.length === had.length) { kbGuide.after = ''; return 'go'; }
       const lined = abLined(), at = lined && t.charAt(had.length) === ' ' ? had.length + 1 : had.length;   // on the lines every gap comes by itself
@@ -5627,7 +5628,7 @@
       let ch2 = t.charAt(at + 1);
       if (ch2 === ' ' && (lined || (ART_ONLY.test(t.slice(0, at + 1)) && current.word && current.word.art))) ch2 = t.charAt(at + 2);   // the space after an article comes by itself
       kbGuide.after = low.length === at + 1 ? 'go' : HE ? ch2 : ch2.toLowerCase();   // the key after it, shown much softer
-      kbGuide.cap = ch !== ch.toLowerCase();   // a capital: Shift is led to as well (kbGray)
+      kbGuide.cap = !meaning && ch !== ch.toLowerCase();   // a capital: Shift is led to as well (kbGray; a meaning's capital is free)
       return HE ? ch : ch.toLowerCase();
     }
     kbGuide.after = '';
@@ -5656,6 +5657,7 @@
     return bad;
   }
   window.kwSides = function () { const kb = $('gkb'); return { mode: mode, dir: current && current.dir, listen: !!(current && current.listen), prompt: $('prompt').textContent, boxLang: $('answer').lang, boxHidden: $('answerArea').hidden, kbHe: !!(kb && kb.classList.contains('he')), kbLang: kb && kb.kbLang, target: abTarget() || '', bad: sidesDisagree() }; };   // for tests: what the card shows, wants, and offers to type with
+  window.kwMeetGo = function (id) { const w = byId[id]; if (!w) return false; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); meetIntro(w); return true; };   // for tests: Stranger Express's word intro
   window.kwIntroGo = function (id) { const w = byId[id]; if (!w) return false; data.group = null; ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); document.body.classList.remove('sorting'); slideCard(); $('feedback').hidden = true; showIntro(w); return true; };   // for tests: a new word's first look (the guess)
   window.kwSentGo = function (kind, i, ear) { const s = data.sent; if (!SENTENCES[i || 0]) return false; s.queue = [{ i: i || 0, kind: kind, ear: !!ear }]; s.total = 1; s.right = 0; slideCard(); setCard(''); $('feedback').hidden = true; $('groupCard').hidden = true; showSentence(s.queue[0]); return true; };   // for tests: a sentence card
   window.kwGray = function () { return Object.keys(wrongHere()).sort().join(','); };   // for tests
