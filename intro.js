@@ -250,6 +250,32 @@
     'html[dir="rtl"] .kw-intro-full .si-cap, html[dir="rtl"] .kw-intro-full .si-tag, html[dir="rtl"] .kw-intro-full .si-stamp { letter-spacing: 0; }',
     // the result
     '.kw-intro-full .si-goal { font-size: 44px; line-height: 1.2; }',
+    '.kw-intro-full p.si-sub.si-est { text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 800; margin-top: 6px; }',
+    'html[dir="rtl"] .kw-intro-full p.si-sub.si-est { letter-spacing: .02em; }',
+    '.kw-intro-full .si-lvbig { font-size: 64px; font-weight: 900; line-height: 1.1; margin-top: 8px; color: var(--text, #fff); opacity: .55; transition: color .4s ease, opacity .4s ease, text-shadow .6s ease; }',
+    '.kw-intro-full .si-lvbig.tick { animation: kwSiTick .36s cubic-bezier(.2, .9, .3, 1.2); }',
+    '.kw-intro-full .si-lvbig.landed { opacity: 1; color: var(--accent, #3b5bdb); text-shadow: 0 0 28px color-mix(in srgb, var(--accent, #3b5bdb) 55%, transparent); animation: kwSiLand .6s cubic-bezier(.2, .9, .3, 1.3); }',
+    '@keyframes kwSiTick { from { transform: translateY(14px); opacity: .2; } }',
+    '@keyframes kwSiLand { 0% { transform: scale(.85); } 60% { transform: scale(1.12); } 100% { transform: none; } }',
+    '.kw-intro-full .si-scale { display: flex; gap: 6px; justify-content: center; margin-top: 18px; }',
+    '.kw-intro-full .si-step { padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 800; border: 2px solid var(--line, #444); color: var(--muted, #777); transition: all .35s ease; }',
+    '.kw-intro-full .si-step.lit { border-color: color-mix(in srgb, var(--accent, #3b5bdb) 55%, transparent); color: var(--accent, #3b5bdb); }',
+    '.kw-intro-full .si-step.on { background: var(--accent, #3b5bdb); border-color: var(--accent, #3b5bdb); color: #fff; }',
+    '.kw-intro-full p.si-adj { opacity: 0; transform: translateY(8px); transition: opacity .6s ease, transform .6s ease; margin-top: 22px; }',
+    '.kw-intro-full p.si-adj.in { opacity: 1; transform: none; }',
+    '.kw-intro-full .si-auto { height: 4px; border-radius: 2px; background: var(--line, #333); overflow: hidden; width: 100%; opacity: .8; }',
+    '.kw-intro-full .si-auto i { display: block; height: 100%; width: 0; background: var(--accent, #3b5bdb); border-radius: inherit; }',
+    '.kw-intro-full .si-auto.run i { width: 100%; transition: width 4s linear; }',
+    '.kw-intro-full .si-auto.stop { opacity: 0; transition: opacity .3s ease; }',
+    '.kw-intro-full .si-pick { width: 100%; text-align: center; margin-top: 14px; }',
+    '.kw-intro-full .si-notmine { border: 0; background: none; color: var(--muted, #888); font: inherit; font-size: 15px; text-decoration: underline dotted; text-underline-offset: 4px; padding: 8px; cursor: pointer; }',
+    '.kw-intro-full .si-pick.open .si-notmine { display: none; }',
+    '.kw-intro-full .si-picklist { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; }',
+    '.kw-intro-full .si-picklist > * { overflow: hidden; min-height: 0; }',
+    '.kw-intro-full .si-pick.open .si-picklist { grid-template-rows: 1fr; opacity: 1; }',
+    '.kw-intro-full .si-pickrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px 0 2px; }',
+    '.kw-intro-full .si-pickone { min-width: 64px; height: 48px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--line, #444); background: var(--card, #222); color: var(--text, #fff); font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; }',
+    '.kw-intro-full .si-pickone.found { border-color: var(--accent, #3b5bdb); }',
     '.kw-intro-full .si-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; max-width: 320px; }',
     '.kw-intro-full .si-chip { padding: 7px 13px; border-radius: 12px; background: var(--card, #fff); border: 1px solid #9775fa66; font-weight: 700; unicode-bidi: isolate; }',
     '.kw-intro-full p.si-sub.si-small { font-size: 13px; }',
@@ -265,7 +291,7 @@
     '@keyframes kwSiPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #748ffc) 50%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }',
     '@media (max-height: 600px) { .kw-intro-full h2.si-big { font-size: 26px; } .kw-intro-full .si-check h2.si-big { font-size: 22px; } .kw-intro-full .si-check p.si-sub { margin-bottom: 14px; }',
     ' .kw-intro-full .si-stack { height: 160px; } .kw-intro-full .si-faces, .kw-intro-full .si-emo { margin-bottom: 18px; } .kw-intro-full .si-go { height: 50px; } .kw-intro-full .si-sb { height: 54px; } }',
-    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
+    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -371,7 +397,7 @@
   function parts() { const s = wrap.querySelector('.si-stage'), d = wrap.querySelector('.si-dots'), f = wrap.querySelector('.si-foot'); s.textContent = ''; d.textContent = ''; f.textContent = ''; return { s: s, d: d, f: f }; }
   function goButton(f, text) { const b = el('button', 'si-go', text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); onGo(); }); f.appendChild(b); return b; }
   const LAST = 2;   // the pages: 0..LAST (the owner: three)
-  function onGo() { if (at < LAST) toPage(at + 1); else if (at === LAST) { note(1047, 0, 0.35); check(); } else if (at === 5) finish(); }
+  function onGo() { if (at < LAST) toPage(at + 1); else if (at === LAST) { note(1047, 0, 0.35); check(); } else if (at === 5) { if (res) resGo(res.lv); else finish(); } }
 
   // ---- the four pages, side by side in a pager: a finger drags them (the page follows it 1:1, a little resistance past the
   // first and the last), let go they snap to the nearest page, or to the next one on a quick flick; Next slides the same way.
@@ -778,7 +804,10 @@
   }
   root.KW_DECK = { run: trainRun, on: function () { return !!train; } };
 
-  // ---- the result: the level found, the first circle's words, and the game starts there
+  // ---- the result (the owner): the level found, shown climbing up the course's levels to it, and the game starts there by
+  // itself 4 s later; "Not my level?" opens every level of the course, and the one tapped is the start (whatever the cards found)
+  const LV_NAMES = ['Beginner', 'A1', 'A2', 'B1', 'B2'];
+  let res = null;   // { lv: the level found, all, timer, t0, open }
   function results() {
     at = 5; deck = null;
     wrap.classList.remove('kw-level');
@@ -789,21 +818,88 @@
       for (let i = 0; i < 5; i++) { const nx = LOGIC.next(TI, used, st.lv); if (!nx) break; first.push(nx.w.id); used[nx.t]++; }
     }
     const all = first.concat(newIds.filter(function (id) { return first.indexOf(id) < 0; }));
-    if (root.KW_START) root.KW_START.set(LOGIC.start(st, !onlyBeginner(), topLv()), { newIds: all, knownIds: knownIds });   // Beginner only: never above it
-    const p = parts(), s = p.s, by = {};
-    (root.WORDS || []).forEach(function (w) { by[w.id] = w; });
+    const top = onlyBeginner() ? 0 : Math.min(LV_NAMES.length - 1, topLv()), lv = Math.max(0, Math.min(top, LOGIC.start(st, !onlyBeginner(), topLv())));   // Beginner only: never above it
+    res = { lv: lv, all: all, timer: 0, open: false };
+    const p = parts(), s = p.s, still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     s.appendChild(el('div', 'si-goal si-p', '🎯'));
-    const h = el('h2', 'si-big si-r', T(['A fresh start.', 'You know the basics.', 'You know a lot.', 'Impressive.'][LOGIC.title(st, topLv())]));
-    h.style.marginTop = '10px';
-    s.appendChild(h);
-    s.appendChild(delay(el('p', 'si-sub si-r', T('Your first ride brings:')), 0.2));
-    const chips = delay(el('div', 'si-chips si-r'), 0.4);
-    first.forEach(function (id) { const w = by[id]; if (!w) return; const c = el('span', 'si-chip ' + (root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : ''), shown(w)); c.dir = 'auto'; chips.appendChild(c); });
-    s.appendChild(chips);
+    s.appendChild(delay(el('p', 'si-sub si-est si-r', T('Your estimated level')), 0.15));
+    const big = el('div', 'si-lvbig', '\u00a0');   // (empty until the climb's first step: each step comes in the same way)
+    s.appendChild(big);
+    let scale = null;
     if (onlyBeginner()) { const lr = levelRow(); lr.classList.add('si-r'); s.appendChild(delay(lr, 0.5)); }
-    s.appendChild(delay(el('p', 'si-sub si-small si-r', T('The game keeps adjusting as you play.')), 0.6));
-    goButton(p.f, T('To the station'));
+    else {
+      scale = delay(el('div', 'si-scale si-r'), 0.45);
+      for (let i = 0; i <= top; i++) scale.appendChild(el('span', 'si-step', T(LV_NAMES[i])));
+      s.appendChild(scale);
+    }
+    const adj = el('p', 'si-sub si-small si-adj', T('The game keeps adjusting as you play.'));
+    s.appendChild(adj);
+    // the climb: the big name steps up a level at a time (a step lit on the scale with it), and lands on the one found
+    const STEP = 420, go0 = still ? 0 : 700, steps = still ? [lv] : Array.from({ length: lv + 1 }, function (x, i) { return i; });
+    steps.forEach(function (i, k) {
+      setTimeout(function () {
+        if (!res || !big.isConnected) return;
+        big.textContent = T(LV_NAMES[i]);
+        big.classList.remove('tick'); void big.offsetWidth; big.classList.add('tick');
+        if (scale) Array.prototype.forEach.call(scale.children, function (c, j) { c.classList.toggle('lit', j <= i); c.classList.toggle('on', j === i); });
+        if (!still) note(523.25 * Math.pow(2, (i * 2) / 12), 0, 0.12);
+        if (k === steps.length - 1) {
+          big.classList.add('landed');
+          adj.classList.add('in');
+          setTimeout(resCount, still ? 300 : 700);
+        }
+      }, go0 + k * STEP);
+    });
+    // the foot: the time left before the station (a bar), and "Not my level?" (every level of the course, folded up)
+    const bar = el('div', 'si-auto'); bar.appendChild(el('i', ''));
+    p.f.appendChild(bar);
+    if (!onlyBeginner()) {
+      const pick = el('div', 'si-pick'), btn = el('button', 'si-notmine', T('Not my level? Choose it'));
+      btn.type = 'button';
+      const list = el('div', 'si-picklist');
+      list.appendChild(el('p', 'si-sub si-small', T('Which level is yours?')));
+      const row = el('div', 'si-pickrow');
+      for (let i = 0; i <= top; i++) {
+        const b = el('button', 'si-pickone' + (i === lv ? ' found' : ''), T(LV_NAMES[i]));
+        b.type = 'button';
+        b.addEventListener('click', function (e) { e.stopPropagation(); resGo(i); });
+        row.appendChild(b);
+      }
+      list.appendChild(row);
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!res || res.open) return;
+        res.open = true;
+        clearTimeout(res.timer);
+        bar.classList.add('stop');
+        pick.classList.add('open');
+      });
+      pick.appendChild(btn); pick.appendChild(list);
+      p.f.appendChild(pick);
+    }
   }
+  function resCount() {   // 4 s, the bar filling, then the station (not while the list is open, or the page is hidden)
+    if (!res || res.open || !wrap) return;
+    const bar = wrap.querySelector('.si-auto');
+    if (bar) bar.classList.add('run');
+    res.t0 = Date.now();
+    const tick = function () {
+      if (!res || res.open || !wrap) return;
+      if (document.hidden) { res.timer = setTimeout(tick, 500); return; }
+      if (Date.now() - res.t0 < 4000) { res.timer = setTimeout(tick, Math.max(50, 4000 - (Date.now() - res.t0))); return; }
+      resGo(res.lv);
+    };
+    res.timer = setTimeout(tick, 4000);
+  }
+  function resGo(lv) {   // the start at this level (the one found, or the player's own choice): then the station
+    const r = res;
+    if (!r) return;
+    res = null;
+    clearTimeout(r.timer);
+    if (root.KW_START) root.KW_START.set(lv, { newIds: r.all, knownIds: knownIds });
+    finish();
+  }
+  root.kwLevelResult = function () { return res ? { lv: res.lv, open: res.open, big: (wrap && wrap.querySelector('.si-lvbig') || {}).textContent } : null; };   // for tests
   function finish() { note(1175, 0, 0.35); close(); }
 
   // ---- when: a new game, once its page is up; a saved game from before a major version: the old level question

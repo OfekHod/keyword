@@ -561,6 +561,7 @@
     'Impressive.': 'Beeindruckend.',
     'Your first circle starts with:': 'Dein erster Kreis beginnt mit:',
     'The game keeps adjusting as you play.': 'Das Spiel passt sich beim Spielen weiter an.',
+    'Your estimated level': 'Dein geschätztes Niveau', 'Not my level? Choose it': 'Nicht mein Niveau? Selbst wählen', 'Which level is yours?': 'Welches Niveau passt zu dir?', 'B1': 'B1', 'B2': 'B2',
     'Pick a ride.\nMeet. Bond. Repeat.': 'Wähl eine Fahrt.\nKennenlernen. Anfreunden. Wiederholen.',
     'Short rides with stories and games. What you forget comes back.': 'Kurze Fahrten mit Geschichten und Spielen. Was du vergisst, kommt wieder.',
     'Your first ride brings:': 'Deine erste Fahrt bringt:',
