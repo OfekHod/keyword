@@ -900,8 +900,19 @@ window.KW_V = '20261220235507';
   .ab-c.given { color: var(--muted); border-bottom-color: color-mix(in srgb, var(--ink) 30%, var(--card)); }
   .ab-c.typed { border-bottom-color: var(--accent); }
   .ab-c.kept { color: color-mix(in srgb, var(--good) 70%, var(--ink)); border-bottom-color: color-mix(in srgb, var(--good) 55%, var(--card)); }   /* right before a miss: it stays */
-  .ab-c.next { border-bottom-color: var(--accent); }
-  .ab-c.next::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2.5px; height: 2.5px; border-radius: 1px; background: var(--new); animation: abBlink 1s steps(1) infinite; }
+  /* (the owner) the line to type next looks like the others: no colour of its own, no blink */
+  /* (the owner) the flag of the language written, where the word starts (app.js abFlag); a new box draws itself in */
+  .ab-lines .box-flag.ab-flag { position: relative; inset: auto; z-index: auto; flex: none; visibility: visible; opacity: 1; width: 1.05em; height: .72em;
+    align-self: flex-end; margin: 0 .35em .12em 0; border-radius: .13em; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset, 0 2px 6px rgba(0, 0, 0, .3); }
+  .ab-lines[dir="rtl"] .box-flag.ab-flag { margin: 0 0 .12em .35em; }   /* (the green copy of a right answer's lines too) */
+  .ab-lines .ab-draw { animation: abDraw .42s cubic-bezier(.3, .7, .3, 1) var(--wd, 0s) both; transform-origin: 100% 50%; }
+  .ab-lines[dir="rtl"] .ab-draw { transform-origin: 0 50%; }
+  .ab-lines .box-flag.ab-flag.ab-draw { animation: abUnroll .72s cubic-bezier(.3, .7, .3, 1) var(--wd, 0s) both; }
+  .ab-lines[dir="rtl"] .box-flag.ab-flag.ab-draw { animation-name: abUnrollR; }
+  @keyframes abDraw { from { transform: scaleX(0); } }
+  @keyframes abUnroll { from { clip-path: inset(0 0 0 100% round .13em); } to { clip-path: inset(0 0 0 0 round .13em); } }
+  @keyframes abUnrollR { from { clip-path: inset(0 100% 0 0 round .13em); } to { clip-path: inset(0 0 0 0 round .13em); } }
+  @media (prefers-reduced-motion: reduce) { .ab-lines .ab-draw, .ab-lines .box-flag.ab-flag.ab-draw { animation: none; } }
   .ab-c.drop { animation: abDrop .2s cubic-bezier(.3, 1.5, .5, 1); }
   .ab-c.ab-grow { animation: abGrow .22s ease-out both; }   /* a longer answer's lines more, one by one */
   @keyframes abGrow { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
