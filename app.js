@@ -82,7 +82,12 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);   // a phone or tablet
   const $ = function (id) { return document.getElementById(id); };
-  let WORDS = BASE, byId = {}, prio = {}, a1Pool = {}, a2Pool = {}, literal = null;
+  let WORDS = BASE, byId = {}, prio = {}, lvPool = {}, literal = null;
+  // [range] the course's word levels: A1 and A2, and B1 and B2 where the course has words of them (Spanish)
+  // (a level of its own from 100 words: German's few B1 class words stay where they were)
+  const LVS = ['a1', 'a2'].concat(['b1', 'b2'].filter(function (m) { return BASE.filter(function (w) { return w.lvl === m.toUpperCase(); }).length >= 100; }));
+  // [range] a word's level: 'a1' (the A1 list, or a word the A2 list did not bring in), 'a2', 'b1' or 'b2' (where the course has it)
+  function lvOf(w) { const b = w.lvl === 'B1' ? 'b1' : w.lvl === 'B2' ? 'b2' : ''; return b && LVS.indexOf(b) >= 0 ? b : w.a2new ? 'a2' : 'a1'; }
 
   // Settings shown in the panel. pct: stored as 0..1, edited as a percentage.
   const FIELDS = [
@@ -186,10 +191,10 @@
         if (out.group.wave === 1 && !(out.group.w1 && out.group.w1.length)) out.group.wave = 0;
         if (old) out.group = null;   // a round under way in a game from before the ladder: it starts again from the map
       }
-      out.mode = saved.mode === 'a2' || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
+      out.mode = LVS.indexOf(saved.mode) >= 0 || saved.mode === 'class' ? saved.mode : (saved.classMode ? 'class' : 'a1');
     }
     if (!LEVELS) out.mode = 'he';   // one mode: the whole list of the course
-    else if (!CLASSW && out.mode !== 'a2') out.mode = 'a1';   // [levels] no class mode; a game from before the levels: A1 (the words it met stay, a1Pool)
+    else if (!CLASSW && LVS.indexOf(out.mode) < 0) out.mode = 'a1';   // [levels] no class mode; a game from before the levels: A1 (the words it met stay, a1Pool)
     // the sticker book (stickers.js), kept for good; a save from before it is filled from what the player knows, quietly
     out.stickers = window.KW_STICKERS ? window.KW_STICKERS.clean(saved && saved.stickers, !!(saved && (saved.lad || old))) : null;
     return out;
@@ -253,7 +258,9 @@
     Object.keys((data.lad && data.lad.words) || {}).forEach(function (id) { met[id] = true; });
     data.custom = data.custom.filter(function (w) { return !taken[w.id] && (met[w.id] || !sentenceLike(w.de)); });
     WORDS = BASE.concat(data.custom);
-    byId = {}; prio = {}; a1Pool = {}; a2Pool = {}; literal = null;
+    byId = {}; prio = {}; lvPool = {}; literal = null;
+    LVS.forEach(function (m) { lvPool[m] = {}; });
+    const a1Pool = lvPool.a1;
     WORDS.forEach(function (w) {
       byId[w.id] = w;
       w.oneWay = !!w.fn;   // a function word: its meaning side only (ladder.js)
@@ -267,7 +274,8 @@
       if ((!w.a2new || w.priority) && !out) a1Pool[w.id] = true;
       else if (!out && !has('classWords') && data.lad && data.lad.words[w.id]) a1Pool[w.id] = true;   // [levels] the courses without class words (he, en, eh): an A2 word already met stays in the A1 mode
       // [level-pool] the A2 mode brings in the A2 words only (not the A1 words, which an A2 player knows); a word already met stays
-      if ((w.a2new || lagoon || (data.lad && data.lad.words[w.id])) && !out) a2Pool[w.id] = true;
+      // [range] B1 and B2 the same way: their own words only; a word already met stays
+      if (!out) LVS.forEach(function (m) { if (m !== 'a1' && (lvOf(w) === m || lagoon || (data.lad && data.lad.words[w.id]))) lvPool[m][w.id] = true; });
       // A function word is asked German -> English only: a card the other way, from before, goes.
       if (w.fn && data.lad && data.lad.items) delete data.lad.items[w.id + '|e2d'];
     });
@@ -1165,7 +1173,7 @@
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
     const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || !LEVELS || byId[id].lvl === 'A1' || !byId[id].lvl); });
     const done = ids.filter(function (id) { return S.words[id] && isFriend(id); }).length;
-    const what = !LEVELS ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'a2' ? 'A2 vocabulary' : data.mode === 'class' ? 'class vocabulary' : 'A1 vocabulary';
+    const what = !LEVELS ? (T.on && T.on() ? 'vocabulary' : LNAME + ' vocabulary') : data.mode === 'class' ? 'class vocabulary' : (MODE_NAME[data.mode] || 'A1') + ' vocabulary';
     tile(done + '/' + ids.length, T('of ' + what), 's-share', T('Friends and close friends out of all words of this mode'));
     while (box.children.length > at) box.children[box.children.length - 1].remove();
     $('barFill').style.width = (ids.length ? Math.min(100, 100 * done / ids.length) : 0) + '%';
@@ -1245,13 +1253,27 @@
   // Three modes share one set of cards and confidences and differ only in
   // which words they practice and bring in: A1 (the normal list), A2 (the
   // words of the Goethe A2 list) and class (the notes plus pasted words).
-  const MODES = CLASSW ? ['a1', 'a2', 'class'] : ['a1', 'a2'], MODE_NAME = { a1: 'A1', a2: 'A2', class: 'class' };
-  function modeOnly() { return data.mode === 'class' ? prio : data.mode === 'a2' ? a2Pool : a1Pool; }
+  const MODES = CLASSW ? LVS.concat(['class']) : LVS, MODE_NAME = { a1: 'A1', a2: 'A2', b1: 'B1', b2: 'B2', class: 'class' };
+  function modeOnly() { return data.mode === 'class' ? prio : lvPool[data.mode] || lvPool.a1; }
+  // [range] The player's level moves after a Stranger Express train (ladder.js rangeMove: S.lvShift), one level at a time,
+  // within the course's levels; never in class mode (its words are the class's).
+  function lvFollow() {
+    const S = data.lad, mv = S && S.lvShift;
+    if (!mv) return;
+    S.lvShift = 0;
+    if (!LEVELS || data.mode === 'class') return;
+    const i = Math.max(0, Math.min(LVS.length - 1, LVS.indexOf(data.mode) + (mv > 0 ? 1 : -1)));
+    if (LVS[i] === data.mode) return;
+    data.mode = LVS[i];
+    courseC = null;
+    showClassMode();
+    save();
+  }
   function showClassMode() {
     if (!LEVELS) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
     const btn = $('toggleClassMode');
     btn.textContent = T('mode: {m}', { m: T(MODE_NAME[data.mode]) });
-    btn.title = T(CLASSW ? 'Switch between A1, A2 and class words' : 'Switch between A1 and A2 words');
+    btn.title = T(CLASSW ? 'Switch between A1, A2 and class words' : LVS.length > 2 ? 'Switch between A1, A2, B1 and B2 words' : 'Switch between A1 and A2 words');
     btn.className = data.mode !== 'a1' ? 'on' : '';
     const brand = document.querySelector('.brand');
     if (brand && FL !== 'de') brand.setAttribute('data-mode', (MHE ? T(LNAME) : LNAME) + ' · ' + MODE_NAME[data.mode]);   // [levels] another course: its name and its level
@@ -1581,10 +1603,12 @@
     return S.order;
   }
   function course() {
-    const only = modeOnly(), k = [data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : ''].join('|');
+    lvFollow();   // [range] a level moved after a train: the new level's words from now on
+    const only = modeOnly(), k = [data.lad.lvN || 0, data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : ''].join('|');
     if (courseC && courseKey === k && courseC._w === WORDS) return courseC;
     const seen = {}, words = [];
-    const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !only[id]) return; seen[id] = true; words.push(w); };
+    const met = LEVELS && data.mode !== 'class' ? data.lad.words : {};   // [range] a word met (of any level) stays in the course
+    const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !(only[id] || met[id])) return; seen[id] = true; words.push(w); };
     courseOrderNow().forEach(add);
     WORDS.forEach(function (w) { if (w.custom) add(w.id); });   // pasted words first of their own kind: at the end, in the order pasted
     WORDS.forEach(function (w) { add(w.id); });
@@ -1625,8 +1649,16 @@
     const front = {};   // [story] the words of the story the new words lead to (never in the swipe bank; their sentences first)
     storyFrontIds().forEach(function (id) { front[id] = true; });
     courseC = { _w: WORDS, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC.lvl = lvLists();   // [range] each level's words, for Stranger Express a level up or down (ladder.js rangeWord)
     courseKey = k;
     return courseC;
+  }
+  // [range] { at: the player's level, words: each level's words in the order they come in } (null: class mode, one level)
+  function lvLists() {
+    if (!LEVELS || data.mode === 'class' || LVS.indexOf(data.mode) < 0) return null;
+    const out = LVS.map(function () { return []; });
+    courseOrderNow().forEach(function (id) { const w = byId[id]; if (w && !w.custom && !data.ignored[id]) out[LVS.indexOf(lvOf(w))].push(w); });
+    return { at: LVS.indexOf(data.mode), words: out };
   }
   window.kwCourse = course;   // for tests
   // The card on screen as the ladder gave it, answered once (ladAnswer) by what came of it:
@@ -9994,7 +10026,7 @@ body.phone .card.is-pier .big-go{display:none}
   // [level-pool] the level chosen sets the word mode (the pool new words come from): A2 the A2 list, else A1. Class mode is kept.
   function levelPool(lv, fresh) {
     if (!LEVELS || (!fresh && data.mode === 'class')) return;   // a new game: the level's pool; a level chosen again keeps the class mode
-    data.mode = lv >= 2 ? 'a2' : 'a1';
+    data.mode = LVS[Math.max(0, Math.min(LVS.length - 1, (lv || 1) - 1))];   // [range] 0 and 1: A1, 2: A2, 3: B1, 4: B2 (as far as the course goes)
     courseC = null;
     showClassMode();
   }
@@ -10057,14 +10089,15 @@ body.phone .card.is-pier .big-go{display:none}
   // found: { newIds, knownIds } (null: a level picked as it is). The new words come first (the A1 / A2 warm-up is made of them,
   // and they lead the order new words come in); the known ones are kept out of warm-ups and the lagoon, nothing more.
   function gameFresh() { return !(data.lad.n > 1) && !Object.keys(data.lad.items).some(function (k) { const c = data.lad.items[k]; return c && (c.right || c.wrong); }); }
-  function startFresh(lv, res) {
+  function startFresh(lvl, res) {
+    const lv = Math.min(2, lvl);   // [range] B1 and B2 (3, 4) start as A2 does (its order, warm-up and steps), in their own word pool
     if (window.KW_RIDES && window.KW_RIDES.firstStart) window.KW_RIDES.firstStart();   // [rides] a new game: its welcome, then Stranger Express
     data.needStart = false;
     data.resetV = RESET_V;
     data.start = res ? startClean(res) : null;
     if (data.start && !data.start.newIds.length && !data.start.knownIds.length) data.start = null;
     data.lad = freshLad(lv);   // the course order starts at the level chosen (ladder.js courseOrder)
-    levelPool(lv, true);   // [level-pool] and its word pool: A2 brings in the A2 words, Beginner and A1 the A1 words
+    levelPool(lvl, true);   // [level-pool] and its word pool: A2 brings in the A2 words, Beginner and A1 the A1 words
     courseC = null;
     data.groupDone = {}; data.groupIds = {}; data.group = null; data.ss = {};
     if (LZ) data.lazy = LZ.clean();   // a new game: a new lagoon bank too
@@ -10101,7 +10134,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.KW_START = {
     // what the start of this game needs: 'fresh' (a new game: the level check), 'again' (a major version: the level question), ''
     need: function () { return gameFresh() ? 'fresh' : data.needStart ? 'again' : ''; },
-    set: function (lv, res) { if (!gameFresh()) return false; startFresh(LEVELS ? Math.max(0, Math.min(2, +lv || 0)) : 0, res); return true; },   // [levels] none yet: Beginner
+    set: function (lv, res) { if (!gameFresh()) return false; startFresh(LEVELS ? Math.max(0, Math.min(LVS.length, +lv || 0)) : 0, res); return true; },   // [levels] none yet: Beginner
     // the example word of the intro: the course's apple, else its first word with a picture
     example: function () {
       const ok = function (w) { return w && !w.custom && w.en && w.en.length; };
@@ -10111,7 +10144,8 @@ body.phone .card.is-pier .big-go{display:none}
     },
     show: function (w) { return E.display(w); },
     cls: function (w) { return gCls(w); },
-    levels: LEVELS
+    levels: LEVELS,
+    top: LEVELS ? LVS.length : 0   // [range] the highest level the course has: 2 A2, 4 B2 (intro.js: the check goes up to it)
   };
   function activeGroup() {
     if (!data.group) return null;
@@ -11246,6 +11280,7 @@ body.phone .card.is-pier .big-go{display:none}
   function ignoreWord() {
     if (!ignorable() || anyDialogOpen()) return;
     const w = current.word;
+    if (ladCard && ladCard.id === w.id) L.rideKnew(data.lad, ladCard);   // [range] a stranger said known at first sight (Stranger Express)
     data.ignored[w.id] = true;
     rebuildWords();
     notice = T('“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.', { w: E.display(w) });

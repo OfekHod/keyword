@@ -12,32 +12,54 @@
   // At least MIN words; after that it ends at the RUN-th "new to me" in a row (all of the first 5 new: it ends at 5); CAP at most.
   // A known word: the next one is a level harder (a big jump: the first words, A1, A2, the hardest); a new one: the same level.
   const MIN = 10, RUN = 99, CAP = 10, TOP = 3;   // the owner: exactly 10 cards, always (predictable), the level decided from them
+  const UP = 0.7;   // the start level: one above the level known most when this share of its words was known (the owner: about 7 in 10)
   // words of a course's list that make a poor test of a level (a past form, a word from a song, a compound of the notes)
   const SKIP = {};
   ['gab', 'Wetterhexe', 'Eiszeit', 'Hausdach', 'Lauf', 'Leid'].forEach(function (id) { SKIP[id + '@de'] = true; });
   const LOGIC = {
-    MIN: MIN, RUN: RUN, CAP: CAP,
-    // (the owner: up a level after 2 known in a row, down a level after a new one; the start level: the level whose words
-    // were known most (a tie: the harder), one above it when at least half of its words were known, else that level)
-    begin: function () { return { lv: 0, seen: 0, run: 0, rt: 0, known: 0, high: -1, k: [0, 0, 0, 0], n: [0, 0, 0, 0], end: false }; },
+    MIN: MIN, RUN: RUN, CAP: CAP, UP: UP,
+    // Its levels: 0 the first words, 1 A1, 2 A2, 3 B1, 4 B2 (as far as the course goes). It starts at A1.
+    // (the owner: until the first word new to the player, every known word a level up; from then on up after 2 known in a
+    // row, and down a level after every new one. The start level: see level; never above the course's top level)
+    begin: function () { return { lv: 1, seen: 0, run: 0, rt: 0, known: 0, high: -1, missed: false, k: [0, 0, 0, 0, 0], n: [0, 0, 0, 0, 0], end: false }; },
     step: function (s, know, top) {
       top = typeof top === 'number' ? top : TOP;
       const t = s.lv, n = s.seen + 1, run = know ? 0 : s.run + 1, rt = know ? (s.rt || 0) + 1 : 0;
-      const k = (s.k || [0, 0, 0, 0]).slice(), m = (s.n || [0, 0, 0, 0]).slice();
-      m[t]++; if (know) k[t]++;
-      const up = know && rt >= 2;
+      const k = (s.k || [0, 0, 0, 0, 0]).slice(), m = (s.n || [0, 0, 0, 0, 0]).slice();
+      m[t] = (m[t] || 0) + 1; if (know) k[t] = (k[t] || 0) + 1;
+      const up = know && (!s.missed || rt >= 2);
       return { lv: up ? Math.min(top, t + 1) : know ? t : Math.max(0, t - 1), seen: n, run: run, rt: up ? 0 : rt, known: s.known + (know ? 1 : 0),
-        high: know ? Math.max(s.high, t) : s.high, k: k, n: m, end: n >= CAP || (n >= MIN && run >= RUN) };
+        high: know ? Math.max(s.high, t) : s.high, missed: !!s.missed || !know, k: k, n: m, end: n >= CAP || (n >= MIN && run >= RUN) };
     },
     best: function (s) { let b = -1; (s.k || []).forEach(function (c, i) { if (c > 0 && (b < 0 || c >= s.k[b])) b = i; }); return b; },
-    level: function (s) { const b = LOGIC.best(s); if (b < 0) return 0; return Math.min(2, s.k[b] / s.n[b] >= 0.5 ? b + 1 : b); },
+    // top: the course's highest level (2 A2, 4 B2). A level counts when at least half of its words were known and no level
+    // under it was clearly not known (2 words or more, fewer than half known); the start level is the highest that counts,
+    // one above it when about 7 in 10 of its words were known and the level above was not clearly unknown itself.
+    level: function (s, top) {
+      top = typeof top === 'number' ? top : 2;
+      const k = s.k || [], n = s.n || [], share = function (t) { return n[t] ? (k[t] || 0) / n[t] : 0; };
+      const fails = function (t) { return (n[t] || 0) >= 2 && share(t) < 0.5; };
+      let b = -1;
+      for (let t = 0; t < n.length; t++) {
+        if (!n[t]) continue;
+        if (fails(t)) break;
+        if (k[t] && share(t) >= 0.5) b = t;
+      }
+      if (b < 0) return 0;
+      return Math.min(top, share(b) >= UP - 1e-9 && !fails(b + 1) ? b + 1 : b);
+    },
     // the level the game starts at: a course with no levels yet (features.js) starts at Beginner, whatever the check found
-    start: function (s, levels) { return levels ? LOGIC.level(s) : 0; },
-    // the result's line: 0 a fresh start, 1 the basics, 2 a lot, 3 impressive (by the level the check ended at)
-    title: function (s) { const l = LOGIC.level(s); return !s.known || !l ? 0 : l === 1 ? 1 : LOGIC.best(s) >= 2 ? 3 : 2; },
-    // The words of each level, from the course's own data: 0 its first words (core.js), 1 A1, 2 A2, 3 the hardest (B1 where the
-    // course has it, else the hardest and longest A2 words). A course without levels: by the words' difficulty (0 to 3).
-    // Single real words only (no phrases), short enough for a card; o.n of each (shuffled with o.rng).
+    start: function (s, levels, top) { return levels ? LOGIC.level(s, top) : 0; },
+    // the result's line: 0 a fresh start, 1 the basics, 2 a lot, 3 impressive (the top level reached, or B1 and up)
+    title: function (s, top) {
+      top = typeof top === 'number' ? top : 2;
+      const l = LOGIC.level(s, top);
+      return !s.known || !l ? 0 : l === 1 ? 1 : l >= 3 || (l >= top && LOGIC.best(s) >= top) ? 3 : 2;
+    },
+    // The words of each level, from the course's own data: 0 its first words (core.js), 1 A1, 2 A2, 3 B1 and 4 B2 where the
+    // course has them (o.top: its highest level, 2 A2 or 4 B2; by default from its words: a level of 100 words and more).
+    // A course without levels: by the words' difficulty (0 to 3). Single real words only (no phrases), short enough for a
+    // card; o.n of each (shuffled with o.rng).
     tiers: function (words, o) {
       o = o || {};
       const rng = o.rng || Math.random, N = o.n || CAP;
@@ -50,28 +72,25 @@
           !(!w.art && /^\p{Lu}/u.test(w.de)) && !w.en.some(function (m) { return low(m) === low(w.de); });   // no names (España, Israel), no word that is its own meaning (wifi)
       };
       const ws = (words || []).filter(fine);
-      let T = [[], [], [], []];
-      if (!o.levels) ws.forEach(function (w) { T[Math.max(0, Math.min(3, Math.round(diff(w))))].push(w); });
+      let T;
+      if (!o.levels) { T = [[], [], [], []]; ws.forEach(function (w) { T[Math.max(0, Math.min(3, Math.round(diff(w))))].push(w); }); }
       else {
-        let a2 = [];
+        const many = function (l) { return (words || []).filter(function (w) { return w.lvl === l; }).length >= 100; };
+        const top = typeof o.top === 'number' ? Math.max(2, Math.min(4, o.top)) : many('B1') ? (many('B2') ? 4 : 3) : 2;
+        T = [];
+        for (let i = 0; i <= top; i++) T.push([]);
         ws.forEach(function (w) {
           const d = diff(w);
           if (d === 0) T[0].push(w);
-          else if (w.lvl === 'B1' || w.lvl === 'B2') T[3].push(w);
+          else if (w.lvl === 'B2' && top >= 4) T[4].push(w);
+          else if ((w.lvl === 'B1' || w.lvl === 'B2') && top >= 3) T[3].push(w);
           else if (w.lvl === 'A1' && !w.a2new) T[1].push(w);
-          else a2.push(w);
+          else T[2].push(w);   // A2 (and a course's few B words below a level of their own)
         });
         if (T[0].length < 5) {   // no first words in the course: its easiest A1 words
           const easy = T[1].filter(function (w) { return diff(w) <= 1; });
           if (easy.length >= 5) { T[0] = T[0].concat(easy); T[1] = T[1].filter(function (w) { return diff(w) > 1; }); }
         }
-        if (T[3].length < 5) {   // no B1: the hardest A2 words, the longest first
-          a2 = a2.sort(function (a, b) { return (diff(b) - diff(a)) || (len(b.de) - len(a.de)); });
-          const k = Math.max(5, Math.floor(a2.length / 4));
-          T[3] = T[3].concat(a2.slice(0, k));
-          a2 = a2.slice(k);
-        }
-        T[2] = a2;
       }
       T = T.map(function (list) {
         return list.map(function (w) { return [rng(), w]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, N).map(function (x) { return x[1]; });
@@ -423,6 +442,7 @@
 
   // A course with no levels yet (features.js "levels": KW_START.levels false): it starts at Beginner whatever the check finds;
   // A1 and A2 are shown grayed out, coming soon (here, and in the old level question: app.js KW_LEVEL_ASK).
+  function topLv() { const K = root.KW_START || {}; return typeof K.top === 'number' && K.top >= 2 ? K.top : 2; }   // the course's highest level (2 A2, 4 B2)
   function onlyBeginner() { return !!root.KW_START && !root.KW_START.levels; }
   function levelRow() {
     const row = el('div', 'si-lvls');
@@ -436,7 +456,7 @@
   let st = null, TI = null, used = null, cur = null, newIds = [], knownIds = [];
   function words() {
     const E = root.Engine, K = root.KW_START || {};
-    return LOGIC.tiers(root.WORDS || [], { levels: !!K.levels, course: CO.id, diff: function (w) { return typeof w.diff === 'number' ? w.diff : E ? E.difficulty(w) : 1; },
+    return LOGIC.tiers(root.WORDS || [], { levels: !!K.levels, top: K.top, course: CO.id, diff: function (w) { return typeof w.diff === 'number' ? w.diff : E ? E.difficulty(w) : 1; },
       show: function (w) { return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; } });
   }
   function shown(w) { const K = root.KW_START || {}; return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; }
@@ -447,8 +467,9 @@
     const skip = wrap.querySelector('.kw-skip');
     if (skip) skip.remove();
     wrap.classList.add('kw-level');
-    TI = words(); used = [0, 0, 0, 0]; st = LOGIC.begin(); newIds = []; knownIds = []; pg = null;
-    cur = LOGIC.next(TI, used, 0);
+    TI = words(); used = TI.map(function () { return 0; }); st = LOGIC.begin(); newIds = []; knownIds = []; pg = null;
+    st.lv = Math.min(st.lv, TI.length - 1);
+    cur = LOGIC.next(TI, used, st.lv);
     if (!cur) { results(); return; }
     // the old level question's buttons, hidden: a test driver may still pick a level straight away (Beginner, A1, A2)
     const hooks = el('div', 'si-hooks');
@@ -478,7 +499,7 @@
     box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.alignItems = 'center'; box.style.width = '100%';
     box.appendChild(stack);
     const lvl = el('div', 'si-lvl'), bars = [];
-    for (let i = 0; i < 4; i++) bars.push(lvl.appendChild(el('span', '')));
+    for (let i = 0; i < TI.length; i++) bars.push(lvl.appendChild(el('span', '')));   // a bar for each level of the check
     box.appendChild(lvl);
     if (onlyBeginner()) box.appendChild(levelRow());
     const count = box.appendChild(el('div', 'si-count'));
@@ -676,11 +697,11 @@
       for (let i = 0; i < 5; i++) { const nx = LOGIC.next(TI, used, st.lv); if (!nx) break; first.push(nx.w.id); used[nx.t]++; }
     }
     const all = first.concat(newIds.filter(function (id) { return first.indexOf(id) < 0; }));
-    if (root.KW_START) root.KW_START.set(LOGIC.start(st, !onlyBeginner()), { newIds: all, knownIds: knownIds });   // Beginner only: never above it
+    if (root.KW_START) root.KW_START.set(LOGIC.start(st, !onlyBeginner(), topLv()), { newIds: all, knownIds: knownIds });   // Beginner only: never above it
     const p = parts(), s = p.s, by = {};
     (root.WORDS || []).forEach(function (w) { by[w.id] = w; });
     s.appendChild(el('div', 'si-goal si-p', '🎯'));
-    const h = el('h2', 'si-big si-r', T(['A fresh start.', 'You know the basics.', 'You know a lot.', 'Impressive.'][LOGIC.title(st)]));
+    const h = el('h2', 'si-big si-r', T(['A fresh start.', 'You know the basics.', 'You know a lot.', 'Impressive.'][LOGIC.title(st, topLv())]));
     h.style.marginTop = '10px';
     s.appendChild(h);
     s.appendChild(delay(el('p', 'si-sub si-r', T('Your first ride brings:')), 0.2));
