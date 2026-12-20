@@ -65,6 +65,7 @@
     'Time Traveller': 'נוסע בזמן',
     'when is it?': 'מתי זה?',
     'pick the form': 'בחרו את הצורה',
+    'a new form': 'צורה חדשה',
     'Now, before or later?': 'עכשיו, קודם או אחר כך?',
     'Now': 'עכשיו',
     'Before': 'קודם',

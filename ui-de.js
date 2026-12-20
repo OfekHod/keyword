@@ -69,6 +69,7 @@
     'Time Traveller': 'Zeitreisender',
     'when is it?': 'wann ist es?',
     'pick the form': 'wähle die Form',
+    'a new form': 'eine neue Form',
     'Now, before or later?': 'Jetzt, vorher oder später?',
     'Now': 'Jetzt',
     'Before': 'Vorher',

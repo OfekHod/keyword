@@ -49,6 +49,13 @@ function play() {
   }
   if (c.mode === 'tpick') { var bi = window.kwTimePick ? kwTimePick() : -1, tb = document.querySelectorAll('#timePick button'); if (tb[bi]) tb[bi].click(); else kwNext(); cards++; return; }   // Time Traveller: the right form, or the right time
   if (c.mode === 'tdone') return;   // (on by itself)
+  var tin = window.kwTimeIntro && kwTimeIntro();   // Time Traveller's intro card: it reveals by itself, then its form typed (no Enter: it goes on by itself)
+  if (tin) {
+    var gk = document.getElementById('gkGo'), btn = [gk].concat([].slice.call(document.querySelectorAll('#goRow button'))).filter(function (b) { return b && !b.hidden && b.offsetParent && getComputedStyle(b).visibility !== 'hidden' && /Continue|Next|Weiter|המשך/.test(b.textContent); });
+    if (btn.length && !window.TINBTN) { window.TINBTN = 1; log.push('TINTRO BUTTON "' + btn[0].textContent + '" in ' + tin.mode); }
+    if (tin.mode === 'copy' && !document.getElementById('answerArea').hidden && document.getElementById('answer').value !== tin.form) { if (!window.TINT) window.TINT = Date.now(); type(tin.form); }
+    return;
+  }
   if (c.mode === 'question' && !c.id && window.kwGramSay && kwGramSay() && kwGramSay().verb) { type(kwGramSay().gaps); go(); cards++; return; }   // a tense form typed
   if (c.mode === 'sort') { var ke = document.getElementById('touchGo'); if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && ke) ke.click(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
   if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }

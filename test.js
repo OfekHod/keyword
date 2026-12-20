@@ -2162,6 +2162,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const slots = []; for (let i = 0; i < 14; i++) slots.push({ i: i, t: i < 6 ? 0 : i < 10 ? 1 : 2, pick: [4, 5].indexOf(i) < 0, when: true });
     L.addTense(T, [6, 7, 8, 9].map(function (i) { return 'heißen@' + i; }));
     L.timeWarm(T, true);
+    T.tIntro = { 'heißen#1': 1 };   // (a later ride of its tense: its intro cards were on the first)
     T.ride.deck = L.timeDeck(T, 'heißen', slots, 1, rng);
     const seen = [], kinds = {}; let g2 = 0;
     while (!L.rideDone(T) && g2++ < 30) { const c = L.next(T, course, rng); seen.push(c); kinds[c.type] = (kinds[c.type] || 0) + 1; L.answer(T, c, 'right'); }
@@ -2173,6 +2174,26 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       [seen.filter(function (c) { return c.type === 'tense'; }).every(function (c) { const i = +c.id.split('@')[1]; return i >= 6 && i < 10; }), T.ride.tf], [true, 7]);
     const U = L.newState(); L.rideStart(U, 'time', course); L.timeWarm(U, false); L.timeWarm(U, true);
     check('rides: Time Traveller: its board counts once (a miss stays a miss)', [U.ride.n, U.ride.res], [1, [0]]);
+    // (the owner) the first ride of a verb's tense: its intro cards first (one per form it asks), then its board, then fewer
+    // guessing cards: still 8 stations; a later ride of the same tense: no intro cards
+    const slotsP = slots.map(function (x) { return Object.assign({ who: ['ich', 'du', 'er', 'wir', 'ihr', 'sie'][x.i < 6 ? x.i : (x.i - 6) % 4] }, x); });
+    const V = L.newState(); L.rideStart(V, 'time', course);
+    V.ride.deck = L.timeDeck(V, 'heißen', slotsP, 1, rng);
+    const order = [], intro = [], guess = []; let g3 = 0;
+    while (V.ride.deck.length && V.ride.deck[0].type === 'tintro' && g3++ < 9) { const c = L.next(V, course, rng); order.push(c.type); intro.push(c.id); L.answer(V, c, 'met'); }
+    L.timeWarm(V, true); order.push('board');
+    while (!L.rideDone(V) && g3++ < 30) { const c = L.next(V, course, rng); order.push(c.type); guess.push(c.id); L.answer(V, c, 'right'); }
+    const ti = intro.map(function (id) { return +id.split('@')[1]; });
+    check('rides: Time Traveller first time: intro cards first, then the board, then guessing cards; 8 stations in all, 8 dots',
+      [order.slice(0, 4).join(), intro.length, V.ride.n, V.ride.res.length, L.rideDone(V), order.length], ['tintro,tintro,tintro,board', 3, 8, 8, true, 8]);
+    check('rides: Time Traveller first time: one intro per form, of its tense and the same person in the others; the guessing cards ask those forms only',
+      [new Set(intro).size, ti.some(function (i) { return i >= 6 && i < 10; }), ti.some(function (i) { return i < 6; }), ti.some(function (i) { return i >= 10; }), guess.every(function (id) { return intro.indexOf(id) >= 0; }), guess.every(function (id) { return /^heißen@\d+$/.test(id); })],
+      [3, true, true, true, true, true]);
+    check('rides: Time Traveller first time: the tense is recorded as introduced (per verb and tense)', [!!(V.tIntro || {})['heißen#1'], !!(V.tIntro || {})['heißen#2']], [true, false]);
+    L.rideStart(V, 'time', course);
+    const again = L.timeDeck(V, 'heißen', slotsP, 1, rng), other = L.timeDeck(V, 'heißen', slotsP, 2, rng);
+    check('rides: Time Traveller: a later ride of that tense starts at its board (7 guessing cards); another tense of the verb has its intros',
+      [again.length, again.some(function (c) { return c.type === 'tintro'; }), other.filter(function (c) { return c.type === 'tintro'; }).length, other.length], [7, false, 3, 7]);
   })();
   // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends
   S = L.newState();
