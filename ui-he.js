@@ -557,6 +557,7 @@
     'Impressive.': 'מרשים.',
     'Your first circle starts with:': 'המעגל הראשון שלכם מתחיל עם:',
     'The game keeps adjusting as you play.': 'המשחק ממשיך להתאים את עצמו תוך כדי משחק.',
+    'Your estimated level': 'הרמה המשוערת שלך', 'Not my level? Choose it': 'לא הרמה שלי? לבחור בעצמי', 'Which level is yours?': 'איזו רמה מתאימה לך?', 'B1': 'B1', 'B2': 'B2',
     'Pick a ride.\nMeet. Bond. Repeat.': 'בחרו נסיעה.\nמכירים. מתחברים. חוזרים.',
     'Short rides with stories and games. What you forget comes back.': 'נסיעות קצרות עם סיפורים ומשחקים. מה ששוכחים חוזר.',
     'Your first ride brings:': 'הנסיעה הראשונה שלכם מביאה:',
