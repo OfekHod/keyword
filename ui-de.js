@@ -113,6 +113,7 @@
     'Sentences and questions · {n} cards': 'Sätze und Fragen · {n} Karten',
     'Put sentences in order, read them, answer questions. On the way, your phone rings.': 'Sätze ordnen, lesen, Fragen beantworten. Unterwegs klingelt dein Telefon.',
     'Opens after Bond Lane': 'Öffnet nach der Bond Lane',
+    'Show the whole meaning': 'Die ganze Bedeutung zeigen',
     'Opens after the first rides': 'Öffnet nach den ersten Fahrten',
     'Start swiping · 8 swipes': 'Los wischen · 8-mal',
     'One train, five strangers on board.': 'Ein Zug, fünf Fremde an Bord.',

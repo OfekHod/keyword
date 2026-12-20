@@ -1288,7 +1288,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+  function setCard(cls) { promptPopClose(); delete $('prompt').dataset.full; $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -2095,14 +2095,7 @@
     card.classList.remove('kw-meet-in', 'kw-meet-look');
     void card.offsetWidth;
     card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
-    const sub = $('sub'), text = sub.textContent;
-    sub.textContent = '';
-    if (knewMotion()) {   // (the owner: "gold thread") a thin gold line draws out from the middle; the meaning rises up
-      // through it, and the line stays under it as a quiet underline; the word above pulses as it lands
-      const w = el('span', 'meet-w'), m = el('span', 'meet-m', text);
-      w.appendChild(m); w.appendChild(el('span', 'meet-th'));
-      sub.appendChild(w);
-    } else sub.textContent = text;
+    goldThread($('sub'));   // the word above pulses as it lands
     meetPic(word);
     $('wordIcon').classList.add('meet-pop');
     chime();
@@ -2114,6 +2107,18 @@
     $('answerArea').hidden = true;
     setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); }, 1100);
   }
+  // (the owner: "gold thread") how a meaning is revealed on an intro card, for every intro card that reveals one (a new
+  // word's, a tense's form): a thin gold line draws out from the middle, the meaning rises up through it, and the line stays
+  // under it as a quiet underline (index.html .meet-w / .meet-m / .meet-th). Its text: the element's own, unless given.
+  function goldThread(box, text) {
+    if (text == null) text = box.textContent;
+    box.textContent = '';
+    if (!knewMotion()) { box.textContent = text; return; }
+    const w = el('span', 'meet-w');
+    w.appendChild(el('span', 'meet-m', text)); w.appendChild(el('span', 'meet-th'));
+    box.appendChild(w);
+  }
+  window.kwGoldThread = goldThread;
   // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
   // show it); a word with neither (most abstract words) comes as its meaning alone
   function meetPic(word) {
@@ -2173,6 +2178,49 @@
     goLabel('continue');
   }
 
+  // (the owner) a meaning longer than two lines pushed the box and its hint off the card: it stops at two lines with a
+  // dotted "…" (as the hint's), and a tap on it shows the whole meaning smaller over the card; a tap anywhere closes it
+  function promptPopClose() { document.querySelectorAll('.prompt-pop').forEach(function (n) { n.remove(); }); }
+  function promptClamp(again) {
+    const p = $('prompt');
+    if (again) { if (!p.dataset.full || current !== again) return; p.textContent = p.dataset.full; }   // measured once more: from the whole text
+    else {   // the card settled (its slide in), the fonts in, a turn of the phone: measured again
+      p.dataset.full = p.textContent;
+      const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) promptClamp(cur); };
+      setTimeout(re, 450); setTimeout(re, 1200);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);
+      if (!promptClamp.rs) { promptClamp.rs = true; window.addEventListener('resize', function () { if (current && $('prompt').dataset.full) promptClamp(current); }); }
+    }
+    const full = p.textContent;
+    promptPopClose();
+    const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.2;
+    const fits = function () { return p.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
+    if (!p.offsetWidth || fits()) return;
+    const words = full.split(' ');
+    const more = el('span', 'prompt-more', '…');
+    more.setAttribute('role', 'button');
+    more.title = T('Show the whole meaning');
+    let lo_ = 1, hi = words.length - 1, best = 1;
+    while (lo_ <= hi) {   // the most words that fit on two lines with the dots
+      const m = (lo_ + hi) >> 1;
+      p.textContent = words.slice(0, m).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
+      p.appendChild(more);
+      if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1;
+    }
+    p.textContent = words.slice(0, best).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
+    p.appendChild(more);
+    const cur = current;
+    more.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (document.querySelector('.prompt-pop')) { promptPopClose(); return; }
+      if (current !== cur) return;
+      const pop = el('div', 'prompt-pop', full), card = $('card'), r = p.getBoundingClientRect(), c = card.getBoundingClientRect();
+      pop.style.top = Math.round(r.top - c.top) + 'px';
+      card.appendChild(pop);
+      const off = function (ev) { if (ev.target === more) return; promptPopClose(); document.removeEventListener('pointerdown', off, true); };
+      setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 0);
+    });
+  }
   // half: '' | 'start' | 'end': the ladder's half-word steps, half its letters written (the start, or the end after the caret)
   function showQuestion(word, dir, listen, practice, half) {
     mode = 'question';
@@ -2187,6 +2235,7 @@
     rankTab(rk, false, stepOf(word.id, dir));
     if (listen || toGerman) $('prompt').textContent = listen ? '🔊' : meanings(word);
     else promptWord(word);
+    if (toGerman && !listen) promptClamp();
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
@@ -9121,7 +9170,13 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function storyOk() { return !!STY && !voiceOn() && storyList().length > 0; }
   // the ladder asks (course().story): one can be shown now (not in a group round)
-  function storyCan() { storyNext = storyOk() && !data.group ? storyPick() : null; return !!storyNext; }
+  function storyCan() { storyNext = storyOk() && !data.group ? storyPick() || storyForced() : null; return !!storyNext; }
+  // (the owner) a new game's 5th ride is a story, always: none readable yet, the one the new words lead to (else the first unread, easiest)
+  function storyForced() {
+    if (!(window.KW_RIDES_OB && window.KW_RIDES_OB() === 'tales')) return null;
+    const d = storyData(), list = storyList().filter(function (x) { return !d.read[x.id]; }).sort(function (a, b) { return (a.lvl || 0) - (b.lvl || 0); });
+    return storyTargetSt() || list[0] || storyList()[0] || null;
+  }
   function storyGo(st) { slideCard(); setCard(''); $('feedback').hidden = true; storyStart(st); save(); return true; }
   window.kwStoryGo = function (id) { const st = id ? storyList().find(function (x) { return x.id === id; }) : storyPick() || storyList()[0]; return st ? storyGo(st) && st.id : null; };   // for tests: a story now
   window.kwStory = function () { return current && current.story ? { id: current.story.st.id, phase: current.story.phase, at: current.story.at, qi: current.story.qi, qs: current.story.qs.map(function (q) { return q.kind + ':' + q.form; }) } : null; };   // for tests

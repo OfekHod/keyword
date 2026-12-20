@@ -38,8 +38,8 @@
     // st.ob: how many of them are done (a save from before it: none, the game as it was). Each opens once the one before it
     // was ridden, and is the one suggested (its ticket glows after 5 s, here and as the connection). Then the usual rules.
     // (the owner) then Small Talk Express, its 4th (st.obT: a game begun since; one that had done the three goes on as it was)
-    ONBOARD: ['stranger', 'swipe', 'friends', 'mystery'],
-    obNext: function (st) { const k = st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; return k === 'mystery' && !st.obT ? null : k; },
+    ONBOARD: ['stranger', 'swipe', 'friends', 'mystery', 'tales'],   // (the owner) the 5th: a story, always (app.js storyCan: forced then)
+    obNext: function (st) { const k = st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; return (k === 'mystery' || k === 'tales') && !st.obT ? null : k; },
     obLocked: function (st, k) { const i = LOGIC.ONBOARD.indexOf(k); return LOGIC.obNext(st) !== null && i > st.ob; },
     // a kind opens (once; a circle or a verb with a new one once the last was ridden). true: it opened now
     unlock: function (st, kind, arg, now) {
@@ -434,6 +434,8 @@
     if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;   // (no swipe game to play: on to Bond Lane)
     if (LOGIC.obNext(s) === 'mystery' && !has(FEATURE.mystery)) s.ob++;   // (no Small Talk in this course: onboarding done)
     if (LOGIC.obNext(s) === 'mystery' && !(s.unlocked.mystery)) unlockCheck();
+    if (LOGIC.obNext(s) === 'tales' && !A().storyOk()) s.ob++;   // (no story at all in this course: onboarding done)
+    if (LOGIC.obNext(s) === 'tales' && !(s.unlocked.tales)) unlockCheck();
     const op = open(), REG = ['stranger', 'friends', 'swipe'], ob = LOGIC.obNext(s);
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
@@ -454,7 +456,7 @@
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
     };
     REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
-    if (ob === 'mystery' && op.indexOf('mystery') >= 0) add('mystery');   // (the owner) a new game's 4th ride
+    if ((ob === 'mystery' || ob === 'tales') && op.indexOf(ob) >= 0) add(ob);   // (the owner) a new game's 4th ride, and its 5th: a story
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Bond Lane') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
@@ -1387,6 +1389,7 @@
   };
   // for tests: a ride now (kind: its name, or the ticket's number on the picker), or the screens
   root.kwRideGo = function (k) { if (typeof k === 'number') k = (picked[k] || {}).kind; if (!k) return false; const s = store(); if (!s.unlocked[k]) LOGIC.unlock(s, k, undefined, Date.now()); closeOv(); go(k, (s.unlocked[k] || {}).arg); return true; };
+  root.KW_RIDES_OB = function () { return LOGIC.obNext(store()); };   // app.js: the story forced on the onboarding's 5th ride
   root.kwRidePick = function () { pick(); return picked.map(function (r) { return r.kind; }); };
   root.kwRideWelcome = function () { welcome(); };
   root.kwRideNight = function () { night(); };

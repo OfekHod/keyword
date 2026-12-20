@@ -2055,10 +2055,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     RL.took(c, 'friends'); steps.push(RL.obNext(c));   // (not the one next: no step on)
     RL.took(c, 'swipe'); steps.push([RL.obNext(c), locks(), RL.connections([], 'swipe', op, c)]);
     RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.obLocked(c, 'mystery')]);
-    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
+    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c)]);
+    RL.took(c, 'tales'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
     check('rides: onboarding: one ride after the other (then Small Talk Express, the owner), no connection meanwhile (the tickets), then the usual rules', steps, [
       ['stranger', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
-      ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], [null, [false, false, false], ['friends'], ['swipe']]]);
+      ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
     const three = { unlocked: {}, taken: {}, ob: 3 };
     check('rides: onboarding: a game that had done the three before Small Talk joined goes on as it was', RL.obNext(three), null);
     const old = { unlocked: {}, taken: {} };
