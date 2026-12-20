@@ -240,7 +240,14 @@
   }
   const U = course.id.toUpperCase();   // the course's data: WORDS_ES, GROUPS_EL, VERBS_RU, AUDIO_PL, AUDIO_PL_EN …
   const EN = course.id === 'en', EH = course.id === 'eh', GERMAN_AUDIO = root.AUDIO || {};
+  const GERMAN_WORDS = root.WORDS || [], GERMAN_ICONS = root.ICONS || {};   // the German pictures, keyed by the German words (icons.js)
   root.WORDS = root['WORDS_' + U] || [];
+  // [pictures] the German pictures by meaning (icons.js KW_ICONS_BY_MEANING) for the words with no drawn picture of their own
+  const borrowed = function (main) {
+    if (!root.KW_ICONS_BY_MEANING) return {};
+    const own = root.KW_LAZY_PICS ? root.KW_LAZY_PICS(root.WORDS) : {};
+    return root.KW_ICONS_BY_MEANING(GERMAN_WORDS, GERMAN_ICONS, root.WORDS, main, function (w) { return !!(own[w.id] && own[w.id].single); });
+  };
   root.GROUPS = (root['GROUPS_' + U] || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
   root.SENTENCES = course.id === 'he' && root.SENTENCES_HE || [];   // [he-sent] the Hebrew course's sentence rounds and hearing card (he-sentences.js); the others none
   root.GRAMMAR = course.id === 'he' && root.GRAMMAR_HE || [];   // grammar rounds: the Hebrew course's gap sentences (he-grammar.js), else none
@@ -276,11 +283,11 @@
     root.GRAMMAR = root.GRAMMAR_EH || [];   // [en-grammar] English gap sentences, Hebrew meanings (en-grammar.js)
     if (root.KW_CORE && root.KW_CORE.he) root.KW_CORE.eh = root.KW_CORE.he;
     if (root.KW_BOOK && root.KW_BOOK.he) root.KW_BOOK.eh = root.KW_BOOK.he;
-    root.ICONS = {};
+    root.ICONS = borrowed(function (w) { return w.full || (w.ens || [])[0] || w.de; });   // by the English word
     root.TOPIC_ICONS = {};
     root.DEFAULT_ICON = '';
   } else {
-    root.ICONS = {};
+    root.ICONS = borrowed(function (w) { return (w.en || [])[0]; });   // by the word's main English meaning
     root.TOPIC_ICONS = {};
     root.DEFAULT_ICON = '';
   }

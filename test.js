@@ -2278,5 +2278,48 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
 })();
 
+// ---- [alike] a word that looks like its meaning in the player's language comes lower (alike.js): very close 2 levels, fairly 1
+(function () {
+  const A = require('./alike.js'), fs = require('fs');
+  const fresh = function (f) { delete require.cache[require.resolve(f)]; };
+  ['./es-words.js', './es-levels.js'].forEach(fresh);
+  const ES = require('./es-levels.js').list;
+  ['./words.js', './a1.js', './a2.js'].forEach(fresh);
+  const DE = require('./a2.js');
+  const find = function (W, de) { return W.filter(function (w) { return w.de === de; })[0]; };
+  const lv = function (w) { return w.diff === 0 ? '0' : w.lvl; };
+  const es = ['candidato', 'túnel', 'financiero', 'finanzas', 'embarazada', 'éxito', 'sensible', 'restaurante'].map(function (x) { return find(ES, x); });
+  const de = ['Hotel', 'Schwester', 'Rock', 'Kind', 'See', 'Arm'].map(function (x) { return find(DE, x); });
+  const was = es.concat(de).map(lv);
+  const dES = A.apply('es', ES), dDE = A.apply('de', DE);
+  check('alike: Spanish look-alikes drop (candidato and túnel B1 to A1, financiero B1 to A2, finanzas B2 to A2, restaurante A1 to the first words)',
+    [was[0], lv(es[0]), was[1], lv(es[1]), was[2], lv(es[2]), was[3], lv(es[3]), was[7], lv(es[7])], ['B1', 'A1', 'B1', 'A1', 'B1', 'A2', 'B2', 'A2', 'A1', '0']);
+  check('alike: false friends keep their level (embarazada, éxito, sensible; German Rock, Kind, See)',
+    [lv(es[4]), lv(es[5]), lv(es[6]), lv(de[2]), lv(de[3]), lv(de[4])], [was[4], was[5], was[6], was[10], was[11], was[12]]);
+  check('alike: German look-alikes drop (Hotel, Schwester and Arm A1 to the first words)', [lv(de[0]), lv(de[1]), lv(de[5])], ['0', '0', '0']);
+  check('alike: many words move, none higher (es ' + dES[1] + '+' + dES[2] + ', de ' + dDE[1] + '+' + dDE[2] + ')', [dES[1] + dES[2] > 500, dDE[1] + dDE[2] > 150, ES.concat(DE).every(function (w) { return !w.lvlWas || ['A1', 'A2', 'B1', 'B2'].indexOf(w.lvl) <= ['A1', 'A2', 'B1', 'B2'].indexOf(w.lvlWas); })], [true, true, true]);
+  check('alike: the English word as learned (en, eh) and the Hebrew transliteration (he) are compared',
+    [A.score('en', { de: 'hotel', en: ['das Hotel'], ens: ['hotel'] }) === 0, A.score('en', { de: 'about', en: ['circa'], ens: ['about', 'circa'] }) === 1, A.score('he', { tr: 'falafel', en: ['falafel'] }) === 0, A.score('eh', { de: 'internet', mt: 'internet' }) === 0], [true, true, true, true]);
+  check('alike: no course without levels moves (el, pl, ru)', [A.apply('el', [{ de: 'τούνελ', en: ['tunnel'], lvl: 'A2' }])[1], A.apply('pl', [{ de: 'tunel', en: ['tunnel'] }])[1]], [0, 0]);
+  const html = fs.readFileSync('index.html', 'utf8'), app = fs.readFileSync('app.js', 'utf8'), at = function (f) { return html.indexOf('src="' + f); };
+  check('alike: index.html loads alike.js before app.js; app.js applies it for a course with levels before the level pools',
+    [at('alike.js') > 0 && at('alike.js') < at('app.js'), app.indexOf('KW_ALIKE.apply') > 0 && app.indexOf('KW_ALIKE.apply') < app.indexOf('const LVS =')], [true, true]);
+  ['./es-words.js', './es-levels.js', './words.js', './a1.js', './a2.js'].forEach(fresh);
+})();
+
+// ---- [pictures] the other courses take the German pictures by meaning (icons.js KW_ICONS_BY_MEANING, course.js)
+(function () {
+  const I = require('./icons.js'), fs = require('fs');
+  const g = [{ id: 'Regen', en: ['rain'] }, { id: 'Frühling', en: ['spring'] }, { id: 'laufen', en: ['to run'] }, { id: 'Lauf', en: ['run'] }, { id: 'März', en: ['March'] }];
+  const ic = { Regen: 'cloud-with-rain', 'Frühling': 'tulip', laufen: 'person-running', Lauf: 'x', 'März': 'tile-cal-mar' };
+  const w = [{ id: 'lluvia', en: ['rain'] }, { id: 'manantial', en: ['spring (of water)'] }, { id: 'correr', en: ['to run'] }, { id: 'marzo', en: ['March'] }, { id: 'nube', en: ['rain'] }];
+  const got = I.byMeaning(g, ic, w, function (x) { return x.en[0]; }, function (x) { return x.id === 'nube'; });
+  check('pictures by meaning: the same main meaning (rain), a doing to a doing (to run), not another note (spring (of water)), no German writing (Mär), a word left out',
+    [got.lluvia, got.correr, got.manantial, got.marzo, got.nube], ['cloud-with-rain', 'person-running', undefined, undefined, undefined]);
+  const cs = fs.readFileSync('course.js', 'utf8');
+  check('pictures by meaning: course.js borrows them for the other courses (by the English word in eh), leaving a word its own drawn picture',
+    [(cs.match(/root\.ICONS = borrowed\(/g) || []).length, /own\[w\.id\] && own\[w\.id\]\.single/.test(cs)], [2, true]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

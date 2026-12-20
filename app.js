@@ -65,6 +65,9 @@
       if (w.diff !== 0) w.diff = Math.min(1, typeof w.diff === 'number' ? w.diff : 1);
     });
   })();
+  // [levels] a word that looks like its meaning in the player's language comes lower (alike.js: very close 2 levels, fairly 1;
+  // A1 to the first words). Before the level pools (LVS, lvOf) are made.
+  if (window.KW_ALIKE && window.KW_FEATURES && window.KW_FEATURES.has(CO.id || 'de', 'levels')) window.KW_ALIKE.apply(CO.id || 'de', BASE);
   // A new game's ladder (ladder.js). level: where new words start (0 the first words, 1 A1, 2 A2; the level question sets it)
   function freshLad(level) { const S = L.newState(); S.level = EL || PL ? 0 : level || 0; S.order = null; S.t = Date.now(); return S; }
   const STORE = CO.store;
@@ -2671,7 +2674,7 @@
     else if (only) abGold();   // a miss: the right answer fills the lines in gold
     mode = 'feedback';
     setCard('is-' + r.grade);
-    showIcon(word);
+    if (!document.body.classList.contains('phone')) showIcon(word);   // (the owner) on the phone the picture is under the keys instead (kbPic), not in the card's corner
     if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) winChime();
     if (r.grade === 'correct') winCard();
     if (r.grade === 'wrong') buzz();
@@ -5258,10 +5261,41 @@
       });
     });
   }
+  // (the owner) the word's picture lives under the keys: the keys folding away after a right answer uncover it, dimmed,
+  // and rise back over it. A drawn picture (pics/s) first, else the word's own little picture; set as the card comes
+  // (kbPicSync, from goSync) so it is loaded before the keys fold. index.html .kb-pic
+  let kbPicCur = null;
+  function kbPicFor(c) {
+    const w = c && c.word;
+    if (!w || c.sent || c.gram || c.practice === 'sent') return null;
+    const p = lazyPicFor(w.id);
+    if (p && p.kind === 'single') return { src: p.src, drawn: true };
+    const f = ICONS[w.id];
+    return f ? { src: iconSrc(f), drawn: /^pics\//.test(f) } : null;
+  }
+  function kbPicSync() {
+    if (current === kbPicCur) return;
+    const kb = $('gkb');
+    if (!kb || !document.body.classList.contains('phone')) return;
+    if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;   // (the last card's picture stays until the keys are back over it)
+    kbPicCur = current;
+    let box = kb.querySelector('.kb-pic');
+    const p = kbPicFor(current);
+    if (!p) { if (box) box.hidden = true; return; }
+    if (!box) { box = el('div', 'kb-pic'); box.setAttribute('aria-hidden', 'true'); box.appendChild(el('img')); kb.insertBefore(box, kb.firstChild); }
+    const img = box.firstChild;
+    box.classList.toggle('emoji', !p.drawn);
+    box.hidden = true;
+    img.onload = function () { if (kbPicCur === current) box.hidden = false; };
+    img.onerror = function () { box.hidden = true; };
+    if (img.getAttribute('src') !== p.src) img.src = p.src; else if (img.complete && img.naturalWidth) box.hidden = false;
+  }
   function kbFold(text) {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone') || voiceOn() || getComputedStyle(kb).display === 'none') return;
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
+    kbPicSync();
+    const pb = kb.querySelector('.kb-pic'); if (pb && kbPicCur !== current) pb.hidden = true;
     kbFoldVars(kb);
     // (the owner) the word's own keys catch the bright green; every other key a much softer one
     const t = lo(String(text || '')), has = {};
@@ -12632,6 +12666,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
     if (!$('gkGo') || !bulb) return;
+    kbPicSync();
     document.body.classList.toggle('auto-go', autoGoing() || mode === 'say');   // (the owner) the say-it-out-loud panel too: its own Skip and I said it, then the card goes on by itself   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     rankHelped();
     const goText = T(goName());

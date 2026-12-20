@@ -55,7 +55,7 @@ window.KW_MAJOR = 2;
 try { var kwM = localStorage.getItem('kwMajor'); if (kwM && +kwM < window.KW_MAJOR) { var kwMK = []; for (var kwMi = 0; kwMi < localStorage.length; kwMi++) { var kwMk = localStorage.key(kwMi); if (/^(keyword|kw[._-])/i.test(kwMk)) kwMK.push(kwMk); } kwMK.forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.clear(); } if (kwM !== String(window.KW_MAJOR)) localStorage.setItem('kwMajor', String(window.KW_MAJOR)); } catch (e) {}
 // Start over (app.js startOver): erase once more what anything wrote while the page was closing, before any script reads it
 try { if (sessionStorage.getItem('kw-wipe')) { sessionStorage.removeItem('kw-wipe'); var kwK = []; for (var kwI = 0; kwI < localStorage.length; kwI++) { var kwk = localStorage.key(kwI); if (/^(keyword|kw[._-])/i.test(kwk)) kwK.push(kwk); } kwK.forEach(function (k) { localStorage.removeItem(k); }); } } catch (e) {}
-window.KW_V = '20261221000904';
+window.KW_V = '20261221002356';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -1379,6 +1379,18 @@ window.KW_V = '20261221000904';
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 75%, transparent), 0 0 14px color-mix(in srgb, var(--good) 45%, transparent); }
   .gkb.kb-sink button.kb-word { animation: kbInk .5s cubic-bezier(.3, 0, .4, 1) calc(var(--kfx, 0) * .55s) both, kbSink .5s cubic-bezier(.42, 0, .7, .4) calc(1.05s + var(--kfr, 0) * .07s) both; }
   .gkb.kb-sunk button { opacity: 0 !important; pointer-events: none; animation: none; }
+  /* (the owner) the word's picture under the keys (app.js kbPicSync): unseen while they stand, uncovered as they sink, dimmed */
+  body.phone .gkb { isolation: isolate; }
+  .kb-pic { position: absolute; z-index: -1; left: 50%; top: 50%; height: calc(100% - 34px); max-height: 230px; aspect-ratio: 3 / 2; transform: translate(-50%, -50%); border-radius: 18px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+  .kb-pic[hidden] { display: none; }
+  .kb-pic img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.6) saturate(.85); }
+  .kb-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 40px 10px rgba(14,16,22,.55); }
+  .kb-pic.emoji { border-radius: 0; }
+  .kb-pic.emoji img { object-fit: contain; padding: 8px; box-sizing: border-box; filter: brightness(.65) saturate(.8); }
+  .kb-pic.emoji::after { display: none; }
+  .gkb.kb-sink .kb-pic, .gkb.kb-sunk .kb-pic { opacity: 1; transition-delay: .55s; }
+  .gkb.kb-rise .kb-pic { opacity: 0; transition: opacity .5s ease .15s; }
+  @media (prefers-color-scheme: light) { .kb-pic img { filter: brightness(.9) saturate(.8); opacity: .7; } .kb-pic::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 0 36px 8px rgba(240,241,245,.6); } }
   .gkb.kb-rise button { animation: kbRise .66s cubic-bezier(.16, 1, .3, 1) calc(var(--kfb, 0) * .11s + var(--kfc, 0) * .006s) both; }
   @keyframes kbGlow { 0% { opacity: 0; } 28% { opacity: 1; } 100% { opacity: 0; } }   /* (the tail fades out to nothing) */
   @keyframes kbInk { 28% { color: color-mix(in srgb, var(--good) 60%, #fff); } }
@@ -1907,9 +1919,9 @@ window.KW_V = '20261221000904';
   }
   .gkb.kb-ml button.kb-for { opacity: .25; }   /* the foreign keys, typing the own language: dim, and they do nothing (app.js kbForeignOff) */
 </style>
-<link rel="stylesheet" href="suspect.css?v=20261221000904">
-<link rel="stylesheet" href="story.css?v=20261221000904">
-<link rel="stylesheet" href="rides.css?v=20261221000904">
+<link rel="stylesheet" href="suspect.css?v=20261221002356">
+<link rel="stylesheet" href="story.css?v=20261221002356">
+<link rel="stylesheet" href="rides.css?v=20261221002356">
 </head>
 <body>
 <aside class="debug" id="debug" hidden></aside>
@@ -2068,75 +2080,76 @@ window.KW_V = '20261221000904';
   </div>
 </dialog>
 
-<script src="ui-de.js?v=20261221000904"></script>
-<script src="ui-he.js?v=20261221000904"></script>
-<script src="words.js?v=20261221000904"></script>
-<script src="a1.js?v=20261221000904"></script>
-<script src="a2.js?v=20261221000904"></script>
-<script src="icons.js?v=20261221000904"></script>
-<script src="audio.js?v=20261221000904"></script>
-<script src="audio-en.js?v=20261221000904"></script>
-<script src="sentences.js?v=20261221000904"></script>
-<script src="qa.js?v=20261221000904"></script>
-<script src="he-qa.js?v=20261221000904"></script>
-<script src="en-qa.js?v=20261221000904"></script>
-<script src="suspect.js?v=20261221000904"></script>
-<script src="story.js?v=20261221000904"></script>
-<script src="stories.js?v=20261221000904"></script>
-<script src="grammar.js?v=20261221000904"></script>
-<script src="groups.js?v=20261221000904"></script>
-<script src="verbs.js?v=20261221000904"></script>
-<script src="sound.js?v=20261221000904"></script>
-<script src="engine.js?v=20261221000904"></script>
-<script src="ladder.js?v=20261221000904"></script>
-<script src="lazyvocab.js?v=20261221000904"></script>
-<script src="lazygram.js?v=20261221000904"></script>
-<script src="hebrew.js?v=20261221000904"></script>
-<script src="he-points.js?v=20261221000904"></script>
-<script src="he-grammar.js?v=20261221000904"></script>
-<script src="he-words.js?v=20261221000904"></script>
-<script src="he-groups.js?v=20261221000904"></script><script src="he-verbs.js?v=20261221000904"></script><script src="he-sentences.js?v=20261221000904"></script>
-<script src="audio-he.js?v=20261221000904"></script>
-<script src="es-words.js?v=20261221000904"></script>
-<script src="es-levels.js?v=20261221000904"></script>
-<script src="es-groups.js?v=20261221000904"></script><script src="es-verbs.js?v=20261221000904"></script>
-<script src="audio-es.js?v=20261221000904"></script>
-<script src="el-words.js?v=20261221000904"></script>
-<script src="el-groups.js?v=20261221000904"></script><script src="el-verbs.js?v=20261221000904"></script>
-<script src="audio-el.js?v=20261221000904"></script>
-<script src="ru-words.js?v=20261221000904"></script>
-<script src="ru-groups.js?v=20261221000904"></script><script src="ru-verbs.js?v=20261221000904"></script>
-<script src="audio-ru.js?v=20261221000904"></script>
-<script src="pl-words.js?v=20261221000904"></script>
-<script src="pl-groups.js?v=20261221000904"></script><script src="pl-verbs.js?v=20261221000904"></script>
-<script src="audio-pl.js?v=20261221000904"></script>
-<script src="audio-en-words.js?v=20261221000904"></script>
-<script src="en-levels.js?v=20261221000904"></script>
-<script src="en-words.js?v=20261221000904"></script>
-<script src="eh-words.js?v=20261221000904"></script>
-<script src="eh-sentences.js?v=20261221000904"></script>
-<script src="hear-en.js?v=20261221000904"></script>
-<script src="en-grammar.js?v=20261221000904"></script>
-<script src="en-verbs.js?v=20261221000904"></script>
-<script src="core.js?v=20261221000904"></script>
-<script src="he-book.js?v=20261221000904"></script>
-<script src="he-levels.js?v=20261221000904"></script>
-<script src="starter.js?v=20261221000904"></script>
-<script src="pics.js?v=20261221000904"></script>
-<script src="stickers.js?v=20261221000904"></script>
-<script src="features.js?v=20261221000904"></script>
-<script src="course.js?v=20261221000904"></script>
-<script src="intro.js?v=20261221000904"></script>
-<script src="app.js?v=20261221000904"></script>
-<script src="rounds.js?v=20261221000904"></script>
-<script src="call.js?v=20261221000904"></script>
-<script src="rides.js?v=20261221000904"></script>
-<script src="map.js?v=20261221000904"></script>
+<script src="ui-de.js?v=20261221002356"></script>
+<script src="ui-he.js?v=20261221002356"></script>
+<script src="words.js?v=20261221002356"></script>
+<script src="a1.js?v=20261221002356"></script>
+<script src="a2.js?v=20261221002356"></script>
+<script src="icons.js?v=20261221002356"></script>
+<script src="audio.js?v=20261221002356"></script>
+<script src="audio-en.js?v=20261221002356"></script>
+<script src="sentences.js?v=20261221002356"></script>
+<script src="qa.js?v=20261221002356"></script>
+<script src="he-qa.js?v=20261221002356"></script>
+<script src="en-qa.js?v=20261221002356"></script>
+<script src="suspect.js?v=20261221002356"></script>
+<script src="story.js?v=20261221002356"></script>
+<script src="stories.js?v=20261221002356"></script>
+<script src="grammar.js?v=20261221002356"></script>
+<script src="groups.js?v=20261221002356"></script>
+<script src="verbs.js?v=20261221002356"></script>
+<script src="sound.js?v=20261221002356"></script>
+<script src="engine.js?v=20261221002356"></script>
+<script src="ladder.js?v=20261221002356"></script>
+<script src="lazyvocab.js?v=20261221002356"></script>
+<script src="lazygram.js?v=20261221002356"></script>
+<script src="hebrew.js?v=20261221002356"></script>
+<script src="he-points.js?v=20261221002356"></script>
+<script src="he-grammar.js?v=20261221002356"></script>
+<script src="he-words.js?v=20261221002356"></script>
+<script src="he-groups.js?v=20261221002356"></script><script src="he-verbs.js?v=20261221002356"></script><script src="he-sentences.js?v=20261221002356"></script>
+<script src="audio-he.js?v=20261221002356"></script>
+<script src="es-words.js?v=20261221002356"></script>
+<script src="es-levels.js?v=20261221002356"></script>
+<script src="es-groups.js?v=20261221002356"></script><script src="es-verbs.js?v=20261221002356"></script>
+<script src="audio-es.js?v=20261221002356"></script>
+<script src="el-words.js?v=20261221002356"></script>
+<script src="el-groups.js?v=20261221002356"></script><script src="el-verbs.js?v=20261221002356"></script>
+<script src="audio-el.js?v=20261221002356"></script>
+<script src="ru-words.js?v=20261221002356"></script>
+<script src="ru-groups.js?v=20261221002356"></script><script src="ru-verbs.js?v=20261221002356"></script>
+<script src="audio-ru.js?v=20261221002356"></script>
+<script src="pl-words.js?v=20261221002356"></script>
+<script src="pl-groups.js?v=20261221002356"></script><script src="pl-verbs.js?v=20261221002356"></script>
+<script src="audio-pl.js?v=20261221002356"></script>
+<script src="audio-en-words.js?v=20261221002356"></script>
+<script src="en-levels.js?v=20261221002356"></script>
+<script src="en-words.js?v=20261221002356"></script>
+<script src="eh-words.js?v=20261221002356"></script>
+<script src="eh-sentences.js?v=20261221002356"></script>
+<script src="hear-en.js?v=20261221002356"></script>
+<script src="en-grammar.js?v=20261221002356"></script>
+<script src="en-verbs.js?v=20261221002356"></script>
+<script src="core.js?v=20261221002356"></script>
+<script src="he-book.js?v=20261221002356"></script>
+<script src="he-levels.js?v=20261221002356"></script>
+<script src="starter.js?v=20261221002356"></script>
+<script src="pics.js?v=20261221002356"></script>
+<script src="stickers.js?v=20261221002356"></script>
+<script src="features.js?v=20261221002356"></script>
+<script src="course.js?v=20261221002356"></script>
+<script src="alike.js?v=20261221002356"></script>
+<script src="intro.js?v=20261221002356"></script>
+<script src="app.js?v=20261221002356"></script>
+<script src="rounds.js?v=20261221002356"></script>
+<script src="call.js?v=20261221002356"></script>
+<script src="rides.js?v=20261221002356"></script>
+<script src="map.js?v=20261221002356"></script>
 <!-- the arcade's mini-games (Arcade Isles on the map); a game file not there yet is simply missing: its islet says "Coming soon" -->
-<script src="games/memory.js?v=20261221000904"></script>
-<script src="games/crush.js?v=20261221000904"></script>
-<script src="games/lazy.js?v=20261221000904"></script>
-<script src="games/lineup.js?v=20261221000904"></script>
-<script src="games/shop.js?v=20261221000904"></script>
+<script src="games/memory.js?v=20261221002356"></script>
+<script src="games/crush.js?v=20261221002356"></script>
+<script src="games/lazy.js?v=20261221002356"></script>
+<script src="games/lineup.js?v=20261221002356"></script>
+<script src="games/shop.js?v=20261221002356"></script>
 </body>
 </html>
