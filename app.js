@@ -2588,25 +2588,7 @@
         if (alt.grade === 'correct' || alt.grade === 'almost') r = alt;
       });
     }
-    // By ear, the German word itself typed instead of its meaning: that is the
-    // word, well heard. It is shown, and the meaning is asked for next.
-    if (current.listen && r.grade === 'wrong' && !r.empty) {
-      const de = E.grade(word, 'e2d', typed(), WORDS);
-      if (de.grade === 'correct' || de.grade === 'almost') {
-        current.listen = false;
-        current.since = 0;          // no fast answer after this
-        fastBar(0);
-        $('prompt').classList.remove('listening');
-        $('prompt').classList.add('heard-right');
-        $('prompt').textContent = E.display(word);
-        $('prompt').title = '';
-        $('label').firstChild.textContent = tx('German → English');
-        setSub(de.grade === 'almost' ? 'Yes, that is the German word (check its spelling above). Now type its English meaning' : 'Yes, that is the German word. Now type its English meaning');
-        $('answer').value = '';
-        paintMarks();
-        return;
-      }
-    }
+    // (the owner) By ear only the meaning counts: the heard word itself typed is no answer (it is wrong, as any other)
     if (r.grade === 'retry') {
       setSub(T('“{w}” fits the meaning too, but another word is wanted here. Try again.', { w: dir === 'e2d' || r.synonym.ml !== 'de' ? E.display(r.synonym) : String(r.synonym.en[0] || '').replace(/\s*\([^)]*\)/g, '').trim() }), true);   // the English course, German typed: the other German word
       $('answer').select();
@@ -4424,7 +4406,7 @@
       return (de ? [c.de] : String(c.en || '').split(/\s*[\/|]\s*/)).map(abPlain).filter(Boolean);
     }
     if (current.word) {   // only answers in the box's script (Hebrew: its letters, not the Latin spelling; an English box: never the Hebrew word)
-      const heard = mode === 'question' && current.listen ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed still counts: submit)
+      const heard = mode === 'question' && current.listen ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed is wrong: submit)
       return answerTargets(true).filter(function (t) { return inBoxScript(t) && heard.indexOf(t) < 0; });
     }
     return [];
@@ -5007,7 +4989,7 @@
       const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
       [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
     });
-    if (mode === 'question' && current.listen) return en.concat(de);
+    if (mode === 'question' && current.listen) return en;   // (the owner) by ear: the meaning only, never the heard word
     // a word written the same as another (זקן: beard and old): either meaning is the answer
     if (mode === 'question' && current.dir === 'd2e') twinsOf(w).forEach(function (o) {
       o.en.forEach(function (m) { const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); }); });
