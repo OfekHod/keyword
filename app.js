@@ -1897,7 +1897,7 @@
     if (c.type === 'twhen' || c.type === 'tpick') { fresh(); if (showTimeCard(c)) return true; ladCard = null; return false; }   // [rides] Time Traveller's tense cards
     if (c.type === 'tense') {
       const form = tenseCardOf(c.id);
-      if (form) { fresh(); if (form.sort) showSort(form.sort, form.step); else showGrammar(form); return true; }
+      if (form) { fresh(); if (form.sort) showSort(form.sort, form.step); else { lineMet(null, [form.show || form.de]); showGrammar(form); } return true; }   // [met] the words of its line met, as a story's
       ladCard = null;
       L.rest(data.lad, c.id);
       return false;
@@ -3424,7 +3424,7 @@
     $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME[kind]) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
-    if (kind === 'listen' || toGerman || HE) $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
+    if (kind === 'listen' || toGerman) $('prompt').textContent = kind === 'listen' ? '🔊' : t[1];
     else tapText($('prompt'), t[0], function () { if (mode === 'question' && current.sent) current.sent.tapped = true; });   // a word looked up: the translation counts as a hint
     if (HE) $('prompt').dir = 'auto';   // [he-sent] a Hebrew sentence reads from the right (its full stop on the left); setCard clears it
     $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
@@ -4006,8 +4006,7 @@
     sentTab(c.de);
     $('prompt').classList.add('sentence');
     if (only && toGerman) { /* the English stays the question; the German is in the box */ }
-    else if (HE) { $('prompt').textContent = c.de; $('prompt').dir = 'auto'; }   // [he-sent]
-    else tapText($('prompt'), c.de);
+    else { tapText($('prompt'), c.de); if (HE) $('prompt').dir = 'auto'; }   // [he-sent] its words tapped for their meaning, as a story's
     setSub(only ? '' : c.en);   // (typed: its meaning is in the box, not written again under it)
     $('sub').className = 'sub gold';
     if (right) rightAnswer(); else buzz();
@@ -7715,6 +7714,7 @@ body.phone .card.is-pier .big-go{display:none}
       opts = os.map(function (o) { return { name: o.f, ok: o.i === i }; }).map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     }
     const sent = when ? null : timeSentence(v, i);
+    lineMet(sent ? sent.ids : null, [sent ? sent.de : timeText(v, i, when, true)]);   // [met] every word of the course on it is met, as a story's line read
     mode = 'tpick';
     current = { tt: { v: v, i: i, when: when, opts: opts, miss: 0, sent: sent }, word: null, dir: 'e2d', practice: true };
     flag('de');
@@ -7728,15 +7728,13 @@ body.phone .card.is-pier .big-go{display:none}
     $('keyTab').hidden = true;
     const box = $('timePick');
     box.textContent = '';
-    box.className = 'art-pick tt-pick' + (when ? ' tt-when' : '');
+    box.className = 'st-opts tt-pick' + (when ? ' st-opts-en' : '');   // (the owner) the game's choice buttons, as a story's questions (story.css .st-opt); a time's name under it as a gist line's meaning
     opts.forEach(function (o, k) {
-      const b = el('button', 'tt-b' + (o.t ? ' tt-' + o.t : ''));
+      const b = el('button', 'st-opt', o.name);
       b.type = 'button';
+      b.dir = 'auto';
       b.dataset.k = k;
-      const nm = el('b', '', o.name);
-      nm.dir = 'auto';
-      b.appendChild(nm);
-      if (o.sub) b.appendChild(el('small', '', o.sub));
+      if (o.sub) { const m = el('span', 'st-opt-en', o.sub); m.dir = 'auto'; b.appendChild(m); }
       b.addEventListener('click', function (e) { e.stopPropagation(); timeTap(k); });
       box.appendChild(b);
     });
@@ -7745,17 +7743,25 @@ body.phone .card.is-pier .big-go{display:none}
     goLabel('next');
     return true;
   }
-  // The card's line: the sentence with its gap (or its time word, the person and a gap); answered: the form in it
+  // The card's line with no sentence of the course: the person and the form (which time is it?), or the time word, the person
+  // and the form (a gap until answered)
+  function timeText(v, i, when, done) {
+    const f = verbForms(v)[i];
+    return when ? vWho(v, i) + ' ' + f : (TT_WORDS[VSLOTS[i][2]] || '') + ' ' + vWho(v, i) + ' ' + (done ? f : '___');
+  }
+  // The card's line: the sentence with its gap (or its time word, the person and a gap); answered: the form in it. Its
+  // words tapped show their meaning, as a story's (tapText).
   function timePrompt(done) {
     const tt = current.tt, v = tt.v, i = tt.i, f = verbForms(v)[i], t = VSLOTS[i][2], p = $('prompt');
-    p.textContent = '';
     p.classList.add('sentence');
     if (HE) p.dir = 'rtl';
-    if (tt.when) { p.appendChild(el('span', 'tt-form' + (done ? ' tt-ok' : ''), vWho(v, i) + ' ' + f)); return; }
-    if (tt.sent) { p.appendChild(document.createTextNode(done ? tt.sent.de : gapText(tt.sent))); return; }
-    p.appendChild(el('span', 'tt-word', TT_WORDS[t]));
-    p.appendChild(document.createTextNode(' ' + vWho(v, i) + ' '));
-    p.appendChild(el('span', done ? 'tt-form tt-ok' : 'tt-gap', done ? f : '___'));
+    if (tt.sent) { tapText(p, done ? tt.sent.de : gapText(tt.sent)); return; }
+    tapText(p, timeText(v, i, tt.when, done));
+    const toks = p.querySelectorAll(':scope > .st-tok'), n = STY ? STY.tokens(f).length : 0, head = tt.when ? 0 : STY ? STY.tokens(TT_WORDS[t] || '').length : 0;
+    for (let k = 0; k < toks.length; k++) {   // its time word marked, and the form (or its gap)
+      if (k < head) toks[k].classList.add('tt-word');
+      else if (k >= toks.length - (tt.when || done ? n : 1)) toks[k].classList.add(tt.when && !done ? 'tt-form' : done ? 'tt-ok' : 'tt-gap');
+    }
   }
   function timeTap(k) {
     if (mode !== 'tpick' || !current || !current.tt) return;
@@ -7763,12 +7769,12 @@ body.phone .card.is-pier .big-go{display:none}
     if (!o || !b || b.disabled) return;
     if (!o.ok) {   // a wrong tap takes that one away: the choice goes on between the ones left
       tt.miss++;
-      b.disabled = true; b.classList.add('wrong');
+      b.disabled = true; b.classList.add('bad');
       buzz(); shake($('card'));
       return;
     }
     mode = 'tdone';
-    bs.forEach(function (x, j) { x.disabled = true; x.classList.add(j === k ? 'right' : x.classList.contains('wrong') ? 'wrong' : 'off'); });
+    bs.forEach(function (x, j) { x.disabled = true; if (j === k) x.classList.add('ok'); });   // (story.css: the right one green, the wrong ones tapped red)
     setCard(tt.miss ? 'is-almost is-tt' : 'is-correct is-tt');
     timePrompt(true);
     const t = VSLOTS[tt.i][2];
@@ -8498,7 +8504,9 @@ body.phone .card.is-pier .big-go{display:none}
     setSub('');   // the result on the card itself: the sentence, green
     $('sub').className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
     $('sub').appendChild(el('span', 'ss-v', T(right ? '✓ Right' : '✗ Not quite · it is')));
-    $('sub').appendChild(el('span', 'ss-right', text));
+    const said = el('span', 'ss-right');
+    tapText(said, text);   // its words tapped for their meaning, as a story's
+    $('sub').appendChild(said);
     if (extra) $('sub').appendChild(el('span', 'ss-en', extra));
     goLabel('next');
     shownNext(right ? 1500 : missRead(text), 8000);   // on by itself once seen (and said): no Continue to press
