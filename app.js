@@ -3059,7 +3059,7 @@
         });
         if (!right && only && g.cells) g.node.classList.add('qa-gold');
       });
-      if (all.length) { abStagger(all); kbFold(); }
+      if (all.length) { abStagger(all); kbFold(typedText); }
     }
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
@@ -4711,7 +4711,7 @@
     const cells = Array.from(g.querySelectorAll('.ab-c, .ab-art'));
     cells.forEach(function (x) { x.classList.remove('next', 'drop', 'bad', 'kept', 'ab-in', 'ab-fin', 'hintl'); x.style.removeProperty('--pc'); });
     const len = abStagger(cells);
-    kbFold();   // the keys fold away under the green
+    kbFold($('answer').value);   // the keys fold away under the green (the word's own keys brighter)
     g.born = Date.now();
     g.ends = g.born + len * 1000;   // the wave has played (a box coming on this card waits until then)
     card.appendChild(g);
@@ -5170,11 +5170,18 @@
       });
     });
   }
-  function kbFold() {
+  function kbFold(text) {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone') || voiceOn() || getComputedStyle(kb).display === 'none') return;
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
     kbFoldVars(kb);
+    // (the owner) the word's own keys catch the bright green; every other key a much softer one
+    const t = lo(String(text || '')), has = {};
+    Array.from(t).forEach(function (ch) { has[ch] = true; has[ch.normalize('NFD').charAt(0)] = true; });
+    kb.querySelectorAll('button').forEach(function (b) {
+      const k = lo(b.dataset.k || '');
+      b.classList.toggle('kb-word', !!k && (k.length === 1 ? !!has[k] : b.classList.contains('art') ? t.indexOf(k + ' ') === 0 : k === 'space' ? t.indexOf(' ') > 0 : false) || (b.classList.contains('sp') && t.trim().indexOf(' ') > 0));
+    });
     clearTimeout(kb.kbRiseT); kb.classList.remove('kb-rise');
     void kb.offsetWidth;
     kb.classList.add('kb-sink');
