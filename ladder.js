@@ -492,12 +492,12 @@
       const id = S.wanted.filter(function (x) { return !bank[x]; })[0];
       if (id !== undefined) return ws[idx[id]];
     }
+    const lw = rangeWord(S, course);   // [range] Stranger Express a level up or down: a word of that level (before a word for the questions)
+    if (lw) return lw;
     if (S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
       const w = wantedForQa(S, course);
       if (w && !bank[w.id]) return w;
     }
-    const lw = rangeWord(S, course);   // [range] Stranger Express a level up or down: a word of that level
-    if (lw) return lw;
     S.newAt = S.newAt || 0;
     while (S.newAt < ws.length && S.words[ws[S.newAt].id]) S.newAt++;
     for (let i = S.newAt; i < ws.length; i++) if (!S.words[ws[i].id] && !bank[ws[i].id]) return ws[i];

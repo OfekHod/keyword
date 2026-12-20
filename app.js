@@ -10161,13 +10161,18 @@ body.phone .card.is-pier .big-go{display:none}
     const by = {};
     BASE.forEach(function (w) { if (w.topic) (by[w.topic] = by[w.topic] || []).push(w); });
     Object.keys(by).forEach(function (t) {
-      const ws = by[t].slice().sort(function (a, b) { return E.difficulty(a) - E.difficulty(b); });   // the list's order within a level
-      const n = Math.ceil(ws.length / TOPIC_MAX), out = [];
-      for (let k = 0, at = 0; k < n; k++) {
-        const size = Math.ceil((ws.length - at) / (n - k));   // groups of even size: 23 words are 8, 8 and 7
-        out.push({ id: 'topic:' + t + ':' + (k + 1), name: t + ' · group ' + (k + 1), topic: t, n: k + 1, words: ws.slice(at, at + size).map(function (w) { return w.id; }) });
-        at += size;
-      }
+      const out = [];
+      // [range] the A1 and A2 words first, as ever; then B1's and B2's in groups of their own after them (Spanish)
+      ['a', 'b1', 'b2'].forEach(function (band) {
+        const ws = by[t].filter(function (w) { const l = lvOf(w); return band === 'a' ? l !== 'b1' && l !== 'b2' : l === band; })
+          .sort(function (a, b) { return E.difficulty(a) - E.difficulty(b); });   // the list's order within a level
+        const n = Math.ceil(ws.length / TOPIC_MAX);
+        for (let k = 0, at = 0; k < n; k++) {
+          const size = Math.ceil((ws.length - at) / (n - k)), i = out.length + 1;   // groups of even size: 23 words are 8, 8 and 7
+          out.push({ id: 'topic:' + t + ':' + i, name: t + ' · group ' + i, topic: t, n: i, words: ws.slice(at, at + size).map(function (w) { return w.id; }) });
+          at += size;
+        }
+      });
       topicGroups[t] = out;
       out.forEach(function (g) { groupById[g.id] = g; });
     });
