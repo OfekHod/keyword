@@ -1341,7 +1341,11 @@
         const k = el('i', 'rank-spk'); k.style.left = x + 'px'; k.style.top = y + 'px'; if (i % 2) k.style.background = '#b197fc'; card.appendChild(k);
         k.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 0, transform: 'translate(' + v[0] * 46 + 'px,' + v[1] * 40 + 'px) scale(.3)' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).onfinish = function () { k.remove(); };
       });
-      card.animate([{ transform: 'none' }, { transform: 'translateY(2px) scale(.997)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+      // (the owner, tuned in the mock: strength 3.5px, length 520ms, twist 1deg, press 3.5px, 2 wobbles) the card shakes with the stamp's thump
+      const SH = { amp: 3.5, rot: rot < 0 ? 1 : -1, dip: 3.5, n: 2 }, sf = [{ transform: 'none' }];
+      for (let i = 0; i < SH.n * 2; i++) { const k = 1 - i / (SH.n * 2), sg = i % 2 ? -1 : 1; sf.push({ transform: 'translate(' + (sg * SH.amp * k).toFixed(2) + 'px,' + (i === 0 ? SH.dip : SH.dip * k * .3).toFixed(2) + 'px) rotate(' + (-sg * SH.rot * k).toFixed(2) + 'deg)' }); }
+      sf.push({ transform: 'none' });
+      card.animate(sf, { duration: 520, easing: 'ease-out' });
     }, LAND);
     stampSound(LAND / 1000);
   }
