@@ -263,12 +263,9 @@
     '.kw-intro-full .si-step.on { background: var(--accent, #3b5bdb); border-color: var(--accent, #3b5bdb); color: #fff; }',
     '.kw-intro-full p.si-adj { opacity: 0; transform: translateY(8px); transition: opacity .6s ease, transform .6s ease; margin-top: 22px; }',
     '.kw-intro-full p.si-adj.in { opacity: 1; transform: none; }',
-    '.kw-intro-full .si-auto { height: 4px; border-radius: 2px; background: var(--line, #333); overflow: hidden; width: 100%; opacity: .8; }',
-    '.kw-intro-full .si-auto i { display: block; height: 100%; width: 0; background: var(--accent, #3b5bdb); border-radius: inherit; }',
-    '.kw-intro-full .si-auto.run i { width: 100%; transition: width 4s linear; }',
-    '.kw-intro-full .si-auto.stop { opacity: 0; transition: opacity .3s ease; }',
     '.kw-intro-full .si-pick { width: 100%; text-align: center; margin-top: 14px; }',
-    '.kw-intro-full .si-notmine { border: 0; background: none; color: var(--muted, #888); font: inherit; font-size: 15px; text-decoration: underline dotted; text-underline-offset: 4px; padding: 8px; cursor: pointer; }',
+    '.kw-intro-full .si-notmine { border: 0; background: none; color: var(--gold, #fcc419); font: inherit; font-size: 16px; padding: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }',   // (the owner: golden, as the hint is)
+    '.kw-intro-full .si-notmine span { border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); padding-bottom: 1px; }',
     '.kw-intro-full .si-pick.open .si-notmine { display: none; }',
     '.kw-intro-full .si-picklist { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1), opacity .35s ease; }',
     '.kw-intro-full .si-picklist > * { overflow: hidden; min-height: 0; }',
@@ -850,11 +847,10 @@
         }
       }, go0 + k * STEP);
     });
-    // the foot: the time left before the station (a bar), and "Not my level?" (every level of the course, folded up)
-    const bar = el('div', 'si-auto'); bar.appendChild(el('i', ''));
-    p.f.appendChild(bar);
+    // the foot: "Not my level?" (every level of the course, folded up)
     if (!onlyBeginner()) {
-      const pick = el('div', 'si-pick'), btn = el('button', 'si-notmine', T('Not my level? Choose it'));
+      const pick = el('div', 'si-pick'), btn = el('button', 'si-notmine');
+      btn.appendChild(el('span', '', T('Not my level? Choose it')));
       btn.type = 'button';
       const list = el('div', 'si-picklist');
       list.appendChild(el('p', 'si-sub si-small', T('Which level is yours?')));
@@ -871,17 +867,14 @@
         if (!res || res.open) return;
         res.open = true;
         clearTimeout(res.timer);
-        bar.classList.add('stop');
         pick.classList.add('open');
       });
       pick.appendChild(btn); pick.appendChild(list);
       p.f.appendChild(pick);
     }
   }
-  function resCount() {   // 4 s, the bar filling, then the station (not while the list is open, or the page is hidden)
+  function resCount() {   // 4 s, then the station (not while the list is open, or the page is hidden)
     if (!res || res.open || !wrap) return;
-    const bar = wrap.querySelector('.si-auto');
-    if (bar) bar.classList.add('run');
     res.t0 = Date.now();
     const tick = function () {
       if (!res || res.open || !wrap) return;
