@@ -48,6 +48,49 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
 - **Sound and pictures**: every word and meaning is recorded (`audio*/`, mapped in `audio-*.js`), and sentences are in `audio-sent/`. Pictures are in `icons/` (Fluent Emoji) and `pics/`. On iOS, never send a voice through Web Audio (the silent switch mutes it), and unlock audio on touchend or click.
 - **Saves**: localStorage only. `KW_MAJOR` in index.html, raised by hand, wipes every player's progress, so never raise it casually.
 
+## Glossary: the owner's words → the code
+Several names changed over time. The old names still show up in the code and in what the owner says.
+
+| The owner says | In the code |
+|---|---|
+| ride, train, ticket | a ride kind in `rides.js` (`KINDS`) |
+| ticket page, "Where to today?" | the picker, `pickNext()` in rides.js |
+| destination, arrival, the train pulls in | the destination screen at a ride's end, rides.js |
+| connection, train switch | `connect()` and `LOGIC.connections` / `FOLLOW`, rides.js |
+| Stranger Express, new words | `stranger` |
+| Bond Lane (was Friendship Line), bonding | `friends` |
+| Speed Dating, swipe game, swipe card (was Lazy Lagoon) | `swipe` kind; feature `lagoon`; `games/lazy.js`, `lazyvocab.js` |
+| Small Talk Express (was Mystery Ride), sentence/question lane | `mystery` |
+| Blend in, "<topic> Line", Circle Line, groups, adventures | `circle` kind; `groups.js`, `<c>-groups.js` |
+| Time Traveller, tenses | `time`; `verbs.js`, `<c>-verbs.js` |
+| Night Train Tales, story | `tales`; `story.js`, `stories.js` |
+| Station Market (was Market Pier), shop game | `market`; `games/shop.js` |
+| Platform Detective, the case, "Who took the key?" | `detective`; `suspect.js` |
+| Morning Shuttle, warm-up | `shuttle` |
+| phone call (Jonas / Noa) | `call.js`, `calls/`, feature `calls` |
+| step, stage, level of a word | `step` 0–6 on each side, `ladder.js` |
+| German side / foreign side / writing it | `e2d` (meaning shown, foreign word written) |
+| meaning side / translation | `d2e` (foreign word shown, meaning typed) |
+| stranger, familiar, friend, close friend | `names` in ladder.js; friend = both sides at step ≥5, `isFriend` |
+| met words | introduced or seen words waiting to be practised (`S.wanted`, `lineMet` in app.js) |
+| friend pop, celebration, new friend card | `friendPop` (on the ride), `friendParty` (app.js) |
+| beat, the rhythm of cards | `beats` in ladder.js (W F R N S P E slots) |
+| learning group / friend group | the W and F cars; `learnTop` and the friend group, ladder.js |
+| half word, part of the word | `halfStart` / `halfEnd` forms, `halfHint` in engine.js |
+| tiles, building the word | `tiles` form |
+| grey letters, light grey help | guide letters (`guideOn`, `gPre` / `gPost`, `data-g`) in app.js |
+| keyboard narrows, keyboard help, the 15 s | the fade (`fadeVal`, `longFade`, `kbCaps`) in app.js |
+| hearing card, pick the words you heard | feature `hearing`; `hear-en.js` for en and eh |
+| introductions, new word showcase | the intro step (0) and the showcase intro of new words |
+| first steps, beginner | `starter.js` |
+| Welcome back card | rides.js (after more than an hour away) |
+| map, Arcade Isles | `map.js`, `map-<c>.js`, `games/` |
+| sticker book | `stickers.js` |
+| circle (5 friends, header dots) | the old milestone, now dropped from rides. Don't confuse it with the `circle` ride kind (Blend in) |
+| levels A1 / A2 (F4), class words (F2) | feature `levels` (`<c>-levels.js`), `classWords` (German only) |
+| stamp, version | `version.txt`, `KW_V`, `?v=` in index.html (see Release) |
+| reset everyone | raising `KW_MAJOR` |
+
 ## Files (the important ones)
 - `index.html`: the page, its CSS and the script order.
 - `app.js`: all the UI and cards (big; search it, don't read it whole).
