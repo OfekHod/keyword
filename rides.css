@@ -732,3 +732,8 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 @keyframes kr-hsUp{from{transform:translateY(100%)}to{transform:none}}
 .kr-hsx.kr-up.kr-np-pan{animation:kr-np-pan .65s cubic-bezier(.6,0,.3,1) both}
 @media (prefers-reduced-motion:reduce){.kr-hs.kr-in,.kr-hs.kr-go,.kr-hsx.kr-up,.kr-hs-chips span.kr-pop,.kr-hs-streaks,.kr-hs-gust,.kr-hs-w.kr-lit,.kr-hs-w.kr-lit::before,.kr-hs-w.kr-lit::after{animation-duration:.01s!important}}
+/* the welcome (rides.js welcome) with the high-speed train: its windows light up one by one, waiting; its line under the platform */
+.kr-hs-w.kr-wait{transition:background .35s,box-shadow .35s}
+.kr-hs-w.kr-wait.kr-on{background:linear-gradient(170deg,#fff2c8,#f5bf5c);box-shadow:inset 0 0 0 1.5px #2b3040,0 0 12px 2px #ffd98a77}
+.kr-hsx.kr-wb{cursor:pointer}
+.kr-hsx .kr-np-line{top:calc(58% + 40px)}
