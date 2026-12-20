@@ -1348,6 +1348,7 @@ window.KW_V = '20261220225852';
   .gkb button { transition-property: opacity, scale, background-color; }
   /* a change of language rolls across the keyboard as a wave (kbTint: --kx, each key's place across, 0..1, in the way it rolls) */
   .gkb.kb-wave button { transition: background-color .4s ease calc(var(--kx, 0) * .55s), box-shadow .4s ease calc(var(--kx, 0) * .55s), opacity .15s, scale .15s; }
+  .gkb.kb-wave button.kb-next, .gkb.kb-wave button.kb-after { transition-delay: 0s !important; transition-duration: .12s !important; }   /* the key to press: lit at once, never in a wave */
   .gkb .kb-set.kb-in { transition: none; opacity: 1; -webkit-mask: linear-gradient(90deg, #000 33%, transparent 50%) 100% 0 / 300% 100% no-repeat; mask: linear-gradient(90deg, #000 33%, transparent 50%) 100% 0 / 300% 100% no-repeat; animation: kbWave .95s ease-in-out forwards, kbDrift 7s ease-in-out infinite; }
   .gkb.kb-rtl .kb-set.kb-in { -webkit-mask-image: linear-gradient(270deg, #000 33%, transparent 50%); mask-image: linear-gradient(270deg, #000 33%, transparent 50%); animation-name: kbWaveR, kbDrift; }
   .gkb .kb-set.kb-out { transition: opacity .5s ease .45s; }

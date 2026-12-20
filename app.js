@@ -5155,7 +5155,7 @@
     const kb = $('gkb');
     if (!kb) return;
     let keep = null;
-    const wave = !!on !== !!kbFade.on;   // the keyboard going to its lit letters, or back to all: a wave over the keys, about a second
+    const wave = !!on !== !!kbFade.on && !(!on && mode === 'copy');   // the keyboard going to its lit letters, or back to all: a wave over the keys, about a second (back for the practice after a miss: at once, its keys lit at once)
     kbFade.on = !!on;
     if (on && current) {   // only the letters of the answer (its main spelling or meaning, fixed for the card) …
       if (current.fadeText === undefined) {
@@ -5181,6 +5181,8 @@
     // Without it a key goes at once (.28 s): one letter used up as it is typed. (A running fade keeps the timing it began with.)
     if (wave) kbWaveDelays(kb);
     kb.classList.toggle('kb-wave', wave);
+    clearTimeout(kb.kbWaveT);
+    if (wave) kb.kbWaveT = setTimeout(function () { kb.classList.remove('kb-wave'); }, 1200);   // (the owner) the wave over, gone: left on, every key's colour after it (the practice's next key) came late, rolling in
     kb.querySelectorAll('button.ch').forEach(function (b) {
       const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
       if (f !== b.classList.contains('kb-fade')) b.classList.toggle('kb-fade', f);
