@@ -65,6 +65,9 @@
       if (w.diff !== 0) w.diff = Math.min(1, typeof w.diff === 'number' ? w.diff : 1);
     });
   })();
+  // [levels] a word that looks like its meaning in the player's language comes lower (alike.js: very close 2 levels, fairly 1;
+  // A1 to the first words). Before the level pools (LVS, lvOf) are made.
+  if (window.KW_ALIKE && window.KW_FEATURES && window.KW_FEATURES.has(CO.id || 'de', 'levels')) window.KW_ALIKE.apply(CO.id || 'de', BASE);
   // A new game's ladder (ladder.js). level: where new words start (0 the first words, 1 A1, 2 A2; the level question sets it)
   function freshLad(level) { const S = L.newState(); S.level = EL || PL ? 0 : level || 0; S.order = null; S.t = Date.now(); return S; }
   const STORE = CO.store;
