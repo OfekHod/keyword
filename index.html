@@ -1355,6 +1355,57 @@ window.KW_V = '20261220222949';
   @keyframes kbWaveR { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
   @media (prefers-reduced-motion: reduce) { .gkb.kb-wave button { transition-delay: 0s; } .gkb .kb-set.kb-in { animation: none; -webkit-mask: none; mask: none; } }
   body.phone .gkb { transition: background-color .35s ease; }
+  /* ---- Say it out loud (app.js sayAloud): a panel in the keyboard's place, before the copy of an "almost friends" word */
+  .say-panel { --sy-bg: linear-gradient(180deg, #f3f0ff, #ece8fb); --sy-edge: #c9bbf5; --sy-box: #ffffff; --sy-ring: #ddd8ee; --sy-mic: #e5dbff; --sy-bar: #6d4ee0; --sy-said: #7950f2; --sy-said-ink: #fff; --sy-hear: #e5dbff; --sy-hear-ink: #5f3dc4;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px max(10px, env(safe-area-inset-bottom));
+    background: var(--sy-bg); border-top: 1px solid var(--sy-edge); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px #0003; color: var(--ink);
+    transform: translateY(100%); opacity: .6; transition: transform .55s cubic-bezier(.22, 1, .36, 1), opacity .4s ease; }
+  @media (prefers-color-scheme: dark) { .say-panel { --sy-bg: linear-gradient(180deg, #22213a, #1a1b26); --sy-edge: #4c5590; --sy-box: #1e2125; --sy-ring: #3a3f47; --sy-mic: #3b3266; --sy-bar: #d0bfff; --sy-said: #b197fc; --sy-said-ink: #1a1033; --sy-hear: #2c3150; --sy-hear-ink: #dfe3ff; box-shadow: 0 -10px 30px #0008; } }
+  .say-panel:not(.on-kb) { left: 50%; right: auto; width: min(560px, 100%); translate: -50% 0; }
+  .say-panel.up { transform: none; opacity: 1; }
+  .say-panel .sy-st { opacity: 0; transform: translateY(10px); transition: opacity .45s ease, transform .55s cubic-bezier(.22, 1, .36, 1); }
+  .say-panel .sy-st.in { opacity: 1; transform: none; }
+  .say-panel:not(.up) .sy-st { transition-duration: .2s; }
+  .say-panel .sy-h { text-align: center; transition: opacity .45s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
+  .say-panel.sy-intro .sy-h.in { transform: translateY(var(--cy)) scale(1.05); }
+  .sy-h b { display: block; font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .sy-h small { display: block; color: var(--muted); font-size: 13px; margin-top: 1px; line-height: 1.3; }
+  .sy-w { display: flex; align-items: center; gap: 10px; background: var(--sy-box); border: 1px solid var(--line); border-radius: 16px; padding: 6px 8px 6px 10px; }
+  .sy-hear { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--sy-hear); color: var(--sy-hear-ink); display: grid; place-items: center; flex: none; cursor: pointer; transition: background .2s, color .2s; }
+  .say-panel.listen .sy-hear { background: var(--sy-said); color: var(--sy-said-ink); animation: syHear .7s ease-in-out infinite alternate; }
+  @keyframes syHear { to { transform: scale(1.08); } }
+  .sy-word { text-align: left; } html[dir="rtl"] .sy-word { text-align: right; }
+  .sy-word { flex: 1; font-size: 27px; font-weight: 800; letter-spacing: .01em; overflow-wrap: anywhere; line-height: 1.15; }
+  .sy-art { font-style: normal; } .sy-art[data-art="der"] { color: var(--g-der); } .sy-art[data-art="die"] { color: var(--g-die); } .sy-art[data-art="das"] { color: var(--g-das); }
+  .sy-mic { position: relative; width: 60px; height: 60px; flex: none; display: grid; place-items: center; }
+  .sy-mic svg { position: absolute; inset: 0; width: 60px; height: 60px; }
+  .sy-mic .sy-r0 { stroke: var(--sy-ring); }
+  .sy-mic .sy-r1 { stroke: var(--sy-said); stroke-dasharray: 207.3; stroke-dashoffset: 207.3; transform: rotate(-90deg); transform-origin: center; opacity: 0; }
+  .say-panel.turn .sy-mic .sy-r1 { opacity: 1; }
+  .sy-mic .sy-r1.go { animation: syFill 3.5s linear forwards; }
+  @keyframes syFill { to { stroke-dashoffset: 0; } }
+  .sy-mic span { width: 46px; height: 46px; border-radius: 50%; background: var(--sy-mic); display: flex; align-items: center; justify-content: center; gap: 3px; opacity: .45; transition: opacity .2s, background .2s; }
+  .sy-mic i { width: 5px; height: 10px; border-radius: 3px; background: var(--sy-bar); }
+  .say-panel.turn .sy-mic span, .say-panel.good .sy-mic span { opacity: 1; }
+  .say-panel.turn .sy-mic span { animation: syRing 1.4s infinite; }
+  .say-panel.turn .sy-mic i { animation: syWave .9s ease-in-out infinite; }
+  .sy-mic i:nth-child(2) { animation-delay: .15s !important; } .sy-mic i:nth-child(3) { animation-delay: .3s !important; } .sy-mic i:nth-child(4) { animation-delay: .45s !important; } .sy-mic i:nth-child(5) { animation-delay: .6s !important; }
+  @keyframes syWave { 50% { height: 22px; } }
+  @keyframes syRing { 0% { box-shadow: 0 0 0 0 #b197fc88; } 70%, 100% { box-shadow: 0 0 0 12px #b197fc00; } }
+  .say-panel.good .sy-mic span { background: var(--good); } .say-panel.good .sy-mic i { background: var(--card); }
+  .sy-m { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
+  .sy-s { font-size: 16px; font-weight: 700; }
+  .say-panel.good .sy-s { color: var(--good); }
+  .sy-reps { display: flex; gap: 6px; flex: none; }
+  .sy-reps i { width: 26px; height: 6px; border-radius: 3px; background: var(--sy-ring); transition: background .2s; }
+  .sy-reps i.on { background: #845ef7; } .sy-reps i.done { background: var(--good); }
+  .sy-b { display: flex; gap: 8px; margin-top: auto; }
+  .sy-b button { flex: 1; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--sy-box); color: var(--muted); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .sy-b .sy-said { flex: 2; background: var(--sy-said); border-color: var(--sy-said); color: var(--sy-said-ink); transition: opacity .2s; }
+  .sy-b .sy-said:disabled { opacity: .35; cursor: default; }
+  .gkb.sy-away { transform: translateY(40%); opacity: 0; pointer-events: none; transition: transform .5s cubic-bezier(.4, 0, .6, 1), opacity .4s ease !important; }
+  .gkb.sy-back { transition: transform .6s cubic-bezier(.22, 1, .36, 1), opacity .5s ease .05s !important; }
+  @media (prefers-reduced-motion: reduce) { .say-panel, .say-panel .sy-st, .gkb.sy-away { transition: none !important; } .say-panel * { animation: none !important; } }
   /* each language's keyboard in its own tone (the mocks' board 10, the stronger keys): only the letter keys lean ~8-9% toward the
      language's colour, with a faint coloured top edge; the keyboard behind them and ⇧ ⌫ 🔊 stay as they are. The player's own language: as today */
   .gkb.kb-fl button:is(.ch, .sp, .art):not(.down):not(.on) { background: color-mix(in srgb, var(--kh) 8%, var(--card)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--kh) 18%, transparent), 0 1px 0 rgba(0, 0, 0, .16); }

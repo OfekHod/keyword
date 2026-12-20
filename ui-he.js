@@ -410,6 +410,8 @@
     // buttons
     'next': 'הבא', 'continue': 'המשך', 'skip': 'דילוג', 'write it again': 'לכתוב שוב', 'practice the other way': 'לתרגל הפוך',
     'start the round': 'להתחיל סבב', 'back to your card': 'חזרה לכרטיס', 'try the card again': 'לנסות שוב את הכרטיס',
+    // say it out loud (app.js sayAloud)
+    "So close! Say it out loud first.": "כמעט! קודם תגידו את זה בקול.", "Feels a bit silly, works anyway. Trust the process 😉": "זה מרגיש קצת מצחיק, אבל זה עובד. סמכו על התהליך 😉", "Got it with a hint! Now say it out loud.": "הצלחתם עם רמז! עכשיו תגידו את זה בקול.", "Say it three times, and next time you won't need the hint.": "תגידו את זה שלוש פעמים, ובפעם הבאה לא תצטרכו רמז.", "Listen…": "הקשיבו…", "Your turn · {n} of 3": "תורכם · {n} מתוך 3", "Lovely! Now let's write it.": "יופי! עכשיו נכתוב את זה.", "I said it": "אמרתי", "Hear it again": "לשמוע שוב",
     'Continue': 'המשך', 'Skip': 'דילוג', 'Guess': 'ניחוש', 'Need a hint?': 'צריכים רמז?', 'One more letter?': 'עוד אות?', "I don't know": 'לא יודע', 'Check': 'בדיקה', 'space': 'רווח', 'Enter': 'Enter',
     // groups, tenses, matching
     'Verb tenses': 'זמני פעלים', 'Word group': 'קבוצת מילים', '{s} · {p} known': '{s} · {p} ידוע', '{n} words': '{n} מילים', ' · {n} sentences': ' · {n} משפטים',

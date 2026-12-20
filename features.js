@@ -26,7 +26,8 @@
     map: 'the map and the Arcade Isles games',
     suspect: 'Who took the key?',
     stickers: 'the sticker book',
-    voice: 'voice mode (a browser with speech recognition)'
+    voice: 'voice mode (a browser with speech recognition)',
+    sayAloud: 'say it out loud: an "almost friends" word missed, said three times after its recording before its copy'
   };
 
   const FEATURES = {
