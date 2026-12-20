@@ -583,7 +583,7 @@
     'Good try!': 'ניסיון יפה!', 'Nice!': 'יפה!', 'Score {n}': 'ניקוד {n}', 'New best!': 'שיא חדש!',
     'Play again': 'לשחק שוב', 'Back to the map': 'חזרה למפה', 'This game could not start.': 'המשחק הזה לא הצליח להתחיל.',
     // sentence ordering cards (the English course has them too)
-    'Sentences · {a}/{b} · {k}': 'משפטים · {a}/{b} · {k}', 'Sentences done · {a} of {b} right.': 'המשפטים הושלמו · {a} מתוך {b} נכונים.',
+    'Sentences · {a}/{b} · {k}': 'משפטים · {a}/{b} · {k}', 'Sentences · {k}': 'משפטים · {k}', 'Sentences done · {a} of {b} right.': 'המשפטים הושלמו · {a} מתוך {b} נכונים.',
     // [en-qa] question and answer cards (the English courses have them too)
     'Questions · {a}/{b}': 'שאלות · {a}/{b}', 'Answer: {a}': 'תשובה: {a}', 'Questions done · {a} of {b} right.': 'השאלות הושלמו · {a} מתוך {b} נכונות.',
     ' · {n} slips': ' · {n} טעויות', ' · {n} slip': ' · טעות {n}', '✓ Done': '✓ הושלם', '✓ Also possible{s}': '✓ אפשר גם{s}',

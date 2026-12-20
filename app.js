@@ -2816,7 +2816,7 @@
   // The card's top: the round's count, the German question (tapped: heard again)
   function qaHead(p) {
     const s = data.sent;
-    $('label').textContent = T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });
+    $('label').textContent = rideKind() ? T('Questions') : T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });   // (the owner) a ride: each card its own station, no count of a round
     flag('de');
     rankTab('');
     tapText($('prompt'), p.q);
@@ -2944,7 +2944,7 @@
     const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = st.miss ? T(st.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: st.miss }) : '';
     ver.appendChild(el('span', 'ss-v', T(st.miss ? '✓ Done' : '✓ Right') + slips));
-    const note = sc.over ? data.sent.summary : sc.again ? T('It comes again in this round.') : '';
+    const note = sc.over ? data.sent.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     said.appendChild(ver);
     $('verbSort').appendChild(said);
@@ -3018,7 +3018,7 @@
     again = false;   // a miss comes back by the ladder, not once more in the round
     if (right) d.right++;
     const over = roundAnswered(sentResult(how));
-    if (over) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });
+    if (over && !rideKind()) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });   // (a ride: no round's tally)
     save();
     return { right: right, again: again, over: over };
   }
@@ -3421,7 +3421,7 @@
     mode = 'question';
     current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
     setCard('is-sent');
-    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
+    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME[kind]) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
     if (kind === 'listen' || toGerman || HE) $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
@@ -3501,11 +3501,63 @@
     });
     return enCapSet.map;
   }
+  // [talk] (the owner) Small Talk Express: the foreign sentence put in order from 2 to 5 tiles of a few words each, cut where a
+  // reader would pause (story.js meanCuts), not word by word. How many: the player's tier (struggling, normal, strong), and
+  // how this sentence or question went before (missed last time: one step easier; right twice in a row: one step harder);
+  // the card again after a miss: the easiest. Easiest 2 tiles, then 3 (4 for a long one), hardest 5 (a short one: a word
+  // a tile). -1: not a ride card (word by word, as ever).
+  function talkLevel(item) {
+    const S = data.lad, c = ladCard;
+    if (!S.ride || S.ride.kind !== 'mystery' || !c || (c.type !== 'sentence' && c.type !== 'question') || /^(st|ss):/.test(c.key || '')) return -1;
+    let lv = { struggling: 0, normal: 1, strong: 2 }[L.tierOf(S)];
+    if (lv === undefined) lv = 1;
+    const rec = ((c.type === 'question' ? S.qas : S.sents) || {})[c.key];
+    if (rec && rec.n) { if (!rec.r) lv--; else if (rec.r >= 2) lv++; }
+    if (item && item.again) lv = 0;
+    return Math.max(0, Math.min(2, lv));
+  }
+  // [min, most] tiles and what one more is worth: struggling 2; normal 3 (a long one: 3 or 4); strong 5 (4 when a fifth cut
+  // would break the sense)
+  function talkTileCount(n, lv) { return lv <= 0 ? [2, 2, 0] : lv >= 2 ? [4, 5, 4] : n <= 6 ? [3, 3, 0] : [3, 4, 0]; }
+  function talkTiles(de, words, lv) {
+    const c = talkTileCount(words.length, lv), n = c[1];
+    if (words.length <= n) return words;
+    const lang = HE ? 'he' : FLC === 'en' ? 'en' : FLC === 'de' ? 'de' : '';
+    const cut = STY && STY.meanCuts ? STY.meanCuts(de, null, n, lang, { exact: true, min: c[0], lean: c[2] || undefined, tiles: words }) : null;
+    return cut && cut.length >= c[0] && cut.length <= n ? cut : tilesGroup(words, n);
+  }
+  window.kwTalkTiles = function (de, lv) { return talkTiles(de, orderTiles(de), lv); };   // for tests
+  // The orders a line of word runs may follow: each order of the words that the runs make up, as runs
+  function runOrders(orders, runs) {
+    const rw = runs.map(function (r) { return r.split(' '); }), out = [];
+    orders.forEach(function (g) {
+      const used = [], seq = [];
+      for (let at = 0; at < g.length;) {
+        let hit = -1;
+        for (let k = 0; k < rw.length && hit < 0; k++) if (!used[k] && rw[k].every(function (w, j) { return g[at + j] === w; })) hit = k;
+        if (hit < 0) return;
+        used[hit] = true; seq.push(runs[hit]); at += rw[hit].length;
+      }
+      out.push(seq);
+    });
+    return out.length ? out : [runs];
+  }
+  // A tile's text: a run of words keeps each noun's colour on its own word
+  function tileText(b, text) {
+    if (FL !== 'de' || !/\s/.test(text)) return;
+    b.textContent = '';
+    text.split(' ').forEach(function (w, k) {
+      if (k) b.appendChild(document.createTextNode(' '));
+      const c = tokCls(w);
+      if (c) b.appendChild(el('span', c, w)); else b.appendChild(document.createTextNode(w));
+    });
+  }
   function showOrder(item) {
-    const t = item.t || SENTENCES[item.i], s = data.sent, words = orderTiles(t[0], t[1]);   // item.t: a question card's answer [German, English, ids]
+    const t = item.t || SENTENCES[item.i], s = data.sent, single = orderTiles(t[0], t[1]), lv = talkLevel(item);   // item.t: a question card's answer [German, English, ids]
+    const words = lv >= 0 ? talkTiles(t[0], single, lv) : single;
     mode = 'sort';
     setCard('is-sort is-order');
-    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.order) });
+    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME.order) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.order) });
     flag(item.ear ? 'de' : 'en');
     sentTab(t[0]);
     $('prompt').textContent = item.ear ? '🔊' : t[1];
@@ -3526,11 +3578,12 @@
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
     // a heard card has a second part: its English, put in order the same way (only where the meanings are English)
     const enWords = item.ear && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
-    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: orderOrders(t[0], words), placed: [], tiles: tiles, line: line },
+    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
       sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
+      tileText(b, it.text);
       it.node = b;
       sortDrag(b, it);
       b.addEventListener('click', function () {   // the sentence done: a word tapped shows its meaning
@@ -3794,7 +3847,7 @@
     d.queue.shift();
     if (right) d.right++;
     const over = roundAnswered(sentResult(E.sentHow(s.miss)));
-    if (over) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
+    if (over && !rideKind()) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
     save();
     return (s.score = { right: right, again: again, over: over });
   }
@@ -3819,7 +3872,7 @@
     said.appendChild(ver);
     const enMiss = s.en ? s.en.miss : 0;
     if (enMiss) ver.appendChild(el('span', 'ss-en', T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })));
-    const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
+    const note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     ordSaidFit(said, s.tiles);
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
@@ -3942,7 +3995,7 @@
     s.queue.shift();
     if (right) s.right++;
     const over = roundAnswered(empty ? 'skip' : r.grade === 'correct' ? 'right' : right ? 'almost' : 'wrong');
-    if (over) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
+    if (over && !rideKind()) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
     save();
 
     const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)

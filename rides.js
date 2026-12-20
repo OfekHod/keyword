@@ -226,7 +226,7 @@
     swipe: { ic: '💘', col: '#f783ac', bg: '#2e1a26', rt: 'dots', len: 10 },
     market: { ic: '🛒', col: '#ff922b', bg: '#2e1f10', rt: 'game' },
     detective: { ic: '🔍', col: '#ced4da', bg: '#25282c', rt: 'game' },
-    mystery: { ic: '💬', col: '#e599f7', bg: '#2a1d33', rt: 'dots', talk: true, len: 12 }   // Small Talk Express: its paper toned lilac (rides.css .kr-talk)
+    mystery: { ic: '💬', col: '#e599f7', bg: '#2a1d33', rt: 'dots', talk: true, len: 7 }   // Small Talk Express (the owner: 7 cards, the call after the 3rd; R() sets the real length): its paper toned lilac (rides.css .kr-talk)
   };
   // a kind's texts (arg: its circle, verb part or story)
   function R(kind, arg) {

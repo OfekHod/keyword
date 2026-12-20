@@ -1936,6 +1936,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: a meaning\'s cut keeps every tile in order', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { return ST.meanCuts(s[1], cp2, 4, c === 'en' ? 'de' : c === 'eh' ? 'he' : 'en').join(' ') !== ST.meanTiles(s[1], cp2).join(' '); }); });
   }), []);
+  // [talk] (the owner) Small Talk Express: the foreign sentence in runs of words, how many by how the player goes (app.js talkTiles)
+  (function () {
+    const tl = function (t) { const w = t.split(/\s+/).map(function (x) { return x.replace(/[.,!?]/g, ''); }); w[0] = w[0].toLowerCase(); return w; };
+    const s1 = 'Ich habe heute keine Zeit, weil ich arbeiten muss.', s2 = 'Mein Bruder wohnt seit zwei Jahren in einer kleinen Wohnung in Berlin.';
+    const r5 = ST.meanCuts(s2, null, 5, 'de', { exact: true, min: 4, lean: 4, tiles: tl(s2) });
+    check('talk: struggling 2 runs (a new clause starts one), normal 3-4, strong 4-5, no run of more than 4 words',
+      [ST.meanCuts(s1, null, 2, 'de', { exact: true, min: 2, tiles: tl(s1) }).join(' | '), ST.meanCuts(s2, null, 4, 'de', { exact: true, min: 3, tiles: tl(s2) }).join(' | '),
+        r5.length, r5.every(function (x) { return x.split(' ').length <= 4; }), r5.join(' ').split(' ').join(' ') === tl(s2).join(' ')],
+      ['ich habe heute keine Zeit | weil ich arbeiten muss', 'mein Bruder wohnt | seit zwei Jahren | in einer kleinen Wohnung | in Berlin', 5, true, true]);
+    check('talk: a short answer a word a tile; the caller\'s words not the text\'s: none', [ST.meanCuts('Ich trinke Kaffee.', null, 5, 'de', { exact: true, tiles: tl('Ich trinke Kaffee.') }).join(' | '),
+      ST.meanCuts('Ich trinke Kaffee.', null, 1, 'de', { exact: true, tiles: ['ich', 'Kaffee'] })], ['ich | trinke | Kaffee', null]);
+  })();
   check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
   }), []);
