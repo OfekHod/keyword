@@ -1263,7 +1263,8 @@
   // left over the seconds in which an answer still counts as fast.
   function fastBar(seconds) {
     const bar = $('fastBar'), fill = bar.firstChild;
-    bar.hidden = !(seconds > 0);
+    bar.hidden = true;   // (the owner) no bar for a fast guess any more: the time still counts, nothing shows it
+    return;
     fill.style.transition = 'none';
     fill.style.transform = 'scaleX(1)';
     if (!(seconds > 0)) return;
@@ -1372,6 +1373,17 @@
       [[783.99, .12], [987.77, .18], [1174.66, .24], [1567.98, .32]].forEach(function (n) { tn(t + n[1], n[0], 0, .55, .05); tn(t + n[1], n[0] * 2, 0, .3, .012); });   // a bright little chord
     } catch (e) { /* no sound available */ }
   }
+  // (the owner) "Almost friends" means this right answer makes a friend: once it is helped (the keys narrowed or lit, a
+  // hint, a second try), it would not, so the tag goes (fading); the card still knows it was almost (alWas: say it out loud)
+  function rankHelped() {
+    const t = $('rankTab'), c = current;
+    if (!c || t.hidden || t.dataset.st !== 'al' || t.classList.contains('rank-wait') || c.practice || (mode !== 'question' && mode !== 'copy')) return;
+    if (!(c.fadeUsed || c.keyHelp || (c.hint && !c.freeHint) || c.second)) return;
+    t.dataset.st = '';
+    c.alWas = true;
+    if (!t.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { t.hidden = true; return; }
+    t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-in' }).onfinish = function () { if (t.dataset.st === '') t.hidden = true; };
+  }
   function rankTab(rk, changed, step, grew) {
     const tab = $('rankTab'), card = $('card');
     card.querySelectorAll('.rank-wrap, .rank-ghost').forEach(function (g) { g.remove(); });
@@ -1400,7 +1412,7 @@
     tab.title = st === 'fr' ? T('You know it in both directions') : T('Get this one right: a new friend');
     if (was === 'al' && st === 'fr' && tab.animate && !still) {   // (the owner) almost → friend: the friend's pop first (on a ride its medallion flies up to FRIENDS), then the stamp lands
       tab.className = 'rank-tab rank-fr rank-al rank-wait'; tab.textContent = T('Almost friends');
-      const cur = current, at = window.KW_RIDES && window.KW_RIDES.riding && window.KW_RIDES.riding() ? 2250 : 700;
+      const cur = current, at = window.KW_RIDES && window.KW_RIDES.riding && window.KW_RIDES.riding() ? 2650 : 1100;   // (the owner) 0.4 s after the friend has flown up into the bar
       clearTimeout(frStampT); frStampEnd = Date.now() + at + 900 + 2800;   // (the owner) the new stamp stays a while: 1.5 s longer than the card used to (2.8 s after it lands, was about 1.3)
       frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
     }
@@ -2627,7 +2639,7 @@
     const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
     const round = activeGroup();
     let roundDone = false, rankWas = '', stepWas = 0;
-    const wasAlmost = !current.practice && !$('rankTab').hidden && $('rankTab').dataset.st === 'al';   // "almost friends" at the card's start (say it out loud)
+    const wasAlmost = !current.practice && ((!$('rankTab').hidden && $('rankTab').dataset.st === 'al') || !!current.alWas);   // "almost friends" at the card's start (say it out loud)
     if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) groupHitMark(current.word && current.word.id);   // the strip over the cards sparks into its ring
     if (round && data.group.again && !current.practice) E.againAnswered(data.group.again);   // practised again: each card counts once answered, right or not
     if (!current.practice) {
@@ -12538,6 +12550,7 @@ body.phone .card.is-pier .big-go{display:none}
   function goSync() {
     if (!$('gkGo') || !bulb) return;
     document.body.classList.toggle('auto-go', autoGoing() || mode === 'say');   // (the owner) the say-it-out-loud panel too: its own Skip and I said it, then the card goes on by itself   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
+    rankHelped();
     const goText = T(goName());
     if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
     const goHide = mode === 'sort' || mode === 'pic' || mode === 'note' || mode === 'tpick' ||   // (the owner) the case's cover too: it opens by itself; (Time Traveller's choice: the tapping is the task, no Continue)
