@@ -1942,8 +1942,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('tense unlock: the next part once the one before is done', [L.tenseUnlock(P('d--')), L.tenseUnlock(P('dd-'))], [1, 2]);
   check('tense unlock: none while a part is still being learned, or all are open', [L.tenseUnlock(P('o--')), L.tenseUnlock(P('do-')), L.tenseUnlock(P('ddd')), L.tenseUnlock(P('ddo'))], [-1, -1, -1, -1]);
   check('tense unlock: a part offered on a card before is not offered again', [L.tenseUnlock(P('---'), [true]), L.tenseUnlock(P('d--'), [true, false]), L.tenseUnlock(P('d--'), [false, true])], [-1, 1, -1]);
-  check('tense unlock: the card comes after the celebration, and its part is held from opening unannounced (app.js)',
-    [/partyQ\.push\(\{ id: o\.id, tense: tp \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app), /tuTake\(\) \|\| tenseDue\(\)/.test(app)], [true, true, true]);
+  check('tense unlock: the card (kwTenseUp) comes in the celebrations\' turn, and its part is held from opening unannounced (app.js)',
+    [/partyQ\.push\(\{ id: v, tense: p \}\)/.test(app), /if \(tuHold === v \+ '#' \+ p\) break;/.test(app)], [true, true]);
 })();
 
 // ---- blending in: no light break while a group round is on (ladder.js next): the queued story, Market Pier, swipe card

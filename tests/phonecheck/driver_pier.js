@@ -7,7 +7,7 @@
 // usage: cp driver_pier.js $W/driver.js (or cat layout.js driver_pier.js); seed.js with the course; WIN=390,844 COARSE=1
 //   QS="?phone=1&shot=wrong" run.sh 60000 shot.png; a phone's real width: serve $W, URL=http://localhost:PORT/phone.html
 //   QS="?w=390&h=844&q=phone%3D1%26shot%3Dwrong" WIN=390,844 run.sh 60000 shot.png
-window.shopTest = true; window.KW_QUIET = true; window.KW_STARTER_GAP = 999;
+window.shopTest = true; window.KW_QUIET = true;
 window.shopFrame = function (fn) { return setTimeout(function () { fn(performance.now()); }, 16); };
 var P = document.createElement('pre'); P.id = 'OUT'; P.style.display = 'none'; document.body.appendChild(P);
 var log = [], phase = 0, n = 0, SHOT = (location.search.match(/shot=(\w+)/) || [])[1] || '', CARD = /card=1/.test(location.search);

@@ -4,7 +4,7 @@
 // The bonus card and the Lazy Lagoon round of the lazy list: the A1 warm-up, then regular cards until the bonus card comes
 // (logged with how many were answered), a skip check, then the round's minute played (one in nine swiped wrong: two-word cards from a combo of 5; shot=look / shot=topic stops on a two-word card of that kind) to its summary.
 // Headless Edge barely runs requestAnimationFrame: the game's frames run on timers here (window.lazyFrame).
-window.KW_STARTER_GAP=3;var SHOT=/shot=1/.test(location.search),after=0,firstSeen=0;window.lazyTest=true;window.lazyFrame=function(fn){return setTimeout(fn,16);};
+var SHOT=/shot=1/.test(location.search),after=0,firstSeen=0;window.lazyTest=true;window.lazyFrame=function(fn){return setTimeout(fn,16);};
 // the lagoon's minute runs 4 times as fast here (its own clock: window.lazyClock); shot=check (a word check, seeded at 90%) at normal speed, so its toast is caught
 var SHOTK=(location.search.match(/shot=(look|topic)/)||[])[1];var LZT0=performance.now();var LZFROZEN=null;window.lazyClock=function(){return LZFROZEN!==null?LZFROZEN:(performance.now()-LZT0)*(/shot=(check|joined|reveal)/.test(location.search)?1:4);};var fxLast=null,kinds={},fourSeen=0,listenSeen=0,earSeq='',earLog=[];if(/shot=(listen|reveal)|listen=1/.test(location.search))window.lazyListen=1;var warmSeen=0,timerSeen=0,spellNow=false,lastCard=null;
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var n=0,log=[],phase=0,last,lastS,free=0,bonusSeen=0,skipped=0,swipes=0,ended=0;

@@ -283,17 +283,14 @@
   // in the card flow (app.js next() takes them first, kwNote), never over a card: the next card waits for them.
   const notes = [];
   root.KW_NOTE = function (o) { notes.push(o); return true; };
-  // [rides] rides.js on: the welcome back is its own screen, the circle's card opens Friendship Line and the circle's end
-  // comes at a ride's destination (rides.js PLACE): they wait here until the rides take them (KW_ROUNDS_TAKE, _CARD, _DONE)
-  const ridesHold = function (o) { const R = root.KW_RIDES; return !!R && R.on() && (o.kind === 'welcome' || (o.kind === 'circle' && R.PLACE_CIRCLE() !== 'ride')); };
-  root.KW_NOTE_NEXT = function (noRound) {   // noRound: a group round is on
-    const R = root.KW_RIDES, rides = !!R && R.on();
-    if (rides && R.PLACE_DONE() !== 'ride') noRound = true;
-    const i = rides ? notes.findIndex(function (x) { return !ridesHold(x); }) : 0;
-    if (rides && i < 0) return null;
+  // [rides] the welcome back is its own screen (rides.js), the circle's card opens Bond Lane and a circle's end card is
+  // not shown (rides.js PLACE): those notes wait here until the rides take them (KW_ROUNDS_TAKE, _CARD); the others come in turn
+  const ridesHold = function (o) { return o.kind === 'welcome' || o.kind === 'circle'; };
+  root.KW_NOTE_NEXT = function () {
+    const i = notes.findIndex(function (x) { return !ridesHold(x); });
+    if (i < 0) return null;
     if (i > 0) notes.unshift(notes.splice(i, 1)[0]);
-    const o = LOGIC.take(notes, noRound ? function () { return null; } : roundNote);
-    if (o && o.kind === 'welcome') { try { localStorage.removeItem(PEND); } catch (e) { /* storage unavailable */ } }   // shown: no longer pending
+    const o = LOGIC.take(notes, null);
     if (o && o.kind === 'group' && round && Array.isArray(round.base)) { LOGIC.seen(round, o.ids, friends()); write(KEY, JSON.stringify(round)); }   // its friends are celebrated here
     return o;
   };
@@ -313,37 +310,7 @@
     o.circle.prev = null;
     return o;
   };
-  root.KW_ROUNDS_DONE = function () {   // [rides] the circle closed: its end card, with one way on (the rides' destination comes next)
-    const o = roundNote();
-    if (!o) return null;
-    o.again = ''; o.quiet = ''; o.onAgain = null; o.onQuiet = null;
-    o.button = T('Continue');
-    o.onGo = function () { if (root.KW_CIRCLE_CHOICE) root.KW_CIRCLE_CHOICE(''); begin(); tick(); };
-    return o;
-  };
   root.KW_ROUNDS_CLOSE = function (n) { return round && round.circle ? closest(n) : []; };   // [rides] the words closest to friendship
-  function roundNote() {   // the circle reached its goal: its card, with the friends made and the words met, and what next
-    if (!round || !round.circle) return null;
-    const list = gained();
-    if (!LOGIC.due(round, list.length)) return null;
-    const fr = {}, S = lad(), base = {};
-    list.forEach(function (id) { fr[id] = true; });
-    (round.metBase || []).forEach(function (id) { base[id] = true; });
-    const met = metNow().filter(function (id) { return !base[id] && !fr[id]; });
-    const play = round.play !== undefined ? round.play : Math.min(Date.now() - round.at, 3600000), cards = S ? Math.max(0, (S.n || 0) - (round.cards || 0)) : 0;
-    const choose = function (c) { if (root.KW_CIRCLE_CHOICE) root.KW_CIRCLE_CHOICE(c); begin(); tick(); };
-    return { kind: 'circle-done', label: T('Circle {n} · done', { n: round.n }), title: T(list.length === 1 ? 'You made {n} friend' : 'You made {n} friends', { n: list.length }), chime: true,
-      party: true,   // the long celebration and fireworks
-      circle: { n: round.n, friends: list, met: met }, ids: [],
-      sub: (cards ? T('{n} cards', { n: cards }) + ' · ' : '') + minutes(play),
-      button: T('Meet new friends'), onGo: function () { choose('explore'); },
-      again: T('Get to know them better'), onAgain: function () { choose('strengthen'); },
-      quiet: T('Take a break'), onQuiet: function () {
-        choose('');
-        return { kind: 'break', label: T('Circle {n} · done', { n: round.n - 1 }), title: T('Time for a break'), sub: T('Your friends will wait for you here.'), button: T('Play on'),
-          stay: true };   // (a break asked for: it waits for its button, never goes on by itself)
-      } };
-  }
   root.addEventListener('keydown', function (e) {
     if (!over) return;
     e.stopPropagation();

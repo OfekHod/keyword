@@ -1,5 +1,5 @@
 // A story's cover (app.js storyIntro): the level chosen (A1), kwStoryGo(story), the cover; stop=cover|open|read for a screenshot
-// (open: the cover swinging open, 1.2 s in; read: after the opening, the first sentence). Also the circle's end stamps: stop=stamp.
+// (open: the cover swinging open, 1.2 s in; read: after the opening, the first sentence).
 var P=document.createElement('pre');P.id='OUT';P.style.display='none';document.body.appendChild(P);var log=[];
 var STOP=(location.search.match(/stop=(\w+)/)||[])[1]||'cover',ID=(location.search.match(/story=([\w-]+)/)||[])[1]||'a1-markt';
 window.addEventListener('error',function(e){log.push('ERR '+e.message+' @'+e.lineno)});
