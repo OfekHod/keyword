@@ -2065,8 +2065,8 @@
   }
 
   // Stranger Express (the owner): its strangers were swiped "new to me" in its deck, so no guess: a word intro card. The word
-  // arrives and is said; a short look (a tap, or Enter, shows it sooner); then the reveal: a light over the card, the meaning
-  // rising letter by letter, the picture, a chime; then the word is written once, as on every new word's card (no Continue).
+  // arrives and is said; a short look (a tap, or Enter, shows it sooner); then the reveal: a gold thread drawn out under the word, the meaning
+  // rising up through it, the picture, a chime; then the word is written once, as on every new word's card (no Continue).
   // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
   function meetOn() { const r = data.lad.ride; return !!r && r.kind === 'stranger' && !!ladCard && ladCard.type === 'intro' && !voiceOn(); }
   const MEET_LOOK = 1950;   // ms: the word alone on the card before its meaning (its arrival, then a look)
@@ -2096,11 +2096,11 @@
     card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
     const sub = $('sub'), text = sub.textContent;
     sub.textContent = '';
-    if (knewMotion()) {   // each letter drops in out of a gold blur, one after another; the word above pulses as it lands
-      const chars = Array.from(text), gap = Math.min(0.06, 0.9 / Math.max(1, chars.length));
-      chars.forEach(function (ch, k) { const sp = el('span', 'meet-ch', ch); sp.style.setProperty('--d', (0.12 + k * gap).toFixed(3) + 's'); sub.appendChild(sp); });
-      sub.classList.add('meet-shine');
-      sub.style.setProperty('--shine', (0.12 + chars.length * gap + 0.35).toFixed(2) + 's');
+    if (knewMotion()) {   // (the owner: "gold thread") a thin gold line draws out from the middle; the meaning rises up
+      // through it, and the line stays under it as a quiet underline; the word above pulses as it lands
+      const w = el('span', 'meet-w'), m = el('span', 'meet-m', text);
+      w.appendChild(m); w.appendChild(el('span', 'meet-th'));
+      sub.appendChild(w);
     } else sub.textContent = text;
     meetPic(word);
     $('wordIcon').classList.add('meet-pop');

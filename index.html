@@ -1214,8 +1214,8 @@ window.KW_V = '20261221012945';
   .rows .v.right.plain { font-size: 20px; line-height: 1.25; }
   body.phone .sub.gold { font-size: 20px; font-weight: 500; line-height: 1.25; letter-spacing: .1px; margin-top: 4px; color: color-mix(in srgb, var(--gold) 55%, var(--ink)); }
   body.phone .word-icon { width: 50px; height: 50px; top: 46px; right: 12px; }
-  /* the word intro card (Stranger Express, app.js meetIntro): the word arrives, a short look, then the reveal (a light over
-     the card, the meaning rising letter by letter, the picture popping in with a burst); nothing to tap through it but the card */
+  /* the word intro card (Stranger Express, app.js meetIntro): the word arrives, a short look, then the reveal (a gold thread
+     drawn under it, the meaning rising up through it, the picture popping in with a burst); nothing to tap through it but the card */
   .card.kw-meet-in #goRow, .card.kw-meet-look #goRow, .card.kw-meet-wait #goRow, .card.kw-meet-in .touch-row, .card.kw-meet-look .touch-row, .card.kw-meet-wait .touch-row { visibility: hidden; }
   .card.kw-meet-in .prompt { animation: meetArrive .62s cubic-bezier(.2, .9, .25, 1.15) both; }
   @keyframes meetArrive { 0% { opacity: 0; transform: translateY(14px) scale(.9); filter: blur(6px); } 100% { opacity: 1; transform: none; filter: none; } }
@@ -1223,19 +1223,15 @@ window.KW_V = '20261221012945';
   @keyframes meetGlow { 0%, 100% { text-shadow: 0 0 0 rgba(177, 151, 252, 0); } 50% { text-shadow: 0 0 18px rgba(177, 151, 252, .55); } }
   @keyframes meetFade { from { opacity: 0; } to { opacity: 1; } }
   .card.kw-meet-rev { box-shadow: 0 0 0 1.5px rgba(255, 200, 90, .35), 0 10px 40px -10px rgba(255, 190, 80, .35); transition: box-shadow .5s; }
-  .card.kw-meet-rev::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .13) 48%, rgba(255, 220, 140, .10) 52%, transparent 70%);
-    background-size: 260% 100%; animation: meetSweep .9s ease-out both; }
-  @keyframes meetSweep { from { background-position: 120% 0; } to { background-position: -40% 0; } }
-  /* the meaning: each letter drops in out of a gold blur (big, then settling), glowing as it lands; then a shine runs over it */
-  .meet-ch { display: inline-block; white-space: pre; animation: meetDrop .7s cubic-bezier(.2, .9, .25, 1.25) both; animation-delay: var(--d); }
-  @keyframes meetDrop { 0% { opacity: 0; transform: translateY(-22px) scale(1.9); filter: blur(9px); text-shadow: 0 0 22px rgba(255, 205, 90, .95); }
-    55% { opacity: 1; filter: blur(0); text-shadow: 0 0 16px rgba(255, 205, 90, .8); } 100% { opacity: 1; transform: none; text-shadow: 0 0 0 rgba(255, 205, 90, 0); } }
-  .sub.meet-shine { position: relative; }
-  .sub.meet-shine::after { content: ''; position: absolute; inset: -4px -8px; pointer-events: none; mix-blend-mode: screen;
-    background: linear-gradient(100deg, transparent 35%, rgba(255, 240, 200, .75) 50%, transparent 65%); background-size: 300% 100%;
-    animation: meetShine .9s ease-in-out both; animation-delay: var(--shine, 1s); opacity: 0; }
-  @keyframes meetShine { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: -50% 0; } }
+  /* the meaning (the owner: "gold thread"): a thin gold line draws out from the middle, the meaning rises up through it,
+     and the line stays under it, faint, as an underline */
+  .meet-w { position: relative; display: inline-block; overflow: hidden; padding: 2px 3px 7px; margin: 0 -3px -7px; vertical-align: top; }
+  .meet-m { display: inline-block; animation: meetRise .8s cubic-bezier(.2, .9, .25, 1) .42s both; }
+  @keyframes meetRise { from { opacity: 0; transform: translateY(105%); } to { opacity: 1; transform: none; } }
+  .meet-th { position: absolute; left: 0; right: 0; bottom: 3px; height: 2px; border-radius: 2px; pointer-events: none; transform-origin: 50% 50%;
+    background: linear-gradient(90deg, transparent, var(--gold) 20%, color-mix(in srgb, var(--gold) 45%, #fff) 50%, var(--gold) 80%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 80%, transparent); animation: meetThread 2.6s cubic-bezier(.5, 0, .2, 1) both; }
+  @keyframes meetThread { 0% { transform: scaleX(0); } 22% { transform: scaleX(1); opacity: 1; } 55% { opacity: .85; } 100% { transform: scaleX(1); opacity: .35; box-shadow: none; } }
   .card.kw-meet-rev .prompt { animation: meetPulse .7s cubic-bezier(.3, 1.5, .5, 1) both; }
   @keyframes meetPulse { 0% { transform: none; } 35% { transform: scale(1.07); text-shadow: 0 0 20px rgba(177, 151, 252, .6); } 100% { transform: none; } }
   .word-icon.meet-pop { animation: meetPop .7s cubic-bezier(.2, .9, .3, 1.35) both; }
@@ -1245,7 +1241,7 @@ window.KW_V = '20261221012945';
   #answerArea.meet-in { animation: meetFade .4s both; }
   body.phone .card.kw-meet-rev .word-icon { width: 76px; height: 76px; top: 38px; right: 14px; }
   body.phone .card.kw-meet-rev .label, body.phone .card.kw-meet-rev .prompt, body.phone .card.kw-meet-rev .sub { padding-right: 96px; }
-  @media (prefers-reduced-motion: reduce) { .card.kw-meet-in .prompt, .card.kw-meet-look .prompt, .card.kw-meet-rev::after, .card.kw-meet-rev .prompt, .sub.meet-shine::after, .word-icon.meet-pop, #answerArea.meet-in { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .card.kw-meet-in .prompt, .card.kw-meet-look .prompt, .card.kw-meet-rev .prompt, .meet-m, .meet-th, .word-icon.meet-pop, #answerArea.meet-in { animation: none; } }
   /* a coloured card keeps the plain card ground on a phone: the colour is its edge */
   body.phone .card { border-width: 2px; }
   body.phone .card.is-new, body.phone .card.is-adv, body.phone .card.is-sent, body.phone .card.is-weak, body.phone .card.is-known,
