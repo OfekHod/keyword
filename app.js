@@ -9043,7 +9043,13 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function storyOk() { return !!STY && !voiceOn() && storyList().length > 0; }
   // the ladder asks (course().story): one can be shown now (not in a group round)
-  function storyCan() { storyNext = storyOk() && !data.group ? storyPick() : null; return !!storyNext; }
+  function storyCan() { storyNext = storyOk() && !data.group ? storyPick() || storyForced() : null; return !!storyNext; }
+  // (the owner) a new game's 5th ride is a story, always: none readable yet, the one the new words lead to (else the first unread, easiest)
+  function storyForced() {
+    if (!(window.KW_RIDES_OB && window.KW_RIDES_OB() === 'tales')) return null;
+    const d = storyData(), list = storyList().filter(function (x) { return !d.read[x.id]; }).sort(function (a, b) { return (a.lvl || 0) - (b.lvl || 0); });
+    return storyTargetSt() || list[0] || storyList()[0] || null;
+  }
   function storyGo(st) { slideCard(); setCard(''); $('feedback').hidden = true; storyStart(st); save(); return true; }
   window.kwStoryGo = function (id) { const st = id ? storyList().find(function (x) { return x.id === id; }) : storyPick() || storyList()[0]; return st ? storyGo(st) && st.id : null; };   // for tests: a story now
   window.kwStory = function () { return current && current.story ? { id: current.story.st.id, phase: current.story.phase, at: current.story.at, qi: current.story.qi, qs: current.story.qs.map(function (q) { return q.kind + ':' + q.form; }) } : null; };   // for tests
