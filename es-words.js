@@ -1791,7 +1791,6 @@ la tela | cloth; fabric | 2
 el guante | glove | 2
 la manga | sleeve | 2
 el pañuelo | handkerchief; scarf | 2
-la sandalia | sandal | 1
 probarse | to try on | 2
 de moda | fashionable; in fashion | 2
 anticuado | old-fashioned | 2

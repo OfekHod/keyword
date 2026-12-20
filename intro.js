@@ -97,6 +97,47 @@
       });
       return T;
     },
+    // ---- Stranger Express's swipe deck (the owner): 10 cards before each train, the player's level kept ("sticky"):
+    // at the base level, up one when a word is known and none was new yet in this deck, else after 2 known in a row; down one
+    // only after 3 new in a row. A level above the base: one new word, back to the base (never higher). A level below: one
+    // known word, back to the base (never lower). Inside a level the words' difficulty (1 easy, close to English … 3 hard):
+    // a known word, the next one harder; a new one, easier. Going up: the easiest of the level above; down: its hardest.
+    // A deck starts where the last one ended (deckBegin: at, within the base's ±1). lo, hi: the course's levels (0 …).
+    DECK: 10,
+    deckBegin: function (base, lo, hi, at) {
+      const okLv = at && typeof at.lv === 'number' && at.base === base && at.lv >= Math.max(lo, base - 1) && at.lv <= Math.min(hi, base + 1);
+      return { base: base, lo: Math.max(lo, base - 1), hi: Math.min(hi, base + 1), lv: okLv ? at.lv : base, d: okLv && at.d >= 1 && at.d <= 3 ? at.d : 1,
+        seen: 0, missed: false, rt: 0, nr: 0, end: false };
+    },
+    deckStep: function (s, know) {
+      const o = Object.assign({}, s);
+      o.seen = s.seen + 1; o.end = o.seen >= LOGIC.DECK;
+      const easier = function () { o.d = Math.max(1, o.d - 1); }, harder = function () { o.d = Math.min(3, o.d + 1); };
+      if (know) {
+        o.rt = s.rt + 1; o.nr = 0;
+        if (s.lv < s.base) { o.lv = s.base; o.d = 1; o.rt = 0; }
+        else if (s.lv === s.base && s.lv < s.hi && (!s.missed || o.rt >= 2)) { o.lv = s.lv + 1; o.d = 1; o.rt = 0; }
+        else harder();
+      } else {
+        o.missed = true; o.rt = 0; o.nr = s.nr + 1;
+        if (s.lv > s.base) { o.lv = s.base; o.d = 3; o.nr = 0; }
+        else if (s.lv === s.base && s.lv > s.lo && o.nr >= 3) { o.lv = s.lv - 1; o.d = 3; o.nr = 0; }
+        else easier();
+      }
+      return o;
+    },
+    // the deck's next word: words[lv][d] (lists in the order the game brings them); its own difficulty, else the nearest one
+    // in the level, else the nearest level of the deck's range. { lv, d, w } or null
+    deckNext: function (words, s, used) {
+      const lvs = [s.lv];
+      for (let k = 1; k <= 2; k++) { if (s.lv + k <= s.hi) lvs.push(s.lv + k); if (s.lv - k >= s.lo) lvs.push(s.lv - k); }
+      const ds = [s.d, s.d + 1, s.d - 1, s.d + 2, s.d - 2].filter(function (d) { return d >= 1 && d <= 3; });
+      for (let i = 0; i < lvs.length; i++) for (let j = 0; j < ds.length; j++) {
+        const list = ((words || [])[lvs[i]] || [])[ds[j]] || [];
+        for (let q = 0; q < list.length; q++) if (!used[list[q].id]) return { lv: lvs[i], d: ds[j], w: list[q] };
+      }
+      return null;
+    },
     // the next word: from level lv, else the nearest level that still has one (harder first). { t, w } or null
     next: function (T, used, lv) {
       const order = [lv];
@@ -131,6 +172,7 @@
     ' padding: calc(22px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); font-size: 16px; line-height: 1.4;',
     ' background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent, #748ffc) 10%, var(--bg, #f6f5f1)), var(--bg, #f6f5f1) 70%); }',
     '.kw-intro-full * { box-sizing: border-box; }',
+    '.kw-intro-full.kw-train { z-index: 950; }',   // Stranger Express's deck: over the ride's screen (rides.css .kr-ov, 900), its doors closed behind it
     '.kw-intro-full .si-in { flex: 1 1 0; min-height: 0; width: 100%; max-width: 420px; display: flex; flex-direction: column; }',
     '.kw-intro-full .si-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }',
     '.kw-intro-full .kw-skip { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; z-index: 2; background: none; border: 0; color: var(--muted, #777); font: inherit; font-size: 14px; padding: 6px 8px; cursor: pointer; }',
@@ -492,16 +534,16 @@
     const p = parts(), s = p.s, box = el('div', 'si-check');
     s.appendChild(box);
     s.style.width = '100%';
-    const cap = el('div', 'si-cap si-r', T('YOUR LEVEL')), h = el('h2', 'si-big si-r', T('Which do you know?'));
-    const sub = el('p', 'si-sub si-r', T('Swipe right if you know it, left if not. The game starts at your level.'));
+    const cap = el('div', 'si-cap si-r', train ? '🌱 ' + T('STRANGER EXPRESS') : T('YOUR LEVEL')), h = el('h2', 'si-big si-r', T('Which do you know?'));
+    const sub = el('p', 'si-sub si-r', train ? T('Swipe right if you know it, left if not. The new ones ride with you.') : T('Swipe right if you know it, left if not. The game starts at your level.'));
     box.appendChild(cap); box.appendChild(h); box.appendChild(sub);
     const stack = el('div', 'si-stack');
     box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.alignItems = 'center'; box.style.width = '100%';
     box.appendChild(stack);
     const lvl = el('div', 'si-lvl'), bars = [];
-    for (let i = 0; i < TI.length; i++) bars.push(lvl.appendChild(el('span', '')));   // a bar for each level of the check
+    if (!train) for (let i = 0; i < TI.length; i++) bars.push(lvl.appendChild(el('span', '')));   // a bar for each level of the check (a train's deck: none)
     box.appendChild(lvl);
-    if (onlyBeginner()) box.appendChild(levelRow());
+    if (onlyBeginner() && !train) box.appendChild(levelRow());
     const count = box.appendChild(el('div', 'si-count'));
     const row = el('div', 'si-btns');
     row.appendChild(swipeButton(false)); row.appendChild(swipeButton(true));
@@ -526,13 +568,13 @@
     return b;
   }
   function updateCheck() {
-    const t = T(st.seen && st.lv > 0 && st.run === 0 && !st.rt ? 'Nice. A harder one.' : 'Which do you know?');
+    const t = T(train ? (train.up ? 'Nice. A harder one.' : 'Which do you know?') : st.seen && st.lv > 0 && st.run === 0 && !st.rt ? 'Nice. A harder one.' : 'Which do you know?');
     if (deck.h.textContent !== t) {
       deck.h.textContent = t;
       if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     }
     deck.bars.forEach(function (x, i) { x.className = i <= st.lv ? 'on' : ''; });
-    deck.count.textContent = T('{n} of 10', { n: st.seen + 1 });
+    deck.count.textContent = T('{n} of 10', { n: (train ? train.s.seen : st.seen) + 1 });
   }
   function makeCard(depth) {
     const e = el('div', 'si-sc'), c = { el: e, d: { x: depth, v: 0, to: depth }, x: 0, y: 0, rs: 1, top: false, flying: false, held: false };
@@ -654,12 +696,25 @@
     note(know ? 880 : 523, 0, 0.25);
     // the rule (LOGIC, unchanged): the answer counted, the next word picked
     const w = cur.w;
+    let was = 0, now = 0;
+    if (train) {   // a train's deck: its own rule (deckStep), from the place of the word shown
+      train.seq.push({ id: w.id, know: know });
+      train.used[w.id] = 1;
+      const ts = Object.assign({}, train.s, { lv: cur.lv, d: cur.d });
+      train.s = LOGIC.deckStep(ts, know);
+      was = ts.lv * 4 + ts.d; now = train.s.lv * 4 + train.s.d;
+      train.up = know && now > was;
+      cur = train.s.end ? null : LOGIC.deckNext(train.words, train.s, train.used);
+      was = ts.lv; now = train.s.lv;
+    } else {
     (know ? knownIds : newIds).push(w.id);
     used[cur.t]++;
     st.lv = cur.t;   // (the level of the word shown, should its own have run out)
-    const was = st.lv;
+    was = st.lv;
     st = LOGIC.step(st, know, TI.length - 1);
     cur = st.end ? null : LOGIC.next(TI, used, st.lv);
+    now = st.lv;
+    }
     // the card thrown; the ones under move up a step from where the drag had lifted them
     deck.cards.shift();
     const lift = deck.p * LIFT;
@@ -671,10 +726,10 @@
       deck.cards.forEach(function (k) { k.d.to = 3; });
       rise();
       const me = deck;
-      setTimeout(function () { if (wrap && deck === me && at === 4) { chord(); results(); } }, 380);
+      setTimeout(function () { if (wrap && deck === me && at === 4) { chord(); if (train) trainDone(); else results(); } }, 380);
       return;
     }
-    if (st.lv > was) { note(1047, 0.05, 0.3); note(1319, 0.12, 0.4); }
+    if (now > was) { note(1047, 0.05, 0.3); note(1319, 0.12, 0.4); }
     crown(deck.cards[0], cur.w, true);
     const n = makeCard(3);   // a new blank card at the back
     n.d.to = 2;
@@ -685,6 +740,44 @@
     rise();
   }
   root.kwStartPeek = function (dx) { const c = deck && deck.cards[0]; if (!c) return false; c.x = dx; deck.p = Math.min(1, Math.abs(dx) / deck.thr); renderAll(); return true; };   // for tests: a card held mid-swipe
+
+  // ---- Stranger Express's swipe deck (rides.js, before a train): the same cards and swipes as the level check, its own
+  // rule (LOGIC.deckStep). o.words: words[lv][d] (lv the course's levels, d 1 … 3), o.base, o.lo, o.hi: the player's
+  // level and the course's; o.at: where the last deck ended; o.done({ seq: [{ id, know }], at }) when its 10 are swiped.
+  let train = null;
+  function trainRun(o) {
+    if (wrap) wrap.remove();
+    deck = null; pg = null;
+    const s0 = LOGIC.deckBegin(o.base, o.lo, o.hi, o.at);
+    train = { o: o, s: s0, words: o.words, used: {}, seq: [], up: false };
+    cur = LOGIC.deckNext(train.words, train.s, train.used);
+    if (!cur) { const t = train; train = null; t.o.done({ seq: [], at: null }); return; }
+    wrap = el('div', 'kw-intro-full kw-level kw-train');
+    wrap.setAttribute('role', 'dialog');
+    const inner = el('div', 'si-in');
+    inner.appendChild(el('div', 'si-stage')); inner.appendChild(el('div', 'si-dots')); inner.appendChild(el('div', 'si-foot'));
+    wrap.appendChild(inner);
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    keys = function (e) {
+      if (!wrap) return;
+      e.stopPropagation();
+      if (e.repeat) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); choose(e.key === 'ArrowRight'); }
+    };
+    root.addEventListener('keydown', keys, true);
+    document.body.appendChild(wrap);
+    at = 4;
+    drawCheck();
+  }
+  function trainDone() {
+    const t = train;
+    train = null;
+    if (wrap) { wrap.remove(); wrap = null; }
+    deck = null; at = 0;
+    root.removeEventListener('keydown', keys, true);
+    t.o.done({ seq: t.seq, at: { base: t.s.base, lv: t.s.lv, d: t.s.d } });
+  }
+  root.KW_DECK = { run: trainRun, on: function () { return !!train; } };
 
   // ---- the result: the level found, the first circle's words, and the game starts there
   function results() {

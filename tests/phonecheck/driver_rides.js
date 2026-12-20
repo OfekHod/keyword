@@ -42,6 +42,8 @@ function play() {
   if (c.mode === 'question' && !c.id && window.kwGramSay && kwGramSay() && kwGramSay().verb) { type(kwGramSay().gaps); go(); cards++; return; }   // a tense form typed
   if (c.mode === 'sort') { var ke = document.getElementById('touchGo'); if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && ke) ke.click(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
   if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
+  if (c.mode === 'intro' && c.stage === 'meet') return;   // a word intro card (Stranger Express): its meaning comes by itself
+  if (c.mode === 'intro' && document.getElementById('card').classList.contains('kw-meet-rev') && (document.getElementById('answerArea').hidden || !(window.kwMeetSeen = (window.kwMeetSeen || 0) + 1) || window.kwMeetSeen % 4)) return;   // its reveal: a moment to look before the word is written
   if (c.mode === 'intro' && c.stage === 'guess') { type(String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
   if (c.mode === 'intro' || c.mode === 'copy') { type(c.de || ''); go(); return; }
   if (c.mode === 'story' || c.mode === 'suspect' || c.mode === 'idle' && !scr()) { kwNext(); return; }
@@ -99,6 +101,14 @@ function tick() {
     ph = 4; return setTimeout(tick, 1000);
   }
   if (ph === 4) {   // on the ride
+    var dk = document.querySelector('.kw-train');   // Stranger Express's swipe deck: its buttons, by DECK (k: I know it, n: new to me)
+    if (dk) {
+      var pat = window.DECK || 'nknnkknknk', di = window.kwDeckN = (window.kwDeckN || 0), know = pat.charAt(di % pat.length) === 'k';
+      var sb = dk.querySelector('.si-sb.' + (know ? 'yes' : 'no'));
+      if (sb && !dk.dataset.wait && !window.DECKSTOP) { sb.click(); window.kwDeckN = di + 1; dk.dataset.wait = '1'; setTimeout(function () { if (dk) delete dk.dataset.wait; }, 350); }
+      if (window.SHOT === 'deck' && di === 2) return setTimeout(function () { stop('deck'); }, 600);
+      return setTimeout(tick, 420);
+    }
     if (s === 'board' || s === 'ticket') return setTimeout(tick, 500);
     if (s === 'pick') { log.push('back at the picker'); ph = 3; return setTimeout(tick, 300); }
     if (s === 'showcase') { if (window.SHOT === 'showcase') return setTimeout(function () { stop('showcase'); }, 1500); var nb = document.querySelector('#kr-startR') || document.querySelector('.kr-nextb'); if (nb) nb.click(); return setTimeout(tick, 400); }
