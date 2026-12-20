@@ -1981,6 +1981,7 @@
   function showAnswerBox(german, placeholder) {
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
+    setTimeout(function () { const kb = $('gkb'); if (kb && !kbCovered(kb)) kbUnfold(); }, 120);   // the keys rise back once the box's lines are in
     abGhostsMakeRoom();   // the last answer's green lines: a wave still playing ends first, this box comes in under it
     ab.cur = null;   // a new box (a copy box after a miss too): its lines and letters stand at once, nothing pops or grows in from the last box's
     $('feedback').style.marginTop = '';   // (the box itself is back in its place: boxShown's room under the lines not needed)
@@ -3058,7 +3059,7 @@
         });
         if (!right && only && g.cells) g.node.classList.add('qa-gold');
       });
-      if (all.length) abStagger(all);
+      if (all.length) { abStagger(all); kbFold(); }
     }
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
@@ -4710,6 +4711,7 @@
     const cells = Array.from(g.querySelectorAll('.ab-c, .ab-art'));
     cells.forEach(function (x) { x.classList.remove('next', 'drop', 'bad', 'kept', 'ab-in', 'ab-fin', 'hintl'); x.style.removeProperty('--pc'); });
     const len = abStagger(cells);
+    kbFold();   // the keys fold away under the green
     g.born = Date.now();
     g.ends = g.born + len * 1000;   // the wave has played (a box coming on this card waits until then)
     card.appendChild(g);
@@ -5152,6 +5154,86 @@
     }
     typedWas = v;
   });
+  // (the owner) a right answer's green wave: the keys catch its green in a sweep, left to right, with a soft whoosh, and sink
+  // row by row into the tray (kbFold); they rise back, line by line from the bottom, as the next box comes (kbUnfold: from
+  // showAnswerBox, or as soon as the card is no longer showing its answer). index.html .gkb.kb-sink / .kb-sunk / .kb-rise
+  const KB_SINK_MS = 1350, KB_RISE_MS = 1300;
+  function kbFoldVars(kb) {
+    const rows = Array.from(kb.querySelectorAll('.r')), R = rows.length, kr = kb.getBoundingClientRect();
+    if (!kr.width) return;
+    rows.forEach(function (r, ri) {
+      Array.from(r.children).forEach(function (b, ci) {
+        if (b.tagName !== 'BUTTON') return;
+        const br = b.getBoundingClientRect();
+        b.style.setProperty('--kfr', ri); b.style.setProperty('--kfb', R - 1 - ri); b.style.setProperty('--kfc', ci);
+        b.style.setProperty('--kfx', Math.max(0, Math.min(1, (br.left + br.width / 2 - kr.left) / kr.width)).toFixed(3));
+      });
+    });
+  }
+  function kbFold() {
+    const kb = $('gkb');
+    if (!kb || !document.body.classList.contains('phone') || voiceOn() || getComputedStyle(kb).display === 'none') return;
+    if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
+    kbFoldVars(kb);
+    clearTimeout(kb.kbRiseT); kb.classList.remove('kb-rise');
+    void kb.offsetWidth;
+    kb.classList.add('kb-sink');
+    kb.kbWant = false;
+    kbWhoosh();
+    const cur = current;
+    clearTimeout(kb.kbSinkT);
+    kb.kbSinkT = setTimeout(function () {
+      kb.classList.add('kb-sunk'); kb.classList.remove('kb-sink');   // (one step: the sink ends hidden, sunk keeps them hidden)
+      if ((kb.kbWant || current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();
+    }, KB_SINK_MS);
+    // the card moving on in any way (a new card, a copy, an intro, a dialog's screen): the keys come back
+    clearInterval(kb.kbWatch);
+    kb.kbWatch = setInterval(function () {
+      if (!kb.classList.contains('kb-sink') && !kb.classList.contains('kb-sunk')) { clearInterval(kb.kbWatch); return; }
+      if ((current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();   // (a screen over the keys, a new friend's: they rise once it is gone, in sight)
+    }, 150);
+  }
+  function kbCovered(kb) {   // something over the keyboard's middle (a dialog, a full-screen moment)
+    const r = kb.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!e && !kb.contains(e);
+  }
+  function kbUnfold(now) {
+    const kb = $('gkb');
+    if (!kb) return;
+    if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
+    clearTimeout(kb.kbSinkT); clearInterval(kb.kbWatch); kb.kbWant = false;
+    if (!kb.classList.contains('kb-sunk') && !kb.classList.contains('kb-sink')) return;
+    kbFoldVars(kb);   // (measured again: the next card's keys, in its language)
+    kb.classList.remove('kb-sunk', 'kb-sink');
+    kb.classList.add('kb-rise');
+    clearTimeout(kb.kbRiseT);
+    kb.kbRiseT = setTimeout(function () { kb.classList.remove('kb-rise'); }, KB_RISE_MS);
+  }
+  window.kwKbFold = function () { return ['kb-sink', 'kb-sunk', 'kb-rise'].filter(function (c) { return $('gkb').classList.contains(c); }).join(' '); };   // for tests
+  function kbWhoosh() {   // a soft air sweep with the green, left to right, and a hush as the keys settle
+    if (!data.sound || document.hidden || data.muted) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      audio = window.KW_SND.live(); if (!audio) return;
+      const t0 = audio.currentTime + .03;
+      const air = function (t, len, vol, f0, f1, f2, q, p0, p1, type) {
+        const b = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+        s.buffer = b; f.type = type || 'bandpass'; f.Q.value = q;
+        f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len * .45); f.frequency.exponentialRampToValueAtTime(f2, t + len);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .42); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        let out = g;
+        if (audio.createStereoPanner) { const pn = audio.createStereoPanner(); pn.pan.setValueAtTime(p0, t); pn.pan.linearRampToValueAtTime(p1, t + len); g.connect(pn); out = pn; }
+        s.connect(f); f.connect(g); out.connect(audio.destination); s.start(t); s.stop(t + len + .02);
+      };
+      air(t0, .62, .05, 500, 2200, 900, .9, -.55, .55);   // the sweep with the green
+      air(t0 + .08, .5, .018, 1400, 5200, 2600, 1.4, -.4, .45);   // its airy top
+      air(t0 + .62, .55, .022, 900, 420, 260, .7, .1, -.05, 'lowpass');   // the keys settling into the tray
+    } catch (e) { /* no sound available */ }
+  }
   function kbFade(on) {
     const kb = $('gkb');
     if (!kb) return;
