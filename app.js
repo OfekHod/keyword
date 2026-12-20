@@ -1213,7 +1213,7 @@
     if (land) setTimeout(function () { barTo(p, grows); count.textContent = text; }, Math.round(land * 0.8));   // it grows as the sparks land
     else { barTo(p, same && grows); count.textContent = text; }
     bsLast = { key: key, v: v, p: p };
-    if (onCircle) window.KW_RIDES.bar();   // (its stations from this round's share, now drawn)
+    if (onCircle && window.KW_RIDES) window.KW_RIDES.bar();   // (its stations from this round's share, now drawn)
   }
   window.kwStrip = function () {   // for tests: the bar as drawn (and the round's words with their shares)
     const st = $('blendStrip'), tr = $('bbTrack'), v = bsLast.v;
@@ -6149,8 +6149,8 @@
     if (!o || !byId[o.id]) return;
     // [rides] a verb's tenses open its Time Traveller ride; on a ride the full card waits for the destination (rides.js PLACE)
     const tpr = tenseUpPart(o.id);
-    if (tpr) window.KW_RIDES.unlock('time', tpr);
-    if (window.KW_RIDES.friendMade(o)) return;
+    if (tpr && window.KW_RIDES) window.KW_RIDES.unlock('time', tpr);   // (rides.js not there yet, a slow load: the full card now)
+    if (window.KW_RIDES && window.KW_RIDES.friendMade(o)) return;
     partyRun(o);
   };
   // ---- A new friend's quick pop (the prototype's): a medallion with its picture springs up over the card with a chord and a
@@ -6523,7 +6523,7 @@
     const ws = blendWords(g.id);
     if (ws.length < 3 || ws.indexOf(id) < 0) return false;
     if (ws.every(function (w) { return met(w) && isFriend(w); })) return false;   // friends with all of them already
-    window.KW_RIDES.unlock('circle', g.id);   // [rides] every new friend's topic opens its line (at the destination), no spacing, no offer mid-play
+    if (window.KW_RIDES) window.KW_RIDES.unlock('circle', g.id);   // [rides] every new friend's topic opens its line (at the destination), no spacing, no offer mid-play
     return false;
   }
   window.kwBlendGroupOf = function (id) { return groupOf[id] ? groupOf[id].id : ''; };   // for tests
