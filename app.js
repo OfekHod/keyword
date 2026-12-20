@@ -907,6 +907,7 @@
     endHold();
     if (!voiceOn() && !typed) return;   // typing: the card waits for Enter (a right answer moves on by typedNext)
     if (mode !== 'feedback' || !(ms > 0)) return;
+    ms = Math.max(ms, frStampEnd - Date.now());   // a friend's stamp to its end, and its moment after
     autoGo(ms);   // (a dialog open when the time is up: it stays, and the button comes back)
     holdTimer = setTimeout(function () {
       holdTimer = null;
@@ -1400,7 +1401,7 @@
     if (was === 'al' && st === 'fr' && tab.animate && !still) {   // (the owner) almost → friend: the friend's pop first (on a ride its medallion flies up to FRIENDS), then the stamp lands
       tab.className = 'rank-tab rank-fr rank-al rank-wait'; tab.textContent = T('Almost friends');
       const cur = current, at = window.KW_RIDES && window.KW_RIDES.riding && window.KW_RIDES.riding() ? 2250 : 700;
-      clearTimeout(frStampT); frStampEnd = Date.now() + at + 900;
+      clearTimeout(frStampT); frStampEnd = Date.now() + at + 900 + 2800;   // (the owner) the new stamp stays a while: 1.5 s longer than the card used to (2.8 s after it lands, was about 1.3)
       frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
     }
     return;
@@ -11336,8 +11337,7 @@ body.phone .card.is-pier .big-go{display:none}
     const kb = $('gkb'), kbOn = kb && kb.offsetHeight > 0;
     const p = el('div', 'say-panel' + (kbOn ? ' on-kb' : ''));
     p.setAttribute('role', 'dialog'); p.setAttribute('aria-live', 'polite');
-    const txt = kind === 'hint' ? [T('Got it with a hint! Now say it out loud.'), T("Say it three times, and next time you won't need the hint.")]
-      : [T('So close! Say it out loud first.'), T('Feels a bit silly, works anyway. Trust the process 😉')];
+    const txt = [kind === 'hint' ? T('Now say it out loud.') : T('So close! Say it out loud first.'), T('Out loud, it sticks. Trust the process ✨')];
     const head = el('div', 'sy-h sy-st'); head.appendChild(el('b', '', txt[0])); head.appendChild(el('small', '', txt[1]));
     const wrow = el('div', 'sy-w sy-st');
     const hear = el('button', 'sy-hear'); hear.type = 'button'; hear.setAttribute('aria-label', T('Hear it again'));
