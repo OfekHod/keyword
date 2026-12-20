@@ -2024,9 +2024,32 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     RL.decline(c, 'time');
     const after = [RL.special(c, ex, false), RL.special(c, ex, true), c.unlocked.time.arg];
     RL.took(c, 'stranger');
-    check('rides: a connection: circle first, else time; declined, it is the next special (over the warm-up), once',
+    check('rides: a connection: circle first, else time; declined, it is the next special (over the warm-up), once; a new line first only once',
       [RL.connection(['tales', 'time', 'circle']), RL.connection(['time']), RL.connection(['tales']), before, after, RL.special(c, ex, false)],
-      ['circle', 'time', null, 'circle', ['time', 'time', 'gehen'], 'circle']);
+      ['circle', 'time', null, 'circle', ['time', 'time', 'gehen'], 'time']);
+  })();
+  (function () {   // (the owner) a new game's first rides: Stranger Express, then Speed Dating, then Bond Lane; then the usual
+    const c = RL.fresh(), op = function () { return true; };
+    const locks = function () { return ['stranger', 'swipe', 'friends'].map(function (k) { return RL.obLocked(c, k); }); };
+    const steps = [[RL.obNext(c), locks(), RL.connections([], 'stranger', op, c)]];
+    RL.took(c, 'stranger'); steps.push([RL.obNext(c), locks(), RL.connections(['circle'], 'stranger', op, c)]);
+    RL.took(c, 'friends'); steps.push(RL.obNext(c));   // (not the one next: no step on)
+    RL.took(c, 'swipe'); steps.push([RL.obNext(c), locks(), RL.connections([], 'swipe', op, c)]);
+    RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
+    check('rides: onboarding: one ride after the other, each the connection, then the usual rules', steps, [
+      ['stranger', [false, true, true], ['stranger']], ['swipe', [false, false, true], ['swipe']], 'swipe',
+      ['friends', [false, false, false], ['friends']], [null, [false, false, false], ['friends'], ['swipe']]]);
+    const old = { unlocked: {}, taken: {} };
+    check('rides: onboarding: a save from before it has none', [RL.obNext(old), RL.obLocked(old, 'friends')], [null, false]);
+  })();
+  (function () {   // (the owner) the talk ticket: a story or Small Talk Express, by turns; a declined one first
+    const c = RL.fresh();
+    const a = [RL.talk(c, ['tales']), RL.talk(c, ['stranger']), RL.talk(c, ['tales', 'mystery'])];
+    RL.took(c, 'tales'); a.push(RL.talk(c, ['tales', 'mystery']));
+    RL.took(c, 'mystery'); a.push(RL.talk(c, ['tales', 'mystery']));
+    c.conn = 'mystery'; a.push(RL.talk(c, ['tales', 'mystery']));
+    check('rides: the talk ticket by turns', a, ['tales', null, 'tales', 'mystery', 'tales', 'mystery']);
+    check('rides: Today\'s special never a story or Small Talk', RL.SPECIAL.filter(function (k) { return RL.TALK.indexOf(k) >= 0; }), []);
   })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
     const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8'), ctx = { self: {} }, keys = {};

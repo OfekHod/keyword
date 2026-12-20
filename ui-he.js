@@ -115,6 +115,7 @@
     'items served': 'פריטים שהוגשו',
     'TODAY’S SPECIAL': 'המיוחד של היום',
     'Opens after a few more words': 'ייפתח אחרי עוד כמה מילים',
+    'Opens after Stranger Express': 'ייפתח אחרי אקספרס הזרים', 'Opens after Speed Dating': 'ייפתח אחרי דייט מהיר',
     'Meet 1 more word to open it': 'הכירו עוד מילה אחת כדי לפתוח',
     'Meet {n} more words to open it': 'הכירו עוד {n} מילים כדי לפתוח',
     '20 quick swipes': '20 החלקות מהירות',

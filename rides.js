@@ -12,6 +12,7 @@
   const WORD = ['stranger', 'friends'], GAMES = ['tales', 'swipe', 'market', 'detective'];
   const LADDER = ['stranger', 'friends', 'mystery', 'time'], GROUP = ['shuttle', 'circle'];
   const START = ['stranger', 'friends', 'swipe'];   // open from the start
+  const TALK = ['tales', 'mystery'];   // the talk ticket: a story or Small Talk Express (sentences and questions), by turns
   // a ride whose feature the course does not have never opens (features.js); null: every course has it
   const FEATURE = { shuttle: 'words', stranger: 'words', friends: 'words', circle: 'groups', time: 'tenses', tales: null, swipe: 'lagoon', market: null, detective: 'suspect', mystery: 'sentences' };
   // (mystery: Small Talk Express, the old Mystery Ride's id kept for the saves; its call at the end only where the course has one: KW_CALL.has)
@@ -27,12 +28,18 @@
   const PLACE = { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' };
 
   const LOGIC = {
-    KINDS: KINDS, WORD: WORD, GAMES: GAMES, LADDER: LADDER, GROUP: GROUP, PLACE: PLACE, FEATURE: FEATURE,
+    KINDS: KINDS, WORD: WORD, GAMES: GAMES, LADDER: LADDER, GROUP: GROUP, PLACE: PLACE, FEATURE: FEATURE, TALK: TALK,
     fresh: function () {
       const u = {};
       START.forEach(function (k) { u[k] = { at: 0 }; });
-      return { unlocked: u, taken: {}, total: 0, lastWord: '', ride: null, held: [], pend: [], today: [], day: '' };
+      return { unlocked: u, taken: {}, total: 0, lastWord: '', ride: null, held: [], pend: [], today: [], day: '', ob: 0 };
     },
+    // (the owner) a new game's first three rides, one after the other: Stranger Express, then Speed Dating, then Bond Lane.
+    // st.ob: how many of them are done (a save from before it: none, the game as it was). Each opens once the one before it
+    // was ridden, and is the one suggested (its ticket glows after 5 s, here and as the connection). Then the usual rules.
+    ONBOARD: ['stranger', 'swipe', 'friends'],
+    obNext: function (st) { return st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; },
+    obLocked: function (st, k) { const i = LOGIC.ONBOARD.indexOf(k); return LOGIC.obNext(st) !== null && i > st.ob; },
     // a kind opens (once; a circle or a verb with a new one once the last was ridden). true: it opened now
     unlock: function (st, kind, arg, now) {
       const u = st.unlocked[kind];
@@ -63,10 +70,19 @@
       if (arg) st.taken[kind + ':' + arg] = (st.taken[kind + ':' + arg] || 0) + 1;
       st.total = (st.total || 0) + 1;
       if (WORD.indexOf(kind) >= 0) st.lastWord = kind;
+      if (TALK.indexOf(kind) >= 0) st.lastTalk = kind;
+      if (LOGIC.obNext(st) === kind) st.ob++;
       delete st.conn;   // (a connection declined is the special for the next picker only)
     },
     // Today's special: its turn, one step on after every ride (st.rot)
-    SPECIAL: ['circle', 'time', 'mystery', 'tales', 'market', 'detective'],
+    SPECIAL: ['circle', 'time', 'market', 'detective'],
+    // (the owner) the talk ticket: the one of the two open, both open: the one not ridden last (a connection declined: it)
+    talk: function (st, open) {
+      const c = TALK.filter(function (k) { return open.indexOf(k) >= 0; });
+      if (st.conn && c.indexOf(st.conn) >= 0) return st.conn;
+      if (c.length < 2) return c[0] || null;
+      return st.lastTalk === 'tales' ? 'mystery' : 'tales';
+    },
     // The connection offered at a destination: a line that opened on the ride (a circle first, else a verb's tenses), or null
     connection: function (unl) { return ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0; })[0] || null; },
     // the connections offered at a destination: the lines that opened on the ride, and after Stranger Express always
@@ -74,7 +90,9 @@
     // the ride that always follows (the owner): new words → Bond Lane; a story, Small Talk → Bond Lane; Bond Lane → Speed Dating
     SWIPE_MAX: 20,   // more words in play not yet friends than this: no Speed Dating connection
     FOLLOW: { stranger: ['friends'], tales: ['friends'], mystery: ['friends'], friends: ['swipe'] },
-    connections: function (unl, from, open) {
+    connections: function (unl, from, open, st) {
+      const ob = st && LOGIC.obNext(st);   // a new game's first rides: the next of them only
+      if (ob) return open(ob) ? [ob] : [];
       const out = ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0 && open(k); });
       (LOGIC.FOLLOW[from] || []).forEach(function (k) { if (open(k) && out.indexOf(k) < 0) out.push(k); });
       return out;
@@ -86,8 +104,10 @@
     special: function (st, ex, warm) {
       if (st.conn && ex.indexOf(st.conn) >= 0) return st.conn;
       if (warm) return 'shuttle';
-      const at = function (k) { return (st.unlocked[k] || {}).at || 0; };
-      let spec = ex.filter(function (k) { return LOGIC.isNew(st, k); }).sort(function (x, y) { return at(y) - at(x); })[0];
+      const at = function (k) { return (st.unlocked[k] || {}).at || 0; }, key = function (k) { return k + ':' + ((st.unlocked[k] || {}).arg || ''); };
+      st.feat = st.feat || {};   // (the owner) a ride just opened goes first once; then it waits its turn like the others
+      let spec = ex.filter(function (k) { return LOGIC.isNew(st, k) && !st.feat[key(k)]; }).sort(function (x, y) { return at(y) - at(x); })[0];
+      if (spec) st.feat[key(spec)] = 1;
       const rot = st.rot || 0;
       for (let q = 0; q < LOGIC.SPECIAL.length && !spec; q++) { const k = LOGIC.SPECIAL[(rot + q) % LOGIC.SPECIAL.length]; if (ex.indexOf(k) >= 0) spec = k; }
       return spec || null;
@@ -250,7 +270,7 @@
   // ================================================================ what has opened, what can be ridden now
   function avail(k) {
     const a = A(), u = store().unlocked[k];
-    if (!u || !has(FEATURE[k])) return false;
+    if (!u || !has(FEATURE[k]) || LOGIC.obLocked(store(), k)) return false;
     if (k === 'shuttle') return backPick && (a.warmPick() || []).length >= 3;   // the warm-up: only the first ride after a welcome back
     if (k === 'friends') return bondWords() >= BOND_MIN;   // Bond Lane: words met only, so enough of them to make 3 friends from
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
@@ -266,6 +286,7 @@
   const talkOk = function () { const a = A(); return !!(a.L.talkReady && a.L.talkReady(a.data().lad, a.course())); };
   const callOk = function () { return !!(root.KW_CALL && root.KW_CALL.has && root.KW_CALL.has()); };
   const BOND_MIN = 5;
+  const swipeCan = function () { const s = store(); return !!s.unlocked.swipe && has(FEATURE.swipe) && A().swipeOk(); };
   function bondWords() { const S = A().data().lad; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && A().word(id) && !A().L.isFriend(S, id); }).length; }   // met, not yet friends
   function open() { return KINDS.filter(avail); }
   // what opens now (at the destination: unlocks wait for it). Returns the kinds that opened.
@@ -397,10 +418,16 @@
     // one "Today's special" that takes turns through all the other rides: a ride just opened first (NEW), the warm-up on the
     // first pick after a welcome back, else the next open one in SPECIAL's order from where the turn stands (s.rot: one step
     // on after every ride). A new game: Stranger Express only, the others grayed.
-    const op = open(), REG = ['stranger', 'friends', 'swipe'];
-    const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && k !== 'shuttle'; });
-    const spec = LOGIC.special(s, ex, backPick && op.indexOf('shuttle') >= 0);   // (a connection declined at the destination: it, first)
+    // (the owner) five tickets: those three, the talk ticket (a story or Small Talk Express, by turns), and Today's special
+    // for the rest. A new game's first rides (LOGIC.ONBOARD): the three only, each opening after the one before it.
+    if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;   // (no swipe game to play: on to Bond Lane)
+    const op = open(), REG = ['stranger', 'friends', 'swipe'], ob = LOGIC.obNext(s);
+    const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
+    const talk = LOGIC.talk(s, op);
+    const spec = ob ? null : LOGIC.special(s, ex, backPick && op.indexOf('shuttle') >= 0);   // (a connection declined at the destination: it, first)
+    const rec = ob && op.indexOf(ob) >= 0 ? ob : ob && op.indexOf('stranger') >= 0 ? 'stranger' : null;   // the ticket suggested (a new game's first rides)
     const offWhy = function (k) {
+      if (LOGIC.obLocked(s, k)) return k === 'swipe' ? T('Opens after Stranger Express') : T('Opens after Speed Dating');
       if (k === 'friends') { const need = Math.max(1, BOND_MIN - bondWords()); return need === 1 ? T('Meet 1 more word to open it') : T('Meet {n} more words to open it', { n: need }); }
       return T('Opens after a few more words');
     };
@@ -412,18 +439,16 @@
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), .25 + (n++) * .09, off || false, sp);
     };
-    if (s.first) { add('stranger'); if (has(FEATURE.swipe) && op.indexOf('swipe') >= 0) add('swipe'); ['friends', 'swipe', 'market'].filter(k => has(FEATURE[k]) && !(k === 'swipe' && op.indexOf('swipe') >= 0)).forEach(function (k) { add(k, true); }); }   // a new game: Stranger Express and Speed Dating (when it has words) open
-    else {
-      REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
-      if (spec) add(spec, false, true);
-    }
+    REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
+    if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', T('Opens after a few more words'));
+    if (spec) add(spec, false, true);
     if (seenNow) keep();
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
-      '<div class="kr-list">' + cards + '</div>' +
+      '<div class="kr-list' + (n > 4 ? ' kr-five' : '') + '">' + cards + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
       '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>' +
       '</div>');
@@ -431,6 +456,13 @@
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
+    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)');
+  }
+  // (the owner) the ticket suggested on a new game's first rides: no tap for 5 s, and a glow goes round it (a tap anywhere: none)
+  function glow(el, sel) {
+    let tapped = false;
+    el.addEventListener('pointerdown', function () { tapped = true; }, { once: true });
+    later(5000, function () { const b = !tapped && el.isConnected && el.dataset.s !== 'ticket' && el.querySelector(sel); if (b) b.classList.add('kr-hl'); });
   }
   function routeNodes(r, f) {   // f: the route drawn for a 314 px wide ticket, stretched to the ticket's own width
     const x0 = 16, x1 = 298, out = [];
@@ -974,15 +1006,17 @@
     }));
     // (the owner) Speed Dating brings more words: not offered while more than 20 words in play are not friends yet
     const notFr = function () { try { const S = A().data().lad, L = root.KW_LADDER; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && !L.isFriend(S, id); }).length; } catch (e) { return 0; } };
-    const cn = LOGIC.connections(unl, sum.kind, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); });   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
-    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn); else pickNext(); }); };
+    if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;
+    const cn = LOGIC.connections(unl, sum.kind, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); }, s);
+    const obc = !!LOGIC.obNext(s);   // a new game's first rides: the connection glows after 5 s   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
+    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn, obc); else pickNext(); }); };
     $('#kr-done', el).onclick = () => { tap(); s.ride = null; s.night = todayStr(); keep(); a.renderStats(); night(); };
   }
 
   // ---- 6b · a connection: a line that opened on the ride (Blend-in, Time Traveller), offered straight from the destination.
   // Its ticket pulls in along the platform like a train; "Take the connection" boards it at once, "Not now" goes to the
   // picker, where the line is Today's special (LOGIC.decline).
-  function connect(kinds) {
+  function connect(kinds, hl) {
     if (typeof kinds === 'string') kinds = [kinds];
     const s = store(), a = A(), one = kinds.length === 1;
     a.blank();
@@ -1017,6 +1051,7 @@
     const take = (i, b) => { if (busy()) return; board(el, tk[i].r, b); };
     $$('.kr-cn-tk', el).forEach(function (n) { const i = +n.dataset.i; n.querySelector('.kr-jc').onclick = (e) => take(i, e.currentTarget); });
     if (one) $('#kr-go', el).onclick = (e) => take(0, e.currentTarget);
+    if (hl) glow(el, '.kr-cn-tk .kr-jc');
     $('#kr-no', el).onclick = (e) => {
       if (busy()) return;
       tap(); e.currentTarget.classList.add('kr-press');
@@ -1158,7 +1193,7 @@
   function firstStart() {
     if (!on()) return;
     const s = store();
-    s.ride = null; s.held = []; s.first = 1; keep();
+    s.ride = null; s.held = []; s.first = 1; s.ob = 0; keep();
     closeOv();
     try { localStorage.removeItem('keyword.welcome.' + CO.id); localStorage.setItem('keyword.active.' + CO.id, String(Date.now())); } catch (e) { /* storage off */ }   // (no "welcome back" from an old visit)
     if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');

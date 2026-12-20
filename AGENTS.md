@@ -44,6 +44,8 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
   | `shuttle` | Morning Shuttle | warm-up, never automatic |
 
   `LOGIC` in rides.js holds the ticket rule, unlocks and connections (`FOLLOW`). Stranger Express, a story and Small Talk Express lead to Bond Lane, and Bond Lane leads to Speed Dating (only while 20 or fewer words aren't friends yet).
+  - **Five tickets**: Stranger Express, Bond Lane, Speed Dating, the **talk ticket** (a story or Small Talk Express, by turns: `LOGIC.talk`) and **Today's special** (the rest in turn; a newly opened ride goes first only once).
+  - **Onboarding** (`LOGIC.ONBOARD`, `st.ob`): a new game's first rides are Stranger Express → Speed Dating → Bond Lane, each opening after the one before and offered as the connection. The suggested ticket glows after 5 s with no tap. Then the usual rules. Saves from before it have no `ob`, so they skip it.
 - **Stories** (`story.js`, `stories.js`): read line by line, with a tap on any word for its meaning. Every word read becomes met. Questions follow at the end. `node story-check.js` checks that every word belongs to its course.
 - **Sound and pictures**: every word and meaning is recorded (`audio*/`, mapped in `audio-*.js`), and sentences are in `audio-sent/`. Pictures are in `icons/` (Fluent Emoji) and `pics/`. On iOS, never send a voice through Web Audio (the silent switch mutes it), and unlock audio on touchend or click.
 - **Saves**: localStorage only. `KW_MAJOR` in index.html, raised by hand, wipes every player's progress, so never raise it casually.
@@ -55,6 +57,8 @@ Several names changed over time. The old names still show up in the code and in 
 |---|---|
 | ride, train, ticket | a ride kind in `rides.js` (`KINDS`) |
 | ticket page, "Where to today?" | the picker, `pickNext()` in rides.js |
+| talk ticket, story or sentence slot | ticket 4: `LOGIC.talk` (`TALK` = tales, mystery) |
+| suggested ticket, glow, highlight | `glow()` / `.kr-hl` in rides.js, onboarding only |
 | destination, arrival, the train pulls in | the destination screen at a ride's end, rides.js |
 | connection, train switch | `connect()` and `LOGIC.connections` / `FOLLOW`, rides.js |
 | Stranger Express, new words | `stranger` |

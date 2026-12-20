@@ -122,6 +122,17 @@ body.ui-rtl .kr-jc .kr-new{letter-spacing:.04em}
 .kr-ov .kr-jc:not(.kr-off),.kr-xp{--kr-paper:color-mix(in srgb,var(--c) 10%,#efe9dc);--kr-stubbg:color-mix(in srgb,var(--c) 14%,#e7e0d0)}   /* each ticket's paper slightly toned by its ride's colour */
 .kr-ov .kr-jc.kr-talk,.kr-xp.kr-talk{--kr-paper:#ece5ef;--kr-stubbg:#e2d8e7;--kr-band:linear-gradient(90deg,#b45fc9,#5c7cfa,#2b9e8f)}
 .kr-pkhint{text-align:center;font-size:13px;color:#8a919b}
+/* five tickets (the owner): a little lower each, closer together */
+.kr-list.kr-five{gap:9px;margin-top:14px}
+.kr-ov .kr-list.kr-five .kr-jc{min-height:84px}
+.kr-list.kr-five .kr-jc .kr-tx{padding:10px 14px 9px}
+.kr-list.kr-five .kr-jc .kr-tx b{font-size:20px;margin-top:2px}
+.kr-list.kr-five .kr-jc .kr-stub b{font-size:26px}
+/* the suggested ticket on a new game's first rides: a soft ring in its colour, breathing */
+.kr-jc.kr-hl::after{content:"";position:absolute;inset:-5px;border-radius:14px;border:2.5px solid var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 70%,transparent);pointer-events:none;animation:kr-hl 1.8s ease-in-out infinite}
+@keyframes kr-hl{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:1;transform:scale(1.015)}}
+@media (prefers-reduced-motion:reduce){.kr-jc.kr-hl::after{animation:none;opacity:.9}}
+@media (max-height:620px){.kr-list.kr-five~.kr-pkhint{display:none}.kr-list.kr-five{gap:7px}.kr-ov .kr-list.kr-five .kr-jc{min-height:74px}.kr-list.kr-five .kr-jc .kr-tx{padding:7px 12px 6px}.kr-list.kr-five .kr-jc .kr-tx b{font-size:18px}.kr-list.kr-five .kr-jc .kr-tx span{font-size:12px}}
 @media (max-height:620px){.kr-pk{padding-top:12px}.kr-q1{font-size:24px}.kr-list{margin-top:10px;gap:8px}.kr-ov .kr-jc{min-height:84px}.kr-jc .kr-tx{padding:9px 12px 8px}.kr-jc .kr-tx b{font-size:19px;margin-top:0}.kr-jc .kr-tx span{font-size:12.5px}}   /* four tickets on a small phone */
 @media (max-width:360px){.kr-jc .kr-tx b{font-size:20px}}
 .kr-jc.kr-away{opacity:.15;transform:scale(.98);pointer-events:none}
