@@ -2137,6 +2137,19 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('deck: the strangers are the last 3 swiped left; every word swiped right is met, typed on both sides (step 4)', join('nknnkknknk'), ['d3,d6,d8', 'd1,d4,d5,d7,d9', 5]);
     check('deck: fewer than 3 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d8,d9', 'd0,d1,d2,d3,d5,d6,d7', 8]);
     check('deck: nothing new: the last 3 cards', join('kkkkkkkkkk')[0], 'd7,d8,d9');
+    // the first Stranger Express (the owner): the level check's "new to me" words are its strangers; the deck only completes them
+    const joinPre = function (pre, seq, met) {
+      const S = L.newState(); L.rideStart(S, 'stranger', C, true);
+      (met || []).forEach(function (id) { S.words[id] = { at: 0, from: 'intro' }; });
+      const p = L.deckPre(S, pre, S.ride.show0);
+      const show = L.deckJoin(S, C, seq.split('').map(function (c, i) { return { id: 'd' + (10 + i), know: c === 'k' }; }), pre);
+      return [p.join(), show.join(), S.ride.aboard.join()];
+    };
+    check('deck pre: 3 from the level check: they are the strangers, no deck (all aboard)', joinPre(['d0', 'd1', 'd2', 'd3'], ''), ['d0,d1,d2', 'd0,d1,d2', 'd0,d1,d2']);
+    check('deck pre: 2 from the level check: the deck adds the 3rd (its last left swipe)', joinPre(['d0', 'd1'], 'kn'), ['d0,d1', 'd0,d1,d11', 'd0,d1,d10,d11']);
+    check('deck pre: a word met since, or twice, is not one of them; a deck with no left swipe tops up with its last card', joinPre(['d0', 'd0', 'd1'], 'kk', ['d1']), ['d0', 'd0,d10,d11', 'd0,d10,d11']);
+    check('deck pre: none: the deck as before', joinPre([], 'nknn')[1], 'd10,d12,d13');
+    check('deck: with a need, it ends at that many "new to me"', [IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), false).end, IL.deckStep(IL.deckBegin(1, 0, 3, null), false).end, IL.deckBegin(1, 0, 3, null, 0).need], [true, false, IL.LEFT]);
     const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, [{ id: 'd0', know: false }]);
     const c = L.next(S, C, rng), r0 = S.ride.res.length;
     L.answer(S, c, 'met');

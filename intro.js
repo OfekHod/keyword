@@ -103,16 +103,17 @@
     // known word, back to the base (never lower). Inside a level the words' difficulty (1 easy, close to English … 3 hard):
     // a known word, the next one harder; a new one, easier. Going up: the easiest of the level above; down: its hardest.
     // It ends at the 4th word new to the player, or after 10 cards. A deck starts where the last one ended (deckBegin: at, within the base's ±1). lo, hi: the course's levels (0 …).
+    // need: the "new to me" words it ends at (the first train: the strangers the level check did not bring, app.js deckRun)
     DECK: 10, LEFT: 4,
-    deckBegin: function (base, lo, hi, at) {
+    deckBegin: function (base, lo, hi, at, need) {
       const okLv = at && typeof at.lv === 'number' && at.base === base && at.lv >= Math.max(lo, base - 1) && at.lv <= Math.min(hi, base + 1);
       return { base: base, lo: Math.max(lo, base - 1), hi: Math.min(hi, base + 1), lv: okLv ? at.lv : base, d: okLv && at.d >= 1 && at.d <= 3 ? at.d : 1,
-        seen: 0, left: 0, missed: false, rt: 0, nr: 0, end: false };
+        seen: 0, left: 0, need: need >= 1 ? Math.floor(need) : LOGIC.LEFT, missed: false, rt: 0, nr: 0, end: false };
     },
     deckStep: function (s, know) {
       const o = Object.assign({}, s);
       o.seen = s.seen + 1; o.left = (s.left || 0) + (know ? 0 : 1);
-      o.end = o.seen >= LOGIC.DECK || o.left >= LOGIC.LEFT;   // (the owner) its 4th "new to me", or 10 cards: whichever comes first
+      o.end = o.seen >= LOGIC.DECK || o.left >= (s.need || LOGIC.LEFT);   // (the owner) its 4th "new to me" (or its need), or 10 cards: whichever comes first
       const easier = function () { o.d = Math.max(1, o.d - 1); }, harder = function () { o.d = Math.min(3, o.d + 1); };
       if (know) {
         o.rt = s.rt + 1; o.nr = 0;
@@ -742,13 +743,14 @@
 
   // ---- Stranger Express's swipe deck (rides.js, before a train): the same cards and swipes as the level check, its own
   // rule (LOGIC.deckStep). o.words: words[lv][d] (lv the course's levels, d 1 … 3), o.base, o.lo, o.hi: the player's
-  // level and the course's; o.at: where the last deck ended; o.done({ seq: [{ id, know }], at }) when its 10 are swiped.
+  // level and the course's; o.at: where the last deck ended; o.need: the "new to me" words it ends at (LOGIC.LEFT); o.used:
+  // words never shown (asked already); o.done({ seq: [{ id, know }], at }) when its 10 are swiped.
   let train = null;
   function trainRun(o) {
     if (wrap) wrap.remove();
     deck = null; pg = null;
-    const s0 = LOGIC.deckBegin(o.base, o.lo, o.hi, o.at);
-    train = { o: o, s: s0, words: o.words, used: {}, seq: [], up: false };
+    const s0 = LOGIC.deckBegin(o.base, o.lo, o.hi, o.at, o.need);
+    train = { o: o, s: s0, words: o.words, used: Object.assign({}, o.used || {}), seq: [], up: false };
     cur = LOGIC.deckNext(train.words, train.s, train.used);
     if (!cur) { const t = train; train = null; t.o.done({ seq: [], at: null }); return; }
     wrap = el('div', 'kw-intro-full kw-level kw-train');

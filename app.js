@@ -1712,19 +1712,28 @@
   }
   // the deck, then done(): its 4 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
   // for the next train's deck (data.lad.deck: it starts there)
+  // The first Stranger Express (the owner): the words swiped "new to me" in the level check (data.start.newIds) are its
+  // strangers; with all of them there (rides.stranger.show) no deck, else the deck only until the rest are found, never
+  // asking again a word the level check asked.
   function deckRun(done) {
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.kind !== 'stranger' || voiceOn()) { done(); return; }
+    const N = S.ride.show0 || 4, st = S.ride.first && data.start;
+    const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id]; }), N) : [];
+    const join = function (seq) {
+      // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
+      S.ride.show = pre.concat(seq.map(function (x) { return x.id; }));
+      S.deckN = (S.deckN || 0) + 1;
+      L.deckJoin(S, course(), seq, pre);
+      S.deckN++;
+    };
+    if (st && pre.length >= N) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check: no deck
+    const asked = {};
+    if (st) pre.concat(st.knownIds || [], st.newIds || []).forEach(function (id) { asked[id] = 1; });
     const dw = deckWords();
-    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, done: function (res) {
+    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, need: st ? N - pre.length : 0, used: asked, done: function (res) {
       if (res.at) S.deck = res.at;
-      if (res.seq && res.seq.length) {
-        // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
-        S.ride.show = res.seq.map(function (x) { return x.id; });
-        S.deckN = (S.deckN || 0) + 1;
-        L.deckJoin(S, course(), res.seq);
-        S.deckN++;
-      }
+      if (res.seq && res.seq.length || pre.length) join(res.seq || []);
       save();
       renderStats();
       done();
