@@ -273,6 +273,10 @@ window.KW_V = '20261221013657';
   .card.is-sent { border-color: var(--sent); background: var(--sent-bg); }
   .card.is-sent .label, .card.was-sent .label { color: var(--sent); }
   .prompt.heard-right { color: var(--good); }
+  .prompt .prompt-more { font-weight: 650; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 6px; text-decoration-thickness: 2px; cursor: pointer; padding: 0 .1em; -webkit-tap-highlight-color: transparent; }   /* (the owner) a meaning over two lines: the rest behind the dots */
+  .prompt-pop { position: absolute; inset-inline: 14px; z-index: 30; padding: 12px 14px; border-radius: 14px; background: var(--card); color: var(--ink); font-size: 19px; font-weight: 600; line-height: 1.35;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); overflow-wrap: anywhere; animation: kwPopIn .16s ease-out; }
+  @keyframes kwPopIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
   .prompt.sentence { font-size: 28px; font-weight: 600; line-height: 1.3; }
   /* A word's note (en-words.js, eh-words.js: "twelve" · masculine): small beside it, never typed */
   .prompt .prompt-note { font-size: 0.45em; font-weight: 500; color: var(--muted); margin-inline-start: 0.5em; white-space: nowrap; vertical-align: middle; unicode-bidi: isolate; direction: ltr; }

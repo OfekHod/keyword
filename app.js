@@ -1288,7 +1288,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+  function setCard(cls) { promptPopClose(); delete $('prompt').dataset.full; $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -2172,6 +2172,49 @@
     goLabel('continue');
   }
 
+  // (the owner) a meaning longer than two lines pushed the box and its hint off the card: it stops at two lines with a
+  // dotted "…" (as the hint's), and a tap on it shows the whole meaning smaller over the card; a tap anywhere closes it
+  function promptPopClose() { document.querySelectorAll('.prompt-pop').forEach(function (n) { n.remove(); }); }
+  function promptClamp(again) {
+    const p = $('prompt');
+    if (again) { if (!p.dataset.full || current !== again) return; p.textContent = p.dataset.full; }   // measured once more: from the whole text
+    else {   // the card settled (its slide in), the fonts in, a turn of the phone: measured again
+      p.dataset.full = p.textContent;
+      const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) promptClamp(cur); };
+      setTimeout(re, 450); setTimeout(re, 1200);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);
+      if (!promptClamp.rs) { promptClamp.rs = true; window.addEventListener('resize', function () { if (current && $('prompt').dataset.full) promptClamp(current); }); }
+    }
+    const full = p.textContent;
+    promptPopClose();
+    const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.2;
+    const fits = function () { return p.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
+    if (!p.offsetWidth || fits()) return;
+    const words = full.split(' ');
+    const more = el('span', 'prompt-more', '…');
+    more.setAttribute('role', 'button');
+    more.title = T('Show the whole meaning');
+    let lo_ = 1, hi = words.length - 1, best = 1;
+    while (lo_ <= hi) {   // the most words that fit on two lines with the dots
+      const m = (lo_ + hi) >> 1;
+      p.textContent = words.slice(0, m).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
+      p.appendChild(more);
+      if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1;
+    }
+    p.textContent = words.slice(0, best).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
+    p.appendChild(more);
+    const cur = current;
+    more.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (document.querySelector('.prompt-pop')) { promptPopClose(); return; }
+      if (current !== cur) return;
+      const pop = el('div', 'prompt-pop', full), card = $('card'), r = p.getBoundingClientRect(), c = card.getBoundingClientRect();
+      pop.style.top = Math.round(r.top - c.top) + 'px';
+      card.appendChild(pop);
+      const off = function (ev) { if (ev.target === more) return; promptPopClose(); document.removeEventListener('pointerdown', off, true); };
+      setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 0);
+    });
+  }
   // half: '' | 'start' | 'end': the ladder's half-word steps, half its letters written (the start, or the end after the caret)
   function showQuestion(word, dir, listen, practice, half) {
     mode = 'question';
@@ -2186,6 +2229,7 @@
     rankTab(rk, false, stepOf(word.id, dir));
     if (listen || toGerman) $('prompt').textContent = listen ? '🔊' : meanings(word);
     else promptWord(word);
+    if (toGerman && !listen) promptClamp();
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
     setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
