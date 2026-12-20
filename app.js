@@ -2486,6 +2486,7 @@
       return;
     }
     const secondTry = !!current.second && r.grade === 'correct';
+    if (!heard && !voice && r.grade === 'correct') { abRemember(); save(); }   // (the owner) its lines next time
     // Right at the first try within a couple of seconds: a fast answer.
     // Longer words get more time; the bar at the bottom of the card shows it running out.
     const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.hint && !current.practice && current.since &&
@@ -4132,7 +4133,7 @@
     const upto = function (a) { const k = n === null ? Math.ceil(a.length / 2) + (current.hint ? 1 : 0) : n; return a.length < 2 ? '' : a.slice(0, Math.max(1, Math.min(k, a.length - 1))).join(''); };   // the last letter is never given: a one-letter word (I) gets none   // two letters (three the second time; a stranger: half), never the whole word
     if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + upto(Array.from(w.de));
     else {
-      const m = String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
+      const m = String(prefMeaning(w)).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
       text = (to ? 'to ' : '') + upto(Array.from(to ? m.slice(3) : m));
     }
     const had = prefix + input.value;
@@ -4170,7 +4171,7 @@
   // (a noun's article stays in front, written). Each ask of Hint adds one more letter in front of the end.
   // What was typed stays while it is still a right start.
   function endHint() {
-    const h = E.halfHint(current.word, current.dir, 'end', current.hint ? (current.hintExtra || 0) + 1 : 0);
+    const h = E.halfHint(current.word, current.dir, 'end', current.hint ? (current.hintExtra || 0) + 1 : 0, prefMeaning(current.word));
     if (!h.post) { current.hintEnd = false; return false; }   // a word too short to split: its start is given, as before
     if (current.hint) { current.hintExtra = (current.hintExtra || 0) + 1; current.freeHint = false; }
     current.hint = true;
@@ -4251,11 +4252,43 @@
       return l.indexOf(pre) === 0 && l.length > pre.length + post.length && l.slice(l.length - post.length) === post;
     });
     if (!all.length) return null;
-    let t = current.abT && all.indexOf(current.abT) >= 0 ? current.abT : null;
+    // (the owner) the number of lines never changes while typing. They spell one answer, picked as the card comes: the one
+    // the player last got right on this word and side (abPref), else the main one. Another answer that counts is still
+    // taken: a shorter one when it is typed whole (abQuick; then the lines shrink to it), a longer one gets its lines only
+    // when one line is left (or the lines are typed past), added one by one (abPaint). One as long: at once (same lines).
     const fits = function (x) { return lo(x).replace(/ /g, '').indexOf(had.replace(/ /g, '')) === 0; };   // (spaces are the lines' own: never typed)
-    if (v.indexOf(HOLE) < 0 && (!t || !fits(t))) t = all.find(fits) || t || all[0];   // (with lines still to fill it stays)
+    const len = function (x) { return Array.from(x).length; };
+    let t = current.abT && all.indexOf(current.abT) >= 0 ? current.abT : null;
+    if (!t) { const p = lo(abPref()), mine = p ? all.filter(function (x) { return lo(x) === p; })[0] : null; t = mine && fits(mine) ? mine : all.find(fits) || all[0]; }
+    if (v.indexOf(HOLE) < 0) {   // (with lines still to fill after a miss it stays)
+      const slots = len(t) - Array.from(prefix).length - Array.from(suffix).length, nv = len(v);
+      const same = !fits(t) ? all.filter(function (x) { return fits(x) && len(x) === len(t); })[0] : null;
+      const longer = (!fits(t) || nv > slots) && nv >= slots - 1 ? all.filter(function (x) { return fits(x) && len(x) > len(t); }).sort(function (x, y) { return len(x) - len(y); })[0] : null;
+      if (same) t = same; else if (longer) t = longer;
+    }
+    if (current.abT && current.abT !== t) current.fadeText = undefined;   // (the narrowed keys follow the lines)
     current.abT = t;
     return t;
+  }
+  // The answer the player last got right on this word and side: its lines next time (the first time: the main answer)
+  function abPrefKey() { return current && current.word && mode === 'question' && !current.gram && !current.sent && !current.qa ? current.word.id + '|' + current.dir : ''; }
+  function abPref() { const k = abPrefKey(); return k && data.abPref ? data.abPref[k] || '' : ''; }
+  function abRemember() {
+    const k = abPrefKey();
+    if (!k) return;
+    const norm = function (x) { return lo(String(x || '')).replace(/\s+/g, ' ').trim(); };
+    const had = norm(prefix + $('answer').value + suffix), wants = abWants();
+    const hit = wants.filter(function (t) { return norm(t) === had; })[0];
+    if (!hit) return;
+    data.abPref = data.abPref || {};
+    if (hit === wants[0]) delete data.abPref[k]; else data.abPref[k] = hit;
+  }
+  // A meaning for a card's half or hint: the one the player last got right (else the first)
+  function prefMeaning(w) {
+    const p = data.abPref && data.abPref[w.id + '|d2e'];
+    if (!p) return w.en[0];
+    const c = function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); };
+    return w.en.filter(function (m) { return lo(c(m)) === lo(p) || lo(c(m).replace(/^to /, '')) === lo(p); })[0] || w.en[0];
   }
   function abPaint(marks) {
     const wrap = $('answer').parentNode, box = $('abLines'), input = $('answer');
@@ -4274,7 +4307,7 @@
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let popK = 0;   // letters the game puts in (a hint, I don't know, a miss's right answer): each pops in after the one before (abPopIn)
     if (key !== ab.key) {   // a new layout: the cells made again (the letters already typed do not drop in again)
-      const was = { t: ab.t, np: ab.np, typed: ab.typed || [], cur: ab.cur };
+      const was = { t: ab.t, np: ab.np, typed: ab.typed || [], cur: ab.cur, n: ab.n };
       ab.key = key; ab.w = 0;
       box.textContent = '';
       box.dir = input.dir || 'ltr';
@@ -4302,9 +4335,12 @@
       }
       ab.zone = ab.cells.length;
       for (let j = 0; j < n; j++) add(j < slots ? a[np + j] : '', 'slot');
+      // (the owner) a longer answer typed: its lines more come in one after the other, not all at once
+      if (was.cur === current && was.t && was.t !== t && was.n && n > was.n && !still)
+        for (let j = was.n; j < n; j++) { const c = ab.cells[ab.zone + j]; c.classList.add('ab-grow'); c.style.animationDelay = ((j - was.n) * 0.09).toFixed(2) + 's'; }
       for (let i = a.length - ns; i < a.length; i++) add(a[i], 'given');
     }
-    ab.t = t; ab.np = np; ab.cur = current;
+    ab.t = t; ab.np = np; ab.cur = current; ab.n = n;
     // the letters typed, each on its line: a new one drops in; a wrong one turns its line red; one kept from a miss is soft green
     const bad = current.abBad !== undefined && current.abBad === input.value;   // a wrong answer just checked: its wrong letters red
     const kept = current.abKept || {};
@@ -4346,7 +4382,7 @@
     const storyQ = mode === 'story' && !!current.story && current.story.typing;   // [story] a typed answer: no Check either
     $('goRow').classList.toggle('ab-auto', (guessing() || storyQ || (copying && input.lang === FLC)) && slots > 0);   // (the foreign word copied too: no Skip, no Check; a meaning keeps its Skip)
     if (current.qa && current.qa.gaps) qaMirror();
-    if ((guessing() || copying || storyQ) && full && current.abAutoVal !== input.value && !bad) {
+    if ((guessing() || copying || storyQ) && full && current.abAutoVal !== input.value && !bad && abQuickRight() !== 'wait') {
       const cur = current, val = input.value;
       cur.abAutoVal = val;
       setTimeout(function () {
@@ -4464,8 +4500,12 @@
   function abSpace() {
     const input = $('answer'), v = input.value;
     if (!current || !v || !abLined() || abHoles()) return;   // (a second try's lines keep their spaces where they are)
-    const t = abTarget();
+    let t = abTarget();
     if (!t) return;
+    // the gaps are those of the answer the letters are typed for: the lines' own, else another that counts ("first" on the
+    // lines of "at first": no gap put into it)
+    const sq = function (x) { return lo(x).replace(/\s+/g, ''); }, had = sq(prefix + v);
+    if (sq(t).indexOf(had) !== 0) { const o = abWants().map(function (x) { return suffix && mode === 'question' && current.word ? x + suffix : x; }).filter(function (x) { return sq(x).indexOf(had) === 0; })[0]; if (o) t = o; }
     const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, slots = a.slice(np, a.length - ns);
     const SP = /[  \t\r\n]/g, at = input.selectionStart === null ? v.length : input.selectionStart;
     const L = Array.from(v.replace(SP, '')), before = Array.from(v.slice(0, at).replace(SP, '')).length;
@@ -4484,6 +4524,15 @@
   }
   $('answer').addEventListener('beforeinput', abPopDone);   // a computer's key: the letters still jumping in land at once
   $('answer').addEventListener('input', abSpace);   // (before the listeners below: they see the answer as the lines hold it)
+  // (the owner) a word's lines never grow by a key past the last one: only a longer answer that counts adds lines (abTarget)
+  $('answer').addEventListener('input', function () {
+    const input = $('answer'), v = input.value;
+    if (!current || !current.word || current.gram || current.sent || current.qa || mode === 'story' || v.indexOf(HOLE) >= 0 || !input.parentNode.classList.contains('lined')) return;
+    const t = abTarget();
+    if (!t) return;
+    const slots = Array.from(t).length - Array.from(prefix).length - Array.from(suffix).length, a = Array.from(v);
+    if (slots > 0 && a.length > slots) { input.value = a.slice(0, slots).join(''); input.setSelectionRange(input.value.length, input.value.length); kbNote(input); abNo(); }
+  });
   // A right answer on the lines: its letters pop up and turn green one by one, where the box was, while the answer shows.
   // The wave plays on a copy of the lines (a ghost in the card), so nothing that comes next can cut it short: a box that
   // comes on the same card (the copy after it, a new word's German) waits under it until the wave has played, and a card
@@ -12629,7 +12678,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (abHintOK()) return givenLen() < Array.from(abWants()[0] || '').length - 1;
     if (!current.word || current.adv) return false;
     if (current.hintEnd) {
-      const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1);
+      const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0, prefMeaning(current.word)), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1, prefMeaning(current.word));
       return then.post.length > now.post.length;
     }
     if (!(marksShown() && !current.listen)) return false;
@@ -13633,15 +13682,31 @@ body.phone .card.is-pier .big-go{display:none}
     if (!wants.length) return false;
     const all = wants.map(norm);
     if (all.indexOf(had) < 0) return false;
-    // a longer answer goes on from it: Enter decides (but every line filled: nothing more goes in, it is checked now and not
-    // 280 ms later by the lines' own check: the sound with the last letter, "שלוש" of "שלוש / שלושה" too)
-    if (!(abLined() && $('abLines').classList.contains('full')) && all.some(function (w) { return w.length > had.length && w.indexOf(had) === 0; })) return false;
+    // (the owner) a longer answer goes on from it ("to go", "to go out"): it counts after 1.5 s with no key (abQuick).
+    // A box with no lines: Enter decides.
+    if (all.some(function (w) { return w.length > had.length && w.indexOf(had) === 0; })) return abLined() ? 'wait' : false;
     if (copying && cur.word && !cur.gram && $('answer').lang === FLC && !exactCopy(cur.word, v)) return false;   // a copy: capitals and umlauts as written
     return true;
   }
+  const AB_WAIT = 1500;
   function abQuick() {
-    if (!abQuickRight()) return;
+    const q = abQuickRight();
+    clearTimeout(abQuick.t);
+    if (!q) return;
+    if (q === 'wait') {
+      const cur = current, v = $('answer').value;
+      abQuick.t = setTimeout(function () { if (current === cur && $('answer').value === v && abQuickRight() === 'wait') abQuickGo(); }, AB_WAIT);
+      return;
+    }
+    abQuickGo();
+  }
+  function abQuickGo() {
     const cur = current, v = $('answer').value, copying = mode === 'copy' || (mode === 'intro' && cur.stage !== 'guess');
+    if (abLined()) {   // a shorter answer than the lines: they shrink to it
+      const norm = function (x) { return lo(String(x || '')).replace(/\s+/g, ' ').trim(); }, had = norm(prefix + v + suffix);
+      const hit = abWants().filter(function (t) { return norm(t) === had; })[0];
+      if (hit && hit !== cur.abT) { cur.abT = hit; paintMarks(); }
+    }
     cur.abQuickVal = v;
     cur.abAutoVal = v;   // (the lines' own check, a moment later, has nothing left to do)
     cur.autoAt = v;      // (nor the copy's, kbGray)

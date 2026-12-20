@@ -197,11 +197,11 @@
   // side 'end': the last half (rounded up) stands after the caret: post; the start is typed.
   // A noun's article (and the "to" of an English verb) is never part of a half: it always stands in front, written.
   // extra: letters more than half (each ask of Hint adds one). Never the whole word: one letter at least is typed.
-  function halfHint(word, dir, side, extra) {
+  function halfHint(word, dir, side, extra, meaning) {   // meaning: the one to halve (the player's own last answer; else the first)
     let lead = '', body;
     if (dir === 'e2d') { lead = word.art ? word.art + ' ' : ''; body = String(word.de); }
     else {
-      const m = String(word.en[0]).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(), to = /^to /i.test(m);
+      const m = String(meaning || word.en[0]).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(), to = /^to /i.test(m);
       lead = to ? m.slice(0, 3) : ''; body = to ? m.slice(3) : m;
     }
     const a = Array.from(body), k = Math.min(Math.ceil(a.length / 2) + (extra || 0), a.length - 1);

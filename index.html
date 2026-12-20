@@ -904,6 +904,8 @@ window.KW_V = '20261219115605';
   .ab-c.next { border-bottom-color: var(--accent); }
   .ab-c.next::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2.5px; height: 2.5px; border-radius: 1px; background: var(--new); animation: abBlink 1s steps(1) infinite; }
   .ab-c.drop { animation: abDrop .2s cubic-bezier(.3, 1.5, .5, 1); }
+  .ab-c.ab-grow { animation: abGrow .22s ease-out both; }   /* a longer answer's lines more, one by one */
+  @keyframes abGrow { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
   .ab-c.bad { color: var(--bad); border-bottom-color: var(--bad); }   /* only once checked (a miss): while typing a wrong letter is never typed */
   .ab-lines.sel .ab-c.typed { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 4px 4px 0 0; }
   /* a gap between words: no line under it, ever (typed past, after a miss, green after a right answer) */
