@@ -1313,6 +1313,7 @@
       document.removeEventListener('visibilitychange', onVisible);
       const stars = LIMIT ? (right >= COUNT_3 ? 3 : right >= COUNT_2 ? 2 : right >= COUNT_1 ? 1 : 0)
         : right >= STARS_3 ? 3 : right >= STARS_2 ? 2 : right >= STARS_1 ? 1 : 0;
+      if (host.tally) host.tally({ score: score, right: right, swipes: played });   // its numbers at once (the end itself waits for the last word to be said)
       wait(250, function () { talk.then(function () { if (!gone()) host.end({ score: score, stars: stars, right: right, swipes: played, run: best }); }); });
     }
 

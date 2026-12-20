@@ -1934,6 +1934,7 @@
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
     abGhostsMakeRoom();   // the last answer's green lines: a wave still playing ends first, this box comes in under it
+    ab.cur = null;   // a new box (a copy box after a miss too): its lines and letters stand at once, nothing pops or grows in from the last box's
     $('feedback').style.marginTop = '';   // (the box itself is back in its place: boxShown's room under the lines not needed)
     if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; if (mode === 'story') current.hint = current.askedHint = false; }   // a new box: nothing kept from the last one (a story's next typed answer: its own hint)
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
@@ -10361,6 +10362,11 @@ body.phone .card.is-pier .big-go{display:none}
         picCredit(byId[id]);
         save();
       },
+      tally: function (res) {   // [rides] the numbers as the last card goes (before the end, which waits for its word to be said)
+        if (done || host.closed || !res) return;
+        window.KW_GAME_LAST = { key: key, items: 0, right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: Math.round(+res.score || 0) };
+        if (window.KW_RIDES && window.KW_RIDES.gameNums) window.KW_RIDES.gameNums();
+      },
       end: function (res) {
         if (done || host.closed) return;
         done = true;
@@ -10368,6 +10374,7 @@ body.phone .card.is-pier .big-go{display:none}
         const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
         window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
         if (window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver();   // [rides] a game ride's game: its round over (a reload now: the destination)
+        if (window.KW_RIDES && window.KW_RIDES.gameNums) window.KW_RIDES.gameNums();   // [rides] Speed Dating's destination already drawn: its numbers now
         data.games = data.games || {};
         const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
         g.plays = (g.plays || 0) + 1;
