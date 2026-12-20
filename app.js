@@ -9242,7 +9242,7 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current.story, v = c.view, mean = c.st.s[c.at][1] || '';
     const leaving = !!(c.ord && c.ord.wrap && c.ord.wrap.parentNode);
     storyOrdOff(true);
-    const words = tilesGroup(STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [], 4);
+    const words = STY.meanCuts ? STY.meanCuts(mean, c.caps || (c.caps = STY.meanCaps(c.st)), 4, ML) : tilesGroup(STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [], 4);   // (cut where a reader would pause)
     if (c.en || words.length < 2) return;
     const wrap = el('div', 'st-ord'), tiles = el('div', 'vs-tiles ord-tiles st-ord-tiles'), line = el('div', 'vs-bin ss-line ord-line st-ord-line');
     if (/[֐-׿]/.test(mean)) tiles.dir = line.dir = 'rtl';   // a Hebrew meaning is put in order from the right

@@ -1929,6 +1929,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const caps = ST.meanCaps(mst);
   check('story: a meaning\'s tiles', mst.s.map(function (s) { return ST.meanTiles(s[1], caps).join(' '); }).concat(ST.meanTiles('גבר ואישה.', caps).join(' ')),
     ['the man is tall Lena is short', 'I am small you are big', 'der Mann hat Geld Geld ist gut', 'גבר ואישה']);
+  // (the owner) the tiles joined where a reader would pause: punctuation, before "and", never after "a" / "the"; hand cuts too
+  check('story: a meaning cut where it makes sense', [ST.meanCuts('Tom is tall, and Lina is tall too.', {}, 4, 'en').join(' | '), ST.meanCuts('Is it in the hotel? On the street? In the toilet? No.', {}, 4, 'en').join(' | '),
+    ST.meanCuts('I have four legs and a black nose.', {}, 4, 'en').join(' | '), ST.meanCuts('Ich habe vier Beine und eine schwarze Nase.', {}, 4, 'de').join(' | ')],
+    ['tom is tall | and Lina | is tall too', 'is it in the hotel | on the street | in the toilet | no', 'I have four legs | and a black nose', 'ich habe | vier Beine | und eine schwarze Nase']);
+  check('story: a meaning\'s cut keeps every tile in order', Object.keys(STS).filter(function (c) {
+    return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { return ST.meanCuts(s[1], cp2, 4, c === 'en' ? 'de' : c === 'eh' ? 'he' : 'en').join(' ') !== ST.meanTiles(s[1], cp2).join(' '); }); });
+  }), []);
   check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
   }), []);
