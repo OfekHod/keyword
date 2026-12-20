@@ -2036,9 +2036,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     RL.took(c, 'friends'); steps.push(RL.obNext(c));   // (not the one next: no step on)
     RL.took(c, 'swipe'); steps.push([RL.obNext(c), locks(), RL.connections([], 'swipe', op, c)]);
     RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
-    check('rides: onboarding: one ride after the other, each the connection, then the usual rules', steps, [
-      ['stranger', [false, true, true], ['stranger']], ['swipe', [false, false, true], ['swipe']], 'swipe',
-      ['friends', [false, false, false], ['friends']], [null, [false, false, false], ['friends'], ['swipe']]]);
+    check('rides: onboarding: one ride after the other, no connection meanwhile (the tickets), then the usual rules', steps, [
+      ['stranger', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
+      ['friends', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
     const old = { unlocked: {}, taken: {} };
     check('rides: onboarding: a save from before it has none', [RL.obNext(old), RL.obLocked(old, 'friends')], [null, false]);
   })();

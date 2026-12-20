@@ -91,8 +91,7 @@
     SWIPE_MAX: 20,   // more words in play not yet friends than this: no Speed Dating connection
     FOLLOW: { stranger: ['friends'], tales: ['friends'], mystery: ['friends'], friends: ['swipe'] },
     connections: function (unl, from, open, st) {
-      const ob = st && LOGIC.obNext(st);   // a new game's first rides: the next of them only
-      if (ob) return open(ob) ? [ob] : [];
+      if (st && LOGIC.obNext(st)) return [];   // (the owner) a new game's first rides: no connection, the tickets (the next one comes alive there)
       const out = ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0 && open(k); });
       (LOGIC.FOLLOW[from] || []).forEach(function (k) { if (open(k) && out.indexOf(k) < 0) out.push(k); });
       return out;
@@ -456,7 +455,36 @@
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
+    unlockShow(el, s, !!ob);
     if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)');
+  }
+  // (the owner) a ticket open for the first time (a new game's Stranger Express too): it stands gray, and half a second after
+  // the tickets are in, it comes alive: its colour washes in with a shine across, it swells a little and settles, its NEW
+  // stamp lands, and a small unlock sound plays (a click, a rising chime, a sparkle). Several at once: one after the other.
+  // s.shown: the tickets that had theirs (a save from before it: those open now count as shown, nothing replays)
+  function unlockShow(el, s, loud) {
+    const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (u.arg || ''); };
+    const bs = $$('.kr-list .kr-jc:not(.kr-off)', el);
+    if (!s.shown) { s.shown = {}; if (s.ob == null) { bs.forEach(function (b) { s.shown[key(b)] = 1; }); keep(); return; } }
+    const fresh = bs.filter(function (b) { return !s.shown[key(b)]; });
+    if (!fresh.length) return;
+    fresh.forEach(function (b) { s.shown[key(b)] = 1; b.classList.add('kr-unl'); });
+    keep();
+    fresh.forEach(function (b, i) {
+      later(950 + i * 420, function () {
+        if (!b.isConnected) return;
+        b.style.animationDelay = '0s';
+        b.classList.remove('kr-unl'); b.classList.add('kr-unl-go');
+        unlockSound(loud ? 1 : 0.6);
+        later(1000, function () { b.style.animation = 'none'; b.classList.remove('kr-unl-go'); });   // (its entrance never plays again)
+      });
+    });
+  }
+  function unlockSound(v) {
+    AU.noise(.035, .07 * v, 'highpass', 2600);   // the click of a lock
+    AU.tone(196, .09, .05 * v, 'triangle');
+    [659.25, 783.99, 987.77, 1318.51].forEach(function (h, k) { AU.tone(h, .45, .05 * v, 'sine', .06 + k * .075); });   // up
+    AU.tone(1975.53, .6, .018 * v, 'sine', .4); AU.tone(2637.02, .5, .01 * v, 'triangle', .46);   // a sparkle on top
   }
   // (the owner) the ticket suggested on a new game's first rides: no tap for 5 s, and a glow goes round it (a tap anywhere: none)
   function glow(el, sel) {
