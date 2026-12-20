@@ -163,6 +163,13 @@
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .06, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + (len || .3));
       o.connect(g); g.connect(this.m); o.start(t); o.stop(t + (len || .3) + .05);
     },
+    sweep(h0, h1, len, vol, type, at) {
+      const a = this.ctx(); if (!a) return;
+      const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine';
+      o.frequency.setValueAtTime(h0, t); o.frequency.exponentialRampToValueAtTime(h1, t + len);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+      o.connect(g); g.connect(this.m); o.start(t); o.stop(t + len + .05);
+    },
     noise(len, vol, ft, f0, f1, at, q) {
       const a = this.ctx(); if (!a) return; const t = a.currentTime + (at || 0);
       const n = a.createBuffer(1, Math.max(1, Math.ceil(a.sampleRate * len)), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -362,39 +369,40 @@
     return '<div class="kr-board kr-r" style="animation-delay:2.6s"><div class="kr-bh"><span>' + esc(T('DEPARTURES')) + '</span><span>' + esc(T('PLATFORM')) + '</span></div>' +
       ks.map(function (k, i) { const r = R(k, (store().unlocked[k] || {}).arg); return '<div class="kr-br"><i style="background:' + r.col + '"></i><b>' + esc(r.name) + '</b><em>' + (i + 1) + '</em></div>'; }).join('') + '</div>';
   }
+  // [the platform] the welcome is a station platform (the owner's option B): the lamps come on, the train pulls in under a
+  // hanging sign with the greeting, then the view pans down to the tickets by itself (no button; a tap moves on at once)
+  let fromWb = false;   // the welcome panned down: the picker comes up from below
   function welcome() {
     A().blank();
-    const s = store(), night = tod() === 2, nm = name(), first = !!s.first;
-    backPick = !first;   // first: a new game's own welcome (no "back", no streak, no faces)
+    const s = store(), t3 = tod(), night = t3 === 2, nm = name(), first = !!s.first;
+    backPick = !first;   // first: a new game's own welcome (no "back", no streak)
     if (avail('shuttle') || (A().warmPick() || []).length >= 3) { if (LOGIC.unlock(s, 'shuttle', undefined, Date.now())) keep(); }
-    const skyBg = tod() === 0 ? 'linear-gradient(180deg,#2a2530 0,#1e2125 190px)' : tod() === 1 ? 'linear-gradient(180deg,#1f2a3a 0,#1e2125 190px)' : 'linear-gradient(180deg,#171b2e 0,#1e2125 190px)';
-    const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]), pre = greet + (nm ? ', ' : ''), txt = pre + nm;
-    let letters = ''; for (let i = 0; i < txt.length; i++) letters += '<i class="' + (i >= pre.length ? 'kr-nm' : '') + '" style="animation-delay:' + (.8 + i * .045).toFixed(2) + 's">' + (txt[i] === ' ' ? '&nbsp;' : esc(txt[i])) + '</i>';
-    const stars = night ? [[12, 20, 0], [30, 58, .7], [76, 16, 1.3], [86, 52, .4], [64, 70, 1.8], [20, 82, 1], [48, 12, 2.1]].map(([l, t, d]) => '<i class="kr-st" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
-    const close = first ? [] : (root.KW_ROUNDS_CLOSE ? root.KW_ROUNDS_CLOSE(4) : []).map(function (x) { return x.id; }).filter(function (id) { return A().word(id); }).slice(0, 4);
-    const faces = close.map((id, i) => '<div class="kr-fc" style="animation-delay:' + (2.95 + i * .12).toFixed(2) + 's"><span style="animation-delay:' + (i * .4) + 's">' + face(id) + '</span><b>' + esc(A().word(id).text) + '</b></div>').join('');
+    const greet = T(['Good morning', 'Good afternoon', 'Good evening'][t3]) + (nm ? ', ' + nm : '');
     const k = first ? 0 : streak();
-    const el = show('<div class="kr-wb-card" style="background:' + skyBg + '">' +
-      '<div class="kr-sky">' + stars + '<div class="kr-orb ' + (night ? 'kr-moon' : 'kr-sun') + '"><div class="kr-gl"></div>' + (night ? '' : '<div class="kr-rays"></div>') + '<div class="kr-in"></div></div>' + STATION + '</div>' +
-      '<div class="kr-wb-lbl">' + esc(T(first ? 'WELCOME' : 'WELCOME BACK')) + '</div>' +
-      '<div class="kr-wb-ttl">' + letters + '</div>' +
-      (k >= 2 ? '<div style="text-align:center;margin-top:16px" class="kr-wb-st"><span class="kr-streak kr-r" style="animation-delay:1.9s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span></div>' : '') +
-      '<div class="kr-r" style="animation-delay:2.7s;text-align:center;color:#c3c8cf;font-size:16px;margin-top:18px">' + esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.')) + '</div>' +
-      (faces ? '<div class="kr-r" style="animation-delay:2.85s;text-align:center;color:#6c7480;font-size:12px;font-weight:700;letter-spacing:.1em;margin-top:14px">' + esc(T('ALMOST FRIENDS')) + '</div>' +
-      '<div style="display:flex;justify-content:center;gap:4px;margin-top:8px">' + faces + '</div>' : '') +
-      depBoard() +
-      '<div style="flex:1;min-height:10px"></div>' +
-      '<button class="kr-btn" id="kr-go">🎟️ ' + esc(T('Buy a ticket')) + '</button>' +
-      '</div>');
+    const stars = night ? [[8, 6, 0], [22, 14, .6], [40, 5, 1.2], [58, 12, .3], [70, 22, 1.8], [86, 9, .9], [14, 26, 2], [48, 24, 1.4], [92, 30, .5]].map(([l, t, d]) => '<i class="kr-np-star" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
+    const lamps = [0, .35, .7].map(d => '<span class="kr-np-lamp"><i></i><b style="animation-delay:' + (.2 + d).toFixed(2) + 's"></b></span>').join('');
+    const wins = [100, 200, 300, 420, 520, 620].map(x => '<i class="kr-np-win" style="left:' + x + 'px"></i>').join('');
+    const el = show('<div class="kr-np kr-np-t' + t3 + '">' + stars + '<i class="kr-np-orb"></i><i class="kr-np-roof"></i><div class="kr-np-lamps">' + lamps + '</div>' +
+      '<div class="kr-np-sign"><div class="kr-np-wires"><i></i><i></i></div><div class="kr-np-board"><small>' + esc(T(first ? 'WELCOME' : 'WELCOME BACK')) + '</small><b>' + esc(greet) + '</b></div></div>' +
+      '<div class="kr-np-line">' + (k >= 2 ? '<span class="kr-streak kr-r" style="animation-delay:1.4s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span>'
+        : esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.'))) + '</div>' +
+      '<div class="kr-np-train" style="--c:' + R('stranger').col + '"><i class="kr-np-beam"></i><i class="kr-np-body"></i><i class="kr-np-band"></i><i class="kr-np-cab"></i>' + wins + '<i class="kr-np-head"></i></div>' +
+      '<i class="kr-np-plat"></i></div>');
     el.dataset.s = 'welcome';
-    const s2 = [[300, 392, .9], [800, 523.25, .5], [1100, 659.25, .5], [1400, 783.99, .6], [2500, 523.25, .5], [2560, 659.25, .5], [2620, 1046.5, .7], [2950, 880, .2], [3070, 987.77, .2], [3190, 1046.5, .2], [3310, 1174.66, .3]];
-    s2.forEach(([ms, hz, len]) => later(ms, () => AU.tone(hz, len, .045)));
-    $('#kr-go', el).onclick = () => {
-      const b = $('#kr-go', el); if (b.classList.contains('kr-press')) return;
-      clearAll(); tap(); b.classList.add('kr-press'); $('.kr-wb-card', el).classList.add('kr-go');
-      later(420, () => { AU.chord([659.25, 783.99, 1046.5], .5, .05, .07); const bl = document.createElement('div'); bl.className = 'kr-wbloom'; $('.kr-wb-card', el).appendChild(bl); });
-      later(1050, () => pick());
+    // the train pulling in: its wheels slower and slower on the rail joints, the brakes' hiss, then the station's chime
+    AU.noise(2, .045, 'lowpass', 300, 120);
+    [0, .28, .52, .74, .94, 1.12, 1.3].forEach((t, i) => { const v = 1 - i * .1; AU.noise(.05, .28 * v, 'lowpass', 450, 0, t); AU.sweep(80, 60, .07, .2 * v, 'sine', t); AU.noise(.05, .2 * v, 'lowpass', 450, 0, t + .09); AU.sweep(76, 58, .07, .15 * v, 'sine', t + .09); });
+    AU.noise(1.1, .06, 'highpass', 6000, 2500, 1.25);
+    [[659.25, 1.9], [783.99, 2.15], [1046.5, 2.4]].forEach(([f, t]) => { AU.tone(f, 1.3, .06, 'sine', t); AU.tone(f * 2.01, .6, .013, 'sine', t); });
+    let gone = false;
+    const onward = () => {
+      if (gone) return; gone = true; clearAll();
+      $('.kr-np', el).classList.add('kr-np-pan');
+      AU.noise(.7, .06, 'bandpass', 500, 1800);
+      later(620, () => { fromWb = true; pick(); });
     };
+    el.addEventListener('click', onward);
+    later(3000, onward);
   }
 
   // ---- 2 · Pick a ride: three paper tickets (the owner's picker B): cream paper, a perforated stub with its notches, the
@@ -452,6 +460,7 @@
       '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>' +
       '</div>');
     el.dataset.s = 'pick';
+    if (fromWb) { fromWb = false; el.classList.add('kr-np-up'); }   // (from the welcome's platform, panned down)
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
@@ -525,57 +534,61 @@
       return '<div class="kr-rn kr-rn-' + n.k + '" style="left:' + (16 + (n.x - 16) * f).toFixed(1) + 'px;animation-delay:' + dl.toFixed(2) + 's"><span>' + n.ic + '</span></div>' +
         (n.k === 'b' || n.k === 'f' ? '<div class="kr-rlb ' + (n.k === 'b' ? 'kr-l' : 'kr-rt') + '" style="left:' + (16 + (n.x - 16) * f).toFixed(1) + 'px;animation-delay:' + (dl + .12).toFixed(2) + 's"><b>' + esc(n.lb) + '</b><small>' + esc(n.sub) + '</small></div>' : ''); }).join('');
   }
+  // [the platform] a ticket opened (the owner's option B): a train window with the city going by, the ticket with only its
+  // name, its goal and its route (the train running it, stop by stop), then by itself the conductor punches it, and the doors
+  // close under their "Mind the gap" sign: the ride. Its ✕ takes it back until the punch.
+  function routeStops(r) { return r.rt === 'slots' ? 3 : r.rt === 'homes' ? (r.homes.length || 5) : r.rt === 'game' ? 1 : Math.max(2, Math.min(12, r.len || 8)); }
+  const RUN = 2100;   // ms: the train's run along the route
   function openRide(el, r, idx) {
-    if ($('.kr-xp', el)) return;
-    clearAll(); AU.tone(196, .12, .08, 'triangle');
-    [523.25, 659.25, 783.99].forEach((h, k) => AU.tone(h * [1, 1.122, .89, 1.26][idx % 4], .5, .045, 'sine', .1 + k * .06));
-    [0, 2, 4, 7, 9, 12, 14, 16, 19, 21].forEach((p, k) => later(380 + k * 120, () => AU.tone(523.25 * Math.pow(2, p / 12), .22, .025)));
-    later(1650, () => { AU.tone(1046.5, .6, .035); AU.tone(1568, .7, .02, 'sine', .06); });
+    if ($('.kr-np-ov', el)) return;
+    clearAll(); tap();
     const cards = $$('.kr-jc', el); cards.forEach((c, i) => c.classList.add(i === idx ? 'kr-pk' : 'kr-away'));
-    const card = cards[idx], top = Math.max(8, Math.min(132, card.parentNode.offsetTop)), oy = Math.max(0, card.offsetTop - top + card.offsetHeight / 2);   // it opens from the list's top
-    const dim = document.createElement('div'); dim.className = 'kr-dim';
-    const xp = document.createElement('div'); xp.className = 'kr-xp' + (r.talk ? ' kr-talk' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg + ';--oy:' + oy + 'px;top:' + top + 'px';
-    xp.innerHTML = '<div class="kr-xh"><div><small>' + esc(T('KEYWORD RAIL')) + ' · ' + esc(T('RIDE')) + '</small><b>' + esc(r.name) + '</b></div><button class="kr-x" aria-label="' + esc(T('Close')) + '">✕</button></div>' +
-      '<div class="kr-tl kr-r" style="animation-delay:.25s">' + esc(T('THE RIDE')) + '</div>' +
-      '<div class="kr-tbig kr-p" style="animation-delay:.3s"><span class="kr-tgt"></span>' + esc(T('{g} to', { g: r.short || r.goal })) + ' 🏁</div>' +
-      '<div class="kr-tsub kr-r" style="animation-delay:.4s">' + esc(r.long) + '</div>' +
-      '<div class="kr-route"><div class="kr-rl2"><i></i></div>' + routeNodes(r, Math.max(.6, (el.clientWidth - 36 - 32 - 32) / 282)) + '<div class="kr-you"></div></div>' +
-      '<div class="kr-blurb kr-r" style="animation-delay:1.6s">' + esc(r.blurb) + '</div>' +
-      '<div style="flex:1;min-height:8px"></div>' +
-      '<div class="kr-perf" aria-hidden="true"></div>' +
-      '<button class="kr-gobtn kr-r" style="animation-delay:1.2s">' + esc(plain(T('🎫 All aboard'))) + '</button>' +
-      '<button class="kr-back kr-r" style="animation-delay:1.3s">' + esc(rtl() ? T('Other rides') + ' →' : '← ' + T('Other rides')) + '</button>';
-    el.appendChild(dim); el.appendChild(xp);
+    const n = routeStops(r), stops = Array.from({ length: n }, (_, i) => { const x = n === 1 ? 50 : i * 100 / (n - 1); return '<i style="left:' + x.toFixed(1) + '%;animation-delay:' + (.3 + RUN / 1000 * x / 100).toFixed(2) + 's"></i>'; }).join('');
+    const xp = document.createElement('div'); xp.className = 'kr-np-ov' + (r.talk ? ' kr-talk' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg;
+    xp.innerHTML = '<div class="kr-np-view"><svg class="kr-np-city" viewBox="0 0 700 140" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><path d="M0 140V80h40V50h30v40h26V30h34v60h20V70h44V40h30v100zM280 140V60h36V20h28v60h30V50h40v90zM450 140V70h30V36h40v54h26V60h44V30h30v110z" fill="#171b33"/><g fill="#ffd98a" opacity=".7"><rect x="50" y="60" width="4" height="4"/><rect x="108" y="44" width="4" height="4"/><rect x="296" y="72" width="4" height="4"/><rect x="330" y="34" width="4" height="4"/><rect x="470" y="50" width="4" height="4"/><rect x="560" y="74" width="4" height="4"/><rect x="640" y="48" width="4" height="4"/></g></svg>' +
+      '<i class="kr-np-pole"></i><i class="kr-np-pole" style="animation-delay:.22s"></i><i class="kr-np-frame"></i></div>' +
+      '<div class="kr-np-tk"><button class="kr-x" aria-label="' + esc(T('Close')) + '">✕</button><b class="kr-np-nm">' + esc(r.name) + '</b><span class="kr-np-goal">' + esc(r.short || r.goal) + '</span>' +
+      '<div class="kr-np-route"><i class="kr-np-rl"></i>' + stops + '<i class="kr-np-dot"></i></div>' +
+      '<i class="kr-np-hole"></i>' + [[-40, 60, '#e6eedb'], [30, 70, '#f3e2de'], [-10, 90, '#fff'], [50, 40, '#ffd98a'], [-60, 30, '#fff'], [10, 110, '#e2e7f3']].map(([x, y, f]) => '<i class="kr-np-chad" style="--x:' + x + 'px;--y:' + y + 'px;background:' + f + '"></i>').join('') +
+      '<span class="kr-np-ok">' + esc(T('CHECKED')) + '</span></div>' +
+      '<svg class="kr-np-punch" viewBox="0 0 110 90" aria-hidden="true"><path d="M20 20h60l14 14v8H20z" fill="#c9ced8" stroke="#6e7482" stroke-width="2"/><path d="M20 48h74v8l-14 14H20z" fill="#aeb4c0" stroke="#6e7482" stroke-width="2"/><rect x="0" y="36" width="30" height="18" rx="6" fill="#8b4b2f"/><circle cx="70" cy="45" r="6" fill="#555b6b"/></svg>';
+    el.appendChild(xp);
     el.dataset.s = 'ticket';
-    const close = () => { if (xp.classList.contains('kr-closing')) return; clearAll(); AU.tone(523.25, .2, .04); xp.classList.add('kr-closing'); dim.style.animation = 'kr-fadeO .3s both';
-      cards.forEach(c => c.classList.remove('kr-pk', 'kr-away')); setTimeout(() => { xp.remove(); dim.remove(); el.dataset.s = 'pick'; }, 300); };
-    dim.onclick = close; $('.kr-x', xp).onclick = close; $('.kr-back', xp).onclick = close;
-    $('.kr-gobtn', xp).onclick = () => board(el, r, $('.kr-gobtn', xp));
-  }
-  function board(el, r, btn) {
-    if (btn.classList.contains('kr-press')) return;
-    clearAll(); btn.classList.add('kr-press'); tap();
-    const wh = document.createElement('div'); wh.className = 'kr-wh'; wh.style.setProperty('--c', r.col);
-    wh.innerHTML = '<div class="kr-wbd"></div><div class="kr-tkt"><div class="kr-tb"><span>' + esc(T('KEYWORD RAIL')) + '</span><span>' + esc(T('ADMIT ONE')) + '</span></div><div class="kr-tm"><small>' + esc(T('RIDE')) + '</small><div class="kr-big">' + r.ic + ' ' + esc(r.name) + '</div>' +
-      '<small>' + esc(T('THE RIDE')) + '</small><div class="kr-tv">' + esc(T('{g} to', { g: r.short || r.goal }) + ' 🏁') + '</div></div>' +
-      '<div class="kr-tp"><b></b><i></i></div><div class="kr-ts"><div><small>' + esc(T('PLATFORM')) + '</small><b>' + (KINDS.indexOf(r.kind) % 6 + 1) + '</b></div><div style="text-align:end"><small>' + esc(T('DEPARTS')) + '</small><b>' + esc(T('now')) + '</b></div></div>' +
-      '<span class="kr-hole"></span><i class="kr-chad" style="--x:40px;--y:-50px"></i><i class="kr-chad" style="--x:60px;--y:-10px;animation-delay:.75s"></i><i class="kr-chad" style="--x:30px;--y:40px;animation-delay:.78s"></i>' +
-      '<span class="kr-tstamp">' + esc(T('ALL ABOARD')) + '</span></div>';
-    el.appendChild(wh);
-    el.dataset.s = 'board';
-    later(700, () => { AU.noise(.07, .18, 'bandpass', 1800, 900, 0, 2); AU.tone(140, .12, .07, 'triangle'); });
-    later(950, () => { AU.tone(220, .1, .08, 'triangle'); AU.tone(1318.5, .5, .035, 'sine', .05); AU.tone(1046.5, .7, .03, 'sine', .12); });
-    later(1500, () => $('.kr-tkt', wh).classList.add('kr-gone'));
-    later(1800, () => {
-      AU.whoosh(); $('.kr-wbd', wh).remove(); $('.kr-tkt', wh).remove();
-      wh.insertAdjacentHTML('beforeend', '<div class="kr-bloomC"></div>' + [[22, 120, .25], [31, 180, .32], [46, 90, .28], [58, 150, .38], [71, 120, .3]].map(([t, w, d]) => '<i class="kr-sl" style="top:' + t + '%;width:' + w + 'px;animation-delay:' + d + 's"></i>').join('') +
-        '<div class="kr-whc"><div class="kr-r" style="animation-delay:.5s;font-size:12px;font-weight:900;letter-spacing:.14em;opacity:.8">' + esc(r.first) + '</div>' +
-        '<div class="kr-p" style="animation-delay:.6s;font-size:36px;font-weight:900;margin-top:4px;line-height:1.05">' + r.ic + ' ' + esc(r.name) + '</div>' +
-        '<div class="kr-p" style="animation-delay:.9s;margin-top:20px"><span class="kr-wchip">' + esc(T('{g} to', { g: r.short || r.goal }) + ' 🏁') + '</span></div>' +
-        '<div class="kr-r" style="animation-delay:1.25s;margin-top:22px;font-size:14px;font-weight:700;opacity:.8">' + esc(T('Here we go…')) + '</div></div>');
+    // the ride out of the window: the rails' beat under it, a little rising run of notes as the train passes its stops
+    AU.noise(2.4, .05, 'lowpass', 260);
+    for (let i = 0; i < 10; i++) { const t = .25 + i * .22; AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); AU.noise(.05, .15, 'lowpass', 450, 0, t + .09); }
+    for (let i = 0; i < n; i++) AU.tone(1046.5 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][i] / 12), .16, .016, 'sine', .32 + RUN / 1000 * (n === 1 ? .5 : i / (n - 1)));
+    let punched = false;
+    const close = () => { if (punched || xp.classList.contains('kr-closing')) return; clearAll(); AU.tone(523.25, .2, .04); xp.classList.add('kr-closing');
+      cards.forEach(c => c.classList.remove('kr-pk', 'kr-away')); setTimeout(() => { xp.remove(); el.dataset.s = 'pick'; }, 300); };
+    $('.kr-x', xp).onclick = close;
+    later(RUN + 600, () => {
+      punched = true; xp.classList.add('kr-np-punched'); el.dataset.s = 'board';
+      // the conductor's punch: its swing in, a sharp metal clip and the jaw's thunk, the chad's flick, then a bright little chord
+      AU.noise(.1, .05, 'highpass', 2000, 0, .1); AU.tone(2600, .03, .1, 'square', .31); AU.noise(.04, .35, 'bandpass', 3200, 0, .31, 3); AU.sweep(140, 70, .14, .35, 'sine', .32);
+      AU.tone(4200, .2, .018, 'sine', .36); AU.noise(.06, .18, 'bandpass', 2400, 0, .7, 2); [[880, .5], [1174.66, .58], [1760, .66]].forEach(([f, t]) => AU.tone(f, .45, .035, 'sine', t));
+      later(1200, () => depart(el, r));
     });
-    later(2400, () => AU.chord([659.25, 783.99, 1046.5], .5, .05, .08));
-    later(3900, () => go(r.kind, r.arg));
+  }
+  // the doors close under their sign, the train leaves: the ride (from a ticket, or a connection taken)
+  function depart(el, r) {
+    if ($('.kr-np-doors', el)) return;
+    clearAll();
+    const d = document.createElement('div'); d.className = 'kr-np-doors'; d.style.cssText = '--c:' + r.col;
+    d.innerHTML = '<i class="kr-np-dl"><b></b></i><i class="kr-np-dr"><b></b></i><div class="kr-np-led"><span>' + esc(T('Mind the gap')) + '</span></div>';
+    el.appendChild(d);
+    el.dataset.s = 'board';
+    // the door's warning: a two-note chime, the doors' slide and their thud together; then the train's pull away, its wheels
+    AU.noise(.5, .07, 'bandpass', 900, 300); AU.tone(1318.5, .5, .055, 'sine', .05); AU.tone(1046.5, .7, .055, 'sine', .38);
+    AU.noise(.12, .28, 'lowpass', 300, 0, .6); AU.sweep(70, 45, .2, .3, 'sine', .6);
+    AU.noise(1.2, .1, 'bandpass', 300, 2000, 1); [1.1, 1.45, 1.7, 1.9].forEach(t => { AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); });
+    later(1150, () => d.classList.add('kr-np-away'));
+    later(1700, () => go(r.kind, r.arg));
+  }
+  function board(el, r, btn) {   // a connection taken: straight to the doors
+    if (btn.classList.contains('kr-press')) return;
+    btn.classList.add('kr-press'); tap();
+    depart(el, r);
   }
 
   // ================================================================ a ride: its start, its cards, its end

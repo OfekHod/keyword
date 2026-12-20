@@ -119,7 +119,7 @@
     'items served': 'Waren verkauft',
     'TODAY’S SPECIAL': 'TAGESEMPFEHLUNG',
     'Opens after a few more words': 'Öffnet nach ein paar Wörtern mehr',
-    'Opens after Stranger Express': 'Öffnet nach dem Fremden-Express', 'Opens after Speed Dating': 'Öffnet nach dem Speed-Dating',
+    'Mind the gap': 'Zurückbleiben, bitte', 'CHECKED': 'ENTWERTET', 'Opens after Stranger Express': 'Öffnet nach dem Fremden-Express', 'Opens after Speed Dating': 'Öffnet nach dem Speed-Dating',
     'Meet 1 more word to open it': 'Lerne noch 1 Wort kennen, um sie zu öffnen',
     'Meet {n} more words to open it': 'Lerne noch {n} Wörter kennen, um sie zu öffnen',
     '20 quick swipes': '20 schnelle Wischer',
