@@ -2069,7 +2069,7 @@
     revealIntro(false, '', false, true);   // (ladAnswer 'met': current.meet)
     card.classList.remove('kw-meet-in', 'kw-meet-look');
     void card.offsetWidth;
-    card.classList.add('kw-meet-rev');
+    card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
     const sub = $('sub'), text = sub.textContent;
     sub.textContent = '';
     if (knewMotion()) {   // each letter drops in out of a gold blur, one after another; the word above pulses as it lands
@@ -2087,7 +2087,7 @@
     cur.stage = 'meaning';
     showAnswerBox(false, 'Type the meaning');
     $('answerArea').hidden = true;
-    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); focusAnswer(); goSync(); }, 1100);
+    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); }, 1100);
   }
   // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
   // show it); a word with neither (most abstract words) comes as its meaning alone
@@ -4495,7 +4495,8 @@
     // no button to check with: every line filled, the answer is checked by itself (a copy box too; its Skip stays)
     const copying = mode === 'copy' || (mode === 'intro' && current.stage !== 'guess');
     const storyQ = mode === 'story' && !!current.story && current.story.typing;   // [story] a typed answer: no Check either
-    $('goRow').classList.toggle('ab-auto', (guessing() || storyQ || (copying && input.lang === FLC)) && slots > 0);   // (the foreign word copied too: no Skip, no Check; a meaning keeps its Skip)
+    const meetBox = mode === 'intro' && !!current.meet;   // a word intro card (Stranger Express): its meaning typed too, no button (the owner)
+    $('goRow').classList.toggle('ab-auto', (guessing() || storyQ || (copying && (input.lang === FLC || meetBox))) && slots > 0);   // (the foreign word copied too: no Skip, no Check; a meaning keeps its Skip)
     if (current.qa && current.qa.gaps) qaMirror();
     if ((guessing() || copying || storyQ) && full && current.abAutoVal !== input.value && !bad && abQuickRight() !== 'wait') {
       const cur = current, val = input.value;

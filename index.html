@@ -1205,7 +1205,7 @@ window.KW_V = '20261220222949';
   body.phone .word-icon { width: 50px; height: 50px; top: 46px; right: 12px; }
   /* the word intro card (Stranger Express, app.js meetIntro): the word arrives, a short look, then the reveal (a light over
      the card, the meaning rising letter by letter, the picture popping in with a burst); nothing to tap through it but the card */
-  .card.kw-meet-in #goRow, .card.kw-meet-look #goRow, .card.kw-meet-in .touch-row, .card.kw-meet-look .touch-row { visibility: hidden; }
+  .card.kw-meet-in #goRow, .card.kw-meet-look #goRow, .card.kw-meet-wait #goRow, .card.kw-meet-in .touch-row, .card.kw-meet-look .touch-row, .card.kw-meet-wait .touch-row { visibility: hidden; }
   .card.kw-meet-in .prompt { animation: meetArrive .62s cubic-bezier(.2, .9, .25, 1.15) both; }
   @keyframes meetArrive { 0% { opacity: 0; transform: translateY(14px) scale(.9); filter: blur(6px); } 100% { opacity: 1; transform: none; filter: none; } }
   .card.kw-meet-look .prompt { animation: meetGlow 1.4s ease-in-out infinite; }
