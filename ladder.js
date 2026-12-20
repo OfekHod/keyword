@@ -161,9 +161,11 @@
     // time (Time Traveller): `len` stations, all about one verb's tenses: its one matching board first (app.js, timeWarm
     //   counts it), then a deck of tense cards of that verb only (timeDeck: which time is it?, pick the form, type the form).
     rides: {
-      stranger: { len: 12, more: 3, show: 4, beat: 'NWWNWWNWFNWW' },   // (the owner: 12 cards, 4 new words, each seen again twice)
-      friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR' },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends
-      mystery: { len: 12, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2 },
+      // (the owner) `first`: the sizes of a ride the first time it is ridden (rides.js passes it: never taken), smaller to
+      // take in; from the second time on, the regular ones. Speed Dating's 8 first swipes: rides.js swipes().
+      stranger: { len: 8, more: 3, show: 3, beat: 'NWWNWWNW', first: { len: 6, beat: 'NWNWNW' } },   // (the owner: 8 cards, 3 new words, each seen again twice; the first time 6, once)
+      friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR', first: { goal: 2 } },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends (the first time 2)
+      mystery: { len: 7, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2, callAt: 3, first: { len: 4, short: 4 } },   // (the owner: 7 cards, the phone rings after the 3rd; the first time 4)
       time: { len: 8, beat: 'WWWWWWWW', deck: ['twhen', 'tpick', 'tense', 'tpick', 'twhen', 'tpick', 'tense'] }
     }
   };
@@ -757,7 +759,7 @@
       if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
     }
     // a new word known at sight: its German typed (the friend step) a couple of cards later, before anything else
-    const qn = (S.qual || []).findIndex(function (q) { return S.n >= q.at; });
+    const qn = talkOn(S) ? -1 : (S.qual || []).findIndex(function (q) { return S.n >= q.at; });   // (the owner: Small Talk Express is its sentences and questions; these wait for its end)
     if (qn >= 0) {
       const q = S.qual.splice(qn, 1)[0], it = S.items[key(q.id, 'e2d')];
       if (it && S.words[q.id] && it.step === 4 && !parked(S, q.id)) return serve(S, wordCard(S, it, course));
@@ -914,15 +916,16 @@
   // A ride of cards on this ladder: S.ride = { kind, n: its cards so far, len, base: the friends there were at its start,
   //   friends: the new friends made in it, met: the new words met in it, show: Stranger Express's strangers shown first }.
   // Nothing else changes: the same slots, the same run of new words, the same knownAtSight and its typed card (qual).
-  function rideStart(S, kind, course) {
-    const p = (S.p.rides || {})[kind];
-    if (!p) return null;
+  function rideStart(S, kind, course, first) {
+    const p0 = (S.p.rides || {})[kind];
+    if (!p0) return null;
+    const p = first && p0.first ? Object.assign({}, p0, p0.first) : p0;   // (the owner) its first time: its smaller sizes
     const base = Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && isFriend(S, id); });   // (a level's assumed words: a friend of the ride once answered in it)
-    S.ride = { kind: kind, n: 0, len: p.len || 0, base: base, friends: [], met: [], show: [], seen: [], res: [], beats: 0, called: false, talk: 0 };
+    S.ride = { kind: kind, n: 0, len: p.len || 0, goal: p.goal || 0, show0: p.show || 0, beat0: p.beat || '', first: !!first, base: base, friends: [], met: [], show: [], seen: [], res: [], beats: 0, called: false, talk: 0 };
     S.queue = S.queue.filter(function (c) { return !isBreak(c); });   // a break waiting (the swipe card after a warm-up): not in a ride
     S.started = true;
     S.at = 0;
-    if (kind === 'mystery') S.ride.len = talkLen(S, course);   // a short pool: a short ride
+    if (kind === 'mystery') S.ride.len = talkLen(S, course, p);   // a short pool: a short ride
     if (kind === 'stranger') {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
       S.ride.show = peekNew(S, course, p.show || 5);
@@ -935,9 +938,9 @@
   function rideBeat(S) {
     const r = S.ride;
     if (r.kind === 'friends') { S.tier = tierOf(S); return (S.p.rides.friends || {}).beat || 'WWFWWRWWFWWR'; }
-    const p = S.p.rides[r.kind] || {};
-    if (r.kind === 'mystery') return p.beat;   // Small Talk Express: its beat again (a round that could not be made: a word card)
-    return S.beat === p.beat ? 'WWWWWWWWWW' : p.beat || 'WWWWWWWWWW';
+    const p = S.p.rides[r.kind] || {}, b = r.beat0 || p.beat;
+    if (r.kind === 'mystery') return b;   // Small Talk Express: its beat again (a round that could not be made: a word card)
+    return S.beat === b ? 'WWWWWWWWWW' : b || 'WWWWWWWWWW';
   }
   // The next k new words, as nextNewWord would bring them one after another (nothing changes)
   function peekNew(S, course, k) {
@@ -961,8 +964,9 @@
     const r = S.ride;
     if (!r || r.kind !== 'stranger') return [];
     seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id]; });
-    const show = seq.filter(function (x) { return !x.know; }).slice(-4).map(function (x) { return x.id; });
-    for (let i = seq.length - 1; i >= 0 && show.length < 4; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
+    const N = r.show0 || 4;   // the train's strangers (rides.stranger.show)
+    const show = seq.filter(function (x) { return !x.know; }).slice(-N).map(function (x) { return x.id; });
+    for (let i = seq.length - 1; i >= 0 && show.length < N; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
     const order = seq.map(function (x) { return x.id; }).filter(function (id) { return show.indexOf(id) >= 0; });   // in the order swiped
     const by = {};
     (course.words || []).forEach(function (w) { by[w.id] = w; });
@@ -1033,15 +1037,18 @@
     const r = S.ride;
     if (!r) return false;
     const p = S.p.rides[r.kind] || {};
-    if (r.kind === 'friends') return r.friends.length >= (p.goal || 3) || r.n >= (p.cap || 120);
+    if (r.kind === 'friends') return r.friends.length >= (r.goal || p.goal || 3) || r.n >= (p.cap || 120);
     if (r.kind === 'stranger') return r.n >= r.len;   // (the owner: 12 and done, a run of new words or not)
     if (r.kind === 'mystery') return r.n >= r.len && !S.queue.some(function (c) { return !!KIND[c.type]; });   // its last round played to its end
     return r.n >= r.len;
   }
-  // Small Talk Express: true once, when its last card is behind it (the phone rings then, before the destination)
+  // Small Talk Express: true once, when its call is due (the phone rings then; the ride goes on after it)
+  // (the owner: after its 3rd card, callAt, a round there or not; a ride shorter than that: at its end)
   function rideCall(S) {
     const r = S.ride;
-    if (!r || r.kind !== 'mystery' || r.called || !rideDone(S)) return false;
+    if (!r || r.kind !== 'mystery' || r.called) return false;
+    const at = Math.min((S.p.rides.mystery || {}).callAt || r.len, r.len);
+    if (r.n < at && !rideDone(S)) return false;   // (mid-round too: the round goes on after the call)
     r.called = true;
     return true;
   }
@@ -1065,8 +1072,8 @@
     return t.words >= (p.need || 0) && t.n >= (p.pool || 2);
   }
   // Small Talk Express's length: `len` cards, `short` when fewer than `full` sentences and questions can be made
-  function talkLen(S, course) {
-    const p = S.p.rides.mystery || {};
+  function talkLen(S, course, rp) {
+    const p = rp || S.p.rides.mystery || {};
     return course && talkPool(S, course).n < (p.full || 0) ? p.short || p.len : p.len;
   }
   // The ride ends (done, or dropped): what it was. The game starts its next ride with a fresh beat, no break before it.

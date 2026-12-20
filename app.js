@@ -5753,7 +5753,7 @@
     slogan.appendChild(el('br'));
     slogan.appendChild(el('em', '', T('Just swipe.')));
     box.appendChild(slogan);
-    box.appendChild(el('div', 'sw-meta', swipeN() > 10 ? T('{n} swipes · about 3 minutes', { n: swipeN() }) : T('{n} swipes · about a minute', { n: 10 })));
+    box.appendChild(el('div', 'sw-meta', swipeN() > 10 ? T('{n} swipes · about 3 minutes', { n: swipeN() }) : T('{n} swipes · about a minute', { n: swipeN() })));
     box.appendChild(el('p', 'sw-line', T('Your hand moves the word, your eyes find the picture, and the two get linked in your memory.')));
     box.appendChild(swipeDemo());
     if (full) {
@@ -5784,7 +5784,7 @@
     goLabel(SWIPE_GO);
   }
   let SWIPE_GO = 'Start swiping · 10 swipes';
-  function swipeN() { const n = window.KW_RIDES && window.KW_RIDES.swipes(); SWIPE_GO = n ? 'Start swiping · 20 swipes' : 'Start swiping · 10 swipes'; return n || 10; }   // [rides] Speed Dating: 20
+  function swipeN() { const n = window.KW_RIDES && window.KW_RIDES.swipes(); SWIPE_GO = n === 8 ? 'Start swiping · 8 swipes' : 'Start swiping · 10 swipes'; return n || 10; }   // [rides] (the owner) Speed Dating's first time: 8
   // The matching board's intro (the very first board, in the Swipe card's style): a label, a two-line slogan, a looping demo
   // (a word of this board held and dropped into its meaning's box, which glows green with a little burst), three steps one
   // by one with soft notes, and "Got it" (Enter, Esc, a skip: the board). A board met before the intros were kept: none.

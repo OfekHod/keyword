@@ -32,13 +32,14 @@
     fresh: function () {
       const u = {};
       START.forEach(function (k) { u[k] = { at: 0 }; });
-      return { unlocked: u, taken: {}, total: 0, lastWord: '', ride: null, held: [], pend: [], today: [], day: '', ob: 0 };
+      return { unlocked: u, taken: {}, total: 0, lastWord: '', ride: null, held: [], pend: [], today: [], day: '', ob: 0, obT: 1 };
     },
     // (the owner) a new game's first three rides, one after the other: Stranger Express, then Speed Dating, then Bond Lane.
     // st.ob: how many of them are done (a save from before it: none, the game as it was). Each opens once the one before it
     // was ridden, and is the one suggested (its ticket glows after 5 s, here and as the connection). Then the usual rules.
-    ONBOARD: ['stranger', 'swipe', 'friends'],
-    obNext: function (st) { return st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; },
+    // (the owner) then Small Talk Express, its 4th (st.obT: a game begun since; one that had done the three goes on as it was)
+    ONBOARD: ['stranger', 'swipe', 'friends', 'mystery'],
+    obNext: function (st) { const k = st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; return k === 'mystery' && !st.obT ? null : k; },
     obLocked: function (st, k) { const i = LOGIC.ONBOARD.indexOf(k); return LOGIC.obNext(st) !== null && i > st.ob; },
     // a kind opens (once; a circle or a verb with a new one once the last was ridden). true: it opened now
     unlock: function (st, kind, arg, now) {
@@ -235,11 +236,13 @@
       Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('A quick warm-up'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')],
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
-      Object.assign(o, { name: T('Stranger Express'), hint: T('Meet 4 new words · 12 cards'), goal: T('12 cards'), stub: [12, T('cards')],
-        long: T('One train, five strangers on board.'), blurb: T('Five new words, each with a picture. A few old friends ride along.'), first: T('ONE TRAIN · 20 CARDS'), kd: T('mostly new words') });
+      const z = size('stranger');
+      Object.assign(o, { len: z.len, name: T('Stranger Express'), hint: T('Meet {n} new words · {c} cards', { n: z.show, c: z.len }), goal: T('{n} cards', { n: z.len }), stub: [z.len, T('cards')],
+        long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} CARDS', { n: z.len }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
-      Object.assign(o, { name: T('Bond Lane'), hint: T('Make 3 new friends'), goal: T('until 3 new friends'), short: T('3 friends'), stub: [3, T('friends')],
-        long: T('Words you have met, until three of them become friends.'), blurb: T('No fixed length. The train pulls in when the third friend is made.'), first: T('UNTIL 3 NEW FRIENDS'), kd: T('words you have met') });
+      const g = size('friends').goal;
+      Object.assign(o, { name: T('Bond Lane'), hint: T('Make {n} new friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T('friends')],
+        long: T('Words you have met, until {n} of them become friends.', { n: g }), blurb: T('No fixed length. The train pulls in when friend number {n} is made.', { n: g }), first: T('UNTIL {n} NEW FRIENDS', { n: g }), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
       const gs = g.split(' · ')[0];   // (the topic's own name: "Pronouns · I, you, he …" → "Pronouns")
@@ -256,8 +259,9 @@
       Object.assign(o, { name: T('Night Train Tales'), hint: s ? T('A story · {s}', { s: s }) : T('A story'), goal: T('1 story'), stub: [1, T('story')],
         long: T('One short story.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
     } else if (kind === 'swipe') {
-      Object.assign(o, { name: T('Speed Dating'), hint: T('10 quick swipes'), goal: T('10 swipes'), stub: [10, T('swipes')],
-        long: T('Ten quick meetings.'), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · 10 QUICK SWIPES'), kd: T('know it or not yet?') });
+      const n = swipesNow() || 10;
+      Object.assign(o, { len: n, name: T('Speed Dating'), hint: T('{n} quick swipes', { n: n }), goal: T('{n} swipes', { n: n }), stub: [n, T('swipes')],
+        long: T('{n} quick meetings.', { n: n }), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · {n} QUICK SWIPES', { n: n }), kd: T('know it or not yet?') });
     } else if (kind === 'market') {
       Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 shift'), stub: [1, T('shift')],
         long: T('One shift at the station market.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
@@ -265,27 +269,31 @@
       Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('3 cases'), stub: [ROUNDS.detective, T('cases')],
         long: T('Three cases to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · THREE CASES'), kd: T('the cases') });
     } else if (kind === 'mystery') {   // Small Talk Express
-      const call = callOk(), a = A(), short = !!(a.L.talkLen && a.L.talkLen(a.data().lad, a.course()) < 12);   // a short pool: a short ride (ladder.js talkLen)
-      Object.assign(o, { name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call at the end') : short ? T('Sentences and questions · 6 cards') : T('Sentences and questions · 12 cards'), goal: short ? T('6 cards') : T('12 cards'), stub: [short ? 6 : 12, T('cards')], call: call,
-        long: T('Sentences and questions, made of words you have met.'), blurb: call ? T('Put sentences in order, read them, answer questions. At the end of the line, your phone rings.') : T('Put sentences in order, read them, answer questions. No new words on this train.'),
+      const call = callOk(), a = A(), z = size('mystery'), n = a.L.talkLen ? a.L.talkLen(a.data().lad, a.course(), z) : z.len;   // a short pool: a short ride (ladder.js talkLen)
+      Object.assign(o, { len: n, name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call on the way') : T('Sentences and questions · {n} cards', { n: n }), goal: T('{n} cards', { n: n }), stub: [n, T('cards')], call: call,
+        long: T('Sentences and questions, made of words you have met.'), blurb: call ? T('Put sentences in order, read them, answer questions. On the way, your phone rings.') : T('Put sentences in order, read them, answer questions. No new words on this train.'),
         first: T('SENTENCES & QUESTIONS'), kd: T('sentences & questions') });
     }
     return o;
   }
 
+  // (the owner) a ride's sizes now: its first time (never taken) the smaller ones (ladder.js rides.<kind>.first)
+  function firstRide(k) { return !LOGIC.taken(store(), k); }
+  function size(k) { const p = (A().data().lad.p.rides || {})[k] || {}; return firstRide(k) && p.first ? Object.assign({}, p, p.first) : p; }
+  function swipesNow() { return firstRide('swipe') ? 8 : 0; }   // Speed Dating: 8 swipes the first time, then the swipe card's 10
   // ================================================================ what has opened, what can be ridden now
   function avail(k) {
     const a = A(), u = store().unlocked[k];
     if (!u || !has(FEATURE[k]) || LOGIC.obLocked(store(), k)) return false;
     if (k === 'shuttle') return backPick && (a.warmPick() || []).length >= 3;   // the warm-up: only the first ride after a welcome back
-    if (k === 'friends') return bondWords() >= BOND_MIN;   // Bond Lane: words met only, so enough of them to make 3 friends from
+    if (k === 'friends') return bondWords() >= (firstRide('friends') ? 3 : BOND_MIN);   // Bond Lane: words met only, so enough of them to make its friends from (the first time 2 of 3)
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
     if (k === 'time') return !!u.arg && !a.partOpened(u.arg);
     if (k === 'tales') return a.storyOk();
     if (k === 'swipe') return a.swipeOk();
     if (k === 'market') return a.shopOk();
     if (k === 'detective') return a.susOk();
-    if (k === 'mystery') return talkOk();
+    if (k === 'mystery') return talkOk() || LOGIC.obNext(store()) === 'mystery';   // (the owner) a new game's 4th ride: always (a round that cannot be made is a word card)
     return true;
   }
   // Small Talk Express: enough words met, and enough sentences and questions of them (ladder.js talkReady); the call at its end
@@ -310,7 +318,7 @@
     if (a.storyOk()) add('tales');
     if (a.shopOk()) add('market');
     if (a.susOk()) add('detective');
-    if (talkOk()) add('mystery');
+    if (talkOk() || LOGIC.obNext(s) === 'mystery') add('mystery');
     const part = has('tenses') ? a.tenseCand() : null;
     if (part) add('time', part);
     keep();
@@ -424,13 +432,15 @@
     // (the owner) five tickets: those three, the talk ticket (a story or Small Talk Express, by turns), and Today's special
     // for the rest. A new game's first rides (LOGIC.ONBOARD): the three only, each opening after the one before it.
     if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;   // (no swipe game to play: on to Bond Lane)
+    if (LOGIC.obNext(s) === 'mystery' && !has(FEATURE.mystery)) s.ob++;   // (no Small Talk in this course: onboarding done)
+    if (LOGIC.obNext(s) === 'mystery' && !(s.unlocked.mystery)) unlockCheck();
     const op = open(), REG = ['stranger', 'friends', 'swipe'], ob = LOGIC.obNext(s);
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
     const spec = ob ? null : LOGIC.special(s, ex, backPick && op.indexOf('shuttle') >= 0);   // (a connection declined at the destination: it, first)
     const rec = ob && op.indexOf(ob) >= 0 ? ob : ob && op.indexOf('stranger') >= 0 ? 'stranger' : null;   // the ticket suggested (a new game's first rides)
     const offWhy = function (k) {
-      if (LOGIC.obLocked(s, k)) return k === 'swipe' ? T('Opens after Stranger Express') : T('Opens after Speed Dating');
+      if (LOGIC.obLocked(s, k)) return k === 'swipe' ? T('Opens after Stranger Express') : k === 'mystery' ? T('Opens after Bond Lane') : T('Opens after Speed Dating');
       if (k === 'friends') { const need = Math.max(1, BOND_MIN - bondWords()); return need === 1 ? T('Meet 1 more word to open it') : T('Meet {n} more words to open it', { n: need }); }
       return T('Opens after a few more words');
     };
@@ -443,7 +453,8 @@
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), .25 + (n++) * .09, off || false, sp);
     };
     REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
-    if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', T('Opens after a few more words'));
+    if (ob === 'mystery' && op.indexOf('mystery') >= 0) add('mystery');   // (the owner) a new game's 4th ride
+    else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Bond Lane') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
@@ -616,7 +627,7 @@
     keep();
     gameShown = false;
     if (LADDER.indexOf(kind) >= 0) {
-      a.L.rideStart(S, kind, a.course());
+      a.L.rideStart(S, kind, a.course(), firstRide(kind));
       a.save();
       if (kind === 'stranger') { a.deck(() => showcase(S.ride.show.slice())); return; }   // its swipe deck first (app.js deck: its 4 strangers), then the strangers one by one
       if (kind === 'friends') {
@@ -1002,7 +1013,7 @@
     const lr = S.ride ? a.L.rideEnd(S) : null;
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
-    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.answered = !!r.answered; }
+    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.len = lr.len; sum.goal = lr.goal; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.answered = !!r.answered; }
     if (k === 'circle') {   // its words met on this ride (not met before it), and its cards
       sum.homes = a.blendWords(r.arg).slice(0, 5);
       Object.assign(sum, LOGIC.circleSum(a.blendWords(r.arg), S, r));
@@ -1074,9 +1085,9 @@
     const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && a.L.isFriend(S, w); }).length;
     let pouch, faces = [], frGain = (sum.friends || []).length, tk;
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
-    if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
-    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
-    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
+    if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; const L0 = sum.len || 8; tk = sum.extra ? T('{n} cards', { n: L0 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: L0, b: L0 }); }
+    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; const G0 = sum.goal || 3; tk = T('{a} of {b} friends', { a: Math.min(G0, frGain), b: G0 }); }
+    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: sum.len || 7, b: sum.len || 7 }); }
     else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
@@ -1273,18 +1284,16 @@
       return destStep();
     }
     if (LADDER.indexOf(r.kind) >= 0) {
-      if (!S.ride) { a.L.rideStart(S, r.kind, a.course()); a.save(); }   // (a game saved before its ride: its cards again)
-      if (calling) { a.blank(); return true; }   // Small Talk Express: its call on, the destination after it
-      if (a.L.rideDone(S)) {
-        if (a.L.rideCall(S) && callOk()) {   // Small Talk Express: its last card done, the phone rings before the destination
-          a.save(); bar(true); a.blank(); calling = true;
-          setTimeout(function () {
-            root.KW_CALL.ring(function (how) { calling = false; const rr = store().ride; if (rr) { rr.answered = how === 'done'; keep(); } A().next(); });
-          }, fast() ? 200 : 900);
-          return true;
-        }
-        arrive(); return true;
+      if (!S.ride) { a.L.rideStart(S, r.kind, a.course(), firstRide(r.kind)); a.save(); }   // (a game saved before its ride: its cards again)
+      if (calling) { a.blank(); return true; }   // Small Talk Express: its call on, the ride goes on after it
+      if (callOk() && a.L.rideCall(S)) {   // (the owner) Small Talk Express: after its 3rd card the phone rings, then the ride goes on (or its destination)
+        a.save(); bar(true); a.blank(); calling = true;
+        setTimeout(function () {
+          root.KW_CALL.ring(function (how) { calling = false; const rr = store().ride; if (rr) { rr.answered = how === 'done'; keep(); } A().next(); });
+        }, fast() ? 200 : 900);
+        return true;
       }
+      if (a.L.rideDone(S)) { arrive(); return true; }
       bar();
       return false;
     }
@@ -1345,7 +1354,7 @@
   function firstStart() {
     if (!on()) return;
     const s = store();
-    s.ride = null; s.held = []; s.first = 1; s.ob = 0; keep();
+    s.ride = null; s.held = []; s.first = 1; s.ob = 0; s.obT = 1; keep();
     closeOv();
     try { localStorage.removeItem('keyword.welcome.' + CO.id); localStorage.setItem('keyword.active.' + CO.id, String(Date.now())); } catch (e) { /* storage off */ }   // (no "welcome back" from an old visit)
     if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');
@@ -1355,7 +1364,7 @@
     firstNow: function () { if (!on() || !store().first || store().ride || (ov && ov.isConnected)) return false; return pre(); },   // intro.js: the start done, the new game's welcome now
     on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, gameNums: gameNums, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
-    swipes: function () { return 0; },   // always the 10 of the swipe card (the owner's call: the same every time)
+    swipes: function () { return swipesNow(); },   // the 10 of the swipe card; (the owner) Speed Dating's first time 8
     state: function () { return store(); }
   };
   // for tests: a ride now (kind: its name, or the ticket's number on the picker), or the screens

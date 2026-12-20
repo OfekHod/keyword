@@ -32,13 +32,13 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
 
   | Code | Ride | What it is |
   |---|---|---|
-  | `stranger` | Stranger Express | new words, 12 cards |
+  | `stranger` | Stranger Express | new words, 8 cards (3 new words) |
   | `friends` | Bond Lane | until 3 new friends |
-  | `swipe` | Speed Dating | swipe game |
+  | `swipe` | Speed Dating | swipe game, 10 swipes |
   | `circle` | "<topic> Line" | blend-in group rounds |
   | `time` | Time Traveller | one verb's tenses |
   | `tales` | Night Train Tales | a story |
-  | `mystery` | Small Talk Express | sentences and questions, a phone call at the end |
+  | `mystery` | Small Talk Express | sentences and questions, 7 cards, the phone rings after the 3rd |
   | `market` | Station Market | shop game |
   | `detective` | Platform Detective | "Who took the key?" |
   | `shuttle` | Morning Shuttle | warm-up, never automatic |
@@ -47,7 +47,8 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
   - **Five tickets**: Stranger Express, Bond Lane, Speed Dating, the **talk ticket** (a story or Small Talk Express, by turns: `LOGIC.talk`) and **Today's special** (the rest in turn; a newly opened ride goes first only once).
   - **The high-speed train** (`hsScene` in rides.js): Stranger Express's departure (every word of its swipe deck, `ride.aboard`, boards a long train with 10 seats, which shoots off) and every ride's arrival (the ride's words step off under "Arrived", then the platform pans up to the destination; a tap skips it). Its state classes are its own (`kr-hs-*`: `kr-pop` is the game's full-screen layer), and every in-between scene has a watchdog (`sceneGuard`) and goes on if it cannot be drawn. driver_rides.js flags a box too big, or anything fixed, inside a ride screen as LAYOUT.
   - **The platform** (the owner's option B): the welcome is a station platform (lamps, the high-speed train shooting in, a hanging sign with the greeting) and pans down to the tickets by itself after 5 s. A ticket opens to a short overview (name, goal, route with the train running it), the conductor punches it by itself, then the doors close under a "Mind the gap" sign (`depart()`) and the ride starts. No buttons on the way, and no ✕.
-  - **Onboarding** (`LOGIC.ONBOARD`, `st.ob`): a new game's first rides are Stranger Express → Speed Dating → Bond Lane, each opening after the one before. No connection screen meanwhile: the destination goes back to the tickets. The suggested ticket glows after 5 s with no tap. Then the usual rules. Saves from before it have no `ob`, so they skip it.
+  - **First time is smaller** (the owner, not labelled as such): a ride never taken uses `rides.<kind>.first` in ladder.js (Stranger Express 6 cards with 3 words, Bond Lane 2 friends, Small Talk Express 4 cards) and Speed Dating 8 swipes (`swipesNow` in rides.js). The tickets show the real numbers.
+  - **Onboarding** (`LOGIC.ONBOARD`, `st.ob`): a new game's first rides are Stranger Express → Speed Dating → Bond Lane → Small Talk Express (`st.obT`: games begun since it joined; always open then), each opening after the one before. No connection screen meanwhile: the destination goes back to the tickets. The suggested ticket glows after 5 s with no tap. Then the usual rules. Saves from before it have no `ob`, so they skip it.
 - **Stories** (`story.js`, `stories.js`): read line by line, with a tap on any word for its meaning. Every word read becomes met. Questions follow at the end. No buttons (the owner): the book is tapped to open (it glows after 5 s), the word asked has the hint and I don't know (tapping it writes its answer into the box), and every step goes on by itself (`storyAutoOn`); a wrong answer to a question shows the right one for 2 s. Platform Detective's case opens by itself too. `node story-check.js` checks that every word belongs to its course.
 - **Sound and pictures**: every word and meaning is recorded (`audio*/`, mapped in `audio-*.js`), and sentences are in `audio-sent/`. Pictures are in `icons/` (Fluent Emoji) and `pics/`. `ICONS` is keyed by the German words; the other courses take them by main English meaning (icons.js `KW_ICONS_BY_MEANING`, course.js), only for words with no drawn picture and never the tiles with German writing (Mär, Do). On iOS, never send a voice through Web Audio (the silent switch mutes it), and unlock audio on touchend or click. Made sounds all go through `sound.js` (`KW_SND`): one shared context for the game, rides, intro, call and shop. Take it with `KW_SND.live()`, which gives it only while it runs (else wakes it and gives `null`: skip the sound). Never `new AudioContext()` or queue sounds on a stopped one: they all came out together later.
 - **Saves**: localStorage only. `KW_MAJOR` in index.html, raised by hand, wipes every player's progress, so never raise it casually.
