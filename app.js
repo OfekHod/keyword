@@ -577,7 +577,7 @@
         gain.gain.exponentialRampToValueAtTime(0.25, t + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
         osc.connect(gain);
-        gain.connect(audio.destination);
+        gain.connect(window.KW_SND.out(audio));
         osc.start(t);
         osc.stop(t + 0.34);
       });
@@ -654,7 +654,7 @@
       g.gain.setValueAtTime(0.0001, now);
       g.gain.linearRampToValueAtTime(0.07, now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + len);
-      noise.connect(band); band.connect(g); g.connect(audio.destination);
+      noise.connect(band); band.connect(g); g.connect(window.KW_SND.out(audio));
       noise.start(now); noise.stop(now + len);
     } catch (e) { /* no sound available */ }
   }
@@ -680,7 +680,7 @@
         gain.gain.exponentialRampToValueAtTime(peak * (note[2] || 1), t + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
         osc.connect(gain);
-        gain.connect(audio.destination);
+        gain.connect(window.KW_SND.out(audio));
         osc.start(t);
         osc.stop(t + len + 0.02);
       });
@@ -711,7 +711,7 @@
         gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
         osc.connect(gain);
-        gain.connect(audio.destination);
+        gain.connect(window.KW_SND.out(audio));
         osc.start(t);
         osc.stop(t + 0.32);
       });
@@ -736,7 +736,7 @@
         gain.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
         osc.connect(gain);
-        gain.connect(audio.destination);
+        gain.connect(window.KW_SND.out(audio));
         osc.start(t);
         osc.stop(t + 0.22);
       });
@@ -762,7 +762,7 @@
       ng.gain.setValueAtTime(0.0001, now);
       ng.gain.exponentialRampToValueAtTime(0.22, now + len * 0.55);
       ng.gain.exponentialRampToValueAtTime(0.0001, now + len);
-      noise.connect(band); band.connect(ng); ng.connect(audio.destination);
+      noise.connect(band); band.connect(ng); ng.connect(window.KW_SND.out(audio));
       noise.start(now); noise.stop(now + len);
       [[1046.5, 0.16], [1318.5, 0.23], [1568, 0.3], [2093, 0.37], [2637, 0.46]].forEach(function (n) {   // C6 E6 G6 C7 E7: a bright run up
         const osc = audio.createOscillator(), g = audio.createGain(), t = now + n[1];
@@ -770,7 +770,7 @@
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(0.2, t + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-        osc.connect(g); g.connect(audio.destination);
+        osc.connect(g); g.connect(window.KW_SND.out(audio));
         osc.start(t); osc.stop(t + 0.32);
       });
     } catch (e) { /* no sound available */ }
@@ -821,7 +821,7 @@
         gain.gain.exponentialRampToValueAtTime(peak, t + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
         osc.connect(gain);
-        gain.connect(audio.destination);
+        gain.connect(window.KW_SND.out(audio));
         osc.start(t);
         osc.stop(t + len + 0.05);
       };
@@ -1366,13 +1366,13 @@
         const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); s.buffer = b; f.type = type; f.Q.value = q || 1;
         f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len);
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-        s.connect(f); f.connect(g); g.connect(audio.destination); s.start(t); s.stop(t + len + .02);
+        s.connect(f); f.connect(g); g.connect(window.KW_SND.out(audio)); s.start(t); s.stop(t + len + .02);
       };
       const tn = function (t, h0, h1, len, vol, type) {
         const o = audio.createOscillator(), g = audio.createGain(); o.type = type || 'sine';
         o.frequency.setValueAtTime(h0, t); if (h1) o.frequency.exponentialRampToValueAtTime(h1, t + len);
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len + .05);
+        o.connect(g); g.connect(window.KW_SND.out(audio)); o.start(t); o.stop(t + len + .05);
       };
       const t = t0 + at;
       nz(t0 + .1, at - .08, .05, 'bandpass', 600, 3000, 1);   // the swoosh as it comes down
@@ -4974,7 +4974,7 @@
       const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
       osc.type = 'sine'; osc.frequency.value = hz;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + len + 0.02);
+      osc.connect(g); g.connect(window.KW_SND.out(audio)); osc.start(t); osc.stop(t + len + 0.02);
     } catch (e) { /* no sound */ }
   }
   $('answer').addEventListener('input', function (e) {
@@ -5414,7 +5414,7 @@
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .35, t + len * .2); g.gain.linearRampToValueAtTime(vol, t + len * .45); g.gain.linearRampToValueAtTime(vol * .3, t + len * .75); g.gain.linearRampToValueAtTime(0, t + len);   // (a smooth swell, no edge)
         let out = g;
         if (audio.createStereoPanner) { const pn = audio.createStereoPanner(); pn.pan.setValueAtTime(p0, t); pn.pan.linearRampToValueAtTime(p1, t + len); g.connect(pn); out = pn; }
-        s.connect(f); f.connect(g); out.connect(audio.destination); s.start(t); s.stop(t + len + .02);
+        s.connect(f); f.connect(g); out.connect(window.KW_SND.out(audio)); s.start(t); s.stop(t + len + .02);
       };
       air(t0, 1.0, .045, 420, 1900, 800, .8, -.6, .6);   // the sweep with the green
       air(t0 + .12, .85, .014, 1300, 4600, 2400, 1.2, -.45, .5);   // its airy top
@@ -6007,7 +6007,7 @@
         g.gain.setValueAtTime(0, t + n[1]);
         g.gain.linearRampToValueAtTime(kind === 'thud' ? 0.05 : 0.09, t + n[1] + 0.01);
         g.gain.exponentialRampToValueAtTime(0.001, t + n[1] + n[2]);
-        o.connect(g); g.connect(a.destination); o.start(t + n[1]); o.stop(t + n[1] + n[2] + 0.05);
+        o.connect(g); g.connect(window.KW_SND.out(a)); o.start(t + n[1]); o.stop(t + n[1] + n[2] + 0.05);
       });
     } catch (e) { /* no sound */ }
   }
@@ -6289,8 +6289,8 @@
       src.buffer = buf;
       gain.gain.value = 0.8;
       src.connect(gain);
-      if (audio.createStereoPanner) { const pan = audio.createStereoPanner(); pan.pan.value = (r[2] - 0.5) * 1.1; gain.connect(pan); pan.connect(audio.destination); }
-      else gain.connect(audio.destination);
+      if (audio.createStereoPanner) { const pan = audio.createStereoPanner(); pan.pan.value = (r[2] - 0.5) * 1.1; gain.connect(pan); pan.connect(window.KW_SND.out(audio)); }
+      else gain.connect(window.KW_SND.out(audio));
       src.start();
     } catch (e) { /* no sound available */ }
   }
@@ -7149,7 +7149,7 @@ body.phone .card.is-pier .big-go{display:none}
         const o = audio.createOscillator(), g = audio.createGain();
         o.type = 'sine'; o.frequency.value = x[0];
         g.gain.setValueAtTime(0, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.001, t + x[1] + x[2]);
-        o.connect(g); g.connect(audio.destination); o.start(t + x[1]); o.stop(t + x[1] + x[2] + .05);
+        o.connect(g); g.connect(window.KW_SND.out(audio)); o.start(t + x[1]); o.stop(t + x[1] + x[2] + .05);
       });
     } catch (e) { /* no sound */ }
   }
@@ -7501,7 +7501,7 @@ body.phone .card.is-pier .big-go{display:none}
       const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
       osc.type = 'sine'; osc.frequency.value = 1318.5;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-      osc.connect(g); g.connect(audio.destination); osc.start(t); osc.stop(t + 0.13);
+      osc.connect(g); g.connect(window.KW_SND.out(audio)); osc.start(t); osc.stop(t + 0.13);
     } catch (e) { /* no sound */ }
   }
   // A word dropped in its box: the word itself (a group's matching), or the person with the form (ich gehe, היא משלמת)
@@ -9188,7 +9188,7 @@ body.phone .card.is-pier .big-go{display:none}
       audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const a = audio, t = a.currentTime, out = a.createGain();
       out.gain.value = 0.5;
-      out.connect(a.destination);
+      out.connect(window.KW_SND.out(a));
       const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.8), a.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 900));
       const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();

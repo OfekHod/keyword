@@ -2380,5 +2380,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [(cs.match(/root\.ICONS = borrowed\(/g) || []).length, /own\[w\.id\] && own\[w\.id\]\.single/.test(cs)], [2, true]);
 })();
 
+// sound.js: never a sound kept for later (a stalled clock, the page put away and back, a frozen page thawing)
+(function () { const save = Date.now; try { const r = require('./tests/sound-test.js'); check('sound: none kept for a burst later', r.bad, 0); } finally { Date.now = save; } })();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

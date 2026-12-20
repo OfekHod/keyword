@@ -280,7 +280,7 @@
       const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
       o.type = 'sine'; o.frequency.value = hz;
       g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(0.08, t + at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + at + len);
-      o.connect(g); g.connect(a.destination); o.start(t + at); o.stop(t + at + len + 0.05);
+      o.connect(g); g.connect(root.KW_SND.out(a)); o.start(t + at); o.stop(t + at + len + 0.05);
     } catch (e) { /* no sound: nothing lost */ }
   }
   function chord() { [523, 659, 784, 1047].forEach(function (h, k) { note(h, k * 0.09, 0.6); }); }

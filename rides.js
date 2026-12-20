@@ -154,7 +154,7 @@
     ctx() {
       if (!this.on || document.hidden || (A() && A().data().muted)) return null;   // (the page put away: no sound, none kept for its return)
       const S = window.KW_SND; if (!S) return null;
-      if (!this.a) { this.a = S.ctx(); if (!this.a) return null; this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(this.a.destination); }
+      if (!this.a || this.a !== S.ctx() || this.g !== S.gen()) { this.a = S.ctx(); this.g = S.gen(); if (!this.a) return null; this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(S.out(this.a)); }
       if (!S.live()) return null;   // (sound.js) now or not at all: a stopped clock kept them all for one burst later (an iPhone 'interrupted' while a word plays, too)
       return this.a;
     },

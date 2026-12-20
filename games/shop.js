@@ -323,11 +323,11 @@
     const sfxOn = function () { return own && host.shop && typeof host.shop.sound === 'function' ? !!host.shop.sound() : (own ? null : (host.shop.sound && !host.shop.sound() ? false : null)); };
     function tones(list, type, vol, filter) {
       const a = audio();
-      if (!a) return;
+      if (!a || !window.KW_SND || !window.KW_SND.live()) return;   // (sound.js: now or not at all, never kept for a burst later)
       try {
         const t = a.currentTime + 0.01, out = a.createGain();
         out.gain.value = vol;
-        if (filter) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filter; out.connect(f); f.connect(a.destination); } else out.connect(a.destination);
+        if (filter) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filter; out.connect(f); f.connect(window.KW_SND.out(a)); } else out.connect(window.KW_SND.out(a));
         list.forEach(function (n) {   // [hz, at, length, to-hz, level]
           const o = a.createOscillator(), g = a.createGain(), at = t + n[1], len = n[2];
           o.type = type;
@@ -377,7 +377,7 @@
     const bufs = {};
     function audio() {
       if (!own) return null;
-      if (!actx) actx = window.KW_SND ? window.KW_SND.ctx() : null;   // (sound.js: the one engine)
+      actx = window.KW_SND ? window.KW_SND.ctx() : actx;   // (sound.js: the one engine; a fresh one if it made one anew)
       if (actx && actx.state === 'suspended') actx.resume();
       return actx;
     }
@@ -425,7 +425,7 @@
         let t = t0;
         bs.forEach(function (b, k) {
           const src = a.createBufferSource();
-          src.buffer = b.buf; src.playbackRate.value = rate; src.connect(a.destination);
+          src.buffer = b.buf; src.playbackRate.value = rate; src.connect(window.KW_SND ? window.KW_SND.out(a) : a.destination);
           src.start(t, b.off, b.dur);
           playing.push(src);
           t += b.dur / rate + parts[k].gap;
@@ -884,7 +884,7 @@
       cancelAnimationFrame(raf); clearTimeout(raf);
       timers.forEach(clearTimeout); timers = [];
       hush();
-      if (actx && actx.close) { try { actx.close(); } catch (e) { /* closed */ } actx = null; }
+      actx = null;   // (the one shared engine: never closed here, or every made sound in the game after the market was gone)
       if (keyBox) keyBox.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
     }
