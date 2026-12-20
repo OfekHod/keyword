@@ -126,7 +126,7 @@
   let ac = null;
   function unlock() {
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
-    if (!ac) { try { ac = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { ac = null; } }
+    if (!ac) ac = root.KW_SND ? root.KW_SND.ctx() : null;   // (sound.js: the one engine, so the game's tap wakes it too)
     if (ac && ac.state !== 'running') {
       try { ac.resume(); const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); } catch (e) { /* not now */ }
     }
@@ -381,7 +381,7 @@ function run(R, C, circleN) {
   // sound: the voice plays straight from its player (iOS mutes it when it goes through made sound), and small made tones
   unlock();
   function tone(f, t0, dur, vol, type) {
-    if (!ac) return;
+    if (!ac || ac.state !== 'running') return;   // (a stopped clock would keep it for a burst later)
     try {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'sine'; o.frequency.value = f;

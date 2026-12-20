@@ -270,15 +270,12 @@
   document.head.appendChild(css);
 
   // ---- the little notes (the game's sound setting: a muted game plays none)
-  let actx = null;
   function note(hz, at, len) {
     try {
       const sv = JSON.parse(read(CO.store) || 'null');
       if (sv && (sv.muted || sv.sound === false)) return;
-      const C = root.AudioContext || root.webkitAudioContext;
-      if (!C || !hz) return;
-      const a = actx || (actx = new C());
-      if (a.state === 'suspended') a.resume();
+      const a = hz && root.KW_SND && root.KW_SND.live();   // (sound.js: the shared engine, now or not at all)
+      if (!a) return;
       const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
       o.type = 'sine'; o.frequency.value = hz;
       g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(0.08, t + at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + at + len);

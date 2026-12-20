@@ -516,7 +516,7 @@
   function fxWake() {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) { audio = audio || new Ctx(); if (audio.state === 'suspended') audio.resume(); }
+      if (Ctx) window.KW_SND.wake();
       if (!COARSE) return;
       // the sound of the press that came just before this lift, if the phone did not let it start
       const pend = fx.pending;
@@ -560,8 +560,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime;
       [[880, 0], [1318.5, 0.07]].forEach(function (note) {   // A5, then E6
         const osc = audio.createOscillator(), gain = audio.createGain();
@@ -626,11 +625,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'running') return;
-      audio.resume();
-      const b = audio.createBuffer(1, 1, 22050), src = audio.createBufferSource();
-      src.buffer = b; src.connect(audio.destination); src.start(0);
+      window.KW_SND.wake();   // (sound.js: the shared engine, woken by every tap)
     } catch (e) { /* no sound */ }
   }
   ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, wakeAudio, { capture: true, passive: true }); });
@@ -641,8 +636,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state !== 'running') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime, len = 0.28;
       const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -670,8 +664,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime;
       notes.forEach(function (note) {
         const osc = audio.createOscillator(), gain = audio.createGain(), t = now + note[1];
@@ -701,8 +694,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime;
       [[311.1, 0], [233.1, 0.14]].forEach(function (note) {   // E flat 4, then B flat 3
         const osc = audio.createOscillator(), gain = audio.createGain();
@@ -727,8 +719,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime;
       [[392, 0], [293.7, 0.07]].forEach(function (note) {   // G4, then D4
         const osc = audio.createOscillator(), gain = audio.createGain();
@@ -753,8 +744,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime, len = 0.42;
       const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -814,8 +804,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const now = audio.currentTime;
       const tone = function (freq, at, peak, len, type) {
         const osc = audio.createOscillator(), gain = audio.createGain();
@@ -1358,7 +1347,7 @@
     if (!data.sound || document.hidden || data.muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-      audio = audio || new Ctx(); if (audio.state !== 'running') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const t0 = audio.currentTime;
       const nz = function (t, len, vol, type, f0, f1, q) {
         const b = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -4819,8 +4808,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state !== 'running') audio.resume();   // (an iPhone also stops it while a word is played: 'interrupted')
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
       osc.type = 'sine'; osc.frequency.value = hz;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -5728,8 +5716,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const a = audio, t = a.currentTime;
       (kind === 'thud' ? [[hz, 0, 0.2], [hz / 2, 0, 0.25]] : [[hz, 0, 0.35], [hz * 2, 0.04, 0.25]]).forEach(function (n) {
         const o = a.createOscillator(), g = a.createGain();
@@ -6013,8 +6000,7 @@
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const r = FW_PLAN[i], v = fwVoice(22050, r[1], 101 + i * 977), buf = audio.createBuffer(1, v.length, 22050);
       buf.getChannelData(0).set(v);
       const src = audio.createBufferSource(), gain = audio.createGain();
@@ -6875,8 +6861,7 @@ body.phone .card.is-pier .big-go{display:none}
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const t = audio.currentTime;
       [[hz, 0, .35], [hz * 2, .04, .25]].forEach(function (x) {
         const o = audio.createOscillator(), g = audio.createGain();
@@ -7230,7 +7215,7 @@ body.phone .card.is-pier .big-go{display:none}
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
+      audio = window.KW_SND.live(); if (!audio) return;
       const t = audio.currentTime, osc = audio.createOscillator(), g = audio.createGain();
       osc.type = 'sine'; osc.frequency.value = 1318.5;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
@@ -8915,8 +8900,7 @@ body.phone .card.is-pier .big-go{display:none}
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
+      audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
       const a = audio, t = a.currentTime, out = a.createGain();
       out.gain.value = 0.5;
       out.connect(a.destination);
@@ -11772,7 +11756,7 @@ body.phone .card.is-pier .big-go{display:none}
     unlocked = true;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) { audio = audio || new Ctx(); if (audio.state === 'suspended') audio.resume(); }
+      if (Ctx) window.KW_SND.wake();
     } catch (e) { /* no sound available */ }
     if (COARSE || voiceOn()) {
       try { player.src = SILENCE; const p = player.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }

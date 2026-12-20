@@ -377,7 +377,7 @@
     const bufs = {};
     function audio() {
       if (!own) return null;
-      if (!actx) { try { const C = window.AudioContext || window.webkitAudioContext; actx = C ? new C() : null; } catch (e) { actx = null; } }
+      if (!actx) actx = window.KW_SND ? window.KW_SND.ctx() : null;   // (sound.js: the one engine)
       if (actx && actx.state === 'suspended') actx.resume();
       return actx;
     }

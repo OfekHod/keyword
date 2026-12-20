@@ -152,9 +152,9 @@
     a: null, m: null, on: false,
     ctx() {
       if (!this.on || document.hidden || (A() && A().data().muted)) return null;   // (the page put away: no sound, none kept for its return)
-      const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-      if (!this.a) { this.a = new C(); this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(this.a.destination); }
-      if (this.a.state !== 'running') { try { this.a.resume(); } catch (e) {} }   // (an iPhone leaves it 'interrupted' after a word is played, e.g. all through Speed Dating: 'suspended' alone missed it and the arrival stayed silent)
+      const S = window.KW_SND; if (!S) return null;
+      if (!this.a) { this.a = S.ctx(); if (!this.a) return null; this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(this.a.destination); }
+      if (!S.live()) return null;   // (sound.js) now or not at all: a stopped clock kept them all for one burst later (an iPhone 'interrupted' while a word plays, too)
       return this.a;
     },
     tone(hz, len, vol, type, at) {
