@@ -1351,4 +1351,32 @@
    "A2 · Ideas & opinions": "light-bulb"
   };
   root.DEFAULT_ICON = "puzzle-piece";
+  // The other courses (course.js): the German pictures by meaning, as ICONS is keyed by the German words. A word whose main
+  // English meaning is a German word's main meaning gets its picture: the same word, a doing to a doing, and the same note
+  // in brackets or none on both (spring (of water) is not the season). skip(w): a word left out (one with its own drawn
+  // picture keeps it). main(w): its main English meaning. Returns { word id: picture }.
+  const GERMAN_TEXT = /^tile-cal-|^tile-num-1mio$/;   // the pictures with German writing on them (Mär, Do, 1 Mio): German only
+  function byMeaning(german, icons, words, main, skip) {
+    const parts = function (m) {
+      const s = String(m || '').toLowerCase().replace(/\s+/g, ' ').trim(), note = (s.match(/\(([^)]*)\)/) || [])[1] || '';
+      return { core: s.replace(/\(.*?\)/g, '').replace(/^(the|a|an) /, '').replace(/[.!?]$/, '').trim(), note: note.trim(), verb: /^to /.test(s) };
+    };
+    const by = {}, out = {};
+    (german || []).forEach(function (g) {
+      const f = icons[g.id];
+      if (!f || !g.en || !g.en.length || GERMAN_TEXT.test(f)) return;
+      const p = parts(g.en[0]), k = p.core + '|' + p.verb;
+      (by[k] = by[k] || []).push({ note: p.note, f: f });
+    });
+    (words || []).forEach(function (w) {
+      if (skip && skip(w)) return;
+      const p = parts(main(w));
+      if (!p.core) return;
+      const hit = (by[p.core + '|' + p.verb] || []).filter(function (x) { return x.note === p.note; })[0];
+      if (hit) out[w.id] = hit.f;
+    });
+    return out;
+  }
+  root.KW_ICONS_BY_MEANING = byMeaning;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { ICONS: root.ICONS, byMeaning: byMeaning };
 })(typeof self !== 'undefined' ? self : this);

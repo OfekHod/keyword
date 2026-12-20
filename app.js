@@ -65,6 +65,9 @@
       if (w.diff !== 0) w.diff = Math.min(1, typeof w.diff === 'number' ? w.diff : 1);
     });
   })();
+  // [levels] a word that looks like its meaning in the player's language comes lower (alike.js: very close 2 levels, fairly 1;
+  // A1 to the first words). Before the level pools (LVS, lvOf) are made.
+  if (window.KW_ALIKE && window.KW_FEATURES && window.KW_FEATURES.has(CO.id || 'de', 'levels')) window.KW_ALIKE.apply(CO.id || 'de', BASE);
   // A new game's ladder (ladder.js). level: where new words start (0 the first words, 1 A1, 2 A2; the level question sets it)
   function freshLad(level) { const S = L.newState(); S.level = EL || PL ? 0 : level || 0; S.order = null; S.t = Date.now(); return S; }
   const STORE = CO.store;
@@ -2021,6 +2024,7 @@
     $('copyMsg').textContent = '';
     input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/ to practice, or press Enter$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FLC) : ML + (MHE ? ' rtl' : ''));
+    $('abLines').querySelectorAll('.ab-flag').forEach(function (f) { f.className = $('boxFlag').className.replace(/\bbox-flag\b/, 'box-flag ab-flag') + (f.classList.contains('ab-draw') ? ' ab-draw' : ''); });   // (the lines were drawn first: their flag takes the language now)
     $('gkb').classList.toggle('en-typing', ML !== 'en' ? german : !german);
     kbTint(side.lang);   // the umlaut and article keys fade while English is typed
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
@@ -4421,6 +4425,22 @@
     const c = function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); };
     return w.en.filter(function (m) { return lo(c(m)) === lo(p) || lo(c(m).replace(/^to /, '')) === lo(p); })[0] || w.en[0];
   }
+  // (the owner) the flag of the language written stands where the word starts, before its first line (the box's own flag
+  // is hidden while it has lines). A new box: the lines draw themselves one by one from the word's end back to its start
+  // (the other way from the writing: right to left, or left to right in Hebrew), and 0.35 s after the last one the flag
+  // unrolls from that side. index.html .ab-flag / .ab-draw
+  function abFlag(box, wave) {
+    const f = el('i', $('boxFlag').className.replace(/\bbox-flag\b/, 'box-flag ab-flag'));
+    f.setAttribute('aria-hidden', 'true');
+    box.insertBefore(f, box.firstChild);
+    if (!wave) return;
+    const cells = Array.from(box.querySelectorAll('.ab-c, .ab-art')).filter(function (c) { return !c.classList.contains('sp'); }).reverse();
+    const step = abWaveTime(cells) * 1.25, DRAW = 0.42;
+    cells.forEach(function (c, k) { c.style.setProperty('--wd', (k * step).toFixed(3) + 's'); c.classList.add('ab-draw'); });
+    const end = Math.max(0, cells.length - 1) * step + DRAW + 0.35;
+    f.style.setProperty('--wd', end.toFixed(3) + 's'); f.classList.add('ab-draw');
+    setTimeout(function () { box.querySelectorAll('.ab-draw').forEach(function (x) { x.classList.remove('ab-draw'); }); }, (end + 0.8) * 1000);
+  }
   function abPaint(marks) {
     const wrap = $('answer').parentNode, box = $('abLines'), input = $('answer');
     if (!box) return;
@@ -4470,6 +4490,7 @@
       if (was.cur === current && was.t && was.t !== t && was.n && n > was.n && !still)
         for (let j = was.n; j < n; j++) { const c = ab.cells[ab.zone + j]; c.classList.add('ab-grow'); c.style.animationDelay = ((j - was.n) * 0.09).toFixed(2) + 's'; }
       for (let i = a.length - ns; i < a.length; i++) add(a[i], 'given');
+      abFlag(box, was.cur !== current && !still);   // a new box: its lines draw themselves in, the flag last
     }
     ab.t = t; ab.np = np; ab.cur = current; ab.n = n;
     // the letters typed, each on its line: a new one drops in; a wrong one turns its line red; one kept from a miss is soft green
@@ -4726,6 +4747,7 @@
     g.style.fontSize = getComputedStyle(box).fontSize;
     const cells = Array.from(g.querySelectorAll('.ab-c, .ab-art'));
     cells.forEach(function (x) { x.classList.remove('next', 'drop', 'bad', 'kept', 'ab-in', 'ab-fin', 'hintl'); x.style.removeProperty('--pc'); });
+    g.querySelectorAll('.ab-draw').forEach(function (x) { x.classList.remove('ab-draw'); });   // (a box still drawing in: not again in its copy)
     const len = abStagger(cells);
     kbFold($('answer').value);   // the keys fold away under the green (the word's own keys brighter)
     g.born = Date.now();
@@ -5173,7 +5195,7 @@
   // (the owner) a right answer's green wave: the keys catch its green in a sweep, left to right, with a soft whoosh, and sink
   // row by row into the tray (kbFold); they rise back, line by line from the bottom, as the next box comes (kbUnfold: from
   // showAnswerBox, or as soon as the card is no longer showing its answer). index.html .gkb.kb-sink / .kb-sunk / .kb-rise
-  const KB_SINK_MS = 1650, KB_RISE_MS = 1300;
+  const KB_SINK_MS = 1900, KB_RISE_MS = 1300;
   function kbFoldVars(kb) {
     const rows = Array.from(kb.querySelectorAll('.r')), R = rows.length, kr = kb.getBoundingClientRect();
     if (!kr.width) return;
@@ -5285,7 +5307,7 @@
       };
       air(t0, 1.0, .045, 420, 1900, 800, .8, -.6, .6);   // the sweep with the green
       air(t0 + .12, .85, .014, 1300, 4600, 2400, 1.2, -.45, .5);   // its airy top
-      air(t0 + .85, .7, .018, 800, 380, 240, .7, .15, -.05, 'lowpass');   // the keys settling into the tray
+      air(t0 + 1.05, .7, .018, 800, 380, 240, .7, .15, -.05, 'lowpass');   // the keys settling into the tray
     } catch (e) { /* no sound available */ }
   }
   function kbFade(on) {
