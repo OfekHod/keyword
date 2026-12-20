@@ -445,6 +445,7 @@
       const vp = -sg * tr.v()[0] / W, moved = Math.abs(me.pos.x - x0) * W;   // pages per second, px
       let n = Math.round(me.pos.x);
       if (moved > 8 && Math.abs(vp) * W > 350) n = vp > 0 ? Math.floor(me.pos.x) + 1 : Math.ceil(me.pos.x) - 1;   // a flick: on in its direction
+      if (from === LAST && me.pos.x > LAST && ((me.pos.x - LAST) * W > 18 || (moved > 8 && vp * W > 350))) { toPage(LAST, vp); onGo(); return; }   // (the owner) the last page swiped on: into the level check, as its button
       toPage(Math.max(from - 1, Math.min(from + 1, n)), vp);
     };
     me.el.addEventListener('pointerup', up);

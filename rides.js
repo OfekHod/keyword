@@ -465,7 +465,7 @@
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
     const unl = unlockShow(el, s, !!ob);
-    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', unl ? UNL_AT + unl * UNL_GAP + 2600 : 5000);   // (after its coming alive)
+    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', unl ? UNL_AT + unl * UNL_GAP + 3300 : 5000);   // (after its coming alive)
   }
   // (the owner) a ticket open for the first time (a new game's Stranger Express too): it stands gray, and half a second after
   // the tickets are in, it comes alive: its colour washes in with a shine across, it swells a little and settles, its NEW
@@ -480,6 +480,21 @@
     if (!fresh.length) return 0;
     fresh.forEach(function (b) { s.shown[key(b)] = 1; b.classList.add('kr-unl'); });
     keep();
+    // (the owner) the others stand gray too, so the new one is the one thing that lights up; a second after the last has
+    // come alive they come back, one after another, quickly (a bring back, not a reveal)
+    const rest = bs.filter(function (b) { return fresh.indexOf(b) < 0; });
+    rest.forEach(function (b) { b.classList.add('kr-dim'); });
+    later(UNL_AT - 250, function () { const b = fresh[0]; if (b.isConnected && b.scrollIntoView) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); } });   // (out of sight: brought into it)
+    later(UNL_AT + (fresh.length - 1) * UNL_GAP + 1350 + 1000, function () {
+      rest.forEach(function (b, i) {
+        later(i * 130, function () {
+          if (!b.isConnected) return;
+          b.style.animationDelay = '0s'; b.classList.remove('kr-dim'); b.classList.add('kr-back');
+          AU.tone(880 + i * 110, .14, .012, 'sine');
+          later(600, function () { b.style.animation = 'none'; b.classList.remove('kr-back'); });   // (its entrance never plays again)
+        });
+      });
+    });
     fresh.forEach(function (b, i) {
       later(UNL_AT + i * UNL_GAP, function () {
         if (!b.isConnected) return;
