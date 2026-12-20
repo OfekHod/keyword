@@ -1787,6 +1787,7 @@
   window.KW_NEW_VERSION = function (url) { if (performance.now() < 8000) return false; newVersion = url; return true; };   // (a page just opened: at once)
   function next() {
     const was = current;   // the card being left
+    sayAway();   // the say-it-out-loud panel goes with its card
     abGhostsLeave();   // the green lines of a right answer go with their card (a wave still playing goes on in its copy, sliding away)
     runFresh = false;   // a run is told on the card it was made on only
     if (mode === 'bonus') mode = 'idle';
@@ -2058,7 +2059,7 @@
     revealIntro(false, '', false, true);   // (ladAnswer 'met': current.meet)
     card.classList.remove('kw-meet-in', 'kw-meet-look');
     void card.offsetWidth;
-    card.classList.add('kw-meet-rev');
+    card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
     const sub = $('sub'), text = sub.textContent;
     sub.textContent = '';
     if (knewMotion()) {   // each letter drops in out of a gold blur, one after another; the word above pulses as it lands
@@ -2076,7 +2077,7 @@
     cur.stage = 'meaning';
     showAnswerBox(false, 'Type the meaning');
     $('answerArea').hidden = true;
-    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); focusAnswer(); goSync(); }, 1100);
+    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); }, 1100);
   }
   // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
   // show it); a word with neither (most abstract words) comes as its meaning alone
@@ -2624,6 +2625,7 @@
     const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
     const round = activeGroup();
     let roundDone = false, rankWas = '', stepWas = 0;
+    const wasAlmost = !current.practice && !$('rankTab').hidden && $('rankTab').dataset.st === 'al';   // "almost friends" at the card's start (say it out loud)
     if (round && (r.grade === 'correct' || r.grade === 'almost') && !current.practice) groupHitMark(current.word && current.word.id);   // the strip over the cards sparks into its ring
     if (round && data.group.again && !current.practice) E.againAnswered(data.group.again);   // practised again: each card counts once answered, right or not
     if (!current.practice) {
@@ -2718,20 +2720,27 @@
     const unsure = toGerman && r.grade !== 'wrong' &&   // on a practice card too
       (r.grade !== 'correct' || r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack);
     current.copyGuide = toGerman;   // (the owner) the German word to copy: the whole of it on its lines, in grey, typed over
-    if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
-    // A meaning missed: it is on the card now, so it is not typed again; the German word is written instead
-    else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; current.listen = false; startCopy(); renderOffer(); }
-    else if (!voice && missed) { startCopy(); renderOffer(); }
-    // A right meaning of a word that is not a close friend yet: the German
-    // word can be typed too, on the same card. It is there to be copied, so
-    // nothing is scored, and an empty box moves on.
-    else if (!voice && !toGerman && sideRank(word.id, dir) !== 'close') {
-      current.write = true;
-      current.dir = 'e2d'; current.listen = false;   // from here on the card is a German copy box (heard no more: the word is on the card)
-      startCopy();
-      renderOffer();
-      knewStay(word);
-    }
+    const copyStep = function () {
+      if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
+      // A meaning missed: it is on the card now, so it is not typed again; the German word is written instead
+      else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; current.listen = false; startCopy(); renderOffer(); }
+      else if (!voice && missed) { startCopy(); renderOffer(); }
+      // A right meaning of a word that is not a close friend yet: the German
+      // word can be typed too, on the same card. It is there to be copied, so
+      // nothing is scored, and an empty box moves on.
+      else if (!voice && !toGerman && sideRank(word.id, dir) !== 'close') {
+        current.write = true;
+        current.dir = 'e2d'; current.listen = false;   // from here on the card is a German copy box (heard no more: the word is on the card)
+        startCopy();
+        renderOffer();
+        knewStay(word);
+      }
+    };
+    // (the owner) an "almost friends" word that did not become a friend (missed, or right only with help): before its copy,
+    // the keyboard steps aside and the word is said out loud three times after its recording (sayAloud)
+    const sayKind = !voice && wasAlmost && !isFriend(word.id) ? (hinted ? 'hint' : missed || unsure ? 'miss' : '') : '';
+    if (sayKind) sayAloud(word, sayKind, copyStep);
+    else copyStep();
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
     if (r.grade === 'wrong' && !r.empty) shake($('answerArea').hidden ? $('card') : $('answer'));
@@ -4484,7 +4493,8 @@
     // no button to check with: every line filled, the answer is checked by itself (a copy box too; its Skip stays)
     const copying = mode === 'copy' || (mode === 'intro' && current.stage !== 'guess');
     const storyQ = mode === 'story' && !!current.story && current.story.typing;   // [story] a typed answer: no Check either
-    $('goRow').classList.toggle('ab-auto', (guessing() || storyQ || (copying && input.lang === FLC)) && slots > 0);   // (the foreign word copied too: no Skip, no Check; a meaning keeps its Skip)
+    const meetBox = mode === 'intro' && !!current.meet;   // a word intro card (Stranger Express): its meaning typed too, no button (the owner)
+    $('goRow').classList.toggle('ab-auto', (guessing() || storyQ || (copying && (input.lang === FLC || meetBox))) && slots > 0);   // (the foreign word copied too: no Skip, no Check; a meaning keeps its Skip)
     if (current.qa && current.qa.gaps) qaMirror();
     if ((guessing() || copying || storyQ) && full && current.abAutoVal !== input.value && !bad && abQuickRight() !== 'wait') {
       const cur = current, val = input.value;
@@ -11312,6 +11322,119 @@ body.phone .card.is-pier .big-go{display:none}
   // play, in the pool of the current mode. One guess each. A word guessed
   // right joins the game; any other one is practiced up to twice and then
   // left as if it had never been seen.
+
+  // ------------------------------------------------------------- say it out loud
+  // (the owner) An "almost friends" word that did not become a friend on its card (missed, or right only with help): before
+  // the copy, the keyboard steps aside and a panel takes its place. It comes in a little at a time: first what we are doing
+  // and why, then the word, then the rest. The word's recording plays and the player says it after it, three times; then the
+  // keyboard comes back for the copy, as always. "I said it" (or Enter) moves on sooner, Skip (or Escape) goes to the copy at
+  // once. Nothing is scored. On a PC (no keyboard of the game's own) the panel stands at the bottom of the screen.
+  let sayRun = null;
+  function sayAloud(word, kind, then) {
+    const cur = current, still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    mode = 'say';   // nothing moves the card on meanwhile (autoNext, typedNext, Enter: all wait for feedback)
+    const kb = $('gkb'), kbOn = kb && kb.offsetHeight > 0;
+    const p = el('div', 'say-panel' + (kbOn ? ' on-kb' : ''));
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-live', 'polite');
+    const txt = kind === 'hint' ? [T('Got it with a hint! Now say it out loud.'), T("Say it three times, and next time you won't need the hint.")]
+      : [T('So close! Say it out loud first.'), T('Feels a bit silly, works anyway. Trust the process 😉')];
+    const head = el('div', 'sy-h sy-st'); head.appendChild(el('b', '', txt[0])); head.appendChild(el('small', '', txt[1]));
+    const wrow = el('div', 'sy-w sy-st');
+    const hear = el('button', 'sy-hear'); hear.type = 'button'; hear.setAttribute('aria-label', T('Hear it again'));
+    hear.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const ww = el('div', 'sy-word'); ww.dir = 'auto';
+    const shown = E.display(word);
+    if (word.art && shown.indexOf(word.art + ' ') === 0) { const a = el('em', 'sy-art', word.art); a.dataset.art = word.art; ww.appendChild(a); ww.appendChild(document.createTextNode(' ' + shown.slice(word.art.length + 1))); }
+    else ww.textContent = shown;
+    const mw = el('div', 'sy-mic');
+    mw.innerHTML = '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" fill="none" class="sy-r0" stroke-width="4"/><circle cx="36" cy="36" r="33" fill="none" class="sy-r1" stroke-width="4"/></svg><span><i></i><i></i><i></i><i></i><i></i></span>';
+    wrow.appendChild(hear); wrow.appendChild(ww); wrow.appendChild(mw);
+    const mid = el('div', 'sy-m sy-st'), stat = el('div', 'sy-s', T('Listen…')), reps = el('div', 'sy-reps');
+    for (let i = 0; i < 3; i++) reps.appendChild(el('i'));
+    mid.appendChild(stat); mid.appendChild(reps);
+    const bt = el('div', 'sy-b sy-st'), skip = el('button', 'sy-skip', T('Skip')), said = el('button', 'sy-said', T('I said it'));
+    skip.type = said.type = 'button'; said.disabled = true;
+    bt.appendChild(skip); bt.appendChild(said);
+    [head, wrow, mid, bt].forEach(function (n) { p.appendChild(n); });
+    if (kbOn) { const r = kb.getBoundingClientRect(); p.style.top = r.top + 'px'; p.style.height = r.height + 'px'; }
+    document.body.appendChild(p);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const run = sayRun = { cur: cur, next: null, skip: false, done: false };
+    const alive = function () { return sayRun === run && current === cur && !run.done; };
+    const later = function (ms) { return new Promise(function (r) { setTimeout(r, still ? Math.min(ms, 150) : ms); }); };
+    const step = function () { const f = run.next; run.next = null; if (f) f(); };
+    skip.onclick = function () { run.skip = true; hush(); step(); };
+    said.onclick = function () { if (!said.disabled) step(); };
+    hear.onclick = function () { sayDe(word); };
+    run.key = function (e) {   // a hardware keyboard: Enter or space says "I said it", Escape skips; no other key reaches the card
+      if (!alive()) return;
+      if (e.key === 'Enter' || e.key === ' ') { if (!said.disabled) step(); }
+      else if (e.key === 'Escape') skip.onclick();
+      else return;
+      e.preventDefault(); e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', run.key, true);
+    const quietFirst = function () { return new Promise(function (r) { const t0 = Date.now(); (function w() { if (!alive() || quiet() || Date.now() - t0 > 5000) r(); else setTimeout(w, 120); })(); }); };
+    // in: the keyboard eases down and fades, the panel rises into its place, its text first, centred, then the rest
+    requestAnimationFrame(function () {
+      if (kbOn) { const h = p.clientHeight; p.style.setProperty('--cy', Math.max(0, h / 2 - head.offsetTop - head.offsetHeight / 2 - 8) + 'px'); p.classList.add('sy-intro'); }
+      if (kbOn) kb.classList.add('sy-away');
+    });
+    let rep = 0;
+    later(260).then(function () { if (!alive()) throw 0; p.classList.add('up'); return later(420); })
+      .then(function () { if (!alive()) throw 0; head.classList.add('in'); return later(2300); })
+      .then(function () { if (!alive()) throw 0; p.classList.remove('sy-intro'); return later(350); })
+      .then(function () { if (!alive()) throw 0; wrow.classList.add('in'); return later(700); })
+      .then(function () { if (!alive()) throw 0; mid.classList.add('in'); return later(450); })
+      .then(function () { if (!alive()) throw 0; bt.classList.add('in'); return Promise.all([later(700), quietFirst()]); })
+      .then(function turn() {
+        if (!alive() || run.skip || rep >= 3) return;
+        Array.prototype.forEach.call(reps.children, function (x, j) { x.className = j < rep ? 'done' : j === rep ? 'on' : ''; });
+        stat.textContent = T('Listen…'); p.classList.add('listen'); p.classList.remove('turn'); said.disabled = true;
+        return new Promise(function (r) { run.next = r; sayDe(word).then(r, r); })
+          .then(function () {
+            if (!alive() || run.skip) return;
+            p.classList.remove('listen'); p.classList.add('turn'); said.disabled = false;
+            stat.textContent = T('Your turn · {n} of 3', { n: rep + 1 });
+            const ring = mw.querySelector('.sy-r1'); ring.classList.remove('go'); void ring.getBoundingClientRect(); ring.classList.add('go');
+            return new Promise(function (r) { run.next = r; setTimeout(r, 3500); });
+          })
+          .then(function () {
+            if (!alive() || run.skip) return;
+            reps.children[rep].className = 'done'; p.classList.remove('turn'); rep++;
+            return later(350).then(turn);
+          });
+      })
+      .then(function () {
+        if (!alive() || run.skip) return;
+        stat.textContent = T("Lovely! Now let's write it."); p.classList.add('good'); said.disabled = true;
+        return later(1300);
+      })
+      .catch(function () { })
+      .then(function () { finish(); });
+    // out: the panel's contents fade, it slides down, the keyboard eases back, and the card goes on to its copy
+    function finish() {
+      if (run.done) return;
+      run.done = true; run.next = null;
+      window.removeEventListener('keydown', run.key, true);
+      if (sayRun === run) sayRun = null;
+      Array.prototype.forEach.call(p.querySelectorAll('.sy-st'), function (n) { n.classList.remove('in'); });
+      setTimeout(function () { p.classList.remove('up'); }, still ? 0 : 250);
+      setTimeout(function () { if (kb) { kb.classList.add('sy-back'); kb.classList.remove('sy-away'); setTimeout(function () { kb.classList.remove('sy-back'); }, 800); } }, still ? 0 : 450);
+      setTimeout(function () { p.remove(); }, still ? 50 : 1100);
+      if (current !== cur || mode !== 'say') return;   // the card was left meanwhile
+      mode = 'feedback';
+      setTimeout(function () {
+        if (current !== cur || mode !== 'feedback') return;
+        then();
+        if (mode === 'feedback') typedNext(3000);   // no copy on this card: on to the next one, as after a right answer
+      }, still ? 0 : 450);
+    }
+    run.finish = finish;
+  }
+  window.kwSay = function (kind) { if (!current || !current.word) return false; sayAloud(current.word, kind || 'miss', function () { startCopy(); }); return true; };   // for tests: the panel now, on the card shown
+  // a new card, a dialog or the menu while the panel is up: it goes, nothing follows
+  function sayAway() { if (sayRun) { const r = sayRun; sayRun = null; r.done = true; window.removeEventListener('keydown', r.key, true); document.querySelectorAll('.say-panel').forEach(function (n) { n.remove(); }); const kb = $('gkb'); if (kb) kb.classList.remove('sy-away'); } }
 
   function startCopy() {
     mode = 'copy';
