@@ -1356,6 +1356,20 @@ window.KW_V = '20261220232556';
   @keyframes kbWaveR { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
   @media (prefers-reduced-motion: reduce) { .gkb.kb-wave button { transition-delay: 0s; } .gkb .kb-set.kb-in { animation: none; -webkit-mask: none; mask: none; } }
   body.phone .gkb { transition: background-color .35s ease; }
+  /* (the owner) a right answer's green wave: the keys catch its green in a sweep, then sink row by row into the tray
+     (app.js kbFold); they rise back line by line from the bottom as the next box comes (kbUnfold). Each key's place: --kf* */
+  .gkb.kb-sink button { pointer-events: none;
+    animation: kbGlow .5s ease calc(var(--kfx, 0) * .35s) both, kbSink .4s cubic-bezier(.5, 0, .8, .3) calc(.55s + var(--kfr, 0) * .08s) both; }
+  .gkb.kb-sunk button { opacity: 0 !important; pointer-events: none; animation: none; }
+  .gkb.kb-rise button { animation: kbRise .66s cubic-bezier(.16, 1, .3, 1) calc(var(--kfb, 0) * .11s + var(--kfc, 0) * .006s) both; }
+  @keyframes kbGlow { 40% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--good) 70%, transparent), 0 0 14px color-mix(in srgb, var(--good) 45%, transparent);
+    color: color-mix(in srgb, var(--good) 60%, #fff); background-color: color-mix(in srgb, var(--good) 22%, var(--card)); } }
+  @keyframes kbSink { to { transform: translateY(calc(var(--kfb, 0) * 14px + 34px)) scaleY(.4); opacity: 0; } }
+  @keyframes kbRise { from { transform: translateY(46px) scaleY(.5); opacity: 0; } }   /* (to the key's own look: a faded key stays faded) */
+  @media (prefers-reduced-motion: reduce) {
+    .gkb.kb-sink button { animation: kbSink .25s ease .2s both; }
+    .gkb.kb-rise button { animation: kbRiseCalm .25s ease both; }
+    @keyframes kbRiseCalm { from { opacity: 0; } } }
   /* ---- Say it out loud (app.js sayAloud): a panel in the keyboard's place, before the copy of an "almost friends" word */
   .say-panel { --sy-bg: linear-gradient(180deg, #f3f0ff, #ece8fb); --sy-edge: #c9bbf5; --sy-box: #ffffff; --sy-ring: #ddd8ee; --sy-mic: #e5dbff; --sy-bar: #6d4ee0; --sy-said: #7950f2; --sy-said-ink: #fff; --sy-hear: #e5dbff; --sy-hear-ink: #5f3dc4;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px max(10px, env(safe-area-inset-bottom));

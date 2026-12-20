@@ -374,26 +374,21 @@
   let fromWb = false;   // the welcome panned down: the picker comes up from below
   function welcome() {
     A().blank();
-    const s = store(), t3 = tod(), night = t3 === 2, nm = name(), first = !!s.first;
+    const s = store(), t3 = tod(), nm = name(), first = !!s.first;
     backPick = !first;   // first: a new game's own welcome (no "back", no streak)
     if (avail('shuttle') || (A().warmPick() || []).length >= 3) { if (LOGIC.unlock(s, 'shuttle', undefined, Date.now())) keep(); }
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][t3]) + (nm ? ', ' + nm : '');
     const k = first ? 0 : streak();
-    const stars = night ? [[8, 6, 0], [22, 14, .6], [40, 5, 1.2], [58, 12, .3], [70, 22, 1.8], [86, 9, .9], [14, 26, 2], [48, 24, 1.4], [92, 30, .5]].map(([l, t, d]) => '<i class="kr-np-star" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
-    const lamps = [0, .35, .7].map(d => '<span class="kr-np-lamp"><i></i><b style="animation-delay:' + (.2 + d).toFixed(2) + 's"></b></span>').join('');
-    const wins = [100, 200, 300, 420, 520, 620].map(x => '<i class="kr-np-win" style="left:' + x + 'px"></i>').join('');
-    const el = show('<div class="kr-np kr-np-t' + t3 + '">' + stars + '<i class="kr-np-orb"></i><i class="kr-np-roof"></i><div class="kr-np-lamps">' + lamps + '</div>' +
-      '<div class="kr-np-sign"><div class="kr-np-wires"><i></i><i></i></div><div class="kr-np-board"><small>' + esc(T(first ? 'WELCOME' : 'WELCOME BACK')) + '</small><b>' + esc(greet) + '</b></div></div>' +
-      '<div class="kr-np-line">' + (k >= 2 ? '<span class="kr-streak kr-r" style="animation-delay:1.4s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span>'
-        : esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.'))) + '</div>' +
-      '<div class="kr-np-train" style="--c:' + R('stranger').col + '"><i class="kr-np-beam"></i><i class="kr-np-body"></i><i class="kr-np-band"></i><i class="kr-np-cab"></i>' + wins + '<i class="kr-np-head"></i></div>' +
-      '<i class="kr-np-plat"></i></div>');
+    // (the owner) the high-speed train of the rides (hsScene): it shoots in and stops at the platform, its windows lighting
+    // up one by one, waiting; the greeting's line under it stays 2 s more before the tickets
+    const el = show(hsScene(T(first ? 'WELCOME' : 'WELCOME BACK'), greet, [], R('stranger').col, 'kr-wb').replace(/<\/div>$/, '<div class="kr-np-line">' + (k >= 2 ? '<span class="kr-streak kr-r" style="animation-delay:1.4s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span>'
+        : esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.'))) + '</div>' + '</div>'));
     el.dataset.s = 'welcome';
-    // the train pulling in: its wheels slower and slower on the rail joints, the brakes' hiss, then the station's chime
-    AU.noise(2, .045, 'lowpass', 300, 120);
-    [0, .28, .52, .74, .94, 1.12, 1.3].forEach((t, i) => { const v = 1 - i * .1; AU.noise(.05, .28 * v, 'lowpass', 450, 0, t); AU.sweep(80, 60, .07, .2 * v, 'sine', t); AU.noise(.05, .2 * v, 'lowpass', 450, 0, t + .09); AU.sweep(76, 58, .07, .15 * v, 'sine', t + .09); });
-    AU.noise(1.1, .06, 'highpass', 6000, 2500, 1.25);
-    [[659.25, 1.9], [783.99, 2.15], [1046.5, 2.4]].forEach(([f, t]) => { AU.tone(f, 1.3, .06, 'sine', t); AU.tone(f * 2.01, .6, .013, 'sine', t); });
+    const P = hsParts(el);
+    P.seats.forEach(x => x.classList.add('kr-wait'));
+    later(300, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); });
+    later(1500, () => P.seats.forEach((x, q) => setTimeout(() => x.classList.add('kr-on'), q * 45)));
+    [[659.25, 1.8], [783.99, 2.05], [1046.5, 2.3]].forEach(([f, t]) => { AU.tone(f, 1.3, .06, 'sine', t); AU.tone(f * 2.01, .6, .013, 'sine', t); });
     let gone = false;
     const onward = () => {
       if (gone) return; gone = true; clearAll();
@@ -402,7 +397,7 @@
       later(620, () => { fromWb = true; pick(); });
     };
     el.addEventListener('click', onward);
-    later(3000, onward);
+    later(5000, onward);
   }
 
   // ---- 2 · Pick a ride: three paper tickets (the owner's picker B): cream paper, a perforated stub with its notches, the
