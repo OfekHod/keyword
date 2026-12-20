@@ -980,14 +980,18 @@
   // strangers: the last 4 swiped left ("new to me"), topped up with the last cards swiped right when fewer were (the owner);
   // every other word swiped right ("I know it") comes in as a word met, typed on both sides (step 4, as Speed Dating's word
   // check: lagoonJoin), one step before a friend. From then on the regular rules only. r.click: the words known (its bag).
-  function deckJoin(S, course, seq) {
+  // pre (the first Stranger Express only, app.js deckRun): the words swiped "new to me" in the level check (deckPre), the
+  // first strangers; the deck only completes them (its left swipes up to N in all), and with N of them there is no deck.
+  function deckJoin(S, course, seq, pre) {
     const r = S.ride;
     if (!r || r.kind !== 'stranger') return [];
-    seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id]; });
     const N = r.show0 || 4;   // the train's strangers (rides.stranger.show)
-    const show = seq.filter(function (x) { return !x.know; }).slice(-N).map(function (x) { return x.id; });
-    for (let i = seq.length - 1; i >= 0 && show.length < N; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
-    const order = seq.map(function (x) { return x.id; }).filter(function (id) { return show.indexOf(id) >= 0; });   // in the order swiped
+    pre = deckPre(S, pre, N);
+    seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id] && pre.indexOf(x.id) < 0; });
+    const lefts = seq.filter(function (x) { return !x.know; }), want = N - pre.length;
+    const show = want > 0 ? lefts.slice(-want).map(function (x) { return x.id; }) : [];
+    for (let i = seq.length - 1; i >= 0 && pre.length + show.length < N; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
+    const order = pre.concat(seq.map(function (x) { return x.id; }).filter(function (id) { return show.indexOf(id) >= 0; }));   // the level check's first, then in the order swiped
     const by = {};
     (course.words || []).forEach(function (w) { by[w.id] = w; });
     seq.forEach(function (x) {
@@ -998,9 +1002,16 @@
     });
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
     r.show = order.length ? order : r.show;
-    r.aboard = seq.map(function (x) { return x.id; });   // every word swiped: all ride the train (rides.js showcase, its arrival)
+    r.aboard = pre.concat(seq.map(function (x) { return x.id; }));   // every word swiped (and the level check's strangers): all ride the train (rides.js showcase, its arrival)
     r.click = seq.filter(function (x) { return x.know; }).length;
     return r.show;
+  }
+  // The level check's "new to me" words still to meet (none met, in play or in the bank), in their order, n at most:
+  // the first Stranger Express's strangers (the owner: they were asked already)
+  function deckPre(S, ids, n) {
+    const out = [], bank = S.bank || {};
+    (Array.isArray(ids) ? ids : []).forEach(function (id) { if (typeof id === 'string' && !S.words[id] && !bank[id] && out.indexOf(id) < 0) out.push(id); });
+    return out.slice(0, typeof n === 'number' ? Math.max(0, n) : out.length);
   }
   // After each answer in a ride: a word of the card that became a friend (and was none at the start) counts for it
   function rideTrack(S, card, result) {
@@ -1486,6 +1497,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, deckPre: deckPre, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });
