@@ -610,7 +610,7 @@
     if (LADDER.indexOf(kind) >= 0) {
       a.L.rideStart(S, kind, a.course());
       a.save();
-      if (kind === 'stranger') { showcase(S.ride.show.slice()); return; }
+      if (kind === 'stranger') { a.deck(() => showcase(S.ride.show.slice())); return; }   // its swipe deck first (app.js deck: its 4 strangers), then the strangers one by one
       if (kind === 'friends') {
         const o = root.KW_ROUNDS_CARD ? root.KW_ROUNDS_CARD() : null;
         if (o) { circleOpen(o); return; }   // B2: the prototype's opening screen (PLACE.circleCard 'friendship')
@@ -659,52 +659,68 @@
     const n = ids.length;
     const el = show('<div class="kr-sc-w" style="--c:' + r.col + ';--cb:' + r.bg + '">' +
       '<div class="kr-sc-top kr-r">🌱 ' + esc(T('STRANGER EXPRESS')) + '</div><div class="kr-sc-q kr-r" style="animation-delay:.1s">' + esc(n === 1 ? T('1 stranger on board today') : T('{n} strangers on board today', { n: n })) + '</div>' +
-      '<div class="kr-sc-stage"></div><div class="kr-dots5">' + '<i></i>'.repeat(n) + '</div>' +
-      '<button class="kr-nextb"><i></i><span>' + esc(T('Next ›')) + '</span></button></div>');
+      '<div class="kr-sc-stage"></div><div class="kr-dots5">' + '<i></i>'.repeat(n) + '</div></div>');
     el.dataset.s = 'showcase';
-    let k = -1; const stageEl = $('.kr-sc-stage', el), nb = $('.kr-nextb', el), fill = $('.kr-nextb i', el), lab = $('.kr-nextb span', el);
-    const DUR = 3600;
+    // (the owner) it plays by itself, one stranger after another: nothing to tap or swipe, so nothing can run into its
+    // timer (the old Next and swipe could, two words left on the stage); each turn takes away every word on the stage
+    let k = -1; const stageEl = $('.kr-sc-stage', el);
+    const DUR = 2400;
     const showWord = () => {
-      k++; clearAll();
-      const oldW = $('.kr-wd', stageEl); if (oldW) { oldW.classList.remove('kr-in'); oldW.classList.add('kr-out'); setTimeout(() => oldW.remove(), 320); }
+      k++;
+      $$('.kr-wd', stageEl).forEach(o => { if (o.classList.contains('kr-out')) return; o.classList.remove('kr-in'); o.classList.add('kr-out'); later(320, () => o.remove()); });
       $$('.kr-dots5 i', el).forEach((d, i) => { d.className = i === k ? 'kr-on' : i < k ? 'kr-dn' : ''; });
-      if (k >= n) { done(); return; }
-      const id = ids[k], w = a.word(id);
+      if (k >= n) { later(160, done); return; }
+      const id = ids[k], w = a.word(id), kk = k, gap = k ? 160 : 0;
       const d = document.createElement('div'); d.className = 'kr-wd kr-in'; d.style.cssText = 'position:absolute;inset:0;justify-content:center';
       d.innerHTML = '<div class="kr-wn">' + esc(T('STRANGER {i} OF {n}', { i: k + 1, n: n })) + '</div><div class="kr-wpic kr-nopic">' + sp([['#ffd34d', -90, -50], ['#fff', 84, -60], [r.col, -80, 60], ['#ff7fb8', 90, 50], ['#748ffc', 0, -100]]) + '</div>' +
         '<div class="kr-wword">' + esc(w.text) + '</div><div class="kr-wmean">' + esc(T('What could it mean?')) + '</div>';
-      setTimeout(() => stageEl.appendChild(d), oldW ? 160 : 0);
-      later(oldW ? 160 : 0, () => { const b = 523.25 * Math.pow(2, [0, 2, 4, 7, 9][k % 5] / 12); AU.tone(b, .5, .05); AU.tone(b * 2, .35, .018, 'triangle', .08); AU.noise(.25, .012, 'highpass', 5000, 0, .05); });
-      later((oldW ? 160 : 0) + 500, () => a.say(id));
-      lab.textContent = k === n - 1 ? T('Got them ›') : T('Next ›');
-      fill.style.setProperty('--du', DUR + 'ms'); restartAnim(fill, 'kr-run');
+      later(gap, () => { stageEl.appendChild(d); const b = 523.25 * Math.pow(2, [0, 2, 4, 7, 9][kk % 5] / 12); AU.tone(b, .5, .05); AU.tone(b * 2, .35, .018, 'triangle', .08); AU.noise(.25, .012, 'highpass', 5000, 0, .05); });
+      later(gap + 400, () => a.say(id));
       later(DUR, showWord);
     };
     const done = () => {
-      fill.classList.remove('kr-run');
       const sm = document.createElement('div'); sm.className = 'kr-wd kr-in'; sm.style.cssText = 'position:absolute;inset:0;justify-content:center';
       sm.innerHTML = '<div class="kr-wn">' + esc(T('TODAY’S {n} STRANGERS', { n: n })) + '</div><div class="kr-sum5" style="margin-top:18px">' + ids.map((id, i) => '<span style="animation-delay:' + (.1 + i * .09).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>').join('') + '</div>' +
-        '<div class="kr-r" style="animation-delay:.6s;margin-top:22px;color:#a3aab4;font-size:15px">' + esc(T('Guess what they mean on the ride.')) + '<br>' + esc(T('Guess right and more strangers board.')) + '</div>';
-      setTimeout(() => stageEl.appendChild(sm), 160);
+        '<div class="kr-r" style="animation-delay:.6s;margin-top:22px;color:#a3aab4;font-size:15px">' + esc(T('You’ll meet each one on the ride.')) + '</div>';
+      stageEl.appendChild(sm);
       ids.forEach((w, i) => later(200 + i * 90, () => AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .3, .035)));
-      nb.outerHTML = '<button class="kr-gobtn kr-r" style="--c:' + r.col + '" id="kr-startR">' + esc(T('🚂 Start the ride')) + '</button>';
-      $('#kr-startR', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); later(260, () => { AU.whoosh(); closeOv(); a.next(); }); };
+      later(1700, () => trainOff(el, sm, n));
     };
-    nb.onclick = () => { tap(); showWord(); };
     later(450, showWord);
-    // a swipe moves between the strangers too: towards the reading direction's start = the next one, back = the one before
-    let sx = null, sy = 0;
-    stageEl.style.touchAction = 'pan-y';
-    stageEl.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
-    stageEl.addEventListener('pointerup', e => {
-      if (sx === null) return;
-      let dx = e.clientX - sx; const dy = e.clientY - sy; sx = null;
-      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2 || k < 0 || k >= n) return;
-      if (document.documentElement.dir === 'rtl') dx = -dx;
-      if (dx < 0) { tap(); showWord(); }
-      else if (k > 0) { tap(); k -= 2; showWord(); }
+  }
+  // (the owner, in place of "Start the ride") the train leaves by itself: a small train rolls in at the foot of the screen,
+  // the strangers hop into its cars one by one, it whistles and pulls away, the screen goes with it (a wipe after the
+  // train), and half a second after it is gone the ride's first card comes
+  function trainOff(el, sm, n) {
+    const a = A(), w = $('.kr-sc-w', el) || el, tr = document.createElement('div');
+    tr.className = 'kr-dep';
+    tr.innerHTML = '<i class="kr-dep-rail"></i><div class="kr-dep-tr">' + '<b class="kr-dep-car"></b>'.repeat(n) + '<b class="kr-dep-eng"><i class="kr-dep-sm"></i><i class="kr-dep-sm kr-s2"></i></b></div>';
+    w.appendChild(tr);
+    const train = $('.kr-dep-tr', tr), cars = $$('.kr-dep-car', tr), chips = $$('.kr-sum5 span', sm);
+    void train.offsetWidth; train.classList.add('kr-in');
+    [0, 1, 2].forEach(q => later(120 + q * 190, () => AU.tone(98, .14, .05)));
+    chips.forEach((c, j) => later(820 + j * 170, () => {
+      const p = c.getBoundingClientRect(), q = cars[j] ? cars[j].getBoundingClientRect() : p;
+      const dx = q.left + q.width / 2 - (p.left + p.width / 2), dy = q.top + q.height / 2 - (p.top + p.height / 2);
+      c.style.animation = 'none';
+      if (c.animate) c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 40) + 'px) scale(.7)', opacity: 1, offset: .5 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', opacity: 0 }], { duration: 480, easing: 'ease-in', fill: 'forwards' });
+      else c.style.opacity = '0';
+      later(430, () => { if (cars[j]) cars[j].classList.add('kr-full'); AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][j % 5] / 12), .18, .04); });
+    }));
+    const t = 820 + n * 170 + 520;
+    later(t - 200, () => $$('.kr-wn, .kr-r', sm).forEach(x => { x.style.transition = 'opacity .3s'; x.style.opacity = '0'; }));
+    later(t, () => { AU.tone(740, .5, .045); AU.tone(932, .5, .03, 'sine', .02); });
+    later(t + 260, () => {
+      train.classList.add('kr-go');
+      [0, 1, 2, 3].forEach(q => later(q * 110, () => AU.tone(98, .12, .045)));
+      if (ov) ov.classList.add('kr-wipe');
+      later(900, () => {
+        closeOv();
+        const S = a.data().lad;
+        setTimeout(() => { if (!ov && S.ride && S.ride.kind === 'stranger') a.next(); }, fast() ? 60 : 500);   // (a screen's own timers die with it)
+      });
     });
-    stageEl.addEventListener('pointercancel', () => { sx = null; });
   }
 
   // ---- 3b · the Blend-in ride (its {g} Line): the circle's words first, one by one as Stranger Express shows its strangers

@@ -1237,20 +1237,6 @@
   // words of the Goethe A2 list) and class (the notes plus pasted words).
   const MODES = CLASSW ? LVS.concat(['class']) : LVS, MODE_NAME = { a1: 'A1', a2: 'A2', b1: 'B1', b2: 'B2', class: 'class' };
   function modeOnly() { return data.mode === 'class' ? prio : lvPool[data.mode] || lvPool.a1; }
-  // [range] The player's level moves after a Stranger Express train (ladder.js rangeMove: S.lvShift), one level at a time,
-  // within the course's levels; never in class mode (its words are the class's).
-  function lvFollow() {
-    const S = data.lad, mv = S && S.lvShift;
-    if (!mv) return;
-    S.lvShift = 0;
-    if (!LEVELS || data.mode === 'class') return;
-    const i = Math.max(0, Math.min(LVS.length - 1, LVS.indexOf(data.mode) + (mv > 0 ? 1 : -1)));
-    if (LVS[i] === data.mode) return;
-    data.mode = LVS[i];
-    courseC = null;
-    showClassMode();
-    save();
-  }
   function showClassMode() {
     if (!LEVELS) { const b = document.querySelector('.brand'); if (b) b.setAttribute('data-mode', MHE ? T(LNAME) : LNAME); return; }
     const btn = $('toggleClassMode');
@@ -1305,7 +1291,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run').forEach(function (n) { n.remove(); }); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -1585,12 +1571,14 @@
     return S.order;
   }
   function course() {
-    lvFollow();   // [range] a level moved after a train: the new level's words from now on
-    const only = modeOnly(), k = [data.lad.lvN || 0, data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : ''].join('|');
+    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : ''].join('|');
     if (courseC && courseKey === k && courseC._w === WORDS) return courseC;
     const seen = {}, words = [];
-    const met = LEVELS && data.mode !== 'class' ? data.lad.words : {};   // [range] a word met (of any level) stays in the course
-    const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !(only[id] || met[id])) return; seen[id] = true; words.push(w); };
+    // a word met (of any level: Stranger Express's deck brings words of the levels next to the player's) stays in the
+    // course, and so do the train's strangers still to come
+    const met = LEVELS && data.mode !== 'class' ? data.lad.words : {}, aboard = {};
+    show.forEach(function (id) { aboard[id] = true; });
+    const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !(only[id] || met[id] || aboard[id])) return; seen[id] = true; words.push(w); };
     courseOrderNow().forEach(add);
     WORDS.forEach(function (w) { if (w.custom) add(w.id); });   // pasted words first of their own kind: at the end, in the order pasted
     WORDS.forEach(function (w) { add(w.id); });
@@ -1631,16 +1619,50 @@
     const front = {};   // [story] the words of the story the new words lead to (never in the swipe bank; their sentences first)
     storyFrontIds().forEach(function (id) { front[id] = true; });
     courseC = { _w: WORDS, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
-    courseC.lvl = lvLists();   // [range] each level's words, for Stranger Express a level up or down (ladder.js rangeWord)
     courseKey = k;
     return courseC;
   }
-  // [range] { at: the player's level, words: each level's words in the order they come in } (null: class mode, one level)
+  // { at: the player's level, words: each level's words in the order they come in } (null: class mode, one level): Stranger
+  // Express's deck (deckWords)
   function lvLists() {
     if (!LEVELS || data.mode === 'class' || LVS.indexOf(data.mode) < 0) return null;
     const out = LVS.map(function () { return []; });
     courseOrderNow().forEach(function (id) { const w = byId[id]; if (w && !w.custom && !data.ignored[id]) out[LVS.indexOf(lvOf(w))].push(w); });
     return { at: LVS.indexOf(data.mode), words: out };
+  }
+  // Stranger Express's swipe deck (rides.js go, before a train; intro.js KW_DECK, its rule LOGIC.deckStep): the words not met
+  // yet of each level, by difficulty (1 easy, close to English … 3 hard), in the order the game brings them. A course with
+  // no levels, or class mode: one level, its own words. { words: [lv][d], base, lo, hi }
+  function deckWords() {
+    const S = data.lad, bank = S.bank || {}, L0 = lvLists();
+    const lists = L0 ? L0.words : [course().words];
+    const ok = function (w) {
+      return !!w && !S.words[w.id] && !bank[w.id] && !data.ignored[w.id] && !w.fn && !w.custom && Array.isArray(w.en) && w.en.length > 0 &&
+        Array.from(E.display(w)).length <= 22;
+    };
+    const dOf = function (w) { const d = typeof w.diff === 'number' ? w.diff : E.difficulty(w); return Math.max(1, Math.min(3, Math.round(d) || 1)); };
+    const words = lists.map(function (list) { const by = [[], [], [], []]; list.forEach(function (w) { if (ok(w)) by[dOf(w)].push(w); }); return by; });
+    return { words: words, base: L0 ? L0.at : 0, lo: 0, hi: words.length - 1 };
+  }
+  // the deck, then done(): its 4 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
+  // for the next train's deck (data.lad.deck: it starts there)
+  function deckRun(done) {
+    const S = data.lad, D = window.KW_DECK;
+    if (!D || !S.ride || S.ride.kind !== 'stranger' || voiceOn()) { done(); return; }
+    const dw = deckWords();
+    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, done: function (res) {
+      if (res.at) S.deck = res.at;
+      if (res.seq && res.seq.length) {
+        // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
+        S.ride.show = res.seq.map(function (x) { return x.id; });
+        S.deckN = (S.deckN || 0) + 1;
+        L.deckJoin(S, course(), res.seq);
+        S.deckN++;
+      }
+      save();
+      renderStats();
+      done();
+    } });
   }
   window.kwCourse = course;   // for tests
   // The card on screen as the ladder gave it, answered once (ladAnswer) by what came of it:
@@ -1944,6 +1966,7 @@
   // guess at the meaning with the translation hidden; then the translation,
   // where typing the German word is optional practice and Enter moves on.
   function showIntro(word) {
+    if (meetOn()) { meetIntro(word); return; }
     mode = 'intro';
     current = { word: word, dir: null, stage: 'guess' };
     setCard('is-new');
@@ -1959,6 +1982,75 @@
     if (voiceOn()) voiceIntro(); else say(word);
   }
 
+  // Stranger Express (the owner): its strangers were swiped "new to me" in its deck, so no guess: a word intro card. The word
+  // arrives and is said; a short look (a tap, or Enter, shows it sooner); then the reveal: a light over the card, the meaning
+  // rising letter by letter, the picture, a chime; then the word is written once, as on every new word's card (no Continue).
+  // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
+  function meetOn() { const r = data.lad.ride; return !!r && r.kind === 'stranger' && !!ladCard && ladCard.type === 'intro' && !voiceOn(); }
+  const MEET_LOOK = 1950;   // ms: the word alone on the card before its meaning (its arrival, then a look)
+  function meetIntro(word) {
+    mode = 'intro';
+    const cur = current = { word: word, dir: null, stage: 'meet', meet: true };
+    setCard('is-new kw-meet kw-meet-in');
+    flag('de');
+    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
+    promptWord(word);
+    translit(word);
+    setSub('');
+    $('sub').className = 'sub';
+    $('sub').appendChild(el('span', 'meet-tap', T('Tap to see what it means')));
+    $('answerArea').hidden = true;
+    $('keyTab').hidden = true; $('keyHint').hidden = true;
+    setTimeout(function () { if (current === cur) say(word); }, 250);
+    setTimeout(function () { if (current === cur && cur.stage === 'meet') $('card').classList.add('kw-meet-look'); }, 650);
+    setTimeout(function () { if (current === cur) meetReveal(); }, MEET_LOOK);
+  }
+  function meetReveal() {
+    const cur = current;
+    if (!cur || !cur.meet || cur.stage !== 'meet' || mode !== 'intro') return;
+    const word = cur.word, card = $('card');
+    revealIntro(false, '', false, true);   // (ladAnswer 'met': current.meet)
+    card.classList.remove('kw-meet-in', 'kw-meet-look');
+    void card.offsetWidth;
+    card.classList.add('kw-meet-rev');
+    const sub = $('sub'), text = sub.textContent;
+    sub.textContent = '';
+    if (knewMotion()) Array.from(text).forEach(function (ch, k) { const sp = el('span', 'meet-ch', ch); sp.style.setProperty('--d', (k * 0.028).toFixed(3) + 's'); sub.appendChild(sp); });
+    else sub.textContent = text;
+    meetPic(word);
+    $('wordIcon').classList.add('meet-pop');
+    chime();
+    if (knewMotion()) setTimeout(function () { if (current === cur) meetSparks(); }, 180);
+    $('answerArea').hidden = true;   // the box for the word, once the meaning has landed
+    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); focusAnswer(); goSync(); }, 700);
+  }
+  // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
+  // show it); a word with neither (most abstract words) comes as its meaning alone
+  function meetPic(word) {
+    if ((ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON)) { showIcon(word); return; }
+    const p = lazyPicFor(word.id), img = $('wordIcon');
+    if (!p || p.kind !== 'single') return;
+    img.onerror = function () { img.hidden = true; $('card').classList.remove('has-icon'); };
+    img.classList.add('lt-pic');
+    img.src = p.src;
+    img.hidden = false;
+    $('card').classList.add('has-icon');
+  }
+  function meetSparks() {
+    const img = $('wordIcon'), card = $('card');
+    if (img.hidden) return;
+    const r = img.getBoundingClientRect(), c = card.getBoundingClientRect(), cols = ['#ffd34d', '#b197fc', '#ff8fb8', '#8ce99a', '#74c0fc'];
+    for (let k = 0; k < 10; k++) {
+      const sp = el('i', 'meet-spark'), a = (k / 10) * Math.PI * 2, d = 46 + Math.random() * 26;
+      sp.style.left = (r.left - c.left + r.width / 2 - 3) + 'px'; sp.style.top = (r.top - c.top + r.height / 2 - 3) + 'px';
+      sp.style.background = cols[k % cols.length];
+      sp.style.setProperty('--x', (Math.cos(a) * d).toFixed(1) + 'px'); sp.style.setProperty('--y', (Math.sin(a) * d).toFixed(1) + 'px');
+      card.appendChild(sp);
+      setTimeout(function () { sp.remove(); }, 900);
+    }
+  }
+  $('card').addEventListener('pointerdown', function (e) { if (current && current.meet && current.stage === 'meet' && !e.target.closest('#goRow')) meetReveal(); });
+
   // A right guess means the word is probably known from before, so both of
   // its cards start at a higher confidence.
   // right: the meaning was guessed right (with the hint too): it stands in green under the word, not gold. quiet: its chime
@@ -1969,7 +2061,7 @@
     $('keyHint').hidden = true; nudge(false);   // the hint was for the guess
     // The word is in play from its first sight (the ladder brought it in): a right guess puts its meaning at friend and
     // its German at familiar (ladder.js knownAtSight); otherwise both sides start at the first step.
-    if (ladCard && ladCard.type === 'intro') { ladAnswer(known ? 'right' : current.partRight ? 'part' : 'skip'); save(); }
+    if (ladCard && ladCard.type === 'intro') { ladAnswer(current.meet ? 'met' : known ? 'right' : current.partRight ? 'part' : 'skip'); save(); }
     if (known) {
       if (!quiet) chime();
       setCard('is-new is-known-new' + ($('card').classList.contains('ok-line') ? ' ok-line' : ''));   // (the green line drawn around it stays)
@@ -7515,7 +7607,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwWarmPick = warmPick;   // for tests
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
-    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats,
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun,
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });
@@ -10778,7 +10870,6 @@ body.phone .card.is-pier .big-go{display:none}
   function ignoreWord() {
     if (!ignorable() || anyDialogOpen()) return;
     const w = current.word;
-    if (ladCard && ladCard.id === w.id) L.rideKnew(data.lad, ladCard);   // [range] a stranger said known at first sight (Stranger Express)
     data.ignored[w.id] = true;
     rebuildWords();
     notice = T('“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.', { w: E.display(w) });
@@ -11206,6 +11297,7 @@ body.phone .card.is-pier .big-go{display:none}
     return false;
   }
   function submitIntro() {
+    if (current.stage === 'meet') { meetReveal(); return; }   // (Enter on a word intro card: its meaning now)
     const input = $('answer'), word = current.word;
     if (current.stage === 'guess') {
       const said = (prefix + input.value).trim(), hinted = !!current.hint;

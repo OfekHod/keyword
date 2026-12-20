@@ -2087,34 +2087,33 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('rides: Stranger Express, all known: it ends at card 12 (no rolling on); at least 4 strangers met', [rolled, S.ride.n === 12, S.ride.met.length >= 4], [false, true, true]);
   const end = L.rideEnd(S);
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
-  (function () {   // [range] Stranger Express: the next new word's level follows the strangers known at first sight (ladder.js rangeWord)
-    const lv = { at: 1, words: [[], [], []] };
-    const ws = [];
-    ['a', 'b', 'c'].forEach(function (k, l) { for (let i = 0; i < 30; i++) { const w = { id: k + i, lvl: l }; lv.words[l].push(w); if (l === 1) ws.push(w); } });
-    const C = { words: ws, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [], lvl: lv };
-    const play = function (answers) {   // the levels of the strangers after the 4 shown, by the answers given to every stranger's first card
-      const T = L.newState(); L.rideStart(T, 'stranger', C);
-      const seen = [], intro = [];
-      let i = 0, g = 0;
-      while (!L.rideDone(T) && g++ < 80) {
-        const c = L.next(T, C, rng);
-        if (c.type === 'intro') { intro.push(c.id); const a = answers[i++] || 'n'; L.answer(T, c, a === 'k' ? 'right' : 'wrong'); }
-        else L.answer(T, c, 'right');
-      }
-      intro.slice(4).forEach(function (id) { seen.push(id[0]); });
-      return { extra: seen.join(''), first: intro.slice(0, 4).map(function (id) { return id[0]; }).join(''), r: T.ride, T: T, lvN: T.lvN || 0 };
+  (function () {   // Stranger Express's swipe deck (intro.js LOGIC.deckStep, the owner's rule; ladder.js deckJoin)
+    const IL = require('./intro.js');
+    const run = function (base, seq, at) { let s = IL.deckBegin(base, 0, 3, at); const o = []; seq.split('').forEach(function (c) { s = IL.deckStep(s, c === 'k'); o.push(s.lv + '' + s.d); }); return o.join(' ') + (s.end ? ' END' : ''); };
+    check('deck: at the base, 1 known goes up; above it, 1 new comes back (to its hardest); 2 known in a row after a new one go up again', run(1, 'kknkkk'), '21 22 13 13 21 22');
+    check('deck: at the base, down only after 3 new in a row; below it, 1 known comes back', run(1, 'nnnk'), '11 11 03 11');
+    check('deck: 1 new in 3: it stays at the base (a visit up once), its words easier and harder', run(1, 'knnknnknnk'), '21 13 12 13 12 11 12 11 11 12 END');
+    check('deck: never more than 1 level above the base, nor below the course\'s first level', [run(1, 'kkkk'), run(0, 'nnk')], ['21 22 23 23', '01 01 02']);
+    check('deck: 10 cards, then it ends', [run(1, 'kkkkkkkkk').indexOf('END') < 0, /END$/.test(run(1, 'kkkkkkkkkk'))], [true, true]);
+    check('deck: it starts where the last one ended; one level above the base there still cannot go higher', run(1, 'k', { base: 1, lv: 2, d: 2 }), '23');
+    check('deck: a start out of the base\'s range (or another base): at the base, its easiest', [IL.deckBegin(1, 0, 3, { base: 1, lv: 3, d: 2 }).lv, IL.deckBegin(2, 0, 3, { base: 1, lv: 2, d: 3 }).d], [1, 1]);
+    const W = [[[], [], [], []], [[], [{ id: 'e1' }], [], [{ id: 'h1' }]]];
+    check('deck: its next word: its own difficulty, else the nearest one in the level (harder first)', [IL.deckNext(W, { lv: 1, d: 1, lo: 0, hi: 1 }, {}).w.id, IL.deckNext(W, { lv: 1, d: 2, lo: 0, hi: 1 }, {}).w.id, IL.deckNext(W, { lv: 1, d: 1, lo: 0, hi: 1 }, { e1: 1 }).w.id], ['e1', 'h1', 'h1']);
+    const ws = []; for (let i = 0; i < 20; i++) ws.push({ id: 'd' + i });
+    const C = { words: ws, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
+    const join = function (seq) {
+      const S = L.newState(); L.rideStart(S, 'stranger', C);
+      const show = L.deckJoin(S, C, seq.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));
+      const at4 = Object.keys(S.words).filter(function (id) { return S.words[id].from === 'deck' && S.items[id + '|d2e'].step === 4 && S.items[id + '|e2d'].step === 4; });
+      return [show.join(), at4.join(), S.ride.click];
     };
-    const all = play('kkkkkkkkkk');
-    check('range: the 4 shown strangers are of the player\'s level; known at first sight, the ones after them a level up', [all.first, all.extra.length > 0, /^c+$/.test(all.extra), all.lvN === all.extra.length], ['bbbb', true, true, true]);
-    const T = all.T, mv = L.rangeMove(all.r);
-    L.rideEnd(T);
-    check('range: a train of strangers mostly known: the player\'s level up one (S.lvShift); none known: down one', [mv, T.lvShift, L.rangeMove({ kind: 'stranger', met: ['x', 'y', 'z', 'w'], click: 0, n: 12, len: 12 }), L.rangeMove({ kind: 'stranger', met: ['x', 'y', 'z', 'w'], click: 2, n: 12, len: 12 })], [1, 1, -1, 0]);
-    check('range: a train left before its end, or another ride: the level stays', [L.rangeMove({ kind: 'stranger', met: ['x', 'y', 'z', 'w'], click: 4, n: 6, len: 12 }), L.rangeMove({ kind: 'friends', met: ['x', 'y', 'z', 'w'], click: 4, n: 12, len: 12 })], [0, 0]);
-    const none = L.newState(); L.rideStart(none, 'stranger', C);
-    const noLv = Object.assign({}, C, { lvl: null }), N2 = L.newState(); L.rideStart(N2, 'stranger', noLv);
-    let g = 0; const ids = [];
-    while (!L.rideDone(N2) && g++ < 80) { const c = L.next(N2, noLv, rng); if (c.type === 'intro') ids.push(c.id[0]); L.answer(N2, c, 'right'); }
-    check('range: a course without levels (or class mode): every stranger from its own list', /^b+$/.test(ids.join('')), true);
+    check('deck: the strangers are the last 4 swiped left; every word swiped right is met, typed on both sides (step 4)', join('nknnkknknk'), ['d2,d3,d6,d8', 'd1,d4,d5,d7,d9', 5]);
+    check('deck: fewer than 4 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d7,d8,d9', 'd0,d1,d2,d3,d5,d6', 8]);
+    check('deck: nothing new: the last 4 cards', join('kkkkkkkkkk')[0], 'd6,d7,d8,d9');
+    const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, [{ id: 'd0', know: false }]);
+    const c = L.next(S, C, rng), r0 = S.ride.res.length;
+    L.answer(S, c, 'met');
+    check('deck: a stranger met on its intro card: its first step on both sides, a done dot, no run of new words', [c.type, c.id, S.items['d0|d2e'].step, S.items['d0|e2d'].step, S.ride.res.length - r0, S.ride.res[r0], !!S.chainOn], ['intro', 'd0', 1, 1, 1, 1, false]);
   })();
   // Time Traveller: 8 stations, all about its verb's tenses: its matching board, then 7 tense cards of that verb (no word card)
   (function () {
