@@ -887,6 +887,20 @@
   // mastered word, otherwise after the time set in the settings. Enter moves
   // on at once. Nothing moves while a copy box or a dialog is open.
   const CELEBRATE_MS = 3000;
+  // (the owner) the word's picture uncovered under the keys (kbFold): once it is fully in sight it is seen a full 2 s
+  // before anything moves on (the next card, the same card's next box, the keys coming back for a copy): picHeld()
+  // holds next() and the waits that end in it, and lets it go by itself when the time is up
+  const PIC_SEE_MS = 2000;
+  let kbPicHold = 0, kbPicT = null;
+  function picHeld(go) {
+    const left = kbPicHold - Date.now();
+    if (left <= 0) return false;
+    const cur = current, m = mode;
+    clearTimeout(kbPicT);
+    if (go) kbPicT = setTimeout(function () { kbPicT = null; if (current === cur && mode === m) go(); }, left + 20);
+    return true;
+  }
+  window.kwPicHold = function () { return Math.max(0, kbPicHold - Date.now()); };   // for tests
   // A card that goes on by itself (a timer or a sound that ends in next(), or in the card's next stage): its wide
   // Continue / Skip button (the phone's #gkGo, a tablet's #touchGo, the Enter hint on a computer) is not shown meanwhile;
   // Enter still goes on at once. autoGo(ms): called where the move is set up, ms the longest the wait can take. It holds
@@ -1014,7 +1028,7 @@
       if (current !== cur) { clearInterval(poll); return; }
       const age = Date.now() - t0;
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
+      if (anyDialogOpen() || age < 1500 || picHeld() || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath (the picture its 2 s)
       clearInterval(poll);
       // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
       // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
@@ -1818,6 +1832,7 @@
   let newVersion = '';
   window.KW_NEW_VERSION = function (url) { if (performance.now() < 8000) return false; newVersion = url; return true; };   // (a page just opened: at once)
   function next() {
+    if (picHeld(next)) return;   // the word's picture under the keys: its full 2 s first
     const was = current;   // the card being left
     sayAway();   // the say-it-out-loud panel goes with its card
     abGhostsLeave();   // the green lines of a right answer go with their card (a wave still playing goes on in its copy, sliding away)
@@ -5402,6 +5417,7 @@
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
     kbPicSync();
     const pb = kb.querySelector('.kb-pic'); if (pb && kbPicCur !== current) pb.hidden = true;
+    kbPicHold = pb && !pb.hidden ? Date.now() + (knewMotion() ? KB_SINK_MS : 500) + PIC_SEE_MS : 0;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
     kbFoldVars(kb);
     // (the owner) the word's own keys catch the bright green; every other key a much softer one
     const t = lo(String(text || '')), has = {};
@@ -5438,6 +5454,9 @@
     const kb = $('gkb');
     if (!kb) return;
     if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
+    const left = kbPicHold - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it
+    clearTimeout(kb.kbPicT);
+    if (!now && left > 0 && kb.classList.contains('kb-sunk')) { kb.kbPicT = setTimeout(function () { kbUnfold(); }, left + 20); return; }
     clearTimeout(kb.kbSinkT); clearInterval(kb.kbWatch); kb.kbWant = false;
     if (!kb.classList.contains('kb-sunk') && !kb.classList.contains('kb-sink')) return;
     kbFoldVars(kb);   // (measured again: the next card's keys, in its language)
