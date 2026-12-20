@@ -942,7 +942,7 @@
       const age = Date.now() - t0;
       if (current !== cur || mode !== 'feedback') { clearInterval(poll); return; }
       if (quiet() && !cur.saying) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < min || (age < most && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
+      if (anyDialogOpen() || age < min || Date.now() < frStampEnd || (age < most && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath (a friend's stamp to its end too)
       clearInterval(poll);
       next();
     }, 100);
@@ -1343,6 +1343,59 @@
   // one travels in from the left edge of the card and pushes it out of the corner.
   // step: the side's step on the ladder, shown as six small bars after the name (to a close friend); grew: a right answer
   // just moved it up, and the bar it filled pops in with a few tiny sparks (after the new name has come in, if it changed).
+  // The friend's stamp: "Almost friends" lifts off, a "★ Friend" stamp comes down on its place with a thud, an ink ring and
+  // a few gold sparks, the card gives a little under it; a soft swoosh, the thud, a snap and a bright chord
+  let frStampT = null, frStampEnd = 0;
+  function friendStamp(tab) {
+    const card = $('card'), rot = document.documentElement.dir === 'rtl' ? 3 : -3, R = function (x) { return 'rotate(' + (rot + x) + 'deg)'; };
+    const gh = tab.cloneNode(true); gh.removeAttribute('id'); gh.classList.remove('rank-wait'); gh.style.pointerEvents = 'none';
+    tab.parentNode.insertBefore(gh, tab);
+    gh.animate([{ opacity: 1, transform: R(0) }, { opacity: 0, transform: R(0) + ' translateY(-12px) scale(1.12)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = function () { gh.remove(); };
+    tab.className = 'rank-tab rank-fr'; tab.textContent = '★ ' + T('Friend');
+    const DROP = 380, LAND = 170 + DROP * .62;
+    tab.animate([{ opacity: 0, transform: R(-14) + ' scale(2.6)' }, { opacity: 1, transform: R(0) + ' scale(.9)', offset: .62 }, { transform: R(0) + ' scale(1.07)', offset: .8 }, { opacity: 1, transform: R(0) + ' scale(1)' }],
+      { duration: DROP, delay: 170, easing: 'cubic-bezier(.55,0,.7,1)', fill: 'backwards' });
+    setTimeout(function () {
+      if (!tab.isConnected) return;
+      const x = tab.offsetLeft + tab.offsetWidth / 2, y = tab.offsetTop + tab.offsetHeight / 2;
+      const ring = el('i', 'rank-ink'); ring.style.left = x + 'px'; ring.style.top = y + 'px'; card.appendChild(ring);
+      ring.animate([{ opacity: .8, transform: 'scale(.35)' }, { opacity: 0, transform: 'scale(1.9)' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).onfinish = function () { ring.remove(); };
+      [[-1, -.7], [.9, -.9], [1.2, .1], [-1.2, .2], [.3, -1.3], [-.4, -1.2]].forEach(function (v, i) {
+        const k = el('i', 'rank-spk'); k.style.left = x + 'px'; k.style.top = y + 'px'; if (i % 2) k.style.background = '#b197fc'; card.appendChild(k);
+        k.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 0, transform: 'translate(' + v[0] * 46 + 'px,' + v[1] * 40 + 'px) scale(.3)' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).onfinish = function () { k.remove(); };
+      });
+      card.animate([{ transform: 'none' }, { transform: 'translateY(2px) scale(.997)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    }, LAND);
+    stampSound(LAND / 1000);
+  }
+  function stampSound(at) {
+    if (!data.sound || document.hidden || data.muted) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      audio = audio || new Ctx(); if (audio.state !== 'running') audio.resume();
+      const t0 = audio.currentTime;
+      const nz = function (t, len, vol, type, f0, f1, q) {
+        const b = audio.createBuffer(1, Math.ceil(audio.sampleRate * len), audio.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); s.buffer = b; f.type = type; f.Q.value = q || 1;
+        f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        s.connect(f); f.connect(g); g.connect(audio.destination); s.start(t); s.stop(t + len + .02);
+      };
+      const tn = function (t, h0, h1, len, vol, type) {
+        const o = audio.createOscillator(), g = audio.createGain(); o.type = type || 'sine';
+        o.frequency.setValueAtTime(h0, t); if (h1) o.frequency.exponentialRampToValueAtTime(h1, t + len);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len + .05);
+      };
+      const t = t0 + at;
+      nz(t0 + .1, at - .08, .05, 'bandpass', 600, 3000, 1);   // the swoosh as it comes down
+      tn(t, 150, 50, .3, .5);   // the rubber's thud
+      nz(t, .05, .35, 'bandpass', 1500, 0, 1.2);   // the snap of it on the paper
+      tn(t, 230, 0, .08, .15, 'triangle');
+      nz(t + .1, .25, .03, 'highpass', 4000);   // a paper whisper
+      [[783.99, .12], [987.77, .18], [1174.66, .24], [1567.98, .32]].forEach(function (n) { tn(t + n[1], n[0], 0, .55, .05); tn(t + n[1], n[0] * 2, 0, .3, .012); });   // a bright little chord
+    } catch (e) { /* no sound available */ }
+  }
   function rankTab(rk, changed, step, grew) {
     const tab = $('rankTab'), card = $('card');
     card.querySelectorAll('.rank-wrap, .rank-ghost').forEach(function (g) { g.remove(); });
@@ -1369,8 +1422,12 @@
     tab.className = 'rank-tab rank-fr' + (st === 'al' ? ' rank-al' : '');
     tab.textContent = st === 'fr' ? '★ ' + T('Friend') : T('Almost friends');
     tab.title = st === 'fr' ? T('You know it in both directions') : T('Get this one right: a new friend');
-    if (was === 'al' && st === 'fr' && tab.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches))
-      tab.animate([{ transform: 'rotate(-3deg) scale(1.6)', opacity: 0 }, { transform: 'rotate(-3deg) scale(.92)', opacity: 1, offset: .7 }, { transform: 'rotate(-3deg) scale(1)' }], { duration: 420, easing: 'ease-out' });   // stamped: almost → friend
+    if (was === 'al' && st === 'fr' && tab.animate && !still) {   // (the owner) almost → friend: the friend's pop first (on a ride its medallion flies up to FRIENDS), then the stamp lands
+      tab.className = 'rank-tab rank-fr rank-al rank-wait'; tab.textContent = T('Almost friends');
+      const cur = current, at = window.KW_RIDES && window.KW_RIDES.riding && window.KW_RIDES.riding() ? 2250 : 700;
+      clearTimeout(frStampT); frStampEnd = Date.now() + at + 900;
+      frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
+    }
     return;
     tab.title = T(RANK_TIP[rk]);
     if (step != null) tab.appendChild(rankPips(step, grew, changed ? 0.85 : 0.05));
