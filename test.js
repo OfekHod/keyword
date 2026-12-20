@@ -2284,6 +2284,40 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('card sides: the box takes its language before anything paints (kbLayout, setPrefix, paintMarks)',
     [box.indexOf('input.lang = side.lang') > 0, box.indexOf('input.lang = side.lang') < box.indexOf('kbLayout('), box.indexOf('input.lang = side.lang') < box.indexOf('setPrefix('), /input\.lang = (?!side\.lang)/.test(box)], [true, true, true, false]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
+  // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),
+  // and nothing leads the keys or the lines to it. Every course: the foreign word typed on the meaning side is no answer.
+  const sub = grab('submit'), tg = grab('answerTargets');
+  check('heard card: the heard word typed is not taken (submit grades the meaning only; the keys lean to the meaning only)',
+    [/E\.grade\(word, 'e2d'/.test(sub), /heard-right/.test(sub), /current\.listen\) return en;/.test(tg), /en\.concat\(de\)/.test(tg)], [false, false, true, false]);
+  const FW = { de: { de: 'Tisch', art: 'der', en: ['table'] }, es: { de: 'mesa', art: 'la', en: ['table'] }, pl: { de: 'stół', art: '', en: ['table'] },
+    ru: { de: 'стол', art: '', en: ['table'] }, el: { de: 'τραπέζι', art: 'το', en: ['table'] }, he: { de: 'שולחן', art: '', en: ['table'] },
+    en: { de: 'table', art: '', ml: 'de', en: ['Tisch'] }, eh: { de: 'table', art: '', ml: 'he', en: ['שולחן'] } };
+  check('heard card, every course: the foreign word typed is wrong, the meaning right',
+    Object.keys(FW).map(function (k) { const w = Object.assign({ id: 'x' + k }, FW[k]); return k + ' ' + E.grade(w, 'd2e', (w.art ? w.art + ' ' : '') + w.de, [w]).grade + ' ' + E.grade(w, 'd2e', w.de, [w]).grade + ' ' + E.grade(w, 'd2e', w.en[0], [w]).grade; }),
+    Object.keys(FW).map(function (k) { return k + ' wrong wrong correct'; }));
+
+  // (the owner) a hint is given where the player is: the right letters typed stay, the wrong ones after them go, and the
+  // letter comes right there, never in front of the given end (hintSpot / hintHere, with the page stubbed)
+  const mk = new Function('st', 'const HOLE = "\\u2007", HEB = { unfinal: function (s) { return s.replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ץ/g, "צ").replace(/ף/g, "פ").replace(/ך/g, "כ"); } };\n' +
+    'const box = { value: st.typed, focus: function () {}, setSelectionRange: function () {} }, $ = function () { return box; };\n' +
+    'const lo = function (s) { return HEB.unfinal(String(s).toLowerCase()); }, guideOn = function () { return true; }, answerTargets = function () { return st.targets; };\n' +
+    'const current = st.current, paintMarks = function () {}, setPrefix = function (p, e) { current.gPre = p; current.gPost = e; };\n' +
+    grab('hintSpot').replace(/^/, 'const HINT_POINT = /[\\u0591-\\u05C7]/;\n') + '\n' + grab('hintHere') + '\nreturn function (n, post, dry) { const r = hintHere(n, post, dry); return [r, box.value, current.gPre]; };');
+  const hh = function (typed, targets, cur, post, dry) { return mk({ typed: typed, targets: targets, current: cur })(1, post, dry); };
+  check('hint at the spot: a wrong letter after right ones goes, the next letter is given there (not at the end)',
+    hh('der Bx', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der ', gPost: 'nhof' }, 'nhof'), [true, 'der B', 'der Ba']);
+  check('hint at the spot: nothing typed: the first letter after the article',
+    hh('', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der ', gPost: 'nhof' }, 'nhof'), [true, '', 'der B']);
+  check('hint at the spot: all right so far: the next letter, up to the given end and no further',
+    [hh('der Ba', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der ', gPost: 'nhof' }, 'nhof'), hh('der Bah', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der Bah', gPost: 'nhof' }, 'nhof', true)],
+    [[true, 'der Ba', 'der Bah'], [false, 'der Bah', 'der Bah']]);
+  check('hint at the spot: English, a space is no letter (the next letter after the gap), and never into the given end',
+    [hh('to be', ['to be on the way'], { word: {}, dir: 'd2e', gPre: 'to ', gPost: ' the way' }, ' the way'), hh('to be on', ['to be on the way'], { word: {}, dir: 'd2e', gPre: 'to ', gPost: ' the way' }, ' the way')],
+    [[true, 'to be', 'to be o'], [false, 'to be on', 'to ']]);
+  check('hint at the spot: Hebrew, a wrong letter before the given end goes (nothing more to give there)',
+    hh('שוצ', ['שולחן'], { word: {}, dir: 'e2d', gPre: '', gPost: 'לחן' }, 'לחן'), [true, 'שו', '']);
+  check('hint at the spot: Hebrew, one letter more at the spot',
+    hh('ש', ['שולחן'], { word: {}, dir: 'e2d', gPre: '', gPost: 'חן' }, 'חן'), [true, 'ש', 'שו']);
 })();
 
 // ---- [alike] a word that looks like its meaning in the player's language comes lower (alike.js): very close 2 levels, fairly 1
