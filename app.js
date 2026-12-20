@@ -7933,7 +7933,8 @@ body.phone .card.is-pier .big-go{display:none}
     }
     const when = el('div', 'tt-when', (TT_MARK[t] || '') + ' ' + (TT_WHEN[t] && !ENV ? T(TT_WHEN[t]) : T(VNAMES[t])) + (TT_WORDS[t] && !(sent && lo(sent.de).indexOf(lo(TT_WORDS[t])) >= 0) ? ' · ' + TT_WORDS[t] : ''));
     when.dir = 'auto';
-    p.insertBefore(when, p.firstChild);   // the time it is: as twhen names it (Now, Before, Later)
+    p.insertBefore(el('br'), p.firstChild);
+    p.insertBefore(when, p.firstChild);   // the time it is, on its own line (aligned as the line is: Hebrew too): as twhen names it (Now, Before, Later)
     setSub('');
     $('sub').className = 'sub';
     $('answerArea').hidden = true;
@@ -7953,10 +7954,8 @@ body.phone .card.is-pier .big-go{display:none}
     void card.offsetWidth;
     card.classList.add('kw-meet-rev', 'kw-meet-wait');
     const sub = $('sub');
-    sub.textContent = '';
     sub.className = 'sub gold';
-    if (knewMotion()) { const s = el('span', 'meet-w'), m = el('span', 'meet-m', text); m.dir = 'auto'; s.appendChild(m); s.appendChild(el('span', 'meet-th')); sub.appendChild(s); }
-    else sub.textContent = text;
+    goldThread(sub, text);   // the meaning: the gold thread, as the word intro card's (meetReveal)
     meetPic(w);
     $('wordIcon').classList.add('meet-pop');
     chime();
