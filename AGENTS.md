@@ -1,0 +1,81 @@
+# KeyWord: notes for agents
+
+KeyWord is a vocabulary game that runs in the browser. You type a word, then its meaning. It is plain HTML and JS, with no build step and no dependencies.
+Live at https://ofekhod.github.io/keyword/ (GitHub Pages, served from `main`). Pushing to `main` releases it.
+The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check every change at phone size first.
+
+## Working with the owner
+- Keep answers short, one topic at a time, in plain words. No percentages anywhere in the UI.
+- A change applies to **every course** unless the owner says otherwise. Check Hebrew (right to left), the Greek and Russian keyboards, and eh. If something can't apply to a course, say so.
+- When the owner asks "what do you think", give your opinion and wait. Build only after they agree.
+- Never edit the main checkout. Work in a git worktree on a branch, then merge to `main` to release.
+- Other sessions commit to this repo at the same time. Stage only your own files and hunks, and never run a bare `git stash`. Leave untracked logs you didn't make alone.
+
+## Courses
+`de he es pl ru el en eh`. The game's language is English, except **en** (English for German speakers, the game speaks German) and **eh** (English for Hebrew speakers, the game speaks Hebrew).
+- **Full courses**: de, he, en and eh must have every feature. es, pl, ru and el are lighter.
+- `features.js` is the one table of which course has what. Code asks `KW_FEATURES.has(course, feature)`, and `node tools/features-table.js` prints the gaps. A new feature goes in that table.
+- Levels: A1 and A2. Class words (F2) are German only.
+- Each course has its own data files (`<c>-words.js`, `-groups.js`, `-verbs.js`, `audio-<c>.js`, and so on) and its own progress in localStorage. `course.js` swaps a course in.
+- UI text goes through `T('English text')`. Translations are in `ui-de.js` (for en) and `ui-he.js` (for eh), and `test.js` fails on a missing one. Hebrew layout must work right to left; use `start` and `end`, not `left` and `right`.
+
+## Core ideas
+- **Words climb a ladder** (`ladder.js`, pure logic, runs in Node too). Each word has two sides: d2e (foreign word shown, meaning typed) and e2d (foreign word written). Steps 0–6, with the card's form set by the step:
+  - steps 0–3: an intro, tiles or a picture, then half the word;
+  - step 4: typed;
+  - steps 5–6: typed (e2d) or heard (d2e).
+  A right answer moves a word one step up, and a miss one step down. On the foreign side below friend, it takes 2 misses in a row to drop a step.
+- **Names**: stranger, then familiar, then **friend** (both sides at step 5 or higher), then close friend. "Met" means introduced or seen, for example in a story or a swipe. Friends and met words are the player's progress.
+- **Beats**: a session is a string of slots. W, F and R are word cards, N is a new word, S is a sentence or question, P is a picture, E is a single picture. The tier (struggling, normal or strong) picks the beat. That is the only skill rule. All the numbers are in the `DEFAULTS` of ladder.js.
+- **Typing box**: letters on underlines. Hints, half words and given endings show as grey guide letters, but the player always types the whole word from its start. After 15 s without progress, the keyboard narrows to help; typing restarts that timer, and a narrowed answer counts as help.
+- **Rides** (`rides.js` and `rides.css`): a session is rides the player picks from tickets. Each ride has a train bar, and a destination at the end shows what it brought and offers **connections** to the next rides. Nothing interrupts a ride except a short pop when a new friend is made.
+
+  | Code | Ride | What it is |
+  |---|---|---|
+  | `stranger` | Stranger Express | new words, 12 cards |
+  | `friends` | Bond Lane | until 3 new friends |
+  | `swipe` | Speed Dating | swipe game |
+  | `circle` | "<topic> Line" | blend-in group rounds |
+  | `time` | Time Traveller | one verb's tenses |
+  | `tales` | Night Train Tales | a story |
+  | `mystery` | Small Talk Express | sentences and questions, a phone call at the end |
+  | `market` | Station Market | shop game |
+  | `detective` | Platform Detective | "Who took the key?" |
+  | `shuttle` | Morning Shuttle | warm-up, never automatic |
+
+  `LOGIC` in rides.js holds the ticket rule, unlocks and connections (`FOLLOW`). Stranger Express, a story and Small Talk Express lead to Bond Lane, and Bond Lane leads to Speed Dating (only while 20 or fewer words aren't friends yet).
+- **Stories** (`story.js`, `stories.js`): read line by line, with a tap on any word for its meaning. Every word read becomes met. Questions follow at the end. `node story-check.js` checks that every word belongs to its course.
+- **Sound and pictures**: every word and meaning is recorded (`audio*/`, mapped in `audio-*.js`), and sentences are in `audio-sent/`. Pictures are in `icons/` (Fluent Emoji) and `pics/`. On iOS, never send a voice through Web Audio (the silent switch mutes it), and unlock audio on touchend or click.
+- **Saves**: localStorage only. `KW_MAJOR` in index.html, raised by hand, wipes every player's progress, so never raise it casually.
+
+## Files (the important ones)
+- `index.html`: the page, its CSS and the script order.
+- `app.js`: all the UI and cards (big; search it, don't read it whole).
+- `engine.js`: grading (half hints, close-enough answers). `hebrew.js`: Hebrew grading (nikud and final letters free, Latin letters accepted).
+- `ladder.js` (what comes next), `rides.js` (sessions), `core.js`, `starter.js` (the first steps), `intro.js`.
+- `call.js` and `calls/`: the phone call (de and he only). `suspect.js`: the detective game. `games/`: the arcade games (memory, crush, lazy = the swipe game, lineup, shop). `map.js`: the map.
+- `tools/`: data and audio generators. `tests/sim/`: ladder simulations of players.
+- `README.md` is the player-facing description and is partly out of date. Trust the code and this file.
+
+## Checks before a release
+1. Run `node --check` on the files you changed, then `node test.js`, which must end with "all passed". Run the data checks you touched (`he-check.js`, `story-check.js`, `es-check.js` and so on).
+2. If the change shows on screen, run the quick phone layout check. It runs headless Edge in a phone-size iframe; see `tests/phonecheck/run.sh`.
+   `QUICK_DIR=<scratch> PORT0=8840 CS="de he eh es el" bash tests/phonecheck/quick.sh` must end with "quick: N runs, 0 problems".
+   - Run it on its own: running it alongside other headless runs gives false errors.
+   - The full check (`phonecheck.sh`, all levels and sizes) runs only on request or for a big structural change.
+3. If you changed rides, run `tests/phonecheck/driver_rides.js` as `driver.js` in a work dir with a seed that opens the rides. It should end with "all rides done".
+4. To add a new card or screen, add it to a driver so the layout check sees it.
+5. Use a free port of your own for test servers (not 8765, which is the owner's dashboard). Stop only the servers you started.
+
+## Release
+1. Commit your change.
+2. **Stamp** the version, so phones drop their cached files. Then commit "Stamp $v":
+   ```
+   v=$(date +%Y%m%d%H%M%S) && sed -i "s/?v=[0-9]*\"><\/script>/?v=$v\"><\/script>/g; s/\.css?v=[0-9]*\">/.css?v=$v\">/g; s/window.KW_V = '[0-9]*';/window.KW_V = '$v';/" index.html && printf '%s\n' "$v" > version.txt
+   ```
+3. Run `git fetch` and merge `origin/main`. If only the stamps conflict, keep yours.
+4. Run test.js again, then `git push origin HEAD:main`.
+5. Run `gh run watch` on the Pages deploy (if it fails, rerun it).
+6. Confirm the live site: `curl -s "https://ofekhod.github.io/keyword/version.txt?x=$RANDOM"` must equal your `$v`. Report a release as live only after this.
+
+Don't merge `feat/full-courses`.
