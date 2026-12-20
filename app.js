@@ -8576,6 +8576,7 @@ body.phone .card.is-pier .big-go{display:none}
     introNotes(alive, [[900, 196, 'thud']], full ? 3 : 0);   // the stamp's thud; a note for each step (the short cover: none)
     goLabel('Open the case');
     goSync();
+    setTimeout(function () { if (alive()) suspectOpen(); }, full ? 5000 : 1000);   // (the owner) no button: it opens by itself a second after it is all shown (its three steps in first)
     save();
   }
   // "Open the case": the folder's flap swings open (a soft low note), then the lineup
@@ -8847,6 +8848,8 @@ body.phone .card.is-pier .big-go{display:none}
     box.appendChild(stage);
     c.book = book;
     goLabel('Open the story');
+    const me = current;
+    setTimeout(function () { if (current === me && c.phase === 'intro' && !c.opening && book.isConnected) stage.classList.add('sc-tap'); }, 5000);   // (the owner) no button: the book is it; untouched 5 s, it glows to be tapped
     storySay(st.t[0]);
   }
   // The cover's picture: a word of the title first, then of the story (a scene before a single thing)
@@ -8900,7 +8903,7 @@ body.phone .card.is-pier .big-go{display:none}
       anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
       layer.remove();
       c.openAnims = null;
-      if (current && current.story === c && c.phase === 'read') { storySayNow(); storyFitSoon(); storyCoachSoon(); }
+      if (current && current.story === c && c.phase === 'read') { storySayNow(); storyFitSoon(); storyCoachSoon(); if (!c.ask && !c.ord) storyAutoOn(1800); }   // (the first page with nothing asked: on by itself too)
     };
     setTimeout(done, 880);
   }
@@ -9019,6 +9022,7 @@ body.phone .card.is-pier .big-go{display:none}
     storyEn();
     if (!storyAsk(line)) storyOrd();   // its hardest word to translate first (typed); then its meaning put in order
     storyGoLabel();
+    if (!c.ask && !c.ord && !c.hush) storyAutoOn(1800);   // (the owner) nothing asked on it: read, then on by itself
     if (!c.hush) { storySayNow(); storyFitSoon(); storyCoachSoon(); }
   }
   function storyGoLabel() {
@@ -9196,7 +9200,8 @@ body.phone .card.is-pier .big-go{display:none}
     $('sub').className = 'sub';
     setSub('');
     storyOrd();
-    storyGoLabel();   // (no meaning to put in order, shown or too short: Next, read at the player's pace, as before)
+    storyGoLabel();
+    if (!c.ord) storyAutoOn(1400);   // (the owner) no meaning to put in order: on by itself, no Next
     storyFitSoon();
     storyCoachSoon();   // (the first story: how a word's meaning is seen, once the word asked is done)
   }
@@ -9311,7 +9316,22 @@ body.phone .card.is-pier .big-go{display:none}
     storyOrdOff(true);
     setSub('');
     $('sub').className = 'sub';
-    if (on) storyOn(); else storyGoLabel();
+    if (on) storyOn(); else { storyGoLabel(); storyAutoOn(3500); }   // (the owner) its meaning shown instead: a look at it, then on by itself
+  }
+  // On to the next sentence by itself, once this one has been said and a moment after (the same sentence still there)
+  function storyAutoOn(ms) {
+    const c = current && current.story, cur = current, at = c && c.at;
+    if (!c) return;
+    clearTimeout(c.autoT);
+    const said = c.said || Promise.resolve();
+    autoGo(SAID_MOST + ms);
+    const go = function () {
+      c.autoT = setTimeout(function () {
+        autoGoEnd(cur);
+        if (current === cur && c.phase === 'read' && c.at === at && !c.opening && !(c.ask && !c.ask.done) && !(c.ord && !c.ord.done)) storyOn();
+      }, ms);
+    };
+    afterSpeech(said).then(go, go);
   }
   function storyOrdBook(how) {
     const d = storyData(), ord = d.ord || (d.ord = {}), id = current.story.st.id, r = ord[id] || (ord[id] = { n: 0, right: 0, skip: 0 });
@@ -9405,7 +9425,11 @@ body.phone .card.is-pier .big-go{display:none}
   function storyTap(x, b, line) {
     storyCoachOff(true);   // a story's word tapped: the bubble that tells how is not needed again
     const c = current.story, a = c.ask;
-    if (c.phase === 'read' && a && !a.done && x.si === c.at && x.ti === a.ti) { wordTip(x, b, line, null); storyAskDone('skip'); return; }   // the word asked: tapped, its answer
+    if (c.phase === 'read' && a && !a.done && x.si === c.at && x.ti === a.ti) {   // the word asked, tapped: its answer, written into the box as I don't know does (then on as not known)
+      if (freeTyping() && abLined() && !current.abShow) { const w = x.id && byId[x.id]; if (w) say(w); abShowAnswer(); return; }
+      if (current.abShow) return;
+      wordTip(x, b, line, null); storyAskDone('skip'); return;
+    }
     wordTip(x, b, line, c.taps);
   }
   // A word of a line tapped (a story's, a sentence card's, a question card's): its meaning in a bubble over it, the word
@@ -9573,10 +9597,9 @@ body.phone .card.is-pier .big-go{display:none}
     opts.forEach(function (x) { x.node.disabled = true; if (x.ok) x.node.classList.add('ok'); });
     if (o && !o.ok) { o.node.classList.add('bad'); shake(o.node); }
     storyResult(q, o ? result : 'skip');
-    if (!o) return;
     // an answer picked: the right answer said, then on by itself once it has been said (at least 1 s, a wrong one a
     // little longer to see the right one; at most 3 s)
-    const cur = current, qi = c.qi, t0 = Date.now(), least = o.ok ? 1000 : 1600;
+    const cur = current, qi = c.qi, t0 = Date.now(), least = o && o.ok ? 1000 : 2000;   // (the owner) wrong: 2 s with the right one shown, then on
     autoGo(SAID_MOST + least);
     const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250)); };
     afterSpeech(storyAnswerSay(q)).then(on, on);   // said to its end, a breath
@@ -9648,7 +9671,7 @@ body.phone .card.is-pier .big-go{display:none}
     storyResult(q, !t ? 'skip' : g === 'correct' ? 'right' : g === 'almost' ? 'almost' : 'wrong', false);
     boxShown(false, !!t && g !== 'wrong');
     // as a picked answer: the right answer said, then on by itself (at least 1 s, a wrong one longer to see it; at most 3 s)
-    const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1500 : 1600;
+    const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1500 : 2000;
     autoGo(SAID_MOST + least);
     const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250)); };
     afterSpeech(storyAnswerSay(q)).then(on, on);   // said to its end, a breath
@@ -12435,7 +12458,8 @@ body.phone .card.is-pier .big-go{display:none}
     document.body.classList.toggle('auto-go', autoGoing());   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     const goText = T(goName());
     if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
-    const goHide = (mode === 'sort' && !(current && current.sus && current.sus.cover)) || mode === 'pic' || mode === 'note' ||
+    const goHide = mode === 'sort' || mode === 'pic' || mode === 'note' ||   // (the owner) the case's cover too: it opens by itself
+      (mode === 'story' && !!current && !!current.story && !current.story.typing) ||   // (the owner) a story goes on by itself: the book tapped, the tiles, the answers; no Next, Skip or Continue (Enter still does)
       (mode === 'idle' && !current && !!document.querySelector('.fp')) ||   // [rides] the empty card under a friend's card (the destination's): no Continue to see through it
       (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);
     if ($('gkGo').hidden !== goHide) $('gkGo').hidden = goHide;   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)

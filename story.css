@@ -76,6 +76,10 @@ body.phone .sc-title { font-size: 26px; }
 .sc-book { --bw: min(190px, 50vw); position: relative; width: var(--bw); height: calc(var(--bw) * 1.36); transform-style: preserve-3d; cursor: pointer;
   animation: scFloat 5s ease-in-out 1.2s infinite; }
 .sc-book.open { animation: none; cursor: default; }   /* opening (app.js storyOpen): the cover turns on its spine, nothing scales */
+/* (the owner) the book is the button: untouched 5 s, it glows and swells softly, to be tapped (app.js storyIntro) */
+.sc-stage.sc-tap .sc-wrap { animation: scTap 1.5s ease-in-out infinite; }
+@keyframes scTap { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 212, 59, 0)); } 50% { transform: scale(1.05); filter: drop-shadow(0 0 18px rgba(255, 212, 59, .75)); } }
+@media (prefers-reduced-motion: reduce) { .sc-stage.sc-tap .sc-wrap { animation: none; filter: drop-shadow(0 0 14px rgba(255, 212, 59, .7)); } }
 .sc-pages { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: repeating-linear-gradient(90deg, #efe6cf 0 1px, #f7f0de 1px 3px); transform: translateZ(-1px); }
 .sc-page { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: #f8f1e0; box-shadow: inset 10px 0 18px -10px rgba(0,0,0,.4); overflow: hidden; }
 .sc-rule { position: absolute; inset: 22% 14% 14% 14%; background: repeating-linear-gradient(180deg, transparent 0 11px, rgba(120,100,70,.16) 11px 13px); }   /* faint lines, no letters */
