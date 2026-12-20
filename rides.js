@@ -450,7 +450,7 @@
     const add = function (k, off, sp) {
       const fresh = !off && !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
-      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), .25 + (n++) * .09, off || false, sp);
+      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
     };
     REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
     if (ob === 'mystery' && op.indexOf('mystery') >= 0) add('mystery');   // (the owner) a new game's 4th ride
@@ -470,15 +470,32 @@
     if (fromWb) { fromWb = false; el.classList.add('kr-np-up'); }   // (from the welcome's platform, panned down)
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
-    $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
+    // (the owner) the tickets fold down one after another, top to bottom, in 1.5 s, each with a soft paper flap
+    for (let i = 0; i < n; i++) later(Math.round((FOLD_AT + i * FOLD_STEP) * 1000) + 40, () => paperFlap(i));
     const unl = unlockShow(el, s, !!ob);
-    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', unl ? UNL_AT + unl * UNL_GAP + 3300 : 5000);   // (after its coming alive)
+    const glowAt = unl ? UNL_AT + unl * UNL_GAP + 3300 : FOLD_END + 500;   // (the owner) half a second after the tickets are down (after its coming alive)
+    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', glowAt);
+    // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
+    const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
+    const freeAt = Date.now() + (unl ? UNL_AT + (unl - 1) * UNL_GAP + 1350 : glowAt + 900);
+    $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
+      if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
+      openRide(el, picked[+b.dataset.i], +b.dataset.i);
+    });
+  }
+  const FOLD_AT = .1, FOLD_STEP = .25, FOLD_LEN = .45, FOLD_END = Math.round((FOLD_AT + 4 * FOLD_STEP + FOLD_LEN) * 1000);   // s; five tickets down by 1.55 s
+  function paperFlap(i) {   // a sheet of paper flipped down: a short dry rustle falling in pitch, then the light tap of it landing
+    if (RM) return;
+    const v = 1 - i * .06;
+    AU.noise(.16, .05 * v, 'bandpass', 3200 - i * 120, 900, 0, 1.1);
+    AU.noise(.05, .04 * v, 'highpass', 4200, 0, .03);
+    AU.noise(.07, .05 * v, 'lowpass', 520, 260, .27);
   }
   // (the owner) a ticket open for the first time (a new game's Stranger Express too): it stands gray, and half a second after
   // the tickets are in, it comes alive: its colour washes in with a shine across, it swells a little and settles, its NEW
   // stamp lands, and a small unlock sound plays (a click, a rising chime, a sparkle). Several at once: one after the other.
   // s.shown: the tickets that had theirs (a save from before it: those open now count as shown, nothing replays)
-  const UNL_AT = 2450, UNL_GAP = 700;   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
+  const UNL_AT = 2050, UNL_GAP = 700;   // (the owner: half a second after the tickets have folded down, 1.55 s)   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
   function unlockShow(el, s, loud) {
     const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (u.arg || ''); };
     const bs = $$('.kr-list .kr-jc:not(.kr-off)', el);
