@@ -1936,6 +1936,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: a meaning\'s cut keeps every tile in order', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { return ST.meanCuts(s[1], cp2, 4, c === 'en' ? 'de' : c === 'eh' ? 'he' : 'en').join(' ') !== ST.meanTiles(s[1], cp2).join(' '); }); });
   }), []);
+  // [talk] (the owner) Small Talk Express: the foreign sentence in runs of words, how many by how the player goes (app.js talkTiles)
+  (function () {
+    const tl = function (t) { const w = t.split(/\s+/).map(function (x) { return x.replace(/[.,!?]/g, ''); }); w[0] = w[0].toLowerCase(); return w; };
+    const s1 = 'Ich habe heute keine Zeit, weil ich arbeiten muss.', s2 = 'Mein Bruder wohnt seit zwei Jahren in einer kleinen Wohnung in Berlin.';
+    const r5 = ST.meanCuts(s2, null, 5, 'de', { exact: true, min: 4, lean: 4, tiles: tl(s2) });
+    check('talk: struggling 2 runs (a new clause starts one), normal 3-4, strong 4-5, no run of more than 4 words',
+      [ST.meanCuts(s1, null, 2, 'de', { exact: true, min: 2, tiles: tl(s1) }).join(' | '), ST.meanCuts(s2, null, 4, 'de', { exact: true, min: 3, tiles: tl(s2) }).join(' | '),
+        r5.length, r5.every(function (x) { return x.split(' ').length <= 4; }), r5.join(' ').split(' ').join(' ') === tl(s2).join(' ')],
+      ['ich habe heute keine Zeit | weil ich arbeiten muss', 'mein Bruder wohnt | seit zwei Jahren | in einer kleinen Wohnung | in Berlin', 5, true, true]);
+    check('talk: a short answer a word a tile; the caller\'s words not the text\'s: none', [ST.meanCuts('Ich trinke Kaffee.', null, 5, 'de', { exact: true, tiles: tl('Ich trinke Kaffee.') }).join(' | '),
+      ST.meanCuts('Ich trinke Kaffee.', null, 1, 'de', { exact: true, tiles: ['ich', 'Kaffee'] })], ['ich | trinke | Kaffee', null]);
+  })();
   check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
   }), []);
@@ -2183,6 +2195,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     let T = L.newState();
     check('rides: Small Talk Express: not ready with no words met', L.talkReady(T, tc), false);
     for (let i = 0; i < 40 && Object.keys(T.words).length < 12; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }
+    for (let i = 0; i < 6; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }   // (the words just met: their German typed a couple of cards later, before the ride's 8 cards)
     const met = Object.keys(T.words).sort().join();
     const pool = L.talkPool(T, tc);
     check('rides: Small Talk Express: ready with 8+ words met and their sentences and questions', [pool.words >= 8, pool.sent >= 3, pool.qa >= 3, L.talkReady(T, tc)], [true, true, true, true]);
@@ -2193,7 +2206,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Small Talk Express: no new word met, no intro, tense or grammar card; mostly sentences and questions',
       [Object.keys(T.words).sort().join() === met, T.ride.met.length, ['intro', 'tense', 'grammar', 'story', 'picture', 'scene', 'lagoon'].filter(function (k) { return ty[k]; }), ty.sentence > 0, ty.question > 0, (ty.sentence + ty.question) * 2 >= T.ride.n, keys.indexOf('qx') < 0],
       [true, 0, [], true, true, true, true]);
-    check('rides: Small Talk Express: 12 cards or a round more, the phone rings once at its end, its sentences counted', [T.ride.n >= 12 && T.ride.n < 15, rings.length, rings[0] === T.ride.n, T.ride.talk === ty.sentence + ty.question], [true, 1, true, true]);
+    check('rides: Small Talk Express: 8 cards or a round more, the phone rings once at its end, its sentences counted', [T.ride.n >= 8 && T.ride.n < 11, rings.length, rings[0] === T.ride.n, T.ride.talk === ty.sentence + ty.question], [true, 1, true, true]);
   })();
   // Small Talk Express with a part of the words met: a sentence or question with 30% of its words met (in play or looked up)
   // comes at its first form only (put in order, its meaning shown); its words shown count as met (wanted); 2 open the ride,

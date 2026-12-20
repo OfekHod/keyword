@@ -163,7 +163,7 @@
     rides: {
       stranger: { len: 12, more: 3, show: 4, beat: 'NWWNWWNWFNWW' },   // (the owner: 12 cards, 4 new words, each seen again twice)
       friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR' },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends
-      mystery: { len: 12, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2 },
+      mystery: { len: 8, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2 },
       time: { len: 8, beat: 'WWWWWWWW', deck: ['twhen', 'tpick', 'tense', 'tpick', 'twhen', 'tpick', 'tense'] }
     }
   };

@@ -225,7 +225,7 @@
     swipe: { ic: '💘', col: '#f783ac', bg: '#2e1a26', rt: 'dots', len: 10 },
     market: { ic: '🛒', col: '#ff922b', bg: '#2e1f10', rt: 'game' },
     detective: { ic: '🔍', col: '#ced4da', bg: '#25282c', rt: 'game' },
-    mystery: { ic: '💬', col: '#e599f7', bg: '#2a1d33', rt: 'dots', talk: true, len: 12 }   // Small Talk Express: its paper toned lilac (rides.css .kr-talk)
+    mystery: { ic: '💬', col: '#e599f7', bg: '#2a1d33', rt: 'dots', talk: true, len: 8 }   // Small Talk Express (the owner: 8 cards, not 12): its paper toned lilac (rides.css .kr-talk)
   };
   // a kind's texts (arg: its circle, verb part or story)
   function R(kind, arg) {
@@ -1076,7 +1076,7 @@
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
     if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; tk = sum.extra ? T('{n} cards', { n: 20 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: 20, b: 20 }); }
     else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; tk = T('{a} of {b} friends', { a: Math.min(3, frGain), b: 3 }); }
-    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: 12, b: 12 }); }
+    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }
     else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
