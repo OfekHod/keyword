@@ -107,7 +107,7 @@ function tick() {
     ph = 5;
     if (SC === 'card') return away(AWAY, function () { localStorage.setItem('keyword.active.de', String(Date.now() - 2 * 3600000)); }, function () {
       log.push('  then a right answer:'); answer(); NT(function () { log.push('  +1.5s ' + where()); answer(); NT(function () { log.push('  +3s ' + where());
-        log.push('  ride end: ' + kwRideEnd()); var w = function () { if (scr() !== 'dest') { if (++step > 40) return finish('no destination · ' + where()); return NT(w, 200); } log.push('  the ride ended: ' + where() + ' · New ride pressed'); document.querySelector('#kr-more').click(); NT(function () { log.push('  then: ' + where() + ' ' + ((document.querySelector('.kr-wb-lbl') || {}).textContent || '')); finish(SC); }, 2500); }; NT(w, 300); }, 1500); }, 1500); });
+        log.push('  ride end: ' + kwRideEnd()); var w = function () { if (scr() !== 'dest') { if (++step > 40) return finish('no destination · ' + where()); return NT(w, 200); } log.push('  the ride ended: ' + where() + ' · on'); kwDestGo(); NT(function () { log.push('  then: ' + where() + ' ' + ((document.querySelector('.kr-wb-lbl') || {}).textContent || '')); finish(SC); }, 2500); }; NT(w, 300); }, 1500); }, 1500); });
     if (SC === 'answer') { if (c.mode !== 'question') { ph = 4; answer(); return NT(tick, 300); } type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); return NT(function () { away(AWAY); }, 150); }
     if (SC === 'reload-card') return reload('a card');
     if (SC === 'version') {   // a newer version found on the return (index.html): it waits for the next card
