@@ -2213,6 +2213,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Small Talk Express: no new word met, no intro, tense or grammar card; mostly sentences and questions',
       [Object.keys(T.words).sort().join() === met, T.ride.met.length, ['intro', 'tense', 'grammar', 'story', 'picture', 'scene', 'lagoon'].filter(function (k) { return ty[k]; }), ty.sentence > 0, ty.question > 0, (ty.sentence + ty.question) * 2 >= T.ride.n, keys.indexOf('qx') < 0],
       [true, 0, [], true, true, true, true]);
+    check('rides: Small Talk Express: one word card, in the middle (the owner), the weakest side then', [ty.word, keys.findIndex(function (k) { return /\|/.test(k); })], [1, 3]);
     check('rides: Small Talk Express: 7 cards or a round more, the phone rings once after the 3rd (the owner), its sentences counted', [T.ride.n >= 7 && T.ride.n < 10, rings.length, rings[0], T.ride.talk === ty.sentence + ty.question], [true, 1, 3, true]);
   })();
   // Small Talk Express with a part of the words met: a sentence or question with 30% of its words met (in play or looked up)

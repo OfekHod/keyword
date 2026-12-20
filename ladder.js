@@ -154,10 +154,10 @@
     //   at least 4 N; the run of new words (chainMax) goes on as ever: a run still on at card `len` runs on, `more` cards at most.
     // friends (Friendship Line): the tier beats, one after another, until `goal` new friends (cap: a long ride ends anyway).
     // mystery (Small Talk Express; the id of the old Mystery Ride, kept for the saves): sentences and questions (S slots, a
-    //   round of 3 each: `kinds` in turn) of the words met only, a word card between; `len` cards, the round going on at
-    //   card `len` played to its end. The phone rings after its last card (rides.js, call.js). Opens with at least `pool`
+    //   round of 3 each: `kinds` in turn, none longer than the cards left) of the words met only, and one word card in the
+    //   middle (the owner: the weakest word, at its own step); `len` cards. The phone rings after its last card (rides.js, call.js). Opens with at least `pool`
     //   sentences and questions that can be made of the words met (talkPool, sentences and questions mixed); with fewer than
-    //   `full` of them the ride is `short` cards (a round of the 2 or 3 there are, word cards between).
+    //   `full` of them the ride is `short` cards (a round of the 2 or 3 there are, word cards when none can be made).
     // time (Time Traveller): `len` stations, all about one verb's tenses: its one matching board first (app.js, timeWarm
     //   counts it), then a deck of tense cards of that verb only (timeDeck: which time is it?, pick the form, type the form).
     rides: {
@@ -165,7 +165,7 @@
       // take in; from the second time on, the regular ones. Speed Dating's 8 first swipes: rides.js swipes().
       stranger: { len: 8, more: 3, show: 3, beat: 'NWWNWWNW', first: { len: 6, beat: 'NWNWNW' } },   // (the owner: 8 cards, 3 new words, each seen again twice; the first time 6, once)
       friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR', first: { goal: 2 } },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends (the first time 2)
-      mystery: { len: 7, short: 6, full: 6, beat: 'SWSWSW', kinds: ['qa', 'sent'], pool: 2, callAt: 3, first: { len: 4, short: 4 } },   // (the owner: 7 cards, the phone rings after the 3rd; the first time 4)
+      mystery: { len: 7, short: 6, full: 6, beat: 'SSSSSSSS', kinds: ['qa', 'sent'], pool: 2, callAt: 3, first: { len: 4, short: 4 } },   // (the owner: 7 cards, the phone rings after the 3rd; the first time 4)
       time: { len: 8, beat: 'WWWWWWWW', deck: ['twhen', 'tpick', 'tense', 'tpick', 'twhen', 'tpick', 'tense'] }
     }
   };
@@ -335,6 +335,19 @@
     if (it.dir === 'tense') return 'tense';
     const f = S.p.forms[it.dir][it.step];
     return f === 'picture' && !(course && course.singles && course.singles[it.id]) ? S.p.noPicture : f;
+  }
+  // The weakest side of the words in play: the lowest step (then the most overdue, the foreign side first); not one just
+  // shown, unless every one was
+  function weakestSide(S) {
+    const recent = recentSet(S), list = [];
+    Object.keys(S.items).forEach(function (k) {
+      const it = S.items[k];
+      if (DIRS.indexOf(it.dir) < 0 || !S.words[it.id] || it.step < 1 || parked(S, it.id)) return;
+      list.push(it);
+    });
+    const free = list.filter(function (it) { return !recent[unitOf(it)]; }), pool = free.length ? free : list;
+    pool.sort(function (a, b) { return (a.step - b.step) || ((a.due || 0) - (b.due || 0)) || (a.dir === 'e2d' ? -1 : 1); });
+    return pool[0] || null;
   }
   function dueCard(S, rng, only, soonest, course) {
     const recent = recentSet(S), list = [];
@@ -541,7 +554,9 @@
   const TYPE = { qa: 'question', sent: 'sentence', gram: 'grammar' }, KIND = { question: 'qa', sentence: 'sent', grammar: 'gram' };
   function storeOf(S, kind) { return kind === 'qa' ? S.qas : kind === 'gram' ? (S.grams || (S.grams = {})) : S.sents; }
   function roundOf(S, course, kind, rng) {
-    const p = S.p, size = p.roundSize, strong = S.tier === 'strong', last = {};
+    const p = S.p, strong = S.tier === 'strong', last = {};
+    // (the owner) Small Talk Express: a round no longer than the cards left (one kept for its word card in the middle)
+    const size = talkOn(S) ? Math.max(1, Math.min(p.roundSize, S.ride.len - S.ride.n - (S.ride.mid ? 0 : 1))) : p.roundSize;
     S.lastRound.forEach(function (k) { last[k] = true; });
     const store = storeOf(S, kind), need = kind === 'qa' ? p.qaNeed : kind === 'gram' ? p.gramNeed : p.sentNeed;
     const forms = kind === 'qa' ? p.qaForms : kind === 'gram' ? p.gramForms : p.sentForms;
@@ -780,6 +795,11 @@
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
       } else r.fillRun = 0;
+    }
+    if (talkOn(S) && !S.ride.mid && S.ride.n >= Math.floor((S.ride.len - 1) / 2)) {   // (the owner) Small Talk Express: one word card, in its middle: the weakest word, at its own step
+      S.ride.mid = true;
+      const it = weakestSide(S);
+      if (it) return serve(S, wordCard(S, it, course));
     }
     if (S.at >= S.beat.length && S.ride) {   // a ride: its next beat, with no break between them
       S.beat = rideBeat(S);
