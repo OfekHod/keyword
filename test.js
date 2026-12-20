@@ -2195,7 +2195,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     let T = L.newState();
     check('rides: Small Talk Express: not ready with no words met', L.talkReady(T, tc), false);
     for (let i = 0; i < 40 && Object.keys(T.words).length < 12; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }
-    for (let i = 0; i < 6; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }   // (the words just met: their German typed a couple of cards later, before the ride's 8 cards)
+    for (let i = 0; i < 20; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }   // (the words just met: their German typed a couple of cards later, before the ride's 8 cards)
     const met = Object.keys(T.words).sort().join();
     const pool = L.talkPool(T, tc);
     check('rides: Small Talk Express: ready with 8+ words met and their sentences and questions', [pool.words >= 8, pool.sent >= 3, pool.qa >= 3, L.talkReady(T, tc)], [true, true, true, true]);
@@ -2206,6 +2206,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Small Talk Express: no new word met, no intro, tense or grammar card; mostly sentences and questions',
       [Object.keys(T.words).sort().join() === met, T.ride.met.length, ['intro', 'tense', 'grammar', 'story', 'picture', 'scene', 'lagoon'].filter(function (k) { return ty[k]; }), ty.sentence > 0, ty.question > 0, (ty.sentence + ty.question) * 2 >= T.ride.n, keys.indexOf('qx') < 0],
       [true, 0, [], true, true, true, true]);
+    check('rides: Small Talk Express: one word card, in the middle (the owner), the weakest side then', [ty.word, keys.findIndex(function (k) { return /\|/.test(k); })], [1, 3]);
     check('rides: Small Talk Express: 8 cards or a round more, the phone rings once at its end, its sentences counted', [T.ride.n >= 8 && T.ride.n < 11, rings.length, rings[0] === T.ride.n, T.ride.talk === ty.sentence + ty.question], [true, 1, true, true]);
   })();
   // Small Talk Express with a part of the words met: a sentence or question with 30% of its words met (in play or looked up)
