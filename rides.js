@@ -677,58 +677,86 @@
   }
 
   // ---- 3a · Stranger Express: the five strangers first (picture, word, said aloud; not what they mean)
-  function showcase(ids) {
-    const r = R('stranger'), a = A();
-    ids = ids.filter(id => a.word(id));
-    if (!ids.length) { closeOv(); a.next(); return; }
-    const n = ids.length;
-    const el = show('<div class="kr-sc-w" style="--c:' + r.col + ';--cb:' + r.bg + '">' +
-      '<div class="kr-sc-top kr-r">🌱 ' + esc(T('STRANGER EXPRESS')) + '</div><div class="kr-sc-q kr-r" style="animation-delay:.1s">' + esc(n === 1 ? T('1 stranger on board today') : T('{n} strangers on board today', { n: n })) + '</div>' +
-      '<div class="kr-sc-stage"></div></div>');
-    el.dataset.s = 'showcase';
-    // (the owner) no word-by-word intro: the strangers' boxes pop in one by one, then the train comes for them (trainOff).
-    // Nothing to tap: it plays by itself.
-    const stageEl = $('.kr-sc-stage', el), POP = 420;
-    const sm = document.createElement('div'); sm.className = 'kr-wd kr-in'; sm.style.cssText = 'position:absolute;inset:0;justify-content:center';
-    sm.innerHTML = '<div class="kr-wn">' + esc(T('TODAY’S {n} STRANGERS', { n: n })) + '</div><div class="kr-sum5 kr-sc-pop" style="margin-top:18px">' +
-      ids.map((id, i) => '<span style="animation-delay:' + (.5 + i * POP / 1000).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>').join('') + '</div>' +
-      '<div class="kr-r" style="animation-delay:' + (.6 + n * POP / 1000).toFixed(2) + 's;margin-top:22px;color:#a3aab4;font-size:15px">' + esc(T('You’ll meet each one on the ride.')) + '</div>';
-    stageEl.appendChild(sm);
-    ids.forEach((w, i) => later(500 + i * POP, () => { AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .35, .045); AU.noise(.12, .01, 'highpass', 5000); }));
-    later(500 + n * POP + 900, () => trainOff(el, sm, n));
+  // ---- the high-speed train on the night platform (the owner's mock): Stranger Express's departure (every word of its
+  // swipe deck boards, then it shoots off) and every ride's arrival (its words step off). One size for 4 to 10 words: 10
+  // seats at its front, the rest of the long train off the screen. hsScene: its html; hsParts: its parts once drawn.
+  const HS_SEATS = 10;
+  function hsScene(small, big, words, col, cls) {
+    const t3 = tod();
+    const stars = t3 === 2 ? [[8, 6, 0], [22, 14, .6], [40, 5, 1.2], [58, 12, .3], [70, 22, 1.8], [86, 9, .9], [14, 26, 2], [48, 24, 1.4], [92, 30, .5]].map(([l, t, d]) => '<i class="kr-np-star" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
+    const lamps = [0, .35, .7].map(d => '<span class="kr-np-lamp"><i></i><b style="animation-delay:' + (.2 + d).toFixed(2) + 's"></b></span>').join('');
+    let wins = '';
+    for (let k = 0; k < 34; k++) wins += '<i class="kr-hs-w' + (k < HS_SEATS ? ' kr-hs-seat' : '') + '" style="left:' + (76 + k * 30 + (k >= HS_SEATS ? 26 + Math.floor((k - HS_SEATS) / 8) * 26 : 0)) + 'px"></i>';
+    const doors = [380, 646, 912].map(x => '<i class="kr-hs-door" style="left:' + x + 'px"></i>').join('');
+    return '<div class="kr-np kr-hsx kr-np-t' + t3 + (cls ? ' ' + cls : '') + '" style="--c:' + col + '">' + stars + '<i class="kr-np-orb"></i><i class="kr-np-roof"></i><div class="kr-np-lamps">' + lamps + '</div>' +
+      '<div class="kr-np-sign"><div class="kr-np-wires"><i></i><i></i></div><div class="kr-np-board"><small>' + esc(small) + '</small><b>' + esc(big) + '</b></div></div>' +
+      '<div class="kr-hs"><i class="kr-hs-beam"></i><i class="kr-hs-body"></i><i class="kr-hs-band"></i><i class="kr-hs-nose"></i>' + wins + doors + '<i class="kr-hs-head"></i><i class="kr-hs-skirt"></i></div>' +
+      '<i class="kr-np-plat"></i><i class="kr-hs-gust"></i><i class="kr-hs-streaks"></i>' +
+      '<div class="kr-hs-chips">' + words.slice(0, HS_SEATS).map(w => '<span' + (w.s ? ' class="kr-new"' : '') + '>' + esc(w.t) + '</span>').join('') + '</div></div>';
   }
-  // (the owner, in place of "Start the ride") the train leaves by itself: a small train rolls in at the foot of the screen,
-  // the strangers hop into its cars one by one, it whistles and pulls away, the screen goes with it (a wipe after the
-  // train), and half a second after it is gone the ride's first card comes
-  function trainOff(el, sm, n) {
-    const a = A(), w = $('.kr-sc-w', el) || el, tr = document.createElement('div');
-    tr.className = 'kr-dep';
-    tr.innerHTML = '<i class="kr-dep-rail"></i><div class="kr-dep-tr">' + '<b class="kr-dep-car"></b>'.repeat(n) + '<b class="kr-dep-eng"><i class="kr-dep-sm"></i><i class="kr-dep-sm kr-s2"></i></b></div>';
-    w.appendChild(tr);
-    const train = $('.kr-dep-tr', tr), cars = $$('.kr-dep-car', tr), chips = $$('.kr-sum5 span', sm);
-    void train.offsetWidth; train.classList.add('kr-in');
-    [0, 1, 2].forEach(q => later(120 + q * 190, () => AU.tone(98, .14, .05)));
-    chips.forEach((c, j) => later(820 + j * 170, () => {
-      const p = c.getBoundingClientRect(), q = cars[j] ? cars[j].getBoundingClientRect() : p;
-      const dx = q.left + q.width / 2 - (p.left + p.width / 2), dy = q.top + q.height / 2 - (p.top + p.height / 2);
-      c.style.animation = 'none';
-      if (c.animate) c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 40) + 'px) scale(.7)', opacity: 1, offset: .5 },
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', opacity: 0 }], { duration: 480, easing: 'ease-in', fill: 'forwards' });
-      else c.style.opacity = '0';
-      later(430, () => { if (cars[j]) cars[j].classList.add('kr-full'); AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][j % 5] / 12), .18, .04); });
+  function hsParts(el) {
+    return { np: $('.kr-np', el), hs: $('.kr-hs', el), sign: $('.kr-np-sign', el), board: $('.kr-np-board', el), streaks: $('.kr-hs-streaks', el), gust: $('.kr-hs-gust', el),
+      chips: $$('.kr-hs-chips span', el), seats: $$('.kr-hs-seat', el) };
+  }
+  // the sounds of a fast train: a rush of air falling (in) or rising (out) under an electric whine
+  const hsIn = () => { AU.noise(1.4, .11, 'bandpass', 2600, 260); AU.sweep(900, 260, 1.3, .035); AU.noise(.9, .05, 'highpass', 5000, 2000, .85); };
+  const hsOut = () => { AU.sweep(140, 900, 1.1, .03); AU.noise(1.5, .12, 'bandpass', 250, 3200); AU.noise(.7, .07, 'lowpass', 300, 120, 1); };
+  const hsDoors = at => { AU.tone(988, .14, .035, 'square', at); AU.tone(988, .14, .035, 'square', at + .2); AU.noise(.4, .05, 'highpass', 3000, 1200, at + .35); };
+  const hsChime = () => [[659.25, 0], [783.99, .2], [1046.5, .4]].forEach(([f, t]) => { AU.tone(f, 1.1, .045, 'sine', t); AU.tone(f * 2.01, .5, .01, 'sine', t); });
+  const hsNote = j => 523.25 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][j % 10] / 12);
+  // a word's box hops into its seat (inn) or out of it onto the platform
+  function hsHop(c, seat, inn) {
+    if (!c.animate || !seat) { c.style.opacity = inn ? '0' : '1'; return; }
+    const a = c.getBoundingClientRect(), b = seat.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const at = 'translate(' + dx + 'px,' + dy + 'px) scale(.18)', mid = 'translate(' + dx * .5 + 'px,' + (dy * .5 - 46) + 'px) scale(.8)';
+    c.style.animation = 'none'; c.style.opacity = '1';
+    c.animate(inn ? [{ transform: 'none', opacity: 1 }, { transform: mid, opacity: 1, offset: .5 }, { transform: at, opacity: 0 }]
+      : [{ transform: at, opacity: 0 }, { transform: mid, opacity: 1, offset: .45 }, { transform: 'scale(1.1)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }],
+      { duration: inn ? 440 : 520, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' });
+  }
+
+  // The departure (the owner, in place of a word-by-word intro and "Start the ride"): every word swiped pops up on the
+  // platform (the strangers, met on the ride, in green); the train shoots in; they board one by one, their windows
+  // lighting up; the sign turns to "Next stop", the doors, the horn; it shoots off; the platform pans up, and half a
+  // second after, the ride's first card. Nothing to tap: it plays by itself.
+  function showcase(ids) {
+    const r = R('stranger'), a = A(), S = a.data().lad;
+    const news = ids.filter(id => a.word(id));
+    let all = ((S.ride && S.ride.aboard) || []).filter(id => a.word(id));
+    if (news.some(id => all.indexOf(id) < 0)) all = news;
+    all = all.slice(0, HS_SEATS);
+    if (!all.length) { closeOv(); a.next(); return; }
+    const n = all.length;
+    const el = show(hsScene('🌱 ' + T('STRANGER EXPRESS'), n === 1 ? T('1 word aboard') : T('{n} words aboard', { n: n }), all.map(id => ({ t: a.word(id).text, s: news.indexOf(id) >= 0 })), r.col));
+    el.dataset.s = 'showcase';
+    const P = hsParts(el), POP = n > 7 ? 200 : 300, t1 = 700;
+    P.chips.forEach((c, j) => later(t1 + j * POP, () => { c.classList.add('kr-pop'); AU.tone(hsNote(j), .32, .04); AU.noise(.1, .01, 'highpass', 5000); }));
+    const t2 = t1 + n * POP + 700;
+    later(t2, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); hsChime(); });
+    const t3 = t2 + 1700, STEP = n > 7 ? 160 : 230;
+    P.chips.forEach((c, j) => later(t3 + j * STEP, () => {
+      c.classList.remove('kr-pop'); hsHop(c, P.seats[j], true);
+      later(400, () => { if (P.seats[j]) P.seats[j].classList.add('kr-lit'); AU.tone(hsNote(j) * 2, .4, .04); });
     }));
-    const t = 820 + n * 170 + 520;
-    later(t - 200, () => $$('.kr-wn, .kr-r', sm).forEach(x => { x.style.transition = 'opacity .3s'; x.style.opacity = '0'; }));
-    later(t, () => { AU.tone(740, .5, .045); AU.tone(932, .5, .03, 'sine', .02); });
-    later(t + 260, () => {
-      train.classList.add('kr-go');
-      [0, 1, 2, 3].forEach(q => later(q * 110, () => AU.tone(98, .12, .045)));
-      if (ov) ov.classList.add('kr-wipe');
-      later(900, () => {
-        closeOv();
-        const S = a.data().lad;
-        setTimeout(() => { if (!ov && S.ride && S.ride.kind === 'stranger') a.next(); }, fast() ? 60 : 500);   // (a screen's own timers die with it)
-      });
+    const t4 = t3 + n * STEP + 600;
+    later(t4, () => {
+      P.board.classList.add('kr-flip');
+      later(320, () => { P.board.innerHTML = '<small>' + esc(T('NEXT STOP')) + '</small><b>' + esc(T('Your first word')) + '</b>'; });
+      hsDoors(.1);
+    });
+    later(t4 + 1100, () => { AU.tone(880, .35, .04); AU.tone(1108.7, .35, .025); });   // a short, high horn
+    const t5 = t4 + 1500;
+    later(t5, () => {
+      P.hs.classList.remove('kr-in'); P.hs.classList.add('kr-go'); hsOut();
+      later(350, () => { P.gust.classList.add('kr-on'); P.streaks.classList.remove('kr-on-in'); void P.streaks.offsetWidth; P.streaks.classList.add('kr-on-out');
+        $$('.kr-np-lamp b', el).forEach((b, q) => setTimeout(() => b.classList.add('kr-dip'), q * 60)); });
+    });
+    const t6 = t5 + 1300;
+    later(t6, () => { P.np.classList.add('kr-np-pan'); AU.noise(.6, .04, 'bandpass', 500, 1800); });
+    later(t6 + 650, () => {
+      closeOv();
+      setTimeout(() => { if (!ov && S.ride && S.ride.kind === 'stranger') a.next(); }, fast() ? 60 : 500);   // (a screen's own timers die with it)
     });
   }
 
@@ -986,12 +1014,41 @@
     keep(); a.save();
     bar(true);
     a.blank();
-    const lay = popLayer(), ar = document.createElement('div'); ar.className = 'kr-arrive'; ar.style.setProperty('--c', c.col);
-    ar.innerHTML = '<div class="kr-halo"><span>🏁</span></div><b>' + c.ic + ' ' + esc(T('ARRIVED')) + '</b>';
-    setTimeout(() => { lay.appendChild(ar); AU.whoosh(); }, fast() ? 60 : 250);
-    setTimeout(() => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .05, 'sine', i * .08)), fast() ? 100 : 450);
-    // what comes next (the friends' cards, the circle done, the destination) is drawn under it first, then it fades: no empty card between
-    setTimeout(() => { a.next(); ar.style.transition = 'opacity .3s ease'; setTimeout(() => { ar.style.opacity = '0'; }, 200); setTimeout(() => lay.remove(), 520); }, fast() ? 300 : 1700);
+    // (the owner) the train arrives at the platform: the high-speed train shoots in with the ride's words lit in its windows,
+    // the sign "Arrived", the doors, they all step off onto the platform; then the platform pans up to the destination
+    // (drawn under it first: no empty card between). A tap goes on at once.
+    const rw = (lr ? (k === 'stranger' ? (lr.aboard || lr.show) : lr.seen) : null) || [];
+    const words = rw.filter((id, i) => rw.indexOf(id) === i && a.word(id)).slice(0, HS_SEATS).map(id => ({ t: a.word(id).text }));
+    const lay = popLayer(), ar = document.createElement('div'); ar.className = 'kr-arrive kr-hs-arr';
+    const hd = document.querySelector('header');
+    ar.style.top = hd ? Math.round(hd.getBoundingClientRect().bottom) + 'px' : '0px';
+    ar.innerHTML = hsScene(c.ic + ' ' + String(R(k, r.arg).name || '').toUpperCase(), T('Arrived'), words, c.col, 'kr-up');
+    lay.appendChild(ar);
+    const P = hsParts(ar), n = words.length, TMS = [];
+    const at = (ms, f) => TMS.push(setTimeout(f, ms));
+    P.sign.classList.add('kr-later');
+    P.seats.slice(0, n).forEach(x => x.classList.add('kr-lit', 'kr-still'));
+    let gone = false;
+    const onward = () => {
+      if (gone) return; gone = true; TMS.forEach(clearTimeout);
+      if (root.kwRideScreen() !== 'dest') a.next();   // (drawn already by another next(): not twice)
+      P.np.classList.add('kr-np-pan'); AU.noise(.6, .04, 'bandpass', 500, 1800);
+      setTimeout(() => lay.remove(), 680);
+    };
+    if (fast()) { setTimeout(onward, 300); return; }
+    ar.addEventListener('click', onward);
+    at(400, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); });
+    at(1500, () => { P.sign.classList.remove('kr-later'); hsChime(); });
+    const t3 = 2600, STEP = n > 7 ? 150 : 220;
+    at(t3 - 300, () => hsDoors(0));
+    P.chips.forEach((ch, j) => at(t3 + j * STEP, () => {
+      hsHop(ch, P.seats[j], false); P.seats[j].classList.remove('kr-lit', 'kr-still');
+      AU.tone(hsNote(j) * 2, .3, .04, 'sine', .05);
+      at(470, () => ch.classList.add('kr-met'));
+    }));
+    const t4 = t3 + n * STEP + 450;
+    at(t4, () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .04, 'sine', i * .08)));
+    at(t4 + 1300, onward);
   }
   let partyWait = false;
   function destStep() {

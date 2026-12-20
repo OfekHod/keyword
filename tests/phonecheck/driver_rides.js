@@ -64,6 +64,7 @@ function tick() {
   n++; out();
   if (n % 40 === 0) { var cc = window.kwCur ? kwCur() : {}; log.push('· t' + n + ' ph' + ph + ' ' + cc.mode + ' ' + scr()); }
   if (stopped) return;
+  if (document.querySelector('.kr-hs-arr')) return setTimeout(tick, 300);   // the train arriving at the platform: watch it (a tap would skip it)
   if (n > (window.MAXT || 900)) { log.push('end ' + n + ' screen ' + scr()); return out(); }
   if (ph === 0) { var sk = document.querySelector('.kw-intro-full .kw-skip'); if (sk) { sk.click(); ph = 1; } return setTimeout(tick, 400); }
   if (ph === 1) { var lv = document.querySelectorAll('.kw-level button.kw-lv'); if (lv.length) { lv[window.LV || 1].click(); ph = 2; log.push('level'); } else { var sk2 = document.querySelector('.kw-intro-full .kw-skip'); if (sk2) sk2.click(); } return setTimeout(tick, 400); }

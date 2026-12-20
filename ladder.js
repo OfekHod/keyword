@@ -974,6 +974,7 @@
     });
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
     r.show = order.length ? order : r.show;
+    r.aboard = seq.map(function (x) { return x.id; });   // every word swiped: all ride the train (rides.js showcase, its arrival)
     r.click = seq.filter(function (x) { return x.know; }).length;
     return r.show;
   }
