@@ -108,6 +108,7 @@
     'Sentences and questions · {n} cards': 'משפטים ושאלות · {n} כרטיסים',
     'Put sentences in order, read them, answer questions. On the way, your phone rings.': 'מסדרים משפטים, קוראים אותם, עונים על שאלות. בדרך הטלפון מצלצל.',
     'Opens after Bond Lane': 'ייפתח אחרי נתיב הקשר',
+    'Opens after the first rides': 'ייפתח אחרי הנסיעות הראשונות',
     'Start swiping · 8 swipes': 'מתחילים להחליק · 8 החלקות',
     'One train, five strangers on board.': 'רכבת אחת, חמישה זרים על הסיפון.',
     'Sit with the {g} circle until its words feel at home.': 'שבו עם מעגל {g} עד שהמילים שלו ירגישו בבית.',

@@ -448,6 +448,7 @@
     s.seenT = s.seenT || {}; let seenNow = false;
     picked = [];
     const add = function (k, off, sp) {
+      if (!off && rec && k !== rec) off = T('Opens after the first rides');   // (the owner) a new game's first rides: only the path's ticket, every other one gray
       const fresh = !off && !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);

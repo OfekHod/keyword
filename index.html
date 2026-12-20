@@ -1472,12 +1472,13 @@ window.KW_V = '20261221012945';
   .kb-zones .z { border: 1px solid; border-radius: 8px; }
   .kb-zones .c { border: 2px dashed; border-radius: 4px; }
   .gkb button[disabled] { opacity: .35; }
-  .gkb button.kb-after { background: color-mix(in srgb, var(--accent) 22%, var(--card)) !important; }
-  .gkb button.kb-next, .gkb button.art.kb-next { background: var(--accent) !important; color: #fff !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  /* (the owner) the lit keys only on the keys in sight: never on keys folding away or folded (kbFold), they light as they come back */
+  .gkb:not(.kb-sink):not(.kb-sunk) button.kb-after { background: color-mix(in srgb, var(--accent) 11%, var(--card)) !important; }   /* (the owner) the key after: half as strong again, never mistaken for the one to press */
+  .gkb:not(.kb-sink):not(.kb-sunk) button.kb-next, .gkb:not(.kb-sink):not(.kb-sunk) button.art.kb-next { background: var(--accent) !important; color: #fff !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
   /* the lit key (the one to press next; never the softer one after it): a soft white shine glows up on it and fades, about
      every second, so the eye finds it. Opacity and scale only, on its own layer (app.js kbGray) */
   .gkb button.kb-next { position: relative; }
-  .gkb button.kb-next::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  .gkb:not(.kb-sink):not(.kb-sunk) button.kb-next::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
     background: radial-gradient(ellipse 70% 60% at 34% 30%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .22) 38%, rgba(255, 255, 255, 0) 72%);
     animation: kwKeyShine 1.15s ease-in-out infinite; }
   @keyframes kwKeyShine { 0% { opacity: 0; transform: scale(.82); } 42% { opacity: 1; transform: scale(1); } 85%, 100% { opacity: 0; transform: scale(1.04); } }
