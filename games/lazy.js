@@ -608,6 +608,7 @@
     }
 
     function showCombo(bump) {
+      if (true) { combo.classList.remove('on'); return; }   // (the owner) no "N in a row" in the swipes any more
       // a small line by the bar: "5 in a row" (green from 5)
       if (streak >= 2) combo.textContent = T('{n} in a row', { n: streak });
       combo.classList.toggle('on', streak >= 2);

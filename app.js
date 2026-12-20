@@ -615,7 +615,7 @@
       ring.addEventListener('animationend', gone);
       setTimeout(gone, 900);   // a page that draws no frames still loses it
     }
-    if (runFresh && rightRun >= 3) {
+    if (false && runFresh && rightRun >= 3) {   // (the owner) no "N in a row" on the cards any more
       // in the label, so it leaves with the card's label (a new card writes its own); it stands in the card's top corner
       const chip = el('span', 'win-run', '🔥 ' + T('{n} in a row', { n: rightRun }));
       chip.setAttribute('aria-hidden', 'true');
