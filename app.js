@@ -1912,6 +1912,7 @@
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
     abGhostsMakeRoom();   // the last answer's green lines: a wave still playing ends first, this box comes in under it
+    ab.cur = null;   // a new box (a copy box after a miss too): its lines and letters stand at once, nothing pops or grows in from the last box's
     $('feedback').style.marginTop = '';   // (the box itself is back in its place: boxShown's room under the lines not needed)
     if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; if (mode === 'story') current.hint = current.askedHint = false; }   // a new box: nothing kept from the last one (a story's next typed answer: its own hint)
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
