@@ -594,8 +594,8 @@
     AU.noise(.5, .07, 'bandpass', 900, 300); AU.tone(1318.5, .5, .055, 'sine', .05); AU.tone(1046.5, .7, .055, 'sine', .38);
     AU.noise(.12, .28, 'lowpass', 300, 0, .6); AU.sweep(70, 45, .2, .3, 'sine', .6);
     AU.noise(1.2, .1, 'bandpass', 300, 2000, 1); [1.1, 1.45, 1.7, 1.9].forEach(t => { AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); });
-    later(1150, () => d.classList.add('kr-np-away'));
-    later(1700, () => go(r.kind, r.arg));
+    later(2150, () => d.classList.add('kr-np-away'));   // (the owner) a second longer under the sign, to take it in
+    later(2700, () => go(r.kind, r.arg));
   }
   function board(el, r, btn) {   // a connection taken: straight to the doors
     if (btn.classList.contains('kr-press')) return;
@@ -1127,7 +1127,7 @@
       '<div class="kr-cn-rail" aria-hidden="true"></div></div>' +
       '<div class="kr-co-sp"></div>' +
       (one ? '<button class="kr-btn kr-r" style="animation-delay:1.5s" id="kr-go">' + esc(T('Take the connection')) + '</button>' : '') +
-      '<button class="kr-btn2 kr-r" style="animation-delay:' + (one ? 1.6 : 1.2 + kinds.length * 0.35).toFixed(2) + 's" id="kr-no">' + esc(T('Not now')) + '</button>' +
+      '<button class="kr-btn2 kr-r" style="animation-delay:' + (one ? 1.6 : 1.2 + kinds.length * 0.35).toFixed(2) + 's" id="kr-no">' + esc(T('To the main station')) + '</button>' +
       '</div>');
     el.dataset.s = 'conn';
     // the train pulling in: its wheels on the rail joints, slower and slower, the brakes, then the station's chime
