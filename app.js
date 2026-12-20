@@ -10269,6 +10269,11 @@ body.phone .card.is-pier .big-go{display:none}
         picCredit(byId[id]);
         save();
       },
+      tally: function (res) {   // [rides] the numbers as the last card goes (before the end, which waits for its word to be said)
+        if (done || host.closed || !res) return;
+        window.KW_GAME_LAST = { key: key, items: 0, right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: Math.round(+res.score || 0) };
+        if (window.KW_RIDES && window.KW_RIDES.gameNums) window.KW_RIDES.gameNums();
+      },
       end: function (res) {
         if (done || host.closed) return;
         done = true;
@@ -10276,6 +10281,7 @@ body.phone .card.is-pier .big-go{display:none}
         const stars = Math.max(0, Math.min(3, Math.round(+res.stars || 0))), score = Math.round(+res.score || 0);
         window.KW_GAME_LAST = { key: key, items: Math.round(+res.items || 0), right: Math.round(+res.right || 0), swipes: Math.round(+res.swipes || 0), score: score };   // [rides] the destination's numbers (Station Market: the things served)
         if (window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver();   // [rides] a game ride's game: its round over (a reload now: the destination)
+        if (window.KW_RIDES && window.KW_RIDES.gameNums) window.KW_RIDES.gameNums();   // [rides] Speed Dating's destination already drawn: its numbers now
         data.games = data.games || {};
         const g = data.games[key] || { best: 0, plays: 0 }, was = g.best || 0;
         g.plays = (g.plays || 0) + 1;

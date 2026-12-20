@@ -536,7 +536,7 @@
   }
   // [the platform] a ticket opened (the owner's option B): a train window with the city going by, the ticket with only its
   // name, its goal and its route (the train running it, stop by stop), then by itself the conductor punches it, and the doors
-  // close under their "Mind the gap" sign: the ride. Its ✕ takes it back until the punch.
+  // close under their "Mind the gap" sign: the ride (no way back: the owner)
   function routeStops(r) { return r.rt === 'slots' ? 3 : r.rt === 'homes' ? (r.homes.length || 5) : r.rt === 'game' ? 1 : Math.max(2, Math.min(12, r.len || 8)); }
   const RUN = 2100;   // ms: the train's run along the route
   function openRide(el, r, idx) {
@@ -547,7 +547,7 @@
     const xp = document.createElement('div'); xp.className = 'kr-np-ov' + (r.talk ? ' kr-talk' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg;
     xp.innerHTML = '<div class="kr-np-view"><svg class="kr-np-city" viewBox="0 0 700 140" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><path d="M0 140V80h40V50h30v40h26V30h34v60h20V70h44V40h30v100zM280 140V60h36V20h28v60h30V50h40v90zM450 140V70h30V36h40v54h26V60h44V30h30v110z" fill="#171b33"/><g fill="#ffd98a" opacity=".7"><rect x="50" y="60" width="4" height="4"/><rect x="108" y="44" width="4" height="4"/><rect x="296" y="72" width="4" height="4"/><rect x="330" y="34" width="4" height="4"/><rect x="470" y="50" width="4" height="4"/><rect x="560" y="74" width="4" height="4"/><rect x="640" y="48" width="4" height="4"/></g></svg>' +
       '<i class="kr-np-pole"></i><i class="kr-np-pole" style="animation-delay:.22s"></i><i class="kr-np-frame"></i></div>' +
-      '<div class="kr-np-tk"><button class="kr-x" aria-label="' + esc(T('Close')) + '">✕</button><b class="kr-np-nm">' + esc(r.name) + '</b><span class="kr-np-goal">' + esc(r.short || r.goal) + '</span>' +
+      '<div class="kr-np-tk"><b class="kr-np-nm">' + esc(r.name) + '</b><span class="kr-np-goal">' + esc(r.short || r.goal) + '</span>' +
       '<div class="kr-np-route"><i class="kr-np-rl"></i>' + stops + '<i class="kr-np-dot"></i></div>' +
       '<i class="kr-np-hole"></i>' + [[-40, 60, '#e6eedb'], [30, 70, '#f3e2de'], [-10, 90, '#fff'], [50, 40, '#ffd98a'], [-60, 30, '#fff'], [10, 110, '#e2e7f3']].map(([x, y, f]) => '<i class="kr-np-chad" style="--x:' + x + 'px;--y:' + y + 'px;background:' + f + '"></i>').join('') +
       '<span class="kr-np-ok">' + esc(T('CHECKED')) + '</span></div>' +
@@ -559,9 +559,6 @@
     for (let i = 0; i < 10; i++) { const t = .25 + i * .22; AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); AU.noise(.05, .15, 'lowpass', 450, 0, t + .09); }
     for (let i = 0; i < n; i++) AU.tone(1046.5 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][i] / 12), .16, .016, 'sine', .32 + RUN / 1000 * (n === 1 ? .5 : i / (n - 1)));
     let punched = false;
-    const close = () => { if (punched || xp.classList.contains('kr-closing')) return; clearAll(); AU.tone(523.25, .2, .04); xp.classList.add('kr-closing');
-      cards.forEach(c => c.classList.remove('kr-pk', 'kr-away')); setTimeout(() => { xp.remove(); el.dataset.s = 'pick'; }, 300); };
-    $('.kr-x', xp).onclick = close;
     later(RUN + 600, () => {
       punched = true; xp.classList.add('kr-np-punched'); el.dataset.s = 'board';
       // the conductor's punch: its swing in, a sharp metal clip and the jaw's thunk, the chad's flick, then a bright little chord
@@ -633,6 +630,19 @@
     if (!ok) { if (n) { r.open = false; keep(); gameShown = false; arrive(); } else drop(true); }   // (no next case: the ride ends with what it had)
   }
   // app.js: the game ride's round reached its end (the last swipe, the shift over, the case solved, the story read); won: a case solved
+  // Speed Dating's numbers told after its destination is drawn (its game's end waits for its last word to be said): the
+  // ride's summary and the pouch take them (app.js host.end, after KW_GAME_LAST)
+  let livePouch = null;
+  function gameNums() {
+    const r = store().ride, g = root.KW_GAME_LAST;
+    if (!r || r.phase !== 'arrived' || r.kind !== 'swipe' || !r.sum || !g || g.key !== 'lazy' || g.right <= (r.sum.right || 0)) return;
+    r.sum.right = g.right; r.sum.swipes = g.swipes || r.sum.swipes; keep();
+    const lp = livePouch; if (!lp || !lp.el.isConnected) return;
+    lp.p.n = g.right;
+    const pn = $('[data-pn]', lp.el), pc = $('[data-pc]', lp.el);
+    if (pn) { pn.textContent = g.right; if (pn.nextSibling) pn.nextSibling.textContent = ' ' + (g.right === 1 ? T('match') : T('matches')); }
+    if (pc) { pc.textContent = g.right; restartAnim(pc, 'kr-hop'); }
+  }
   function gameOver(won) {
     const r = store().ride;
     if (!on() || !r || r.phase !== 'go' || GAMES.indexOf(r.kind) < 0 || !r.open) return;
@@ -990,7 +1000,8 @@
     else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
-    else if (id === 'swipe') { const n = sum.swipes || 10; pouch = { n: sum.right || 0, t: (sum.right || 0) === 1 ? T('match') : T('matches'), s: T('right swipes of {n}', { n: n }) }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
+    else if (id === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; if (g && g.right > (sum.right || 0)) { sum.right = g.right; sum.swipes = g.swipes || sum.swipes; keep(); }   // (the ride can arrive before the game has told its numbers: its end, after)
+      const n = sum.swipes || 10; pouch = { n: sum.right || 0, t: (sum.right || 0) === 1 ? T('match') : T('matches'), s: T('right swipes of {n}', { n: n }) }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
     else if (id === 'market') { pouch = { n: sum.items || 0, t: T('items served'), s: rr.hint }; tk = rr.goal; }
     else if (id === 'detective') { pouch = { n: sum.cases || 0, t: sum.cases === 1 ? T('case cracked') : T('cases cracked'), s: rr.hint }; tk = rr.goal; }
     else { pouch = { n: 1, t: T('story read'), s: rr.hint }; tk = rr.goal; }
@@ -1048,6 +1059,7 @@
     later(2160, () => AU.noise(.3, .012, 'highpass', 6000, 2500));
     later(2100, () => [783.99, 987.77, 1174.66].forEach((h, kk) => AU.tone(h, .6, .04, 'sine', kk * .06)));
     // the pouch fills word by word: a soft drop for each one, quick at first and settling, the pitch rising as it fills
+    livePouch = { p: pouch, el: el };   // (Speed Dating: its numbers may come after this screen, gameNums)
     const steps = Math.max(1, Math.min(30, pouch.n || 1)), gap = Math.max(45, Math.min(130, 1500 / steps));
     for (let i = 0; i < steps; i++) later(2950 + Math.round(gap * i * (0.85 + 0.3 * i / steps)), () => {
       const v = Math.round(pouch.n * (i + 1) / steps), f = (i + 1) / steps;
@@ -1261,7 +1273,7 @@
   root.KW_RIDES = {
     welcomeNow: welcomeNow, firstStart: firstStart,
     firstNow: function () { if (!on() || !store().first || store().ride || (ov && ov.isConnected)) return false; return pre(); },   // intro.js: the start done, the new game's welcome now
-    on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
+    on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, gameNums: gameNums, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return 0; },   // always the 10 of the swipe card (the owner's call: the same every time)
     state: function () { return store(); }
