@@ -27,7 +27,7 @@
     suspect: 'Who took the key?',
     stickers: 'the sticker book',
     voice: 'voice mode (a browser with speech recognition)',
-    sayAloud: 'say it out loud: an "almost friends" word missed, said three times after its recording before its copy'
+    sayAloud: 'say it out loud: an "almost friends" word missed when writing it in the foreign language, said three times after its recording before its copy'
   };
 
   const FEATURES = {
