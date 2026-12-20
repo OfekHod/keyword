@@ -669,34 +669,18 @@
     const n = ids.length;
     const el = show('<div class="kr-sc-w" style="--c:' + r.col + ';--cb:' + r.bg + '">' +
       '<div class="kr-sc-top kr-r">🌱 ' + esc(T('STRANGER EXPRESS')) + '</div><div class="kr-sc-q kr-r" style="animation-delay:.1s">' + esc(n === 1 ? T('1 stranger on board today') : T('{n} strangers on board today', { n: n })) + '</div>' +
-      '<div class="kr-sc-stage"></div><div class="kr-dots5">' + '<i></i>'.repeat(n) + '</div></div>');
+      '<div class="kr-sc-stage"></div></div>');
     el.dataset.s = 'showcase';
-    // (the owner) it plays by itself, one stranger after another: nothing to tap or swipe, so nothing can run into its
-    // timer (the old Next and swipe could, two words left on the stage); each turn takes away every word on the stage
-    let k = -1; const stageEl = $('.kr-sc-stage', el);
-    const DUR = 2400;
-    const showWord = () => {
-      k++;
-      $$('.kr-wd', stageEl).forEach(o => { if (o.classList.contains('kr-out')) return; o.classList.remove('kr-in'); o.classList.add('kr-out'); later(320, () => o.remove()); });
-      $$('.kr-dots5 i', el).forEach((d, i) => { d.className = i === k ? 'kr-on' : i < k ? 'kr-dn' : ''; });
-      if (k >= n) { later(160, done); return; }
-      const id = ids[k], w = a.word(id), kk = k, gap = k ? 160 : 0;
-      const d = document.createElement('div'); d.className = 'kr-wd kr-in'; d.style.cssText = 'position:absolute;inset:0;justify-content:center';
-      d.innerHTML = '<div class="kr-wn">' + esc(T('STRANGER {i} OF {n}', { i: k + 1, n: n })) + '</div><div class="kr-wpic kr-nopic">' + sp([['#ffd34d', -90, -50], ['#fff', 84, -60], [r.col, -80, 60], ['#ff7fb8', 90, 50], ['#748ffc', 0, -100]]) + '</div>' +
-        '<div class="kr-wword">' + esc(w.text) + '</div><div class="kr-wmean">' + esc(T('What could it mean?')) + '</div>';
-      later(gap, () => { stageEl.appendChild(d); const b = 523.25 * Math.pow(2, [0, 2, 4, 7, 9][kk % 5] / 12); AU.tone(b, .5, .05); AU.tone(b * 2, .35, .018, 'triangle', .08); AU.noise(.25, .012, 'highpass', 5000, 0, .05); });
-      later(gap + 400, () => a.say(id));
-      later(DUR, showWord);
-    };
-    const done = () => {
-      const sm = document.createElement('div'); sm.className = 'kr-wd kr-in'; sm.style.cssText = 'position:absolute;inset:0;justify-content:center';
-      sm.innerHTML = '<div class="kr-wn">' + esc(T('TODAY’S {n} STRANGERS', { n: n })) + '</div><div class="kr-sum5" style="margin-top:18px">' + ids.map((id, i) => '<span style="animation-delay:' + (.1 + i * .09).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>').join('') + '</div>' +
-        '<div class="kr-r" style="animation-delay:.6s;margin-top:22px;color:#a3aab4;font-size:15px">' + esc(T('You’ll meet each one on the ride.')) + '</div>';
-      stageEl.appendChild(sm);
-      ids.forEach((w, i) => later(200 + i * 90, () => AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .3, .035)));
-      later(1700, () => trainOff(el, sm, n));
-    };
-    later(450, showWord);
+    // (the owner) no word-by-word intro: the strangers' boxes pop in one by one, then the train comes for them (trainOff).
+    // Nothing to tap: it plays by itself.
+    const stageEl = $('.kr-sc-stage', el), POP = 420;
+    const sm = document.createElement('div'); sm.className = 'kr-wd kr-in'; sm.style.cssText = 'position:absolute;inset:0;justify-content:center';
+    sm.innerHTML = '<div class="kr-wn">' + esc(T('TODAY’S {n} STRANGERS', { n: n })) + '</div><div class="kr-sum5 kr-sc-pop" style="margin-top:18px">' +
+      ids.map((id, i) => '<span style="animation-delay:' + (.5 + i * POP / 1000).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>').join('') + '</div>' +
+      '<div class="kr-r" style="animation-delay:' + (.6 + n * POP / 1000).toFixed(2) + 's;margin-top:22px;color:#a3aab4;font-size:15px">' + esc(T('You’ll meet each one on the ride.')) + '</div>';
+    stageEl.appendChild(sm);
+    ids.forEach((w, i) => later(500 + i * POP, () => { AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .35, .045); AU.noise(.12, .01, 'highpass', 5000); }));
+    later(500 + n * POP + 900, () => trainOff(el, sm, n));
   }
   // (the owner, in place of "Start the ride") the train leaves by itself: a small train rolls in at the foot of the screen,
   // the strangers hop into its cars one by one, it whistles and pulls away, the screen goes with it (a wipe after the

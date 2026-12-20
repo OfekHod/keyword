@@ -689,3 +689,7 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 .kr-ov.kr-wipe{animation:kr-wipe .9s cubic-bezier(.55,0,.8,.4) both}
 @keyframes kr-wipe{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}
 @media (prefers-reduced-motion:reduce){.kr-dep-tr.kr-in,.kr-dep-tr.kr-go{transition-duration:.01s}.kr-ov.kr-wipe{animation-duration:.01s}.kr-dep-sm,.kr-dep-car.kr-full{animation:none}}
+/* Stranger Express's strangers: their boxes pop in one by one (rides.js showcase), bigger, before the train takes them */
+.kr-sc-pop>span{font-size:18px;padding:10px 15px;animation:kr-scPop .6s cubic-bezier(.3,1.8,.5,1) both}
+@keyframes kr-scPop{0%{opacity:0;transform:scale(.2) translateY(14px)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kr-sc-pop>span{animation:none}}
