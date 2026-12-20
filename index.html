@@ -1388,7 +1388,12 @@ window.KW_V = '20261221004914';
   .kb-pic.emoji { border-radius: 0; }
   .kb-pic.emoji img { object-fit: contain; padding: 8px; box-sizing: border-box; filter: brightness(.65) saturate(.8); }
   .kb-pic.emoji::after { display: none; }
-  .gkb.kb-sink .kb-pic, .gkb.kb-sunk .kb-pic { opacity: 1; transition-delay: .55s; }
+  /* (the owner) never seen between standing keys: the tray's own background covers it, and it is uncovered from the top
+     down, softly, as the rows sink (the keys' kbSink: from 1.05 s, a row every .07 s) */
+  .gkb.kb-sink .kb-pic, .gkb.kb-sunk .kb-pic { opacity: 1; transition: none; }
+  .gkb.kb-sink .kb-pic { -webkit-mask: linear-gradient(#000 0 34%, transparent 52%) 0 100% / 100% 300% no-repeat; mask: linear-gradient(#000 0 34%, transparent 52%) 0 100% / 100% 300% no-repeat;
+    animation: kbPicIn .8s cubic-bezier(.4, 0, .3, 1) 1.1s both; }
+  @keyframes kbPicIn { from { -webkit-mask-position: 0 100%; mask-position: 0 100%; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
   .gkb.kb-rise .kb-pic { opacity: 0; transition: opacity .5s ease .15s; }
   @media (prefers-color-scheme: light) { .kb-pic img { filter: brightness(.9) saturate(.8); opacity: .7; } .kb-pic::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 0 36px 8px rgba(240,241,245,.6); } }
   .gkb.kb-rise button { animation: kbRise .66s cubic-bezier(.16, 1, .3, 1) calc(var(--kfb, 0) * .11s + var(--kfc, 0) * .006s) both; }
@@ -1397,7 +1402,7 @@ window.KW_V = '20261221004914';
   @keyframes kbSink { to { transform: translateY(calc(var(--kfb, 0) * 14px + 34px)) scaleY(.4); opacity: 0; } }
   @keyframes kbRise { from { transform: translateY(46px) scaleY(.5); opacity: 0; } }   /* (to the key's own look: a faded key stays faded) */
   @media (prefers-reduced-motion: reduce) {
-    .gkb.kb-sink button, .gkb.kb-sink button.kb-word { animation: kbSink .25s ease .2s both; } .gkb.kb-sink button::before { animation: none; }
+    .gkb.kb-sink button, .gkb.kb-sink button.kb-word { animation: kbSink .25s ease .2s both; } .gkb.kb-sink button::before { animation: none; } .gkb.kb-sink .kb-pic { animation-duration: .3s; animation-delay: .2s; }
     .gkb.kb-rise button { animation: kbRiseCalm .25s ease both; }
     @keyframes kbRiseCalm { from { opacity: 0; } } }
   /* ---- Say it out loud (app.js sayAloud): a panel in the keyboard's place, before the copy of an "almost friends" word */
@@ -1908,6 +1913,7 @@ window.KW_V = '20261221004914';
   .rank-tab.rank-fr { right: 14px; bottom: auto; top: 14px; padding: 3px 8px 3px; border: 1.5px solid color-mix(in srgb, #b197fc 60%, transparent); border-radius: 6px; background: color-mix(in srgb, #b197fc 10%, transparent);
     color: #c9b6ff; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; transform: rotate(-3deg); -webkit-mask-image: none; mask-image: none; box-shadow: none; animation: none; }
   html[dir="rtl"] .rank-tab.rank-fr { right: auto; left: 14px; letter-spacing: .04em; transform: rotate(3deg); }
+  .card:has(> .rank-tab.rank-fr:not([hidden])) > .prompt { margin-top: 22px; }   /* (the owner) the word a little lower: clear of the corner's tag */
   .rank-tab.rank-wait { animation: rankWait 1.1s ease-in-out infinite; }   /* almost friends, the friend's pop on its way: it glows, waiting for its stamp */
   @keyframes rankWait { 50% { box-shadow: 0 0 14px 2px color-mix(in srgb, #ffd43b 55%, transparent); } }
   .rank-ink { position: absolute; z-index: 3; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 3px solid #b197fc; pointer-events: none; opacity: 0; }
