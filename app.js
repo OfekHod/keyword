@@ -5169,7 +5169,7 @@
   // (the owner) a right answer's green wave: the keys catch its green in a sweep, left to right, with a soft whoosh, and sink
   // row by row into the tray (kbFold); they rise back, line by line from the bottom, as the next box comes (kbUnfold: from
   // showAnswerBox, or as soon as the card is no longer showing its answer). index.html .gkb.kb-sink / .kb-sunk / .kb-rise
-  const KB_SINK_MS = 1350, KB_RISE_MS = 1300;
+  const KB_SINK_MS = 1650, KB_RISE_MS = 1300;
   function kbFoldVars(kb) {
     const rows = Array.from(kb.querySelectorAll('.r')), R = rows.length, kr = kb.getBoundingClientRect();
     if (!kr.width) return;
@@ -5243,14 +5243,14 @@
         const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
         s.buffer = b; f.type = type || 'bandpass'; f.Q.value = q;
         f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len * .45); f.frequency.exponentialRampToValueAtTime(f2, t + len);
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .42); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .35, t + len * .2); g.gain.linearRampToValueAtTime(vol, t + len * .45); g.gain.linearRampToValueAtTime(vol * .3, t + len * .75); g.gain.linearRampToValueAtTime(0, t + len);   // (a smooth swell, no edge)
         let out = g;
         if (audio.createStereoPanner) { const pn = audio.createStereoPanner(); pn.pan.setValueAtTime(p0, t); pn.pan.linearRampToValueAtTime(p1, t + len); g.connect(pn); out = pn; }
         s.connect(f); f.connect(g); out.connect(audio.destination); s.start(t); s.stop(t + len + .02);
       };
-      air(t0, .62, .05, 500, 2200, 900, .9, -.55, .55);   // the sweep with the green
-      air(t0 + .08, .5, .018, 1400, 5200, 2600, 1.4, -.4, .45);   // its airy top
-      air(t0 + .62, .55, .022, 900, 420, 260, .7, .1, -.05, 'lowpass');   // the keys settling into the tray
+      air(t0, 1.0, .045, 420, 1900, 800, .8, -.6, .6);   // the sweep with the green
+      air(t0 + .12, .85, .014, 1300, 4600, 2400, 1.2, -.45, .5);   // its airy top
+      air(t0 + .85, .7, .018, 800, 380, 240, .7, .15, -.05, 'lowpass');   // the keys settling into the tray
     } catch (e) { /* no sound available */ }
   }
   function kbFade(on) {
