@@ -455,29 +455,47 @@
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
-    unlockShow(el, s, !!ob);
-    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)');
+    const unl = unlockShow(el, s, !!ob);
+    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', unl ? UNL_AT + unl * UNL_GAP + 2600 : 5000);   // (after its coming alive)
   }
   // (the owner) a ticket open for the first time (a new game's Stranger Express too): it stands gray, and half a second after
   // the tickets are in, it comes alive: its colour washes in with a shine across, it swells a little and settles, its NEW
   // stamp lands, and a small unlock sound plays (a click, a rising chime, a sparkle). Several at once: one after the other.
   // s.shown: the tickets that had theirs (a save from before it: those open now count as shown, nothing replays)
+  const UNL_AT = 2450, UNL_GAP = 700;   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
   function unlockShow(el, s, loud) {
     const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (u.arg || ''); };
     const bs = $$('.kr-list .kr-jc:not(.kr-off)', el);
-    if (!s.shown) { s.shown = {}; if (s.ob == null) { bs.forEach(function (b) { s.shown[key(b)] = 1; }); keep(); return; } }
+    if (!s.shown) { s.shown = {}; if (s.ob == null) { bs.forEach(function (b) { s.shown[key(b)] = 1; }); keep(); return 0; } }
     const fresh = bs.filter(function (b) { return !s.shown[key(b)]; });
-    if (!fresh.length) return;
+    if (!fresh.length) return 0;
     fresh.forEach(function (b) { s.shown[key(b)] = 1; b.classList.add('kr-unl'); });
     keep();
     fresh.forEach(function (b, i) {
-      later(950 + i * 420, function () {
+      later(UNL_AT + i * UNL_GAP, function () {
         if (!b.isConnected) return;
         b.style.animationDelay = '0s';
         b.classList.remove('kr-unl'); b.classList.add('kr-unl-go');
+        sparkles(b);
         unlockSound(loud ? 1 : 0.6);
-        later(1000, function () { b.style.animation = 'none'; b.classList.remove('kr-unl-go'); });   // (its entrance never plays again)
+        later(1500, function () { b.style.animation = 'none'; b.classList.remove('kr-unl-go'); });   // (its entrance never plays again)
       });
+    });
+    return fresh.length;
+  }
+  // a few small sparkles round the ticket as it comes alive: each pops, twinkles and fades, one after the other (not a burst)
+  function sparkles(b) {
+    if (RM) return;
+    const at = [[6, 18], [22, -10], [47, 104], [63, -8], [86, 96], [96, 20], [36, 50], [74, 40]];
+    at.forEach(function (p, i) {
+      const k = document.createElement('i');
+      k.className = 'kr-spk' + (i % 3 === 2 ? ' kr-spk-s' : '');
+      k.textContent = '✦';
+      k.setAttribute('aria-hidden', 'true');
+      k.style.left = p[0] + '%'; k.style.top = p[1] + '%';
+      k.style.animationDelay = (0.28 + i * 0.09).toFixed(2) + 's';
+      b.appendChild(k);
+      later(2000, function () { k.remove(); });
     });
   }
   function unlockSound(v) {
@@ -485,12 +503,13 @@
     AU.tone(196, .09, .05 * v, 'triangle');
     [659.25, 783.99, 987.77, 1318.51].forEach(function (h, k) { AU.tone(h, .45, .05 * v, 'sine', .06 + k * .075); });   // up
     AU.tone(1975.53, .6, .018 * v, 'sine', .4); AU.tone(2637.02, .5, .01 * v, 'triangle', .46);   // a sparkle on top
+    [3135.96, 2793.83, 3520, 2959.96, 3951.07].forEach(function (h, k) { AU.tone(h, .32, .007 * v, 'sine', .55 + k * .09); });   // the sparkles twinkling
   }
   // (the owner) the ticket suggested on a new game's first rides: no tap for 5 s, and a glow goes round it (a tap anywhere: none)
-  function glow(el, sel) {
+  function glow(el, sel, at) {
     let tapped = false;
     el.addEventListener('pointerdown', function () { tapped = true; }, { once: true });
-    later(5000, function () { const b = !tapped && el.isConnected && el.dataset.s !== 'ticket' && el.querySelector(sel); if (b) b.classList.add('kr-hl'); });
+    later(at || 5000, function () { const b = !tapped && el.isConnected && el.dataset.s !== 'ticket' && el.querySelector(sel); if (b) b.classList.add('kr-hl'); });
   }
   function routeNodes(r, f) {   // f: the route drawn for a 314 px wide ticket, stretched to the ticket's own width
     const x0 = 16, x1 = 298, out = [];
