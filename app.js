@@ -2094,14 +2094,7 @@
     card.classList.remove('kw-meet-in', 'kw-meet-look');
     void card.offsetWidth;
     card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
-    const sub = $('sub'), text = sub.textContent;
-    sub.textContent = '';
-    if (knewMotion()) {   // (the owner: "gold thread") a thin gold line draws out from the middle; the meaning rises up
-      // through it, and the line stays under it as a quiet underline; the word above pulses as it lands
-      const w = el('span', 'meet-w'), m = el('span', 'meet-m', text);
-      w.appendChild(m); w.appendChild(el('span', 'meet-th'));
-      sub.appendChild(w);
-    } else sub.textContent = text;
+    goldThread($('sub'));   // the word above pulses as it lands
     meetPic(word);
     $('wordIcon').classList.add('meet-pop');
     chime();
@@ -2113,6 +2106,18 @@
     $('answerArea').hidden = true;
     setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); }, 1100);
   }
+  // (the owner: "gold thread") how a meaning is revealed on an intro card, for every intro card that reveals one (a new
+  // word's, a tense's form): a thin gold line draws out from the middle, the meaning rises up through it, and the line stays
+  // under it as a quiet underline (index.html .meet-w / .meet-m / .meet-th). Its text: the element's own, unless given.
+  function goldThread(box, text) {
+    if (text == null) text = box.textContent;
+    box.textContent = '';
+    if (!knewMotion()) { box.textContent = text; return; }
+    const w = el('span', 'meet-w');
+    w.appendChild(el('span', 'meet-m', text)); w.appendChild(el('span', 'meet-th'));
+    box.appendChild(w);
+  }
+  window.kwGoldThread = goldThread;
   // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
   // show it); a word with neither (most abstract words) comes as its meaning alone
   function meetPic(word) {
