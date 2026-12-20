@@ -2736,9 +2736,9 @@
         knewStay(word);
       }
     };
-    // (the owner) an "almost friends" word that did not become a friend (missed, or right only with help): before its copy,
+    // (the owner) an "almost friends" word typed in the foreign language (never the native one) that did not become a friend (missed, or right only with help): before its copy,
     // the keyboard steps aside and the word is said out loud three times after its recording (sayAloud)
-    const sayKind = !voice && wasAlmost && !isFriend(word.id) ? (hinted ? 'hint' : missed || unsure ? 'miss' : '') : '';
+    const sayKind = !voice && toGerman && wasAlmost && !isFriend(word.id) ? (hinted ? 'hint' : missed || unsure ? 'miss' : '') : '';
     if (sayKind) sayAloud(word, sayKind, copyStep);
     else copyStep();
     // Wrong for good: the text box shakes if it is still there (the copy box
