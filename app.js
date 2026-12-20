@@ -2609,6 +2609,7 @@
       current.dir = 'e2d'; current.listen = false;   // from here on the card is a German copy box (heard no more: the word is on the card)
       startCopy();
       renderOffer();
+      knewStay(word);
     }
     // Wrong for good: the text box shakes if it is still there (the copy box
     // after a German word), otherwise the card does.
@@ -11870,6 +11871,21 @@ body.phone .card.is-pier .big-go{display:none}
     setTimeout(function () { g.remove(); }, 300);
     return { bits: bits, size: parseFloat(g.style.fontSize) || 0 };
   }
+  // (the owner) a word card's meaning typed right, its German to write next: the meaning stays on the card, in green under
+  // the word, as a new word's guess does. Once the green wave has played, the typed letters fly up into it (knewFly).
+  function knewStay(word) {
+    const cur = current, sub = $('sub');
+    setSub(meanings(word));
+    sub.className = 'sub gold knew';
+    sub.style.opacity = '0';   // (unseen until the letters land in it)
+    const wait = Math.max(300, abWaveLeft() + 60);
+    setTimeout(function () {
+      if (current !== cur) { sub.style.opacity = ''; return; }
+      const from = knewFrom();
+      sub.style.opacity = '';
+      if (from) knewFly(from, cur);
+    }, wait);
+  }
   function knewFly(from, cur) {
     const sub = $('sub'), card = $('card');
     if (!sub.animate) return;
@@ -13539,7 +13555,8 @@ body.phone .card.is-pier .big-go{display:none}
     box.setSelectionRange(pos, pos);
   });
   function germanTyping() { if (ONE && !HE) return false;   // no pairs to join: accents are optional
-    return !HE && mode === 'intro' || mode === 'copy' || (mode === 'question' && current.dir === 'e2d'); }
+    // (a new word's guess, its meaning, a meaning copied: typed in English, where "to guess" is no "gü")
+    return ((!HE && mode === 'intro') || mode === 'copy') && $('answer').lang === FLC || (mode === 'question' && current.dir === 'e2d'); }
 
   // Beginnings of vocabulary words that really are spelled with ae/oe/ue
   // (zuerst), so those are never turned into an umlaut.
