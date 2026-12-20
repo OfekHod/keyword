@@ -22,7 +22,6 @@ window.KW_SOUNDS = [];
 })();
 var P = document.createElement('pre'); P.id = 'OUT'; document.body.appendChild(P);
 var log = [], n = 0, phase = 0, last = null, lastS = null, typedN = 0, checks = { ok: 0, bad: 0, quiet: 0 }, kinds = {}, stage = 'warm', stageN = 0, busy = false;
-window.KW_STARTER_GAP = 2;   // the beginner's later steps come after two free cards (not the usual gap)
 var HE = localStorage.getItem('keyword.course') === 'he';
 var Q = new URLSearchParams(location.search), T = Q.get('t') || 'a1', LV = T === 'beg' ? 0 : 1;
 window.addEventListener('error', function (e) { log.push('ERR ' + e.message + ' @' + e.lineno); });

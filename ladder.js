@@ -736,7 +736,7 @@
 
   // The game between beats, by turns: Market Pier (the delivery game, when course.shop(S) says it can be played), the
   // swipe card (the lagoon), then a "Who took the key?" case (when one can be made, not struggling). One that cannot be
-  // played: the swipe card. (A circle's prize is always the swipe card: app.js KW_CIRCLE_CHOICE.)
+  // played: the swipe card.
   function breakCard(S, course) {
     const turn = (S.breakTurn = (S.breakTurn || 0) + 1) % 3;
     if (turn === 1 && course.shop && course.shop(S)) return { type: 'shop', why: 'beat' };

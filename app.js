@@ -171,7 +171,6 @@
       if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
       if (saved.start && typeof saved.start === 'object') out.start = startClean(saved.start);   // the level check's words (intro.js): new first, known kept out of warm-ups and the lagoon
       out.ignored = obj(saved.ignored);
-      if (typeof saved.blendAt === 'number') out.blendAt = saved.blendAt;   // the card of the last offer to blend in (one per BLEND_EVERY cards)
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
       if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
       if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0, match: +saved.intros.match || 0 };   // how often the Swipe card, a case's cover and the matching board's intro were shown (full, then short)
@@ -1068,7 +1067,7 @@
   function focusAnswer() { if (typing() && !anyDialogOpen() && !document.body.classList.contains('kwg-on')) { try { $('answer').focus({ preventScroll: true }); } catch (e) { $('answer').focus(); } } }
 
   let friendsShown = null;   // the friends count last seen (a new friend: a small "+1")
-  let metShown = null, circShown = null;   // the words met and the circle's lit dots last shown (a hop when they grow)
+  let metShown = null;   // the words met last shown (a hop when they grow)
   let frHold = null, frBump = false;   // a new friend's pop on its way: the header keeps the count from before (frHold) until it lands, then hops (frBump)
   function frRelease() { if (frHold) clearTimeout(frHold.t); frHold = null; frBump = true; renderStats(); }
   // the top bar's bottom edge, for the full-screen scenes that start under it (index.html --kw-head)
@@ -1136,23 +1135,6 @@
     if (metShown !== null && met > metShown) { hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)'); pulse('pulse-m'); }   // the count gives a little hop
     metShown = met;
     const ft = tile(fr, T(fr === 1 ? 'friend' : 'friends'), 's-friends', T('Words whose meaning you know well: the size of your vocabulary'));
-    const cc = window.KW_CIRCLE && !(window.KW_RIDES && window.KW_RIDES.on()) ? window.KW_CIRCLE() : null;   // [rides] no circles (the owner): met and friends alone
-    let dots = ft.querySelector(':scope > .circ');
-    if (cc) {   // the circle now: a dot for each friend of its goal, lit for those made (rounds.js); one just lit hops
-      const lit = Math.max(0, cc.made - held), was = circShown;
-      if (!dots) { dots = el('i', 'circ'); ft.appendChild(dots); }
-      const say = T('Circle {n}: {a} of {b} friends made', { n: cc.n, a: cc.made, b: cc.goal });
-      if (dots.getAttribute('aria-label') !== say) dots.setAttribute('aria-label', say);
-      while (dots.children.length > cc.goal) dots.lastChild.remove();
-      while (dots.children.length < cc.goal) dots.appendChild(el('u', ''));
-      for (let i = 0; i < cc.goal; i++) {
-        const u = dots.children[i], on = i < lit;
-        if (u.classList.contains('on') !== on) u.classList.toggle('on', on);
-        if (on && was !== null && i >= was) hop(u, 600, 'cubic-bezier(.3, 1.8, .5, 1)');
-      }
-      circShown = lit;
-      if (ft.title !== say) ft.title = say;
-    } else if (dots) dots.remove();
     ft.querySelectorAll(':scope > .plus1').forEach(function (n) { n.remove(); });
     if (grew) pulse('pulse-f');
     if (grew) {   // a new friend: the count gives a little hop and a "+1" floats up from it; a soft glow round the tile (a layer of its own, by opacity)
@@ -1647,7 +1629,7 @@
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
   window.kwNext = function () { next(); };   // for tests
-  window.kwFreePlay = function () { if (data.starter && !(window.KW_RIDES && window.KW_RIDES.on())) data.starter.done = true; /* [rides] tests play the real new game's state */ data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
+  window.kwFreePlay = function () { data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
   window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
   window.kwCourseNow = function () { return course(); };   // for tests: the ladder's course (words, sentences, questions...)
   window.kwOpenPart = function (id) { openPart(id); };   // for tests: a tense part's forms onto the ladder
@@ -1737,14 +1719,11 @@
     const rideK = rideKind();
     if (rideK && data.group && ['circle', 'shuttle'].indexOf(rideK) < 0) { data.group = null; data.lad.group = null; }
     if (data.group && groupStep()) { renderStats(); return; }
-    if (!(window.KW_RIDES && window.KW_RIDES.on()) && starterStep()) { renderStats(); return; }
     if (window.KW_RIDES && window.KW_RIDES.gate()) { renderStats(); return; }   // [rides] no ride: the picker; a ride's end: its destination; a game ride: its game
     if (notice) { flash = notice; notice = ''; }
     if (data.sent.summary) { flash = data.sent.summary; data.sent.summary = ''; }
     if (data.gram.summary) { flash = data.gram.summary; data.gram.summary = ''; }
     if (rideK === 'time' && timeStation()) { renderStats(); return; }   // [rides] Time Traveller: its one matching board, then its deck of tense cards
-    const part = (window.KW_RIDES && window.KW_RIDES.on()) ? null : tuTake() || tenseDue();   // [rides] a verb's part only on its Time Traveller ride (timeStation)   // a verb's next tense part (asked for on its unlock card, or due): its warm-up, then its forms on the ladder
-    if (part && tenseWarm(part)) { renderStats(); return; }
     const back = cardBack();   // the page reopened (a phone that dropped it, a new version): the card it showed, again
     if (back && ladShow(back, was)) { cardKeep(back); renderStats(); return; }
     for (let tries = 0; tries < 24; tries++) {
@@ -2463,7 +2442,7 @@
     // Only the first answer to a card moves it on the ladder (a copy box after it does not).
     let conf = 'Practice · the ladder unchanged', justMastered = false, wasFast = false;
     // the keyboard helped: a lit key, or the keyboard faded to the answer's letters (the beginner's steps have it built in)
-    const keyed = !inStarter() && (!!current.keyHelp || !!current.fadeUsed);
+    const keyed = (!!current.keyHelp || !!current.fadeUsed);
     const hinted = ((!!current.hint && !current.freeHint) || keyed) && (r.grade === 'correct' || r.grade === 'almost');
     const round = activeGroup();
     let roundDone = false, rankWas = '', stepWas = 0;
@@ -5071,16 +5050,16 @@
     const kb = $('gkb');
     if (!kb || document.hidden || !document.body.classList.contains('phone')) return;   // (a hidden page: nothing to light; the clock goes on by the time)
     const on = mode === 'question' && current && (current.word || verbCard() || current.ss) && !current.adv && (!current.gram || verbCard()) && (!current.sent || verbCard()) && !voiceOn() && !anyDialogOpen() && !$('answerArea').hidden;
-    const val = $('answer').value, now = Date.now(), hard = on && (hardNow() || inStarter()) && !current.gram && !current.noFade;   // a player finding it hard (the ladder's tier), a word low on its ladder, the beginner's steps
+    const val = $('answer').value, now = Date.now(), hard = on && hardNow() && !current.gram && !current.noFade;   // a player finding it hard (the ladder's tier), a word low on its ladder, the beginner's steps
     if (on && val !== (current.fadeVal || '')) { current.fadeVal = val; current.typedAt = now; }   // (the owner: typing starts the 15 s again)
     if (on && current.shownAt && now - Math.max(current.shownAt, current.typedAt || 0) > 15000) current.longFade = true;   // 15 s with nothing typed: any card, either way
-    const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && (inStarter() || current.dir === 'e2d') && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
+    const fade = on && (current.longFade || current.halfHint || !!current.hint || (!current.gram && !current.noFade && current.dir === 'e2d' && (hard || (current.redN || 0) >= 2)));   // finding it hard, 2 wrong letters
     const fadeWas = !!kbFade.on;
     if (fade) abCutWrong();   // narrowed (and while it is): what was typed wrong goes, from its first wrong letter (fast typing, a hint, 2 misses, 15 s); the right start stays
     if (fade || fadeWas) kbFade(fade);   // (off and staying off: no key to look at)
     if (fadeWas !== !!kbFade.on) paintMarks();   // the grey of wrong letters, and the colours of the letters typed, go (or come back) at once
     if (fade && (current.longFade || (current.redN || 0) >= 2 || friendStep())) current.fadeUsed = true;   // (on the friend step any narrowing is help: no friend made on the narrowed keys)   // the fade after 15 s or 2 wrong letters is help: an "almost" on the ladder
-    if (fade && !current.fadeTold && !inStarter() && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
+    if (fade && !current.fadeTold && !current.halfHint && !current.hint) { current.fadeTold = true; setSub('Only the letters of this word are lit now'); }
     if (!on || current !== keyIdle.cur) { if (on && !current.shownAt) current.shownAt = now; typedWas = val; keyIdle = { cur: on ? current : null, at: now, val: val, last: 0, guided: false }; return; }
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
     const wait = keyIdle.last || keyIdle.guided ? 500 : hard ? 7500 : val ? 6000 : 15000;   // once a key was lit, the next ones follow every half second; stuck in the middle of a word: 6 s
@@ -5392,7 +5371,7 @@
   // ---- the Lazy Lagoon's card: the ladder offers it after each beat (ladder.js lagoonEvery), skippable. Never by voice, in the
   // beginner's steps or with a preview open, and only when the lagoon has a round to play.
   function lagoonOk() {
-    if (!LZ || !(window.KW_GAMES && window.KW_GAMES.lazy) || (starterOn() && !(window.KW_RIDES && window.KW_RIDES.on())) || preview || voiceOn() || data.muted && false) return false;
+    if (!LZ || !(window.KW_GAMES && window.KW_GAMES.lazy) || preview || voiceOn() || data.muted && false) return false;
     return L.lagoonRound(data.lad, course(), Math.random, 4).length >= 2;
   }
   let bonusAt = 0;   // when the bonus card came: an Enter meant for the card before does not start it
@@ -5624,21 +5603,12 @@
   let noteAt = 0;
   // The player is back (rounds.js welcomeBack). The game come back to goes on where it was (the owner's call): the welcome
   // comes at a natural point, never in place of what is on the screen. [rides] Over the picker (or the night screen), in
-  // its place; a ride going: at its end (rides.js). No rides: only on a page just opened (its first card, not yet met: it is
-  // dropped unanswered, not booked as a miss); else it is the next card. Not over a game, a dialog or the voice.
+  // its place; a ride going: at its end (rides.js). Not over a game, a dialog or the voice.
   window.KW_WELCOME_NOW = function () {
-    if (window.KW_RIDES && window.KW_RIDES.on && window.KW_RIDES.on()) {
-      if (window.KW_RIDES.welcomeNow && document.body.classList.contains('kr-ov-on') && !anyDialogOpen() && !document.querySelector('.kw-intro-full, .kw-level, .round-end, .fp, .tu, .kwg')) window.KW_RIDES.welcomeNow();
-      return;
-    }
-    if (performance.now() > 15000) return;
-    if (!current || mode === 'note' || anyDialogOpen() || voiceOn() || document.body.classList.contains('kwg-on') || document.querySelector('.kw-intro-full, .kw-level, .round-end')) return;
-    if (ladCard && ladCard.type === 'warm') L.rest(data.lad, ladCard.id);
-    ladCard = null;
-    next();
+    if (window.KW_RIDES && window.KW_RIDES.welcomeNow && document.body.classList.contains('kr-ov-on') && !anyDialogOpen() && !document.querySelector('.kw-intro-full, .kw-level, .round-end, .fp, .tu, .kwg')) window.KW_RIDES.welcomeNow();
   };
   function noteCard() {
-    const o = window.KW_NOTE_NEXT ? window.KW_NOTE_NEXT(!!data.group) : null;   // in a group round: no round-end card (it comes after the group)
+    const o = window.KW_NOTE_NEXT ? window.KW_NOTE_NEXT() : null;
     if (!o) return false;
     save();
     slideCard();
@@ -5652,24 +5622,16 @@
     noteAt = performance.now();
     current = { note: o };
     flag('');
-    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'circle' ? ' is-circle' : o.kind === 'welcome' ? ' is-circle is-welcome' : o.kind === 'circle-done' ? ' is-circle-done' : o.kind === 'blend' ? ' is-blend' : o.kind === 'blended' ? ' is-blend is-blended' : ''));
-    if (o.kind === 'welcome' && o.circle && !o.circle.warm) {   // the welcome back card: its warm-up words picked now (none: it just goes on)
-      const ids = o.circle.warm = warmPick();
-      if (ids.length) o.onGo = function () { warmGo(ids); };
-      else if (o.none) { o.sub = o.none.sub; o.button = o.none.button; }
-    }
+    setCard('is-group is-note' + (o.chime ? ' note-cheer' : '') + (o.kind === 'blended' ? ' is-blend is-blended' : ''));
     $('label').textContent = o.label || '';
     $('prompt').textContent = o.title || '';
     setSub(o.sub || '');
-    if (o.kind === 'blend') blendTitle(o);   // the word in orange, the group's name in bold
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
     const box = $('groupCard');
     box.textContent = '';
     const ws = (o.ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
-    if (o.circle) box.appendChild(circleView(o));   // a circle's card (rounds.js): its goal and closest words, or its friends and words met
-    if (o.blend) box.appendChild(blendView(o));   // blending in: the offer (its word and the ring of its friends)
     if (o.blended) box.appendChild(blendedView(o));   // blended in: the circle of faces, the map moment
     if (ws.length) {
       const list = el('ul', 'nc-list' + (o.pics ? ' nc-pics' : ''));
@@ -5704,19 +5666,13 @@
     box.appendChild(row);
     box.hidden = false;
     goLabel('continue');
-    if (o.kind === 'circle' && !o.rung) {   // a circle's card: its empty parts pop in, a light rising tick each
-      o.rung = true;
-      const cn = o.circle.goal;
-      for (let i = 0; i < cn; i++) setTimeout(function () { if ($('card').classList.contains('is-circle')) chime(1 + i); }, 850 + i * 100);
-    }
-    if (o.kind === 'circle-done' && o.chime) { o.chime = false; circleStamps(box, o); }   // a circle done: its friends stamped in one by one, then the fanfare
-    else if (o.chime) { o.chime = false; if (o.party) { joinedFx(); fireworks(); fallConfetti(); } else chime(); }   // the celebration rings when the card comes, once (a round: the long one, with fireworks)
+    if (o.chime) { o.chime = false; chime(); }   // the celebration rings when the card comes, once
     // its list of words (the warm-up's, a step's, the closest to friendship): folded in one by one, each said as it lands
-    const rows = Array.prototype.filter.call(box.querySelectorAll('.nc-list li, .cv-close .cv-row'), function (n) { return !!n.kwWord; });
+    const rows = Array.prototype.filter.call(box.querySelectorAll('.nc-list li'), function (n) { return !!n.kwWord; });
     if (rows.length && !o.folded) {
       o.folded = true;
       o.foldOn = true;
-      foldWords(rows, { first: o.kind === 'circle' ? 1500 : o.kind === 'welcome' ? 800 : 700, alive: function () { return mode === 'note' && !!current && current.note === o && !o.gone; },
+      foldWords(rows, { first: 700, alive: function () { return mode === 'note' && !!current && current.note === o && !o.gone; },
         end: function () { o.foldOn = false; } });
     }
     if (auto >= 0) noteAutoGo(o, auto + (o.foldOn ? 0 : rows.length * 250));   // (the words already in: a moment to read them)
@@ -5726,10 +5682,10 @@
   // takes (its pops, its map), or its text's reading time if longer; -1: it waits for its buttons.
   const NOTE_AFTER = 1000;   // once its show is over (and its words folded in and said): this long, then on
   function noteAuto(o) {
-    if (o.again || o.quiet || o.stay || o.blend || o.kind === 'circle-done' || (o.kind === 'welcome' && o.onGo)) return -1;
+    if (o.again || o.quiet || o.stay) return -1;
     const text = [o.label, o.title, o.sub].join(' ').split(/\s+/).filter(Boolean).length;
     const read = 1200 + text * 280;   // about 210 words a minute, and a moment to look
-    const show = o.kind === 'circle' ? 850 + (o.circle ? o.circle.goal : 5) * 100 + 600 : o.kind === 'blended' ? 5300 : 0;   // (blended: its map moment ends as its button would come, 5.3 s)
+    const show = o.kind === 'blended' ? 5300 : 0;   // (blended: its map moment ends as its button would come, 5.3 s)
     return Math.max(read, show);
   }
   // It goes on (noteGo) NOTE_AFTER after its time is up and its words have folded in and been said, never while a dialog is
@@ -5818,23 +5774,6 @@
   }
   // Fireworks over the card (a circle done): the real ones (fwShow)
   function fireworks() { fwShow(document.body); }
-  // The prototype's confetti: 34 small pieces fall once from the top of the screen, a little after the card comes (about 3 s).
-  // Reduced motion: none.
-  function fallConfetti() {
-    if (popStill()) return;
-    document.querySelectorAll('.kw-cf').forEach(function (n) { n.remove(); });
-    const box = el('div', 'kw-cf'), CC = ['#ffd34d', '#69db7c', '#ff7fb8', '#748ffc', '#fff', '#ffa94d'];
-    box.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 34; i++) {
-      const r = function (m) { return ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1; };
-      const c = el('i');
-      c.style.cssText = 'left:' + (r(1) * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + Math.round((r(2) - 0.5) * 160) + 'px;--rt:' + Math.round(360 + r(3) * 720) +
-        'deg;--du:' + (1.8 + r(4) * 1.4).toFixed(2) + 's;--dl:' + (0.2 + r(5) * 0.6).toFixed(2) + 's;border-radius:' + (i % 3 ? '2px' : '50%');
-      box.appendChild(c);
-    }
-    document.body.appendChild(box);
-    setTimeout(function () { box.remove(); }, 4200);
-  }
   // ---- A circle done: real fireworks. Rockets go up from the bottom of the screen with a faint trail and burst into glowing
   // sparks that spread, slow down in the air, drift down, twinkle and fade, a few soft colours, staggered over about 3 s.
   // Each has its own quiet sound: a soft whoosh going up, then a deep soft boom with a little crackle (fwVoice). The sound
@@ -6012,181 +5951,18 @@
     })(t0);
   }
   window.kwFireworks = function () { fwShow(document.body); };   // for tests
-  // ---- circles (rounds.js): a circle's cards, every new friend's celebration, the choice at a circle's end
-  function circleWord(id, cls) {   // a word with its picture (if it has one), its meaning under it; a tap says it
-    const w = byId[id], d = el('div', cls);
-    if (!w) return d;
-    const pic = lazyPicFor(id), tile = cls === 'cv-friend';
-    // a circle's friend tile (all the same square): its picture; else its emoji; else the word alone, large
-    const art = pic ? pic.src : tile ? iconOf(id) : '';
-    if (art) {
-      const im = el('img', pic ? 'cw-pic' : 'cw-ico');
-      im.src = art; im.alt = '';
-      if (tile) {
-        d.classList.add(pic ? 'cw-pic-t' : 'cw-ico-t');
-        im.onerror = function () { im.remove(); d.classList.remove('cw-pic-t', 'cw-ico-t'); d.classList.add('cw-plain'); };
-      }
-      d.appendChild(im);
-    } else if (tile) d.classList.add('cw-plain');
-    const t = el('div', 'cw-text');
-    t.appendChild(el('b', nounCls(w), E.display(w)));
-    t.appendChild(el('span', '', (w.en || []).slice(0, 2).join(', ')));
-    d.appendChild(t);
-    tapSay(d, w);
-    return d;
-  }
-  function closeList(close) {   // the words closest to friendship: picture, word, meaning, and their reading and writing steps
-    const wrap = el('div', 'cv-closewrap');
-    wrap.appendChild(el('div', 'cv-head', T('Closest to friendship')));
-    const list = el('div', 'cv-close');
-    close.forEach(function (x) {
-      if (!byId[x.id]) return;
-      const row = circleWord(x.id, 'cv-row'), bars = el('div', 'cv-bars');
-      [['reading', x.read], ['writing', x.write]].forEach(function (b) {
-        const line = el('div', 'cv-bar');
-        line.appendChild(el('span', '', T(b[0])));
-        const pips = el('i');
-        for (let k = 0; k < 5; k++) pips.appendChild(el('u', k < b[1] ? 'on' + (b[1] >= 5 ? ' top' : '') : ''));
-        line.appendChild(pips);
-        bars.appendChild(line);
-      });
-      row.appendChild(bars);
-      list.appendChild(row);
-    });
-    wrap.appendChild(list);
-    return wrap;
-  }
-  function circleView(o) {
-    const c = o.circle, v = el('div', 'cv');
-    if (o.kind === 'circle') {
-      if (c.prev) {   // a circle after the first: the last one ticked off, then the new goal, big
-        const top = el('div', 'cv-prev', T('Circle {n} ✓ {m} friends', { n: c.prev.n, m: c.prev.made }));
-        v.appendChild(top);
-        const now = el('div', 'cv-now');
-        now.appendChild(document.createTextNode(T("Now let's make") + ' '));
-        now.appendChild(el('b', '', T('{n} friends', { n: c.goal })));
-        v.appendChild(now);
-      }
-      const segs = el('div', 'cv-segs');
-      for (let i = 0; i < c.goal; i++) segs.appendChild(el('span', 'cv-seg'));
-      v.appendChild(segs);
-      if (c.close && c.close.length) v.appendChild(closeList(c.close));
-    } else if (o.kind === 'welcome') {   // back after a while: days in a row (2 or more), then the few words of the warm-up
-      if (c.run >= 2) v.appendChild(el('div', 'cv-run', '🔥 ' + T('{n} days in a row', { n: c.run })));
-      if (c.warm && c.warm.length) {
-        const list = el('div', 'cv-close cv-warm');
-        c.warm.forEach(function (id) { if (byId[id]) list.appendChild(circleWord(id, 'cv-row')); });
-        v.appendChild(list);
-      }
-    } else if (o.kind === 'circle-done') {
-      const grid = el('div', 'cv-friends');
-      c.friends.forEach(function (id) { grid.appendChild(circleWord(id, 'cv-friend')); });
-      v.appendChild(grid);
-      const met = c.met.filter(function (id) { return byId[id]; });
-      if (met.length) {
-        v.appendChild(el('div', 'cv-head', T(met.length === 1 ? 'And you met {n} word' : 'And you met {n} words', { n: met.length })));
-        const chips = el('div', 'cv-met');
-        met.forEach(function (id) {
-          const w = byId[id], ch = el('button', 'cv-chip');
-          ch.type = 'button';
-          ch.appendChild(el('b', nounCls(w), E.display(w)));
-          ch.title = (w.en || []).slice(0, 2).join(', ');
-          tapSay(ch, w);
-          chips.appendChild(ch);
-        });
-        v.appendChild(chips);
-      }
-    }
-    return v;
-  }
-  // A circle done, slowly: the title; then its friends, one by one, stamped in like the lagoon's stickers (a pop, a shine,
-  // sparkles, a "Friend" seal, a rising chime); then the fanfare and fireworks; then the words met, the numbers, the choices.
-  function circleStamps(box, o) {
-    const card = $('card'), still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
-    const tiles = Array.prototype.slice.call(box.querySelectorAll('.cv-friend')), STEP = 1100, FIRST = 900;
-    const ends = FIRST + tiles.length * STEP;
-    const timers = [];
-    const later = function (ms, f) { timers.push(setTimeout(function () { if (card.classList.contains('is-circle-done')) f(); }, ms)); };
-    const chips = Array.prototype.slice.call(box.querySelectorAll('.cv-chip')), head = box.querySelector('.cv-met') && box.querySelector('.cv-met').previousElementSibling;
-    const alive = function () { return card.classList.contains('is-circle-done') && mode === 'note' && !!current && current.note === o && !o.gone; };
-    // a few words met (up to SAY_MET): each chip comes in about a second apart and is said as it lands (foldWords); more: the quick cascade, unsaid
-    const SAY_MET = 5, spoken = chips.length > 0 && chips.length <= SAY_MET;
-    if (still) { tiles.forEach(function (t) { t.classList.add('in'); }); joinedFx(); fireworks(); if (spoken) foldWords(chips, { first: 900, alive: alive, keep: true }); return; }
-    // after the fanfare: the words met, counted up as their chips come in one by one (a light tick each), a soft chime;
-    // then the numbers; then, after a breath, the choices
-    const metT = ends + 1000, gap = !chips.length ? 0 : spoken ? FOLD_STEP : Math.min(120, 2000 / chips.length), chipsEnd = metT + 450 + chips.length * gap, statsT = chipsEnd + 350, endT = statsT + 800;
-    card.classList.add('cv-slow');
-    card.style.setProperty('--cv-met', (metT / 1000) + 's');
-    card.style.setProperty('--cv-stats', (statsT / 1000) + 's');
-    card.style.setProperty('--cv-end', (endT / 1000) + 's');
-    if (head && chips.length) {
-      const count = function (k) { head.textContent = T(k === 1 ? 'And you met {n} word' : 'And you met {n} words', { n: k }); };
-      count(0);
-      if (spoken) foldWords(chips, { first: metT + 450, alive: alive, keep: true, each: function (k) { count(k + 1); } });   // (no tick: the word is said)
-      else chips.forEach(function (ch, k) {
-        later(metT + 450 + k * gap, function () {
-          ch.classList.add('in');
-          count(k + 1);
-          if (k % (gap < 80 ? 2 : 1) === 0) tick();
-        });
-      });
-      later(chipsEnd + 50, function () { head.classList.add('cv-done'); chime(5); });
-    }
-    tiles.forEach(function (t, i) {
-      later(FIRST + i * STEP, function () {
-        t.classList.add('in');
-        t.animate([{ transform: 'scale(.15) rotate(-16deg)', opacity: 0 }, { transform: 'scale(1.14) rotate(4deg)', opacity: 1, offset: 0.55 }, { transform: 'scale(.96) rotate(-2deg)', offset: 0.8 }, { transform: 'none', opacity: 1 }],
-          { duration: 520, easing: 'cubic-bezier(.25,.9,.35,1)', fill: 'both' });
-        const gloss = el('span', 'cv-gloss'), shine = el('i', 'cv-shine');
-        gloss.appendChild(shine);
-        t.appendChild(gloss);
-        shine.animate([{ transform: 'translateX(-120%)' }, { transform: 'translateX(220%)' }], { duration: 600, delay: 300, easing: 'ease-in-out', fill: 'both' });
-        const seal = el('span', 'cv-seal', '✓ ' + T('Friend'));
-        t.appendChild(seal);
-        seal.animate([{ transform: 'scale(2.4) rotate(-24deg)', opacity: 0 }, { transform: 'scale(.9) rotate(-12deg)', opacity: 1, offset: 0.7 }, { transform: 'scale(1) rotate(-12deg)', opacity: 1 }],
-          { duration: 320, delay: 480, easing: 'cubic-bezier(.5,0,.6,1.4)', fill: 'both' });
-        const cols = ['#ffd34d', '#fff3b0', '#b197fc', '#8ff3ff'];
-        for (let k = 0; k < 12; k++) {
-          const sp = el('i', 'cv-spark', '✦'), an = (k / 12) * Math.PI * 2 + Math.random() * 0.4, d = 60 + Math.random() * 40;
-          sp.style.color = cols[k % 4];
-          t.appendChild(sp);
-          const fl = sp.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: 0.15 },
-            { transform: 'translate(calc(-50% + ' + Math.round(Math.cos(an) * d) + 'px), calc(-50% + ' + Math.round(Math.sin(an) * d) + 'px)) scale(.5)', opacity: 0 }],
-            { duration: 750 + Math.random() * 200, delay: 150, easing: 'cubic-bezier(.15,.7,.35,1)', fill: 'both' });
-          fl.onfinish = function () { sp.remove(); };
-        }
-        stickerFx();
-        timers.push(setTimeout(function () { chime(2 + i * 2); }, 480));
-      });
-    });
-    later(ends + 100, function () { joinedFx(); fireworks(); fallConfetti(); });
-  }
-  // The choice at a circle's end: explore (more new words), strengthen (no new words until the next circle's end), '' (a break)
-  // A circle won: its choice, then the swipe card as its prize, before the cards go on
-  window.KW_CIRCLE_CHOICE = function (c) {
-    if (c) { L.answer(data.lad, { type: 'choice', circle: true }, c); data.lad.queue.unshift({ type: 'lagoon', why: 'circle' }); }
-    save(); renderStats();
-  };
+  // ---- every new friend's celebration
   // A new friend: the screen dims, the word comes up big with its picture, fireworks, the word check's fanfare; then the
   // circle's bar fills its part with a chime, and the count goes up. One at a time (more wait their turn).
   const partyQ = [];
   let partyOn = null;
   window.KW_FRIEND_PARTY = function (o) {
     if (!o || !byId[o.id]) return;
-    if ((window.KW_RIDES && window.KW_RIDES.on())) {   // [rides] a verb's tenses open its Time Traveller ride; on a ride the full card waits for the destination (rides.js PLACE)
-      const tpr = tenseUpPart(o.id);
-      if (tpr) window.KW_RIDES.unlock('time', tpr);
-      if (window.KW_RIDES.friendMade(o)) return;
-      partyRun(o);
-      return;
-    }
-    partyQ.push(o);
-    const tp = tenseUpPart(o.id);   // a verb with tenses: its unlock card right after the celebration
-    if (tp) { tuHold = tp; partyQ.push({ id: o.id, tense: tp }); }
-    // the answer that made the friend shows its green first: the celebration comes about a second after it (held meanwhile),
-    // after the friend's quick pop into the header (friendPop)
-    const popWait = friendPop(o);
-    if (!partyOn) { partyOn = true; setTimeout(friendParty, Math.max(1600, popWait + 150)); }
+    // [rides] a verb's tenses open its Time Traveller ride; on a ride the full card waits for the destination (rides.js PLACE)
+    const tpr = tenseUpPart(o.id);
+    if (tpr) window.KW_RIDES.unlock('time', tpr);
+    if (window.KW_RIDES.friendMade(o)) return;
+    partyRun(o);
   };
   // ---- A new friend's quick pop (the prototype's): a medallion with its picture springs up over the card with a chord and a
   // few sparks, holds for about a second, then flies into the FRIENDS tile; as it lands the count hops, a circle dot lights
@@ -6322,7 +6098,7 @@
       partyOn = null;
       if (cur && cur.autoGo === mine) { cur.autoGo = prevGo && Date.now() < prevGo.until ? prevGo : null; goSync(); }   // the card under it: as it was
       renderStats();
-      blendOffer(o.id);   // its group: the offer to blend in comes as the next card (blendOffer decides: one per BLEND_EVERY cards)
+      blendOffer(o.id);   // its group: its Blend-in ride opens (blendOffer)
       setTimeout(friendParty, keep ? 0 : 300);
     };
     const onKey = function (e) {
@@ -6368,9 +6144,9 @@
   // forms of each time fold down one below the other (the first person of each tense, with its meaning), each said when
   // tapped. "Open its forms" starts its part's warm-up (tenseWarm); "Later" (Esc): the part comes in later, the usual way.
   // While the card is waiting or shown, tenseDue does not open that part unannounced (tuHold).
-  let tuHold = null, tuNow = null;   // tuHold: the part offered on the card; tuNow: the part asked for, started by the next card
-  function tenseUpPart(v, test) {
-    if (!has('tenses') || voiceOn() || (starterOn() && !test) || !VERBS[v] || !byId[v] || !verbForms(v) || data.ignored[v]) return null;
+  let tuHold = null;   // the part offered on the card
+  function tenseUpPart(v) {
+    if (!has('tenses') || voiceOn() || !VERBS[v] || !byId[v] || !verbForms(v) || data.ignored[v]) return null;
     const off = data.tenseUp || {}, P = [0, 1, 2];
     const p = L.tenseUnlock(P.map(function (q) { return { open: partOpened(v, q), done: vslots(q).every(function (i) { return tenseV(v, i) >= 1; }) }; }),
       P.map(function (q) { return !!off[v + '#' + q]; }));
@@ -6385,13 +6161,6 @@
       const it = verbItem(v, i);
       return { it: it, show: it.show, en: vEnglish(v, i, 1) || ((w.en || [])[0] || '') + ' · ' + T(VNAMES[VTENSES[p]]) };
     }).filter(Boolean);
-  }
-  function tuTake() {   // the part asked for on the card, if it is still to open
-    const p = tuNow;
-    tuNow = null;
-    if (!p || voiceOn()) return null;
-    const vp = vsplit(p);
-    return VERBS[vp.v] && byId[vp.v] && !partOpened(vp.v, vp.p) ? p : null;
   }
   // a form said with its row softly lit, the light staying while it is said (as sayLit)
   function tuSay(node, it) {
@@ -6408,7 +6177,7 @@
   }
   function tenseUpCard(o) {
     const v = o.id, part = o.tense, w = byId[v], forms = tenseUpForms(v);
-    if (!w || !forms.length || tenseUpPart(v, o.test) !== part) { if (tuHold === part) tuHold = null; partyOn = null; setTimeout(friendParty, 50); return; }
+    if (!w || !forms.length || tenseUpPart(v) !== part) { if (tuHold === part) tuHold = null; partyOn = null; setTimeout(friendParty, 50); return; }
     (data.tenseUp || (data.tenseUp = {}))[part] = 1;
     save();
     const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
@@ -6468,7 +6237,6 @@
       if (tuHold === part) tuHold = null;
       if (open) {
         if (!speaking()) { introTone(1046.5); setTimeout(function () { introTone(1318.5); }, 90); }
-        tuNow = part;   // started now on a card already answered; else by the next card
         if (!anyDialogOpen() && (mode === 'feedback' || mode === 'idle' || mode === 'sorted') && !data.group) next();
       } else data.lad.tenseAt = data.lad.n;   // later: it comes in the usual way, not straight away
       save();
@@ -6494,10 +6262,10 @@
     v = v || Object.keys(VERBS).filter(function (id) { return byId[id] && verbForms(id); })[0];
     if (!v || !byId[v]) return null;
     L.meet(data.lad, [{ id: v }], 'test');
-    const p = tenseUpPart(v, true);
+    const p = tenseUpPart(v);
     if (!p) return null;
     tuHold = p;
-    partyQ.push({ id: v, tense: p, test: true });
+    partyQ.push({ id: v, tense: p });
     if (!partyOn) friendParty();
     return p;
   };
@@ -6522,14 +6290,10 @@
       }
     });
   }
-  // ---- blending in (the mocks BlendOffer, BlendRound, Blended). A word of a group (groups.js) that becomes a friend: after
-  // its celebration, a card "Mutual friends — <word> has a circle of its own" (at most one per BLEND_EVERY cards, never in a
-  // round, a step or by voice): the word in the middle, the group's other words in a ring round it (the ones already met:
-  // an orange ring and MET). "Blend in" spins the ring faster and faster (a rising sweep) and pulls the faces into the word,
-  // which swells and bursts (a chord): "Let's blend in", then the group round. Its end (groupStep): "You blended in!" — the
-  // faces join hands (rising chimes), then the course's own map zooms from the world to the group's country, which lights up
-  // and settles into its new colour, pins for its words, and the map button gets a "+N".
-  const BLEND_EVERY = 20;
+  // ---- blending in (the mocks BlendRound, Blended). [rides] A word of a group (groups.js) that becomes a friend opens its
+  // group's Blend-in ride (blendOffer). Its round's end (groupStep): "You blended in!" — the faces join hands (rising
+  // chimes), then the course's own map zooms from the world to the group's country, which lights up and settles into its
+  // new colour, pins for its words, and the map button gets a "+N".
   const blendStill = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; };
   function blendable(id) { return !!groupById[id] && !/^starter/.test(id) && id !== 'welcome' && !WARM.some(function (x) { return x.id === id; }); }
   function blendWords(id) { const g = groupById[id]; return g ? g.words.filter(function (w) { return byId[w] && !data.ignored[w]; }) : []; }
@@ -6554,71 +6318,25 @@
     };
     setTimeout(go, ms);
   }
-  // blend sounds: tones (a phone plays them as a recording made once, fxClip); the sweep is a glide of its own
+  // blend sounds: tones (a phone plays them as a recording made once, fxClip)
   function blendTones(name, notes, shape, peak, len) {
     if (!FX_MORE[name]) { const total = Math.max.apply(null, notes.map(function (x) { return x[1]; })) + len + 0.05; FX_MORE[name] = { uri: function () { return fxClip(notes, shape, total, Math.min(0.42, peak * 2.2)); }, dur: Math.round(total * 1000) }; }
     if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ snd: name, at: Date.now(), speaking: speaking(), on: !!data.sound });   // for tests
     tones(name, notes, shape, peak, len);
   }
-  function blendSweep() {
-    if (window.KW_BLEND_LOG) window.KW_BLEND_LOG.push({ snd: 'sweep', at: Date.now(), speaking: speaking(), on: !!data.sound });   // for tests
-    if (!data.sound || document.hidden) return;
-    if (!FX_MORE.sweep) FX_MORE.sweep = { uri: sweepClip, dur: 2150 };
-    if (fxPlay('sweep')) return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audio = audio || new Ctx();
-      if (audio.state === 'suspended') audio.resume();
-      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(1400, t + 2);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
-      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 2.2);
-    } catch (e) { /* no sound */ }
-  }
-  function sweepClip() {   // the same glide as a recording: 180 → 1400 Hz in 2 s, louder as it rises, a quick fade
-    const rate = 22050, len = 2.15, n = Math.floor(rate * len), pcm = new Int16Array(n);
-    let ph = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / rate, f = 180 * Math.pow(1400 / 180, Math.min(t, 2) / 2);
-      ph += f / rate;
-      const wave = 4 * Math.abs(ph - Math.floor(ph + 0.5)) - 1;
-      const env = t < 1.6 ? 0.12 * t / 1.6 : 0.12 * Math.pow(0.01, (t - 1.6) / 0.5);
-      pcm[i] = Math.max(-32767, Math.min(32767, wave * env * 32767));
-    }
-    return wavUri(pcm, rate);
-  }
-  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], MAJOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17];
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17];
   const blendHz = function (base, semis) { return Math.round(base * Math.pow(2, semis / 12) * 100) / 100; };
 
   // ---- the offer
   function blendOffer(id) {
     const g = groupOf[id], S = data.lad;
-    if (!g || !blendable(g.id) || data.groupDone['words:' + g.id] || data.group || S.group || starterOn() || voiceOn()) return false;
+    if (!g || !blendable(g.id) || data.groupDone['words:' + g.id] || data.group || S.group || voiceOn()) return false;
     const ws = blendWords(g.id);
     if (ws.length < 3 || ws.indexOf(id) < 0) return false;
     if (ws.every(function (w) { return met(w) && isFriend(w); })) return false;   // friends with all of them already
-    if (window.KW_RIDES && window.KW_RIDES.on()) { window.KW_RIDES.unlock('circle', g.id); return false; }   // [rides] every new friend's topic opens its line (at the destination), no spacing, no offer mid-play
-    if (typeof data.blendAt === 'number' && S.n - data.blendAt < BLEND_EVERY && S.n >= data.blendAt) return false;
-    if (!window.KW_NOTE) return false;
-    data.blendAt = S.n;
-    save();
-    window.KW_NOTE(blendNote(g.id, id));
-    return true;
+    window.KW_RIDES.unlock('circle', g.id);   // [rides] every new friend's topic opens its line (at the destination), no spacing, no offer mid-play
+    return false;
   }
-  function blendNote(gid, id) {
-    const ws = blendWords(gid), others = ws.filter(function (w) { return w !== id; }).slice(0, 9);
-    const metN = others.filter(function (w) { return !!data.lad.words[w]; }).length;
-    const o = { kind: 'blend', label: T('Mutual friends'), title: T('{w} has a circle of its own'), blend: { id: gid, word: id, others: others, met: metN, n: ws.length },
-      button: T('Blend in · {n} words', { n: ws.length }), quiet: T('Maybe later'), stack: true };
-    o.wait = function (done) { blendSpin(o, function () { blendGo(gid); done(); }); };
-    return o;
-  }
-  window.kwBlendOffer = function (id, force) {   // for tests: the offer for this word's group (force: whatever the spacing)
-    if (force) data.blendAt = undefined;
-    return blendOffer(id) ? (next(), true) : false;
-  };
   window.kwBlendGroupOf = function (id) { return groupOf[id] ? groupOf[id].id : ''; };   // for tests
   window.kwBlendWords = function (gid) { return blendWords(gid); };   // for tests
   function blendGo(gid) {   // the round: its words join the game (its matching board brings them in)
@@ -6629,144 +6347,11 @@
     data.lad.group = null;
     save();
   }
-  // its title: the word in orange where {w} stands
-  function blendTitle(o) {
-    const p = $('prompt'), w = byId[o.blend.word], parts = String(o.title).split('{w}');
-    p.textContent = '';
-    parts.forEach(function (s, i) {
-      if (i) { const b = el('span', 'bl-w', E.display(w)); b.dir = 'auto'; p.appendChild(b); }
-      if (s) p.appendChild(document.createTextNode(s));
-    });
-    const sub = $('sub'), g = groupById[o.blend.id], line = String(T('Its friends hang out at {g}.')).split('{g}');
-    sub.textContent = '';
-    line.forEach(function (s, i) { if (i) sub.appendChild(el('b', '', T(g.name))); if (s) sub.appendChild(document.createTextNode(s)); });
-    const m = o.blend.met;
-    if (m) sub.appendChild(document.createTextNode(' ' + T(m === 1 ? "You've already met one of them." : "You've already met {n} of them.", { n: m })));
-  }
   function blendFace(id, cls) {
     const f = el('span', cls), pic = lazyPicFor(id), ic = pic ? pic.src : iconOf(id), w = byId[id];
     if (ic) { const im = el('img'); im.src = ic; im.alt = ''; f.appendChild(im); }
     else f.appendChild(el('i', 'bl-let', E.display(w)));
     return f;
-  }
-  function blendMean(id) { const w = byId[id], m = w && w.en && w.en.length ? String(w.en[0]).replace(/\s*\([^)]*\)/g, '').trim() : ''; return m || (w ? E.display(w) : ''); }
-  function blendView(o) {
-    const b = o.blend, wrap = el('div', 'bl'), stage = el('div', 'bl-stage' + (b.others.length > 6 ? ' many' : ''));
-    const spin = el('div', 'bl-spin'), orbit = el('div', 'bl-orbit');
-    spin.appendChild(orbit);
-    b.others.forEach(function (id, i) {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / b.others.length, met1 = !!data.lad.words[id];
-      const p = el('div', 'bl-pal' + (met1 ? ' met' : ''));
-      p.style.setProperty('--cx', Math.cos(a).toFixed(3));
-      p.style.setProperty('--cy', Math.sin(a).toFixed(3));
-      p.style.setProperty('--d', (0.6 + i * 0.15).toFixed(2) + 's');
-      p.style.setProperty('--w', (1.8 + i * 0.2).toFixed(2) + 's');
-      p.appendChild(blendFace(id, 'bl-pic'));
-      // its word under its face, always (met: the orange ring says it); a tap says it and shows its meaning there for 2 s
-      const word = E.display(byId[id]), mean = blendMean(id), nm = el('b', '', word);
-      nm.dir = 'auto';
-      p.appendChild(nm);
-      tapSay(p, byId[id]);
-      p.addEventListener('click', function () {
-        if (!mean || mean === word) return;
-        clearTimeout(p.kwMeanT);
-        nm.textContent = mean;
-        p.classList.add('mean');
-        p.kwMeanT = setTimeout(function () { nm.textContent = word; p.classList.remove('mean'); }, 2000);
-      });
-      spin.appendChild(p);
-    });
-    stage.appendChild(spin);
-    // the words must stay readable: on one line, a size smaller, on two lines, smaller still, smaller faces (more room between
-    // them), then broken anywhere (never hidden).
-    // Measured where the faces end up (their layout boxes, not mid-pop): no word over another, a face, the word in the middle,
-    // or out of the stage (the legend under it); the first step that fits, else the one with the fewest clashes.
-    const fits = function () {
-      if (!stage.isConnected || !stage.clientWidth) return;
-      const many = b.others.length > 6, steps = (many ? [[10, 0], [10, 1], [9, 0], [9, 1], [10, 0, 1], [9, 0, 1], [9, 1, 1], [8, 1], [8, 1, 1], [8, 2, 1]]
-        : [[11, 0], [10, 0], [11, 1], [10, 1], [9, 0], [9, 1], [10, 0, 1], [9, 0, 1], [9, 1, 1], [8, 1], [8, 1, 1], [8, 2, 1]]);
-      const pals = [].slice.call(stage.querySelectorAll('.bl-pal')), orb = stage.querySelector('.bl-orbit'), W = stage.clientWidth, H = stage.clientHeight;
-      const hit = function (x, y) { return x.l < y.r - 1 && y.l < x.r - 1 && x.t < y.b - 1 && y.t < x.b - 1; };
-      const round = function (x, c, m) {   // a word's box over a round face (m: a little room more, the faces bob)
-        const cx = (c.l + c.r) / 2, cy = (c.t + c.b) / 2, r = (c.r - c.l) / 2 + m;
-        const dx = cx - Math.max(x.l, Math.min(cx, x.r)), dy = cy - Math.max(x.t, Math.min(cy, x.b));
-        return dx * dx + dy * dy < r * r;
-      };
-      const box = function (p, n) {
-        const R = orb.offsetWidth / 2, x = p.offsetLeft + parseFloat(p.style.getPropertyValue('--cx')) * R + (n === p ? 0 : n.offsetLeft), y = p.offsetTop + parseFloat(p.style.getPropertyValue('--cy')) * R + (n === p ? 0 : n.offsetTop);
-        return { l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight };
-      };
-      const clashes = function () {
-        const hubR = { l: hub.offsetLeft, t: hub.offsetTop, r: hub.offsetLeft + hub.offsetWidth, b: hub.offsetTop + hub.offsetHeight };
-        const sib = stage.nextElementSibling, low = sib ? Math.max(H, sib.getBoundingClientRect().top - stage.getBoundingClientRect().top) : H + 6;   // down to the legend under it
-        const ls = pals.map(function (p) { return p.querySelector('b'); }), rs = pals.map(function (p, i) { return box(p, ls[i]); }), pics = pals.map(function (p) { return box(p, p.querySelector('.bl-pic')); });
-        let n = 0;
-        rs.forEach(function (x, i) {
-          if (round(x, hubR, 1) || x.l < -2 || x.r > W + 2 || x.t < -2 || x.b > low + 1 || ls[i].scrollWidth > ls[i].clientWidth + 1 || ls[i].scrollHeight > ls[i].clientHeight + 1) n++;
-          rs.forEach(function (y, j) { if (j > i && hit(x, y)) n++; });
-          pics.forEach(function (y, j) { if (j !== i && round(x, y, 3)) n++; });
-        });
-        return n;
-      };
-      const use = function (s) {   // [its size, 0 one line / 1 two / 2 broken anywhere, smaller faces]
-        stage.style.setProperty('--blf', s[0] + 'px');
-        stage.classList.toggle('wrap', s[1] > 0);
-        stage.classList.toggle('tight', s[1] > 1);
-        if (s[2]) stage.style.setProperty('--ps', 'calc(clamp(30px, 17cqmin, 52px) * .8)'); else stage.style.removeProperty('--ps');
-      };
-      let best = null;
-      for (let k = 0; k < steps.length; k++) {
-        use(steps[k]);
-        const n = clashes();
-        (stage.kwFits = k ? stage.kwFits : []).push(n);   // for tests: the clashes of each step tried
-        if (!best || n < best.n) best = { n: n, k: k };
-        if (!n) break;
-      }
-      use(steps[best.k]);
-    };
-    afterPaint(fits);
-    setTimeout(fits, 700);   // (the faces have popped out)
-    if (window.ResizeObserver) new ResizeObserver(function () { fits(); }).observe(stage);   // the card settling, a turned phone: fitted again
-    const hub = el('div', 'bl-hub');
-    hub.appendChild(blendFace(b.word, 'bl-hpic'));
-    const hn = el('b', '', E.display(byId[b.word]));
-    hn.dir = 'auto';
-    hub.appendChild(hn);
-    tapSay(hub, byId[b.word]);
-    stage.appendChild(hub);
-    stage.appendChild(el('div', 'bl-burst'));
-    stage.appendChild(el('div', 'bl-joined', T("Let's blend in")));
-    wrap.appendChild(stage);
-    const leg = el('div', 'bl-legend');
-    const key = function (cls, text) { const s = el('span'); s.appendChild(el('i', cls)); s.appendChild(document.createTextNode(T(text))); leg.appendChild(s); };
-    if (b.met) key('bl-k met', 'already met (in your words)');
-    key('bl-k', 'new faces');
-    wrap.appendChild(leg);
-    wrap.appendChild(el('div', 'bl-ask', T('Want to blend in?')));
-    if (!o.rung) {   // the faces pop out round the word, a soft rising note each
-      o.rung = true;
-      const notes = b.others.map(function (x, i) { return [blendHz(523.25, PENTA[i % PENTA.length]), i * 0.15]; });
-      blendLater(600, function () { blendTones('blpals' + notes.length, notes, 'sine', 0.09, 0.3); }, function () { return mode === 'note' && current && current.note === o; });
-    }
-    return wrap;
-  }
-  // "Blend in": the ring spins up (2 s, the sweep), the faces are pulled into the word, it swells and bursts (a chord), "Let's blend in"
-  function blendSpin(o, then) {
-    const stage = $('groupCard').querySelector('.bl-stage');
-    const alive = function () { return mode === 'note' && current && current.note === o; };
-    $('groupCard').querySelectorAll('.gc-go, .nc-quiet').forEach(function (x) { x.disabled = true; });
-    const end = function () { if (alive()) then(); };
-    if (!stage || blendStill()) {
-      if (stage) stage.classList.add('done');
-      blendLater(0, function () { blendTones('blchord', [[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21]], 'sine', 0.1, 0.6); }, alive);
-      setTimeout(end, 1100);
-      return;
-    }
-    stage.classList.add('go');
-    blendLater(0, blendSweep, alive);
-    blendLater(2000, function () { blendTones('blchord', [[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21]], 'sine', 0.1, 0.6); }, alive);
-    setTimeout(function () { if (alive()) stage.classList.add('done'); }, 2300);
-    setTimeout(end, 3200);
   }
 
   // ---- the end: "You blended in!"
@@ -6941,7 +6526,7 @@
   };
   // [shop] Market Pier between beats: a card (what it is, Open the stall / Not now), then the game; its end goes back to the cards.
   // Never by voice, in the beginner's steps or with a preview open, and only when the course has a stall to stock.
-  function shopOk() { return !!(window.KW_GAMES && window.KW_GAMES.shop) && !starterOn() && !preview && !voiceOn() && !!shopStock(8); }
+  function shopOk() { return !!(window.KW_GAMES && window.KW_GAMES.shop) && !preview && !voiceOn() && !!shopStock(8); }
   function showShopCard() {
     showNoteCard({ label: T('Delivery · a game'), title: '🛍️ ' + T('Market Pier'),
       sub: T('Customers ask for your words: tap each thing as many times as they want, then hand it over.'),
@@ -7628,7 +7213,7 @@ body.phone .card.is-pier .big-go{display:none}
   // The next tense part to open, if one is due: a verb in play known well enough (familiar both ways), its part before done,
   // no other part still being learned, not resting, and not too soon after the last one.
   function tenseDue() {
-    if (voiceOn() || !has('tenses') || data.group || starterOn()) return null;
+    if (voiceOn() || !has('tenses') || data.group) return null;
     const S = data.lad;
     if (S.n - (S.tenseAt || 0) < TENSE_EVERY) return null;
     const learning = Object.keys(S.items).some(function (k) { const it = S.items[k]; return it.dir === 'tense' && it.step < TENSE_DONE && !L.parked(S, it.id); });
@@ -7897,14 +7482,13 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwWarmPick = warmPick;   // for tests
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
-    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, starterOn: starterOn, starterWords: function () { const g = starterOn() ? starterSteps().find(function (x) { return !data.groupDone['words:' + x.id]; }) : null; return g ? g.words.filter(function (id) { return byId[id]; }).slice(0, 5) : []; },
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats,
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });
       ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
       $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
     },
-    noteShow: function (o) { document.body.classList.remove('kw-blank'); ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); ladCard = null; slideCard(); setCard(''); $('feedback').hidden = true; showNoteCard(o); renderStats(); },
     word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
@@ -8704,8 +8288,7 @@ body.phone .card.is-pier .big-go{display:none}
   // ======== [suspect] "Who took the key?" (suspect.js): the hooks for the ladder ========
   // The ladder's card between beats takes turns, Market Pier, the Lazy Lagoon, then a case (ladder.js breakCard): course().suspect(S) says whether a case can be made
   // now (suspectCase), ladShow shows it (suspectStart), and each clue's words are booked as word answers of their meaning
-  // side through the ladder (suspectResults). Also: the first case right after beginner step 1 (suspectFirst; after a warm-up the swipe card comes instead,
-  // in starterStep), and a new game at A1 or A2 puts the words its level assumes high on the ladder (suspectKnown).
+  // side through the ladder (suspectResults). Also: a new game at A1 or A2 puts the words its level assumes high on the ladder (suspectKnown).
   const SUS = window.KW_SUSPECT || null;
   let susNext = null;   // the case made when the ladder asked if one could be (shown when its card comes)
   function susData() { return data.sus || (data.sus = { first: {} }); }
@@ -8881,15 +8464,6 @@ body.phone .card.is-pier .big-go{display:none}
     save();
   }
   function suspectGo(cs, bare, n) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs, bare, n); save(); return true; }   // bare: straight to the lineup (tests)
-  // Right after beginner step 1 or a warm-up: the first case, easy, its words those of the step
-  function suspectFirst() {
-    if (!SUS || voiceOn()) return false;
-    const g = susFirstDue();
-    if (!g) return false;
-    susData().first[g.id] = true;
-    const cs = suspectCase(0, g.words);
-    return cs ? suspectGo(cs) : false;
-  }
   // A new game at A1 or A2: the words its level assumes (starter.js known) go on the ladder high, as known (step 6, both sides)
   const KNOWN_REST = 1e9;   // [level-pool] an A1 word an A2 player knows rests this many cards: for good
   function suspectKnown(lv) {
@@ -8913,8 +8487,8 @@ body.phone .card.is-pier .big-go{display:none}
 
   // ======== [story] Stories (story.js, stories.js): the hooks for the ladder and the card ========
   // The ladder's S slot asks course().story(S) on its story turn (ladder.js roundKinds); storyPick chooses the story (not read
-  // yet, readable: 30% of its words met, at or below the level: the nearest level, then the highest share of words met). After a beginner step its own story comes first (storyFirst, in
-  // starterStep). The card: a title, the sentences one by one (a word tapped: its meaning in a bubble, and the word goes to
+  // yet, readable: 30% of its words met, at or below the level: the nearest level, then the highest share of words met).
+  // The card: a title, the sentences one by one (a word tapped: its meaning in a bubble, and the word goes to
   // the player's cards, ladder.js lookedUp), then the questions (story.js plan) and what moved. Its answers are booked on
   // the ladder as word answers, but never count for the tier (that is the typed word cards' alone).
   const STY = window.KW_STORY || null, STORIES_ALL = window.KW_STORIES || {};
@@ -9002,15 +8576,6 @@ body.phone .card.is-pier .big-go{display:none}
   function storyOk() { return !!STY && !voiceOn() && storyList().length > 0; }
   // the ladder asks (course().story): one can be shown now (not in a group round)
   function storyCan() { storyNext = storyOk() && !data.group ? storyPick() : null; return !!storyNext; }
-  // Right after a beginner step: that step's story, once
-  function storyFirst() {
-    if (!storyOk() || storyLevel() > 0) return false;
-    const d = storyData();
-    const st = storyList().find(function (x) { return x.lvl === 0 && x.step && storyStepDone(x.step) && !d.read[x.id] && !d.first[x.id]; });
-    if (!st) return false;
-    d.first[st.id] = 1;
-    return storyGo(st);
-  }
   function storyGo(st) { slideCard(); setCard(''); $('feedback').hidden = true; storyStart(st); save(); return true; }
   window.kwStoryGo = function (id) { const st = id ? storyList().find(function (x) { return x.id === id; }) : storyPick() || storyList()[0]; return st ? storyGo(st) && st.id : null; };   // for tests: a story now
   window.kwStory = function () { return current && current.story ? { id: current.story.st.id, phase: current.story.phase, at: current.story.at, qi: current.story.qi, qs: current.story.qs.map(function (q) { return q.kind + ':' + q.form; }) } : null; };   // for tests
@@ -9922,74 +9487,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // ======== [/story] ========
 
-  // ---- the beginner's steps: three group rounds in order, before anything else
-  function starterSteps() { const lv = data.starter && data.starter.lv; return lv === 1 ? WARM.filter(function (g) { return g.id === 'starterA1'; }) : lv === 2 ? WARM.filter(function (g) { return g.id === 'starterA2'; }) : STARTER; }
-  const INTRO_STEP = /^starter(1|A1|A2)$/;   // the introductions: after them the first circle starts (rounds.js)
-  function starterOn() { return !(window.KW_RIDES && window.KW_RIDES.on()) && !!(data.starter && !data.starter.done && starterSteps().length); }   // [rides] the old first steps are not played: never "on" (they held Blend-in, Time Traveller, Speed Dating)
-  function inStarter() { return starterOn() && !!data.group && /^starter/.test(data.group.id); }
-  const STARTER_GAP = 30;   // from the fourth step on, a step comes after this many cards of the free game
-  function starterStep() {
-    if (!starterOn() || data.group) return false;
-    if (window.KW_RIDES && window.KW_RIDES.on() && ['stranger', 'friends'].indexOf(window.KW_RIDES.riding()) < 0) return false;   // [rides] its steps come on a word ride (the first: Stranger Express)
-    const steps = starterSteps(), done = data.starter.eased || (data.starter.eased = {});
-    steps.forEach(function (x, k) {   // steps just finished: their words join the game
-      if (!data.groupDone['words:' + x.id] || done[x.id]) return;
-      done[x.id] = 1;   // its heard sentences join the course's sentences (course())
-      data.starter.endAt = data.lad.n;
-      if (!data.starter.lv && k === 2 && steps.length > 3) notice = 'The game opens up now · the next step comes in a while';
-    });
-    if (!data.group && suspectFirst()) return true;   // [suspect] right after step 1 or a warm-up: the first lineup case (never in a round)
-    if (!data.group && storyFirst()) return true;   // [story] right after a beginner step: its story
-    const k = steps.findIndex(function (x) { return !data.groupDone['words:' + x.id]; }), g = steps[k];
-    if (!g) { data.starter.done = true; data.starter.lagoon = 1; notice ='Starter steps done · new words come by themselves from here'; save(); return false; }
-    if (k >= 3 && data.lad.n - (data.starter.endAt || 0) < (typeof window.KW_STARTER_GAP === 'number' ? window.KW_STARTER_GAP : STARTER_GAP)) { save(); return false; }   // free play between the later steps
-    g.words.forEach(function (id) { data.groupIds[id] = true; });   // the matching board brings them in (groupStep)
-    rebuildWords();
-    data.group = { kind: 'words', id: g.id, last: null, at: Date.now(), seen: {} };
-    save();
-    // the round opens with its own card: what it is, its words, how it goes; its first card comes after it
-    if (window.KW_NOTE) {
-      const intro = INTRO_STEP.test(g.id);   // the introductions (the warm-up, the first step): the first words, with their pictures
-      window.KW_NOTE({ label: intro ? T('Introductions') : T('Coming up'), title: intro ? T('Meet {n} words', { n: g.words.length }) : T(g.name),
-        sub: T(g.about || '') + (steps.length > 1 && !intro ? ' (' + T('{a} of {b}', { a: k + 1, b: steps.length }) + ')' : ''), pics: false,
-        ids: g.words, button: T(intro ? "Let's meet them" : k > 0 ? 'Next step' : 'Start'), wait: g.id === 'starter7' && !data.me ? askName : null });
-      if (noteCard()) return true;
-    }
-    return groupStep();
-  }
-  // Step 7 ("About me"): the player's own name in "My name is …", if they like (kept on this device only)
-  function askName(then) {   // then: the game goes on (the step's first card) once the name is given or skipped
-    if (document.querySelector('.kw-level')) { if (then) then(); return; }
-    const over = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), sub = document.createElement('p'), inp = document.createElement('input');
-    over.className = 'round-end kw-level';
-    box.className = 're-box';
-    h.textContent = T('What is your name?');
-    sub.className = 're-sub';
-    sub.textContent = T('You will say "My name is …" with your own name.') + (HE || EL || RU ? T(' Write it in {l} letters.', { l: LNAME }) : '') + T(' It stays on this device.');
-    inp.type = 'text';
-    inp.className = 'kw-name';
-    inp.maxLength = 30;
-    inp.dir = HE ? 'rtl' : 'auto';
-    inp.lang = FLC;
-    inp.setAttribute('autocomplete', 'off');
-    const row = el('div', 're-row'), ok = el('button', '', T('Use my name')), skip = el('button', 'quiet', T('Skip'));
-    ok.type = skip.type = 'button';
-    const close = function (name) {
-      data.me = { name: String(name || '').trim().replace(/\s+/g, ' ').slice(0, 30) };
-      save();
-      over.remove();
-      if (then) then(); else focusAnswer();
-    };
-    ok.addEventListener('click', function (e) { e.stopPropagation(); close(inp.value); });
-    skip.addEventListener('click', function (e) { e.stopPropagation(); close(''); });
-    inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') close(inp.value); });
-    row.appendChild(ok); row.appendChild(skip);
-    box.appendChild(h); box.appendChild(sub); box.appendChild(inp); box.appendChild(row);
-    over.appendChild(box);
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    document.body.appendChild(over);
-    setTimeout(function () { try { inp.focus(); } catch (e) { /* no focus: fine */ } }, 100);
-  }
+  const INTRO_STEP = /^starter(1|A1|A2)$/;   // the introductions (the warm-up, the first step)
   // ---- the level asked at the start of a new game: Beginner (level 0 and the steps), A1 (1) or A2 (2)
   // [level-pool] the level chosen sets the word mode (the pool new words come from): A2 the A2 list, else A1. Class mode is kept.
   function levelPool(lv, fresh) {
@@ -10198,11 +9696,6 @@ body.phone .card.is-pier .big-go{display:none}
     if (data.group) data.group = null;   // a round in the middle waits (a step: it comes back in its turn)
     keepCard(); closePreview();
     current = null;
-    if (!st.done && starterOn() && starterSteps().indexOf(g) >= 0 && starterSteps().findIndex(function (x) { return !data.groupDone['words:' + x.id]; }) === starterSteps().indexOf(g)) {
-      data.starter.endAt = -1e9;
-      next();
-      return true;
-    }
     g.words.forEach(function (w) { data.groupIds[w] = true; });
     rebuildWords();
     if (st.done && met(g.words[0])) groupAgain(g.id);   // played again: every card once more
@@ -10264,8 +9757,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (mapGame) { const g = mapGame; mapGame = ''; return g; }   // back from a game: its islet
       const k = mapKey(data.group) || data.mapLast;
       if (k) return k;
-      const st = starterOn() ? mapSteps().find(function (x) { return x.next; }) : null;
-      return st ? st.id : '';
+      return '';
     }
   };
   function openMap() { if (window.KW_MAP_OPEN) window.KW_MAP_OPEN(); }
@@ -10647,7 +10139,7 @@ body.phone .card.is-pier .big-go{display:none}
   let pierNext = null;
   function pierCan() {
     pierNext = null;
-    if (!(window.KW_GAMES && window.KW_GAMES.shop) || starterOn() || preview || voiceOn() || data.group) return false;
+    if (!(window.KW_GAMES && window.KW_GAMES.shop) || preview || voiceOn() || data.group) return false;
     const st = shopStock(8, true);
     if (!st || st.words.length < 8) return false;
     pierNext = st;

@@ -511,20 +511,17 @@
     if (S.ride) a.L.rideEnd(S);
     s.ride = { kind: kind, arg: arg, phase: 'go', at: Date.now() };
     s.held = [];
-    const firstRide = !!s.first; s.first = 0;
+    s.first = 0;
     if (LOGIC.isNew(s, kind)) s.unlocked[kind].seen = true;
     keep();
     gameShown = false;
     if (LADDER.indexOf(kind) >= 0) {
       a.L.rideStart(S, kind, a.course());
       a.save();
-      if (kind === 'stranger' && firstRide && a.starterWords) { const sw = a.starterWords(); if (sw.length) S.ride.show = sw; }   // the first ride: the words the level chose (the starter's, its matching board first)
       if (kind === 'stranger') { showcase(S.ride.show.slice()); return; }
       if (kind === 'friends') {
-        const o = PLACE.circleCard !== 'ride' && root.KW_ROUNDS_CARD ? root.KW_ROUNDS_CARD() : null;
-        if (o && PLACE.circleCard === 'friendship') { circleOpen(o); return; }   // B2: the prototype's opening screen
-        closeOv();
-        if (o) { a.noteShow(o); return; }   // 'card': the game's own circle card
+        const o = root.KW_ROUNDS_CARD ? root.KW_ROUNDS_CARD() : null;
+        if (o) { circleOpen(o); return; }   // B2: the prototype's opening screen (PLACE.circleCard 'friendship')
       }
       closeOv(); a.next(); return;
     }
@@ -884,11 +881,6 @@
     const s = store(), a = A(), r = s.ride;
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
-    if (false && PLACE.circleDone === 'destination' && !r.cd) {   // (the owner: no circles any more)   // a circle closed on this ride: its circle-done screen
-      r.cd = true; keep();
-      const o = root.KW_ROUNDS_DONE ? root.KW_ROUNDS_DONE() : null;
-      if (o) { a.noteShow(o); return true; }
-    }
     if (!r.unl) { r.unl = unlockCheck(); keep(); }
     dest(r.sum, r.unl);
     return true;
@@ -1177,8 +1169,6 @@
     on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return 0; },   // always the 10 of the swipe card (the owner's call: the same every time)
-    holdNotes: function () { return on(); },   // rounds.js: the circle's card and its end wait for the rides (PLACE)
-    PLACE_CIRCLE: function () { return PLACE.circleCard; }, PLACE_DONE: function () { return PLACE.circleDone; },
     state: function () { return store(); }
   };
   // for tests: a ride now (kind: its name, or the ticket's number on the picker), or the screens
