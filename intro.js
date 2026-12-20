@@ -102,16 +102,17 @@
     // only after 3 new in a row. A level above the base: one new word, back to the base (never higher). A level below: one
     // known word, back to the base (never lower). Inside a level the words' difficulty (1 easy, close to English … 3 hard):
     // a known word, the next one harder; a new one, easier. Going up: the easiest of the level above; down: its hardest.
-    // A deck starts where the last one ended (deckBegin: at, within the base's ±1). lo, hi: the course's levels (0 …).
-    DECK: 10,
+    // It ends at the 4th word new to the player, or after 10 cards. A deck starts where the last one ended (deckBegin: at, within the base's ±1). lo, hi: the course's levels (0 …).
+    DECK: 10, LEFT: 4,
     deckBegin: function (base, lo, hi, at) {
       const okLv = at && typeof at.lv === 'number' && at.base === base && at.lv >= Math.max(lo, base - 1) && at.lv <= Math.min(hi, base + 1);
       return { base: base, lo: Math.max(lo, base - 1), hi: Math.min(hi, base + 1), lv: okLv ? at.lv : base, d: okLv && at.d >= 1 && at.d <= 3 ? at.d : 1,
-        seen: 0, missed: false, rt: 0, nr: 0, end: false };
+        seen: 0, left: 0, missed: false, rt: 0, nr: 0, end: false };
     },
     deckStep: function (s, know) {
       const o = Object.assign({}, s);
-      o.seen = s.seen + 1; o.end = o.seen >= LOGIC.DECK;
+      o.seen = s.seen + 1; o.left = (s.left || 0) + (know ? 0 : 1);
+      o.end = o.seen >= LOGIC.DECK || o.left >= LOGIC.LEFT;   // (the owner) its 4th "new to me", or 10 cards: whichever comes first
       const easier = function () { o.d = Math.max(1, o.d - 1); }, harder = function () { o.d = Math.min(3, o.d + 1); };
       if (know) {
         o.rt = s.rt + 1; o.nr = 0;
@@ -575,7 +576,7 @@
       if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     }
     deck.bars.forEach(function (x, i) { x.className = i <= st.lv ? 'on' : ''; });
-    deck.count.textContent = T('{n} of 10', { n: (train ? train.s.seen : st.seen) + 1 });
+    deck.count.textContent = train ? '' : T('{n} of 10', { n: st.seen + 1 }); deck.count.hidden = !!train;   // (a train's deck: no counter, it ends when it ends)
   }
   function makeCard(depth) {
     const e = el('div', 'si-sc'), c = { el: e, d: { x: depth, v: 0, to: depth }, x: 0, y: 0, rs: 1, top: false, flying: false, held: false };

@@ -44,6 +44,7 @@ function play() {
   if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
   if (c.mode === 'intro' && c.stage === 'meet') return;   // a word intro card (Stranger Express): its meaning comes by itself
   if (c.mode === 'intro' && document.getElementById('card').classList.contains('kw-meet-rev') && (document.getElementById('answerArea').hidden || !(window.kwMeetSeen = (window.kwMeetSeen || 0) + 1) || window.kwMeetSeen % 4)) return;   // its reveal: a moment to look before the word is written
+  if (c.mode === 'intro' && c.stage === 'meaning') { type(String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); return; }   // a word intro card: its meaning first, then the word
   if (c.mode === 'intro' && c.stage === 'guess') { type(String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
   if (c.mode === 'intro' || c.mode === 'copy') { type(c.de || ''); go(); return; }
   if (c.mode === 'story' || c.mode === 'suspect' || c.mode === 'idle' && !scr()) { kwNext(); return; }

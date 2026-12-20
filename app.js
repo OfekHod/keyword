@@ -1291,7 +1291,7 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+  function setCard(cls) { $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -2056,7 +2056,6 @@
     translit(word);
     setSub('');
     $('sub').className = 'sub';
-    $('sub').appendChild(el('span', 'meet-tap', T('Tap to see what it means')));
     $('answerArea').hidden = true;
     $('keyTab').hidden = true; $('keyHint').hidden = true;
     setTimeout(function () { if (current === cur) say(word); }, 250);
@@ -2073,14 +2072,22 @@
     card.classList.add('kw-meet-rev');
     const sub = $('sub'), text = sub.textContent;
     sub.textContent = '';
-    if (knewMotion()) Array.from(text).forEach(function (ch, k) { const sp = el('span', 'meet-ch', ch); sp.style.setProperty('--d', (k * 0.028).toFixed(3) + 's'); sub.appendChild(sp); });
-    else sub.textContent = text;
+    if (knewMotion()) {   // each letter drops in out of a gold blur, one after another; the word above pulses as it lands
+      const chars = Array.from(text), gap = Math.min(0.06, 0.9 / Math.max(1, chars.length));
+      chars.forEach(function (ch, k) { const sp = el('span', 'meet-ch', ch); sp.style.setProperty('--d', (0.12 + k * gap).toFixed(3) + 's'); sub.appendChild(sp); });
+      sub.classList.add('meet-shine');
+      sub.style.setProperty('--shine', (0.12 + chars.length * gap + 0.35).toFixed(2) + 's');
+    } else sub.textContent = text;
     meetPic(word);
     $('wordIcon').classList.add('meet-pop');
     chime();
     if (knewMotion()) setTimeout(function () { if (current === cur) meetSparks(); }, 180);
-    $('answerArea').hidden = true;   // the box for the word, once the meaning has landed
-    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); focusAnswer(); goSync(); }, 700);
+    // (the owner) both sides practised, as a translation: its meaning typed first (it stands on the card), then the word
+    // itself (submitIntro 'meaning', then 'reveal'); the box once the meaning has landed
+    cur.stage = 'meaning';
+    showAnswerBox(false, 'Type the meaning');
+    $('answerArea').hidden = true;
+    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); focusAnswer(); goSync(); }, 1100);
   }
   // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
   // show it); a word with neither (most abstract words) comes as its meaning alone
