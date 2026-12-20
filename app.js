@@ -493,8 +493,10 @@
     const rate = name === 'chime' ? fx.rate || 1 : 1;   // the lagoon's combo: the chime a little higher with each right swipe
     try { el.preservesPitch = el.webkitPreservesPitch = el.mozPreservesPitch = false; el.playbackRate = rate; } catch (e) { /* a plain chime */ }
     try { el.currentTime = 0; } catch (e) { /* not loaded yet */ }
+    el.began = false;   // (the owner: one reward sound) set once it really plays, so a lift of the finger after it ended does not ring it again
+    if (!el.beganOn) { el.beganOn = true; el.addEventListener('playing', function () { if (el.real) el.began = true; }); }
     const p = el.play();
-    if (p && p.then) p.then(function () { el.primed = true; }, function () {});
+    if (p && p.then) p.then(function () { el.primed = true; el.began = true; }, function () {});
   }
   // A word said next waits for the answer sound to ring out (the sound first, then the word), on every device
   function fxDur(name) { return FX_MORE[name] ? FX_MORE[name].dur : name === 'swish' ? 0 : name === 'chime' ? 150 : name === 'nope' ? 320 : name === 'fast' ? 290 :   // the word follows the right-answer sound quickly (a third of the old pause)
@@ -525,7 +527,8 @@
       const pend = fx.pending;
       if (pend && Date.now() - pend.at < 900) {
         // refused at the press: now; but not over the answer already being said (a phone would stop the word for it)
-        if (fxEl(pend.name).paused && !(playFin && !player.paused)) { fxStart(pend.name); fx.until = Date.now() + 520; }
+        const pe = fxEl(pend.name);
+        if (pe.paused && !pe.began && !(playFin && !player.paused)) { fxStart(pend.name); fx.until = Date.now() + 520; }   // (never started: refused; one that rang and ended is not played again)
         else fx.pending = null;   // it is sounding
         return;
       }
