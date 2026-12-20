@@ -1334,13 +1334,6 @@
     close: 'You know it in both directions', old: 'A close friend for a long time: it hardly fades any more',
     trouble: 'Low, and missed several times in a row: it is asked more often', rusty: 'A close friend once, faded since', catching: 'A close friend once, on its way back: it gains faster than a new word'
   };
-  function rankBadge(rk, word, dir) {
-    const badge = el('span', 'badge rank-' + rk);
-    if (RANK_MARK[rk]) badge.appendChild(el('i', '', RANK_MARK[rk]));
-    badge.appendChild(document.createTextNode(T(RANK[rk])));
-    badge.title = T(RANK_TIP[rk]);
-    return badge;
-  }
   // The name stands in the bottom left corner of the card, set into it like the flag.
   // When the name changes, the old one stays for half a second; then the new
   // one travels in from the left edge of the card and pushes it out of the corner.
@@ -1468,15 +1461,6 @@
     }
     return nounTok[text] || '';
   }
-  function wordWithSound(word, cls) {
-    const b = el('b', gCls(word) || cls, E.display(word));
-    if (!SCRIPT || !word.tr) return b;
-    const f = document.createDocumentFragment();
-    if (HE) b.dir = 'rtl';
-    f.appendChild(b);
-    f.appendChild(el('span', 'tr', ' ' + word.tr));
-    return f;
-  }
   function setSub(text, retry) {
     if (document.body.classList.contains('phone') && typeof text === 'string') text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
     text = tx(text);
@@ -1543,25 +1527,6 @@
   }
 
   // ------------------------------------------------ der, die or das?
-  // A noun whose article was wrong or missing comes back a few cards later
-  // on a card of its own: the noun alone, and three buttons to tap. Nothing
-  // is scored. A wrong tap brings it back once more.
-  function showArticle(word) {
-    mode = 'article';
-    current = { word: word, artq: true, dir: 'e2d', practice: true };
-    flag('de');
-    setCard('is-art');
-    $('label').textContent = T(ES ? 'el or la?' : EL ? 'ο, η or το?' : 'der, die or das?');
-    $('prompt').textContent = word.de;
-    setSub(COARSE ? 'Tap its article' : ES ? 'Tap its article, or press 1 or 2' : 'Tap its article, or press 1, 2 or 3');
-    $('answerArea').hidden = true;
-    $('keyHint').hidden = true;
-    $('keyTab').hidden = true;
-    const box = $('artPick');
-    box.hidden = false;
-    box.querySelectorAll('button').forEach(function (b) { b.disabled = false; b.className = 'ap-' + (b.dataset.c || b.dataset.a); });
-    goLabel('next');
-  }
   function artPick(a) {
     if (mode !== 'article' || !current || !current.artq) return;
     const word = current.word, ok = a === word.art, cur = current;
@@ -1710,7 +1675,6 @@
   // The name of one side, by its step: a stranger below 4, familiar at 4, a friend at 5, a close friend at 6
   // (a word the level assumes known, from 'known': no friend on its card until it was answered, ladder.js answer)
   function sideRank(id, dir) { const s = data.lad.words[id] && data.lad.words[id].from === 'known' ? Math.min(4, stepOf(id, dir)) : stepOf(id, dir); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
-  function wordRank(id) { const s = L.wordStep(data.lad, id); return s >= 6 ? 'close' : s >= 5 ? 'friend' : s >= 4 ? 'familiar' : 'stranger'; }
   function metIds() { return Object.keys(data.lad.words).filter(function (id) { return byId[id]; }); }
   // A player who finds it hard just now (the ladder's tier), or a word still low on its ladder: the keyboard helps sooner
   function friendStep() { return !!(current && current.word && current.dir && stepOf(current.word.id, current.dir) >= 4); }   // the side's step to a friend (and on): typed on the free keys
@@ -3165,24 +3129,6 @@
   function ordClipBusy() {
     const o = oc;
     return !!o && o.cur === current && (!!o.run || (!o.fail && o.said <= o.stop) || (!o.ready && !o.fail && o.want));   // (words placed still to say, one by one)
-  }
-  // A right word placed: false when the recording cannot say it (ordSpeak then)
-  function ordClipPlace(placed) {
-    const o = oc;
-    if (!o || o.fail || o.off || o.cur !== current) return false;
-    const n = placed.length;
-    for (let k = 0; k < n; k++) if (placed[k].text !== o.words[k]) { o.off = true; return false; }   // another order: word by word from now on
-    o.n = n;
-    o.stop = Math.max(o.stop, n - 1);
-    if (o.ready) ocSoon(o); else ocWait(o);
-    return true;
-  }
-  // The player is touched only after the tap's frame is drawn, once for any number of taps in that time (a running
-  // recording just goes on to the new stop: its watch reads it)
-  function ocSoon(o) {
-    if (o.soon) return;
-    o.soon = true;
-    afterPaint(function () { o.soon = false; ocFlush(o); });
   }
   // The whole sentence from the recording (a heard card, its 🔊, the card done); false: it has none
   function ordWhole(de) {
@@ -6996,7 +6942,6 @@
   // [shop] Market Pier between beats: a card (what it is, Open the stall / Not now), then the game; its end goes back to the cards.
   // Never by voice, in the beginner's steps or with a preview open, and only when the course has a stall to stock.
   function shopOk() { return !!(window.KW_GAMES && window.KW_GAMES.shop) && !starterOn() && !preview && !voiceOn() && !!shopStock(8); }
-  function shopCan() { return shopOk(); }
   function showShopCard() {
     showNoteCard({ label: T('Delivery · a game'), title: '🛍️ ' + T('Market Pier'),
       sub: T('Customers ask for your words: tap each thing as many times as they want, then hand it over.'),
@@ -7177,11 +7122,6 @@ body.phone .card.is-pier .big-go{display:none}
   }
   window.kwLazy = function () { return data.lazy; };   // for tests
   window.kwLazyList = function () { return L.lagoonRound(data.lad, course(), Math.random).map(function (c) { return c.id; }); };   // for tests: a lagoon round now
-  function groupCardGo() {
-    if (mode !== 'group' || !current || !current.group) return;
-    preview = current.group;
-    startRound();
-  }
 
   // ---- sorting a verb's forms: tap a form, then where it belongs (or drag it there; keys 1-6 on a computer)
   const sortSkipped = {}, sortRepeated = {};   // this sitting: a step skipped (or failed twice) goes on to writing; a step already repeated once
@@ -7359,11 +7299,6 @@ body.phone .card.is-pier .big-go{display:none}
     tip.classList.add('up');
     tip.style.top = (t.offsetTop - tip.offsetHeight - 6) + 'px';
     tip.style.setProperty('--ar', (t.offsetLeft + t.offsetWidth / 2 - x) + 'px');   // its little arrow points at the word
-  }
-  function tileBack(t, tiles) {   // back to its own slot
-    const slot = t.kwSlot;
-    t.kwSlot = null;
-    if (slot && slot.parentNode === tiles) tiles.replaceChild(t, slot); else tiles.appendChild(t);
   }
   function lineHold(line, words) {
     const tmp = words.map(function (w) { const b = el('button', 'vs-tile', w); b.type = 'button'; line.appendChild(b); return b; });
@@ -8195,25 +8130,6 @@ body.phone .card.is-pier .big-go{display:none}
     }).sort(function (a, b) { return b.score - a.score; });
     return pool.slice(0, count).map(function (x) { return x.id; });
   }
-  // A picture for now: not one of the last ones, with at least `need` of its words in play (of the group's words, in a round)
-  function picChoose(prefer, need, skip) {   // skip: words not met yet (a group's second wave), never on the card
-    if (!PICS.length) return null;
-    const live = picLive(prefer), recent = (data.pics && data.pics.recent) || [];
-    (skip || []).forEach(function (id) { delete live[id]; });
-    const fits = [];
-    PICS.forEach(function (p) {
-      if (picFailed[p.f]) return;
-      const right = picRight(p, live, prefer), mine = right.filter(function (r) { return r.mine; }).length;
-      if ((prefer ? mine : right.length) < need) return;
-      fits.push({ p: p, right: right, mine: mine, old: recent.indexOf(p.f) >= 0 });
-    });
-    let pool = fits.filter(function (x) { return !x.old; });
-    if (!pool.length) pool = prefer ? fits : [];   // a round may show a picture again; free play waits for a new one
-    if (!pool.length) return null;
-    if (prefer) { const best = Math.max.apply(null, pool.map(function (x) { return x.mine; })); pool = pool.filter(function (x) { return x.mine >= Math.min(best, 3); }); }
-    const f = pool[Math.floor(Math.random() * pool.length)];
-    return picSet(f.p, f.right, live);
-  }
   // 3 or 4 words of the picture (2 when a group has only 2 in it), the group's first; then wrong ones to make 5 or 6 chips
   function picSet(p, found, live) {
     const right = found.slice().sort(function (a, b) { return (b.mine - a.mine) || (Math.random() - 0.5); }).slice(0, 4);
@@ -8643,7 +8559,6 @@ body.phone .card.is-pier .big-go{display:none}
     // the player's name in it, the words up to the name come from it, the name is said alone.
     const g0 = groupById[gid], src = g0.sents[part === 'reply' ? +g0.qa[+String(key).slice(1)][1] : +key], orig = src ? src[0] : answer;
     ordClip(orig, ssTokens(orig));
-    const placedWords = function () { return picked.map(function (x) { return { text: x.kwWord }; }); };
     all.forEach(function (w) {
       const b = el('button', ('vs-tile ' + tokCls(w)).trim(), w);
       b.type = 'button';
@@ -11354,7 +11269,6 @@ body.phone .card.is-pier .big-go{display:none}
     if (!g || !g.wave) return info.words;
     return info.words.filter(function (id) { return (w1.indexOf(id) >= 0) === (g.wave === 1); });
   }
-  function waveLater(info) { const w1 = data.group.w1 || []; return info.words.filter(function (id) { return w1.indexOf(id) < 0; }); }
   // the second board is due: the group's word cards ~30% done, or nothing left of the first wave
   function waveTwo(info) {
     const w1 = data.group.w1 || [], wc = info.cards.filter(function (c) { return c.ss === undefined && w1.indexOf(c.id) >= 0; });

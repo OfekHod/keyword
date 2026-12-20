@@ -834,17 +834,6 @@
     node.style.setProperty('--fx', (tg.left + tg.width / 2 - innerWidth / 2) + 'px');
     node.style.setProperty('--fy', (tg.top + tg.height / 2 - dy) + 'px');
   }
-  function bonusPop(id) {
-    const w = A().word(id); if (!w) return;
-    const lay = popLayer(), bd = document.createElement('div'); bd.className = 'kr-nfbd kr-g';
-    const p = document.createElement('div'); p.className = 'kr-sbp';
-    aim(p, barEl && $('.kr-strg', barEl), 196);
-    p.innerHTML = '<div class="kr-face">' + face(id) + sp([['#ffd34d', -60, -40], ['#69db7c', 62, -36], ['#fff', -54, 44], ['#74c0fc', 58, 42], ['#ffd34d', 0, -66]]) + '</div><div class="kr-pill">' + esc(T('+1 stranger on board!')) + '</div><div class="kr-wd2">' + esc(w.text) + '</div>';
-    lay.appendChild(bd); lay.appendChild(p);
-    [659.25, 783.99, 987.77, 1318.5].forEach((h, i) => AU.tone(h, .4, .045, 'sine', i * .05)); AU.noise(.4, .02, 'highpass', 5000, 9000, .1);
-    setTimeout(() => { p.classList.add('kr-out'); bd.classList.add('kr-out'); AU.tone(1567.98, .2, .03); }, fast() ? 500 : 1150);
-    setTimeout(() => { lay.remove(); if (barEl) { const sb = $('.kr-strg b', barEl); sb.textContent = shownMet; restartAnim(sb, 'kr-bump'); } AU.tone(2093, .3, .025); }, fast() ? 700 : 1600);
-  }
   // a new friend on the ride: the gentle pop that flies into FRIENDS (feat/look may bring its own: KW_FRIEND_POP)
   function friendPop(id, instant) {
     if (root.KW_FRIEND_POP) { root.KW_FRIEND_POP({ id: id, instant: instant }); return; }
