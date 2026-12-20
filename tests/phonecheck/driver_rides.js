@@ -5,6 +5,16 @@
 // or 'tense'). FASTR: the screens' timings shortened (KW_RIDES_FAST).
 var P = document.createElement('pre'); P.id = 'OUT'; P.style.display = 'none'; document.body.appendChild(P);
 var log = [], n = 0, ph = 0, ri = 0, cards = 0, stopped = false;
+// The in-between scenes (the platform's departure, arrival, welcome; any ride screen or layer): nothing in them may cover the
+// screen by mistake (a box that took a game-wide class once filled it). A box of the platform bigger than a box, or anything
+// fixed inside a screen or layer, is a LAYOUT problem.
+(function () { var said = {};
+  setInterval(function () { try {
+    var bad = [];
+    document.querySelectorAll('.kr-hs-chips span').forEach(function (c) { var r = c.getBoundingClientRect(); if (r.height > 80 || r.width > innerWidth * .9) bad.push('box "' + c.textContent + '" ' + Math.round(r.width) + 'x' + Math.round(r.height)); });
+    document.querySelectorAll('.kr-ov *, .kr-pop *').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') bad.push('fixed ' + x.tagName.toLowerCase() + '.' + String(x.className).split(' ').join('.')); });
+    bad.forEach(function (b) { if (!said[b]) { said[b] = 1; log.push('LAYOUT scene ' + ((window.kwRideScreen && kwRideScreen()) || '-') + ': ' + b); } });
+  } catch (e) {} }, 120); })();
 window.addEventListener('error', function (e) { log.push('ERR ' + e.message + ' @' + e.filename + ':' + e.lineno); });
 function out() { P.textContent = log.join('\n'); }
 function go() { var g = document.getElementById('gkGo'); if (g) g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }

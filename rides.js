@@ -398,6 +398,7 @@
     };
     el.addEventListener('click', onward);
     later(5000, onward);
+    sceneGuard('welcome', 15000, () => { fromWb = true; pick(); });
   }
 
   // ---- 2 · Pick a ride: three paper tickets (the owner's picker B): cream paper, a perforated stub with its notches, the
@@ -676,6 +677,12 @@
   // swipe deck boards, then it shoots off) and every ride's arrival (its words step off). One size for 4 to 10 words: 10
   // seats at its front, the rest of the long train off the screen. hsScene: its html; hsParts: its parts once drawn.
   const HS_SEATS = 10;
+  // (the owner: in-between scenes must never get stuck) a scene still on the screen this long after it began, with nothing
+  // else shown since, goes on by itself. Not a screen timer (show() clears those): its own.
+  function sceneGuard(name, ms, go) {
+    const o = ov, at = o && o.querySelector('.kr-scr:not(.kr-out)');
+    setTimeout(() => { if (ov && ov === o && at && at.isConnected && !at.classList.contains('kr-out') && root.kwRideScreen() === name) go(); }, ms);
+  }
   function hsScene(small, big, words, col, cls) {
     const t3 = tod();
     const stars = t3 === 2 ? [[8, 6, 0], [22, 14, .6], [40, 5, 1.2], [58, 12, .3], [70, 22, 1.8], [86, 9, .9], [14, 26, 2], [48, 24, 1.4], [92, 30, .5]].map(([l, t, d]) => '<i class="kr-np-star" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
@@ -687,7 +694,7 @@
       '<div class="kr-np-sign"><div class="kr-np-wires"><i></i><i></i></div><div class="kr-np-board"><small>' + esc(small) + '</small><b>' + esc(big) + '</b></div></div>' +
       '<div class="kr-hs"><i class="kr-hs-beam"></i><i class="kr-hs-body"></i><i class="kr-hs-band"></i><i class="kr-hs-nose"></i>' + wins + doors + '<i class="kr-hs-head"></i><i class="kr-hs-skirt"></i></div>' +
       '<i class="kr-np-plat"></i><i class="kr-hs-gust"></i><i class="kr-hs-streaks"></i>' +
-      '<div class="kr-hs-chips">' + words.slice(0, HS_SEATS).map(w => '<span' + (w.s ? ' class="kr-new"' : '') + '>' + esc(w.t) + '</span>').join('') + '</div></div>';
+      '<div class="kr-hs-chips">' + words.slice(0, HS_SEATS).map(w => '<span' + (w.s ? ' class="kr-hs-new"' : '') + '>' + esc(w.t) + '</span>').join('') + '</div></div>';
   }
   function hsParts(el) {
     return { np: $('.kr-np', el), hs: $('.kr-hs', el), sign: $('.kr-np-sign', el), board: $('.kr-np-board', el), streaks: $('.kr-hs-streaks', el), gust: $('.kr-hs-gust', el),
@@ -723,15 +730,19 @@
     all = all.slice(0, HS_SEATS);
     if (!all.length) { closeOv(); a.next(); return; }
     const n = all.length;
-    const el = show(hsScene('🌱 ' + T('STRANGER EXPRESS'), n === 1 ? T('1 word aboard') : T('{n} words aboard', { n: n }), all.map(id => ({ t: a.word(id).text, s: news.indexOf(id) >= 0 })), r.col));
-    el.dataset.s = 'showcase';
+    let el;
+    try {
+      el = show(hsScene('🌱 ' + T('STRANGER EXPRESS'), n === 1 ? T('1 word aboard') : T('{n} words aboard', { n: n }), all.map(id => ({ t: a.word(id).text, s: news.indexOf(id) >= 0 })), r.col));
+      el.dataset.s = 'showcase';
+    } catch (e) { closeOv(); a.next(); return; }   // (a scene that cannot be drawn: straight on to the ride)
+    sceneGuard('showcase', 30000, () => { closeOv(); if (S.ride && S.ride.kind === 'stranger') a.next(); });
     const P = hsParts(el), POP = n > 7 ? 200 : 300, t1 = 700;
-    P.chips.forEach((c, j) => later(t1 + j * POP, () => { c.classList.add('kr-pop'); AU.tone(hsNote(j), .32, .04); AU.noise(.1, .01, 'highpass', 5000); }));
+    P.chips.forEach((c, j) => later(t1 + j * POP, () => { c.classList.add('kr-hs-popin'); AU.tone(hsNote(j), .32, .04); AU.noise(.1, .01, 'highpass', 5000); }));
     const t2 = t1 + n * POP + 700;
     later(t2, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); hsChime(); });
     const t3 = t2 + 1700, STEP = n > 7 ? 160 : 230;
     P.chips.forEach((c, j) => later(t3 + j * STEP, () => {
-      c.classList.remove('kr-pop'); hsHop(c, P.seats[j], true);
+      c.classList.remove('kr-hs-popin'); hsHop(c, P.seats[j], true);
       later(400, () => { if (P.seats[j]) P.seats[j].classList.add('kr-lit'); AU.tone(hsNote(j) * 2, .4, .04); });
     }));
     const t4 = t3 + n * STEP + 600;
@@ -1017,7 +1028,8 @@
     const lay = popLayer(), ar = document.createElement('div'); ar.className = 'kr-arrive kr-hs-arr';
     const hd = document.querySelector('header');
     ar.style.top = hd ? Math.round(hd.getBoundingClientRect().bottom) + 'px' : '0px';
-    ar.innerHTML = hsScene(c.ic + ' ' + String(R(k, r.arg).name || '').toUpperCase(), T('Arrived'), words, c.col, 'kr-up');
+    try { ar.innerHTML = hsScene(c.ic + ' ' + String(R(k, r.arg).name || '').toUpperCase(), T('Arrived'), words, c.col, 'kr-up'); }
+    catch (e) { lay.remove(); a.next(); return; }   // (a scene that cannot be drawn: straight on to the destination)
     lay.appendChild(ar);
     const P = hsParts(ar), n = words.length, TMS = [];
     const at = (ms, f) => TMS.push(setTimeout(f, ms));
@@ -1032,6 +1044,7 @@
     };
     if (fast()) { setTimeout(onward, 300); return; }
     ar.addEventListener('click', onward);
+    setTimeout(() => { if (!gone) onward(); else if (lay.isConnected) lay.remove(); }, 20000);   // (watchdog: never left on the screen)
     at(400, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); });
     at(1500, () => { P.sign.classList.remove('kr-later'); hsChime(); });
     const t3 = 2600, STEP = n > 7 ? 150 : 220;
@@ -1039,7 +1052,7 @@
     P.chips.forEach((ch, j) => at(t3 + j * STEP, () => {
       hsHop(ch, P.seats[j], false); P.seats[j].classList.remove('kr-lit', 'kr-still');
       AU.tone(hsNote(j) * 2, .3, .04, 'sine', .05);
-      at(470, () => ch.classList.add('kr-met'));
+      at(470, () => ch.classList.add('kr-hs-met'));
     }));
     const t4 = t3 + n * STEP + 450;
     at(t4, () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .04, 'sine', i * .08)));
