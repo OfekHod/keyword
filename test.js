@@ -2303,6 +2303,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const got = I.byMeaning(g, ic, w, function (x) { return x.en[0]; }, function (x) { return x.id === 'nube'; });
   check('pictures by meaning: the same main meaning (rain), a doing to a doing (to run), not another note (spring (of water)), no German writing (Mär), a word left out',
     [got.lluvia, got.correr, got.manantial, got.marzo, got.nube], ['cloud-with-rain', 'person-running', undefined, undefined, undefined]);
+  const noFile = Object.keys(I.ICONS_EN).filter(function (m) { const f = I.ICONS_EN[m]; return !fs.existsSync(/^pics\//.test(f) ? f + '.webp' : 'icons/' + f + '.png'); });
+  check('pictures by meaning: every emoji of ICONS_EN (by English meaning) has its file', noFile, []);
+  const g2 = I.byMeaning([], {}, [{ id: 'arana', en: ['spider'] }, { id: 'x', en: ['spider (toy)'] }], function (x) { return x.en[0]; });
+  check('pictures by meaning: ICONS_EN serves a word no German picture fits, by its exact main meaning', [g2.arana, g2.x], ['spider', undefined]);
   const cs = fs.readFileSync('course.js', 'utf8');
   check('pictures by meaning: course.js borrows them for the other courses (by the English word in eh), leaving a word its own drawn picture',
     [(cs.match(/root\.ICONS = borrowed\(/g) || []).length, /own\[w\.id\] && own\[w\.id\]\.single/.test(cs)], [2, true]);
