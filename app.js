@@ -2591,25 +2591,7 @@
         if (alt.grade === 'correct' || alt.grade === 'almost') r = alt;
       });
     }
-    // By ear, the German word itself typed instead of its meaning: that is the
-    // word, well heard. It is shown, and the meaning is asked for next.
-    if (current.listen && r.grade === 'wrong' && !r.empty) {
-      const de = E.grade(word, 'e2d', typed(), WORDS);
-      if (de.grade === 'correct' || de.grade === 'almost') {
-        current.listen = false;
-        current.since = 0;          // no fast answer after this
-        fastBar(0);
-        $('prompt').classList.remove('listening');
-        $('prompt').classList.add('heard-right');
-        $('prompt').textContent = E.display(word);
-        $('prompt').title = '';
-        $('label').firstChild.textContent = tx('German → English');
-        setSub(de.grade === 'almost' ? 'Yes, that is the German word (check its spelling above). Now type its English meaning' : 'Yes, that is the German word. Now type its English meaning');
-        $('answer').value = '';
-        paintMarks();
-        return;
-      }
-    }
+    // (the owner) By ear only the meaning counts: the heard word itself typed is no answer (it is wrong, as any other)
     if (r.grade === 'retry') {
       setSub(T('“{w}” fits the meaning too, but another word is wanted here. Try again.', { w: dir === 'e2d' || r.synonym.ml !== 'de' ? E.display(r.synonym) : String(r.synonym.en[0] || '').replace(/\s*\([^)]*\)/g, '').trim() }), true);   // the English course, German typed: the other German word
       $('answer').select();
@@ -4297,8 +4279,16 @@
     return !!current && !current.gram && !current.qa && !(current.word && mode !== 'story') && typing() && !$('answerArea').hidden && !voiceOn() && abLined() && abWants().length > 0;
   }
   function abHint() {
-    const a = Array.from(abWants()[0] || ''), had = givenLen(), input = $('answer');
+    const a = Array.from(abWants()[0] || ''), input = $('answer');
     if (a.length < 2) return;
+    // (the owner) from where the player is: the typed letters right so far stay, the wrong ones after them go
+    let good = 0;
+    if (guideOn()) {
+      const v = Array.from(input.value);
+      while (good < v.length && good < a.length && v[good] !== HOLE && lo(v[good]) === lo(a[good])) good++;
+      if (good < v.length) input.value = v.slice(0, good).join('');
+    }
+    const had = Math.max(givenLen(), good);
     const first = (a.join('').split(' ')[0] || '').length;
     let k = had ? had + 1 : Math.max(1, Math.ceil(first / 2));
     while (k < a.length && a[k - 1] === ' ') k++;   // a space is not a letter
@@ -4329,6 +4319,8 @@
     }
     const had = prefix + input.value;
     let grown = false;
+    const spot = had ? hintSpot('') : null;
+    if (spot) input.value = spot.keep;   // (the owner) what was typed wrong after the last right letter goes
     if (coloured && had) {
       // With the coloured letters: the hint is everything typed right so far
       // and one letter more; what was typed wrong after that goes.
@@ -4361,10 +4353,16 @@
   // A card that starts with the end of its word: that end stands after the caret, in blue, and the start is typed
   // (a noun's article stays in front, written). Each ask of Hint adds one more letter in front of the end.
   // What was typed stays while it is still a right start.
+  // (the owner) Asked again, the letter comes where the player is now, never in front of the end: hintHere.
   function endHint() {
-    const h = E.halfHint(current.word, current.dir, 'end', current.hint ? (current.hintExtra || 0) + 1 : 0, prefMeaning(current.word));
+    const h = E.halfHint(current.word, current.dir, 'end', 0, prefMeaning(current.word));
     if (!h.post) { current.hintEnd = false; return false; }   // a word too short to split: its start is given, as before
-    if (current.hint) { current.hintExtra = (current.hintExtra || 0) + 1; current.freeHint = false; }
+    if (current.hint) {
+      const g = guideOn() ? current.gPost || '' : suffix;
+      if (hintHere(1, g)) { current.hintExtra = (current.hintExtra || 0) + 1; current.freeHint = false; fastBar(0); }
+      else $('answer').focus();
+      return true;
+    }
     current.hint = true;
     fastBar(0);
     const input = $('answer');
@@ -4372,6 +4370,54 @@
     const had = lo(prefix + input.value);
     if (input.value && !answerTargets().some(function (t) { return lo(t).indexOf(had) === 0; })) input.value = '';
     if (!guideOn() && FL === 'de' && current.dir === 'e2d' && h.pre && !input.value && document.body.classList.contains('phone')) setTimeout(function () { kbCaps(true); }, 0);   // after the written article the noun starts with a capital
+    paintMarks();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    return true;
+  }
+  // Where the player is in the word: the answer that fits what is typed best (the given end too, post), how far it is
+  // right (good: places of the answer, its points included; used: letters typed) and what of it stays (keep: up to the
+  // last right letter; anything after it, wrong or a hole from a miss, goes). Hebrew points are passed over, as graded.
+  const HINT_POINT = /[֑-ׇ]/;
+  function hintSpot(post) {
+    const v = Array.from($('answer').value), np = function (x) { return lo(String(x).replace(/[֑-ׇ]/g, '')); }, q = np(post || '');
+    let best = null, good = 0, used = 0;
+    answerTargets().forEach(function (t) {
+      if (q && np(t).slice(-q.length) !== q) return;
+      const a = Array.from(t);
+      let i = 0, j = 0;
+      while (i < a.length && j < v.length) {
+        if (HINT_POINT.test(a[i])) { i++; continue; }
+        if (v[j] === HOLE || lo(v[j]) !== lo(a[i])) break;
+        i++; j++;
+      }
+      if (best === null || j > used) { best = a; good = i; used = j; }
+    });
+    return best ? { a: best, good: good, used: used, keep: v.slice(0, used).join('') } : null;
+  }
+  // A hint given where the player is now: the typed letters stay up to the last right one, the wrong ones after it go,
+  // and n letters more are given as guide letters right there (a space is no letter), never further on in the word.
+  // What the guide already showed from the start stays. The end given (post) stays too; the guide never covers the
+  // whole word. dry: only whether it would help. Returns true when it gave (or would give) a letter or took a wrong one away.
+  function hintHere(n, post, dry) {
+    if (!current || !guideOn()) return false;
+    const s = hintSpot(post);
+    if (!s) return false;
+    const a = s.a, w = current.word, low = lo(a.join(''));
+    const art = w && w.art && current.dir === 'e2d' ? lo(w.art + ' ') : '';
+    const lead = art && low.indexOf(art) === 0 ? Array.from(art).length : /^to /.test(low) ? 3 : 0;   // a noun's article, an English "to": written
+    const gp = Array.from(current.gPre || ''), shown = gp.length && lo(a.slice(0, gp.length).join('')) === lo(gp.join('')) ? gp.length : 0;
+    const base = Math.max(s.good, lead, shown);
+    let k = base, add = 0;
+    while (k < a.length && add < n) { if (!/\s/.test(a[k]) && !HINT_POINT.test(a[k])) add++; k++; }
+    while (k < a.length && HINT_POINT.test(a[k])) k++;   // a letter's points go with it
+    let tail = 0, left = Array.from(String(post || '').replace(/[֑-ׇ]/g, '')).length;   // the end given, as places of this answer
+    while (left > 0 && tail < a.length) { if (!HINT_POINT.test(a[a.length - 1 - tail])) left--; tail++; }
+    k = Math.min(k, a.length - tail, a.length - 1);
+    const input = $('answer'), gives = k > base, trims = s.keep !== input.value;
+    if (dry || !(gives || trims)) return gives || trims;   // (nothing more to give, and nothing wrong to take away: false)
+    input.value = s.keep;
+    setPrefix(a.slice(0, gives ? k : Math.max(shown, lead)).join(''), post || '');
     paintMarks();
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -4427,7 +4473,7 @@
       return (de ? [c.de] : String(c.en || '').split(/\s*[\/|]\s*/)).map(abPlain).filter(Boolean);
     }
     if (current.word) {   // only answers in the box's script (Hebrew: its letters, not the Latin spelling; an English box: never the Hebrew word)
-      const heard = mode === 'question' && current.listen ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed still counts: submit)
+      const heard = mode === 'question' && current.listen ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed is wrong: submit)
       return answerTargets(true).filter(function (t) { return inBoxScript(t) && heard.indexOf(t) < 0; });
     }
     return [];
@@ -5010,7 +5056,7 @@
       const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
       [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
     });
-    if (mode === 'question' && current.listen) return en.concat(de);
+    if (mode === 'question' && current.listen) return en;   // (the owner) by ear: the meaning only, never the heard word
     // a word written the same as another (זקן: beard and old): either meaning is the answer
     if (mode === 'question' && current.dir === 'd2e') twinsOf(w).forEach(function (o) {
       o.en.forEach(function (m) { const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); }); });
@@ -12648,10 +12694,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (current.gram) return true;
     if (abHintOK()) return givenLen() < Array.from(abWants()[0] || '').length - 1;
     if (!current.word || current.adv) return false;
-    if (current.hintEnd) {
-      const now = E.halfHint(current.word, current.dir, 'end', current.hintExtra || 0, prefMeaning(current.word)), then = E.halfHint(current.word, current.dir, 'end', (current.hintExtra || 0) + 1, prefMeaning(current.word));
-      return then.post.length > now.post.length;
-    }
+    if (current.hintEnd) return hintHere(1, current.gPost || '', true);   // one more letter where the player is now
     if (!(marksShown() && !current.listen)) return false;
     const had = Math.max(givenLen(), Array.from(prefix + $('answer').value).length);
     return answerTargets().some(function (t) { return Array.from(t).length - 1 > had; });
