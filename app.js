@@ -1537,6 +1537,7 @@
   function setSub(text, retry) {
     if (document.body.classList.contains('phone') && typeof text === 'string') text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
     text = tx(text);
+    delete $('sub').dataset.full;
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
@@ -1624,6 +1625,7 @@
     $('prompt').textContent = E.display(word);
     setSub(meanings(word));
     $('sub').className = 'sub gold';
+    clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     showIcon(word);
     chime();
     say(word);
@@ -1922,6 +1924,7 @@
       return true;
     }
     if (c.type === 'twhen' || c.type === 'tpick') { fresh(); if (showTimeCard(c)) return true; ladCard = null; return false; }   // [rides] Time Traveller's tense cards
+    if (c.type === 'tintro') { fresh(); if (showTimeIntro(c)) return true; ladAnswer('met'); return false; }   // [rides] its intro cards (one that cannot be shown: met all the same, its station passed)
     if (c.type === 'tense') {
       const form = tenseCardOf(c.id);
       if (form) { fresh(); if (form.sort) showSort(form.sort, form.step); else { lineMet(null, [form.show || form.de]); showGrammar(form); } return true; }   // [met] the words of its line met, as a story's
@@ -2110,6 +2113,7 @@
     void card.offsetWidth;
     card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
     goldThread($('sub'));   // the word above pulses as it lands
+    clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     meetPic(word);
     $('wordIcon').classList.add('meet-pop');
     chime();
@@ -2180,6 +2184,7 @@
     } else if (right && !quiet) chime();   // right with the hint: no friend, its chime all the same
     setSub(meanings(word));   // (no picture: a new word comes as a word, the owner's call)
     $('sub').className = 'sub gold' + (right || known ? ' knew' : ''); // the translation is shown in gold; guessed right, in green
+    clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
       $('sub').textContent = '';
       $('sub').className = 'sub gold intro-miss';
@@ -2195,40 +2200,39 @@
   // (the owner) a meaning longer than two lines pushed the box and its hint off the card: it stops at two lines with a
   // dotted "…" (as the hint's), and a tap on it shows the whole meaning smaller over the card; a tap anywhere closes it
   function promptPopClose() { document.querySelectorAll('.prompt-pop').forEach(function (n) { n.remove(); }); }
-  function promptClamp(again) {
-    const p = $('prompt');
-    if (again) { if (!p.dataset.full || current !== again) return; p.textContent = p.dataset.full; }   // measured once more: from the whole text
+  function promptClamp(again) { clampTwo($('prompt'), again); }
+  // any card text (the word asked, the meaning under a word, a goldThread meaning): two lines at most, the rest behind the dots
+  function clampTwo(box, again) {
+    if (!box) return;
+    const holder = function () { return box.querySelector('.meet-m') || box; };
+    const setText = function (t) { const h = holder(); h.textContent = t; return h; };
+    if (again) { if (!box.dataset.full || current !== again) return; box.querySelectorAll('.prompt-more').forEach(function (n) { n.remove(); }); setText(box.dataset.full); }   // measured once more: from the whole text
     else {   // the card settled (its slide in), the fonts in, a turn of the phone: measured again
-      p.dataset.full = p.textContent;
-      const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) promptClamp(cur); };
+      box.dataset.full = holder().textContent;
+      const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) clampTwo(box, cur); };
       setTimeout(re, 450); setTimeout(re, 1200);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);
-      if (!promptClamp.rs) { promptClamp.rs = true; window.addEventListener('resize', function () { if (current && $('prompt').dataset.full) promptClamp(current); }); }
+      if (!box.kwRs) { box.kwRs = true; window.addEventListener('resize', function () { if (current && box.dataset.full) clampTwo(box, current); }); }
     }
-    const full = p.textContent;
+    const full = box.dataset.full;
     promptPopClose();
-    const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.2;
-    const fits = function () { return p.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
-    if (!p.offsetWidth || fits()) return;
+    const lh = parseFloat(getComputedStyle(box).lineHeight) || parseFloat(getComputedStyle(box).fontSize) * 1.2;
+    const fits = function () { return box.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
+    if (!box.offsetWidth || fits()) return;
     const words = full.split(' ');
     const more = el('span', 'prompt-more', '…');
     more.setAttribute('role', 'button');
     more.title = T('Show the whole meaning');
+    const cut = function (m) { const h = setText(words.slice(0, m).join(' ').replace(/[\s\/,;·-]+$/, '') + ' '); h.appendChild(more); };
     let lo_ = 1, hi = words.length - 1, best = 1;
-    while (lo_ <= hi) {   // the most words that fit on two lines with the dots
-      const m = (lo_ + hi) >> 1;
-      p.textContent = words.slice(0, m).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
-      p.appendChild(more);
-      if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1;
-    }
-    p.textContent = words.slice(0, best).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
-    p.appendChild(more);
+    while (lo_ <= hi) { const m = (lo_ + hi) >> 1; cut(m); if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1; }   // the most words that fit on two lines with the dots
+    cut(best);
     const cur = current;
     more.addEventListener('click', function (e) {
       e.stopPropagation();
       if (document.querySelector('.prompt-pop')) { promptPopClose(); return; }
       if (current !== cur) return;
-      const pop = el('div', 'prompt-pop', full), card = $('card'), r = p.getBoundingClientRect(), c = card.getBoundingClientRect();
+      const pop = el('div', 'prompt-pop', full), card = $('card'), r = box.getBoundingClientRect(), c = card.getBoundingClientRect();
       pop.style.top = Math.round(r.top - c.top) + 'px';
       card.appendChild(pop);
       const off = function (ev) { if (ev.target === more) return; promptPopClose(); document.removeEventListener('pointerdown', off, true); };
@@ -7773,11 +7777,25 @@ body.phone .card.is-pier .big-go{display:none}
   // past); then its deck (ladder.js timeDeck): which time is it?, the right form for a time word, the form typed.
   function timeArg() { const r = window.KW_RIDES && window.KW_RIDES.state && window.KW_RIDES.state().ride; return r && r.kind === 'time' && r.arg ? String(r.arg) : ''; }
   function timeWarmed(ok) { const r = data.lad.ride; if (r && r.kind === 'time') { L.timeWarm(data.lad, ok); save(); } }
+  // (the owner) The first ride of a verb's tense starts with its intro cards (ladder.js timeDeck 'tintro', showTimeIntro),
+  // then the board, then its guessing cards; so the deck is made first, and the board comes once no intro card is next.
   function timeStation() {
     const S = data.lad, r = S.ride, arg = timeArg();
-    if (!r || r.kind !== 'time' || !arg || r.deck) return false;
+    if (!r || r.kind !== 'time' || !arg) return false;
     const vp = vsplit(arg), v = vp.v, f = verbForms(v);
     if (!f || !byId[v] || voiceOn()) return false;
+    if (!r.deck) {
+      const tw = E.tenseTwins(FL, v, f) || [], slots = [];
+      VSLOTS.forEach(function (sl, i) {
+        const t = VTENSES.indexOf(sl[2]);
+        if (t < 0 || !f[i]) return;
+        const same = function (j) { return j !== i && VSLOTS[j][2] !== sl[2] && f[j] === f[i]; };
+        slots.push({ i: i, t: t, who: sl[0], pick: timeOpts(v, i).length >= 2, when: !tw[i] && !VSLOTS.some(function (x, j) { return same(j); }) });
+      });
+      r.deck = L.timeDeck(S, v, slots, vp.p);
+      save();
+    }
+    if (r.deck.length && r.deck[0].type === 'tintro') return false;   // its intro cards first (served by the ladder)
     if (!r.warmed) {   // its board: once (left or done, the ride goes on)
       const k = vp.p === 2 ? 'tense3' : 'tense2', n = vslots(0).length + vslots(1).length + (k === 'tense3' ? vslots(2).length : 0);
       ladCard = { type: 'warm', id: v, part: arg, time: 1 };
@@ -7786,16 +7804,7 @@ body.phone .card.is-pier .big-go{display:none}
       showSort(arg, n > 6 ? k + '.0' : k);
       return true;
     }
-    if (!partOpened(v, vp.p)) openPart(arg);   // its forms on the ladder (the ticket is ridden)
-    const tw = E.tenseTwins(FL, v, f) || [], slots = [];
-    VSLOTS.forEach(function (sl, i) {
-      const t = VTENSES.indexOf(sl[2]);
-      if (t < 0 || !f[i]) return;
-      const same = function (j) { return j !== i && VSLOTS[j][2] !== sl[2] && f[j] === f[i]; };
-      slots.push({ i: i, t: t, pick: timeOpts(v, i).length >= 2, when: !tw[i] && !VSLOTS.some(function (x, j) { return same(j); }) });
-    });
-    r.deck = L.timeDeck(S, v, slots, vp.p);
-    save();
+    if (!partOpened(v, vp.p)) { openPart(arg); save(); }   // its forms on the ladder (the ticket is ridden)
     return false;
   }
   // The forms to pick from for slot i: its own, and the same person's in the other tenses (one each, none the same)
@@ -7915,6 +7924,77 @@ body.phone .card.is-pier .big-go{display:none}
     const v = tt.v, i = tt.i;
     saidNext(function () { return data.muted ? Promise.resolve(false) : formSay(verbItem(v, i)); }, 1300);
   }
+  // ---- [rides] Time Traveller's intro cards (ladder.js timeDeck 'tintro': the first ride of a verb's tense, one per form its
+  // guessing cards ask), as Stranger Express's word intro card (meetIntro): the form arrives, big in its sentence (or the
+  // person and the form), its time marked (now, before, later); a short look (a tap, or Enter, sooner); then its meaning
+  // lands in gold (the gold thread), the verb's picture, the form said, a chime; then it is typed once, the keys leading
+  // letter by letter (a copy: kbGuide, grey guide letters), and the card goes on by itself (no Continue). Its words are met.
+  const TT_MARK = { present: '●', past: '◀', future: '▶', perfect: '✓' };
+  function showTimeIntro(c) {
+    const m = String(c.id).match(/^(.*)@(\d+)$/);
+    if (!m || voiceOn()) return false;
+    const v = m[1], i = +m[2], f = verbForms(v), sl = VSLOTS[i], w = byId[v];
+    if (!f || !sl || !w || !f[i]) return false;
+    const t = sl[2], it = verbItem(v, i), sent = timeSentence(v, i), text = sent ? sent.de : timeText(v, i, true, true);
+    lineMet(sent ? sent.ids : null, [text, TT_WORDS[t] || '']);   // [met] its words met (its time word too), as on the other Time Traveller cards
+    mode = 'tintro';
+    const cur = current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: true, tin: { v: v, i: i, t: t, sent: sent } };
+    setCard('is-tt is-new kw-meet kw-meet-in tt-in');
+    flag('de');
+    $('label').textContent = '⏳ ' + T('Time Traveller') + ' · ' + T('a new form');
+    const p = $('prompt');
+    p.classList.add('sentence');
+    if (HE) p.dir = 'rtl';
+    tapText(p, text);
+    const toks = Array.from(p.querySelectorAll(':scope > .st-tok')), want = STY ? STY.tokens(f[i]).map(function (x) { return lo(x.w || x.t); }) : [];
+    for (let k = 0; want.length && k + want.length <= toks.length; k++) {   // the form itself, big
+      if (want.every(function (x, j) { return lo(toks[k + j].textContent).replace(/[^\p{L}\p{M}'’-]+/gu, '') === x.replace(/[^\p{L}\p{M}'’-]+/gu, ''); })) {
+        for (let j = 0; j < want.length; j++) toks[k + j].classList.add('tt-big');
+        break;
+      }
+    }
+    const when = el('div', 'tt-when', (TT_MARK[t] || '') + ' ' + (TT_WHEN[t] && !ENV ? T(TT_WHEN[t]) : T(VNAMES[t])) + (TT_WORDS[t] && !(sent && lo(sent.de).indexOf(lo(TT_WORDS[t])) >= 0) ? ' · ' + TT_WORDS[t] : ''));
+    when.dir = 'auto';
+    p.insertBefore(el('br'), p.firstChild);
+    p.insertBefore(when, p.firstChild);   // the time it is, on its own line (aligned as the line is: Hebrew too): as twhen names it (Now, Before, Later)
+    setSub('');
+    $('sub').className = 'sub';
+    $('answerArea').hidden = true;
+    $('keyTab').hidden = true; $('keyHint').hidden = true;
+    goSync();
+    setTimeout(function () { if (current === cur && mode === 'tintro') $('card').classList.add('kw-meet-look'); }, 650);
+    setTimeout(function () { if (current === cur) timeIntroReveal(); }, MEET_LOOK);
+    return true;
+  }
+  function timeIntroReveal() {
+    const cur = current;
+    if (!cur || !cur.tin || cur.tin.rev || mode !== 'tintro') return;
+    cur.tin.rev = true;
+    const tin = cur.tin, w = byId[tin.v], card = $('card');
+    const text = (tin.sent && tin.sent.en) || vEnglish(tin.v, tin.i) || (String(meanings(w) || '').split(/[,;·]/)[0].trim() + ' · ' + T(VNAMES[tin.t]));
+    card.classList.remove('kw-meet-in', 'kw-meet-look');
+    void card.offsetWidth;
+    card.classList.add('kw-meet-rev', 'kw-meet-wait');
+    const sub = $('sub');
+    sub.className = 'sub gold';
+    goldThread(sub, text);   // the meaning: the gold thread, as the word intro card's (meetReveal)
+    meetPic(w);
+    $('wordIcon').classList.add('meet-pop');
+    chime();
+    if (knewMotion()) setTimeout(function () { if (current === cur) meetSparks(); }, 180);
+    if (!data.muted) setTimeout(function () { if (current === cur) formSay(cur.gram); }, 300);
+    setTimeout(function () {   // then the form typed once (a copy: on by itself once it is right, submitCopy)
+      if (current !== cur || mode !== 'tintro') return;
+      mode = 'copy';
+      cur.copyGuide = true;
+      showAnswerBox(true, '');
+      $('answerArea').classList.add('meet-in');
+      card.classList.remove('kw-meet-wait');
+      focusAnswer(); goSync();
+    }, 1100);
+  }
+  $('card').addEventListener('pointerdown', function (e) { if (mode === 'tintro' && current && current.tin && !e.target.closest('#goRow')) timeIntroReveal(); });
+  window.kwTimeIntro = function () { return current && current.tin ? { mode: mode, form: current.gram.gaps.join(' '), rev: !!current.tin.rev } : null; };   // for tests
   window.kwTimePick = function () { return current && current.tt ? current.tt.opts.findIndex(function (o) { return o.ok; }) : -1; };   // for tests: the right button
   // Forms practised before the ladder (their old confidences): moved onto it once, each at its step
   function tenseMigrate() {
@@ -11726,7 +11806,11 @@ body.phone .card.is-pier .big-go{display:none}
     else ww.textContent = shown;
     const mw = el('div', 'sy-mic');
     mw.innerHTML = '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" fill="none" class="sy-r0" stroke-width="4"/><circle cx="36" cy="36" r="33" fill="none" class="sy-r1" stroke-width="4"/></svg><span><i></i><i></i><i></i><i></i><i></i></span>';
-    wrow.appendChild(hear); wrow.appendChild(ww); wrow.appendChild(mw);
+    // (the owner) said as a translation: the meaning, then the word ("dog, Hund"); the first time both repeated, then twice the meaning alone, the word answered
+    const wcol = el('div', 'sy-col'), mean = el('div', 'sy-mean', spokenEnglish(word));
+    mean.dir = 'auto'; wcol.appendChild(mean); wcol.appendChild(ww);
+    const sayNow = function () { return rep === 0 ? sayEn(word).then(function () { return alive() && !run.skip ? later(250).then(function () { return alive() && !run.skip ? sayDe(word) : null; }) : null; }) : sayEn(word); };
+    wrow.appendChild(hear); wrow.appendChild(wcol); wrow.appendChild(mw);
     const mid = el('div', 'sy-m sy-st'), stat = el('div', 'sy-s', T('Listen…')), reps = el('div', 'sy-reps');
     for (let i = 0; i < 3; i++) reps.appendChild(el('i'));
     mid.appendChild(stat); mid.appendChild(reps);
@@ -11743,7 +11827,7 @@ body.phone .card.is-pier .big-go{display:none}
     const step = function () { const f = run.next; run.next = null; if (f) f(); };
     skip.onclick = function () { run.skip = true; hush(); step(); };
     said.onclick = function () { if (!said.disabled) step(); };
-    hear.onclick = function () { sayDe(word); };
+    hear.onclick = function () { sayNow(); };
     run.key = function (e) {   // a hardware keyboard: Enter or space says "I said it", Escape skips; no other key reaches the card
       if (!alive()) return;
       if (e.key === 'Enter' || e.key === ' ') { if (!said.disabled) step(); }
@@ -11758,7 +11842,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (kbOn) { const h = p.clientHeight; p.style.setProperty('--cy', Math.max(0, h / 2 - head.offsetTop - head.offsetHeight / 2 - 8) + 'px'); p.classList.add('sy-intro'); }
       if (kbOn) kb.classList.add('sy-away');
     });
-    let rep = 0;
+    let rep = 0;   // (sayNow above reads it)
     later(260).then(function () { if (!alive()) throw 0; p.classList.add('up'); return later(420); })
       .then(function () { if (!alive()) throw 0; head.classList.add('in'); return later(2300); })
       .then(function () { if (!alive()) throw 0; p.classList.remove('sy-intro'); return later(350); })
@@ -11769,17 +11853,18 @@ body.phone .card.is-pier .big-go{display:none}
         if (!alive() || run.skip || rep >= 3) return;
         Array.prototype.forEach.call(reps.children, function (x, j) { x.className = j < rep ? 'done' : j === rep ? 'on' : ''; });
         stat.textContent = T('Listen…'); p.classList.add('listen'); p.classList.remove('turn'); said.disabled = true;
-        return new Promise(function (r) { run.next = r; sayDe(word).then(r, r); })
+        ww.classList.toggle('sy-hide', rep > 0);   // the meaning alone: the word is the player's to say
+        return new Promise(function (r) { run.next = r; sayNow().then(r, r); })
           .then(function () {
             if (!alive() || run.skip) return;
             p.classList.remove('listen'); p.classList.add('turn'); said.disabled = false;
-            stat.textContent = T('Your turn · {n} of 3', { n: rep + 1 });
+            stat.textContent = rep === 0 ? T('Your turn: say both · {n} of 3', { n: rep + 1 }) : T('Your turn: say the word · {n} of 3', { n: rep + 1 });
             const ring = mw.querySelector('.sy-r1'); ring.classList.remove('go'); void ring.getBoundingClientRect(); ring.classList.add('go');
             return new Promise(function (r) { run.next = r; setTimeout(r, 3500); });
           })
           .then(function () {
             if (!alive() || run.skip) return;
-            reps.children[rep].className = 'done'; p.classList.remove('turn'); rep++;
+            reps.children[rep].className = 'done'; p.classList.remove('turn'); ww.classList.remove('sy-hide'); rep++;   // (the word shown again: was it right?)
             return later(350).then(turn);
           });
       })
@@ -11977,6 +12062,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (current !== cur) { sub.style.opacity = ''; return; }
       const from = knewFrom();
       sub.style.opacity = '';
+      clampTwo(sub);   // (the owner) a long meaning: two lines and the dots (the letters fly into what shows)
       if (from) knewFly(from, cur);
     }, wait);
   }
@@ -12093,6 +12179,12 @@ body.phone .card.is-pier .big-go{display:none}
   // the word exactly (umlauts included, capitals aside) to pass.
   function submitCopy() {
     const input = $('answer'), word = current.word;
+    if (current.gram && current.tin) {   // [rides] Time Traveller's intro card: the form typed once, then on by itself (met)
+      if (copyEmpty(input)) return;
+      if (gradeGrammar(current.gram, input.value, false)) { ladAnswer('met'); save(); renderStats(); abRight(next); return; }
+      nope(); abMiss();
+      return;
+    }
     if (current.gram) {
       const on = function () { if (current.gram.verb) next(); else grammarRecall(); };   // a form of a verb: copied once, then on (it comes back more often later)
       if (copyEmpty(input)) return;   // the form written in full to go on
@@ -12648,6 +12740,7 @@ body.phone .card.is-pier .big-go{display:none}
         voiceRepeat(word, function () { next(); });
         $('sub').className = 'sub gold' + (known ? ' knew' : '');
         $('sub').textContent = meanings(word);
+        clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
       });
     });
   }
@@ -12736,6 +12829,7 @@ body.phone .card.is-pier .big-go{display:none}
     else if (mode === 'idle') next();   // nothing was there: try again (never a button that does nothing)
 
     else if (mode === 'copy') submitCopy();
+    else if (mode === 'tintro') timeIntroReveal();   // [rides] Time Traveller's intro card: its meaning now
     else if (mode === 'intro') submitIntro();
     else if (mode === 'note') { if (performance.now() - noteAt >= 500) noteGo(); }   // a note card: its main button
     else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
@@ -12810,7 +12904,7 @@ body.phone .card.is-pier .big-go{display:none}
     rankHelped();
     const goText = T(goName());
     if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
-    const goHide = mode === 'sort' || mode === 'pic' || mode === 'note' || mode === 'tpick' ||   // (the owner) the case's cover too: it opens by itself; (Time Traveller's choice: the tapping is the task, no Continue)
+    const goHide = mode === 'sort' || mode === 'pic' || mode === 'note' || mode === 'tpick' || mode === 'tintro' ||   // (the owner) the case's cover too: it opens by itself; (Time Traveller's choice: the tapping is the task, no Continue)
       (mode === 'story' && !!current && !!current.story && !current.story.typing) ||   // (the owner) a story goes on by itself: the book tapped, the tiles, the answers; no Next, Skip or Continue (Enter still does)
       (mode === 'idle' && !current && !!document.querySelector('.fp')) ||   // [rides] the empty card under a friend's card (the destination's): no Continue to see through it
       (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);
