@@ -109,6 +109,8 @@
     'Put sentences in order, read them, answer questions. On the way, your phone rings.': 'מסדרים משפטים, קוראים אותם, עונים על שאלות. בדרך הטלפון מצלצל.',
     'Opens after Bond Lane': 'ייפתח אחרי נתיב הקשר',
     'Show the whole meaning': 'להציג את כל הפירוש',
+    'Your turn: say both · {n} of 3': 'תורך: אמרו את שניהם · {n} מתוך 3',
+    'Your turn: say the word · {n} of 3': 'תורך: אמרו את המילה · {n} מתוך 3',
     'Opens after the first rides': 'ייפתח אחרי הנסיעות הראשונות',
     'Start swiping · 8 swipes': 'מתחילים להחליק · 8 החלקות',
     'One train, five strangers on board.': 'רכבת אחת, חמישה זרים על הסיפון.',

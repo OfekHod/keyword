@@ -1523,6 +1523,7 @@
   function setSub(text, retry) {
     if (document.body.classList.contains('phone') && typeof text === 'string') text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
     text = tx(text);
+    delete $('sub').dataset.full;
     $('sub').textContent = text;
     $('sub').className = 'sub' + (retry ? ' retry' : '');
   }
@@ -1610,6 +1611,7 @@
     $('prompt').textContent = E.display(word);
     setSub(meanings(word));
     $('sub').className = 'sub gold';
+    clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     showIcon(word);
     chime();
     say(word);
@@ -2095,6 +2097,7 @@
     void card.offsetWidth;
     card.classList.add('kw-meet-rev', 'kw-meet-wait');   // (no button while its box is on its way)
     goldThread($('sub'));   // the word above pulses as it lands
+    clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     meetPic(word);
     $('wordIcon').classList.add('meet-pop');
     chime();
@@ -2165,6 +2168,7 @@
     } else if (right && !quiet) chime();   // right with the hint: no friend, its chime all the same
     setSub(meanings(word));   // (no picture: a new word comes as a word, the owner's call)
     $('sub').className = 'sub gold' + (right || known ? ' knew' : ''); // the translation is shown in gold; guessed right, in green
+    clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
       $('sub').textContent = '';
       $('sub').className = 'sub gold intro-miss';
@@ -2180,40 +2184,39 @@
   // (the owner) a meaning longer than two lines pushed the box and its hint off the card: it stops at two lines with a
   // dotted "…" (as the hint's), and a tap on it shows the whole meaning smaller over the card; a tap anywhere closes it
   function promptPopClose() { document.querySelectorAll('.prompt-pop').forEach(function (n) { n.remove(); }); }
-  function promptClamp(again) {
-    const p = $('prompt');
-    if (again) { if (!p.dataset.full || current !== again) return; p.textContent = p.dataset.full; }   // measured once more: from the whole text
+  function promptClamp(again) { clampTwo($('prompt'), again); }
+  // any card text (the word asked, the meaning under a word, a goldThread meaning): two lines at most, the rest behind the dots
+  function clampTwo(box, again) {
+    if (!box) return;
+    const holder = function () { return box.querySelector('.meet-m') || box; };
+    const setText = function (t) { const h = holder(); h.textContent = t; return h; };
+    if (again) { if (!box.dataset.full || current !== again) return; box.querySelectorAll('.prompt-more').forEach(function (n) { n.remove(); }); setText(box.dataset.full); }   // measured once more: from the whole text
     else {   // the card settled (its slide in), the fonts in, a turn of the phone: measured again
-      p.dataset.full = p.textContent;
-      const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) promptClamp(cur); };
+      box.dataset.full = holder().textContent;
+      const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) clampTwo(box, cur); };
       setTimeout(re, 450); setTimeout(re, 1200);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(re);
-      if (!promptClamp.rs) { promptClamp.rs = true; window.addEventListener('resize', function () { if (current && $('prompt').dataset.full) promptClamp(current); }); }
+      if (!box.kwRs) { box.kwRs = true; window.addEventListener('resize', function () { if (current && box.dataset.full) clampTwo(box, current); }); }
     }
-    const full = p.textContent;
+    const full = box.dataset.full;
     promptPopClose();
-    const lh = parseFloat(getComputedStyle(p).lineHeight) || parseFloat(getComputedStyle(p).fontSize) * 1.2;
-    const fits = function () { return p.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
-    if (!p.offsetWidth || fits()) return;
+    const lh = parseFloat(getComputedStyle(box).lineHeight) || parseFloat(getComputedStyle(box).fontSize) * 1.2;
+    const fits = function () { return box.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
+    if (!box.offsetWidth || fits()) return;
     const words = full.split(' ');
     const more = el('span', 'prompt-more', '…');
     more.setAttribute('role', 'button');
     more.title = T('Show the whole meaning');
+    const cut = function (m) { const h = setText(words.slice(0, m).join(' ').replace(/[\s\/,;·-]+$/, '') + ' '); h.appendChild(more); };
     let lo_ = 1, hi = words.length - 1, best = 1;
-    while (lo_ <= hi) {   // the most words that fit on two lines with the dots
-      const m = (lo_ + hi) >> 1;
-      p.textContent = words.slice(0, m).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
-      p.appendChild(more);
-      if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1;
-    }
-    p.textContent = words.slice(0, best).join(' ').replace(/[\s\/,;·-]+$/, '') + ' ';
-    p.appendChild(more);
+    while (lo_ <= hi) { const m = (lo_ + hi) >> 1; cut(m); if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1; }   // the most words that fit on two lines with the dots
+    cut(best);
     const cur = current;
     more.addEventListener('click', function (e) {
       e.stopPropagation();
       if (document.querySelector('.prompt-pop')) { promptPopClose(); return; }
       if (current !== cur) return;
-      const pop = el('div', 'prompt-pop', full), card = $('card'), r = p.getBoundingClientRect(), c = card.getBoundingClientRect();
+      const pop = el('div', 'prompt-pop', full), card = $('card'), r = box.getBoundingClientRect(), c = card.getBoundingClientRect();
       pop.style.top = Math.round(r.top - c.top) + 'px';
       card.appendChild(pop);
       const off = function (ev) { if (ev.target === more) return; promptPopClose(); document.removeEventListener('pointerdown', off, true); };
@@ -11707,7 +11710,11 @@ body.phone .card.is-pier .big-go{display:none}
     else ww.textContent = shown;
     const mw = el('div', 'sy-mic');
     mw.innerHTML = '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" fill="none" class="sy-r0" stroke-width="4"/><circle cx="36" cy="36" r="33" fill="none" class="sy-r1" stroke-width="4"/></svg><span><i></i><i></i><i></i><i></i><i></i></span>';
-    wrow.appendChild(hear); wrow.appendChild(ww); wrow.appendChild(mw);
+    // (the owner) said as a translation: the meaning, then the word ("dog, Hund"); the first time both repeated, then twice the meaning alone, the word answered
+    const wcol = el('div', 'sy-col'), mean = el('div', 'sy-mean', spokenEnglish(word));
+    mean.dir = 'auto'; wcol.appendChild(mean); wcol.appendChild(ww);
+    const sayNow = function () { return rep === 0 ? sayEn(word).then(function () { return alive() && !run.skip ? later(250).then(function () { return alive() && !run.skip ? sayDe(word) : null; }) : null; }) : sayEn(word); };
+    wrow.appendChild(hear); wrow.appendChild(wcol); wrow.appendChild(mw);
     const mid = el('div', 'sy-m sy-st'), stat = el('div', 'sy-s', T('Listen…')), reps = el('div', 'sy-reps');
     for (let i = 0; i < 3; i++) reps.appendChild(el('i'));
     mid.appendChild(stat); mid.appendChild(reps);
@@ -11724,7 +11731,7 @@ body.phone .card.is-pier .big-go{display:none}
     const step = function () { const f = run.next; run.next = null; if (f) f(); };
     skip.onclick = function () { run.skip = true; hush(); step(); };
     said.onclick = function () { if (!said.disabled) step(); };
-    hear.onclick = function () { sayDe(word); };
+    hear.onclick = function () { sayNow(); };
     run.key = function (e) {   // a hardware keyboard: Enter or space says "I said it", Escape skips; no other key reaches the card
       if (!alive()) return;
       if (e.key === 'Enter' || e.key === ' ') { if (!said.disabled) step(); }
@@ -11739,7 +11746,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (kbOn) { const h = p.clientHeight; p.style.setProperty('--cy', Math.max(0, h / 2 - head.offsetTop - head.offsetHeight / 2 - 8) + 'px'); p.classList.add('sy-intro'); }
       if (kbOn) kb.classList.add('sy-away');
     });
-    let rep = 0;
+    let rep = 0;   // (sayNow above reads it)
     later(260).then(function () { if (!alive()) throw 0; p.classList.add('up'); return later(420); })
       .then(function () { if (!alive()) throw 0; head.classList.add('in'); return later(2300); })
       .then(function () { if (!alive()) throw 0; p.classList.remove('sy-intro'); return later(350); })
@@ -11750,17 +11757,18 @@ body.phone .card.is-pier .big-go{display:none}
         if (!alive() || run.skip || rep >= 3) return;
         Array.prototype.forEach.call(reps.children, function (x, j) { x.className = j < rep ? 'done' : j === rep ? 'on' : ''; });
         stat.textContent = T('Listen…'); p.classList.add('listen'); p.classList.remove('turn'); said.disabled = true;
-        return new Promise(function (r) { run.next = r; sayDe(word).then(r, r); })
+        ww.classList.toggle('sy-hide', rep > 0);   // the meaning alone: the word is the player's to say
+        return new Promise(function (r) { run.next = r; sayNow().then(r, r); })
           .then(function () {
             if (!alive() || run.skip) return;
             p.classList.remove('listen'); p.classList.add('turn'); said.disabled = false;
-            stat.textContent = T('Your turn · {n} of 3', { n: rep + 1 });
+            stat.textContent = rep === 0 ? T('Your turn: say both · {n} of 3', { n: rep + 1 }) : T('Your turn: say the word · {n} of 3', { n: rep + 1 });
             const ring = mw.querySelector('.sy-r1'); ring.classList.remove('go'); void ring.getBoundingClientRect(); ring.classList.add('go');
             return new Promise(function (r) { run.next = r; setTimeout(r, 3500); });
           })
           .then(function () {
             if (!alive() || run.skip) return;
-            reps.children[rep].className = 'done'; p.classList.remove('turn'); rep++;
+            reps.children[rep].className = 'done'; p.classList.remove('turn'); ww.classList.remove('sy-hide'); rep++;   // (the word shown again: was it right?)
             return later(350).then(turn);
           });
       })
@@ -11958,6 +11966,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (current !== cur) { sub.style.opacity = ''; return; }
       const from = knewFrom();
       sub.style.opacity = '';
+      clampTwo(sub);   // (the owner) a long meaning: two lines and the dots (the letters fly into what shows)
       if (from) knewFly(from, cur);
     }, wait);
   }
@@ -12629,6 +12638,7 @@ body.phone .card.is-pier .big-go{display:none}
         voiceRepeat(word, function () { next(); });
         $('sub').className = 'sub gold' + (known ? ' knew' : '');
         $('sub').textContent = meanings(word);
+        clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
       });
     });
   }

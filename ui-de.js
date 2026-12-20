@@ -113,6 +113,8 @@
     'Put sentences in order, read them, answer questions. On the way, your phone rings.': 'Sätze ordnen, lesen, Fragen beantworten. Unterwegs klingelt dein Telefon.',
     'Opens after Bond Lane': 'Öffnet nach der Bond Lane',
     'Show the whole meaning': 'Die ganze Bedeutung zeigen',
+    'Your turn: say both · {n} of 3': 'Du bist dran: sag beides · {n} von 3',
+    'Your turn: say the word · {n} of 3': 'Du bist dran: sag das Wort · {n} von 3',
     'Opens after the first rides': 'Öffnet nach den ersten Fahrten',
     'Start swiping · 8 swipes': 'Los wischen · 8-mal',
     'One train, five strangers on board.': 'Ein Zug, fünf Fremde an Bord.',
