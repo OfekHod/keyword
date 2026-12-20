@@ -12939,7 +12939,7 @@ body.phone .card.is-pier .big-go{display:none}
     // The same where the box checks each letter as it comes (abStrict): a wrong one is never typed, its key flashes red with the "nope"
     const right = kbJudge(kbShift && k.length === 1 ? k.toUpperCase() : k);   // (as typed: a copied word's capital needs Shift)
     if (right === false) { abNo(k); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
-    if (right && kbFade.on) kbBreath(k, true);
+    if (right && (kbFade.on || (mode === 'copy' || mode === 'intro' || (current && current.practice)) && abStrict())) kbBreath(k, true);   // (the owner) the practice typing too: a copy, a new word typed out
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
     if (typeof right === 'string') { if (kbInsert(right) && up) kbCaps(false); }   // a right letter is typed as the answer writes it: capital or not, whatever the shift says
     else if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
