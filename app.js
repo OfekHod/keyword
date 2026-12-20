@@ -615,7 +615,7 @@
       ring.addEventListener('animationend', gone);
       setTimeout(gone, 900);   // a page that draws no frames still loses it
     }
-    if (runFresh && rightRun >= 3) {
+    if (false && runFresh && rightRun >= 3) {   // (the owner) no "N in a row" on the cards any more
       // in the label, so it leaves with the card's label (a new card writes its own); it stands in the card's top corner
       const chip = el('span', 'win-run', '🔥 ' + T('{n} in a row', { n: rightRun }));
       chip.setAttribute('aria-hidden', 'true');
@@ -2674,7 +2674,7 @@
     else if (only) abGold();   // a miss: the right answer fills the lines in gold
     mode = 'feedback';
     setCard('is-' + r.grade);
-    showIcon(word);
+    if (!document.body.classList.contains('phone')) showIcon(word);   // (the owner) on the phone the picture is under the keys instead (kbPic), not in the card's corner
     if (wasFast && !justMastered) zoom(); else if (r.grade === 'correct' && !justMastered) winChime();
     if (r.grade === 'correct') winCard();
     if (r.grade === 'wrong') buzz();
@@ -2816,7 +2816,7 @@
   // The card's top: the round's count, the German question (tapped: heard again)
   function qaHead(p) {
     const s = data.sent;
-    $('label').textContent = T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });
+    $('label').textContent = rideKind() ? T('Questions') : T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });   // (the owner) a ride: each card its own station, no count of a round
     flag('de');
     rankTab('');
     tapText($('prompt'), p.q);
@@ -2944,7 +2944,7 @@
     const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = st.miss ? T(st.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: st.miss }) : '';
     ver.appendChild(el('span', 'ss-v', T(st.miss ? '✓ Done' : '✓ Right') + slips));
-    const note = sc.over ? data.sent.summary : sc.again ? T('It comes again in this round.') : '';
+    const note = sc.over ? data.sent.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     said.appendChild(ver);
     $('verbSort').appendChild(said);
@@ -3018,7 +3018,7 @@
     again = false;   // a miss comes back by the ladder, not once more in the round
     if (right) d.right++;
     const over = roundAnswered(sentResult(how));
-    if (over) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });
+    if (over && !rideKind()) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });   // (a ride: no round's tally)
     save();
     return { right: right, again: again, over: over };
   }
@@ -3421,7 +3421,7 @@
     mode = 'question';
     current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
     setCard('is-sent');
-    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
+    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME[kind]) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
     sentTab(t[0]);
     if (kind === 'listen' || toGerman || HE) $('prompt').textContent = kind === 'listen' ? '🔊' : toGerman ? t[1] : t[0];
@@ -3501,11 +3501,63 @@
     });
     return enCapSet.map;
   }
+  // [talk] (the owner) Small Talk Express: the foreign sentence put in order from 2 to 5 tiles of a few words each, cut where a
+  // reader would pause (story.js meanCuts), not word by word. How many: the player's tier (struggling, normal, strong), and
+  // how this sentence or question went before (missed last time: one step easier; right twice in a row: one step harder);
+  // the card again after a miss: the easiest. Easiest 2 tiles, then 3 (4 for a long one), hardest 5 (a short one: a word
+  // a tile). -1: not a ride card (word by word, as ever).
+  function talkLevel(item) {
+    const S = data.lad, c = ladCard;
+    if (!S.ride || S.ride.kind !== 'mystery' || !c || (c.type !== 'sentence' && c.type !== 'question') || /^(st|ss):/.test(c.key || '')) return -1;
+    let lv = { struggling: 0, normal: 1, strong: 2 }[L.tierOf(S)];
+    if (lv === undefined) lv = 1;
+    const rec = ((c.type === 'question' ? S.qas : S.sents) || {})[c.key];
+    if (rec && rec.n) { if (!rec.r) lv--; else if (rec.r >= 2) lv++; }
+    if (item && item.again) lv = 0;
+    return Math.max(0, Math.min(2, lv));
+  }
+  // [min, most] tiles and what one more is worth: struggling 2; normal 3 (a long one: 3 or 4); strong 5 (4 when a fifth cut
+  // would break the sense)
+  function talkTileCount(n, lv) { return lv <= 0 ? [2, 2, 0] : lv >= 2 ? [4, 5, 4] : n <= 6 ? [3, 3, 0] : [3, 4, 0]; }
+  function talkTiles(de, words, lv) {
+    const c = talkTileCount(words.length, lv), n = c[1];
+    if (words.length <= n) return words;
+    const lang = HE ? 'he' : FLC === 'en' ? 'en' : FLC === 'de' ? 'de' : '';
+    const cut = STY && STY.meanCuts ? STY.meanCuts(de, null, n, lang, { exact: true, min: c[0], lean: c[2] || undefined, tiles: words }) : null;
+    return cut && cut.length >= c[0] && cut.length <= n ? cut : tilesGroup(words, n);
+  }
+  window.kwTalkTiles = function (de, lv) { return talkTiles(de, orderTiles(de), lv); };   // for tests
+  // The orders a line of word runs may follow: each order of the words that the runs make up, as runs
+  function runOrders(orders, runs) {
+    const rw = runs.map(function (r) { return r.split(' '); }), out = [];
+    orders.forEach(function (g) {
+      const used = [], seq = [];
+      for (let at = 0; at < g.length;) {
+        let hit = -1;
+        for (let k = 0; k < rw.length && hit < 0; k++) if (!used[k] && rw[k].every(function (w, j) { return g[at + j] === w; })) hit = k;
+        if (hit < 0) return;
+        used[hit] = true; seq.push(runs[hit]); at += rw[hit].length;
+      }
+      out.push(seq);
+    });
+    return out.length ? out : [runs];
+  }
+  // A tile's text: a run of words keeps each noun's colour on its own word
+  function tileText(b, text) {
+    if (FL !== 'de' || !/\s/.test(text)) return;
+    b.textContent = '';
+    text.split(' ').forEach(function (w, k) {
+      if (k) b.appendChild(document.createTextNode(' '));
+      const c = tokCls(w);
+      if (c) b.appendChild(el('span', c, w)); else b.appendChild(document.createTextNode(w));
+    });
+  }
   function showOrder(item) {
-    const t = item.t || SENTENCES[item.i], s = data.sent, words = orderTiles(t[0], t[1]);   // item.t: a question card's answer [German, English, ids]
+    const t = item.t || SENTENCES[item.i], s = data.sent, single = orderTiles(t[0], t[1]), lv = talkLevel(item);   // item.t: a question card's answer [German, English, ids]
+    const words = lv >= 0 ? talkTiles(t[0], single, lv) : single;
     mode = 'sort';
     setCard('is-sort is-order');
-    $('label').textContent = T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.order) });
+    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME.order) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.order) });
     flag(item.ear ? 'de' : 'en');
     sentTab(t[0]);
     $('prompt').textContent = item.ear ? '🔊' : t[1];
@@ -3526,11 +3578,12 @@
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
     // a heard card has a second part: its English, put in order the same way (only where the meanings are English)
     const enWords = item.ear && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
-    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: orderOrders(t[0], words), placed: [], tiles: tiles, line: line },
+    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
       sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
+      tileText(b, it.text);
       it.node = b;
       sortDrag(b, it);
       b.addEventListener('click', function () {   // the sentence done: a word tapped shows its meaning
@@ -3794,7 +3847,7 @@
     d.queue.shift();
     if (right) d.right++;
     const over = roundAnswered(sentResult(E.sentHow(s.miss)));
-    if (over) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
+    if (over && !rideKind()) d.summary = T('Sentences done · {a} of {b} right.', { a: d.right, b: d.total });
     save();
     return (s.score = { right: right, again: again, over: over });
   }
@@ -3819,7 +3872,7 @@
     said.appendChild(ver);
     const enMiss = s.en ? s.en.miss : 0;
     if (enMiss) ver.appendChild(el('span', 'ss-en', T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })));
-    const note = sc.over ? d.summary : sc.again ? T('It comes again in this round.') : '';
+    const note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     ordSaidFit(said, s.tiles);
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
@@ -3942,7 +3995,7 @@
     s.queue.shift();
     if (right) s.right++;
     const over = roundAnswered(empty ? 'skip' : r.grade === 'correct' ? 'right' : right ? 'almost' : 'wrong');
-    if (over) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
+    if (over && !rideKind()) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
     save();
 
     const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)
@@ -5208,10 +5261,41 @@
       });
     });
   }
+  // (the owner) the word's picture lives under the keys: the keys folding away after a right answer uncover it, dimmed,
+  // and rise back over it. A drawn picture (pics/s) first, else the word's own little picture; set as the card comes
+  // (kbPicSync, from goSync) so it is loaded before the keys fold. index.html .kb-pic
+  let kbPicCur = null;
+  function kbPicFor(c) {
+    const w = c && c.word;
+    if (!w || c.sent || c.gram || c.practice === 'sent') return null;
+    const p = lazyPicFor(w.id);
+    if (p && p.kind === 'single') return { src: p.src, drawn: true };
+    const f = ICONS[w.id];
+    return f ? { src: iconSrc(f), drawn: /^pics\//.test(f) } : null;
+  }
+  function kbPicSync() {
+    if (current === kbPicCur) return;
+    const kb = $('gkb');
+    if (!kb || !document.body.classList.contains('phone')) return;
+    if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;   // (the last card's picture stays until the keys are back over it)
+    kbPicCur = current;
+    let box = kb.querySelector('.kb-pic');
+    const p = kbPicFor(current);
+    if (!p) { if (box) box.hidden = true; return; }
+    if (!box) { box = el('div', 'kb-pic'); box.setAttribute('aria-hidden', 'true'); box.appendChild(el('img')); kb.insertBefore(box, kb.firstChild); }
+    const img = box.firstChild;
+    box.classList.toggle('emoji', !p.drawn);
+    box.hidden = true;
+    img.onload = function () { if (kbPicCur === current) box.hidden = false; };
+    img.onerror = function () { box.hidden = true; };
+    if (img.getAttribute('src') !== p.src) img.src = p.src; else if (img.complete && img.naturalWidth) box.hidden = false;
+  }
   function kbFold(text) {
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone') || voiceOn() || getComputedStyle(kb).display === 'none') return;
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
+    kbPicSync();
+    const pb = kb.querySelector('.kb-pic'); if (pb && kbPicCur !== current) pb.hidden = true;
     kbFoldVars(kb);
     // (the owner) the word's own keys catch the bright green; every other key a much softer one
     const t = lo(String(text || '')), has = {};
@@ -5722,7 +5806,7 @@
     slogan.appendChild(el('br'));
     slogan.appendChild(el('em', '', T('Just swipe.')));
     box.appendChild(slogan);
-    box.appendChild(el('div', 'sw-meta', swipeN() > 10 ? T('{n} swipes · about 3 minutes', { n: swipeN() }) : T('{n} swipes · about a minute', { n: 10 })));
+    box.appendChild(el('div', 'sw-meta', swipeN() > 10 ? T('{n} swipes · about 3 minutes', { n: swipeN() }) : T('{n} swipes · about a minute', { n: swipeN() })));
     box.appendChild(el('p', 'sw-line', T('Your hand moves the word, your eyes find the picture, and the two get linked in your memory.')));
     box.appendChild(swipeDemo());
     if (full) {
@@ -5753,7 +5837,7 @@
     goLabel(SWIPE_GO);
   }
   let SWIPE_GO = 'Start swiping · 10 swipes';
-  function swipeN() { const n = window.KW_RIDES && window.KW_RIDES.swipes(); SWIPE_GO = n ? 'Start swiping · 20 swipes' : 'Start swiping · 10 swipes'; return n || 10; }   // [rides] Speed Dating: 20
+  function swipeN() { const n = window.KW_RIDES && window.KW_RIDES.swipes(); SWIPE_GO = n === 8 ? 'Start swiping · 8 swipes' : 'Start swiping · 10 swipes'; return n || 10; }   // [rides] (the owner) Speed Dating's first time: 8
   // The matching board's intro (the very first board, in the Swipe card's style): a label, a two-line slogan, a looping demo
   // (a word of this board held and dropped into its meaning's box, which glows green with a little burst), three steps one
   // by one with soft notes, and "Got it" (Enter, Esc, a skip: the board). A board met before the intros were kept: none.
@@ -12582,6 +12666,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
     if (!$('gkGo') || !bulb) return;
+    kbPicSync();
     document.body.classList.toggle('auto-go', autoGoing() || mode === 'say');   // (the owner) the say-it-out-loud panel too: its own Skip and I said it, then the card goes on by itself   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     rankHelped();
     const goText = T(goName());

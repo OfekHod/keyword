@@ -346,33 +346,41 @@
       stick: /^(a|an|the|my|your|his|her|our|their|this|that|these|those|is|am|are|was|were|be|to|of|in|on|at|by|with|for|from|into|and|but|or|very|not|no|i|we|you|he|she|it|they|can|will|would|could|should|must|has|have|had|do|does|did|don't|it's|i'm|there|some|every|each|any|many|lots|both|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|eighty|half|all|so|just|such|only|next|first|last|same|other|another|own|little|big|new|old|young|good|best|great|nice|long|whole|huge|cheap|important|wrong|black|white|red|small|its|grey|elderly|beautiful|cheerful|several|different|main|mr|mrs|ms|dr)$/i,
       tail: /^(of|o'clock|later|ago|not|too|him|them|me|us)$/i },
     de: { link: /^(und|aber|oder|dann|weil|denn|dass|wenn|als|wo|zu|in|im|an|am|auf|mit|für|von|vom|nach|aus|bei|beim|zum|zur|heute|jetzt|auch)$/i,
-      stick: /^(ein|eine|einen|einem|einer|der|die|das|den|dem|des|mein|meine|dein|deine|sein|seine|ihr|ihre|unser|unsere|ist|bin|bist|sind|war|zu|in|im|an|am|auf|mit|für|von|vom|nach|aus|bei|zum|zur|und|aber|oder|sehr|nicht|kein|keine|ich|du|er|sie|es|wir|ihr|kann|will|hat|habe|haben|es|so|nur|klein|kleine|neue|neuen|alte|gute|halb|jeden|jede|zwei|drei|vier|fünf|zehn|herr|frau)$/i,
+      stick: /^(ein|eine|einen|einem|einer|der|die|das|den|dem|des|mein|meine|meiner|meinem|meinen|dein|deine|deiner|deinem|deinen|sein|seine|seiner|seinem|seinen|ihr|ihre|ihrer|ihrem|ihren|unser|unsere|ist|bin|bist|sind|war|zu|in|im|an|am|auf|mit|für|von|vom|nach|aus|bei|zum|zur|und|aber|oder|sehr|nicht|kein|keine|ich|du|er|sie|es|wir|ihr|kann|will|hat|habe|haben|es|so|nur|klein|kleine|neue|neuen|alte|gute|halb|jeden|jede|zwei|drei|vier|fünf|zehn|herr|frau)$/i,
       tail: /^(uhr|später|nicht|auch)$/i },
     he: { link: /^(ו[^\s]{2,}|אבל|אז|כי|כש[^\s]+|אחרי|לפני|ליד|עם|בלי|עד)$/,
       stick: /^(את|של|אף|כל|עם|על|ליד|בלי|עד|אחרי|לפני|אני|אתה|את|הוא|היא|אנחנו|הם|הן|לא|רק|גם|עוד|כבר|יש|אין|היה|הייתה|היו|יום|זה|זאת|כמה|הכי|שני|שתי|שלושה|ארבעה|חמישה|עשרה|ממש|מאוד|אחר)$/,
       tail: /^(שלו|שלה|שלי|שלך|שלנו|שלהם|שלכם|אחד|אחת|מאוד|כך|ההולדת|לו|לה|לי|לך|לנו|אותי|אותו|אותה|אותם|אותך|נכון|נכונה|אחר|אחרת|השני|השנייה|הראשון|הראשונה|חדש|חדשה|גדול|גדולה|קטן|קטנה|זקן|זקנה|הזה|הזאת)$/ }
   };
-  const CUT_TWO = /^(bus driver|ticket office|car park|job interview|sea views?|ice cream|living room|street market|holiday flat|coffee machine|birthday party|train station|bus stop|phone call)$/i;   // two words, one thing
+  const DE_PRON = /^(ich|du|er|sie|es|wir|ihr)$/i, CLAUSE = /^(and|but|or|because|when|if|und|aber|oder|weil|denn|dass|wenn|als|ob|כי|אבל|או|אם|כש[^\s]+)$/i;
+  const CUT_TWO = /^(bus driver|ticket office|car park|job interview|sea views?|ice cream|living room|street market|holiday flat|coffee machine|birthday party|train station|bus stop|phone call|city centre)$/i;   // two words, one thing
   const CUT_FIX = {};
   ['I have four legs | and a black nose.', 'Luckily | the shop next to the hotel | is open.', 'On the way to the station | Lina looks | at the clock. | It is two o\'clock.', 'היא נרדמה, | רצה לתחנה | וראתה את הרכבת שלה יוצאת.']
     .forEach(function (t) { CUT_FIX[t.replace(/ \| /g, ' ')] = t; });
-  function meanCuts(text, caps, n, lang) {
-    const tiles = meanTiles(text, caps);
+  // o.exact: exactly n runs (fewer only when there are fewer words; o.min: from o.min to n runs, whichever reads best,
+  // o.lean: how much each run more is worth); o.tiles: the words as the caller has them (one per
+  // word of the text: else null, and the caller cuts them its own way)
+  function meanCuts(text, caps, n, lang, o) {
+    o = o || {};
+    const tiles = o.tiles ? o.tiles.slice() : meanTiles(text, caps);
     if (tiles.length <= n) return tiles;
     const parts = String(text || '').split(/\s+/).filter(Boolean), W = CUT_WORDS[lang] || null;
-    const fix = CUT_FIX[String(text).trim()];
+    const fix = !o.exact && CUT_FIX[String(text).trim()];
     if (fix) return fix.split(' | ').map(function (seg) { return meanTiles(seg, caps); }).reduce(function (o, seg, k, all) {
       const at = all.slice(0, k).reduce(function (m, x) { return m + x.length; }, 0); o.push(tiles.slice(at, at + seg.length).join(' ')); return o; }, []);
     // each tile's part and what follows it: the punctuation at its end, or a part with no letters (– …) after it
     const raw = []; parts.forEach(function (p) { const x = p.replace(LEAD, '').replace(TRAIL, ''); if (LETTER.test(x)) raw.push({ p: p, x: x, lead: LEAD.test(p) }); else if (raw.length) raw[raw.length - 1].p += ' ' + p; });
+    if (raw.length !== tiles.length) return o.tiles ? null : tiles;
     const gap = function (i) {   // the cut between tile i and i + 1
       const a = raw[i], b = raw[i + 1];
       let s = 0;
       if (/[.?!…]["“”»']?$/.test(a.p) || / [–—…]+$/.test(a.p)) s += 5; else if (/[,:;]["“”»']?$/.test(a.p)) s += 4;
-      else if ((W && W.stick.test(a.x)) || (lang === 'en' && /\w['’]s$/.test(a.x))) s -= 6;   // (and the neighbour's | dog)
+      else if ((W && W.stick.test(a.x) && !(o.exact && lang === 'de' && i > 0 && DE_PRON.test(a.x))) || (lang === 'en' && /\w['’]s$/.test(a.x))) s -= 6;   // (exact: fahre ich | mit, a German subject after its verb may end a run)   // (and the neighbour's | dog)
       else if (W && W.tail && W.tail.test(b.x)) s -= 4;   // (a piece | of bread, two | o'clock, did | not)
       if (b.lead) s += 2;
       if (W && W.link.test(b.x)) s += 2;
+      if (o.exact && CLAUSE.test(b.x)) s += 3;   // (exact: a new clause starts a run: … Zeit | weil ich …)
+      if (o.exact && CLAUSE.test(a.x)) s -= 6;   // (and never ends one: today because |)
       if (lang === 'en' && /^[A-Z]/.test(b.x) && b.x !== 'I' && !/[.?!:]["“”»']?$/.test(a.p)) s += 2;   // a name: often a new subject
       if (/[.?!,:;]["“”»']?$/.test(b.p) && !/[.?!,:;…]["“”»']?$/.test(a.p) && !(W && W.link.test(b.x))) s -= 3;   // a clause's last word left alone
       const open = !/[.?!,:;…–—"“”»']$/.test(a.p) && !b.lead;
@@ -382,13 +390,13 @@
       return s;
     };
     let best = null;
-    for (let k = Math.min(tiles.length <= 6 ? 1 : 2, n - 1); k <= n - 1; k++) {
+    for (let k = o.exact ? Math.min(o.min || n, n) - 1 : Math.min(tiles.length <= 6 ? 1 : 2, n - 1); k <= n - 1; k++) {
       const mean = tiles.length / (k + 1);
       (function rec(start, picked) {
         if (picked.length === k) {
           const cuts = [-1].concat(picked, [tiles.length - 1]);
-          let sc = 1.5 * k - (k === 1 ? 4 : 0);   // (two tiles only when three would break the sense)
-          for (let j = 1; j < cuts.length; j++) { const len = cuts[j] - cuts[j - 1]; sc -= 0.6 * (len - mean) * (len - mean); if (len === 1 && !/[.?!]["“”»']?$/.test(raw[cuts[j]].p)) sc -= 2; }
+          let sc = (o.lean || 1.5) * k - (k === 1 ? 4 : 0);   // (two tiles only when three would break the sense)
+          for (let j = 1; j < cuts.length; j++) { const len = cuts[j] - cuts[j - 1]; sc -= 0.6 * (len - mean) * (len - mean); if (len === 1 && !(o.exact ? /[.?!,]["“”»']?$/ : /[.?!]["“”»']?$/).test(raw[cuts[j]].p)) sc -= 2; if (len === 1 && o.exact && ((W && W.stick.test(raw[cuts[j]].x)) || CLAUSE.test(raw[cuts[j]].x))) sc -= 4; }
           picked.forEach(function (i) { sc += gap(i); });
           if (!best || sc > best.sc) best = { sc: sc, picked: picked.slice() };
           return;

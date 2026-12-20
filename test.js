@@ -1936,6 +1936,18 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: a meaning\'s cut keeps every tile in order', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { return ST.meanCuts(s[1], cp2, 4, c === 'en' ? 'de' : c === 'eh' ? 'he' : 'en').join(' ') !== ST.meanTiles(s[1], cp2).join(' '); }); });
   }), []);
+  // [talk] (the owner) Small Talk Express: the foreign sentence in runs of words, how many by how the player goes (app.js talkTiles)
+  (function () {
+    const tl = function (t) { const w = t.split(/\s+/).map(function (x) { return x.replace(/[.,!?]/g, ''); }); w[0] = w[0].toLowerCase(); return w; };
+    const s1 = 'Ich habe heute keine Zeit, weil ich arbeiten muss.', s2 = 'Mein Bruder wohnt seit zwei Jahren in einer kleinen Wohnung in Berlin.';
+    const r5 = ST.meanCuts(s2, null, 5, 'de', { exact: true, min: 4, lean: 4, tiles: tl(s2) });
+    check('talk: struggling 2 runs (a new clause starts one), normal 3-4, strong 4-5, no run of more than 4 words',
+      [ST.meanCuts(s1, null, 2, 'de', { exact: true, min: 2, tiles: tl(s1) }).join(' | '), ST.meanCuts(s2, null, 4, 'de', { exact: true, min: 3, tiles: tl(s2) }).join(' | '),
+        r5.length, r5.every(function (x) { return x.split(' ').length <= 4; }), r5.join(' ').split(' ').join(' ') === tl(s2).join(' ')],
+      ['ich habe heute keine Zeit | weil ich arbeiten muss', 'mein Bruder wohnt | seit zwei Jahren | in einer kleinen Wohnung | in Berlin', 5, true, true]);
+    check('talk: a short answer a word a tile; the caller\'s words not the text\'s: none', [ST.meanCuts('Ich trinke Kaffee.', null, 5, 'de', { exact: true, tiles: tl('Ich trinke Kaffee.') }).join(' | '),
+      ST.meanCuts('Ich trinke Kaffee.', null, 1, 'de', { exact: true, tiles: ['ich', 'Kaffee'] })], ['ich | trinke | Kaffee', null]);
+  })();
   check('story: every sentence of every story has a meaning of 1-16 tiles', Object.keys(STS).filter(function (c) {
     return STS[c].some(function (st) { const cp2 = ST.meanCaps(st); return st.s.some(function (s) { const n = ST.meanTiles(s[1], cp2).length; return n < 1 || n > 16; }); });
   }), []);
@@ -2042,10 +2054,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     RL.took(c, 'stranger'); steps.push([RL.obNext(c), locks(), RL.connections(['circle'], 'stranger', op, c)]);
     RL.took(c, 'friends'); steps.push(RL.obNext(c));   // (not the one next: no step on)
     RL.took(c, 'swipe'); steps.push([RL.obNext(c), locks(), RL.connections([], 'swipe', op, c)]);
-    RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
-    check('rides: onboarding: one ride after the other, no connection meanwhile (the tickets), then the usual rules', steps, [
+    RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.obLocked(c, 'mystery')]);
+    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
+    check('rides: onboarding: one ride after the other (then Small Talk Express, the owner), no connection meanwhile (the tickets), then the usual rules', steps, [
       ['stranger', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
-      ['friends', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
+      ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], [null, [false, false, false], ['friends'], ['swipe']]]);
+    const three = { unlocked: {}, taken: {}, ob: 3 };
+    check('rides: onboarding: a game that had done the three before Small Talk joined goes on as it was', RL.obNext(three), null);
     const old = { unlocked: {}, taken: {} };
     check('rides: onboarding: a save from before it has none', [RL.obNext(old), RL.obLocked(old, 'friends')], [null, false]);
   })();
@@ -2082,16 +2097,20 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // Stranger Express: its beat has at least 5 new-word slots; the 5 strangers shown first are the first met
   let S = L.newState();
   const r = L.rideStart(S, 'stranger', course);
-  check('rides: Stranger Express: 12 slots, 4 of them new words', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [12, 4]);
-  check('rides: Stranger Express shows 4 strangers first, and they are the first met', [r.show.length, r.show.join()], [4, 'w0,w1,w2,w3']);
+  check('rides: Stranger Express: 8 slots, 3 of them new words (the owner)', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [8, 3]);
+  check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);
+  (function () {   // (the owner) a ride's first time: its smaller sizes
+    const F = L.newState(), f = L.rideStart(F, 'stranger', course, true), B = L.newState(), b = L.rideStart(B, 'friends', course, true), M = L.newState(), m = L.rideStart(M, 'mystery', course, true);
+    check('rides: the first time: Stranger Express 6 cards (3 new words), Bond Lane 2 friends, Small Talk Express 4 cards', [f.len, F.beat, f.show0, b.goal, m.len], [6, 'NWNWNW', 3, 2, 4]);
+  })();
   let types = {}, guard = 0;
   while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'wrong'); }
-  check('rides: Stranger Express, nothing known: 12 cards, its strangers met, no break card', [S.ride.n, S.ride.met.slice(0, 4).join(), Object.keys(types).some(function (k) { return L.isBreak({ type: k }); })], [12, 'w0,w1,w2,w3', false]);
+  check('rides: Stranger Express, nothing known: 8 cards, its strangers met, no break card', [S.ride.n, S.ride.met.slice(0, 3).join(), Object.keys(types).some(function (k) { return L.isBreak({ type: k }); })], [8, 'w0,w1,w2', false]);
   // all right: the run of new words is still on at card 20, so the ride runs on (+5 at most)
   S = L.newState(); L.rideStart(S, 'stranger', course); guard = 0;
   let rolled = false;
   while (!L.rideDone(S) && guard++ < 60) { if (L.rideRoll(S)) rolled = true; const c = L.next(S, course, rng); L.answer(S, c, 'right'); }
-  check('rides: Stranger Express, all known: it ends at card 12 (no rolling on); at least 4 strangers met', [rolled, S.ride.n === 12, S.ride.met.length >= 4], [false, true, true]);
+  check('rides: Stranger Express, all known: it ends at card 8 (no rolling on); at least 3 strangers met', [rolled, S.ride.n === 8, S.ride.met.length >= 3], [false, true, true]);
   const end = L.rideEnd(S);
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
   (function () {   // Stranger Express's swipe deck (intro.js LOGIC.deckStep, the owner's rule; ladder.js deckJoin)
@@ -2115,9 +2134,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       const at4 = Object.keys(S.words).filter(function (id) { return S.words[id].from === 'deck' && S.items[id + '|d2e'].step === 4 && S.items[id + '|e2d'].step === 4; });
       return [show.join(), at4.join(), S.ride.click];
     };
-    check('deck: the strangers are the last 4 swiped left; every word swiped right is met, typed on both sides (step 4)', join('nknnkknknk'), ['d2,d3,d6,d8', 'd1,d4,d5,d7,d9', 5]);
-    check('deck: fewer than 4 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d7,d8,d9', 'd0,d1,d2,d3,d5,d6', 8]);
-    check('deck: nothing new: the last 4 cards', join('kkkkkkkkkk')[0], 'd6,d7,d8,d9');
+    check('deck: the strangers are the last 3 swiped left; every word swiped right is met, typed on both sides (step 4)', join('nknnkknknk'), ['d3,d6,d8', 'd1,d4,d5,d7,d9', 5]);
+    check('deck: fewer than 3 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d8,d9', 'd0,d1,d2,d3,d5,d6,d7', 8]);
+    check('deck: nothing new: the last 3 cards', join('kkkkkkkkkk')[0], 'd7,d8,d9');
     const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, [{ id: 'd0', know: false }]);
     const c = L.next(S, C, rng), r0 = S.ride.res.length;
     L.answer(S, c, 'met');
@@ -2183,6 +2202,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     let T = L.newState();
     check('rides: Small Talk Express: not ready with no words met', L.talkReady(T, tc), false);
     for (let i = 0; i < 40 && Object.keys(T.words).length < 12; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }
+    for (let i = 0; i < 30; i++) { const c = L.next(T, tc, rng); L.answer(T, c, 'right'); }   // (its words a little further on, as after Bond Lane)
     const met = Object.keys(T.words).sort().join();
     const pool = L.talkPool(T, tc);
     check('rides: Small Talk Express: ready with 8+ words met and their sentences and questions', [pool.words >= 8, pool.sent >= 3, pool.qa >= 3, L.talkReady(T, tc)], [true, true, true, true]);
@@ -2193,7 +2213,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Small Talk Express: no new word met, no intro, tense or grammar card; mostly sentences and questions',
       [Object.keys(T.words).sort().join() === met, T.ride.met.length, ['intro', 'tense', 'grammar', 'story', 'picture', 'scene', 'lagoon'].filter(function (k) { return ty[k]; }), ty.sentence > 0, ty.question > 0, (ty.sentence + ty.question) * 2 >= T.ride.n, keys.indexOf('qx') < 0],
       [true, 0, [], true, true, true, true]);
-    check('rides: Small Talk Express: 12 cards or a round more, the phone rings once at its end, its sentences counted', [T.ride.n >= 12 && T.ride.n < 15, rings.length, rings[0] === T.ride.n, T.ride.talk === ty.sentence + ty.question], [true, 1, true, true]);
+    check('rides: Small Talk Express: one word card, in the middle (the owner), the weakest side then', [ty.word, keys.findIndex(function (k) { return /\|/.test(k); })], [1, 3]);
+    check('rides: Small Talk Express: 7 cards or a round more, the phone rings once after the 3rd (the owner), its sentences counted', [T.ride.n >= 7 && T.ride.n < 10, rings.length, rings[0], T.ride.talk === ty.sentence + ty.question], [true, 1, 3, true]);
   })();
   // Small Talk Express with a part of the words met: a sentence or question with 30% of its words met (in play or looked up)
   // comes at its first form only (put in order, its meaning shown); its words shown count as met (wanted); 2 open the ride,
