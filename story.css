@@ -165,7 +165,7 @@ body.phone .card.is-story.st-fit-scroll .verb-sort { overflow-y: auto; overscrol
 .card.is-story .sub.ss-verdict.ok .ss-en { color: var(--good); font-weight: 600; animation: stSay .35s cubic-bezier(.2, .8, .3, 1.2) both; }
 @keyframes stSay { from { opacity: 0; transform: translateY(4px) scale(.96); } }
 /* a story's words can be tapped for their meaning: a faint dotted underline (as Need a hint? and I don't know have) */
-.st-line button.st-tok, .verb-sort .tap-tok { text-decoration: underline dotted color-mix(in srgb, currentColor 38%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: .2em; text-decoration-skip-ink: none; }
+.st-line button.st-tok, .verb-sort .tap-tok, .card.is-tt .tap-tok { text-decoration: underline dotted color-mix(in srgb, currentColor 38%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: .2em; text-decoration-skip-ink: none; }
 .st-line .st-tok.st-ask, .st-line .st-tok.st-gap { text-decoration: none; }
 /* the first stories: how a word's meaning is seen, said once (app.js storyCoach) */
 .ord-tip.st-coach { background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; white-space: normal; animation: kwTipIn .25s ease-out, stCoachBob 1.8s ease-in-out .4s 3; }

@@ -1262,7 +1262,8 @@ window.KW_V = '20261221081556';
      drawn under it, the meaning rising up through it, the picture popping in with a burst); nothing to tap through it but the card */
   .card.kw-meet-in #goRow, .card.kw-meet-look #goRow, .card.kw-meet-wait #goRow, .card.kw-meet-in .touch-row, .card.kw-meet-look .touch-row, .card.kw-meet-wait .touch-row { visibility: hidden; }
   .card.kw-meet-in .prompt { animation: meetArrive .62s cubic-bezier(.2, .9, .25, 1.15) both; }
-  @keyframes meetArrive { 0% { opacity: 0; transform: translateY(14px) scale(.9); filter: blur(6px); } 100% { opacity: 1; transform: none; filter: none; } }
+  .card.kw-meet-in[data-slide] .prompt { animation: none; }   /* (the owner) sliding in, as every card does: the slide is its entrance */
+  @keyframes meetArrive { 0% { opacity: 0; transform: translateY(14px) scale(.9); } 100% { opacity: 1; transform: none; } }
   .card.kw-meet-look .prompt { animation: meetGlow 1.4s ease-in-out infinite; }
   @keyframes meetGlow { 0%, 100% { text-shadow: 0 0 0 rgba(177, 151, 252, 0); } 50% { text-shadow: 0 0 18px rgba(177, 151, 252, .55); } }
   @keyframes meetFade { from { opacity: 0; } to { opacity: 1; } }
@@ -1953,6 +1954,9 @@ window.KW_V = '20261221081556';
   /* a gap between words stays blank in every state, the answer shown (gold) included: no line under it (the owner) */
   .ab-c.sp { border-bottom-color: transparent !important; }
   .ab-c.sp::after { display: none !important; }
+  .ab-c.dash { width: .5em; border-bottom-color: transparent !important; color: var(--muted); }   /* a dash in the answer: the lines' own (app.js abSpace), no line under it */
+  .ab-c.dash::after { display: none !important; }
+  .ab-c.dash:empty::before { content: '-'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); pointer-events: none; }
 
   /* a friend's mark: a small stamp in the card's corner, as the tickets' NEW (the owner: only friends, calm) */
   .rank-tab.rank-fr { right: 14px; bottom: auto; top: 14px; padding: 3px 8px 3px; border: 1.5px solid color-mix(in srgb, #b197fc 60%, transparent); border-radius: 6px; background: color-mix(in srgb, #b197fc 10%, transparent);

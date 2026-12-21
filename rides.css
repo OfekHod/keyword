@@ -566,6 +566,7 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 .card.is-tt .tt-ok{color:#3bc9db;font-weight:800}
 /* its intro cards (app.js showTimeIntro, as the word intro card kw-meet): the form big in its line, the time it is above it */
 .card.tt-in .tt-big{color:#3bc9db;font-weight:800;font-size:1.45em;line-height:1.1}
+.card.tt-in .tt-en{color:#3bc9db;font-weight:700}
 .card.tt-in .tt-when{display:inline-block;margin:0 0 10px;padding:2px 10px;border-radius:999px;background:rgba(59,201,219,.16);color:#3bc9db;font-size:13px;font-weight:700;letter-spacing:.3px;line-height:1.6}
 
 /* [the platform] the welcome, a station platform (rides.js welcome): sky, lamps, the hanging sign, the train pulling in */
