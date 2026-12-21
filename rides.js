@@ -1044,6 +1044,7 @@
     if (k === 'detective') sum.cases = r.won || 0;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
     if (k === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; sum.right = g ? g.right : 0; sum.swipes = g && g.swipes ? g.swipes : 10; }
+    if (k === 'tales' && a.storyMet) sum.met = a.storyMet();   // a story: the words it brought in as met (app.js storyRead)
     if (!sum.friends) sum.friends = s.held.map(function (o) { return o.id; });
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     LOGIC.took(s, k, r.arg);

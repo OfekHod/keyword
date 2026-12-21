@@ -890,8 +890,9 @@
   // (the owner) the word's picture uncovered under the keys (kbFold): once it is fully in sight it is seen a full 2 s
   // before anything moves on (the next card, the same card's next box, the keys coming back for a copy): picHeld()
   // holds next() and the waits that end in it, and lets it go by itself when the time is up
-  const PIC_SEE_MS = 2000;
-  let kbPicHold = 0, kbPicT = null;
+  // (the owner) on the same card (the keys back for its practice): a slight pause only, PIC_SAME_MS
+  const PIC_SEE_MS = 2000, PIC_SAME_MS = 400;
+  let kbPicHold = 0, kbPicT = null, kbPicCard = null;
   function picHeld(go) {
     const left = kbPicHold - Date.now();
     if (left <= 0) return false;
@@ -1028,7 +1029,7 @@
       if (current !== cur) { clearInterval(poll); return; }
       const age = Date.now() - t0;
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < 1500 || picHeld() || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath (the picture its 2 s)
+      if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
       clearInterval(poll);
       // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
       // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
@@ -4398,6 +4399,12 @@
     if (!(mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) || !current || !current.word || current.adv || voiceOn()) return;
     // A drifting word comes with a free first letter; asking then gives one more, as a hint that counts.
     if (current.hintEnd && endHint()) return;
+    // (the owner) asked again: one more letter where the player is (the right letters typed stay, the wrong ones go)
+    if (current.hint && guideOn() && mode === 'question') {
+      if (hintHere(1, '')) { current.hintExtra = (current.hintExtra || 0) + 1; current.freeHint = false; fastBar(0); }
+      else $('answer').focus();
+      return;
+    }
     const coloured = true;   // (the owner: a hint always keeps what was typed right, takes away from the first wrong letter on, and gives letters more)
     const more = !!current.hint && !marksShown(), again = !!current.hint && !current.freeHint;
     const n = null;   // half the word (rounded up); one more letter when asked again
@@ -4604,6 +4611,14 @@
       const same = !fits(t) ? all.filter(function (x) { return fits(x) && len(x) === len(t); })[0] : null;
       const longer = (!fits(t) || nv > slots) && nv >= slots - 1 ? all.filter(function (x) { return fits(x) && len(x) > len(t); }).sort(function (x, y) { return len(x) - len(y); })[0] : null;
       if (same) t = same; else if (longer) t = longer;
+      // (the owner) what is typed, or the hint's guide letters, fit another answer only (außer: "a" is apart from, not except):
+      // the lines spell that one at once, so the letters given show on them
+      const gp = lo((current && current.gPre) || ''), okG = function (x) { return !gp || lo(x).indexOf(gp) === 0; };
+      if (!fits(t) || !okG(t)) {
+        const ok = all.filter(function (x) { return fits(x) && okG(x); });
+        const pick = ok.filter(function (x) { return len(x) === len(t); })[0] || ok.sort(function (x, y) { return len(x) - len(y); })[0];
+        if (pick) t = pick;
+      }
     }
     if (current.abT && current.abT !== t) current.fadeText = undefined;   // (the narrowed keys follow the lines)
     current.abT = t;
@@ -5463,7 +5478,8 @@
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
     kbPicSync();
     const pb = kb.querySelector('.kb-pic'); if (pb && kbPicCur !== current) pb.hidden = true;
-    kbPicHold = pb && !pb.hidden ? Date.now() + (knewMotion() ? KB_SINK_MS : 500) + PIC_SEE_MS : 0;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
+    kbPicHold = pb && !pb.hidden ? Date.now() + (knewMotion() ? KB_SINK_MS : 500) + PIC_SEE_MS : 0;
+    kbPicCard = current;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
     kbFoldVars(kb);
     // (the owner) the word's own keys catch the bright green; every other key a much softer one
     const t = lo(String(text || '')), has = {};
@@ -5500,7 +5516,7 @@
     const kb = $('gkb');
     if (!kb) return;
     if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
-    const left = kbPicHold - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it
+    const left = kbPicHold - (current === kbPicCard ? PIC_SEE_MS - PIC_SAME_MS : 0) - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it (on its own card, for its practice: 0.4 s)
     clearTimeout(kb.kbPicT);
     if (!now && left > 0 && kb.classList.contains('kb-sunk')) { kb.kbPicT = setTimeout(function () { kbUnfold(); }, left + 20); return; }
     clearTimeout(kb.kbSinkT); clearInterval(kb.kbWatch); kb.kbWant = false;
@@ -8187,6 +8203,7 @@ body.phone .card.is-pier .big-go{display:none}
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun,
+    storyMet: function () { return lastStoryMet.slice(); },   // [rides] the story's destination: the words it brought in as met
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });
@@ -9222,8 +9239,20 @@ body.phone .card.is-pier .big-go{display:none}
     const S = data.lad;
     S.wanted = S.wanted || [];
     (texts || []).forEach(function (t) { ids = (ids || []).concat(textIds(t)); });
-    (ids || []).forEach(function (id) { if (id && byId[id] && !data.ignored[id] && !S.words[id] && S.wanted.indexOf(id) < 0) S.wanted.push(id); });
+    const added = [];
+    (ids || []).forEach(function (id) { if (id && byId[id] && !data.ignored[id] && !S.words[id] && S.wanted.indexOf(id) < 0) { S.wanted.push(id); if (!metNow(id)) added.push(id); } });
+    return added;
   }
+  // a word already counted as met some other way (Speed Dating's bank): not new again
+  function metNow(id) { const S = data.lad; return !!(S.bank ? S.bank[id] && S.bank[id].n > 0 : S.lag && S.lag[id]); }
+  // (the owner) a player whose own level is B1 or higher (Spanish) knows the little words: a story does not count them as met
+  // (the A1 and A2 conjunctions, prepositions, pronouns and question words)
+  const LITTLE_TOPICS = { Conjunctions: 1, Prepositions: 1, Pronouns: 1, 'Question words': 1 };
+  function storySkipMet(id) {
+    const w = byId[id];
+    return !!w && (data.mode === 'b1' || data.mode === 'b2') && !!LITTLE_TOPICS[w.topic] && lvOf(w) !== 'b1' && lvOf(w) !== 'b2';
+  }
+  let lastStoryMet = [];   // the words the last story read brought in as met (its destination: "+n words met")
   window.kwTextIds = textIds;   // for tests
   function storyShare(st) { const ids = STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id]; }); return ids.length ? ids.filter(storyKnown).length / ids.length : 0; }
   function storyStepDone(n) { const g = STARTER_ALL[n - 1]; return !!(g && data.groupDone['words:' + g.id]); }
@@ -9482,7 +9511,14 @@ body.phone .card.is-pier .big-go{display:none}
   function storyRead0(i) {
     const c = current.story;
     $('card').classList.remove('st-asking');   // (the sentence before's word asked: its look goes with it)
-    try { const ln = c.st.s[i]; if (ln) lineMet(null, [Array.isArray(ln) ? ln[0] : ln]); } catch (e) { /* no words */ }   // (the owner: every word of a story line read is met, to be practised later)
+    try {   // (the owner: every word of a story line read is met, to be practised later; the count in the header goes up at once)
+      const ln = c.st.s[i];
+      if (!c.newMet) c.newMet = lastStoryMet = [];
+      if (ln) {
+        const got = lineMet(textIds(Array.isArray(ln) ? ln[0] : ln).filter(function (id) { return !storySkipMet(id); }));
+        if (got.length) { Array.prototype.push.apply(c.newMet, got); save(); renderStats(); }
+      }
+    } catch (e) { /* no words */ }
     autoGoEnd(current);   // (a wait cut short by Enter: its button back on the new step)
     const label = T('Story · {a}/{b}', { a: i + 1, b: c.st.s.length });
     let v = c.view;
