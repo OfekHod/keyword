@@ -567,7 +567,7 @@
     const x0 = 16, x1 = 298, out = [];
     const add = (k, x, ic, lb, sub) => out.push({ k, x, ic: ic || '', lb, sub });
     add('b', x0, '🚉', T('Board'), T('now'));
-    if (r.rt === 'slots') [0, 1, 2].forEach(i => add('s', 70 + i * 80, '🤝'));
+    if (r.rt === 'slots') { const g = goalN(r); for (let i = 0; i < g; i++) add('s', g === 1 ? 157 : 70 + i * 160 / (g - 1), '🤝'); }   // one for each friend to make (its own goal: the first time 2)
     else if (r.rt === 'homes') (r.homes.length ? r.homes : [0, 1, 2, 3, 4]).forEach((id, i) => add('s', 52 + i * 52, typeof id === 'string' ? face(id) : r.ic));
     else if (r.rt === 'game') add('g', 157, r.ic);
     else if (r.call) { const n = r.len; for (let i = 0; i < n - 1; i++) add('d', 40 + i * (200 / (n - 2))); add('q', 264, '📞'); }   // Small Talk Express: its cards, then the call, its last stop before the flag
@@ -580,13 +580,16 @@
   // [the platform] a ticket opened (the owner's option B): a train window with the city going by, the ticket with only its
   // name, its goal and its route (the train running it, stop by stop), then by itself the conductor punches it, and the doors
   // close under their "Mind the gap" sign: the ride (no way back: the owner)
-  function routeStops(r) { return r.rt === 'slots' ? 3 : r.rt === 'homes' ? (r.homes.length || 5) : r.rt === 'game' ? 1 : Math.max(2, Math.min(12, r.len || 8)); }
+  function goalN(r) { return Math.max(1, Math.min(8, +(r.stub && r.stub[0]) || 3)); }   // Bond Lane: the friends it asks
+  function routeStops(r) { return r.rt === 'slots' ? goalN(r) : r.rt === 'homes' ? (r.homes.length || 5) : r.rt === 'game' ? 1 : Math.max(2, Math.min(12, r.len || 8)); }
   const RUN = 2100;   // ms: the train's run along the route
   function openRide(el, r, idx) {
     if ($('.kr-np-ov', el)) return;
     clearAll(); tap();
     const cards = $$('.kr-jc', el); cards.forEach((c, i) => c.classList.add(i === idx ? 'kr-pk' : 'kr-away'));
-    const n = routeStops(r), stops = Array.from({ length: n }, (_, i) => { const x = n === 1 ? 50 : i * 100 / (n - 1); return '<i style="left:' + x.toFixed(1) + '%;animation-delay:' + (.3 + RUN / 1000 * x / 100).toFixed(2) + 's"></i>'; }).join('');
+    // (the owner) the boarding point, one station for each thing the ride asks (3 friends: 3 stations), then where the train
+    // pulls in: neither end counted as one of them
+    const n = routeStops(r), stops = Array.from({ length: n + 2 }, (_, i) => { const x = i * 100 / (n + 1); return '<i style="left:' + x.toFixed(1) + '%;animation-delay:' + (.3 + RUN / 1000 * x / 100).toFixed(2) + 's"></i>'; }).join('');
     const xp = document.createElement('div'); xp.className = 'kr-np-ov' + (r.talk ? ' kr-talk' : ''); xp.style.cssText = '--c:' + r.col + ';--cb:' + r.bg;
     xp.innerHTML = '<div class="kr-np-view"><svg class="kr-np-city" viewBox="0 0 700 140" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><path d="M0 140V80h40V50h30v40h26V30h34v60h20V70h44V40h30v100zM280 140V60h36V20h28v60h30V50h40v90zM450 140V70h30V36h40v54h26V60h44V30h30v110z" fill="#171b33"/><g fill="#ffd98a" opacity=".7"><rect x="50" y="60" width="4" height="4"/><rect x="108" y="44" width="4" height="4"/><rect x="296" y="72" width="4" height="4"/><rect x="330" y="34" width="4" height="4"/><rect x="470" y="50" width="4" height="4"/><rect x="560" y="74" width="4" height="4"/><rect x="640" y="48" width="4" height="4"/></g></svg>' +
       '<i class="kr-np-pole"></i><i class="kr-np-pole" style="animation-delay:.22s"></i><i class="kr-np-frame"></i></div>' +
@@ -1086,11 +1089,11 @@
     P.chips.forEach((ch, j) => at(t3 + j * STEP, () => {
       hsHop(ch, P.seats[j], false); P.seats[j].classList.remove('kr-lit', 'kr-still');
       AU.tone(hsNote(j) * 2, .3, .04, 'sine', .05);
-      at(470, () => ch.classList.add('kr-hs-met'));
+      setTimeout(() => ch.classList.add('kr-hs-met'), 470);   // (its own timer: the last one's still comes while the platform pans)
     }));
-    const t4 = t3 + n * STEP + 450;
+    const t4 = t3 + n * STEP + 250;   // (the owner: 1.5 s shorter at its end) the chord, and the pan up with it
     at(t4, () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .04, 'sine', i * .08)));
-    at(t4 + 1300, onward);
+    at(t4, onward);
   }
   let partyWait = false;
   function destStep() {
@@ -1142,7 +1145,7 @@
     const uls = U.length ? '<div class="kr-hlab kr-r" style="animation-delay:' + (5.2 + bd) + 's;margin-top:14px;color:#f2c94c">' + esc(T('🎟️ New tickets')) + '</div><div class="kr-uls">' + U.map((u, i) => '<div class="kr-ul" style="--d:' + (5.4 + bd + i * .3).toFixed(2) + 's"><span class="kr-ui">' + u.ic + '<i class="kr-lk">🔓</i></span><span style="min-width:0"><small>' + esc(u.cap) + '</small><b>' + esc(u.name) + '</b></span></div>').join('') + '</div>' : '';
     const btnAt = (U.length ? 5.4 + U.length * .3 + .4 : 5.2) + bd;
     const badgeHTML = badge ? '<div class="kr-ifb" style="--d:5.3s"><span class="kr-bz">⚡</span><div><b>' + esc(T('Instant friends')) + '</b><span class="kr-t">' + esc(T('{a} strangers met · {b} already friends', { a: (sum.met || []).length, b: frGain })) + '</span></div></div>' : '';
-    let dts = ''; const nd = rr.len || (id === 'friends' ? 11 : 5); for (let i = 0; i < Math.min(nd, 20); i++) dts += '<i style="--i:' + i + '"></i>';
+    let dts = ''; const nd = id === 'friends' ? goalN(rr) : rr.len || 5;   // (one for each card, each friend asked) for (let i = 0; i < Math.min(nd, 20); i++) dts += '<i style="--i:' + i + '"></i>';
     const CC = ['#ffd34d', rr.col, '#ff7fb8', '#748ffc', '#fff', '#ffa94d'];
     const conf = Array.from({ length: 34 }, (_, i) => { const rn = m => ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1;
       return '<i class="kr-cf" style="left:' + (rn(1) * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + Math.round((rn(2) - .5) * 160) + 'px;--rt:' + Math.round(360 + rn(3) * 720) + 'deg;--du:' + (1.8 + rn(4) * 1.4).toFixed(2) + 's;--dl:' + (1.1 + rn(5) * .6).toFixed(2) + 's;border-radius:' + (i % 3 ? '2px' : '50%') + '"></i>'; }).join('');
