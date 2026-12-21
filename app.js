@@ -7904,13 +7904,19 @@ body.phone .card.is-pier .big-go{display:none}
     const tt = current.tt, v = tt.v, i = tt.i, f = verbForms(v)[i], t = VSLOTS[i][2], p = $('prompt');
     p.classList.add('sentence');
     if (HE) p.dir = 'rtl';
-    if (tt.sent) { tapText(p, done ? tt.sent.de : gapText(tt.sent)); return; }
-    tapText(p, timeText(v, i, tt.when, done));
+    if (tt.sent) { tapText(p, done ? tt.sent.de : gapText(tt.sent), null, ttOwn(v, i)); return; }
+    tapText(p, timeText(v, i, tt.when, done), null, ttOwn(v, i));
     const toks = p.querySelectorAll(':scope > .st-tok'), n = STY ? STY.tokens(f).length : 0, head = tt.when ? 0 : STY ? STY.tokens(TT_WORDS[t] || '').length : 0;
     for (let k = 0; k < toks.length; k++) {   // its time word marked, and the form (or its gap)
       if (k < head) toks[k].classList.add('tt-word');
       else if (k >= toks.length - (tt.when || done ? n : 1)) toks[k].classList.add(tt.when && !done ? 'tt-form' : done ? 'tt-ok' : 'tt-gap');
     }
+  }
+  // the words of a verb's form on a Time Traveller card: the verb itself when tapped (Hebrew מראה "shows", never "mirror")
+  function ttOwn(v, i) {
+    const f = verbForms(v), ws = {};
+    (STY && f && f[i] ? STY.tokens(f[i]) : []).forEach(function (x) { if (x.w) ws[lo(x.w)] = 1; });
+    return function (w) { return ws[lo(w)] ? v : ''; };
   }
   function timeTap(k) {
     if (mode !== 'tpick' || !current || !current.tt) return;
@@ -7957,13 +7963,21 @@ body.phone .card.is-pier .big-go{display:none}
     const p = $('prompt');
     p.classList.add('sentence');
     if (HE) p.dir = 'rtl';
-    tapText(p, text);
+    tapText(p, text, null, ttOwn(v, i));
     const toks = Array.from(p.querySelectorAll(':scope > .st-tok')), want = STY ? STY.tokens(f[i]).map(function (x) { return lo(x.w || x.t); }) : [];
+    const bare = function (x) { return lo(x).replace(/[^\p{L}\p{M}'’-]+/gu, ''); };
+    let big = false;
     for (let k = 0; want.length && k + want.length <= toks.length; k++) {   // the form itself, big
-      if (want.every(function (x, j) { return lo(toks[k + j].textContent).replace(/[^\p{L}\p{M}'’-]+/gu, '') === x.replace(/[^\p{L}\p{M}'’-]+/gu, ''); })) {
+      if (want.every(function (x, j) { return bare(toks[k + j].textContent) === bare(x); })) {
         for (let j = 0; j < want.length; j++) toks[k + j].classList.add('tt-big');
+        big = true;
         break;
       }
+    }
+    if (!big && want.length > 1) {   // a form in two parts with words between them ("habe … gemacht"): each part, in order
+      const hit = []; let k = 0;
+      want.forEach(function (x) { while (k < toks.length && bare(toks[k].textContent) !== bare(x)) k++; if (k < toks.length) hit.push(toks[k++]); });
+      if (hit.length === want.length) hit.forEach(function (t) { t.classList.add('tt-big'); });
     }
     const when = el('div', 'tt-when', (TT_MARK[t] || '') + ' ' + (TT_WHEN[t] && !ENV ? T(TT_WHEN[t]) : T(VNAMES[t])) + (TT_WORDS[t] && !(sent && lo(sent.de).indexOf(lo(TT_WORDS[t])) >= 0) ? ' · ' + TT_WORDS[t] : ''));
     when.dir = 'auto';
@@ -7990,6 +8004,7 @@ body.phone .card.is-pier .big-go{display:none}
     const sub = $('sub');
     sub.className = 'sub gold';
     goldThread(sub, text);   // the meaning: the gold thread, as the word intro card's (meetReveal)
+    ttMarkEn(sub.querySelector('.meet-m') || sub, tin.v, tin.i);   // (the owner) the form's English in its blue too
     meetPic(w);
     $('wordIcon').classList.add('meet-pop');
     chime();
@@ -8004,6 +8019,32 @@ body.phone .card.is-pier .big-go{display:none}
       card.classList.remove('kw-meet-wait');
       focusAnswer(); goSync();
     }, 1100);
+  }
+  // The English of the form in the meaning line, in the form's blue (.tt-en): its English as the labels build it ("was",
+  // "will play", "plays"), else a word from the verb's own English ("worked" for to work). Not found: the line stays as it is.
+  function ttMarkEn(node, v, i) {
+    const w = byId[v], sl = VSLOTS[i], LGX = window.KW_LAZYGRAM;
+    if (!node || !w || !sl) return;
+    const text = node.textContent, cand = [], esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    const who = String(sl[3] || PRON_EN[sl[0]] || 'he').replace(/\s+/g, ' ').trim(), said = LGX && LGX.enSay ? LGX.enSay(meanings(w), who, sl[2], 3) || '' : '';
+    const verb = said.indexOf(who + ' ') === 0 ? said.slice(who.length + 1) : '';   // ("he / she / it was": "was")
+    verb.split(/\s*\/\s*/).forEach(function (x) { if (x) cand.push(esc(x)); });
+    if (/^(was|were)( |$)/i.test(verb)) cand.push('was', 'were');
+    let stems = 0;
+    String(meanings(w) || '').replace(/\s*\([^)]*\)/g, '').split(/[,;·\/]/).forEach(function (m) {   // the verb's own word, any ending
+      const h = m.trim().replace(/^to /i, '').split(' ')[0].toLowerCase();
+      if (/^[a-z]{3,}$/.test(h)) { cand.push(esc(h.length > 4 && /e$/.test(h) ? h.slice(0, -1) : h) + '\\p{L}*'); stems++; }
+    });
+    const own = cand.length - stems, hits = [];   // every English form found ("made / did": both); none: the verb's own word
+    const find = function (k) { const re = new RegExp('(^|[^\\p{L}])(' + cand[k] + ')(?!\\p{L})', 'giu'); let m; while ((m = re.exec(text))) { const at = m.index + m[1].length; if (!hits.some(function (h) { return at < h[1] && at + m[2].length > h[0]; })) hits.push([at, at + m[2].length]); } };
+    for (let k = 0; k < own; k++) find(k);
+    for (let k = own; k < cand.length && !hits.length; k++) find(k);
+    if (!hits.length) return;
+    hits.sort(function (x, y) { return x[0] - y[0]; });
+    node.textContent = '';
+    let at = 0;
+    hits.forEach(function (h) { node.appendChild(document.createTextNode(text.slice(at, h[0]))); node.appendChild(el('span', 'tt-en', text.slice(h[0], h[1]))); at = h[1]; });
+    node.appendChild(document.createTextNode(text.slice(at)));
   }
   $('card').addEventListener('pointerdown', function (e) { if (mode === 'tintro' && current && current.tin && !e.target.closest('#goRow')) timeIntroReveal(); });
   window.kwTimeIntro = function () { return current && current.tin ? { mode: mode, form: current.gram.gaps.join(' '), rev: !!current.tin.rev } : null; };   // for tests
@@ -9399,8 +9440,10 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // The story so far, all of it: its title, the sentences read (white, a little smaller), the one being read (large). A new
   // sentence comes in under the others, which settle to their smaller size; the list scrolls up to show the whole story.
-  function storyRead(i) {
+  function storyRead(i) { storyGlide(function () { storyRead0(i); }); }
+  function storyRead0(i) {
     const c = current.story;
+    $('card').classList.remove('st-asking');   // (the sentence before's word asked: its look goes with it)
     try { const ln = c.st.s[i]; if (ln) lineMet(null, [Array.isArray(ln) ? ln[0] : ln]); } catch (e) { /* no words */ }   // (the owner: every word of a story line read is met, to be practised later)
     autoGoEnd(current);   // (a wait cut short by Enter: its button back on the new step)
     const label = T('Story · {a}/{b}', { a: i + 1, b: c.st.s.length });
@@ -9484,6 +9527,7 @@ body.phone .card.is-pier .big-go{display:none}
   // The meaning of the sentence being read, under the story (shown when asked for)
   function storyEn() {
     const c = current.story, v = c.view;
+    storyGlideFrom();   // (the meaning coming or going: the buttons under it glide, storyFit)
     v.en.textContent = c.st.s[c.at][1];
     v.en.hidden = !c.en;
     v.tog.textContent = T(c.en ? 'Hide meaning' : 'Meaning');
@@ -9498,11 +9542,18 @@ body.phone .card.is-pier .big-go{display:none}
   // changes (a sentence, the box coming or going, the meaning shown, the tiles) and when the screen does.
   const ST_FITS = ['st-fit1', 'st-fit2', 'st-fit3', 'st-fit4'];
   function storyFit() {
-    const card = $('card'), box = $('verbSort');
+    const card = $('card'), box = $('verbSort'), c = current && current.story;
+    const from = c && mode === 'story' ? storyGlideFrom() : null;
     card.classList.remove('st-fit1', 'st-fit2', 'st-fit3', 'st-fit4', 'st-fit-scroll');
     box.scrollTop = 0;
-    if (mode !== 'story' || !current || !current.story || box.hidden || !document.body.classList.contains('phone')) return;
-    if (current.story.opening) return;   // (the cover's layer over the page: asked again once it is open)
+    if (mode !== 'story' || !c || box.hidden || !document.body.classList.contains('phone')) return;
+    if (c.opening) return;   // (the cover's layer over the page: asked again once it is open)
+    // (the owner: a solid page) a size once needed stays to the story's end: its letters never grow back and shrink again
+    const floor = c.fitFloor || (c.fitFloor = {});
+    ['st-fit1', 'st-fit3'].forEach(function (k) { if (floor[k]) card.classList.add(k); });
+    try { storyFit1(card, box, floor); } finally { ['st-fit1', 'st-fit3'].forEach(function (k) { if (card.classList.contains(k)) floor[k] = 1; }); if (from) storyGlideTo(from); }
+  }
+  function storyFit1(card, box, floor) {
     card.classList.add('st-measure');   // (no easing meanwhile: each step measured at its own size)
     const over = function () { return box.scrollHeight > box.clientHeight + 1; };
     try {
@@ -9513,7 +9564,7 @@ body.phone .card.is-pier .big-go{display:none}
       }
       if (card.classList.contains('st-fit2') && !storyBtnsUp()) card.classList.remove('st-fit2');   // (the card's name moved meanwhile)
       ['st-fit3', 'st-fit1'].forEach(function (k) {   // a later step made room enough: the earlier ones it no longer needs go
-        if (!card.classList.contains(k) || over() || (k === 'st-fit1' && card.classList.contains('st-fit3'))) return;   // (fit3 is fit1's smaller still)
+        if (!card.classList.contains(k) || floor[k] || over() || (k === 'st-fit1' && card.classList.contains('st-fit3'))) return;   // (fit3 is fit1's smaller still; a size the story needed before stays)
         card.classList.remove(k);
         if (card.classList.contains('st-fit2') && !storyBtnsUp()) { card.classList.add(k); storyBtnsUp(); return; }
         if (over()) { card.classList.add(k); if (card.classList.contains('st-fit2')) storyBtnsUp(); }
@@ -9529,6 +9580,38 @@ body.phone .card.is-pier .big-go{display:none}
       card.classList.remove('st-measure');
     }
   }
+  // (the owner: nothing on a story's page jumps) the page's parts where they were (storyGlideFrom) and where they are now:
+  // each one that moved glides from its old place to the new one (a part that just came in fades in). A change of the page
+  // marks its start (storyGlideFrom); storyFit, which follows every change, glides it (storyGlideTo); storyGlide(fn): both.
+  function storyGlideParts() {
+    const box = $('verbSort');
+    return box.hidden ? [] : Array.from(box.querySelectorAll(':scope > :not(.sc-layer), :scope > .st-story > *'));
+  }
+  function storyGlideFrom() {
+    const c = current && current.story;
+    if (!c || !document.body.classList.contains('phone') || !knewMotion()) return null;
+    if (c.glide && Date.now() - c.glide.at < 60) return c.glide;   // (one change: its first look kept until storyFit glides it)
+    const m = new Map();
+    storyGlideParts().forEach(function (n) { const r = n.getBoundingClientRect(); m.set(n, r.height || r.width ? r : null); });
+    return (c.glide = { at: Date.now(), m: m });
+  }
+  function storyGlideTo(from) {
+    const c = current && current.story;
+    if (!from || !c || from !== c.glide) return;
+    c.glide = null;   // (used: the next change takes a look of its own)
+    // measured in the same moment as its look before: a glide still running is in both, so only the page's change counts;
+    // the new glide is added to it (composite add), never restarted
+    storyGlideParts().forEach(function (n) {
+      if (!from.m.has(n)) return;   // (new: its own way in, as a new sentence's)
+      const was = from.m.get(n), r = n.getBoundingClientRect();
+      if (!r.height && !r.width) return;
+      if (!was) { n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: 300, easing: 'ease-out' }); return; }
+      const dx = was.left - r.left, dy = was.top - r.top;
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+      n.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'translate(0, 0)' }], { duration: 380, easing: 'cubic-bezier(.2, .8, .2, 1)', composite: 'add' });
+    });
+  }
+  function storyGlide(fn) { const from = storyGlideFrom(); try { fn(); } finally { storyGlideTo(from); } }
   // st-fit2: Meaning and the speaker on the line of the card's name (its far end), if they fit there beside it
   function storyBtnsUp() {
     const box = $('verbSort'), row = box.querySelector(':scope > .st-btns'), lab = $('label'), sub = $('sub'), fl = $('flag');
@@ -9580,6 +9663,7 @@ body.phone .card.is-pier .big-go{display:none}
     c.ask = { kind: 'mean', id: x.id, w: x.w, ti: x.ti, si: c.at, done: false, on: false, timer: 0 };
     storyOrdOff(true);
     const tok = line.querySelectorAll('.st-tok')[c.ws.filter(function (y) { return y.si === c.at; }).indexOf(x)];
+    storyGlideFrom();   // (the page as it was: what moves now glides, storyFit)
     if (tok) tok.classList.add('st-ask');
     $('card').classList.add('st-asking');   // (the phone: the sentence alone while its word is typed)
     if (tok) afterPaint(function () { try { tok.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } });
@@ -9619,9 +9703,9 @@ body.phone .card.is-pier .big-go{display:none}
     if (!only) sub.appendChild(m);
     const tok = c.view && c.view.cur && c.view.cur.querySelector('.st-ask');
     if (tok) tok.classList.add(right ? 'st-ask-ok' : 'st-ask-no');
+    storyGlideFrom();
     $('answerArea').hidden = true;
-    c.typing = false;
-    $('card').classList.remove('st-asking');
+    c.typing = false;   // (st-asking stays to the sentence's end: its line keeps its place, storyRead takes it off)
     document.body.classList.add('sorting');
     save();
     renderStats();
@@ -9922,14 +10006,14 @@ body.phone .card.is-pier .big-go{display:none}
   }, true);
   // A German line of a card (a sentence card, a question card) as tappable words, with the bubble of a story's words.
   // A tap: wordTip (the card's taps kept on current.taps), then onTap(word) (a sentence to translate: the tap is a hint).
-  function tapText(node, text, onTap) {
+  function tapText(node, text, onTap, own) {   // own(word): the word's id when the card knows it (Time Traveller's form: its verb)
     node.textContent = '';
     if (!STY) { node.textContent = text; return; }
     node.classList.add('tap-line');
     const idx = storyIdx();
     STY.tokens(text).forEach(function (x, k) {
       if (k) node.appendChild(document.createTextNode(' '));
-      const a = x.w ? STY.art(x.w, FL, lo) : '', y = { w: x.w, t: x.t, id: x.w && !a ? STY.match(x.w, idx, null, lo, FLC) : '', art: a };
+      const o = own && x.w ? own(x.w) : '', a = x.w && !o ? STY.art(x.w, FL, lo) : '', y = { w: x.w, t: x.t, id: o || (x.w && !a ? STY.match(x.w, idx, null, lo, FLC) : ''), art: a };
       if (!x.w || (!y.id && !y.art)) { node.appendChild(el('span', 'st-tok tap-plain', x.t)); return; }   // a name, a number: no meaning to show
       const b = el('span', 'st-tok tap-tok', x.t);
       b.addEventListener('click', function (e) {
