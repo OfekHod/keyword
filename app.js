@@ -10610,7 +10610,7 @@ body.phone .card.is-pier .big-go{display:none}
     return out;
   }
   const GAME_CSS =
-    'body.kwg-on > :not(.kwg):not(header) { visibility: hidden; }' +
+    'body.kwg-on > :not(.kwg):not(header):not(dialog):not(.kwm):not(.course-pick):not(#kwMajor) { visibility: hidden; }' +   // (the menu, what it opens (settings, words, map, language) still show over a game: hidden, an open dialog took every tap unseen)
     '.kwg { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;' +
     ' background: radial-gradient(120% 70% at 50% 0%, #3a1478 0%, #1c0b46 45%, #0b0620 100%); }' +
     '.kwg::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; background-image: linear-gradient(rgba(52,231,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,79,216,.22) 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(transparent 40%, #000); -webkit-mask-image: linear-gradient(transparent 40%, #000); }' +
