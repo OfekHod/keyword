@@ -1054,6 +1054,9 @@
   let mode = 'idle';      // 'intro' | 'question' | 'feedback' | 'idle'
   let current = null;     // { word, dir }
   let flash = '';
+  // (the owner) no wide Continue / Skip / Check button at all: it is not on the page. These two are never put in it;
+  // the code that kept them in step still runs on them, so nothing else changes. Every card goes on by itself.
+  var GKGO = document.createElement('button'), TOUCHGO = document.createElement('button');
   let goEn = 'check';   // the go button's word in English (it is shown in the player's language)
 
   // A class whose CSS animation plays again: the page is made to draw the element without it first only when it still has it
@@ -1782,6 +1785,7 @@
   }
   window.kwLadCard = function () { return ladCard ? JSON.stringify(ladCard) : null; };   // for tests
   window.kwNext = function () { next(); };   // for tests
+  window.kwEnter = function () { if (!anyDialogOpen()) enterAction(); };   // for tests: Enter on a keyboard (a phone has no such key: its cards go on by themselves)
   window.kwFreePlay = function () { data.group = null; data.lad.group = null; };   // for tests: past the warm-up, the free game
   window.kwLad = function () { return data.lad; };   // for tests: the ladder's state
   window.kwCourseNow = function () { return course(); };   // for tests: the ladder's course (words, sentences, questions...)
@@ -5706,8 +5710,8 @@
       b.classList.toggle('kb-next', shiftFirst ? b.dataset.k === 'shift' : guide === b.dataset.k);
       b.classList.toggle('kb-after', !!soft && soft === b.dataset.k);
     });
-    if ($('gkGo')) {
-      $('gkGo').classList.toggle('kb-next', guide === 'go');
+    if (GKGO) {
+      GKGO.classList.toggle('kb-next', guide === 'go');
       goSync();
     }
     // A word that is copied from the card: the moment its last letter is typed, the reward sounds and the game goes on by itself.
@@ -13135,7 +13139,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
-    if (!$('gkGo') || !bulb) return;
+    if (!GKGO || !bulb) return;
     kbPicSync();
     document.body.classList.toggle('auto-go', autoGoing() || mode === 'say');   // (the owner) the say-it-out-loud panel too: its own Skip and I said it, then the card goes on by itself   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     rankHelped();
@@ -13143,9 +13147,9 @@ body.phone .card.is-pier .big-go{display:none}
     // nothing to tap: its place only, so the card does not move); the card goes on by itself. A tablet's button the same.
     const goN = goName(), noGo = !goN;
     const goText = noGo ? '' : T(goN);
-    if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
-    $('gkGo').classList.toggle('kw-nogo', noGo);
-    const tGo = $('touchGo'), tText = noGo ? '' : (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(T(goEn));
+    if (GKGO.textContent !== goText) GKGO.textContent = goText;   // (written only when it changes: this runs every 300 ms)
+    GKGO.classList.toggle('kw-nogo', noGo);
+    const tGo = TOUCHGO, tText = noGo ? '' : (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(T(goEn));
     if (tGo && tGo.textContent !== tText) tGo.textContent = tText;
     if (tGo) tGo.classList.toggle('kw-nogo', noGo);
     noGoStall(noGo);
@@ -13153,9 +13157,9 @@ body.phone .card.is-pier .big-go{display:none}
       (mode === 'story' && !!current && !!current.story && !current.story.typing) ||   // (the owner) a story goes on by itself: the book tapped, the tiles, the answers; no Next, Skip or Continue (Enter still does)
       (mode === 'idle' && !current && !!document.querySelector('.fp')) ||   // [rides] the empty card under a friend's card (the destination's): no Continue to see through it
       (mode === 'story' && !!current && !!current.story && !!current.story.ord && !current.story.ord.done);
-    if ($('gkGo').hidden !== goHide) $('gkGo').hidden = goHide;   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
-    $('gkGo').classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
-    if (!guessing()) $('gkGo').classList.remove('ab-ready');
+    if (GKGO.hidden !== goHide) GKGO.hidden = goHide;   // a story's meaning to put in order: the ordering is the task (no wide Skip under it; Enter still skips)   // no Skip while sorting or on a picture: they end by themselves (a note card has its own buttons)
+    GKGO.classList.toggle('empty', guessing() && !$('answer').value.trim());   // nothing typed: nothing to guess with
+    if (!guessing()) GKGO.classList.remove('ab-ready');
     const g = freeTyping(), b = $('gkHint');
     if (current !== bulb.cur || g !== bulb.ready) {   // a new card, or the box just came: the wait starts now
       if (current !== bulb.cur || (mode === 'story' && g)) { bulb.lit = false; b.classList.remove('lit', 'on', 'used'); }   // (a story: each typed answer its own wait)
@@ -13188,6 +13192,20 @@ body.phone .card.is-pier .big-go{display:none}
     noGoSince = 0;
     setTimeout(function () { if (current === cur && mode === 'feedback' && !autoGoing() && !anyDialogOpen()) enterAction(); }, 0);   // (never inside goSync itself: a card being set up calls it)
   }
+  // With no Check to press, an answer is always checked by itself once the typing has stopped for 2.5 s: a box with no
+  // lines (anything typed), and lines filled that were not checked yet (a right answer a longer one could still grow
+  // from, a check that came too soon after the card)
+  setInterval(function () {
+    if (document.hidden || !current || anyDialogOpen() || voiceOn() || current.abShow || current.abDone) return;
+    const storyQ = mode === 'story' && !!current.story && current.story.typing, copying = mode === 'copy' || (mode === 'intro' && current.stage !== 'guess');
+    if (!(guessing() || storyQ || copying) || $('answerArea').hidden || !typing()) return;
+    const raw = $('answer').value, v = raw.trim();
+    if (abLined() ? !($('abLines').classList.contains('full') && current.abBad !== raw) : !guessing()) return;   // (no lines: a guess only; a copy waits for its word)
+    if (current.autoRaw !== raw) { current.autoRaw = raw; current.autoRawAt = Date.now(); return; }   // (the time the box last changed)
+    if (!v || current.noLineVal === raw || Date.now() - current.autoRawAt < 2500 || performance.now() - cardAt < SLIDE_READY) return;
+    current.noLineVal = raw;
+    enterAction();
+  }, 300);
   setInterval(function () { if (!document.hidden) goSync(); }, 300);   // the hint can come and go with the card (it writes only what changed)
   function goLabel(text) {
     goEn = text;
@@ -13201,27 +13219,27 @@ body.phone .card.is-pier .big-go{display:none}
   (function () {
     let since = 0, was = null;
     setInterval(function () {
-      const b = $('gkGo');
+      const b = GKGO;
       if (!b || document.hidden) return;
       const waiting = mode === 'feedback' && !anyDialogOpen();
       if (!waiting || current !== was || !since) { since = waiting ? Date.now() : 0; was = current; b.classList.remove('kb-breathe'); return; }
       if (Date.now() - since >= 5000) b.classList.add('kb-breathe');
     }, 400);
   })();
-  $('touchGo').addEventListener('click', function () {
+  TOUCHGO.addEventListener('click', function () {
     if (anyDialogOpen() || voiceOn()) return;
     if (mode === 'group') { next(); return; }   // under a group card this button reads Skip: it skips (Go! is on the card)
     enterAction();   // the Swipe card: it reads Start swiping (Not now, on the card, skips)
   });
   // The wide Continue button under the box (phone): it acts the moment it is touched, like a key, and keeps the caret in the box.
-  $('gkGo').addEventListener('pointerdown', function (e) {
+  GKGO.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
-    const b = $('gkGo');
+    const b = GKGO;
     b.classList.add('down');
     setTimeout(function () { b.classList.remove('down'); }, 140);
     if (!anyDialogOpen()) kbKey('go');
   });
-  ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkGo').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+  ['touchstart', 'touchend', 'click'].forEach(function (t) { GKGO.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
   // The bulb: the hint (a tap the moment the box came is a stray one from the card before)
   $('gkHint').addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();

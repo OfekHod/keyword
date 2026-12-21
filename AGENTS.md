@@ -8,6 +8,7 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
 - Keep answers short, one topic at a time, in plain words. No percentages anywhere in the UI.
 - A change applies to **every course** unless the owner says otherwise. Check Hebrew (right to left), the Greek and Russian keyboards, and eh. If something can't apply to a course, say so.
 - When the owner asks "what do you think", give your opinion and wait. Build only after they agree.
+- **No wide button under the card, ever** (no Continue, Skip or Check): it is not in the page. Every card goes on by itself: lines check themselves when full, a typed answer is checked after 2.5 s still (app.js, the interval after noGoStall), an answer shown moves on (typedNext/shownNext/autoNext, and noGoStall after 4 s). On-card buttons for a card's own task are fine. Test with `NOGO=1` in tests/phonecheck/driver_rides.js: all rides must finish with no Enter.
 - Never edit the main checkout. Work in a git worktree on a branch, then merge to `main` to release.
 - Other sessions commit to this repo at the same time. Stage only your own files and hunks, and never run a bare `git stash`. Leave untracked logs you didn't make alone.
 

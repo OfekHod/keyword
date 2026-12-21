@@ -19,7 +19,7 @@ var log = [], n = 0, ph = 0, ri = 0, cards = 0, stopped = false;
   } catch (e) {} }, 120); })();
 window.addEventListener('error', function (e) { log.push('ERR ' + e.message + ' @' + e.filename + ':' + e.lineno); });
 function out() { P.textContent = log.join('\n'); }
-function go() { var g = document.getElementById('gkGo'); if (g) g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }
+function go() { if (window.NOGO) return; if (window.kwEnter) kwEnter(); }   // Enter, as a keyboard would (NOGO: never, as on a phone: every card must go on by itself)
 function type(v) { var a = document.getElementById('answer'); a.value = v; a.dispatchEvent(new Event('input', { bubbles: true })); }
 var KINDS = (window.RIDES || 'stranger,friends,swipe,shuttle,circle,time,tales,market,detective,mystery').split(',');
 if (window.FASTR) window.KW_RIDES_FAST = true;
@@ -59,7 +59,7 @@ function play() {
     return;
   }
   if (c.mode === 'question' && !c.id && window.kwGramSay && kwGramSay() && kwGramSay().verb) { type(kwGramSay().gaps); go(); cards++; return; }   // a tense form typed
-  if (c.mode === 'sort') { var ke = document.getElementById('touchGo'); if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && ke) ke.click(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
+  if (c.mode === 'sort') { if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && window.kwEnter) kwEnter(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
   if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
   if (c.mode === 'intro' && c.stage === 'meet') return;   // a word intro card (Stranger Express): its meaning comes by itself
   if (c.mode === 'intro' && document.getElementById('card').classList.contains('kw-meet-rev') && (document.getElementById('answerArea').hidden || !(window.kwMeetSeen = (window.kwMeetSeen || 0) + 1) || window.kwMeetSeen % 4)) return;   // its reveal: a moment to look before the word is written
@@ -67,7 +67,8 @@ function play() {
   if (c.mode === 'intro' && c.stage === 'guess') { type(String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
   if (c.mode === 'intro' || c.mode === 'copy') { type(c.de || ''); go(); return; }
   if (c.mode === 'story' || c.mode === 'suspect' || c.mode === 'idle' && !scr()) { kwNext(); return; }
-  go();
+  if (c.mode === 'feedback' || c.mode === 'idle') { go(); return; }   // (NOGO: an answer shown must go on by itself)
+  if (window.kwEnter) kwEnter();   // a card whose task is on it (a picture, tiles, a board, a group card): played as by its Enter
 }
 function callRoot() { if (window.KW_CALL && KW_CALL.open && !KW_CALL.open()) return null;   /* (a call over: its layer may still be fading out) */
   var hs = document.body.children; for (var i = 0; i < hs.length; i++) if (hs[i].shadowRoot && hs[i].shadowRoot.getElementById('phone')) return hs[i].shadowRoot; return null; }
