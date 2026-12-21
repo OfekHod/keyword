@@ -27,6 +27,15 @@
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
 
+  // (the owner) a link per language (de/, es/, he/ … : ?l=de): the game opens in that language, no question asked (a game
+  // already on in another language switches to it: each keeps its own progress). The address is tidied afterwards.
+  const LINK = { de: 'de', es: 'es', he: 'he', il: 'he', el: 'el', gr: 'el', ru: 'ru', pl: 'pl', en: 'en', eh: 'eh' };
+  const lq = (/[?&]l=([a-z]{2})\b/i.exec(location.search) || [])[1];
+  if (lq && LINK[lq.toLowerCase()]) {
+    write(KEY, LINK[lq.toLowerCase()]);
+    write('keyword.reset', String(root.KW_RESET || 1));
+    try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])l=[a-z]{2}&?/i, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
+  }
   let id = read(KEY), pending = false;
   if (!COURSES[id]) {
     // No course chosen yet. A player from before courses existed has a German save: that is

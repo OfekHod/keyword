@@ -53,7 +53,7 @@
 // fresh (the owner: nobody loses progress unasked). Either choice opens the page again: fresh, as on a first visit.
 // (A browser without the mark yet only gets it: the first time this runs nobody is asked.)
 // (the owner) a new game (no language yet: a first visit, Start over): the game under the language question is never seen, not for a moment (course.js shows it again)
-try { if (!localStorage.getItem('keyword.course')) document.documentElement.classList.add('kw-boot'); } catch (e) {}
+try { if (!localStorage.getItem('keyword.course') && !/[?&]l=[a-z]{2}\b/i.test(location.search)) document.documentElement.classList.add('kw-boot'); } catch (e) {}
 window.KW_MAJOR = 2;
 (function () {
   var M = String(window.KW_MAJOR), was, keys = function () { var k = []; for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(x)) k.push(x); } return k; };
