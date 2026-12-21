@@ -1453,9 +1453,14 @@ window.KW_V = '20261221230454';
      down, softly, as the rows sink (the keys' kbSink: from 1.05 s, a row every .07 s) */
   .gkb.kb-sink .kb-pic, .gkb.kb-sunk .kb-pic { opacity: 1; transition: none; }
   .gkb.kb-sink .kb-pic { -webkit-mask: linear-gradient(#000 0 34%, transparent 52%) 0 100% / 100% 300% no-repeat; mask: linear-gradient(#000 0 34%, transparent 52%) 0 100% / 100% 300% no-repeat;
-    animation: kbPicIn .8s cubic-bezier(.4, 0, .3, 1) 1.1s both; }
+    animation: kbPicIn .62s cubic-bezier(.4, 0, .3, 1) 1.08s both; }   /* (done well before the keys are sunk: the mask never snaps off at the end) */
   @keyframes kbPicIn { from { -webkit-mask-position: 0 100%; mask-position: 0 100%; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
   .gkb.kb-rise .kb-pic { opacity: 0; transition: opacity .5s ease .15s; }
+  /* (the owner) the last card's picture goes with its card: it fades and settles down, softly */
+  .gkb.kb-picgo .kb-pic { opacity: 0 !important; transform: translate(-50%, -44%) scale(.97); transition: opacity .45s ease, transform .5s ease !important; animation: none; -webkit-mask: none; mask: none; }
+  /* a new word's intro: the keys slide down quietly (no green, no picture) until its box comes (app.js kbAway) */
+  .gkb.kb-sink.kb-quiet button, .gkb.kb-sink.kb-quiet button.kb-word { animation: kbSink .42s cubic-bezier(.42, 0, .7, .4) calc(var(--kfr, 0) * .045s) both; }
+  .gkb.kb-sink.kb-quiet button::before { animation: none; }
   @media (prefers-color-scheme: light) { .kb-pic img { filter: brightness(.9) saturate(.8); opacity: .7; } .kb-pic::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 0 36px 8px rgba(240,241,245,.6); } }
   .gkb.kb-rise button { animation: kbRise .66s cubic-bezier(.16, 1, .3, 1) calc(var(--kfb, 0) * .11s + var(--kfc, 0) * .006s) both; }
   @keyframes kbGlow { 0% { opacity: 0; } 28% { opacity: 1; } 100% { opacity: 0; } }   /* (the tail fades out to nothing) */

@@ -2119,6 +2119,7 @@
     $('sub').className = 'sub';
     $('answerArea').hidden = true;
     $('keyTab').hidden = true; $('keyHint').hidden = true;
+    kbAway();
     setTimeout(function () { if (current === cur) say(word); }, 250);
     setTimeout(function () { if (current === cur && cur.stage === 'meet') $('card').classList.add('kw-meet-look'); }, 650);
     setTimeout(function () { if (current === cur) meetReveal(); }, MEET_LOOK);
@@ -2142,7 +2143,7 @@
     cur.stage = 'meaning';
     showAnswerBox(false, 'Type the meaning');
     $('answerArea').hidden = true;
-    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); }, 1100);
+    setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); kbUnfold(); }, 1100);
   }
   // (the owner: "gold thread") how a meaning is revealed on an intro card, for every intro card that reveals one (a new
   // word's, a tense's form): a thin gold line draws out from the middle, the meaning rises up through it, and the line stays
@@ -5505,6 +5506,7 @@
     if (!kb || !document.body.classList.contains('phone')) return;
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;   // (the last card's picture stays until the keys are back over it)
     kbPicCur = current;
+    kb.classList.remove('kb-picgo');
     let box = kb.querySelector('.kb-pic');
     const p = kbPicFor(current);
     if (!p) { if (box) box.hidden = true; return; }
@@ -5533,6 +5535,7 @@
     kbPicCard = current;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
     kbFoldVars(kb);
     kbWordKeys(kb, text);
+    kb.classList.remove('kb-picgo', 'kb-quiet');
     clearTimeout(kb.kbRiseT); clearTimeout(kb.kbNinT); kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0');   // (new keys still growing in: they are simply there)
     void kb.offsetWidth;
     kb.classList.add('kb-sink');
@@ -5542,14 +5545,38 @@
     clearTimeout(kb.kbSinkT);
     kb.kbSinkT = setTimeout(function () {
       kb.classList.add('kb-sunk'); kb.classList.remove('kb-sink');   // (one step: the sink ends hidden, sunk keeps them hidden)
+      if (current !== cur) kb.classList.add('kb-picgo');
       if ((kb.kbWant || current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();
     }, KB_SINK_MS);
-    // the card moving on in any way (a new card, a copy, an intro, a dialog's screen): the keys come back
+    kbWatchOn(kb, cur);
+  }
+  // the card moving on in any way (a new card, a copy, an intro, a dialog's screen): the keys come back (a new word's intro:
+  // once its box is there, kbUnfold); the last card's picture fades away with the card that goes (kb-picgo)
+  function kbWatchOn(kb, cur) {
     clearInterval(kb.kbWatch);
     kb.kbWatch = setInterval(function () {
       if (!kb.classList.contains('kb-sink') && !kb.classList.contains('kb-sunk')) { clearInterval(kb.kbWatch); return; }
+      if (current !== cur) kb.classList.add('kb-picgo');
       if ((current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();   // (a screen over the keys, a new friend's: they rise once it is gone, in sight)
     }, 150);
+  }
+  // (the owner) a new word's intro: nothing to type yet, so no keys (no lit key before there is a box): they slide down
+  // quietly (no green, no picture) and rise as its box comes, the sign that now it is typed
+  function kbAway() {
+    const kb = $('gkb');
+    if (!kb || !document.body.classList.contains('phone') || voiceOn() || getComputedStyle(kb).display === 'none') return;
+    if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
+    kb.kbOld = null; kb.kbSweepWant = false;
+    clearTimeout(kb.kbRiseT); clearTimeout(kb.kbNinT); kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0');
+    kbFoldVars(kb);
+    kb.classList.add('kb-quiet', 'kb-picgo');
+    void kb.offsetWidth;
+    kb.classList.add('kb-sink');
+    kb.kbWant = false;
+    const cur = current;
+    clearTimeout(kb.kbSinkT);
+    kb.kbSinkT = setTimeout(function () { kb.classList.add('kb-sunk'); kb.classList.remove('kb-sink'); if (!kbCovered(kb)) kbUnfold(); }, 650);
+    kbWatchOn(kb, cur);
   }
   function kbWordKeys(kb, text) {   // (the owner) the word's own keys catch the bright green; every other key a much softer one
     const t = lo(String(text || '')), has = {};
@@ -5568,6 +5595,7 @@
   function kbUnfold(now) {
     const kb = $('gkb');
     if (!kb) return;
+    if (!now && mode === 'intro' && $('answerArea').hidden && !voiceOn()) return;   // (the owner) a new word's intro: the keys wait for its box (the watch brings them then)
     if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
     const left = kbPicHold - (current === kbPicCard && !$('answerArea').hidden ? PIC_SEE_MS - PIC_SAME_MS : 0) - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it (on its own card, for its practice: 0.4 s)
     clearTimeout(kb.kbPicT);
@@ -5575,7 +5603,7 @@
     clearTimeout(kb.kbSinkT); clearInterval(kb.kbWatch); kb.kbWant = false;
     if (!kb.classList.contains('kb-sunk') && !kb.classList.contains('kb-sink')) return;
     kbFoldVars(kb);   // (measured again: the next card's keys, in its language)
-    kb.classList.remove('kb-sunk', 'kb-sink');
+    kb.classList.remove('kb-sunk', 'kb-sink', 'kb-quiet');
     kb.classList.add('kb-rise');
     clearTimeout(kb.kbRiseT);
     kb.kbRiseT = setTimeout(function () { kb.classList.remove('kb-rise'); }, KB_RISE_MS);
