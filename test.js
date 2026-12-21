@@ -2102,7 +2102,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);
   (function () {   // (the owner) a ride's first time: its smaller sizes
     const F = L.newState(), f = L.rideStart(F, 'stranger', course, true), B = L.newState(), b = L.rideStart(B, 'friends', course, true), M = L.newState(), m = L.rideStart(M, 'mystery', course, true);
-    check('rides: the first time: Stranger Express 6 cards (3 new words), Bond Lane 2 friends, Small Talk Express 4 cards', [f.len, F.beat, f.show0, b.goal, m.len], [6, 'NWNWNW', 3, 2, 4]);
+    check('rides: the first time: Stranger Express 6 cards (3 new words), Bond Lane 1 friend, Small Talk Express 4 cards', [f.len, F.beat, f.show0, b.goal, m.len], [6, 'NWNWNW', 3, 1, 4]);
   })();
   let types = {}, guard = 0;
   while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'wrong'); }

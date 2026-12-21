@@ -524,7 +524,7 @@
     'Meet {n} more': 'להכיר עוד {n}', 'Done for today': 'סיימתי להיום', 'See you tomorrow': 'נתראה מחר',
     'Your {n} new friends will be waiting. The next round is ready whenever you are.': '{n} החברים החדשים שלכם יחכו לכם. הסבב הבא מוכן מתי שתרצו.',
     'Round {n} · done': 'סבב {n} · הושלם', 'Round {n} done!': 'סבב {n} הושלם!', 'Coming up': 'הבא בתור', 'Well done': 'כל הכבוד',   // the note cards
-    'Make {n} friends': 'להכיר {n} חברים', 'Make {n} new friends': 'להכיר {n} חברים חדשים',
+    'Make {n} friends': 'להכיר {n} חברים', 'Make {n} new friends': 'להכיר {n} חברים חדשים', 'Make {n} new friend': 'להכיר {n} חבר חדש', 'until {n} new friend': 'עד {n} חבר חדש', '{n} friend': '{n} חבר', 'of {n} friend': 'מתוך {n} חבר', '{a} of {b} friend': '{a} מתוך {b} חבר',
     // first tips (intro.js)
     'Meet your first {l} word': 'המילה הראשונה שלכם ב{L}', 'You will meet words one by one. ': 'תכירו את המילים אחת אחת. ',
     'Already know each other? Type what it means in English. Never met? Press {k} for an introduction.': 'כבר מכירים? הקלידו מה זה אומר ב{N}. עוד לא נפגשתם? לחצו {k} להיכרות.',

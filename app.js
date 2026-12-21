@@ -2221,7 +2221,8 @@
     if (!box) return;
     const holder = function () { return box.querySelector('.meet-m') || box; };
     const setText = function (t) { const h = holder(); h.textContent = t; return h; };
-    if (again) { if (!box.dataset.full || current !== again) return; box.querySelectorAll('.prompt-more').forEach(function (n) { n.remove(); }); setText(box.dataset.full); }   // measured once more: from the whole text
+    // (the copy of the answer's lines holds the box's place: nothing above it may move)
+    if (again) { if (!box.dataset.full || current !== again || (box === $('prompt') && abGhosts().length)) return; box.querySelectorAll('.prompt-more').forEach(function (n) { n.remove(); }); setText(box.dataset.full); }   // measured once more: from the whole text
     else {   // the card settled (its slide in), the fonts in, a turn of the phone: measured again
       box.dataset.full = holder().textContent;
       const cur = current, re = function () { if (current === cur && !document.querySelector('.prompt-pop')) clampTwo(box, cur); };
@@ -2817,7 +2818,9 @@
     lines.push(tx(toGerman ? 'German → English' : 'English → German') + ' is at step ' + stepOf(word.id, toGerman ? 'd2e' : 'e2d') + ' · tier ' + data.lad.tier);
     debugLog(E.display(word) + ' · ' + tx(toGerman ? 'English → German' : 'German → English') + (current.listen ? ' by ear' : '') + ' · ' + verdictFull, lines);
 
-    $('prompt').textContent = toGerman ? meanings(word) : E.display(word);
+    const pText = toGerman ? meanings(word) : E.display(word), pBox = $('prompt');
+    const pCut = pBox.querySelector('.prompt-more') ? pBox.textContent.replace(/…\s*$/, '').trim() : '';
+    if (pCut && pText.indexOf(pCut) === 0) pBox.dataset.full = pText; else pBox.textContent = pText;   // (the owner) a meaning cut to fit stays cut: written whole it grew and ran into the answer's lines below
     if (!toGerman) translit(word);
     setSub('');
     goLabel('next');
@@ -5051,6 +5054,22 @@
     if (gap > 0) fb.style.marginTop = Math.ceil(gap) + 'px';
   }
   function abGhosts() { return Array.from(document.querySelectorAll('#card > .ab-ghost')); }
+  // (the owner) the copy of the lines never sits over the words above it: what is above it grew after it was placed (a
+  // meaning written whole, the badge of a new name in the corner), so it moves down under them (and what follows with it)
+  function abGhostsClear() {
+    if (mode === 'story') return;   // (a story's page has its own layout)
+    const gs = abGhosts().filter(function (x) { return !x.fading; });
+    if (!gs.length) return;
+    let above = 0;
+    ['label', 'prompt', 'sub'].forEach(function (id) { const n = $(id); if (n && !n.hidden && n.offsetHeight && n.textContent.trim()) above = Math.max(above, n.getBoundingClientRect().bottom); });
+    if (!above) return;
+    let moved = false;
+    gs.forEach(function (g) {
+      const d = above + 4 - g.getBoundingClientRect().top;
+      if (d > 0.5) { g.style.top = (parseFloat(g.style.top) || 0) + d + 'px'; moved = true; }
+    });
+    if (moved && !$('feedback').hidden) boxShown($('feedback').classList.contains('box-only'));
+  }
   // The card's layout changes under the copy of the lines (a story's next stage): the copy fades out at once, so it never
   // floats over what has moved into the box's old place
   function abGhostsFade() {
@@ -13206,7 +13225,8 @@ body.phone .card.is-pier .big-go{display:none}
     current.noLineVal = raw;
     enterAction();
   }, 300);
-  setInterval(function () { if (!document.hidden) goSync(); }, 300);   // the hint can come and go with the card (it writes only what changed)
+  setInterval(function () { if (!document.hidden) goSync(); }, 300);
+  setInterval(function () { if (!document.hidden && document.querySelector('#card > .ab-ghost')) abGhostsClear(); }, 100);   // the hint can come and go with the card (it writes only what changed)
   function goLabel(text) {
     goEn = text;
     document.body.classList.remove('kw-blank');   // a card with its own button: not the empty card any more

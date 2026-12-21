@@ -165,7 +165,7 @@
       // (the owner) `first`: the sizes of a ride the first time it is ridden (rides.js passes it: never taken), smaller to
       // take in; from the second time on, the regular ones. Speed Dating's 8 first swipes: rides.js swipes().
       stranger: { len: 8, more: 3, show: 3, beat: 'NWWNWWNW', first: { len: 6, beat: 'NWNWNW' } },   // (the owner: 8 cards, 3 new words, each seen again twice; the first time 6, once)
-      friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR', first: { goal: 2 } },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends (the first time 2)
+      friends: { goal: 3, cap: 120, beat: 'WWFWWRWWFWWR', first: { goal: 1 } },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends (the first time 1, the owner)
       mystery: { len: 7, short: 6, full: 6, beat: 'SSSSSSSS', kinds: ['qa', 'sent'], pool: 2, callAt: 3, first: { len: 4, short: 4 } },   // (the owner: 7 cards, the phone rings after the 3rd; the first time 4)
       time: { len: 8, beat: 'WWWWWWWW', deck: ['twhen', 'tpick', 'tense', 'tpick', 'twhen', 'tpick', 'tense'] }
     }

@@ -125,7 +125,9 @@
   // ================================================================ the page
   const CO = root.KW_COURSE || { id: 'de', name: 'German' };
   const KEY = 'keyword.rides.' + CO.id;
-  const T = function (s, v) { return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
+  // one friend (Bond Lane's first ride): the words for one, not "1 friends"
+  const ONE = { 'Make {n} new friends': 'Make {n} new friend', 'until {n} new friends': 'until {n} new friend', '{n} friends': '{n} friend', 'of {n} friends': 'of {n} friend', '{a} of {b} friends': '{a} of {b} friend' };
+  const T = function (s, v) { if (v && ONE[s] && (('b' in v) ? +v.b : +v.n) === 1) s = ONE[s]; return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const A = function () { return root.KW_APP; };   // app.js: the game's own parts (KW_APP)
   const has = function (f) { return !f || !root.KW_FEATURES || root.KW_FEATURES.has(CO.id, f); };
@@ -242,7 +244,7 @@
         long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} CARDS', { n: z.len }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       const g = (live && live.goal) || size('friends').goal;
-      Object.assign(o, { name: T('Bond Lane'), hint: T('Make {n} new friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T('friends')],
+      Object.assign(o, { name: T('Bond Lane'), hint: T('Make {n} new friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T(g === 1 ? 'friend' : 'friends')],
         long: T('Words you have met, until {n} of them become friends.', { n: g }), blurb: T('No fixed length. The train pulls in when friend number {n} is made.', { n: g }), first: T('UNTIL {n} NEW FRIENDS', { n: g }), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
@@ -287,7 +289,7 @@
     const a = A(), u = store().unlocked[k];
     if (!u || !has(FEATURE[k]) || LOGIC.obLocked(store(), k)) return false;
     if (k === 'shuttle') return backPick && (a.warmPick() || []).length >= 3;   // the warm-up: only the first ride after a welcome back
-    if (k === 'friends') return bondWords() >= (firstRide('friends') ? 3 : BOND_MIN);   // Bond Lane: words met only, so enough of them to make its friends from (the first time 2 of 3)
+    if (k === 'friends') return bondWords() >= (firstRide('friends') ? 3 : BOND_MIN);   // Bond Lane: words met only, so enough of them to make its friends from (the first time 1)
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
     if (k === 'time') return !!u.arg && !a.partOpened(u.arg);
     if (k === 'tales') return a.storyOk();
@@ -567,7 +569,7 @@
     const x0 = 16, x1 = 298, out = [];
     const add = (k, x, ic, lb, sub) => out.push({ k, x, ic: ic || '', lb, sub });
     add('b', x0, '🚉', T('Board'), T('now'));
-    if (r.rt === 'slots') { const g = goalN(r); for (let i = 0; i < g; i++) add('s', g === 1 ? 157 : 70 + i * 160 / (g - 1), '🤝'); }   // one for each friend to make (its own goal: the first time 2)
+    if (r.rt === 'slots') { const g = goalN(r); for (let i = 0; i < g; i++) add('s', g === 1 ? 157 : 70 + i * 160 / (g - 1), '🤝'); }   // one for each friend to make (its own goal: the first time 1)
     else if (r.rt === 'homes') (r.homes.length ? r.homes : [0, 1, 2, 3, 4]).forEach((id, i) => add('s', 52 + i * 52, typeof id === 'string' ? face(id) : r.ic));
     else if (r.rt === 'game') add('g', 157, r.ic);
     else if (r.call) { const n = r.len; for (let i = 0; i < n - 1; i++) add('d', 40 + i * (200 / (n - 2))); add('q', 264, '📞'); }   // Small Talk Express: its cards, then the call, its last stop before the flag
