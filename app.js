@@ -4382,6 +4382,12 @@
     if (!(mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) || !current || !current.word || current.adv || voiceOn()) return;
     // A drifting word comes with a free first letter; asking then gives one more, as a hint that counts.
     if (current.hintEnd && endHint()) return;
+    // (the owner) asked again: one more letter where the player is (the right letters typed stay, the wrong ones go)
+    if (current.hint && guideOn() && mode === 'question') {
+      if (hintHere(1, '')) { current.hintExtra = (current.hintExtra || 0) + 1; current.freeHint = false; fastBar(0); }
+      else $('answer').focus();
+      return;
+    }
     const coloured = true;   // (the owner: a hint always keeps what was typed right, takes away from the first wrong letter on, and gives letters more)
     const more = !!current.hint && !marksShown(), again = !!current.hint && !current.freeHint;
     const n = null;   // half the word (rounded up); one more letter when asked again
@@ -4578,6 +4584,14 @@
       const same = !fits(t) ? all.filter(function (x) { return fits(x) && len(x) === len(t); })[0] : null;
       const longer = (!fits(t) || nv > slots) && nv >= slots - 1 ? all.filter(function (x) { return fits(x) && len(x) > len(t); }).sort(function (x, y) { return len(x) - len(y); })[0] : null;
       if (same) t = same; else if (longer) t = longer;
+      // (the owner) what is typed, or the hint's guide letters, fit another answer only (außer: "a" is apart from, not except):
+      // the lines spell that one at once, so the letters given show on them
+      const gp = lo((current && current.gPre) || ''), okG = function (x) { return !gp || lo(x).indexOf(gp) === 0; };
+      if (!fits(t) || !okG(t)) {
+        const ok = all.filter(function (x) { return fits(x) && okG(x); });
+        const pick = ok.filter(function (x) { return len(x) === len(t); })[0] || ok.sort(function (x, y) { return len(x) - len(y); })[0];
+        if (pick) t = pick;
+      }
     }
     if (current.abT && current.abT !== t) current.fadeText = undefined;   // (the narrowed keys follow the lines)
     current.abT = t;
@@ -8104,6 +8118,7 @@ body.phone .card.is-pier .big-go{display:none}
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun,
+    storyMet: function () { return lastStoryMet.slice(); },   // [rides] the story's destination: the words it brought in as met
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });
@@ -9139,8 +9154,20 @@ body.phone .card.is-pier .big-go{display:none}
     const S = data.lad;
     S.wanted = S.wanted || [];
     (texts || []).forEach(function (t) { ids = (ids || []).concat(textIds(t)); });
-    (ids || []).forEach(function (id) { if (id && byId[id] && !data.ignored[id] && !S.words[id] && S.wanted.indexOf(id) < 0) S.wanted.push(id); });
+    const added = [];
+    (ids || []).forEach(function (id) { if (id && byId[id] && !data.ignored[id] && !S.words[id] && S.wanted.indexOf(id) < 0) { S.wanted.push(id); if (!metNow(id)) added.push(id); } });
+    return added;
   }
+  // a word already counted as met some other way (Speed Dating's bank): not new again
+  function metNow(id) { const S = data.lad; return !!(S.bank ? S.bank[id] && S.bank[id].n > 0 : S.lag && S.lag[id]); }
+  // (the owner) a player whose own level is B1 or higher (Spanish) knows the little words: a story does not count them as met
+  // (the A1 and A2 conjunctions, prepositions, pronouns and question words)
+  const LITTLE_TOPICS = { Conjunctions: 1, Prepositions: 1, Pronouns: 1, 'Question words': 1 };
+  function storySkipMet(id) {
+    const w = byId[id];
+    return !!w && (data.mode === 'b1' || data.mode === 'b2') && !!LITTLE_TOPICS[w.topic] && lvOf(w) !== 'b1' && lvOf(w) !== 'b2';
+  }
+  let lastStoryMet = [];   // the words the last story read brought in as met (its destination: "+n words met")
   window.kwTextIds = textIds;   // for tests
   function storyShare(st) { const ids = STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id]; }); return ids.length ? ids.filter(storyKnown).length / ids.length : 0; }
   function storyStepDone(n) { const g = STARTER_ALL[n - 1]; return !!(g && data.groupDone['words:' + g.id]); }
@@ -9397,7 +9424,14 @@ body.phone .card.is-pier .big-go{display:none}
   // sentence comes in under the others, which settle to their smaller size; the list scrolls up to show the whole story.
   function storyRead(i) {
     const c = current.story;
-    try { const ln = c.st.s[i]; if (ln) lineMet(null, [Array.isArray(ln) ? ln[0] : ln]); } catch (e) { /* no words */ }   // (the owner: every word of a story line read is met, to be practised later)
+    try {   // (the owner: every word of a story line read is met, to be practised later; the count in the header goes up at once)
+      const ln = c.st.s[i];
+      if (!c.newMet) c.newMet = lastStoryMet = [];
+      if (ln) {
+        const got = lineMet(textIds(Array.isArray(ln) ? ln[0] : ln).filter(function (id) { return !storySkipMet(id); }));
+        if (got.length) { Array.prototype.push.apply(c.newMet, got); save(); renderStats(); }
+      }
+    } catch (e) { /* no words */ }
     autoGoEnd(current);   // (a wait cut short by Enter: its button back on the new step)
     const label = T('Story · {a}/{b}', { a: i + 1, b: c.st.s.length });
     let v = c.view;
