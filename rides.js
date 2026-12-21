@@ -236,7 +236,7 @@
     const lr = A().data().lad.ride, sr = store().ride, live = lr && lr.kind === kind && sr && sr.kind === kind && sr.phase === 'go' ? lr : null;   // this ride under way: its own sizes (set when it began), never the sizes a new one would get
     if (kind === 'shuttle') {
       const n = Math.max(3, (A().warmPick() || []).length || 6);
-      Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('A quick warm-up'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')],
+      Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('Warm up with words you know'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')],
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
       const z0 = size('stranger'), z = live ? { len: live.len || z0.len, show: live.show0 || z0.show } : z0;
@@ -244,32 +244,32 @@
         long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} CARDS', { n: z.len }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       const g = (live && live.goal) || size('friends').goal;
-      Object.assign(o, { name: T('Bond Lane'), hint: T('Make {n} new friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T(g === 1 ? 'friend' : 'friends')],
+      Object.assign(o, { name: T('Bond Lane'), hint: T('Turn {n} words into friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T(g === 1 ? 'friend' : 'friends')],
         long: T('Words you have met, until {n} of them become friends.', { n: g }), blurb: T('No fixed length. The train pulls in when friend number {n} is made.', { n: g }), first: T('UNTIL {n} NEW FRIENDS', { n: g }), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
       const gs = g.split(' · ')[0];   // (the topic's own name: "Pronouns · I, you, he …" → "Pronouns")
-      Object.assign(o, { name: g ? T('{g} Line', { g: gs }) : T('Circle Line'), hint: T('Blend into the {g} circle', { g: g }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
+      Object.assign(o, { name: g ? T('{g} Line', { g: gs }) : T('Circle Line'), hint: T('Learn the {g} words together', { g: gs.replace(/\s+words$/i, '') }), goal: T('a quick round'), short: T('{n} at home', { n: n }), stub: [arg ? A().blendWords(arg).length : 5, T('words')],
         long: T('Sit with the {g} circle until its words feel at home.', { g: g }), blurb: T('The group round, with its own big green bar. Blend in and the circle is yours.'),
         first: (g ? T('{g} Line', { g: gs }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
     } else if (kind === 'time') {
       const v = arg ? A().partName(arg) : '';
-      Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('{v} through time', { v: v }), goal: T('8 cards'), stub: [8, T('cards')],
+      Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('Use {v} in past, present and future', { v: v }), goal: T('8 cards'), stub: [8, T('cards')],
         long: T('One verb through its tenses, in short sentences.'), blurb: T('One verb through past, present and future: match its forms, then pick and type them.'),
         first: T('TENSES · {v} THROUGH TIME', { v: v.toUpperCase() }), kd: T('only its tenses') });
     } else if (kind === 'tales') {
       const s = A().storyTitle() || '';
-      Object.assign(o, { name: T('Night Train Tales'), hint: s ? T('A story · {s}', { s: s }) : T('A story'), goal: T('1 story'), stub: [1, T('story')],
+      Object.assign(o, { name: T('Night Train Tales'), hint: T('Read a short story with your words'), goal: T('1 story'), stub: [1, T('story')],
         long: T('One short story.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
     } else if (kind === 'swipe') {
       const n = swipesNow() || 10;
       Object.assign(o, { len: n, name: T('Speed Dating'), hint: T('Swipe {n} words to their pictures', { n: n }), goal: T('{n} swipes', { n: n }), stub: [n, T('swipes')],
         long: T('{n} quick meetings.', { n: n }), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · {n} QUICK SWIPES', { n: n }), kd: T('know it or not yet?') });
     } else if (kind === 'market') {
-      Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 shift'), stub: [1, T('shift')],
+      Object.assign(o, { name: T('Station Market'), hint: T('Serve customers in {l}', { l: T(l) }), goal: T('1 shift'), stub: [1, T('shift')],
         long: T('One shift at the station market.'), blurb: T('Customers ask in {l}. Find what they want and serve them.', { l: T(l) }), first: T('A GAME · STATION MARKET'), kd: T('the shop game') });
     } else if (kind === 'detective') {
-      Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('3 cases'), stub: [ROUNDS.detective, T('cases')],
+      Object.assign(o, { name: T('Platform Detective'), hint: T('Listen and solve {n} cases', { n: 3 }), goal: T('3 cases'), stub: [ROUNDS.detective, T('cases')],
         long: T('Three cases to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · THREE CASES'), kd: T('the cases') });
     } else if (kind === 'mystery') {   // Small Talk Express
       const call = callOk(), a = A(), z = size('mystery'), n = live && live.len ? live.len : a.L.talkLen ? a.L.talkLen(a.data().lad, a.course(), z) : z.len;   // a short pool: a short ride (ladder.js talkLen)
