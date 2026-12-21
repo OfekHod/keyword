@@ -1555,6 +1555,7 @@
   function slideCard() {
     cardAt = performance.now();
     const card = $('card');
+    delete card.dataset.slide;
     if (mode === 'idle' || !card.animate || anyDialogOpen()) return;
     document.querySelectorAll('.card-ghost').forEach(function (g) { g.remove(); });
     // a card still sliding in from the change before is put in its place first: the copy is taken where it rests
@@ -1596,6 +1597,9 @@
       [{ transform: 'translate3d(' + (sd * 46) + 'px, 0, 0) rotate(' + (sd * 1.5) + 'deg)', opacity: 0 },
        { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: 1 }],
       { duration: SLIDE_IN, delay: SLIDE_AT, easing: 'cubic-bezier(.2, 1.25, .35, 1)', fill: 'backwards', id: 'slide' });
+    // (the owner) the slide is the card's one entrance, an intro card's too: its word's own arrival (index.html meetArrive)
+    // only where no slide brings it (data-slide while it slides)
+    card.dataset.slide = '1';   // (kept until the next card change: taken off at its end, the word's arrival would start then)
     // a page that runs no animations (put aside, or a test browser) still ends with the card whole and in its place
     setTimeout(function () { if (rise.playState !== 'finished' && rise.playState !== 'idle') try { rise.finish(); } catch (e) { rise.cancel(); } }, SLIDE_AT + SLIDE_IN + 200);
   }
