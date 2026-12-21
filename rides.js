@@ -486,6 +486,7 @@
     const glowAt = unl ? UNL_AT + unl * UNL_GAP + 3300 : FOLD_END + 500;   // (the owner) half a second after the tickets are down (after its coming alive)
     if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', glowAt);
     if (rec === 'stranger' && !s.tkCoach) tkCoach(el, s, unl ? UNL_AT + 1350 : FOLD_END + 300);
+    else if (rec && s.tutStep) { s.tutStep = 0; keep(); tutStepNote(el, s, rec, unl ? UNL_AT + unl * UNL_GAP + 900 : FOLD_END + 300); }
     if (s.tutNote) { s.tutNote = 0; keep(); tutNote(el, unl ? UNL_AT + unl * UNL_GAP + 2600 : FOLD_END + 400); }
     // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
     const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
@@ -507,12 +508,45 @@
       const c = document.createElement('div'); c.className = 'kr-tkc';
       c.style.top = Math.round(r.bottom - e.top + 6) + 'px';
       c.style.left = Math.round(r.left - e.left + 14) + 'px'; c.style.right = Math.round(e.right - r.right + 14) + 'px';
+      const tn = tutTotal(s);
       c.innerHTML = '<i class="kr-tkc-ar" aria-hidden="true"></i><div class="kr-tkc-bx"><b>' + esc(T('Every ticket is a journey')) + '</b><span>' +
-        esc(T('Each one has its own destination. This one: meet {n} new words. Strangers today, friends soon.', { n: (n && n[0]) || 3 })) + '</span></div>';
+        esc(T('Each one has its own destination. This one: meet {n} new words. Strangers today, friends soon.', { n: (n && n[0]) || 3 })) + '</span>' +
+        '<div class="kr-tp-goal">' + esc(T('Today’s goal: finish the tutorial')) + '</div>' + tutPips(0, tn, -1) + '</div>';
       el.appendChild(c);
       AU.tone(987.77, .25, .025, 'sine'); AU.tone(1318.5, .3, .02, 'sine', .08);
       const off = function () { c.classList.add('kr-tkc-out'); setTimeout(function () { c.remove(); }, 300); };
       el.addEventListener('pointerdown', off, { once: true });
+    });
+  }
+  // (the owner) the tutorial's goal, in the purple notes: its journeys as small train cars, one filled for each ride done
+  function tutCan(s, k) { return k === 'swipe' ? has(FEATURE.swipe) : k === 'mystery' ? has(FEATURE.mystery) && !!s.obT : k === 'tales' ? !!s.obT : true; }   // (what the course has; one skipped after all: the count follows, sum.tut)
+  function tutTotal(s) {
+    if (!s.tutN) { s.tutN = LOGIC.ONBOARD.filter(function (k) { return tutCan(s, k); }).length; keep(); }
+    return Math.max(s.tutN, (s.tutDone || 0) + (LOGIC.obNext(s) ? 1 : 0));
+  }
+  function tutPips(done, tot, fresh) {
+    let h = '<div class="kr-tp" aria-hidden="true">';
+    for (let i = 0; i < tot; i++) h += (i ? '<u></u>' : '') + '<i class="' + (i < done ? 'on' : '') + (i === fresh ? ' new' : '') + '"><b>✓</b></i>';
+    return h + '</div><div class="kr-tp-n">' + esc(T('{a} of {b} journeys', { a: done, b: tot })) + '</div>';
+  }
+  // after each tutorial ride (not the last): on the tickets, a note under the next one: its car fills with a little fanfare
+  function tutStepNote(el, s, rec, at) {
+    later(at, function () {
+      const b = el.isConnected && el.querySelector('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)');
+      if (!b || el.dataset.s !== 'pick') return;
+      const done = s.tutDone || 0, tot = tutTotal(s), left = tot - done;
+      const r = b.getBoundingClientRect(), e = el.getBoundingClientRect();
+      const c = document.createElement('div'); c.className = 'kr-tkc kr-tkc-step';
+      c.style.top = Math.round(r.bottom - e.top + 6) + 'px';
+      c.style.left = Math.round(r.left - e.left + 14) + 'px'; c.style.right = Math.round(e.right - r.right + 14) + 'px';
+      c.innerHTML = '<i class="kr-tkc-ar" aria-hidden="true"></i><div class="kr-tkc-bx">' + tutPips(done, tot, done - 1) +
+        '<b>' + esc(left === 1 ? T('One more to go!') : T('Journey {a} done!', { a: done })) + '</b><span>' + esc(T('Next stop: {r}', { r: R(rec).name })) + '</span></div>';
+      if (r.bottom + 190 > innerHeight && b.scrollIntoView) b.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' });
+      el.appendChild(c);
+      AU.tone(987.77, .25, .025, 'sine'); AU.tone(1318.5, .3, .02, 'sine', .08);
+      later(450, function () { AU.noise(.05, .05, 'highpass', 3000); [783.99, 987.77, 1174.66, 1567.98].forEach(function (hz, i) { AU.tone(hz, .45, .04, 'sine', i * .07); }); });
+      const off = function () { c.classList.add('kr-tkc-out'); setTimeout(function () { c.remove(); }, 300); };
+      later(900, function () { el.addEventListener('pointerdown', off, { once: true }); });
     });
   }
   const FOLD_AT = .1, FOLD_STEP = .25, FOLD_LEN = .45, FOLD_END = Math.round((FOLD_AT + 4 * FOLD_STEP + FOLD_LEN) * 1000);   // s; five tickets down by 1.55 s
@@ -1081,7 +1115,7 @@
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
     LOGIC.took(s, k, r.arg);
-    if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); }   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
+    if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); s.tutDone = (s.tutDone || 0) + 1; if (!sum.tut) s.tutStep = 1; else s.tutN = s.tutDone; }   // (the owner) the tutorial's progress: a step's reward on the tickets (tutStep)   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
     session++;
     r.phase = 'arrived'; r.sum = sum;
@@ -1301,7 +1335,9 @@
         (all.length > MAXC ? '<span class="kr-gl-c kr-gl-more" style="--d:' + (t0 + MAXC * .05).toFixed(2) + 's">' + esc(T('+{n} more', { n: all.length - MAXC })) + '</span>' : '');
       const bd = document.createElement('div'); bd.className = 'kr-tw-bd';
       const c = document.createElement('div'); c.className = 'kr-tw';
+      const tt = tutTotal(store());
       c.innerHTML = '<div class="kr-gl-stamp"><span>' + esc(T('TUTORIAL COMPLETE')) + ' ✓</span></div>' +
+        '<div class="kr-tw-tp">' + tutPips(tt, tt, tt - 1) + '</div>' +
         '<div class="kr-tw-h">' + esc(n === 1 ? T('Your first day: 1 new friend') : T('Your first day: {n} new friends', { n: n })) + '</div>' +
         (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
         (chips ? '<div class="kr-gl-cs">' + chips + '</div>' : '') +
