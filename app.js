@@ -170,6 +170,7 @@
       out.games = {};   // the arcade's mini-games: best stars and plays, per game
       Object.keys(obj(saved.games)).forEach(function (k) { const g = saved.games[k]; if (g && typeof g === 'object') out.games[k] = { best: Math.max(0, Math.min(3, +g.best || 0)), plays: +g.plays || 0 }; });
       out.matchHint = !!saved.matchHint;
+      out.typed = saved.typed === undefined ? true : !!saved.typed;   // a letter ever typed on the keys (a save from before it: yes) -- the first typing card's arrow (tapArrow)
       if (LZ) out.lazy = LZ.clean(saved.lazy);   // the lagoon's grammar cards and rounds played
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
       out.resetV = +saved.resetV || 0;
@@ -13369,6 +13370,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function kbKey(k) {
     if (anyDialogOpen()) return;
+    if (k !== 'hear' && k !== 'shift' && kbBox()) tapTyped();
     abPopDone();   // a key: the letters still jumping in land at once
     if (current && current.abShow && k !== 'hear') return;   // I don't know is filling the box: nothing else meanwhile
     bulbKey();   // a key, any key: the bulb waits 7 s more
@@ -13592,6 +13594,41 @@ body.phone .card.is-pier .big-go{display:none}
     });
     document.body.appendChild(lay);
   }
+  // The first time a word is to be typed (a new game): 6 s with nothing typed, an arrow floats down over the keys,
+  // pointing at the key of its first letter. Gone at the first key; never again in that game (data.typed).
+  const TAP_WAIT = 6000;
+  let tapSince = 0, tapEl = null;
+  function tapTyped() {
+    tapOff();
+    if (!data.typed) { data.typed = true; save(); }
+  }
+  function tapOff() { if (tapEl) { tapEl.remove(); tapEl = null; } document.querySelectorAll('.kw-tap-key').forEach(function (x) { x.classList.remove('kw-tap-key'); }); }
+  function tapKey() {   // the visible key of the next letter, when the keys can be seen and typed on
+    const kb = $('gkb'), box = kbBox();
+    if (!box || box.value || !kb || !kb.offsetHeight || kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk') || kb.classList.contains('kb-rise') || kb.classList.contains('sy-away') || kbCovered(kb)) return null;
+    if (document.body.classList.contains('kwg-on') || document.querySelector('.kr-pop, .kr-ov, .kw-intro-full')) return null;
+    const want = Object.keys(kbWanted());
+    for (let i = 0; i < want.length; i++) {
+      const b = Array.from(kb.querySelectorAll('button')).filter(function (x) { return (x.dataset.k === want[i] || x.dataset.k === want[i].toLowerCase()) && x.offsetParent !== null && !x.classList.contains('kb-fade'); })[0];
+      if (b) return b;
+    }
+    return null;
+  }
+  function tapWatch() {
+    if (data.typed) { tapOff(); return; }
+    const b = tapKey();
+    if (!b) { tapSince = 0; tapOff(); return; }
+    if (!tapSince) tapSince = Date.now();
+    if (Date.now() - tapSince < TAP_WAIT) return;
+    if (!tapEl) { tapEl = el('div', 'kw-tap', ''); tapEl.setAttribute('aria-hidden', 'true'); tapEl.appendChild(el('span', 'kw-tap-ar', '')); document.body.appendChild(tapEl); }
+    const r = b.getBoundingClientRect();
+    tapEl.style.left = Math.round(r.left + r.width / 2) + 'px';
+    tapEl.style.top = Math.round(r.top) + 'px';
+    if (tapEl.kwFor !== b) { tapEl.kwFor = b; b.classList.remove('kw-tap-key'); void b.offsetWidth; }
+    document.querySelectorAll('.kw-tap-key').forEach(function (x) { if (x !== b) x.classList.remove('kw-tap-key'); });
+    b.classList.add('kw-tap-key');
+  }
+  window.kwTap = function () { return tapEl ? tapEl.kwFor.dataset.k : ''; };   // for tests
   function kbBuild() {
     const rows = [
       { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'el', 'la'] : PL ? Array.from('ąćęłńóśźż') : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'], cls: 'fl' },
@@ -13716,6 +13753,7 @@ body.phone .card.is-pier .big-go{display:none}
     $('answer').setAttribute('inputmode', 'none');   // the phone's own keyboard stays away
     $('gkb').setAttribute('aria-hidden', 'false');
     kbBuild();
+    setInterval(tapWatch, 250);
     if (/[?&]kbzones=1/.test(location.search)) { setTimeout(kbDraw, 1500); window.addEventListener('resize', kbDraw); }
     window.kwWant = function () { return Object.keys(kbWanted()).join(','); };   // for tests
     window.kwPick = function (x, y) { const b = kbPick(x, y); return b ? b.dataset.k : ''; };   // for tests
