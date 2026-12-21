@@ -231,16 +231,17 @@
   // a kind's texts (arg: its circle, verb part or story)
   function R(kind, arg) {
     const c = CAT[kind], l = CO.name || 'German', o = Object.assign({ kind: kind, arg: arg }, c);
+    const lr = A().data().lad.ride, sr = store().ride, live = lr && lr.kind === kind && sr && sr.kind === kind && sr.phase === 'go' ? lr : null;   // this ride under way: its own sizes (set when it began), never the sizes a new one would get
     if (kind === 'shuttle') {
       const n = Math.max(3, (A().warmPick() || []).length || 6);
       Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('A quick warm-up'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')],
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
-      const z = size('stranger');
+      const z0 = size('stranger'), z = live ? { len: live.len || z0.len, show: live.show0 || z0.show } : z0;
       Object.assign(o, { len: z.len, name: T('Stranger Express'), hint: T('Meet {n} new words · {c} cards', { n: z.show, c: z.len }), goal: T('{n} cards', { n: z.len }), stub: [z.len, T('cards')],
         long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} CARDS', { n: z.len }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
-      const g = size('friends').goal;
+      const g = (live && live.goal) || size('friends').goal;
       Object.assign(o, { name: T('Bond Lane'), hint: T('Make {n} new friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T('friends')],
         long: T('Words you have met, until {n} of them become friends.', { n: g }), blurb: T('No fixed length. The train pulls in when friend number {n} is made.', { n: g }), first: T('UNTIL {n} NEW FRIENDS', { n: g }), kd: T('words you have met') });
     } else if (kind === 'circle') {
@@ -269,7 +270,7 @@
       Object.assign(o, { name: T('Platform Detective'), hint: T('Who took the key?'), goal: T('3 cases'), stub: [ROUNDS.detective, T('cases')],
         long: T('Three cases to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · THREE CASES'), kd: T('the cases') });
     } else if (kind === 'mystery') {   // Small Talk Express
-      const call = callOk(), a = A(), z = size('mystery'), n = a.L.talkLen ? a.L.talkLen(a.data().lad, a.course(), z) : z.len;   // a short pool: a short ride (ladder.js talkLen)
+      const call = callOk(), a = A(), z = size('mystery'), n = live && live.len ? live.len : a.L.talkLen ? a.L.talkLen(a.data().lad, a.course(), z) : z.len;   // a short pool: a short ride (ladder.js talkLen)
       Object.assign(o, { len: n, name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call on the way') : T('Sentences and questions · {n} cards', { n: n }), goal: T('{n} cards', { n: n }), stub: [n, T('cards')], call: call,
         long: T('Sentences and questions, made of words you have met.'), blurb: call ? T('Put sentences in order, read them, answer questions. On the way, your phone rings.') : T('Put sentences in order, read them, answer questions. No new words on this train.'),
         first: T('SENTENCES & QUESTIONS'), kd: T('sentences & questions') });
@@ -909,8 +910,9 @@
       barEl.style.cssText = '--c:' + c.col + ';--cb:' + c.bg;
       const rr = R(kind, s.ride.arg);
       if (kind === 'friends') {
-        barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of 3 friends')) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
-          '<div class="kr-slots"><div class="kr-slot">1</div><div class="kr-sline"><i></i></div><div class="kr-slot">2</div><div class="kr-sline"><i></i></div><div class="kr-slot">3</div><div class="kr-sline"><i></i></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
+        const G = r.goal || 3; let sts = ''; for (let i = 1; i <= G; i++) sts += '<div class="kr-slot">' + i + '</div><div class="kr-sline"><i></i></div>';   // its own goal (the first time 2)
+        barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n} friends', { n: G })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
+          '<div class="kr-slots">' + sts + '<div class="kr-flag"><span><em>🏁</em></span></div></div>';
       } else {
         let dots = ''; for (let i = 0; i < T0; i++) dots += '<div class="kr-d' + (kind === 'stranger' ? ' kr-sh-w' : '') + '" style="left:calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')"><i></i></div>';
         barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span>' +   // (the owner: the line alone says it; no counts over it)
@@ -935,7 +937,7 @@
       ln.forEach((l, i) => l.classList.toggle('kr-on', i < fr.length));
       const b = $('.kr-cnt b', W); if (+b.textContent !== fr.length) { b.textContent = fr.length; restartAnim(b, 'kr-bump'); }
       $('.kr-lft', W).textContent = r.n === 1 ? T('1 card') : T('{n} cards', { n: r.n });
-      if (fr.length >= 3) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === 2) $('.kr-flag', W).classList.add('kr-near');
+      const G = r.goal || 3; if (fr.length >= G) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === G - 1) $('.kr-flag', W).classList.add('kr-near');
       if (just != null) { if (res[just]) AU.tone(392 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, res.filter(Boolean).length)] / 12), .3, .05); else AU.tone(293.66, .35, .035, 'triangle'); }
       return;
     }

@@ -210,6 +210,7 @@
     'Got them ›': '‹ קלטתי',
     '🚂 Start the ride': '🚂 יוצאים לנסיעה',
     'of 3 friends': 'מתוך 3 חברים',
+    'of {n} friends': 'מתוך {n} חברים',
     'strangers': 'זרים',
     '<b>0</b> of {n}': '<b>0</b> מתוך {n}',
     'of {n}': 'מתוך {n}',
