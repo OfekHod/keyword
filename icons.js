@@ -1999,7 +1999,13 @@
    "wild": "lion",
    "to hunt": "bow-and-arrow",
    "hunting": "bow-and-arrow",
-   "seed": "seedling"
+   "seed": "seedling",
+   "licence": "identification-card",
+   "to be in a hurry": "dashing-away",
+   "light (weight)": "feather",
+   "achievement": "trophy",
+   "fishing": "fishing-pole",
+   "to act": "performing-arts"
   };
   root.KW_ICONS_BY_MEANING = byMeaning;
   if (typeof module !== 'undefined' && module.exports) module.exports = { ICONS: root.ICONS, ICONS_EN: root.ICONS_EN, byMeaning: byMeaning };
