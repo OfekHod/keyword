@@ -1,6 +1,6 @@
 // KeyWord rides: a session is made of rides the player picks. After the greeting, "Where to today?" shows three tickets;
 // a ticket opens, "All aboard" stamps it, and the ride plays the game's own cards, rounds or games under a slim train bar.
-// At the end the train pulls in (the destination): what the ride brought, what opened, then "New ride" or "Done for today".
+// At the end the train pulls in (the destination): what the ride brought, what opened; 3 s after it has all played, on by itself.
 // The screens, their CSS (rides.css), timings and sounds are the owner's prototype (flow/index.html) as it is.
 // The rides themselves are the game's own mechanics: the ladder's cards with a beat of their own (ladder.js rideStart),
 // the warm-up and blend-in group rounds, a verb's tense part, a story, the swipe game, the shop game, the case.
@@ -38,8 +38,8 @@
     // st.ob: how many of them are done (a save from before it: none, the game as it was). Each opens once the one before it
     // was ridden, and is the one suggested (its ticket glows after 5 s, here and as the connection). Then the usual rules.
     // (the owner) then Small Talk Express, its 4th (st.obT: a game begun since; one that had done the three goes on as it was)
-    ONBOARD: ['stranger', 'swipe', 'friends', 'mystery'],
-    obNext: function (st) { const k = st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; return k === 'mystery' && !st.obT ? null : k; },
+    ONBOARD: ['stranger', 'swipe', 'friends', 'mystery', 'tales'],   // (the owner) the 5th: a story, always (app.js storyCan: forced then)
+    obNext: function (st) { const k = st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; return (k === 'mystery' || k === 'tales') && !st.obT ? null : k; },
     obLocked: function (st, k) { const i = LOGIC.ONBOARD.indexOf(k); return LOGIC.obNext(st) !== null && i > st.ob; },
     // a kind opens (once; a circle or a verb with a new one once the last was ridden). true: it opened now
     unlock: function (st, kind, arg, now) {
@@ -154,7 +154,7 @@
     ctx() {
       if (!this.on || document.hidden || (A() && A().data().muted)) return null;   // (the page put away: no sound, none kept for its return)
       const S = window.KW_SND; if (!S) return null;
-      if (!this.a) { this.a = S.ctx(); if (!this.a) return null; this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(this.a.destination); }
+      if (!this.a || this.a !== S.ctx() || this.g !== S.gen()) { this.a = S.ctx(); this.g = S.gen(); if (!this.a) return null; this.m = this.a.createGain(); this.m.gain.value = .85; const cp = this.a.createDynamicsCompressor(); this.m.connect(cp); cp.connect(S.out(this.a)); }
       if (!S.live()) return null;   // (sound.js) now or not at all: a stopped clock kept them all for one burst later (an iPhone 'interrupted' while a word plays, too)
       return this.a;
     },
@@ -434,6 +434,8 @@
     if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;   // (no swipe game to play: on to Bond Lane)
     if (LOGIC.obNext(s) === 'mystery' && !has(FEATURE.mystery)) s.ob++;   // (no Small Talk in this course: onboarding done)
     if (LOGIC.obNext(s) === 'mystery' && !(s.unlocked.mystery)) unlockCheck();
+    if (LOGIC.obNext(s) === 'tales' && !A().storyOk()) s.ob++;   // (no story at all in this course: onboarding done)
+    if (LOGIC.obNext(s) === 'tales' && !(s.unlocked.tales)) unlockCheck();
     const op = open(), REG = ['stranger', 'friends', 'swipe'], ob = LOGIC.obNext(s);
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
@@ -448,12 +450,13 @@
     s.seenT = s.seenT || {}; let seenNow = false;
     picked = [];
     const add = function (k, off, sp) {
+      if (!off && rec && k !== rec) off = T('Opens after the first rides');   // (the owner) a new game's first rides: only the path's ticket, every other one gray
       const fresh = !off && !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
-      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), .25 + (n++) * .09, off || false, sp);
+      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
     };
     REG.forEach(function (k) { if (!has(FEATURE[k])) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
-    if (ob === 'mystery' && op.indexOf('mystery') >= 0) add('mystery');   // (the owner) a new game's 4th ride
+    if ((ob === 'mystery' || ob === 'tales') && op.indexOf(ob) >= 0) add(ob);   // (the owner) a new game's 4th ride, and its 5th: a story
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Bond Lane') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
@@ -470,15 +473,32 @@
     if (fromWb) { fromWb = false; el.classList.add('kr-np-up'); }   // (from the welcome's platform, panned down)
     [[500, 523.25], [640, 659.25], [780, 783.99], [920, 987.77]].forEach(([ms, hz]) => later(ms, () => AU.tone(hz, .3, .035)));
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
-    $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => openRide(el, picked[+b.dataset.i], +b.dataset.i));
+    // (the owner) the tickets fold down one after another, top to bottom, in 1.5 s, each with a soft paper flap
+    for (let i = 0; i < n; i++) later(Math.round((FOLD_AT + i * FOLD_STEP) * 1000) + 40, () => paperFlap(i));
     const unl = unlockShow(el, s, !!ob);
-    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', unl ? UNL_AT + unl * UNL_GAP + 3300 : 5000);   // (after its coming alive)
+    const glowAt = unl ? UNL_AT + unl * UNL_GAP + 3300 : FOLD_END + 500;   // (the owner) half a second after the tickets are down (after its coming alive)
+    if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', glowAt);
+    // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
+    const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
+    const freeAt = Date.now() + (unl ? UNL_AT + (unl - 1) * UNL_GAP + 1350 : glowAt + 900);
+    $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
+      if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
+      openRide(el, picked[+b.dataset.i], +b.dataset.i);
+    });
+  }
+  const FOLD_AT = .1, FOLD_STEP = .25, FOLD_LEN = .45, FOLD_END = Math.round((FOLD_AT + 4 * FOLD_STEP + FOLD_LEN) * 1000);   // s; five tickets down by 1.55 s
+  function paperFlap(i) {   // a sheet of paper flipped down: a short dry rustle falling in pitch, then the light tap of it landing
+    if (RM) return;
+    const v = 1 - i * .06;
+    AU.noise(.16, .05 * v, 'bandpass', 3200 - i * 120, 900, 0, 1.1);
+    AU.noise(.05, .04 * v, 'highpass', 4200, 0, .03);
+    AU.noise(.07, .05 * v, 'lowpass', 520, 260, .27);
   }
   // (the owner) a ticket open for the first time (a new game's Stranger Express too): it stands gray, and half a second after
   // the tickets are in, it comes alive: its colour washes in with a shine across, it swells a little and settles, its NEW
   // stamp lands, and a small unlock sound plays (a click, a rising chime, a sparkle). Several at once: one after the other.
   // s.shown: the tickets that had theirs (a save from before it: those open now count as shown, nothing replays)
-  const UNL_AT = 2450, UNL_GAP = 700;   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
+  const UNL_AT = 2050, UNL_GAP = 700;   // (the owner: half a second after the tickets have folded down, 1.55 s)   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
   function unlockShow(el, s, loud) {
     const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (u.arg || ''); };
     const bs = $$('.kr-list .kr-jc:not(.kr-off)', el);
@@ -1136,8 +1156,6 @@
       '<span class="kr-pcnt" data-pc>0</span><div class="kr-flyz">' + ffs + '</div></div><div class="kr-tx"><b><span data-pn>0</span> ' + esc(pouch.t) + '</b><span>' + esc(pouch.s) + '</span></div><div class="kr-stack">' + stack + '</div></div>' +
       '<div class="kr-tiles">' + tiles + '</div>' + badgeHTML + uls +
       '<div style="flex:1;min-height:14px"></div>' +
-      '<button class="kr-btn kr-r" style="animation-delay:' + btnAt + 's" id="kr-more">' + esc(plain(T('🚂 New ride'))) + '</button>' +
-      '<button class="kr-btn2 kr-r" style="animation-delay:' + (btnAt + .1) + 's" id="kr-done">' + esc(plain(T('🌙 Done for today'))) + '</button>' +
       '</div>' + conf);
     el.dataset.s = 'dest';
     [0, 150, 320, 520, 760].forEach((ms, i) => later(ms, () => AU.noise(.09, .08 - i * .011, 'lowpass', 650)));
@@ -1172,8 +1190,16 @@
     if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;
     const cn = LOGIC.connections(unl, sum.kind, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); }, s);
     const obc = !!LOGIC.obNext(s);   // a new game's first rides: the connection glows after 5 s   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
-    $('#kr-more', el).onclick = (e) => { tap(); e.currentTarget.classList.add('kr-press'); AU.noise(.45, .05, 'bandpass', 400, 2400); later(300, () => { s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn, obc); else pickNext(); }); };
-    $('#kr-done', el).onclick = () => { tap(); s.ride = null; s.night = todayStr(); keep(); a.renderStats(); night(); };
+    // (the owner) no New ride / Done for today: once everything on it has played (btnAt, where the buttons came), the
+    // screen is seen 3 s more and the journey goes on by itself: the connection that opened, else the next tickets
+    let onward = false;
+    const goOn = () => {
+      if (onward || !el.isConnected) return; onward = true;
+      AU.noise(.45, .05, 'bandpass', 400, 2400);
+      s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn, obc); else pickNext();
+    };
+    root.kwDestGo = goOn;   // for tests: on at once
+    later(Math.round(btnAt * 1000) + 3000, goOn);
   }
 
   // ---- 6b · a connection: a line that opened on the ride (Blend-in, Time Traveller), offered straight from the destination.
@@ -1369,6 +1395,7 @@
   };
   // for tests: a ride now (kind: its name, or the ticket's number on the picker), or the screens
   root.kwRideGo = function (k) { if (typeof k === 'number') k = (picked[k] || {}).kind; if (!k) return false; const s = store(); if (!s.unlocked[k]) LOGIC.unlock(s, k, undefined, Date.now()); closeOv(); go(k, (s.unlocked[k] || {}).arg); return true; };
+  root.KW_RIDES_OB = function () { return LOGIC.obNext(store()); };   // app.js: the story forced on the onboarding's 5th ride
   root.kwRidePick = function () { pick(); return picked.map(function (r) { return r.kind; }); };
   root.kwRideWelcome = function () { welcome(); };
   root.kwRideNight = function () { night(); };

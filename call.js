@@ -126,7 +126,7 @@
   let ac = null;
   function unlock() {
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
-    if (!ac) ac = root.KW_SND ? root.KW_SND.ctx() : null;   // (sound.js: the one engine, so the game's tap wakes it too)
+    ac = root.KW_SND ? root.KW_SND.ctx() : ac;   // (a fresh one if the engine made one anew)   // (sound.js: the one engine, so the game's tap wakes it too)
     if (ac && ac.state !== 'running') {
       try { ac.resume(); const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); } catch (e) { /* not now */ }
     }
@@ -381,12 +381,13 @@ function run(R, C, circleN) {
   // sound: the voice plays straight from its player (iOS mutes it when it goes through made sound), and small made tones
   unlock();
   function tone(f, t0, dur, vol, type) {
-    if (!ac || ac.state !== 'running') return;   // (a stopped clock would keep it for a burst later)
+    if (root.KW_SND) ac = root.KW_SND.live() || null;   // (sound.js: now or not at all; a stalled clock would keep it for a burst later)
+    if (!ac || ac.state !== 'running') return;
     try {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    o.connect(g); g.connect(root.KW_SND ? root.KW_SND.out(ac) : ac.destination); o.start(t0); o.stop(t0 + dur + 0.05);
     } catch (e) { /* a closed or interrupted audio: no tone */ }
   }
   const now = () => ac ? ac.currentTime : 0;

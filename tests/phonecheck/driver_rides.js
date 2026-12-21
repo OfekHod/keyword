@@ -49,6 +49,13 @@ function play() {
   }
   if (c.mode === 'tpick') { var bi = window.kwTimePick ? kwTimePick() : -1, tb = document.querySelectorAll('#timePick button'); if (tb[bi]) tb[bi].click(); else kwNext(); cards++; return; }   // Time Traveller: the right form, or the right time
   if (c.mode === 'tdone') return;   // (on by itself)
+  var tin = window.kwTimeIntro && kwTimeIntro();   // Time Traveller's intro card: it reveals by itself, then its form typed (no Enter: it goes on by itself)
+  if (tin) {
+    var gk = document.getElementById('gkGo'), btn = [gk].concat([].slice.call(document.querySelectorAll('#goRow button'))).filter(function (b) { return b && !b.hidden && b.offsetParent && getComputedStyle(b).visibility !== 'hidden' && /Continue|Next|Weiter|המשך/.test(b.textContent); });
+    if (btn.length && !window.TINBTN) { window.TINBTN = 1; log.push('TINTRO BUTTON "' + btn[0].textContent + '" in ' + tin.mode); }
+    if (tin.mode === 'copy' && !document.getElementById('answerArea').hidden && document.getElementById('answer').value !== tin.form) { if (!window.TINT) window.TINT = Date.now(); type(tin.form); }
+    return;
+  }
   if (c.mode === 'question' && !c.id && window.kwGramSay && kwGramSay() && kwGramSay().verb) { type(kwGramSay().gaps); go(); cards++; return; }   // a tense form typed
   if (c.mode === 'sort') { var ke = document.getElementById('touchGo'); if ((document.querySelector('#verbSort:not([hidden]) .vs-bins.match') || (window.kwMatchIntro && kwMatchIntro())) && ke) ke.click(); else kwNext(); return; }   // a group's matching: skipped (its own drivers play it)   // a verb's tense warm-up: left (its own drivers play it)
   if (c.mode === 'question' && c.id) { type(c.dir === 'e2d' ? c.de : String(c.en).replace(/\s*\([^)]*\)/g, '').split(/[,;]/)[0]); go(); cards++; return; }
@@ -149,7 +156,7 @@ function tick() {
       log.push('dest ' + sm.kind + ' cards ' + sm.n + ' met ' + (sm.met || []).length + ' friends ' + (sm.friends || []).length + (sm.extra ? ' extra ' + sm.extra : '') + (sm.called ? ' called' : '') + (sm.kind === 'detective' || sm.kind === 'swipe' ? ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' cases ' + sm.cases : '') + (sm.kind === 'time' ? ' tf ' + sm.tf + ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' · ' + (window.TTLOG || []).join(' ') : '') + (sm.kind === 'mystery' ? ' talk ' + sm.talk + (sm.answered ? ' answered' : '') + ' pouch ' + ((document.querySelector('.kr-hp .kr-tx') || {}).textContent || '') + ' tile ' + ((document.querySelector('.kr-tile') || {}).textContent || '') : '') + ' · pops ' + (window.POPS || 0) + ' cards mid-ride ' + ((window.FPS || {}).ride || 0) + ' before dest ' + ((window.FPS || {}).dest || 0) + ' · tiles ' + document.querySelectorAll('.kr-tile').length + ' unlocked ' + [].map.call(document.querySelectorAll('.kr-ul b'), function (x) { return x.textContent; }).join(', '));
       if (sm.kind === 'mystery') log.push('talk cards: ' + (window.TALKLOG || []).join(' '));
       if (window.SHOT === 'dest' && (!window.SHOTK || window.SHOTK === (r.ride && r.ride.kind))) return setTimeout(function () { stop('dest'); }, window.FASTR ? 2500 : 6500);
-      document.querySelector('#kr-more').click(); ph = 3; return setTimeout(tick, 800);
+      kwDestGo(); ph = 3; return setTimeout(tick, 800);
     }
     if (window.SHOT === 'bar' && document.querySelector('main > .kr-jb') && cards >= (window.BARAT || 6) && (!window.SHOTK || KW_RIDES.riding() === window.SHOTK) && (!window.BARST || (window.kwCircleBar && (kwCircleBar() || {}).st >= window.BARST)) && kwCur().mode !== 'note') return setTimeout(function () { stop('bar'); }, 900);
     if (window.SHOT === 'pop' && document.querySelector('.kr-pop .kr-nf, .kr-pop .kr-sbp')) return stop('pop');

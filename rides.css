@@ -100,6 +100,10 @@ body.ui-rtl .kr-ov{--kr-serif:'Frank Ruhl Libre','David','Times New Roman',ui-se
 .kr-ov .kr-jc{--kr-band:color-mix(in srgb,var(--c) 82%,#1d2230);position:relative;flex:none;display:flex;align-items:stretch;width:100%;min-height:100px;padding:0;border:0;border-radius:10px;background:var(--kr-paper);color:var(--kr-ink);text-align:start;box-shadow:0 14px 28px -18px rgba(0,0,0,.9);
  animation:kr-tkRise .7s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .25s ease,opacity .35s ease}
 @keyframes kr-tkRise{from{opacity:0;transform:translateY(10px)}}
+/* (the owner) Where to today?: the tickets fold down from their top edge, one after another, a paper flap each (rides.js FOLD_*) */
+.kr-pk .kr-jc{animation-name:kr-tkFold;animation-duration:.45s;animation-timing-function:cubic-bezier(.3,.7,.35,1);transform-origin:50% 0}
+@keyframes kr-tkFold{0%{opacity:0;transform:perspective(700px) rotateX(-88deg)}70%{transform:perspective(700px) rotateX(9deg)}100%{transform:perspective(700px) rotateX(0)}}
+@media (prefers-reduced-motion:reduce){.kr-pk .kr-jc{animation-name:kr-tkRise}}
 .kr-jc:active{transform:scale(.985)}
 .kr-jc:focus-visible{outline:2px solid #e9ecef;outline-offset:3px}
 .kr-jc .kr-tx{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:16px 16px 14px;overflow:hidden;border-start-start-radius:10px;border-end-start-radius:10px}
@@ -555,15 +559,14 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 .kr-cn-n .kr-cn-trk{padding-bottom:18px}
 .kr-cn-n #kr-no{margin-top:14px}
 @media (max-height:620px){.kr-cn{padding-top:12px}.kr-cn .kr-q1{font-size:24px}.kr-cn-sub{font-size:14px}}
-/* Time Traveller's tense cards (app.js showTimeCard): the forms to pick, one under the other; now, before or later side by side */
-.art-pick.tt-pick{flex-direction:column;gap:10px}
-.art-pick.tt-pick.tt-when{flex-direction:row}
-.art-pick.tt-pick .tt-b{color:#3bc9db;font-size:22px;padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;min-width:0}
-.art-pick.tt-pick .tt-b small{font-size:13px;font-weight:600;opacity:.75}
-.art-pick.tt-pick .tt-b.right{background:#3bc9db;border-color:#3bc9db;color:#0b2226}
+/* Time Traveller's tense cards (app.js showTimeCard): the game's choice buttons (story.css .st-opts / .st-opt, the owner) */
+.st-opts.tt-pick[hidden]{display:none}
 .card.is-tt .tt-word{display:inline-block;padding:0 8px;border-radius:8px;background:rgba(59,201,219,.16);color:#3bc9db;font-weight:800}
 .card.is-tt .tt-gap{color:#3bc9db;font-weight:800;letter-spacing:1px}
 .card.is-tt .tt-ok{color:#3bc9db;font-weight:800}
+/* its intro cards (app.js showTimeIntro, as the word intro card kw-meet): the form big in its line, the time it is above it */
+.card.tt-in .tt-big{color:#3bc9db;font-weight:800;font-size:1.45em;line-height:1.1}
+.card.tt-in .tt-when{display:inline-block;margin:0 0 10px;padding:2px 10px;border-radius:999px;background:rgba(59,201,219,.16);color:#3bc9db;font-size:13px;font-weight:700;letter-spacing:.3px;line-height:1.6}
 
 /* [the platform] the welcome, a station platform (rides.js welcome): sky, lamps, the hanging sign, the train pulling in */
 .kr-np{position:relative;flex:1;overflow:hidden;margin:-4px 0 0;background:linear-gradient(180deg,#0c1030 0,#1d2448 52%,#2a2340 69%,#15161d 69.2%);cursor:pointer}

@@ -2055,10 +2055,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     RL.took(c, 'friends'); steps.push(RL.obNext(c));   // (not the one next: no step on)
     RL.took(c, 'swipe'); steps.push([RL.obNext(c), locks(), RL.connections([], 'swipe', op, c)]);
     RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.obLocked(c, 'mystery')]);
-    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
+    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c)]);
+    RL.took(c, 'tales'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
     check('rides: onboarding: one ride after the other (then Small Talk Express, the owner), no connection meanwhile (the tickets), then the usual rules', steps, [
       ['stranger', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
-      ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], [null, [false, false, false], ['friends'], ['swipe']]]);
+      ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
     const three = { unlocked: {}, taken: {}, ob: 3 };
     check('rides: onboarding: a game that had done the three before Small Talk joined goes on as it was', RL.obNext(three), null);
     const old = { unlocked: {}, taken: {} };
@@ -2137,6 +2138,19 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('deck: the strangers are the last 3 swiped left; every word swiped right is met, typed on both sides (step 4)', join('nknnkknknk'), ['d3,d6,d8', 'd1,d4,d5,d7,d9', 5]);
     check('deck: fewer than 3 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d8,d9', 'd0,d1,d2,d3,d5,d6,d7', 8]);
     check('deck: nothing new: the last 3 cards', join('kkkkkkkkkk')[0], 'd7,d8,d9');
+    // the first Stranger Express (the owner): the level check's "new to me" words are its strangers; the deck only completes them
+    const joinPre = function (pre, seq, met) {
+      const S = L.newState(); L.rideStart(S, 'stranger', C, true);
+      (met || []).forEach(function (id) { S.words[id] = { at: 0, from: 'intro' }; });
+      const p = L.deckPre(S, pre, S.ride.show0);
+      const show = L.deckJoin(S, C, seq.split('').map(function (c, i) { return { id: 'd' + (10 + i), know: c === 'k' }; }), pre);
+      return [p.join(), show.join(), S.ride.aboard.join()];
+    };
+    check('deck pre: 3 from the level check: they are the strangers, no deck (all aboard)', joinPre(['d0', 'd1', 'd2', 'd3'], ''), ['d0,d1,d2', 'd0,d1,d2', 'd0,d1,d2']);
+    check('deck pre: 2 from the level check: the deck adds the 3rd (its last left swipe)', joinPre(['d0', 'd1'], 'kn'), ['d0,d1', 'd0,d1,d11', 'd0,d1,d10,d11']);
+    check('deck pre: a word met since, or twice, is not one of them; a deck with no left swipe tops up with its last card', joinPre(['d0', 'd0', 'd1'], 'kk', ['d1']), ['d0', 'd0,d10,d11', 'd0,d10,d11']);
+    check('deck pre: none: the deck as before', joinPre([], 'nknn')[1], 'd10,d12,d13');
+    check('deck: with a need, it ends at that many "new to me"', [IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), false).end, IL.deckStep(IL.deckBegin(1, 0, 3, null), false).end, IL.deckBegin(1, 0, 3, null, 0).need], [true, false, IL.LEFT]);
     const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, [{ id: 'd0', know: false }]);
     const c = L.next(S, C, rng), r0 = S.ride.res.length;
     L.answer(S, c, 'met');
@@ -2149,6 +2163,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const slots = []; for (let i = 0; i < 14; i++) slots.push({ i: i, t: i < 6 ? 0 : i < 10 ? 1 : 2, pick: [4, 5].indexOf(i) < 0, when: true });
     L.addTense(T, [6, 7, 8, 9].map(function (i) { return 'heißen@' + i; }));
     L.timeWarm(T, true);
+    T.tIntro = { 'heißen#1': 1 };   // (a later ride of its tense: its intro cards were on the first)
     T.ride.deck = L.timeDeck(T, 'heißen', slots, 1, rng);
     const seen = [], kinds = {}; let g2 = 0;
     while (!L.rideDone(T) && g2++ < 30) { const c = L.next(T, course, rng); seen.push(c); kinds[c.type] = (kinds[c.type] || 0) + 1; L.answer(T, c, 'right'); }
@@ -2160,6 +2175,26 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       [seen.filter(function (c) { return c.type === 'tense'; }).every(function (c) { const i = +c.id.split('@')[1]; return i >= 6 && i < 10; }), T.ride.tf], [true, 7]);
     const U = L.newState(); L.rideStart(U, 'time', course); L.timeWarm(U, false); L.timeWarm(U, true);
     check('rides: Time Traveller: its board counts once (a miss stays a miss)', [U.ride.n, U.ride.res], [1, [0]]);
+    // (the owner) the first ride of a verb's tense: its intro cards first (one per form it asks), then its board, then fewer
+    // guessing cards: still 8 stations; a later ride of the same tense: no intro cards
+    const slotsP = slots.map(function (x) { return Object.assign({ who: ['ich', 'du', 'er', 'wir', 'ihr', 'sie'][x.i < 6 ? x.i : (x.i - 6) % 4] }, x); });
+    const V = L.newState(); L.rideStart(V, 'time', course);
+    V.ride.deck = L.timeDeck(V, 'heißen', slotsP, 1, rng);
+    const order = [], intro = [], guess = []; let g3 = 0;
+    while (V.ride.deck.length && V.ride.deck[0].type === 'tintro' && g3++ < 9) { const c = L.next(V, course, rng); order.push(c.type); intro.push(c.id); L.answer(V, c, 'met'); }
+    L.timeWarm(V, true); order.push('board');
+    while (!L.rideDone(V) && g3++ < 30) { const c = L.next(V, course, rng); order.push(c.type); guess.push(c.id); L.answer(V, c, 'right'); }
+    const ti = intro.map(function (id) { return +id.split('@')[1]; });
+    check('rides: Time Traveller first time: intro cards first, then the board, then guessing cards; 8 stations in all, 8 dots',
+      [order.slice(0, 4).join(), intro.length, V.ride.n, V.ride.res.length, L.rideDone(V), order.length], ['tintro,tintro,tintro,board', 3, 8, 8, true, 8]);
+    check('rides: Time Traveller first time: one intro per form, of its tense and the same person in the others; the guessing cards ask those forms only',
+      [new Set(intro).size, ti.some(function (i) { return i >= 6 && i < 10; }), ti.some(function (i) { return i < 6; }), ti.some(function (i) { return i >= 10; }), guess.every(function (id) { return intro.indexOf(id) >= 0; }), guess.every(function (id) { return /^heißen@\d+$/.test(id); })],
+      [3, true, true, true, true, true]);
+    check('rides: Time Traveller first time: the tense is recorded as introduced (per verb and tense)', [!!(V.tIntro || {})['heißen#1'], !!(V.tIntro || {})['heißen#2']], [true, false]);
+    L.rideStart(V, 'time', course);
+    const again = L.timeDeck(V, 'heißen', slotsP, 1, rng), other = L.timeDeck(V, 'heißen', slotsP, 2, rng);
+    check('rides: Time Traveller: a later ride of that tense starts at its board (7 guessing cards); another tense of the verb has its intros',
+      [again.length, again.some(function (c) { return c.type === 'tintro'; }), other.filter(function (c) { return c.type === 'tintro'; }).length, other.length], [7, false, 3, 7]);
   })();
   // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends
   S = L.newState();
@@ -2284,6 +2319,40 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('card sides: the box takes its language before anything paints (kbLayout, setPrefix, paintMarks)',
     [box.indexOf('input.lang = side.lang') > 0, box.indexOf('input.lang = side.lang') < box.indexOf('kbLayout('), box.indexOf('input.lang = side.lang') < box.indexOf('setPrefix('), /input\.lang = (?!side\.lang)/.test(box)], [true, true, true, false]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
+  // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),
+  // and nothing leads the keys or the lines to it. Every course: the foreign word typed on the meaning side is no answer.
+  const sub = grab('submit'), tg = grab('answerTargets');
+  check('heard card: the heard word typed is not taken (submit grades the meaning only; the keys lean to the meaning only)',
+    [/E\.grade\(word, 'e2d'/.test(sub), /heard-right/.test(sub), /current\.listen\) return en;/.test(tg), /en\.concat\(de\)/.test(tg)], [false, false, true, false]);
+  const FW = { de: { de: 'Tisch', art: 'der', en: ['table'] }, es: { de: 'mesa', art: 'la', en: ['table'] }, pl: { de: 'stół', art: '', en: ['table'] },
+    ru: { de: 'стол', art: '', en: ['table'] }, el: { de: 'τραπέζι', art: 'το', en: ['table'] }, he: { de: 'שולחן', art: '', en: ['table'] },
+    en: { de: 'table', art: '', ml: 'de', en: ['Tisch'] }, eh: { de: 'table', art: '', ml: 'he', en: ['שולחן'] } };
+  check('heard card, every course: the foreign word typed is wrong, the meaning right',
+    Object.keys(FW).map(function (k) { const w = Object.assign({ id: 'x' + k }, FW[k]); return k + ' ' + E.grade(w, 'd2e', (w.art ? w.art + ' ' : '') + w.de, [w]).grade + ' ' + E.grade(w, 'd2e', w.de, [w]).grade + ' ' + E.grade(w, 'd2e', w.en[0], [w]).grade; }),
+    Object.keys(FW).map(function (k) { return k + ' wrong wrong correct'; }));
+
+  // (the owner) a hint is given where the player is: the right letters typed stay, the wrong ones after them go, and the
+  // letter comes right there, never in front of the given end (hintSpot / hintHere, with the page stubbed)
+  const mk = new Function('st', 'const HOLE = "\\u2007", HEB = { unfinal: function (s) { return s.replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ץ/g, "צ").replace(/ף/g, "פ").replace(/ך/g, "כ"); } };\n' +
+    'const box = { value: st.typed, focus: function () {}, setSelectionRange: function () {} }, $ = function () { return box; };\n' +
+    'const lo = function (s) { return HEB.unfinal(String(s).toLowerCase()); }, guideOn = function () { return true; }, answerTargets = function () { return st.targets; };\n' +
+    'const current = st.current, paintMarks = function () {}, setPrefix = function (p, e) { current.gPre = p; current.gPost = e; };\n' +
+    grab('hintSpot').replace(/^/, 'const HINT_POINT = /[\\u0591-\\u05C7]/;\n') + '\n' + grab('hintHere') + '\nreturn function (n, post, dry) { const r = hintHere(n, post, dry); return [r, box.value, current.gPre]; };');
+  const hh = function (typed, targets, cur, post, dry) { return mk({ typed: typed, targets: targets, current: cur })(1, post, dry); };
+  check('hint at the spot: a wrong letter after right ones goes, the next letter is given there (not at the end)',
+    hh('der Bx', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der ', gPost: 'nhof' }, 'nhof'), [true, 'der B', 'der Ba']);
+  check('hint at the spot: nothing typed: the first letter after the article',
+    hh('', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der ', gPost: 'nhof' }, 'nhof'), [true, '', 'der B']);
+  check('hint at the spot: all right so far: the next letter, up to the given end and no further',
+    [hh('der Ba', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der ', gPost: 'nhof' }, 'nhof'), hh('der Bah', ['der Bahnhof'], { word: { art: 'der' }, dir: 'e2d', gPre: 'der Bah', gPost: 'nhof' }, 'nhof', true)],
+    [[true, 'der Ba', 'der Bah'], [false, 'der Bah', 'der Bah']]);
+  check('hint at the spot: English, a space is no letter (the next letter after the gap), and never into the given end',
+    [hh('to be', ['to be on the way'], { word: {}, dir: 'd2e', gPre: 'to ', gPost: ' the way' }, ' the way'), hh('to be on', ['to be on the way'], { word: {}, dir: 'd2e', gPre: 'to ', gPost: ' the way' }, ' the way')],
+    [[true, 'to be', 'to be o'], [false, 'to be on', 'to ']]);
+  check('hint at the spot: Hebrew, a wrong letter before the given end goes (nothing more to give there)',
+    hh('שוצ', ['שולחן'], { word: {}, dir: 'e2d', gPre: '', gPost: 'לחן' }, 'לחן'), [true, 'שו', '']);
+  check('hint at the spot: Hebrew, one letter more at the spot',
+    hh('ש', ['שולחן'], { word: {}, dir: 'e2d', gPre: '', gPost: 'חן' }, 'חן'), [true, 'ש', 'שו']);
 })();
 
 // ---- [alike] a word that looks like its meaning in the player's language comes lower (alike.js): very close 2 levels, fairly 1
@@ -2332,6 +2401,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('pictures by meaning: course.js borrows them for the other courses (by the English word in eh), leaving a word its own drawn picture',
     [(cs.match(/root\.ICONS = borrowed\(/g) || []).length, /own\[w\.id\] && own\[w\.id\]\.single/.test(cs)], [2, true]);
 })();
+
+// sound.js: never a sound kept for later (a stalled clock, the page put away and back, a frozen page thawing)
+(function () { const save = Date.now; try { const r = require('./tests/sound-test.js'); check('sound: none kept for a burst later', r.bad, 0); } finally { Date.now = save; } })();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -160,6 +160,7 @@
     //   `full` of them the ride is `short` cards (a round of the 2 or 3 there are, word cards when none can be made).
     // time (Time Traveller): `len` stations, all about one verb's tenses: its one matching board first (app.js, timeWarm
     //   counts it), then a deck of tense cards of that verb only (timeDeck: which time is it?, pick the form, type the form).
+    //   The first ride of a verb's tense: its intro cards (tintro, one per form asked) before the board, inside the `len`.
     rides: {
       // (the owner) `first`: the sizes of a ride the first time it is ridden (rides.js passes it: never taken), smaller to
       // take in; from the second time on, the regular ones. Speed Dating's 8 first swipes: rides.js swipes().
@@ -922,6 +923,7 @@
     }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) { answerWord(S, it, result, !!card.light); const w = S.words[it.id]; if (w && w.fr == null && it.dir !== 'tense' && isFriend(S, it.id)) w.fr = S.n; } return; }   // w.fr: when it became a friend (Bond Lane's newest)
     if (TIME_KINDS[card.type]) { const it = S.items[card.key]; if (it) answerWord(S, it, result, true); return; }   // a tense card picked (Time Traveller): a lighter form
+    if (card.type === 'tintro') { if (card.tp) (S.tIntro || (S.tIntro = {}))[card.tp] = 1; return; }   // a form met on its intro card (Time Traveller): its tense introduced, no step
     if (KIND[card.type]) { answerRound(S, card, result); return; }
     if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
       if (result !== 'right' && result !== 'almost') return;   // a wrong tap costs nothing
@@ -980,14 +982,18 @@
   // strangers: the last 4 swiped left ("new to me"), topped up with the last cards swiped right when fewer were (the owner);
   // every other word swiped right ("I know it") comes in as a word met, typed on both sides (step 4, as Speed Dating's word
   // check: lagoonJoin), one step before a friend. From then on the regular rules only. r.click: the words known (its bag).
-  function deckJoin(S, course, seq) {
+  // pre (the first Stranger Express only, app.js deckRun): the words swiped "new to me" in the level check (deckPre), the
+  // first strangers; the deck only completes them (its left swipes up to N in all), and with N of them there is no deck.
+  function deckJoin(S, course, seq, pre) {
     const r = S.ride;
     if (!r || r.kind !== 'stranger') return [];
-    seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id]; });
     const N = r.show0 || 4;   // the train's strangers (rides.stranger.show)
-    const show = seq.filter(function (x) { return !x.know; }).slice(-N).map(function (x) { return x.id; });
-    for (let i = seq.length - 1; i >= 0 && show.length < N; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
-    const order = seq.map(function (x) { return x.id; }).filter(function (id) { return show.indexOf(id) >= 0; });   // in the order swiped
+    pre = deckPre(S, pre, N);
+    seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id] && pre.indexOf(x.id) < 0; });
+    const lefts = seq.filter(function (x) { return !x.know; }), want = N - pre.length;
+    const show = want > 0 ? lefts.slice(-want).map(function (x) { return x.id; }) : [];
+    for (let i = seq.length - 1; i >= 0 && pre.length + show.length < N; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
+    const order = pre.concat(seq.map(function (x) { return x.id; }).filter(function (id) { return show.indexOf(id) >= 0; }));   // the level check's first, then in the order swiped
     const by = {};
     (course.words || []).forEach(function (w) { by[w.id] = w; });
     seq.forEach(function (x) {
@@ -998,9 +1004,16 @@
     });
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
     r.show = order.length ? order : r.show;
-    r.aboard = seq.map(function (x) { return x.id; });   // every word swiped: all ride the train (rides.js showcase, its arrival)
+    r.aboard = pre.concat(seq.map(function (x) { return x.id; }));   // every word swiped (and the level check's strangers): all ride the train (rides.js showcase, its arrival)
     r.click = seq.filter(function (x) { return x.know; }).length;
     return r.show;
+  }
+  // The level check's "new to me" words still to meet (none met, in play or in the bank), in their order, n at most:
+  // the first Stranger Express's strangers (the owner: they were asked already)
+  function deckPre(S, ids, n) {
+    const out = [], bank = S.bank || {};
+    (Array.isArray(ids) ? ids : []).forEach(function (id) { if (typeof id === 'string' && !S.words[id] && !bank[id] && out.indexOf(id) < 0) out.push(id); });
+    return out.slice(0, typeof n === 'number' ? Math.max(0, n) : out.length);
   }
   // After each answer in a ride: a word of the card that became a friend (and was none at the start) counts for it
   function rideTrack(S, card, result) {
@@ -1009,7 +1022,7 @@
     if (card.type === 'sentence' || card.type === 'question') r.talk = (r.talk || 0) + 1;
     if (card.tf && (result === 'right' || result === 'almost')) r.tf = (r.tf || 0) + 1;   // Time Traveller: tense forms right (the destination's pouch)
     if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;   // a stranger known at first sight (the destination's bag)
-    if (card.type === 'intro' && result === 'met') r.res.push(1);   // a word met on its intro card (Stranger Express): its dot, done
+    if ((card.type === 'intro' || card.type === 'tintro') && result === 'met') r.res.push(1);   // a word (a tense form: Time Traveller) met on its intro card: its dot, done
     (card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : [])).forEach(function (id) {
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
       if (id && S.words[id] && S.words[id].from !== 'known' && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
@@ -1026,9 +1039,46 @@
     if (!r || r.kind !== 'time' || r.warmed) return;
     r.warmed = true; r.n++; r.res.push(ok ? 1 : 0);
   }
+  // (the owner) The first ride of a verb's tense (S.tIntro: the 'verb#part' ridden before): it starts with its intro cards
+  // (tintro), one per form its guessing cards ask, before its board; the ride stays 8 stations (fewer guessing cards then,
+  // all of the forms met on them). Later rides: the board, then the full deck.
   function timeDeck(S, v, slots, part, rng) {
     rng = rng || Math.random;
-    const kinds = ((S.p.rides || {}).time || {}).deck || [], used = {}, out = [], others = [0, 1, 2].filter(function (t) { return t !== part; });
+    const kinds = ((S.p.rides || {}).time || {}).deck || [], tp = v + '#' + part;
+    if ((S.tIntro || {})[tp]) return timeCards(v, slots, part, rng, kinds);
+    const intro = timeIntroSlots(slots, part, rng);
+    if (!intro.length) return timeCards(v, slots, part, rng, kinds);
+    const want = Math.max(0, kinds.length - intro.length);
+    let guess = timeCards(v, intro, part, rng, kinds.slice(0, want));   // its guessing cards: the forms met only
+    if (guess.length < want) guess = guess.concat(timeCards(v, slots, part, rng, kinds.slice(guess.length, want)));
+    return intro.map(function (x) { return { type: 'tintro', id: v + '@' + x.i, key: v + '@' + x.i + '|tense', dir: 'tense', form: 'tintro', tp: tp, t: x.t }; }).concat(guess);
+  }
+  // The forms met first: one of the ride's tense (one that can be asked every way, if there is one), then the same person
+  // in each other tense; fewer than 3: more of the ride's tense, then any. In the order of the tenses (now, before, later).
+  function timeIntroSlots(slots, part, rng) {
+    const pick = function (list) {
+      if (!list.length) return null;
+      const best = list.filter(function (x) { return x.when && x.pick; }), l = best.length ? best : list;
+      return l[Math.floor(rng() * l.length) % l.length];
+    };
+    const out = [], has = function (x) { return out.indexOf(x) >= 0; };
+    const first = pick(slots.filter(function (x) { return x.t === part; }));
+    if (!first) return [];
+    out.push(first);
+    [0, 1, 2].filter(function (t) { return t !== part; }).forEach(function (t) {
+      const ts = slots.filter(function (x) { return x.t === t; }), same = ts.filter(function (x) { return first.who != null && x.who === first.who; });
+      const x = pick(same.length ? same : ts);
+      if (x) out.push(x);
+    });
+    while (out.length < 3) {
+      const x = pick(slots.filter(function (y) { return y.t === part && !has(y); })) || pick(slots.filter(function (y) { return !has(y); }));
+      if (!x) break;
+      out.push(x);
+    }
+    return out.sort(function (a, b) { return a.t - b.t || a.i - b.i; });
+  }
+  function timeCards(v, slots, part, rng, kinds) {
+    const used = {}, out = [], others = [0, 1, 2].filter(function (t) { return t !== part; });
     let turn = 0;
     const take = function (k, t) {   // a slot for this kind (of tense t, if one can be): the least used, then any
       const ok = function (x) { return k === 'tense' ? x.t === part : !!x[k === 'twhen' ? 'when' : 'pick']; };
@@ -1486,6 +1536,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, deckPre: deckPre, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });
