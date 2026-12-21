@@ -1252,7 +1252,7 @@
   function goalOn() { const s = store(), D = dayNow(); return !!D && (s.ob == null || (!!s.tutK && s.tutK !== D.k)); }
   function afterRide(sum, go) {
     const s = store(), D = dayNow();
-    if (sum && sum.tut && !s.tutK) { s.tutK = D ? D.k : '-'; s.goalK = s.tutK; s.tutNote = 1; keep(); goalScene(true, D, go); return; }
+    if (sum && sum.tut && !s.tutK) { s.tutK = D ? D.k : '-'; s.goalK = s.tutK; s.tutNote = 1; keep(); go(); return; }   // (the owner) the tutorial's end: straight to the tickets, its celebration there (tutNote)
     if (D && goalOn() && s.goalK !== D.k && D.friends.length >= D.goal) { s.goalK = D.k; keep(); goalScene(false, D, go); return; }
     go();
   }
@@ -1287,16 +1287,40 @@
     later(Math.round(tEnd * 1000) + 4200, on);
   }
   root.kwGoalScene = function (tut) { goalScene(!!tut, dayNow(), pickNext); };   // for tests
-  // (the owner) the tutorial over: on the tickets, once they have come alive, the purple note (as the first ticket's)
+  // (the owner) the tutorial over: from the arrival straight to the tickets; once they have come alive, the wrap-up rises
+  // over them: the "TUTORIAL COMPLETE" stamp, the day's new friends (however many) and words met, and the purple note
+  // (every journey open, the daily goal from tomorrow). A tap anywhere closes it
   function tutNote(el, at) {
     later(at, function () {
       if (!el.isConnected || el.dataset.s !== 'pick') return;
-      const c = document.createElement('div'); c.className = 'kr-tkc kr-tkc-end';
-      c.innerHTML = '<div class="kr-tkc-bx"><b>' + esc(T('You’re ready to go places 🎉')) + '</b><span>' +
+      const a = A(), D = dayNow(), fr = D ? D.friends.filter(function (id) { return a.word(id); }) : [], n = fr.length;
+      const all = fr.concat(D ? D.met.filter(function (id) { return a.word(id) && fr.indexOf(id) < 0; }) : []), MAXC = 12;
+      const faces = fr.slice(0, 6).map(function (id, i) { return '<span class="kr-gl-f" style="--d:' + (.75 + i * .14).toFixed(2) + 's">' + face(id) + '</span>'; }).join('');
+      const t0 = .9 + Math.min(6, n) * .14;
+      const chips = all.slice(0, MAXC).map(function (id, i) { return '<span class="kr-gl-c' + (i < n ? ' kr-gl-cf' : '') + '" style="--d:' + (t0 + i * .05).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>'; }).join('') +
+        (all.length > MAXC ? '<span class="kr-gl-c kr-gl-more" style="--d:' + (t0 + MAXC * .05).toFixed(2) + 's">' + esc(T('+{n} more', { n: all.length - MAXC })) + '</span>' : '');
+      const bd = document.createElement('div'); bd.className = 'kr-tw-bd';
+      const c = document.createElement('div'); c.className = 'kr-tw';
+      c.innerHTML = '<div class="kr-gl-stamp"><span>' + esc(T('TUTORIAL COMPLETE')) + ' ✓</span></div>' +
+        '<div class="kr-tw-h">' + esc(n === 1 ? T('Your first day: 1 new friend') : T('Your first day: {n} new friends', { n: n })) + '</div>' +
+        (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
+        (chips ? '<div class="kr-gl-cs">' + chips + '</div>' : '') +
+        '<div class="kr-tkc-bx kr-r" style="animation-delay:' + (t0 + Math.min(MAXC, all.length) * .05 + .3).toFixed(2) + 's"><b>' + esc(T('You’re ready to go places 🎉')) + '</b><span>' +
         esc(T('Every journey is open now. Pick whichever fits your mood. From tomorrow, your daily goal: 3 new friends a day.')) + '</span></div>';
-      el.appendChild(c);
-      AU.tone(987.77, .25, .025, 'sine'); AU.tone(1318.5, .3, .02, 'sine', .08);
-      el.addEventListener('pointerdown', function () { c.classList.add('kr-tkc-out'); setTimeout(function () { c.remove(); }, 300); }, { once: true });
+      el.appendChild(bd); el.appendChild(c);
+      later(150, function () { AU.noise(.2, .03, 'bandpass', 3200, 900); });
+      later(420, function () { AU.tone(110, .22, .12, 'triangle'); AU.noise(.09, .08, 'lowpass', 700, 180); [783.99, 987.77, 1174.66, 1567.98].forEach(function (hz, i) { AU.tone(hz, .7, .04, 'sine', .05 + i * .08); }); });
+      fr.slice(0, 6).forEach(function (id, i) { later(750 + i * 140, function () { AU.tone(i % 2 ? 1174.66 : 987.77, .4, .045); }); });
+      const minAt = Date.now() + 2000;
+      const close = function (e) {
+        if (Date.now() < minAt) return;
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        el.removeEventListener('pointerdown', close, true);
+        c.classList.add('kr-tw-out'); bd.classList.add('kr-tw-out');
+        setTimeout(function () { c.remove(); bd.remove(); }, 350);
+      };
+      el.addEventListener('pointerdown', close, true);
+      root.kwTutClose = function () { el.removeEventListener('pointerdown', close, true); c.remove(); bd.remove(); };   // for tests
     });
   }
 
