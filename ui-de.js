@@ -214,6 +214,7 @@
     'Got them ›': 'Hab sie ›',
     '🚂 Start the ride': '🚂 Losfahren',
     'of 3 friends': 'von 3 Freunden',
+    'of {n} friends': 'von {n} Freunden',
     'strangers': 'Fremde',
     '<b>0</b> of {n}': '<b>0</b> von {n}',
     'of {n}': 'von {n}',

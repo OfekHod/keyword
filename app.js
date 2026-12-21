@@ -13549,9 +13549,13 @@ body.phone .card.is-pier .big-go{display:none}
       meta.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
       setTimeout(function () { meta.setAttribute('content', metaWas + ', maximum-scale=1, user-scalable=no'); straighten(false); }, 60);
     };
-    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
-    document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
-    if (meta) meta.setAttribute('content', metaWas + ', maximum-scale=1, user-scalable=no');
+    // ...but a page already zoomed (Safari may let a double tap through) must let the player pinch back out
+    const zoomed = function () { const vv = window.visualViewport; return !!vv && vv.scale > 1.01; };
+    const zoomMark = function () { document.documentElement.classList.toggle('kw-zoomed', zoomed()); };   // CSS lets the pinch through while zoomed
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', zoomMark);
+    document.addEventListener('touchstart', zoomMark, { passive: true, capture: true });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { if (!zoomed()) e.preventDefault(); }, { passive: false }); });
+    document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 && e.cancelable && !zoomed()) e.preventDefault(); }, { passive: false });    if (meta) meta.setAttribute('content', metaWas + ', maximum-scale=1, user-scalable=no');
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', function () { straighten(false); unzoom(); });
       window.visualViewport.addEventListener('scroll', unzoom);
