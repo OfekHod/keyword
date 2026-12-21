@@ -1571,6 +1571,15 @@ window.KW_V = '20261221231733';
   .gkb button.kb-ok::before, .gkb button.kb-bad::before { --fl: #35a857; background: color-mix(in srgb, var(--fl) 30%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fl) 40%, transparent); animation-duration: .35s; }
   .gkb button.kb-bad::before { --fl: #e2504c; background: color-mix(in srgb, #e03131 78%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, #e03131 45%, transparent); animation-duration: .42s; }   /* (the owner: a wrong key clearly red, as it was) */
   /* the first typing card of a new game, 6 s with nothing typed: an arrow floats down onto the first letter's key (app.js tapWatch) */
+  /* (the owner) the daily goal in the header's capsule: three dots after "friends" (app.js renderStats), all three: a gold check */
+  .kw-gd { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 7px; padding: 8px 3px; margin-block: -8px; vertical-align: middle; cursor: pointer; }
+  .kw-gd i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #b197fc 60%, transparent); transition: background-color .3s ease, box-shadow .3s ease; }
+  .kw-gd i.on { background: #b197fc; box-shadow: 0 0 6px color-mix(in srgb, #b197fc 60%, transparent); }
+  #stats .kw-gd em.kw-gd-ok { display: none; font-style: normal; font-weight: 900; color: #ffd34d; font-size: 14px; line-height: 1; text-shadow: 0 0 8px rgba(255, 211, 77, .65); }
+  #stats .kw-gd.done i { display: none; }
+  #stats .kw-gd.done em.kw-gd-ok { display: inline-block; }
+  .kw-gd-tip { position: fixed; z-index: 70; transform: translateX(-50%); padding: 7px 13px; border-radius: 999px; background: #748ffc; color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px -6px rgba(0,0,0,.6); animation: kwTapIn .25s ease-out both; transition: opacity .3s ease; }
+  .kw-gd-tip.out { opacity: 0; }
   .kw-tap { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; animation: kwTapIn .35s ease-out both; }
   .kw-tap-ar { position: absolute; left: -42px; bottom: 2px; width: 84px; height: 112px; animation: kwTapBob 1.1s ease-in-out infinite;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 46'%3E%3Cpath d='M11 2h12v22h9L17 43 2 24h9z' fill='%23748ffc' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;

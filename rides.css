@@ -752,3 +752,25 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 @keyframes kr-tkcOut{to{opacity:0;transform:translateY(6px)}}
 @keyframes kr-tkcBob{0%,100%{translate:0 6px}50%{translate:0 -4px}}
 @media (prefers-reduced-motion:reduce){.kr-tkc,.kr-tkc-ar{animation:none}}
+/* the tutorial's end note on the tickets (rides.js tutNote): no arrow, low on the page */
+.kr-tkc.kr-tkc-end{left:18px;right:18px;bottom:46px}
+/* (the owner) the day's goal: its own scene after a ride (rides.js goalScene) */
+.kr-gl{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 20px 26px;overflow-y:auto;scrollbar-width:none;background:radial-gradient(120% 60% at 50% 0%,rgba(177,151,252,.16),transparent 70%)}
+.kr-gl-stamp{margin-top:6px;animation:kr-glStamp .55s cubic-bezier(.2,1.4,.4,1) .35s both}
+.kr-gl-stamp span{display:inline-block;padding:9px 18px;border:3px solid #ffd34d;border-radius:12px;color:#ffd34d;font-weight:900;font-size:17px;letter-spacing:.08em;transform:rotate(-4deg);box-shadow:0 0 24px -4px rgba(255,211,77,.45),inset 0 0 12px rgba(255,211,77,.15)}
+@keyframes kr-glStamp{from{opacity:0;transform:scale(2.2)}60%{opacity:1}to{opacity:1;transform:none}}
+.kr-gl-h{margin-top:20px;font-size:24px;font-weight:900;line-height:1.2;color:#fff}
+.kr-gl-fs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px;max-width:340px}
+.kr-gl-f{width:54px;height:54px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#2b2540;box-shadow:0 0 0 2.5px #b197fc,0 0 16px -2px rgba(177,151,252,.7);animation:kr-glPop .5s cubic-bezier(.3,1.6,.5,1) var(--d) both}
+.kr-gl-f .kr-im{width:100%;height:100%;object-fit:cover}
+.kr-gl-f .kr-lt{font-size:20px;color:#d0bfff}
+@keyframes kr-glPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.kr-gl-lab{margin-top:22px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8d93a3}
+.kr-gl-cs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px;max-width:360px}
+.kr-gl-c{padding:5px 11px;border-radius:999px;background:#262a33;color:#c9ced8;font-size:14px;font-weight:600;animation:kr-glChip .35s ease-out var(--d) both}
+.kr-gl-c.kr-gl-cf{background:color-mix(in srgb,#b197fc 22%,#1d1f26);color:#e5dbff;box-shadow:inset 0 0 0 1px color-mix(in srgb,#b197fc 55%,transparent)}
+.kr-gl-c.kr-gl-more{background:none;color:#8d93a3}
+@keyframes kr-glChip{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kr-gl-y{font-size:15px;font-weight:700;color:#ffd34d}
+.kr-gl-end{margin-top:8px;font-size:15px;color:#aab0bd;line-height:1.35;max-width:300px}
+@media (prefers-reduced-motion:reduce){.kr-gl-stamp,.kr-gl-f,.kr-gl-c{animation:none}}

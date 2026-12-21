@@ -171,6 +171,7 @@
       Object.keys(obj(saved.games)).forEach(function (k) { const g = saved.games[k]; if (g && typeof g === 'object') out.games[k] = { best: Math.max(0, Math.min(3, +g.best || 0)), plays: +g.plays || 0 }; });
       out.matchHint = !!saved.matchHint;
       out.typed = saved.typed === undefined ? true : !!saved.typed;   // the first typing cards' arrows all done (a save from before them: yes) (tapWatch)
+      out.day = saved.day && typeof saved.day === 'object' && Array.isArray(saved.day.fr0) && Array.isArray(saved.day.met0) ? saved.day : null;   // the day's start (KW_DAY)
       out.tapL = obj(saved.tapL);   // the languages typed in so far, while those arrows are under way
       if (LZ) out.lazy = LZ.clean(saved.lazy);   // the lagoon's grammar cards and rounds played
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
@@ -1108,6 +1109,31 @@
     addEventListener('resize', headTop); addEventListener('orientationchange', headTop); addEventListener('scroll', headTop, { passive: true });
     headTop();
   })();
+  // ---- (the owner) the daily goal: 3 new friends a day. A day starts at 4 a.m. local time. At its start the friends and the
+  // words in play are noted (data.day); today's are the ones not in those lists. rides.js shows the goal's scene
+  const DAY_GOAL = 3;
+  function dayKey() { const d = new Date(Date.now() - 4 * 3600000); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dayIds() {
+    const S = data.lad, fr = [], inp = [];
+    Object.keys(S.words).forEach(function (id) { if (!byId[id] || S.words[id].from === 'known') return; inp.push(id); if (isFriend(id)) fr.push(id); });
+    return { fr: fr, met: inp };
+  }
+  function dayNow() {
+    const k = dayKey(), n = dayIds();
+    if (!data.day || data.day.k !== k) { data.day = { k: k, fr0: n.fr, met0: n.met }; save(); }
+    const f0 = {}, m0 = {};
+    data.day.fr0.forEach(function (x) { f0[x] = 1; }); data.day.met0.forEach(function (x) { m0[x] = 1; });
+    return { k: k, goal: DAY_GOAL, friends: n.fr.filter(function (id) { return !f0[id]; }), met: n.met.filter(function (id) { return !m0[id]; }) };
+  }
+  window.KW_DAY = dayNow;
+  function goalTip(anchor, n) {   // a tap on the dots: one short line under them
+    document.querySelectorAll('.kw-gd-tip').forEach(function (x) { x.remove(); });
+    const r = anchor.getBoundingClientRect(), t = el('div', 'kw-gd-tip', n >= DAY_GOAL ? T('Today’s goal reached: {n} new friends', { n: n }) : T('Today: {a} of {b} new friends', { a: n, b: DAY_GOAL }));
+    t.style.top = Math.round(r.bottom + 8) + 'px';
+    t.style.left = Math.round(r.left + r.width / 2) + 'px';
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); }, 2200);
+  }
   function renderStats() {
     if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
@@ -1168,6 +1194,27 @@
       if (!still && glow.animate) glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
       ft.appendChild(el('i', 'plus1', '+1'));
     }
+    // (the owner) the daily goal: three small dots after "friends", one filled for each new friend today; all three: a gold ✓
+    let gd = ft.querySelector(':scope > .kw-gd');
+    if (hdMin && window.KW_RIDES && window.KW_RIDES.goalOn && window.KW_RIDES.goalOn()) {
+      const dn = Math.min(DAY_GOAL, Math.max(0, dayNow().friends.length - held));
+      if (!gd) {
+        gd = el('span', 'kw-gd'); gd.setAttribute('role', 'button');
+        for (let i = 0; i < DAY_GOAL; i++) gd.appendChild(el('i'));
+        gd.appendChild(el('em', 'kw-gd-ok', '✓'));
+        gd.addEventListener('click', function (e) { e.stopPropagation(); goalTip(gd, Math.max(0, dayNow().friends.length)); });
+        ft.appendChild(gd);
+        gd.kwN = dn;
+      }
+      Array.from(gd.querySelectorAll('i')).forEach(function (d, i) {
+        d.classList.toggle('on', i < dn);
+        if (i < dn && i >= gd.kwN && !still && d.animate) d.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.6)', offset: 0.45 }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3, 1.6, .5, 1)', delay: (i - gd.kwN) * 120 });
+      });
+      const was = gd.classList.contains('done');
+      gd.classList.toggle('done', dn >= DAY_GOAL);
+      if (!was && dn >= DAY_GOAL && gd.kwN < DAY_GOAL && !still) { const b = gd.querySelector('em'); if (b.animate) b.animate([{ transform: 'scale(.2) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.3, 1.6, .5, 1)', delay: 300 }); }
+      gd.kwN = dn;
+    } else if (gd) gd.remove();
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
     const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || !LEVELS || byId[id].lvl === 'A1' || !byId[id].lvl); });
     const done = ids.filter(function (id) { return S.words[id] && isFriend(id); }).length;
