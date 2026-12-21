@@ -1086,11 +1086,11 @@
     P.chips.forEach((ch, j) => at(t3 + j * STEP, () => {
       hsHop(ch, P.seats[j], false); P.seats[j].classList.remove('kr-lit', 'kr-still');
       AU.tone(hsNote(j) * 2, .3, .04, 'sine', .05);
-      at(470, () => ch.classList.add('kr-hs-met'));
+      setTimeout(() => ch.classList.add('kr-hs-met'), 470);   // (its own timer: the last one's still comes while the platform pans)
     }));
-    const t4 = t3 + n * STEP + 450;
+    const t4 = t3 + n * STEP + 250;   // (the owner: 1.5 s shorter at its end) the chord, and the pan up with it
     at(t4, () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .04, 'sine', i * .08)));
-    at(t4 + 1300, onward);
+    at(t4, onward);
   }
   let partyWait = false;
   function destStep() {
