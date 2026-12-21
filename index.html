@@ -1181,6 +1181,9 @@ window.KW_V = '20261221020329';
   html.phone, body.phone { height: 100%; overflow: hidden; overscroll-behavior: none; }
   /* nailed to the screen: nothing can pan or push the page sideways */
   body.phone { position: fixed; left: 0; top: 0; right: 0; width: 100%; max-width: 100vw; box-sizing: border-box; height: 100dvh; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+  /* Safari can still zoom on a double tap inside overlays: every element says "no double-tap zoom" (zero weight, so any own touch-action rule wins) */
+  :where(html.phone, html.phone *) { touch-action: manipulation; }
+  html.kw-zoomed, html.kw-zoomed * { touch-action: auto !important; }   /* zoomed anyway: the player can always pinch back out */
   body.phone header { width: calc(100% - 20px); padding: calc(9px + env(safe-area-inset-top)) 0 7px; flex-wrap: nowrap; gap: 7px; align-items: center; flex: none; }
   body.phone .brand { font-size: 19px; }
   body.phone .brand[data-mode]::after { display: none; }
