@@ -12101,12 +12101,13 @@ body.phone .card.is-pier .big-go{display:none}
       if (kbOn) kb.classList.add('sy-away');
     });
     let rep = 0;   // (sayNow above reads it)
-    later(260).then(function () { if (!alive()) throw 0; p.classList.add('up'); return later(420); })
-      .then(function () { if (!alive()) throw 0; head.classList.add('in'); return later(2300); })
-      .then(function () { if (!alive()) throw 0; p.classList.remove('sy-intro'); return later(350); })
-      .then(function () { if (!alive()) throw 0; wrow.classList.add('in'); return later(700); })
-      .then(function () { if (!alive()) throw 0; mid.classList.add('in'); return later(450); })
-      .then(function () { if (!alive()) throw 0; bt.classList.add('in'); return Promise.all([later(700), quietFirst()]); })
+    // (the owner) from the guess to the first word said: about 30% sooner than it was (3.65 s of steps, was 5.2 s)
+    later(180).then(function () { if (!alive()) throw 0; p.classList.add('up'); return later(300); })
+      .then(function () { if (!alive()) throw 0; head.classList.add('in'); return later(1600); })
+      .then(function () { if (!alive()) throw 0; p.classList.remove('sy-intro'); return later(250); })
+      .then(function () { if (!alive()) throw 0; wrow.classList.add('in'); return later(500); })
+      .then(function () { if (!alive()) throw 0; mid.classList.add('in'); return later(320); })
+      .then(function () { if (!alive()) throw 0; bt.classList.add('in'); return Promise.all([later(500), quietFirst()]); })
       .then(function turn() {
         if (!alive() || run.skip || rep >= 3) return;
         Array.prototype.forEach.call(reps.children, function (x, j) { x.className = j < rep ? 'done' : j === rep ? 'on' : ''; });
