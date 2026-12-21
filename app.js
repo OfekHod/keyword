@@ -2769,6 +2769,8 @@
     }
 
     const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)
+    // (the owner) the same card goes on with a box (copyStep: the German word after a right meaning, once more after a slip): the keys stay (kbFold)
+    if (r.grade === 'correct' && !voice && ((!toGerman && sideRank(word.id, dir) !== 'close') || (toGerman && (r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack)))) current.kbOn = true;
     if (r.grade === 'correct') abWave();   // the lines turn green in a wave, where the box stands now (before the card changes)
     else if (only) abGold();   // a miss: the right answer fills the lines in gold
     mode = 'feedback';
@@ -3621,6 +3623,8 @@
   // [min, most] tiles and what one more is worth: struggling 2; normal 3 (a long one: 3 or 4); strong 5 (4 when a fifth cut
   // would break the sense)
   function talkTileCount(n, lv) { return lv <= 0 ? [2, 2, 0] : lv >= 2 ? [4, 5, 4] : n <= 6 ? [3, 3, 0] : [3, 4, 0]; }
+  // (the owner) the player's tier as a level for word tiles everywhere: struggling 0, normal 1, strong 2
+  function tierLv() { const lv = { struggling: 0, normal: 1, strong: 2 }[L.tierOf(data.lad)]; return lv === undefined ? 1 : lv; }
   function talkTiles(de, words, lv) {
     const c = talkTileCount(words.length, lv), n = c[1];
     if (words.length <= n) return words;
@@ -5516,20 +5520,20 @@
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone') || voiceOn() || getComputedStyle(kb).display === 'none') return;
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
+    const on = !!(current && current.kbOn); if (current) current.kbOn = false;
+    kb.kbOld = null; kb.kbSweepWant = false;
+    if (on && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {   // (the owner) the card goes on in the other language: no fold, no picture; the keys stand still until its box comes and the green wave brings the new keys (kbSweep)
+      kbFoldVars(kb); kbWordKeys(kb, text);
+      kb.kbOld = kb.cloneNode(true); kb.kbOldR = kb.getBoundingClientRect(); kb.kbFoldAt = Date.now(); kb.kbFoldCur = current; kb.kbSweepWant = true;
+      return;
+    }
     kbPicSync();
     const pb = kb.querySelector('.kb-pic'); if (pb && kbPicCur !== current) pb.hidden = true;
     kbPicHold = pb && !pb.hidden ? Date.now() + (knewMotion() ? KB_SINK_MS : 500) + PIC_SEE_MS : 0;
     kbPicCard = current;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
     kbFoldVars(kb);
-    // (the owner) the word's own keys catch the bright green; every other key a much softer one
-    const t = lo(String(text || '')), has = {};
-    Array.from(t).forEach(function (ch) { has[ch] = true; has[ch.normalize('NFD').charAt(0)] = true; });
-    kb.querySelectorAll('button').forEach(function (b) {
-      const k = lo(b.dataset.k || '');
-      b.classList.toggle('kb-word', !!k && (k.length === 1 ? !!has[k] : b.classList.contains('art') ? t.indexOf(k + ' ') === 0 : k === 'space' ? t.indexOf(' ') > 0 : false) || (b.classList.contains('sp') && t.trim().indexOf(' ') > 0));
-    });
-    clearTimeout(kb.kbRiseT); kb.classList.remove('kb-rise');
-    kb.kbOld = kb.cloneNode(true); kb.kbFoldAt = Date.now(); kb.kbFoldCur = current;   // the keys as they are: should the same card go on in another language (kbSweep)
+    kbWordKeys(kb, text);
+    clearTimeout(kb.kbRiseT); clearTimeout(kb.kbNinT); kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0');   // (new keys still growing in: they are simply there)
     void kb.offsetWidth;
     kb.classList.add('kb-sink');
     kb.kbWant = false;
@@ -5547,6 +5551,14 @@
       if ((current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();   // (a screen over the keys, a new friend's: they rise once it is gone, in sight)
     }, 150);
   }
+  function kbWordKeys(kb, text) {   // (the owner) the word's own keys catch the bright green; every other key a much softer one
+    const t = lo(String(text || '')), has = {};
+    Array.from(t).forEach(function (ch) { has[ch] = true; has[ch.normalize('NFD').charAt(0)] = true; });
+    kb.querySelectorAll('button').forEach(function (b) {
+      const k = lo(b.dataset.k || '');
+      b.classList.toggle('kb-word', !!k && (k.length === 1 ? !!has[k] : b.classList.contains('art') ? t.indexOf(k + ' ') === 0 : k === 'space' ? t.indexOf(' ') > 0 : false) || (b.classList.contains('sp') && t.trim().indexOf(' ') > 0));
+    });
+  }
   function kbCovered(kb) {   // something over the keyboard's middle (a dialog, a full-screen moment)
     const r = kb.getBoundingClientRect();
     if (!r.width || !r.height) return false;
@@ -5557,7 +5569,7 @@
     const kb = $('gkb');
     if (!kb) return;
     if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
-    const left = kbPicHold - (current === kbPicCard ? PIC_SEE_MS - PIC_SAME_MS : 0) - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it (on its own card, for its practice: 0.4 s)
+    const left = kbPicHold - (current === kbPicCard && !$('answerArea').hidden ? PIC_SEE_MS - PIC_SAME_MS : 0) - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it (on its own card, for its practice: 0.4 s)
     clearTimeout(kb.kbPicT);
     if (!now && left > 0 && kb.classList.contains('kb-sunk')) { kb.kbPicT = setTimeout(function () { kbUnfold(); }, left + 20); return; }
     clearTimeout(kb.kbSinkT); clearInterval(kb.kbWatch); kb.kbWant = false;
@@ -8907,9 +8919,11 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // Tiles: the words of `answer` and two others, shuffled; tapped in order
   function ssTiles(gid, key, part, answer) {
-    const words = ssTokens(answer), pool = [];
-    groupById[gid].sents.forEach(function (x) { ssTokens(x[0]).forEach(function (w) { if (words.indexOf(w) < 0 && pool.indexOf(w) < 0) pool.push(w); }); });
-    const extra = pool.sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+    // (the owner) a few words a tile, as many tiles as the player's level (talkTiles: struggling 2, normal 3 or 4, strong 5);
+    // a strong player gets two stray words from the circle's other sentences, a normal one one, a struggling one none
+    const single = ssTokens(answer), lv = tierLv(), words = talkTiles(answer, single, lv), pool = [];
+    groupById[gid].sents.forEach(function (x) { ssTokens(x[0]).forEach(function (w) { if (single.indexOf(w) < 0 && pool.indexOf(w) < 0) pool.push(w); }); });
+    const extra = pool.sort(function () { return Math.random() - 0.5; }).slice(0, lv);
     const all = words.concat(extra).map(function (w) { return [Math.random(), w]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
     const box = $('verbSort'), line = el('div', 'ss-line'), tiles = el('div', 'vs-tiles');
     line.dir = HE ? 'rtl' : 'ltr';
@@ -8926,7 +8940,7 @@ body.phone .card.is-pier .big-go{display:none}
     const g0 = groupById[gid], src = g0.sents[part === 'reply' ? +g0.qa[+String(key).slice(1)][1] : +key], orig = src ? src[0] : answer;
     ordClip(orig, ssTokens(orig));
     all.forEach(function (w) {
-      const b = el('button', ('vs-tile ' + tokCls(w)).trim(), w);
+      const b = el('button', ('vs-tile ' + (w.indexOf(' ') < 0 ? tokCls(w) : '')).trim(), w);
       b.type = 'button';
       b.dir = 'auto';
       b.addEventListener('click', function (e) {
@@ -9943,7 +9957,10 @@ body.phone .card.is-pier .big-go{display:none}
     const c = current.story, v = c.view, mean = c.st.s[c.at][1] || '';
     const leaving = !!(c.ord && c.ord.wrap && c.ord.wrap.parentNode);
     storyOrdOff(true);
-    const words = STY.meanCuts ? STY.meanCuts(mean, c.caps || (c.caps = STY.meanCaps(c.st)), 4, ML) : tilesGroup(STY.meanTiles ? STY.meanTiles(mean, c.caps || (c.caps = STY.meanCaps(c.st))) : [], 4);   // (cut where a reader would pause)
+    const caps = c.caps || (c.caps = STY.meanCaps(c.st)), lv = tierLv(), one = STY.meanTiles ? STY.meanTiles(mean, caps) : [];
+    // (the owner) as many tiles as the player's level: normal up to 4 as ever, struggling 2, strong up to 5 (talkTileCount)
+    let words = STY.meanCuts ? (lv === 1 ? STY.meanCuts(mean, caps, 4, ML) : talkTileCount(one.length, lv)[1] >= one.length ? one : STY.meanCuts(mean, caps, talkTileCount(one.length, lv)[1], ML, { exact: true, min: talkTileCount(one.length, lv)[0], lean: talkTileCount(one.length, lv)[2] || undefined })) : tilesGroup(one, 4);   // (cut where a reader would pause)
+    if (!words || !words.length) words = STY.meanCuts ? STY.meanCuts(mean, caps, 4, ML) : tilesGroup(one, 4);
     if (c.en || words.length < 2) return;
     const wrap = el('div', 'st-ord'), tiles = el('div', 'vs-tiles ord-tiles st-ord-tiles'), line = el('div', 'vs-bin ss-line ord-line st-ord-line');
     if (/[֐-׿]/.test(mean)) tiles.dir = line.dir = 'rtl';   // a Hebrew meaning is put in order from the right
@@ -12278,6 +12295,7 @@ body.phone .card.is-pier .big-go{display:none}
       // wave has played, the green letters fly one by one up into their places under the word (the meaning, in green:
       // knewFly) and the box for the German word comes
       chime();
+      current.kbOn = true;   // (the owner) the same card goes on in the other language: the keys stay (kbFold), the green brings the new ones (kbSweep)
       abWave();
       const cur = current, wait = Math.max(500, abWaveLeft() + 60);
       cur.abDone = true;   // its green moment: Enter and the keys change nothing meanwhile
@@ -12301,7 +12319,7 @@ body.phone .card.is-pier .big-go{display:none}
         return;
       }
       const on = function () { current.stage = 'reveal'; showAnswerBox(true, 'Now type it in GERMAN'); };
-      if (g === 'skip') on(); else abRight(on);   // a meaning typed right: its green moment too, then the German word to write
+      if (g === 'skip') on(); else { current.kbOn = true; abRight(on); }   // a meaning typed right: its green moment too, then the German word to write
       return;
     }
     // The German word, written in full to go on (no skipping it): right, the green moment and on; else its right letters stay
@@ -13534,28 +13552,31 @@ body.phone .card.is-pier .big-go{display:none}
   // game's own green wave runs over the old keys, laid over the new ones; each old key melts away as the green reaches it
   // (its green stays and fades, as in the fold) and the new key under it grows in, softly: no fold, no rise (index.html)
   function kbSweep(kb) {
-    const old = kb.kbOld, ago = (Date.now() - kb.kbFoldAt) / 1000;
-    kb.kbOld = null;
-    if (!old || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;   // (still: the fold as it is)
-    clearTimeout(kb.kbSinkT); clearTimeout(kb.kbPicT); clearInterval(kb.kbWatch); kb.kbWant = false;
-    kb.classList.remove('kb-sink', 'kb-sunk', 'kb-rise');
-    kbPicHold = 0;
+    const old = kb.kbOld;
+    kb.kbOld = null; kb.kbSweepWant = false;
+    if (!old) return false;
+    clearTimeout(kb.kbWaveT); kb.classList.remove('kb-wave', 'kb-rise');
     old.removeAttribute('id');
     old.setAttribute('aria-hidden', 'true');
     old.classList.remove('kb-sink', 'kb-sunk', 'kb-rise', 'kb-wave');
     old.classList.add('kb-old');
-    const r = kb.getBoundingClientRect();
-    Object.assign(old.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    old.style.setProperty('--kbel', (-ago).toFixed(3) + 's');
+    const r = kb.getBoundingClientRect(), o = kb.kbOldR || r;   // (where the old keys stood: the keyboard's foot stays put, a row more or less above)
+    Object.assign(old.style, { left: r.left + 'px', top: (r.bottom - o.height) + 'px', width: o.width + 'px', height: o.height + 'px' });
+    old.style.setProperty('--kbel', '0s');
     old.querySelectorAll('.kb-pic, .kb-wash').forEach(function (n) { n.remove(); });
-    old.querySelectorAll('button.down').forEach(function (b) { b.classList.remove('down'); });   // (the key just pressed: no bubble left over it)
-    const pic = kb.querySelector('.kb-pic'); if (pic) { pic.style.transition = 'none'; requestAnimationFrame(function () { requestAnimationFrame(function () { pic.style.transition = ''; }); }); }   // (the picture stays unseen)
+    old.querySelectorAll('button.down, button.kb-fade, button.kw-tap-key').forEach(function (b) { b.classList.remove('down', 'kb-fade', 'kw-tap-key'); });   // (the key just pressed: no bubble left over it)
     document.body.appendChild(old);
-    setTimeout(function () { old.remove(); }, 1600);
-    kb.style.setProperty('--kbel', (-ago).toFixed(3) + 's');
-    kb.classList.add('kb-nin');   // the new keys: each one grows in as the green reaches its place
-    clearTimeout(kb.kbNinT); kb.kbNinT = setTimeout(function () { kb.classList.remove('kb-nin'); }, 1500);
-    requestAnimationFrame(function () { kbFoldVars(kb); });   // (their own places, once laid out)
+    // the new keys: unseen under the old ones this frame; next frame (laid out, measured) each grows in as the green reaches its place
+    clearTimeout(kb.kbNinT); kb.classList.remove('kb-nin'); kb.classList.add('kb-nin0');
+    kb.style.setProperty('--kbel', '0s');
+    kbWhoosh();
+    requestAnimationFrame(function () {
+      kbFoldVars(kb);
+      kb.classList.remove('kb-nin0'); kb.classList.add('kb-nin');
+      kb.kbNinT = setTimeout(function () { kb.classList.remove('kb-nin'); }, 1300);
+    });
+    setTimeout(function () { old.remove(); }, 1400);
+    return true;
   }
   function kbTint(lang) {
     const kb = $('gkb'), t = KB_TINT[lang];
@@ -13564,8 +13585,8 @@ body.phone .card.is-pier .big-go{display:none}
     // every key in the foreign language's own tone (the mocks' KeyColors, subtle); the player's own language: only ⇧ ⌫ 🔊
     const own = lang !== FLC, hue = KB_HUE[lang] || '';
     const was = kb.kbLang; kb.kbLang = lang;
-    if (was !== undefined && was !== lang && kb.kbOld && kb.classList.contains('kb-sink') && current === kb.kbFoldCur && Date.now() - kb.kbFoldAt < 500) kbSweep(kb);   // (the owner) a right guess, then its practice on the same card: no fold, the green brings the new keys
-    if (was !== undefined && was !== lang) {   // a change of language: it rolls across the keys as a wave (from the side the new language is read from)
+    const swept = was !== undefined && was !== lang && kb.kbSweepWant && kb.kbOld && current === kb.kbFoldCur && Date.now() - kb.kbFoldAt < 6000 && kbSweep(kb);   // (the owner) a right guess, then its practice on the same card: no fold, the green brings the new keys
+    if (!swept && was !== undefined && was !== lang) {   // a change of language: it rolls across the keys as a wave (from the side the new language is read from)
       const rt = lang === 'he', w = kb.getBoundingClientRect(), wd = w.width || 1;
       kb.classList.toggle('kb-rtl', rt);
       kb.querySelectorAll('button').forEach(function (b) { const r = b.getBoundingClientRect(), x = Math.max(0, Math.min(1, (r.left + r.width / 2 - w.left) / wd)); b.style.setProperty('--kx', (rt ? 1 - x : x).toFixed(3)); });

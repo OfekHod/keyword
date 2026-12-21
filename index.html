@@ -1439,6 +1439,7 @@ window.KW_V = '20261221224033';
   @keyframes kbOldKids { to { opacity: 0; } }
   .gkb.kb-nin button { animation: kbNewIn .3s cubic-bezier(.2, .8, .2, 1) calc(var(--kfx, 0) * .55s + .12s + var(--kbel, 0s)) both; }
   @keyframes kbNewIn { from { opacity: 0; transform: scale(.88); } }
+  .gkb.kb-nin0 button { opacity: 0; animation: none; }
   /* (the owner) the word's picture under the keys (app.js kbPicSync): unseen while they stand, uncovered as they sink, dimmed */
   body.phone .gkb { isolation: isolate; }
   .kb-pic { position: absolute; z-index: -1; left: 50%; top: 50%; height: calc(100% - 34px); max-height: 230px; aspect-ratio: 3 / 2; transform: translate(-50%, -50%); border-radius: 18px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .35s ease; }

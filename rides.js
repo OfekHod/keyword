@@ -236,12 +236,13 @@
     const lr = A().data().lad.ride, sr = store().ride, live = lr && lr.kind === kind && sr && sr.kind === kind && sr.phase === 'go' ? lr : null;   // this ride under way: its own sizes (set when it began), never the sizes a new one would get
     if (kind === 'shuttle') {
       const n = Math.max(3, (A().warmPick() || []).length || 6);
-      Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('Warm up with words you know'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')],
+      Object.assign(o, { len: n, name: T(['Morning Shuttle', 'Afternoon Shuttle', 'Evening Shuttle'][tod()]), hint: T('Warm up with words you know'), goal: T('{n} words', { n: n }), stub: [n, T('words')],   // (the owner) never a number of cards
+     
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
       const z0 = size('stranger'), z = live ? { len: live.len || z0.len, show: live.show0 || z0.show } : z0;
-      Object.assign(o, { len: z.len, name: T('Stranger Express'), hint: T('Meet {n} new words', { n: z.show }), goal: T('{n} cards', { n: z.len }), stub: [z.show, T('new words')],   // (the owner) the words, not the cards
-        long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} CARDS', { n: z.len }), kd: T('mostly new words') });
+      Object.assign(o, { len: z.len, name: T('Stranger Express'), hint: T('Meet {n} new words', { n: z.show }), goal: T('{n} new words', { n: z.show }), stub: [z.show, T('new words')],   // (the owner) the words, not the cards
+        long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} NEW WORDS', { n: z.show }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       const g = (live && live.goal) || size('friends').goal;
       Object.assign(o, { name: T('Bond Lane'), hint: T('Turn {n} words into friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T(g === 1 ? 'friend' : 'friends')],
@@ -254,7 +255,7 @@
         first: (g ? T('{g} Line', { g: gs }) : T('Circle Line')).toUpperCase(), kd: T('the {g} circle', { g: g }), homes: arg ? A().blendWords(arg).slice(0, 5) : [] });
     } else if (kind === 'time') {
       const v = arg ? A().partName(arg) : '';
-      Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('Use {v} in past, present and future', { v: v }), goal: T('8 cards'), stub: [8, T('cards')],
+      Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('Use {v} in past, present and future', { v: v }), goal: T('past, present, future'), stub: [3, T('tenses')],
         long: T('One verb through its tenses, in short sentences.'), blurb: T('One verb through past, present and future: match its forms, then pick and type them.'),
         first: T('TENSES · {v} THROUGH TIME', { v: v.toUpperCase() }), kd: T('only its tenses') });
     } else if (kind === 'tales') {
@@ -273,7 +274,7 @@
         long: T('Three cases to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · THREE CASES'), kd: T('the cases') });
     } else if (kind === 'mystery') {   // Small Talk Express
       const call = callOk(), a = A(), z = size('mystery'), n = live && live.len ? live.len : a.L.talkLen ? a.L.talkLen(a.data().lad, a.course(), z) : z.len;   // a short pool: a short ride (ladder.js talkLen)
-      Object.assign(o, { len: n, name: T('Small Talk Express'), hint: T('Build sentences and answer questions'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')], call: call,
+      Object.assign(o, { len: n, name: T('Small Talk Express'), hint: T('Build sentences and answer questions'), goal: T('{n} sentences', { n: n }), stub: [n, T('sentences')], call: call,
         long: T('Sentences and questions, made of words you have met.'), blurb: T('Put sentences in order, read them, answer questions. No new words on this train.'),
         first: T('SENTENCES & QUESTIONS'), kd: T('sentences & questions') });
     }
@@ -1140,10 +1141,10 @@
     const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && a.L.isFriend(S, w); }).length;
     let pouch, faces = [], frGain = (sum.friends || []).length, tk;
     const ids = function (l) { return (l || []).filter(x => a.word(x)); };
-    if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; const L0 = sum.len || 8; tk = sum.extra ? T('{n} cards', { n: L0 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: L0, b: L0 }); }
+    if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; tk = T('{n} new words', { n: ml.length || 3 }); }
     else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; const G0 = sum.goal || 3; tk = T('{a} of {b} friends', { a: Math.min(G0, frGain), b: G0 }); }
-    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: sum.len || 7, b: sum.len || 7 }); }
-    else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: sum.tl && sum.tl.length ? sum.tl.join('   ') : T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }   // (the owner) the forms met on it: its little time line
+    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{n} sentences', { n: sum.len || 7 }); }
+    else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: sum.tl && sum.tl.length ? sum.tl.join('   ') : T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('past, present, future'); }   // (the owner) the forms met on it: its little time line
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
     else if (id === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; if (g && g.right > (sum.right || 0)) { sum.right = g.right; sum.swipes = g.swipes || sum.swipes; keep(); }   // (the ride can arrive before the game has told its numbers: its end, after)
