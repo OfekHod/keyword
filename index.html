@@ -1435,10 +1435,10 @@ window.KW_V = '20261221225510';
   .gkb.kb-old button.kb-word::before { background: color-mix(in srgb, var(--good) 26%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 75%, transparent), 0 0 14px color-mix(in srgb, var(--good) 45%, transparent); }
   .gkb.kb-old button.kb-word { animation: kbInk .5s cubic-bezier(.3, 0, .4, 1) calc(var(--kfx, 0) * .55s + var(--kbel, 0s)) both, kbOldOut .22s cubic-bezier(.4, 0, .6, 1) calc(var(--kfx, 0) * .55s + .08s + var(--kbel, 0s)) both; }
-  @keyframes kbOldOut { to { color: transparent; background-color: transparent; border-color: transparent; box-shadow: none; transform: scale(.9); } }
+  @keyframes kbOldOut { to { color: transparent; background-color: transparent; border-color: transparent; box-shadow: none; } }   /* (the owner) the key stays where it is: only its letter changes under the green */
   @keyframes kbOldKids { to { opacity: 0; } }
-  .gkb.kb-nin button { animation: kbNewIn .3s cubic-bezier(.2, .8, .2, 1) calc(var(--kfx, 0) * .55s + .12s + var(--kbel, 0s)) both; }
-  @keyframes kbNewIn { from { opacity: 0; transform: scale(.88); } }
+  .gkb.kb-nin button { animation: kbNewIn .32s ease-out calc(var(--kfx, 0) * .55s + .12s + var(--kbel, 0s)) both; }
+  @keyframes kbNewIn { from { opacity: 0; } }
   .gkb.kb-nin0 button { opacity: 0; animation: none; }
   /* (the owner) the word's picture under the keys (app.js kbPicSync): unseen while they stand, uncovered as they sink, dimmed */
   body.phone .gkb { isolation: isolate; }

@@ -5524,7 +5524,7 @@
     kb.kbOld = null; kb.kbSweepWant = false;
     if (on && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {   // (the owner) the card goes on in the other language: no fold, no picture; the keys stand still until its box comes and the green wave brings the new keys (kbSweep)
       kbFoldVars(kb); kbWordKeys(kb, text);
-      kb.kbOld = kb.cloneNode(true); kb.kbOldR = kb.getBoundingClientRect(); kb.kbFoldAt = Date.now(); kb.kbFoldCur = current; kb.kbSweepWant = true;
+      kb.kbOld = kb.cloneNode(true); kb.kbOldR = kb.getBoundingClientRect(); kb.kbOldK = Array.from(kb.querySelectorAll('button')).map(function (b) { return b.offsetParent ? b.getBoundingClientRect() : null; }); kb.kbFoldAt = Date.now(); kb.kbFoldCur = current; kb.kbSweepWant = true;   // (each key where it stands: kbSweep pins its copy there)
       return;
     }
     kbPicSync();
@@ -13560,8 +13560,17 @@ body.phone .card.is-pier .big-go{display:none}
     old.setAttribute('aria-hidden', 'true');
     old.classList.remove('kb-sink', 'kb-sunk', 'kb-rise', 'kb-wave');
     old.classList.add('kb-old');
-    const r = kb.getBoundingClientRect(), o = kb.kbOldR || r;   // (where the old keys stood: the keyboard's foot stays put, a row more or less above)
-    Object.assign(old.style, { left: r.left + 'px', top: (r.bottom - o.height) + 'px', width: o.width + 'px', height: o.height + 'px' });
+    const r = kb.getBoundingClientRect(), o = kb.kbOldR || r, top = r.bottom - o.height;   // (where the old keys stood: the keyboard's foot stays put)
+    Object.assign(old.style, { left: r.left + 'px', top: top + 'px', width: o.width + 'px', height: o.height + 'px' });
+    // (the owner) every old key pinned to the very place it stood (the copy's own layout drifted a few px: a jump), so the
+    // green changes each key where it is: the same key, new letter, not a key that moves
+    const kr = kb.kbOldK || [];
+    old.querySelectorAll('.r, .sp-sheen').forEach(function (x) { x.style.position = 'static'; x.style.transform = 'none'; });   // (the keys placed against the keyboard itself, not their rows)
+    old.querySelectorAll('button').forEach(function (b, i) {
+      const q = kr[i];
+      if (!q) { b.style.display = 'none'; return; }
+      Object.assign(b.style, { position: 'absolute', margin: '0', left: (q.left - r.left) + 'px', top: (q.top - top - (o.bottom - r.bottom)) + 'px', width: q.width + 'px', height: q.height + 'px', flex: 'none' });
+    });
     old.style.setProperty('--kbel', '0s');
     old.querySelectorAll('.kb-pic, .kb-wash').forEach(function (n) { n.remove(); });
     old.querySelectorAll('button.down, button.kb-fade, button.kw-tap-key').forEach(function (b) { b.classList.remove('down', 'kb-fade', 'kw-tap-key'); });   // (the key just pressed: no bubble left over it)
