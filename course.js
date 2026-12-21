@@ -38,6 +38,7 @@
   const RESET = root.KW_RESET || 1;
   if (!pending && (+read('keyword.reset') || 0) < RESET) pending = true;
   const course = Object.assign({ pending: pending }, COURSES[id]);
+  if (!pending) document.documentElement.classList.remove('kw-boot');   // (a save with no language key: the German course, shown)
   // The language the game talks in: 'de' in the English course (the UI text table reads window.KW_UI_LANG).
   if (!pending && course.ui) { root.KW_UI_LANG = course.ui; if (root.KW_T && root.KW_T.setLang) root.KW_T.setLang(course.ui); }   // the page so far in German before its first paint
 

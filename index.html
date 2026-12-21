@@ -52,6 +52,8 @@
 // A major version (KW_MAJOR, raised by hand): a player with progress is asked, before anything else, to keep it or start
 // fresh (the owner: nobody loses progress unasked). Either choice opens the page again: fresh, as on a first visit.
 // (A browser without the mark yet only gets it: the first time this runs nobody is asked.)
+// (the owner) a new game (no language yet: a first visit, Start over): the game under the language question is never seen, not for a moment (course.js shows it again)
+try { if (!localStorage.getItem('keyword.course')) document.documentElement.classList.add('kw-boot'); } catch (e) {}
 window.KW_MAJOR = 2;
 (function () {
   var M = String(window.KW_MAJOR), was, keys = function () { var k = []; for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(x)) k.push(x); } return k; };
@@ -1967,6 +1969,7 @@ window.KW_V = '20261222001143';
   /* The top bar stays in every scene: the full-screen scenes (a friend's card, a tense's card, the round notes, the games, the map,
      the first-time intro, the language choice, the rides' night screen) start just under it (--kw-head: app.js headTop). Only the phone call covers it. */
   .fp, .tu, .round-end, .kwg, .kwm, .kw-intro-full, .course-pick, .kr-ov.kr-full { top: var(--kw-head, 0px) !important; }
+  html.kw-boot body > :not(.course-pick):not(#kwMajor) { visibility: hidden !important; }
   html.kw-headed .fp-box { padding-top: 24px !important; }
   html.kw-headed .tu-box { margin-top: 10px !important; }
   html.kw-headed .kw-intro-full { padding-top: 22px !important; }
