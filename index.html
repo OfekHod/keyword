@@ -1726,6 +1726,8 @@ window.KW_V = '20261221185034';
   body.kw-blank #gkGo, body.kw-blank #touchGo, body.kw-blank #keyEnter { visibility: hidden; pointer-events: none; }   /* the empty card (app.js blank): no Continue */
   /* the copy of the old card sliding away (app.js slideCard): never a Continue on it (it was pressed, or the card went on by itself) */
   .card-ghost #gkGo, .card-ghost #touchGo, .card-ghost #keyEnter { visibility: hidden !important; }
+  #gkGo.kw-nogo, #touchGo.kw-nogo { background: none !important; box-shadow: none !important; border-color: transparent !important; animation: none !important; pointer-events: none !important; }   /* never a Continue (app.js goSync): no word, no button, its place only */
+  #gkGo.kw-nogo::after, #touchGo.kw-nogo::after { display: none !important; }
   /* ---- blending in (app.js: the strip over a round's cards, blendedView: "You blended in!") */
   :root { --blend: #0ca678; --blend-bg: #e6fcf5; --met: #e8590c; --blend-ink: #062b20; }
   @media (prefers-color-scheme: dark) { :root { --blend: #20c997; --blend-bg: #17241f; --met: #ffa94d; } }
@@ -2040,7 +2042,7 @@ window.KW_V = '20261221185034';
       </div>
       <div class="notes" id="notes"></div>
     </div>
-    <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1">Continue</button><span class="hint-bar" id="hintBar" hidden><button type="button" class="bulb-hint" id="gkHint" tabindex="-1" aria-label="Need a hint?"><span class="b" aria-hidden="true">💡</span><span class="t"><span id="gkHintText">Need a hint?</span></span></button><button type="button" class="idk-pill" id="gkIdk" tabindex="-1" hidden>I don't know</button></span></div>
+    <div class="go-row" id="goRow"><button type="button" class="big-go" id="gkGo" tabindex="-1"></button><span class="hint-bar" id="hintBar" hidden><button type="button" class="bulb-hint" id="gkHint" tabindex="-1" aria-label="Need a hint?"><span class="b" aria-hidden="true">💡</span><span class="t"><span id="gkHintText">Need a hint?</span></span></button><button type="button" class="idk-pill" id="gkIdk" tabindex="-1" hidden>I don't know</button></span></div>
     <div class="touch-row"><button type="button" id="touchGo">Check</button><button type="button" id="touchHear" aria-label="Hear the German word again">🔊</button><button type="button" id="voiceInstead" aria-label="Switch to voice mode" data-ta="aria-label">🎤</button></div>
     <div class="group-panel" id="groupPanel" aria-hidden="true"><div class="group-in" id="groupIn"></div></div>
     <div class="hint-board" id="hintBoard" aria-hidden="true"><div><button type="button" class="hint-x" id="hintX" tabindex="-1" data-t>✕ Hide</button><div class="hint-in" id="hintIn"></div></div></div>

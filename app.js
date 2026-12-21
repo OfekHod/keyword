@@ -1536,7 +1536,7 @@
     return nounTok[text] || '';
   }
   function setSub(text, retry) {
-    if (document.body.classList.contains('phone') && typeof text === 'string') text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/\bpress Enter\b/g, 'press Continue');
+    if (document.body.classList.contains('phone') && typeof text === 'string') text = text.replace(/press Enter on an empty box to see the answer/g, "press I don't know").replace(/,? ?(or )?press Enter\b[^.·]*/g, '');
     text = tx(text);
     delete $('sub').dataset.full;
     $('sub').textContent = text;
@@ -2057,7 +2057,7 @@
     setPrefix('');
     $('umlauts').hidden = (ML === 'de' ? german : !german) || HE || MHE || (ONE && COARSE);   // the umlauts: for the German side
     $('copyMsg').textContent = '';
-    input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/ to practice, or press Enter$/, '').replace(/\bEnter\b/g, 'Continue') : placeholder);   // the phone's button already says Skip or Continue
+    input.placeholder = tx(document.body.classList.contains('phone') ? placeholder.replace(/ · or Enter to [a-z ]+$/, '').replace(/ to practice, or press Enter$/, '').replace(/\bEnter\b/g, T('Skip')) : placeholder);   // (never Continue: the phone has none)
     $('boxFlag').className = 'box-flag ' + (german ? (HE ? 'he rtl' : FLC) : ML + (MHE ? ' rtl' : ''));
     $('abLines').querySelectorAll('.ab-flag').forEach(function (f) { f.className = $('boxFlag').className.replace(/\bbox-flag\b/, 'box-flag ab-flag') + (f.classList.contains('ab-draw') ? ' ab-draw' : ''); });   // (the lines were drawn first: their flag takes the language now)
     $('gkb').classList.toggle('en-typing', ML !== 'en' ? german : !german);
@@ -6242,7 +6242,7 @@
       box.appendChild(list);
     }
     const auto = noteAuto(o);   // a note whose only way is on: no button, it goes on by itself (noteAutoGo)
-    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '') + (o.stack ? ' nc-stack' : '')), go = el('button', 'gc-go', o.button || T(o.again ? 'Continue' : 'Play on'));
+    const row = el('div', 'nc-row' + (o.again ? ' nc-two' : '') + (o.stack ? ' nc-stack' : '')), go = el('button', 'gc-go', o.button || T('Play on'));
     go.type = 'button';
     go.addEventListener('click', function (e) { e.stopPropagation(); noteGo(); });
     if (auto >= 0) go.hidden = true;
@@ -11314,7 +11314,7 @@ body.phone .card.is-pier .big-go{display:none}
       sm.appendChild(el('div', 'kwg-lzh kwg-lzup', calm ? T('On their way up: {n}', { n: r.lazy.rising }) : '↗ ' + T('Rising: {n}', { n: r.lazy.rising })));
       panel.appendChild(sm);
     }
-    const btns = el('div', 'kwg-row'), again = el('button', 'kwg-again', T(host.bonus ? 'Continue' : 'Play again')), back = el('button', 'kwg-back', T('Back to the map'));
+    const btns = el('div', 'kwg-row'), again = el('button', 'kwg-again', T(host.bonus ? 'Play on' : 'Play again')), back = el('button', 'kwg-back', T('Back to the map'));
     again.type = back.type = 'button';
     btns.appendChild(again);
     if (!host.bonus) btns.appendChild(back);   // from the bonus card: only on, back to the cards
@@ -12165,7 +12165,7 @@ body.phone .card.is-pier .big-go{display:none}
   // Enter on a new-word card: an empty box moves on, anything typed must
   // match the word before the game continues.
   // A box that may be skipped: Continue a second time on the same text skips it, as an empty box would.
-  function goWord() { return document.body.classList.contains('phone') ? 'Continue' : 'Enter'; }
+  function goWord() { return document.body.classList.contains('phone') ? 'Skip' : 'Enter'; }
   function againSame(input) {
     const v = input.value;
     if (current.tried === v) return true;
@@ -13092,7 +13092,7 @@ body.phone .card.is-pier .big-go{display:none}
     else if (mode === 'feedback') next();
   }
   // The label of the Enter key, which a phone shows as a button.
-  // The phone's wide button: Skip where a German word to copy (or a group card) can be left out, Continue everywhere else
+  // The phone's wide button: Skip where a word to copy (or a group card) can be left out; '' (no button) where it would only go on
   function goName() {
     const copying = (mode === 'copy' || (mode === 'intro' && current && current.stage === 'reveal')) && $('answer').lang === FLC && !$('answerArea').hidden;
     if (mode === 'bonus') return current && current.mintro ? 'Got it' : SWIPE_GO;   // the Swipe card: its main button starts the swipes (the matching intro: Got it)
@@ -13101,7 +13101,9 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'group' || mode === 'sort' || mode === 'tiles' || (mode === 'pic' && current && current.pic && !current.pic.done)) return 'Skip';   // (shown through T)
     if (mode === 'story' && current && current.story && current.story.phase === 'intro') return 'Open the story';   // a story's cover
     if (mode === 'story' && current && current.story && current.story.ord && !current.story.ord.done) return 'Skip';   // a sentence's meaning to put in order: skipped
-    return guessing() ? 'Check' : 'Continue';
+    if (guessing()) return 'Check';
+    if ((mode === 'copy' || mode === 'intro') && !$('answerArea').hidden) return 'Skip';   // a meaning to copy: it can be left out
+    return '';   // (the owner) never a Continue: no button here, the card goes on by itself
   }
   // A card waiting for a guess: Check, and beside it the hint's bulb (word parts: no Check, they check themselves)
   function guessing() { return (mode === 'question' || (mode === 'intro' && current && current.stage === 'guess')) && !$('answerArea').hidden; }
@@ -13137,8 +13139,16 @@ body.phone .card.is-pier .big-go{display:none}
     kbPicSync();
     document.body.classList.toggle('auto-go', autoGoing() || mode === 'say');   // (the owner) the say-it-out-loud panel too: its own Skip and I said it, then the card goes on by itself   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     rankHelped();
-    const goText = T(goName());
+    // (the owner, again) never a Continue: where the wide button would read Continue there is no button at all (no word,
+    // nothing to tap: its place only, so the card does not move); the card goes on by itself. A tablet's button the same.
+    const goN = goName(), noGo = !goN;
+    const goText = noGo ? '' : T(goN);
     if ($('gkGo').textContent !== goText) $('gkGo').textContent = goText;   // (written only when it changes: this runs every 300 ms)
+    $('gkGo').classList.toggle('kw-nogo', noGo);
+    const tGo = $('touchGo'), tText = noGo ? '' : (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(T(goEn));
+    if (tGo && tGo.textContent !== tText) tGo.textContent = tText;
+    if (tGo) tGo.classList.toggle('kw-nogo', noGo);
+    noGoStall(noGo);
     const goHide = mode === 'sort' || mode === 'pic' || mode === 'note' || mode === 'tpick' || mode === 'tintro' ||   // (the owner) the case's cover too: it opens by itself; (Time Traveller's choice: the tapping is the task, no Continue)
       (mode === 'story' && !!current && !!current.story && !current.story.typing) ||   // (the owner) a story goes on by itself: the book tapped, the tiles, the answers; no Next, Skip or Continue (Enter still does)
       (mode === 'idle' && !current && !!document.querySelector('.fp')) ||   // [rides] the empty card under a friend's card (the destination's): no Continue to see through it
@@ -13167,6 +13177,17 @@ body.phone .card.is-pier .big-go{display:none}
     if (current.askedHint) { b.classList.remove('lit'); b.classList.toggle('on', !used); }   // after a hint: lit at once (no second glide), or at rest
     b.classList.toggle('used', used);
   }
+  // No Continue, and still a way on: a card that waits after its answer with nothing set to move it on (its timer over,
+  // or none set) goes on by itself after 4 s, as a tap on the Continue there used to.
+  let noGoSince = 0, noGoCur = null;
+  function noGoStall(noGo) {
+    const waiting = noGo && mode === 'feedback' && !autoGoing() && !anyDialogOpen() && !voiceOn();
+    if (!waiting || current !== noGoCur || !noGoSince) { noGoSince = waiting ? Date.now() : 0; noGoCur = current; return; }
+    if (Date.now() - noGoSince < 4000) return;
+    const cur = current;
+    noGoSince = 0;
+    setTimeout(function () { if (current === cur && mode === 'feedback' && !autoGoing() && !anyDialogOpen()) enterAction(); }, 0);   // (never inside goSync itself: a card being set up calls it)
+  }
   setInterval(function () { if (!document.hidden) goSync(); }, 300);   // the hint can come and go with the card (it writes only what changed)
   function goLabel(text) {
     goEn = text;
@@ -13174,8 +13195,7 @@ body.phone .card.is-pier .big-go{display:none}
     if ($('answerArea').hidden) $('goRow').classList.remove('ab-auto');   // no box on this card: its button shows (the lines' auto-check hid it on a typed card before)
     text = T(text);
     $('keyEnter').lastChild.textContent = ' ' + text;
-    $('touchGo').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-    goSync();
+    goSync();   // (it writes the tablet's button too: none where it would read Continue)
   }
   // The answer is shown and only the key is waited for: after five seconds it breathes.
   (function () {

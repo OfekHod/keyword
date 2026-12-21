@@ -682,12 +682,12 @@ function run(R, C, circleN) {
     $('qlater').hidden = true;
     $('q').innerHTML = '<div id="done"><div style="font-size:44px">' + (all ? '🎉' : '👍') + '</div><h4>' + got + ' / ' + n + ' first try</h4><p>' +
       (all ? 'You understood the whole call.' : 'You got the call. Listen again and catch the rest.') + '</p>' +
-      '<button class="gbtn" id="cont">Continue</button><button class="gbtn q" id="callback">Call ' + first + ' back</button><button class="gbtn q" id="script">Read the call</button></div>';
+      '<button class="gbtn" id="cont">Done</button><button class="gbtn q" id="callback">Call ' + first + ' back</button><button class="gbtn q" id="script">Read the call</button></div>';
     if (all) [0, 0.1, 0.2, 0.32].forEach((d, i) => tone([1047, 1319, 1568, 2093][i], now() + d, 0.4, 0.07));
     $('cont').addEventListener('click', finished);
     $('callback').addEventListener('click', callBack);
     $('script').addEventListener('click', () => {
-      $('q').innerHTML = '<h4>The call</h4><div class="script">' + SENT.map(x => '<p dir="auto">' + x.w.map(i => W[i].t).join(' ') + '<span dir="' + mdir + '">' + x.en + '</span></p>').join('') + '</div><button class="gbtn" id="cont2">Continue</button><button class="gbtn q" id="cb2">Call ' + first + ' back</button>';
+      $('q').innerHTML = '<h4>The call</h4><div class="script">' + SENT.map(x => '<p dir="auto">' + x.w.map(i => W[i].t).join(' ') + '<span dir="' + mdir + '">' + x.en + '</span></p>').join('') + '</div><button class="gbtn" id="cont2">Done</button><button class="gbtn q" id="cb2">Call ' + first + ' back</button>';
       $('cont2').addEventListener('click', finished);
       $('cb2').addEventListener('click', callBack);
     });
