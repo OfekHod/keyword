@@ -54,6 +54,11 @@
     background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px -2px rgba(0,0,0,.25); white-space: nowrap; will-change: transform, opacity; }
   .lazy-combo { font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity .2s, color .3s; }
   .lazy-combo.on { opacity: 1; }
+  /* (the owner) the first card's guide: a hand swipes from the word to its picture (the word stays), a caption by it */
+  .lazy-hand { position: absolute; z-index: 7; width: 0; height: 0; pointer-events: none; }
+  .lazy-hand i { position: absolute; left: -6px; top: -4px; font-size: 46px; line-height: 1; font-style: normal; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+  .lazy-guide-tx { position: absolute; z-index: 7; left: 50%; transform: translate(-50%, -50%); max-width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 12px; border-radius: 999px; box-sizing: border-box;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; text-align: center; pointer-events: none; box-shadow: 0 4px 14px -4px rgba(0,0,0,.45); }
   .lazy-combo.good { color: var(--good); }
   .lazy-stage { position: relative; flex: 1; min-height: 0; }
   .lazy-set { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
@@ -915,32 +920,51 @@
       if (!LIMIT && !ticking && !timeUp) { ticking = true; lastT = clock(); kick(); }   // the minute starts with the first card in view (a count round: no clock)
       if (LIMIT && at === LIMIT - 1 && at > 0) toast(T('Last swipe!'));
       preload(at + 1);
-      if (!played && !guided.t) guided.t = setTimeout(guide, GUIDE_IDLE);   // (the owner) the first card: no swipe for a while, the word shows the way
+      if (!played && !guided.t) guided.t = setTimeout(guide, handSeen() ? GUIDE_IDLE : 900);   // (the owner) the first card: a hand shows the swipe (at once the very first time, else after a while with no swipe)
     }
     // (the owner) the swipe shown in the game itself, no card before it: on the first card, after GUIDE_IDLE ms without a swipe
     // (or at once on a tap on the word) the word glides most of the way to its picture, which lights, and springs back; again
     // every GUIDE_IDLE ms until the first swipe
-    const GUIDE_IDLE = 5000, guided = { t: null, run: null };
-    function guideStop() { if (guided.t) { clearTimeout(guided.t); guided.t = null; } if (guided.run) { stop(guided.run); guided.run = null; } }
+    const GUIDE_IDLE = 5000, guided = { t: null, run: null, hand: null, tx: null };
+    const HAND_KEY = 'kw.swipeHand';   // a first swipe ever made (the guide then waits GUIDE_IDLE; never made: it comes at once)
+    function handSeen() { try { return !!localStorage.getItem(HAND_KEY); } catch (e) { return true; } }
+    function guideOff() {
+      if (guided.hand) { guided.hand.remove(); guided.hand = null; }
+      if (guided.tx) { guided.tx.remove(); guided.tx = null; }
+    }
+    function guideStop() { if (guided.t) { clearTimeout(guided.t); guided.t = null; } if (guided.run) { stop(guided.run); guided.run = null; } guideOff(); }
     function guide() {
       guided.t = null;
-      if (gone() || played || busy || drag || !cur || !cur.vecs || !cur.vecs[cur.ans] || guided.run) return;
-      const card = cur.card, v = cur.vecs[cur.ans], t = cur.ts[cur.ans], me = cur;
-      if (cur.snap) { stop(cur.snap); cur.snap = null; }
-      const go = still ? 0.25 : 0.6, x1 = v.x * go, y1 = v.y * go;
-      guided.run = tween(still ? 200 : 700, function (p) {
+      if (gone() || played || busy || drag || !cur || !cur.vecs || !cur.vecs[cur.ans] || !cur.home || guided.run) return;
+      const v = cur.vecs[cur.ans], t = cur.ts[cur.ans], me = cur;
+      guideOff();
+      // the hand, its fingertip on the word's middle; it slides to the picture and back, twice (the word stays where it is)
+      const hand = guided.hand = el('div', 'lazy-hand', wrap), fx0 = cur.home.x + cur.el.m.x, fy0 = cur.home.y + cur.el.m.y + 6;
+      el('i', '', hand).textContent = '👆';
+      hand.style.left = fx0 + 'px'; hand.style.top = fy0 + 'px';
+      if (!guided.tx) {   // the caption, under the word (over it when the picture is below)
+        const tx = guided.tx = el('div', 'lazy-guide-tx', wrap);
+        tx.textContent = T('Swipe the word to its picture');
+        tx.dir = 'auto';
+        const ch = cur.card.offsetHeight || 60, down = v.y > 20 && Math.abs(v.y) > Math.abs(v.x);   // in the gap by the word, on the side away from the picture
+        tx.style.top = (cur.home.y + cur.el.m.y + (down ? -(ch / 2 + 22) : ch / 2 + 22)) + 'px';
+      }
+      const go = 0.78, dx = v.x * go, dy = v.y * go, T1 = still ? 400 : 1300;
+      guided.run = tween(T1, function (p) {
         if (cur !== me) return;
-        card.m.x = x1 * p; card.m.y = y1 * p; card.m.r = still ? 0 : clamp(x1 * 0.03, -8, 8) * p; card.m.s = 1 + 0.03 * p; paint(card);
-        if (t) { t.m.s = 1 + 0.07 * p; paint(t); fade(t.aim, p); fade(t.lit, p * 0.8); }
+        const q = p < 0.12 ? 0 : p > 0.62 ? 1 : (p - 0.12) / 0.5, e = q * q * (3 - 2 * q);   // a press, the swipe, a moment held
+        hand.style.transform = 'translate(' + (dx * e).toFixed(1) + 'px,' + (dy * e).toFixed(1) + 'px) scale(' + (p < 0.12 ? 1.08 - 0.08 * p / 0.12 : 1) + ')';
+        hand.style.opacity = p > 0.82 ? ((1 - p) / 0.18).toFixed(3) : '1';
+        if (t) { t.m.s = 1 + 0.07 * e; paint(t); fade(t.aim, e); fade(t.lit, e * 0.8); }
       }, function () {
-        guided.run = wait(still ? 300 : 260, function () {
+        guided.run = wait(still ? 300 : 350, function () {
           guided.run = null;
-          if (cur !== me || drag || played) return;
-          cur.snap = springHome(card, null);
           if (t) { t.on = 0; fade(t.aim, 0); fade(t.lit, 0); t.m.s = 1; paint(t); }
-          if (!played && !guided.t) guided.t = setTimeout(guide, GUIDE_IDLE);
+          if (cur !== me || drag || played) { guideOff(); return; }
+          hand.style.transform = ''; hand.style.opacity = '0';
+          if (!played && !guided.t) { guided.n = (guided.n || 0) + 1; guided.t = setTimeout(guide, guided.n < 2 ? 600 : GUIDE_IDLE); }   // (twice in a row, then every GUIDE_IDLE ms)
         });
-      }, EASE.inOut);
+      }, EASE.line);
     }
     // ... and it has landed: a card that came after the minute ran out ends the round (unless it is already being swiped)
     function landed() { if (!gone() && timeUp) endNow(); }
@@ -1211,6 +1235,7 @@
         else if (g.kind === 'person') { const p = isOk(j) ? s.ix[j] : g.p; speakText((c.who ? c.who[p][1] : PERS[p]) + ' ' + g.form, true, c.w.id); }   // "sie spielen" (the person chosen, when right)
       };
       played++;
+      if (played === 1) { guideStop(); try { localStorage.setItem(HAND_KEY, '1'); } catch (e) { /* storage unavailable */ } }
       if (LIMIT) showTime();   // the bar fills with the swipe
       const m0 = { x: card.m.x, y: card.m.y, s: card.m.s, r: card.m.r };
       const a0 = s.ts.map(function (t) { return { s: t.m.s, o: t.m.o, a: +t.aim.style.opacity || 0 }; });

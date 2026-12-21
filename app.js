@@ -1741,8 +1741,7 @@
   // the deck, then done(): its 4 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
   // for the next train's deck (data.lad.deck: it starts there)
   // The first Stranger Express (the owner): the words swiped "new to me" in the level check (data.start.newIds) are its
-  // strangers; with all of them there (rides.stranger.show) no deck, else the deck only until the rest are found, never
-  // asking again a word the level check asked.
+  // strangers; the rest are new words of the player's level, picked by themselves: no deck on the first ride (the owner).
   function deckRun(done) {
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.kind !== 'stranger' || voiceOn()) { done(); return; }
@@ -1759,6 +1758,14 @@
     const asked = {};
     if (st) pre.concat(st.knownIds || [], st.newIds || []).forEach(function (id) { asked[id] = 1; });
     const dw = deckWords();
+    // (the owner) the first ride never asks for swipes again right after the level check's: the strangers it did not bring
+    // are new words of the player's level, the easiest first (the deck's own pick, LOGIC.deckNext), none it asked
+    const SL = window.KW_START_LOGIC;
+    if (st && SL) {
+      const fill = [], used = Object.assign({}, asked), s0 = SL.deckBegin(dw.base, dw.lo, dw.hi, null, N - pre.length);
+      while (pre.length + fill.length < N) { const nx = SL.deckNext(dw.words, s0, used); if (!nx) break; used[nx.w.id] = 1; fill.push({ id: nx.w.id, know: false }); }
+      join(fill); save(); renderStats(); done(); return;
+    }
     D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, need: st ? N - pre.length : 0, used: asked, done: function (res) {
       if (res.at) S.deck = res.at;
       if (res.seq && res.seq.length || pre.length) join(res.seq || []);
@@ -2990,6 +2997,7 @@
       b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) qaPickTap(it); });
       tiles.appendChild(b);
     });
+    ordCoachSoon(tiles, st.gaps[0] && (st.items.find(function (x) { return x.text.toLowerCase() === st.gaps[0].w.toLowerCase(); }) || {}).text);
     goLabel('skip');
     goSync();
   }
@@ -3691,6 +3699,7 @@
     document.body.classList.add('sorting');
     lineHold(line, words);
     kfHint(box);
+    ordCoachSoon(tiles, words[0]);
     goLabel('skip');
     goSync();
     ordClip(t[0], words);   // its recording and its words' times, fetched now: the first word placed starts at once
@@ -8968,6 +8977,7 @@ body.phone .card.is-pier .big-go{display:none}
     document.body.classList.add('sorting');
     lineHold(line, words);
     kfHint(box);
+    ordCoachSoon(tiles, words[0]);
     goLabel('skip');
     goSync();
   }
@@ -9947,6 +9957,7 @@ body.phone .card.is-pier .big-go{display:none}
       tiles.appendChild(b);
     });
     lineHold(line, words);
+    ordCoachSoon(tiles, words[0]);
     tiles.style.minHeight = Math.ceil(tiles.getBoundingClientRect().height) + 'px';   // its room stays as its words leave: nothing under it moves
     storyOrdIn(o, c.hush ? 880 : leaving ? 260 : 200);
     setSub('Put its meaning in order');
@@ -10107,6 +10118,55 @@ body.phone .card.is-pier .big-go{display:none}
     document.querySelectorAll('.st-coach-on').forEach(function (n) { n.classList.remove('st-coach-on'); });
     if (learned) { const k = coachState(); if (!k.done) { k.done = true; coachSave(k); } }
   }
+  // (the owner) the first boards of words to put in order (a sentence, a question's answer, a story's meaning): the story's
+  // bubble, over the word that comes first ("Tap the words in order"), that word ringed. Gone at the first tap; on the next
+  // boards again until a first tap was that word, at most three times; kept per course (localStorage).
+  const ORD_COACH = 'kw.ordTap.' + CO.id;
+  function ordCoachState() { try { const o = JSON.parse(localStorage.getItem(ORD_COACH)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function ordCoachSave(o) { try { localStorage.setItem(ORD_COACH, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
+  let ordCoachT = 0;
+  function ordCoachSoon(tiles, first) {
+    clearTimeout(ordCoachT);
+    ordCoachOff(false);
+    const k = ordCoachState();
+    if (k.done || (k.n || 0) >= 3 || !tiles) return;
+    const cur = current;
+    ordCoachT = setTimeout(function () {
+      if (current !== cur || !tiles.isConnected || document.querySelector('.ord-tip')) return;
+      const b = Array.prototype.find.call(tiles.querySelectorAll('.vs-tile'), function (x) { return x.parentNode === tiles && x.offsetParent !== null && (x.kwWord || x.textContent) === first; });
+      if (!b || tiles.parentNode && tiles.parentNode.querySelector('.ss-line .vs-tile')) return;   // (a word already on the line: the player knows)
+      const st = ordCoachState();
+      st.n = (st.n || 0) + 1;
+      ordCoachSave(st);
+      if (getComputedStyle(tiles).position === 'static') tiles.style.position = 'relative';
+      const tip = el('div', 'ord-tip st-coach ord-coach');
+      tip.dir = 'auto';
+      tip.appendChild(el('span', '', T('Tap the words in order')));
+      tip.setAttribute('role', 'status');
+      tiles.appendChild(tip);
+      const W = tiles.clientWidth, tw = Math.min(tip.offsetWidth, W);
+      const left = Math.max(0, Math.min(W - tw, b.offsetLeft + b.offsetWidth / 2 - tw / 2));
+      tip.style.left = left + 'px';
+      tip.style.setProperty('--ar', (b.offsetLeft + b.offsetWidth / 2 - left) + 'px');
+      tip.style.top = (b.offsetTop + b.offsetHeight + 8) + 'px';   // under it (the card's own lines over the words stay readable)
+      if (tip.getBoundingClientRect().bottom > $('card').getBoundingClientRect().bottom - 4) { tip.classList.add('up'); tip.style.top = (b.offsetTop - tip.offsetHeight - 8) + 'px'; }
+      b.classList.add('st-coach-on');
+      ordCoachSoon.b = b;
+    }, 1200);
+  }
+  function ordCoachOff(learned) {
+    document.querySelectorAll('.ord-coach').forEach(function (t) { t.remove(); });
+    document.querySelectorAll('.vs-tile.st-coach-on').forEach(function (n) { n.classList.remove('st-coach-on'); });
+    if (learned) { const k = ordCoachState(); if (!k.done) { k.done = true; ordCoachSave(k); } }
+    ordCoachSoon.b = null;
+  }
+  document.addEventListener('pointerdown', function (e) {   // a tile touched: the bubble goes (it was learned when that tile was the one ringed)
+    const t = e.target && e.target.closest ? e.target.closest('.vs-tile') : null;
+    if (!t) return;
+    clearTimeout(ordCoachT);
+    if (ordCoachSoon.b || document.querySelector('.ord-coach')) ordCoachOff(t === ordCoachSoon.b);
+  }, true);
+  window.kwOrdCoach = function () { const t = document.querySelector('.ord-coach'); return { shown: t ? t.textContent : '', state: ordCoachState() }; };   // for tests
   window.kwStoryCoach = function () { const t = document.querySelector('.st-coach'); return { shown: t ? t.textContent : '', state: coachState() }; };   // for tests
   // A word tapped: its meaning over it, it is said, and it goes to the player's cards (once a story)
   function storyTap(x, b, line) {
@@ -13594,9 +13654,9 @@ body.phone .card.is-pier .big-go{display:none}
     });
     document.body.appendChild(lay);
   }
-  // The first time a word is to be typed (a new game): 6 s with nothing typed, an arrow floats down over the keys,
+  // The first time a word is to be typed (a new game): as soon as the keys are up, an arrow floats down over them,
   // pointing at the key of its first letter. Gone at the first key; never again in that game (data.typed).
-  const TAP_WAIT = 6000;
+  const TAP_WAIT = 0;   // (the owner: at once, no waiting)
   let tapSince = 0, tapEl = null;
   function tapTyped() {
     tapOff();

@@ -384,7 +384,7 @@
   }
   function close() {
     if (!wrap) return;
-    wrap.remove(); wrap = null; pg = null; deck = null;
+    wrap.remove(); wrap = null; pg = null; deck = null; clearTimeout(autoT);
     root.removeEventListener('keydown', keys, true);
     // the card is seen now: its word is said, as it would have been
     root.KW_QUIET = false;
@@ -420,15 +420,31 @@
     });
     pg.dots.forEach(function (dt, i) { const f = Math.max(0, 1 - Math.abs(i - x)); dt.style.width = (7 + 13 * f).toFixed(2) + 'px'; dt.className = f > 0.5 ? 'on' : ''; });
   }
+  // (the owner) the pages go on by themselves: 5 s with no touch, the next one (from the last, the level check), unless
+  // the player went back a page (then they read at their own pace)
+  const AUTO_MS = 5000;
+  let autoT = 0;
+  function autoArm() {
+    clearTimeout(autoT);
+    if (!pg || pg.noAuto) return;
+    const me = pg;
+    autoT = setTimeout(function () {
+      if (pg !== me || me.noAuto || at > LAST) return;
+      if (me.held || document.hidden) { autoArm(); return; }
+      if (at < LAST) toPage(at + 1); else onGo();
+    }, AUTO_MS);
+  }
   function setPage(n) {
     at = n;
     pg.pages.forEach(function (pe, i) { pe.classList.toggle('cur', i === n); pe.setAttribute('aria-hidden', i === n ? 'false' : 'true'); });
     pg.go.textContent = T(n < LAST ? 'Next' : 'Find my level');
+    autoArm();
   }
   function toPage(n, v) {   // slide (a spring, from where the pages are and as fast as they move) to page n
     if (!pg) return;
     n = Math.max(0, Math.min(LAST, n));
     if (n > at) note([523, 659, 784][n - 1], 0, 0.35);
+    else if (n < at) pg.noAuto = true;   // back a page: no more going on by itself
     if (n !== at) setPage(n);
     pg.pos.to = n;
     if (typeof v === 'number') pg.pos.v = Math.max(-12, Math.min(12, v));
@@ -449,6 +465,7 @@
     me.el.addEventListener('pointerdown', function (e) {
       if (id !== null || pg !== me || (e.pointerType === 'mouse' && e.button !== 0)) return;
       id = e.pointerId; sx = e.clientX; x0 = me.pos.x; from = at; W = me.el.clientWidth || 1;
+      autoArm();   // a touch: the 5 s start again
       tr = tracker(); tr.add(e);
       me.held = true; me.pos.v = 0;
       try { me.el.setPointerCapture(id); } catch (x) { /* fine */ }
@@ -529,6 +546,7 @@
   function check() {
     if (pagesOnly) { pagesOnly = false; close(); root.KW_QUIET = true; if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go(); return; }   // (a saved game: the level question, not the check)
     at = 4;
+    clearTimeout(autoT);
     const skip = wrap.querySelector('.kw-skip');
     if (skip) skip.remove();
     wrap.classList.add('kw-level');
