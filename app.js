@@ -2097,6 +2097,7 @@
     mode = 'intro';
     const cur = current = { word: word, dir: null, stage: 'meet', meet: true };
     setCard('is-new kw-meet kw-meet-in');
+    meetRoom(word);
     flag('de');
     $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
     promptWord(word);
@@ -2144,6 +2145,11 @@
   window.kwGoldThread = goldThread;
   // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
   // show it); a word with neither (most abstract words) comes as its meaning alone
+  // (the owner) the picture's room kept from the start: its landing at the reveal never squeezes the word above onto another line
+  function meetRoom(word) {
+    const p = word && !(ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON) ? lazyPicFor(word.id) : null;
+    if (word && (ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON || (p && p.kind === 'single'))) $('card').classList.add('has-icon');
+  }
   function meetPic(word) {
     if ((ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON)) { showIcon(word); return; }
     const p = lazyPicFor(word.id), img = $('wordIcon');
@@ -7989,6 +7995,7 @@ body.phone .card.is-pier .big-go{display:none}
     mode = 'tintro';
     const cur = current = { gram: it, sent: { de: it.de, en: it.en, ids: it.ids, kind: 'gram' }, dir: 'e2d', word: null, practice: true, tin: { v: v, i: i, t: t, sent: sent } };
     setCard('is-tt is-new kw-meet kw-meet-in tt-in');
+    meetRoom(w);
     flag('de');
     $('label').textContent = '⏳ ' + T('Time Traveller') + ' · ' + T('a new form');
     const p = $('prompt');
@@ -8010,6 +8017,18 @@ body.phone .card.is-pier .big-go{display:none}
       want.forEach(function (x) { while (k < toks.length && bare(toks[k].textContent) !== bare(x)) k++; if (k < toks.length) hit.push(toks[k++]); });
       if (hit.length === want.length) hit.forEach(function (t) { t.classList.add('tt-big'); });
     }
+    // (the owner) the person and its form on one line when they can be: the big letters a little smaller until they fit (down to 0.75 of them)
+    const fitOne = function () {
+      if (current !== cur || !toks.length) return;
+      const top = function (n) { return n.offsetTop; }, one = function () { return top(toks[toks.length - 1]) - top(toks[0]) < toks[0].offsetHeight * 0.5; };
+      toks.forEach(function (n) { n.style.fontSize = ''; });
+      if (sent || one()) return;
+      for (let f = 1.35; f >= 1.0 && !one(); f -= 0.1) toks.forEach(function (n) { if (n.classList.contains('tt-big')) n.style.fontSize = f.toFixed(2) + 'em'; });
+      if (!one()) toks.forEach(function (n) { n.style.fontSize = ''; });   // it cannot: as it was
+    };
+    cur.tin.fit = fitOne;   // (tests too)
+    setTimeout(fitOne, 0);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitOne);
     const when = el('div', 'tt-when', (TT_MARK[t] || '') + ' ' + (TT_WHEN[t] && !ENV ? T(TT_WHEN[t]) : T(VNAMES[t])) + (TT_WORDS[t] && !(sent && lo(sent.de).indexOf(lo(TT_WORDS[t])) >= 0) ? ' · ' + TT_WORDS[t] : ''));
     when.dir = 'auto';
     p.insertBefore(el('br'), p.firstChild);
