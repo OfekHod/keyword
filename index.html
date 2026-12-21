@@ -49,10 +49,47 @@
 // the version is asked for afresh, and the page reopens under a new address. On the page's opening: at once. Found when
 // the game is come back to: at the next card (app.js KW_NEW_VERSION), never in the middle of a screen; the card on the
 // screen then and the ride's screens come back as they were (app.js keeps the card, rides.js its screen).
-// A major version (KW_MAJOR, raised by hand): every player starts again as on a first visit, all progress erased.
-// (A browser without the mark yet only gets it: the first time this runs nobody is erased.)
+// A major version (KW_MAJOR, raised by hand): a player with progress is asked, before anything else, to keep it or start
+// fresh (the owner: nobody loses progress unasked). Either choice opens the page again: fresh, as on a first visit.
+// (A browser without the mark yet only gets it: the first time this runs nobody is asked.)
 window.KW_MAJOR = 2;
-try { var kwM = localStorage.getItem('kwMajor'); if (kwM && +kwM < window.KW_MAJOR) { var kwMK = []; for (var kwMi = 0; kwMi < localStorage.length; kwMi++) { var kwMk = localStorage.key(kwMi); if (/^(keyword|kw[._-])/i.test(kwMk)) kwMK.push(kwMk); } kwMK.forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.clear(); } if (kwM !== String(window.KW_MAJOR)) localStorage.setItem('kwMajor', String(window.KW_MAJOR)); } catch (e) {}
+(function () {
+  var M = String(window.KW_MAJOR), was, keys = function () { var k = []; for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(x)) k.push(x); } return k; };
+  try { was = localStorage.getItem('kwMajor'); } catch (e) { return; }
+  if (was === M) return;
+  if (!was || +was > +M || !keys().length) { try { localStorage.setItem('kwMajor', M); } catch (e) {} return; }
+  window.KW_MAJOR_ASK = true;   // the game under the question stays as it is: the choice opens the page again
+  var c = ''; try { c = localStorage.getItem('keyword.course') || ''; } catch (e) {}
+  var L = c === 'en' ? { h: 'Ein großes Update', p: 'KeyWord hat eine neue Hauptversion. Möchtest du deinen Fortschritt behalten oder neu anfangen?', k: 'Fortschritt behalten', f: 'Neu anfangen' }
+    : c === 'eh' ? { h: 'עדכון גדול', p: 'יש גרסה חדשה של KeyWord. לשמור את ההתקדמות שלך או להתחיל מחדש?', k: 'לשמור את ההתקדמות', f: 'להתחיל מחדש', rtl: 1 }
+    : { h: 'A big update', p: 'KeyWord has a new major version. Keep your progress, or start fresh?', k: 'Keep my progress', f: 'Start fresh' };
+  function pick(fresh) {
+    try {
+      if (fresh) { keys().forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.clear(); sessionStorage.setItem('kw-wipe', '1'); }
+      localStorage.setItem('kwMajor', M);
+    } catch (e) {}
+    location.reload();
+  }
+  function show() {
+    if (document.getElementById('kwMajor')) return;
+    var b = document.createElement('div'); b.id = 'kwMajor';
+    if (L.rtl) b.dir = 'rtl';
+    b.innerHTML = '<style>#kwMajor{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#15171a;color:#e9ecef;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+      '#kwMajor .b{max-width:340px;width:100%;text-align:center}#kwMajor .i{font-size:44px;line-height:1;margin-bottom:12px}#kwMajor h2{margin:0 0 8px;font-size:24px}#kwMajor p{margin:0 0 22px;color:#b8bec7}' +
+      '#kwMajor button{display:block;width:100%;margin:10px 0 0;padding:14px;border-radius:12px;border:2px solid #3a404d;background:#202328;color:#e9ecef;font:inherit;font-weight:600;cursor:pointer}#kwMajor button.k{border-color:#4c6ef5;background:#3b5bdb;color:#fff}' +
+      '@media (prefers-color-scheme:light){#kwMajor{background:#f6f5f1;color:#1f2328}#kwMajor p{color:#6b7280}#kwMajor button{background:#fff;color:#1f2328;border-color:#e3e1da}#kwMajor button.k{background:#3b5bdb;color:#fff;border-color:#3b5bdb}}</style>' +
+      '<div class="b"><div class="i">✨</div><h2></h2><p></p><button type="button" class="k"></button><button type="button" class="f"></button></div>';
+    b.querySelector('h2').textContent = L.h; b.querySelector('p').textContent = L.p;
+    var k = b.querySelector('.k'), f = b.querySelector('.f');
+    k.textContent = L.k; f.textContent = L.f;
+    k.addEventListener('click', function () { pick(false); }); f.addEventListener('click', function () { pick(true); });
+    b.addEventListener('keydown', function (e) { e.stopPropagation(); }, true);
+    document.body.appendChild(b);
+    // it stays the page's last box and on top, whatever the game adds after it
+    setInterval(function () { if (b.nextElementSibling) document.body.appendChild(b); }, 400);
+  }
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+})();
 // Start over (app.js startOver): erase once more what anything wrote while the page was closing, before any script reads it
 try { if (sessionStorage.getItem('kw-wipe')) { sessionStorage.removeItem('kw-wipe'); var kwK = []; for (var kwI = 0; kwI < localStorage.length; kwI++) { var kwk = localStorage.key(kwI); if (/^(keyword|kw[._-])/i.test(kwk)) kwK.push(kwk); } kwK.forEach(function (k) { localStorage.removeItem(k); }); } } catch (e) {}
 window.KW_V = '20261221074834';

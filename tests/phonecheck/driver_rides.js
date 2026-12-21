@@ -13,6 +13,8 @@ var log = [], n = 0, ph = 0, ri = 0, cards = 0, stopped = false;
     var bad = [];
     document.querySelectorAll('.kr-hs-chips span').forEach(function (c) { var r = c.getBoundingClientRect(); if (r.height > 80 || r.width > innerWidth * .9) bad.push('box "' + c.textContent + '" ' + Math.round(r.width) + 'x' + Math.round(r.height)); });
     document.querySelectorAll('.kr-ov *, .kr-pop *').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') bad.push('fixed ' + x.tagName.toLowerCase() + '.' + String(x.className).split(' ').join('.')); });
+    // the header's buttons (menu, map) stay tappable in every scene: what a tap on them would reach
+    ['menuBtn', 'mapBtn'].forEach(function (id) { var b = document.getElementById(id); if (!b || b.hidden || document.querySelector('dialog[open]')) return; var r = b.getBoundingClientRect(); if (r.width < 4) return; var t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t && t !== b && !b.contains(t)) bad.push('COVERED ' + id + ' by ' + t.tagName.toLowerCase() + '.' + String(t.className).split(' ').join('.') + ' (' + (KW_RIDES.riding() || '-') + ')'); });
     bad.forEach(function (b) { if (!said[b]) { said[b] = 1; log.push('LAYOUT scene ' + ((window.kwRideScreen && kwRideScreen()) || '-') + ': ' + b); } });
   } catch (e) {} }, 120); })();
 window.addEventListener('error', function (e) { log.push('ERR ' + e.message + ' @' + e.filename + ':' + e.lineno); });
