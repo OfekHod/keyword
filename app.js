@@ -890,8 +890,9 @@
   // (the owner) the word's picture uncovered under the keys (kbFold): once it is fully in sight it is seen a full 2 s
   // before anything moves on (the next card, the same card's next box, the keys coming back for a copy): picHeld()
   // holds next() and the waits that end in it, and lets it go by itself when the time is up
-  const PIC_SEE_MS = 2000;
-  let kbPicHold = 0, kbPicT = null;
+  // (the owner) on the same card (the keys back for its practice): a slight pause only, PIC_SAME_MS
+  const PIC_SEE_MS = 2000, PIC_SAME_MS = 400;
+  let kbPicHold = 0, kbPicT = null, kbPicCard = null;
   function picHeld(go) {
     const left = kbPicHold - Date.now();
     if (left <= 0) return false;
@@ -1028,7 +1029,7 @@
       if (current !== cur) { clearInterval(poll); return; }
       const age = Date.now() - t0;
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < 1500 || picHeld() || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath (the picture its 2 s)
+      if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
       clearInterval(poll);
       // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
       // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
@@ -5440,7 +5441,8 @@
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;
     kbPicSync();
     const pb = kb.querySelector('.kb-pic'); if (pb && kbPicCur !== current) pb.hidden = true;
-    kbPicHold = pb && !pb.hidden ? Date.now() + (knewMotion() ? KB_SINK_MS : 500) + PIC_SEE_MS : 0;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
+    kbPicHold = pb && !pb.hidden ? Date.now() + (knewMotion() ? KB_SINK_MS : 500) + PIC_SEE_MS : 0;
+    kbPicCard = current;   // fully uncovered as the keys are down (index.html kbPicIn), then seen 2 s
     kbFoldVars(kb);
     // (the owner) the word's own keys catch the bright green; every other key a much softer one
     const t = lo(String(text || '')), has = {};
@@ -5477,7 +5479,7 @@
     const kb = $('gkb');
     if (!kb) return;
     if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
-    const left = kbPicHold - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it
+    const left = kbPicHold - (current === kbPicCard ? PIC_SEE_MS - PIC_SAME_MS : 0) - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it (on its own card, for its practice: 0.4 s)
     clearTimeout(kb.kbPicT);
     if (!now && left > 0 && kb.classList.contains('kb-sunk')) { kb.kbPicT = setTimeout(function () { kbUnfold(); }, left + 20); return; }
     clearTimeout(kb.kbSinkT); clearInterval(kb.kbWatch); kb.kbWant = false;
