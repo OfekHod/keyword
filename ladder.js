@@ -792,6 +792,14 @@
     if (bondOn(S)) {   // Bond Lane with too few words that are not friends yet: new words fill the gap, up to 3 in a row (the owner)
       const r = S.ride, p = S.p.rides.friends || {}, pool = Object.keys(S.words).filter(function (id) { return !isFriend(S, id) && !parked(S, id); }).length;
       const fill = ({ struggling: 4, normal: 6, strong: 8 })[S.tier] || 6;   // the pool to keep: by how the player goes (strong: 8)
+      // (the owner) every 10 cards with the ride's friends not all made: an easy new word (a look-alike, else one of the
+      // first words), its friendship quick: known at sight, a friend at once; else the next time it is answered right
+      const every = p.easyEvery || 10;
+      if (course.easy && r.friends.length < (r.goal || p.goal || 3) && r.n >= (r.easyNext || every)) {
+        r.easyNext = r.n + every;
+        const ew = course.easy(S);
+        if (ew && !S.words[ew.id]) { (r.easy || (r.easy = [])).push(ew.id); return serve(S, introCard(S, ew)); }
+      }
       if (pool < fill && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
@@ -895,6 +903,12 @@
     answerCard(S, card, result);
     if (S.ride && card) rideTrack(S, card, result);
   }
+  function easyOn(S, id) { return !!S.ride && S.ride.kind === 'friends' && (S.ride.easy || []).indexOf(id) >= 0 && !isFriend(S, id); }
+  function easyFriend(S, id) {   // both sides at the friend step
+    DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) { it.step = Math.max(it.step, 5); it.due = S.n + S.p.gaps[it.step]; delete it.shown; } });
+    if (S.qual) S.qual = S.qual.filter(function (q) { return q.id !== id; });
+    if (S.words[id] && S.words[id].fr == null) S.words[id].fr = S.n;
+  }
   function answerCard(S, card, result) {
     const p = S.p;
     if (!card) return;
@@ -907,6 +921,11 @@
         it.due = S.n + (known ? p.gaps[it.step] : p.introNext + i);
         if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
+      if (easyOn(S, card.id)) {   // Bond Lane's easy word: known at sight, a friend now; else it comes back soon
+        if (known) easyFriend(S, card.id);
+        else DIRS.forEach(function (d, i) { const it = S.items[key(card.id, d)]; if (it) it.due = S.n + 2 + i; });
+        return;
+      }
       // known at sight: its German written (step 4, typed) comes a couple of cards later, its chance to be a friend at once
       if (known && S.items[key(card.id, 'e2d')] && S.items[key(card.id, 'e2d')].step === 4) (S.qual || (S.qual = [])).push({ id: card.id, at: S.n + (p.qualAfter || 3) });
       // the run of new words: one known at sight (right, no hint) brings the next at once; it ends at 2 not known in a row
@@ -921,6 +940,7 @@
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
+    if (card.type === 'word' && (result === 'right' || result === 'almost') && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) { answerWord(S, it, result, !!card.light); const w = S.words[it.id]; if (w && w.fr == null && it.dir !== 'tense' && isFriend(S, it.id)) w.fr = S.n; } return; }   // w.fr: when it became a friend (Bond Lane's newest)
     if (TIME_KINDS[card.type]) { const it = S.items[card.key]; if (it) answerWord(S, it, result, true); return; }   // a tense card picked (Time Traveller): a lighter form
     if (card.type === 'tintro') { if (card.tp) (S.tIntro || (S.tIntro = {}))[card.tp] = 1; return; }   // a form met on its intro card (Time Traveller): its tense introduced, no step

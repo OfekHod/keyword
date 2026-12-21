@@ -1206,14 +1206,32 @@
         ft.appendChild(gd);
         gd.kwN = dn;
       }
-      Array.from(gd.querySelectorAll('i')).forEach(function (d, i) {
-        d.classList.toggle('on', i < dn);
-        if (i < dn && i >= gd.kwN && !still && d.animate) d.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.6)', offset: 0.45 }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3, 1.6, .5, 1)', delay: (i - gd.kwN) * 120 });
-      });
-      const was = gd.classList.contains('done');
-      gd.classList.toggle('done', dn >= DAY_GOAL);
-      if (!was && dn >= DAY_GOAL && gd.kwN < DAY_GOAL && !still) { const b = gd.querySelector('em'); if (b.animate) b.animate([{ transform: 'scale(.2) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.5)', opacity: 1, offset: 0.5 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.3, 1.6, .5, 1)', delay: 300 }); }
-      gd.kwN = dn;
+      // (the owner) a new friend today: the dots open up into three gold-check places, the new one fills with its check, then they
+      // fold back; the third: all three shine, then become one gold check
+      const dots = Array.from(gd.querySelectorAll('i')), grewN = dn > gd.kwN && gd.kwN != null;
+      const fill = function () {
+        dots.forEach(function (d, i) {
+          const nw = i < dn && i >= gd.kwN;
+          d.classList.toggle('on', i < dn);
+          if (nw && grewN && !still && d.animate) d.animate([{ transform: 'scale(.4) rotate(-25deg)' }, { transform: 'scale(1.45) rotate(8deg)', offset: 0.5 }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3, 1.6, .5, 1)', delay: (i - gd.kwN) * 160 });
+        });
+      };
+      if (grewN && !still) {
+        clearTimeout(gd.kwT); clearTimeout(gd.kwT2);
+        gd.classList.remove('done');
+        dots.forEach(function (d, i) { d.classList.toggle('on', i < gd.kwN); });
+        gd.classList.add('big');
+        const from = gd.kwN;
+        gd.kwT = setTimeout(function () {
+          gd.kwN = from; fill(); gd.kwN = dn;
+          tones('gdcheck', [[1318.5, 0], [1760, 0.07, 0.3]], 'sine', 0.09, 0.35);
+          if (dn >= DAY_GOAL) setTimeout(function () { gd.classList.add('shine'); tones('gddone', [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.5]], 'sine', 0.1, 0.4); }, 500);
+          gd.kwT2 = setTimeout(function () { gd.classList.remove('big', 'shine'); gd.classList.toggle('done', dn >= DAY_GOAL); }, dn >= DAY_GOAL ? 2300 : 1700);
+        }, 380);
+      } else {
+        if (!gd.classList.contains('big')) { dots.forEach(function (d, i) { d.classList.toggle('on', i < dn); }); gd.classList.toggle('done', dn >= DAY_GOAL); }
+        gd.kwN = dn;
+      }
     } else if (gd) gd.remove();
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
     const only = modeOnly(), ids = Object.keys(only).filter(function (id) { return only[id] && byId[id] && !data.ignored[id] && (data.mode !== 'a1' || !LEVELS || byId[id].lvl === 'A1' || !byId[id].lvl); });
@@ -1760,7 +1778,21 @@
     if (LZ) words.forEach(function (w) { if (!w.fn && !checkKnown[w.id] && lazyPicFor(w.id)) lagoon[w.id] = true; });
     const front = {};   // [story] the words of the story the new words lead to (never in the swipe bank; their sentences first)
     storyFrontIds().forEach(function (id) { front[id] = true; });
-    courseC = { _w: WORDS, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    // (the owner) Bond Lane's easy word: a new word most like its meaning (Taxi, Hotel), else one of the language's first and shortest
+    const easy = function (S) {
+      const bank = S.bank || {};
+      let best = null, bs = Infinity;
+      words.forEach(function (w) {
+        if (S.words[w.id] || bank[w.id] || checkKnown[w.id] || w.fn || w.custom || /\s/.test(String(w.de).trim())) return;
+        const de = String(w.de || '').toLowerCase();
+        let near = 1;
+        (w.en || []).forEach(function (m) { const en = E.normEn(m).replace(/^to /, ''); if (en) near = Math.min(near, E.alignCost(de, en) / Math.max(de.length, en.length)); });
+        const sc = (near <= 0.34 ? near : 1 + E.difficulty(w) * 0.2 + de.length * 0.02) + (lazyPicFor(w.id) ? 0 : 0.3) + (w.lvl && w.lvl !== 'A1' ? 0.5 : 0);
+        if (sc < bs) { bs = sc; best = w; }
+      });
+      return best;
+    };
+    courseC = { _w: WORDS, easy: easy, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }

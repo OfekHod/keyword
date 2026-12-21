@@ -1574,9 +1574,15 @@ window.KW_V = '20261222002439';
   .gkb button.kb-bad::before { --fl: #e2504c; background: color-mix(in srgb, #e03131 78%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, #e03131 45%, transparent); animation-duration: .42s; }   /* (the owner: a wrong key clearly red, as it was) */
   /* the first typing card of a new game, 6 s with nothing typed: an arrow floats down onto the first letter's key (app.js tapWatch) */
   /* (the owner) the daily goal in the header's capsule: three dots after "friends" (app.js renderStats), all three: a gold check */
-  .kw-gd { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 7px; padding: 8px 3px; margin-block: -8px; vertical-align: middle; cursor: pointer; }
-  .kw-gd i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #b197fc 60%, transparent); transition: background-color .3s ease, box-shadow .3s ease; }
-  .kw-gd i.on { background: #b197fc; box-shadow: 0 0 6px color-mix(in srgb, #b197fc 60%, transparent); }
+  .kw-gd { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 7px; padding: 8px 3px; margin-block: -8px; vertical-align: middle; cursor: pointer; transition: gap .35s ease, margin .35s ease; }
+  .kw-gd i { position: relative; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, .55); transition: width .35s cubic-bezier(.3, 1.4, .5, 1), height .35s cubic-bezier(.3, 1.4, .5, 1), background-color .3s ease, box-shadow .3s ease; display: inline-flex; align-items: center; justify-content: center; }
+  .kw-gd i::after { content: '✓'; font-style: normal; font-weight: 900; font-size: 0; color: #5a3d00; transition: font-size .3s ease; }
+  .kw-gd i.on { background: linear-gradient(180deg, #ffe27a, #ffc533); box-shadow: 0 0 7px rgba(255, 211, 77, .6), inset 0 0 0 1px #fff3c4; }
+  #stats .kw-gd.big { gap: 5px; margin-inline-start: 9px; }
+  #stats .kw-gd.big i { width: 19px; height: 19px; }
+  #stats .kw-gd.big i.on::after { font-size: 12px; }
+  #stats .kw-gd.shine i.on { animation: kwGdShine .8s ease-in-out 2 alternate; }
+  @keyframes kwGdShine { to { box-shadow: 0 0 16px 3px rgba(255, 211, 77, .9), inset 0 0 0 1px #fff3c4; filter: brightness(1.2); } }
   #stats .kw-gd em.kw-gd-ok { display: none; font-style: normal; font-weight: 900; color: #ffd34d; font-size: 14px; line-height: 1; text-shadow: 0 0 8px rgba(255, 211, 77, .65); }
   #stats .kw-gd.done i { display: none; }
   #stats .kw-gd.done em.kw-gd-ok { display: inline-block; }

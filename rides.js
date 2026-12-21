@@ -1302,6 +1302,7 @@
     const tEnd = t0 + shown.length * .05 + .4;
     const el = show('<div class="kr-gl">' +
       '<div class="kr-gl-stamp"><span>' + esc(tut ? T('TUTORIAL COMPLETE') : T('TODAY’S GOAL')) + ' ✓</span></div>' +
+      (tut ? '' : '<div class="kr-tw-tp kr-gl-g3"><div class="kr-tp kr-tp-o" aria-hidden="true"><i class="on new"><b>✓</b></i><i class="on new"><b>✓</b></i><i class="on new"><b>✓</b></i></div><div class="kr-tp-n">' + esc(T('{a} of {b} new friends', { a: 3, b: 3 })) + '</div></div>') +
       '<div class="kr-gl-h kr-r" style="animation-delay:.75s">' + esc(h) + '</div>' +
       (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
       (all.length ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div><div class="kr-gl-cs">' + chips + '</div>' : '') +
