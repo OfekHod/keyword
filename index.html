@@ -1953,6 +1953,9 @@ window.KW_V = '20261221075730';
   /* a gap between words stays blank in every state, the answer shown (gold) included: no line under it (the owner) */
   .ab-c.sp { border-bottom-color: transparent !important; }
   .ab-c.sp::after { display: none !important; }
+  .ab-c.dash { width: .5em; border-bottom-color: transparent !important; color: var(--muted); }   /* a dash in the answer: the lines' own (app.js abSpace), no line under it */
+  .ab-c.dash::after { display: none !important; }
+  .ab-c.dash:empty::before { content: '-'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); pointer-events: none; }
 
   /* a friend's mark: a small stamp in the card's corner, as the tickets' NEW (the owner: only friends, calm) */
   .rank-tab.rank-fr { right: 14px; bottom: auto; top: 14px; padding: 3px 8px 3px; border: 1.5px solid color-mix(in srgb, #b197fc 60%, transparent); border-radius: 6px; background: color-mix(in srgb, #b197fc 10%, transparent);

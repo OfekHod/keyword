@@ -2217,8 +2217,19 @@
     const full = box.dataset.full;
     promptPopClose();
     const lh = parseFloat(getComputedStyle(box).lineHeight) || parseFloat(getComputedStyle(box).fontSize) * 1.2;
-    const fits = function () { return box.offsetHeight <= lh * 2 + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
-    if (!box.offsetWidth || fits()) return;
+    let rows = 2;
+    const fits = function () { return box.offsetHeight <= lh * rows + 4; };   // (offsetHeight: the card may still be sliding in, scaled)
+    // (the owner) the word asked: the hint row under its box always on the card; no room for it: one line and the dots
+    const roomy = function () {
+      if (box !== $('prompt')) return true;
+      const card = $('card'), hb = $('hintBar'), ar = $('answerArea');
+      if (ar.hidden || !document.body.classList.contains('phone')) return true;
+      const end = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0) + 2;
+      return (hb && !hb.hidden && hb.offsetHeight ? hb.getBoundingClientRect().bottom : ar.getBoundingClientRect().bottom + 50) <= end;
+    };
+    if (!box.offsetWidth) return;
+    if (fits() && roomy()) return;
+    if (!roomy()) { rows = 1; if (fits()) return; }   // (one line it already is: nothing to cut)
     const words = full.split(' ');
     const more = el('span', 'prompt-more', '…');
     more.setAttribute('role', 'button');
@@ -2227,6 +2238,7 @@
     let lo_ = 1, hi = words.length - 1, best = 1;
     while (lo_ <= hi) { const m = (lo_ + hi) >> 1; cut(m); if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1; }   // the most words that fit on two lines with the dots
     cut(best);
+    if (rows === 2 && !roomy()) { rows = 1; lo_ = 1; hi = words.length - 1; best = 1; while (lo_ <= hi) { const m = (lo_ + hi) >> 1; cut(m); if (fits()) { best = m; lo_ = m + 1; } else hi = m - 1; } cut(best); }   // (two lines still too many)
     const cur = current;
     more.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -4684,7 +4696,7 @@
         else if (ch && !still && (j >= ab.typed.length - 1 || ab.typed[j] === HOLE)) replay(c, 'drop');
       }
       if (ch) filled++;
-      if (!ch && nx < 0 && (j >= T.length || raw === HOLE) && want !== ' ') nx = j;   // a gap between words is never a line to stand on
+      if (!ch && nx < 0 && (j >= T.length || raw === HOLE) && want !== ' ' && want !== '-') nx = j;   // a gap between words (or a dash) is never a line to stand on
       // place by place, as the lines are: only a letter that is not the one on its line is red, and only once checked (a miss).
       // While typing no letter turns red: where each letter is checked as it comes, a wrong one is never typed (abStrict: its key flashes red)
       const wrong = !!ch && bad && (want === undefined || lo(ch) !== lo(want));
@@ -4692,6 +4704,7 @@
       c.classList.toggle('kept', !!ch && kept[j] === ch && !bad);
       c.classList.toggle('bad', wrong);
       c.classList.toggle('sp', (want === ' ' && (!ch || ch === ' ')) || (!want && ch === ' '));
+      c.classList.toggle('dash', want === '-' && (!ch || ch === '-'));   // (the dash shown before it comes: index.html .ab-c.dash)
     }
     for (let j = 0; j < n; j++) ab.cells[ab.zone + j].classList.toggle('next', j === nx);
     // a copy after a miss: the word waits on its lines, faintly in gold, and each letter typed goes over its own (no row elsewhere)
@@ -4701,7 +4714,7 @@
     box.classList.toggle('guide', guide || !!gpOk || !!gqOk);
     for (let j = 0; j < n; j++) {
       const want = a[np + j], at = np + j, on = guide || (gpOk && at < gp.length) || (gqOk && at >= a.length - gq.length);
-      ab.cells[ab.zone + j].dataset.g = on && want && want !== ' ' ? want : '';
+      ab.cells[ab.zone + j].dataset.g = on && want && want !== ' ' && want !== '-' ? want : '';
     }
     // the word written out again (abCopyFL): its capital is never put in by itself; the phone's Shift is led to (kbGray), as the next key is
     ab.typed = T;
@@ -4765,7 +4778,7 @@
     let n = 0;
     for (let j = 0; j < slots; j++) {
       const want = a[np + j], ch = T[j];
-      if (want === ' ') { out.push(' '); kept[j] = ' '; continue; }   // a space between words is no letter to find
+      if (want === ' ' || want === '-') { out.push(want); kept[j] = want; continue; }   // a space between words (a dash) is no letter to find
       if (ch && ch !== HOLE && lo(ch) === lo(want)) { out.push(ch); kept[j] = ch; n++; } else out.push(HOLE);
     }
     current.abKept = n ? kept : {};
@@ -4820,8 +4833,9 @@
   // Spaces on the lines are the answer's own: the player never types them. Whatever was typed (keys, the phone's
   // keyboard, a paste), its spaces go and the answer's come back where it has them, each one only once a letter
   // follows it: after the last letter of a word the next line to fill is the next word's first (the gap is skipped
-  // in abPaint), and a space pressed there, or anywhere, changes nothing. Hyphens and apostrophes are letters here:
-  // each has its line and is typed.
+  // in abPaint), and a space pressed there, or anywhere, changes nothing. A dash inside the answer ("hard-working",
+  // "T-shirt") is the lines' own as well (the owner): it stands there from the start, no line under it, and comes in by
+  // itself once a letter follows (typed, it is taken). Apostrophes are letters here: each has its line and is typed.
   function abLined() { return $('answer').parentNode.classList.contains('lined'); }
   // Writing the foreign word out again with it shown (the new word's "type it" step, a copy after a miss or a reveal):
   // a capital there is never the player's to remember. The phone's Shift comes on by itself for it (abPaint), and a small
@@ -4844,6 +4858,7 @@
     let li = 0, pos = before ? -1 : 0;
     for (let j = 0; li < L.length; j++) {
       if (j < slots.length && slots[j] === ' ') { out.push(' '); continue; }   // a letter follows: the gap is put in
+      if (j < slots.length && slots[j] === '-') { out.push('-'); if (L[li] === '-') { li++; if (li === before) pos = out.length; } continue; }   // (the owner) a dash too ("hard-working"): typed or not
       out.push(abCap(L[li++], slots[j]));
       if (li === before) pos = out.length;
     }
@@ -5695,10 +5710,10 @@
       if (HE && !meaning && /[a-z]/i.test(t)) continue;   // not the Latin spelling of a Hebrew word
       if (low.indexOf(had) !== 0) continue;
       if (low.length === had.length) { kbGuide.after = ''; return 'go'; }
-      const lined = abLined(), at = lined && t.charAt(had.length) === ' ' ? had.length + 1 : had.length;   // on the lines every gap comes by itself
+      const lined = abLined(), at = lined && /[ -]/.test(t.charAt(had.length)) ? had.length + 1 : had.length;   // on the lines every gap (a dash) comes by itself
       const ch = t.charAt(at);
       let ch2 = t.charAt(at + 1);
-      if (ch2 === ' ' && (lined || (ART_ONLY.test(t.slice(0, at + 1)) && current.word && current.word.art))) ch2 = t.charAt(at + 2);   // the space after an article comes by itself
+      if ((ch2 === ' ' || (ch2 === '-' && lined)) && (lined || (ART_ONLY.test(t.slice(0, at + 1)) && current.word && current.word.art))) ch2 = t.charAt(at + 2);   // the space after an article comes by itself
       kbGuide.after = low.length === at + 1 ? 'go' : HE ? ch2 : ch2.toLowerCase();   // the key after it, shown much softer
       kbGuide.cap = !meaning && ch !== ch.toLowerCase();   // a capital: Shift is led to as well (kbGray; a meaning's capital is free)
       return HE ? ch : ch.toLowerCase();
@@ -13219,7 +13234,7 @@ body.phone .card.is-pier .big-go{display:none}
     let as = null;   // the letter as the answer writes it (capital or not)
     const ok = answerTargets(true).some(function (t) {
       const low = Array.from(lo(t));
-      const had = lined && low[typed.length] === ' ' ? typed.concat(' ') : typed, n = had.length;   // on the lines the gap after a word comes by itself: the next word's first letter is next
+      const had = lined && (low[typed.length] === ' ' || (low[typed.length] === '-' && c !== '-')) ? typed.concat(low[typed.length]) : typed, n = had.length;   // on the lines the gap after a word (a dash) comes by itself: the next word's first letter is next
       const same = function (m) { for (let i = 0; i < m; i++) if (had[i] !== low[i]) return false; return true; };
       if (same(n)) {
         if (low[n] === c) {
