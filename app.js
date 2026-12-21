@@ -1987,7 +1987,7 @@
     if (c.type === 'lagoon') {
       if (!lagoonOk()) { ladCard = null; return false; }
       fresh();
-      showBonusCard();
+      swipeStraight();   // (the owner) no card before it: straight into the swipes, the game shows the first swipe itself
       return true;
     }
     ladCard = null;
@@ -7065,6 +7065,14 @@
       wait: function (done) { ladAnswer('played'); save(); if (!openGame('shop', { bonus: true })) done(); } });
   }
   window.kwShopCard = function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showShopCard(); return true; };   // for tests
+  function swipeStraight() {
+    mode = 'bonus';
+    current = { bonus: true };
+    introData().swipe++;
+    ladAnswer('played');
+    save();
+    openGame('lazy', { bonus: true, swipes: swipeN() });
+  }
   function bonusGo() {
     if (current && current.pier) { pierGo(); return; }   // the Market Pier card (showPierCard) is a bonus card too
     if (mode !== 'bonus' || $('groupCard').hidden) return;
@@ -8118,7 +8126,7 @@ body.phone .card.is-pier .big-go{display:none}
     shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
     suspect: function (n) { susNext = null; const cs = suspectRideCase(n || 0); return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
-    swipeOk: lagoonOk, swipe: function () { return window.kwSwipeCard(); },
+    swipeOk: lagoonOk, swipe: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; swipeStraight(); return true; },   // (the owner) straight into the swipes
     party: function (o) { partyRun(o, 150); },   // (at the destination: no answer to show first, the card comes at once)
     partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.fp:not(.out), .kw-party'); }   // (one fading out: done, what comes next is drawn under it)
   };

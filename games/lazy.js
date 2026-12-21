@@ -915,6 +915,32 @@
       if (!LIMIT && !ticking && !timeUp) { ticking = true; lastT = clock(); kick(); }   // the minute starts with the first card in view (a count round: no clock)
       if (LIMIT && at === LIMIT - 1 && at > 0) toast(T('Last swipe!'));
       preload(at + 1);
+      if (!played && !guided.t) guided.t = setTimeout(guide, GUIDE_IDLE);   // (the owner) the first card: no swipe for a while, the word shows the way
+    }
+    // (the owner) the swipe shown in the game itself, no card before it: on the first card, after GUIDE_IDLE ms without a swipe
+    // (or at once on a tap on the word) the word glides most of the way to its picture, which lights, and springs back; again
+    // every GUIDE_IDLE ms until the first swipe
+    const GUIDE_IDLE = 5000, guided = { t: null, run: null };
+    function guideStop() { if (guided.t) { clearTimeout(guided.t); guided.t = null; } if (guided.run) { stop(guided.run); guided.run = null; } }
+    function guide() {
+      guided.t = null;
+      if (gone() || played || busy || drag || !cur || !cur.vecs || !cur.vecs[cur.ans] || guided.run) return;
+      const card = cur.card, v = cur.vecs[cur.ans], t = cur.ts[cur.ans], me = cur;
+      if (cur.snap) { stop(cur.snap); cur.snap = null; }
+      const go = still ? 0.25 : 0.6, x1 = v.x * go, y1 = v.y * go;
+      guided.run = tween(still ? 200 : 700, function (p) {
+        if (cur !== me) return;
+        card.m.x = x1 * p; card.m.y = y1 * p; card.m.r = still ? 0 : clamp(x1 * 0.03, -8, 8) * p; card.m.s = 1 + 0.03 * p; paint(card);
+        if (t) { t.m.s = 1 + 0.07 * p; paint(t); fade(t.aim, p); fade(t.lit, p * 0.8); }
+      }, function () {
+        guided.run = wait(still ? 300 : 260, function () {
+          guided.run = null;
+          if (cur !== me || drag || played) return;
+          cur.snap = springHome(card, null);
+          if (t) { t.on = 0; fade(t.aim, 0); fade(t.lit, 0); t.m.s = 1; paint(t); }
+          if (!played && !guided.t) guided.t = setTimeout(guide, GUIDE_IDLE);
+        });
+      }, EASE.inOut);
     }
     // ... and it has landed: a card that came after the minute ran out ends the round (unless it is already being swiped)
     function landed() { if (!gone() && timeUp) endNow(); }
@@ -1170,6 +1196,7 @@
     }
     // The player chose target k (0 = the upper one; a 4-way card: 0 1 above, 2 3 below). v: the flick's speed (px/ms).
     function choose(k, v) {
+      guideStop();
       if (busy || gone() || !cur || !cur.ts[k]) return;
       busy = true;
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
@@ -1391,6 +1418,7 @@
       if (busy || !cur || drag || (e.button !== undefined && e.button > 0)) return;
       if (cur.fake && cur.fake.contains(e.target)) { fakeNo(); return; }   // the other word does not move
       if (cur.snap) { stop(cur.snap); cur.snap = null; }
+      guideStop();   // the finger takes the word: the guide stops (back when it is let go, if no swipe)
       const now = clock(), card = cur.card;
       // Grabbing a card that is still springing back starts from where it is (the pictures' places were read as it came in).
       const back = { x: card.m.x, y: card.m.y };
@@ -1440,6 +1468,7 @@
       unlift(card);
       if (d.moved < 10) {   // a tap: on a target chooses it
         for (let i = 0; i < cur.ts.length; i++) if (cur.ts[i].contains(d.target)) return choose(i, null);
+        if (!played && cur.card.contains(d.target)) { guideStop(); guide(); return; }   // (the owner) the first word tapped: it shows the swipe
         if ((cur.kind === 'listen' || cur.kind === 'listen4') && cur.card.contains(d.target)) { note('replay', at); speak(cur.c.w.id); }   // the speaker tapped: once more
         if (cur.kind === 'gplear' && cur.card.contains(d.target)) { note('replay', at); speakText(cur.c.gram.text, false, cur.c.w.id); }
       }
@@ -1449,6 +1478,7 @@
       if (a.i >= 0 && e && e.type !== 'pointercancel' && (dist > 70 || (sp > 0.5 && dist > 20))) return choose(a.i, v);   // the card flies on at the finger's own speed
       // Too short: the card springs home.
       cur.snap = springHome(card, v);
+      if (!played && !guided.t) guided.t = setTimeout(guide, GUIDE_IDLE);
       picsRest(still ? 160 : 300);
       cur.ts.forEach(function (t) { t.on = 0; });
     }
