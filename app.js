@@ -5614,6 +5614,7 @@
         Array.from(current.fadeText).forEach(function (c) { keep[c] = (keep[c] || 0) + 1; });
         Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
       }
+      if (abLined()) delete keep['-'];   // (the owner) on the lines a dash is theirs ("self-employed"): never a key to press
     }
     // The wave: across the keyboard in reading order, row by row a little later, each key over .5 s. Each key's delay (--kd)
     // is measured once for the keyboard as it stands and kept; the wave itself is one class on the keyboard (kb-wave) that
@@ -13619,7 +13620,7 @@ body.phone .card.is-pier .big-go{display:none}
       const lastAt = had.length - 1, um = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[low.charAt(lastAt)];
       if (um && had.charAt(lastAt) === um[0] && low.indexOf(had.slice(0, lastAt)) === 0 && box.lang === 'de') want[um[1]] = true;
       if (low.indexOf(had) !== 0 || low.length <= had.length) return;
-      const at = abLined() && low.charAt(had.length) === ' ' ? had.length + 1 : had.length;   // on the lines a gap comes by itself: the next word's first letter is wanted
+      const at = abLined() && (low.charAt(had.length) === ' ' || low.charAt(had.length) === '-') ? had.length + 1 : had.length;   // on the lines a gap (a dash) comes by itself: the next word's first letter is wanted
       want[HEKB && box.lang === 'he' ? t.charAt(at).toLowerCase() : low.charAt(at)] = true;   // Hebrew: the key as the answer writes it, final letter or not
       if (MARK_BASE) { const plain = MARK_BASE[low.charAt(at)]; if (plain) want[plain] = true; }   // the mark is optional: the plain letter is wanted as much
       if (!had && ART_SP.test(low)) want[low.match(ART_SP)[1]] = true;

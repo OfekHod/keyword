@@ -273,8 +273,8 @@
         long: T('Three cases to crack.'), blurb: T('Ask around the platforms in {l}. Someone took the key.', { l: T(l) }), first: T('A GAME · THREE CASES'), kd: T('the cases') });
     } else if (kind === 'mystery') {   // Small Talk Express
       const call = callOk(), a = A(), z = size('mystery'), n = live && live.len ? live.len : a.L.talkLen ? a.L.talkLen(a.data().lad, a.course(), z) : z.len;   // a short pool: a short ride (ladder.js talkLen)
-      Object.assign(o, { len: n, name: T('Small Talk Express'), hint: call ? T('Sentences and questions · a call on the way') : T('Sentences and questions · {n} cards', { n: n }), goal: T('{n} cards', { n: n }), stub: [n, T('cards')], call: call,
-        long: T('Sentences and questions, made of words you have met.'), blurb: call ? T('Put sentences in order, read them, answer questions. On the way, your phone rings.') : T('Put sentences in order, read them, answer questions. No new words on this train.'),
+      Object.assign(o, { len: n, name: T('Small Talk Express'), hint: T('Build sentences and answer questions'), goal: T('{n} cards', { n: n }), stub: [n, T('cards')], call: call,
+        long: T('Sentences and questions, made of words you have met.'), blurb: T('Put sentences in order, read them, answer questions. No new words on this train.'),
         first: T('SENTENCES & QUESTIONS'), kd: T('sentences & questions') });
     }
     return o;
@@ -481,12 +481,33 @@
     const unl = unlockShow(el, s, !!ob);
     const glowAt = unl ? UNL_AT + unl * UNL_GAP + 3300 : FOLD_END + 500;   // (the owner) half a second after the tickets are down (after its coming alive)
     if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', glowAt);
+    if (rec === 'stranger' && !s.tkCoach) tkCoach(el, s, unl ? UNL_AT + 1350 : FOLD_END + 300);
     // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
     const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
     const freeAt = Date.now() + (unl ? UNL_AT + (unl - 1) * UNL_GAP + 1350 : glowAt + 900);
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
       if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
       openRide(el, picked[+b.dataset.i], +b.dataset.i);
+    });
+  }
+  // (the owner) a new game's first ticket page: a purple note under Stranger Express, its arrow up at it, says what a ticket
+  // is (a journey with its own destination) and what this one brings. Once per game; a tap anywhere lets it go. After it
+  // a new ticket needs no words: it is one more journey
+  function tkCoach(el, s, at) {
+    later(at, function () {
+      const b = el.isConnected && el.querySelector('.kr-list .kr-jc[data-id="stranger"]:not(.kr-off)');
+      if (!b || el.dataset.s !== 'pick') return;
+      s.tkCoach = 1; keep();
+      const r = b.getBoundingClientRect(), e = el.getBoundingClientRect(), n = (picked.filter(function (x) { return x.kind === 'stranger'; })[0] || {}).stub;
+      const c = document.createElement('div'); c.className = 'kr-tkc';
+      c.style.top = Math.round(r.bottom - e.top + 6) + 'px';
+      c.style.left = Math.round(r.left - e.left + 14) + 'px'; c.style.right = Math.round(e.right - r.right + 14) + 'px';
+      c.innerHTML = '<i class="kr-tkc-ar" aria-hidden="true"></i><div class="kr-tkc-bx"><b>' + esc(T('Every ticket is a journey')) + '</b><span>' +
+        esc(T('Each one has its own destination. This one: meet {n} new words. Strangers today, friends soon.', { n: (n && n[0]) || 3 })) + '</span></div>';
+      el.appendChild(c);
+      AU.tone(987.77, .25, .025, 'sine'); AU.tone(1318.5, .3, .02, 'sine', .08);
+      const off = function () { c.classList.add('kr-tkc-out'); setTimeout(function () { c.remove(); }, 300); };
+      el.addEventListener('pointerdown', off, { once: true });
     });
   }
   const FOLD_AT = .1, FOLD_STEP = .25, FOLD_LEN = .45, FOLD_END = Math.round((FOLD_AT + 4 * FOLD_STEP + FOLD_LEN) * 1000);   // s; five tickets down by 1.55 s
