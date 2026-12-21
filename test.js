@@ -2190,11 +2190,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Time Traveller first time: one intro per form, of its tense and the same person in the others; the guessing cards ask those forms only',
       [new Set(intro).size, ti.some(function (i) { return i >= 6 && i < 10; }), ti.some(function (i) { return i < 6; }), ti.some(function (i) { return i >= 10; }), guess.every(function (id) { return intro.indexOf(id) >= 0; }), guess.every(function (id) { return /^heißen@\d+$/.test(id); })],
       [3, true, true, true, true, true]);
-    check('rides: Time Traveller first time: the tense is recorded as introduced (per verb and tense)', [!!(V.tIntro || {})['heißen#1'], !!(V.tIntro || {})['heißen#2']], [true, false]);
+    check('rides: Time Traveller first time: the person met is recorded (per verb, any tense)', [Object.keys(V.tIntro || {}).filter(function (k) { return /^heißen@/.test(k); }).length >= 1, !!(V.tIntro || {})['heißen#1']], [true, false]);
+    const met1 = Object.keys(V.tIntro).map(function (k) { return k.split('@')[1]; });
     L.rideStart(V, 'time', course);
-    const again = L.timeDeck(V, 'heißen', slotsP, 1, rng), other = L.timeDeck(V, 'heißen', slotsP, 2, rng);
-    check('rides: Time Traveller: a later ride of that tense starts at its board (7 guessing cards); another tense of the verb has its intros',
-      [again.length, again.some(function (c) { return c.type === 'tintro'; }), other.filter(function (c) { return c.type === 'tintro'; }).length, other.length], [7, false, 3, 7]);
+    const plan2 = L.timePlan(V, 'heißen', slotsP, 1, rng), again = L.timeDeck(V, 'heißen', slotsP, 1, rng, plan2);
+    const in2 = again.filter(function (c) { return c.type === 'tintro'; });
+    check('rides: Time Traveller: a later ride meets a new person (its intros), then guessing cards of the persons met only; 8 stations',
+      [in2.length, in2.every(function (c) { return met1.indexOf(c.tp.split('@')[1]) < 0; }), again.length,
+        again.filter(function (c) { return c.type !== 'tintro'; }).every(function (c) { const x = slotsP[+c.id.split('@')[1]]; return met1.indexOf(x.who) >= 0 || x.who === plan2.who; })],
+      [3, true, 7, true]);
+    check('rides: Time Traveller: its board holds the new forms and one person met before (at most 6), no other',
+      [plan2.board.length <= 6, plan2.intro.every(function (x) { return plan2.board.indexOf(x.i) >= 0; }), plan2.board.every(function (i) { return slotsP[i].who === plan2.who || met1.indexOf(slotsP[i].who) >= 0; }), plan2.board.length > plan2.intro.length], [true, true, true, true]);
+    const P1 = L.timePlan(L.newState(), 'heißen', slotsP, 1, rng);
+    check('rides: Time Traveller first ride: the board is the 3 forms just met only', [P1.board.length, P1.intro.map(function (x) { return x.t; }).join()], [3, '0,1,2']);
+    const W = L.newState(); W.tIntro = {}; ['ich', 'du', 'er', 'wir', 'ihr', 'sie'].forEach(function (w) { W.tIntro['heißen@' + w] = 1; });
+    const PA = L.timePlan(W, 'heißen', slotsP, 1, rng);
+    check('rides: Time Traveller: every person met: no intros, a board of two of them, the full deck', [PA.who, PA.intro.length, PA.board.length >= 4, L.timeDeck(W, 'heißen', slotsP, 1, rng, PA).length], [null, 0, true, 7]);
   })();
   // Friendship Line: the tier beats one after another, no break cards between them; it ends at 3 new friends
   S = L.newState();

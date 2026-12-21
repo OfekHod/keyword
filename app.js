@@ -7508,17 +7508,18 @@ body.phone .card.is-pier .big-go{display:none}
     sub.className = cls;
     if (mt > (parseFloat(getComputedStyle(sub).marginTop) || 0)) sub.style.marginTop = mt + 'px';
   }
-  function showSort(key, kind) {
+  // kind 'when' (Time Traveller's board, `only`: its forms): Now · jetzt, Before · gestern, Later · morgen, as its cards say
+  function showSort(key, kind, only) {
     const vp = vsplit(key), id = vp.v, forms = verbForms(id), w = byId[id];
-    const round = kind.indexOf('.') >= 0 ? +kind.split('.')[1] : -1, whole = kind;
+    const round = kind.indexOf('.') >= 0 ? +kind.split('.')[1] : -1, whole = kind, tw = kind === 'when';
     kind = kind.split('.')[0];
-    const inRound = function (i) { return round < 0 || vhalf(i) === round; };
+    const inRound = function (i) { return tw ? only.indexOf(i) >= 0 : round < 0 || vhalf(i) === round; };
     mode = 'sort';
     setCard('is-sort');
     $('groupCard').hidden = true;   // one stage at a time: the tense chooser that opened this board goes (its round may start right here)
     $('artPick').hidden = true;
     flag('de');
-    $('label').textContent = T(VNAMES[VTENSES[vp.p]]) + ' · ' + T(kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 && !(ladCard && ladCard.time) ? ' · ' + T('{a} of {b}', { a: round + 1, b: 2 }) : '');
+    $('label').textContent = tw ? '⏳ ' + T('Time Traveller') + ' · ' + T('when is it?') : T(VNAMES[VTENSES[vp.p]]) + ' · ' + T(kind === 'people' ? 'who says it?' : 'which tense?') + (round >= 0 && !(ladCard && ladCard.time) ? ' · ' + T('{a} of {b}', { a: round + 1, b: 2 }) : '');
     $('prompt').textContent = w ? E.display(w) : id;
     setSub(w ? meanings(w) : '');
     $('sub').className = 'sub gold';
@@ -7531,7 +7532,7 @@ body.phone .card.is-pier .big-go{display:none}
     box.appendChild(bins);
     let items = [], places = [];
     if (kind !== 'people') {   // by tense: present and past, or all three; a form of two tenses is one tile that fits both
-      const tenses = VTENSES.slice(0, kind === 'tense3' ? 3 : 2), seen = {}, twins = E.tenseTwins(FL, id, forms);
+      const tenses = VTENSES.slice(0, kind === 'tense3' || tw ? 3 : 2), seen = {}, twins = E.tenseTwins(FL, id, forms);
       forms.forEach(function (f, i) {
         if (!inRound(i)) return;
         [VSLOTS[i][2], twins[i]].forEach(function (t) {
@@ -7540,7 +7541,7 @@ body.phone .card.is-pier .big-go{display:none}
           if (seen[f].ok.indexOf(t) < 0) seen[f].ok.push(t);
         });
       });
-      places = tenses.map(function (t) { return { key: t, name: T(VNAMES[t]), many: true }; });
+      places = tenses.map(function (t) { return tw ? { key: t, name: (TT_MARK[t] || '') + ' ' + (ENV ? T(VNAMES[t]) : T(TT_WHEN[t])), en: TT_WORDS[t] || '', many: true } : { key: t, name: T(VNAMES[t]), many: true }; });
     } else {
       vslots(vp.p).forEach(function (i) { if (!inRound(i)) return; items.push({ text: forms[i], ok: [], i: i }); places.push({ key: forms[i], name: vWho(id, i), en: T(VSLOTS[i][3] || PRON_EN[VSLOTS[i][0]] || ''), many: false, i: i }); });
     }
@@ -7549,7 +7550,7 @@ body.phone .card.is-pier .big-go{display:none}
     places.forEach(function (pl, k) {
       const b = el('div', 'vs-bin');
       b.appendChild(el('span', 'vs-name', (COARSE ? '' : (k + 1) + ' · ') + pl.name));
-      if (pl.en) b.appendChild(el('span', 'vs-en', pl.en));
+      if (pl.en) b.appendChild(el('span', 'vs-en' + (tw ? ' vs-tw' : ''), pl.en));
       b.appendChild(el('div', 'vs-in'));
       b.dataset.k = k;
       pl.node = b;
@@ -7707,7 +7708,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (wide()) n.classList.add('wrap');   // and still: two lines
     });
     // which tense, done: the room the tiles left holds each form with its English ("hat gesucht · he searched")
-    const tiles = /^tense/.test(s.kind) && $('verbSort').querySelector('.vs-tiles'), rows = [];
+    const tiles = /^(tense|when)/.test(s.kind) && $('verbSort').querySelector('.vs-tiles'), rows = [];
     if (tiles) s.items.forEach(function (it) { const e = it.i >= 0 ? vEnglish(vsplit(s.id).v, it.i, 2) : ''; if (e) rows.push([it.text, e]); });
     if (rows.length) {
       const list = el('div', 'vs-said');
@@ -7864,7 +7865,10 @@ body.phone .card.is-pier .big-go{display:none}
         const same = function (j) { return j !== i && VSLOTS[j][2] !== sl[2] && f[j] === f[i]; };
         slots.push({ i: i, t: t, who: sl[0], pick: timeOpts(v, i).length >= 2, when: !tw[i] && !VSLOTS.some(function (x, j) { return same(j); }) });
       });
-      r.deck = L.timeDeck(S, v, slots, vp.p);
+      const plan = L.timePlan(S, v, slots, vp.p);
+      r.deck = L.timeDeck(S, v, slots, vp.p, null, plan);
+      if (plan && plan.board.length >= 2) r.board = plan.board;   // (the owner) its board: the forms met on this ride, and one person met before
+      if (plan && plan.intro.length) r.tl = plan.intro.slice().sort(function (x, y) { return [1, 0, 2][x.t] - [1, 0, 2][y.t]; }).map(function (x) { return (TT_MARK[VSLOTS[x.i][2]] || '') + ' ' + vWho(v, x.i) + ' ' + f[x.i]; });   // its destination: the forms met, before → now → later
       save();
     }
     if (r.deck.length && r.deck[0].type === 'tintro') return false;   // its intro cards first (served by the ladder)
@@ -7873,7 +7877,7 @@ body.phone .card.is-pier .big-go{display:none}
       ladCard = { type: 'warm', id: v, part: arg, time: 1 };
       S.tenseAt = S.n;
       slideCard(); setCard(''); $('feedback').hidden = true;
-      showSort(arg, n > 6 ? k + '.0' : k);
+      if (r.board) showSort(arg, 'when', r.board); else showSort(arg, n > 6 ? k + '.0' : k);
       return true;
     }
     if (!partOpened(v, vp.p)) { openPart(arg); save(); }   // its forms on the ladder (the ticket is ridden)

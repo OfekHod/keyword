@@ -1039,12 +1039,56 @@
     if (!r || r.kind !== 'time' || r.warmed) return;
     r.warmed = true; r.n++; r.res.push(ok ? 1 : 0);
   }
-  // (the owner) The first ride of a verb's tense (S.tIntro: the 'verb#part' ridden before): it starts with its intro cards
-  // (tintro), one per form its guessing cards ask, before its board; the ride stays 8 stations (fewer guessing cards then,
-  // all of the forms met on them). Later rides: the board, then the full deck.
-  function timeDeck(S, v, slots, part, rng) {
+  // (the owner) Every ride of a verb meets one new person (S.tIntro: 'verb@person', a person met on an intro card of the
+  // verb, in any of its tense rides): its intro cards first (tintro, that person's form in each tense: now, before, later),
+  // then its board (the forms met on this ride and one person met before: plan.board, app.js), then its guessing cards,
+  // of the persons met only; still 8 stations. Every person met: no intro cards, the board of two of them, the full deck.
+  // Slots without persons (old saves' tests): the first ride of a tense has its intros (S.tIntro 'verb#part'), as before.
+  function timePlan(S, v, slots, part, rng) {
+    rng = rng || Math.random;
+    const has = slots.some(function (x) { return x.who != null; });
+    if (!has) return null;
+    const seen = S.tIntro || {}, mine = {}, order = [];
+    slots.forEach(function (x) { if (x.who == null) return; if (!mine[x.who]) { mine[x.who] = {}; order.push(x.who); } mine[x.who][x.t] = 1; });
+    const known = order.filter(function (w) { return seen[v + '@' + w]; });
+    // the new person: one with a form of the ride's tense, the one with the most tenses first (then in the table's order)
+    const fresh = order.filter(function (w) { return !seen[v + '@' + w] && mine[w][part]; })
+      .map(function (w, k) { return [-Object.keys(mine[w]).length, k, w]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    const who = fresh.length ? fresh[0][2] : null, one = function (w) {   // a person's forms: one per tense, in their order
+      const out = [], by = {};
+      slots.forEach(function (x) { if (x.who === w && !by[x.t]) { by[x.t] = 1; out.push(x); } });
+      return out.sort(function (a, b) { return a.t - b.t; });
+    };
+    let intro = who ? one(who) : [];
+    if (who && intro.length < 3) [0, 1, 2].forEach(function (t) {   // a person without a form of some tense: another one's, not met yet first
+      if (intro.some(function (x) { return x.t === t; })) return;
+      const ts = slots.filter(function (x) { return x.t === t && x.who !== who; }), nw = ts.filter(function (x) { return !seen[v + '@' + x.who]; });
+      const l = nw.length ? nw : ts;
+      if (l.length) intro.push(l[Math.floor(rng() * l.length) % l.length]);
+    });
+    intro = intro.sort(function (a, b) { return a.t - b.t || a.i - b.i; });
+    const met = {};
+    known.forEach(function (w) { met[w] = 1; });
+    intro.forEach(function (x) { met[x.who] = 1; });
+    const pool = slots.filter(function (x) { return met[x.who]; });
+    // its board: the forms met on this ride, and one person met before (two when there is no new one), at most 6 forms
+    const back = known.slice(), board = intro.map(function (x) { return x.i; });
+    for (let n = who ? 1 : 2; n > 0 && back.length; n--) {
+      const w = back.splice(Math.floor(rng() * back.length) % back.length, 1)[0];
+      one(w).forEach(function (x) { if (board.length < 6 && board.indexOf(x.i) < 0) board.push(x.i); });
+    }
+    return { who: who, intro: intro, pool: pool.length ? pool : slots, board: board };
+  }
+  function timeDeck(S, v, slots, part, rng, plan) {
     rng = rng || Math.random;
     const kinds = ((S.p.rides || {}).time || {}).deck || [], tp = v + '#' + part;
+    if (plan === undefined) plan = timePlan(S, v, slots, part, rng);
+    if (plan) {
+      const want = Math.max(0, kinds.length - plan.intro.length);
+      let guess = timeCards(v, plan.pool, part, rng, kinds.slice(0, want));
+      if (guess.length < want) guess = guess.concat(timeCards(v, slots, part, rng, kinds.slice(guess.length, want)));
+      return plan.intro.map(function (x) { return { type: 'tintro', id: v + '@' + x.i, key: v + '@' + x.i + '|tense', dir: 'tense', form: 'tintro', tp: v + '@' + x.who, t: x.t }; }).concat(guess);
+    }
     if ((S.tIntro || {})[tp]) return timeCards(v, slots, part, rng, kinds);
     const intro = timeIntroSlots(slots, part, rng);
     if (!intro.length) return timeCards(v, slots, part, rng, kinds);
@@ -1536,6 +1580,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, deckPre: deckPre, timeWarm: timeWarm, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });

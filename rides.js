@@ -1038,7 +1038,7 @@
     const lr = S.ride ? a.L.rideEnd(S) : null;
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
-    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.len = lr.len; sum.goal = lr.goal; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.answered = !!r.answered; }
+    if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = k === 'stranger' ? Math.max(0, lr.n - lr.len) : 0; sum.len = lr.len; sum.goal = lr.goal; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.tl = lr.tl || null; sum.answered = !!r.answered; }
     if (k === 'circle') {   // its words met on this ride (not met before it), and its cards
       sum.homes = a.blendWords(r.arg).slice(0, 5);
       Object.assign(sum, LOGIC.circleSum(a.blendWords(r.arg), S, r));
@@ -1114,7 +1114,7 @@
     if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; const L0 = sum.len || 8; tk = sum.extra ? T('{n} cards', { n: L0 + sum.extra }) + ' ⚡' : T('{a} of {b} cards', { a: L0, b: L0 }); }
     else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; const G0 = sum.goal || 3; tk = T('{a} of {b} friends', { a: Math.min(G0, frGain), b: G0 }); }
     else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{a} of {b} cards', { a: sum.len || 7, b: sum.len || 7 }); }
-    else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }
+    else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: sum.tl && sum.tl.length ? sum.tl.join('   ') : T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('{a} of {b} cards', { a: 8, b: 8 }); }   // (the owner) the forms met on it: its little time line
     else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
     else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
     else if (id === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; if (g && g.right > (sum.right || 0)) { sum.right = g.right; sum.swipes = g.swipes || sum.swipes; keep(); }   // (the ride can arrive before the game has told its numbers: its end, after)
