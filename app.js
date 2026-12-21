@@ -4404,9 +4404,11 @@
     const w = current.word, input = $('answer');
     let text;
     const upto = function (a) { const k = n === null ? Math.ceil(a.length / 2) + (current.hint ? 1 : 0) : n; return a.length < 2 ? '' : a.slice(0, Math.max(1, Math.min(k, a.length - 1))).join(''); };   // the last letter is never given: a one-letter word (I) gets none   // two letters (three the second time; a stranger: half), never the whole word
-    if (current.dir === 'e2d') text = (w.art ? w.art + ' ' : '') + upto(Array.from(w.de));
+    // (the owner) on the lines, the hint spells the answer they spell: they never change for it (abLineT)
+    const lineT = abLineT();
+    if (current.dir === 'e2d') { const b = lineT && w.art && lo(lineT).indexOf(lo(w.art) + ' ') === 0 ? lineT.slice(w.art.length + 1) : lineT; text = (w.art ? w.art + ' ' : '') + upto(Array.from(b || w.de)); }
     else {
-      const m = String(prefMeaning(w)).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
+      const m = String(lineT || prefMeaning(w)).replace(/\s*\([^)]*\)/g, '').trim(), to = /^to /i.test(m);
       text = (to ? 'to ' : '') + upto(Array.from(to ? m.slice(3) : m));
     }
     const had = prefix + input.value;
@@ -4418,7 +4420,7 @@
       // and one letter more; what was typed wrong after that goes.
       const f = Array.from(lo(had));
       let best = null, good = 0;
-      answerTargets().forEach(function (t) {
+      hintTargets().forEach(function (t) {
         const low = Array.from(lo(t));
         let k = 0;
         while (k < f.length && k < low.length && f[k] === low[k]) k++;
@@ -4471,10 +4473,18 @@
   // right (good: places of the answer, its points included; used: letters typed) and what of it stays (keep: up to the
   // last right letter; anything after it, wrong or a hole from a miss, goes). Hebrew points are passed over, as graded.
   const HINT_POINT = /[֑-ׇ]/;
+  // The answer the box's lines spell (abTarget, current.abT), while they are on: a hint gives its letters, never another's
+  function abLineT() { return current && current.abT && abLined() && !current.gram && !current.ss ? current.abT : ''; }
+  function hintTargets() {
+    const all = answerTargets(), t = abLineT();
+    if (!t) return all;
+    const mine = all.filter(function (x) { return lo(x) === lo(t) || lo('to ' + x) === lo(t) || lo(x) === lo('to ' + t); });
+    return mine.length ? mine : [t];
+  }
   function hintSpot(post) {
     const v = Array.from($('answer').value), np = function (x) { return lo(String(x).replace(/[֑-ׇ]/g, '')); }, q = np(post || '');
     let best = null, good = 0, used = 0;
-    answerTargets().forEach(function (t) {
+    hintTargets().forEach(function (t) {
       if (q && np(t).slice(-q.length) !== q) return;
       const a = Array.from(t);
       let i = 0, j = 0;
@@ -4745,8 +4755,8 @@
     if (W && W !== ab.w) {
       ab.w = W;
       const words = [];   // the width of each word in ems
-      let cur = 0;
-      if (art) cur = Array.from(art).length * 0.62 + 0.4;
+      let cur = box.querySelector('.ab-flag') ? 1.3 : 0;   // (the flag before the first line takes its room on the first row)
+      if (art) cur += Array.from(art).length * 0.62 + 0.4;
       ab.cells.forEach(function (c) { if (c.classList.contains('sp')) { words.push(cur); cur = 0; } else cur += 0.96; });
       words.push(cur);
       const phone = document.body.classList.contains('phone'), max = phone ? (window.innerHeight < 600 ? 25 : 30) : 34;
@@ -4763,6 +4773,19 @@
       while (f > 19 && rowsAt(f) > 1) f--;
       if (rowsAt(f) > 1) for (f = max; f > 13 && rowsAt(f) * 1.75 * f > room; f--);
       box.style.fontSize = f + 'px';
+      if (phone) {   // (the owner) measured as drawn: one row meant is one row, and the hint row under the box stays on the card
+        const want = rowsAt(f), rows = function () { const tops = {}; box.querySelectorAll(':scope > .ab-w').forEach(function (g) { tops[Math.round(g.offsetTop / 4)] = 1; }); return Object.keys(tops).length || 1; };
+        while (f > 16 && rows() > want) box.style.fontSize = --f + 'px';
+        const card = $('card'), hb = $('hintBar'), ar = $('answerArea');
+        const cut = function () {
+          if (ar.hidden || !card.offsetHeight) return false;
+          const end = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0) + 2;
+          return (hb && !hb.hidden && hb.offsetHeight ? hb.getBoundingClientRect().bottom : ar.getBoundingClientRect().bottom + 50) > end;
+        };
+        const f0 = f;
+        while (f > 16 && cut()) box.style.fontSize = --f + 'px';
+        if (cut()) box.style.fontSize = (f = f0) + 'px';   // (smaller made no room: its own size back, never tiny for nothing)
+      }
     }
   }
   // A miss: the wrong letters flash red, then go; the right ones stay on their lines, and typing fills only the empty ones
