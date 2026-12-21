@@ -2335,7 +2335,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // letter comes right there, never in front of the given end (hintSpot / hintHere, with the page stubbed)
   const mk = new Function('st', 'const HOLE = "\\u2007", HEB = { unfinal: function (s) { return s.replace(/ם/g, "מ").replace(/ן/g, "נ").replace(/ץ/g, "צ").replace(/ף/g, "פ").replace(/ך/g, "כ"); } };\n' +
     'const box = { value: st.typed, focus: function () {}, setSelectionRange: function () {} }, $ = function () { return box; };\n' +
-    'const lo = function (s) { return HEB.unfinal(String(s).toLowerCase()); }, guideOn = function () { return true; }, answerTargets = function () { return st.targets; };\n' +
+    'const lo = function (s) { return HEB.unfinal(String(s).toLowerCase()); }, guideOn = function () { return true; }, answerTargets = function () { return st.targets; }, hintTargets = answerTargets;\n' +
     'const current = st.current, paintMarks = function () {}, setPrefix = function (p, e) { current.gPre = p; current.gPost = e; };\n' +
     grab('hintSpot').replace(/^/, 'const HINT_POINT = /[\\u0591-\\u05C7]/;\n') + '\n' + grab('hintHere') + '\nreturn function (n, post, dry) { const r = hintHere(n, post, dry); return [r, box.value, current.gPre]; };');
   const hh = function (typed, targets, cur, post, dry) { return mk({ typed: typed, targets: targets, current: cur })(1, post, dry); };
