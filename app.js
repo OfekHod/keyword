@@ -1134,6 +1134,38 @@
     document.body.appendChild(t);
     setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); }, 2200);
   }
+  // (the owner) a new friend today: the goal grows out of the header's dots into a glowing panel (three big gold places), the
+  // new one fills with its check and a burst, then the panel shrinks back into the dots (done: what the dots show now)
+  function goalPop(gd, from, dn, done) {
+    document.querySelectorAll('.kw-gp').forEach(function (x) { x.remove(); });
+    const r = gd.getBoundingClientRect(), W = 236, full = dn >= DAY_GOAL;
+    const p = el('div', 'kw-gp' + (full ? ' full' : ''));
+    p.setAttribute('aria-hidden', 'true');
+    const ttl = el('div', 'kw-gp-t', T('Today’s goal'));
+    p.appendChild(ttl);
+    const row = el('div', 'kw-gp-r'), cs = [];
+    for (let i = 0; i < DAY_GOAL; i++) { const c = el('i', i < from ? 'on' : ''); c.appendChild(el('b', '', '✓')); row.appendChild(c); cs.push(c); }
+    p.appendChild(row);
+    const n = el('div', 'kw-gp-n', T('{a} of {b} new friends', { a: from, b: DAY_GOAL }));
+    p.appendChild(n);
+    const left = Math.max(10, Math.min(innerWidth - W - 10, r.left + r.width / 2 - W / 2));
+    p.style.left = left + 'px'; p.style.top = Math.round(r.bottom + 10) + 'px'; p.style.width = W + 'px';
+    p.style.transformOrigin = Math.round(r.left + r.width / 2 - left) + 'px -10px';
+    document.body.appendChild(p);
+    tones('gpup', [[783.99, 0], [1174.66, 0.06, 0.3]], 'sine', 0.07, 0.3);
+    setTimeout(function () {   // the new places fill, one after another
+      for (let i = from; i < Math.min(dn, DAY_GOAL); i++) (function (i, k) {
+        setTimeout(function () {
+          const c = cs[i]; c.classList.add('on', 'new');
+          for (let j = 0; j < 8; j++) { const sp = el('u'); sp.style.setProperty('--a', (j * 45) + 'deg'); c.appendChild(sp); }
+          n.textContent = T('{a} of {b} new friends', { a: i + 1, b: DAY_GOAL });
+          tones('gdcheck', [[1318.5, 0], [1760, 0.07], [2637, 0.14, 0.4]], 'sine', 0.1, 0.45);
+        }, k * 260);
+      })(i, i - from);
+      if (full) setTimeout(function () { p.classList.add('shine'); ttl.textContent = T('Today’s goal reached!'); tones('gddone', [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.6]], 'sine', 0.11, 0.5); }, (dn - from) * 260 + 450);
+    }, 520);
+    gd.kwT = setTimeout(function () { p.classList.add('out'); setTimeout(function () { p.remove(); done(); }, 420); }, full ? 3300 : 2500);
+  }
   function renderStats() {
     if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
@@ -1217,19 +1249,15 @@
         });
       };
       if (grewN && !still) {
-        clearTimeout(gd.kwT); clearTimeout(gd.kwT2);
+        clearTimeout(gd.kwT);
         gd.classList.remove('done');
         dots.forEach(function (d, i) { d.classList.toggle('on', i < gd.kwN); });
-        gd.classList.add('big');
         const from = gd.kwN;
-        gd.kwT = setTimeout(function () {
-          gd.kwN = from; fill(); gd.kwN = dn;
-          tones('gdcheck', [[1318.5, 0], [1760, 0.07, 0.3]], 'sine', 0.09, 0.35);
-          if (dn >= DAY_GOAL) setTimeout(function () { gd.classList.add('shine'); tones('gddone', [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.5]], 'sine', 0.1, 0.4); }, 500);
-          gd.kwT2 = setTimeout(function () { gd.classList.remove('big', 'shine'); gd.classList.toggle('done', dn >= DAY_GOAL); }, dn >= DAY_GOAL ? 2300 : 1700);
-        }, 380);
+        gd.kwN = dn;
+        gd.kwPop = true;
+        goalPop(gd, from, dn, function () { gd.kwPop = false; gd.kwN = from; fill(); gd.kwN = dn; gd.classList.toggle('done', dn >= DAY_GOAL); });
       } else {
-        if (!gd.classList.contains('big')) { dots.forEach(function (d, i) { d.classList.toggle('on', i < dn); }); gd.classList.toggle('done', dn >= DAY_GOAL); }
+        if (!gd.kwPop) { dots.forEach(function (d, i) { d.classList.toggle('on', i < dn); }); gd.classList.toggle('done', dn >= DAY_GOAL); }
         gd.kwN = dn;
       }
     } else if (gd) gd.remove();

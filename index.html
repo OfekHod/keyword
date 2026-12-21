@@ -1586,6 +1586,30 @@ window.KW_V = '20261222003351';
   #stats .kw-gd em.kw-gd-ok { display: none; font-style: normal; font-weight: 900; color: #ffd34d; font-size: 14px; line-height: 1; text-shadow: 0 0 8px rgba(255, 211, 77, .65); }
   #stats .kw-gd.done i { display: none; }
   #stats .kw-gd.done em.kw-gd-ok { display: inline-block; }
+  .kw-gp { position: fixed; z-index: 75; pointer-events: none; display: flex; flex-direction: column; align-items: center; padding: 12px 14px 12px; border-radius: 20px;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(255, 211, 77, .16), transparent 70%), linear-gradient(180deg, #2a2440, #1c1d27);
+    box-shadow: 0 0 0 1.5px rgba(255, 211, 77, .45), 0 0 34px -6px rgba(255, 211, 77, .55), 0 18px 40px -12px rgba(0, 0, 0, .8);
+    animation: kwGpIn .5s cubic-bezier(.25, 1.5, .45, 1) both; }
+  .kw-gp.out { animation: kwGpOut .42s cubic-bezier(.5, 0, .8, .4) both; }
+  @keyframes kwGpIn { from { opacity: 0; transform: scale(.12); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes kwGpOut { to { opacity: 0; transform: scale(.12); } }
+  .kw-gp-t { font-size: 12px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #ffd34d; text-shadow: 0 0 10px rgba(255, 211, 77, .5); }
+  .kw-gp-r { display: flex; gap: 14px; margin: 10px 0 8px; }
+  .kw-gp-r i { position: relative; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2.5px rgba(255, 211, 77, .5); }
+  .kw-gp-r i b { font-size: 24px; font-weight: 900; color: #5a3d00; opacity: 0; transform: scale(.3); }
+  .kw-gp-r i.on { background: linear-gradient(180deg, #ffe27a, #ffc533); box-shadow: 0 0 14px rgba(255, 211, 77, .7), inset 0 0 0 1.5px #fff3c4; }
+  .kw-gp-r i.on b { opacity: 1; transform: none; }
+  .kw-gp-r i.new { animation: kwGpFill .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .kw-gp-r i.new b { animation: kwGpTick .45s cubic-bezier(.3, 1.6, .5, 1) .12s both; }
+  .kw-gp-r i.new::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid #ffd34d; animation: kwGpRing .7s ease-out both; }
+  .kw-gp-r i u { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 6px #ffd34d; animation: kwGpSpark .75s ease-out both; }
+  @keyframes kwGpFill { 0% { transform: scale(.5) rotate(-25deg); } 50% { transform: scale(1.35) rotate(8deg); } 100% { transform: none; } }
+  @keyframes kwGpTick { from { opacity: 0; transform: scale(.2) rotate(-30deg); } to { opacity: 1; transform: none; } }
+  @keyframes kwGpRing { from { opacity: 1; transform: scale(.8); } to { opacity: 0; transform: scale(1.9); } }
+  @keyframes kwGpSpark { from { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.2); } to { opacity: 0; transform: rotate(var(--a)) translateX(40px) scale(.4); } }
+  .kw-gp.shine .kw-gp-r i.on { animation: kwGdShine .55s ease-in-out 3 alternate; }
+  .kw-gp.full { box-shadow: 0 0 0 2px rgba(255, 211, 77, .8), 0 0 50px -4px rgba(255, 211, 77, .75), 0 18px 40px -12px rgba(0, 0, 0, .8); }
+  .kw-gp-n { font-size: 14px; font-weight: 800; color: #e9e3ff; }
   .kw-gd-tip { position: fixed; z-index: 70; transform: translateX(-50%); padding: 7px 13px; border-radius: 999px; background: #748ffc; color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px -6px rgba(0,0,0,.6); animation: kwTapIn .25s ease-out both; transition: opacity .3s ease; }
   .kw-gd-tip.out { opacity: 0; }
   .kw-tap { position: fixed; z-index: 60; width: 0; height: 0; pointer-events: none; animation: kwTapIn .35s ease-out both; }

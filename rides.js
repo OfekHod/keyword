@@ -1308,7 +1308,8 @@
       (all.length ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div><div class="kr-gl-cs">' + chips + '</div>' : '') +
       '<div style="height:26px"></div>' +
       (tut ? '' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(T('3 friends a day is about 1,000 words a year.')) + '</div>') +
-      '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('You have tried every kind of journey.') : T('Keep exploring, or call it a day. Your words will be waiting.')) + '</div>' +
+      '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('You have tried every kind of journey.') : T('Your words will be waiting.')) + '</div>' +
+      (tut ? '' : '<div class="kr-gl-bt kr-r" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">🚂 ' + esc(T('Keep exploring')) + '</button></div>') +
       '</div>');
     el.dataset.s = 'goal';
     later(250, function () { AU.noise(.2, .03, 'bandpass', 3200, 900); });
@@ -1317,9 +1318,11 @@
     let gone = false;
     const on = function () { if (gone || !el.isConnected) return; gone = true; AU.noise(.4, .04, 'bandpass', 400, 2400); go(); };
     root.kwGoalGo = on;   // for tests
-    const minAt = Date.now() + 2500;
-    el.addEventListener('click', function () { if (Date.now() >= minAt) on(); });
-    later(Math.round(tEnd * 1000) + 4200, on);
+    if (tut) { const minAt = Date.now() + 2500; el.addEventListener('click', function () { if (Date.now() >= minAt) on(); }); later(Math.round(tEnd * 1000) + 4200, on); return; }
+    // (the owner) the day's goal: the player's choice, two buttons (an exception to "no buttons"): call it a day (gold: the
+    // night scene, see you tomorrow) or keep exploring (purple: the tickets)
+    el.querySelector('.kr-gl-more').onclick = on;
+    el.querySelector('.kr-gl-day').onclick = function () { if (gone) return; gone = true; AU.tone(659.25, .5, .04, 'sine'); AU.tone(523.25, .7, .035, 'sine', .15); night(); };
   }
   root.kwGoalScene = function (tut) { goalScene(!!tut, dayNow(), pickNext); };   // for tests
   // (the owner) the tutorial over: from the arrival straight to the tickets; once they have come alive, the wrap-up rises

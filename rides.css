@@ -814,3 +814,8 @@ body.ui-rtl .kr-cn-dep{font-family:inherit}
 .kr-gl-g3 .kr-tp-o i.new:nth-child(1){animation-delay:.9s}.kr-gl-g3 .kr-tp-o i.new:nth-child(2){animation-delay:1.1s}.kr-gl-g3 .kr-tp-o i.new:nth-child(3){animation-delay:1.3s}
 .kr-gl-g3 .kr-tp-o i.new:nth-child(1) b{animation-delay:1.25s}.kr-gl-g3 .kr-tp-o i.new:nth-child(2) b{animation-delay:1.45s}.kr-gl-g3 .kr-tp-o i.new:nth-child(3) b{animation-delay:1.65s}
 .kr-gl-g3{animation:kr-rise .5s ease .7s both}
+.kr-gl-bt{display:flex;flex-direction:column;gap:10px;align-self:stretch;margin-top:22px;padding:0 8px}
+.kr-gl-bt button{font:inherit;font-size:17px;font-weight:800;padding:15px 18px;border-radius:16px;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+.kr-gl-bt button:active{transform:scale(.97)}
+.kr-gl-day{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#4a3200;box-shadow:0 0 22px -4px rgba(255,211,77,.6),inset 0 0 0 1px #fff3c4}
+.kr-gl-more{background:rgba(116,143,252,.16);color:#c5d0ff;box-shadow:inset 0 0 0 1.5px rgba(116,143,252,.6)}
