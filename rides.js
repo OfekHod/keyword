@@ -240,7 +240,7 @@
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'stranger') {
       const z0 = size('stranger'), z = live ? { len: live.len || z0.len, show: live.show0 || z0.show } : z0;
-      Object.assign(o, { len: z.len, name: T('Stranger Express'), hint: T('Meet {n} new words · {c} cards', { n: z.show, c: z.len }), goal: T('{n} cards', { n: z.len }), stub: [z.len, T('cards')],
+      Object.assign(o, { len: z.len, name: T('Stranger Express'), hint: T('Meet {n} new words', { n: z.show }), goal: T('{n} cards', { n: z.len }), stub: [z.show, T('new words')],   // (the owner) the words, not the cards
         long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} CARDS', { n: z.len }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       const g = (live && live.goal) || size('friends').goal;
@@ -263,7 +263,7 @@
         long: T('One short story.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
     } else if (kind === 'swipe') {
       const n = swipesNow() || 10;
-      Object.assign(o, { len: n, name: T('Speed Dating'), hint: T('{n} quick swipes', { n: n }), goal: T('{n} swipes', { n: n }), stub: [n, T('swipes')],
+      Object.assign(o, { len: n, name: T('Speed Dating'), hint: T('Swipe {n} words to their pictures', { n: n }), goal: T('{n} swipes', { n: n }), stub: [n, T('swipes')],
         long: T('{n} quick meetings.', { n: n }), blurb: T('A word sits down across from you. Swipe right if you know it, left if not yet.'), first: T('A GAME · {n} QUICK SWIPES', { n: n }), kd: T('know it or not yet?') });
     } else if (kind === 'market') {
       Object.assign(o, { name: T('Station Market'), hint: T('Serve the customers'), goal: T('1 shift'), stub: [1, T('shift')],
@@ -941,7 +941,7 @@
       sl.forEach((x, i) => { if (i < fr.length && !x.classList.contains('kr-on')) { x.classList.add('kr-on'); x.innerHTML = face(fr[i]); } });
       ln.forEach((l, i) => l.classList.toggle('kr-on', i < fr.length));
       const b = $('.kr-cnt b', W); if (+b.textContent !== fr.length) { b.textContent = fr.length; restartAnim(b, 'kr-bump'); }
-      $('.kr-lft', W).textContent = r.n === 1 ? T('1 card') : T('{n} cards', { n: r.n });
+      $('.kr-lft', W).textContent = '';   // (the owner) no count of cards
       const G = r.goal || 3; if (fr.length >= G) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === G - 1) $('.kr-flag', W).classList.add('kr-near');
       if (just != null) { if (res[just]) AU.tone(392 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, res.filter(Boolean).length)] / 12), .3, .05); else AU.tone(293.66, .35, .035, 'triangle'); }
       return;
@@ -1052,6 +1052,7 @@
     if (k === 'tales' && a.storyMet) sum.met = a.storyMet();   // a story: the words it brought in as met (app.js storyRead)
     if (!sum.friends) sum.friends = s.held.map(function (o) { return o.id; });
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
+    sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     LOGIC.took(s, k, r.arg);
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
     session++;
@@ -1103,6 +1104,11 @@
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
     if (!r.unl) { r.unl = unlockCheck(); keep(); }
+    if (r.sum && r.sum.ob) {   // (the owner) a new game's first rides: no summary, from the arrival straight to the tickets
+      if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;
+      s.ride = null; keep(); a.renderStats(); pickNext();
+      return true;
+    }
     dest(r.sum, r.unl);
     return true;
   }

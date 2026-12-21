@@ -170,7 +170,8 @@
       out.games = {};   // the arcade's mini-games: best stars and plays, per game
       Object.keys(obj(saved.games)).forEach(function (k) { const g = saved.games[k]; if (g && typeof g === 'object') out.games[k] = { best: Math.max(0, Math.min(3, +g.best || 0)), plays: +g.plays || 0 }; });
       out.matchHint = !!saved.matchHint;
-      out.typed = saved.typed === undefined ? true : !!saved.typed;   // a letter ever typed on the keys (a save from before it: yes) -- the first typing card's arrow (tapArrow)
+      out.typed = saved.typed === undefined ? true : !!saved.typed;   // the first typing cards' arrows all done (a save from before them: yes) (tapWatch)
+      out.tapL = obj(saved.tapL);   // the languages typed in so far, while those arrows are under way
       if (LZ) out.lazy = LZ.clean(saved.lazy);   // the lagoon's grammar cards and rounds played
       if (saved.pics && Array.isArray(saved.pics.recent)) out.pics = { recent: saved.pics.recent.map(String).slice(-10) };   // the pictures shown last, not again soon
       out.resetV = +saved.resetV || 0;
@@ -5528,6 +5529,7 @@
       b.classList.toggle('kb-word', !!k && (k.length === 1 ? !!has[k] : b.classList.contains('art') ? t.indexOf(k + ' ') === 0 : k === 'space' ? t.indexOf(' ') > 0 : false) || (b.classList.contains('sp') && t.trim().indexOf(' ') > 0));
     });
     clearTimeout(kb.kbRiseT); kb.classList.remove('kb-rise');
+    kb.kbOld = kb.cloneNode(true); kb.kbFoldAt = Date.now(); kb.kbFoldCur = current;   // the keys as they are: should the same card go on in another language (kbSweep)
     void kb.offsetWidth;
     kb.classList.add('kb-sink');
     kb.kbWant = false;
@@ -11366,6 +11368,7 @@ body.phone .card.is-pier .big-go{display:none}
         sound: function () { if (!host.closed) stickerFx(); }, closed: function () { return host.closed; } }, function () { gameEnd(host, box, r); });
       return;
     }
+    if (host.key === 'lazy') { host.close(); return; }   // (the owner) the swipe game has no end screen: on at once (a ride: its arrival)
     const st = gameState(host.key), end = el('div', 'kwg-end'), panel = el('div', 'kwg-panel');
     const calm = host.key === 'lazy';   // the swipe card: calm, as the cards ("12 of 15 right", the best run)
     if (calm) panel.appendChild(el('p', 'kwg-game', host.bonus ? T('Swipe') : st.icon + ' ' + st.name));
@@ -13526,6 +13529,33 @@ body.phone .card.is-pier .big-go{display:none}
   // the foreign language's own keys (its top row: ä ö ü ß, der die das …) do nothing while the player's own language is typed
   function kbForeignKey(b) { const k = b.dataset.k || ''; return /[^\x00-\x7F]/.test(k) || /^[a-z]{2,4}$/i.test(k) && b.classList.contains('art'); }
   function kbForeignOff(b) { const kb = $('gkb'); return !!(kb && kb.classList.contains('kb-ml') && b && b.classList.contains('kb-for')); }
+  // (the owner) the same card goes on in another language (a right guess, then its practice): the keys do not fold. The
+  // game's own green wave runs over the old keys, laid over the new ones; each old key melts away as the green reaches it
+  // (its green stays and fades, as in the fold) and the new key under it grows in, softly: no fold, no rise (index.html)
+  function kbSweep(kb) {
+    const old = kb.kbOld, ago = (Date.now() - kb.kbFoldAt) / 1000;
+    kb.kbOld = null;
+    if (!old || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;   // (still: the fold as it is)
+    clearTimeout(kb.kbSinkT); clearTimeout(kb.kbPicT); clearInterval(kb.kbWatch); kb.kbWant = false;
+    kb.classList.remove('kb-sink', 'kb-sunk', 'kb-rise');
+    kbPicHold = 0;
+    old.removeAttribute('id');
+    old.setAttribute('aria-hidden', 'true');
+    old.classList.remove('kb-sink', 'kb-sunk', 'kb-rise', 'kb-wave');
+    old.classList.add('kb-old');
+    const r = kb.getBoundingClientRect();
+    Object.assign(old.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    old.style.setProperty('--kbel', (-ago).toFixed(3) + 's');
+    old.querySelectorAll('.kb-pic, .kb-wash').forEach(function (n) { n.remove(); });
+    old.querySelectorAll('button.down').forEach(function (b) { b.classList.remove('down'); });   // (the key just pressed: no bubble left over it)
+    const pic = kb.querySelector('.kb-pic'); if (pic) { pic.style.transition = 'none'; requestAnimationFrame(function () { requestAnimationFrame(function () { pic.style.transition = ''; }); }); }   // (the picture stays unseen)
+    document.body.appendChild(old);
+    setTimeout(function () { old.remove(); }, 1600);
+    kb.style.setProperty('--kbel', (-ago).toFixed(3) + 's');
+    kb.classList.add('kb-nin');   // the new keys: each one grows in as the green reaches its place
+    clearTimeout(kb.kbNinT); kb.kbNinT = setTimeout(function () { kb.classList.remove('kb-nin'); }, 1500);
+    requestAnimationFrame(function () { kbFoldVars(kb); });   // (their own places, once laid out)
+  }
   function kbTint(lang) {
     const kb = $('gkb'), t = KB_TINT[lang];
     if (!kb) return;
@@ -13533,6 +13563,7 @@ body.phone .card.is-pier .big-go{display:none}
     // every key in the foreign language's own tone (the mocks' KeyColors, subtle); the player's own language: only ⇧ ⌫ 🔊
     const own = lang !== FLC, hue = KB_HUE[lang] || '';
     const was = kb.kbLang; kb.kbLang = lang;
+    if (was !== undefined && was !== lang && kb.kbOld && kb.classList.contains('kb-sink') && current === kb.kbFoldCur && Date.now() - kb.kbFoldAt < 500) kbSweep(kb);   // (the owner) a right guess, then its practice on the same card: no fold, the green brings the new keys
     if (was !== undefined && was !== lang) {   // a change of language: it rolls across the keys as a wave (from the side the new language is read from)
       const rt = lang === 'he', w = kb.getBoundingClientRect(), wd = w.width || 1;
       kb.classList.toggle('kb-rtl', rt);
@@ -13654,18 +13685,27 @@ body.phone .card.is-pier .big-go{display:none}
     });
     document.body.appendChild(lay);
   }
-  // The first time a word is to be typed (a new game): as soon as the keys are up, an arrow floats down over them,
-  // pointing at the key of its first letter. Gone at the first key; never again in that game (data.typed).
-  const TAP_WAIT = 0;   // (the owner: at once, no waiting)
-  let tapSince = 0, tapEl = null;
+  // (the owner) a new game's first typing, made easy: as soon as the keys are up, a big arrow floats down onto the key of the
+  // answer's first letter, saying in which language to type ("Type it in English"); the first time the other language is
+  // typed (its practice), again ("Now type it in German"). Gone at the first key of that language; after the two, never
+  // again in that game (data.typed; data.tapL: the languages typed so far).
+  const TAP_NAME = { en: 'English', de: 'German', he: 'Hebrew', es: 'Spanish', pl: 'Polish', ru: 'Russian', el: 'Greek' };
+  let tapEl = null;
+  function tapLang() { const kb = $('gkb'); return (kb && kb.kbLang) || ''; }
   function tapTyped() {
     tapOff();
-    if (!data.typed) { data.typed = true; save(); }
+    if (data.typed) return;
+    const l = tapLang() || '?';
+    if (!data.tapL) data.tapL = {};
+    if (data.tapL[l]) return;
+    data.tapL[l] = 1;
+    if (Object.keys(data.tapL).length >= 2) data.typed = true;
+    save();
   }
   function tapOff() { if (tapEl) { tapEl.remove(); tapEl = null; } document.querySelectorAll('.kw-tap-key').forEach(function (x) { x.classList.remove('kw-tap-key'); }); }
   function tapKey() {   // the visible key of the next letter, when the keys can be seen and typed on
     const kb = $('gkb'), box = kbBox();
-    if (!box || box.value || !kb || !kb.offsetHeight || kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk') || kb.classList.contains('kb-rise') || kb.classList.contains('sy-away') || kbCovered(kb)) return null;
+    if (!box || box.value || !kb || !kb.offsetHeight || kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk') || kb.classList.contains('kb-rise') || kb.classList.contains('kb-nin') || kb.classList.contains('sy-away') || kbCovered(kb)) return null;
     if (document.body.classList.contains('kwg-on') || document.querySelector('.kr-pop, .kr-ov, .kw-intro-full')) return null;
     const want = Object.keys(kbWanted());
     for (let i = 0; i < want.length; i++) {
@@ -13676,19 +13716,34 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function tapWatch() {
     if (data.typed) { tapOff(); return; }
-    const b = tapKey();
-    if (!b) { tapSince = 0; tapOff(); return; }
-    if (!tapSince) tapSince = Date.now();
-    if (Date.now() - tapSince < TAP_WAIT) return;
-    if (!tapEl) { tapEl = el('div', 'kw-tap', ''); tapEl.setAttribute('aria-hidden', 'true'); tapEl.appendChild(el('span', 'kw-tap-ar', '')); document.body.appendChild(tapEl); }
+    const l = tapLang(), had = data.tapL || {};
+    const b = l && !had[l] ? tapKey() : null;
+    if (!b) { tapOff(); return; }
+    const name = TAP_NAME[l] ? T(TAP_NAME[l]) : '', text = !name ? '' : Object.keys(had).length ? T('Now type it in {l}', { l: name }) : T('Type it in {l}', { l: name });
+    if (!tapEl || tapEl.kwText !== text) {
+      tapOff();
+      tapEl = el('div', 'kw-tap', '');
+      tapEl.setAttribute('aria-hidden', 'true');
+      tapEl.kwText = text;
+      if (text) { const t = el('span', 'kw-tap-tx', text); t.dir = 'auto'; tapEl.appendChild(t); }
+      tapEl.appendChild(el('span', 'kw-tap-ar', ''));
+      document.body.appendChild(tapEl);
+    }
     const r = b.getBoundingClientRect();
     tapEl.style.left = Math.round(r.left + r.width / 2) + 'px';
     tapEl.style.top = Math.round(r.top) + 'px';
+    const tx = tapEl.querySelector('.kw-tap-tx');
+    if (tx) {   // the words over the arrow, kept inside the screen
+      tx.style.marginLeft = '0px';
+      const tr = tx.getBoundingClientRect(), W = window.innerWidth || 390;
+      const shift = tr.left < 10 ? 10 - tr.left : tr.right > W - 10 ? W - 10 - tr.right : 0;
+      tx.style.marginLeft = Math.round(shift) + 'px';
+    }
     if (tapEl.kwFor !== b) { tapEl.kwFor = b; b.classList.remove('kw-tap-key'); void b.offsetWidth; }
     document.querySelectorAll('.kw-tap-key').forEach(function (x) { if (x !== b) x.classList.remove('kw-tap-key'); });
     b.classList.add('kw-tap-key');
   }
-  window.kwTap = function () { return tapEl ? tapEl.kwFor.dataset.k : ''; };   // for tests
+  window.kwTap = function () { return tapEl ? tapEl.kwFor.dataset.k + (tapEl.kwText ? ' | ' + tapEl.kwText : '') : ''; };   // for tests
   function kbBuild() {
     const rows = [
       { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'el', 'la'] : PL ? Array.from('ąćęłńóśźż') : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'], cls: 'fl' },
@@ -13783,10 +13838,7 @@ body.phone .card.is-pier .big-go{display:none}
     const esc = $('openSettings').textContent.trim();
     if (esc !== T('settings')) add(esc.charAt(0).toUpperCase() + esc.slice(1), escAction, 'main');
     if (!$('keyIgnore').hidden) add(T('I know this word'), function () { $('ignoreWord').click(); });
-    if (window.KW_MAP_OPEN) add(T('Map'), openMap);
     const cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
-    if (LEVELS) add(cap($('toggleClassMode').textContent), function () { $('toggleClassMode').click(); });
-    add(cap($('toggleVoice').textContent), function () { $('toggleVoice').click(); });
     add(T('Settings'), function () { openSettings(); });
     if (CO.open) add(T('Language: {l} · switch', { l: T(CO.name) }), function () { CO.open(); });
     // Start over asks once more, in the menu itself: the first tap only changes the line.

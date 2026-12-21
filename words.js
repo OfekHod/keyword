@@ -32,7 +32,7 @@
   w('Mittwoch', 'der', 'Wednesday', 'A1');
   w('Donnerstag', 'der', 'Thursday', 'A1');
   w('leider', '', 'unfortunately', 'A1');
-  w('Leid', 'das', 'misery|suffering|sorrow|misfortune', 'B1');
+  w('Leid', 'das', 'misery|suffering|sorrow|misfortune', 'A1');
   w('nach', '', 'after|to', 'A1');
   w('Beispiel', 'das', 'example', 'A1');
   w('Lied', 'das', 'song', 'A1');
@@ -53,7 +53,7 @@
   w('schnell', '', 'fast|quick|quickly', 'A1');
   w('aber', '', 'but', 'A1');
   w('lang', '', 'long', 'A1');
-  w('Lauf', 'der', 'run (noun)|race', 'B1');
+  w('Lauf', 'der', 'run (noun)|race', 'A1');
 
   // --- 25/11
   w('kaufen', '', 'to buy', 'A1');
@@ -75,7 +75,7 @@
   w('Künstler', 'der', 'artist', 'A2');
   w('schlafen', '', 'to sleep', 'A1');
   w('Nacht', 'die', 'night', 'A1');
-  w('Informatik', 'die', 'computer science', 'B1');
+  w('Informatik', 'die', 'computer science', 'A1');
   w('einfach', '', 'simple|easy|simply', 'A1');
   w('viel', '', 'much|a lot|many', 'A1');
   w('gehen', '', 'to go|walk', 'A1');
@@ -89,10 +89,10 @@
   w('Schwester', 'die', 'sister', 'A1');
 
   // --- 30/11
-  w('Wetterhexe', 'die', 'weather witch', 'B1');
+  w('Wetterhexe', 'die', 'weather witch', 'A1');
   w('man', '', 'one (impersonal)|you|people', 'A1');
   w('können', '', 'can|to be able to|be able', 'A1');
-  w('Hausdach', 'das', 'rooftop|house roof', 'B1');
+  w('Hausdach', 'das', 'rooftop|house roof', 'A1');
   w('manchmal', '', 'sometimes', 'A1');
   w('zeigen', '', 'to show', 'A1');
   w('Richtung', 'die', 'direction', 'A2');
@@ -101,7 +101,7 @@
   w('geben', '', 'to give', 'A1');
   w('stark', '', 'strong|heavy', 'A2');
   w('Regen', 'der', 'rain', 'A1');
-  w('Hagel', 'der', 'hail', 'B1');
+  w('Hagel', 'der', 'hail', 'A1');
   w('Gewitter', 'das', 'thunderstorm|storm', 'A2');
   w('Wolke', 'die', 'cloud', 'A2');
   w('dunkel', '', 'dark', 'A2');
@@ -121,18 +121,18 @@
   w('hübsch', '', 'pretty', 'A2');
   w('Angst', 'die', 'fear', 'A2');
   w('Mensch', 'der', 'person|human|human being', 'A1');
-  w('Jahrhundert', 'das', 'century', 'B1');
+  w('Jahrhundert', 'das', 'century', 'A1');
   w('uns', '', 'us', 'A1');
   w('kühl', '', 'cool|chilly', 'A2');
   w('wissen', '', 'to know', 'A1');
-  w('Eiszeit', 'die', 'ice age', 'B1');
-  w('damals', '', 'at that time|back then', 'B1');
+  w('Eiszeit', 'die', 'ice age', 'A1');
+  w('damals', '', 'at that time|back then', 'A2');
   w('gab', '', 'gave', 'A2');
   w('Dorf', 'das', 'village', 'A2');
   w('schlecht', '', 'bad', 'A1');
-  w('Bauer', 'der', 'farmer', 'B1');
+  w('Bauer', 'der', 'farmer', 'A1');
   w('gefährlich', '', 'dangerous', 'A2');
-  w('wütend', '', 'angry|furious', 'B1');
+  w('wütend', '', 'angry|furious', 'A1');
   w('Gericht', 'das', 'court|dish', 'A2');
   w('niemand', '', 'no one|nobody|no-one', 'A2');
   w('ändern', '', 'to change', 'A2');
@@ -148,10 +148,10 @@
 
   // --- 03/12
   w('Flugzeug', 'das', 'plane|airplane|aeroplane', 'A1');
-  w('Donner', 'der', 'thunder', 'B1');
+  w('Donner', 'der', 'thunder', 'A1');
   w('genau', '', 'exactly|exact', 'A2');
   w('rufen', '', 'to call|shout', 'A2');
-  w('ungefährlich', '', 'harmless|not dangerous', 'B1');
+  w('ungefährlich', '', 'harmless|not dangerous', 'A1');
   w('kurz', '', 'short', 'A1');
   w('suchen', '', 'to seek|search|look for', 'A1');
   w('ihr', '', 'you (plural)', 'A1');
@@ -186,11 +186,11 @@
   w('Wetter', 'das', 'weather', 'A1');
   w('zuerst', '', 'at first|first|first of all', 'A2');
   w('gestern', '', 'yesterday', 'A1');
-  w('Bericht', 'der', 'report', 'B1');
+  w('Bericht', 'der', 'report', 'A1');
   w('lesen', '', 'to read', 'A1');
   w('Angestellte', 'der', 'employee', 'A2');
   w('verbringen', '', 'to spend (time)', 'A2');
-  w('Heimatland', 'das', 'home country|homeland', 'B1');
+  w('Heimatland', 'das', 'home country|homeland', 'A1');
   w('Meer', 'das', 'sea|ocean', 'A1');
 
   // --- topics. New words are introduced topic by topic, in the order given here.

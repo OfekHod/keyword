@@ -457,7 +457,7 @@
     'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים', 'Listen · tap the words you hear': 'הקשבה · בחרו את המילים שאתם שומעים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
-    'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the word parts in order': 'בחרו את חלקי המילה לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Swipe the word to its picture': 'החליקו את המילה לתמונה שלה', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
+    'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the word parts in order': 'בחרו את חלקי המילה לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Meet {n} new words': 'הכירו {n} מילים חדשות', 'new words': 'מילים חדשות', 'Swipe {n} words to their pictures': 'החליקו {n} מילים לתמונות שלהן', 'Type it in {l}': 'הקלידו ב{l}', 'Now type it in {l}': 'עכשיו הקלידו ב{l}', 'Swipe the word to its picture': 'החליקו את המילה לתמונה שלה', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
     'Type what you hear, in English': 'הקלידו ב{N} את מה ששמעתם', 'What does it mean?': 'מה זה אומר?',
     // start: steps, name, level
     'Start': 'מתחילים', ' · again': ' · שוב',

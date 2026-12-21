@@ -461,7 +461,7 @@
     'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst', 'Listen · tap the words you hear': 'Hör zu · tippe an, was du hörst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
-    'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the word parts in order': 'Tippe die Wortteile der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Swipe the word to its picture': 'Wisch das Wort zu seinem Bild', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
+    'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the word parts in order': 'Tippe die Wortteile der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Meet {n} new words': 'Triff {n} neue Wörter', 'new words': 'neue Wörter', 'Swipe {n} words to their pictures': 'Wisch {n} Wörter zu ihren Bildern', 'Type it in {l}': 'Schreib es auf {l}', 'Now type it in {l}': 'Jetzt schreib es auf {l}', 'Swipe the word to its picture': 'Wisch das Wort zu seinem Bild', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',
     'Type what you hear, in English': 'Tippe auf {N}, was du hörst', 'What does it mean?': 'Was bedeutet das?',
     // start: steps, name, level
     'Start': 'Los geht’s', ' · again': ' · nochmal',
