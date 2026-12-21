@@ -1,6 +1,6 @@
 // KeyWord rides: a session is made of rides the player picks. After the greeting, "Where to today?" shows three tickets;
 // a ticket opens, "All aboard" stamps it, and the ride plays the game's own cards, rounds or games under a slim train bar.
-// At the end the train pulls in (the destination): what the ride brought, what opened; 3 s after it has all played, on by itself.
+// At the end the train pulls in (the destination): what the ride brought, what opened; 1.5 s after it has all played, on by itself.
 // The screens, their CSS (rides.css), timings and sounds are the owner's prototype (flow/index.html) as it is.
 // The rides themselves are the game's own mechanics: the ladder's cards with a beat of their own (ladder.js rideStart),
 // the warm-up and blend-in group rounds, a verb's tense part, a story, the swipe game, the shop game, the case.
@@ -1197,7 +1197,7 @@
     const cn = LOGIC.connections(unl, sum.kind, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); }, s);
     const obc = !!LOGIC.obNext(s);   // a new game's first rides: the connection glows after 5 s   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
     // (the owner) no New ride / Done for today: once everything on it has played (btnAt, where the buttons came), the
-    // screen is seen 3 s more and the journey goes on by itself: the connection that opened, else the next tickets
+    // screen is seen 1.5 s more and the journey goes on by itself: the connection that opened, else the next tickets
     let onward = false;
     const goOn = () => {
       if (onward || !el.isConnected) return; onward = true;
@@ -1205,7 +1205,7 @@
       s.ride = null; keep(); a.renderStats(); if (cn.length) connect(cn, obc); else pickNext();
     };
     root.kwDestGo = goOn;   // for tests: on at once
-    later(Math.round(btnAt * 1000) + 3000, goOn);
+    later(Math.round(btnAt * 1000) + 1500, goOn);   // (the owner: half the wait it had, 3 s)
   }
 
   // ---- 6b · a connection: a line that opened on the ride (Blend-in, Time Traveller), offered straight from the destination.
