@@ -1132,7 +1132,7 @@
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
     if (!r.unl) { r.unl = unlockCheck(); keep(); }
-    if (r.sum && r.sum.ob && r.sum.obi < 4) {   // (the owner) a new game's first four rides: no summary, from the arrival straight to the tickets (the story, the 5th, has its own)
+    if (r.sum && r.sum.ob) {   // (the owner) a new game's rides, the story too: no summary and no connection, from the arrival straight on (the tutorial's end: its celebration)
       obFix(s);
       const sm = r.sum;
       s.ride = null; keep(); a.renderStats(); afterRide(sm, pickNext);
