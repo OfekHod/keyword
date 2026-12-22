@@ -485,19 +485,22 @@
     if (news) later(750, () => [0, 1].forEach(k => { AU.noise(.04, .05, 'highpass', 3000, 0, k * .14); AU.tone(1174.66 * (k ? 1.26 : 1), .5, .035, 'sine', .05 + k * .14); }));
     // (the owner) the tickets fold down one after another, top to bottom, in 1.5 s, each with a soft paper flap
     for (let i = 0; i < n; i++) later(Math.round((FOLD_AT + i * FOLD_STEP) * 1000) + 40, () => paperFlap(i));
-    const unl = unlockShow(el, s, !!ob);
-    const glowAt = unl ? UNL_AT + unl * UNL_GAP + 3300 : FOLD_END + 500;   // (the owner) half a second after the tickets are down (after its coming alive)
+    // (the owner) the tutorial: its "Journey N done" note first, then the ticket comes alive and glows (no tap before it)
+    const tutNow = !!(rec && s.tutStep && !(rec === 'stranger' && !s.tkCoach)), NOTE = tutNow ? 2200 : 0;
+    const unl = unlockShow(el, s, !!ob, NOTE), UA = UNL_AT + NOTE;
+    const glowAt = unl ? UA + unl * UNL_GAP + 3300 : FOLD_END + 500 + NOTE;   // (the owner) half a second after the tickets are down (after its coming alive)
     if (rec) glow(el, '.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', glowAt);
     if (rec === 'stranger' && !s.tkCoach) tkCoach(el, s, unl ? UNL_AT + 1350 : FOLD_END + 300);
-    else if (rec && s.tutStep) { s.tutStep = 0; keep(); tutStepNote(el, s, rec, unl ? UNL_AT + unl * UNL_GAP + 900 : FOLD_END + 300); }
-    if (s.tutNote) { s.tutNote = 0; keep(); tutNote(el, unl ? UNL_AT + unl * UNL_GAP + 2600 : FOLD_END + 400); }
+    else if (rec && s.tutStep) { s.tutStep = 0; keep(); tutStepNote(el, s, rec, FOLD_END + 200); }
+    if (s.tutNote) { s.tutNote = 0; keep(); tutNote(el, unl ? UA + unl * UNL_GAP + 2600 : FOLD_END + 400); }
     // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
     const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
-    const freeAt = Date.now() + (unl ? UNL_AT + (unl - 1) * UNL_GAP + 1350 : glowAt + 900);
+    const freeAt = Date.now() + (unl ? UA + (unl - 1) * UNL_GAP + 1350 : glowAt + 900), holdAt = Date.now() + (tutNow ? FOLD_END + NOTE : 0);
     const pr = el.querySelector('.kr-path');   // [path] the station's name: the map (nothing else taps there)
     if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(); };
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
       if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
+      if (Date.now() < holdAt) return;   // (the tutorial's note first)
       openRide(el, picked[+b.dataset.i], +b.dataset.i);
     });
   }
@@ -567,7 +570,8 @@
   // stamp lands, and a small unlock sound plays (a click, a rising chime, a sparkle). Several at once: one after the other.
   // s.shown: the tickets that had theirs (a save from before it: those open now count as shown, nothing replays)
   const UNL_AT = 2050, UNL_GAP = 700;   // (the owner: half a second after the tickets have folded down, 1.55 s)   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
-  function unlockShow(el, s, loud) {
+  function unlockShow(el, s, loud, wait) {
+    const UA = UNL_AT + (wait || 0);
     const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (u.arg || ''); };
     const bs = $$('.kr-list .kr-jc:not(.kr-off)', el);
     if (!s.shown) { s.shown = {}; if (s.ob == null) { bs.forEach(function (b) { s.shown[key(b)] = 1; }); keep(); return 0; } }
@@ -579,8 +583,8 @@
     // come alive they come back, one after another, quickly (a bring back, not a reveal)
     const rest = bs.filter(function (b) { return fresh.indexOf(b) < 0; });
     rest.forEach(function (b) { b.classList.add('kr-dim'); });
-    later(UNL_AT - 250, function () { const b = fresh[0]; if (b.isConnected && b.scrollIntoView) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); } });   // (out of sight: brought into it)
-    later(UNL_AT + (fresh.length - 1) * UNL_GAP + 1350 + 1000, function () {
+    later(UA - 250, function () { const b = fresh[0]; if (b.isConnected && b.scrollIntoView) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); } });   // (out of sight: brought into it)
+    later(UA + (fresh.length - 1) * UNL_GAP + 1350 + 1000, function () {
       rest.forEach(function (b, i) {
         later(i * 130, function () {
           if (!b.isConnected) return;
@@ -591,7 +595,7 @@
       });
     });
     fresh.forEach(function (b, i) {
-      later(UNL_AT + i * UNL_GAP, function () {
+      later(UA + i * UNL_GAP, function () {
         if (!b.isConnected) return;
         b.style.animationDelay = '0s';
         b.classList.remove('kr-unl'); b.classList.add('kr-unl-go');
