@@ -51,6 +51,16 @@
 .kp-w{padding:6px 11px;border-radius:999px;font-size:15px;font-weight:600;background:#262536;color:#8f8aa8}
 .kp-w.f{background:rgba(255,211,77,.16);color:#ffe08a}
 .kp-w.m{background:rgba(177,151,252,.18);color:#d9ccff}
+.kp-burst{position:absolute;width:0;height:0;pointer-events:none;z-index:1}
+.kp-burst b{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;box-shadow:0 0 0 3px #ffd34d,0 0 30px rgba(255,211,77,.8);animation:kpRing .9s cubic-bezier(.2,.8,.3,1) both}
+.kp-burst b+b{animation-delay:.18s;box-shadow:0 0 0 2px #b197fc,0 0 24px rgba(177,151,252,.7)}
+@keyframes kpRing{from{transform:scale(.3);opacity:1}to{transform:scale(1.9);opacity:0}}
+.kp-burst i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffe27a;box-shadow:0 0 8px #ffd34d;animation:kpSpark .8s cubic-bezier(.2,.8,.3,1) both}
+@keyframes kpSpark{from{transform:rotate(var(--a)) translateY(0) scale(1.2)}to{transform:rotate(var(--a)) translateY(-58px) scale(0);opacity:.2}}
+.kp-st.kp-land{animation:kpLand .8s cubic-bezier(.3,1.7,.5,1)}@keyframes kpLand{0%{transform:scale(.6)}45%{transform:scale(1.75)}100%{transform:scale(1.3)}}
+.kp-ov.kp-slide .kp-map{animation:kpSlide .6s cubic-bezier(.2,1,.3,1) both}@keyframes kpSlide{from{transform:translateX(70%);opacity:0}}
+.kp-ov.kp-slide .kp-tt{animation:kpUp .5s cubic-bezier(.2,1,.3,1) both}
+@media (prefers-reduced-motion:reduce){.kp-burst,.kp-ov.kp-slide .kp-map,.kp-ov.kp-slide .kp-tt,.kp-st.kp-land{display:none;animation:none}}
 @media (prefers-reduced-motion:reduce){.kp-ov,.kp-ov.kp-out,.kp-st,.kp-st.kp-cur,.kp-st.kp-pop,.kp-card,.kp-sh{animation:none;transition:none}}
 `;
   let ov = null, timers = [];
@@ -80,7 +90,7 @@
     if (ov) { timers.forEach(clearTimeout); timers = []; ov.remove(); ov = null; }
     const el = document.createElement('div');
     el.className = 'kp-ov';
-    if (o.still) el.style.animation = 'none';
+    if (o.still) { el.style.animation = 'none'; el.classList.add('kp-slide'); }
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', T('Your path'));
     const idx = []; V.st.forEach(function (s, i) { if (s.line === line) idx.push(i); });
@@ -143,6 +153,27 @@
         const step = function (t) { if (ov !== el) return; const x = Math.min(1, (t - t0) / ms); sc.scrollTop = from + (to - from) * ease(x); if (x < 1) requestAnimationFrame(step); };
         requestAnimationFrame(step);
       },
+      arrive: function (gi) {
+        const b = map.querySelector('.kp-st[data-i="' + gi + '"]'), k = K(gi), p = pts[k];
+        if (!b || !p) return;
+        b.className = 'kp-st kp-cur kp-land'; b.textContent = '';
+        setTimeout(function () { b.classList.remove('kp-land'); }, 900);
+        if (!still()) {
+          const bu = document.createElement('div'); bu.className = 'kp-burst'; bu.style.left = p[0] + 'px'; bu.style.top = p[1] + 'px';
+          bu.innerHTML = '<b></b><b></b>' + Array.from({ length: 12 }, function (x, q) { return '<i style="--a:' + (q * 30) + 'deg;animation-delay:' + (q % 2 ? 80 : 0) + 'ms"></i>'; }).join('');
+          map.appendChild(bu); setTimeout(function () { bu.remove(); }, 1400);
+        }
+        try {   // a chime (sound.js: only while the shared sound runs)
+          const S = root.KW_SND, c = S && S.live && S.live();
+          if (c) [523.25, 659.25, 783.99, 1046.5].forEach(function (hz, q) {
+            const o2 = c.createOscillator(), g = c.createGain(), t = c.currentTime + q * .09;
+            o2.type = 'sine'; o2.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .7);
+            o2.connect(g); g.connect(S.out(c)); o2.start(t); o2.stop(t + .75);
+          });
+        } catch (e) {}
+        const n = map.querySelector('.kp-nm[data-n="' + gi + '"]');
+        if (n) { n.className = 'kp-nm kp-me'; if (o.dots !== false) { const old = n.querySelector('.kp-dots'); if (old) old.remove(); const pr = root.KW_PATHV.prog(gi), f = Math.min(pr.fr, pr.need); n.insertAdjacentHTML('beforeend', '<div class="kp-dots">' + Array.from({ length: pr.need }, function (x, q) { return '<i' + (q < f ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'); } }
+      },
       card: function (h) { const old = el.querySelector('.kp-card'); if (old) old.remove(); if (h) el.insertAdjacentHTML('beforeend', '<div class="kp-card">' + h + '</div>'); }
     };
     return api;
@@ -198,20 +229,21 @@
       M.idx.forEach(function (gi) { if (gi < to) later(run * Q * (gi - first + 1) / Math.max(1, to - first + 1), function () { M.setSt(gi, stateOf(V, gi)); }); });
     });
     const here = function (N) {
-      N.setSt(to0, 'cur', true);
-      N.card('<div class="kp-tag">' + esc(T('Start here')) + '</div><div class="kp-big">' + esc(V.st[to0].name) + '</div>');
+      N.arrive(to0);
+      later(500 * Q, function () { N.card('<div class="kp-tag">' + esc(T('Start here')) + ' · ' + esc(V.st[to0].sub) + '</div><div class="kp-big">' + esc(V.st[to0].name) + '</div>'); });
     };
     later((700 + run) * Q + 100, function () {
       if (!thru) { here(M); return; }
       M.setSt(to, stateOf(V, to));
-      later(500 * Q, function () {   // the next line: the train at its first station, the player's
+      later(400 * Q, function () {   // the next line slides in, the train at its first station: the player's
         const N = draw(V, line0, { browse: false, still: true });
-        N.idx.forEach(function (gi) { N.setSt(gi, stateOf(V, gi)); });
-        N.train(to0, 0); N.cam(to0, 0); here(N);
-        scene(N, 3600, done);
+        N.idx.forEach(function (gi) { N.setSt(gi, gi === to0 ? 'next' : stateOf(V, gi)); });
+        N.train(to0, 0); N.cam(to0, 0);
+        later(650 * Q, function () { here(N); });
+        scene(N, 650 * Q + 4800, done);
       });
     });
-    if (!thru) scene(M, (700 + run) * Q + 3600, done);
+    if (!thru) scene(M, (700 + run) * Q + 4800, done);
     return true;
   }
   // the next stop (the owner): the station's 6 friends fill, it turns passed (✓), the train rides on to the next one
@@ -234,8 +266,8 @@
     const run = Math.min(3000, 1400 + (b - from - 1) * 200);
     later(t1 + 400 * Q, function () { M.train(b, run * Q); M.cam(b, run * Q); });
     later(t1 + (400 + run) * Q + 100, function () {
-      M.setSt(b, 'cur', true);
-      M.card('<div class="kp-tag">' + esc(T('Next stop')) + '</div><div class="kp-big">' + esc(V.st[b].name) + '</div>');
+      M.arrive(b);
+      later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('Next stop')) + '</div><div class="kp-big">' + esc(V.st[b].name) + '</div>'); });
     });
     scene(M, t1 + (400 + run) * Q + 3400, done);
     return true;
