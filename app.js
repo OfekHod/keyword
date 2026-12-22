@@ -5784,13 +5784,19 @@
     const m = pastPics[base];
     return m && m.single && !picFailed['s/' + m.single] ? { src: 'pics/s/' + m.single + '.webp', drawn: true } : null;
   }
+  // the game's own drawing for a word that has only an emoji or nothing (ownpics.js, pics/o); .face: its picture for a round seat
+  function ownPic(w) {
+    const O = window.KW_OWN_PICS; if (!O) return null;
+    const x = CO.id === 'en' || CO.id === 'eh', n = O.of(x ? w.de : (w.en || [])[0], x ? (w.en || [])[0] : w.de, CO.id === 'he' || CO.id === 'eh');
+    return n ? { src: O.src(n), face: O.face(n), drawn: true } : null;
+  }
   function lookPic(w) {
     if (!w) return null;
     const p = lazyPicFor(w.id);
     if (p && p.kind === 'single') return { src: p.src, drawn: true };
     const f = ICONS[w.id];
     if (f && /^pics\//.test(f)) return { src: iconSrc(f), drawn: true };
-    return pastPic(w) || (p ? { src: p.src, drawn: true } : f ? { src: iconSrc(f), drawn: false } : null);
+    return pastPic(w) || (p ? { src: p.src, drawn: true } : ownPic(w)) || (f ? { src: iconSrc(f), drawn: false } : null);
   }
   // a word's face, for every round seat and medallion: its picture filling it; no picture: a letter badge, a jewel of its own
   // colour (always the same for the word) with the word itself when it is short, else its first letter
@@ -5798,7 +5804,7 @@
   function faceHTML(id) {
     const w = byId[id]; if (!w) return '';
     const p = lookPic(w);
-    if (p) return '<img class="kr-im' + (p.drawn ? '' : ' kr-em') + '" src="' + p.src.replace(/"/g, '&quot;') + '" alt="">';
+    if (p) return '<img class="kr-im' + (p.drawn ? '' : ' kr-em') + '" src="' + (p.face || p.src).replace(/"/g, '&quot;') + '" alt="">';
     const t = String(w.de || '').replace(/^(der|die|das|el|la|los|las|the|to|ο|η|το)\s+/i, '').trim(), L0 = Array.from(t);
     let h = 0; L0.forEach(function (c) { h = (h * 31 + c.codePointAt(0)) >>> 0; });
     const c = BADGE[h % BADGE.length], s = L0.length <= 4 && !/\s/.test(t) ? t : L0[0] || '';

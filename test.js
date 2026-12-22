@@ -2101,6 +2101,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const src = fs.readFileSync('app.js', 'utf8');
     check('faces: a word with no picture gets its letter badge, one place for all', [/face: faceHTML/.test(src), /return A\(\)\.face\(id\)/.test(fs.readFileSync('rides.js', 'utf8'))], [true, true]);
   })();
+  (function () {   // the game's own drawings (ownpics.js, pics/o): every file there, none left over, and the words that must not be mixed up
+    const fs = require('fs'), O = require('./ownpics.js'), use = {};
+    O.names.forEach(function (n) { use[O.src(n)] = use[O.face(n)] = 1; });
+    check('own drawings: every file there', Object.keys(use).filter(function (f) { return !fs.existsSync(f); }), []);
+    check('own drawings: none left over', fs.readdirSync('pics/o').filter(function (f) { return !use['pics/o/' + f]; }), []);
+    check('own drawings: the right one', [O.of('May', 'Mai'), O.of('may', 'dürfen'), O.of('March', 'März'), O.of('Sunday', 'Sonntag'), O.of('Sunday', 'יום ראשון', true), O.of('Monday', 'lunes'), O.of('second (time)', 'segundo'), O.of('second (order)', 'segundo'), O.of('second', 'שנייה'),
+      O.of('letter', 'der Brief'), O.of('letter', 'der Buchstabe'), O.of('you', 'ihr'), O.of('you (informal, one person)', 'tú'), O.of('you (plural)', 'ihr'), O.of('your (informal, one owner)', 'tu'), O.of('light (colour)', 'claro'), O.of('in (time from now)', 'בעוד'), O.of('cousin (f.)', 'בת דוד'), O.of('seven (masculine)', 'שבעה'), O.of('table', 'Tisch')],
+      ['m5', null, 'm3', 'w7', 'w1', 'w1', 'sec', 'second', 'sec', 'letter', 'word', 'p_youall', 'p_you', 'p_youall', 'o_you', null, null, 'cousin_f', 'n7', null]);
+    check('own drawings: only to look at, never asked by', /KW_OWN_PICS/.test(fs.readFileSync('pics.js', 'utf8')), false);
+  })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
     const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map)
     ctx.self.self = ctx.self;
