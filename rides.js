@@ -212,9 +212,7 @@
 
   // ---- a word: its picture (or its first letters), its text
   function face(id) {
-    const w = A().word(id);
-    if (!w) return '';
-    return w.pic ? '<img class="kr-im" src="' + esc(w.pic) + '" alt="">' : '<b class="kr-lt">' + esc(w.text.replace(/^(der|die|das|el|la|los|las|the|ο|η|το)\s+/i, '').slice(0, 2)) + '</b>';
+    return A().face(id);   // (app.js faceHTML: its picture, else its letter badge)
   }
 
   // ================================================================ the kinds: names and texts
@@ -755,10 +753,7 @@
     if (!r || r.phase !== 'arrived' || r.kind !== 'swipe' || !r.sum || !g || g.key !== 'lazy' || g.right <= (r.sum.right || 0)) return;
     r.sum.right = g.right; r.sum.swipes = g.swipes || r.sum.swipes; keep();
     const lp = livePouch; if (!lp || !lp.el.isConnected) return;
-    lp.p.n = g.right;
-    const pn = $('[data-pn]', lp.el), pc = $('[data-pc]', lp.el);
-    if (pn) { pn.textContent = g.right; if (pn.nextSibling) pn.nextSibling.textContent = ' ' + (g.right === 1 ? T('match') : T('matches')); }
-    if (pc) { pc.textContent = g.right; restartAnim(pc, 'kr-hop'); }
+    lp.set(g.right);
   }
   function gameOver(won) {
     const r = store().ride;
@@ -789,17 +784,49 @@
     const o = ov, at = o && o.querySelector('.kr-scr:not(.kr-out)');
     setTimeout(() => { if (ov && ov === o && at && at.isConnected && !at.classList.contains('kr-out') && root.kwRideScreen() === name) go(); }, ms);
   }
-  function hsScene(small, big, words, col, cls) {
-    const t3 = tod();
+  // the station around it (the owner: a station looks like its topic, the whole screen a place): the hall behind the track with
+  // three lit arched windows, each showing one of the station's drawings (stationpics.js; a course with no path: the ride's
+  // own words'), its name on the cornice, the platform's floor in perspective, a bench, a suitcase and a plant in front.
+  // Four skies: dawn (5 to 8), day, dusk (17 to 20), night.
+  const skyOf = function () { const h = hour(); return h < 5 ? 2 : h < 8 ? 0 : h < 17 ? 1 : h < 20 ? 3 : 2; };
+  function hall(ids) {
+    const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), st = V && V.st[V.at], P = root.KW_STATION_PICS;
+    let pics = st && P ? P.of(st.id) : [];
+    if (!pics.length) {
+      const a = A(), S = a.data().lad, pool = (ids || []).concat(Object.keys(S && S.words || {}).reverse());
+      for (let i = 0; i < pool.length && i < 60 && pics.length < 3; i++) { const w = a.word(pool[i]); if (w && w.pic && pics.indexOf(w.pic) < 0) pics.push(w.pic); }
+    }
+    if (P) ['cafe', 'book', 'flower'].forEach(function (f) { if (pics.length < 3 && pics.indexOf(P.src(f)) < 0) pics.push(P.src(f)); });   // (a new game: no words yet)
+    return { name: st ? st.name : '', pics: pics.slice(0, 3) };
+  }
+  // the ride's hall pictures fetched while it is played, so they are there as the train comes in
+  let hallGot = '';
+  function hallLoad(ids) { const h = hall(ids), k = h.pics.join(); if (!k || k === hallGot) return; hallGot = k; h.pics.forEach(function (p) { const i = new Image(); i.src = p; }); }
+  const HALL_ORDER = [1, 0, 2];   // the station's own picture in the middle window
+  function hallHTML(h) {
+    return '<div class="kr-hall" aria-hidden="true"><i class="kr-hall-top">' + (h.name ? '<b>' + esc(T(h.name)) + '</b>' : '') + '</i><div class="kr-hall-w">' +
+      HALL_ORDER.map(function (q) { const p = h.pics[q]; return '<span>' + (p ? '<img src="' + esc(p) + '" alt="" onerror="this.remove()">' : '') + '<i></i></span>'; }).join('') + '</div></div>';
+  }
+  const FLOOR = (function () {   // the platform's slabs, their lines running to one point far behind the train
+    let d = ''; for (let x = -900; x <= 1300; x += 100) d += 'M200 -190L' + x + ' 300';
+    [16, 40, 76, 128, 200, 296].forEach(function (y) { d += 'M-20 ' + y + 'H420'; });
+    return '<svg class="kr-floor" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>';
+  })();
+  const FRONT = '<svg class="kr-front kr-front-l" viewBox="0 0 150 92" aria-hidden="true"><path d="M6 40h118M6 54h118" stroke="#8a5a3c" stroke-width="9" stroke-linecap="round"/><path d="M6 37h118M6 51h118" stroke="#c58a5e" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M4 70h124" stroke="#a06c48" stroke-width="11" stroke-linecap="round"/><path d="M18 32v56M112 32v56" stroke="#2c313d" stroke-width="6" stroke-linecap="round"/></svg>' +
+    '<svg class="kr-front kr-front-r" viewBox="0 0 120 100" aria-hidden="true"><path d="M20 50c-12-16-14-30-10-40 10 8 15 20 16 34 2-20 8-34 20-42 3 14-2 30-13 44 8-9 18-13 28-12-4 11-16 18-30 20z" fill="#3f9a63"/><path d="M26 44c2-20 8-34 20-42M26 50C16 36 11 22 10 10" stroke="#6fc98e" stroke-width="1.6" fill="none"/><path d="M12 54h36l-5 40H17z" fill="#c9764a"/><path d="M12 54h36l-1 8H13z" fill="#e09a6c"/><rect x="62" y="42" width="46" height="50" rx="8" fill="#d9536f"/><path d="M62 58h46M62 76h46" stroke="#b63a57" stroke-width="3"/><path d="M76 42V30h18v12" stroke="#e8edf6" stroke-width="4" fill="none" stroke-linejoin="round"/><rect x="64" y="44" width="6" height="46" rx="3" fill="#f08aa0" opacity=".8"/><circle cx="72" cy="95" r="4" fill="#20242e"/><circle cx="98" cy="95" r="4" fill="#20242e"/></svg>';
+  function hsScene(small, big, words, col, cls, ids) {
+    const t3 = skyOf();
     const stars = t3 === 2 ? [[8, 6, 0], [22, 14, .6], [40, 5, 1.2], [58, 12, .3], [70, 22, 1.8], [86, 9, .9], [14, 26, 2], [48, 24, 1.4], [92, 30, .5]].map(([l, t, d]) => '<i class="kr-np-star" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
     const lamps = [0, .35, .7].map(d => '<span class="kr-np-lamp"><i></i><b style="animation-delay:' + (.2 + d).toFixed(2) + 's"></b></span>').join('');
     let wins = '';
     for (let k = 0; k < 34; k++) wins += '<i class="kr-hs-w' + (k < HS_SEATS ? ' kr-hs-seat' : '') + '" style="left:' + (76 + k * 30 + (k >= HS_SEATS ? 26 + Math.floor((k - HS_SEATS) / 8) * 26 : 0)) + 'px"></i>';
     const doors = [380, 646, 912].map(x => '<i class="kr-hs-door" style="left:' + x + 'px"></i>').join('');
-    return '<div class="kr-np kr-hsx kr-np-t' + t3 + (cls ? ' ' + cls : '') + '" style="--c:' + col + '">' + stars + '<i class="kr-np-orb"></i><i class="kr-np-roof"></i><div class="kr-np-lamps">' + lamps + '</div>' +
+    // the train as big as its words let it be: every one of their seats on the screen
+    const n = Math.max(4, Math.min(HS_SEATS, words.length || HS_SEATS)), z = Math.max(1, Math.min(1.4, (Math.min(innerWidth, 560) - 14) / (92 + n * 30)));
+    return '<div class="kr-np kr-hsx kr-np-t' + t3 + (cls ? ' ' + cls : '') + '" style="--c:' + col + ';--hz:' + z.toFixed(3) + '">' + stars + '<i class="kr-np-orb"></i>' + hallHTML(hall(ids)) + '<i class="kr-np-roof"></i><div class="kr-np-lamps">' + lamps + '</div>' +
       '<div class="kr-np-sign"><div class="kr-np-wires"><i></i><i></i></div><div class="kr-np-board"><small>' + esc(small) + '</small><b>' + esc(big) + '</b></div></div>' +
-      '<div class="kr-hs"><i class="kr-hs-beam"></i><i class="kr-hs-body"></i><i class="kr-hs-band"></i><i class="kr-hs-nose"></i>' + wins + doors + '<i class="kr-hs-head"></i><i class="kr-hs-skirt"></i></div>' +
-      '<i class="kr-np-plat"></i><i class="kr-hs-gust"></i><i class="kr-hs-streaks"></i>' +
+      '<div class="kr-hsz"><div class="kr-hs"><i class="kr-hs-refl"></i><i class="kr-hs-beam"></i><i class="kr-hs-body"></i><i class="kr-hs-gloss"></i><i class="kr-hs-band"></i><i class="kr-hs-nose"></i>' + wins + doors + '<i class="kr-hs-head"></i><i class="kr-hs-skirt"></i></div></div>' +
+      '<div class="kr-np-plat">' + FLOOR + '<i class="kr-pools"></i></div>' + FRONT + '<i class="kr-hs-gust"></i><i class="kr-hs-streaks"></i>' +
       '<div class="kr-hs-chips">' + words.slice(0, HS_SEATS).map(w => '<span' + (w.s ? ' class="kr-hs-new"' : '') + '>' + esc(w.t) + '</span>').join('') + '</div></div>';
   }
   function hsParts(el) {
@@ -838,7 +865,7 @@
     const n = all.length;
     let el;
     try {
-      el = show(hsScene('🌱 ' + T('STRANGER EXPRESS'), n === 1 ? T('1 word aboard') : T('{n} words aboard', { n: n }), all.map(id => ({ t: a.word(id).text, s: news.indexOf(id) >= 0 })), r.col));
+      el = show(hsScene('🌱 ' + T('STRANGER EXPRESS'), n === 1 ? T('1 word aboard') : T('{n} words aboard', { n: n }), all.map(id => ({ t: a.word(id).text, s: news.indexOf(id) >= 0 })), r.col, '', all));
       el.dataset.s = 'showcase';
     } catch (e) { closeOv(); a.next(); return; }   // (a scene that cannot be drawn: straight on to the ride)
     sceneGuard('showcase', 30000, () => { closeOv(); if (S.ride && S.ride.kind === 'stranger') a.next(); });
@@ -997,6 +1024,7 @@
       const main = document.querySelector('main');
       if (main) main.insertBefore(barEl, main.firstChild); else document.body.appendChild(barEl);
       shownMet = r.met.length; rolled = false; lastRes = r.res.length;
+      setTimeout(function () { try { hallLoad(r.seen); } catch (e) { /* only pictures */ } }, 4000);
       barSig = '';
     }
     const sig = [r.n, r.res.length, r.met.length, r.friends.length, !!S.chainOn].join();
@@ -1134,46 +1162,12 @@
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
     session++;
     r.phase = 'arrived'; r.sum = sum;
+    const rw = (lr ? (k === 'stranger' ? (lr.aboard || lr.show) : lr.seen) : null) || [];
+    sum.words = rw.filter((id, i) => rw.indexOf(id) === i && a.word(id)).slice(0, HS_SEATS);   // who sits in its train (dest)
     keep(); a.save();
     bar(true);
     a.blank();
-    // (the owner) the train arrives at the platform: the high-speed train shoots in with the ride's words lit in its windows,
-    // the sign "Arrived", the doors, they all step off onto the platform; then the platform pans up to the destination
-    // (drawn under it first: no empty card between). A tap goes on at once.
-    const rw = (lr ? (k === 'stranger' ? (lr.aboard || lr.show) : lr.seen) : null) || [];
-    const words = rw.filter((id, i) => rw.indexOf(id) === i && a.word(id)).slice(0, HS_SEATS).map(id => ({ t: a.word(id).text }));
-    const lay = popLayer(), ar = document.createElement('div'); ar.className = 'kr-arrive kr-hs-arr';
-    const hd = document.querySelector('header');
-    ar.style.top = hd ? Math.round(hd.getBoundingClientRect().bottom) + 'px' : '0px';
-    try { ar.innerHTML = hsScene(c.ic + ' ' + String(R(k, r.arg).name || '').toUpperCase(), T('Arrived'), words, c.col, 'kr-up'); }
-    catch (e) { lay.remove(); a.next(); return; }   // (a scene that cannot be drawn: straight on to the destination)
-    lay.appendChild(ar);
-    const P = hsParts(ar), n = words.length, TMS = [];
-    const at = (ms, f) => TMS.push(setTimeout(f, ms));
-    P.sign.classList.add('kr-later');
-    P.seats.slice(0, n).forEach(x => x.classList.add('kr-lit', 'kr-still'));
-    let gone = false;
-    const onward = () => {
-      if (gone) return; gone = true; TMS.forEach(clearTimeout);
-      if (root.kwRideScreen() !== 'dest') a.next();   // (drawn already by another next(): not twice)
-      P.np.classList.add('kr-np-pan'); AU.noise(.6, .04, 'bandpass', 500, 1800);
-      setTimeout(() => lay.remove(), 680);
-    };
-    if (fast()) { setTimeout(onward, 300); return; }
-    ar.addEventListener('click', onward);
-    setTimeout(() => { if (!gone) onward(); else if (lay.isConnected) lay.remove(); }, 20000);   // (watchdog: never left on the screen)
-    at(400, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); });
-    at(1500, () => { P.sign.classList.remove('kr-later'); hsChime(); });
-    const t3 = 2600, STEP = n > 7 ? 150 : 220;
-    at(t3 - 300, () => hsDoors(0));
-    P.chips.forEach((ch, j) => at(t3 + j * STEP, () => {
-      hsHop(ch, P.seats[j], false); P.seats[j].classList.remove('kr-lit', 'kr-still');
-      AU.tone(hsNote(j) * 2, .3, .04, 'sine', .05);
-      setTimeout(() => ch.classList.add('kr-hs-met'), 470);   // (its own timer: the last one's still comes while the platform pans)
-    }));
-    const t4 = t3 + n * STEP + 250;   // (the owner: 1.5 s shorter at its end) the chord, and the pan up with it
-    at(t4, () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, .7, .04, 'sine', i * .08)));
-    at(t4, onward);
+    destStep();
   }
   let partyWait = false;
   function destStep() {
@@ -1181,117 +1175,121 @@
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
     if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
     if (!r.unl) { r.unl = unlockCheck(); keep(); }
-    if (r.sum && r.sum.ob) {   // (the owner) a new game's rides, the story too: no summary and no connection, from the arrival straight on (the tutorial's end: its celebration)
-      obFix(s);
-      const sm = r.sum;
-      s.ride = null; keep(); a.renderStats(); afterRide(sm, pickNext);
-      return true;
-    }
+    if (r.sum && r.sum.ob) obFix(s);
     dest(r.sum, r.unl);
     return true;
   }
 
-  // ---- 6 · the destination
+  // ---- 6 · the ride's end (the owner: made anew, less details, more satisfaction, more flow): one shot at the station, about
+  // six seconds, nothing to read but one line. The train shoots in, its doors open, the ride's words get off as their faces;
+  // the ones it was all about (new friends; words met) come last, each with a gold ring and a note higher than the one before,
+  // and the station's sign counts them: 1, 2, 3 new friends. All jump, confetti, the train shoots off, and the journey goes on
+  // by itself. No ticket, date, minutes, bag or tiles. A tap goes on at once.
+  // endLine: what the sign counts: { n, t(v): its words, hi: the faces it is about }
+  function endLine(sum) {
+    const a = A(), k = sum.kind, ids = l => (l || []).filter((x, i, m) => a.word(x) && m.indexOf(x) === i), fr = ids(sum.friends), met = ids(sum.met);
+    const of = (n, one, many, hi) => ({ n: n || 0, t: v => v === 1 ? one : many, hi: hi || [] });
+    if (k === 'stranger') return of(met.length, T('word met'), T('words met'), met);
+    if (k === 'circle') { const h = ids(sum.homes); return of(h.length, T('feel at home'), T('feel at home'), h); }
+    if (fr.length) return of(fr.length, T('new friend'), T('new friends'), fr);
+    if (k === 'friends') return of(sum.n || sum.seen, T('moment together'), T('moments together'));
+    if (k === 'mystery') return of(sum.talk, T('sentences and questions'), T('sentences and questions'));
+    if (k === 'time') return of(sum.tf, T('tense form right'), T('tense forms right'));
+    if (k === 'shuttle') return of(sum.warm, T('word warmed up'), T('words warmed up'));
+    if (k === 'swipe') return of(sum.right, T('match'), T('matches'));
+    if (k === 'market') return of(sum.items, T('item served'), T('items served'));
+    if (k === 'detective') return of(sum.cases, T('case cracked'), T('cases cracked'));
+    if (met.length) return of(met.length, T('word met'), T('words met'), met);
+    return of(1, T('story read'), T('story read'));
+  }
   function dest(sum, unl) {
-    const s = store(), a = A(), id = sum.kind, rr = R(id, sum.arg), r1 = session <= 1;
-    const S = a.data().lad, fr = Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && a.L.isFriend(S, w); }).length;
-    let pouch, faces = [], frGain = (sum.friends || []).length, tk;
-    const ids = function (l) { return (l || []).filter(x => a.word(x)); };
-    if (id === 'stranger') { const ml = ids(sum.met); faces = []; pouch = { n: sum.click || 0, t: T('first-sight clicks'), s: T('strangers you knew at once') }; tk = T('{n} new words', { n: ml.length || 3 }); }
-    else if (id === 'friends') { faces = ids(sum.friends).concat(ids(sum.met)); pouch = { n: sum.n || sum.seen || 0, t: T('moments together'), s: T('cards with your words') }; const G0 = sum.goal || 3; tk = T('{a} of {b} friends', { a: Math.min(G0, frGain), b: G0 }); }
-    else if (id === 'mystery') { pouch = { n: sum.talk || 0, t: T('sentences and questions'), s: sum.answered ? T('+ 1 call answered 📞') : T('made of words you have met') }; tk = T('{n} sentences', { n: sum.len || 7 }); }
-    else if (id === 'time') { pouch = { n: sum.tf || 0, t: (sum.tf || 0) === 1 ? T('tense form right') : T('tense forms right'), s: sum.tl && sum.tl.length ? sum.tl.join('   ') : T('{v} through past, present and future', { v: a.partName(sum.arg) }) }; tk = T('past, present, future'); }   // (the owner) the forms met on it: its little time line
-    else if (id === 'circle') { faces = ids(sum.homes); pouch = { n: faces.length, t: T('feel at home'), s: T('the {g} circle is yours', { g: T(a.groupName(sum.arg)) }) }; tk = T('{a} of {b} at home', { a: faces.length, b: faces.length }); }
-    else if (id === 'shuttle') { pouch = { n: sum.warm || 0, t: T('words warmed up'), s: T('the fingers are going') }; tk = T('warm-up done'); }
-    else if (id === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; if (g && g.right > (sum.right || 0)) { sum.right = g.right; sum.swipes = g.swipes || sum.swipes; keep(); }   // (the ride can arrive before the game has told its numbers: its end, after)
-      const n = sum.swipes || 10; pouch = { n: sum.right || 0, t: (sum.right || 0) === 1 ? T('match') : T('matches'), s: T('right swipes of {n}', { n: n }) }; tk = T('{a} of {b} swipes', { a: n, b: n }); }
-    else if (id === 'market') { pouch = { n: sum.items || 0, t: T('items served'), s: rr.hint }; tk = rr.goal; }
-    else if (id === 'detective') { pouch = { n: sum.cases || 0, t: sum.cases === 1 ? T('case cracked') : T('cases cracked'), s: rr.hint }; tk = rr.goal; }
-    else { pouch = { n: 1, t: T('story read'), s: rr.hint }; tk = rr.goal; }
-    if (!faces.length && id !== 'stranger') faces = ids(sum.friends);
-    const circ = root.KW_CIRCLE ? root.KW_CIRCLE() : sum.circ, goal = circ ? circ.goal : 5;
-    const circTo = circ ? circ.made : 0, circFrom = Math.max(0, circTo - frGain), circN = circ ? circ.n : 1;
-    const badge = false, bd = 0;   // (Instant friends: the bag says it now, clicked at first sight)
-    const showFriends = frGain > 0;
-    const now = new Date(), dd = now.toLocaleDateString(rtl() ? 'he' : root.KW_T && root.KW_T.lang && root.KW_T.lang() === 'de' ? 'de' : 'en-GB', { day: 'numeric', month: 'short' });
-    const mins = Math.max(1, Math.round((sum.end - sum.at) / 60000));
-    const SX = [70, 130, 190, 250, 100, 220], SY = [-62, -78, -66, -80, -44, -50];
-    const t0 = 2.1;
-    const ffs = faces.slice(0, 6).map((f, i) => '<span class="kr-ff" style="--sx:' + SX[i] + 'px;--sy:' + SY[i] + 'px;--dl:' + (t0 + i * .12).toFixed(2) + 's">' + face(f) + '</span>').join('');
-    const stack = faces.slice(0, 3).map((f, i) => '<i style="animation-delay:' + (3.5 + i * .06).toFixed(2) + 's">' + face(f) + '</i>').join('');
-    let tiles = '';
-    // the two tiles under the bag (the owner's call: no circles): the friends made on this ride, and the words met on it
-    const metN = ids(sum.met).length;
-    tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="display:flex;height:44px;align-items:center">' + (frGain ? ids(sum.friends).slice(0, 3).map((f, i) => '<span class="kr-fa" style="animation-delay:' + (3.9 + i * .15).toFixed(2) + 's">' + face(f) + sp([['#ffd34d', -24, -20], ['#b197fc', 22, -24]]) + '</span>').join('') : '<span style="font-size:30px;opacity:.5">🤝</span>') + '</div>' +
-      '<b class="kr-n" style="color:#c0a8ff;margin-top:4px">' + (frGain ? '+' : '') + frGain + '</b><small>' + esc(frGain === 1 ? T('new friend') : T('new friends')) + '</small></div>';
-    if (metN) tiles += '<div class="kr-tile kr-r" style="animation-delay:3.85s"><div style="display:flex;height:44px;align-items:center;font-size:30px">' + (metN ? '👋' : '<span style="opacity:.5">👋</span>') + '</div>' +
-      '<b class="kr-n" style="color:#69db7c;margin-top:4px">' + (metN ? '+' : '') + metN + '</b><small>' + esc(metN === 1 ? T('word met') : T('words met')) + '</small></div>';
-    // (days in a row: not part of a ride's summary; the two tiles share the line)
-    const U = (unl || []).map(function (kk) { const x = R(kk, (s.unlocked[kk] || {}).arg); return { ic: x.ic, cap: kk === 'circle' ? T('NEW LINE') : kk === 'time' ? T('TIME TRAVELLER') : T('NEW RIDE'), name: kk === 'circle' ? T('{g} Line', { g: T(a.groupName(s.unlocked.circle.arg)).split(' · ')[0] }) : kk === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name }; });
-    const uls = U.length ? '<div class="kr-hlab kr-r" style="animation-delay:' + (5.2 + bd) + 's;margin-top:14px;color:#f2c94c">' + esc(T('🎟️ New tickets')) + '</div><div class="kr-uls">' + U.map((u, i) => '<div class="kr-ul" style="--d:' + (5.4 + bd + i * .3).toFixed(2) + 's"><span class="kr-ui">' + u.ic + '<i class="kr-lk">🔓</i></span><span style="min-width:0"><small>' + esc(u.cap) + '</small><b>' + esc(u.name) + '</b></span></div>').join('') + '</div>' : '';
-    const btnAt = (U.length ? 5.4 + U.length * .3 + .4 : 5.2) + bd;
-    const badgeHTML = badge ? '<div class="kr-ifb" style="--d:5.3s"><span class="kr-bz">⚡</span><div><b>' + esc(T('Instant friends')) + '</b><span class="kr-t">' + esc(T('{a} strangers met · {b} already friends', { a: (sum.met || []).length, b: frGain })) + '</span></div></div>' : '';
-    let dts = ''; const nd = id === 'friends' ? goalN(rr) : rr.len || 5;   // (one for each card, each friend asked) for (let i = 0; i < Math.min(nd, 20); i++) dts += '<i style="--i:' + i + '"></i>';
-    const CC = ['#ffd34d', rr.col, '#ff7fb8', '#748ffc', '#fff', '#ffa94d'];
-    const conf = Array.from({ length: 34 }, (_, i) => { const rn = m => ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1;
-      return '<i class="kr-cf" style="left:' + (rn(1) * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + Math.round((rn(2) - .5) * 160) + 'px;--rt:' + Math.round(360 + rn(3) * 720) + 'deg;--du:' + (1.8 + rn(4) * 1.4).toFixed(2) + 's;--dl:' + (1.1 + rn(5) * .6).toFixed(2) + 's;border-radius:' + (i % 3 ? '2px' : '50%') + '"></i>'; }).join('');
-    const el = show('<div class="kr-de" style="--c:' + rr.col + ';--cb:' + rr.bg + '">' +
-      '<div class="kr-droute"><div class="kr-dts">' + dts + '</div><div class="kr-trn" style="--to:' + Math.max(160, Math.min(innerWidth, 520) - 90) + 'px"><i class="kr-pf" style="animation-delay:.05s"></i><i class="kr-pf" style="animation-delay:.3s"></i><i class="kr-pf" style="animation-delay:.6s"></i><span class="kr-tb"><span>🚂</span></span></div>' +
-      '<div class="kr-dflag"><span><em>🏁</em></span><i class="kr-fsp" style="background:#ffd34d;--x:-26px;--y:-18px"></i><i class="kr-fsp" style="background:#69db7c;--x:20px;--y:-22px"></i><i class="kr-fsp" style="background:#b197fc;--x:-22px;--y:16px"></i><i class="kr-fsp" style="background:#fff;--x:18px;--y:18px"></i></div></div>' +
-      '<div class="kr-arrl kr-r" style="animation-delay:1.15s">' + esc(T('YOU ARRIVED')) + '</div>' +
-      '<div class="kr-dtk"><div class="kr-mn"><small>' + esc(T('RIDE')) + ' · ' + esc(r1 ? T('TODAY’S FIRST') : T('ONE MORE')) + '</small><div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="font-size:24px;line-height:1">' + rr.ic + '</span><span style="font-size:' + (rr.name.length > 20 ? 18 : 22) + 'px;font-weight:900;line-height:1.1">' + esc(rr.name) + '</span></div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><small>' + esc(T('THE RIDE')) + '</small><span style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:color-mix(in srgb,var(--c) 70%,#fff)">' + esc(tk) + ' <span class="kr-okc">✓</span></span></div><div class="kr-dbar"></div></div>' +
-      '<div class="kr-sd"><div><small>' + esc(T('TODAY')) + '</small><b>' + esc(dd) + '</b></div><div><small>' + esc(T('TIME')) + '</small><b style="font-size:16px">' + esc(T('{n} min', { n: mins })) + '</b></div></div>' +
-      '<div class="kr-stp">' + esc(T('ARRIVED')) + '</div><i class="kr-ink" style="--x:-70px;--y:-34px"></i><i class="kr-ink" style="--x:64px;--y:-30px"></i><i class="kr-ink" style="--x:-56px;--y:30px"></i><i class="kr-ink" style="--x:74px;--y:26px"></i></div>' +
-      '<div class="kr-hlab kr-r" style="animation-delay:1.95s;margin-top:16px">' + esc(T('What you gained')) + '</div>' +
-      '<div class="kr-hp kr-r" style="animation-delay:2s;margin-top:8px"><div class="kr-pw"><svg data-pouch viewBox="0 0 62 66" aria-hidden="true"><path d="M17 22C5 33 6 61 31 63C56 61 57 33 45 22Z" fill="#a8743f"/><path d="M17 22C9 34 11 56 24 61" stroke="#c99560" stroke-width="3" fill="none" opacity=".6"/><ellipse cx="31" cy="20" rx="15" ry="6" fill="#3b2614"/><path d="M15 20q16 9 32 0" stroke="#8a5a2e" stroke-width="4" fill="none"/><path d="M28 25q-8 8-12 6M34 25q8 8 12 6" stroke="#f2c94c" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="31" cy="25" r="3" fill="#f2c94c"/></svg>' +
-      '<span class="kr-pcnt" data-pc>0</span><div class="kr-flyz">' + ffs + '</div></div><div class="kr-tx"><b><span data-pn>0</span> ' + esc(pouch.t) + '</b><span>' + esc(pouch.s) + '</span></div><div class="kr-stack">' + stack + '</div></div>' +
-      '<div class="kr-tiles">' + tiles + '</div>' + badgeHTML + uls +
-      '<div style="flex:1;min-height:14px"></div>' +
-      '</div>' + conf);
-    el.dataset.s = 'dest';
-    [0, 150, 320, 520, 760].forEach((ms, i) => later(ms, () => AU.noise(.09, .08 - i * .011, 'lowpass', 650)));
-    later(880, () => AU.noise(.7, .03, 'highpass', 2600, 6500));
-    later(1150, () => { AU.tone(1318.5, .9, .05); AU.tone(1046.5, 1.1, .05, 'sine', .24); });
-    later(1300, () => AU.noise(.28, .03, 'bandpass', 1800, 600));
-    // the ARRIVED stamp (kr-stampIn, 1.8s): a short swoosh as it comes down, a soft rubber thunk and a crisp tack as it lands, a paper whisper after
-    later(1800, () => AU.noise(.2, .025, 'bandpass', 3200, 900));
-    later(2050, () => { AU.tone(110, .22, .12, 'triangle'); AU.noise(.09, .09, 'lowpass', 700, 180); AU.noise(.03, .05, 'highpass', 4200); AU.tone(1760, .06, .012, 'triangle', .01); });
-    later(2160, () => AU.noise(.3, .012, 'highpass', 6000, 2500));
-    later(2100, () => [783.99, 987.77, 1174.66].forEach((h, kk) => AU.tone(h, .6, .04, 'sine', kk * .06)));
-    // the pouch fills word by word: a soft drop for each one, quick at first and settling, the pitch rising as it fills
-    livePouch = { p: pouch, el: el };   // (Speed Dating: its numbers may come after this screen, gameNums)
-    const steps = Math.max(1, Math.min(30, pouch.n || 1)), gap = Math.max(45, Math.min(130, 1500 / steps));
-    for (let i = 0; i < steps; i++) later(2950 + Math.round(gap * i * (0.85 + 0.3 * i / steps)), () => {
-      const v = Math.round(pouch.n * (i + 1) / steps), f = (i + 1) / steps;
-      $('[data-pc]', el).textContent = v; $('[data-pn]', el).textContent = v; restartAnim($('[data-pc]', el), 'kr-hop'); restartAnim($('[data-pouch]', el), 'kr-bump');
-      AU.noise(.05, .035, 'lowpass', 900 + f * 900, 300);   // the word dropping into the cloth
-      AU.tone(330 * Math.pow(2, f * 1.1), .12, .03, 'sine'); AU.tone(660 * Math.pow(2, f * 1.1), .05, .008, 'triangle', .01);
-      if (i === steps - 1) later(120, () => { AU.tone(1046.5, .4, .035); AU.tone(1567.98, .3, .015, 'triangle', .05); });   // full
-    });
-    if (showFriends) {
-      for (let i = 0; i < frGain; i++) later(3950 + i * 150, () => { AU.tone(i % 2 ? 1174.66 : 987.77, .5, .055); AU.tone(i % 2 ? 2349.3 : 1975.5, .25, .018, 'triangle'); });
-    }
-    if (badge) later(5350, () => { AU.noise(.25, .05, 'bandpass', 2000, 6000); [783.99, 987.77, 1174.66, 1567.98].forEach((h, i) => AU.tone(h, .6, .045, 'sine', .05 + i * .07)); });
-    U.forEach((u, i) => later(5450 + bd * 1000 + i * 300, () => {
-      AU.noise(.04, .06, 'highpass', 3000);
-      const b = 783.99 * Math.pow(2, [0, 4, 7, 12][i % 4] / 12); AU.tone(b, .6, .045, 'sine', .06); AU.tone(b * 1.5, .45, .025, 'sine', .12); AU.tone(b * 2, .3, .012, 'triangle', .16);
-    }));
+    const s = store(), a = A(), id = sum.kind, rr = R(id, sum.arg), ob = !!sum.ob;
+    if (id === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; if (g && g.right > (sum.right || 0)) { sum.right = g.right; keep(); } }   // (the ride can arrive before the game has told its numbers)
     // (the owner) Speed Dating brings more words: not offered while more than 20 words in play are not friends yet
-    const notFr = function () { try { const S = A().data().lad, L = root.KW_LADDER; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && !L.isFriend(S, id); }).length; } catch (e) { return 0; } };
-    if (LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;
-    const cn = LOGIC.connections(unl, sum.kind, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); }, s);
+    const notFr = function () { try { const S = A().data().lad, L = root.KW_LADDER; return Object.keys(S.words).filter(function (w) { return S.words[w].from !== 'known' && !L.isFriend(S, w); }).length; } catch (e) { return 0; } };
+    if (!ob && LOGIC.obNext(s) === 'swipe' && !swipeCan()) s.ob++;
+    const cn = ob ? [] : LOGIC.connections(unl, id, function (k) { return avail(k) && (k !== 'swipe' || notFr() <= LOGIC.SWIPE_MAX); }, s);
     const obc = !!LOGIC.obNext(s);   // a new game's first rides: the connection glows after 5 s   // the lines that opened on this ride (and Bond Lane after Stranger Express): offered before the picker
-    // (the owner) no New ride / Done for today: once everything on it has played (btnAt, where the buttons came), the
-    // screen is seen 1.5 s more and the journey goes on by itself: the connection that opened, else the next tickets
     let onward = false;
     const goOn = () => {
-      if (onward || !el.isConnected) return; onward = true;
-      AU.noise(.45, .05, 'bandpass', 400, 2400);
+      if (onward) return; onward = true;
+      if (ov) ov.classList.remove('kr-see');
       s.ride = null; keep(); a.renderStats(); afterRide(sum, function () { if (cn.length) connect(cn, obc); else pickNext(); });
     };
     root.kwDestGo = goOn;   // for tests: on at once
-    later(Math.round(btnAt * 1000) + 1500, goOn);   // (the owner: half the wait it had, 3 s)
+    const L0 = endLine(sum), hi = L0.hi.slice(0, HS_SEATS), rest = (sum.words || []).filter(w => a.word(w) && hi.indexOf(w) < 0).slice(0, hi.length > 5 ? 0 : hi.length ? 5 : HS_SEATS);   // (two rows at most: the others behind, the ones it was about in front, bigger)
+    const who = rest.concat(hi), n = who.length;
+    // a ticket that opened and has no connection screen of its own to say so: one gold line on the platform
+    const U = ob ? [] : (unl || []).filter(k => cn.indexOf(k) < 0).slice(0, 2).map(function (k) { const x = R(k, (s.unlocked[k] || {}).arg); return x.ic + ' ' + T('NEW RIDE') + ' · ' + (k === 'circle' ? T('{g} Line', { g: T(a.groupName(s.unlocked.circle.arg)).split(' · ')[0] }) : k === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name); });
+    let el;
+    try {
+      el = show(hsScene(rr.ic + ' ' + String(rr.name || '').toUpperCase(), T('Arrived'), who.map(w => ({ t: a.word(w).text })), rr.col, 'kr-up kr-end' + (n > 5 || rest.length && hi.length ? ' kr-end-low' : ''), sum.words)
+        .replace(/<div class="kr-hs-chips">[\s\S]*$/, '') + '<div class="kr-end-rows">' + [rest, hi].map((l, q) => l.length ? '<div class="kr-end-row' + (l.length > 5 || !q && hi.length ? ' kr-end-n' : '') + '">' + l.map(w => '<div class="kr-end-w' + (q ? ' kr-end-hi' : '') + '"><span class="kr-end-f">' + face(w) + '</span><small dir="auto">' + esc(a.word(w).text) + '</small></div>').join('') + '</div>' : '').join('') + '</div>' +
+        (U.length ? '<div class="kr-end-new">' + U.map(u => '<span>🎟️ ' + esc(u) + '</span>').join('') + '</div>' : '') + '</div>');
+    } catch (e) { goOn(); return; }   // (a scene that cannot be drawn: straight on)
+    el.dataset.s = 'dest'; el.classList.add('kr-end-scr');
+    if (ov) { ov.classList.add('kr-see'); setTimeout(() => { if (ov) ov.classList.remove('kr-see'); }, 700); }   // (it rises over the ride's last card)
+    const still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), P = hsParts(el), W = $$('.kr-end-w', el), big = $('b', P.board);
+    P.sign.classList.add('kr-later');
+    P.seats.slice(0, n).forEach(x => x.classList.add('kr-lit', 'kr-still'));
+    if (root.KW_RIDES_FAST) { later(300, goOn); return; }   // (tests)
+    if (still) {   // (less motion asked for: the same end, already there, seen for 2.5 s)
+      P.sign.classList.remove('kr-later'); P.hs.classList.add('kr-in'); W.forEach((w, i) => { w.style.opacity = '1'; if (i >= rest.length) w.classList.add('kr-on'); });
+      if (L0.n) big.innerHTML = '<span class="kr-end-c">' + L0.n + '</span> ' + esc(L0.t(L0.n));
+      P.np.classList.add('kr-end-win'); if (U.length) $('.kr-end-new', el).classList.add('kr-on');
+      el.addEventListener('click', goOn); setTimeout(() => { if (el.isConnected) goOn(); }, 2500); return;
+    }
+    const t0 = Date.now();
+    el.addEventListener('click', () => { if (Date.now() - t0 > 700) goOn(); });
+    let shown = -1;
+    const count = v => {   // the sign turns over to the count, then each one bumps it
+      if (v === shown || v < 1) return;
+      const put = () => { big.innerHTML = '<span class="kr-end-c">' + v + '</span> ' + esc(L0.t(v)); };
+      if (shown < 0) { restartAnim(P.board, 'kr-flip'); setTimeout(put, 330); } else { put(); restartAnim(P.board, 'kr-end-bump'); }
+      shown = v;
+    };
+    later(400, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); });
+    later(1300, () => { P.sign.classList.remove('kr-later'); hsChime(); });
+    later(1750, () => hsDoors(0));
+    let t = 2050;
+    const S1 = rest.length > 5 ? 105 : 150, S2 = hi.length > 5 ? 190 : 330;
+    who.forEach((w, j) => {
+      const h = j >= rest.length, q = j - rest.length;
+      later(t, () => {
+        hsHop(W[j], P.seats[j], false); P.seats[j].classList.remove('kr-lit', 'kr-still');
+        if (!h) AU.tone(hsNote(j), .22, .028, 'sine', .3);
+      });
+      const v = hi.length === L0.n ? q + 1 : Math.round(L0.n * (q + 1) / hi.length);
+      if (h && !q) later(t + 90, () => count(v));   // (the sign turns over as the first one lands)
+      if (h) later(t + 400, () => {   // it lands: its ring, its note, the sign
+        W[j].classList.add('kr-on'); count(v);
+        const f = 523.25 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][q % 10] / 12);
+        AU.tone(f, .6, .06); AU.tone(f * 2, .4, .025, 'triangle', .02); AU.tone(f * 3, .25, .008, 'sine', .04);
+      });
+      t += h ? S2 : S1;
+    });
+    if (!hi.length && L0.n) {   // nobody to point at (a market, a warm-up): the sign counts by itself
+      const st = Math.min(10, L0.n), g = 80;
+      for (let i = 1; i <= st; i++) later(t + 150 + i * g, () => { count(Math.round(L0.n * i / st)); AU.tone(523.25 * Math.pow(2, i / 12), .18, .035); });
+      t += 150 + st * g;
+    }
+    // all together: a jump, confetti, the sign gold, the chord
+    const tc = t + 420;
+    later(tc, () => {
+      P.np.classList.add('kr-end-win');
+      W.forEach((w, i) => { w.style.setProperty('--i', i); });
+      const CC = ['#ffd34d', rr.col, '#ff7fb8', '#748ffc', '#fff', '#ffa94d'], r = (i, m) => ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1;
+      P.np.insertAdjacentHTML('beforeend', Array.from({ length: 36 }, (_, i) => { const L = i % 2, p = 40 + r(i, 1) * 200; return '<i class="kr-end-cf" style="' + (L ? 'left' : 'right') + ':-8px;background:' + CC[i % CC.length] + ';--dx:' + Math.round(L ? p : -p) + 'px;--up:' + Math.round(-120 - r(i, 2) * 240) + 'px;--rt:' + Math.round(360 + r(i, 3) * 720) + 'deg;animation-delay:' + (r(i, 4) * .18).toFixed(2) + 's' + (i % 3 ? '' : ';border-radius:50%') + '"></i>'; }).join(''));
+      [130.81, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, i ? .9 : 1.1, i ? .045 : .07, i ? 'sine' : 'triangle', Math.max(0, i - 1) * .06));
+      AU.noise(.35, .035, 'highpass', 3000, 7000);
+    });
+    if (U.length) later(tc + 350, () => { $('.kr-end-new', el).classList.add('kr-on'); AU.tone(1174.66, .5, .04, 'sine', .08); AU.tone(1567.98, .5, .03, 'sine', .18); });
+    // and the train is off: the next scene comes in behind it
+    const te = tc + (U.length ? 2100 : 1250);
+    later(te, () => { P.hs.classList.remove('kr-in'); void P.hs.offsetWidth; P.hs.classList.add('kr-go'); P.streaks.classList.remove('kr-on-in'); P.streaks.classList.add('kr-on-out'); P.gust.classList.add('kr-on'); hsOut(); });
+    later(te + 800, goOn);
+    livePouch = { el: el, set: v => { if (v > L0.n) { L0.n = v; if (shown > 0) count(v); } } };   // (Speed Dating: its numbers may come after this screen has begun, gameNums)
+    sceneGuard('dest', te + 6000, goOn);
   }
 
   // ---- 6a · (the owner) the day's goal. The first day: the tutorial (its last ride over: always celebrated, with the friends
@@ -1412,23 +1410,24 @@
     });
     const r0 = tk[0].r, plat = KINDS.indexOf(kinds[0]) % 6 + 1, news = kinds.some(function (k) { return k !== 'friends'; });
     const sub = one ? (news ? T('A new line opened on your ride. Change here?') : kinds[0] === 'swipe' ? T('Ready for a quick round?') : T('Your strangers are waiting. Make them friends?')) : T('Pick your connection.');
-    const el = show('<div class="kr-cn' + (one ? '' : ' kr-cn-n') + '" style="--c:' + r0.col + '">' +
+    const el = show('<div class="kr-cn kr-cn-t' + skyOf() + (one ? '' : ' kr-cn-n') + '" style="--c:' + r0.col + '">' + '<div class="kr-cn-fl" aria-hidden="true">' + FLOOR + '</div>' +
       '<div class="kr-cn-lbl kr-r">🚉 ' + esc(T('CONNECTION')) + '</div>' +
       '<div class="kr-q1 kr-r" style="animation-delay:.08s">' + esc(one ? T('Connection available') : T('Connections available')) + '</div>' +
       '<div class="kr-cn-sub kr-r" style="animation-delay:.16s">' + esc(sub) + '</div>' +
       '<div class="kr-co-sp"></div>' +
       '<div class="kr-cn-dep kr-r" style="animation-delay:.3s"><i></i><span>' + esc(one ? T('Platform {n} · departs now', { n: plat }) : T('Departing now')) + '</span></div>' +
-      '<div class="kr-cn-trk"><i class="kr-cn-roof" aria-hidden="true"></i><svg class="kr-cn-clk" viewBox="0 0 32 46" aria-hidden="true"><path d="M16 0V12" stroke="#3a4152" stroke-width="3"/><circle cx="16" cy="29" r="14" fill="#f4efe3" stroke="#3a4152" stroke-width="3"/><path d="M16 29V20M16 29L22 32" stroke="#1d2230" stroke-width="2" stroke-linecap="round"/></svg>' +
-      tk.map(function (t, i) { return '<div class="kr-cn-tk" data-i="' + i + '" style="--c:' + t.r.col + ';animation-delay:' + (0.45 + i * 0.35).toFixed(2) + 's">' + ticketHTML(Object.assign({}, t.r, { hint: t.intro }), 0, t.kind !== 'friends', 0, false, t.cap) + '</div>'; }).join('') +
-      '<div class="kr-cn-rail" aria-hidden="true"></div></div>' +
+      '<div class="kr-cn-trk"><div class="kr-cn-car" aria-hidden="true"><i class="kr-cn-cw kr-cn-cw1"></i><i class="kr-cn-cw kr-cn-cw2"></i><div class="kr-cn-dr"><i class="kr-cn-in"></i><i class="kr-cn-dl"><b></b></i><i class="kr-cn-dd"><b></b></i></div><i class="kr-cn-bd"></i></div><i class="kr-cn-spill" aria-hidden="true"></i><svg class="kr-cn-clk" viewBox="0 0 32 46" aria-hidden="true"><path d="M16 0V12" stroke="#3a4152" stroke-width="3"/><circle cx="16" cy="29" r="14" fill="#f4efe3" stroke="#3a4152" stroke-width="3"/><path d="M16 29V20M16 29L22 32" stroke="#1d2230" stroke-width="2" stroke-linecap="round"/></svg>' +
+      tk.map(function (t, i) { return '<div class="kr-cn-tk" data-i="' + i + '" style="--c:' + t.r.col + ';animation-delay:' + (1.55 + i * 0.3).toFixed(2) + 's">' + ticketHTML(Object.assign({}, t.r, { hint: t.intro }), 0, t.kind !== 'friends', 0, false, t.cap) + '</div>'; }).join('') +
+      '</div>' +
       '<div class="kr-co-sp"></div>' +
-      (one ? '<button class="kr-btn kr-r" style="animation-delay:1.5s" id="kr-go">' + esc(T('Take the connection')) + '</button>' : '') +
-      '<button class="kr-btn2 kr-r" style="animation-delay:' + (one ? 1.6 : 1.2 + kinds.length * 0.35).toFixed(2) + 's" id="kr-no">' + esc(T('To the main station')) + '</button>' +
+      (one ? '<button class="kr-btn kr-r" style="animation-delay:2s" id="kr-go">' + esc(T('Take the connection')) + '</button>' : '') +
+      '<button class="kr-btn2 kr-r" style="animation-delay:' + (one ? 2.1 : 1.9 + kinds.length * 0.3).toFixed(2) + 's" id="kr-no">' + esc(T('To the main station')) + '</button>' +
       '</div>');
     el.dataset.s = 'conn';
     // the train pulling in: its wheels on the rail joints, slower and slower, the brakes, then the station's chime
     [450, 560, 680, 820, 990, 1200].forEach((ms, i) => later(ms, () => AU.noise(.08, .07 - i * .008, 'lowpass', 700, 220)));
     later(1250, () => AU.noise(.55, .022, 'highpass', 3200, 7000));
+    later(1350, () => hsDoors(0));   // (its doors slide open: .kr-cn-dr)
     later(1500, () => { AU.tone(783.99, .8, .045); AU.tone(659.25, .9, .045, 'sine', .32); AU.tone(523.25, 1.1, .04, 'sine', .64); });
     const busy = () => !!el.querySelector('.kr-press');
     const take = (i, b) => { if (busy()) return; board(el, tk[i].r, b); };

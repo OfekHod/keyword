@@ -1872,9 +1872,10 @@
     view: function () {
       if (!pathOn()) return null;
       const p = pathS();
-      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { name: s.name, sub: s.sub, line: s.line, n: s.ids.length }; }) };
+      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, n: s.ids.length }; }) };
     },
     prog: function (i) { return KW_PATH.prog(PATHD, i, pathMet, pathFr); },
+    friends: function (i) { const s = PATHD && PATHD.st[i]; return s ? s.ids.filter(function (id) { return byId[id] && pathFr(id); }) : []; },   // a station's friends (its finish: their faces)
     words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
       const s = PATHD && PATHD.st[i];
       return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { t: E.display(byId[id]), s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
@@ -5767,13 +5768,48 @@
   // and rise back over it. A drawn picture (pics/s) first, else the word's own little picture; set as the card comes
   // (kbPicSync, from goSync) so it is loaded before the keys fold. index.html .kb-pic
   let kbPicCur = null;
-  function kbPicFor(c) {
-    const w = c && c.word;
-    if (!w || c.sent || c.gram || c.practice === 'sent') return null;
+  // (the owner) a word's picture to look at, the richest there is: { src, drawn }. Its own drawn picture; a past form's:
+  // its verb's (drank: drink); else its emoji, put on the drawings' warm cream stage (.kb-pic.emoji, .kr-em). Only to look
+  // at: the games that ask by a picture keep to lazyPicFor (there drank and drink must stay apart).
+  const PAST = { drank: 'drink', drunk: 'drink', ate: 'eat', eaten: 'eat', went: 'walk', drove: 'drive', driven: 'drive', slept: 'sleep', wrote: 'write', written: 'write', bought: 'buy', brought: 'bring',
+    came: 'come', gave: 'give', took: 'take', taken: 'take', saw: 'see', seen: 'see', sang: 'sing', swam: 'swim', ran: 'run', flew: 'fly', flown: 'fly', spoke: 'speak', spoken: 'speak', said: 'tell', told: 'tell', thought: 'think',
+    found: 'find', met: 'meet', sat: 'sit', stood: 'stand', lay: 'lie down', heard: 'hear', helped: 'help', played: 'play', worked: 'work', cooked: 'cook', danced: 'dance', laughed: 'laugh', cried: 'cry', paid: 'pay', sold: 'sell',
+    won: 'win', broke: 'break', broken: 'break', opened: 'open', closed: 'close', washed: 'wash', wore: 'carry', carried: 'carry', wished: 'wish', visited: 'visit', travelled: 'travel', waited: 'wait', asked: 'ask' };
+  let pastPics = null;
+  function pastPic(w) {
+    const e = String((w.en || [])[0] || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/^(i|he|she|it|we|you|they)(\/\w+)*\s+/, '').trim(), base = PAST[e];
+    if (!base || !window.KW_LAZY_PICS) return null;
+    if (!pastPics) { const u = {}; Object.keys(PAST).forEach(function (k) { u[PAST[k]] = 1; }); pastPics = window.KW_LAZY_PICS(Object.keys(u).map(function (b) { return { id: b, de: b, en: [b, 'to ' + b] }; })); }
+    const m = pastPics[base];
+    return m && m.single && !picFailed['s/' + m.single] ? { src: 'pics/s/' + m.single + '.webp', drawn: true } : null;
+  }
+  function lookPic(w) {
+    if (!w) return null;
     const p = lazyPicFor(w.id);
     if (p && p.kind === 'single') return { src: p.src, drawn: true };
     const f = ICONS[w.id];
-    return f ? { src: iconSrc(f), drawn: /^pics\//.test(f) } : null;
+    if (f && /^pics\//.test(f)) return { src: iconSrc(f), drawn: true };
+    return pastPic(w) || (p ? { src: p.src, drawn: true } : f ? { src: iconSrc(f), drawn: false } : null);
+  }
+  // a word's face, for every round seat and medallion: its picture filling it; no picture: a letter badge, a jewel of its own
+  // colour (always the same for the word) with the word itself when it is short, else its first letter
+  const BADGE = [['#8f7bff', '#5b3fd6'], ['#3fc6b8', '#147d86'], ['#ff8fb4', '#c93d78'], ['#ffb25e', '#d9672b'], ['#6fb1ff', '#2f63d8'], ['#7fd67a', '#2f8f57']];
+  function faceHTML(id) {
+    const w = byId[id]; if (!w) return '';
+    const p = lookPic(w);
+    if (p) return '<img class="kr-im' + (p.drawn ? '' : ' kr-em') + '" src="' + p.src.replace(/"/g, '&quot;') + '" alt="">';
+    const t = String(w.de || '').replace(/^(der|die|das|el|la|los|las|the|to|ο|η|το)\s+/i, '').trim(), L0 = Array.from(t);
+    let h = 0; L0.forEach(function (c) { h = (h * 31 + c.codePointAt(0)) >>> 0; });
+    const c = BADGE[h % BADGE.length], s = L0.length <= 4 && !/\s/.test(t) ? t : L0[0] || '';
+    const b = el('b', 'kr-lt kr-lt' + Array.from(s).length, s);
+    b.style.cssText = '--l1:' + c[0] + ';--l2:' + c[1];
+    b.dir = 'auto';
+    return b.outerHTML;
+  }
+  function kbPicFor(c) {
+    const w = c && c.word;
+    if (!w || c.sent || c.gram || c.practice === 'sent') return null;
+    return lookPic(w);
   }
   function kbPicSync() {
     if (current === kbPicCur) return;
@@ -6913,6 +6949,7 @@
       if (busy || t < 0.2) requestAnimationFrame(frame); else cv.remove();
     })(t0);
   }
+  window.KW_FIREWORKS = function (host, o) { fwShow(host, o); };   // (the path's map: a station finished)
   window.kwFireworks = function () { fwShow(document.body); };   // for tests
   // ---- every new friend's celebration
   // A new friend: the screen dims, the word comes up big with its picture, fireworks, the word check's fanfare; then the
@@ -6933,7 +6970,9 @@
   // Returns how long until the last one lands (ms). Reduced motion: no pop, the count changes at once.
   function popStill() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; }
   let popEnd = 0;
-  const NF_NOTES = [[523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [2093, 0.26, 0.35]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];
+  // (the owner: three sizes of reward) a right answer is small (its chime, the letters' wave); a friend is this one: light
+  // rays, two rings, a chord with a bass under it; a station finished is the big one (pathmap.js finish)
+  const NF_NOTES = [[130.81, 0, 0.9], [261.63, 0.02, 0.7], [523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [1318.5, 0.24, 0.6], [2093, 0.3, 0.35], [2637, 0.38, 0.22]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];
   FX_MORE.nfpop = { uri: function () { return fxClip(NF_NOTES, 'sine', 0.75, 0.3); }, dur: 500 };
   FX_MORE.nfland = { uri: function () { return fxClip(NF_LAND, 'sine', 0.45, 0.26); }, dur: 300 };
   function friendPop(o) {
@@ -6943,11 +6982,12 @@
     popEnd = at + LEN + 80;
     if (frHold) clearTimeout(frHold.t);   // the count waits for the pop now
     setTimeout(function () {
-      const bd = el('div', 'kw-nfbd'), nf = el('div', 'kw-nf'), md = el('div', 'kw-nf-md'), pic = lazyPicFor(o.id);
-      if (pic) { const im = el('img'); im.src = pic.src; im.alt = ''; md.appendChild(im); } else md.appendChild(el('span', '', '🤝'));
+      const bd = el('div', 'kw-nfbd'), nf = el('div', 'kw-nf'), md = el('div', 'kw-nf-md');
+      md.innerHTML = faceHTML(o.id) || '🤝';
       [['#ffd34d', -64, -40], ['#9775fa', 66, -34], ['#3cc8b6', -58, 46], ['#ff7fb8', 60, 44], ['#fff', 0, -70]].forEach(function (s) {
         const sp = el('i', 'sp'); sp.style.cssText = 'background:' + s[0] + ';--x:' + s[1] + 'px;--y:' + s[2] + 'px'; md.appendChild(sp);
       });
+      const ry = el('div', 'kw-nf-ry'); nf.appendChild(ry);
       nf.appendChild(md);
       nf.appendChild(el('div', 'kw-nf-tg', '🤝 ' + T('New friend')));
       nf.appendChild(el('div', 'kw-nf-wd ' + nounCls(w), E.display(w)));
@@ -8603,6 +8643,7 @@ body.phone .card.is-pier .big-go{display:none}
       $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
     },
     word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
+    face: faceHTML,   // (a word's round face: rides.js, everywhere)
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
     groupStop: function () { data.group = null; data.lad.group = null; data.warm = null; save(); },

@@ -1448,9 +1448,9 @@ window.KW_V = '20261222212007';
   .kb-pic[hidden] { display: none; }
   .kb-pic img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.6) saturate(.85); }
   .kb-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 40px 10px rgba(14,16,22,.55); }
-  .kb-pic.emoji { border-radius: 0; }
-  .kb-pic.emoji img { object-fit: contain; padding: 8px; box-sizing: border-box; filter: brightness(.65) saturate(.8); }
-  .kb-pic.emoji::after { display: none; }
+  .kb-pic.emoji { background: radial-gradient(ellipse 34% 7% at 50% 86%, rgba(120,70,20,.34), transparent 72%), radial-gradient(circle at 50% 36%, #fff6e2, #fbe3bd 66%, #f2cd95); }   /* (the owner) an emoji on the drawings' warm stage: one style */
+  .kb-pic.emoji img { object-fit: contain; padding: 9% 9% 12%; box-sizing: border-box; filter: none; }
+  .kb-pic.emoji { filter: brightness(.68) saturate(.9); }
   /* (the owner) never seen between standing keys: the tray's own background covers it, and it is uncovered from the top
      down, softly, as the rows sink (the keys' kbSink: from 1.05 s, a row every .07 s) */
   .gkb.kb-sink .kb-pic, .gkb.kb-sunk .kb-pic { opacity: 1; transition: none; }
@@ -1463,7 +1463,7 @@ window.KW_V = '20261222212007';
   /* a new word's intro: the keys slide down quietly (no green, no picture) until its box comes (app.js kbAway) */
   .gkb.kb-sink.kb-quiet button, .gkb.kb-sink.kb-quiet button.kb-word { animation: kbSink .42s cubic-bezier(.42, 0, .7, .4) calc(var(--kfr, 0) * .045s) both; }
   .gkb.kb-sink.kb-quiet button::before { animation: none; }
-  @media (prefers-color-scheme: light) { .kb-pic img { filter: brightness(.9) saturate(.8); opacity: .7; } .kb-pic::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 0 36px 8px rgba(240,241,245,.6); } }
+  @media (prefers-color-scheme: light) { .kb-pic.emoji { filter: none; } .kb-pic img { filter: brightness(.9) saturate(.8); opacity: .7; } .kb-pic::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 0 36px 8px rgba(240,241,245,.6); } }
   .gkb.kb-rise.kb-quick button { animation: kbRise .34s cubic-bezier(.16, 1, .3, 1) calc(var(--kfb, 0) * .03s) both !important; }   /* (a tap went on: the keys at once) */
   .gkb.kb-rise button { animation: kbRise .66s cubic-bezier(.16, 1, .3, 1) calc(var(--kfb, 0) * .11s + var(--kfc, 0) * .006s) both; }
   @keyframes kbGlow { 0% { opacity: 0; } 28% { opacity: 1; } 100% { opacity: 0; } }   /* (the tail fades out to nothing) */
@@ -1981,7 +1981,12 @@ window.KW_V = '20261222212007';
   .kw-nf-md { position: relative; width: 108px; height: 108px; border-radius: 50%; box-sizing: border-box; background: radial-gradient(circle, color-mix(in srgb, var(--new) 30%, var(--new-bg)), var(--new-bg) 70%);
     border: 3px solid var(--new); display: flex; align-items: center; justify-content: center; font-size: 54px; box-shadow: 0 0 40px color-mix(in srgb, var(--new) 60%, transparent);
     animation: kwNfIn .5s cubic-bezier(.3, 1.7, .5, 1) both; }
-  .kw-nf-md img { width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; border-radius: 50%; }
+  .kw-nf-md img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .kw-nf-ry { position: absolute; left: 50%; top: 54px; width: 380px; height: 380px; margin: -190px; border-radius: 50%; pointer-events: none; opacity: .75;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--new) 42%, transparent) 0 7deg, transparent 7deg 24deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); animation: kwNfRay 1.6s cubic-bezier(.2, .8, .3, 1) both; }
+  @keyframes kwNfRay { from { transform: scale(.2) rotate(-20deg); opacity: 0; } 35% { opacity: .8; } to { transform: rotate(26deg); opacity: .55; } }
+  .kw-nf.out .kw-nf-ry { opacity: 0 !important; animation: none; transition: opacity .2s; }
+  .kw-nf-md::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #ffd34d; animation: kwRing 1s .28s ease-out both; }
   .kw-nf-md::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--new); animation: kwRing .8s .1s ease-out both; }
   .kw-nf-tg { margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: var(--new); color: var(--new-bg); font-size: 15px; font-weight: 900; letter-spacing: .02em; animation: kwPop .5s .12s cubic-bezier(.3, 1.7, .5, 1) both; }
   .kw-nf-wd { margin-top: 6px; font-size: 23px; font-weight: 800; text-align: center; padding: 0 16px; animation: kwRise .4s .18s both; }
@@ -2224,6 +2229,7 @@ window.KW_V = '20261222212007';
 <script src="a2.js?v=20261222212007"></script>
 <script src="path.js?v=20261222212007"></script>
 <script src="stations-de.js?v=20261222212007"></script>
+<script src="stationpics.js?v=20261222212007"></script>
 <script src="icons.js?v=20261222212007"></script>
 <script src="audio.js?v=20261222212007"></script>
 <script src="audio-en.js?v=20261222212007"></script>

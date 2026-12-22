@@ -2092,6 +2092,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: the talk ticket by turns', a, ['tales', null, 'tales', 'mystery', 'tales', 'mystery']);
     check('rides: Today\'s special never a story or Small Talk', RL.SPECIAL.filter(function (k) { return RL.TALK.indexOf(k) >= 0; }), []);
   })();
+  (function () {   // what each station looks like (stationpics.js): three drawings each, every file there, no station left out or left over
+    const fs = require('fs'), SP = require('./stationpics.js'), ids = [], bad = [];
+    require('./stations-de.js').forEach(function (l) { l.stations.forEach(function (s) { ids.push(s.id); }); });
+    ids.forEach(function (id) { const p = SP.of(id); if (p.length !== 3 || p.some(function (f) { return !fs.existsSync(f); })) bad.push(id); });
+    check('stations: each has its three drawings', bad.concat(SP.ids.filter(function (id) { return ids.indexOf(id) < 0; })), []);
+    check('stations: a new game\'s windows have their drawings', ['cafe', 'book', 'flower'].filter(function (f) { return !fs.existsSync(SP.src(f)); }), []);
+    const src = fs.readFileSync('app.js', 'utf8');
+    check('faces: a word with no picture gets its letter badge, one place for all', [/face: faceHTML/.test(src), /return A\(\)\.face\(id\)/.test(fs.readFileSync('rides.js', 'utf8'))], [true, true]);
+  })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
     const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map)
     ctx.self.self = ctx.self;

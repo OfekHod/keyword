@@ -134,7 +134,7 @@
     'words met': 'Wörter kennengelernt',
     'clicked at first sight': 'auf den ersten Blick geklickt',
     'strangers you knew at once': 'Fremde, die du sofort kanntest',
-    'moments together': 'gemeinsame Momente',
+    'moments together': 'gemeinsame Momente', 'moment together': 'gemeinsamer Moment', 'word warmed up': 'Wort aufgewärmt', 'item served': 'Artikel verkauft', 'STATION COMPLETE': 'STATION GESCHAFFT',
     'cards with your words': 'Karten mit deinen Wörtern',
     'right swipes of {n}': 'richtige Wischer von {n}',
     'first-sight clicks': 'Klicks auf den ersten Blick',

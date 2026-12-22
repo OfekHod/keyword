@@ -1,7 +1,7 @@
 // KeyWord: the path's map (the owner's pick: D, a metro map). One view for everything: the player's own look (from the
 // station's name on the tickets), where a new game starts (start) and the next stop at a ride's end (next). A line's stations
-// in rows of four that snake; the station's name only, its state in its dot (gold ✓ all friends, purple ✓ passed, ring:
-// skipped, glowing: you are here, gray: not yet); the station you are at: its friends as 6 small dots. A tap on a station:
+// in rows of four that snake; each station its own small picture (stationpics.js: the owner), dark until the train has been
+// there, in full colour once passed; its state in its rim (gold ✓ all friends, purple ✓ passed, thin: skipped, glowing: here); the station you are at: its friends as 6 small dots. A tap on a station:
 // its words (gold friends, purple met, gray not yet). No riding another station (the owner: only the progression for now).
 // Data: app.js KW_PATHV.
 (function (root) {
@@ -22,29 +22,51 @@
 .kp-sc{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 .kp-sc::-webkit-scrollbar{display:none}
 .kp-map{position:relative;margin:0 auto;max-width:440px}
-.kp-map svg{position:absolute;left:0;top:0;overflow:visible}
-.kp-st{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border:0;padding:0;border-radius:50%;background:#22223a;box-shadow:inset 0 0 0 2.5px #403b62;color:#fff;font:900 13px system-ui,sans-serif;cursor:pointer;transition:background .4s,box-shadow .4s,transform .3s}
-.kp-st.kp-gold{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#3d2a00;box-shadow:0 0 0 4px #121320}
-.kp-st.kp-pass{background:#5f4bb6;box-shadow:0 0 0 4px #121320}
-.kp-st.kp-skip{background:#1b1a2c;box-shadow:inset 0 0 0 2px #8a7fd0}
-.kp-st.kp-n{color:#ffd34d;font-size:14px}
-.kp-st.kp-cur{background:#748ffc;box-shadow:0 0 0 4px #121320,0 0 18px rgba(177,151,252,.7);transform:scale(1.3);animation:kpCur 1.6s ease-in-out infinite alternate}
-@keyframes kpCur{to{box-shadow:0 0 0 4px #121320,0 0 0 9px rgba(177,151,252,.18),0 0 26px rgba(177,151,252,.85)}}
+.kp-map>svg{position:absolute;left:0;top:0;overflow:visible}
+.kp-st{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:0;padding:0;border-radius:50%;background:#22223a;box-shadow:0 0 0 3px #3a3560,0 0 0 6px #121320;color:#fff;font:900 12px system-ui,sans-serif;cursor:pointer;transition:background .4s,box-shadow .6s,transform .3s}
+.kp-st>span{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.kp-st img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.42) contrast(.9);transition:filter .9s ease}
+.kp-st>span::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 2px 2px rgba(255,255,255,.25),inset 0 -4px 8px rgba(0,0,0,.3)}
+.kp-st>em{position:absolute;z-index:1;right:-5px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;font:900 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 3px #121320}
+.kp-st>em:empty{display:none}
+.kp-st.kp-gold img,.kp-st.kp-pass img,.kp-st.kp-cur img{filter:none}
+.kp-st.kp-skip img{filter:grayscale(.55) brightness(.62)}
+.kp-st.kp-gold{box-shadow:0 0 0 3.5px #ffd34d,0 0 18px 3px rgba(255,211,77,.45)}
+.kp-st.kp-gold>em{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#3d2a00}
+.kp-st.kp-pass{box-shadow:0 0 0 3.5px #9775fa,0 0 16px 2px rgba(151,117,250,.4)}
+.kp-st.kp-pass>em{background:#7c5cf0;color:#fff}
+.kp-st.kp-skip{box-shadow:0 0 0 2px #6f66a8,0 0 0 6px #121320}
+.kp-st.kp-n>em{background:#2a2440;color:#ffd34d}
+.kp-st.kp-cur{box-shadow:0 0 0 4px #b197fc,0 0 22px rgba(177,151,252,.75);transform:scale(1.16);animation:kpCur 1.6s ease-in-out infinite alternate}
+@keyframes kpCur{to{box-shadow:0 0 0 4px #cbb8ff,0 0 0 10px rgba(177,151,252,.2),0 0 32px rgba(177,151,252,.95)}}
 .kp-st.kp-pop{animation:kpPop .6s cubic-bezier(.3,1.6,.5,1)}@keyframes kpPop{from{transform:scale(.4)}}
-.kp-nm{position:absolute;width:92px;margin-left:-46px;text-align:center;font-size:13px;line-height:1.2;font-weight:600;color:#f1eefb;pointer-events:none}
+.kp-nm{position:absolute;width:84px;margin-left:-42px;text-align:center;font-size:13px;line-height:1.2;font-weight:600;color:#f1eefb;pointer-events:none}
 .kp-nm.kp-dim{color:#8f8aa8}
 .kp-nm.kp-me{font-weight:800;color:#d9ccff}
 .kp-dots{display:flex;justify-content:center;gap:3px;margin-top:4px}
 .kp-dots i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,211,77,.7)}
 .kp-dots i.on{background:linear-gradient(180deg,#ffe27a,#ffc533);box-shadow:none}
 .kp-train{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:9px;background:#ffd34d;box-shadow:0 4px 14px rgba(255,211,77,.55);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.kp-fin{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#4a3a86 0,#231d42 42%,#0e0d1a 82%);overflow:hidden;animation:kpIn .4s ease both}
+.kp-fin.kp-off{background:transparent;transition:background .5s}.kp-fin.kp-off>*:not(.kp-fp){opacity:0;transition:opacity .3s}
+.kp-fr{position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax;background:repeating-conic-gradient(rgba(255,211,77,.2) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 46%);mask:radial-gradient(circle,#000 8%,transparent 46%);animation:kpRays 24s linear infinite,kpIn 1s .3s both}
+@keyframes kpRays{to{transform:rotate(1turn)}}
+.kp-fp{position:relative;flex:none;width:206px;height:206px;margin:42px 0 58px}
+.kp-fp>span{position:absolute;inset:13px;border-radius:50%;overflow:hidden;background:#fbe3bd;box-shadow:0 0 70px 10px rgba(255,211,77,.4),0 20px 40px -10px #000;animation:kpFpic .8s .15s cubic-bezier(.25,1.5,.4,1) both}
+.kp-fp img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes kpFpic{0%{transform:scale(0) rotate(-14deg)}100%{transform:none}}
+.kp-fp svg{position:absolute;inset:0;transform:rotate(-90deg);overflow:visible}
+.kp-fp circle{fill:none;stroke:#ffd34d;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px rgba(255,211,77,.8));transition:stroke-dashoffset .24s ease-out}
+.kp-ff{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;overflow:hidden;background:#231d38;box-shadow:0 0 0 3px #ffd34d,0 6px 16px rgba(0,0,0,.5);transform:translate(var(--x),var(--y)) scale(0);transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
+.kp-ff.on{transform:translate(var(--x),var(--y))}
+.kp-ff .kr-im{width:100%;height:100%;object-fit:cover;border-radius:50%}.kp-ff .kr-em{object-fit:contain}.kp-ff .kr-lt{width:100%;height:100%;font-size:26px}.kp-ff .kr-lt3,.kp-ff .kr-lt4{font-size:14px!important}
+.kp-ftag{position:relative;font-size:13px;font-weight:900;letter-spacing:.2em;color:#ffd34d;animation:kpUp .5s .5s cubic-bezier(.2,1,.3,1) both}
+.kp-fnm{position:relative;margin-top:6px;padding:0 20px;text-align:center;font-family:var(--kr-serif,Georgia,serif);font-size:38px;line-height:1.1;font-weight:700;animation:kpUp .5s .6s cubic-bezier(.2,1,.3,1) both}
+body.ui-rtl .kp-ftag{letter-spacing:0;font-size:15px}
 .kp-card{position:absolute;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:16px 18px;border-radius:20px;background:rgba(29,27,51,.97);box-shadow:inset 0 0 0 1.5px #3a3460,0 20px 40px -10px #000;animation:kpUp .5s cubic-bezier(.2,1,.3,1) both;z-index:3}
 @keyframes kpUp{from{transform:translateY(30px);opacity:0}}
 .kp-tag{font-size:12px;font-weight:800;letter-spacing:.12em;color:#b197fc}
 .kp-big{font-family:var(--kr-serif,Georgia,serif);font-size:28px;font-weight:600;margin-top:2px}
-.kp-pips{display:flex;gap:6px;margin-top:10px}
-.kp-pips i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffd34d;color:#3d2a00;font:normal 900 12px/24px system-ui,sans-serif;text-align:center}
-.kp-pips i.on{background:linear-gradient(180deg,#ffe27a,#ffc533)}
 .kp-bd{position:absolute;inset:0;border:0;background:rgba(8,8,14,.55);z-index:4;cursor:pointer}
 .kp-sh{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow-y:auto;padding:20px 20px calc(26px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:#1d1c2c;box-shadow:0 -1px 0 #34314c,0 -20px 40px -10px #000;z-index:5;animation:kpSh .35s cubic-bezier(.2,1,.3,1) both}
 @keyframes kpSh{from{transform:translateY(100%)}}
@@ -60,13 +82,13 @@
 @keyframes kpRing{from{transform:scale(.3);opacity:1}to{transform:scale(1.9);opacity:0}}
 .kp-burst i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffe27a;box-shadow:0 0 8px #ffd34d;animation:kpSpark .8s cubic-bezier(.2,.8,.3,1) both}
 @keyframes kpSpark{from{transform:rotate(var(--a)) translateY(0) scale(1.2)}to{transform:rotate(var(--a)) translateY(-58px) scale(0);opacity:.2}}
-.kp-st.kp-land{animation:kpLand .8s cubic-bezier(.3,1.7,.5,1)}@keyframes kpLand{0%{transform:scale(.6)}45%{transform:scale(1.75)}100%{transform:scale(1.3)}}
+.kp-st.kp-land{animation:kpLand .8s cubic-bezier(.3,1.7,.5,1)}@keyframes kpLand{0%{transform:scale(.7)}45%{transform:scale(1.42)}100%{transform:scale(1.16)}}
 .kp-ov.kp-slide .kp-map{animation:kpSlide .6s cubic-bezier(.2,1,.3,1) both}@keyframes kpSlide{from{transform:translateX(70%);opacity:0}}
 .kp-ov.kp-slide.kp-back .kp-map,body.ui-rtl .kp-ov.kp-slide .kp-map{animation-name:kpSlideB}@keyframes kpSlideB{from{transform:translateX(-70%);opacity:0}}
 body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
 .kp-ov.kp-slide .kp-hd.kp-keep .kp-tt{animation:none}
 .kp-ov.kp-slide .kp-tt{animation:kpUp .5s cubic-bezier(.2,1,.3,1) both}
-@media (prefers-reduced-motion:reduce){.kp-burst,.kp-ov.kp-slide .kp-map,.kp-ov.kp-slide .kp-tt,.kp-st.kp-land{display:none;animation:none}}
+@media (prefers-reduced-motion:reduce){.kp-burst,.kp-ov.kp-slide .kp-map,.kp-ov.kp-slide .kp-tt,.kp-st.kp-land{animation:none}.kp-burst{display:none}}
 @media (prefers-reduced-motion:reduce){.kp-ov,.kp-ov.kp-out,.kp-st,.kp-st.kp-cur,.kp-st.kp-pop,.kp-card,.kp-sh{animation:none;transition:none}}
 `;
   let ov = null, timers = [];
@@ -82,6 +104,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
   function styleOnce() { if (document.getElementById('kpCss')) return; const s = document.createElement('style'); s.id = 'kpCss'; s.textContent = CSS; document.head.appendChild(s); }
   const TRAIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d2a00" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M8 21l2-4M16 21l-2-4M5 11h14"/></svg>';
   const offsetOk = function () { try { return !!(root.CSS && CSS.supports && CSS.supports('offset-path', 'path("M0 0 L1 1")')); } catch (e) { return false; } };
+  const picOf = function (V, i, big) { const P = root.KW_STATION_PICS, p = P && V.st[i] ? P.of(V.st[i].id)[0] : ''; return p ? '<img src="' + esc(p) + '" alt=""' + (big ? '' : ' loading="lazy"') + ' onerror="this.remove()">' : ''; };
   // a station's state on the map
   function stateOf(V, i) {
     if (i === V.at) return 'cur';
@@ -106,7 +129,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     document.body.appendChild(el);
     ov = el;
     const sc = el.querySelector('.kp-sc'), map = el.querySelector('.kp-map');
-    const W = Math.min(440, sc.clientWidth || 390), cols = [.16, .385, .61, .835].map(function (f) { return Math.round(W * f); }), RH = 112, TOP = 54;
+    const W = Math.min(440, sc.clientWidth || 390), cols = [.16, .385, .61, .835].map(function (f) { return Math.round(W * f); }), RH = 132, TOP = 74;
     const pts = idx.map(function (gi, k) { const r = Math.floor(k / 4), c = k % 4; return [cols[r % 2 ? 3 - c : c], TOP + r * RH]; });
     const H = TOP + Math.ceil(idx.length / 4) * RH + 40 + (o.browse ? 0 : 150);
     map.style.height = H + 'px';
@@ -125,13 +148,13 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
       '<path class="kp-done" d="' + d + '" fill="none" stroke="#b197fc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="0 100"/></svg>';
     idx.forEach(function (gi, k) {
       const p = pts[k];
-      html += '<button type="button" class="kp-st" data-i="' + gi + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px" aria-label="' + esc(V.st[gi].name) + '"></button>' +
-        '<div class="kp-nm" data-n="' + gi + '" style="left:' + p[0] + 'px;top:' + (p[1] + 24) + 'px">' + esc(V.st[gi].name) + '</div>';
+      html += '<button type="button" class="kp-st" data-i="' + gi + '" style="left:' + p[0] + 'px;top:' + p[1] + 'px" aria-label="' + esc(V.st[gi].name) + '"><span>' + picOf(V, gi) + '</span><em></em></button>' +
+        '<div class="kp-nm" data-n="' + gi + '" style="left:' + p[0] + 'px;top:' + (p[1] + 35) + 'px">' + esc(V.st[gi].name) + '</div>';
     });
     html += '<div class="kp-train">' + TRAIN + '</div>';
     map.innerHTML = html;
     const train = map.querySelector('.kp-train'), donePath = map.querySelector('.kp-done'), useOff = offsetOk() && d;
-    if (useOff) { train.style.offsetPath = 'path("' + d + '")'; train.style.offsetRotate = '0deg'; train.style.offsetAnchor = '50% 125%'; }
+    if (useOff) { train.style.offsetPath = 'path("' + d + '")'; train.style.offsetRotate = '0deg'; train.style.offsetAnchor = '50% 205%'; }
     const K = function (gi) { return idx.indexOf(gi); };
     const api = {
       el: el, sc: sc, map: map, idx: idx,
@@ -140,7 +163,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
         if (!b) return;
         b.className = 'kp-st kp-' + s + (pop ? ' kp-pop' : '');
         const nf = s === 'next' || s === 'skip' ? root.KW_PATHV.prog(gi).fr : 0;   // (the owner) a station's friends so far, in gold
-        b.textContent = s === 'gold' || s === 'pass' ? '✓' : nf > 0 ? String(nf) : '';
+        b.querySelector('em').textContent = s === 'gold' || s === 'pass' ? '✓' : nf > 0 ? String(nf) : '';
         b.classList.toggle('kp-n', nf > 0);
         n.className = 'kp-nm' + (s === 'next' || s === 'skip' ? ' kp-dim' : '') + (s === 'cur' ? ' kp-me' : '');
         const old = n.querySelector('.kp-dots'); if (old) old.remove();
@@ -150,7 +173,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
         const k = Math.max(0, K(gi)), p = pts[k] || [0, 0];
         train.style.transition = ms ? (useOff ? 'offset-distance ' : 'left ' + ms + 'ms cubic-bezier(.45,0,.25,1), top ') + ms + 'ms cubic-bezier(.45,0,.25,1)' : 'none';
         if (useOff) train.style.offsetDistance = pct[k] + '%';
-        else { train.style.left = (p[0] - 15) + 'px'; train.style.top = (p[1] - 42) + 'px'; }
+        else { train.style.left = (p[0] - 15) + 'px'; train.style.top = (p[1] - 63) + 'px'; }
         donePath.style.transition = ms ? 'stroke-dasharray ' + ms + 'ms cubic-bezier(.45,0,.25,1)' : 'none';
         donePath.setAttribute('stroke-dasharray', pct[k] + ' 100');
       },
@@ -164,7 +187,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
       arrive: function (gi) {
         const b = map.querySelector('.kp-st[data-i="' + gi + '"]'), k = K(gi), p = pts[k];
         if (!b || !p) return;
-        b.className = 'kp-st kp-cur kp-land'; b.textContent = '';
+        b.className = 'kp-st kp-cur kp-land'; b.querySelector('em').textContent = '';
         setTimeout(function () { b.classList.remove('kp-land'); }, 900);
         if (!still()) {
           const bu = document.createElement('div'); bu.className = 'kp-burst'; bu.style.left = p[0] + 'px'; bu.style.top = p[1] + 'px';
@@ -279,7 +302,54 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     if (!thru) scene(M, (700 + run) * Q + 4800, done);
     return true;
   }
-  // the next stop (the owner): the station's 6 friends fill, it turns passed (✓), the train rides on to the next one
+  // (the owner: three sizes of reward) the big one, a station finished: its picture springs up over the whole screen, its
+  // friends come and sit around it one by one, a gold ring closing with each; the last one: fireworks and a fanfare. Then the
+  // picture flies to its place on the map, which lights up. A tap goes on at once.
+  function snd(list, type, vol, len) {   // [[hz, at, share]] on the game's shared sound
+    try {
+      const S = root.KW_SND, c = S && S.live && S.live(); if (!c) return;
+      if (root.KW_APP && root.KW_APP.data && root.KW_APP.data().muted) return;
+      list.forEach(function (n) {
+        const o2 = c.createOscillator(), g = c.createGain(), t = c.currentTime + (n[1] || 0);
+        o2.type = type || 'sine'; o2.frequency.value = n[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((vol || .05) * (n[2] || 1), t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + (len || .7));
+        o2.connect(g); g.connect(S.out(c)); o2.start(t); o2.stop(t + (len || .7) + .05);
+      });
+    } catch (e) { /* no sound */ }
+  }
+  function finish(M, V, gi, then) {
+    const fr = root.KW_PATHV.friends ? root.KW_PATHV.friends(gi).slice(0, 6) : [], n = fr.length, fin = document.createElement('div'), F = root.KW_APP && root.KW_APP.face;
+    fin.className = 'kp-fin';
+    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T(V.st[gi].name)) + '</div><div class="kp-fp"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg><span>' + picOf(V, gi, true) + '</span>' +
+      fr.map(function (id, q) { const a = -Math.PI / 2 + q * 2 * Math.PI / Math.max(1, n); return '<div class="kp-ff" style="--x:' + Math.round(Math.cos(a) * 118) + 'px;--y:' + Math.round(Math.sin(a) * 118) + 'px">' + (F ? F(id) : '') + '</div>'; }).join('') + '</div>';
+    M.el.appendChild(fin);
+    snd([[98, 0], [196, .02, .6], [392, .05, .5]], 'triangle', .11, 1);
+    const ring = fin.querySelector('circle'), T0 = 850, GAP = 170;
+    fin.querySelectorAll('.kp-ff').forEach(function (f, q) {
+      later(T0 + q * GAP, function () { f.classList.add('on'); ring.style.strokeDashoffset = 100 - 100 * (q + 1) / n; snd([[523.25 * Math.pow(2, [0, 2, 4, 7, 9, 12][q] / 12), 0], [1046.5 * Math.pow(2, [0, 2, 4, 7, 9, 12][q] / 12), .02, .3]], 'sine', .08, .45); });
+    });
+    const t1 = T0 + n * GAP + 150;
+    later(t1, function () {
+      ring.style.strokeDashoffset = 0;
+      if (root.KW_FIREWORKS) root.KW_FIREWORKS(fin, { z: 1 });
+      snd([[130.81, 0, 1.2], [261.63, 0], [329.63, 0], [392, 0], [523.25, .16], [659.25, .3], [783.99, .44], [1046.5, .58, 1.3], [1318.5, .6, .8], [1567.98, .62, .7]], 'triangle', .06, 1.5);
+      snd([[2093, .7, .5], [2637, .8, .4], [3135.96, .9, .3]], 'sine', .04, .9);
+    });
+    let gone = false;
+    const off = function () {
+      if (gone || ov !== M.el) return; gone = true;
+      const p = fin.querySelector('.kp-fp'), to = M.map.querySelector('.kp-st[data-i="' + gi + '"]');
+      fin.classList.add('kp-off');
+      if (p && to && p.animate) {
+        const a = p.getBoundingClientRect(), b = to.getBoundingClientRect(), k = b.width / a.width;
+        p.querySelectorAll('.kp-ff,svg').forEach(function (x) { x.style.transition = 'opacity .2s'; x.style.opacity = '0'; });
+        p.animate([{ transform: 'none' }, { transform: 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px) scale(' + k + ')' }], { duration: 560, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+      }
+      later(560, function () { fin.remove(); snd([[783.99, 0], [1567.98, .05, .5]], 'sine', .07, .5); then(); });
+    };
+    later(700, function () { fin.addEventListener('click', function (e) { e.stopPropagation(); off(); }); });
+    later(t1 + 1900, off);
+  }
+  // the next stop (the owner): the station finished (above), it turns passed (✓), the train rides on to the next one
   function next(mv, done) {
     const V = root.KW_PATHV && root.KW_PATHV.view();
     if (!V || !mv || !V.st[mv.from] || !V.st[mv.to]) { if (done) done(); return false; }
@@ -289,20 +359,17 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     const from = same ? a : M.idx[0];
     if (same) M.idx.forEach(function (gi) { if (gi > a && gi < b) M.setSt(gi, 'next'); });
     M.train(from, 0); M.cam(from, 0);
-    const pa = root.KW_PATHV.prog(a);
-    M.card('<div class="kp-tag">' + esc(T('Station passed')) + '</div><div class="kp-big">' + esc(V.st[a].name) + ' ✓</div><div class="kp-pips">' +
-      Array.from({ length: pa.need }, function () { return '<i>✓</i>'; }).join('') + '</div>');
-    const pips = M.el.querySelectorAll('.kp-pips i');
-    pips.forEach(function (p, q) { later((300 + q * 140) * Q, function () { p.classList.add('on'); }); });
-    const t1 = (300 + pips.length * 140 + 500) * Q;
-    later(t1, function () { for (let gi = from; gi < b; gi++) if (M.idx.indexOf(gi) >= 0) M.setSt(gi, stateOf(V, gi) === 'cur' ? 'pass' : stateOf(V, gi), gi === a); M.card(''); });
-    const run = Math.min(3000, 1400 + (b - from - 1) * 200);
-    later(t1 + 400 * Q, function () { M.train(b, run * Q); M.cam(b, run * Q); });
-    later(t1 + (400 + run) * Q + 100, function () {
-      M.arrive(b);
-      later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('Next stop')) + '</div><div class="kp-big">' + esc(V.st[b].name) + '</div>'); });
-    });
-    scene(M, t1 + (400 + run) * Q + 3400, done);
+    const go = function () {
+      for (let gi = from; gi < b; gi++) if (M.idx.indexOf(gi) >= 0) M.setSt(gi, stateOf(V, gi) === 'cur' ? 'pass' : stateOf(V, gi), gi === a);
+      const run = Math.min(3000, 1400 + (b - from - 1) * 200);
+      later(450 * Q, function () { M.train(b, run * Q); M.cam(b, run * Q); });
+      later((450 + run) * Q + 100, function () {
+        M.arrive(b);
+        later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('Next stop')) + '</div><div class="kp-big">' + esc(T(V.st[b].name)) + '</div>'); });
+      });
+      scene(M, (450 + run) * Q + 2900, done);
+    };
+    if (Q) finish(M, V, a, go); else go();
     return true;
   }
   root.KW_PATHMAP = { open: open, start: start, next: next, close: close, on: function () { return !!ov; } };

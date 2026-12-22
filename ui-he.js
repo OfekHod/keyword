@@ -130,7 +130,7 @@
     'words met': 'מילים שהכרתם',
     'clicked at first sight': 'קליק ממבט ראשון',
     'strangers you knew at once': 'זרים שזיהיתם מיד',
-    'moments together': 'רגעים ביחד',
+    'moments together': 'רגעים ביחד', 'moment together': 'רגע ביחד', 'word warmed up': 'מילה חוממה', 'item served': 'פריט נמכר', 'STATION COMPLETE': 'התחנה הושלמה',
     'cards with your words': 'כרטיסים עם המילים שלכם',
     'right swipes of {n}': 'החלקות נכונות מתוך {n}',
     'first-sight clicks': 'קליקים ממבט ראשון',
