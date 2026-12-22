@@ -12,16 +12,25 @@
     'es/b8': [0, 2, 3, 8, 4, 5, 6, 7], 'el/b8': [0, 2, 3, 4, 5, 6, 7], 'pl/b8': [0, 1, 2, 3, 4, 5, 7], 'en/b8': [0, 2, 3, 8, 4, 5, 7],
     'es/b10': [0, 1, 2, 7, 3, 4, 5, 6]
   };
+  // stories told alike in several courses: one set of pictures for them all, and which picture each sentence has
+  const B6 = [0, 1, 2, 3, 4, 5], SHARE = {
+    'de/a1-jonas': ['bus', B6], 'es/a1-bus': ['bus', B6], 'he/a1-nahag': ['bus', B6], 'el/a1-bus': ['bus', B6], 'ru/a1-bus': ['bus', B6], 'pl/a1-bus': ['bus', B6], 'en/a1-bus': ['bus', [0, 1, 2, 3, 4, 6, 5]],
+    'de/a1-buero': ['kaffee', B6], 'es/a1-kaffee': ['kaffee', B6], 'he/a1-kafe': ['kaffee', B6], 'ru/a1-kaffee': ['kaffee', [0, 1, 2, 6, 7, 5]], 'pl/a1-kaffee': ['kaffee', B6], 'en/a1-kaffee': ['kaffee', B6],
+    'he/a1-rofe': ['finger', [0, 1, 2, 3, 5, 6, 7]], 'el/a1-arzt': ['finger', [0, 1, 2, 4, 5, 7]], 'ru/a1-arzt': ['finger', [0, 1, 2, 4, 5, 6, 7]]
+  };
   // the sets drawn: how many sentences (test.js: every story has one, every file is there)
   const SETS = {
-    b1: 6, b2: 6, b3: 7, b4: 6, b5: 6, b6: 6, b7: 7, b8: 9, b9: 6, b10: 8
+    b1: 6, b2: 6, b3: 7, b4: 6, b5: 6, b6: 6, b7: 7, b8: 9, b9: 6, b10: 8,
+    bus: 7, kaffee: 8, finger: 8,
+    'de-a1-wohnung': 9, 'de-a1-arzt': 7, 'de-a1-markt': 8, 'de-a1-geburtstag': 9, 'de-a2-zug': 8, 'de-a2-job': 9, 'de-a2-meer': 7, 'de-a2-umzug': 9
   };
-  function setOf(co, id) { return /^b\d+$/.test(id) ? id : (co === 'eh' ? 'en' : co) + '-' + id; }
+  function share(co, id) { return SHARE[(co === 'eh' ? 'en' : co) + '/' + id]; }
+  function setOf(co, id) { const x = share(co, id); return x ? x[0] : /^b\d+$/.test(id) ? id : (co === 'eh' ? 'en' : co) + '-' + id; }
   function nameOf(co, id, i) {
     const s = setOf(co, id);
     if (!SETS[s]) return '';
     if (i === 'q') return s + '-q';
-    const l = LINES[(co === 'eh' ? 'en' : co) + '/' + id], n = l ? l[i] : i;
+    const x = share(co, id), l = x ? x[1] : LINES[(co === 'eh' ? 'en' : co) + '/' + id], n = l ? l[i] : i;
     return n === undefined || (typeof n === 'number' && n >= SETS[s]) ? '' : s + '-' + n;
   }
   const api = { of: function (co, id, i) { const n = nameOf(co, id, i); return n ? 'pics/st/' + n + '.webp' : ''; }, name: nameOf, SETS: SETS, LINES: LINES };
