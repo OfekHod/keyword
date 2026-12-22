@@ -2452,6 +2452,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('card sides: the box takes its language before anything paints (kbLayout, setPrefix, paintMarks)',
     [box.indexOf('input.lang = side.lang') > 0, box.indexOf('input.lang = side.lang') < box.indexOf('kbLayout('), box.indexOf('input.lang = side.lang') < box.indexOf('setPrefix('), /input\.lang = (?!side\.lang)/.test(box)], [true, true, true, false]);
   check('story: a word\'s meaning is taken as on its card: any of its meanings, a verb with its "to" or without (abWants, meaningForms)', [/meaningForms\(w\)/.test(grab('abWants')), /meaningForms\(w\)/.test(grab('answerTargets')), new Function(grab('meaningForms') + '; return meaningForms({ en: ["to pass", "to move (house)"] });')()], [true, true, ['to pass', 'pass', 'to move', 'move']]);
+  check('order card: the picture under it makes room when its English is asked, and for its verdict (sceneFit)', [/sceneFit\(\)/.test(grab('orderEnglish')), /sceneFit\(\)/.test(grab('orderCheck'))], [true, true]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
   // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),
   // and nothing leads the keys or the lines to it. Every course: the foreign word typed on the meaning side is no answer.

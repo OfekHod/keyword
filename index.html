@@ -1463,11 +1463,13 @@ window.KW_V = '20261223004447';
   /* (the owner) a story's sentence: its scene in the keyboard's place (app.js sceneSync), the same room and look as the
      word's picture: seen while the sentence is said, under the keys while a word is typed, uncovered again after */
   .kb-scn { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
-  .kb-scn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; filter: brightness(.82) saturate(.95); opacity: 0; transition: opacity .6s ease; }
+  .kb-scn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; filter: brightness(.82) saturate(.95); opacity: 0; }
   .kb-scn img.on { opacity: 1; }
   .kb-scn.emoji img { object-fit: contain; }
+  .kb-scn.kb-scn-go { position: fixed; inset: auto; z-index: 30; opacity: 1; transition: none; }   /* (the last picture on its way off: app.js sceneLeave) */
   .kb-scn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(14,16,22,.5), rgba(14,16,22,0) 14%); }
   .gkb.kb-scene.kb-sunk .kb-scn { opacity: 1; }
+  .gkb.kb-scene.kb-noroom .kb-scn { opacity: 0; transition: opacity .3s ease; }   /* (a small phone, a long sentence: the card has all the room) */
   .gkb.kb-scene.kb-sink .kb-scn { opacity: 1; transition: none; -webkit-mask: linear-gradient(#000 0 34%, transparent 52%) 0 100% / 100% 300% no-repeat; mask: linear-gradient(#000 0 34%, transparent 52%) 0 100% / 100% 300% no-repeat; animation: kbPicIn .62s cubic-bezier(.4, 0, .3, 1) 1.08s both; }
   .gkb.kb-scene.kb-sink.kb-quiet .kb-scn { animation-delay: .1s; animation-duration: .5s; }
   .gkb.kb-rise .kb-scn { transition: opacity .5s ease .15s; }
