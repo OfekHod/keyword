@@ -1,0 +1,259 @@
+# A2.1
+relatives|Introduce the whole family
+de: Großvater, Großmutter, Großeltern, Opa, Oma, Geschwister, Verwandte, Ehemann, Ehefrau, Partner, Partnerin, sich vorstellen
+he: סבא, סבתא, דוד, דודה, בן דוד, בת דוד, בעל, נכד, נכדה, הורה, בן משפחה, קרוב משפחה, להציג
+people-2|Talk about people you know
+de: Person, Gruppe, Bekannte, Erwachsene, Jugendliche, Kontakt, bekannt, fremd, jeder, ein paar, sich unterhalten
+he: גבר, נשים, בחור, בחורה, נער, נערה, מבוגר, זר, אחד, שניים, שתי, קשר, דבר
+wedding|Go to a wedding
+de: Hochzeit, heiraten, verheiratet, ledig, Fest, Ring, Kette, herzlich, Wunsch, wünschen, sich freuen
+he: חתונה, חתן, כלה, להתחתן, נשוי, רווק, בן זוג, טבעת, לאחל, מאושר, ריקוד, שמחה
+numbers-m|Count men, boys and shekels
+he: שלושה, ארבעה, חמישה, שישה, שבעה, תשעה, אחד עשר, שנים עשר, שלושה עשר, ארבעה עשר, חמישה עשר
+numbers-m2|Put things in order
+he: שישה עשר, שבעה עשר, שמונה עשר, תשעה עשר, שלישי, רביעי, חמישי, שישי, שביעי, שמיני, תשיעי, עשירי
+date|Make a date in your calendar
+de: Datum, Kalender, übermorgen, vorgestern, Feiertag, Vormittag, Nachmittag, pünktlich, verabredet sein, verschieben, dabei sein, gleich
+he: תאריך, לוח שנה, יומן, מחרתיים, שלשום, השבוע, אחר הצהריים, הלילה, חצות, פגישה, רגע, בעוד, לאחר, עוד מעט, בקרוב
+housework|Clean up the house
+de: aufräumen, sauber, schmutzig, Müll, Wäsche, Waschmaschine, Haushalt, Geschirr, hängen, Reinigung, holen
+he: לנקות, לסדר, נקי, מלוכלך, אשפה, פח, כביסה, לכבס, מכונת כביסה, לשטוף, לגהץ, לקפל, לתלות, יבש
+cook|Cook for friends
+de: Topf, Herd, Kühlschrank, Salz, Öl, Zwiebel, schneiden, braten, backen, probieren, Rezept, scharf
+he: סיר, מחבת, תנור, מקרר, שמן~shemen, פלפל, בצל, שום, לחתוך, לטגן, לאפות, לטעום, מתכון, להוסיף
+table|Set the table
+de: Messer, Gabel, Löffel, Portion, Rest, Appetit, Essen, hungrig, anbieten, teilen
+he: מזלג, סכין, כף, כפית, ספל, קערה, מפית, מגש, אוכל, ארוחה, מנה, למזוג, שבע~savea, די
+sweet|Order dessert
+de: süß, sauer, bitter, Eis, Torte, Süßigkeiten, Erdbeere, Birne, Zitrone, frisch, fett
+he: מתוק, מלוח, חמוץ, מר, קינוח, עוגייה, ממתק, סוכרייה, לימון, תות, דבש, טרי, שמנת, טעם
+snack|Pack food for a trip
+de: Schinken, Rind, Schwein, Bohne, Karotte, Stück, grillen, Ausflug, mitnehmen, mitbringen, Cafeteria
+he: כריך, סנדוויץ׳, טוסט, חביתה, טונה, מיונז, קטשופ, חטיף, אגוז, פיקניק, יוגורט, ריבה, פרוסה, גזר
+drinks-2|Drink something special
+he: סודה, קולה, קקאו, שוקו, מוקה, קוקטייל, שמפניה, קרח, שתייה, מנטה, קפטריה, לחמם, לשפוך, ויטמין
+fruit-2|Pick fruit
+he: ענבים, אבטיח, מלון, אפרסק, אגס, תמר, רימון, מנגו, תאנה, אננס, שזיף, דובדבן, אשכולית, אבוקדו
+veg-2|Make a big salad
+he: חסה, חציל, תירס, פטרייה, כרוב, קישוא, בטטה, תרד, סלרי, פטרוזיליה, בזיליקום, רוטב, תבלין, אורגני
+shop-2|Find a good deal
+de: Laden, Kunde, Verkäufer, verkaufen, Angebot, günstig, Größe, passen, Gramm, Liter, Pfund, Kiosk, wechseln
+he: קניון, לקוח, מוכר, קונה, למכור, הנחה, מבצע, מידה, מתאים, קבלה, סל, עגלה, רשימה, להחליף, להחזיר, תשלום
+clothes-2|Choose what to wear
+de: Rock, Bluse, Mantel, Pullover, Mütze, Jeans, Anzug, ausziehen, hübsch, bunt, hell, Paar
+he: חצאית, סוודר, ג׳ינס, חליפה, כובע, גרביים, מגפיים, סנדלים, נעלי ספורט, להוריד, בגד, אופנה, אלגנטי, זוג, בוטיק
+clothes-3|Pack a suitcase
+de: packen, einpacken, auspacken, Rucksack, Schal, Hut, Stiefel, Krawatte, Schirm, Geldbörse, Mode
+he: צעיף, כפפות, חגורה, עניבה, מטרייה, ארנק, שעון, בגד ים, תחתונים, גופייה, נעלי בית, תרמיל, קופסה, מוכן
+jewellery|Buy jewellery
+he: תכשיט, שרשרת, עגיל, צמיד, זהב, בהיר, כהה, צבעוני
+fabric|Describe clothes in detail
+he: כיס, כפתור, רוכסן, שרוול, כותנה, צמר, מדים, כובע טמבל, תכלת, חאקי
+describe|Describe a thing
+de: rund, breit, eng, hoch, tief, weich, hart, leicht, schwer, dunkel, schmal~, Teil, Sache
+he: עגול, רחב, צר, עבה, דק, נמוך, כבד, קל, רך, קשה, עמוק, חלק, חד, ענקי, ישן, איטי
+opinion|Say what you think
+de: denken, glauben, meinen, Meinung, dass, wichtig, möglich, natürlich, wunderbar, schade, egal, wirklich
+he: לחשוב, חשוב, אפשרי, כמובן, באמת, נורא, נפלא, מצוין, מדהים, בוודאי, מוזר, מיוחד, מושלם
+agree|Agree or disagree
+de: stimmen, recht haben, einverstanden sein, dafür sein, dagegen sein, auf jeden Fall, auf keinen Fall, doch, eigentlich, sondern
+he: להסכים, לסרב, מה פתאום, ברור, אוקיי, בשמחה, בכיף, וואלה, אפילו, זהו, בדיוק, כדאי, אין דבר
+thanks|Say thank you and sorry
+de: danken, Dank, sich bedanken, leidtun, bitten, Gruß, freundlich, vergessen, geben, bekommen, wem
+he: תודה רבה, להודות, להתנצל, להצטער, אין בעד מה, לבקש, דרישת שלום, בלב שלם, לתת, לשכוח, כל הכבוד, בהצלחה, לבריאות
+feelings-2|Talk about good and bad days
+de: zufrieden, froh, nervös, Angst, Glück, Leid, böse, weinen, sich fühlen, Stress, ruhig, laut
+he: פחד, מפחד, לפחד, משועמם, מודאג, רגוע, לחוץ, עצבני, בודד, מרוצה, לבכות, לחייך, מצב רוח, רע, לחץ
+character|Describe someone's character
+de: klug, intelligent, dumm, fleißig, faul, stark, schwach, streng, vorsichtig, witzig, komisch, blöd
+he: חכם, טיפש, חרוץ, עצלן, חזק, חלש, אדיב, מנומס, רציני, ביישן, אמיץ, נדיב, סימפטי, אינטליגנטי, ישר
+look-2|Describe a face
+de: Gesicht, Hals, Rücken, Herz, lockig, hässlich, sportlich, Parfüm, Kosmetik, Creme, riechen
+he: מצח, לחי, סנטר, גבה, שפם, לשון, צוואר, מתולתל, מכוער, חתיך, זקן~zaken, קול, להיראות
+hurt|Say where it hurts
+de: Magen, Unfall, sich verletzen, Tablette, erkältet sein, husten, Grippe, Krankheit, sich ausruhen, gefährlich, sterben
+he: גרון, גב, כתף, ברך, לכאוב, פצע, דם, הצטננות, שיעול, שפעת, מחלה, לחלות, להבריא, תאונה, מסוכן
+body-2|Name every part of the body
+he: חזה, כף יד, אגודל, זרוע, מרפק, ירך, כף רגל, עקב, מוח, ריאה, קיבה, עור, עצם, שריר, לב, לנשום
+clinic|Make a doctor's appointment
+de: Doktor, Sprechstunde, Krankenkasse, Gesundheit, untersuchen, Mittel, Gewicht, schwanger, vereinbaren, bestätigen, ungefährlich
+he: מרפאה, קופת חולים, רופא שיניים, בדיקה, מרשם, זריקה, חיסון, טיפול, בריאות, היריון, תחבושת, אמבולנס, חירום, דוקטור, לבדוק
+fit|Stay fit
+de: fit, trainieren, Training, joggen, Lauf, aktiv, Club, Verein, Sportplatz, mitmachen, spazieren gehen, Spaziergang
+he: חדר כושר, אימון, ריצה, שחייה, יוגה, אירוביקה, ג׳וגינג, דיאטה, טאי צ׳י, מדיטציה, כוח, להתעייף, ספורטאי, מרתון, לקפוץ
+match|Watch a match
+de: Spiel, Mannschaft, Team, gewinnen, verlieren, Tennis, Basketball, Volleyball, Ski, Fan, Wettbewerb, gegen
+he: קבוצה, שחקן, אוהד, קהל, לנצח, להפסיד, ניצחון, תחרות, כדורסל, טניס, לזרוק, לתפוס, מהמם~, שניהם
+music|Play music
+de: Instrument, Gitarre, Klavier, Band, Star, Festival, üben, CD, Radio, romantisch, Lust
+he: לנגן, גיטרה, פסנתר, כינור, תוף, זמר, רדיו, פסטיבל, להקשיב, רמקול, אוזניות, מוזיקלי, מקרופון
+nature|Go for a walk in nature
+de: Wald, Fluss, Insel, Luft, Pflanze, Rose, Landschaft, Dorf, Welt, Erde, Feuer, Blick
+he: יער, נהר, אגם, עלה, דשא, אדמה, אבן, שדה, גבעה, עמק, מדבר, נוף, טבע, צמח, לטפס
+weather-2|Talk about the forecast
+de: Himmel, Wolke, sonnig, bewölkt, windig, neblig, Gewitter, Grad, trocken, Donner, Hagel, werden
+he: שמיים, ענן, סערה, ערפל, רעם, ברק, קשת, טמפרטורה, אוויר, חמים, בוץ, צל, ירח, כוכב
+animals-2|Visit the farm
+he: כבש, עז, חמור, גמל, חזיר, תרנגולת, תרנגול, ברווז, עכבר, ארנב, חקלאי, חיית מחמד, גור, חבל, דלי
+animals-3|Go on a safari
+he: דוב, זאב, שועל, נמר, זברה, נחש, תנין, ג׳ירפה, היפופוטם, שימפנזה, ג׳ונגל, טרופי, מערה, לברוח
+animals-4|Spot small and flying animals
+he: צפרדע, צב, דבורה, זבוב, יתוש, נמלה, פרפר, עכביש, יונה, נשר, תוכי, לעוף, דולפין, כריש, לווייתן, אקווריום
+travel|Plan a train trip
+de: Bahn, Fahrplan, Gleis, Bahnsteig, Abfahrt, abfahren, umsteigen, Anschluss, Verspätung, verpassen, vom, womit
+he: רציף, קו, נוסע, נסיעה, מושב, לצאת, לחזור, למהר, להיות, כמעט, מן, אל, עדיין
+directions-2|Give directions
+de: weiter, vorn, hinten, draußen, drinnen, Brücke, Kreuzung, gegenüber, Richtung, Nähe, Stadtplan, daneben
+he: ימין, שמאל, לפנות, להמשיך, לעבור, לחצות, גשר, כיכר, צומת, מדרכה, מפה, קדימה, אחורה, כיוון, ברגל
+town-2|Show a visitor your town
+de: Rathaus, Bibliothek, Museum, Schwimmbad, Einkaufszentrum, Tourist, Sehenswürdigkeit, besichtigen, Eingang, Ausgang, Rundgang, Hauptstadt
+he: ספרייה, מוזיאון, בריכה, בניין, מגדל, שכונה, עיר בירה, תיירות, מדריך, עתיק, מפורסם, להראות, להסתובב, קיוסק
+compass|Get around a big city
+de: Verkehrsmittel, U-Bahn, S-Bahn, Straßenbahn, Schiff, Norden, Süden, Osten, Westen
+car|Get the car fixed
+de: Wagen, Motor, Reifen, Rad, Werkstatt, Führerschein, Autobahn, Lkw, Motorroller, Verkehr, Baustelle, Reparatur
+he: מוסך, מנוע, גלגל, דלק, תחנת דלק, רישיון, פקק, אופנוע, משאית, מנהרה, להתקרב, לדחוף, טרמפ, טקסי
+plane|Get through the airport
+de: abfliegen, Flug, Schalter, Zoll, Ansage, Durchsage, Maschine, Auskunft, Ausland, sicher, unterwegs sein, Lounge~
+he: ויזה, גבול, דיוטי פרי, פספורט, מדינה, עולם, אונייה, סירה, נמל, טייס, מרחק, קילומטר, שעתיים, לרכוב, לעזוב
+holiday-2|Book a holiday
+de: Ferien, buchen, Reisebüro, Halbpension, Unterkunft, Jugendherberge, Prospekt, Reiseführer, Führung, Eintritt, verreisen, Zelt, Tour
+he: אוהל, מחנה, גל, חול, אי, טיילת, גלויה, שמירה~, לבלות, ליהנות, לעשות חיים, לצלם, צילום, שנתיים, השנה, במשך
+
+# A2.2
+move|Move into a new flat
+de: Miete, mieten, vermieten, Vermieter, umziehen, einziehen, Umzug, Apartment, Stockwerk, Erdgeschoss, nebenan, renovieren
+he: לשכור, שכר דירה, דייר, משאית~, קיר, רצפה, תקרה, גג, חצר, מרתף, מחסן, מסדרון, לצבוע, סולם, כורסה
+fix|Fix things at home
+de: Heizung, Gerät, Schere, anmachen, ausmachen, an sein, aus sein, aufmachen, zumachen, drücken, benutzen, bauen, automatisch
+he: חשמל, גז, ברז, נורה, פטיש, כלי, מספריים, סוללה, להדליק, לכבות, להשתמש, מזגן, חור, מקל, חשמלאי, אינסטלטור
+at-home-2|Lock up and leave home
+de: Keller, Garage, Dach, Hausdach, abschließen, offen, geschlossen, geöffnet, auf sein, zu sein, weg sein, ausgehen
+he: מנעול, לנעול, פעמון, גדר, שער, מקלט, פתוח, סגור, מראה, וילון, מגירה, שלט, צעצוע, גן, שומר, לשמור
+bathroom|Get ready in the bathroom
+de: Seife, Handtuch, baden, sich beeilen, wach, wecken, eilig, fertig~, bequem, Ruhe, sich setzen, Moment~, sich
+he: אמבטיה, סבון, שמפו, מברשת שיניים, משחת שיניים, מסרק, מברשת, לצחצח, להסתרק, להתגלח, אסלה, ער, להירדם, כרית, סדין, להתכונן
+kitchen-2|Bake a cake
+he: קמח, מרגרינה, חלה, אורגנו, מרווה, להריח, להכין, למלא, לשבור
+kitchen-3|Find things in the kitchen
+he: מיקרוגל, קומקום, כיור, מדיח כלים, כיריים, מקפיא, טבח, בשרי, חלבי
+story-1|Tell a story from the past
+de: wurde, hatte, gab, nahm, fuhr, trank, damals, früher, plötzlich, endlich, zuletzt, Geschichte, erzählen
+he: סיפור, לספר, עבר, שנות החמישים, תקופה, סוף סוף, לקרות, להתחתן~, להיוולד, לגדול, זיכרון~, לזכור, אגדה, מלך, אוצר
+linking-1|Say why
+de: weil, deshalb, denn, darum, wieso, wegen, Grund, damit, für, trotzdem, obwohl, sonst
+he: לכן, מדוע, בשביל, בשביל מה, כך, האם, אם, בגלל~, תנאי, מאין, כמו, למשל
+linking-2|Say when things happen
+de: wenn, als, bevor, nachdem, während, sobald, ob, bis, ab, gerade, zurzeit, dauern, vorbei
+he: הינה, גם וגם, נוסף, אצל, מחוץ, מסביב, לפי, בקשר, על שם, העירה, במיוחד, בערך, היטב, זה לזה, עצמי
+exactly|Say how much exactly
+de: manche, beide, einige, meisten, niemand, ganz, Menge, mindestens, wenigstens, fast, circa, Zahl, pro, total
+he: רוב, אחוז, שלם, יחיד, אגורה, דולר, טון, לספור, למדוד, לשקול, שונה, דומה, שווה, הפוך, שנייה
+little-1|Say how sure you are
+de: hoffentlich, wahrscheinlich, unbedingt, besonders, sogar, erst, selbst, außerdem, Mal, also, anders, genau
+he: בטוח, אמיתי, רגיל, נורמלי, פשוט, מסובך, נכס~, אוניברסלי, אידאלי, כללי, ראשי, מרכזי, טבעי, סימטרי, משהו משהו
+little-2|Say where everything is
+de: überall, nirgends, drüben, heraus, herein, vorwärts, außer, außerhalb, durch, eigene, einzelne, Ort, Raum, Halle, Reihe
+he: להימצא, לשאת, לסחוב, להרים, להניח, להזיז, לזוז, למשוך, ליפול, לגעת, להחזיק, להסתיר, שק, ריבוע~, אמצע
+computer|Use a computer
+de: Computer, Internet, Tablet, E-Mail, Passwort, Datei, speichern, herunterladen, anklicken, drucken, Drucker, online
+he: מחשב, מחשב נייד, טאבלט, אינטרנט, אימייל, סיסמה, קובץ, מסך, מקלדת, מדפסת, להדפיס, תוכנה, אפליקציה, מטען, רשת
+messages|Send a message
+de: Nachricht, SMS, Mailbox, Anrufbeantworter, Mobiltelefon, Apparat, chatten, schicken, Webseite, Homepage, Link, Fax
+he: הודעה, לשלוח, אתר, קישור, לצלצל, שיחה, פלאפון, טלפון סלולרי, פקס, לפקסס, מברק, אלקטרוני, להתכתב, לחבר
+post|Go to the post office
+de: Brief, Briefmarke, Postkarte, Paket, Absender, Empfänger, liefern, austragen, abholen, abgeben, geehrte, Zettel, Notiz
+he: חבילה, דואר אוויר, פתק, פקיד, מודעה, מודיעין, אינפורמציה, תושב, אזרח, לקרות~, להצטרך, להספיק, להסתדר, להתרגל
+news|Follow the news
+de: Zeitung, Zeitschrift, Artikel, Anzeige, Sendung, Programm, Fernseher, Interview, berichten, Bericht, aktuell, Titel, informieren
+he: עיתון, חדשות, תוכנית, ערוץ, פרסומת, עיתונאי, צלם, ריאיון, סרטון, וידאו, להודיע, קומוניקציה, דוקומנטרי, אנרגיה
+art|Visit an exhibition
+de: Kunst, Künstler, Ausstellung, malen, zeichnen, Figur, Kultur, kulturell, Plakat, Poster, berühmt, Schloss
+he: אומנות, אומן, ציור, לצייר, ארמון, תרבות, קריקטורה, קלאסי, פוסט מודרני, מודרני, מעצב, להסתכל, לראות, להתפלא
+stage|Go to the opera
+he: אופרה, בלט, מחזה, במאי, סונטה, סימפוניה, קונצ׳רטו, צ׳לו, צ׳מבלו, סינמטק, אמפיתאטרון, טרגי, דיסקוטק, פנטזיה, מתנדב
+hobbies-2|Show what you make
+de: fotografieren, Fotoapparat, Kamera, basteln, sammeln, Rätsel, Quiz, Witz, Krimi, E-Book, Flohmarkt, Taschengeld, surfen, reiten
+he: לבנות, לאסוף, לקחת~, שחמט, קלפים, דמקה, טלפון שבור, לנחש, לדמיין, לאבד, לנסות, להצליח, לשתף, להשתתף, הומור
+events|Organise an event
+de: Veranstaltung, stattfinden, organisieren, planen, vorbereiten, Einfall~, teilnehmen, mitkommen, Disco, Zirkus, Lokal, sich eintragen, Messe, tauschen
+he: לארגן, לתכנן, טקס, הפתעה, להפתיע, להתרגש, נרגש, לבחור, להחליט, להעדיף, להתכוון, להציע, להמליץ, רצון
+plans|Talk about your plans
+de: Plan, Ziel, Vorschlag, hoffen, Traum, träumen, versuchen, schaffen, klappen, erreichen, unternehmen, verbringen, beenden
+he: עתיד, לחלום, חלום, תקווה, לקוות, מזל, להמשיך~, לסיים, להפסיק, להיגמר, לשנות, להשתנות, להפוך, לעקוב, להבטיח
+love|Fall in love
+de: sich verlieben, sich interessieren, Interesse, ansehen, schenken, Traum~, nahe~, leben, ändern, sich kümmern, Babysitter, lassen, brav~, beliebt
+he: להתאהב, למצוא חן, להתגעגע, לסמוך, להאמין, לשים לב, מחמאה, לעשות עיניים, אהוב, חיים, אושר, נעים, נוח, חופשי
+argue|Argue and make up
+de: sich streiten, sich ärgern, schimpfen, lügen, Lüge, wahr, stören, sich beschweren, furchtbar, schrecklich, stressig, rufen, wessen
+he: לריב, להתווכח, ויכוח, לצעוק, ללחוש, לשקר, אמת, לכעוס, להפריע, להתלונן, לשנוא, לגנוב, רועש, לשים למישהו רגל
+emotions|Put feelings into words
+he: רגש, הרגשה, כעס, עצב, דאגה, בושה, קנאה, מופתע, מאוכזב, מבולבל
+reactions|Show what you feel
+he: לדאוג, להתבייש, לקנא, לשמוח, לסבול, חיוך, צחוק, דמעות, גאה
+character-2|Tell what kind of person you are
+he: אופי, חביב, ידידותי, סבלני, סבלנות, עדין, סקרן, אחראי, מוכשר, נאמן, צנוע, אופטימי, אופטימיות
+annoying|Say what annoys you
+he: טיפשי, עקשן, פסימי, אגואיסטי, נודניק, משוגע, קרייריסט, שטות, צרה
+talk|Have a real conversation
+de: Gespräch, reden, zuhören, diskutieren, beschreiben, beantworten, nennen, Thema, Situation, Bescheid sagen, sehen, zeigen
+he: לשוחח, לתאר, נושא, מצב, יחס, דילמה, לרכל, לברך, איזה מזל, לחיות, מלא~, נוסטלגיה
+translate|Learn a language
+de: Kurs, aussprechen, übersetzen, Übersetzung, Beispiel, zum Beispiel, deutlich, merken, raten, notieren, sich erinnern, einfach, schwierig
+he: לתרגם, מילון, אולפן, קורס, ספרדית, צרפתית, גרמנית, רוסית, ערבית, יידיש, סינית, יפנית, פולנית, פורטוגזית, רומנית, צ׳כית
+grammar|Talk about grammar
+he: פועל, שם עצם, שם תואר, רבים, זכר, נקבה, עברי, סלנג, סימן, תיקון, שגיאה, דוגמה, להתרכז, להתעניין, עיגול
+exam|Pass the exam
+de: Prüfung, bestehen, Note, Zeugnis, Fach, Tafel, Aufgabe, Lösung, Ergebnis, rechnen, prüfen, Stift, Blatt
+he: בחינה, ציון, תעודה, מתמטיקה, היסטוריה, גאוגרפיה, פיזיקה, ספרות, פתרון, סרגל, מחק, טוש, דבק, קלמר, ילקוט
+university|Study at university
+de: Universität, Student, studieren, Studium, Informatik, Stipendium, Kenntnisse, vergleichen, begründen, Unterschied, Gegenteil, Ausbildung, Workshop
+he: אוניברסיטה, סטודנט, הרצאה, לימודים, סמסטר, פרופסור, מדע, מחקר, לחקור, ידע, מדען, תיכון, גן ילדים, חינוך, ללמד, חופש
+sciences|Name the sciences
+he: בוטניקה, זואולוגיה, פילוסופיה, תיאוריה, מודל, כימיקל, מינרל, נחושת, סימטריה, מכון, מכונה, אלקטרוניקה, רובוט
+scholars|Talk to a researcher
+he: ארכאולוג, גאולוג, היסטוריון, חוקר, סוציולוג, פילולוג, פסיכולוג, פילוסוף, אקדמאי, אינטלקטואל
+apply|Apply for a job
+de: sich bewerben, Bewerbung, Stelle, Arbeitsplatz, arbeitslos, Erfahrung, Praktikum, Vertrag, Gehalt, selbstständig, kündigen, Angestellte
+he: משרה, ניסיון, משכורת, להרוויח, תפקיד, קריירה, עסק, מפעל, פנסיה, שביתה, עמית, צוות, ישיבה, עסוק
+jobs-2|Name more jobs
+de: Bauer, Polizist, Hausfrau, Rentner, Mitarbeiter, Beamte, Gericht, Projekt, Produkt, Qualität, Service, beraten, herstellen
+he: מהנדס, עורך דין, כבאי, סופר, מתכנת, מזכירה, מנקה, בנאי, נגר, וטרינר, ספר, שופט, גנן, גרפיקאי, פרויקט, מוצר
+office|Fill in a form
+de: Formular, ausfüllen, unterschreiben, Unterschrift, anmelden, Anmeldung, ankreuzen, Information, gültig, schriftlich, notwendig, dringend, Bogen
+forms-2|Give your personal details
+de: geboren, Geburtsort, Geburtsjahr, Familienstand, Anrede, männlich, weiblich, Papiere, Heimat, Heimatland, Ausländer, ausländisch, Aussage, privat
+family-3|Talk about family life
+he: תינוקת, קשיש, תאומים, גרוש, רעיה, אחיין, גיס, חמות, אם~em, אב, להתבגר, בן בית, לטפל, נפש, אישי, פרטי
+bank|Manage your money
+de: Konto, überweisen, sparen, ausgeben, leihen, Kredit, reich, kostenlos, preiswert, Ermäßigung, kontrollieren, wählen
+he: המחאה, צ׳ק, מס, חוב, הלוואה, חיסכון, לחסוך, לבזבז, עשיר, עני, חינם, קמצן
+rules-2|Follow the rules
+de: erlauben, Erlaubnis, verbieten, Ordnung, aufpassen, freiwillig, schädlich, Zigarette, Fundsachen, Tipp, empfehlen, Service~
+politics|Talk about politics
+he: דגל, ממשלה, נשיא, ראש ממשלה, ראש עיר, פוליטיקה, פוליטיקאי, דמוקרטי, סמל, ציבורי, צבא, מלחמה, קונפליקט, סוציאליסטי, לגלי
+describe-2|Describe it in detail
+de: spannend, aufregend, fantastisch, modern, praktisch, nützlich, typisch, normal, verschieden, international, direkt, echt, klar~
+illness|Talk about serious illness
+he: סיגריה, רפואה, פצוע, ניתוח, איידס, כולרה, פוליו, אש
+wild|Explore wild nature
+he: אקולוגי, בוטני, חצב, סתוונית, מעיין, סלע, חשוך, חושך
+life|Talk about life and time
+de: Schluss, enden, aufhören, tun, tot, gestorben, fehlen, kriegen, fallen, Ahnung, Jahrhundert, Kindergarten, Eiszeit, Wetterhexe
+he: למות, מת, חי, לצמוח, להתקיים, להחל, יומיום, לספירה, כל העולם, עם~am, קהילה, כפר, עיירה, חקלאות, גלגול~
+israel|Travel through Israel
+he: ירושלים, תל אביב, קיבוץ, צפון, דרום, מזרח, מערב, חומה, עולה חדש, לעלות לארץ, ישראליות, ציוני, כאפייה, בית ילדים, קומונה
+holidays|Celebrate the holidays
+he: חג, חג שמח, שנה טובה, ראש השנה, יום כיפור, סוכות, חנוכה, חנוכייה, סביבון, פורים, פסח, סדר פסח, שבועות, לצום
+shabbat|Spend Shabbat with a family
+he: שבת שלום, ערב שבת, קידוש, לקדש, יהודי, כשר, תפילה, להתפלל, טלית, מזוזה, דתי, חילוני, מנהג, מסורת
+faith|Talk about faith
+he: אלוהים, אמונה, מאמין, דת, תורה, תנך, רב, קדוש, נס, ברוך השם, בעזרת השם, אם ירצה השם, יהדות, מגילה, נביא
+bible|Read an old story
+he: תנכי, פסוק, בית המקדש, מקדש, בני ישראל, לוחות הברית, גן עדן, עץ הדעת, תלמוד, משנה, הלכה, גניזה, רבי, תיאולוג, העולם הבא
+peoples|Talk about peoples and religions
+he: מוסלמי, איסלאם, נוצרי, נצרות, ערבי, בדואי, אשכנזי, ספרדי, טורקי, סיני, שבט, שמי~shemi, חינה, כתובה, מקווה
+history|Talk about history and ideas
+he: אידאולוגיה, מודרניזציה, קומוניזם, קונגרס, אנטישמיות, נאצי, לכבוש, להרוג, רפורמי, קונסרבטיבי, להתנדב, אוטונומי, ריאלי
+famous|Talk about famous people
+he: קיסר, סולטן, משורר, פנקיסט, אריסטוקרט, אידאליסט, צנחן, לצנוח, להשפיע, פופולרי

@@ -1,0 +1,212 @@
+# A1.1
+hello|Say hello
+de: hallo, ja, nein, bitte, danke, tschüss, gern, willkommen
+he: שלום, כן, לא, תודה, בבקשה, להתראות, היי, אהלן
+name|Say your name
+de: ich, du, Sie, sein, heißen, Name, mein, dein, wie
+he: אני, אתה, את, מה, שם~shem, שמי, מה שמך, מה שמך~ma shimcha, נעים מאוד
+from|Say where you are from
+de: kommen, aus, woher, wohnen, wo, in, Stadt, Land, und
+he: מאיפה, איפה, לגור, עיר, ארץ, ישראל, ישראלי, עברית, אנגלית, לבוא
+how-are-you|Ask how someone is
+de: gehen, gut, schlecht, nicht, auch, sehr, aber, müde
+he: מה שלומך, מה נשמע, בסדר, טוב, גם, מאוד, אבל, עייף, ככה ככה
+who|Say who someone is
+de: wer, er, sie, es, Mann, Frau, Freund, Freundin, Kind
+he: מי, הוא, היא, זה, זאת, איש, אישה, חבר, חברה
+numbers-1|Count to ten
+de: null, eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn
+he: אפס, אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר
+greet|Greet people all day long
+de: Morgen, Mittag, Abend, Nacht, Tag, Herr, Dame, auf Wiedersehen, Entschuldigung
+he: בוקר טוב, ערב טוב, לילה טוב, יום, צהריים, אדוני, גברת, סליחה, נתראה
+family|Talk about your family
+de: Familie, Mutter, Vater, Eltern, Bruder, Schwester, Sohn, Tochter, haben
+he: משפחה, אמא, אבא, הורים, אח, אחות, בן, בת, יש
+numbers-2|Count to twenty
+de: elf, zwölf, dreizehn, vierzehn, fünfzehn, sechzehn, siebzehn, achtzehn, neunzehn, zwanzig
+he: אחת עשרה, שתים עשרה, שלוש עשרה, ארבע עשרה, חמש עשרה, שש עשרה, שבע עשרה, שמונה עשרה, תשע עשרה, עשרים
+age|Say how old you are
+de: alt, jung, Jahr, Alter, Baby, Junge, Mädchen, Geburtstag
+he: בן כמה, גיל, שנה, צעיר, תינוק, ילד, ילדה, יום הולדת
+want|Say what you want
+de: was, möchten, brauchen, nehmen, kein, oder, nur, Moment
+he: לרצות, צריך, לקחת, אין, או, רק, קצת, תן לי, רק רגע
+cafe|Order in a café
+de: Café, Kaffee, Tee, Wasser, Milch, Zucker, Kuchen, trinken, mit, ohne
+he: בית קפה, קפה, תה, מים, חלב, סוכר, עוגה, לשתות, עם, בלי
+eat|Say what you like to eat
+de: essen, Hunger, mögen, Brot, Käse, Ei, Fisch, Fleisch, lecker
+he: לאכול, רעב, לאהוב, לחם, גבינה, ביצה, דג, בשר, טעים
+today|Say what you do today
+de: heute, morgen, gestern, jetzt, arbeiten, lernen, schlafen, dann, wir
+he: היום, מחר, אתמול, עכשיו, לעבוד, ללמוד, לישון, אז, אנחנו
+week|Name the days of the week
+de: Woche, Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag, Wochenende, am
+he: שבוע, יום ראשון, יום שני, יום שלישי, יום רביעי, יום חמישי, יום שישי, שבת, סוף שבוע
+clock|Tell the time
+de: Uhr, Zeit, Stunde, Minute, halb, um, wann, spät, früh
+he: שעה, מה השעה, דקה, חצי, רבע, מתי, זמן, מאוחר, מוקדם
+questions|Ask simple questions
+de: fragen, Frage, Antwort, antworten, warum, welche, wie viel, wie viele, wohin
+he: לשאול, שאלה, תשובה, לענות, למה, כי, איזה, איזו, כמה, לאן
+home|Show your home
+de: Haus, Wohnung, Zimmer, Küche, Bad, Toilette, Garten, groß, klein, hier, im
+he: בית, דירה, חדר, מטבח, חדר אמבטיה, שירותים, גינה, גדול, קטן, פה
+things|Say where things are
+de: Tisch, Stuhl, Bett, Schrank, Tür, Fenster, auf, unter, da
+he: שולחן, כיסא, מיטה, ארון, דלת, חלון, על, מתחת, שם
+can|Say what you can do
+de: können, machen, sprechen, Sprache, spielen, singen, tanzen, schwimmen, ein bisschen
+he: יכול, לעשות, לדבר, שפה, לשחק, לשיר, לרקוד, לשחות, לדעת
+buy|Buy something
+de: kaufen, Geschäft, Geld, Euro, kosten, teuer, billig, bezahlen, dieser
+he: לקנות, חנות, כסף, שקל, מחיר, יקר, זול, לשלם
+whose|Say whose it is
+de: unser, euer, ihr, Tasche, Schlüssel, Handy, gehören, Ding, suchen, finden
+he: של, שלי, שלך, שלך~shelach, שלו, שלה, של מי, תיק, מפתח, לחפש, למצוא
+feel|Say how you feel
+de: glücklich, traurig, krank, wütend, warm, kalt, heiß, Durst, so
+he: שמח, עצוב, חולה, כועס, חם, קר, צמא, להרגיש, כל כך, איך
+weather|Talk about the weather
+de: Wetter, Sonne, Regen, Wind, Schnee, scheinen, regnen, schneien, schön
+he: מזג אוויר, שמש, גשם, רוח, שלג, חום, קור, יפה, בחוץ
+colours|Name the colours
+de: Farbe, rot, blau, grün, gelb, schwarz, weiß, braun, grau
+he: צבע, אדום, כחול, ירוק, צהוב, שחור, לבן, חום~chum, אפור, כתום, ורוד, סגול
+clothes|Say what you wear
+de: Kleidung, Hose, Hemd, T-Shirt, Kleid, Jacke, Schuh, tragen, neu, was für ein
+he: בגדים, מכנסיים, חולצה, טי שרט, שמלה, מעיל, נעל, נעליים, ללבוש, חדש
+way|Ask the way
+de: Straße, links, rechts, geradeaus, Bahnhof, Hotel, weit, nah, helfen
+he: רחוב, ימינה, שמאלה, מלון~malon, רחוק, קרוב, לעזור, ללכת
+bus|Take the bus or the train
+de: Bus, Zug, fahren, Fahrkarte, Haltestelle, warten, nach, einsteigen, aussteigen
+he: אוטובוס, רכבת, לנסוע, כרטיס, תחנה, תחנת אוטובוס, לחכות, לעלות, לרדת
+invite|Meet up with a friend
+de: treffen, zusammen, allein, bald, später, vielleicht, leider, Idee, klar, wen
+he: לפגוש, להיפגש, ביחד, לבד, אחר כך, אולי, רעיון, בטח, בוא נלך
+restaurant|Eat at a restaurant
+de: Restaurant, Kellner, Speisekarte, bestellen, bringen, Rechnung, Glas, Teller, Gast
+he: מסעדה, מלצר, תפריט, להזמין, להביא, חשבון, כוס, צלחת, אורח
+
+# A1.2
+phone|Call someone
+de: Telefon, anrufen, telefonieren, Nummer, Telefonnummer, Anruf, auf Wiederhören, sagen, noch
+he: טלפון, להתקשר, טלפון נייד, מספר, הלו, לטלפן, להגיד, לומר, עוד פעם
+understand|Say you don't understand
+de: verstehen, wissen, wiederholen, langsam, bedeuten, Wort, Deutsch~, erklären, noch einmal~
+he: להבין, לאט, מילה, להסביר, שוב, כלום, מהר
+numbers-3|Count to a million
+de: dreißig, vierzig, fünfzig, sechzig, siebzig, achtzig, neunzig, hundert, tausend, Million
+he: שלושים, ארבעים, חמישים, שישים, שבעים, שמונים, תשעים, מאה, מאתיים, אלף, אלפיים, מיליון
+address|Give your address
+de: Adresse, Hausnummer, Postleitzahl, Vorname, Familienname, Wohnort, Vorwahl, buchstabieren, Buchstabe
+he: כתובת, שם פרטי, שם משפחה, אות, אלף בית, מכתב, מעטפה, תיבת דואר, בול
+months|Name the months
+de: Monat, Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember
+he: חודש, ינואר, פברואר, מרץ, אפריל, מאי, יוני, יולי, אוגוסט, ספטמבר, אוקטובר, נובמבר, דצמבר
+seasons|Talk about the seasons
+de: Jahreszeit, Frühling, Sommer, Herbst, Winter, Baum, Blume, kühl, nass
+he: עונה, אביב, קיץ, סתיו, חורף, עץ, פרח, קריר, רטוב
+often|Say how often you do something
+de: immer, oft, manchmal, nie, meistens, täglich, einmal, wieder, wie oft
+he: תמיד, לפעמים, אף פעם, בדרך כלל, כל יום, פעם, פעמיים, לעיתים קרובות, שוב~
+morning|Talk about your morning
+de: aufstehen, duschen, Frühstück, frühstücken, waschen, anziehen, Zahn, putzen, zuerst
+he: לקום, להתעורר, להתקלח, מקלחת, ארוחת בוקר, להתלבש, לרחוץ, להתרחץ, לפני, בוקר
+evening|Talk about your evening
+de: fernsehen, kochen, Abendessen, lesen, Buch, Musik, hören, Feierabend, nach Hause~
+he: ערב, הערב, לבשל, ארוחת ערב, לקרוא, ספר~sefer, טלוויזיה, מוזיקה, לשמוע, הביתה
+fruit|Buy fruit and vegetables
+de: Obst, Gemüse, Apfel, Banane, Orange, Tomate, Gurke, Kartoffel, Markt, Kilo
+he: פרי, ירק, תפוח, בננה, תפוז, עגבנייה, מלפפון, תפוח אדמה, שוק, קילו
+groceries|Go to the supermarket
+de: Supermarkt, einkaufen, Lebensmittel, Butter, Brötchen, Reis, Nudel, Kasse, Tüte
+he: סופרמרקט, מכולת, קניות, חמאה, לחמנייה, אורז, פסטה, קופה, שקית
+drinks|Order drinks for everyone
+de: Getränk, Saft, Bier, Wein, Mineralwasser, Flasche, Tasse, noch ein~, leer, voll
+he: משקה, מיץ, מיץ תפוזים, בירה, יין, לימונדה, בקבוק, לחיים, ריק, מלא, עוד
+lunch|Order lunch
+de: Mittagessen, Suppe, Salat, Pizza, Hamburger, Pommes, Hähnchen, Wurst, schmecken, es gibt
+he: ארוחת צהריים, מרק, סלט, פיצה, המבורגר, צ׳יפס, עוף, שניצל, בתאבון
+israeli-food|Eat falafel on the street
+he: פלאפל, חומוס, פיתה, טחינה, בורקס, זית, מלח, חריף, חם~
+money|Pay with card or cash
+de: zahlen, bar, Karte, Kreditkarte, Bank, Automat, Preis, Trinkgeld, zurück
+he: מזומן, כרטיס אשראי, בנק, כספומט, טיפ, עודף, מטבע, שטר, לקבל
+friends|Talk about your friends
+de: kennen, kennenlernen, Leute, Mensch, nett, lustig, sympathisch, Nachbar, lachen
+he: להכיר, אנשים, אדם, בן אדם, נחמד, מצחיק, שכן, לצחוק, ידיד
+look|Say what someone looks like
+de: aussehen, Haar, Auge, lang, kurz, blond, dick, dünn, Brille, Bart
+he: שיער, עין, ארוך, קצר, בלונדיני, שמן, רזה, משקפיים, זקן, גבוה
+body|Name the parts of the body
+de: Körper, Kopf, Nase, Mund, Ohr, Hand, Finger, Arm, Bein, Fuß, Bauch
+he: גוף, ראש, פנים, אף, פה~pe, אוזן, יד, אצבע, רגל, בטן, שן
+doctor|Go to the doctor
+de: Arzt, wehtun, Schmerz, Fieber, Termin, Medikament, Praxis, gesund, Hilfe, zum
+he: רופא, כואב, כאב, חום~, תור, תרופה, בריא, רפואה שלמה, בית חולים
+job|Say what you do for a living
+de: Beruf, Arbeit, Job, Firma, Büro, Chef, Kollege, verdienen, Koch
+he: מקצוע, עבודה, משרד, בוס, עובד, חברה~chevra, מנהל, חייל, שוטר, שף
+school|Talk about school
+de: Schule, Lehrer, Schüler, Klasse, Unterricht, Hausaufgabe, Pause, schreiben, Heft
+he: בית ספר, מורה, מורה~mora, תלמיד, תלמידה, כיתה, שיעור, שיעורי בית, הפסקה, לכתוב, מחברת
+classroom|Work in the classroom
+de: Papier, Bleistift, Kugelschreiber, Seite, Satz, Text, Übung, Test, richtig, falsch, Fehler
+he: נייר, עיפרון, עט, דף, עמוד, לוח, משפט, תרגיל, מבחן, נכון, לא נכון, טעות
+hobbies|Talk about your free time
+de: Hobby, Freizeit, Sport, Fußball, laufen, Rad fahren, wandern, Ball, Spaß
+he: תחביב, ספורט, כדורגל, כדור, לרוץ, לטייל, משחק, כיף, אופניים
+like|Say what you like best
+de: lieben, gefallen, lieber, besser, beste, interessant, langweilig, toll, super
+he: הכי, יותר, מעניין, משעמם, נהדר, אחלה, יופי, אהבה, פחות
+cinema|Go to the cinema
+de: Kino, Film, Ticket, Theater, Konzert, beginnen, Ende, Platz, frei, besetzt, ins
+he: קולנוע, סרט, תיאטרון, קונצרט, להתחיל, סוף, מקום, פנוי, תפוס, התחלה
+party|Go to a birthday party
+de: Party, feiern, Geschenk, einladen, Einladung, Schokolade, Lied, Glückwunsch, gratulieren
+he: מסיבה, לחגוג, מתנה, יום הולדת שמח, מזל טוב, שוקולד, שיר, נר, גלידה
+visit|Visit someone at home
+de: besuchen, klingeln~, öffnen, schließen, Balkon, Treppe, sitzen, stehen, bleiben, Besuch
+he: לבקר, לפתוח, לסגור, מרפסת, מדרגות, לשבת, לעמוד, להישאר, ברוך הבא, להיכנס
+rooms|Furnish a room
+de: Wohnzimmer, Schlafzimmer, Sofa, Lampe, Regal, Bild, Licht, Möbel, stellen, legen
+he: סלון, חדר שנה, ספה, מנורה, מדף, תמונה, אור, רהיט, לשים, שטיח
+where-exactly|Say exactly where it is
+de: in~, neben, hinter, vor, zwischen, über, an, bei, oben, unten, dort, Mitte
+he: ליד, מאחורי, מול, בין, מעל, בתוך, למעלה, למטה~, באמצע, כאן, צד
+town|Find your way in town
+de: Zentrum, Park, Kirche, Post, Bäckerei, Apotheke, Krankenhaus, Polizei, Ecke, Weg, zur
+he: מרכז, פארק, דואר, מאפייה, בית מרקחת, משטרה, כנסייה, בית כנסת, מסגד, פינה, דרך
+drive|Get around by car and bike
+de: Auto, Fahrrad, Taxi, Fahrer, zu, halten, schnell, Ampel, parken, von
+he: מכונית, אוטו, מונית, נהג, לנהוג, לעצור, מהיר, רמזור, חניה, כביש
+airport|Fly somewhere
+de: Flughafen, Flugzeug, fliegen, Pass, Koffer, Gepäck, Abflug, Ankunft, ankommen
+he: שדה תעופה, מטוס, לטוס, דרכון, מזוודה, טיסה, להגיע, נסיעה טובה, חוץ לארץ
+holiday|Go on holiday
+de: Urlaub, Reise, reisen, Meer, Strand, Berg, See, liegen, Foto, ans
+he: חופשה, טיול, ים, חוף, הר, לשכב, לנוח, תייר, מצלמה
+hotel|Check in at a hotel
+de: Rezeption, Einzelzimmer, Doppelzimmer, übernachten, reservieren, Dusche, Ausweis, Stock, Aufzug, wie lange
+he: הזמנה, קומה, מעלית, כניסה, יציאה, לילה, אכסניה, שמיכה, מגבת
+animals|Talk about animals
+de: Tier, Hund, Katze, Vogel, Pferd, Zoo, Maus~, füttern~, lieb, Natur
+he: חיה, כלב, חתול, ציפור, סוס, פרה, גן חיות, פיל, אריה, קוף
+help|Ask for help
+de: Problem, kaputt, Achtung, Vorsicht, passieren, reparieren, sofort, entschuldigen, schlimm
+he: בעיה, שבור, זהירות, מה קרה, לתקן, מיד, אין בעיה, לא חשוב, על לא דבר
+rules|Say what is allowed
+de: dürfen, müssen, sollen, wollen, erlaubt, verboten, rauchen, Schild, leise
+he: מותר, אסור, אפשר, חייב, לעשן, שלט~shelet, שקט, בשקט, חוק
+all|Say how much there is
+de: viel, viele, wenig, mehr, alle, alles, nichts, etwas, genug, andere
+he: הרבה, המון, כל, הכול, כולם, משהו, שום דבר, מספיק, אחר, מעט
+someone|Talk about them and us
+de: mich, dich, ihn, uns, mir, dir, ihm, euch, jemand, man
+he: אתם, אתן, הם, הן, שלנו, שלהם, מישהו, אף אחד, אלה, אילו
+story-words|Say what came first
+de: Anfang, anfangen, fertig, letzte, nächste, erste, vorher, schon, lange, seit
+he: ראשון, שני, אחרון, אחרי, כבר, לגמור, מאז, קודם, עד, פתאום

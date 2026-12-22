@@ -251,6 +251,19 @@
     footer.insertBefore(span, $('startOver') ? $('startOver').parentNode : null);
   }
   document.body.classList.add('course-' + course.id);
+  // [path] (the owner) the stations' own sentences, questions and stories (station-lines-<c>.js) join the course's lists: a sentence
+  // [text, meaning, ids, its station, its picture]; KW_LINES.of: a question's or a sentence's station and picture, by its text
+  (function () {
+    const D = root.KW_LINES && root.KW_LINES[course.id]; if (!D) return;
+    const of = root.KW_LINES.of = {}, HE = course.id === 'he', sents = HE ? root.SENTENCES_HE : root.SENTENCES, had = {};
+    (sents || []).forEach(function (t) { had[t[0]] = t; });
+    D.S.forEach(function (t) { of[t[0]] = { st: t[3], pic: 's-' + t[3] + '-' + t[4] }; const o = had[t[0]]; if (o) { o[2] = t[2]; o[3] = t[3]; } else sents.push([t[0], t[1], t[2], t[3]]); });
+    const qs = D.Q.map(function (t) { of[t[1]] = { st: t[7], pic: 's-' + t[7] + '-' + t[8] }; return t.slice(0, 7); }), own = {};
+    qs.forEach(function (t) { own[t[1]] = 1; });
+    const base = (HE ? root.QA_HE || [] : root.KW_QA ? root.KW_QA.LIST.slice() : []).filter(function (t) { return !own[t[1]]; }), all = base.concat(qs);
+    if (HE) root.QA_HE = all; else if (root.KW_QA) root.KW_QA.use(all);
+    const st = (root.KW_STORIES || {})[course.id]; if (st) D.T.forEach(function (t) { st.push(t); });
+  })();
   if (course.id === 'de') return;
 
   // ---- another course: its data where the game looks for it, the German-only parts emptied

@@ -173,4 +173,4 @@ if (require.main === module) {
   console.log(sents.length + ' sentences, ' + r.errors.length + ' errors, ' + r.notes.length + ' notes (untagged or unknown words)' + (a.indexOf('--notes') >= 0 ? '' : ' (--notes lists them)'));
   process.exit(r.errors.length ? 1 : 0);
 }
-module.exports = { check: check, HELPERS: HELPERS, appears: appears };
+module.exports = { check: check, HELPERS: HELPERS, FORMS: FORMS, appears: appears };

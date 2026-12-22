@@ -213,4 +213,5 @@ module.exports = function (B, PIC) {
     () => inTrain('', 'day', { c: GREEN }) + fig(570, 262, 1, COND, 'happy', { top: cap() }) + fig(210, 262, 1, LINA, 'scared', { L: [-20, 20], R: [30, 14] }) + say(300, 50, 180, 130, ticket(0, 0, .8, -8), 1) + dog(390, 400, .5, 'sly')
   ], () => trainSide && station(trainSide(384, 240, 1.02, RED, [txt('?', 0, 10, 80, '#8f66e8'), txt('?', 0, 10, 80, '#8f66e8'), txt('?', 0, 10, 80, '#8f66e8'), txt('?', 0, 10, 80, '#8f66e8'), txt('?', 0, 10, 80, '#8f66e8')])) + que(384, 480, 110));
   for (const co of ['shared', 'es', 'de', 'he', 'el', 'ru', 'pl', 'en']) { let f = null; try { f = require.resolve('./own_story_' + co + '.js'); } catch (e) { /* not drawn yet */ } if (f) require(f)(K, PIC); }
+  Object.defineProperty(PIC, '_K', { value: K });   // (tools/stations: the stations' pictures are drawn with the same parts; not a picture)
 };
