@@ -182,3 +182,15 @@ body.phone:has(#card.is-story.st-fit4) .kr-jb { display: none; }
 /* a short phone: the card's flag a thin band, so the card's name under it is never hidden by it */
 @media (max-height: 600px) { body.phone .card.is-story > .lang-flag { height: 9px; } }
 .card.st-measure .st-leave { display: none !important; }   /* the sentence before's tiles, fading away: not part of the page when it is measured */
+/* (the owner) a question's answers come in once it has been said: their room is kept, so nothing moves */
+.st-opts .st-opt { transition: opacity .35s ease, transform .4s cubic-bezier(.2, .8, .2, 1), background .15s, border-color .15s; }
+.st-opts .st-opt:nth-child(2) { transition-delay: .09s, .09s, 0s, 0s; }
+.st-opts.st-wait .st-opt { opacity: 0; transform: translateY(14px); pointer-events: none; }
+/* the word asked, once its sentence has been said: a soft light runs over it, then it stays marked */
+.st-tok.st-ask:not(.st-ask-ok):not(.st-ask-no) { animation: stMark .6s cubic-bezier(.3, 0, .2, 1); }
+@keyframes stMark { 0% { box-shadow: inset 0 0 0 transparent, 0 0 0 0 color-mix(in srgb, var(--accent, #4263eb) 0%, transparent); } 45% { box-shadow: inset 0 -2px 0 var(--accent, #4263eb), 0 0 0 7px color-mix(in srgb, var(--accent, #4263eb) 26%, transparent); } 100% { box-shadow: inset 0 -2px 0 var(--accent, #4263eb), 0 0 0 0 transparent; } }
+/* a story with its scenes on the phone: the scene keeps the keyboard's place all through, so the card never changes its
+   size; the ride's bar over it steps aside for the whole reading (never coming and going) */
+body.phone:has(.gkb.kb-scene):has(#card.is-story) .kr-jb { display: none; }
+body.phone:has(.gkb.kb-scene) .card.is-story.st-fit3 .st-story .st-line.st-cur { font-size: 18px; }   /* (as large typed as read: the letters hardly change between the two) */
+@media (prefers-reduced-motion: reduce) { .st-opts .st-opt { transition: none; } .st-tok.st-ask { animation: none !important; } }

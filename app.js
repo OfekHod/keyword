@@ -5815,8 +5815,128 @@
   }
   function kbPicFor(c) {
     const w = c && c.word;
-    if (!w || c.sent || c.gram || c.practice === 'sent') return null;
+    if (c && c.sent && !c.gram) { const p = sentPic(c.sent); return p ? { src: p, drawn: true } : null; }   // a sentence typed: its story's scene, else the picture of its main word
+    if (!w || c.gram || c.practice === 'sent') return null;
     return lookPic(w);
+  }
+  // ---- (the owner) a story's sentence has its scene (storypics.js, pics/st), in the keyboard's place: the player sees it while
+  // the sentence is said, the keys rise over it only when there is something to type, and uncover it again after the answer;
+  // it stays there while the meaning is put in order and at the story's questions. The same wherever a sentence is put in
+  // order from tiles (heard or read): its story's scene, or the picture of its main word.
+  let sceneTexts = null;   // a course's story sentences and questions: text → its scene
+  function sceneText(t) {
+    const P = window.KW_STORY_PICS;
+    if (!P || !t) return '';
+    if (!sceneTexts) {
+      sceneTexts = {};
+      storyList().forEach(function (st) {
+        st.s.forEach(function (x, i) { const f = P.of(CO.id, st.id, i); if (f) sceneTexts[x[0]] = f; });
+        const q = P.of(CO.id, st.id, 'q');
+        if (q && st.q) sceneTexts[st.q[0]] = q;
+      });
+    }
+    return sceneTexts[t] || '';
+  }
+  function sentPic(x) {
+    const f = sceneText(x.de);
+    if (f) return f;
+    let best = null, top = -1;
+    (x.ids || []).forEach(function (id) {   // its main word: a thing before a doing, a doing before the rest; drawn pictures only, never a little word's
+      const w = byId[id];
+      if (!w || w.fn) return;
+      const p = lookPic(w), k = STY ? STY.kindOf(w) : '', v = !p || !p.drawn ? -1 : k === 'noun' ? 3 : k === 'verb' ? 2 : 1;
+      if (v > top) { top = v; best = p; }
+    });
+    return top > 0 ? best.src : '';
+  }
+  function sceneOf(c) {
+    if (!c || !document.body.classList.contains('phone') || voiceOn()) return '';
+    const s = c.story, P = window.KW_STORY_PICS;
+    if (s) {
+      if (!P || mode !== 'story') return '';
+      if (s.phase === 'read') return P.of(CO.id, s.st.id, s.at);
+      const q = s.phase === 'q' && s.qs[s.qi];
+      if (!q) return '';
+      return (q.kind !== 'story' && (q.done || q.kind !== 'gist') ? P.of(CO.id, s.st.id, q.si) : '') || P.of(CO.id, s.st.id, 'q');   // (which line was in the story: its scene only once it is answered)
+    }
+    return c.sent && !c.gram && (mode === 'sort' || mode === 'sorted') ? sentPic(c.sent) : '';
+  }
+  function sceneSync() {
+    const kb = $('gkb');
+    if (!kb) return;
+    const src = sceneOf(current), on = kb.classList.contains('kb-scene');
+    if (!src) {
+      if (on) { kb.classList.remove('kb-scene'); kb.style.height = ''; }
+      return;
+    }
+    let box = kb.querySelector('.kb-scn');
+    if (!box) { box = el('div', 'kb-scn'); box.setAttribute('aria-hidden', 'true'); box.appendChild(el('img')); box.appendChild(el('img')); kb.insertBefore(box, kb.firstChild); }
+    if (box.kwSrc !== src) {   // the next scene comes softly over the one before
+      box.kwSrc = src;
+      const a = box.querySelector('img.on'), b = Array.from(box.children).find(function (n) { return n !== a; });
+      const show = function () { if (box.kwSrc !== src) return; box.appendChild(b); void b.offsetWidth; b.classList.add('on'); setTimeout(function () { if (a && box.kwSrc === src) a.classList.remove('on'); }, 620); };
+      b.classList.remove('on');
+      b.alt = '';
+      b.onload = show;
+      b.onerror = function () { if (box.kwSrc === src && a) a.classList.remove('on'); };
+      if (b.getAttribute('src') === src && b.complete && b.naturalWidth) show(); else b.src = src;
+    }
+    if (on) { if (kb.kwCard !== current) { kb.kwCard = current; afterPaint(sceneCard); setTimeout(sceneCard, 420); } return; }
+    kb.kwCard = current; afterPaint(sceneCard); setTimeout(sceneCard, 420);
+    kb.classList.add('kb-scene');
+    kb.style.height = '';
+    if (!kb.classList.contains('kb-sink') && !kb.classList.contains('kb-sunk')) {
+      clearTimeout(kb.kbRiseT); clearTimeout(kb.kbSinkT); clearTimeout(kb.kbNinT);
+      kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0', 'kb-picgo', 'kb-quiet');
+      if ($('answerArea').hidden) kb.classList.add('kb-sunk');
+    }
+    kbWatchOn(kb, current);
+    // the next ones of the story ready before they are asked for
+    const s = current.story, P = window.KW_STORY_PICS;
+    if (s && P) for (let i = 0; i <= s.st.s.length; i++) { const f = P.of(CO.id, s.st.id, i < s.st.s.length ? i : 'q'); if (f) (new Image()).src = f; }
+  }
+  // a page that is taller than its room: the scene gives it some of its own (never less than 45% of it left), gliding;
+  // over(): how many px too tall it is, asked with the scene at its full height
+  function sceneRoom(over) {
+    const kb = $('gkb');
+    if (!kb || !kb.classList.contains('kb-scene')) return 0;
+    const was = kb.offsetHeight;
+    kb.classList.add('kb-nomove');
+    kb.style.height = '';
+    const full = kb.offsetHeight, need = sceneHolds() ? Math.ceil(over()) : 0, to = need > 0 ? Math.max(Math.round(full * .45), full - need) : full;
+    kb.style.height = to + 'px';
+    const left = need > 0 ? over() : 0;   // (still too tall: the page scrolls)
+    if (was !== to) { kb.style.height = was + 'px'; void kb.offsetWidth; }
+    kb.classList.remove('kb-nomove');
+    kb.style.height = to + 'px';
+    clearTimeout(kb.kbRoomT);
+    if (to === full) kb.kbRoomT = setTimeout(function () { kb.style.height = ''; }, 420);
+    return left;
+  }
+  // a sentence's tiles (showOrder, a question's answer): the same, for the whole card
+  function sceneCard() {
+    if (mode === 'story') return;
+    sceneRoom(function () {
+      const c = $('card'), box = $('verbSort'), b = c.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(c).paddingBottom) || 0);
+      let end = 0;
+      box.querySelectorAll('.vs-tile, .vs-bin, .vs-tiles').forEach(function (n) { const r = n.getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); });
+      return Math.max(end - b, box.scrollHeight - box.clientHeight - 1, c.scrollHeight - c.clientHeight - 1);
+    });
+  }
+  // the scene on, and nothing to type: the keys stay down (kbUnfold)
+  function sceneHolds() { const kb = $('gkb'); return !!kb && kb.classList.contains('kb-scene') && ($('answerArea').hidden || document.body.classList.contains('sorting')); }
+  // a story's word answered: the keys sink off its scene (right: the green wave first; else quietly)
+  function sceneSink(right) {
+    const kb = $('gkb');
+    if (!kb || !kb.classList.contains('kb-scene') || kb.classList.contains('kb-sunk')) return;
+    if (right) { kbFold($('answer').value); return; }
+    clearTimeout(kb.kbRiseT); clearTimeout(kb.kbSinkT); clearTimeout(kb.kbPicT);
+    kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0', 'kb-picgo');
+    kbFoldVars(kb);
+    kb.classList.add('kb-quiet'); void kb.offsetWidth; kb.classList.add('kb-sink');
+    kb.kbSinkAt = Date.now(); kb.kbWant = false;
+    kb.kbSinkT = setTimeout(function () { kb.classList.add('kb-sunk'); kb.classList.remove('kb-sink', 'kb-quiet'); }, 650);
+    kbWatchOn(kb, current);
   }
   function kbPicSync() {
     if (current === kbPicCur) return;
@@ -5914,7 +6034,7 @@
   }
   function kbUnfold(now) {
     const kb = $('gkb');
-    if (!kb) return;
+    if (!kb || sceneHolds()) return;   // (a story's scene in sight, nothing to type)
     if (!now && mode === 'intro' && $('answerArea').hidden && !voiceOn()) return;   // (the owner) a new word's intro: the keys wait for its box (the watch brings them then)
     if (kb.classList.contains('kb-sink') && !now) { kb.kbWant = true; return; }   // still sinking: back up as soon as it is down
     const left = kbPicHold - (current === kbPicCard && !$('answerArea').hidden ? PIC_SEE_MS - PIC_SAME_MS : 0) - Date.now();   // the picture uncovered: its full 2 s in sight before the keys come back over it (on its own card, for its practice: 0.4 s)
@@ -9901,7 +10021,7 @@ body.phone .card.is-pier .big-go{display:none}
       anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
       layer.remove();
       c.openAnims = null;
-      if (current && current.story === c && c.phase === 'read') { storySayNow(); storyFitSoon(); storyCoachSoon(); if (!c.ask && !c.ord) storyAutoOn(1800); }   // (the first page with nothing asked: on by itself too)
+      if (current && current.story === c && c.phase === 'read') storyTell();
     };
     setTimeout(done, 880);
   }
@@ -10028,10 +10148,35 @@ body.phone .card.is-pier .big-go{display:none}
     $('sub').className = 'sub';
     c.en = false;   // each sentence: its meaning hidden, to be put in order (Meaning shows it instead)
     storyEn();
-    if (!storyAsk(line)) storyOrd();   // its hardest word to translate first (typed); then its meaning put in order
+    c.ask = null;
+    c.told = false;
+    storyOrdOff(true);
     storyGoLabel();
-    if (!c.ask && !c.ord && !c.hush) storyAutoOn(1800);   // (the owner) nothing asked on it: read, then on by itself
-    if (!c.hush) { storySayNow(); storyFitSoon(); storyCoachSoon(); }
+    sceneSync();
+    if (!c.hush) storyTell();
+  }
+  // (the owner) first the sentence is read and said, its scene in sight, nothing to do; only once it has been said (to its
+  // end, a breath) its word is marked and the keys come up: the sign that now it is typed. Without a voice: time to read it.
+  function storyTell() {
+    const c = current.story, cur = current, at = c.at, t0 = Date.now(), least = data.muted ? 900 + 55 * String(c.st.s[at][0]).length : 900;
+    storySayNow();
+    storyFitSoon();
+    autoGo(SAID_MOST + 2500);   // no button meanwhile
+    const go = function () {
+      setTimeout(function () { if (current === cur && c.phase === 'read' && c.at === at && !c.told) storyTold(); }, Math.max(0, least - (Date.now() - t0)));
+    };
+    afterSpeech(c.said).then(go, go);
+  }
+  function storyTold() {
+    const c = current.story;
+    if (c.told || c.opening) return;
+    c.told = true;
+    autoGoEnd(current);
+    storyGlide(function () { if (!storyAsk(c.view.cur)) storyOrd(); });   // its hardest word to translate first (typed); then its meaning put in order
+    storyGoLabel();
+    if (!c.ask && !c.ord) storyAutoOn(1400);   // (the owner) nothing asked on it: on by itself
+    storyFitSoon();
+    storyCoachSoon();
   }
   function storyGoLabel() {
     const c = current.story;
@@ -10071,7 +10216,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode !== 'story' || !c || box.hidden || !document.body.classList.contains('phone')) return;
     if (c.opening) return;   // (the cover's layer over the page: asked again once it is open)
     // (the owner: a solid page) a size once needed stays to the story's end: its letters never grow back and shrink again
-    const floor = c.fitFloor || (c.fitFloor = {});
+    const floor = c.fitFloor || (c.fitFloor = $('gkb') && $('gkb').classList.contains('kb-scene') ? { 'st-fit1': 1 } : {});   // (with its scenes: the size it is typed at from the start)
     ['st-fit1', 'st-fit3'].forEach(function (k) { if (floor[k]) card.classList.add(k); });
     try { storyFit1(card, box, floor); } finally { ['st-fit1', 'st-fit3'].forEach(function (k) { if (card.classList.contains(k)) floor[k] = 1; }); if (from) storyGlideTo(from); }
   }
@@ -10091,6 +10236,12 @@ body.phone .card.is-pier .big-go{display:none}
         if (card.classList.contains('st-fit2') && !storyBtnsUp()) { card.classList.add(k); storyBtnsUp(); return; }
         if (over()) { card.classList.add(k); if (card.classList.contains('st-fit2')) storyBtnsUp(); }
       });
+      const kbs = $('gkb');
+      if (kbs && kbs.classList.contains('kb-scene')) {   // (its scene gives it room before anything scrolls)
+        const how = function () { return over() ? box.scrollHeight - box.clientHeight : 0; };
+        sceneRoom(how);
+        if (kbs.style.height && box.scrollHeight - box.clientHeight - (kbs.offsetHeight - parseFloat(kbs.style.height)) <= 1) return;
+      }
       if (over()) {
         card.classList.remove('st-fit2');   // (scrolling: the buttons scroll with the page, never cut off over it)
         card.classList.add('st-fit-scroll');
@@ -10201,7 +10352,13 @@ body.phone .card.is-pier .big-go{display:none}
     $('card').classList.add('st-asking');   // (the phone: the sentence alone while its word is typed)
     // (its line kept in sight by storyFit: its own scroll, gliding; never a jump of the page after the glide)
     setSub(T('What does {w} mean here? Type it', { w: x.w }));
-    storyTypeBox(false, '');
+    const cur = current, a = c.ask;   // the word marked first, softly; then its box, and the keys with it
+    setTimeout(function () {
+      if (current !== cur || c.ask !== a || a.done || c.phase !== 'read') return;
+      storyGlideFrom();
+      storyTypeBox(false, '');
+      storyFitSoon();
+    }, knewMotion() ? 520 : 0);
     storyFitSoon();
     return true;
   }
@@ -10240,6 +10397,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!only) sub.appendChild(m);
     const tok = c.view && c.view.cur && c.view.cur.querySelector('.st-ask');
     if (tok) tok.classList.add(right ? 'st-ask-ok' : 'st-ask-no');
+    sceneSink(right);
     c.typing = false;   // (st-asking stays to the sentence's end: its line keeps its place, storyRead takes it off)
     save();
     renderStats();
@@ -10654,6 +10812,8 @@ body.phone .card.is-pier .big-go{display:none}
     const st = c.st, w = q.id && byId[q.id];
     const name = q.kind === 'story' || q.kind === 'gist' ? T('Story · question') : q.kind === 'gap' ? T('Story · missing word') : T('Story · meaning');
     const box = storyCard(name);
+    let box2 = null;   // a typed answer's box: it comes once the question has been said
+    sceneSync();
     if (q.kind === 'gist') {   // "What happened in the story?": a line of it, a line of another story (story.js gists)
       const ql = el('div', 'st-line st-q st-gist-q', T('What happened in the story?'));
       ql.dir = 'auto';
@@ -10683,7 +10843,7 @@ body.phone .card.is-pier .big-go{display:none}
         line.appendChild(document.createTextNode(right.slice(at + k.length)));
         box.appendChild(line);
         setSub(T('Type the missing word of the answer'));
-        storyTypeBox(true, k.charAt(0) + '…');
+        box2 = function () { storyTypeBox(true, k.charAt(0) + '…'); };
       } else {
         const opts = st.a.slice(0, q.n || 2).map(function (t, k) { return { t: t, ok: k === 0 }; });
         storyOptions(box, opts.map(function (x) { return [Math.random(), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }), function (ok) { return ok ? 'right' : 'wrong'; });
@@ -10695,11 +10855,11 @@ body.phone .card.is-pier .big-go{display:none}
       if (q.kind === 'gap') {
         const m = storyMeaning({ id: q.id, w: q.w }) || { en: '' };
         setSub(T('Type the missing word') + (m.en ? ' · ' + m.en : ''));
-        storyTypeBox(true, q.w.charAt(0) + '…');
+        box2 = function () { storyTypeBox(true, q.w.charAt(0) + '…'); };
       } else if (q.form === 'typed') {
         setSub(T('What does {w} mean here? Type it', { w: q.w }));
         const mm = STY.mainMeaning(w);
-        storyTypeBox(false, mm.slice(0, 2) + '…');
+        box2 = function () { storyTypeBox(false, mm.slice(0, 2) + '…'); };
       } else {
         const pool = WORDS.filter(function (x) { return !x.custom && !data.ignored[x.id]; });
         storyOptions(box, STY.options(w, pool, q.n || 4, storyKnown), function (ok) { return ok ? 'right' : 'wrong'; });
@@ -10707,9 +10867,24 @@ body.phone .card.is-pier .big-go{display:none}
       }
     }
     goLabel(q.form === 'typed' ? 'check' : 'skip');
-    storyReplay();
+    // (the owner) the question is said first, its picture in sight; then the answers come in (or the box, and the keys)
+    const cur = current, list = box.querySelector('.st-opts'), t0 = Date.now(), text = q.kind === 'story' ? st.q[0] : '', least = q.kind === 'gist' ? 700 : data.muted ? 700 + 45 * text.length : 700;
+    if (list) list.classList.add('st-wait');
+    const come = c.qWait = function () {
+      if (c.qWait !== come) return;
+      c.qWait = null;
+      autoGoEnd(cur);
+      if (current !== cur || c.phase !== 'q' || c.qi !== i || q.done) return;
+      if (list) list.classList.remove('st-wait');
+      if (box2) storyGlide(box2);
+      storyFitSoon();
+    };
+    autoGo(SAID_MOST + 2500);
+    const go = function () { setTimeout(come, Math.max(0, least - (Date.now() - t0))); };
+    afterSpeech(storyReplay()).then(go, go);
     storyFitSoon();
   }
+  window.kwStoryQ = function (i) { if (!current || !current.story) return false; storyQ(i || 0); return true; };   // for tests
   function storyTypeBox(german, ph) {
     current.story.typing = true;
     document.body.classList.remove('sorting');
@@ -10785,9 +10960,11 @@ body.phone .card.is-pier .big-go{display:none}
       ae.dir = 'auto';
       qen.insertAdjacentElement('afterend', ae);
     }
+    if (c.typing) sceneSink(right);
     $('answerArea').hidden = true;
     c.typing = false;
     document.body.classList.add('sorting');
+    sceneSync();   // (a line of the story found: its scene)
     const lastQ = c.qi >= c.qs.length - 1 && window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding && window.KW_RIDES.riding() === 'tales';
     if (lastQ) {   // (the owner: the story's last question answered on a ride: no Continue, on to the destination by itself)
       document.body.classList.add('kw-blank');
@@ -10826,6 +11003,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (c.phase === 'intro') { storyOpen(); return; }
     if (c.phase === 'read') {
       if (c.opening) return;   // the book still opening
+      if (!c.told) { storyTold(); return; }   // (Enter while it is said: on to its word)
       if (c.ask && !c.ask.done) { storyAskTyped(); return; }
       if (c.ask && !c.ask.on) { storyAskOn(); return; }
       if (c.ord && !c.ord.done) storyOrdSkip(true); else storyOn();
@@ -10833,6 +11011,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     if (c.phase === 'q') {
       const q = c.qs[c.qi];
+      if (c.qWait) { c.qWait(); return; }   // (Enter while the question is said: its answers now)
       if (!q.done) { if (c.typing) storyCheckTyped(); else storyPicked(null, [], 'skip'); return; }
       if (c.qi + 1 < c.qs.length) storyQ(c.qi + 1); else next();   // the last one answered: on (what moved is the game's own business)
       return;
@@ -13615,6 +13794,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwBulb = function () { const b = $('gkHint'); return { lit: b.classList.contains('lit') || b.classList.contains('on'), cls: b.className, text: $('gkHintText').textContent, idk: !$('gkIdk').hidden, bar: !$('hintBar').hidden, since: bulb.since, at: bulb.at }; };   // for tests
   function goSync() {
     if (!GKGO || !bulb) return;
+    sceneSync();
     kbPicSync();
     document.body.classList.toggle('auto-go', autoGoing() || mode === 'say');   // (the owner) the say-it-out-loud panel too: its own Skip and I said it, then the card goes on by itself   // the card goes on by itself: no Continue / Skip meanwhile (autoGo)
     rankHelped();

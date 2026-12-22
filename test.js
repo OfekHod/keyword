@@ -1860,6 +1860,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   Object.keys(ALLST).forEach(function (c) { ALLST[c].forEach(function (st) { [st.t[0], st.q[0]].concat(st.s.map(function (x) { return x[0]; })).forEach(function (t) {
     if (!fsS.existsSync('audio-sent/' + (c === 'de' ? '' : (c === 'eh' ? 'en' : c) + '-') + keyS(t) + '.mp3')) noClip.push(c + ' ' + st.id + ': ' + t); }); }); });
   check('story: every title, sentence and question is recorded (python tools/story_audio.py)', noClip.slice(0, 4), []);
+  // a picture for every sentence and question of the stories drawn (storypics.js), and the right answer's meaning for all
+  const SP = require('./storypics.js'), noPic = [], noAe = [];
+  Object.keys(ALLST).forEach(function (c) { ALLST[c].forEach(function (st) {
+    if (!st.ae) noAe.push(c + ' ' + st.id);
+    if (!SP.of(c, st.id, 'q')) return;
+    st.s.map(function (x, i) { return i; }).concat('q').forEach(function (i) { const f = SP.of(c, st.id, i); if (!f || !fsS.existsSync(f)) noPic.push(c + ' ' + st.id + ' ' + i); });
+  }); });
+  check('story: every sentence and question of a drawn story has its picture (tools/pics/own_story.js)', noPic.slice(0, 4), []);
+  check('story: the right answer has its meaning', noAe, []);
+  check('story: index.html loads storypics.js', /storypics\.js/.test(fsS.readFileSync('index.html', 'utf8')), true);
   check('story: the courses with stories', Object.keys(require('./stories.js')).sort(), ['de', 'eh', 'el', 'en', 'es', 'he', 'pl', 'ru']);
   // the tier: the last 4 typed answers (a hint half): 4 strong, 3 or 3.5 normal, 2.5 or less struggling
   const tier = function (h) { const S = LD.newState(); S.hist = h; return LD.tierOf(S); };

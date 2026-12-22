@@ -119,7 +119,7 @@ module.exports = function (B) {
   S2('dayb2', S(() => [0, 1, 2].map(i => at(150 + i * 234, 286, g(cal(-84, -88, 168, 196, i === 0 ? PURP : STEEL) + (i === 0 ? star(0, 34, 44, '#ffc53a') : re(-46, -8, 92, 76, 12, '#e6dccb')), ''), .98)).join('') + ln('M618 150Q384 40 168 140', PURP[1], 15) + pa('M198 104L126 160L212 176z', PURP[1])));
   const calN = (t, c, s) => S(() => cal(204, 76, 360, 344, c) + digits(t, 384, t.length > 2 ? 350 : 366, s || 210, c), 430);
   S2('century', calN('100', ORG, 170), 0); S2('decade', calN('10', TEAL), 0); S2('twoyears', calN('2', PURP), 0); S2('event', S(() => cal(204, 76, 360, 344, PINK) + star(384, 300, 104, '#ffc53a'), 430), 0);
-  for (const [n, t, c] of [['n21', '21', BLUE], ['n200', '200', GREEN], ['n2000', '2000', PURP], ['million', '1000000', GOLD]]) S2(n, S(() => digits(t, 384, 344, 1), 430), t.length > 2 ? 1 : 0);
+  for (const [n, t, c] of [['n21', '21', BLUE], ['n200', '200', GREEN], ['n2000', '2000', PURP], ['million', '1000000', GOLD]]) S2(n, S(() => digits(t, 384, 344, t.length > 5 ? 158 : t.length > 3 ? 250 : 300, c), 430), 1);
   S2('halfhour', S(() => sh(400, 452, 140, 14) + clockF(384, 250, 184, 0, 180, sector(158, 0, 180, '#ffb14a')), 440), 0); S2('quarterhour', S(() => sh(400, 452, 140, 14) + clockF(384, 250, 184, 0, 90, sector(158, 0, 90, '#ffb14a')), 440), 0); S2('quarterto', S(() => sh(400, 452, 140, 14) + clockF(384, 250, 184, 330, 270, sector(158, 270, 360, '#8f66e8')), 440), 0);
   S2('twohours', S(() => sh(400, 452, 140, 14) + clockF(384, 250, 184, 60, 0, sector(158, 0, 60, '#62b645')) + '', 440), 0); S2('midnight', () => PIC_night() + clockF(384, 270, 170, 0, 0), 0);
   const PIC_night = () => sky('#0f1740', '#3b4d90') + many(26, i => ci((i * 167) % 768, (i * 97) % 480, 2 + i % 3, '#fff', 'opacity=".85"')) + ci(660, 100, 50, '#fff3c0');
@@ -139,6 +139,6 @@ module.exports = function (B) {
   S2('alien', S(() => sh(400, 440, 90, 13) + at(384, 280, drop(pa('M-60 150Q-70 40 0 40T60 150z', lin(GREEN)) + pa('M0 -160Q130 -160 110 -40Q80 60 0 66Q-80 60 -110 -40Q-130 -160 0 -160z', rad(['#d9f7a0', '#86cf5a', '#3f9440']))) + el(-46, -46, 30, 42, '#1f2a24', 'transform="rotate(22 -46 -46)"') + el(46, -46, 30, 42, '#1f2a24', 'transform="rotate(-22 46 -46)"') + ci(-52, -62, 9, '#fff') + ci(40, -62, 9, '#fff') + arc(0, 26, 16, 9) + ln('M-50 -150L-76 -196M50 -150L76 -196', '#62b645', 8) + ci(-78, -200, 13, '#ffd24a') + ci(78, -200, 13, '#ffd24a')), 440), 0);
   PIC.WIDE = WIDE;
   Object.assign(B, { S, S2, fig, emo, ghost, paper, glass, laptop, phone, bowl, plate, road, map, coinB, tile, clockF, sign, blob, tear, sky, ring, many, homeAt, calN, WATER, GREY, BROWN, INK, FIG: { T1, T2, T3, T4, T5, T6, T7, OLD, OLDW, NO } });
-  require('./own_words2.js')(B, PIC); require('./own_words3.js')(B, PIC);
+  require('./own_words2.js')(B, PIC); require('./own_words3.js')(B, PIC); require('./own_story.js')(B, PIC);
   return PIC;
 };

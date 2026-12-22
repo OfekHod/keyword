@@ -655,6 +655,7 @@
   function openRide(el, r, idx) {
     if ($('.kr-np-ov', el)) return;
     clearAll(); tap();
+    $$('.kr-tkc', el).forEach(c => { c.classList.add('kr-tkc-out'); setTimeout(() => c.remove(), 300); });   // (a note that came while the finger was already down: it goes with the tickets, never over the ride)
     const cards = $$('.kr-jc', el); cards.forEach((c, i) => c.classList.add(i === idx ? 'kr-pk' : 'kr-away'));
     // (the owner) the boarding point, one station for each thing the ride asks (3 friends: 3 stations), then where the train
     // pulls in: neither end counted as one of them
