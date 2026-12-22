@@ -4199,6 +4199,7 @@
       tiles.appendChild(b);
     });
     setSub('Which is its English?');
+    sceneFit();   // (the picture under the card makes room for the two answers)
   }
   // The orders a line may follow: the sentence, and those with a time or place word moved (see orderAlt)
   function orderOrders(de, want) {
@@ -4280,6 +4281,7 @@
     const note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
     if (note) ver.appendChild(el('span', 'ss-en', note));
     ordSaidFit(said, s.tiles);
+    sceneFit();
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
     chimeNow();
     // then the whole sentence, once every word placed has been said; just said in one go: not again
@@ -5889,28 +5891,64 @@
     }
     return c.sent && !c.gram && (mode === 'sort' || mode === 'sorted') ? sentPic(c.sent) : '';
   }
+  // (the owner) from one picture to the next: a film strip. The one before moves off to the side as the next comes in right
+  // behind it, the way the cards go (slideCard); one asked for meanwhile goes on from where they are.
+  const SCENE_MS = 720, SCENE_EASE = 'cubic-bezier(.45, .05, .15, 1)', SCENE_GAP = 3;
+  function sceneSlide(box, a, b) {
+    box.appendChild(b);
+    b.classList.add('on');
+    const w = box.clientWidth, still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const off = function () { if (a && box.lastElementChild !== a) a.classList.remove('on'); };
+    if (!w || !b.animate) { off(); return; }
+    const o = { duration: still ? 200 : SCENE_MS, easing: still ? 'ease-out' : SCENE_EASE, fill: 'backwards' };
+    let x = 0;
+    if (a) { const m = /matrix\(([^)]*)\)/.exec(getComputedStyle(a).transform); x = m ? parseFloat(m[1].split(',')[4]) || 0 : 0; }
+    [a, b].forEach(function (n) { if (n) n.getAnimations().forEach(function (an) { an.cancel(); }); });
+    if (still) b.animate([{ opacity: 0 }, { opacity: 1 }], o);
+    else {
+      const d = document.documentElement.dir === 'rtl' ? -1 : 1, at = function (px) { return { transform: 'translate3d(' + px + 'px, 0, 0)' }; };
+      if (a) a.animate([at(x), at(-d * (w + SCENE_GAP))], Object.assign({}, o, { fill: 'both' }));
+      b.animate([at(x + d * (w + SCENE_GAP)), at(0)], o);
+    }
+    clearTimeout(box.kwOffT);
+    box.kwOffT = setTimeout(function () { off(); if (a) a.getAnimations().forEach(function (an) { an.cancel(); }); }, o.duration + 30);
+  }
+  // the last picture, and the next card has none: it goes off the same way, over what comes in its place
+  function sceneLeave(kb) {
+    const box = kb.querySelector('.kb-scn'), r = kb.getBoundingClientRect(), img = box && box.lastElementChild;
+    if (!img || !img.classList.contains('on') || !r.height || kb.classList.contains('kb-noroom') || !kb.classList.contains('kb-sunk') || mode === 'idle' || anyDialogOpen() || !img.animate ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const g = el('div', 'kb-scn kb-scn-go'), i = img.cloneNode(false), d = document.documentElement.dir === 'rtl' ? -1 : 1;
+    g.setAttribute('aria-hidden', 'true');
+    g.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+    g.appendChild(i);
+    document.body.appendChild(g);
+    g.animate([{ transform: 'none' }, { transform: 'translate3d(' + (-d * (r.width + SCENE_GAP)) + 'px, 0, 0)' }], { duration: SCENE_MS, easing: SCENE_EASE, fill: 'forwards' });
+    setTimeout(function () { g.remove(); }, SCENE_MS + 30);
+  }
+  function sceneFit() { afterPaint(sceneCard); setTimeout(sceneCard, 420); }   // (once more when what moved is in its place)
   function sceneSync() {
     const kb = $('gkb');
     if (!kb) return;
     const src = sceneOf(current), on = kb.classList.contains('kb-scene');
     if (!src) {
-      if (on) { kb.classList.remove('kb-scene'); kb.style.height = ''; }
+      if (on) { sceneLeave(kb); kb.classList.remove('kb-scene', 'kb-noroom'); kb.style.height = ''; const x = kb.querySelector('.kb-scn'); if (x) { x.kwSrc = ''; Array.from(x.children).forEach(function (n) { n.classList.remove('on'); }); } }
       return;
     }
     let box = kb.querySelector('.kb-scn');
     if (!box) { box = el('div', 'kb-scn'); box.setAttribute('aria-hidden', 'true'); box.appendChild(el('img')); box.appendChild(el('img')); kb.insertBefore(box, kb.firstChild); }
-    if (box.kwSrc !== src) {   // the next scene comes softly over the one before
+    if (box.kwSrc !== src) {   // the next picture comes in behind the one before (sceneSlide)
       box.kwSrc = src;
-      const a = box.querySelector('img.on'), b = Array.from(box.children).find(function (n) { return n !== a; });
-      const show = function () { if (box.kwSrc !== src) return; box.appendChild(b); void b.offsetWidth; b.classList.add('on'); setTimeout(function () { if (a && box.kwSrc === src) a.classList.remove('on'); }, 620); };
+      const last = box.lastElementChild, a = last.classList.contains('on') ? last : null, b = Array.from(box.children).find(function (n) { return n !== last; });
+      const show = function () { if (box.kwSrc === src) sceneSlide(box, a, b); };
       b.classList.remove('on');
       b.alt = '';
       b.onload = show;
       b.onerror = function () { if (box.kwSrc === src && a) a.classList.remove('on'); };
       if (b.getAttribute('src') === src && b.complete && b.naturalWidth) show(); else b.src = src;
     }
-    if (on) { if (kb.kwCard !== current) { kb.kwCard = current; afterPaint(sceneCard); setTimeout(sceneCard, 420); } return; }
-    kb.kwCard = current; afterPaint(sceneCard); setTimeout(sceneCard, 420);
+    if (on) { if (kb.kwCard !== current) { kb.kwCard = current; sceneFit(); } return; }
+    kb.kwCard = current; sceneFit();
     kb.classList.add('kb-scene');
     kb.style.height = '';
     if (!kb.classList.contains('kb-sink') && !kb.classList.contains('kb-sunk')) {
@@ -5925,18 +5963,20 @@
   }
   // a page that is taller than its room: the scene gives it some of its own (never less than 45% of it left), gliding;
   // over(): how many px too tall it is, asked with the scene at its full height
-  function sceneRoom(over) {
+  // (a card, all: a sentence too long for that too, on a small phone: the picture gives it more, then all of its room)
+  function sceneRoom(over, all) {
     const kb = $('gkb');
     if (!kb || !kb.classList.contains('kb-scene')) return 0;
     const was = kb.offsetHeight;
     kb.classList.add('kb-nomove');
     kb.style.height = '';
-    const full = kb.offsetHeight, need = sceneHolds() ? Math.ceil(over()) : 0, to = need > 0 ? Math.max(Math.round(full * .45), full - need) : full;
+    const full = kb.offsetHeight, need = sceneHolds() ? Math.ceil(over()) : 0, to = need <= 0 ? full : all ? (need > full * .7 ? 0 : full - need) : Math.max(Math.round(full * .45), full - need);
     kb.style.height = to + 'px';
     const left = need > 0 ? over() : 0;   // (still too tall: the page scrolls)
     if (was !== to) { kb.style.height = was + 'px'; void kb.offsetWidth; }
     kb.classList.remove('kb-nomove');
     kb.style.height = to + 'px';
+    kb.classList.toggle('kb-noroom', !to);   // (no strip of it left: its padding stays)
     clearTimeout(kb.kbRoomT);
     if (to === full) kb.kbRoomT = setTimeout(function () { kb.style.height = ''; }, 420);
     return left;
@@ -5947,9 +5987,9 @@
     sceneRoom(function () {
       const c = $('card'), box = $('verbSort'), b = c.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(c).paddingBottom) || 0);
       let end = 0;
-      box.querySelectorAll('.vs-tile, .vs-bin, .vs-tiles').forEach(function (n) { const r = n.getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); });
+      box.querySelectorAll('.vs-tile, .vs-bin, .vs-tiles').forEach(function (n) { if (n.getAnimations && n.getAnimations().length) return; const r = n.getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); });   // (one on its way: not where it ends)
       return Math.max(end - b, box.scrollHeight - box.clientHeight - 1, c.scrollHeight - c.clientHeight - 1);
-    });
+    }, true);
   }
   // the scene on, and nothing to type: the keys stay down (kbUnfold)
   function sceneHolds() { const kb = $('gkb'); return !!kb && kb.classList.contains('kb-scene') && ($('answerArea').hidden || document.body.classList.contains('sorting')); }
