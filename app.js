@@ -1927,8 +1927,9 @@
     };
     const easeMemo = {};   // (the owner) Bond Lane's easy half of the focus set: any word's ease (ladder.js, course.ease)
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
+    const pathAt = function (id) { return PATHD.of[id] === pathS().at; };   // a word of the very station the train is at
     const pathHere = function (id) { return KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return KW_PATH.rank(PATHD, pathS().at, id); };
-    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -2240,7 +2241,7 @@
     if (f.ear && !sentHear()) f = SENT_KIND.orderSeen;
     if (f.kind === 'listen' && !sentHear()) f = SENT_KIND.read;
     if (f.kind === 'order' && sentLong(t)) f = SENT_KIND.read;
-    return f.kind === 'order' ? { i: i, kind: 'order', ear: !!f.ear } : { i: i, kind: f.kind };
+    return f.kind === 'order' ? { i: i, kind: 'order', ear: !!f.ear, fresh: !!c.fresh } : { i: i, kind: f.kind };
   }
   // The round's card answered: the ladder hears it; the last card of a round ends it (its summary)
   function roundAnswered(result) {
@@ -3902,9 +3903,9 @@
     const items = ordShuffle(words);
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
     // a heard card has a second part: its English, put in order the same way (only where the meanings are English)
-    const enWords = item.ear && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
+    const enWords = item.ear && !item.fresh && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
     current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
-      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
+      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
@@ -4207,7 +4208,7 @@
     // then on by itself once it has been said (no Continue to press)
     saidNext(function () {
       if (!ordClipFluent(c.de) && !ordWhole(c.de)) return sayText(c.de, 'de');
-    }, s.miss || enMiss ? 1800 : 1200, ordThen);
+    }, c.fresh ? 2400 : s.miss || enMiss ? 1800 : 1200, ordThen);   // (a new word in it: longer to read its meaning)
     goLabel('next');
     goSync();
     renderStats();
