@@ -13467,9 +13467,12 @@ body.phone .card.is-pier .big-go{display:none}
       bulb.cur = current; bulb.ready = g;
       if (g) { bulb.since = Date.now(); bulbKey(); }
     }
-    if ($('hintBar').hidden !== !g) $('hintBar').hidden = !g;   // (each written only when it changes: no style pass for nothing)
+    const knowOk = !voiceOn() && mode === 'intro' && !!current && !!current.meet && (current.stage === 'meaning' || current.stage === 'reveal') && !current.knew && !$('answerArea').hidden;   // (the owner) I know it: a new word's intro (Stranger Express)
+    if ($('hintBar').hidden !== !(g || knowOk)) $('hintBar').hidden = !(g || knowOk);   // (each written only when it changes: no style pass for nothing)
     if ($('hintBar').dir !== (MHE ? 'rtl' : '')) $('hintBar').dir = MHE ? 'rtl' : '';
     const idk = !(g && !voiceOn() && abWants().length > 0);
+    const kn = !knowOk;
+    if ($('gkKnow').hidden !== kn) $('gkKnow').hidden = kn;
     if ($('gkIdk').hidden !== idk) $('gkIdk').hidden = idk;   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
@@ -13596,6 +13599,25 @@ body.phone .card.is-pier .big-go{display:none}
     step();
   }
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkIdk').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+  // (the owner) I know it (a new word's intro card, Stranger Express): no practice of it now, the next card; its foreign word
+  // comes a couple of cards later, written once: right, a friend (ladder.js knowIt)
+  $('gkKnow').textContent = T('I know it');
+  $('gkKnow').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    const cur = current;
+    if (anyDialogOpen() || mode !== 'intro' || !cur || !cur.meet || cur.knew || (cur.stage !== 'meaning' && cur.stage !== 'reveal')) return;
+    cur.knew = true;
+    L.knowIt(data.lad, cur.word.id);
+    save();
+    chime();
+    const label = $('label');
+    label.textContent = T('New word · ');
+    label.appendChild(el('span', 'knew', T('✓ You know it')));
+    $('answerArea').hidden = true;
+    goSync();
+    setTimeout(function () { if (current === cur) next(); }, 650);
+  });
+  ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkKnow').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
 
   // ------------------------------------------------------------- the phone
   // One fixed screen that never scrolls, and a keyboard of the game's own in

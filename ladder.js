@@ -800,6 +800,12 @@
     hereNow = course && typeof course.pathHere === 'function' ? course.pathHere : null;
     rankNow = course && typeof course.pathRank === 'function' ? course.pathRank : null;
     if (S.ride && S.ride.deck && S.ride.deck.length) return serve(S, S.ride.deck.shift());   // Time Traveller: its deck, card by card
+    if (S.ride && S.ride.kind === 'stranger' && S.ride.check && S.ride.check.length) {   // Stranger Express: the words swiped right, checked first
+      while (S.ride.check.length) {
+        const id = S.ride.check.shift(), it = S.items[key(id, 'e2d')];
+        if (it && S.words[id] && !isFriend(S, id) && !parked(S, id)) return serve(S, Object.assign(wordCard(S, it, course), { form: 'typed', check: true }));
+      }
+    }
     if (S.queue.length) {
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
       if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
@@ -952,6 +958,16 @@
     });
     return best;
   }
+  // (the owner) "I know it" on a new word's intro card (Stranger Express): no practice of it now; its meaning at friend, its
+  // foreign side one step below, and that side written a couple of cards later (qual): right, a friend
+  function knowIt(S, id) {
+    if (!S.words[id]) return false;
+    DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) { it.step = Math.max(it.step, S.p.knownAtSight[d]); it.due = S.n + S.p.gaps[it.step]; delete it.shown; } });
+    const e = S.items[key(id, 'e2d')];
+    if (e && e.step === 4) { S.qual = (S.qual || []).filter(function (q) { return q.id !== id; }); S.qual.push({ id: id, at: S.n + (S.p.qualAfter || 3) }); }
+    if (S.ride && S.ride.kind === 'stranger') S.ride.click = (S.ride.click || 0) + 1;
+    return true;
+  }
   function easyOn(S, id) { return !!S.ride && S.ride.kind === 'friends' && (S.ride.easy || []).indexOf(id) >= 0 && !isFriend(S, id); }
   function easyFriend(S, id) {   // both sides at the friend step
     DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) { it.step = Math.max(it.step, 5); it.due = S.n + S.p.gaps[it.step]; delete it.shown; } });
@@ -987,6 +1003,12 @@
       // (a circle's end, rounds.js: explore: more new words; strengthen: no new words until the next circle's end, holdNew)
       if (result === 'explore') { S.beat = p.beats.explore || S.beat; S.at = 0; S.choice = ''; S.holdNew = false; }
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
+      return;
+    }
+    if (card.type === 'word' && card.check && S.items[card.key]) {   // a word swiped right, checked: right the first time a friend now
+      const it = S.items[card.key];
+      if (result === 'right') easyFriend(S, it.id);
+      else answerWord(S, it, result, false);
       return;
     }
     if (card.type === 'word' && (result === 'right' || result === 'almost') && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }
@@ -1070,7 +1092,12 @@
       bring(S, by[x.id], 'deck', 4);
       DIRS.forEach(function (d, i) { const it = S.items[key(x.id, d)]; if (it) { it.step = S.p.lagoonJoin[d] || 4; it.due = S.n + S.p.introNext + i; } });
       makeRoom(S, x.id);
+      if (S.items[key(x.id, 'e2d')]) (r.check || (r.check = [])).push(x.id);
     });
+    // (the owner) the words swiped right ("I know it"): each checked first, one card: its meaning shown, the foreign word
+    // written; right the first time: a friend at once, else a word to learn as any (answerCard, card.check). The ride is
+    // that much longer.
+    if (r.check && r.check.length) r.len += r.check.length;
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
     r.show = order.length ? order : r.show;
     r.aboard = pre.concat(seq.map(function (x) { return x.id; }));   // every word swiped (and the level check's strangers): all ride the train (rides.js showcase, its arrival)
@@ -1649,6 +1676,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });
