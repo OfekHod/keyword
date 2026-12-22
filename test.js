@@ -2107,6 +2107,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const sm = RL.circleSum(ws, S, r);
     check('rides: Blend-in ride: words met = its words new on the ride, cards = the cards played on it', [r.met0, sm.met, sm.n, RL.circleSum(ws, S, {}).n], [['a'], ['b', 'c'], 12, 0]);
   })();
+  (function () {   // two tabs (tabs.js): an older copy never writes over a newer save
+    let v = null; const mk = function () { return require('./tabs.js').make(function () { return v; }, function (x) { v = x; }); };
+    const A = mk(), B = mk(), r = [];
+    A.mark(); r.push(A.ok(), B.ok());
+    const C = mk(); r.push(C.ok()); A.mark(); r.push(A.ok(), C.ok());
+    v = null; r.push(A.ok(), mk().ok());   // Start over in another tab
+    const off = require('./tabs.js').make(function () { throw new Error('off'); }, function () { throw new Error('off'); }); off.mark(); r.push(off.ok());
+    check('tabs: the last tab to save goes on, an older one is stale; no storage: never stale', r, [true, false, true, true, false, false, true, true]);
+  })();
   (function () {   // [path] (the owner) the stations: every German A1/A2 word once; the train moves on at 6 friends and every word met
     const PA = require('./path.js'), SD = require('./stations-de.js'), WS = require('./a2.js'), P = PA.make(SD), seen = {};
     let dup = 0; P.st.forEach(function (st) { st.ids.forEach(function (id) { if (seen[id]) dup++; seen[id] = 1; }); });

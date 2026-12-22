@@ -140,7 +140,7 @@
     if (!st.taken) st.taken = {};
     return st;
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or off */ } }
+  function keep() { if (root.KW_TAB && !root.KW_TAB.ok()) return; try { localStorage.setItem(KEY, JSON.stringify(st)); if (root.KW_TAB) root.KW_TAB.mark(); } catch (e) { /* storage full or off */ } }
   const on = function () { return !root.KW_RIDES_OFF && !!A(); };
   const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   const rtl = function () { return document.body.classList.contains('ui-rtl'); };

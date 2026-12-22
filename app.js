@@ -237,7 +237,8 @@
   function saveNow() {
     if (wipedAll) return;
     if (saveAsk) { clearTimeout(saveAsk.t); saveAsk = null; }
-    try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
+    if (window.KW_TAB && !KW_TAB.ok()) return;   // another tab has saved since (tabs.js): never over it
+    try { localStorage.setItem(STORE, JSON.stringify(data)); if (window.KW_TAB) KW_TAB.mark(); } catch (e) { /* storage unavailable */ }
   }
   function save() {
     if (saveAsk) return;
@@ -1756,7 +1757,8 @@
   function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
   // (a swipe-bank word: once swiped; a word the level assumes known, suspectKnown's from 'known', never shows: the owner, "for an
   // A2 player A1 is just empty")
-  function pathMet(id) { const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && b && b.n > 0)); }
+  // (an ignored word is never asked again: it never keeps the train waiting)
+  function pathMet(id) { if (data.ignored[id]) return true; const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && b && b.n > 0)); }
   function pathFr(id) { const w = data.lad.words[id]; return !!w && w.from !== 'known' && L.isFriend(data.lad, id); }
   function pathS() {
     const S = data.lad;
@@ -1786,11 +1788,23 @@
     if (n) courseC = null;
   }
   function pathNewOk(id) { const S = data.lad, w = byId[id]; return !!w && !S.words[id] && !(S.bank || {})[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
+  // the new words in the path's order, at most max. This station's words waiting in the swipe bank come too, after its other
+  // words: only Speed Dating brought them, and a player who never took it stayed at the station for good. One swiped there
+  // counts as met: it comes in only while the station's words in play are too few for its friends.
+  function pathOrder(max) {
+    const S = data.lad, at = pathS().at, back = L.tierOf(S) === 'struggling', ids = PATHD.st[at].ids, bank = S.bank || {};
+    const few = ids.filter(function (id) { return S.words[id] && !data.ignored[id]; }).length < Math.min(KW_PATH.NEED, ids.length);
+    const held = ids.filter(function (id) { return pathHeld(id) && (few || !(bank[id].n > 0)); });
+    if (!held.length) return KW_PATH.newOrder(PATHD, at, back, pathNewOk, max);
+    const own = ids.filter(pathNewOk);
+    return own.concat(held, KW_PATH.newOrder(PATHD, at, back, function (id) { return own.indexOf(id) < 0 && pathNewOk(id); }, max)).slice(0, max);
+  }
+  function pathHeld(id) { const S = data.lad, w = byId[id]; return !!(S.bank || {})[id] && !!w && !S.words[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
   // the next new word on the path (ladder.js nextNewWord): the station's, then the next stations' (struggling, the tier:
   // the earlier stations' words not met first: a game that started further down the line)
   function pathNew(S) {
     if (!pathOn()) return null;
-    const ids = KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 1);
+    const ids = pathOrder(1);
     return ids.length ? byId[ids[0]] : null;
   }
   // [path] (the owner) Speed Dating's new words (ladder.js lagoonBank): half the station's (this one's and the next ones',
@@ -1945,9 +1959,9 @@
   // no levels, or class mode: one level, its own words. { words: [lv][d], base, lo, hi }
   function deckWords() {
     const S = data.lad, bank = S.bank || {}, L0 = pathOn() ? null : lvLists();
-    const lists = pathOn() ? [KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 40).map(function (id) { return byId[id]; })] : L0 ? L0.words : [course().words];
+    const lists = pathOn() ? [pathOrder(40).map(function (id) { return byId[id]; })] : L0 ? L0.words : [course().words];
     const ok = function (w) {
-      return !!w && !S.words[w.id] && !bank[w.id] && !data.ignored[w.id] && !w.fn && !w.custom && Array.isArray(w.en) && w.en.length > 0 &&
+      return !!w && !S.words[w.id] && (pathOn() || !bank[w.id]) && !data.ignored[w.id] && !w.fn && !w.custom && Array.isArray(w.en) && w.en.length > 0 &&
         Array.from(E.display(w)).length <= 22;
     };
     const dOf = function (w) { const d = typeof w.diff === 'number' ? w.diff : E.difficulty(w); return Math.max(1, Math.min(3, Math.round(d) || 1)); };
