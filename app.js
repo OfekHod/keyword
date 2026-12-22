@@ -512,7 +512,7 @@
     fx.until = Math.max(fx.until || 0, Date.now() + fxDur(name));
     if (!COARSE) return false;
     try {
-      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && name !== 'nfpop' && name !== 'nfland' && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
+      if (name !== 'tick' && name !== 'miss' && name !== 'pop' && name !== 'nfpop' && name !== 'nfland' && !/^g[pd]/.test(name) && !fx.keep) { try { if (playFin) playFin('stop'); if (player && !player.paused) player.pause(); if (synth && synth.speaking) synth.cancel(); } catch (e) { /* nothing playing */ } }   // the answer sound wins over a word still being said
       fxStart(name);
       sndLog('fx', name);
       fx.pending = { name: name, at: Date.now() };
@@ -1136,6 +1136,11 @@
   }
   // (the owner) a new friend today: the goal grows out of the header's dots into a glowing panel (three big gold places), the
   // new one fills with its check and a burst, then the panel shrinks back into the dots (done: what the dots show now)
+  // its sounds, as clips for a phone too (a name with no clip rang the wrong-answer sound there: the owner's "few beeps")
+  const GP_UP = [[783.99, 0], [1174.66, 0.06, 0.3]], GP_CHECK = [[1318.5, 0], [1760, 0.07], [2637, 0.14, 0.4]], GP_DONE = [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.6]];
+  FX_MORE.gpup = { uri: function () { return fxClip(GP_UP, 'sine', 0.3, 0.16); }, dur: 250 };
+  FX_MORE.gdcheck = { uri: function () { return fxClip(GP_CHECK, 'sine', 0.45, 0.24); }, dur: 400 };
+  FX_MORE.gddone = { uri: function () { return fxClip(GP_DONE, 'sine', 0.75, 0.26); }, dur: 600 };
   function goalPop(gd, from, dn, done) {
     document.querySelectorAll('.kw-gp').forEach(function (x) { x.remove(); });
     const r = gd.getBoundingClientRect(), W = 236, full = dn >= DAY_GOAL;
@@ -1152,17 +1157,17 @@
     p.style.left = left + 'px'; p.style.top = Math.round(r.bottom + 10) + 'px'; p.style.width = W + 'px';
     p.style.transformOrigin = Math.round(r.left + r.width / 2 - left) + 'px -10px';
     document.body.appendChild(p);
-    tones('gpup', [[783.99, 0], [1174.66, 0.06, 0.3]], 'sine', 0.07, 0.3);
+    tones('gpup', GP_UP, 'sine', 0.07, 0.3);
     setTimeout(function () {   // the new places fill, one after another
       for (let i = from; i < Math.min(dn, DAY_GOAL); i++) (function (i, k) {
         setTimeout(function () {
           const c = cs[i]; c.classList.add('on', 'new');
           for (let j = 0; j < 8; j++) { const sp = el('u'); sp.style.setProperty('--a', (j * 45) + 'deg'); c.appendChild(sp); }
           n.textContent = T('{a} of {b} new friends', { a: i + 1, b: DAY_GOAL });
-          tones('gdcheck', [[1318.5, 0], [1760, 0.07], [2637, 0.14, 0.4]], 'sine', 0.1, 0.45);
+          tones('gdcheck', GP_CHECK, 'sine', 0.1, 0.45);
         }, k * 260);
       })(i, i - from);
-      if (full) setTimeout(function () { p.classList.add('shine'); ttl.textContent = T('Today’s goal reached!'); tones('gddone', [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.6]], 'sine', 0.11, 0.5); }, (dn - from) * 260 + 450);
+      if (full) setTimeout(function () { p.classList.add('shine'); ttl.textContent = T('Today’s goal reached!'); tones('gddone', GP_DONE, 'sine', 0.11, 0.5); }, (dn - from) * 260 + 450);
     }, 520);
     gd.kwT = setTimeout(function () { p.classList.add('out'); setTimeout(function () { p.remove(); done(); }, 420); }, full ? 3300 : 2500);
   }
@@ -1759,9 +1764,11 @@
     // the first station of the level it plays (A1: A1.1, A2 and above: A2.1); both past every station already passed (6
     // friends and every word met). v 2: games placed by the first rule before this one are placed again
     const old = Object.keys(S.words).length > 5;
-    if (!S.path || typeof S.path.at !== 'number' || (old && !S.path.v)) {
-      const at = old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0);
-      S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: S.path ? S.path.intro || 0 : 0, v: 2 };
+    // v 3 (the owner): placed again, the words the level assumed known not counted (they had carried games past stations)
+    if (!S.path || typeof S.path.at !== 'number' || (old && !(S.path.v >= 3))) {
+      const at = S.path && S.path.v === 2 && typeof S.path.start === 'number' ? S.path.start   // (from where it started)
+        : old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0);
+      S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: S.path ? S.path.intro || 0 : 0, v: 3 };
     }
     if (S.path.rel !== S.path.at) { pathRelease(S.path.at); S.path.rel = S.path.at; }
     return S.path;
@@ -2349,10 +2356,10 @@
     $('wordIcon').classList.add('meet-pop');
     chime();
     if (knewMotion()) setTimeout(function () { if (current === cur) meetSparks(); }, 180);
-    // (the owner) both sides practised, as a translation: its meaning typed first (it stands on the card), then the word
-    // itself (submitIntro 'meaning', then 'reveal'); the box once the meaning has landed
-    cur.stage = 'meaning';
-    showAnswerBox(false, 'Type the meaning');
+    // (the owner) only the foreign word typed (less to do: the meaning stands on the card), no longer its meaning first
+    // (submitIntro 'reveal'); the box once the meaning has landed
+    cur.stage = 'reveal';
+    showAnswerBox(true, 'Now type it in GERMAN');
     $('answerArea').hidden = true;
     setTimeout(function () { if (current !== cur || mode !== 'intro') return; $('answerArea').hidden = false; $('answerArea').classList.add('meet-in'); $('card').classList.remove('kw-meet-wait'); focusAnswer(); goSync(); kbUnfold(); }, 1100);
   }
@@ -5716,9 +5723,11 @@
     const kb = $('gkb');
     if (!kb || !document.body.classList.contains('phone')) return;
     if (kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) return;   // (the last card's picture stays until the keys are back over it)
+    let box = kb.querySelector('.kb-pic');
+    const fadeLeft = (kb.kbRiseAt || 0) + 700 - Date.now();   // (the last card's picture still fading out under the rising keys: swapped once it is gone, never cut)
+    if (box && !box.hidden && fadeLeft > 0) { clearTimeout(kb.kbPicSyncT); kb.kbPicSyncT = setTimeout(kbPicSync, fadeLeft + 20); return; }
     kbPicCur = current;
     kb.classList.remove('kb-picgo');
-    let box = kb.querySelector('.kb-pic');
     const p = kbPicFor(current);
     if (!p) { if (box) box.hidden = true; return; }
     if (!box) { box = el('div', 'kb-pic'); box.setAttribute('aria-hidden', 'true'); box.appendChild(el('img')); kb.insertBefore(box, kb.firstChild); }
@@ -5756,7 +5765,7 @@
     clearTimeout(kb.kbSinkT);
     kb.kbSinkT = setTimeout(function () {
       kb.classList.add('kb-sunk'); kb.classList.remove('kb-sink');   // (one step: the sink ends hidden, sunk keeps them hidden)
-      if (current !== cur) kb.classList.add('kb-picgo');
+      if (current !== cur && !(Date.now() < kbPicHold)) kb.classList.add('kb-picgo');   // (the picture in its 2 s: it stays, fading only as the keys rise)
       if ((kb.kbWant || current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();
     }, KB_SINK_MS);
     kbWatchOn(kb, cur);
@@ -5767,7 +5776,7 @@
     clearInterval(kb.kbWatch);
     kb.kbWatch = setInterval(function () {
       if (!kb.classList.contains('kb-sink') && !kb.classList.contains('kb-sunk')) { clearInterval(kb.kbWatch); return; }
-      if (current !== cur) kb.classList.add('kb-picgo');
+      if (current !== cur && !(Date.now() < kbPicHold)) kb.classList.add('kb-picgo');
       if ((current !== cur || mode !== 'feedback') && !kbCovered(kb)) kbUnfold();   // (a screen over the keys, a new friend's: they rise once it is gone, in sight)
     }, 150);
   }
@@ -5815,7 +5824,7 @@
     if (!kb.classList.contains('kb-sunk') && !kb.classList.contains('kb-sink')) return;
     kbFoldVars(kb);   // (measured again: the next card's keys, in its language)
     kb.classList.remove('kb-sunk', 'kb-sink', 'kb-quiet');
-    kb.classList.add('kb-rise');
+    kb.classList.add('kb-rise'); kb.kbRiseAt = Date.now();
     clearTimeout(kb.kbRiseT);
     kb.kbRiseT = setTimeout(function () { kb.classList.remove('kb-rise'); }, KB_RISE_MS);
   }
