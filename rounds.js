@@ -59,7 +59,7 @@
     if (k === CO.store && root.KW_SAVE_NOW) root.KW_SAVE_NOW();   // (app.js writes its save right after a tap's frame: a save still waiting is written first)
     try { return localStorage.getItem(k); } catch (e) { return null; }
   }
-  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  function write(k, v) { if (root.KW_TAB && !root.KW_TAB.ok()) return; try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   const $ = function (id) { return document.getElementById(id); };
 
   // ---- the friends of the saved game

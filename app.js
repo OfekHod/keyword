@@ -237,7 +237,8 @@
   function saveNow() {
     if (wipedAll) return;
     if (saveAsk) { clearTimeout(saveAsk.t); saveAsk = null; }
-    try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
+    if (window.KW_TAB && !KW_TAB.ok()) return;   // another tab has saved since (tabs.js): never over it
+    try { localStorage.setItem(STORE, JSON.stringify(data)); if (window.KW_TAB) KW_TAB.mark(); } catch (e) { /* storage unavailable */ }
   }
   function save() {
     if (saveAsk) return;
@@ -925,6 +926,41 @@
   }
   function autoGoing() { const a = current && current.autoGo; return !!a && a.mode === mode && Date.now() < a.until; }
   window.kwAutoGo = autoGoing;   // for tests
+  // (the owner) a tap anywhere on the card, or on the picture under it, goes on at once: never a wait for a player who is
+  // ready. Each wait after an answer arms it with what it ends in (goArm); no tap, and all goes on by itself as before. It
+  // holds for that card in that stage only, and not in the wait's first moments (a letter tapped once too often). A tap on
+  // a thing that does something of its own (a button, a word that shows its meaning, a sound) stays that thing's.
+  const TAP_FROM = 350;
+  function goArm(fn, cur) { cur = cur || current; if (cur) cur.goNow = { mode: mode, stage: cur.stage, at: Date.now(), fn: fn }; }
+  function goTap(target) {
+    const g = current && current.goNow;
+    if (!g || g.mode !== mode || g.stage !== current.stage || Date.now() - g.at < TAP_FROM || voiceOn() || anyDialogOpen()) return false;
+    if (!target || !target.closest) return false;
+    const keys = !!target.closest('#gkb');
+    if (target.closest('#gkb button[data-k="hear"]')) return false;   // (the speaker's key only says it)
+    if (!keys) {
+      if (!target.closest('main') || target.closest('button, a, input, select, textarea, label, summary, [role="button"]')) return false;
+      if (getComputedStyle(target).cursor === 'pointer') return false;
+    }
+    if (document.querySelector('.fp, .kwg, .kw-intro-full, .kw-level') || document.body.classList.contains('kr-ov-on')) return false;
+    current.goNow = null;
+    kbPicHold = 0; clearTimeout(kbPicT); kbPicT = null; frStampEnd = 0;
+    endHold();
+    g.fn();
+    kbHurry();
+    return true;
+  }
+  (function () {   // the finger lifted where it came down (a slide or a long press is no tap); a mouse: its click
+    let t0 = 0, x = 0, y = 0, touched = 0;
+    document.addEventListener('touchstart', function (e) { const t = e.touches[0]; t0 = e.touches.length === 1 ? Date.now() : 0; x = t.clientX; y = t.clientY; }, { passive: true, capture: true });
+    document.addEventListener('touchend', function (e) {
+      touched = Date.now();
+      const t = e.changedTouches[0], g = current && current.goNow;
+      if (!t0 || !t || !g || t0 < g.at || Date.now() - t0 > 700 || Math.abs(t.clientX - x) > 12 || Math.abs(t.clientY - y) > 12) return;
+      if (goTap(e.target) && e.cancelable) e.preventDefault();   // (no click after it: it would land on the next card)
+    }, { passive: false });
+    document.addEventListener('click', function (e) { if (e.isTrusted && Date.now() - touched > 800) goTap(e.target); });
+  })();
   let holdTimer = null;
   function endHold() { clearTimeout(holdTimer); holdTimer = null; }
   function autoNext(ms, typed) {
@@ -933,6 +969,7 @@
     if (mode !== 'feedback' || !(ms > 0)) return;
     ms = Math.max(ms, frStampEnd - Date.now());   // a friend's stamp to its end, and its moment after
     autoGo(ms);   // (a dialog open when the time is up: it stays, and the button comes back)
+    goArm(next);
     holdTimer = setTimeout(function () {
       holdTimer = null;
       if (mode === 'feedback' && !anyDialogOpen()) next();
@@ -951,6 +988,7 @@
     if (voiceOn() || mode !== 'feedback') return;
     const cur = current, t0 = Date.now(), min = 1500 + (extra || 0), most = SAID_MOST + (extra || 0);
     autoGo(most);
+    goArm(next);
     let calm = 0;
     const poll = setInterval(function () {
       const age = Date.now() - t0;
@@ -987,6 +1025,7 @@
   function saidNext(say, least, later) {
     const cur = current, m = mode, t0 = Date.now();
     autoGo((later ? 15000 : 0) + SAID_MOST + least);   // (ordThen waits up to 15 s for words still being said)
+    goArm(next);
     const on = function () {
       setTimeout(function () { if (current === cur && mode === m && !anyDialogOpen()) next(); }, Math.max(0, least - (Date.now() - t0)));
     };
@@ -1004,6 +1043,7 @@
     const cur = current, m = mode, t0 = Date.now();
     most = Math.max(most || 6000, least, SAID_MOST);
     autoGo(most);
+    goArm(next);
     let calm = 0;
     const poll = setInterval(function () {
       const age = Date.now() - t0;
@@ -1033,6 +1073,10 @@
       const age = Date.now() - t0;
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
       if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
+      done();
+    }, 100);
+    goArm(function () { done(); }, cur);
+    function done() {
       clearInterval(poll);
       // fn first: the next card (next) comes in with the button still hidden, so it never shows for a moment on the card
       // sliding away; fn the same card's next stage: its button is back then (unless that stage hides it again itself)
@@ -1049,7 +1093,7 @@
         if (anyDialogOpen() || document.querySelector('.fp, .kwg, .kw-intro-full') || (document.body.classList.contains('kr-ov-on'))) return;
         fn();
       }, 200);
-    }, 100);
+    }
   }
 
   // ------------------------------------------------------------ game state
@@ -1756,7 +1800,8 @@
   function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
   // (a swipe-bank word: once swiped; a word the level assumes known, suspectKnown's from 'known', never shows: the owner, "for an
   // A2 player A1 is just empty")
-  function pathMet(id) { const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && b && b.n > 0)); }
+  // (an ignored word is never asked again: it never keeps the train waiting)
+  function pathMet(id) { if (data.ignored[id]) return true; const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && b && b.n > 0)); }
   function pathFr(id) { const w = data.lad.words[id]; return !!w && w.from !== 'known' && L.isFriend(data.lad, id); }
   function pathS() {
     const S = data.lad;
@@ -1786,11 +1831,23 @@
     if (n) courseC = null;
   }
   function pathNewOk(id) { const S = data.lad, w = byId[id]; return !!w && !S.words[id] && !(S.bank || {})[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
+  // the new words in the path's order, at most max. This station's words waiting in the swipe bank come too, after its other
+  // words: only Speed Dating brought them, and a player who never took it stayed at the station for good. One swiped there
+  // counts as met: it comes in only while the station's words in play are too few for its friends.
+  function pathOrder(max) {
+    const S = data.lad, at = pathS().at, back = L.tierOf(S) === 'struggling', ids = PATHD.st[at].ids, bank = S.bank || {};
+    const few = ids.filter(function (id) { return S.words[id] && !data.ignored[id]; }).length < Math.min(KW_PATH.NEED, ids.length);
+    const held = ids.filter(function (id) { return pathHeld(id) && (few || !(bank[id].n > 0)); });
+    if (!held.length) return KW_PATH.newOrder(PATHD, at, back, pathNewOk, max);
+    const own = ids.filter(pathNewOk);
+    return own.concat(held, KW_PATH.newOrder(PATHD, at, back, function (id) { return own.indexOf(id) < 0 && pathNewOk(id); }, max)).slice(0, max);
+  }
+  function pathHeld(id) { const S = data.lad, w = byId[id]; return !!(S.bank || {})[id] && !!w && !S.words[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
   // the next new word on the path (ladder.js nextNewWord): the station's, then the next stations' (struggling, the tier:
   // the earlier stations' words not met first: a game that started further down the line)
   function pathNew(S) {
     if (!pathOn()) return null;
-    const ids = KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 1);
+    const ids = pathOrder(1);
     return ids.length ? byId[ids[0]] : null;
   }
   // [path] (the owner) Speed Dating's new words (ladder.js lagoonBank): half the station's (this one's and the next ones',
@@ -1946,9 +2003,9 @@
   // no levels, or class mode: one level, its own words. { words: [lv][d], base, lo, hi }
   function deckWords() {
     const S = data.lad, bank = S.bank || {}, L0 = pathOn() ? null : lvLists();
-    const lists = pathOn() ? [KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 40).map(function (id) { return byId[id]; })] : L0 ? L0.words : [course().words];
+    const lists = pathOn() ? [pathOrder(40).map(function (id) { return byId[id]; })] : L0 ? L0.words : [course().words];
     const ok = function (w) {
-      return !!w && !S.words[w.id] && !bank[w.id] && !data.ignored[w.id] && !w.fn && !w.custom && Array.isArray(w.en) && w.en.length > 0 &&
+      return !!w && !S.words[w.id] && (pathOn() || !bank[w.id]) && !data.ignored[w.id] && !w.fn && !w.custom && Array.isArray(w.en) && w.en.length > 0 &&
         Array.from(E.display(w)).length <= 22;
     };
     const dOf = function (w) { const d = typeof w.diff === 'number' ? w.diff : E.difficulty(w); return Math.max(1, Math.min(3, Math.round(d) || 1)); };
@@ -5759,7 +5816,7 @@
     kb.classList.remove('kb-picgo', 'kb-quiet');
     clearTimeout(kb.kbRiseT); clearTimeout(kb.kbNinT); kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0');   // (new keys still growing in: they are simply there)
     void kb.offsetWidth;
-    kb.classList.add('kb-sink');
+    kb.classList.add('kb-sink'); kb.kbSinkAt = Date.now();
     kb.kbWant = false;
     kbWhoosh();
     const cur = current;
@@ -5828,6 +5885,21 @@
     kb.classList.add('kb-rise'); kb.kbRiseAt = Date.now();
     clearTimeout(kb.kbRiseT);
     kb.kbRiseT = setTimeout(function () { kb.classList.remove('kb-rise'); }, KB_RISE_MS);
+  }
+  // (the owner) a tap went on: the keys are wanted now. Not gone yet: they simply stay; else they rise faster (kb-quick)
+  function kbHurry() {
+    const kb = $('gkb');
+    if (!kb || !(kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) || kb.classList.contains('kb-quiet')) return;
+    if (mode === 'intro' && $('answerArea').hidden) { kb.classList.add('kb-picgo'); return; }   // (a new word's intro: no keys until its box)
+    if (kbCovered(kb)) return;
+    if (kb.classList.contains('kb-sink') && Date.now() - (kb.kbSinkAt || 0) < 1000) {
+      clearTimeout(kb.kbSinkT); clearTimeout(kb.kbPicT); clearInterval(kb.kbWatch); kb.kbWant = false;
+      kb.classList.remove('kb-sink'); kb.classList.add('kb-picgo');
+      return;
+    }
+    kb.classList.add('kb-quick', 'kb-picgo');
+    kbUnfold(true);
+    clearTimeout(kb.kbQuickT); kb.kbQuickT = setTimeout(function () { kb.classList.remove('kb-quick'); }, 520);
   }
   window.kwKbFold = function () { return ['kb-sink', 'kb-sunk', 'kb-rise'].filter(function (c) { return $('gkb').classList.contains(c); }).join(' '); };   // for tests
   function kbWhoosh() {   // a soft air sweep with the green, left to right, and a hush as the keys settle
@@ -7983,6 +8055,7 @@ body.phone .card.is-pier .big-go{display:none}
       // on by itself: the board's last word said, a moment to see it all green
       const cur = current, on = function () { setTimeout(function () { if (current === cur && mode === 'sorted') next(); }, 700); };
       autoGo(SAID_MOST + 700);
+      goArm(next);
       afterSpeech(cur.sort.said || Promise.resolve()).then(on, on);   // (a word that could not be said: on all the same)
       return;
     }
@@ -8944,6 +9017,7 @@ body.phone .card.is-pier .big-go{display:none}
       s.said.appendChild(el('div', 'hear-en', s.hear.en)).dir = 'auto';
       s.said.hidden = false;
       autoGo(SAID_MOST + 900);
+      goArm(next);
       const on = function () { setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 500); };
       afterSpeech(wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); })).then(on, on);   // heard to its end, a breath
       return;
@@ -10618,6 +10692,7 @@ body.phone .card.is-pier .big-go{display:none}
     // little longer to see the right one; at most 3 s)
     const cur = current, qi = c.qi, t0 = Date.now(), least = o && o.ok ? 1000 : 2000;   // (the owner) wrong: 2 s with the right one shown, then on
     autoGo(SAID_MOST + least);
+    goArm(function () { autoGoEnd(cur); if (c.phase === 'q' && c.qi === qi && q.done) storyEnter(); });
     const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250)); };
     afterSpeech(storyAnswerSay(q)).then(on, on);   // said to its end, a breath
   }
@@ -10694,6 +10769,7 @@ body.phone .card.is-pier .big-go{display:none}
     // as a picked answer: the right answer said, then on by itself (at least 1 s, a wrong one longer to see it; at most 3 s)
     const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1500 : 2000;
     autoGo(SAID_MOST + least);
+    goArm(function () { autoGoEnd(cur); if (c.phase === 'q' && c.qi === qi && q.done) storyEnter(); });
     const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250)); };
     afterSpeech(storyAnswerSay(q)).then(on, on);   // said to its end, a breath
   }
