@@ -163,6 +163,9 @@
   let again = false, saved = null;   // a major version of the start (KW_RESET, starter.js): a saved game gets the old level question
   try { saved = JSON.parse(read(CO.store) || 'null'); again = !!saved && ((+saved.resetV || 0) < (root.KW_RESET || 1) || !!saved.needStart); } catch (e) { again = false; }
   const fresh = force || !(read(SEEN) || read(CO.store));   // not seen before, and no progress yet
+  // (nothing of the game seen before it: the sunrise covers the page until it opens; 6 s at most)
+  if (fresh) { document.documentElement.classList.add('kw-dawn'); ['back', '0', '1', '2'].forEach(function (n) { const i = new Image(); i.src = 'pics/start/' + n + '.webp'; }); setTimeout(undawn, 6000); }
+  function undawn() { document.documentElement.classList.remove('kw-dawn'); }
   if (fresh || again) root.KW_QUIET = true;   // the game says no word while this covers its first card
 
   const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
@@ -287,6 +290,85 @@
     '@keyframes kwSiFill { from { stroke-dashoffset: 377; } to { stroke-dashoffset: 0; } }',
     '@keyframes kwSiShine { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(230%); } }',
     '@keyframes kwSiPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #748ffc) 50%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }',
+    // ---- the sunrise station (the owner: "you can redo the overview style by your choice")
+    'html.kw-dawn::before { content: ""; position: fixed; inset: 0; z-index: 949; background: linear-gradient(#27215c, #5b3f8f 26%, #b65a94 48%, #f58f7c 64%, #ffc884 78%, #3b3350 78.1%); }',
+    '.kw-intro-full { z-index: 950; --ink: #fff; --text: #fff; --muted: #ffe9dd; --line: rgba(255, 255, 255, .38); background: #3b2a66; color: #fff; }',
+    '.kw-intro-full .si-world { position: absolute; inset: 0; overflow: hidden; direction: ltr; pointer-events: none; }',
+    '.kw-intro-full .si-back { position: absolute; left: 0; top: 0; height: 100%; width: max(165vw, 142vh); max-width: none; object-fit: cover; object-position: 50% 100%; transform: translate3d(calc(var(--px, 0) * (100vw - 100%)), 0, 0); }',
+    '.kw-intro-full.kw-level .si-back, .kw-intro-full.si-done .si-back { transition: transform 1.1s cubic-bezier(.3, .7, .2, 1); --px: 1; }',
+    '.kw-intro-full .si-plat { position: absolute; left: 0; right: 0; bottom: 0; height: calc(158px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0, 0, 0, .28), transparent 16px), repeating-linear-gradient(90deg, #ffd24a 0 30px, #3a3350 30px 42px) 0 0 / 100% 9px no-repeat, radial-gradient(ellipse at 60% 0, #8a6d8f, transparent 70%), linear-gradient(180deg, #5f4d74, #2c2542); box-shadow: 0 -8px 30px rgba(40, 20, 60, .35); }',
+    '.kw-intro-full .si-in { position: relative; z-index: 1; }',
+    '.kw-intro-full .kw-skip { z-index: 3; color: #fff; font-weight: 700; font-size: 15px; background: rgba(30, 20, 60, .34); border-radius: 999px; padding: 7px 15px; }',
+    '.kw-intro-full h2.si-big { color: #fff; text-shadow: 0 2px 14px rgba(40, 15, 70, .55), 0 1px 2px rgba(40, 15, 70, .5); font-size: 32px; }',
+    '.kw-intro-full p.si-sub { color: #ffeee2; text-shadow: 0 1px 8px rgba(40, 15, 70, .65); font-size: 17px; font-weight: 600; }',
+    '.kw-intro-full .si-page { justify-content: flex-start; padding-top: clamp(34px, 8vh, 84px); }',
+    '.kw-intro-full .si-pager { clip-path: none; }',
+    '.kw-intro-full .si-page { padding-bottom: 0; } .kw-intro-full .si-art { position: relative; flex: 1 1 0; min-height: 0; align-self: stretch; margin: 12px -20px 0; direction: ltr; pointer-events: none; }',
+    '.kw-intro-full .si-pic { position: absolute; left: 50%; bottom: 0; height: min(100%, 330px); width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 10px 14px rgba(40, 20, 60, .3)); }',
+    '.kw-intro-full .si-a0 { --h: min(310px, 68vw, (100% - 26px) / .84); } .kw-intro-full .si-a1 { --h: min(340px, (100% - 98px) / .82); } .kw-intro-full .si-a2 { --h: max(92px, min(200px, 100% - 170px)); }',
+    '.kw-intro-full .si-a0 .si-pic, .kw-intro-full .si-a1 .si-pic { height: calc(var(--h)); }',   // (as big as fits under what is said)
+    // what the strangers say: the words themselves
+    '.kw-intro-full .si-say { position: absolute; z-index: 2; background: #fff; color: #2b2350; font-weight: 800; font-size: 17px; line-height: 1.2; padding: 8px 14px; border-radius: 16px; box-shadow: 0 8px 20px -6px rgba(40, 15, 70, .6); white-space: nowrap; unicode-bidi: isolate; }',
+    '.kw-intro-full .si-say::after { content: ""; position: absolute; left: calc(50% - 8px); top: calc(100% - 1px); border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; }',
+    '.kw-intro-full .si-a0 .si-say { bottom: calc((var(--h)) * .73); left: 50%; animation: kwSiSay .5s cubic-bezier(.3, 1.5, .5, 1) both, kwSiFloat 3s ease-in-out infinite; }',
+    '.kw-intro-full .si-a0 .si-s0 { margin-left: -46px; bottom: calc((var(--h)) * .84 - 40px + 24px); }',
+    '.kw-intro-full .si-a0 .si-s1 { left: calc(50% - min(47vw, 170px)); }',
+    '.kw-intro-full .si-a0 .si-s2 { left: auto; right: calc(50% - min(47vw, 170px)); }',
+    '@keyframes kwSiSay { from { opacity: 0; transform: translateY(14px) scale(.4); } to { opacity: 1; transform: none; } }',
+    // the first friend, in colour, its word and what it means over its head
+    '.kw-intro-full .si-friend { left: 50%; bottom: calc((var(--h)) * .83); padding: 9px 20px 11px; border-radius: 20px; transform: translateX(-50%); text-align: center; box-shadow: 0 0 0 3px #ffc53a, 0 12px 28px -8px rgba(40, 15, 70, .7); }',
+    '.kw-intro-full .si-friend b { display: block; font-size: 27px; line-height: 1.15; color: #3b5bdb; unicode-bidi: isolate; }',
+    '.kw-intro-full .si-friend b.der { color: #1c6dd0; } .kw-intro-full .si-friend b.die { color: #d6336c; } .kw-intro-full .si-friend b.das { color: #2b8a3e; }',
+    '.kw-intro-full .si-friend .si-m { color: #6b6486; font-size: 15px; font-weight: 700; unicode-bidi: isolate; }',
+    '.kw-intro-full .si-friend .si-tag { color: #fff; background: linear-gradient(90deg, #7c5cf0, #a05cf0); margin-bottom: 3px; }',
+    '.kw-intro-full .si-page.cur .si-friend { animation: kwSiFriend .7s .25s cubic-bezier(.3, 1.6, .5, 1) both; }',
+    '.kw-intro-full .si-page.cur .si-a1 .si-pic { animation: kwSiHop .7s .1s cubic-bezier(.3, 1.4, .5, 1) both; }',
+    '@keyframes kwSiFriend { from { opacity: 0; transform: translateX(-50%) translateY(26px) scale(.4); } to { opacity: 1; transform: translateX(-50%); } }',
+    '@keyframes kwSiHop { 0% { transform: translateX(-50%); } 45% { transform: translateX(-50%) translateY(-22px); } 100% { transform: translateX(-50%); } }',
+    '.kw-intro-full .si-rays { position: absolute; left: 50%; bottom: -60px; width: 640px; height: 640px; margin-left: -320px; background: repeating-conic-gradient(rgba(255, 236, 150, .34) 0 9deg, transparent 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%); mask: radial-gradient(circle, #000 12%, transparent 62%); animation: kwSiTurn 40s linear infinite; }',
+    '@keyframes kwSiTurn { to { transform: rotate(1turn); } }',
+    // the train comes in, the three tickets over it
+    '.kw-intro-full .si-a2 .si-pic, .kw-intro-full .si-train { position: absolute; left: 10px; bottom: 20px; height: calc(var(--h)); transform: none; }',
+    '.kw-intro-full .si-page.cur .si-a2 .si-pic { animation: kwSiTrain 1.3s .1s cubic-bezier(.1, .75, .18, 1) both; }',
+    '@keyframes kwSiTrain { from { transform: translateX(110vw); } to { transform: none; } }',
+    '.kw-intro-full .si-a2 .si-fan { position: absolute; left: 50%; margin: 0 0 0 -150px; bottom: calc((var(--h)) * .9 + 12px); height: 150px; }',
+    '.kw-intro-full .si-tk { background: linear-gradient(180deg, #fffaf0, #ffeccb); color: #3a2a20; border: 0; border-left: 9px solid var(--c); box-shadow: 0 10px 22px -8px rgba(40, 15, 70, .7); width: 226px; margin-left: -113px; top: 50px; height: 48px; }',
+    '.kw-intro-full .si-tk b { color: #3a2a20; font-size: 19px; }',
+    '.kw-intro-full .si-dots i, .kw-intro-full .si-dots i.on { background: rgba(255, 255, 255, .4); } .kw-intro-full .si-dots i.on { background: #ffd24a; }',
+    '.kw-intro-full .si-go { background: linear-gradient(180deg, #ffe07a, #ffb52e); color: #3d2600; font-weight: 900; box-shadow: 0 6px 0 #c47f12, 0 14px 24px -8px rgba(0, 0, 0, .6); animation: none; margin-bottom: 6px; transition: transform .1s, box-shadow .1s; }',
+    '.kw-intro-full .si-go:active { transform: translateY(5px); box-shadow: 0 1px 0 #c47f12; }',
+    // the level check: word tickets, the levels as stations on a line
+    '.kw-intro-full .si-cap { color: #ffe27a; font-size: 13px; text-shadow: 0 1px 6px rgba(40, 15, 70, .7); }',
+    '.kw-intro-full .si-check h2.si-big { font-size: 29px; } .kw-intro-full .si-check p.si-sub { font-size: 15.5px; }',
+    '.kw-intro-full .si-sc { background: radial-gradient(circle at 0 50%, transparent 11px, #fffaf0 11.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 11px, #fffaf0 11.5px) 100% 0 / 51% 100% no-repeat; border: 0; border-radius: 20px; box-shadow: none; filter: drop-shadow(0 12px 14px rgba(40, 15, 70, .42)); overflow: visible; }',
+    '.kw-intro-full .si-sc::before { content: ""; position: absolute; inset: 10px 18px; border: 2px dashed #e6c88f; border-radius: 13px; pointer-events: none; }',
+    '.kw-intro-full .si-sc b { color: #2b2350; font-size: 27px; font-weight: 850; padding: 4px 28px; }',
+    '.kw-intro-full .si-sc .si-tint { border-radius: 20px; }',
+    '.kw-intro-full .si-sc .si-stamp { background: #fff; z-index: 2; } .kw-intro-full .si-sc .si-stamp.k { color: #2f9e44; left: 24px; } .kw-intro-full .si-sc .si-stamp.n { color: #e03131; right: 24px; }',
+    '.kw-intro-full .si-lvl { gap: 0; margin-top: 18px; align-items: center; } .kw-intro-full .si-lvl span { position: relative; width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .45); margin-right: 26px; transition: background .5s, transform .4s cubic-bezier(.3, 1.8, .5, 1), box-shadow .5s; }',
+    '.kw-intro-full .si-lvl span:last-child { margin-right: 0; } .kw-intro-full .si-lvl span:not(:last-child)::after { content: ""; position: absolute; left: 17px; top: 5px; width: 20px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .35); }',
+    '.kw-intro-full .si-lvl span.on { background: #ffd24a; transform: scale(1.2); box-shadow: 0 0 12px 3px rgba(255, 210, 74, .65); }',
+    '.kw-intro-full .si-count { color: #ffeee2; font-size: 13.5px; font-weight: 700; margin-top: 10px; text-shadow: 0 1px 6px rgba(40, 15, 70, .7); }',
+    '.kw-intro-full .si-sb { height: 64px; border: 0 !important; color: #fff !important; margin-bottom: 6px; } .kw-intro-full .si-sb .l2 { opacity: .95; }',
+    '.kw-intro-full .si-sb.no { background: linear-gradient(180deg, #f2655f, #cf3a40); box-shadow: 0 5px 0 #96232d; } .kw-intro-full .si-sb.yes { background: linear-gradient(180deg, #4fbf6a, #2f9148); box-shadow: 0 5px 0 #1f6a33; }',
+    '.kw-intro-full .si-sb:active { transform: translateY(4px); box-shadow: none; }',
+    '.kw-intro-full .si-lvls .si-lv { background: #ffd24a; border-color: #ffd24a; color: #3d2600; } .kw-intro-full .si-lvls .si-lv.off { background: none; color: #fff; }',
+    // the result: the station's enamel sign with the level on it, gold as it lands, and the train pulls in
+    '.kw-intro-full .si-board { position: relative; min-width: 250px; padding: 16px 30px 14px; border-radius: 16px; background: linear-gradient(180deg, #2a5fb0, #1b4585); border: 4px solid #fff; box-shadow: 0 16px 34px -10px rgba(30, 10, 60, .75); animation: kwSiSign .9s cubic-bezier(.3, 1.5, .5, 1) both; transition: background .4s, border-color .4s, box-shadow .5s; }',
+    '.kw-intro-full .si-board::before, .kw-intro-full .si-board::after { content: ""; position: absolute; bottom: 100%; width: 3px; height: 60vh; background: linear-gradient(180deg, transparent, #2b2350 30%); left: 24%; } .kw-intro-full .si-board::after { left: auto; right: 24%; }',
+    '.kw-intro-full .si-board p.si-sub.si-est { color: #dbe8ff; margin: 0; text-shadow: none; }',
+    '.kw-intro-full .si-board .si-lvbig { margin: 0; font-size: 62px; color: #fff; opacity: .8; }',
+    '.kw-intro-full .si-board.landed { background: linear-gradient(180deg, #ffe27e, #ffb732); border-color: #fff8e0; box-shadow: 0 0 60px 8px rgba(255, 214, 110, .7), 0 16px 34px -10px rgba(30, 10, 60, .75); }',
+    '.kw-intro-full .si-board.landed p.si-sub.si-est { color: #7a4a00; } .kw-intro-full .si-board .si-lvbig.landed { color: #4a2c00; text-shadow: none; opacity: 1; }',
+    '@keyframes kwSiSign { from { transform: translateY(-70vh); } to { transform: none; } }',
+    '.kw-intro-full.si-done .si-stage { justify-content: flex-start; padding-top: clamp(40px, 12vh, 120px); }',
+    '.kw-intro-full .si-step { color: #fff; border-color: rgba(255, 255, 255, .5); background: rgba(40, 20, 80, .35); } .kw-intro-full .si-step.lit { color: #ffe27a; border-color: #ffd24a; } .kw-intro-full .si-step.on { background: #ffd24a; border-color: #ffd24a; color: #3d2600; }',
+    '.kw-intro-full .si-train { left: 10px; bottom: calc(140px + env(safe-area-inset-bottom)); height: min(23vh, 190px); visibility: hidden; transition: opacity .3s; } .kw-intro-full .si-train.in { visibility: visible; animation: kwSiTrain 1.4s cubic-bezier(.1, .75, .18, 1) both; }',
+    '.kw-intro-full.si-choosing .si-train { opacity: 0; }',
+    '.kw-intro-full .si-notmine { color: #ffe27a; font-weight: 700; } .kw-intro-full .si-pickone { background: #fffaf0; color: #2b2350; border-color: #e6c88f; } .kw-intro-full .si-pickone.found { background: #ffd24a; border-color: #ffd24a; }',
+    '@media (max-height: 640px) { .kw-intro-full h2.si-big { font-size: 26px; } .kw-intro-full p.si-sub { font-size: 15px; } .kw-intro-full .si-page { padding-top: 26px; } .kw-intro-full .si-plat { height: 132px; } .kw-intro-full .si-a2 .si-fan { transform: scale(.82); transform-origin: 50% 100%; } .kw-intro-full .si-board .si-lvbig { font-size: 46px; } .kw-intro-full .si-adj { display: none; } .kw-intro-full .si-scale { margin-top: 12px; } }',
+    '@media (min-width: 700px) { .kw-intro-full .si-a2 .si-pic { left: -20px; } }',
+    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-say, .kw-intro-full .si-rays, .kw-intro-full .si-page.cur .si-pic, .kw-intro-full .si-page.cur .si-friend, .kw-intro-full .si-board, .kw-intro-full .si-train.in { animation: none !important; } .kw-intro-full .si-back { transition: none !important; } }',
     '@media (max-height: 600px) { .kw-intro-full h2.si-big { font-size: 26px; } .kw-intro-full .si-check h2.si-big { font-size: 22px; } .kw-intro-full .si-check p.si-sub { margin-bottom: 14px; }',
     ' .kw-intro-full .si-stack { height: 160px; } .kw-intro-full .si-faces, .kw-intro-full .si-emo { margin-bottom: 18px; } .kw-intro-full .si-go { height: 50px; } .kw-intro-full .si-sb { height: 54px; } }',
     '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
@@ -367,7 +449,7 @@
     skip.type = 'button';
     skip.addEventListener('click', function (e) { e.stopPropagation(); if (at < 4) { note(1047, 0, 0.35); check(); } });
     inner.appendChild(stage); inner.appendChild(dots); inner.appendChild(foot);
-    wrap.appendChild(skip); wrap.appendChild(inner);
+    wrap.appendChild(world()); wrap.appendChild(skip); wrap.appendChild(inner);
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
     keys = function (e) {
       if (!wrap) return;
@@ -380,6 +462,7 @@
     };
     root.addEventListener('keydown', keys, true);
     document.body.appendChild(wrap);
+    undawn();
     pages();
   }
   function close() {
@@ -413,6 +496,7 @@
   }
   function renderPages() {
     const x = pg.pos.x, sg = pg.rtl ? -1 : 1;
+    wrap.style.setProperty('--px', Math.max(0, Math.min(1, x / LAST * 0.8)).toFixed(4));
     pg.pages.forEach(function (pe, i) {
       const d = i - x, show = Math.abs(d) < 0.999;
       pe.style.visibility = show ? '' : 'hidden';
@@ -490,34 +574,50 @@
     me.el.addEventListener('pointerup', up);
     me.el.addEventListener('pointercancel', up);
   }
+  // ---- the place it all happens in (the owner: the start looked bad): one sunrise station behind every page, the check and
+  // its result (pics/start, drawn by tools/pics/own.js); it glides by as the pages go
+  function pic(n) { const i = el('img', 'si-pic'); i.src = 'pics/start/' + n + '.webp'; i.alt = ''; i.draggable = false; return i; }
+  function world() {
+    const w = el('div', 'si-world'), b = pic('back');
+    b.className = 'si-back'; w.setAttribute('aria-hidden', 'true');
+    w.appendChild(b); w.appendChild(el('i', 'si-plat'));
+    return w;
+  }
+  function hello() {   // three of the course's first words, over the strangers' heads
+    const out = [];
+    try { (root.WORDS || []).slice(1, 60).forEach(function (w, i) { const t = shown(w); if (out.length < 3 && i % 3 === 0 && t.length > 2 && t.length <= 9 && !/[\s/(]/.test(w.de)) out.push(t); }); } catch (e) { /* none: no bubbles */ }
+    return out;
+  }
   function page(n, s) {
     const big = el('h2', 'si-big si-r'), sub = el('p', 'si-sub si-r');
     if (n === 0) {
-      const faces = el('div', 'si-faces si-r');
-      ['🙂', '😶', '🤔'].forEach(function (f, i) { faces.appendChild(el('div', 'si-face', f)).style.animationDelay = (i * 0.4) + 's'; });
-      s.appendChild(faces);
+      const art = el('div', 'si-art si-a0');
+      art.appendChild(pic('0'));
+      hello().forEach(function (w, i) { const b = art.appendChild(el('span', 'si-say si-s' + i, w)); b.dir = 'auto'; b.style.animationDelay = (0.7 + i * 0.35) + 's, ' + (1.4 + i * 0.35) + 's'; });
+      s.appendChild(art);
       big.textContent = T('Every word\nstarts as a stranger.'); delay(big, 0.2);
       sub.textContent = T("{l} is full of them. Let's change that.", L); delay(sub, 0.4);
     } else if (n === 1) {
       const ex = (root.KW_START && root.KW_START.example && root.KW_START.example()) || { w: 'der Apfel', m: 'apple', cls: '' };
-      const card = el('div', 'si-wcard fr'), b = el('b', ex.cls || '', ex.w);
+      const art = el('div', 'si-art si-a1'), card = el('div', 'si-say si-friend'), b = el('b', ex.cls || '', ex.w);
+      art.appendChild(el('i', 'si-rays')); art.appendChild(pic('1')); art.appendChild(card);
       card.appendChild(el('span', 'si-tag', T('NEW FRIEND'))); card.appendChild(b); card.appendChild(el('span', 'si-m', ex.m));
       b.dir = 'auto';
-      s.appendChild(card);
-      big.textContent = T('Know it. Write it.\nFriends.'); delay(big, 0.3); big.style.marginTop = '28px';
+      s.appendChild(art);
+      big.textContent = T('Know it. Write it.\nFriends.'); delay(big, 0.3);
       sub.textContent = T("Get its meaning, write it once yourself, and it's yours."); delay(sub, 0.5);
     } else {   // the rides: three tickets fan in (Stranger Express, Bond Lane, Speed Dating)
-      const fan = el('div', 'si-fan si-r');
+      const art = el('div', 'si-art si-a2'), fan = el('div', 'si-fan si-r');
       [['Stranger Express', '#69db7c', -3, -16, -52], ['Bond Lane', '#9775fa', 1, 8, 0], ['Speed Dating', '#f783ac', -2, -4, 52]].forEach(function (t, i) {
         const k = fan.appendChild(el('div', 'si-tk'));
         k.style.setProperty('--c', t[1]); k.style.setProperty('--r', t[2] + 'deg'); k.style.setProperty('--x', t[3] + 'px'); k.style.setProperty('--y', t[4] + 'px'); k.style.setProperty('--d', (0.3 + i * 0.5) + 's');   // one after another, half a second apart
         k.appendChild(el('b', '', T(t[0])));
       });
-      s.appendChild(fan);
-      big.textContent = T('Pick a ride.\nMeet. Bond. Repeat.'); delay(big, 0.3); big.style.marginTop = '22px';
+      art.appendChild(fan); art.appendChild(pic('2')); s.appendChild(art);
+      big.textContent = T('Pick a ride.\nMeet. Bond. Repeat.'); delay(big, 0.3);
       sub.textContent = T('Short rides with stories and games. What you forget comes back.'); delay(sub, 0.5);
     }
-    s.appendChild(big); s.appendChild(sub);
+    s.insertBefore(sub, s.firstChild); s.insertBefore(big, sub);
     // the first page rises in; the others come in by sliding, so they are whole while a finger drags them in (no rise, no pop)
     if (n > 0) { s.classList.add('si-np'); s.querySelectorAll('.si-r, .si-p').forEach(function (x) { x.classList.remove('si-r', 'si-p'); x.style.animationDelay = ''; }); }
   }
@@ -798,7 +898,7 @@
     wrap.setAttribute('role', 'dialog');
     const inner = el('div', 'si-in');
     inner.appendChild(el('div', 'si-stage')); inner.appendChild(el('div', 'si-dots')); inner.appendChild(el('div', 'si-foot'));
-    wrap.appendChild(inner);
+    wrap.appendChild(world()); wrap.appendChild(inner);
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
     keys = function (e) {
       if (!wrap) return;
@@ -838,10 +938,12 @@
     const top = onlyBeginner() ? 0 : Math.min(LV_NAMES.length - 1, topLv()), lv = Math.max(0, Math.min(top, LOGIC.start(st, !onlyBeginner(), topLv())));   // Beginner only: never above it
     res = { lv: lv, all: all, timer: 0, open: false };
     const p = parts(), s = p.s, still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    s.appendChild(el('div', 'si-goal si-p', '🎯'));
-    s.appendChild(delay(el('p', 'si-sub si-est si-r', T('Your estimated level')), 0.15));
+    wrap.classList.add('si-done');
+    const board = s.appendChild(el('div', 'si-board'));   // the station's sign: the level on it; the train comes in as it lands
+    board.appendChild(el('p', 'si-sub si-est', T('Your estimated level')));
+    const tr = pic('2'); tr.classList.add('si-train'); wrap.querySelector('.si-world').insertBefore(tr, wrap.querySelector('.si-plat'));
     const big = el('div', 'si-lvbig', '\u00a0');   // (empty until the climb's first step: each step comes in the same way)
-    s.appendChild(big);
+    board.appendChild(big);
     let scale = null;
     if (onlyBeginner()) { const lr = levelRow(); lr.classList.add('si-r'); s.appendChild(delay(lr, 0.5)); }
     else {
@@ -861,7 +963,7 @@
         if (scale) Array.prototype.forEach.call(scale.children, function (c, j) { c.classList.toggle('lit', j <= i); c.classList.toggle('on', j === i); });
         if (!still) note(523.25 * Math.pow(2, (i * 2) / 12), 0, 0.12);
         if (k === steps.length - 1) {
-          big.classList.add('landed');
+          big.classList.add('landed'); board.classList.add('landed'); tr.classList.add('in');
           adj.classList.add('in');
           setTimeout(resCount, still ? 300 : 700);
         }
@@ -887,7 +989,7 @@
         if (!res || res.open) return;
         res.open = true;
         clearTimeout(res.timer);
-        pick.classList.add('open');
+        pick.classList.add('open'); wrap.classList.add('si-choosing');
       });
       pick.appendChild(btn); pick.appendChild(list);
       p.f.appendChild(pick);
@@ -916,7 +1018,7 @@
   function finish() { note(1175, 0, 0.35); close(); }
 
   // ---- when: a new game, once its page is up; a saved game from before a major version: the old level question
-  function go() { root.KW_QUIET = false; if (root.KW_RIDES && root.KW_RIDES.firstNow) root.KW_RIDES.firstNow(); }
+  function go() { undawn(); root.KW_QUIET = false; if (root.KW_RIDES && root.KW_RIDES.firstNow) root.KW_RIDES.firstNow(); }
   function start() {
     const need = root.KW_START ? root.KW_START.need() : 'fresh';
     if (again && !force && need === 'again') { pagesOnly = true; open(); return; }   // a major version: the overview pages again, then the level question (its words kept)

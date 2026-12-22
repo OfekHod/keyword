@@ -106,6 +106,18 @@
     '.course-pick { overflow-y: auto; justify-content: safe center; }' +
     '@media (max-width: 480px) { .course-pick { padding: 16px; gap: 18px; } .course-pick .cp-row { gap: 10px !important; } .course-pick h1 { font-size: 23px; } }' +
     '@media (max-width: 380px) { .course-pick .cp-flag { max-width: 25vw !important; padding: 10px 8px 9px !important; font-size: 15px !important; gap: 8px; } .course-pick .cp-row { gap: 8px !important; } }' +
+    // (the owner) the same sunrise station as the start (intro.js, pics/start): the question on the sign, the languages as cards
+    '.course-pick { z-index: 951; background: linear-gradient(180deg, rgba(39, 33, 92, .15), transparent 40%), url(pics/start/back.webp) 62% 100% / cover no-repeat #5b3f8f; --ink: #2b2350; --card: #fffaf0; --line: #fff; --muted: #7a6f92; }' +
+    '.course-pick h1 { color: #fff; font-size: 25px; font-weight: 900; line-height: 1.2; text-shadow: none; padding: 14px 24px; border-radius: 16px; background: linear-gradient(180deg, #2a5fb0, #1b4585); border: 4px solid #fff; box-shadow: 0 16px 34px -10px rgba(30, 10, 60, .75); max-width: 420px; }' +
+    '.course-pick > p { color: #fff; font-weight: 600; text-shadow: 0 1px 8px rgba(40, 15, 70, .8); max-width: 420px; background: rgba(40, 20, 70, .42); padding: 8px 16px; border-radius: 14px; }' +
+    '.course-pick .cp-flag { border: 3px solid #fff; border-radius: 20px; font-weight: 800; box-shadow: 0 5px 0 #d9b98a, 0 14px 22px -8px rgba(40, 15, 70, .6); transition: transform .1s, box-shadow .1s; animation: cpIn .5s cubic-bezier(.3, 1.4, .5, 1) both; }' +
+    '.course-pick .cp-flag:active { transform: translateY(4px); box-shadow: 0 1px 0 #d9b98a; }' +
+    '.course-pick .cp-flag:nth-child(n+4) { animation-delay: .08s; } .course-pick .cp-flag:nth-child(n+7) { animation-delay: .16s; }' +
+    '.course-pick .cp-flag:hover, .course-pick .cp-flag:focus-visible, .course-pick .cp-flag.now { border-color: #ffc53a; } .course-pick .cp-flag.now { box-shadow: 0 0 0 4px rgba(255, 197, 58, .5), 0 14px 22px -8px rgba(40, 15, 70, .6); }' +
+    '.course-pick .cp-who { max-width: 100%; font-size: 10.5px !important; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; color: #7a6f92; margin-top: -6px; }' +
+    '.course-pick .cp-cancel { color: #fff !important; font-weight: 700; text-shadow: 0 1px 8px rgba(40, 15, 70, .8); }' +
+    '@keyframes cpIn { from { opacity: 0; transform: translateY(24px) scale(.85); } to { opacity: 1; transform: none; } }' +
+    '@media (prefers-reduced-motion: reduce) { .course-pick .cp-flag { animation: none; } }' +
     '.course-pick .cp-cancel { font: inherit; font-size: 15px; background: none; border: 0; color: var(--muted, #777); cursor: pointer; text-decoration: underline; }' +
     // Hebrew on the card and in the box
     '.translit { color: var(--muted); font-size: 17px; font-style: italic; margin: 0 0 4px; letter-spacing: .01em; }' +
@@ -157,7 +169,7 @@
       b.dataset.course = c;
       b.innerHTML = FLAG[c];
       b.appendChild(document.createTextNode(T(COURSES[c].name)));
-      if (COURSES[c].who) { const w = document.createElement('span'); w.className = 'cp-who'; w.textContent = COURSES[c].who; w.dir = 'auto'; b.appendChild(w); }
+      if (COURSES[c].who) { const w = document.createElement('span'); w.className = 'cp-who'; w.textContent = COURSES[c].who.replace('Deutschs', 'Deutsch\u00ads'); w.dir = 'auto'; b.appendChild(w); }
       if (!first && c === course.id) { const s = document.createElement('small'); s.textContent = T('you are here'); b.appendChild(s); }
       b.addEventListener('click', function (e) { e.stopPropagation(); if (ASK[c] && c !== course.id) ask(box, c); else choose(c); });
       row.appendChild(b);
