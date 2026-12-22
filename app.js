@@ -4876,7 +4876,8 @@
     if (mode === 'story') {   // [story] a typed answer of a story: the missing word, or the word's main meaning
       const c = current.story, q = c && (c.phase === 'read' ? c.ask : c.qs && c.qs[c.qi]), w = q && q.id && byId[q.id];
       if (!q || !c.typing) return [];
-      const t = q.kind === 'story' ? String(c.st.k) : q.kind === 'gap' ? q.w : w ? String(STY.mainMeaning(w)).replace(/\s*\([^)]*\)/g, '') : '';
+      if (w && q.kind !== 'story' && q.kind !== 'gap') return meaningForms(w).map(abPlain).filter(Boolean);   // its meaning: every one that counts, as on a word card (a verb with its "to" or without)
+      const t = q.kind === 'story' ? String(c.st.k) : q.kind === 'gap' ? q.w : '';
       return [abPlain(t)].filter(Boolean);
     }
     if (current.gram) return current.gram.gaps && current.gram.gaps.length ? [abPlain(current.gram.gaps.join(' '))] : [];
@@ -5086,7 +5087,7 @@
         const cap = (W - 16) / f;
         if (Math.max.apply(null, words) > cap) return Infinity;
         let rows = 1, line = 0;
-        words.forEach(function (x) { if (line && line + 0.62 + x > cap) { rows++; line = x; } else line += (line ? 0.62 : 0) + x; });
+        words.forEach(function (x) { if (line && line + 0.87 + x > cap) { rows++; line = x; } else line += (line ? 0.87 : 0) + x; });   // (0.87: index.html .ab-c.sp and the box's gaps)
         return rows;
       };
       // one row while the letters stay a good size; else more rows, as big as the room allows
@@ -5499,6 +5500,15 @@
   // meaning (with and without "to"); by ear, either. Nothing for a word met
   // on an adventure before it has been answered.
   function foreignForms(w) { return HE ? HEB.spellings(w).concat(HEB.acceptTransliteration ? HEB.translits(w) : []) : [E.display(w)]; }
+  // A word's meanings as they are typed, the main one first: no notes in brackets, a verb with its "to" and without
+  function meaningForms(w) {
+    const en = [];
+    (w.en || []).forEach(function (m) {
+      const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+      [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
+    });
+    return en;
+  }
   function answerTargets(forKeys) {
     // a tense card: the form it asks for (the colours, the key that glows after a pause, the guide while copying)
     if (current && current.gram && current.gram.verb && typing()) return [current.gram.gaps.join(' ')];
@@ -5506,11 +5516,7 @@
     if (!current || !current.word || current.gram || current.sent || !typing()) return [];
     if (current.adv && mode === 'question' && !forKeys) return [];   // nothing shown gives an adventure word away; the keys still lean to its letters
     // Hebrew: the word as it is typed (no nikud, any accepted spelling), or as it sounds in Latin letters
-    const w = current.word, de = foreignForms(w), en = [];
-    w.en.forEach(function (m) {
-      const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
-      [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); });
-    });
+    const w = current.word, de = foreignForms(w), en = meaningForms(w);
     if (mode === 'question' && current.listen) return en;   // (the owner) by ear: the meaning only, never the heard word
     // a word written the same as another (זקן: beard and old): either meaning is the answer
     if (mode === 'question' && current.dir === 'd2e') twinsOf(w).forEach(function (o) {

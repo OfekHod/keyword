@@ -965,7 +965,7 @@ window.KW_V = '20261223003618';
   .ab-c.bad { color: var(--bad); border-bottom-color: var(--bad); }   /* only once checked (a miss): while typing a wrong letter is never typed */
   .ab-lines.sel .ab-c.typed { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 4px 4px 0 0; }
   /* a gap between words: no line under it, ever (typed past, after a miss, green after a right answer) */
-  .ab-c.sp, .ab-c.sp.typed, .ab-c.sp.kept, .ab-c.sp.ab-ok, .ab-ghost.ok .ab-c.sp, .ab-lines.sel .ab-c.sp { width: .3em; border-bottom-color: transparent; background: none; box-shadow: none; animation: none; }
+  .ab-c.sp, .ab-c.sp.typed, .ab-c.sp.kept, .ab-c.sp.ab-ok, .ab-ghost.ok .ab-c.sp, .ab-lines.sel .ab-c.sp { width: .55em; border-bottom-color: transparent; background: none; box-shadow: none; animation: none; }
   /* a computer's key that is not the next letter (abStrict): the line waiting for it flashes red, the letter is not typed */
   .ab-c.no { animation: abNo .4s ease-out; }
   .ab-c.no::after { background: var(--bad) !important; animation: none !important; }
