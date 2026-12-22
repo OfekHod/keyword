@@ -497,7 +497,7 @@
     const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
     const freeAt = Date.now() + (unl ? UA + (unl - 1) * UNL_GAP + 1350 : glowAt + 900), holdAt = Date.now() + (tutNow ? FOLD_END + NOTE : 0);
     const pr = el.querySelector('.kr-path');   // [path] the station's name: the map (nothing else taps there)
-    if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(); };
+    if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(null, pick); };   // (the train moved there: the tickets again, its new station)
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
       if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
       if (Date.now() < holdAt) return;   // (the tutorial's note first)

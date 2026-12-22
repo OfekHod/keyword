@@ -1749,8 +1749,10 @@
   // at a ride's end: KW_PATHV.advance, the map's next stop).
   const PATHD = window.KW_PATH && window.KW_STATIONS && window.KW_STATIONS[FL] ? window.KW_PATH.make(window.KW_STATIONS[FL]) : null;
   function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
-  function pathMet(id) { const S = data.lad, b = (S.bank || {})[id]; return !!(S.words[id] || (b && b.n > 0)); }   // (a swipe-bank word: once swiped)
-  function pathFr(id) { return !!data.lad.words[id] && L.isFriend(data.lad, id); }
+  // (a swipe-bank word: once swiped; a word the level assumes known, suspectKnown's from 'known', never shows: the owner, "for an
+  // A2 player A1 is just empty")
+  function pathMet(id) { const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && b && b.n > 0)); }
+  function pathFr(id) { const w = data.lad.words[id]; return !!w && w.from !== 'known' && L.isFriend(data.lad, id); }
   function pathS() {
     const S = data.lad;
     // a game new to the path: a new game where its level check puts it (A1: A1.2); a game with words already (the owner):
@@ -1807,6 +1809,21 @@
       p.at = to; save();
       return { from: from, to: to };
     },
+    // (the owner) a station tapped on the map, "Ride here": the train goes there (any station not passed yet), new words from
+    // there on. Its words the level assumed known become new words again (the player chose to practise them)
+    go: function (i) {
+      if (!pathOn() || !PATHD.st[i]) return null;
+      const p = pathS(), from = p.at, S = data.lad;
+      if (i === from || KW_PATH.passed(PATHD, i, pathMet, pathFr)) return null;
+      PATHD.st[i].ids.forEach(function (id) {
+        const w = S.words[id];
+        if (!w || w.from !== 'known') return;
+        delete S.words[id]; E.DIRS.forEach(function (d) { delete S.items[id + '|' + d]; }); if (S.park) delete S.park[id];
+      });
+      p.at = i; courseC = null; save();
+      return { from: from, to: i };
+    },
+    passed: function (i) { return !!pathOn() && KW_PATH.passed(PATHD, i, pathMet, pathFr); },
     introDue: function () { return pathOn() && !pathS().intro; },
     introDone: function () { if (pathOn()) { pathS().intro = 1; save(); } },
     stationOf: function (id) { if (!pathOn()) return null; const i = PATHD.of[id]; return i === undefined ? null : PATHD.st[i]; }

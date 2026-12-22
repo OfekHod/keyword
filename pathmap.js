@@ -51,6 +51,8 @@
 .kp-w{padding:6px 11px;border-radius:999px;font-size:15px;font-weight:600;background:#262536;color:#8f8aa8}
 .kp-w.f{background:rgba(255,211,77,.16);color:#ffe08a}
 .kp-w.m{background:rgba(177,151,252,.18);color:#d9ccff}
+.kp-go{display:block;margin:18px auto 0;padding:12px 26px;border:0;border-radius:999px;background:linear-gradient(180deg,#9775fa,#7048e8);color:#fff;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 20px -8px rgba(112,72,232,.8);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kp-go:active{transform:scale(.96)}
 .kp-burst{position:absolute;width:0;height:0;pointer-events:none;z-index:1}
 .kp-burst b{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;box-shadow:0 0 0 3px #ffd34d,0 0 30px rgba(255,211,77,.8);animation:kpRing .9s cubic-bezier(.2,.8,.3,1) both}
 .kp-burst b+b{animation-delay:.18s;box-shadow:0 0 0 2px #b197fc,0 0 24px rgba(177,151,252,.7)}
@@ -81,7 +83,7 @@
     if (i === V.at) return 'cur';
     const p = root.KW_PATHV.prog(i);
     if (p.tot && p.fr >= p.tot) return 'gold';
-    if (i < V.at) return i < V.start && !(p.fr >= p.need && p.met >= p.tot) ? 'skip' : 'pass';
+    if (i < V.at) return p.tot && p.fr >= p.need && p.met >= p.tot ? 'pass' : 'skip';   // (behind the train and not done: the start, or a ride elsewhere, "Ride here")
     return 'next';
   }
   // the overlay, one line drawn: { el, sc, map, st(i): its button, setSt(i, s), train(i, ms), cam(i, ms), done(i, ms), card(html) }
@@ -179,9 +181,10 @@
     return api;
   }
   // the player's own look: the line of the station they are at, the view on it; tabs for the other lines; a tap: its words
-  function open(done) {
+  function open(done, moved) {
     const V = root.KW_PATHV && root.KW_PATHV.view();
     if (!V) return false;
+    V.moved = moved || done;
     const show = function (line) {
       const M = draw(V, line, { browse: true });
       M.idx.forEach(function (gi) { M.setSt(gi, stateOf(V, gi)); });
@@ -198,14 +201,36 @@
   }
   function sheet(M, V, gi) {
     const s = stateOf(V, gi), ws = root.KW_PATHV.words(gi);
+    const canGo = s !== 'cur' && root.KW_PATHV.go && !root.KW_PATHV.passed(gi);   // (the owner) any station not passed: the train can go there
     const tag = s === 'cur' ? T('You are here') : s === 'gold' ? T('All friends') : s === 'pass' ? T('Passed') : s === 'skip' ? T('Skipped') : T('Coming up');
     const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'kp-bd'; bd.setAttribute('aria-label', T('Close'));
     const sh = document.createElement('div'); sh.className = 'kp-sh';
     sh.innerHTML = '<div class="kp-tag">' + esc(tag) + '</div><div class="kp-big">' + esc(V.st[gi].name) + '</div>' +
-      '<div class="kp-ws">' + ws.map(function (w) { return '<span class="kp-w ' + w.s + '">' + esc(w.t) + '</span>'; }).join('') + '</div>';
+      '<div class="kp-ws">' + ws.map(function (w) { return '<span class="kp-w ' + w.s + '">' + esc(w.t) + '</span>'; }).join('') + '</div>' +
+      (canGo ? '<button type="button" class="kp-go">🚂 ' + esc(T('Ride here')) + '</button>' : '');
     const gone = function () { bd.remove(); sh.remove(); };
     bd.onclick = gone; sh.onclick = gone;
+    const gb = sh.querySelector('.kp-go');
+    if (gb) gb.onclick = function (e) { e.stopPropagation(); const mv = root.KW_PATHV.go(gi); if (mv) rideTo(mv, V.moved); else gone(); };
     M.el.appendChild(bd); M.el.appendChild(sh);
+  }
+  // (the owner) "Ride here": the train rides from where it was to the station picked (another line: from that line's end
+  // nearest), arrives with the usual reward, "You are here"
+  function rideTo(mv, done) {
+    const V = root.KW_PATHV && root.KW_PATHV.view();
+    if (!V || !V.st[mv.to]) { close(done); return; }
+    const a = mv.from, b = mv.to, same = !!V.st[a] && V.st[a].line === V.st[b].line;
+    const M = draw(V, V.st[b].line, { browse: false }), Q = still() ? 0 : 1;
+    M.idx.forEach(function (gi) { M.setSt(gi, gi === b ? 'next' : stateOf(V, gi)); });
+    const from = same ? a : a < b ? M.idx[0] : M.idx[M.idx.length - 1];
+    M.train(from, 0); M.cam(from, 0);
+    const run = Math.min(3000, 900 + Math.abs(b - from) * 200);
+    later(500 * Q, function () { M.train(b, run * Q); M.cam(b, run * Q); });
+    later((500 + run) * Q + 100, function () {
+      M.arrive(b);
+      later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('You are here')) + ' · ' + esc(V.st[b].sub) + '</div><div class="kp-big">' + esc(V.st[b].name) + '</div>'); });
+    });
+    scene(M, (500 + run) * Q + 3400, done);
   }
   // a scene: on by itself (ms), a tap ends it sooner
   function scene(M, ms, done) {
