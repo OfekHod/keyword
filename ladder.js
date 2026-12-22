@@ -317,6 +317,27 @@
   // too long to put in order: no)
   function partOk(S, ids, long) { return !long && !!ids && ids.length > 0 && metShare(S, ids) >= S.p.talkShare; }
   function qaIds(q) { return (q.qids || []).concat(q.aids || []); }
+  // (the owner) Small Talk Express: one sentence of every ride is heard and put in order, whatever is known of it (even
+  // nothing). Which: one with a word of the station the train is at (course.pathAt) first; then one with a word not met yet
+  // (a way to meet new words); then the one played least (all known: they take turns); then the most of its words in play.
+  // A new word the course could never ask (another level's) only when there is no other.
+  function earPick(S, course, rng) {
+    const last = {}, mine = {}, at = typeof course.pathAt === 'function' ? course.pathAt : function () { return false; };
+    S.lastRound.forEach(function (k) { last[k] = true; });
+    (course.words || []).forEach(function (w) { mine[w.id] = true; });
+    let best = null, bs = null;
+    (course.sentences || []).forEach(function (s) {
+      if (s.long || s.story || s.heard || !s.ids || !s.ids.length || last[s.key]) return;
+      const u = s.ids.filter(function (id, i) { return s.ids.indexOf(id) === i; }), rec = S.sents[s.key];
+      const fresh = u.filter(function (id) { return !metWord(S, id); });
+      const sc = [fresh.every(function (id) { return mine[id] || at(id); }) ? 1 : 0, u.some(at) ? 1 : 0, fresh.length ? 1 : 0, -(rec ? rec.n : 0),
+        u.filter(function (id) { return inPlay(S, id); }).length / u.length, rng()];
+      let k = 0;
+      while (bs && k < sc.length - 1 && sc[k] === bs[k]) k++;
+      if (!bs || sc[k] > bs[k]) { bs = sc; best = { x: s, fresh: fresh.length > 0 }; }
+    });
+    return best;
+  }
   // The words shown on a sentence or question card count as met: one not in play is wanted (its first card comes later)
   function shownMet(S, ids) {
     S.wanted = S.wanted || [];
@@ -613,7 +634,8 @@
         pool.push({ x: s, sup: sup, share: 1, part: !full, near: s.story ? 99 : near(s.ids) });
       });
     }
-    if (pool.length < (talkOn(S) ? 1 : size)) return null;   // (Small Talk Express: a round of the 1 to 3 there are)
+    const ear = kind === 'sent' && talkOn(S) && !S.ride.ear ? earPick(S, course, rng) : null;   // (the owner) the ride's sentence heard and put in order
+    if (!ear && pool.length < (talkOn(S) ? 1 : size)) return null;   // (Small Talk Express: a round of the 1 to 3 there are)
     // due first (the most overdue, then the lower step), then new ones (the best supported first), then the soonest due
     const due = [], fresh = [], later = [];
     pool.forEach(function (c) {
@@ -626,7 +648,9 @@
     // those with the most of its words, then as before
     fresh.sort(function (a, b) { return ((b.near || 0) - (a.near || 0)) || (b.share - a.share) || (b.sup - a.sup) || (a.r - b.r); });
     later.sort(function (a, b) { return (store[a.x.key].due - store[b.x.key].due) || (a.r - b.r); });
-    const pick = due.slice(0, size - 1).concat(fresh).concat(due.slice(size - 1)).concat(later).slice(0, size);
+    let pick = due.slice(0, size - 1).concat(fresh).concat(due.slice(size - 1)).concat(later);
+    if (ear) { S.ride.ear = true; pick = [{ x: ear.x, sup: 0, ear: ear }].concat(pick.filter(function (c) { return c.x.key !== ear.x.key; })); }
+    pick = pick.slice(0, size);
     S.rounds++;
     if (kind === 'qa') S.qaRounds++;
     S.lastRound = pick.map(function (c) { return c.x.key; });
@@ -637,9 +661,10 @@
         if (strong) start += p.strongStart;
         rec = store[c.x.key] = { step: Math.min(start, Math.max(0, c.sup)), due: S.rounds, n: 0 };
       }
-      const step = Math.min(rec.step, Math.max(0, c.sup));
+      const step = c.ear ? 0 : Math.min(rec.step, Math.max(0, c.sup));
       const card = { type: TYPE[kind], key: c.x.key, ids: (kind === 'qa' ? c.x.aids : c.x.ids).slice(), step: step, form: forms[step] };
       if (c.part) { card.part = true; card.form = kind === 'sent' ? 'orderSeen' : forms[0]; }   // not every word met: put in order, its meaning shown
+      if (c.ear && c.ear.fresh) card.fresh = true;   // a word of it is new: only its meaning is shown after it, never asked
       if (kind !== 'gram') shownMet(S, kind === 'qa' ? qaIds(c.x) : c.x.ids);
       return card;
     });
@@ -723,8 +748,10 @@
         S.roundTurn = kind;
         return st ? st[0] : anyWordCard(S, course, rng, false);
       }   // (with the story at every beat's end, struggling's S slot is a word card: no story among roundKinds)
-      for (let k = 0; k < kinds.length; k++) {
-        const kind = kinds[(at + k) % kinds.length], cards = make(kind);
+      // Small Talk Express: its last round, and no sentence heard yet: sentences now (the first ride has one round only)
+      const need = talkOn(S) && !S.ride.ear && S.ride.len - S.ride.n - (S.ride.mid ? 0 : 1) <= S.p.roundSize && kinds.indexOf('sent') >= 0;
+      for (let k = need ? -1 : 0; k < kinds.length; k++) {
+        const kind = k < 0 ? 'sent' : kinds[(at + k) % kinds.length], cards = make(kind);
         if (cards) { S.roundTurn = kind; S.queue = cards.slice(1); return cards[0]; }
       }
       return anyWordCard(S, course, rng, true);

@@ -2352,10 +2352,36 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     L.lookedUp(T, 'u3'); L.lookedUp(T, 'u10');
     check('rides: Small Talk Express: a word looked up counts as met: 2 sentences, open, a short ride (25% met: not yet)', [L.talkPool(T, tc).n, L.talkReady(T, tc), L.talkLen(T, tc)], [2, true, 6]);
     L.rideStart(T, 'mystery', tc);
+    const e = L.next(T, tc, function () { return 0.5; });   // (the owner) the ride's sentence heard and put in order comes before it
+    L.answer(T, e, 'right');
     const c = L.next(T, tc, function () { return 0.5; });
-    check('rides: Small Talk Express: the story\'s line first, put in order with its meaning shown, its words shown met (wanted)',
+    check('rides: Small Talk Express: after the one heard, the story\'s line first, put in order with its meaning shown, its words shown met (wanted)',
       [c.key, c.part, c.form, T.wanted.indexOf('u1') >= 0, T.ride.len], ['st:x:0', true, 'orderSeen', true, 6]);
   })();
+})();
+
+// ---- [ear] Small Talk Express: one sentence of every ride heard and put in order (ladder.js earPick)
+(function () {
+  const L = require('./ladder.js'), rng = function () { return 0.5; };
+  const words = 'a b c d e f g h'.split(' ').map(function (id) { return { id: id }; });
+  const qs = []; for (let i = 0; i < 8; i++) qs.push({ key: 'q' + i, lvl: 1, aids: ['a'], qids: ['b'] });
+  const sn = function (o) { return Object.keys(o).map(function (k) { return { key: k, ids: o[k].split(' ') }; }); };
+  const ride = function (known, sents, at, first) {
+    const S = L.newState();
+    L.meet(S, known.map(function (id) { return { id: id }; }));
+    const co = { words: words, sentences: sents, questions: qs, singles: {}, lagoon: {}, scenes: [], pathAt: at ? function (id) { return id === at; } : null };
+    L.rideStart(S, 'mystery', co, first);
+    const ear = []; let g = 0;
+    while (!L.rideDone(S) && g++ < 30) { const c = L.next(S, co, rng); if (c.type === 'sentence' && c.form === 'orderHeard' && !ear.length) ear.push(c.key, !!c.fresh, c.ids.every(function (id) { return S.words[id] || S.wanted.indexOf(id) >= 0; })); L.answer(S, c, 'right'); }
+    return ear;
+  };
+  const all = sn({ known: 'a b', most: 'a b c', less: 'a d e', none: 'f g', here: 'g h' });
+  check('small talk: heard and built: a new word in it, the most others known, its words met then', ride(['a', 'b'], all), ['most', true, true]);
+  check('small talk: ... one of the station first, even with none of its words known', ride(['a', 'b'], all, 'h'), ['here', true, true]);
+  check('small talk: ... none known in any: still one', ride(['a', 'b'], sn({ none: 'f g' })), ['none', true, true]);
+  check('small talk: ... all known in all: still one', ride(['a', 'b'], sn({ known: 'a b' })), ['known', false, true]);
+  check('small talk: ... a new word of another level only when there is no other', [ride(['a', 'b'], sn({ far: 'a b zz', known: 'a b' }))[0], ride(['a', 'b'], sn({ far: 'a b zz' }))[0]], ['known', 'far']);
+  check('small talk: ... the first ride (one round only) too', ride(['a', 'b'], all, null, true), ['most', true, true]);
 })();
 
 // ---- [notes] what is typed (answer-check.js): no typed answer of any course holds brackets (a note is shown, never typed)
