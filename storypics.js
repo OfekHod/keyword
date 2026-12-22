@@ -25,7 +25,10 @@
     'de-a1-wohnung': 9, 'de-a1-arzt': 7, 'de-a1-markt': 8, 'de-a1-geburtstag': 9, 'de-a2-zug': 8, 'de-a2-job': 9, 'de-a2-meer': 7, 'de-a2-umzug': 9,
     'es-a1-wohnung': 6, 'es-a1-arzt': 6, 'es-a1-markt': 7, 'es-a1-geburtstag': 6, 'es-a2-zug': 8, 'es-a2-job': 9, 'es-a2-meer': 8, 'es-a2-umzug': 8,
     'he-a1-dira': 9, 'he-a1-shuk': 7, 'he-a1-yomuledet': 7, 'he-a2-rakevet': 8, 'he-a2-avoda': 9, 'he-a2-yam': 9, 'he-a2-dira': 7,
-    'el-a1-kaffee': 6, 'el-a1-wohnung': 8, 'el-a1-markt': 6, 'el-a1-geburtstag': 6, 'el-a2-zug': 7, 'el-a2-job': 7, 'el-a2-meer': 7, 'el-a2-umzug': 7
+    'el-a1-kaffee': 6, 'el-a1-wohnung': 8, 'el-a1-markt': 6, 'el-a1-geburtstag': 6, 'el-a2-zug': 7, 'el-a2-job': 7, 'el-a2-meer': 7, 'el-a2-umzug': 7,
+    'ru-a1-wohnung': 7, 'ru-a1-markt': 7, 'ru-a1-geburtstag': 8, 'ru-a2-zug': 9, 'ru-a2-job': 8, 'ru-a2-meer': 8, 'ru-a2-umzug': 7,
+    'pl-a1-wohnung': 6, 'pl-a1-arzt': 7, 'pl-a1-markt': 7, 'pl-a1-geburtstag': 7, 'pl-a2-zug': 9, 'pl-a2-job': 8, 'pl-a2-meer': 9, 'pl-a2-umzug': 8,
+    'en-a1-wohnung': 7, 'en-a1-arzt': 7, 'en-a1-markt': 6, 'en-a1-geburtstag': 7, 'en-a2-zug': 9, 'en-a2-job': 9, 'en-a2-meer': 8, 'en-a2-umzug': 10
   };
   function share(co, id) { return SHARE[(co === 'eh' ? 'en' : co) + '/' + id]; }
   function setOf(co, id) { const x = share(co, id); return x ? x[0] : /^b\d+$/.test(id) ? id : (co === 'eh' ? 'en' : co) + '-' + id; }

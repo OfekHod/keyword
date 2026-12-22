@@ -92,5 +92,5 @@ module.exports = function (K, PIC) {
     () => clinic() + fist(384, 250, 1.35) + bolt(200, 130, .9) + fig(660, 320, .8, man, 'shy', { legs: 1 }) + fig(110, 320, .8, doc, 'big', { legs: 1, R: [80, -60] })
   ], () => clinic() + fig(300, 262, 1.1, man, 'sad', { legs: 1, L: [-90, -30], R: [90, -30] }) + que(590, 270, 210));
   fingers('finger', P.DOC, { t: ORG, h: '#4a3a2c' });
-  K.fingers = fingers; K.mug = mug; K.steam = steam; K.noteC = noteC; K.wheel = wheel; K.bseat = bseat; K.bolt = bolt;
+  K.fingers = fingers; K.clinic = clinic; K.fist = fist; K.mug = mug; K.steam = steam; K.noteC = noteC; K.wheel = wheel; K.bseat = bseat; K.bolt = bolt;
 };
