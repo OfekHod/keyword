@@ -2107,6 +2107,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const sm = RL.circleSum(ws, S, r);
     check('rides: Blend-in ride: words met = its words new on the ride, cards = the cards played on it', [r.met0, sm.met, sm.n, RL.circleSum(ws, S, {}).n], [['a'], ['b', 'c'], 12, 0]);
   })();
+  (function () {   // (the owner) Bond Lane: the next friend's seat fills with every right answer (ladder.js seatFill)
+    const course = { words: ['a', 'b', 'c'].map(function (id) { return { id: id }; }) }, S = L.newState(), out = [];
+    ['a', 'b', 'c'].forEach(function (id, i) { S.words[id] = { at: i }; ['d2e', 'e2d'].forEach(function (d) { S.items[id + '|' + d] = { id: id, dir: d, step: id === 'a' ? 4 : 2, due: 0 }; }); });
+    L.rideStart(S, 'friends', course);
+    const go = function (id, d, res) { L.answer(S, { type: 'word', id: id, key: id + '|' + d, dir: d, form: 'typed' }, res); out.push(S.ride.seat || 0); };
+    go('b', 'd2e', 'right'); go('c', 'd2e', 'right'); go('b', 'd2e', 'wrong'); go('a', 'd2e', 'right'); go('a', 'e2d', 'right');
+    check('ladder: Bond Lane: a right answer fills the seat, a miss takes nothing, near a friend it is nearly full, a friend: the next seat empty',
+      [out[0] > 0, out[1] > out[0], out[2] === out[1], out[3] > .6 && out[3] < 1, out[4], S.ride.friends.join()], [true, true, true, true, 0, 'a']);
+  })();
   (function () {   // two tabs (tabs.js): an older copy never writes over a newer save
     let v = null; const mk = function () { return require('./tabs.js').make(function () { return v; }, function (x) { v = x; }); };
     const A = mk(), B = mk(), r = [];

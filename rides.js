@@ -984,7 +984,7 @@
       barEl.style.cssText = '--c:' + c.col + ';--cb:' + c.bg;
       const rr = R(kind, s.ride.arg);
       if (kind === 'friends') {
-        const G = r.goal || 3; let sts = ''; for (let i = 1; i <= G; i++) sts += '<div class="kr-slot">' + i + '</div><div class="kr-sline"><i></i></div>';   // its own goal (the first time 2)
+        const G = r.goal || 3; let sts = ''; for (let i = 1; i <= G; i++) sts += '<div class="kr-slot"><u></u><b>' + i + '</b></div><div class="kr-sline"><i></i></div>';   // its own goal (the first time 2)
         barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n} friends', { n: G })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
           '<div class="kr-slots">' + sts + '<div class="kr-flag"><span><em>🏁</em></span></div></div>';
       } else {
@@ -1009,6 +1009,12 @@
       const sl = $$('.kr-slot', W), ln = $$('.kr-sline', W), fr = r.friends;
       sl.forEach((x, i) => { if (i < fr.length && !x.classList.contains('kr-on')) { x.classList.add('kr-on'); x.innerHTML = face(fr[i]); } });
       ln.forEach((l, i) => l.classList.toggle('kr-on', i < fr.length));
+      const nx = sl[fr.length];   // (the owner) the next friend's seat fills with every right answer (ladder.js seatFill)
+      if (nx && !nx.classList.contains('kr-on')) {
+        nx.style.setProperty('--f', (r.seat || 0).toFixed(3));
+        nx.classList.toggle('kr-hot', (r.seat || 0) >= .7);
+        if (just != null && res[just] && r.seat) restartAnim(nx, 'kr-sip');
+      }
       const b = $('.kr-cnt b', W); if (+b.textContent !== fr.length) { b.textContent = fr.length; restartAnim(b, 'kr-bump'); }
       $('.kr-lft', W).textContent = '';   // (the owner) no count of cards
       const G = r.goal || 3; if (fr.length >= G) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === G - 1) $('.kr-flag', W).classList.add('kr-near');
@@ -1218,7 +1224,7 @@
     const metN = ids(sum.met).length;
     tiles += '<div class="kr-tile kr-r" style="animation-delay:3.75s"><div style="display:flex;height:44px;align-items:center">' + (frGain ? ids(sum.friends).slice(0, 3).map((f, i) => '<span class="kr-fa" style="animation-delay:' + (3.9 + i * .15).toFixed(2) + 's">' + face(f) + sp([['#ffd34d', -24, -20], ['#b197fc', 22, -24]]) + '</span>').join('') : '<span style="font-size:30px;opacity:.5">🤝</span>') + '</div>' +
       '<b class="kr-n" style="color:#c0a8ff;margin-top:4px">' + (frGain ? '+' : '') + frGain + '</b><small>' + esc(frGain === 1 ? T('new friend') : T('new friends')) + '</small></div>';
-    tiles += '<div class="kr-tile kr-r" style="animation-delay:3.85s"><div style="display:flex;height:44px;align-items:center;font-size:30px">' + (metN ? '👋' : '<span style="opacity:.5">👋</span>') + '</div>' +
+    if (metN) tiles += '<div class="kr-tile kr-r" style="animation-delay:3.85s"><div style="display:flex;height:44px;align-items:center;font-size:30px">' + (metN ? '👋' : '<span style="opacity:.5">👋</span>') + '</div>' +
       '<b class="kr-n" style="color:#69db7c;margin-top:4px">' + (metN ? '+' : '') + metN + '</b><small>' + esc(metN === 1 ? T('word met') : T('words met')) + '</small></div>';
     // (days in a row: not part of a ride's summary; the two tiles share the line)
     const U = (unl || []).map(function (kk) { const x = R(kk, (s.unlocked[kk] || {}).arg); return { ic: x.ic, cap: kk === 'circle' ? T('NEW LINE') : kk === 'time' ? T('TIME TRAVELLER') : T('NEW RIDE'), name: kk === 'circle' ? T('{g} Line', { g: T(a.groupName(s.unlocked.circle.arg)).split(' · ')[0] }) : kk === 'time' ? T('{v} through time', { v: a.partName(s.unlocked.time.arg) }) : x.name }; });

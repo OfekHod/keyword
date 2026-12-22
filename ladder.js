@@ -1119,10 +1119,28 @@
     if (card.tf && (result === 'right' || result === 'almost')) r.tf = (r.tf || 0) + 1;   // Time Traveller: tense forms right (the destination's pouch)
     if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;   // a stranger known at first sight (the destination's bag)
     if ((card.type === 'intro' || card.type === 'tintro') && result === 'met') r.res.push(1);   // a word (a tense form: Time Traveller) met on its intro card: its dot, done
-    (card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : [])).forEach(function (id) {
+    const ids = card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : []), fr0 = r.friends.length;
+    ids.forEach(function (id) {
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
       if (id && S.words[id] && S.words[id].from !== 'known' && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
     });
+    if (r.kind === 'friends') seatFill(S, ids, result === 'right' || result === 'almost', r.friends.length > fr0);
+  }
+  // (the owner) Bond Lane: the next friend's seat fills a little with every right answer, so each one is seen to count.
+  // r.seat (0..1, never full before the friend is made; a miss takes nothing away): a step of what is left, or as far as
+  // the word just answered is on its way to a friend, whichever is more. A friend made: the next seat, from empty.
+  function seatFill(S, ids, ok, made) {
+    const r = S.ride;
+    if (made) { r.seat = 0; return; }
+    if (!ok) return;
+    let near = 0;
+    ids.forEach(function (id) {
+      if (!S.words[id] || isFriend(S, id)) return;
+      const sides = DIRS.map(function (d) { return S.items[key(id, d)]; }).filter(Boolean);
+      if (sides.length) near = Math.max(near, sides.reduce(function (a, it) { return a + Math.min(5, it.step); }, 0) / (5 * sides.length));
+    });
+    const f = r.seat || 0;
+    r.seat = Math.min(.94, Math.max(f + (1 - f) * .11, (near - .5) * 1.7));
   }
   // ---- Time Traveller: 8 stations about one verb's tenses. Station 1, its matching board (app.js): timeWarm, right or not.
   // Then its deck (S.ride.deck, served first by next): p.deck's kinds in turn, each a form of the verb ('verb@slot'):
