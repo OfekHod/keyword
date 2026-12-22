@@ -1320,7 +1320,14 @@
     const bank = S.bank;
     Object.keys(bank).forEach(function (id) { if (!fits(id)) delete bank[id]; });
     let size = Object.keys(bank).length;
-    if (size < p.lagoonBank) {
+    const pb = size < p.lagoonBank && typeof course.pathBank === 'function' ? course.pathBank(S) : null;
+    if (pb) {   // the path (the owner): half the station's words, half exploration (app.js pathBank)
+      const fit = function (id) { return !bank[id] && fits(id) && !wanted[id]; }, list = pb.filter(fit);
+      const take = function (id) { bank[id] = { ok: 0, last: 0, n: 0 }; size++; };
+      // in turn, each half on: a half whose words have no picture leaves its places to the other
+      for (let i = 0; i < list.length && size < p.lagoonBank; i++) take(list[i]);
+    }
+    if (!pb && size < p.lagoonBank) {
       const ws = course.words || [];
       let skip = p.lagoonBankSkip || 0;
       for (let i = S.newAt || 0; i < ws.length && size < p.lagoonBank; i++) {

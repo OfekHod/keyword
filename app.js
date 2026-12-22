@@ -1749,7 +1749,7 @@
   // at a ride's end: KW_PATHV.advance, the map's next stop).
   const PATHD = window.KW_PATH && window.KW_STATIONS && window.KW_STATIONS[FL] ? window.KW_PATH.make(window.KW_STATIONS[FL]) : null;
   function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
-  function pathMet(id) { const S = data.lad; return !!(S.words[id] || (S.bank || {})[id]); }
+  function pathMet(id) { const S = data.lad, b = (S.bank || {})[id]; return !!(S.words[id] || (b && b.n > 0)); }   // (a swipe-bank word: once swiped)
   function pathFr(id) { return !!data.lad.words[id] && L.isFriend(data.lad, id); }
   function pathS() {
     const S = data.lad;
@@ -1770,6 +1770,22 @@
     if (!pathOn()) return null;
     const ids = KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 1);
     return ids.length ? byId[ids[0]] : null;
+  }
+  // [path] (the owner) Speed Dating's new words (ladder.js lagoonBank): half the station's (this one's and the next ones',
+  // past the few Stranger Express brings next), half anywhere at the player's level or one above, at random: exploration;
+  // in turn. A word met there counts at its own station.
+  function pathBank(S) {
+    if (!pathOn()) return null;
+    const free = function (id) { const w = byId[id]; return !!w && !S.words[id] && !data.ignored[id] && !w.custom && !w.fn; };
+    const here = KW_PATH.newOrder(PATHD, pathS().at, false, free, 80).slice(S.p.lagoonBankSkip || 0);
+    const li = Math.max(0, LVS.indexOf(data.mode)), lv = {};
+    LVS.slice(li, li + 2).forEach(function (m) { lv[m.toUpperCase()] = true; });
+    const away = {}; here.forEach(function (id) { away[id] = 1; });
+    const wide = WORDS.filter(function (w) { return lv[w.lvl || 'A1'] && free(w.id) && !away[w.id]; }).map(function (w) { return [Math.random(), w.id]; })
+      .sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+    const out = [];
+    for (let i = 0; i < Math.max(here.length, wide.length); i++) { if (i < here.length) out.push(here[i]); if (i < wide.length) out.push(wide[i]); }
+    return out;
   }
   // [path] for the tickets, the map and the scenes (rides.js, pathmap.js)
   window.KW_PATHV = {
@@ -1880,7 +1896,7 @@
     const easeMemo = {};   // (the owner) Bond Lane's easy half of the focus set: any word's ease (ladder.js, course.ease)
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
     const pathHere = function (id) { return KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return KW_PATH.rank(PATHD, pathS().at, id); };
-    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
