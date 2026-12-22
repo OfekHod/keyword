@@ -22,7 +22,10 @@
   const SETS = {
     b1: 6, b2: 6, b3: 7, b4: 6, b5: 6, b6: 6, b7: 7, b8: 9, b9: 6, b10: 8,
     bus: 7, kaffee: 8, finger: 8,
-    'de-a1-wohnung': 9, 'de-a1-arzt': 7, 'de-a1-markt': 8, 'de-a1-geburtstag': 9, 'de-a2-zug': 8, 'de-a2-job': 9, 'de-a2-meer': 7, 'de-a2-umzug': 9
+    'de-a1-wohnung': 9, 'de-a1-arzt': 7, 'de-a1-markt': 8, 'de-a1-geburtstag': 9, 'de-a2-zug': 8, 'de-a2-job': 9, 'de-a2-meer': 7, 'de-a2-umzug': 9,
+    'es-a1-wohnung': 6, 'es-a1-arzt': 6, 'es-a1-markt': 7, 'es-a1-geburtstag': 6, 'es-a2-zug': 8, 'es-a2-job': 9, 'es-a2-meer': 8, 'es-a2-umzug': 8,
+    'he-a1-dira': 9, 'he-a1-shuk': 7, 'he-a1-yomuledet': 7, 'he-a2-rakevet': 8, 'he-a2-avoda': 9, 'he-a2-yam': 9, 'he-a2-dira': 7,
+    'el-a1-kaffee': 6, 'el-a1-wohnung': 8, 'el-a1-markt': 6, 'el-a1-geburtstag': 6, 'el-a2-zug': 7, 'el-a2-job': 7, 'el-a2-meer': 7, 'el-a2-umzug': 7
   };
   function share(co, id) { return SHARE[(co === 'eh' ? 'en' : co) + '/' + id]; }
   function setOf(co, id) { const x = share(co, id); return x ? x[0] : /^b\d+$/.test(id) ? id : (co === 'eh' ? 'en' : co) + '-' + id; }
@@ -33,7 +36,7 @@
     const x = share(co, id), l = x ? x[1] : LINES[(co === 'eh' ? 'en' : co) + '/' + id], n = l ? l[i] : i;
     return n === undefined || (typeof n === 'number' && n >= SETS[s]) ? '' : s + '-' + n;
   }
-  const api = { of: function (co, id, i) { const n = nameOf(co, id, i); return n ? 'pics/st/' + n + '.webp' : ''; }, name: nameOf, SETS: SETS, LINES: LINES };
+  const api = { of: function (co, id, i) { const n = nameOf(co, id, i); return n ? 'pics/st/' + n + '.webp' : ''; }, name: nameOf, shared: function (co, id) { return !!share(co, id); }, SETS: SETS, LINES: LINES };
   if (typeof window !== 'undefined') window.KW_STORY_PICS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();
