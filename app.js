@@ -5191,7 +5191,7 @@
       const d = above + 4 - g.getBoundingClientRect().top;
       if (d > 0.5) { g.style.top = (parseFloat(g.style.top) || 0) + d + 'px'; moved = true; }
     });
-    if (moved && !$('feedback').hidden) boxShown($('feedback').classList.contains('box-only'));
+    if (moved && !$('feedback').hidden && $('answerArea').hidden) boxShown($('feedback').classList.contains('box-only'));   // (a new box on the card, the copy: it stands in its own place, no room kept under the copy of the lines, which is leaving)
   }
   // The card's layout changes under the copy of the lines (a story's next stage): the copy fades out at once, so it never
   // floats over what has moved into the box's old place
