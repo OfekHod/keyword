@@ -1,4 +1,4 @@
-// The game's own pictures (pics/o/<name>.webp, drawn by tools/pics/own.js): for the words that had only a plain emoji or a
+// The game's own pictures (pics/o/<name>.webp, drawn by tools/pics/own.js and own_words*.js): for the words that had only a plain emoji or a
 // letter, above all the small early ones (I, very, also, who, Tuesday, seven). Only to look at (app.js lookPic: under the
 // keys, in the seats, at the ride's end): the games that ask by a picture never use them. Matched by the word's first English
 // meaning; a name in FACE has its own square picture for a round seat (pics/o/<name>-f.webp). test.js checks every file.
@@ -31,6 +31,121 @@
   'zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty'.split('|').forEach(function (e, i) { T[e] = 'n' + i; });
   'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand'.split('|').forEach(function (e, i) { const n = 'n' + (i < 8 ? 30 + i * 10 : 1000); T[e] = T['a ' + e] = T['one ' + e] = n; });
   T.once = 'n1';
+  // drawn later (own_words.js, own_words2.js, own_words3.js): the small words, moods, places, food, people, things
+  const Q = {
+    secular: 'secular', about: 'about|about (a topic)|about (colloquial)|named after|subject|topic', ad: 'ad|advert|advertisement', adjective: 'adjective', africa: 'africa', against: 'against|conflict|dilemma', age: 'age|how old|how old (to a male)',
+    airmail: 'airmail', alien: 'foreign|stranger', alive: 'active|alive|life|to live (be alive)', allowed: 'access|it is allowed|may|one can|to be open|to let', almost: 'almost|not yet', also: 'besides', although: 'although',
+    amphi: 'amphitheater', angel: 'innocent', approx: 'about (approximately)|approximately|more or less', area: 'area|district|local|region|somewhere|suburb|zone', around: 'around',
+    at: 'at|at (someone\'s place)|at the|to be (state, place)|to be located|to be there', atleast: 'at least', atm: 'atm|cash machine', aubergine: 'aubergine', backwards: 'back|backwards|return|to come back', bacon: 'bacon',
+    baklava: 'baklava', ballet: 'ballet', basic: 'basic', bday: 'birthday cake|happy birthday|may you live long (birthday wish)|name day', be: 'myself (emphatic)|oneself|personal|self|to be|to be (permanent: who, what)',
+    because: 'because|because of|reason|thanks to', beetroot: 'beetroot', before: 'before (conjunction)', behind: 'behind (at the back)', bell: 'service', berry: 'berry', beside: 'by', best: 'prize',
+    biology: 'biology|botanical|botany|ecological|natural|organic', blob_beige: 'beige', blob_khaki: 'khaki', blob_lightblue: 'light blue', blob_navy: 'navy blue', blob_silver: 'silver', blood: 'blood', bolt: 'electricity|energy',
+    book2: 'dictionary', boom: 'to explode', border: 'border|customs', borscht: 'beetroot soup|borscht', brotherinlaw: 'brother-in-law', busstop: 'bus stop', but: 'but|but rather|but then|except|however|nevertheless',
+    c_argentina: 'argentina', c_australia: 'australia', c_canada: 'canada', c_cyprus: 'cyprus', c_czech: 'czech republic', c_israel: 'home country|israeli|tel aviv', c_mexico: 'mexico', c_poland: 'warsaw',
+    c_portugal: 'portugal|portuguese|portuguese (language)', c_romania: 'romanian|romanian (language)', c_uk: 'britain|english person', cabbage: 'cabbage', cable: 'cable',
+    capital: 'authority|capital|capital (city)|congress|democracy|democratic|government|state|state (country)|state (nation)', cart: 'purchase|shopping (groceries)|to do the shopping|trolley', cartoon: 'caricature|cartoon',
+    caviar: 'caviar', century: 'century', champagne: 'champagne|cheers', chip: 'technology', circle: 'circle', clap: 'to clap', clothes_off: 'to take off|to take off (clothes)', cloudhead: 'nostalgia|pessimistic|unlucky|worried',
+    cocktail: 'cocktail', cocoa: 'cocoa', code: 'computer science|electronics|it specialist|program|programme|programmer', cola: 'cola|soft drink', cold: 'cold|i am cold|to be cold|to be cold (person)', compote: 'compote',
+    court: 'court', crisis: 'crisis', crisps: 'crisps', crocus: 'autumn crocus', crossroads: 'crossroads', crystal: 'mineral', dag: 'ten grams', datefruit: 'date (fruit)',
+    david: 'ashkenazi|ashkenazi (jew of european descent)|israeliness|jewish|judaism|sephardi|the israelites|zionist', day2: 'the day after tomorrow', dayb2: 'the day before yesterday', decade: 'decade',
+    diamond: 'real|wealth|worthwhile', difficult: 'it is hard', dip: 'tzatziki', diploma: 'academic|certificate|degree (university)|university graduate', dollar: 'dollar', doorbell: 'doorbell', dot: 'point', double: 'double|twice',
+    doughnut: 'doughnut', dove: 'peace', dumplings: 'dumplings', during: 'all the time|during|in the end|long (time)|period|semester|to continue', each: 'anybody|each|each one|every|whoever', eachother: 'each other',
+    economy: 'economic|economy', enough: 'enough|to be enough', eu: 'europe|european|european union', even: 'amazing|competitive|even|incredible|skill', evening: 'have a good evening', event: 'anniversary|diary',
+    everywhere: 'everywhere', evil: 'evil|rude|violent', except: 'rarely', falafel: 'falafel', fasting: 'to fast', fatherinlaw: 'father-in-law|father-in-law (wife\'s father)', female: 'female', feta: 'feta', fiance: 'fiance',
+    first: 'firstly', fishing: 'fisherman|fishing|to fish', fizzy: 'fizzy drink|fruit drink (homemade)|orangeade', flag: 'flag|nationality', flask: 'chemical|chemistry|laboratory|liquid',
+    floorpic: 'floor|floor (of a room)|ground floor', folder: 'file', forKid: 'for|for (cause, exchange)|for (purpose, recipient)', form: 'candidate|cv|form|to fill in',
+    forward: 'ahead|along|direct|forward|go on|past (going by)|to move', frappe: 'frappe (iced coffee)', free: 'free', free0: 'free (no cost)|free (of charge)', from: 'from|from (a person)|from the|i am from|out', frost: 'frost',
+    future: 'future|in (time from now)|likely|probably|we\'ll see', gardener: 'gardener|to plant', gears: 'function|to work (machine)', goal: 'goal (in sport)', godfather: 'godfather', godmother: 'godmother',
+    grade: 'degree|mark|to score', gram: 'gram', grammar: 'grammar|philologist', grave: 'cemetery|dead|death|to die|to kill', great: 'how nice', gull: 'seagull', gyros: 'gyros', halfhour: 'half (a)|half an hour|half past',
+    hanger: 'hanger', hanukkah: 'hanukkah', have: 'had|i have|one\'s own|own|owner|to have|to have (auxiliary)|to have (formal)|to have (to own)', headache: 'headache|to feel dizzy', heartdeal: 'to agree',
+    heaven: 'god|god willing|ideal|miracle|soul|thank god|the afterlife|with god\'s help', height: 'height|to grow', helicopter: 'helicopter', herbs: 'basil|mint|oregano|parsley|sage (herb)',
+    here_you: 'gave|give me|here you are|to treat (pay for someone)', hippo: 'hippopotamus', hockey: 'ice hockey', hole: 'hole', home: 'at home|home|home (direction)|inhabitant|next door|to live|to live (reside)',
+    honest: 'actually|honest|to trust|truth|wholeheartedly', honeypuffs: 'honey puffs', hot: 'degree (temperature)|i am hot|it is warm|to be hot|tropical', hotdog: 'frankfurter', housenumber: 'house number',
+    howmuch: 'how much is it', humid: 'damp|humid|humidity', if: 'condition|if|otherwise|whether|whether (starts a yes-no question)', ignore: 'to ignore', ingredients: 'ingredient', inside: 'in', institute: 'faculty|institute',
+    interesting: 'to be interested in|to find out', jerusalem: 'jerusalem', journalist: 'job interview|journalist', joy: 'celebration|happy holiday|joy', jug: 'jug', keyboard: 'keyboard', kilo: 'kilo|kilogram',
+    kindness: 'favour|kind|nice|nice (person)|pleasant', kippur: 'yom kippur', km: 'kilometre', know: 'information|to inform|to know (a fact, how to)|to know how to|wise', kosher: 'kosher', kvass: 'kvass',
+    l_arabic: 'arab|arabic|arabic (language)', l_england: 'english (adjective)', l_greece: 'greek (adjective)|greek person', l_israel: 'hebrew (adjective)', l_poland: 'pole (polish man)',
+    language: 'do you speak english|language|pronunciation', law: 'justice|law|legal|right (entitlement)|right (legal)', layers: 'layer', leave: 'departure|to leave|to leave (by vehicle)|to set off',
+    letsgo: 'come on|here (direction)|let\'s|let\'s go', letter: 'dear|telegram', level: 'career|careerist|level', lightcolor: 'light (colour)', line: 'line', link: 'contact|link', list: 'list|notes|notes (class)|task',
+    litre: 'litre', logs: 'wood (material)', lungs: 'lung|to breathe', mailbox: 'mailbox', main: 'above all|central|especially|main', male: 'male', many: 'huge|plentiful',
+    masks: 'actor|as (in the role of)|fake|play|play (theatre)|role', maths: 'mathematics|maths|to count', maybe: 'chance|maybe|possible|to guess',
+    meal: 'appetite|bon appetit|cutlet|dish|enjoy your meal|main course|portion|starters', meaning: 'definition|meaning|that is', meatballs: 'meatballs', mic: 'microphone', midnight: 'midnight', mikveh: 'mikveh',
+    million: 'million', mince: 'mince', mind: 'intellectual|intelligence', mood: 'emotion|feeling|how are you (to a man)|mood|to feel|to feel (well, ill)', morning: 'late morning', moscow: 'moscow|st petersburg',
+    mosque: 'islam|mosque|muslim', motherinlaw: 'mother-in-law|mother-in-law (husband\'s mother)|mother-in-law (wife\'s mother)', motorway: 'motorway', moussaka: 'moussaka', music: 'concerto|musical|sonata|symphony',
+    must: 'it is necessary|must|necessary|rule|should|to have to', mustard: 'mustard', n1: 'a', n200: 'two hundred', n2000: 'two thousand', n21: 'twenty-one', name: 'what is your name (to a man)|what is your name (to a woman)',
+    need: 'to need', nephew: 'nephew', network: 'communication|network', newyear: 'happy new year|new year|new year\'s day', niece: 'niece',
+    no: 'illegal|impossible|it is not allowed|neither|no way|nor|to be wrong|to forbid|to make a mistake', nobody: 'no one|nobody', nolonger: 'anymore|no longer|useless', note: 'note|note (written)',
+    nothing: 'it\'s nothing|not at all', noun: 'noun', nowhere: 'nowhere', numberphone: 'number (of a house, a phone)|phone number', numbers: 'number (amount, figure)', o_he: 'someone else\'s', octopus: 'octopus',
+    only: 'only (the one and only)', optimist: 'at last|cheerful|fortunately|optimism|optimistic', outside: 'outside|outside (of)|outside of', over: 'over|through', p_they: 'they (women or things)', palace: 'kremlin|palace|sultan',
+    pancakes: 'pancakes', parachute: 'paratrooper|to parachute', parking: 'car park', part: 'department|rest (remainder)|unit', password: 'password',
+    past: 'at that time|former|historic|once (in the past)|past|recently|then (at that time)', percent: 'percent', pie: 'cheese pie|pie|small pie', pigeon: 'pigeon', pita: 'pita', pity: 'unfortunately|what a pity',
+    plan: 'architect|plan|presentation|project|to plan', plasticbag: 'plastic bag', please: 'forgive me|please|to ask for|to request', plural: 'a couple of|plural (grammar)', police: 'police station', porridge: 'porridge',
+    postoffice: 'post office', pound: 'pound', prawn: 'prawns|seafood|shrimp', pray: 'believer|faith|holy|meditation|prayer|religious|to believe|to pray', prof: 'philosopher|professor', punk: 'punk (person)',
+    quarterhour: 'quarter of an hour|quarter past', quarterto: 'quarter to', quill: 'poem|poetry|to correspond|to describe|to note', quite: 'quite|rather', rare: 'rare', recycle: 'to recycle',
+    religion: 'christian|christianity|conservative (also of judaism)|reform|reform (judaism)|religion|theologian', remember: 'to learn (by heart)', rent: 'accommodation|rent|to rent',
+    reserved: 'booking|reservation|to book|to reserve', returnticket: 'return ticket', robot: 'automatic|robot', rocket: 'as soon as', rope: 'rope', roshhashana: 'rosh hashanah', rouble: 'rouble', ruleBook: 'according to|set menu|to insist',
+    rx: 'prescription', sale: 'duty free|duty free (shop)|sale|sale (reductions)|the sales', score: 'match (game)', secret: 'secret', sender: 'sender', sentence: 'sentence|verse (bible)',
+    separate: 'autonomous|private|single|to separate', shabbat: 'sabbath eve|shabbat shalom', shape: 'figure|shape|symbol', ship: 'cruise|ferry', shrug: 'any|i think so|it doesn\'t matter|never mind|whatever', shy: 'shy',
+    sickface: 'to vomit', side: 'side', silly: 'crazy|nonsense|silly|strange|stupid|weird', simit: 'sesame bread ring', since: 'already|since', sisterinlaw: 'sister-in-law', skewer: 'grilled|kebab|souvlaki', ski: 'to ski',
+    slang: 'hey|slang|what\'s up', smaller: 'smaller', sneeze: 'allergy|bless you (after a sneeze)|runny nose|to sneeze', social: 'social media', socket: 'socket|socket (electric)', soon: 'in a moment|one moment', soso: 'so-so',
+    sothat: 'ambition|in order to|so that|to try|to try (to attempt)|to try hard', sourcream: 'cottage cheese|sour cream', space: 'space (outer)|universal', speedlimit: 'limit', spinach: 'spinach|wild greens',
+    spinachpie: 'spinach pie', spirits: 'alcohol|alcoholic|ouzo|tsipouro|vodka', squid: 'squid', squill: 'squill (flower)', statue: 'statue', stew: 'hunter\'s stew|lamb', stop: 'don\'t|to stop',
+    storey: 'block of flats|floor (storey)|housing estate|storey', stork: 'stork', straight: 'straight|straight (ahead)|straight on', suddenly: 'at once|immediately|suddenly', suncream: 'sun cream|sunscreen',
+    synagogue: 'synagogue', syringe: 'injection|vaccine', syrup: 'syrup', tabletpc: 'electronic|tablet|tablet (computer)|tablet (device)', tail: 'tail', tax: 'tax', terrible: 'awful|disaster|horrible|misery|terrible|trouble|worst',
+    text: 'article|information (older word)|text', than: 'bigger|more (before an adjective)|more than|than', that: 'that|that (conjunction)|that (over there)|there (direction)|to mean', there: 'far from',
+    therefore: 'conclusion|event|it depends|result|so|so (therefore)|that is why|that\'s why|therefore|to depend|to happen|to influence|to occur', thereis: 'there is|there is (also he, she, it is)', these: 'these',
+    thing: 'anything|goods|matter', thinkcloud: 'attitude|i think|idealist|ideology|in my opinion|intention|opinion|philosophy|theory|to recall|to seem|well (filler)',
+    this: 'here is|it|like this|that\'s it|this|this (f.)|this (m.)|this is|to be called (named)', those: 'those', tin: 'tin', tincans: 'broken telephone (game)', title: 'literature|novel|title',
+    to: 'all the way to|to|to me|to the|to you|towards', together: 'among|commune|society|to be friends|to take part|with me|with you', ton: 'ton', toomuch: 'so much|too (excessively)|too much',
+    torah: 'genizah (archive of old texts)|halacha|mishnah|scroll|talmud|torah|yiddish', tornado: 'hurricane', totally: 'completely|totally', tradition: 'cultural|culture|custom|tradition|traditional', traffic_signal: 'signal',
+    translate: 'to translate|translation', trolleybus: 'trolleybus', turn: 'to turn|to turn (left or right)|turn', turnon: 'to turn on', tvseries: 'documentary|episode|series|series (tv)|tv series|video', twohours: 'two hours',
+    twoyears: 'two years', typical: 'common|habit|normal|normally|regular|typical|usual', ulpan: 'ulpan|ulpan (hebrew school for new immigrants)', unemployed: 'unemployed|unemployment', upload: 'to upload', user: 'user',
+    verb: 'verb', version: 'model|model (version, theory)|modernization|version', very: 'so (to such a degree)', virus: 'aids|cholera|polio', voice: 'loud|loudly|to express|voice', vote: 'election|elections|to vote|vote',
+    web: 'homepage|internet|online|website', what: 'how do you say|what happened|what is it called|what time|with what', wheat: 'agriculture|shavuot', wheel: 'steering wheel',
+    which: 'choice|some (kind of)|type|what kind of|which (one)', wide: 'wide', wifi: 'wifi', wing: 'wing', witch: 'weather witch', without: 'there is no|without', woollyhat: 'woolly hat',
+    world: 'america (the continent)|asia|continent|expedition|to explore', xmas: 'christmas|christmas eve|merry christmas', yes: 'clear|definitely|for sure|indeed|likewise|no problem|official|suitable|to admit',
+    yoga: 'tai chi|to relax|yoga', youngman: 'adult|bachelor|single (unmarried)|young man', youngwoman: 'miss|young woman', zloty: 'grosz (1/100 of a zloty)|zloty (polish currency)', zurek: 'sour rye soup'
+  };
+  // these words are shown by a picture the game already had (pics/s)
+  const R = {
+    'ancient': 'historian|history|old (thing)|old (things)', 'angry': 'furious', 'baby': 'birth|born|to be born', 'backpack': 'school bag', 'bakery': 'cake shop', 'bandage': 'plaster|plaster (sticking)', 'bank': 'to owe',
+    'bathtub': 'to have a bath', 'be_late': 'to be in a hurry|urgent', 'beach': 'coast', 'blanket': 'duvet', 'board': 'chalk', 'bone': 'fracture', 'boots': 'ankle boots', 'bracelet': 'wrist', 'bread': 'loaf (white bread)',
+    'breathing': 'air', 'bride': 'wedding party', 'broken': 'to break down', 'businessman': 'business|company', 'butter': 'margarine', 'butterfly': 'symmetry', 'cafe': 'taverna|traditional coffee house', 'calm_down': 'calm',
+    'camera': 'video camera', 'candle': 'antisemitism|nazi', 'car': 'to arrive (by vehicle)|to go (by vehicle)|to go (by vehicle, regularly)', 'castle': 'krakow', 'cat': 'pet', 'charger': 'to charge (a battery)',
+    'church': 'cathedral', 'cinema': 'cinematheque', 'citizen': 'native|resident', 'city': 'skyscraper|to town|urban', 'clean_v': 'cleaning', 'clock': 'time|time (occasion)|timetable|timetable (transport)', 'clothes': 'tracksuit',
+    'coffee': 'greek coffee|mocha|white coffee', 'comb': 'to comb one\'s hair', 'complicated': 'problem|situation', 'cook': 'to prepare', 'corridor': 'entrance hall|hall', 'cough': 'cough', 'create': 'to make',
+    'cry': 'tear (crying)|tears', 'dance': 'dance', 'director': 'headteacher', 'do_sport': 'hobby|to exercise|workout', 'drink': 'drank', 'drive': 'drove', 'eat': 'to consume', 'egg': 'boiled', 'enjoy': 'sunbed', 'face': 'skin',
+    'fall_over': 'to fall', 'fame': 'popular|star', 'family': 'family member|relative', 'fast': 'quickly', 'fear': 'danger', 'fight': 'to hit|victim|violence', 'firefighter': 'fire brigade', 'fish': 'aquarium|little fish',
+    'foot': 'ankle', 'frighten': 'afraid|scared|scary|to be afraid', 'get_divorced': 'divorced', 'get_dressed': 'garment|to get changed|to put on (clothes)|to wear', 'glass': 'glass (material)|wine glass',
+    'grandmother': 'old woman', 'greet': 'hello|regards', 'groom': 'elegant|handsome', 'guilty': 'fault|responsibility', 'hairdresser': 'hairdresser\'s', 'ham': 'pork', 'hamburger': 'beef patty', 'happy': 'happiness',
+    'heal': 'get well soon', 'heating': 'gas', 'hold': 'to keep', 'hospital': 'cancer|clinic', 'hug': 'hug', 'imagine': 'fantasy', 'island': 'crete', 'jungle': 'wild', 'kibbutz': 'children\'s house (on a kibbutz)', 'kiss': 'kiss',
+    'l_annoyed': 'nag|to bother|to disturb', 'l_apartment': 'flat (home)', 'l_beautiful': 'attractive', 'l_bill': 'fine (penalty)|receipt', 'l_boring': 'to be bored', 'l_boss': 'manager', 'l_bye': 'see you',
+    'l_colleague': 'profession', 'l_contract': 'marriage contract', 'l_conversation': 'to discuss', 'l_disco': 'club', 'l_exam': 'examination', 'l_fashion': 'post-modern', 'l_fax': 'to fax', 'l_flight': 'travel agency',
+    'l_flu': 'cold (illness)|patient', 'l_free_time': 'leave (from work)|rest', 'l_game': 'quiz|video game', 'l_gentleman': 'aristocrat|sir', 'l_get_to_know': 'acquaintance|to get acquainted|to know (a person)',
+    'l_glad': 'glad|gladly|with pleasure', 'l_go_for_walk': 'on foot', 'l_group': 'company (of friends)', 'l_guest': 'regular visitor', 'l_hand_in': 'to lend', 'l_id_card': 'driving licence', 'l_invite': 'come in',
+    'l_jog': 'athlete|jogging|marathon', 'l_joke': 'to joke', 'l_late': 'delay', 'l_lesson': 'classroom|education', 'l_lie_n': 'to lie (not tell the truth)', 'l_look_at': 'to look|to look (at)|to watch',
+    'l_love': 'in love|love|love (romantic)', 'l_luck': 'good luck|lucky|opportunity|what luck', 'l_message': 'notice', 'l_mineral_water': 'still water', 'l_new': 'brand', 'l_passport': 'visa', 'l_perfume': 'smell',
+    'l_pharmacy': 'pharmacist', 'l_phone_call': 'call (phone)|hello (answering the phone)|hello (on the phone)|to call|to call (phone)', 'l_practise': 'practice|to get used to', 'l_put': 'to leave (a thing)',
+    'l_quiet': 'quietly|silence', 'l_row': 'seat|seat (in a vehicle)', 'l_salary': 'to earn', 'l_shine': 'sunshine|the sun is shining', 'l_snow_v': 'it is snowing|it snows|to fall (rain, snow)',
+    'l_sorry': 'excuse me (formal)|i\'m sorry|pardon', 'l_strict': 'responsible', 'l_swap': 'change (of train)|instead of|to change|to change (trains, buses)', 'l_take': 'took', 'l_taste': 'flavour',
+    'l_tour': 'information service|tour guide|tourist information|tourist office', 'l_travel': 'have a good trip', 'l_view': 'to look like', 'l_warm': 'warm', 'l_windy': 'it is windy', 'l_work_v': 'to do', 'laugh': 'laughter',
+    'lawyer': 'clerk', 'lecture': 'audience', 'lemon': 'sour', 'lie_down': 'to go to bed', 'light_bulb': 'light', 'lion': 'zoology', 'listen': 'listen', 'living_room': 'cosy', 'luggage': 'to leave (behind)|to leave (something)',
+    'map': 'thessaloniki', 'market': 'market square|street market', 'medicine': 'medicine (field)', 'meet_up': 'appointment (doctor)', 'milk': 'dairy|kefir', 'miss': 'to miss', 'monkey': 'chimpanzee', 'mouse': 'rat',
+    'neck': 'throat', 'newspaper': 'news|recent', 'nut': 'walnut', 'old': 'elderly person|old|old man|older', 'old_fashioned': 'conservative', 'orange': 'tangerine', 'painting': 'drawing', 'pay': 'to spend|to spend (money)',
+    'peach': 'apricot', 'pedestrian': 'to pass', 'phone': 'smartphone', 'photo': 'to take photos', 'pill': 'aspirin|vitamin', 'plant': 'to water', 'police_officer': 'guard|to arrest',
+    'politician': 'politics|president|prime minister', 'pollute': 'pollution', 'poor': 'poverty', 'population': 'nation|public|tribe', 'port': 'to export', 'postcard': 'leaflet', 'primary_teacher': 'primary school',
+    'prisoner': 'prison', 'promenade': 'pedestrian street', 'psychologist': 'sociologist|to advise', 'push': 'to push', 'rabbit': 'hare', 'rain': 'it is raining|it rains|rainy', 'rescue': 'emergency service|to save (rescue)',
+    'retire': 'pension', 'roof': 'rooftop', 'run': 'running', 'sad': 'to be sorry', 'salt': 'salty', 'school': 'secondary school (lower, ages 12-15)', 'serious': 'realistic', 'shave': 'razor', 'shoes': 'footwear',
+    'shop': 'corner shop|grocery store|kiosk|mall|shop window|shopping', 'shout': 'noise|noisy', 'similar': 'as|as if|example|for example|like|like (similar to)|such|symmetrical', 'sink': 'washbasin', 'skate': 'skates',
+    'sleep': 'sleepy', 'slice': 'of', 'slow': 'slowly', 'smile': 'smile', 'soldier': 'army|to conquer', 'speak': 'to say', 'spoon': 'teaspoon', 'stingy': 'selfish', 'stone': 'hard (firm)|hard (not soft)',
+    'stressed': 'to get nervous|to worry', 'strong': 'can|muscle|strength|to be able to', 'study': 'course|studies|subject (school)|to analyse|to do (sport, study)|to learn', 'surprise': 'surprise|surprised', 'sweater': 'woollen',
+    'talented': 'musician|talent', 'taxi': 'taxi driver', 'temple': 'athens', 'tent': 'camp|campsite', 'terrace': 'roof terrace', 'thief': 'crime|criminal',
+    'thumb': 'compliment|i like|i like (it)|to be pleasing|to like|to like (to be liked)|to like (to be pleasing)|to please|to recommend', 'tidy': 'order', 'toilet': 'toilet paper', 'tool': 'practical|to use|useful',
+    'tourist': 'foreigner|immigrant|new immigrant (to israel)', 'train': 'carriage|suburban train', 'trousers': 'loose', 'try_on': 'fitting room', 'underwear': 'underpants|vest', 'valley': 'shallow', 'vegetables': 'vegetarian',
+    'wash': 'to wash oneself', 'washing_machine': 'to do the laundry', 'watermelon': 'melon', 'weather': 'climate|weather forecast', 'wine': 'red wine', 'worker': 'communism|shift|socialist', 'young': 'younger',
+    'zebra_crossing': 'pedestrian crossing'
+  };
+  Object.keys(Q).forEach(function (n) { put(n, Q[n]); }); Object.keys(R).forEach(function (n) { put('s/' + n, R[n]); });
   // capital letters tell May from may, March from march
   const M = {}; 'January|February|March|April|May|June|July|August|September|October|November|December'.split('|').forEach(function (e, i) { M[e] = 'm' + (i + 1); });
   const DAYS = 'sunday|monday|tuesday|wednesday|thursday|friday|saturday'.split('|');
@@ -38,7 +153,8 @@
   Object.keys(LANDS).forEach(function (k) { const v = LANDS[k].split('|'); T[v[0]] = 'c_' + k; if (v[1]) { T[v[1]] = T[v[1] + ' (language)'] = 'l_' + k; } });
   T.usa = T.america = T['the united states'] = 'c_usa'; T.uk = T['united kingdom'] = 'c_uk';
   // the word in its own language settles what the English leaves open ('' : no picture)
-  const F = { 'אות': 'word', 'der buchstabe': 'word', 'קל': 'easy', 'leicht': 'easy', 'נכון': 'yes', 'שנייה': 'sec', 'die sekunde': 'sec', 'שני': 'second', 'zweite': 'second', 'zweiter': 'second', 'בעוד': '', 'הצטננות': '', 'חינם': '', 'kostenlos': '', 'היטב': 'good', 'הכי': 'best', 'φιλοδώρημα': 'coin', 'עודף': 'coin', 'диплом': '', 'umsteigen': '', 'ihr': 'p_youall', 'euch': 'p_youall', 'euer': 'o_youall', 'אתם': 'p_youall', 'אתן': 'p_youall', 'אתם/אתן': 'p_youall', 'שלכם': 'o_youall', 'שלכן': 'o_youall', 'klein': '', 'kurz': 'short', 'vorbei': '',
+  const F = { 'אות': 'word', 'der buchstabe': 'word', 'קל': 'easy', 'leicht': 'easy', 'נכון': 'yes', 'שנייה': 'sec', 'die sekunde': 'sec', 'שני': 'second', 'zweite': 'second', 'zweiter': 'second', 'בעוד': 'future', 'הצטננות': 's/l_flu', 'חינם': 'free0', 'kostenlos': 'free0', 'היטב': 'good', 'הכי': 'best', 'φιλοδώρημα': 'coin', 'עודף': 'coin', 'диплом': 'diploma', 'umsteigen': 's/l_get_off', 'ihr': 'p_youall', 'euch': 'p_youall', 'euer': 'o_youall', 'אתם': 'p_youall', 'אתן': 'p_youall', 'אתם/אתן': 'p_youall', 'שלכם': 'o_youall', 'שלכן': 'o_youall', 'klein': '', 'kurz': 'short', 'vorbei': 'last',
+    'lata': 'tin', 'גב': 's/l_back', 'der rücken': 's/l_back', 'der stock': 'storey', 'das stockwerk': 'storey', 'קומה': 'storey', 'בהיר': 'lightcolor', 'die tablette': 's/pill', 'das fach': 'maths', 'αφού': 'because', 'так как': 'because', 'מאז': 'since', 'סימן': 'shape', 'der rest': 'part', 'rufen': 's/shout', 'verpassen': 's/l_late', 'umziehen': 's/move_house', 'abfliegen': 's/l_takeoff', 'geduldig': 's/calm_down', 'סבלני': 's/calm_down', 'lieber': 's/prefer', 'lieb': 's/l_love', 'כל כך': 'very', 'כך': 's/l_show', 'לחיות': 'alive', 'dabei sein': 'together', 'über': 'over', 'heraus': 'from', 'leben': 'alive', 'verbringen': 'during', 'bedeuten': 'meaning', 'ישן': 's/ancient', 'הלו': 's/l_phone_call', 'probieren': 's/l_taste',
     'cousine': 'cousin_f', 'die cousine': 'cousin_f', 'prima': 'cousin_f', 'בת דודה': 'cousin_f', 'kuzynka': 'cousin_f', 'кузина': 'cousin_f', 'двоюродная сестра': 'cousin_f', 'ξαδέρφη': 'cousin_f', 'ξαδέλφη': 'cousin_f' };
   const FACE = {}; ('very and also short which how when howmuch where always often sometimes never small everyone weekend everyday before thenn between beside more less word numbers price cheap ruler answer only under on together part opposite letter name coin first second third last today yesterday tomorrow aunt uncle cousin cousin_f welcome').split(' ').forEach(function (k) { FACE[k] = 1; });
   // en: the English of the word; own: the word in the other language; week0: the week starts on Sunday (Hebrew)
@@ -54,7 +170,8 @@
   }
   const names = {}; Object.keys(T).forEach(function (k) { names[T[k]] = 1; }); Object.keys(M).forEach(function (k) { names[M[k]] = 1; }); Object.keys(F).forEach(function (k) { if (F[k]) names[F[k]] = 1; });
   for (let i = 1; i < 8; i++) names['w' + i] = 1;
-  const hasFace = function (n) { return !!FACE[n] || /^([nw]\d|[polc]_)/.test(n); };
-  const api = { of: of, src: function (n) { return 'pics/o/' + n + '.webp'; }, face: function (n) { return 'pics/o/' + n + (hasFace(n) ? '-f' : '') + '.webp'; }, names: Object.keys(names) };
+  const hasFace = function (n) { return !!FACE[n] || (/^([nw]\d|[polc]_)/.test(n) && !/^(c_argentina|c_australia|c_canada|c_cyprus|c_czech|c_mexico|c_portugal|c_romania|l_arabic|n200|n2000|n21)$/.test(n)); };
+  const src = function (n) { return 'pics/' + (n.slice(0, 2) === 's/' ? '' : 'o/') + n + '.webp'; };   // ('s/bike': one of the game's older pictures)
+  const api = { of: of, src: src, face: function (n) { return hasFace(n) ? 'pics/o/' + n + '-f.webp' : src(n); }, names: Object.keys(names) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KW_OWN_PICS = api;
 })(this);

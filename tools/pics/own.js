@@ -247,6 +247,8 @@ PIC.n0 = () => CREAM() + floor(420) + digits('0', 384, 390, 400, TEAL);
 const ord = n => () => CREAM() + sh(396, 452, 130, 16) + at(384, 212, medal(txt(n, 0, 44, n > 9 ? 104 : 128, '#c9700e')));
 for (let i = 1; i <= 10; i++) PIC['r' + i] = ord(i);
 // ---- faces: the round seats show the middle square, so a wide picture gets its own: drawn smaller, or its one main thing
+const WORDS = require('./own_words.js')({ W, H, lin, rad, clip, el, ci, re, pa, ln, g, at, sh, drop, gloss, ball, txt, digits, q, cloud, star, sun, pot, duck, cal, pin, bulb, bubble, jar, box, arrow, medal, check, hills, tree, leaves, bare, flower, FL, country, countryF: f => { FL._t = f; return country('_t') }, language, doorway, gear, puzzle, say, halo, gift, watch, scene, house, heart, cube, pizza, head, thermo, floor, CREAM, sunS, RED, BLUE, GREEN, GOLD, PURP, PINK, TEAL, ORG, WOOD, STEEL, WHITE });
+const WIDE = WORDS.WIDE; delete WORDS.WIDE; Object.assign(PIC, WORDS);
 const FACE = {}, shrink = k => () => { const s = PIC[k](), bg = CREAM(), i = s.indexOf('/>') + 2; return bg + g(s.slice(i), `translate(${384 * .32} ${270 * .32}) scale(.68)`); };
 for (const k of Object.keys(PIC)) { if (/^n\d/.test(k)) { const t = k.slice(1); FACE[k] = () => CREAM() + digits(t, 376, t.length > 3 ? 316 : t.length > 2 ? 332 : t.length > 1 ? 358 : 390, [400, 330, 235, 185][t.length - 1], FC[t % 8]); } }
 const near = { i: [[384, 286, 2.1, KA]], you: [[384, 286, 2.1, KB]], he: [[384, 286, 2.1, KE]], she: [[384, 286, 2.1, KC]], we: [[250, 330, 1.45, KB], [518, 330, 1.45, KC], [384, 306, 1.75, KA]], youall: [[250, 330, 1.45, KE], [518, 330, 1.45, KD], [384, 306, 1.75, KB]], they: [[250, 330, 1.45, KE], [518, 330, 1.45, KD], [384, 306, 1.75, KC]] };
@@ -260,6 +262,7 @@ FACE.last = () => ducks(3)().replace(/^/, '') && `<rect width="${W}" height="${H
 for (let i = 1; i <= 7; i++) FACE['w' + i] = () => CREAM() + cal(204, 92, 360, 336, i > 5 ? ORG : BLUE) + (i > 5 ? sunS(384, 276, 2.1) : star(384, 278, 62, '#ffc53a')) + [1, 2, 3, 4, 5, 6, 7].map(j => ci(384 + (j - 4) * 45, 384, j === i ? 20 : 12, j === i ? rad(RED) : '#d9c6a4')).join('');
 FACE.thenn = () => CREAM() + sh(396, 446, 150, 18) + ci(384, 306, 122, rad(GOLD)) + ci(384, 176, 88, rad(GOLD)) + pa('M362 196L384 228L406 196z', '#f08a24', 'stroke="#f08a24" stroke-width="12" stroke-linejoin="round"') + ci(350, 164, 11, '#3a2a20') + ci(418, 164, 11, '#3a2a20') + drop(pa('M250 330L286 300L320 336L352 300L384 336L416 300L448 336L482 300L518 330Q510 446 384 448Q258 446 250 330z', rad(['#fff', '#fbf0dc', '#dcc39a'])));
 FACE.before = () => CREAM() + halo(384, 256, 240) + sh(396, 430, 130, 18) + el(384, 256, 136, 172, rad(['#fff', '#fff1cf', '#efc678'])) + gloss(334, 176, 20, 42, 24);
+for (const k of Object.keys(WIDE)) FACE[k] = FACE[k] || shrink(k);
 for (const k of Object.keys(FACE)) PIC[k + '-f'] = FACE[k];
 // ---- the first start (intro.js, course.js; pics/start): a sunrise station in one wide view, its strangers, the first friend, the train
 const SIZE = { start_back: [1560, 1100], start_0: [980, 640, 1], start_1: [980, 640, 1], start_2: [1900, 520, 1] };
