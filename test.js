@@ -2093,7 +2093,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Today\'s special never a story or Small Talk', RL.SPECIAL.filter(function (k) { return RL.TALK.indexOf(k) >= 0; }), []);
   })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
-    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8'), ctx = { self: {} }, keys = {};
+    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map)
     ctx.self.self = ctx.self;
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { require('vm').runInNewContext(fs.readFileSync(f, 'utf8'), ctx.self); });
     const re = /\bT\('((?:[^'\\]|\\.)*)'/g; let m;
@@ -2106,6 +2106,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     S.words.b = {}; S.words.c = {}; S.n = 52;
     const sm = RL.circleSum(ws, S, r);
     check('rides: Blend-in ride: words met = its words new on the ride, cards = the cards played on it', [r.met0, sm.met, sm.n, RL.circleSum(ws, S, {}).n], [['a'], ['b', 'c'], 12, 0]);
+  })();
+  (function () {   // [path] (the owner) the stations: every German A1/A2 word once; the train moves on at 6 friends and every word met
+    const PA = require('./path.js'), SD = require('./stations-de.js'), WS = require('./a2.js'), P = PA.make(SD), seen = {};
+    let dup = 0; P.st.forEach(function (st) { st.ids.forEach(function (id) { if (seen[id]) dup++; seen[id] = 1; }); });
+    const all = WS.filter(function (w) { return w.lvl === 'A1' || w.lvl === 'A2'; });
+    check('path: German stations hold every A1/A2 word once, four lines', [all.filter(function (w) { return !seen[w.id]; }).length, dup, P.lines.join()], [0, 0, 'A1.1,A1.2,A2.1,A2.2']);
+    check('path: a level starts at its line (beginner A1.1, A1 A1.2, A2 A2.1)', [0, 1, 2].map(function (l) { return P.st[PA.place(P, l)].sub; }), ['A1.1', 'A1.2', 'A2.1']);
+    const s0 = P.st[0], met = {}, fr = {};
+    const M = function (id) { return !!met[id]; }, F = function (id) { return !!fr[id]; };
+    s0.ids.slice(0, 6).forEach(function (id) { fr[id] = 1; });
+    check('path: 6 friends but not every word met: the train stays', PA.advance(P, 0, M, F), 0);
+    s0.ids.forEach(function (id) { met[id] = 1; });
+    check('path: 6 friends and every word met: on to the next station', PA.advance(P, 0, M, F), 1);
+    const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
+    check('path: new words: the station\'s first; struggling, a station done: the earlier ones first', [nx.every(function (id) { return P.of[id] === 1; }), P.of[bk[0]]], [true, 1]);
+    check('path: the easy word: this station, then the one before, then the next', [PA.rank(P, 5, P.st[5].ids[0]), PA.rank(P, 5, P.st[4].ids[0]), PA.rank(P, 5, P.st[6].ids[0]) > 999], [0, 1, true]);
   })();
   check('rides: the defaults of the celebrations (one switch each)', RL.PLACE, { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' });
 

@@ -433,6 +433,8 @@
   function pick() {
     const s = store(), a = A();
     a.blank();
+    // [path] (the owner) a game's first ticket page: first where its level puts it on the path, the train running there
+    if (root.KW_PATHV && root.KW_PATHMAP && root.KW_PATHV.introDue()) { root.KW_PATHV.introDone(); if (root.KW_PATHMAP.start(pick)) return; }
     LOGIC.day(s, todayStr());
     // four tickets (the owner's call): Stranger Express, Bond Lane and Speed Dating always (grayed until they can open), then
     // one "Today's special" that takes turns through all the other rides: a ride just opened first (NEW), the warm-up on the
@@ -472,6 +474,7 @@
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
+      pathRow() +
       '<div class="kr-list' + (n > 4 ? ' kr-five' : '') + '">' + cards + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
       '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>' +
@@ -491,6 +494,8 @@
     // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
     const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
     const freeAt = Date.now() + (unl ? UNL_AT + (unl - 1) * UNL_GAP + 1350 : glowAt + 900);
+    const pr = el.querySelector('.kr-path');   // [path] the station's name: the map (nothing else taps there)
+    if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(); };
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
       if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
       openRide(el, picked[+b.dataset.i], +b.dataset.i);
@@ -1284,9 +1289,26 @@
   // right after the ride's end (never during a ride), once a day; then the journey goes on by itself.
   function dayNow() { return root.KW_DAY ? root.KW_DAY() : null; }
   function goalOn() { const s = store(), D = dayNow(); return !!D && (s.ob == null || (!!s.tutK && s.tutK !== D.k)); }
+  // [path] (the owner) the station on the tickets page: a plain row under the heading (not a ticket), its piece of the line,
+  // its line, its name and its friends as 6 small dots; a tap on it opens the map (pathmap.js)
+  function pathRow() {
+    const P = root.KW_PATHV, V = P && P.view();
+    if (!V || !V.st[V.at]) return '';
+    const st = V.st[V.at], p = P.prog(V.at), f = Math.min(p.fr, p.need);
+    return '<button type="button" class="kr-path kr-r" style="animation-delay:.05s" aria-label="' + esc(T('Your station') + ': ' + st.name) + '">' +
+      '<svg width="46" height="32" viewBox="0 0 46 32" aria-hidden="true"><path d="M4 16H42" stroke="#2f2c48" stroke-width="5" stroke-linecap="round"/><path d="M4 16H23" stroke="#b197fc" stroke-width="5" stroke-linecap="round"/><circle cx="6" cy="16" r="4.5" fill="#5f4bb6"/><circle cx="23" cy="16" r="8" fill="#748ffc" stroke="#15171a" stroke-width="3"/><circle cx="40" cy="16" r="4.5" fill="#22223a" stroke="#403b62" stroke-width="2"/></svg>' +
+      '<span class="kr-path-t"><small>' + esc(T('Your station') + ' · ' + st.sub) + '</small><b>' + esc(st.name) + '</b></span>' +
+      '<span class="kr-path-d">' + Array.from({ length: p.need }, (x, q) => '<i' + (q < f ? ' class="on"' : '') + '></i>').join('') + '</span></button>';
+  }
   function afterRide(sum, go) {
     const s = store(), D = dayNow();
     if (sum && sum.tut && !s.tutK) { s.tutK = D ? D.k : '-'; s.goalK = s.tutK; s.tutNote = 1; keep(); go(); return; }   // (the owner) the tutorial's end: straight to the tickets, its celebration there (tutNote)
+    // [path] (the owner) the station passed: its own scene (the map: the next stop), then the day's goal, its own scene too
+    if (!(sum && sum.ob) && root.KW_PATHV && root.KW_PATHMAP) { const mv = root.KW_PATHV.advance(); if (mv && root.KW_PATHMAP.next(mv, () => goalStep(D, go))) return; }
+    goalStep(D, go);
+  }
+  function goalStep(D, go) {
+    const s = store();
     if (D && goalOn() && s.goalK !== D.k && D.friends.length >= D.goal) { s.goalK = D.k; keep(); goalScene(false, D, go); return; }
     go();
   }

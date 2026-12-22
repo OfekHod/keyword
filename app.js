@@ -1744,6 +1744,53 @@
   // The course as the ladder sees it: the words in the order they come in (worked out once per game, ladder.js courseOrder,
   // from the level question), the sentences, the questions, the grammar gap sentences, the single pictures and the scenes.
   let courseC = null, courseKey = '';
+  // ---- [path] (the owner): the course's stations (stations-<c>.js, path.js; German only for now). The player is at one
+  // station (data.lad.path.at); new words come from it; the train moves on at its 6 friends and every word met (rides.js,
+  // at a ride's end: KW_PATHV.advance, the map's next stop).
+  const PATHD = window.KW_PATH && window.KW_STATIONS && window.KW_STATIONS[FL] ? window.KW_PATH.make(window.KW_STATIONS[FL]) : null;
+  function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
+  function pathMet(id) { const S = data.lad; return !!(S.words[id] || (S.bank || {})[id]); }
+  function pathFr(id) { return !!data.lad.words[id] && L.isFriend(data.lad, id); }
+  function pathS() {
+    const S = data.lad;
+    if (!S.path || typeof S.path.at !== 'number') {   // a game new to the path: where its level puts it, past every station it has already passed
+      const at = KW_PATH.place(PATHD, S.level || 0);
+      S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: 0 };
+    }
+    return S.path;
+  }
+  function pathNewOk(id) { const S = data.lad, w = byId[id]; return !!w && !S.words[id] && !(S.bank || {})[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
+  // the next new word on the path (ladder.js nextNewWord): the station's, then the next stations' (struggling, the tier:
+  // the earlier stations' words not met first: a game that started further down the line)
+  function pathNew(S) {
+    if (!pathOn()) return null;
+    const ids = KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 1);
+    return ids.length ? byId[ids[0]] : null;
+  }
+  // [path] for the tickets, the map and the scenes (rides.js, pathmap.js)
+  window.KW_PATHV = {
+    on: pathOn,
+    view: function () {
+      if (!pathOn()) return null;
+      const p = pathS();
+      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { name: s.name, sub: s.sub, line: s.line, n: s.ids.length }; }) };
+    },
+    prog: function (i) { return KW_PATH.prog(PATHD, i, pathMet, pathFr); },
+    words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
+      const s = PATHD && PATHD.st[i];
+      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { t: E.display(byId[id]), s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
+    },
+    advance: function () {   // at a ride's end: { from, to } when the train moved on, else null
+      if (!pathOn()) return null;
+      const p = pathS(), from = p.at, to = KW_PATH.advance(PATHD, from, pathMet, pathFr);
+      if (to === from) return null;
+      p.at = to; save();
+      return { from: from, to: to };
+    },
+    introDue: function () { return pathOn() && !pathS().intro; },
+    introDone: function () { if (pathOn()) { pathS().intro = 1; save(); } },
+    stationOf: function (id) { if (!pathOn()) return null; const i = PATHD.of[id]; return i === undefined ? null : PATHD.st[i]; }
+  };
   var storyReady = false;   // [story] the stories' part of this file is set up (app.js [story], below): story first, its lines
   function courseOrderNow() {
     const S = data.lad;
@@ -1814,19 +1861,22 @@
       (w.en || []).forEach(function (m) { const en = E.normEn(m).replace(/^to /, ''); if (en) near = Math.min(near, E.alignCost(de, en) / Math.max(de.length, en.length)); });
       return (near <= 0.34 ? near : 1 + E.difficulty(w) * 0.2 + de.length * 0.02) + (w.lvl && w.lvl !== 'A1' ? 0.5 : 0);
     };
+    const pathAll = pathOn() ? PATHD.st.reduce(function (a, s) { return a.concat(s.ids); }, []).map(function (id) { return byId[id]; }).filter(Boolean) : null;
     const easy = function (S) {
-      const bank = S.bank || {};
+      const bank = S.bank || {}, at = pathAll ? pathS().at : 0;
       let best = null, bs = Infinity;
-      words.forEach(function (w) {
-        if (S.words[w.id] || bank[w.id] || checkKnown[w.id] || w.fn || w.custom || /\s/.test(String(w.de).trim())) return;
-        const sc = easeOf(w) + (lazyPicFor(w.id) ? 0 : 0.3);
+      (pathAll || words).forEach(function (w) {
+        if (S.words[w.id] || bank[w.id] || checkKnown[w.id] || w.fn || w.custom || data.ignored[w.id] || /\s/.test(String(w.de).trim())) return;
+        // [path] (the owner): the station's words first, then the earlier stations' (nearest first), then the next ones'
+        const sc = ease(w.id) + (lazyPicFor(w.id) ? 0 : 0.3) + (pathAll ? KW_PATH.rank(PATHD, at, w.id) * 100 : 0);
         if (sc < bs) { bs = sc; best = w; }
       });
       return best;
     };
     const easeMemo = {};   // (the owner) Bond Lane's easy half of the focus set: any word's ease (ladder.js, course.ease)
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
-    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    const pathHere = function (id) { return KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return KW_PATH.rank(PATHD, pathS().at, id); };
+    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -1842,14 +1892,15 @@
   // yet of each level, by difficulty (1 easy, close to English … 3 hard), in the order the game brings them. A course with
   // no levels, or class mode: one level, its own words. { words: [lv][d], base, lo, hi }
   function deckWords() {
-    const S = data.lad, bank = S.bank || {}, L0 = lvLists();
-    const lists = L0 ? L0.words : [course().words];
+    const S = data.lad, bank = S.bank || {}, L0 = pathOn() ? null : lvLists();
+    const lists = pathOn() ? [KW_PATH.newOrder(PATHD, pathS().at, L.tierOf(S) === 'struggling', pathNewOk, 40).map(function (id) { return byId[id]; })] : L0 ? L0.words : [course().words];
     const ok = function (w) {
       return !!w && !S.words[w.id] && !bank[w.id] && !data.ignored[w.id] && !w.fn && !w.custom && Array.isArray(w.en) && w.en.length > 0 &&
         Array.from(E.display(w)).length <= 22;
     };
     const dOf = function (w) { const d = typeof w.diff === 'number' ? w.diff : E.difficulty(w); return Math.max(1, Math.min(3, Math.round(d) || 1)); };
-    const words = lists.map(function (list) { const by = [[], [], [], []]; list.forEach(function (w) { if (ok(w)) by[dOf(w)].push(w); }); return by; });
+    const words = pathOn() ? [(function () { const P = lists[0].filter(ok); return [[], P, P, P]; })()]   // [path] one list, in the path's order (the station's words first), whatever the difficulty
+      : lists.map(function (list) { const by = [[], [], [], []]; list.forEach(function (w) { if (ok(w)) by[dOf(w)].push(w); }); return by; });
     return { words: words, base: L0 ? L0.at : 0, lo: 0, hi: words.length - 1 };
   }
   // the deck, then done(): its 4 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
@@ -2202,7 +2253,7 @@
     current = { word: word, dir: null, stage: 'guess' };
     setCard('is-new');
     flag('de');
-    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
+    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + stationTag(word);
     promptWord(word);
     translit(word);
     setSub('');   // the box says it: a guess at the meaning
@@ -2217,6 +2268,8 @@
   // arrives and is said; a short look (a tap, or Enter, shows it sooner); then the reveal: a gold thread drawn out under the word, the meaning
   // rising up through it, the picture, a chime; then the word is written once, as on every new word's card (no Continue).
   // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
+  // [path] a new word's tag on its card: its line and station (A1.1 · Café 1), else its topic
+  function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? st.sub + ' · ' + st.name : T(word.topic || 'General'); }
   function meetOn() { const r = data.lad.ride; return !!r && r.kind === 'stranger' && !!ladCard && ladCard.type === 'intro' && !voiceOn(); }
   const MEET_LOOK = 1950;   // ms: the word alone on the card before its meaning (its arrival, then a look)
   function meetIntro(word) {
@@ -2225,7 +2278,7 @@
     setCard('is-new kw-meet kw-meet-in');
     meetRoom(word);
     flag('de');
-    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + T(word.topic || 'General');
+    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + stationTag(word);
     promptWord(word);
     translit(word);
     setSub('');

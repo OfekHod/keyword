@@ -239,16 +239,28 @@
       // (the owner) half the focus set the closest to a friend, the other half the easiest of the rest (like its
       // meaning, short, a first word: course.ease); a word that took an easy place keeps its double steps all the ride
       const cap = groupCap(S), nClose = Math.ceil(cap / 2), r = S.ride;
-      if (!easeNow || out.length <= nClose) return out;
+      if (!easeNow || out.length <= nClose) return hereFirst(S, out, cap);
       const ez = function (u) { if (u.verb) return Infinity; const e = easeNow(u.k); return typeof e === 'number' ? e : Infinity; };
       const rest = out.slice(nClose), pick = rest.filter(function (u) { return ez(u) < Infinity; })
         .sort(function (a, b) { return (ez(a) - ez(b)) || (near(b) - near(a)) || (a.k < b.k ? -1 : 1); }).slice(0, cap - nClose);
       pick.forEach(function (u) { if ((r.easyIn || (r.easyIn = [])).indexOf(u.k) < 0) r.easyIn.push(u.k); });
-      return out.slice(0, nClose).concat(pick, rest.filter(function (u) { return pick.indexOf(u) < 0; }));
+      return hereFirst(S, out.slice(0, nClose).concat(pick, rest.filter(function (u) { return pick.indexOf(u) < 0; })), cap);
     }
     return out.sort(function (a, b) { return (a.at - b.at) || (a.k < b.k ? -1 : 1); });
   }
   let easeNow = null;   // the course's course.ease(id) (lower: easier), from the last next(S, course)
+  let hereNow = null, rankNow = null;   // the path (path.js, app.js course.pathHere / pathRank): a word of the station (or a later one); how far from it
+  // (the owner) Bond Lane's focus set on the path: the station's words, and at most one word of an earlier station (the one
+  // seen longest ago); a station with too few words met: earlier stations' words fill the places left (seen longest ago first)
+  function hereFirst(S, list, cap) {
+    if (!hereNow) return list;
+    const cur = list.filter(function (u) { return u.verb || hereNow(u.k); });
+    const seen = function (u) { return sidesOf(S, u.k).reduce(function (m, it) { return Math.min(m, it.seen || 0); }, Infinity); };
+    const old = list.filter(function (u) { return cur.indexOf(u) < 0; }).sort(function (a, b) { return (seen(a) - seen(b)) || (a.k < b.k ? -1 : 1); });
+    const nOld = Math.min(old.length, Math.max(old.length ? 1 : 0, cap - cur.length));
+    const focus = cur.slice(0, cap - nOld).concat(old.slice(0, nOld));
+    return focus.concat(list.filter(function (u) { return focus.indexOf(u) < 0; }));
+  }
   function easyIn(S, id) { return bondOn(S) && (S.ride.easyIn || []).indexOf(id) >= 0; }   // Bond Lane: a word of the easy half (two steps at a time)
   function maxLowOf(S) { const m = S.ride && S.ride.kind === 'friends' && S.p.bondLow ? S.p.bondLow : S.p.maxLow;   // (Bond Lane: its own smaller focus set)
     return typeof m === 'number' ? m : (m && m[S.tier]) || 8; }
@@ -519,7 +531,11 @@
       const id = S.wanted.filter(function (x) { return !bank[x]; })[0];
       if (id !== undefined) return ws[idx[id]];
     }
-    if (S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
+    if (typeof course.pathNew === 'function') {   // the path (the owner): the station's words, then the next stations' (struggling: the earlier ones' first)
+      const pw = course.pathNew(S);
+      if (pw) return pw;
+    }
+    if (!course.pathNew && S.p.qaWordEvery > 0 && (S.newCount || 0) % S.p.qaWordEvery === S.p.qaWordEvery - 1) {
       const w = wantedForQa(S, course);
       if (w && !bank[w.id]) return w;
     }
@@ -781,6 +797,8 @@
   function next(S, course, rng) {
     rng = rng || Math.random;
     easeNow = course && typeof course.ease === 'function' ? course.ease : null;
+    hereNow = course && typeof course.pathHere === 'function' ? course.pathHere : null;
+    rankNow = course && typeof course.pathRank === 'function' ? course.pathRank : null;
     if (S.ride && S.ride.deck && S.ride.deck.length) return serve(S, S.ride.deck.shift());   // Time Traveller: its deck, card by card
     if (S.queue.length) {
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
@@ -927,7 +945,7 @@
       if (isFriend(S, id) || parked(S, id) || recent[id] || done.indexOf(id) >= 0 || id.indexOf('@') > 0 || S.words[id].from === 'known') return;
       const sides = sidesOf(S, id).filter(function (it) { return DIRS.indexOf(it.dir) >= 0 && it.step >= 1; });
       if (!sides.length) return;
-      const e = easeNow(id);
+      const e0 = easeNow(id), e = typeof e0 === 'number' && rankNow ? rankNow(id) * 100 + e0 : e0;   // on the path: this station first, then the earlier ones (nearest first), then the next
       if (typeof e !== 'number' || !(e < bs)) return;
       bs = e;
       best = sides.sort(function (a, b) { return (a.step - b.step) || (a.dir === 'e2d' ? -1 : 1); })[0];
