@@ -1753,9 +1753,13 @@
   function pathFr(id) { return !!data.lad.words[id] && L.isFriend(data.lad, id); }
   function pathS() {
     const S = data.lad;
-    if (!S.path || typeof S.path.at !== 'number') {   // a game new to the path: where its level puts it, past every station it has already passed
-      const at = KW_PATH.place(PATHD, S.level || 0);
-      S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: 0 };
+    // a game new to the path: a new game where its level check puts it (A1: A1.2); a game with words already (the owner):
+    // the first station of the level it plays (A1: A1.1, A2 and above: A2.1); both past every station already passed (6
+    // friends and every word met). v 2: games placed by the first rule before this one are placed again
+    const old = Object.keys(S.words).length > 5;
+    if (!S.path || typeof S.path.at !== 'number' || (old && !S.path.v)) {
+      const at = old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0);
+      S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: S.path ? S.path.intro || 0 : 0, v: 2 };
     }
     return S.path;
   }
