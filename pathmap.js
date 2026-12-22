@@ -27,6 +27,7 @@
 .kp-st.kp-gold{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#3d2a00;box-shadow:0 0 0 4px #121320}
 .kp-st.kp-pass{background:#5f4bb6;box-shadow:0 0 0 4px #121320}
 .kp-st.kp-skip{background:#1b1a2c;box-shadow:inset 0 0 0 2px #8a7fd0}
+.kp-st.kp-n{color:#ffd34d;font-size:14px}
 .kp-st.kp-cur{background:#748ffc;box-shadow:0 0 0 4px #121320,0 0 18px rgba(177,151,252,.7);transform:scale(1.3);animation:kpCur 1.6s ease-in-out infinite alternate}
 @keyframes kpCur{to{box-shadow:0 0 0 4px #121320,0 0 0 9px rgba(177,151,252,.18),0 0 26px rgba(177,151,252,.85)}}
 .kp-st.kp-pop{animation:kpPop .6s cubic-bezier(.3,1.6,.5,1)}@keyframes kpPop{from{transform:scale(.4)}}
@@ -61,6 +62,9 @@
 @keyframes kpSpark{from{transform:rotate(var(--a)) translateY(0) scale(1.2)}to{transform:rotate(var(--a)) translateY(-58px) scale(0);opacity:.2}}
 .kp-st.kp-land{animation:kpLand .8s cubic-bezier(.3,1.7,.5,1)}@keyframes kpLand{0%{transform:scale(.6)}45%{transform:scale(1.75)}100%{transform:scale(1.3)}}
 .kp-ov.kp-slide .kp-map{animation:kpSlide .6s cubic-bezier(.2,1,.3,1) both}@keyframes kpSlide{from{transform:translateX(70%);opacity:0}}
+.kp-ov.kp-slide.kp-back .kp-map,body.ui-rtl .kp-ov.kp-slide .kp-map{animation-name:kpSlideB}@keyframes kpSlideB{from{transform:translateX(-70%);opacity:0}}
+body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
+.kp-ov.kp-slide .kp-hd.kp-keep .kp-tt{animation:none}
 .kp-ov.kp-slide .kp-tt{animation:kpUp .5s cubic-bezier(.2,1,.3,1) both}
 @media (prefers-reduced-motion:reduce){.kp-burst,.kp-ov.kp-slide .kp-map,.kp-ov.kp-slide .kp-tt,.kp-st.kp-land{display:none;animation:none}}
 @media (prefers-reduced-motion:reduce){.kp-ov,.kp-ov.kp-out,.kp-st,.kp-st.kp-cur,.kp-st.kp-pop,.kp-card,.kp-sh{animation:none;transition:none}}
@@ -92,11 +96,11 @@
     if (ov) { timers.forEach(clearTimeout); timers = []; ov.remove(); ov = null; }
     const el = document.createElement('div');
     el.className = 'kp-ov';
-    if (o.still) { el.style.animation = 'none'; el.classList.add('kp-slide'); }
+    if (o.still) { el.style.animation = 'none'; el.classList.add('kp-slide'); if (o.back) el.classList.add('kp-back'); }
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', T('Your path'));
     const idx = []; V.st.forEach(function (s, i) { if (s.line === line) idx.push(i); });
-    el.innerHTML = '<div class="kp-hd">' + (o.browse ? '<div class="kp-row"><div class="kp-tt">' + esc(T('Your path')) + '</div><button type="button" class="kp-x" aria-label="' + esc(T('Close')) + '">✕</button></div>' +
+    el.innerHTML = '<div class="kp-hd' + (o.browse ? ' kp-keep' : '') + '">' + (o.browse ? '<div class="kp-row"><div class="kp-tt">' + esc(T('Your path')) + '</div><button type="button" class="kp-x" aria-label="' + esc(T('Close')) + '">✕</button></div>' +
       '<div class="kp-tabs">' + V.lines.map(function (n, li) { return '<button type="button" class="kp-tab' + (li === line ? ' on' : '') + '" data-l="' + li + '">' + esc(n) + '</button>'; }).join('') + '</div>'
       : '<div class="kp-row"><div class="kp-tt">' + esc(V.lines[line] || '') + '</div></div>') + '</div><div class="kp-sc"><div class="kp-map"></div></div>';
     document.body.appendChild(el);
@@ -135,7 +139,9 @@
         const b = map.querySelector('.kp-st[data-i="' + gi + '"]'), n = map.querySelector('.kp-nm[data-n="' + gi + '"]');
         if (!b) return;
         b.className = 'kp-st kp-' + s + (pop ? ' kp-pop' : '');
-        b.textContent = s === 'gold' || s === 'pass' ? '✓' : '';
+        const nf = s === 'next' || s === 'skip' ? root.KW_PATHV.prog(gi).fr : 0;   // (the owner) a station's friends so far, in gold
+        b.textContent = s === 'gold' || s === 'pass' ? '✓' : nf > 0 ? String(nf) : '';
+        b.classList.toggle('kp-n', nf > 0);
         n.className = 'kp-nm' + (s === 'next' || s === 'skip' ? ' kp-dim' : '') + (s === 'cur' ? ' kp-me' : '');
         const old = n.querySelector('.kp-dots'); if (old) old.remove();
         if (s === 'cur' && o.dots !== false) { const p = root.KW_PATHV.prog(gi), f = Math.min(p.fr, p.need); n.insertAdjacentHTML('beforeend', '<div class="kp-dots">' + Array.from({ length: p.need }, function (x, q) { return '<i' + (q < f ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'); }
@@ -185,8 +191,10 @@
     const V = root.KW_PATHV && root.KW_PATHV.view();
     if (!V) return false;
     V.moved = moved || done;
-    const show = function (line) {
-      const M = draw(V, line, { browse: true });
+    let cur = -1;
+    const show = function (line) {   // (the owner) a tab: the new line slides in over the old one, never the page under it
+      const M = draw(V, line, { browse: true, still: cur >= 0, back: line < cur });
+      cur = line;
       M.idx.forEach(function (gi) { M.setSt(gi, stateOf(V, gi)); });
       const here = M.idx.indexOf(V.at) >= 0;
       M.train(here ? V.at : M.idx[0], 0);

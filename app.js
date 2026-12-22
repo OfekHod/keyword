@@ -1763,7 +1763,20 @@
       const at = old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0);
       S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: S.path ? S.path.intro || 0 : 0, v: 2 };
     }
+    if (S.path.rel !== S.path.at) { pathRelease(S.path.at); S.path.rel = S.path.at; }
     return S.path;
+  }
+  // the train's station: its words the level assumed known (suspectKnown, parked for good: never asked) become new words, so
+  // the station can be done (every word met)
+  function pathRelease(i) {
+    const S = data.lad, st = PATHD.st[i];
+    let n = 0;
+    if (st) st.ids.forEach(function (id) {
+      const w = S.words[id];
+      if (!w || w.from !== 'known') return;
+      delete S.words[id]; E.DIRS.forEach(function (d) { delete S.items[id + '|' + d]; }); if (S.park) delete S.park[id]; n++;
+    });
+    if (n) courseC = null;
   }
   function pathNewOk(id) { const S = data.lad, w = byId[id]; return !!w && !S.words[id] && !(S.bank || {})[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
   // the next new word on the path (ladder.js nextNewWord): the station's, then the next stations' (struggling, the tier:
@@ -1815,12 +1828,7 @@
       if (!pathOn() || !PATHD.st[i]) return null;
       const p = pathS(), from = p.at, S = data.lad;
       if (i === from || KW_PATH.passed(PATHD, i, pathMet, pathFr)) return null;
-      PATHD.st[i].ids.forEach(function (id) {
-        const w = S.words[id];
-        if (!w || w.from !== 'known') return;
-        delete S.words[id]; E.DIRS.forEach(function (d) { delete S.items[id + '|' + d]; }); if (S.park) delete S.park[id];
-      });
-      p.at = i; courseC = null; save();
+      pathRelease(i); p.at = i; p.rel = i; courseC = null; save();
       return { from: from, to: i };
     },
     passed: function (i) { return !!pathOn() && KW_PATH.passed(PATHD, i, pathMet, pathFr); },
