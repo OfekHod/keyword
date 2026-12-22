@@ -982,6 +982,24 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       const c1 = L.friendCard(F), c2 = L.friendCard(F);
       check('ladder: Stranger Express friend cards: the longest unseen, then the weakest', [c1 && c1.id, c2 && c2.id], ['g0', 'g3']);
     })();
+    // Bond Lane's focus set (the owner): half the closest to a friend, half the easiest of the rest (course.ease); an easy
+    // word steps two at a time for every player; every 10 cards the easiest word met comes, no new word
+    (function () {
+      const B = L.newState();
+      for (let i = 0; i < 10; i++) put(B, 'g' + i, i < 3 ? 3 : 2, i);
+      const ez = { g9: 0, g8: 0.1, g7: 1 };
+      const co = { words: [], sentences: [], questions: [], grammar: [], singles: {}, scenes: [], lagoon: {}, ease: function (id) { return id in ez ? ez[id] : 5; }, easy: function () { return { id: 'new1' }; } };
+      L.rideStart(B, 'friends');
+      B.ride.n = 10;
+      const c = L.next(B, co, function () { return 0.5; });
+      const g = L.learnGroup(B);
+      check('ladder: Bond Lane focus set: the closest and the easiest (g0 close, g9 g8 easy, g6 neither)', [!!g.g0, !!g.g9, !!g.g8, !!g.g6], [true, true, true, false]);
+      check('ladder: Bond Lane every 10 cards: the easiest word met, not a new word', [c && c.type, c && c.id, !B.words.new1], ['word', 'g9', true]);
+      B.hist = [0, 0, 0, 0, 0, 0, 0, 0]; B.items['g9|e2d'].wrong = 1; B.items['g6|e2d'].wrong = 1;
+      L.answer(B, { type: 'word', key: 'g9|e2d', id: 'g9', dir: 'e2d' }, 'right');
+      L.answer(B, { type: 'word', key: 'g6|e2d', id: 'g6', dir: 'e2d' }, 'right');
+      check('ladder: Bond Lane easy word: two steps at a time even struggling (another word: one)', [B.tier, B.items['g9|e2d'].step, B.items['g6|e2d'].step], ['struggling', 4, 3]);
+    })();
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
     check('ladder: a friend of the group comes back within the session (median under 40 cards)', fBack.length > 5 && fBack[fBack.length >> 1] < 40, true);

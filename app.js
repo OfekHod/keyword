@@ -1807,20 +1807,26 @@
     const front = {};   // [story] the words of the story the new words lead to (never in the swipe bank; their sentences first)
     storyFrontIds().forEach(function (id) { front[id] = true; });
     // (the owner) Bond Lane's easy word: a new word most like its meaning (Taxi, Hotel), else one of the language's first and shortest
+    // how easy a word is (lower: easier): like its meaning (Taxi, Hotel), else by its difficulty and length; a first word
+    const easeOf = function (w) {
+      const de = String(w.de || '').toLowerCase();
+      let near = 1;
+      (w.en || []).forEach(function (m) { const en = E.normEn(m).replace(/^to /, ''); if (en) near = Math.min(near, E.alignCost(de, en) / Math.max(de.length, en.length)); });
+      return (near <= 0.34 ? near : 1 + E.difficulty(w) * 0.2 + de.length * 0.02) + (w.lvl && w.lvl !== 'A1' ? 0.5 : 0);
+    };
     const easy = function (S) {
       const bank = S.bank || {};
       let best = null, bs = Infinity;
       words.forEach(function (w) {
         if (S.words[w.id] || bank[w.id] || checkKnown[w.id] || w.fn || w.custom || /\s/.test(String(w.de).trim())) return;
-        const de = String(w.de || '').toLowerCase();
-        let near = 1;
-        (w.en || []).forEach(function (m) { const en = E.normEn(m).replace(/^to /, ''); if (en) near = Math.min(near, E.alignCost(de, en) / Math.max(de.length, en.length)); });
-        const sc = (near <= 0.34 ? near : 1 + E.difficulty(w) * 0.2 + de.length * 0.02) + (lazyPicFor(w.id) ? 0 : 0.3) + (w.lvl && w.lvl !== 'A1' ? 0.5 : 0);
+        const sc = easeOf(w) + (lazyPicFor(w.id) ? 0 : 0.3);
         if (sc < bs) { bs = sc; best = w; }
       });
       return best;
     };
-    courseC = { _w: WORDS, easy: easy, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    const easeMemo = {};   // (the owner) Bond Lane's easy half of the focus set: any word's ease (ladder.js, course.ease)
+    const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
+    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }

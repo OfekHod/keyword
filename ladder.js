@@ -235,10 +235,21 @@
       .forEach(function (v) { out.push({ k: '@' + v, at: vs[v], verb: v }); });
     if (S.ride && S.ride.kind === 'friends') {   // Bond Lane (the owner): the words closest to a friend first (both sides' steps), then the order they came in
       const near = function (u) { return u.verb ? -1 : sidesOf(S, u.k).reduce(function (n, it) { return n + Math.min(it.step, S.p.learnTop); }, 0); };
-      return out.sort(function (a, b) { return (near(b) - near(a)) || (a.at - b.at) || (a.k < b.k ? -1 : 1); });
+      out.sort(function (a, b) { return (near(b) - near(a)) || (a.at - b.at) || (a.k < b.k ? -1 : 1); });
+      // (the owner) half the focus set the closest to a friend, the other half the easiest of the rest (like its
+      // meaning, short, a first word: course.ease); a word that took an easy place keeps its double steps all the ride
+      const cap = groupCap(S), nClose = Math.ceil(cap / 2), r = S.ride;
+      if (!easeNow || out.length <= nClose) return out;
+      const ez = function (u) { if (u.verb) return Infinity; const e = easeNow(u.k); return typeof e === 'number' ? e : Infinity; };
+      const rest = out.slice(nClose), pick = rest.filter(function (u) { return ez(u) < Infinity; })
+        .sort(function (a, b) { return (ez(a) - ez(b)) || (near(b) - near(a)) || (a.k < b.k ? -1 : 1); }).slice(0, cap - nClose);
+      pick.forEach(function (u) { if ((r.easyIn || (r.easyIn = [])).indexOf(u.k) < 0) r.easyIn.push(u.k); });
+      return out.slice(0, nClose).concat(pick, rest.filter(function (u) { return pick.indexOf(u) < 0; }));
     }
     return out.sort(function (a, b) { return (a.at - b.at) || (a.k < b.k ? -1 : 1); });
   }
+  let easeNow = null;   // the course's course.ease(id) (lower: easier), from the last next(S, course)
+  function easyIn(S, id) { return bondOn(S) && (S.ride.easyIn || []).indexOf(id) >= 0; }   // Bond Lane: a word of the easy half (two steps at a time)
   function maxLowOf(S) { const m = S.ride && S.ride.kind === 'friends' && S.p.bondLow ? S.p.bondLow : S.p.maxLow;   // (Bond Lane: its own smaller focus set)
     return typeof m === 'number' ? m : (m && m[S.tier]) || 8; }
   function exploring(S) { return !!S.p.beats.explore && S.beat === S.p.beats.explore; }
@@ -769,6 +780,7 @@
   // The next card. rng: a random source (Math.random by default).
   function next(S, course, rng) {
     rng = rng || Math.random;
+    easeNow = course && typeof course.ease === 'function' ? course.ease : null;
     if (S.ride && S.ride.deck && S.ride.deck.length) return serve(S, S.ride.deck.shift());   // Time Traveller: its deck, card by card
     if (S.queue.length) {
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
@@ -797,7 +809,9 @@
       const every = p.easyEvery || 10;
       if (course.easy && r.friends.length < (r.goal || p.goal || 3) && r.n >= (r.easyNext || every)) {
         r.easyNext = r.n + every;
-        const ew = course.easy(S);
+        const em = easyMet(S);   // (the owner) the easiest word met first: its weaker side, now, and two steps at a time from then on
+        if (em) { (r.easyMet || (r.easyMet = [])).push(em.id); if ((r.easyIn || (r.easyIn = [])).indexOf(em.id) < 0) r.easyIn.push(em.id); return serve(S, wordCard(S, em, course)); }
+        const ew = course.easy(S);   // none: an easy new word
         if (ew && !S.words[ew.id]) { (r.easy || (r.easy = [])).push(ew.id); return serve(S, introCard(S, ew)); }
       }
       if (pool < fill && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
@@ -857,7 +871,7 @@
     S.tier = tierOf(S);   // the tier lives with every answer (a strong run gets its double steps at once, not only from the next beat)
     if (ok || (almost && it.step < p.almostUpBelow)) {
       it.right++; it.miss = 0; it.almost = 0;
-      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && (S.tier === 'strong' || (S.tier !== 'struggling' && it.dir === 'd2e')) ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player (and a normal one on the meaning side, the easier one): two at a time (never past 4 at once: the friend step is its own, typed)
+      const was = it.step, jump = ok && it.wrong === 0 && it.shown == null && it.step < 4 ? Math.max(1, p.cleanJump) : ok && (S.tier === 'strong' || easyIn(S, it.id) || (S.tier !== 'struggling' && it.dir === 'd2e')) ? Math.max(1, p.strongJump || 1) : 1;   // never missed (never shown): the helped steps go faster; a strong player (and a normal one on the meaning side, the easier one): two at a time (never past 4 at once: the friend step is its own, typed; Bond Lane's easy words: two at a time for every player, the owner)
       it.step = Math.min(Math.max(it.step + 1, Math.min(4, it.step + jump)), p.gaps.length - 1);
       it.due = S.n + p.gaps[it.step];
       if (almost) it.shown = S.n;   // helped (a second try, a hint): as good as shown
@@ -902,6 +916,23 @@
     own.forEach(function (id) { if (id && S.words[id] && S.words[id].from === 'known') S.words[id].from = 'level'; });
     answerCard(S, card, result);
     if (S.ride && card) rideTrack(S, card, result);
+  }
+  // Bond Lane's easy word met: the easiest word met that is no friend (not parked, not one just shown, not picked
+  // before this ride); its weaker side (the lower step; of two, the foreign one)
+  function easyMet(S) {
+    if (!easeNow) return null;
+    const r = S.ride, done = r.easyMet || [], recent = recentSet(S);
+    let best = null, bs = Infinity;
+    Object.keys(S.words).forEach(function (id) {
+      if (isFriend(S, id) || parked(S, id) || recent[id] || done.indexOf(id) >= 0 || id.indexOf('@') > 0 || S.words[id].from === 'known') return;
+      const sides = sidesOf(S, id).filter(function (it) { return DIRS.indexOf(it.dir) >= 0 && it.step >= 1; });
+      if (!sides.length) return;
+      const e = easeNow(id);
+      if (typeof e !== 'number' || !(e < bs)) return;
+      bs = e;
+      best = sides.sort(function (a, b) { return (a.step - b.step) || (a.dir === 'e2d' ? -1 : 1); })[0];
+    });
+    return best;
   }
   function easyOn(S, id) { return !!S.ride && S.ride.kind === 'friends' && (S.ride.easy || []).indexOf(id) >= 0 && !isFriend(S, id); }
   function easyFriend(S, id) {   // both sides at the friend step
