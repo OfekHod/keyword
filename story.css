@@ -74,19 +74,25 @@ body.phone .sc-title { font-size: 26px; }
 .sc-stage { position: relative; flex: 1 1 auto; min-height: 250px; display: flex; align-items: center; justify-content: center; perspective: 1300px; }
 .sc-glow { position: absolute; inset: 8% 4%; background: radial-gradient(closest-side, color-mix(in srgb, var(--new, #b197fc) 26%, transparent), transparent); pointer-events: none; animation: scFade 1s .4s both; }
 .sc-wrap { animation: scIn .9s .2s cubic-bezier(.2,.8,.2,1) both; }
-.sc-book { --bw: min(190px, 50vw); position: relative; width: var(--bw); height: calc(var(--bw) * 1.36); transform-style: preserve-3d; cursor: pointer;
+.sc-book { --bw: min(190px, 50vw); position: relative; width: var(--bw); height: calc(var(--bw) * 1.36); transform-style: preserve-3d; cursor: pointer; -webkit-tap-highlight-color: transparent;
   animation: scFloat 5s ease-in-out 1.2s infinite; }
 .sc-book.open { animation: none; cursor: default; }   /* opening (app.js storyOpen): the cover turns on its spine, nothing scales */
 /* (the owner) the book is the button: untouched 5 s, it glows and swells softly, to be tapped (app.js storyIntro) */
 .sc-stage.sc-tap .sc-wrap { animation: scTap 1.5s ease-in-out infinite; }
 @keyframes scTap { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 212, 59, 0)); } 50% { transform: scale(1.05); filter: drop-shadow(0 0 18px rgba(255, 212, 59, .75)); } }
 @media (prefers-reduced-motion: reduce) { .sc-stage.sc-tap .sc-wrap { animation: none; filter: drop-shadow(0 0 14px rgba(255, 212, 59, .7)); } }
-.sc-pages { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: repeating-linear-gradient(90deg, #efe6cf 0 1px, #f7f0de 1px 3px); transform: translateZ(-1px); }
-.sc-page { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: #f8f1e0; box-shadow: inset 10px 0 18px -10px rgba(0,0,0,.4); overflow: hidden; }
+.sc-pages { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: repeating-linear-gradient(90deg, #efe6cf 0 1px, #f7f0de 1px 3px); transform: translateZ(-3px); }
+.sc-page { position: absolute; inset: 3px 6px 3px 0; border-radius: 3px 8px 8px 3px; background: #f8f1e0; box-shadow: inset 10px 0 18px -10px rgba(0,0,0,.4); overflow: hidden; transform: translateZ(-2px); }   /* (behind the cover, never cutting through it as it turns) */
 .sc-rule { position: absolute; inset: 22% 14% 14% 14%; background: repeating-linear-gradient(180deg, transparent 0 11px, rgba(120,100,70,.16) 11px 13px); }   /* faint lines, no letters */
 .sc-cover { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d; }
-/* the cover's screen over the first page while the book opens: where it was, the same size */
-.verb-sort > .sc-layer { position: absolute; left: 0; right: 0; top: 0; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; z-index: 5; }
+/* the cover's screen, the whole card, over the first page while the book opens (app.js storyOpen): where it was, the same
+   size; what came in on the cover does not come in again on it */
+.card.sc-layer, body.phone .card.sc-layer { position: fixed; margin: 0; box-sizing: border-box; min-height: 0; max-height: none; overflow: hidden; transition: none; transform: none; z-index: 30; will-change: opacity; }
+/* (the shadow under the pages while the cover turns: cast by the cover, its edge cut through the page) */
+.sc-layer .sc-front, .sc-layer .sc-back { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.sc-layer .sc-pages { box-shadow: 0 22px 40px -14px rgba(0,0,0,.8); }
+.sc-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 29; background: var(--bg); will-change: opacity; }
+.sc-layer, .sc-layer *, .sc-layer *::before, .sc-layer *::after { animation: none !important; }
 .sc-face { position: absolute; inset: 0; border-radius: 4px 12px 12px 4px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
 .sc-front { background: linear-gradient(135deg, #3a2f7a 0%, #2a2360 55%, #1d1848 100%); box-shadow: 0 22px 40px -14px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06);
   display: flex; flex-direction: column; align-items: center; padding: 14px 12px 12px 20px; box-sizing: border-box; color: #f3d98b; }

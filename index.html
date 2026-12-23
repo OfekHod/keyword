@@ -663,9 +663,26 @@ window.KW_V = '20261224002739';
   @media (prefers-reduced-motion: reduce) { .gkb button.ch { transition-delay: 0s !important; transition-duration: .2s !important; } }
   .gkb button.ch.down.kb-fade { opacity: 1; }   /* held: still lit (with its bubble); it fades as the finger lifts */
   .gkb button.kb-no { background: #e03131 !important; color: #fff !important; opacity: 1; transition: none; }
-  .en-choice { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .en-choice { display: flex; flex-direction: column; gap: 10px; }
   .en-choice .en-opt { width: 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 12px 14px; font-weight: 500; }
   .en-choice .en-opt:disabled { opacity: .45; }
+  /* an ordering card's room (app.js ordRoom): the words, the two answers, the verdict, each in its turn in the same place */
+  .ord-room { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+  .ord-room > * { grid-area: 1 / 1; min-width: 0; }
+  .ord-room > .ord-tiles { align-self: start; }
+  .ord-room .en-opt, .ord-room > .ord-said-box > * { transition: opacity .26s ease-out .1s, transform .36s cubic-bezier(.22, 1, .36, 1) .1s; }
+  .ord-room .en-opt + .en-opt, .ord-room > .ord-said-box > * + * { transition-delay: .18s; }
+  .ord-room > .ord-late > * { transition-delay: .44s; }
+  .ord-room > .ord-late > * + * { transition-delay: .52s; }
+  .ord-room > .ord-off { visibility: hidden; pointer-events: none; }
+  .ord-room > .ord-off > .en-opt, .ord-room > .ord-off.ord-said-box > * { opacity: 0; transform: translateY(12px) scale(.96); }
+  /* the answers leave: the wrong one at once, the right one green a moment longer */
+  .ord-room > .en-choice.ord-out { transition: visibility 0s .5s; }
+  .ord-room > .en-choice.ord-out > .en-opt { transform: scale(.95); transition: opacity .16s ease-in, transform .16s ease-in; }
+  .ord-room > .en-choice.ord-out > .en-opt.ok { transform: none; transition: opacity .16s ease-in .3s; }
+  body .en-choice .en-opt.ok, body.phone .en-choice .en-opt.ok { font-size: 19px; font-weight: 500; line-height: 1.3; padding: 12px 14px; border-width: 1.5px; border-radius: 12px; }   /* (its size as it was: the card holds still) */
+  body.phone .en-choice .en-opt, body.phone .en-choice .en-opt.ok { font-size: 17px; padding: 8px 12px; }
+  @media (prefers-reduced-motion: reduce) { .ord-room .en-opt, .ord-room > .ord-said-box > * { transition: none !important; } }
   .ss-line { min-height: 54px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 4px 12px; margin-bottom: 14px; border-bottom: 2px dashed var(--line); }
   .ss-line.ok { border-color: var(--good); }
   .ss-line.ok .vs-tile { border-color: var(--good); color: var(--good); }
@@ -774,9 +791,9 @@ window.KW_V = '20261224002739';
   .verb-sort .vs-bin.ord-line.ok { border-color: var(--good); }
   .ord-tiles { min-height: 0; align-content: flex-start; align-items: flex-start; }   /* the room kept for the verdict does not stretch the tiles */
   .sub.ss-verdict.ord-said { margin: 8px 0 0; min-height: 0; }   /* a beginner's sentence: the verdict under the board */
-  .ord-said-box { display: flex; flex-direction: column; gap: 6px; margin-top: -4px; }   /* an ordering card done: under the German line, the English in green, then the verdict */
+  .ord-said-box { display: flex; flex-direction: column; gap: 6px; }   /* an ordering card done: under the German line, the English in green, then the verdict */
   .ord-said-box .sub.ss-verdict.ord-said { margin: 0; }
-  .ord-heard { font-size: 19px; font-weight: 650; line-height: 1.3; color: var(--good); animation: kwTipIn .25s ease-out; }
+  .ord-heard { font-size: 19px; font-weight: 650; line-height: 1.3; color: var(--good); }
   body.phone .ord-heard { font-size: 17px; }
   /* a heard card's second part: the English words, put in order on their own line under the German */
   .vs-tile.yes { animation: kwTileYes .8s ease; }   /* a wrong English word tried: the right next one nods softly in green */
