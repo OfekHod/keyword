@@ -957,6 +957,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     for (let i = 40; i < 80; i++) put(S, 'g' + i, 5, i);
     S.newAt = 80;
     const g0 = L.learnGroup(S);
+    (function () {   // (the owner) a friend's meaning is asked by ear, also after one miss and in a lighter round; a second miss: in writing
+      const T = L.newState(), ws = [{ id: 'fr', text: 'fr' }], C = { words: ws, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
+      L.meet(T, ws, 'test'); const d = T.items['fr|d2e'], e = T.items['fr|e2d'], f = function () { return L.cardOf(T, 'fr', 'd2e', C); }, out = [];
+      d.step = 5; e.step = 5; out.push(f().form); L.answer(T, f(), 'wrong'); out.push(d.step + f().form); L.answer(T, f(), 'wrong'); out.push(d.step + f().form);
+      d.step = 4; delete d.shown; out.push(f().form); L.answer(T, f(), 'right'); out.push(f().form);
+      check('ladder: a friend is asked by ear, also after one miss; after two in writing, until right again', out, ['listen', '4listen', '3halfEnd', 'typed', 'listen']);
+    })();
     check('ladder: the learning group is the first maxLow learning words, in the order they came in', Object.keys(g0).length === L.maxLowOf(S) && !!g0.g0 && !g0['g' + L.maxLowOf(S)], true);
     let wOut = 0, fOut = 0, rIn = 0, fBack = [], lastF = {}, lanes = {};
     for (let i = 0; i < 200; i++) {

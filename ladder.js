@@ -382,7 +382,10 @@
   // The word card that is most overdue; null when nothing is due (only: the words it may come from)
   function formOf(S, it, course) {
     if (it.dir === 'tense') return 'tense';
-    const f = S.p.forms[it.dir][it.step];
+    // (the owner) a friend's meaning is always asked by ear, never shown in writing; one miss does not bring the writing back
+    // (it.ear, answerWord), a second one in a row does
+    const live = it.dir === 'd2e' ? S.items[key(it.id, 'd2e')] : null, ear = !!live && ((live.step >= 5 && isFriend(S, it.id)) || (live.step === 4 && !!live.ear));
+    const f = S.p.forms[it.dir][ear ? Math.max(5, it.step) : it.step];
     return f === 'picture' && !(course && course.singles && course.singles[it.id]) ? S.p.noPicture : f;
   }
   // The weakest side of the words in play: the lowest step (then the most overdue, the foreign side first); not one just
@@ -960,6 +963,7 @@
     it.miss++;
     // (the owner) the foreign word typed, not yet a friend (step 4 or below): one step down only for every 2 misses in a row
     const pair = it.dir === 'e2d' && it.step <= 4 && p.missPair > 1;
+    if (it.dir === 'd2e') { if (it.step >= 5) it.ear = 1; else delete it.ear; }   // (heard on after a first miss: formOf)
     if (!pair || it.miss % p.missPair === 0) it.step = Math.max(p.floor, Math.min(it.step - 1, p.missTop));
     it.due = S.n + p.missGap;
     if (it.miss >= p.parkMisses) { it.miss = 0; S.park[it.id] = S.n + p.parkCards; it.due = S.n + p.parkCards; }

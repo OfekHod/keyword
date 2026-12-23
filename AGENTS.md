@@ -24,7 +24,7 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
 - **Words climb a ladder** (`ladder.js`, pure logic, runs in Node too). Each word has two sides: d2e (foreign word shown, meaning typed) and e2d (foreign word written). Steps 0–6, with the card's form set by the step:
   - steps 0–3: an intro, tiles or a picture, then half the word;
   - step 4: typed;
-  - steps 5–6: typed (e2d) or heard (d2e).
+  - steps 5–6: typed (e2d) or heard (d2e). **A friend's meaning is always asked by ear** (the owner), in every ride and round; after one miss still by ear (`it.ear`), after two in a row in writing. Sound off: in writing.
   A right answer moves a word one step up, and a miss one step down. On the foreign side below friend, it takes 2 misses in a row to drop a step.
 - **Names**: stranger, then familiar, then **friend** (both sides at step 5 or higher), then close friend. "Met" means introduced or seen, for example in a story or a swipe. Friends and met words are the player's progress.
 - **Beats**: a session is a string of slots. W, F and R are word cards, N is a new word, S is a sentence or question, P is a picture, E is a single picture. The tier (struggling, normal or strong) picks the beat. That is the only skill rule. All the numbers are in the `DEFAULTS` of ladder.js.

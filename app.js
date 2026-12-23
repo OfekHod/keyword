@@ -1929,6 +1929,7 @@
       const S = data.lad; let n = 0;
       Object.keys(S.words).forEach(function (id) {
         const its = E.DIRS.map(function (d) { return S.items[id + '|' + d]; }).filter(Boolean);
+        if (S.words[id].from === 'level' && its.every(function (it) { return !it.asks; })) { S.words[id].from = 'known'; n++; return; }   // (one the level assumed known: its card made ready had counted it as met)
         if (S.words[id].from === 'known' || its.some(function (it) { return it.step > 0; })) return;
         delete S.words[id]; E.DIRS.forEach(function (d) { delete S.items[id + '|' + d]; }); n++;
       });
@@ -2240,6 +2241,7 @@
   // [rides] the ride going now ('' none): what it may show is its own business
   function rideKind() { return window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding ? window.KW_RIDES.riding() : ''; }
   const GAME_CARD = { lagoon: 1, swipe: 1, shop: 1, pier: 1, suspect: 1, story: 1, scene: 1 };
+  function canHearW(word) { return !data.muted && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false); }
   function ladShow(c, was) {
     if (c && GAME_CARD[c.type] && rideKind()) { ladCard = null; return false; }   // [rides] by design: no game, swipe or story card inside a ride (its own ride opens it)
     const fresh = function () { slideCard(); setCard(''); $('feedback').hidden = true; };
@@ -2253,7 +2255,7 @@
       if (f === 'picture' && !voice) { const pic = singleFor(c.id); if (pic) { pic.ladWord = true; showPic(pic); return true; } }
       fresh();
       if (f === 'tiles' && !voice && tilesOk(word)) { showLetters(word); return true; }
-      const canHear = !data.muted && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false);
+      const canHear = canHearW(word);
       const half = !voice && /^(halfStart|halfEnd|picture|tiles)$/.test(f) ? (f === 'halfEnd' ? 'end' : 'start') : '';
       showQuestion(word, c.dir, f === 'listen' && canHear && !voice, false, half);
       return true;
@@ -2603,7 +2605,7 @@
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     const toGerman = dir === 'e2d';
     flag(toGerman ? 'en' : 'de');
-    $('label').textContent = tx(listen ? 'Listening · German → English' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
+    $('label').textContent = tx(listen ? 'Listening' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
     if (activeGroup()) $('label').textContent = T('Group · ') + $('label').textContent;
     // The name of how well this side is known (its step); a close friend gets a gold card.
     const rk = sideRank(word.id, dir);
@@ -2614,7 +2616,7 @@
     if (toGerman && !listen) promptClamp();
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
-    setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
+    setSub(!listen ? '' : COARSE ? 'Tap 🔊 to hear it again' : 'Listen and type the English meaning · Space plays it again');   // what to type is in the box
     showAnswerBox(toGerman, toGerman ? (word.art ? T('German, with {a}', { a: ARTS.slice(0, EL ? 3 : ARTS.length).join(' / ') }) : 'In German') : 'In English');
     goLabel('check');
     $('keyTab').hidden = toGerman; // hearing the word would give the answer away
@@ -12506,7 +12508,7 @@ body.phone .card.is-pier .big-go{display:none}
     setCard('');
     $('feedback').hidden = true;
     ladCard = L.cardOf(data.lad, c.id, c.dir, course());
-    showQuestion(byId[c.id], c.dir, false);
+    showQuestion(byId[c.id], c.dir, !!ladCard && ladCard.form === 'listen' && canHearW(byId[c.id]) && !voiceOn());   // (a friend: by ear here too)
     return true;
   }
   window.kwGroupAgain = function () { return data.group && data.group.again ? { left: data.group.again.q.length, n: data.group.again.n, done: data.group.again.done } : null; };   // for tests
