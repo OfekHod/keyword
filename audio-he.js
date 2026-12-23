@@ -2,6 +2,7 @@
 // Made by keyword-sentences/tts/tts.py (edge-tts, he-IL-HilaNeural and en-US-AriaNeural).
 (function (root) {
   root.AUDIO_HE = {
+ "מתולתל": "metultal",
  "אפס": "efes",
  "אחת": "achat",
  "שתיים": "shtaim",
@@ -1934,6 +1935,7 @@
  "לצנוח": "litznoach"
 };
   root.AUDIO_HE_EN = {
+ "מתולתל": "curly",
  "אפס": "zero",
  "אחת": "one",
  "שתיים": "two",
