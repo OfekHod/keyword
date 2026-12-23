@@ -94,7 +94,7 @@ window.KW_MAJOR = 2;
 })();
 // Start over (app.js startOver): erase once more what anything wrote while the page was closing, before any script reads it
 try { if (sessionStorage.getItem('kw-wipe')) { sessionStorage.removeItem('kw-wipe'); var kwK = []; for (var kwI = 0; kwI < localStorage.length; kwI++) { var kwk = localStorage.key(kwI); if (/^(keyword|kw[._-])/i.test(kwk)) kwK.push(kwk); } kwK.forEach(function (k) { localStorage.removeItem(k); }); } } catch (e) {}
-window.KW_V = '20261224005217';
+window.KW_V = '20261224010348';
 (function () {
   if (location.protocol === 'file:') return;
   // Asked when the page opens and each time the game is come back to (an app kept open on a phone never reopens by itself).
@@ -2362,10 +2362,10 @@ window.KW_V = '20261224005217';
 <script src="rides.js?v=20261224005217"></script>
 <script src="map.js?v=20261224005217"></script>
 <!-- the arcade's mini-games (Arcade Isles on the map); a game file not there yet is simply missing: its islet says "Coming soon" -->
-<script src="games/memory.js?v=20261224005217"></script>
-<script src="games/crush.js?v=20261224005217"></script>
-<script src="games/lazy.js?v=20261224005217"></script>
-<script src="games/lineup.js?v=20261224005217"></script>
-<script src="games/shop.js?v=20261224005217"></script>
+<script src="games/memory.js?v=20261224010348"></script>
+<script src="games/crush.js?v=20261224010348"></script>
+<script src="games/lazy.js?v=20261224010348"></script>
+<script src="games/lineup.js?v=20261224010348"></script>
+<script src="games/shop.js?v=20261224010348"></script>
 </body>
 </html>

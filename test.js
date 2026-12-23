@@ -830,6 +830,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const got = [];
     for (let i = 0; i < 40; i++) { const c = L.next(T, { words: W }, function () { return .5; }); if (kn.indexOf(c.id) >= 0) got.push([c.id, T.ride.n]); L.answer(T, c, kn.indexOf(c.id) >= 0 ? 'right' : 'wrong'); }
     check('rides: Bond Lane: the words assumed known: after 8 cards, each once before one comes again', [got[0][1] > 8, got.slice(0, 4).map(function (x) { return x[0]; }).sort().join()], [true, 'k1,k2,k3,k4']);
+    // (the owner) an easy word once a ride, the next ride another one; the tutorial keeps 4 words to practise
+    const ride = function () { L.rideStart(T, 'friends', {}, { goal: 99, len: 12 }); const o = []; for (let i = 0; i < 12; i++) { const c = L.next(T, { words: W }, function () { return .5; }); if (kn.indexOf(c.id) >= 0) o.push(c.id); L.answer(T, c, 'right'); } return o; };
+    ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'].forEach(function (id) { put(id, 'new', 1, 1); }); kn.forEach(function (id) { put(id, 'level', 6, 6); }); T.park = {}; T.recent = [];
+    const r1 = ride(), r2 = ride(), once = function (r) { return r.every(function (x, i) { return r.indexOf(x) === i; }); };
+    check('rides: Bond Lane: an easy word once a ride, another one first the next time', [once(r1) && r1.length > 0, once(r2), r1[0] !== r2[0]], [true, true, true]);
+    const N = L.newState(), nw = 'abcdefghij'.split('').map(function (x) { return { id: 'n' + x }; });
+    nw.slice(0, 3).forEach(function (w) { N.words[w.id] = { at: 0, from: 'intro' }; ['d2e', 'e2d'].forEach(function (d) { N.items[w.id + '|' + d] = { id: w.id, dir: d, step: 1, due: 0, asks: 0, right: 0, wrong: 0, miss: 0, almost: 0 }; }); });
+    L.rideStart(N, 'friends', {}, { goal: 2, len: 6 }); N.ride.own = true;
+    const tk = []; for (let i = 0; i < 6; i++) { const c = L.next(N, { words: nw }, function () { return .5; }); tk.push(c.type); if (c.type === 'word') L.answer(N, c, 'wrong'); else L.answer(N, c, 'met'); }
+    check('rides: the tutorial\'s Bond Lane: 4 words to practise, no new one as its last card', [tk[0], tk.filter(function (x) { return x === 'intro'; }).length, tk[5]], ['intro', 1, 'word']);
   })();
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
