@@ -1,0 +1,40 @@
+// Talk about faith
+const { kit } = require('./apply.js');
+module.exports = K => {
+  const { home, street, wall, room, desk, fig, S, P, at, say, thinkB, heart, que, star, sun, cal, clock, car, bus, fc, warm, dots, arrowG, clip, lin, rad, re, pa, ln, ci, el, sh, txt, drop, many, houses, moonNight, W, H, view, BLUE, RED, GREEN, GOLD, ORG, TEAL, PURP, WHITE, STEEL, WOOD, MIA, TOM, LENA, NOA, BEN, GRANNY, GRANDAD, DANIEL } = K;
+  const { lib, tile, libr, museum, vitrine, open, kippa, candles, field } = kit(K);
+  const scroll = (x, y, k = 1) => at(x, y, sh(0, 70, 150, 12) + drop(re(-110, -56, 220, 112, 3, lin(['#fff3d6', '#e8cf9c']))) + many(3, j => many(5, i => re(-92 + j * 64, -40 + i * 18, 50 - (i * 7 + j * 5) % 14, 6, 2, '#8a6a3c'))) + [-116, 116].map(a => re(a - 6, -86, 12, 172, 5, lin(WOOD, 0)) + re(a - 18, -60, 36, 120, 12, lin(['#fffaf0', '#e8cf9c', '#c9a868'], 0)) + ci(a, -88, 8, '#e0a02a') + ci(a, 88, 8, '#e0a02a')).join(''), k);
+  const RAV = { t: ['#5a6072', '#3a4052', '#232838'], h: '#d9d4ca', beard: 1, spec: 1 }, hatB = () => el(0, -126, 74, 12, '#23283a') + pa('M-44 -128Q-44 -172 0 -170Q44 -172 44 -128z', lin(['#454c66', '#23283a'])), PROPH = { t: ['#d8c49a', '#ab9260', '#7f6a3c'], h: '#e9e6e0', beard: 1, s: ['#e9b98a', '#c08455'] };
+  const kid = (x, L, m, o = {}, y = 330, k = .7) => fig(x, y, k, L, m, Object.assign({ legs: 1 }, o));
+  const stop = o => street('day', 2) + o, pole = (x, y = 470) => at(x, y, re(-6, -260, 12, 260, 5, lin(STEEL, 0)) + drop(ci(0, -270, 40, '#ffd34a')) + at(0, -270, re(-20, -14, 40, 26, 5, '#e8574d') + re(-14, -9, 12, 10, 2, '#fff') + re(2, -9, 12, 10, 2, '#fff') + ci(-10, 15, 5, '#2f3650') + ci(10, 15, 5, '#2f3650'))), GD = (x, m, o = {}, y = 276, k = .98) => S(x, GRANDAD, m, Object.assign({ top: kippa() }, o), k, y);
+  const carL = (x, y, k, o) => at(2 * 0 + x, y, K.g(car(0, 0, k, PURP, o), 'scale(-1 1)'));
+  const quiet = o => room('#efe6d2', '#d9c8a6', '#b9a184', '#8d7558', 396) + many(4, i => pa(`M${50 + i * 180} 396V180Q${50 + i * 180} 90 ${114 + i * 180} 80Q${178 + i * 180} 90 ${178 + i * 180} 180V396z`, lin(['#fff8e6', '#e3cfa4'])) + (i % 3 ? '' : pa(`M${80 + i * 180} 260V180Q${84 + i * 180} 130 ${114 + i * 180} 124Q${144 + i * 180} 130 ${148 + i * 180} 180V260z`, lin(['#8ecbff', '#ffe9a8'])))) + o;
+  return {
+    lines: [
+      { en: 'The Bible has a story about a prophet.', he: 'בתנך יש סיפור על נביא.', pic: () => home('eve', { noframe: 1, nowin: 1 }) + desk(80, 392, 610, 120) + open(384, 350, 1.25) + thinkB(210, 14, 350, 230, tile(() => field('day', ['#f0d596', '#dcb468'], ['#eac77c', '#cf9f50']) + fig(384, 290, 1.35, PROPH, 'happy', { legs: 1, L: [-70, 40], R: [90, -70] }) + ln('M290 210V500', '#8a5029', 14), 0, 0, 240, 150), 384, 300) },
+      { en: 'There is an ancient scroll in the museum.', he: 'במוזיאון יש מגילה עתיקה.', pic: () => museum(vitrine(384, 370, 1.35, at(0, -46, scroll(0, 0, .56))) + S(110, MIA, 'surp', { R: [60, -20] }, .92, 288) + S(660, GRANDAD, 'happy', { L: [-60, -20] }, .92, 288)) },
+      { en: 'The rabbi explains the Torah.', he: 'הרב מסביר את התורה.', m: { he: { 'הרב': 'רב' } }, pic: () => libr(fig(384, 250, 1.1, RAV, 'happy', { top: hatB(), L: [-90, 20], R: [80, -50] }) + desk(120, 366, 530, 140) + scroll(384, 344, .8) + fig(130, 330, .74, P.BOY, 'happy', { top: kippa() }) + fig(640, 330, .74, P.LINA, 'happy')) },
+      { q: { en: 'How are you?', he: 'מה שלומך?' }, a: { en: 'Thank God, everything is fine.', he: '[ברוך השם], הכול [בסדר].' }, pic: () => street('day', 1) + S(200, BEN, 'happy', { R: [80, -50] }, 1.02, 266) + S(560, P.SELLM, 'big', { L: [-20, 0], R: [60, -70], top: kippa() }, 1.02, 266) + K.ok(384, 130, 1) },
+      { q: { en: 'Do you believe in God?', he: 'אתה מאמין באלוהים?' }, a: { en: 'Yes, faith is important to me.', he: '[כן], ה[אמונה] חשובה לי.' }, pic: () => field('eve') + S(190, NOAH(K), 'think', { R: [50, -30] }, 1, 272) + warm(540, 200, 190, .8) + S(540, GRANDAD, 'happy', { L: [-12, 10], R: [60, 50], top: kippa(), front: at(0, 0, heart(0, 0, .01, '#ef3f57')) }, 1.02, 268) + at(540, 90, heart(0, 0, .3, '#ef3f57')) + que(300, 130, 80) },
+      { en: 'She studies Judaism and other religions.', he: 'היא לומדת על יהדות ועל דתות אחרות.', pic: () => libr(fig(384, 262, 1.1, LENA, 'happy', { L: [-90, 50], R: [90, 50] }) + desk(80, 370, 610, 140) + open(384, 350, .7)) + drop(re(480, 20, 270, 110, 20, '#fff')) + tile('religion', 615, 75, 250, 92, 1, 12) },
+      { en: 'See you tomorrow, God willing.', he: 'נתראה מחר, בעזרת השם.', pic: () => street('eve', 3) + S(190, GRANNY, 'happy', { R: [80, -80] }, 1, 270) + S(590, GRANDAD, 'happy', { L: [-80, -80], top: kippa() }, 1, 270) + say(250, 30, 190, 140, cal(-50, -40, 96, 86) + arrowG(-2, 18, .5, 0, GREEN), 1) },
+      { en: 'This is a holy place. Quiet, please.', he: 'זה מקום קדוש. בבקשה בשקט.', pic: () => quiet(warm(384, 330, 180, .6) + candles(384, 420, 1.2, 5) + S(150, P.LADY, 'sleep', { L: [-14, 6], R: [14, 6] }, .96, 280) + S(620, P.OLD, 'happy', { L: [-10, -48], R: [60, 60] }, .96, 280) + drop(ci(384, 130, 58, '#fff')) + at(376, 130, pa('M-30 -12H-12L10 -32V32L-12 12H-30z', '#5b6178') + ln('M22 -10L40 10M40 -10L22 10', '#e23c3c', 8))) }
+    ],
+    story: {
+      t: { en: 'A small miracle', he: 'נס קטן' },
+      s: [
+        { en: 'Grandpa has been waiting for the bus for an hour.', he: 'סבא מחכה לאוטובוס כבר שעה.', pic: () => stop(pole(520) + GD(330, 'meh') + ln('M400 300V480', '#8a5029', 11) + clock(130, 130, 66, 10, 0) + arrowG(228, 130, .4, 0, GOLD) + clock(320, 100, 0.1, 0, 0) + K.sweat(400, 160, 1)) },
+        { en: '"It will come, God willing," says Grandpa.', he: '"הוא יגיע, אם ירצה השם," אומר סבא.', pic: () => stop(pole(620) + GD(200, 'happy', { R: [70, -40] }) + say(260, 20, 280, 170, bus(0, 0, .4, RED, []), 1)) },
+        { en: 'But the bus does not come.', he: 'אבל האוטובוס לא מגיע.', pic: () => street('eve', 2) + pole(520) + GD(330, 'sad', { L: [-50, 60] }) + ln('M400 300V480', '#8a5029', 11) + at(120, 150, bus(0, 0, .34, STEEL, []) + K.cross(0, 0, 2.2)) },
+        { en: 'Suddenly Daniel drives by in his car.', he: 'פתאום דניאל עובר באוטו.', pic: () => street('eve', 2) + pole(700) + GD(610, 'surp', { L: [-60, -80], R: [50, -80] }, 270) + car(260, 400, 1.25, PURP, { f: fc(DANIEL, 'big', .5) }) + K.lines(20, 250, .9) },
+        { en: '"Grandpa, come on! I am driving into town!"', he: '"סבא, בוא! אני נוסע העירה!"', pic: () => street('eve', 2) + S(170, DANIEL, 'big', { L: [-60, -60], R: [90, -20] }, .98, 274) + car(480, 400, 1.15, PURP) + say(200, 2, 230, 106, K.homeAt(-60, 34, .26) + K.homeAt(0, 34, .34) + K.homeAt(62, 34, .26), 1) + GD(345, 'big', { R: [60, 50] }, 280, .95) },
+        { en: '"This is a small miracle," says Grandpa and smiles.', he: '"זה נס קטן," אומר סבא ומחייך.', pic: () => inCar(K, fig(230, 280, 1.12, DANIEL, 'happy', { L: [-60, 90], R: [40, 90] }), fig(540, 280, 1.12, GRANDAD, 'happy', { top: kippa(), L: [-10, 20], R: [60, 80] })) + star(384, 90, 22, '#ffd24a') + star(330, 120, 13, '#ffd24a') + star(440, 120, 13, '#ffd24a') }
+      ],
+      q: { en: 'Who helps Grandpa?', he: 'מי עוזר לסבא?' }, a: [{ en: 'Daniel.', he: 'דניאל.' }, { en: 'Mia.', he: 'מיה.' }, { en: 'The bus driver.', he: 'נהג האוטובוס.' }], k: { he: 'דניאל' }, m: { he: { 'נוסע': 'לנסוע' } },
+      pic: () => stop(pole(120) + GD(270, 'think') + que(540, 280, 200))
+    }
+  };
+};
+const NOAH = K => K.BEN;
+// two people in a car, seen from the front
+const inCar = (K, a, b) => { const { re, pa, ln, ci, lin, W, H, houses, view } = K; return `<rect width="${W}" height="${H}" fill="${view('eve')}"/>` + houses(330, 2, 'eve') + re(0, 330, W, 190, 0, '#6b7284') + pa('M60 380L130 50Q140 26 170 26H598Q628 26 638 50L708 380z', lin(['#f3e6d6', '#cdb9a2'])) + re(130, 190, 200, 260, 34, '#8a7a6a') + re(440, 190, 200, 260, 34, '#8a7a6a') + a + b + pa('M60 380L130 50Q140 26 170 26H598Q628 26 638 50L708 380', 'none', `stroke="${K.PURP[1]}" stroke-width="26" stroke-linejoin="round"`) + pa('M0 400Q384 350 768 400V512H0z', lin([K.PURP[0], K.PURP[2]])) + ci(230, 404, 0, '#fff') + ci(60, 460, 26, '#fff6c8') + ci(708, 460, 26, '#fff6c8'); };

@@ -33,6 +33,7 @@
   function share(co, id) { return SHARE[(co === 'eh' ? 'en' : co) + '/' + id]; }
   function setOf(co, id) { const x = share(co, id); return x ? x[0] : /^b\d+$/.test(id) ? id : (co === 'eh' ? 'en' : co) + '-' + id; }
   function nameOf(co, id, i) {
+    if (/^s-/.test(id)) return id + '-' + (i === 'q' ? 'q' : 's' + i);   // [path] a station's own story (tools/stations)
     const s = setOf(co, id);
     if (!SETS[s]) return '';
     if (i === 'q') return s + '-q';

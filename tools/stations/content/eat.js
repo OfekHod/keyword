@@ -1,0 +1,33 @@
+// Say what you like to eat
+module.exports = K => {
+  const { street, home, kitchen, cafe, table, desk, fig, S, dog, at, g, say, thinkB, clip, re, ci, el, ln, pa, lin, rad, sh, drop, gloss, plate, bread, coffee, heart, que, bang, no, txt, star, many, lines, GREEN, BLUE, RED, GOLD, TEAL, PURP, ORG, WHITE, MIA, TOM, NOA, DANIEL, LENA, BEN, GRANNY, GRANDAD } = K;
+  const right = (x, w, h, s) => say(x + 16, 14, w, h, s, 1), left = (x, w, h, s) => say(x - 16 - w, 14, w, h, s, 0), why = (x = 0, s = 70) => txt('?', x, s * .36, s, '#8f66e8');
+  const cheese = (x, y, k = 1) => at(x, y, drop(pa('M-58 14L44 -34Q60 -20 58 14z', lin(['#fff0a0', '#ffd34a'])) + pa('M-58 14H58V42H-58z', lin(['#ffcf3d', '#eda31c']))) + ci(-20, 28, 8, '#d98f14') + ci(22, 30, 6, '#d98f14') + el(16, -4, 9, 6, '#f0b52c'), k);
+  const fish = (x, y, k = 1) => at(x, y, drop(pa('M54 0L98 -34Q88 0 98 34z', lin(['#8ecbff', '#3f8ee6'])) + pa('M-78 0Q-30 -52 60 -4V4Q-30 52 -78 0z', lin(['#bfe6fa', '#6fb6ea', '#3f7fc8']))) + pa('M-10 -32Q14 -52 30 -26z', '#3f8ee6') + ci(-46, -7, 7, '#fff') + ci(-45, -7, 4, '#2a1c14') + ln('M-24 -18Q-14 0 -24 18M0 -10q8 8 0 18M20 -8q8 7 0 15', '#3a76b8', 4), k);
+  const meat = (x, y, k = 1) => at(x, y, drop(pa('M-66 6Q-74 -44 -14 -46Q60 -52 70 -6Q74 36 14 40Q-56 46 -66 6z', lin(['#d9694a', '#9c3826']))) + pa('M-52 2Q-56 -30 -12 -33Q46 -38 54 -6Q56 22 12 26Q-46 32 -52 2z', lin(['#ef8d6a', '#c4573a'])) + el(-20, -4, 15, 12, '#fff3e2') + el(-20, -4, 7, 5, '#e6c7a6') + ln('M10 -20L34 -14M8 2L38 4', '#8a2f20', 5), k);
+  const eggF = (x, y, k = 1) => at(x, y, drop(pa('M-60 6Q-66 -26 -30 -28Q-10 -46 18 -32Q62 -34 62 -2Q66 28 26 28Q-4 42 -30 28Q-58 28 -60 6z', lin(['#ffffff', '#ecebe6']))) + ci(0, -4, 20, rad(['#ffe680', '#ffb81f', '#e58a10'])) + gloss(-7, -11, 6, 4), k);
+  const dish = (x, y, k, s) => plate(x, y, k, at(0, -6, s));
+  const family = (s = '') => kitchen('day') + s, top = (s = '') => desk(120, 372, 528, 140) + s;
+  const sandwich = (x, y, k = 1, r = 0) => at(x, y, drop(pa('M-60 14Q-64 34 -46 34H46Q64 34 60 14z', '#d98a3c')) + pa('M-66 14L-30 2L70 6L58 18L20 26z', '#ffd34a') + drop(pa('M-60 4Q-66 -34 0 -36T60 4z', lin(['#ffd08a', '#c9792c']))) + ln('M-26 -20L-14 -6M4 -24L14 -8M28 -20L38 -6', '#fff0cc', 5), k, r);
+  return {
+    lines: [
+      { en: "I'm eating bread with cheese.", de: 'Ich esse Brot mit Käse.', he: 'אני אוכל לחם עם גבינה.', m: { he: { 'אוכל': 'לאכול' } }, pic: () => kitchen('day') + fig(384, 250, 1.12, TOM, 'happy', { L: [-28, 6], R: [28, 6] }) + sandwich(384, 256, 1.05) + top(bread(220, 350, .8) + cheese(540, 336, 1)) },
+      { en: 'The egg is delicious!', de: 'Das Ei ist lecker!', he: 'הביצה טעימה!', pic: () => kitchen('day') + fig(384, 240, 1.1, MIA, 'love', { L: [-80, -50], R: [80, -50] }) + top(dish(384, 368, .82, eggF(0, 0, 1.6))) + star(190, 220, 22, '#ffc53a') + star(590, 210, 26, '#ffc53a') },
+      { en: 'I like fish.', de: 'Ich mag Fisch.', he: 'אני אוהב דגים.', pic: () => kitchen('day') + fig(384, 240, 1.1, GRANDAD, 'big', { L: [-90, 40], R: [90, 40] }) + top(dish(384, 368, .86, fish(-6, 0, 1.45))) + at(200, 180, heart(0, 0, .5, '#ef3f57')) + at(568, 180, heart(0, 0, .5, '#ef3f57')) },
+      { q: { en: 'Are you hungry?', de: 'Hast du Hunger?', he: 'אתה רעב?' }, a: { en: "Yes, I'm very hungry!", de: 'Ja, ich habe großen [Hunger]!', he: 'כן, אני מאוד [רעב]!' }, pic: () => street('day', 3) + S(140, MIA, 'happy', { R: [70, -50] }) + right(140, 124, 104, que(0, 32, 88)) + S(610, BEN, 'cry', { L: [-22, 56], R: [22, 56] }) + thinkB(330, 30, 200, 150, bread(-34, -14, .62) + cheese(44, -14, .6) + meat(0, 38, .5), 562, 170) },
+      { q: { en: 'Do you like meat?', de: 'Magst du Fleisch?', he: 'אתה אוהב בשר?' }, a: { en: "No, I don't eat meat.", de: 'Nein, ich esse kein [Fleisch].', he: 'לא, אני לא אוכל [בשר].' }, m: { he: { 'אוכל': 'לאכול' } }, pic: () => home('day', { noframe: 1, nowin: 1 }) + S(180, TOM, 'happy', { R: [110, -10] }) + at(320, 236, plate(0, 0, .4, at(0, -14, meat(0, 0, 1.7)))) + que(260, 110, 90) + S(610, DANIEL, 'shy', { L: [-70, -50], R: [70, -50] }) + left(600, 220, 126, no(-60, 0, 34, 11) + meat(42, 0, .8)) }
+    ],
+    story: {
+      t: { en: { de: 'Not hungry', he: "Noa isn't hungry" }, de: 'Kein Hunger', he: 'נועה לא רעבה' },
+      s: [
+        { en: '"Are you hungry, Noa?"', de: '„Hast du Hunger, Noa?“', he: '"את רעבה, נועה?"', pic: () => kitchen('day') + S(190, TOM, 'big', { R: [80, -40] }, 1, 266) + right(190, 124, 104, que(0, 32, 88)) + fig(520, 290, .9, NOA, 'happy', { legs: 1, L: [-22, 50], R: [22, 50] }) },
+        { en: { de: 'Would you like fish? No!', he: 'Do you want fish? No!' }, de: 'Möchtest du Fisch? Nein!', he: 'את רוצה דג? לא!', pic: () => kitchen('day') + S(170, TOM, 'happy', { R: [116, 0] }, 1, 266) + at(322, 252, plate(0, 0, .46, fish(-6, -14, 1.6))) + fig(580, 290, .9, NOA, 'angry', { legs: 1, L: [-60, 10], R: [60, 10] }) + left(580, 124, 104, no(0, 0, 34, 10)) },
+        { en: { de: 'Would you like an egg? No!', he: 'Do you want an egg? No!' }, de: 'Möchtest du ein Ei? Nein!', he: 'את רוצה ביצה? לא!', pic: () => kitchen('day') + S(230, TOM, 'surp', { R: [116, 0] }, 1, 266) + at(382, 252, plate(0, 0, .46, eggF(0, -8, 1.9))) + fig(630, 290, .9, NOA, 'meh', { legs: 1, L: [-80, -80], R: [80, -80] }) + left(626, 124, 104, no(0, 0, 34, 10)) },
+        { en: { de: 'Would you like meat? No!', he: 'Do you want meat? No!' }, de: 'Möchtest du Fleisch? Nein!', he: 'את רוצה בשר? לא!', pic: () => kitchen('day') + S(170, TOM, 'cry', { R: [116, 0] }, 1, 266) + at(322, 252, plate(0, 0, .46, meat(0, -14, 1.6))) + fig(560, 290, .9, NOA, 'angry', { legs: 1, L: [-80, 20], R: [80, 20] }) + left(560, 124, 104, no(0, 0, 34, 10)) + dog(680, 400, .68, 'up') },
+        { en: 'Max eats everything. Delicious!', de: 'Max isst alles. Lecker!', he: 'מקס אוכל הכול. טעים!', pic: () => kitchen('day') + S(110, TOM, 'surp', { L: [-50, -80], R: [50, -80] }, .84, 296) + fig(670, 320, .76, NOA, 'big', { legs: 1, L: [-80, -80], R: [80, -80] }) + dog(384, 270, 1.3, 'big') + at(384, 446, plate(-150, 0, .36, '') + plate(150, 0, .36, '')) + fish(384, 440, .62) + at(500, 200, heart(0, 0, .4, '#ef3f57')) }
+      ],
+      q: { en: 'Who eats everything?', de: 'Wer isst alles?', he: 'מי אוכל הכול?' }, a: [{ en: 'Max.', de: 'Max.', he: 'מקס.' }, { en: 'Noa.', de: 'Noa.', he: 'נועה.' }, { en: 'Tom.', de: 'Tom.', he: 'תום.' }], k: { de: 'Max', he: 'מקס' }, m: { he: { 'את': 'את', 'אוכל': 'לאכול' } },
+      pic: () => kitchen('day') + top(plate(230, 370, .36, '') + plate(384, 370, .36, '') + plate(538, 370, .36, '')) + que(384, 250, 170) + fig(100, 330, .74, NOA, 'think', { legs: 1 }) + S(680, TOM, 'think', {}, .74, 318)
+    }
+  };
+};

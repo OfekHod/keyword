@@ -2103,7 +2103,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   })();
   (function () {   // what each station looks like (stationpics.js): three drawings each, every file there, no station left out or left over
     const fs = require('fs'), SP = require('./stationpics.js'), ids = [], bad = [];
-    require('./stations-de.js').forEach(function (l) { l.stations.forEach(function (s) { ids.push(s.id); }); });
+    ['./stations-de.js', './stations-he.js'].forEach(function (f) { require(f).forEach(function (l) { l.stations.forEach(function (s) { if (ids.indexOf(s.id) < 0) ids.push(s.id); }); }); });
     ids.forEach(function (id) { const p = SP.of(id); if (p.length !== 3 || p.some(function (f) { return !fs.existsSync(f); })) bad.push(id); });
     check('stations: each has its three drawings', bad.concat(SP.ids.filter(function (id) { return ids.indexOf(id) < 0; })), []);
     check('stations: a new game\'s windows have their drawings', ['cafe', 'book', 'flower'].filter(function (f) { return !fs.existsSync(SP.src(f)); }), []);
@@ -2155,21 +2155,43 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const off = require('./tabs.js').make(function () { throw new Error('off'); }, function () { throw new Error('off'); }); off.mark(); r.push(off.ok());
     check('tabs: the last tab to save goes on, an older one is stale; no storage: never stale', r, [true, false, true, true, false, false, true, true]);
   })();
-  (function () {   // [path] (the owner) the stations: every German A1/A2 word once; the train moves on at 6 friends and every word met
+  (function () {   // [path] (the owner) the stations: every word once, in German and in Hebrew; a station's four steps, the train moves on after the last
     const PA = require('./path.js'), SD = require('./stations-de.js'), WS = require('./a2.js'), P = PA.make(SD), seen = {};
     let dup = 0; P.st.forEach(function (st) { st.ids.forEach(function (id) { if (seen[id]) dup++; seen[id] = 1; }); });
     const all = WS.filter(function (w) { return w.lvl === 'A1' || w.lvl === 'A2'; });
     check('path: German stations hold every A1/A2 word once, four lines', [all.filter(function (w) { return !seen[w.id]; }).length, dup, P.lines.join()], [0, 0, 'A1.1,A1.2,A2.1,A2.2']);
     check('path: a level starts at its line (beginner A1.1, A1 A1.2, A2 A2.1)', [0, 1, 2].map(function (l) { return P.st[PA.place(P, l)].sub; }), ['A1.1', 'A1.2', 'A2.1']);
+    const HP = PA.make(require('./stations-he.js')), HW = require('./he-words.js'), hs = {}; let hd = 0; HP.st.forEach(function (st) { st.ids.forEach(function (id) { if (hs[id]) hd++; hs[id] = 1; }); });
+    check('path: Hebrew stations hold every word once, four lines', [HW.filter(function (w) { return !hs[w.id]; }).length, Object.keys(hs).length - HW.length, hd, HP.lines.join()], [0, 0, 0, 'A1.1,A1.2,A2.1,A2.2']);
+    check('path: every station has a goal and a short name', P.st.concat(HP.st).filter(function (x) { return !x.goal || !x.name || x.name.length > 17; }).map(function (x) { return x.id; }), []);
     const s0 = P.st[0], met = {}, fr = {};
     const M = function (id) { return !!met[id]; }, F = function (id) { return !!fr[id]; };
-    s0.ids.slice(0, 6).forEach(function (id) { fr[id] = 1; });
-    check('path: 6 friends but not every word met: the train stays', PA.advance(P, 0, M, F), 0);
+    s0.ids.slice(0, 5).forEach(function (id) { fr[id] = 1; });
+    check('path: 5 friends but not every word met: the train stays', PA.advance(P, 0, M, F), 0);
     s0.ids.forEach(function (id) { met[id] = 1; });
-    check('path: 6 friends and every word met: on to the next station', PA.advance(P, 0, M, F), 1);
+    check('path: 5 friends and every word met: on to the next station (one with no sentences or story)', PA.advance(P, 0, M, F), 1);
+    const more = { talk: false, tale: false }, MO = function () { return more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
+    more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
+    check('path: then its sentences and its story: only then on', r, ['stranger+ friends+ mystery- tales-', 0, 'stranger+ friends+ mystery+ tales-', 1]);
+    check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
     check('path: new words: the station\'s first; struggling, a station done: the earlier ones first', [nx.every(function (id) { return P.of[id] === 1; }), P.of[bk[0]]], [true, 1]);
     check('path: the easy word: this station, then the one before, then the next', [PA.rank(P, 5, P.st[5].ids[0]), PA.rank(P, 5, P.st[4].ids[0]), PA.rank(P, 5, P.st[6].ids[0]) > 999], [0, 1, true]);
+  })();
+  (function () {   // [path] (the owner) every station has its own sentences, questions and story, every one of them a picture and a recording
+    const fs = require('fs'), pics = {}, snd = {}, key = function (t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+    fs.readdirSync('pics/st').forEach(function (f) { pics[f] = 1; }); fs.readdirSync('audio-sent').forEach(function (f) { snd[f] = 1; });
+    ['de', 'he'].forEach(function (c) {
+      const D = require('./station-lines-' + c + '.js'), st = require('./stations-' + c + '.js').reduce(function (a, l) { return a.concat(l.stations); }, []), V = {}, n = {}, bad = [], noPic = [], mute = [];
+      (c === 'de' ? require('./a2.js') : require('./he-words.js')).forEach(function (w) { V[w.id] = 1; });
+      const say = function (t) { if (!snd[(c === 'de' ? '' : 'he-') + key(t) + '.mp3']) mute.push(t); }, pic = function (f) { if (!pics[f + '.webp']) noPic.push(f); };
+      D.S.forEach(function (x) { n[x[3]] = (n[x[3]] || 0) + 1; say(x[0]); pic('s-' + x[3] + '-' + x[4]); if (!x[1] || !x[2].length || x[2].some(function (id) { return !V[id]; })) bad.push(x[0]); });
+      D.Q.forEach(function (x) { n[x[7]] = (n[x[7]] || 0) + 1; say(x[1]); say(x[4].replace(/[\[\]]/g, '')); pic('s-' + x[7] + '-' + x[8]); if (!x[2] || !x[5] || !/\[/.test(x[4]) || x[3].concat(x[6]).some(function (id) { return !V[id]; })) bad.push(x[1]); });
+      const tale = {}; D.T.forEach(function (t) { tale[t.st] = 1; [t.t[0], t.q[0]].concat(t.s.map(function (x) { return x[0]; })).forEach(say); t.s.forEach(function (x, i) { pic(t.id + '-s' + i); if (!x[1]) bad.push(x[0]); }); pic(t.id + '-q'); if (t.a.length < 3 || !t.ae) bad.push(t.id); });
+      check('stations ' + c + ': each has its lines (5 or more) and its story', st.filter(function (x) { return !(n[x.id] >= 5) || !tale[x.id]; }).map(function (x) { return x.id; }), []);
+      check('stations ' + c + ': every text has its meaning and known words', bad, []);
+      check('stations ' + c + ': every text has its picture, and its recording', [noPic, mute], [[], []]);
+    });
   })();
   check('rides: the defaults of the celebrations (one switch each)', RL.PLACE, { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' });
 

@@ -51,7 +51,7 @@
 .kp-fin.kp-off{background:transparent;transition:background .5s}.kp-fin.kp-off>*:not(.kp-fp){opacity:0;transition:opacity .3s}
 .kp-fr{position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax;background:repeating-conic-gradient(rgba(255,211,77,.2) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 46%);mask:radial-gradient(circle,#000 8%,transparent 46%);animation:kpRays 24s linear infinite,kpIn 1s .3s both}
 @keyframes kpRays{to{transform:rotate(1turn)}}
-.kp-fp{position:relative;flex:none;width:206px;height:206px;margin:42px 0 58px}
+.kp-fp{position:relative;flex:none;width:206px;height:206px;margin:62px 0 58px}
 .kp-fp>span{position:absolute;inset:13px;border-radius:50%;overflow:hidden;background:#fbe3bd;box-shadow:0 0 70px 10px rgba(255,211,77,.4),0 20px 40px -10px #000;animation:kpFpic .8s .15s cubic-bezier(.25,1.5,.4,1) both}
 .kp-fp img{width:100%;height:100%;object-fit:cover;display:block}
 @keyframes kpFpic{0%{transform:scale(0) rotate(-14deg)}100%{transform:none}}
@@ -110,7 +110,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     if (i === V.at) return 'cur';
     const p = root.KW_PATHV.prog(i);
     if (p.tot && p.fr >= p.tot) return 'gold';
-    if (i < V.at) return p.tot && p.fr >= p.need && p.met >= p.tot ? 'pass' : 'skip';   // (behind the train and not done: the start, or a ride elsewhere, "Ride here")
+    if (i < V.at) return root.KW_PATHV.passed(i) ? 'pass' : 'skip';   // (behind the train and not done: the start, or a ride elsewhere, "Ride here")
     return 'next';
   }
   // the overlay, one line drawn: { el, sc, map, st(i): its button, setSt(i, s), train(i, ms), cam(i, ms), done(i, ms), card(html) }
@@ -236,7 +236,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     const tag = s === 'cur' ? T('You are here') : s === 'gold' ? T('All friends') : s === 'pass' ? T('Passed') : s === 'skip' ? T('Skipped') : T('Coming up');
     const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'kp-bd'; bd.setAttribute('aria-label', T('Close'));
     const sh = document.createElement('div'); sh.className = 'kp-sh';
-    sh.innerHTML = '<div class="kp-tag">' + esc(tag) + '</div><div class="kp-big">' + esc(V.st[gi].name) + '</div>' +
+    sh.innerHTML = '<div class="kp-tag">' + esc(tag) + '</div><div class="kp-big">' + esc(V.st[gi].goal) + '</div>' +
       '<div class="kp-ws">' + ws.map(function (w) { return '<span class="kp-w ' + w.s + '">' + esc(w.t) + '</span>'; }).join('') + '</div>' +
       (canGo ? '<button type="button" class="kp-go">🚂 ' + esc(T('Ride here')) + '</button>' : '');
     const gone = function () { bd.remove(); sh.remove(); };
@@ -259,7 +259,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     later(500 * Q, function () { M.train(b, run * Q); M.cam(b, run * Q); });
     later((500 + run) * Q + 100, function () {
       M.arrive(b);
-      later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('You are here')) + ' · ' + esc(V.st[b].sub) + '</div><div class="kp-big">' + esc(V.st[b].name) + '</div>'); });
+      later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('You are here')) + ' · ' + esc(V.st[b].sub) + '</div><div class="kp-big">' + esc(V.st[b].goal) + '</div>'); });
     });
     scene(M, (500 + run) * Q + 3400, done);
   }
@@ -286,7 +286,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     });
     const here = function (N) {
       N.arrive(to0);
-      later(500 * Q, function () { N.card('<div class="kp-tag">' + esc(T('Start here')) + ' · ' + esc(V.st[to0].sub) + '</div><div class="kp-big">' + esc(V.st[to0].name) + '</div>'); });
+      later(500 * Q, function () { N.card('<div class="kp-tag">' + esc(T('Start here')) + ' · ' + esc(V.st[to0].sub) + '</div><div class="kp-big">' + esc(V.st[to0].goal) + '</div>'); });
     };
     later((700 + run) * Q + 100, function () {
       if (!thru) { here(M); return; }
@@ -319,7 +319,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
   function finish(M, V, gi, then) {
     const fr = root.KW_PATHV.friends ? root.KW_PATHV.friends(gi).slice(0, 6) : [], n = fr.length, fin = document.createElement('div'), F = root.KW_APP && root.KW_APP.face;
     fin.className = 'kp-fin';
-    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T(V.st[gi].name)) + '</div><div class="kp-fp"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg><span>' + picOf(V, gi, true) + '</span>' +
+    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T('You can now:')) + '<br>' + esc(V.st[gi].goal) + '</div><div class="kp-fp"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg><span>' + picOf(V, gi, true) + '</span>' +
       fr.map(function (id, q) { const a = -Math.PI / 2 + q * 2 * Math.PI / Math.max(1, n); return '<div class="kp-ff" style="--x:' + Math.round(Math.cos(a) * 118) + 'px;--y:' + Math.round(Math.sin(a) * 118) + 'px">' + (F ? F(id) : '') + '</div>'; }).join('') + '</div>';
     M.el.appendChild(fin);
     snd([[98, 0], [196, .02, .6], [392, .05, .5]], 'triangle', .11, 1);
@@ -365,7 +365,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
       later(450 * Q, function () { M.train(b, run * Q); M.cam(b, run * Q); });
       later((450 + run) * Q + 100, function () {
         M.arrive(b);
-        later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('Next stop')) + '</div><div class="kp-big">' + esc(T(V.st[b].name)) + '</div>'); });
+        later(500 * Q, function () { M.card('<div class="kp-tag">' + esc(T('Next stop')) + '</div><div class="kp-big">' + esc(V.st[b].goal) + '</div>'); });
       });
       scene(M, (450 + run) * Q + 2900, done);
     };

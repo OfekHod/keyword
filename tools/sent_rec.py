@@ -1,5 +1,5 @@
 # English sentences recorded with their words' times, for the en and eh courses' ordering cards:
-# python tools/sent_rec.py <texts.json> [--voice en-US-AriaNeural]
+# python tools/sent_rec.py <texts.json> [--voice en-US-AriaNeural] [--prefix en-]
 # One edge-tts call gives the sound and its word boundaries together, so the times fit the recording exactly (no lining up
 # as tools/sent_times.py does for the older German recordings). The silence before and after is cut (as tts_starter.py
 # does) and the times moved with it. Writes audio-sent/en-<fnv1a>.mp3 and its .json in sent_times.py's format:
@@ -14,6 +14,8 @@ REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 args = sys.argv[1:]
 VOICE = 'en-US-AriaNeural'   # the English voice of the other courses' meanings (audio-*-en/)
 if '--voice' in args: i = args.index('--voice'); VOICE = args[i + 1]; del args[i:i + 2]
+PREFIX = 'en-'   # (--prefix '': German, 'he-': Hebrew; tools/stations/record.sh)
+if '--prefix' in args: i = args.index('--prefix'); PREFIX = args[i + 1]; del args[i:i + 2]
 OUT = os.path.join(REPO, 'audio-sent')
 TMP = tempfile.mkdtemp(prefix='sent_rec_')
 RATE, HOP = 24000, 240             # 10 ms frames
@@ -100,8 +102,8 @@ async def main():
     texts = json.load(open(args[0], encoding='utf-8'))
     todo = []
     for t in dict.fromkeys(texts):
-        k = 'en-' + key(t)
-        if not (os.path.exists(os.path.join(OUT, k + '.mp3')) and os.path.exists(os.path.join(OUT, k + '.json'))): todo.append((t, k))
+        k = PREFIX + key(t)
+        if not (os.path.exists(os.path.join(OUT, k + '.mp3')) and (PREFIX == 'he-' or os.path.exists(os.path.join(OUT, k + '.json')))): todo.append((t, k))
     print(VOICE, len(texts), 'sentences,', len(todo), 'to record', flush=True)
     sem, stats = asyncio.Semaphore(8), {'ok': 0, 'fail': [], 'err': ''}
     for i in range(0, len(todo), 200):

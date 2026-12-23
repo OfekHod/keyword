@@ -254,7 +254,9 @@
   // seen longest ago); a station with too few words met: earlier stations' words fill the places left (seen longest ago first)
   function hereFirst(S, list, cap) {
     if (!hereNow) return list;
-    const cur = list.filter(function (u) { return u.verb || hereNow(u.k); });
+    let cur = list.filter(function (u) { return u.verb || hereNow(u.k); });
+    // (the owner) a station asks for friends of its own words: those first, a later station's only after them
+    if (rankNow) { const own = cur.filter(function (u) { return !u.verb && rankNow(u.k) === 0; }); cur = own.concat(cur.filter(function (u) { return own.indexOf(u) < 0; })); }
     const seen = function (u) { return sidesOf(S, u.k).reduce(function (m, it) { return Math.min(m, it.seen || 0); }, Infinity); };
     const old = list.filter(function (u) { return cur.indexOf(u) < 0; }).sort(function (a, b) { return (seen(a) - seen(b)) || (a.k < b.k ? -1 : 1); });
     const nOld = Math.min(old.length, Math.max(old.length ? 1 : 0, cap - cur.length));
@@ -321,12 +323,14 @@
   // nothing). Which: one with a word of the station the train is at (course.pathAt) first; then one with a word not met yet
   // (a way to meet new words); then the one played least (all known: they take turns); then the most of its words in play.
   // A new word the course could never ask (another level's) only when there is no other.
+  // (the owner) a station's own Small Talk ride (S.ride.st): its sentences and questions, each once, whatever is known of them
+  function ofStation(S, list) { const st = S.ride && S.ride.st, said = (S.ride && S.ride.said) || {}; return st ? (list || []).filter(function (x) { return x.st === st && !said[x.key]; }) : list || []; }
   function earPick(S, course, rng) {
     const last = {}, mine = {}, at = typeof course.pathAt === 'function' ? course.pathAt : function () { return false; };
     S.lastRound.forEach(function (k) { last[k] = true; });
     (course.words || []).forEach(function (w) { mine[w.id] = true; });
     let best = null, bs = null;
-    (course.sentences || []).forEach(function (s) {
+    ofStation(S, course.sentences).forEach(function (s) {
       if (s.long || s.story || s.heard || !s.ids || !s.ids.length || last[s.key]) return;
       const u = s.ids.filter(function (id, i) { return s.ids.indexOf(id) === i; }), rec = S.sents[s.key];
       const fresh = u.filter(function (id) { return !metWord(S, id); });
@@ -612,9 +616,10 @@
     let pool = [];
     const front = course.front || {}, near = function (ids) { return ids.filter(function (id) { return front[id]; }).length; };
     if (kind === 'qa') {
-      const level = qaLevel(S);
+      const level = qaLevel(S), own = talkOn(S) && !!S.ride.st;
       const early = S.qaRounds < p.qaEarly && !talkOn(S);   // (Small Talk Express: only questions of the words met)
-      (course.questions || []).forEach(function (q) {
+      ofStation(S, course.questions).forEach(function (q) {
+        if (own) { const k = support(S, q.aids, need); pool.push({ x: q, sup: Math.max(0, k), share: 1, part: k < 0 }); return; }
         if (q.lvl > level || last[q.key]) return;
         const sup = support(S, q.aids, need);
         const share = q.qids.length ? q.qids.filter(function (id) { return inPlay(S, id); }).length / q.qids.length : 1;
@@ -624,9 +629,11 @@
         pool.push({ x: q, sup: full ? sup : 0, share: share, part: !full, near: near(qaIds(q)) });
       });
     } else {
-      (kind === 'gram' ? course.grammar || [] : course.sentences || []).forEach(function (s) {
-        if (last[s.key]) return;
+      const own = kind === 'sent' && talkOn(S) && !!S.ride.st;
+      (kind === 'gram' ? course.grammar || [] : ofStation(S, course.sentences)).forEach(function (s) {
+        if (!own && last[s.key]) return;
         let sup = support(S, s.ids, need);
+        if (own) { pool.push({ x: s, sup: Math.max(0, sup), share: 1, part: sup < 0 }); return; }
         const full = sup >= 0 && !(s.long && sup < p.longFrom);
         if (!full && (kind === 'gram' || !partOk(S, s.ids, s.long))) return;   // a part met: put in order, its meaning shown
         if (!full) sup = 0;
@@ -654,6 +661,7 @@
     S.rounds++;
     if (kind === 'qa') S.qaRounds++;
     S.lastRound = pick.map(function (c) { return c.x.key; });
+    if (S.ride && S.ride.st) { S.ride.said = S.ride.said || {}; S.lastRound.forEach(function (k) { S.ride.said[k] = 1; }); }
     const cards = pick.map(function (c) {
       let rec = store[c.x.key];
       if (!rec) {
@@ -1056,7 +1064,8 @@
   // A ride of cards on this ladder: S.ride = { kind, n: its cards so far, len, base: the friends there were at its start,
   //   friends: the new friends made in it, met: the new words met in it, show: Stranger Express's strangers shown first }.
   // Nothing else changes: the same slots, the same run of new words, the same knownAtSight and its typed card (qual).
-  function rideStart(S, kind, course, first) {
+  // st (Small Talk only): a station's own ride, its sentences and questions and nothing else (no word card, no call)
+  function rideStart(S, kind, course, first, st) {
     const p0 = (S.p.rides || {})[kind];
     if (!p0) return null;
     const p = first && p0.first ? Object.assign({}, p0, p0.first) : p0;   // (the owner) its first time: its smaller sizes
@@ -1066,10 +1075,13 @@
     S.started = true;
     S.at = 0;
     if (kind === 'mystery') S.ride.len = talkLen(S, course, p);   // a short pool: a short ride
+    if (kind === 'mystery' && st) { S.ride.st = st; S.ride.mid = S.ride.called = true; S.ride.len = ofStation(S, course.sentences).length + ofStation(S, course.questions).length; }
     if (kind === 'stranger') {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
       S.ride.show = peekNew(S, course, p.show || 5);
     }
+    // (the owner) a station asks for friends of its own words: those resting after misses (parkMisses) are awake again on a new Bond Lane ride
+    if (kind === 'friends' && course && typeof course.pathAt === 'function') Object.keys(S.park || {}).forEach(function (id) { if (course.pathAt(id) && S.words[id] && S.park[id] < 1e6) delete S.park[id]; });
     S.beat = kind === 'friends' ? rideBeat(S) : p.beat;
     return S.ride;
   }

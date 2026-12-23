@@ -2170,6 +2170,8 @@
     let P = root.HE_POINTS;
     if (!P && typeof require === 'function') { try { P = require('./he-points.js'); } catch (e) { P = null; } }
     list.forEach(function (w) { w.hp = (P && P[w.id]) || w.de; });
+    // the bedroom: everyday spelling with י (the id stays: saves)
+    list.forEach(function (w) { if (w.id === 'חדר שנה') { w.de = 'חדר שינה'; w.deAlt = ['חדר שנה']; w.hp = 'חֲדַר שֵׁינָה'; } });
   })();
 
   if (typeof module !== 'undefined' && module.exports) module.exports = list;

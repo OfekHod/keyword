@@ -1,14 +1,15 @@
 // KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2: stations-<c>.js),
-// the player at one station. The train moves on when the station has 6 friends (all of them, a station of fewer) and every
-// word of it was met. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
+// the player at one station. A station has four steps, in order (the owner): meet its words (every one met), Bond Lane
+// (5 friends of its words), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
-  const NEED = 6;   // (the owner) friends a station needs
+  const NEED = 5;   // (the owner) friends a station needs
+  const STEPS = ['stranger', 'friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
     const st = [], of = {};
     (lines || []).forEach(function (L, li) {
       L.stations.forEach(function (s) {
-        const x = { i: st.length, id: s.id, name: s.name, sub: L.name, lvl: L.lvl, line: li, ids: s.ids.slice() };
+        const x = { i: st.length, id: s.id, name: s.name, goal: s.goal || s.name, sub: L.name, lvl: L.lvl, line: li, ids: s.ids.slice() };
         st.push(x);
         x.ids.forEach(function (id) { if (!(id in of)) of[id] = x.i; });
       });
@@ -29,11 +30,24 @@
     s.ids.forEach(function (id) { if (fr(id)) { f++; m++; } else if (met(id)) m++; });
     return { met: m, fr: f, tot: s.ids.length, need: Math.min(NEED, s.ids.length) };
   }
-  function passed(P, i, met, fr) { const p = prog(P, i, met, fr); return p.tot > 0 && p.fr >= p.need && p.met >= p.tot; }
+  // its steps: [{ k: the ride, a: done so far, b: of how many, done }]. more(i): what the words cannot say: { ok: passed before
+  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step }
+  function steps(P, i, met, fr, more) {
+    const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
+    const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
+    if (!p.tot) return out;
+    add('stranger', p.met, p.tot); add('friends', p.fr, p.need);
+    if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
+    if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
+    return out;
+  }
+  function passed(P, i, met, fr, more) { const s = steps(P, i, met, fr, more); return s.length > 0 && s.every(function (x) { return x.done; }); }
+  // a game from before these stations: one it knows well enough (most of its words met, some friends) counts as passed
+  function known(P, i, met, fr) { const p = prog(P, i, met, fr); return p.tot > 0 && p.fr >= Math.min(3, p.need) && p.met >= Math.ceil(p.tot * .75); }
   // the station the train is at now: from at, past every station passed (the last station stays)
-  function advance(P, at, met, fr) {
+  function advance(P, at, met, fr, more) {
     let i = Math.max(0, Math.min(at | 0, P.st.length - 1));
-    while (i < P.st.length - 1 && passed(P, i, met, fr)) i++;
+    while (i < P.st.length - 1 && passed(P, i, met, fr, more)) i++;
     return i;
   }
   // the stations to take new words from, in turn: this one; then (struggling) the earlier ones nearest first, then the next
@@ -63,7 +77,7 @@
   }
   // is this word one of the station's (or of a later one): Bond Lane's focus (the rest: earlier stations)
   function here(P, at, id) { const i = P.of[id]; return i === undefined || i >= at; }
-  const api = { NEED: NEED, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
+  const api = { NEED: NEED, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_PATH = api;
 })(typeof self !== 'undefined' ? self : this);

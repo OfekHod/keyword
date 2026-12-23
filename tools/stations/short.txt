@@ -1,0 +1,168 @@
+hello|Hello|hello
+name|My name|introduce
+from|Where from|city
+how-are-you|How are you?|happy
+who|Who is it?|friend
+numbers-1|1 to 10|o/n5
+greet|Good day|morning
+family|Family|family
+numbers-2|11 to 20|dozen
+age|My age|l_congratulations
+want|I want…|o/want
+cafe|Café|cafe
+eat|Eating|eat
+today|Today|o/today
+week|The week|l_week
+clock|The time|clock
+questions|Questions|l_question
+home|My home|house
+things|Where is it?|table
+can|I can|swimming
+buy|Buying|buy
+whose|Whose?|bag
+feel|Feelings|cry
+weather|Weather|weather
+colours|Colours|l_colour
+clothes|Clothes|clothes
+way|The way|left
+bus|Bus & train|bus
+invite|Meet up|meet_up
+restaurant|Restaurant|restaurant
+phone|Phone|phone
+understand|I don't get it|l_explain
+numbers-3|To a million|o/n1000
+address|Address|street
+months|Months|o/m5
+seasons|Seasons|l_season
+often|How often|o/often
+morning|Morning|brush_teeth
+evening|Evening|television
+fruit|Fruit & veg|apple
+groceries|Supermarket|supermarket
+drinks|Drinks|juice
+lunch|Lunch|soup
+israeli-food|Falafel|o/falafel
+money|Paying|pay
+friends|Friends|friendship
+look|Looks|glasses
+body|The body|l_body
+doctor|Doctor|doctor
+job|My job|l_work_v
+school|School|school
+classroom|In class|pencil
+hobbies|Free time|football
+like|I like it|heart
+cinema|Cinema|cinema
+party|Birthday|cake
+visit|A visit|l_visit
+rooms|Furniture|sofa
+where-exactly|Exactly where|o/behind
+town|In town|church
+drive|Driving|car
+airport|Airport|airport
+holiday|Holiday|beach
+hotel|Hotel|hotel
+animals|Animals|dog
+help|Help!|l_help
+rules|The rules|l_forbidden
+all|How much|full
+someone|Them & us|l_group
+story-words|First, then|o/first
+relatives|Relatives|l_grandparents
+people-2|People|l_get_to_know
+wedding|Wedding|wedding
+numbers-m|Counting|coin
+numbers-m2|In order|o/third
+date|Calendar|o/date
+housework|Cleaning|broom
+cook|Cooking|cook
+table|The table|lay_table
+sweet|Dessert|ice_cream
+snack|Packed lunch|sandwich
+drinks-2|Special drinks|o/cocktail
+fruit-2|Picking fruit|watermelon
+veg-2|Big salad|salad
+shop-2|A good deal|shop
+clothes-2|What to wear|sweater
+clothes-3|Packing|suitcase
+jewellery|Jewellery|necklace
+fabric|Buttons & wool|button
+describe|Describing|big
+opinion|Opinions|l_think
+agree|Agreeing|accept
+thanks|Thank you|l_thank
+feelings-2|Good & bad days|l_nervous
+character|Character|strong
+look-2|A face|face
+hurt|It hurts|bandage
+body-2|Whole body|arm
+clinic|The clinic|medicine
+fit|Staying fit|gym
+match|The match|l_competition
+music|Music|guitar
+nature|Nature|forest
+weather-2|Forecast|storm
+animals-2|The farm|cow
+animals-3|Safari|bear
+animals-4|Small animals|butterfly
+travel|Train trip|train
+directions-2|Directions|map
+town-2|City tour|l_town_hall
+compass|Big city|l_subway
+car|The garage|mechanic
+plane|Boarding|plane
+holiday-2|Booking|tent
+move|Moving|l_move_house
+fix|Fixing|hammer
+at-home-2|Locking up|key
+bathroom|Bathroom|towel
+kitchen-2|Baking|bake
+kitchen-3|The kitchen|kitchen
+story-1|Long ago|castle
+linking-1|Because|o/because
+linking-2|When & while|alarm_clock
+exactly|Exactly|measure
+little-1|How sure?|o/maybe
+little-2|Everywhere|o/everywhere
+computer|Computer|computer
+messages|Messages|l_message
+post|Post office|l_parcel
+news|News|newspaper
+art|Exhibition|museum
+stage|Opera|opera
+hobbies-2|Making things|camera
+events|An event|stage
+plans|Plans|l_dream
+love|In love|l_love
+argue|An argument|quarrel
+emotions|Emotions|sadness
+reactions|Reactions|smile
+character-2|What I'm like|curious
+annoying|Annoying!|l_annoyed
+talk|Conversation|l_conversation
+translate|Languages|speak
+grammar|Grammar|notebook
+exam|The exam|l_exam
+university|University|university
+sciences|Sciences|scientist
+scholars|Researchers|research
+apply|A new job|l_contract
+jobs-2|More jobs|farmer
+office|Forms|l_signature
+forms-2|My details|l_id_card
+family-3|Family life|baby
+bank|The bank|bank
+rules-2|House rules|o/allowed
+politics|Politics|politician
+describe-2|In detail|l_exciting
+illness|Illness|hospital
+wild|Wild nature|cave
+life|Life|tree
+israel|Israel|o/jerusalem
+holidays|Holidays|dreidel
+shabbat|Shabbat|challah
+faith|Faith|o/torah
+bible|Old stories|book
+peoples|Peoples|temple
+history|History|monument
+famous|Famous people|emperor

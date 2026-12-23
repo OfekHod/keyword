@@ -1794,6 +1794,7 @@
   // The course as the ladder sees it: the words in the order they come in (worked out once per game, ladder.js courseOrder,
   // from the level question), the sentences, the questions, the grammar gap sentences, the single pictures and the scenes.
   let courseC = null, courseKey = '';
+  function lineSt(t) { const o = window.KW_LINES && window.KW_LINES.of && window.KW_LINES.of[t]; return o ? o.st : ''; }   // [path] the station a question is of
   // ---- [path] (the owner): the course's stations (stations-<c>.js, path.js; German only for now). The player is at one
   // station (data.lad.path.at); new words come from it; the train moves on at its 6 friends and every word met (rides.js,
   // at a ride's end: KW_PATHV.advance, the map's next stop).
@@ -1811,16 +1812,27 @@
     // friends and every word met). v 2: games placed by the first rule before this one are placed again
     const old = Object.keys(S.words).length > 5;
     // v 3 (the owner): placed again, the words the level assumed known not counted (they had carried games past stations)
-    if (!S.path || typeof S.path.at !== 'number' || (old && !(S.path.v >= 3))) {
-      const at = S.path && S.path.v === 2 && typeof S.path.start === 'number' ? S.path.start   // (from where it started)
-        : old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0);
-      S.path = { at: KW_PATH.advance(PATHD, at, pathMet, pathFr), start: at, intro: S.path ? S.path.intro || 0 : 0, v: 3 };
+    // v 4 (the owner): the stations made anew, each a thing to do: placed again; those it knows well count as passed (ok), the
+    // train waits at the first it does not. The place is kept by the station's id too, so a change of their order never moves it.
+    if (!S.path || typeof S.path.at !== 'number' || !(S.path.v >= 4)) {
+      const at = old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0), ok = {};
+      if (old) PATHD.st.forEach(function (s, i) { if (KW_PATH.known(PATHD, i, pathMet, pathFr)) ok[s.id] = 1; });
+      let i = at; while (i < PATHD.st.length - 1 && ok[PATHD.st[i].id]) i++;
+      S.path = { at: i, id: PATHD.st[i].id, start: at, intro: S.path && !old ? S.path.intro || 0 : 0, ok: ok, talk: {}, tale: {}, v: 4 };
     }
+    const now = PATHD.st[S.path.at];
+    if (!now || now.id !== S.path.id) { const k = PATHD.st.findIndex(function (s) { return s.id === S.path.id; }); S.path.at = k >= 0 ? k : Math.min(S.path.at, PATHD.st.length - 1); S.path.id = PATHD.st[S.path.at].id; }
     if (S.path.rel !== S.path.at) { pathRelease(S.path.at); S.path.rel = S.path.at; }
     return S.path;
   }
   // the train's station: its words the level assumed known (suspectKnown, parked for good: never asked) become new words, so
   // the station can be done (every word met)
+  // what a station's steps ask beside its words (path.js steps)
+  const LINESC = (window.KW_LINES || {})[FL] || null, LINEST = {}; if (LINESC) { LINESC.S.forEach(function (t) { LINEST[t[3]] = (LINEST[t[3]] || 0) + 1; }); LINESC.T.forEach(function (t) { LINEST['s-' + t.st] = 1; }); }
+  function pathMore(i) {
+    const id = PATHD.st[i].id, p = data.lad.path || {};
+    return { ok: !!(p.ok && p.ok[id]), talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !LINEST['s-' + id] || voiceOn() };
+  }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
     let n = 0;
@@ -1873,9 +1885,14 @@
     view: function () {
       if (!pathOn()) return null;
       const p = pathS();
-      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, n: s.ids.length }; }) };
+      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length }; }) };
     },
     prog: function (i) { return KW_PATH.prog(PATHD, i, pathMet, pathFr); },
+    // (the owner) a station's steps, and the one it is at (path.js); said: its sentences were ridden; story: its own story's id
+    steps: function (i) { return pathOn() ? KW_PATH.steps(PATHD, i === undefined ? pathS().at : i, pathMet, pathFr, pathMore) : []; },
+    said: function (id, k) { const p = pathS(), w = k === 'tales' ? 'tale' : 'talk'; (p[w] || (p[w] = {}))[id] = 1; save(); },
+    here: function () { return pathOn() ? PATHD.st[pathS().at] : null; },
+    story: function (id) { return LINEST['s-' + id] ? 's-' + id : ''; },
     friends: function (i) { const s = PATHD && PATHD.st[i]; return s ? s.ids.filter(function (id) { return byId[id] && pathFr(id); }) : []; },   // a station's friends (its finish: their faces)
     words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
       const s = PATHD && PATHD.st[i];
@@ -1883,9 +1900,10 @@
     },
     advance: function () {   // at a ride's end: { from, to } when the train moved on, else null
       if (!pathOn()) return null;
-      const p = pathS(), from = p.at, to = KW_PATH.advance(PATHD, from, pathMet, pathFr);
+      const p = pathS(), from = p.at, to = KW_PATH.advance(PATHD, from, pathMet, pathFr, pathMore);
       if (to === from) return null;
-      p.at = to; save();
+      for (let i = from; i < to; i++) (p.ok || (p.ok = {}))[PATHD.st[i].id] = 1;   // (passed for good: nothing said or forgotten later opens it again)
+      p.at = to; p.id = PATHD.st[to].id; save();
       return { from: from, to: to };
     },
     // (the owner) a station tapped on the map, "Ride here": the train goes there (any station not passed yet), new words from
@@ -1893,11 +1911,11 @@
     go: function (i) {
       if (!pathOn() || !PATHD.st[i]) return null;
       const p = pathS(), from = p.at, S = data.lad;
-      if (i === from || KW_PATH.passed(PATHD, i, pathMet, pathFr)) return null;
-      pathRelease(i); p.at = i; p.rel = i; courseC = null; save();
+      if (i === from || KW_PATH.passed(PATHD, i, pathMet, pathFr, pathMore)) return null;
+      pathRelease(i); p.at = i; p.id = PATHD.st[i].id; p.rel = i; courseC = null; save();
       return { from: from, to: i };
     },
-    passed: function (i) { return !!pathOn() && KW_PATH.passed(PATHD, i, pathMet, pathFr); },
+    passed: function (i) { return !!pathOn() && KW_PATH.passed(PATHD, i, pathMet, pathFr, pathMore); },
     introDue: function () { return pathOn() && !pathS().intro; },
     introDone: function () { if (pathOn()) { pathS().intro = 1; save(); } },
     stationOf: function (id) { if (!pathOn()) return null; const i = PATHD.of[id]; return i === undefined ? null : PATHD.st[i]; }
@@ -1926,6 +1944,8 @@
     show.forEach(function (id) { aboard[id] = true; });
     const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !(only[id] || met[id] || aboard[id])) return; seen[id] = true; words.push(w); };
     courseOrderNow().forEach(add);
+    // [path] (the owner) the words of the train's station and of the next two, whatever their level: a station is a thing to do, not a level
+    if (pathOn()) for (let i = pathS().at, n = Math.min(PATHD.st.length, i + 3); i < n; i++) PATHD.st[i].ids.forEach(function (id) { aboard[id] = true; });
     WORDS.forEach(function (w) { if (w.custom) add(w.id); });   // pasted words first of their own kind: at the end, in the order pasted
     WORDS.forEach(function (w) { add(w.id); });
     const flagged = {};
@@ -1935,11 +1955,11 @@
     const sentences = [];
     if (has('sentences') && !voiceOn()) SENTENCES.forEach(function (t) {
       if (flagged[t[0]] || !t[2].every(function (id) { return byId[id]; })) return;
-      sentences.push({ key: t[0], ids: known(t[2]), long: sentLong(t), hear: !HEN || t[2].filter(function (id) { return HEN.right(byId[id], t[0]); }).length >= 2 });   // [en-hear] English: 2 words heard in it
+      sentences.push({ key: t[0], st: t[3], ids: known(t[2]), long: sentLong(t), hear: !HEN || t[2].filter(function (id) { return HEN.right(byId[id], t[0]); }).length >= 2 });   // [en-hear] English: 2 words heard in it
     });
     // [story] the lines of the story the new words lead to, as sentences to put in order (their meaning shown): the player
     // meets its lines before the story (ladder.js roundOf: they come first; s.top: put in order only; never a hearing card)
-    if (has('sentences') && !voiceOn()) storyLines().forEach(function (x) { if (!flagged[x.key]) sentences.push(x); });
+    if (has('sentences') && !voiceOn() && !pathOn()) storyLines().forEach(function (x) { if (!flagged[x.key]) sentences.push(x); });
     // [he-sent] the Hebrew course's sentences (he-sentences.js) come through SENTENCES above: sentence rounds and hearing cards alike
     // the beginner's sentences heard again: those of a step done (by ear only)
     if (sentHear() && !voiceOn()) STARTER.concat(WARM).forEach(function (x) {
@@ -1947,7 +1967,7 @@
       x.sents.forEach(function (t, i) { sentences.push({ key: 'ss:' + x.id + ':' + i, ids: [], heard: true }); });
     });
     const questions = !QAX || !has('questions') || voiceOn() ? [] : QAX.PAIRS.filter(function (p) { return !flagged[p.key] && p.aids.every(function (id) { return byId[id]; }); })
-      .map(function (p) { return { key: p.key, lvl: p.lvl || 1, qids: known(p.qids || []), aids: known(p.aids), long: qaLong(p) }; });
+      .map(function (p) { return { key: p.key, st: lineSt(p.q), lvl: p.lvl || 1, qids: known(p.qids || []), aids: known(p.aids), long: qaLong(p) }; });
     const grammar = [];
     if (has('grammar') && !voiceOn()) GRAMMAR.forEach(function (g, i) { const it = gramItem(i); if (it && it.ids && it.ids.every(function (id) { return byId[id]; })) grammar.push({ key: 'g' + i, i: i, ids: known(it.ids) }); });
     const singles = {}, tags = singleTags();
@@ -5851,6 +5871,8 @@
     if (!P || !t) return '';
     if (!sceneTexts) {
       sceneTexts = {};
+      const own = (window.KW_LINES && window.KW_LINES.of) || {};   // [path] the stations' sentences and questions, each with its own
+      Object.keys(own).forEach(function (t) { sceneTexts[t] = 'pics/st/' + own[t].pic + '.webp'; });
       storyList().forEach(function (st) {
         st.s.forEach(function (x, i) { const f = P.of(CO.id, st.id, i); if (f) sceneTexts[x[0]] = f; });
         const q = P.of(CO.id, st.id, 'q');
@@ -5860,7 +5882,7 @@
     return sceneTexts[t] || '';
   }
   function sentPic(x) {
-    const f = sceneText(x.de);
+    const f = (current && current.sent === x && current.qa && current.qa.p && sceneText(current.qa.p.q)) || sceneText(x.de);   // a question card: its question's own
     if (f) return f;
     let best = null, top = -1;
     (x.ids || []).forEach(function (id) {   // its main word: a thing before a doing, a doing before the rest; drawn pictures only, never a little word's
@@ -8841,7 +8863,7 @@ body.phone .card.is-pier .big-go{display:none}
     partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
     tenseCand: function () { return tenseDue(); },
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
-    story: function () { return storyCan() && storyGo(storyNext); },
+    story: function (id) { const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
     shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
@@ -9846,6 +9868,7 @@ body.phone .card.is-pier .big-go{display:none}
   function storyData() { return data.story || (data.story = { read: {}, first: {}, ord: {} }); }
   function storyClean(x) { const o = x && typeof x === 'object' ? x : {}, ob = function (v) { return v && typeof v === 'object' ? v : {}; }; return { read: ob(o.read), first: ob(o.first), ord: ob(o.ord) }; }
   function storyList() { return STORIES_ALL[FL] || []; }
+  function storyFree() { return storyList().filter(function (x) { return !x.st || (window.KW_PATHV && storyData().read[x.id]); }); }   // [path] a station's own story: only at its station (storyGo with its id); the others as before
   function storyIdx() { if (!storyIdxC || storyIdxW !== WORDS) { storyIdxC = STY.index(WORDS, verbForms, lo); storyIdxW = WORDS; } return storyIdxC; }
   function storyWords(st) { return STY.words(st, storyIdx(), lo, FLC, FL); }
   // met: in play, or looked up / shown on a sentence card and waiting for its first card (S.wanted)
@@ -9884,7 +9907,7 @@ body.phone .card.is-pier .big-go{display:none}
   function storyPick() {
     if (!STY) return null;
     const level = storyLevel();
-    return STY.pick(storyList(), { level: level, read: function (id) { return !!storyData().read[id]; }, share: storyShare,   // readable only (story.js MIN met)
+    return STY.pick(storyFree(), { level: level, read: function (id) { return !!storyData().read[id]; }, share: storyShare,   // readable only (story.js MIN met)
       open: function (st) { return st.lvl > 0 || level > 0 || storyStepDone(st.step || 1) || st.id === data.lad.storyTo; } });
   }
   // ---- [story first] The story the new words lead to (story.js target): chosen at the start (a beginner or A1 story at or
@@ -9896,7 +9919,7 @@ body.phone .card.is-pier .big-go{display:none}
   function storyIds(st) { return STY.idsOf(st, storyIdx(), lo, FLC, FL).filter(function (id) { return byId[id] && !byId[id].custom && !data.ignored[id]; }); }
   function storyFront(S) {
     if (!storyReady || !STY || !Array.isArray(S.order) || !S.order.length) return false;
-    const list = storyList(), d = storyData();
+    const list = storyFree(), d = storyData();
     if (!list.length || (S.storyTo && !d.read[S.storyTo] && list.some(function (x) { return x.id === S.storyTo; }))) return false;
     if (S.storyTo === '' && S.storyAt === S.order.length + ':' + Object.keys(d.read).length) return false;   // (none left: not sought again until one is read)
     const lv = storyLevel(), st = STY.target(list, { level: S.storyN ? lv : Math.min(1, lv), read: function (id) { return !!d.read[id]; }, ids: storyIds, met: storyMetWord });
@@ -9939,7 +9962,7 @@ body.phone .card.is-pier .big-go{display:none}
   // (the owner) a new game's 5th ride is a story, always: none readable yet, the one the new words lead to (else the first unread, easiest)
   function storyForced() {
     if (!(window.KW_RIDES_OB && window.KW_RIDES_OB() === 'tales')) return null;
-    const d = storyData(), list = storyList().filter(function (x) { return !d.read[x.id]; }).sort(function (a, b) { return (a.lvl || 0) - (b.lvl || 0); });
+    const d = storyData(), list = storyFree().filter(function (x) { return !d.read[x.id]; }).sort(function (a, b) { return (a.lvl || 0) - (b.lvl || 0); });
     return storyTargetSt() || list[0] || storyList()[0] || null;
   }
   function storyGo(st) { slideCard(); setCard(''); $('feedback').hidden = true; storyStart(st); save(); return true; }
