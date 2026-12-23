@@ -544,7 +544,7 @@
   function tutSay(C) {
     if (!C) return '';
     const s = store(), x = C.steps[C.at], left = x.b - x.a, say = {
-      stranger: T('A station teaches you one thing. It has four steps. First, meet its words.'), friends: T('Next, practise them. A word you know well becomes a friend.'),
+      stranger: T('A station teaches you one thing. It has four steps. First, meet its words.'), friends: T('Next, practice them. A word you know well becomes a friend.'),
       mystery: T('Now use your words in sentences.'), tales: T('Last step: a little story with your words.') };
     return '<div class="kr-tut kr-r" style="animation-delay:.5s"><i class="kr-tkc-ar" aria-hidden="true"></i><div class="kr-tkc-bx"><b>' + esc(T('Step {a} of {b}', { a: C.at + 1, b: C.steps.length })) + '</b><span>' +
       esc(x.a && left && s.total ? (x.k === 'friends' ? T('Good start! Friends still to make: {n}', { n: left }) : T('Good start! Words still to meet: {n}', { n: left })) : say[x.k] || '') + '</span>' +
