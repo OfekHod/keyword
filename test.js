@@ -817,6 +817,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const base = F0.ride.base.indexOf('k') >= 0;
     L.answer(F0, { type: 'word', key: 'k|d2e', id: 'k', dir: 'd2e' }, 'right');
     check('friend: a level\'s known word counts once answered', [base, F0.words.k.from, F0.ride.friends.indexOf('k') >= 0], [false, 'level', true]);
+    // (the owner) the bar and the ride's end count the same friends: "1 of 1" is the end, of whatever station the friend is
+    F0.words.k.from = 'known'; L.rideStart(F0, 'friends', {}, { goal: 1 });
+    L.next(F0, { words: [], pathRank: function (id) { return id === 'k' ? 1000 : 0; } }, function () { return .5; });
+    const d0 = L.rideDone(F0); L.answer(F0, { type: 'word', key: 'k|d2e', id: 'k', dir: 'd2e' }, 'right');
+    check('rides: the tutorial\'s Bond Lane ends with its friend, of any station', [d0, L.rideDone(F0)], [false, true]);
   }
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
@@ -2190,6 +2195,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
       check('path: the tutorial\'s station: 3 words, 1 friend, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, talk: true, tale: true }; })],
         ['0/3 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 1/1+ 0/1 0/1', '3/3+ 1/1+ 1/1+ 0/1', true]);
+      check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(3, 0, { bond: true, lite: false }).split(' ')[1]], ['3/3+ 1/1+ 0/1 0/1', '0/5']);
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);

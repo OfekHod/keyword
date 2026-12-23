@@ -936,6 +936,7 @@
     const g = current && current.goNow;
     if (!g || g.mode !== mode || g.stage !== current.stage || Date.now() - g.at < TAP_FROM || voiceOn() || anyDialogOpen()) return false;
     if (!target || !target.closest) return false;
+    if (Date.now() < Math.max(frStampEnd, popEnd, frMade)) return false;   // (the owner) a new friend's celebration to its end: the card goes on by itself right after it
     const keys = !!target.closest('#gkb');
     if (target.closest('#gkb button[data-k="hear"]')) return false;   // (the speaker's key only says it)
     if (!keys) {
@@ -1834,7 +1835,7 @@
   const LINESC = (window.KW_LINES || {})[FL] || null, LINEST = {}; if (LINESC) { LINESC.S.forEach(function (t) { LINEST[t[3]] = (LINEST[t[3]] || 0) + 1; }); LINESC.T.forEach(function (t) { LINEST['s-' + t.st] = 1; }); }
   function pathMore(i) {
     const id = PATHD.st[i].id, p = data.lad.path || {};
-    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !LINEST['s-' + id] || voiceOn() };
+    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, bond: !!p.bond && p.bond === id, talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !LINEST['s-' + id] || voiceOn() };
   }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
@@ -1893,7 +1894,8 @@
       const p = pathS();
       return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length }; }) };
     },
-    prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr); if (PATHD.st[i] && pathS().lite === PATHD.st[i].id) r.need = Math.min(r.need, KW_PATH.LITE.friends); return r; },
+    prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr); if (PATHD.st[i] && pathS().lite === PATHD.st[i].id) { r.need = Math.min(r.need, KW_PATH.LITE.friends); if (pathS().bond === PATHD.st[i].id) r.fr = Math.max(r.fr, r.need); } return r; },
+    bonded: function () { const p = pathS(); if (p.lite && PATHD.st[p.at] && PATHD.st[p.at].id === p.lite) { p.bond = p.lite; save(); } },   // (the owner) the tutorial's Bond Lane made its friend, of any station: its step is done
     // (the owner) the tutorial's station (rides.js obSync): each of its steps one short ride (path.js LITE)
     tut: function () { const p = pathS(); if (!p.lite && PATHD.st[p.at]) { p.lite = PATHD.st[p.at].id; save(); } },
     // (the owner) a station's steps, and the one it is at (path.js); said: its sentences were ridden; story: its own story's id
@@ -7240,7 +7242,7 @@
     // [rides] a verb's tenses open its Time Traveller ride; on a ride the full card waits for the destination (rides.js PLACE)
     const tpr = tenseUpPart(o.id);
     if (tpr && window.KW_RIDES) window.KW_RIDES.unlock('time', tpr);   // (rides.js not there yet, a slow load: the full card now)
-    if (window.KW_RIDES && window.KW_RIDES.friendMade(o)) return;
+    if (window.KW_RIDES && window.KW_RIDES.friendMade(o)) { if (window.KW_RIDES.riding()) frMade = Date.now() + 750; return; }
     partyRun(o);
   };
   // ---- A new friend's quick pop (the prototype's): a medallion with its picture springs up over the card with a chord and a
@@ -7248,7 +7250,7 @@
   // with its glow and a high note rings. No button: the game goes on by itself. Several friends at once pop one after another.
   // Returns how long until the last one lands (ms). Reduced motion: no pop, the count changes at once.
   function popStill() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate; }
-  let popEnd = 0;
+  let popEnd = 0, frMade = 0;   // frMade: a friend just made on a ride, its celebration about to start (rides.js friendMade, 0.6 s)
   // (the owner: three sizes of reward) a right answer is small (its chime, the letters' wave); a friend is this one: light
   // rays, two rings, a chord with a bass under it; a station finished is the big one (pathmap.js finish)
   const NF_NOTES = [[130.81, 0, 0.9], [261.63, 0.02, 0.7], [523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [1318.5, 0.24, 0.6], [2093, 0.3, 0.35], [2637, 0.38, 0.22]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];

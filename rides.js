@@ -1222,6 +1222,7 @@
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
+    if (sum.ob && k === 'friends' && lr && lr.friends.length >= (lr.goal || 1) && root.KW_PATHV && root.KW_PATHV.bonded) root.KW_PATHV.bonded();
     LOGIC.took(s, k, r.arg);
     if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); s.tutDone = (s.tutDone || 0) + 1; if (!sum.tut) s.tutStep = 1; else s.tutN = s.tutDone; }   // (the owner) the tutorial's progress: a step's reward on the tickets (tutStep)   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn

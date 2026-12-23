@@ -32,12 +32,12 @@
     return { met: m, fr: f, tot: s.ids.length, need: Math.min(NEED, s.ids.length) };
   }
   // its steps: [{ k: the ride, a: done so far, b: of how many, done }]. more(i): what the words cannot say: { ok: passed before
-  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step, lite: the tutorial's station, its first two steps smaller (LITE) }
+  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step, lite: the tutorial's station, its first two steps smaller (LITE), bond: its Bond Lane ridden to its end (the owner: a friend of any station counts) }
   function steps(P, i, met, fr, more) {
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
     if (!p.tot) return out;
-    add('stranger', p.met, m.lite ? Math.min(LITE.words, p.tot) : p.tot); add('friends', p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
+    add('stranger', p.met, m.lite ? Math.min(LITE.words, p.tot) : p.tot); add('friends', m.lite && m.bond ? Math.max(p.fr, LITE.friends) : p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
     if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
     if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
     return out;
