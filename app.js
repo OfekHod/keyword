@@ -1929,6 +1929,7 @@
       const S = data.lad; let n = 0;
       Object.keys(S.words).forEach(function (id) {
         const its = E.DIRS.map(function (d) { return S.items[id + '|' + d]; }).filter(Boolean);
+        if (S.words[id].from === 'level' && its.every(function (it) { return !it.asks; })) { S.words[id].from = 'known'; n++; return; }   // (one the level assumed known: its card made ready had counted it as met)
         if (S.words[id].from === 'known' || its.some(function (it) { return it.step > 0; })) return;
         delete S.words[id]; E.DIRS.forEach(function (d) { delete S.items[id + '|' + d]; }); n++;
       });
@@ -2240,6 +2241,7 @@
   // [rides] the ride going now ('' none): what it may show is its own business
   function rideKind() { return window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding ? window.KW_RIDES.riding() : ''; }
   const GAME_CARD = { lagoon: 1, swipe: 1, shop: 1, pier: 1, suspect: 1, story: 1, scene: 1 };
+  function canHearW(word) { return !data.muted && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false); }
   function ladShow(c, was) {
     if (c && GAME_CARD[c.type] && rideKind()) { ladCard = null; return false; }   // [rides] by design: no game, swipe or story card inside a ride (its own ride opens it)
     const fresh = function () { slideCard(); setCard(''); $('feedback').hidden = true; };
@@ -2253,9 +2255,9 @@
       if (f === 'picture' && !voice) { const pic = singleFor(c.id); if (pic) { pic.ladWord = true; showPic(pic); return true; } }
       fresh();
       if (f === 'tiles' && !voice && tilesOk(word)) { showLetters(word); return true; }
-      const canHear = !data.muted && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false);
+      const canHear = canHearW(word);
       const half = !voice && /^(halfStart|halfEnd|picture|tiles)$/.test(f) ? (f === 'halfEnd' ? 'end' : 'start') : '';
-      showQuestion(word, c.dir, f === 'listen' && canHear && !voice, false, half);
+      showQuestion(word, c.dir, (f === 'listen' || f === 'known') && canHear && !voice, false, half, f === 'known' && canHear && !voice);
       return true;
     }
     if (c.type === 'twhen' || c.type === 'tpick') { fresh(); if (showTimeCard(c)) return true; ladCard = null; return false; }   // [rides] Time Traveller's tense cards
@@ -2598,12 +2600,15 @@
     });
   }
   // half: '' | 'start' | 'end': the ladder's half-word steps, half its letters written (the start, or the end after the caret)
-  function showQuestion(word, dir, listen, practice, half) {
+  // known: the test of a word said to be known (ladder.js, form 'known'; the owner): heard and written as it sounds (listen, dir
+  // e2d), then on the same card its meaning (knownTurn)
+  function showQuestion(word, dir, listen, practice, half, known) {
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
+    if (known) current.known = 1;
     const toGerman = dir === 'e2d';
     flag(toGerman ? 'en' : 'de');
-    $('label').textContent = tx(listen ? 'Listening · German → English' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
+    $('label').textContent = tx(listen ? 'Listening' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
     if (activeGroup()) $('label').textContent = T('Group · ') + $('label').textContent;
     // The name of how well this side is known (its step); a close friend gets a gold card.
     const rk = sideRank(word.id, dir);
@@ -2614,10 +2619,10 @@
     if (toGerman && !listen) promptClamp();
     if (listen) $('prompt').classList.add('listening');
     $('prompt').title = listen ? T('Play it again') : '';
-    setSub(listen ? 'Listen and type the English meaning · Space plays it again' : '');   // what to type is in the box
+    setSub(!listen ? '' : COARSE ? 'Tap 🔊 to hear it again' : known ? 'Write what you hear' : 'Listen and type the English meaning · Space plays it again');   // what to type is in the box
     showAnswerBox(toGerman, toGerman ? (word.art ? T('German, with {a}', { a: ARTS.slice(0, EL ? 3 : ARTS.length).join(' / ') }) : 'In German') : 'In English');
     goLabel('check');
-    $('keyTab').hidden = toGerman; // hearing the word would give the answer away
+    $('keyTab').hidden = toGerman && !listen; // hearing the word would give the answer away
     if (!voiceOn() && !practice) fastBar(E.fastFor(data.params, word, dir));
     $('keyHint').hidden = voiceOn();
     nudge(!voiceOn());
@@ -2627,7 +2632,35 @@
       wordHint(); nudge(true);
     }
     if (voiceOn()) voiceQuestion();
-    else if (toGerman) clip(word); else say(word); // an English prompt only loads the sound for later
+    else if (toGerman && !listen) clip(word); else say(word); // an English prompt only loads the sound for later
+  }
+
+  // The test of a word said to be known, its first turn right (the word written as heard): the same card goes on, the keys
+  // stay, the word is there to read and now its meaning is written. The answer counts once, after it (submit). slip: not
+  // right the first time, so no friend at once
+  function knownTurn(word, slip) {
+    const c = current;
+    c.kbOn = true;
+    abWave();
+    winChime(); winCard();
+    ['listen', 'second', 'hint', 'freeHint', 'halfHint', 'hintEnd', 'keyHelp', 'fadeUsed', 'fadeTold', 'longFade', 'redN', 'anyBack', 'tried'].forEach(function (k) { delete c[k]; });
+    c.known = 2; c.slip = !!slip; c.dir = 'd2e'; c.since = performance.now();
+    if (ladCard) ladCard.en = true;
+    flag('de');
+    $('label').textContent = tx('German → English');
+    $('prompt').classList.remove('listening'); $('prompt').title = '';
+    promptWord(word); translit(word); setSub('');
+    showAnswerBox(false, 'In English');
+    goLabel('check');
+    $('keyTab').hidden = false;
+    fastBar(E.fastFor(data.params, word, 'd2e'));
+    nudge(true);
+    say(word);
+    setTimeout(function () {   // the green line around the card goes again: something is still asked
+      const card = $('card'), ring = card.querySelector('.ok-ring'), off = function () { if (current === c && mode === 'question') card.classList.remove('ok-line'); };
+      if (current !== c || mode !== 'question') return;
+      if (ring && ring.animate) ring.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease' }).onfinish = off; else off();
+    }, abWaveLeft() + 250);
   }
 
   // A word that joined from the lagoon, its first English → German card (a regular card, not by voice, not in a group round):
@@ -3051,6 +3084,7 @@
     }
     const secondTry = !!current.second && r.grade === 'correct';
     if (!heard && !voice && r.grade === 'correct') { abRemember(); save(); }   // (the owner) its lines next time
+    if (current.known === 1 && !voice && r.grade === 'correct' && !r.articleWrong && !r.articleMissing) { fastBar(0); knownTurn(word, secondTry || (!!current.hint && !current.freeHint) || !!current.keyHelp || !!current.fadeUsed); return; }
     // Right at the first try within a couple of seconds: a fast answer.
     // Longer words get more time; the bar at the bottom of the card shows it running out.
     const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.hint && !current.practice && current.since &&
@@ -3075,7 +3109,7 @@
       stepWas = stepOf(word.id, dir);
       const wasMastered = isMastered(word.id), ever = data.lad.ever || (data.lad.ever = {}), wasEver = !!ever[word.id];
       const articleSlip = r.grade !== 'wrong' && (r.articleWrong || r.articleMissing);
-      const result = r.empty ? 'skip' : r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !secondTry && !hinted && !articleSlip ? 'right' : 'almost';
+      const result = r.empty ? 'skip' : r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !secondTry && !hinted && !articleSlip && !current.slip ? 'right' : 'almost';
       ladAnswer(result);
       if (round) roundDone = data.group.again ? E.againOver(data.group.again) : !groupOpenCards(round).length;
       const nowMastered = isMastered(word.id);
@@ -3091,7 +3125,7 @@
 
     const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)
     // (the owner) the same card goes on with a box (copyStep: the German word after a right meaning, once more after a slip): the keys stay (kbFold)
-    if (r.grade === 'correct' && !voice && ((!toGerman && sideRank(word.id, dir) !== 'close') || (toGerman && (r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack)))) current.kbOn = true;
+    if (r.grade === 'correct' && !voice && ((!toGerman && !current.known && sideRank(word.id, dir) !== 'close') || (toGerman && (r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack)))) current.kbOn = true;
     if (r.grade === 'correct') abWave();   // the lines turn green in a wave, where the box stands now (before the card changes)
     else if (only) abGold();   // a miss: the right answer fills the lines in gold
     mode = 'feedback';
@@ -3174,7 +3208,7 @@
       // A right meaning of a word that is not a close friend yet: the German
       // word can be typed too, on the same card. It is there to be copied, so
       // nothing is scored, and an empty box moves on.
-      else if (!voice && !toGerman && sideRank(word.id, dir) !== 'close') {
+      else if (!voice && !toGerman && !current.known && sideRank(word.id, dir) !== 'close') {   // (a word said to be known, tested: written already, no practice)
         current.write = true;
         current.dir = 'e2d'; current.listen = false;   // from here on the card is a German copy box (heard no more: the word is on the card)
         startCopy();
@@ -4934,7 +4968,7 @@
       return (de ? [c.de] : String(c.en || '').split(/\s*[\/|]\s*/)).map(abPlain).filter(Boolean);
     }
     if (current.word) {   // only answers in the box's script (Hebrew: its letters, not the Latin spelling; an English box: never the Hebrew word)
-      const heard = mode === 'question' && current.listen ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed is wrong: submit)
+      const heard = mode === 'question' && current.listen && current.dir === 'd2e' ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed is wrong: submit)
       return answerTargets(true).filter(function (t) { return inBoxScript(t) && heard.indexOf(t) < 0; });
     }
     return [];
@@ -5574,7 +5608,7 @@
     if (current.adv && mode === 'question' && !forKeys) return [];   // nothing shown gives an adventure word away; the keys still lean to its letters
     // Hebrew: the word as it is typed (no nikud, any accepted spelling), or as it sounds in Latin letters
     const w = current.word, de = foreignForms(w), en = meaningForms(w);
-    if (mode === 'question' && current.listen) return en;   // (the owner) by ear: the meaning only, never the heard word
+    if (mode === 'question' && current.listen && current.dir === 'd2e') return en;   // (the owner) by ear: the meaning only, never the heard word
     // a word written the same as another (זקן: beard and old): either meaning is the answer
     if (mode === 'question' && current.dir === 'd2e') twinsOf(w).forEach(function (o) {
       o.en.forEach(function (m) { const c = String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); [c, c.replace(/^to /, '')].forEach(function (x) { if (x && en.indexOf(x) < 0) en.push(x); }); });
@@ -5591,6 +5625,7 @@
   function abStrict() {
     if (!current || voiceOn() || !typing() || mode === 'story' || $('answerArea').hidden) return false;
     if (mode === 'intro' && current.stage === 'guess') return false;   // a guess at a new word: no letter is told
+    if (mode === 'question' && current.known) return false;   // the test of a word said to be known: none either
     return answerTargets().length > 0;   // (the owner) a friend's word too: a wrong letter is never let in and pointed at later (the Delete key used to flash)
   }
   // After a miss the right letters stay and the gaps wait: the answer is told by then, so a gap takes only its own letter
@@ -12520,7 +12555,7 @@ body.phone .card.is-pier .big-go{display:none}
     setCard('');
     $('feedback').hidden = true;
     ladCard = L.cardOf(data.lad, c.id, c.dir, course());
-    showQuestion(byId[c.id], c.dir, false);
+    showQuestion(byId[c.id], c.dir, !!ladCard && ladCard.form === 'listen' && canHearW(byId[c.id]) && !voiceOn());   // (a friend: by ear here too)
     return true;
   }
   window.kwGroupAgain = function () { return data.group && data.group.again ? { left: data.group.again.q.length, n: data.group.again.n, done: data.group.again.done } : null; };   // for tests
