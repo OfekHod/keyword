@@ -823,6 +823,14 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const d0 = L.rideDone(F0); L.answer(F0, { type: 'word', key: 'k|d2e', id: 'k', dir: 'd2e' }, 'right');
     check('rides: the tutorial\'s Bond Lane ends with its friend, of any station', [d0, L.rideDone(F0)], [false, true]);
   }
+  (function () {   // (the owner) Bond Lane: the words a level assumes known after 8 cards only, and every friend once before one comes again
+    const T = L.newState(), W = [], kn = ['k1', 'k2', 'k3', 'k4'], put = function (id, from, d, e) { T.words[id] = { at: 0, from: from }; T.items[id + '|d2e'] = { id: id, dir: 'd2e', step: d, due: 0, asks: 0, right: 0, wrong: 0, miss: 0, almost: 0 }; T.items[id + '|e2d'] = { id: id, dir: 'e2d', step: e, due: 0, asks: 0, right: 0, wrong: 0, miss: 0, almost: 0 }; W.push({ id: id, de: id, en: [id] }); };
+    ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'].forEach(function (id) { put(id, 'new', 1, 1); }); kn.forEach(function (id) { put(id, 'known', 6, 6); });
+    L.rideStart(T, 'friends', {}, { goal: 99 });
+    const got = [];
+    for (let i = 0; i < 40; i++) { const c = L.next(T, { words: W }, function () { return .5; }); if (kn.indexOf(c.id) >= 0) got.push([c.id, T.ride.n]); L.answer(T, c, kn.indexOf(c.id) >= 0 ? 'right' : 'wrong'); }
+    check('rides: Bond Lane: the words assumed known: after 8 cards, each once before one comes again', [got[0][1] > 8, got.slice(0, 4).map(function (x) { return x[0]; }).sort().join()], [true, 'k1,k2,k3,k4']);
+  })();
   const S = L.newState(), ids = {};
   P.forEach(function (p) { p.qids.concat(p.aids).forEach(function (id) { ids[id] = true; }); });
   Object.keys(ids).forEach(function (id) { ['d2e', 'e2d'].forEach(function (d) { S.words[id] = { at: 0, from: 'test' }; S.items[id + '|' + d] = { id: id, dir: d, step: 5, due: 1e9, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; }); });

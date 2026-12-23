@@ -203,7 +203,13 @@
   // ---------------------------------------------------------------- reading the state
   function key(id, dir) { return id + '|' + dir; }
   function inPlay(S, id) { return !!S.words[id]; }
-  function parked(S, id) { return (S.park[id] || 0) > S.n; }
+  // (the owner) Bond Lane: the words a level assumes known (from 'known', never answered yet) come after its first
+  // KNOWN_AFTER cards only: one right answer makes such a word the ride's friend, and the ride was over after 3 cards
+  const KNOWN_AFTER = 8;
+  function knownWaits(S, id) { return !!S.ride && S.ride.kind === 'friends' && S.ride.n < KNOWN_AFTER && !S.ride.knOpen && !!S.words[id] && S.words[id].from === 'known'; }
+  function parked(S, id) { return (S.park[id] || 0) > S.n || knownWaits(S, id); }
+  // (the owner) Bond Lane: every friend comes once before one comes again on the same ride (S.ride.frN: how often each came)
+  function cameN(S, id) { return (S.ride && S.ride.frN && S.ride.frN[id]) || 0; }
   // A word's step: its weaker side (0: not in play)
   function wordStep(S, id) {
     if (!S.words[id]) return 0;
@@ -360,6 +366,7 @@
   function serve(S, card) {
     S.n++;
     if (S.ride && card.type !== 'none') S.ride.n++;   // a ride counts its cards
+    if (bondOn(S) && card.type === 'word' && card.id && isFriend(S, card.id)) { const f = S.ride.frN || (S.ride.frN = {}); f[card.id] = (f[card.id] || 0) + 1; }   // (cameN)
     card.at = S.n;
     if (card.key && S.items[card.key]) S.items[card.key].seen = S.n;   // when a side was last shown: the friend group's turns
     S.forms.push(card.type === 'word' ? card.form : card.type);
@@ -431,7 +438,8 @@
   }
   // A friend card. Turn by turn (S.fTurn), two ways (the owner):
   //   Stranger Express (and the rest): the side of the friend group seen longest ago (every friend's turn comes), then the weakest friend;
-  //   Bond Lane: the newest friend, then the weakest friend.
+  //   Bond Lane: the newest friend, then the weakest friend; of those that came least on this ride (cameN), the words a level
+  //   assumes known among them (knownWaits). Without them the first one answered was the only friend there was, and came all the time.
   // The weakest: the friend missed most for its answers (misses / answers), then seen longest ago.
   function friendCard(S) {
     const recent = recentSet(S), bond = bondOn(S);
@@ -443,19 +451,20 @@
       return best;
     };
     if (bond || weakTurn) {
-      const fr = Object.keys(S.words).filter(function (id) { return !recent[id] && !parked(S, id) && S.words[id].from !== 'known' && isFriend(S, id) && side(id); });
+      const fr = Object.keys(S.words).filter(function (id) { return !recent[id] && !parked(S, id) && (bond || S.words[id].from !== 'known') && isFriend(S, id) && side(id); });
       if (fr.length) {
         const rate = function (id) { let w = 0, n = 0; sidesOf(S, id).forEach(function (it) { w += it.wrong || 0; n += (it.wrong || 0) + (it.right || 0); }); return w / (n + 1); };
         const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); };
         const when = function (id) { const w = S.words[id]; return w.fr != null ? w.fr : w.at || 0; };
-        fr.sort(weakTurn ? function (x, y) { return (rate(y) - rate(x)) || (last(x) - last(y)); } : function (x, y) { return (when(y) - when(x)) || (last(x) - last(y)); });
+        const came = function (x, y) { return bond ? cameN(S, x) - cameN(S, y) : 0; };
+        fr.sort(weakTurn ? function (x, y) { return came(x, y) || (rate(y) - rate(x)) || (last(x) - last(y)); } : function (x, y) { return came(x, y) || (when(y) - when(x)) || (last(x) - last(y)); });
         return side(fr[0]);
       }
     }
     const g = friendGroup(S);
     let best = null;
     Object.keys(g).forEach(function (id) {
-      if (recent[id]) return;
+      if (recent[id] || knownWaits(S, id)) return;
       sidesOf(S, id).forEach(function (it) {
         if (it.step < S.p.learnTop || topDone(it)) return;
         if (!best || seenAt(it) < seenAt(best)) best = it;
@@ -465,12 +474,17 @@
   }
   // Any side in play outside both groups, by chance (a verb's form outside the group too)
   function otherCard(S, rng) {
-    const lg = learnGroup(S), fg = friendGroup(S), recent = recentSet(S), list = [];
+    const lg = learnGroup(S), fg = friendGroup(S), recent = recentSet(S);
+    let list = [];
     Object.keys(S.words).forEach(function (id) {
       if (lg[id] || fg[id] || recent[id] || parked(S, id)) return;
       sidesOf(S, id).forEach(function (it) { if (it.step >= 1) list.push(it); });
     });
     if (!metOnly(S)) Object.keys(S.items).forEach(function (k) { const it = S.items[k]; if (it.dir === 'tense' && it.step >= 1 && !inGroup(lg, it) && !parked(S, it.id) && !recent[unitOf(it)]) list.push(it); });
+    if (bondOn(S)) {   // its friends: only the ones that came least on this ride
+      const fr = list.filter(function (it) { return isFriend(S, it.id); }), least = Math.min.apply(null, Object.keys(S.words).filter(function (id) { return !parked(S, id) && isFriend(S, id); }).map(function (id) { return cameN(S, id); }));
+      list = list.filter(function (it) { return fr.indexOf(it) < 0 || cameN(S, it.id) <= least; });
+    }
     return list.length ? list[Math.floor(rng() * list.length)] : null;
   }
   // A due side of the learning group (a verb in it: one of its forms, the one due longest: the verb counts as one word)
@@ -603,6 +617,7 @@
     const soon = dueCard(S, rng, only, true, course);
     if (soon) return wordCard(S, soon, course);
     const w = metOnly(S) ? null : nextNewWord(S, course);   // nothing in play at all: a new word whatever the limit (Bond Lane, Small Talk Express: never)
+    if (!(w && !S.group) && bondOn(S) && !S.ride.knOpen && S.ride.n < KNOWN_AFTER) { S.ride.knOpen = true; return anyWordCard(S, course, rng, mayNew); }   // (nothing else to ask: the words assumed known at once, never an empty card)
     return w && !S.group ? introCard(S, w) : { type: 'none' };
   }
 
