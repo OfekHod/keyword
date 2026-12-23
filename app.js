@@ -1450,7 +1450,8 @@
     };
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
-  function setCard(cls) { promptPopClose(); delete $('prompt').dataset.full; $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+  function setCard(cls) { const small = /\bwas-sent\b/.test(cls) && $('card').classList.contains('ab-tight2'); if (small) cls += ' ab-tight2';   // (a long sentence keeps its size once answered)
+    promptPopClose(); delete $('prompt').dataset.full; $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -2329,6 +2330,7 @@
     $('feedback').style.marginTop = '';   // (the box itself is back in its place: boxShown's room under the lines not needed)
     if (current) { current.abKept = current.abFill = current.abBad = current.abAutoVal = current.abT = current.abDone = current.abCapK = undefined; current.abVal = ''; if (mode === 'story') current.hint = current.askedHint = false; }   // a new box: nothing kept from the last one (a story's next typed answer: its own hint)
     // a word card: the box in the middle of the card, under the word (not pressed down on the keyboard)
+    $('card').classList.remove('ab-tight', 'ab-tight2');
     $('card').classList.toggle('ab-mid', typing());   // every typed card (a story's too): the box in the middle, under the prompt
     const input = $('answer'), side = answerSide(german);
     // The box's language first, and nothing of the last box left in it: everything painted from here on (the lines, the
@@ -4878,7 +4880,7 @@
     if (mode === 'story') {   // [story] a typed answer of a story: the missing word, or the word's main meaning
       const c = current.story, q = c && (c.phase === 'read' ? c.ask : c.qs && c.qs[c.qi]), w = q && q.id && byId[q.id];
       if (!q || !c.typing) return [];
-      if (w && q.kind !== 'story' && q.kind !== 'gap') return meaningForms(w).map(abPlain).filter(Boolean);   // its meaning: every one that counts, as on a word card (a verb with its "to" or without)
+      if (w && q.kind !== 'story' && q.kind !== 'gap') return meaningForms(wordAt(q)).map(abPlain).filter(Boolean);   // its meaning: every one that counts, as on a word card (a verb with its "to" or without)
       const t = q.kind === 'story' ? String(c.st.k) : q.kind === 'gap' ? q.w : '';
       return [abPlain(t)].filter(Boolean);
     }
@@ -5076,8 +5078,9 @@
     box.classList.toggle('sel', all);   // all of it selected (to type over): the letters show it
     // As big as the box allows: each word whole on its row, as few rows as fit (a sentence wraps at its spaces)
     const W = box.clientWidth;
-    if (W && W !== ab.w) {
-      ab.w = W;
+    if (W && (W !== ab.w || ab.fitCur !== current)) {
+      ab.w = W; ab.fitCur = current;
+      $('card').classList.remove('ab-tight', 'ab-tight2');
       const words = [];   // the width of each word in ems
       let cur = box.querySelector('.ab-flag') ? 1.3 : 0;   // (the flag before the first line takes its room on the first row)
       if (art) cur += Array.from(art).length * 0.62 + 0.4;
@@ -5104,11 +5107,22 @@
         const cut = function () {
           if (ar.hidden || !card.offsetHeight) return false;
           const end = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0) + 2;
-          return (hb && !hb.hidden && hb.offsetHeight ? hb.getBoundingClientRect().bottom : ar.getBoundingClientRect().bottom + 50) > end;
+          const ab1 = ar.getBoundingClientRect().bottom;
+          if (card.classList.contains('ab-tight')) return ab1 > end + 1;   // (the hint row is up beside the card's name)
+          return (hb && !hb.hidden && hb.offsetHeight ? hb.getBoundingClientRect().bottom : ab1 + 50) > end;
         };
         const f0 = f;
         while (f > 16 && cut()) box.style.fontSize = --f + 'px';
-        if (cut()) box.style.fontSize = (f = f0) + 'px';   // (smaller made no room: its own size back, never tiny for nothing)
+        // a long sentence, a small phone: the bulb and "I don't know" go up beside the card's name (index.html .ab-tight), so
+        // every line has its place on the card; not enough: the sentence asked is written smaller too
+        const auto = $('goRow').classList.contains('ab-auto') && card.classList.contains('is-sent');
+        if (auto) ['ab-tight', 'ab-tight2'].forEach(function (k, i) {
+          if (!cut()) return;
+          card.classList.add(k);
+          box.style.fontSize = (f = f0) + 'px';
+          while (f > (i ? 12 : 15) && cut()) box.style.fontSize = --f + 'px';
+        });
+        else if (cut()) box.style.fontSize = (f = f0) + 'px';   // (smaller made no room: its own size back, never tiny for nothing)
       }
     }
   }
@@ -10435,7 +10449,7 @@ body.phone .card.is-pier .big-go{display:none}
     const right = result === 'right' || result === 'almost';
     if (right) rightAnswer(); else if (result !== 'skip') buzz();
     setSub('');
-    const sub = $('sub'), w = byId[a.id];
+    const sub = $('sub'), w = wordAt(a);
     sub.className = 'sub ss-verdict ' + (right ? 'ok' : 'bad');
     sub.appendChild(el('span', 'ss-v', T(result === 'right' ? '✓ Right' : result === 'almost' ? 'Close enough' : result === 'skip' ? 'Here it is' : 'Not quite')));
     const m = el('span', 'ss-en', a.w + ' = ' + (w ? STY.mainMeaning(w) : ''));
@@ -10484,7 +10498,7 @@ body.phone .card.is-pier .big-go{display:none}
     storyFitSoon();
     storyCoachSoon();   // (the first story: how a word's meaning is seen, once the word asked is done)
   }
-  window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, en: byId[a.id] ? STY.mainMeaning(byId[a.id]) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
+  window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, en: byId[a.id] ? STY.mainMeaning(wordAt(a)) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
   // At most n tiles: the words in order, joined into n runs as even as can be (9 words, 4 tiles: 3 2 2 2)
   function tilesGroup(words, n) {
     if (words.length <= n) return words;
@@ -10654,10 +10668,15 @@ body.phone .card.is-pier .big-go{display:none}
     if (c.phase === 'q') { const q = c.qs[c.qi]; return q.kind === 'gist' ? Promise.resolve(false) : storySay(q.kind === 'story' ? c.st.q[0] : c.st.s[q.si][0]); }   // (a gist: its answer not said before it is picked)
   }
   // A word's meaning in the story: its own (a little word: der → the), or its word's first meanings, with its base form
+  // a story's word with the meaning it has in its sentence first (story.js wordHere): x: { id, si, w }
+  function wordAt(x) {
+    const w = x && byId[x.id], c = current && current.story;
+    return w && c && x.si !== undefined ? STY.wordHere(w, c.st, x.si, x.w, lo) : w;
+  }
   function storyMeaning(x) {
     if (x.art) return { en: x.art === '—' ? '' : x.art, base: '' };
     if (!x.id && x.w && current && current.story) return { en: STY.place(x.w, lo, FL === 'en' ? 1 : FL === 'eh' ? 2 : 0) || T('a name'), base: '' };   // a story's names: no card of their own
-    const w = x.id && byId[x.id];
+    const w = x.id && wordAt(x);
     if (!w || !w.en || !w.en.length) return null;
     const m = w.en.map(function (y) { return String(y).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(function (y, i, all) { return y && all.indexOf(y) === i; });   // (you, you (informal): you once)
     return m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 26 ? m[0] + ', ' + m[1] : m[0], base: lo(w.de.split('~')[0]) !== lo(x.w) ? E.display(w) : '' } : null;
@@ -10899,16 +10918,16 @@ body.phone .card.is-pier .big-go{display:none}
       if (q.si > 0) { const p = el('div', 'st-prev', st.s[q.si - 1][0]); p.dir = 'auto'; box.appendChild(p); }
       box.appendChild(storyLine(q.si, q.kind === 'gap' ? { gap: q } : { hit: q }));
       if (q.kind === 'gap') {
-        const m = storyMeaning({ id: q.id, w: q.w }) || { en: '' };
+        const m = storyMeaning({ id: q.id, w: q.w, si: q.si }) || { en: '' };
         setSub(T('Type the missing word') + (m.en ? ' · ' + m.en : ''));
         box2 = function () { storyTypeBox(true, q.w.charAt(0) + '…'); };
       } else if (q.form === 'typed') {
         setSub(T('What does {w} mean here? Type it', { w: q.w }));
-        const mm = STY.mainMeaning(w);
+        const mm = STY.mainMeaning(wordAt(q));
         box2 = function () { storyTypeBox(false, mm.slice(0, 2) + '…'); };
       } else {
         const pool = WORDS.filter(function (x) { return !x.custom && !data.ignored[x.id]; });
-        storyOptions(box, STY.options(w, pool, q.n || 4, storyKnown), function (ok) { return ok ? 'right' : 'wrong'; });
+        storyOptions(box, STY.options(wordAt(q), pool, q.n || 4, storyKnown), function (ok) { return ok ? 'right' : 'wrong'; });
         setSub(T('What does {w} mean here?', { w: q.w }));
       }
     }
@@ -10987,7 +11006,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (right) rightAnswer(); else if (result !== 'skip') buzz();
     if (right) $('card').classList.add('is-correct');
     const st = c.st, w = q.id && byId[q.id];
-    const shown = q.kind === 'story' ? st.a[0] : q.kind === 'gist' ? st.s[q.si][1] : q.kind === 'gap' ? q.w : w ? STY.mainMeaning(w) : '';
+    const shown = q.kind === 'story' ? st.a[0] : q.kind === 'gist' ? st.s[q.si][1] : q.kind === 'gap' ? q.w : w ? STY.mainMeaning(wordAt(q)) : '';
     if (q.kind === 'gist') { const ol = document.querySelector('#verbSort .st-opts'), tg = document.querySelector('#verbSort .st-gist-en'); if (ol) ol.classList.add('st-opts-en'); if (tg) tg.style.visibility = 'hidden'; }   // answered: both lines' meanings shown
     setSub('');
     const sub = $('sub');

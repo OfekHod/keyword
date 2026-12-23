@@ -418,7 +418,7 @@
       ['אני לא אומר כלום. אני רק כלב קטן.', 'I say nothing. I am only a little dog.'],
       ['אבל דבר אחד אני יודע: לכרטיסים יש טעם טוב מאוד.', 'But I know one thing: tickets taste very good.']],
       q: ['איפה הכרטיס?', 'Where is the ticket?'], a: ['הכלב אכל אותו.', 'במלון.', 'ברחוב.'], k: 'כלב' },
-    { id: 'b3', lvl: 0, step: 3, t: ['בתיק', 'In the bag'], m: { 'רון': '', 'לנועה': '', 'חדש': 'חדש', 'קונה': 'לקנות', 'וחם': 'חם', 'אף': 'אף אחד', 'אחד': 'אף אחד' }, s: [
+    { id: 'b3', lvl: 0, step: 3, t: ['בתיק', 'In the bag'], m: { 'רון': '', 'לנועה': '', 'חדש': 'חדש', 'קונה': 'לקנות', 'וחם': 'חם', 'אף': 'אף אחד', 'אחד': 'אף אחד', '4:אחד': 'אחד' }, s: [
       ['רון קונה כרטיס חדש. הוא לא שמח.', 'Ron buys a new ticket. He is not happy.'],
       ['לנועה יש רעיון: "הכלב קטן. הוא יכול להיכנס לתיק שלי!"', 'Noa has an idea: "The dog is small. He can get into my bag!"'],
       ['אז אני יושב ברכבת בתוך תיק. חושך וחם.', 'So I sit on the train inside a bag. It is dark and warm.'],
@@ -630,7 +630,7 @@
       ['Ο Γιώργος δείχνει εμένα: «Ο σκύλος έφαγε το κέικ! Τον λογαριασμό, παρακαλώ!»', 'Giorgos points at me: "The dog ate the cake! The bill, please!"'],
       ['Αλλά εμένα δεν μου αρέσει το κέικ. Και ο Γιώργος έχει κέικ στα γένια του.', 'But I do not like cake. And Giorgos has cake in his beard.']],
       q: ['Ποιος έφαγε το κέικ;', 'Who ate the cake?'], a: ['Ο Γιώργος.', 'Ο σκύλος.', 'Η Ελένη.'], k: 'Γιώργος' },
-    { id: 'b6', lvl: 0, step: 6, t: ['Αριστερά, δεξιά, αριστερά', 'Left, right, left'], m: { 'γιώργος': '', 'ελένη': '', 'κι': 'και', 'πόδια': 'πόδι', 'σταθμό': 'σταθμός', 'λεπτά': 'λεπτό', 'μακριά': 'μακριά', 'πού': 'πού' }, s: [
+    { id: 'b6', lvl: 0, step: 6, t: ['Αριστερά, δεξιά, αριστερά', 'Left, right, left'], m: { '3:κοντά': 'κοντός', 'γιώργος': '', 'ελένη': '', 'κι': 'και', 'πόδια': 'πόδι', 'σταθμό': 'σταθμός', 'λεπτά': 'λεπτό', 'μακριά': 'μακριά', 'πού': 'πού' }, s: [
       ['Πού είναι το ξενοδοχείο μας; Ο Γιώργος κοιτάζει το κινητό.', 'Where is our hotel? Giorgos looks at his phone.'],
       ['«Αριστερά, μετά δεξιά, μετά ευθεία. Είναι πολύ κοντά!»', '"Left, then right, then straight ahead. It is very near!"'],
       ['Πάμε αριστερά, δεξιά, αριστερά, δεξιά... μία ώρα!', 'We go left, right, left, right... for an hour!'],
@@ -1412,6 +1412,43 @@
       'a2-job': 'הוא מדבר פורטוגזית, לא ספרדית.', 'a2-meer': 'תמונה מעל המיטה.', 'a2-umzug': 'זה היה הבניין הלא נכון.' }
   };
   Object.keys(AE).forEach(function (c) { (S[c] || []).forEach(function (st) { if (AE[c][st.id]) st.ae = AE[c][st.id]; }); });
+  // What a word means in its sentence, where the sentence's translation does not say it by itself (story.js wordHere):
+  // the word as the story writes it (or '3:word', in sentence 3 only) to one of its meanings
+  const HERE = {
+    de: {
+      b6: { ganz: 'quite' }, b8: { 'fährt': 'go' }, 'a1-arzt': { direkt: 'directly' }, 'a1-geburtstag': { nach: 'to' }, 'a2-zug': { an: 'on' },
+      'a2-job': { nach: 'to', um: 'at' }, 'a2-meer': { direkt: 'directly' }, 'a2-umzug': { nach: 'to', oben: 'up', '2:oben': 'upstairs', ganz: 'quite' }
+    },
+    he: {
+      b4: { 'נשארו': 'to remain' }, b7: { 'קוראים': 'to call' }, b8: { 'עושה': 'to make' }, b9: { 'עולה': 'to cost' }, b10: { 'שלום': 'goodbye' },
+      'a1-nahag': { '2:לא': 'not' }, 'a1-shuk': { 'עולה': 'to cost' }, 'a2-avoda': { 'על': 'about', 'ועל': 'about', 'עוד': 'still', 'העובדים': 'employee' }, 'a2-dira': { '1:לא': 'not' }
+    },
+    es: {
+      b1: { lo: 'it' }, b2: { '0:en': 'by' }, b3: { hace: 'to make' }, b6: { todo: 'all' }, b7: { baja: 'low' }, b8: { podemos: 'can', otra: 'another', siguen: 'to carry on', hago: 'to make', pasa: 'to happen', hace: 'to make' },
+      b9: { siguen: 'to carry on' }, b10: { lo: 'it', desde: 'from' }, 'a1-bus': { todas: 'all', mayor: 'elderly', hasta: 'as far as', en: 'on' },
+      'a1-kaffee': { todas: 'all', otra: 'another' }, 'a1-wohnung': { lo: 'it', todas: 'all', todo: 'all', sigue: 'to carry on' }, 'a1-markt': { lo: 'it' },
+      'a1-geburtstag': { enciende: 'to switch on', baja: 'low' }, 'a2-zug': { casa: 'home' }, 'a2-job': { '0:en': 'in', '8:en': 'in', '0:a': 'to', hora: 'time', le: 'to him', toda: 'all' },
+      'a2-meer': { ninguna: 'no', chico: 'guy', 'hacía': 'to make' }, 'a2-umzug': { funciona: 'to work', quitado: 'to take away', '1:no': 'not', '6:no': 'not' }
+    },
+    el: {
+      b3: { 'μπαίνει': 'to get in', 'στη': 'to', 'σε': 'in' }, b4: { 'τόσο': 'so' }, b6: { 'δίπλα': 'beside' }, b8: { 'ώρα': 'time', 'κάνω': 'to make' }, b9: { 'δίπλα': 'beside', 'ώρα': 'time' },
+      b10: { 'φωνάζει': 'to call out' }, 'a1-bus': { 'μπαίνει': 'to get in', 'μέχρι': 'up to' }, 'a1-wohnung': { 'σπίτι': 'home' }, 'a1-markt': { 'μέσα': 'in' },
+      'a1-geburtstag': { 'σπίτι': 'home', '4:πολύ': 'very' }, 'a2-zug': { 'μέσα': 'in', 'δίπλα': 'beside' }, 'a2-job': { 'ξεκίνησε': 'to start out', 'θέση': 'place' },
+      'a2-meer': { 'δίπλα': 'beside', 'πάνω': 'on top' }, 'a2-umzug': { 'κύριος': 'gentleman' }
+    },
+    pl: {
+      b5: { na: 'on' }, b7: { pani: 'lady', innego: 'other', o: 'about' }, b8: { 'robię': 'to make', na: 'on' }, b10: { przez: 'through' }, 'a1-bus': { starsza: 'elderly', pani: 'lady' },
+      'a1-wohnung': { 'właścicielka': 'landlord', starszy: 'elderly', pan: 'gentleman' }, 'a1-arzt': { dobrze: 'OK' }, 'a1-markt': { pan: 'gentleman' }, 'a1-geburtstag': { pan: 'gentleman' },
+      'a2-zug': { do: 'into', pan: 'gentleman', na: 'on', od: 'from' }, 'a2-meer': { na: 'on' }
+    },
+    ru: {
+      b3: { 'через': 'in' }, b4: { 'нужен': 'needed', 'осталась': 'to remain' }, b5: { 'надо': 'need' }, b6: { 'совсем': 'quite' }, b8: { '4:говорю': 'to say' },
+      b9: { 'нужны': 'needed', 'через': 'in' }, b10: { 'ещё': 'more', 'кассу': 'cash desk', 'смотрю': 'to look at' }, 'a1-bus': { '2:до': 'up to', 'сказала': 'to say' },
+      'a1-wohnung': { 'какая': 'what kind of' }, 'a1-arzt': { 'смотрите': 'to look at' }, 'a2-zug': { 'через': 'in', 'его': 'his' }, 'a2-job': { 'сказал': 'to say' }, 'a2-umzug': { '3:все': 'all' }
+    },
+    en: {}, eh: {}
+  };
+  Object.keys(HERE).forEach(function (c) { (S[c] || []).forEach(function (st) { if (HERE[c][st.id]) st.h = HERE[c][st.id]; }); });
   root.KW_STORIES = S;
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
 })(typeof self !== 'undefined' ? self : this);

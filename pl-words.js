@@ -1515,7 +1515,7 @@ iść na zakupy | to go shopping | 2 | pójść na zakupy
 zgadzać się | to agree | 3 | zgodzić się
 mylić się | to be wrong; to make a mistake | 3 | pomylić się
 relaksować się | to relax | 3 | zrelaksować się
-jest | there is (also he, she, it is); there are | 1 | są
+jest | there is; is; there are; are | 1 | są
 nie ma | there is no; there isn't | 2
 trzeba | it is necessary; one must | 1
 można | one can; it is allowed | 1

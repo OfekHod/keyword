@@ -101,7 +101,9 @@
     const out = [];
     story.s.forEach(function (s, si) {
       tokens(s[0]).forEach(function (x, ti) {
-        const a = art(x.w, course || fl, lo), own = Object.prototype.hasOwnProperty.call(named(story, lo), lo(x.w));
+        const at = si + ':' + lo(x.w), nm = named(story, lo);   // (a word that is another one in this sentence only: m '4:אחד')
+        if (si && Object.prototype.hasOwnProperty.call(nm, at)) { out.push({ si: si, ti: ti, t: x.t, w: x.w, id: nm[at], art: '' }); return; }
+        const a = art(x.w, course || fl, lo), own = Object.prototype.hasOwnProperty.call(nm, lo(x.w));
         out.push({ si: si, ti: ti, t: x.t, w: x.w, id: a && !own ? '' : match(x.w, idx, story, lo, fl), art: own ? '' : a });
       });
     });
@@ -273,6 +275,41 @@
   function kindOf(w) { return w.art ? 'noun' : /^to /.test(String(w.en && w.en[0] || '')) ? 'verb' : 'other'; }
   // A meaning as an option: the first one, without its hint in brackets
   function mainMeaning(w) { return String((w.en && w.en[0]) || '').replace(/\s*\([^)]*\)/g, '').trim(); }
+  // What a word means in this sentence (the owner: עברנו לדירה חדשה is "to move", never "to pass"): the word with that
+  // meaning first. The story's own list says it (stories.js HERE: a word, or '3:word' for one sentence); else the first of
+  // its meanings that is found in the sentence's translation; else its main one, as ever.
+  const IRR = { was: 'is be', were: 'are be', is: 'be', are: 'be', am: 'be', "i'm": 'be', took: 'take', taken: 'take', went: 'go', gone: 'go', said: 'say', told: 'tell', left: 'leave', came: 'come', got: 'get', bought: 'buy',
+    saw: 'see', seen: 'see', sat: 'sit', ran: 'run', ate: 'eat', eaten: 'eat', drank: 'drink', drunk: 'drink', slept: 'sleep', woke: 'wake', found: 'find', had: 'have', has: 'have', made: 'make', did: 'do', does: 'do', gave: 'give',
+    brought: 'bring', thought: 'think', began: 'begin', wrote: 'write', written: 'write', stood: 'stand', broke: 'break', broken: 'break', drove: 'drive', rode: 'ride', met: 'meet', knew: 'know', lost: 'lose', paid: 'pay', sang: 'sing',
+    felt: 'feel', fell: 'fall', held: 'hold', heard: 'hear', spoke: 'speak', wore: 'wear', kept: 'keep', could: 'can', cannot: 'can not', rang: 'ring', lay: 'lie', lying: 'lie', swam: 'swim', threw: 'throw', understood: 'understand' };
+  function inText(m, tr) {
+    const ws = m.toLowerCase().replace(/^to /, '').split(/\s+/).filter(Boolean);
+    return ws.length > 0 && ws.every(function (y) {
+      const stem = y.replace(/e$/, '').replace(/y$/, 'i');   // (live: living, angry: angrily)
+      return tr.some(function (t) {
+        if (/[א-ת]/.test(y)) return t === y || (y.length > 1 && t.length === y.length + 1 && /^[והבלמשכ]/.test(t) && t.slice(1) === y);
+        return t === y || t === y + 's' || t === y + 'es' || (y.length > 3 && (t.indexOf(stem) === 0 || t.indexOf(y) === 0) && t.length - y.length <= 4);
+      });
+    });
+  }
+  function hereMeaning(w, story, si, form, lo) {
+    const all = (w.en || []).map(function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').trim(); }), h = story && story.h;
+    if (h) {
+      const k = Object.keys(h).filter(function (x) { return lo(x) === si + ':' + lo(form); })[0] || Object.keys(h).filter(function (x) { return lo(x) === lo(form); })[0];
+      if (k && all.indexOf(h[k]) >= 0) return h[k];
+    }
+    const s = story && story.s && story.s[si];
+    if (!s || !s[1] || all.length < 2) return all[0] || '';
+    const tr = [];
+    String(s[1]).toLowerCase().replace(/n['’]t\b/g, ' not').replace(/[^\p{L}'’]+/gu, ' ').split(' ').filter(Boolean).forEach(function (t) { tr.push(t); if (Object.prototype.hasOwnProperty.call(IRR, t)) IRR[t].split(' ').forEach(function (x) { tr.push(x); }); });
+    return all.filter(function (m) { return m !== 'את' && inText(m, tr); })[0] || all[0];   // (את is the Hebrew object marker, hardly ever "you")
+  }
+  function wordHere(w, story, si, form, lo) {
+    const m = w && w.en && w.en.length > 1 ? hereMeaning(w, story, si, form, lo) : '';
+    if (!m || m === mainMeaning(w)) return w;
+    const is = function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim() === m; };
+    return Object.assign({}, w, { en: w.en.filter(is).concat(w.en.filter(function (x) { return !is(x); })) });
+  }
   // The options of a meaning picked: the right one and n-1 meanings of other words of its kind, the player's own first
   // (pool: words to take them from, own(id): met), none that is another meaning of the word itself.
   function options(w, pool, n, own, rng) {
@@ -408,7 +445,7 @@
     best.picked.concat(tiles.length - 1).forEach(function (i) { out.push(tiles.slice(a, i + 1).join(' ')); a = i + 1; });
     return out;
   }
-  const api = { meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, mainMeaning: mainMeaning, kindOf: kindOf };
+  const api = { meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);

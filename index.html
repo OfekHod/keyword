@@ -1815,6 +1815,18 @@ window.KW_V = '20261223005707';
   .tu.still *, .tu.still { animation: none !important; }
   .tu.still .tu-shackle { transform: translateY(-9px) rotate(-18deg); }
   @media (prefers-reduced-motion: reduce) { .tu *, .tu { animation: none !important; } .tu-shackle { transform: translateY(-9px) rotate(-18deg); } .tu-ring { display: none; } }
+  /* a long sentence typed (app.js abPaint): the bulb and "I don't know" beside the card's name, all the room below for its lines */
+  body.phone .card.ab-tight > .go-row { position: absolute; top: 5px; inset-inline-end: 6px; width: auto; margin: 0; padding: 0; z-index: 3; }
+  body.phone .card.ab-tight > .go-row .hint-bar { height: 34px; gap: 0; }
+  body.phone .card.ab-tight > .go-row .bulb-hint { height: 34px; padding: 0 10px; }
+  body.phone .card.ab-tight > .go-row .bulb-hint .b { font-size: 18px; }
+  body.phone .card.ab-tight > .go-row .bulb-hint .t { display: none; }
+  body.phone .card.ab-tight > .go-row .idk-pill { height: 34px; padding: 0 8px; font-size: 14px; }
+  body.phone .card.is-sent.ab-tight:has(> .answer-area:not([hidden])) > .sub { display: none; }
+  @media (max-height: 600px) { body.phone .card.ab-tight > .go-row { top: 0; } }
+  body.phone .card.ab-tight2 > .prompt { font-size: 16px; line-height: 1.2; }
+  body.phone .card.ab-tight .answer-wrap.lined .ab-lines { row-gap: .22em; min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+  body.phone .card.ab-tight2 .answer-wrap.lined .ab-lines .ab-c { height: 1.3em; }
   .go-row.ab-auto #gkGo { display: none; }   /* word parts check themselves */
   body.auto-go #gkGo, body.auto-go #touchGo, body.auto-go #keyEnter { visibility: hidden; pointer-events: none; }   /* the card goes on by itself (app.js autoGo): its place is kept */
   /* a ride's screen over the card (rides.js, body.kr-ov-on): the card under it is never gone on from (the screen has its own

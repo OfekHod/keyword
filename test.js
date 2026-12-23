@@ -2451,7 +2451,21 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const box = grab('showAnswerBox');
   check('card sides: the box takes its language before anything paints (kbLayout, setPrefix, paintMarks)',
     [box.indexOf('input.lang = side.lang') > 0, box.indexOf('input.lang = side.lang') < box.indexOf('kbLayout('), box.indexOf('input.lang = side.lang') < box.indexOf('setPrefix('), /input\.lang = (?!side\.lang)/.test(box)], [true, true, true, false]);
-  check('story: a word\'s meaning is taken as on its card: any of its meanings, a verb with its "to" or without (abWants, meaningForms)', [/meaningForms\(w\)/.test(grab('abWants')), /meaningForms\(w\)/.test(grab('answerTargets')), new Function(grab('meaningForms') + '; return meaningForms({ en: ["to pass", "to move (house)"] });')()], [true, true, ['to pass', 'pass', 'to move', 'move']]);
+  (function () {   // (the owner) what a word means in its sentence is the meaning a story shows: עברנו לדירה חדשה is "to move"
+    const ST = require('./story.js'), STS = require('./stories.js'), lo = function (x) { return String(x).toLowerCase(); };
+    const at = function (c, id, si, form, en) { return ST.mainMeaning(ST.wordHere({ id: 'x', en: en }, STS[c].filter(function (s) { return s.id === id; })[0], si, form, lo)); };
+    check('story: a word\'s meaning is the one of its sentence: found in the translation, or named by the story (HERE), else the main one', [
+      at('he', 'a2-dira', 0, 'עברנו', ['to pass', 'to cross', 'to move (house)']), at('he', 'b9', 1, 'עולה', ['to go up', 'to cost']),
+      at('de', 'b2', 2, 'Sie', ['she', 'they']), at('de', 'b1', 0, 'x', ['zzz', 'qqq'])], ['to move', 'to cost', 'she', 'zzz']);
+    const bad = [];
+    Object.keys(STS).forEach(function (c) { STS[c].forEach(function (s) { Object.keys(s.h || {}).forEach(function (k) {
+      const m = /^(\d+):(.*)$/.exec(k), f = lo(m ? m[2] : k);
+      if (!s.s.some(function (x, i) { return (!m || i === +m[1]) && ST.tokens(x[0]).some(function (t) { return lo(t.w) === f; }); })) bad.push(c + ' ' + s.id + ' ' + k);
+    }); }); });
+    check('story: every meaning named (HERE) is of a word of its story', bad, []);
+  })();
+  check('story: a word\'s meaning is taken as on its card: any of its meanings, a verb with its "to" or without (abWants, meaningForms)', [/meaningForms\(wordAt\(q\)\)/.test(grab('abWants')), /meaningForms\(w\)/.test(grab('answerTargets')), new Function(grab('meaningForms') + '; return meaningForms({ en: ["to pass", "to move (house)"] });')()], [true, true, ['to pass', 'pass', 'to move', 'move']]);
+  check('typed sentence: every line of a long one on the card, the hint row up beside its name (ab-tight)', [/ab-tight2/.test(grab('abPaint')), /is-sent/.test(grab('abPaint'))], [true, true]);
   check('order card: the picture under it makes room when its English is asked, and for its verdict (sceneFit)', [/sceneFit\(\)/.test(grab('orderEnglish')), /sceneFit\(\)/.test(grab('orderCheck'))], [true, true]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
   // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),
