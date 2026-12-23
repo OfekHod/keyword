@@ -780,6 +780,9 @@
     if (slot === 'S') {
       S.sSlots = (S.sSlots || 0) + 1;
       const kinds = (talkOn(S) && S.p.rides.mystery.kinds) || S.p.roundKinds, at = kinds.indexOf(S.roundTurn) + 1;
+      if (talkOn(S) && S.ride.sentFirst) {   // (the owner) the tutorial's Small Talk: all its sentences, then its questions
+        for (const kind of ['sent', 'qa']) { const cards = roundOf(S, course, kind, rng); if (cards) { S.roundTurn = kind; S.queue = cards.slice(1); return cards[0]; } }
+      }
       const make = function (kind) { return kind === 'story' ? storyRound(S, course) : roundOf(S, course, kind, rng); };
       if (S.tier === 'struggling' && !talkOn(S)) {   // (Small Talk Express: its rounds are the ride; they start at the easy forms)   // struggling: the turns go on, but only a story is played (else a word card)
         const kind = kinds[at % kinds.length], st = kind === 'story' && !S.ride ? storyRound(S, course) : null;   // (a ride: no story in it)
@@ -914,7 +917,11 @@
         const ew = course.easy(S);   // none: an easy new word
         if (ew && !S.words[ew.id] && !(r.own && course.pathAt && !course.pathAt(ew.id))) { (r.easy || (r.easy = [])).push(ew.id); return serve(S, introCard(S, ew)); }
       }
-      if (pool < (r.own ? 2 : fill) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
+      // (the owner) a new word got right (guessed on its first card, or its test) brings the next new word at once, up to 3 in a
+      // row with the ones that fill the gap; never as the ride's last card (r.more: answerCard)
+      const more = !!r.more && r.n < (r.len || p.len || 8) - 1;
+      r.more = 0;
+      if ((more || pool < (r.own ? 2 : fill)) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
       } else r.fillRun = 0;
@@ -1057,6 +1064,7 @@
     if (!card) return;
     if (card.type === 'intro') {
       const known = result === 'right' || result === 'almost';
+      if (known && bondOn(S)) S.ride.more = 1;
       if (S.words[card.id]) S.words[card.id].test = 1;   // (the owner) the first time it is asked: its test (twoOn)
       DIRS.forEach(function (d, i) {
         const it = S.items[key(card.id, d)];
@@ -1095,7 +1103,7 @@
       if (w) delete w.test;
       DIRS.forEach(function (d) { const x = side(d); if (x) { x.asks++; if (of(d).ok) x.right++; else x.wrong++; } });
       const ok = DIRS.filter(function (d) { return of(d).ok; });
-      if (ok.length === DIRS.length) { easyFriend(S, id); return; }
+      if (ok.length === DIRS.length) { easyFriend(S, id); if (bondOn(S)) S.ride.more = 1; return; }
       // (the owner) one side missed: it is one step before "almost friends", the other one done; both: from the start, a new
       // word as any. No sound (card.single): only its writing was asked, both sides one step before
       DIRS.forEach(function (d, i) {
@@ -1137,7 +1145,7 @@
     S.started = true;
     S.at = 0;
     if (kind === 'mystery') S.ride.len = talkLen(S, course, p);   // a short pool: a short ride
-    if (kind === 'mystery' && st) { S.ride.st = st; S.ride.mid = S.ride.called = true; S.ride.len = ofStation(S, course.sentences).length + ofStation(S, course.questions).length; }
+    if (kind === 'mystery' && st) { if (first) S.ride.sentFirst = true; S.ride.st = st; S.ride.mid = S.ride.called = true; S.ride.len = ofStation(S, course.sentences).length + ofStation(S, course.questions).length; }
     if (kind === 'stranger') {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
       S.ride.show = peekNew(S, course, p.show || 5);

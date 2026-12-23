@@ -2241,6 +2241,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: the first time: Stranger Express 6 cards (3 new words), Bond Lane 2 friends or 6 cards, Small Talk Express 4 cards', [f.len, F.beat, f.show0, b.goal, b.len, m.len], [6, 'NWNWNW', 3, 2, 6, 4]);
     { const R = L.newState(), g = L.rideStart(R, 'friends', course); const at = function (n, f) { g.n = n; g.friends = ['a', 'b', 'c'].slice(0, f); return L.rideDone(R); };
       check('rides: Bond Lane ends at 3 friends or 8 cards, whichever comes first (as long as Stranger Express)', [at(7, 2), at(8, 0), at(3, 3), R.p.rides.stranger.len === R.p.rides.friends.len], [false, true, true, true]); }
+      { // (the owner) a new word got right brings the next one at once, up to 3 in a row; a missed one does not
+        const run = function (res) { const B = L.newState(); L.meet(B, words.slice(0, 12), 'test'); L.rideStart(B, 'friends', course, { goal: 99, len: 40 }); B.ride.more = 1; const out = []; for (let k = 0; k < 6; k++) { const c = L.next(B, course, rng); out.push(c.type === 'intro' ? 'N' : '-'); L.answer(B, c, c.type === 'intro' ? res : 'wrong'); } return out.join(''); };
+        check('rides: Bond Lane: a new word got right brings the next, up to 3 in a row, then the words met', [run('right'), run('wrong')], ['NNN---', 'N-----']);
+        const line = function (k, n, st) { return Array.from({ length: n }, function (x, j) { return Object.assign({ key: k + st + j, st: st, lvl: 1 }, k === 'q' ? { aids: ['w' + j], qids: ['w' + j] } : { ids: ['w' + j] }); }); };
+        const talk = function (first) { const M = L.newState(), co = { words: words, sentences: line('s', 4, 'x'), questions: line('q', 3, 'x'), singles: {}, lagoon: {}, scenes: [] }; L.meet(M, words.slice(0, 8), 'test'); L.rideStart(M, 'mystery', co, first, 'x'); let out = ''; for (let k = 0; k < 12 && !L.rideDone(M); k++) { const c = L.next(M, co, rng); out += c.type.charAt(0); L.answer(M, c, 'right'); } return out; };
+        check('rides: the tutorial\'s Small Talk: its sentences first, then its questions', [talk(true), talk(false).length], ['ssssqqq', 7]);
+      }
   })();
   let types = {}, guard = 0;
   while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'wrong'); }
