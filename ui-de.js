@@ -303,7 +303,7 @@
     // languages
     'German': 'Deutsch', 'English': 'Englisch', 'Hebrew': 'Hebräisch', 'Spanish': 'Spanisch', 'Greek': 'Griechisch', 'Russian': 'Russisch', 'Polish': 'Polnisch',
     // the page (index.html)
-    'Voice mode': 'Sprachmodus', 'Map': 'Karte', 'View stations': 'Stationen ansehen', 'Menu': 'Menü', 'Words of this mode that are mastered': 'Gemeisterte Wörter dieses Modus',
+    'Voice mode': 'Sprachmodus', 'Map': 'Karte', 'Your words': 'Deine Wörter', 'on the way': 'auf dem Weg', 'New today': 'Heute neu', 'Friends from before': 'Freunde von früher', 'Your friends': 'Deine Freunde', 'Getting to know': 'Lernst du gerade kennen', 'Just met': 'Gerade getroffen', 'Show more': 'Mehr anzeigen', 'No friends yet. A word you know well becomes a friend.': 'Noch keine Freunde. Ein Wort, das du gut kennst, wird ein Freund.', 'Every word you met is a friend.': 'Jedes Wort, das du getroffen hast, ist ein Freund.', 'View stations': 'Stationen ansehen', 'Menu': 'Menü', 'Words of this mode that are mastered': 'Gemeisterte Wörter dieses Modus',
     'Press': 'Drück', 'for a hint': 'für einen Tipp', '⌨ Type instead': '⌨ Lieber tippen', 'click, or type': 'klicken oder tippen',
     'Your answer': 'Deine Antwort', 'Switch to voice mode': 'Zum Sprachmodus', '✕ Hide': '✕ Ausblenden', 'Momentum': 'Schwung',
     'check': 'prüfen', 'hear it again': 'nochmal hören', 'hint': 'Tipp', 'previous card': 'vorige Karte', 'answer ·': 'antworten ·',

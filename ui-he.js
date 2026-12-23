@@ -299,7 +299,7 @@
     // languages
     'German': 'גרמנית', 'English': 'אנגלית', 'Hebrew': 'עברית', 'Spanish': 'ספרדית', 'Greek': 'יוונית', 'Russian': 'רוסית', 'Polish': 'פולנית',
     // the page (index.html)
-    'Voice mode': 'מצב קולי', 'Map': 'מפה', 'View stations': 'לכל התחנות', 'Menu': 'תפריט', 'Words of this mode that are mastered': 'מילים שכבר שולטים בהן',
+    'Voice mode': 'מצב קולי', 'Map': 'מפה', 'Your words': 'המילים שלך', 'on the way': 'בדרך', 'New today': 'חדשים היום', 'Friends from before': 'חברים מקודם', 'Your friends': 'החברים שלך', 'Getting to know': 'בהיכרות', 'Just met': 'נפגשנו עכשיו', 'Show more': 'להציג עוד', 'No friends yet. A word you know well becomes a friend.': 'עוד אין חברים. מילה שמכירים היטב הופכת לחברה.', 'Every word you met is a friend.': 'כל מילה שפגשת היא כבר חברה.', 'View stations': 'לכל התחנות', 'Menu': 'תפריט', 'Words of this mode that are mastered': 'מילים שכבר שולטים בהן',
     'Press': 'לחצו', 'for a hint': 'לרמז', '⌨ Type instead': '⌨ להקליד במקום', 'click, or type': 'ללחוץ או להקליד',
     'Your answer': 'התשובה שלכם', 'Switch to voice mode': 'למצב קולי', '✕ Hide': '✕ הסתרה', 'Momentum': 'תנופה',
     'check': 'בדיקה', 'hear it again': 'לשמוע שוב', 'hint': 'רמז', 'previous card': 'הכרטיס הקודם', 'answer ·': 'תשובה ·',

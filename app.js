@@ -387,15 +387,45 @@
   }
   // What the voice reads: a Hebrew word with its nikud (the dictionary spelling), so it is said right.
   function voiced(word) { return word.he || E.display(word); }
+  // (the owner: "the first word didn't play") A card's word is heard, whatever comes in its way: cut by another sound before it
+  // was heard (a chime while its recording was still loading), refused or kept silent by the phone: it is tried again while
+  // its card is there, three times; then the device's voice, and the next touch says it (a touch is what a phone waits for).
+  let sureRun = 0, sayOwed = null;
+  function saySure(word, url) {
+    const run = ++sureRun, cur = current;
+    let tries = 0;
+    sayOwed = null;
+    const here = function () { return run === sureRun && current === cur && !data.muted && !window.KW_QUIET && !document.hidden && (!anyDialogOpen() || !!(window.KW_MINE && window.KW_MINE.on())); };
+    const again = function (ms, until) {
+      setTimeout(function () {
+        if (!here()) return;
+        if (speaking()) { if (Date.now() < until) again(80, until); return; }   // another voice: after it
+        go();
+      }, ms);
+    };
+    const go = function () {
+      playUrl(url, E.display(word), word.id, 2500).then(function (ok) {
+        if (ok === true || !here()) return;
+        if (ok === 'stop' && player.currentTime > 0.25 && player.src === new URL(url, location.href).href) return;   // heard, then cut
+        if (++tries <= 3) { again(ok === 'stop' ? 60 : 300 * tries, Date.now() + 4000); return; }
+        sayOwed = { word: word, here: here, url: url };
+        if (ok === false) speak(voiced(word));
+      });
+    };
+    go();
+  }
+  ['touchend', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, function () { const o = sayOwed; if (!o) return; sayOwed = null; if (o.here() && !speaking()) saySure(o.word, o.url); }, { capture: true, passive: true });
+  });
   function sayNow(word) {
     if (data.muted || window.KW_QUIET) return;
     if (!AUDIO[word.id] && navigator.onLine !== false) {
-      playUrl(liveUrl(voiced(word), FLC), E.display(word), word.id).then(function (ok) { if (ok === false) speak(voiced(word)); });
+      saySure(word, liveUrl(voiced(word), FLC));
       return;
     }
     // On a phone every clip goes through the one player a touch has started.
     if (COARSE && AUDIO[word.id]) {
-      playUrl(AUDIO_DIR + AUDIO[word.id] + '.mp3', E.display(word), word.id).then(function (ok) { if (ok === false) speak(voiced(word)); });
+      saySure(word, AUDIO_DIR + AUDIO[word.id] + '.mp3');
       return;
     }
     const a = clip(word), text = voiced(word);
@@ -1127,7 +1157,7 @@
     p.textContent = E.display(word);
     if (word.note) p.appendChild(el('span', 'prompt-note', word.note));
   }
-  function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open || !!(CO.isOpen && CO.isOpen()); }
+  function anyDialogOpen() { return $('settings').open || $('words').open || $('menu').open || !!(CO.isOpen && CO.isOpen()) || !!(window.KW_MINE && window.KW_MINE.on()); }
   function typing() { return mode === 'question' || mode === 'intro' || mode === 'copy' || (mode === 'story' && !!current && !!current.story && current.story.typing); }
   function verbCard() { return !!(current && current.gram && current.gram.verb); }   // a card of a verb's tenses (its group round)
   function germanVisible() {
@@ -1171,14 +1201,6 @@
     return { k: k, goal: DAY_GOAL, friends: n.fr.filter(function (id) { return !f0[id]; }), met: n.met.filter(function (id) { return !m0[id]; }) };
   }
   window.KW_DAY = dayNow;
-  function goalTip(anchor, n) {   // a tap on the dots: one short line under them
-    document.querySelectorAll('.kw-gd-tip').forEach(function (x) { x.remove(); });
-    const r = anchor.getBoundingClientRect(), t = el('div', 'kw-gd-tip', n >= DAY_GOAL ? T('Today’s goal reached: {n} new friends', { n: n }) : T('Today: {a} of {b} new friends', { a: n, b: DAY_GOAL }));
-    t.style.top = Math.round(r.bottom + 8) + 'px';
-    t.style.left = Math.round(r.left + r.width / 2) + 'px';
-    document.body.appendChild(t);
-    setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); }, 2200);
-  }
   // (the owner) a new friend today: the goal grows out of the header's dots into a glowing panel (three big gold places), the
   // new one fills with its check and a burst, then the panel shrinks back into the dots (done: what the dots show now)
   // its sounds, as clips for a phone too (a name with no clip rang the wrong-answer sound there: the owner's "few beeps")
@@ -1216,6 +1238,26 @@
     }, 520);
     gd.kwT = setTimeout(function () { p.classList.add('out'); setTimeout(function () { p.remove(); done(); }, 420); }, full ? 3300 : 2500);
   }
+  // Every word met, sorted for "Your words" (mywords.js): the friends (newest first), almost friends, the ones getting there
+  // (the nearest first), and the ones only met (Speed Dating, a story): the same words the header counts
+  function nearFriend(id) { return Math.min(5, Math.floor((Math.min(5, stepOf(id, 'e2d')) + Math.min(5, stepOf(id, 'd2e'))) / 2)); }
+  function mineAll() {
+    const S = data.lad, o = { friends: [], almost: [], learning: [], met: [], today: window.KW_RIDES && window.KW_RIDES.goalOn && window.KW_RIDES.goalOn() ? dayNow() : null }, seen = {};
+    Object.keys(S.words).forEach(function (id) {
+      if (!byId[id] || S.words[id].from === 'known') return;
+      seen[id] = 1;
+      (isFriend(id) ? o.friends : nearFriend(id) >= 4 ? o.almost : o.learning).push(id);
+    });
+    Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !seen[id]) { seen[id] = 1; o.met.push(id); } });
+    o.friends.sort(function (a, b) { return (S.words[b].fr || 0) - (S.words[a].fr || 0) || S.words[b].at - S.words[a].at; });
+    [o.almost, o.learning].forEach(function (l) { l.sort(function (a, b) { return nearFriend(b) - nearFriend(a) || S.words[b].at - S.words[a].at; }); });
+    return o;
+  }
+  $('stats').addEventListener('click', function (e) {   // (the owner) a tap on the header's counts: "Your words", at the count tapped
+    if (!document.body.classList.contains('hd-min') || !window.KW_MINE || anyDialogOpen()) return;
+    e.stopPropagation();
+    window.KW_MINE.open(e.target.closest && e.target.closest('.s-met') ? 'way' : 'friends');
+  });
   function renderStats() {
     if (window.KW_RIDES) window.KW_RIDES.bar();   // [rides] the train bar under the header
     const S = data.lad, box = $('stats');
@@ -1281,10 +1323,9 @@
     if (hdMin && window.KW_RIDES && window.KW_RIDES.goalOn && window.KW_RIDES.goalOn()) {
       const dn = Math.min(DAY_GOAL, Math.max(0, dayNow().friends.length - held));
       if (!gd) {
-        gd = el('span', 'kw-gd'); gd.setAttribute('role', 'button');
+        gd = el('span', 'kw-gd'); 
         for (let i = 0; i < DAY_GOAL; i++) gd.appendChild(el('i'));
         gd.appendChild(el('em', 'kw-gd-ok', '✓'));
-        gd.addEventListener('click', function (e) { e.stopPropagation(); goalTip(gd, Math.max(0, dayNow().friends.length)); });
         ft.appendChild(gd);
         gd.kwN = dn;
       }
@@ -2451,7 +2492,12 @@
     kbAway();
     setTimeout(function () { if (current === cur) say(word); }, 250);
     setTimeout(function () { if (current === cur && cur.stage === 'meet') $('card').classList.add('kw-meet-look'); }, 650);
-    setTimeout(function () { if (current === cur) meetReveal(); }, MEET_LOOK);
+    const t0 = Date.now(), look = function () {   // its reveal has a chime, and on a phone that cuts the word off: the word first, to its end (3 s more at most)
+      if (current !== cur) return;
+      if (cur.stage === 'meet' && COARSE && speaking() && Date.now() - t0 < MEET_LOOK + 3000) { setTimeout(look, 80); return; }
+      meetReveal();
+    };
+    setTimeout(look, MEET_LOOK);
   }
   function meetReveal() {
     const cur = current;
@@ -9055,6 +9101,7 @@ body.phone .card.is-pier .big-go{display:none}
       $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
     },
     word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
+    sayIt: function (id) { if (byId[id]) { if (sayWait) { clearInterval(sayWait); sayWait = null; } sayNow(byId[id]); } }, mine: mineAll, nearFriend: nearFriend, refocus: function () { focusAnswer(); },   // (mywords.js)
     face: faceHTML,   // (a word's round face: rides.js, everywhere)
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
