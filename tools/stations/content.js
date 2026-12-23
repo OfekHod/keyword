@@ -34,7 +34,7 @@ const L2 = ['de', 'he'], EN = (x, c) => x && x.en && typeof x.en === 'object' ? 
 function of(id, c, K) {
   const x = load(id, K), out = { id, sent: [], qa: [], story: null, bad: [], unknown: [], pics: {} };
   const bad = t => out.bad.push(t);
-  const tg = (t, m) => { const ws = tag(c, t, m); ws.forEach(w => { if (w.w && !w.id && !w.art && !w.own && !/^[\d:.,]+$/.test(w.w) && !(c === 'he' && (HELP.has(loHe(w.w)) || HELP.has(loHe(w.w).replace(/^[והבלמשכ]/, ''))))) out.unknown.push(w.w + ' («' + t + '»)'); }); return ws; };
+  const tg = (t, m) => { const ws = tag(c, t, m); ws.forEach(w => { if (w.id && !BY[c][w.id]) bad('no such word: ' + w.id); if (w.w && !w.id && !w.art && !w.own && !/^[\d:.,]+$/.test(w.w) && !(c === 'he' && (HELP.has(loHe(w.w)) || HELP.has(loHe(w.w).replace(/^[והבלמשכ]/, ''))))) out.unknown.push(w.w + ' («' + t + '»)'); }); return ws; };
   (x.lines || []).forEach((l, i) => {
     out.pics['s-' + id + '-' + i] = l.pic;
     if (typeof l.pic !== 'function') bad('line ' + i + ': no picture');

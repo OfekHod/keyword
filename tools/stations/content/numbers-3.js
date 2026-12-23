@@ -1,0 +1,35 @@
+// Count to a million
+module.exports = K => {
+  const { street, home, room, wall, houses, half, fig, S, dog, at, say, que, digits, txt, re, ci, el, pa, ln, lin, sh, drop, gloss, bed, desk, table, clockF, bigcake, balloons, coffee, glass, coins, phone, heart, star, notes, sweat, garland, confetti, many, W, H, P, FIG, INK, WOOD, WATER, RED, BLUE, GOLD, TEAL, GREEN, PURP, PINK, ORG, MIA, TOM, LENA, NOA, BEN, GRANNY } = K;
+  const tag = (x, y, t, k = 1, w = 84) => at(x, y, ln('M-52 0Q-86 -30 -70 -70', '#8a5a30', 4) + drop(pa(`M-78 0L-46 -40H${w}V40H-46z`, lin(GOLD), `stroke="${GOLD[1]}" stroke-width="6" stroke-linejoin="round"`)) + ci(-50, 0, 8, '#fff') + txt(t, (w - 40) / 2, 20, 56, INK), k);
+  const board = (x, y, w, h, s) => drop(re(x - w / 2, y - h / 2, w, h, 8, lin(WOOD))) + re(x - w / 2 + 12, y - h / 2 + 12, w - 24, h - 24, 4, lin(['#3f8a6b', '#2a654d'])) + at(x, y, s);
+  const store = () => room('#fff0d0', '#ffdca0', '#b98357', '#80532f');
+  const egg = (x, y, k = 1) => at(x, y, sh(0, 34, 26, 5) + pa('M0 -34C22 -34 32 0 28 16Q20 34 0 34T-28 16C-32 0 -22 -34 0 -34z', lin(['#fffaf0', '#e9d3b4'])) + gloss(-9, -10, 5, 10, 14), k);
+  // Noa's shop: a table with a striped roof, she stands behind it
+  const kiosk = (m, a, goods, x = 500) => at(x, 0, re(-200, 70, 12, 330, 4, '#8a5a30') + re(188, 70, 12, 330, 4, '#8a5a30') + fig(0, 268, .82, NOA, m, a) + drop(re(-220, 340, 440, 24, 6, lin(WOOD))) + re(-206, 360, 412, 110, 4, lin(['#b87440', '#8a5029'])) + many(8, i => pa(`M${-220 + i * 55} 74H${-165 + i * 55}V112Q${-192 + i * 55} 138 ${-220 + i * 55} 112z`, i % 2 ? '#fff' : PINK[1])) + re(-224, 60, 448, 18, 6, PINK[2]) + goods);
+  const inn = () => home('day', { nowin: 1, noframe: 1 });
+  return {
+    lines: [
+      { en: 'I am thirty today!', de: 'Ich bin heute dreißig!', he: 'אני בת שלושים היום!', m: { he: { 'בת': '' } }, pic: () => home('day', { nowin: 1, noframe: 1 }) + garland(16) + S(190, MIA, 'big', { L: [-90, -90], R: [86, -80] }) + digits('30', 520, 240, 190, RED) + desk(400, 370, 250, 130) + bigcake(525, 316, .8, 5) },
+      { en: 'My granny is eighty.', de: 'Meine Oma ist achtzig.', he: 'סבתא שלי בת שמונים.', m: { de: { Meine: 'mein' }, he: { 'בת': '' } }, pic: () => street('day', 2) + S(250, GRANNY, 'big', { L: [-100, -100], R: [100, -60] }, 1, 258) + notes(120, 200, 1) + notes(350, 130, .8) + digits('80', 550, 330, 230, PURP) },
+      { en: 'An hour has sixty minutes.', de: 'Eine Stunde hat sechzig Minuten.', he: 'בשעה יש שישים דקות.', pic: () => room('#e3edf5', '#c7d8e6') + clockF(240, 240, 160, 90, 0) + digits('60', 570, 310, 210, BLUE) },
+      { en: { de: 'The bed costs two thousand euros.', he: 'The bed costs two thousand shekels.' }, de: 'Das Bett kostet zweitausend Euro.', he: 'המיטה עולה אלפיים שקל.', m: { de: { zweitausend: 'tausend' } }, pic: () => store() + bed(330, 340, 1.05, '', TEAL) + tag(370, 170, '2000', 1.5, 130) + S(680, TOM, 'surp', { L: [-50, -90], R: [40, -90] }, .9, 278) },
+      { en: 'A million people live in the city.', de: 'In der Stadt wohnt eine Million Menschen.', he: 'בעיר גרים מיליון אנשים.', pic: () => street('day', 0) + digits('1 000 000', 384, 150, 130, ORG) + [MIA, FIG.T7, LENA, GRANNY, BEN, FIG.T6, K.DANIEL, P.LADY, TOM, FIG.T3].map((o, i) => S(60 + i * 72, o, ['happy', 'big'][i % 2], {}, .62, 330 + (i % 2) * 26)).join('') },
+      { q: { en: 'How much is the phone?', de: 'Wie viel kostet das Handy?', he: 'כמה עולה הטלפון?' }, a: { en: { de: 'Two hundred euros.', he: 'Two hundred shekels.' }, de: '[Zweihundert] Euro.', he: '[מאתיים] שקל.' }, m: { de: { Zweihundert: 'hundert' } }, pic: () => store() + desk(300, 370, 220, 130) + phone(390, 250, .66, re(-80, -156, 160, 312, 0, lin(['#8fd0f6', '#4f9fe0'])) + star(0, 0, 40, '#ffd34a')) + S(150, LENA, 'think', { R: [80, -50] }) + que(240, 120, 90) + S(650, P.SELLM, 'happy', { L: [-70, -50] }) + say(460, 24, 180, 124, txt('200', 0, 26, 74, '#2f8f45'), 0) },
+      { q: { en: 'What is forty and fifty?', de: 'Wie viel ist vierzig und fünfzig?', he: 'כמה זה ארבעים ועוד חמישים?' }, a: { en: 'Ninety!', de: '[Neunzig]!', he: '[תשעים]!' }, pic: () => room('#eef4f8', '#d3e0ea') + board(350, 170, 360, 200, txt('40 + 50 = ?', 0, 20, 52, '#fff')) + S(96, TOM, 'happy', { R: [70, -70] }) + S(600, NOA, 'big', { L: [-80, -90], R: [80, -90] }, .8, 300) + say(560, 24, 170, 120, txt('90', 0, 26, 76, '#2f8f45'), 0) }
+    ],
+    story: {
+      t: { en: "Noa's shop", de: 'Noas Geschäft', he: 'החנות של נועה' },
+      s: [
+        { en: 'Noa has a shop.', de: 'Noa hat ein Geschäft.', he: 'לנועה יש חנות.', pic: () => inn() + kiosk('big', { L: [-86, -90], R: [86, -90] }, egg(-120, 306) + coffee(0, 306, .8) + at(120, 340, glass(0, -42, .34, .7, WATER)), 440) + dog(130, 370, .85, 'happy') },
+        { en: { de: '"The egg costs seventy euros!" she says.', he: '"The egg costs seventy shekels!" she says.' }, de: '„Das Ei kostet siebzig Euro!“, sagt sie.', he: '"הביצה עולה שבעים שקל!" היא אומרת.', pic: () => inn() + kiosk('happy', { L: [-90, 0] }, egg(-110, 296, 1.3) + tag(60, 312, '70', .9)) + S(160, TOM, 'surp', { L: [-70, -80], R: [80, -60] }) },
+        { en: { de: '"And the coffee?" "A thousand euros!"', he: '"And the coffee?" "A thousand shekels!"' }, de: '„Und der Kaffee?“ – „Tausend Euro!“', he: '"והקפה?" "אלף שקל!"', pic: () => inn() + kiosk('big', { R: [90, -60] }, coffee(-110, 294, 1.15) + tag(50, 312, '1000', .9, 130)) + S(160, TOM, 'scared', { L: [-50, -90], R: [80, -40] }) + sweat(240, 150, 1) },
+        { en: '"And the water?" "A million!"', de: '„Und das Wasser?“ – „Eine Million!“', he: '"והמים?" "מיליון!"', pic: () => inn() + kiosk('evil', { L: [-96, -60], R: [96, -60] }, at(-130, 340, glass(0, -56, .44, .8, WATER)) + tag(0, 314, '1 000 000', .8, 250)) + S(160, TOM, 'surp', { L: [-60, -100], R: [60, -100] }) },
+        { en: { de: 'Tom has only one euro.', he: 'Tom has only one shekel.' }, de: 'Tom hat nur einen Euro.', he: 'לתום יש רק שקל.', pic: () => inn() + S(384, TOM, 'sad', { L: [-110, 20], R: [110, -20], front: pa('M-66 96L-96 128L-60 134z', '#fff') + pa('M66 96L96 128L60 134z', '#fff') }, 1.1, 244) + coins(506, 214, 1, 1.7) },
+        { en: '"Very good, thank you!" says Noa.', de: '„Sehr gut, danke!“, sagt Noa.', he: '"טוב מאוד, תודה!" אומרת נועה.', pic: () => inn() + kiosk('love', { L: [-40, -30], R: [90, -96] }, coins(-96, 330, 1, 1.4)) + S(160, TOM, 'big', { R: [100, -20] }) + egg(262, 226, 1.1) + at(330, 120, heart(0, 0, .5, '#ef3f57')) }
+      ],
+      q: { en: 'How much does the egg cost?', de: 'Was kostet das Ei?', he: 'כמה עולה הביצה?' }, a: [{ en: { de: 'Seventy euros.', he: 'Seventy shekels.' }, de: 'Siebzig Euro.', he: 'שבעים שקל.' }, { en: { de: 'A thousand euros.', he: 'A thousand shekels.' }, de: 'Tausend Euro.', he: 'אלף שקל.' }, { en: { de: 'A million euros.', he: 'A million shekels.' }, de: 'Eine Million Euro.', he: 'מיליון שקל.' }], k: { de: 'Siebzig', he: 'שבעים' },
+      pic: () => inn() + desk(200, 350, 368, 140) + egg(330, 292, 1.7) + tag(470, 306, '?', 1.1) + S(90, TOM, 'think', {}, .86, 288) + S(680, NOA, 'happy', {}, .76, 308)
+    }
+  };
+};

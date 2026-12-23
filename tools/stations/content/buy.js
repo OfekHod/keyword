@@ -1,0 +1,34 @@
+// Buy something
+module.exports = K => {
+  const { street, home, cafe, room, desk, table, fig, S, dog, at, say, thinkB, que, ok, txt, re, ci, pa, ln, lin, sh, drop, bed, box, coins, note$, suitcase, heart, paper, coffee, cake, sweat, star, win, P, INK, WOOD, GOLD, RED, GREEN, TEAL, MIA, TOM, LENA, NOA, DANIEL } = K;
+  const shop = () => room('#fff0d0', '#ffdca0', '#b98357', '#80532f') + [104, 214].map((y, j) => drop(re(60, y, 648, 14, 4, lin(WOOD))) + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => (i + j) % 3 ? drop(re(82 + i * 70, y - 44, 38, 44, 6, lin([RED, TEAL, GOLD, GREEN][(i + j) % 4]))) : ci(100 + i * 70, y - 20, 20, lin([GOLD, RED, TEAL][i % 3]))).join('')).join('');
+  const chair = (x, y, k = 1, c = WOOD) => at(x, y, sh(0, 112, 62, 9) + re(-48, -104, 13, 214, 5, lin(c)) + re(35, -104, 13, 214, 5, lin(c)) + re(-46, -98, 92, 24, 9, lin(c)) + re(-44, -56, 88, 16, 6, lin(c)) + re(-54, 32, 13, 80, 5, lin(c)) + re(41, 32, 13, 80, 5, lin(c)) + drop(re(-60, 12, 120, 22, 9, lin([c[0], c[1]]))), k);
+  const tag = (x, y, t, k = 1, c = GOLD) => at(x, y, ln('M-52 0Q-86 -30 -70 -70', '#8a5a30', 4) + drop(pa('M-78 0L-46 -40H84V40H-46z', lin(c), `stroke="${c[1]}" stroke-width="6" stroke-linejoin="round"`)) + ci(-50, 0, 8, '#fff') + txt(t, 20, 20, 56, INK), k);
+  const seller = (o = '', m = 'happy', a = {}) => fig(630, 252, 1, P.SELLM, m, a) + desk(470, 350, 298, 162) + o;
+  const wide = () => room('#fff0d0', '#ffdca0', '#b98357', '#80532f') + drop(re(250, 236, 330, 16, 5, lin(WOOD)));
+  const tiny = (x, y, k, s = '') => at(x, y, sh(0, 4, 130, 12) + re(-110, -170, 220, 170, 5, lin(['#ffe9c4', '#eec08a'])) + re(-122, -190, 244, 24, 5, '#c2573f') + [0, 1, 2, 3, 4, 5].map(i => pa(`M${-120 + i * 40} -166H${-80 + i * 40}V-142Q${-100 + i * 40} -124 ${-120 + i * 40} -142z`, i % 2 ? '#fff' : '#38b9ac')).join('') + re(-96, -114, 96, 72, 5, '#cdeefa', 'stroke="#fff" stroke-width="6"') + re(26, -116, 66, 116, 5, '#7a4a28') + ci(80, -56, 5, '#ffd24a') + s, k);
+  return {
+    lines: [
+      { en: { de: 'I would like to buy a bed.', he: 'I want to buy a bed.' }, de: 'Ich möchte ein Bett kaufen.', he: 'אני רוצה לקנות מיטה.', pic: () => shop() + seller() + S(150, TOM, 'big', { R: [84, -50] }) + say(236, 24, 270, 176, bed(0, 8, .5), 1) },
+      { en: 'The shop is very small.', de: 'Das Geschäft ist sehr klein.', he: 'החנות מאוד קטנה.', pic: () => street('day', 3) + tiny(480, 450, 1.1, at(-48, -62, fig(0, 14, .42, P.SELLM, 'happy', { L: 0, R: 0 }))) + S(230, TOM, 'surp', { L: [-70, -80], R: [100, -10] }, 1.12, 240) },
+      { en: 'This table is very expensive!', de: 'Dieser Tisch ist sehr teuer!', he: 'השולחן הזה מאוד יקר!', pic: () => shop() + table(480, 322, 1, 170) + tag(480, 262, '900', 1.5) + S(170, MIA, 'surp', { L: [-70, -90], R: [80, -80] }) },
+      { en: { de: 'Only one euro? That is cheap!', he: 'Only one shekel? That is cheap!' }, de: 'Nur ein Euro? Das ist billig!', he: 'רק שקל? זה זול!', pic: () => shop() + suitcase(480, 380, 1.15, RED) + tag(560, 270, '1', 1.4) + S(190, TOM, 'love', { R: [110, -60], L: [-80, -70] }) },
+      { q: { en: { de: 'What does the chair cost?', he: 'What is the price of the chair?' }, de: 'Was kostet der Stuhl?', he: 'מה המחיר של הכיסא?' }, a: { en: { de: 'Twenty euros.', he: 'Twenty shekels.' }, de: '[Zwanzig] [Euro].', he: '[עשרים] [שקל].' }, pic: () => shop() + seller('', 'happy', { L: [-90, 10] }) + S(130, MIA, 'happy', { R: [90, -20] }) + chair(346, 350, 1.05, TEAL) + say(440, 26, 180, 124, txt('20', 0, 28, 78, '#2f8f45'), 0) + say(190, 40, 120, 100, que(0, 32, 82), 1) },
+      { q: { en: 'Do you have money?', de: 'Hast du Geld?', he: 'יש לך כסף?' }, a: { en: 'Yes, a little.', de: '[Ja], ein [bisschen].', he: '[כן], [קצת].' }, pic: () => street('day', 2) + S(190, LENA, 'think') + say(250, 24, 210, 130, note$(-34, 4, .95, -6) + txt('?', 64, 24, 66, '#8f66e8'), 1) + S(570, TOM, 'shy', { L: [-110, -6], R: [60, 60] }) + coins(446, 246, 2, 1.1) },
+      { q: { en: { de: 'Would you like to pay?', he: 'Do you want to pay?' }, de: 'Möchten Sie bezahlen?', he: 'אתה רוצה לשלם?' }, a: { en: 'Yes, please.', de: '[Ja], [bitte].', he: '[כן], [בבקשה].' }, pic: () => cafe() + S(180, DANIEL, 'happy', { R: [110, -10] }) + paper(300, 226, 74, 96, 4) + fig(590, 270, 1, TOM, 'happy', { L: [-104, -24] }) + note$(470, 238, 1, -8) + table(560, 392, 1, 180) + coffee(520, 352, .8, { empty: 1 }) }
+    ],
+    story: {
+      t: { en: 'The cheap chair', de: 'Der billige Stuhl', he: 'הכיסא הזול' },
+      s: [
+        { en: { de: 'Tom would like to buy a chair.', he: 'Tom wants to buy a chair.' }, de: 'Tom möchte einen Stuhl kaufen.', he: 'תום רוצה לקנות כיסא.', pic: () => home('day', { nowin: 1 }) + table(600, 340, .9, 150) + S(220, TOM, 'happy', { R: [50, -60] }) + thinkB(330, 30, 220, 200, chair(0, 0, .72), 270, 150) },
+        { en: { de: 'This chair costs only one euro!', he: 'This chair costs only one shekel!' }, de: 'Dieser Stuhl kostet nur einen Euro!', he: 'הכיסא הזה עולה רק שקל!', pic: () => wide() + chair(420, 178, .52) + tag(520, 180, '1', 1) + star(330, 110, 14, '#ffc53a') + star(620, 90, 18, '#ffc53a') + S(160, TOM, 'love', { R: [110, -70] }) },
+        { en: '"Very cheap!" says Tom and pays.', de: '„Sehr billig!“, sagt Tom und bezahlt.', he: '"זול מאוד!" אומר תום ומשלם.', pic: () => wide() + seller(box(540, 312, .8), 'big', { L: [-150, 0] }) + S(230, TOM, 'big', { R: [130, -10], L: [-80, -80] }) + coins(362, 246, 1, 1.3) },
+        { en: 'At home the chair is very small.', de: 'Zu Hause ist der Stuhl sehr klein.', he: 'בבית הכיסא מאוד קטן.', pic: () => home() + S(250, TOM, 'surp', { L: [-60, -80], R: [70, -70] }, 1.08, 246) + chair(450, 426, .42) + que(560, 330, 120) },
+        { en: 'That is no chair for Tom!', de: 'Das ist kein Stuhl für Tom!', he: 'זה לא כיסא לתום!', pic: () => home('day', { noframe: 1 }) + chair(300, 420, .46) + at(300, 300, ln('M-26 96L-74 70L-66 168', '#34406a', 30) + ln('M26 96L74 70L66 168', '#3a4870', 30) + K.el(-74, 174, 26, 11, '#5a3a26') + K.el(74, 174, 26, 11, '#5a3a26')) + fig(300, 300, 1, TOM, 'sad', { L: [-100, -20], R: [100, -20] }) + sweat(380, 170, 1) },
+        { en: 'But Max likes the chair!', de: 'Aber Max mag den Stuhl!', he: 'אבל מקס אוהב את הכיסא!', pic: () => home('day', { nowin: 1 }) + chair(384, 356, 1.1) + dog(384, 246, .96, 'big') + at(520, 150, heart(0, 0, .6, '#ef3f57')) + at(250, 170, heart(0, 0, .4, '#ef3f57')) + S(650, TOM, 'happy', { L: [-60, -60] }, .85, 290) }
+      ],
+      q: { en: 'What is the chair like?', de: 'Wie ist der Stuhl?', he: 'איך הכיסא?' }, a: [{ en: 'Small.', de: 'Klein.', he: 'קטן.' }, { en: 'Big.', de: 'Groß.', he: 'גדול.' }, { en: 'Expensive.', de: 'Teuer.', he: 'יקר.' }], k: { de: 'Klein', he: 'קטן' }, m: { he: { 'ומשלם': 'לשלם' } },
+      pic: () => home() + S(150, TOM, 'think') + chair(384, 426, .42) + que(384, 340, 190) + dog(620, 360, .8, 'sly')
+    }
+  };
+};
