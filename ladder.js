@@ -207,7 +207,12 @@
   // KNOWN_AFTER cards only: one right answer makes such a word the ride's friend, and the ride was over after 3 cards
   const KNOWN_AFTER = 8;
   function knownWaits(S, id) { return !!S.ride && S.ride.kind === 'friends' && S.ride.n < KNOWN_AFTER && !S.ride.knOpen && !!S.words[id] && S.words[id].from === 'known'; }
-  function parked(S, id) { return (S.park[id] || 0) > S.n || knownWaits(S, id); }
+  // (the owner) Bond Lane: such an easy word (assumed known, or once assumed so: from 'level') comes once a ride, and the one
+  // seen longest ago first (friendCard), so the next ride has another: the same Frau came again and again. A miss too: it is one
+  // to practise the next ride (S.ride.ez: those that came). r.ezAgain: nothing else to ask
+  function assumed(S, id) { const w = S.words[id]; return !!w && (w.from === 'known' || w.from === 'level'); }
+  function easyRests(S, id) { return !!S.ride && S.ride.kind === 'friends' && !S.ride.ezAgain && (S.ride.ez || []).indexOf(id) >= 0; }
+  function parked(S, id) { return (S.park[id] || 0) > S.n || knownWaits(S, id) || easyRests(S, id); }
   // (the owner) Bond Lane: every friend comes once before one comes again on the same ride (S.ride.frN: how often each came)
   function cameN(S, id) { return (S.ride && S.ride.frN && S.ride.frN[id]) || 0; }
   // A word's step: its weaker side (0: not in play)
@@ -367,6 +372,7 @@
     S.n++;
     if (S.ride && card.type !== 'none') S.ride.n++;   // a ride counts its cards
     if (bondOn(S) && card.type === 'word' && card.id && isFriend(S, card.id)) { const f = S.ride.frN || (S.ride.frN = {}); f[card.id] = (f[card.id] || 0) + 1; }   // (cameN)
+    if (bondOn(S) && card.type === 'word' && card.id && assumed(S, card.id) && !easyOn(S, card.id)) { const z = S.ride.ez || (S.ride.ez = []); if (z.indexOf(card.id) < 0) z.push(card.id); }   // (easyRests)
     card.at = S.n;
     if (card.check || card.both) DIRS.forEach(function (d) { const x = S.items[key(card.id, d)]; if (x) x.seen = S.n; });
     if (card.key && S.items[card.key]) S.items[card.key].seen = S.n;   // when a side was last shown: the friend group's turns
@@ -463,7 +469,11 @@
       return best;
     };
     if (bond || weakTurn) {
-      const fr = Object.keys(S.words).filter(function (id) { return !recent[id] && !parked(S, id) && (bond || S.words[id].from !== 'known') && isFriend(S, id) && side(id); });
+      let fr = Object.keys(S.words).filter(function (id) { return !recent[id] && !parked(S, id) && (bond || S.words[id].from !== 'known') && isFriend(S, id) && side(id); });
+      if (bond) {   // of the easy words (assumed) only the one seen longest ago
+        const seen = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); }, ez = fr.filter(function (id) { return assumed(S, id); }).sort(function (a, b) { return seen(a) - seen(b); })[0];
+        fr = fr.filter(function (id) { return id === ez || !assumed(S, id); });
+      }
       if (fr.length) {
         const rate = function (id) { let w = 0, n = 0; sidesOf(S, id).forEach(function (it) { w += it.wrong || 0; n += (it.wrong || 0) + (it.right || 0); }); return w / (n + 1); };
         const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); };
@@ -476,7 +486,7 @@
     const g = friendGroup(S);
     let best = null;
     Object.keys(g).forEach(function (id) {
-      if (recent[id] || knownWaits(S, id)) return;
+      if (recent[id] || knownWaits(S, id) || easyRests(S, id)) return;
       sidesOf(S, id).forEach(function (it) {
         if (it.step < S.p.learnTop || topDone(it)) return;
         if (!best || seenAt(it) < seenAt(best)) best = it;
@@ -630,6 +640,7 @@
     if (soon) return wordCard(S, soon, course);
     const w = metOnly(S) ? null : nextNewWord(S, course);   // nothing in play at all: a new word whatever the limit (Bond Lane, Small Talk Express: never)
     if (!(w && !S.group) && bondOn(S) && !S.ride.knOpen && S.ride.n < KNOWN_AFTER) { S.ride.knOpen = true; return anyWordCard(S, course, rng, mayNew); }   // (nothing else to ask: the words assumed known at once, never an empty card)
+    if (!(w && !S.group) && bondOn(S) && !S.ride.ezAgain && (S.ride.ez || []).length) { S.ride.ezAgain = true; return anyWordCard(S, course, rng, mayNew); }   // (nor then: the easy ones that came, again)
     return w && !S.group ? introCard(S, w) : { type: 'none' };
   }
 
@@ -905,7 +916,7 @@
       endChain(S);
     }
     if (bondOn(S)) {   // Bond Lane with too few words that are not friends yet: new words fill the gap, up to 3 in a row (the owner)
-      const r = S.ride, p = S.p.rides.friends || {}, pool = Object.keys(S.words).filter(function (id) { return !isFriend(S, id) && !parked(S, id); }).length;
+      const r = S.ride, p = S.p.rides.friends || {}, pool = Object.keys(S.words).filter(function (id) { return !isFriend(S, id) && !parked(S, id) && !(r.own && assumed(S, id)); }).length;
       const fill = ({ struggling: 4, normal: 6, strong: 8 })[S.tier] || 6;   // the pool to keep: by how the player goes (strong: 8)
       // (the owner) every 10 cards with the ride's friends not all made: an easy new word (a look-alike, else one of the
       // first words), its friendship quick: known at sight, a friend at once; else the next time it is answered right
@@ -919,9 +930,10 @@
       }
       // (the owner) a new word got right (guessed on its first card, or its test) brings the next new word at once, up to 3 in a
       // row with the ones that fill the gap; never as the ride's last card (r.more: answerCard)
-      const more = !!r.more && r.n < (r.len || p.len || 8) - 1;
+      const last = r.n >= (r.len || p.len || 8) - 1, more = !!r.more && !last;
+      const least = !r.own ? fill : last ? 2 : 4;   // (the owner) the tutorial: 4 words to practise (2 let the same ones come round), no new one as its last card for that
       r.more = 0;
-      if ((more || pool < (r.own ? 2 : fill)) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
+      if ((more || pool < least) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
       } else r.fillRun = 0;
