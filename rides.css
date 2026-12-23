@@ -875,6 +875,10 @@ body.ui-rtl .kr-path svg{transform:scaleX(-1)}
 .kr-stn-go small{display:block;font-size:13px;opacity:.9;line-height:1.25}
 .kr-stn-go i{font-style:normal;font-size:28px;line-height:1}
 body.ui-rtl .kr-stn-go i{transform:scaleX(-1)}
+/* (the owner) not tapped for 3 s: this is the button to press */
+.kr-stn.kr-ask .kr-stn-go{animation:kr-ask 1.3s ease-in-out infinite}
+@keyframes kr-ask{0%,100%{scale:1;box-shadow:0 0 0 2px rgba(255,212,59,.55),0 0 10px rgba(255,212,59,.25)}50%{scale:1.035;box-shadow:0 0 0 4px #ffd43b,0 0 26px 4px rgba(255,212,59,.65)}}
+@media (prefers-reduced-motion:reduce){.kr-stn.kr-ask .kr-stn-go{animation:none;box-shadow:0 0 0 4px #ffd43b}}
 .kr-ov .kr-stn-map{position:absolute;top:10px;inset-inline-end:10px;width:auto;margin:0;padding:8px 13px;border-radius:999px;background:rgba(18,19,32,.78);color:#e9e4ff;font-size:13px;font-weight:700}
 .kr-side{margin-top:18px;font-size:13px;font-weight:700;letter-spacing:.04em;color:#9aa1ab}
 .kr-list.kr-sides{gap:9px;margin-top:8px}

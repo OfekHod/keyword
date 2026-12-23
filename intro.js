@@ -337,6 +337,8 @@
     '.kw-intro-full .si-dots i, .kw-intro-full .si-dots i.on { background: rgba(255, 255, 255, .4); } .kw-intro-full .si-dots i.on { background: #ffd24a; }',
     '.kw-intro-full .si-go { background: linear-gradient(180deg, #ffe07a, #ffb52e); color: #3d2600; font-weight: 900; box-shadow: 0 6px 0 #c47f12, 0 14px 24px -8px rgba(0, 0, 0, .6); animation: none; margin-bottom: 6px; transition: transform .1s, box-shadow .1s; }',
     '.kw-intro-full .si-go:active { transform: translateY(5px); box-shadow: 0 1px 0 #c47f12; }',
+    '.kw-intro-full .si-go.si-ask { animation: kwSiAsk 1.3s ease-in-out infinite; }',
+    '@keyframes kwSiAsk { 0%, 100% { scale: 1; box-shadow: 0 6px 0 #c47f12, 0 0 0 0 rgba(255, 255, 255, 0); } 50% { scale: 1.035; box-shadow: 0 6px 0 #c47f12, 0 3px 0 5px rgba(255, 255, 255, .95), 0 3px 30px 8px rgba(255, 224, 122, .75); } }',
     // the level check: word tickets, the levels as stations on a line
     '.kw-intro-full .si-cap { color: #ffe27a; font-size: 13px; text-shadow: 0 1px 6px rgba(40, 15, 70, .7); }',
     '.kw-intro-full .si-check h2.si-big { font-size: 29px; } .kw-intro-full .si-check p.si-sub { font-size: 15.5px; }',
@@ -371,7 +373,7 @@
     '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-say, .kw-intro-full .si-rays, .kw-intro-full .si-page.cur .si-pic, .kw-intro-full .si-page.cur .si-friend, .kw-intro-full .si-board, .kw-intro-full .si-train.in { animation: none !important; } .kw-intro-full .si-back { transition: none !important; } }',
     '@media (max-height: 600px) { .kw-intro-full h2.si-big { font-size: 26px; } .kw-intro-full .si-check h2.si-big { font-size: 22px; } .kw-intro-full .si-check p.si-sub { margin-bottom: 14px; }',
     ' .kw-intro-full .si-stack { height: 160px; } .kw-intro-full .si-faces, .kw-intro-full .si-emo { margin-bottom: 18px; } .kw-intro-full .si-go { height: 50px; } .kw-intro-full .si-sb { height: 54px; } }',
-    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
+    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go.si-ask, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -476,7 +478,10 @@
     if (hear) setTimeout(function () { try { hear.click(); } catch (e) { /* no sound: nothing lost */ } }, 150);
   }
   function parts() { const s = wrap.querySelector('.si-stage'), d = wrap.querySelector('.si-dots'), f = wrap.querySelector('.si-foot'); s.textContent = ''; d.textContent = ''; f.textContent = ''; return { s: s, d: d, f: f }; }
-  function goButton(f, text) { const b = el('button', 'si-go', text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); onGo(); }); f.appendChild(b); return b; }
+  function goButton(f, text) { const b = el('button', 'si-go', text); b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); onGo(); }); f.appendChild(b); askArm(b); return b; }
+  // (the owner) the button not tapped for 3 s: it breathes with a light ring (as rides.js ASK_MS); a new page starts the count again
+  let askT = 0;
+  function askArm(b) { clearTimeout(askT); b.classList.remove('si-ask'); askT = setTimeout(function () { b.classList.add('si-ask'); }, 3000); }
   const LAST = 2;   // the pages: 0..LAST (the owner: three)
   function onGo() { if (at < LAST) toPage(at + 1); else if (at === LAST) { note(1047, 0, 0.35); check(); } else if (at === 5) { if (res) resGo(res.lv); else finish(); } }
 
@@ -522,6 +527,7 @@
     at = n;
     pg.pages.forEach(function (pe, i) { pe.classList.toggle('cur', i === n); pe.setAttribute('aria-hidden', i === n ? 'false' : 'true'); });
     pg.go.textContent = T(n < LAST ? 'Next' : 'Find my level');
+    askArm(pg.go);
     autoArm();
   }
   function toPage(n, v) {   // slide (a spring, from where the pages are and as fast as they move) to page n

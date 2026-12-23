@@ -531,6 +531,7 @@
     const pr = el.querySelector('.kr-path');   // [path] the station's name: the map (nothing else taps there)
     if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(null, pick); };   // (the train moved there: the tickets again, its new station)
     const sb = el.querySelector('.kr-stn');
+    if (sb) later(ASK_MS + (sb.classList.contains('kr-stn-wait') ? 1800 : 0), () => sb.classList.add('kr-ask'));
     if (sb) sb.onclick = () => { if (sb.classList.contains('kr-stn-wait')) return; openRide(el, SC.r, -1); };
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
       if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
@@ -538,6 +539,7 @@
       openRide(el, picked[+b.dataset.i], +b.dataset.i);
     });
   }
+  const ASK_MS = 3000;   // (the owner) no tap for 3 s: the button to press breathes with a golden ring (.kr-ask; the start's pages the same, intro.js askArm)
   // [path] the tutorial's note under the station card (the page has nothing else to tap): which step this is and what it is for
   function tutSay(C) {
     if (!C) return '';
