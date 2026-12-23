@@ -5228,7 +5228,7 @@
     if (e.isComposing) return;
     if (current && current.abShow) { e.preventDefault(); return; }   // I don't know is filling the box
     // a computer's keyboard where each letter is checked as it comes (abStrict): a wrong letter is not typed (the next line flashes red)
-    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /\p{L}/u.test(e.data) && !abHoles() && kbJudge(e.data) === false) { e.preventDefault(); abNo(''); return; }
+    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /\p{L}/u.test(e.data) && (abHoles() ? abHoleOk(e.data) : kbJudge(e.data)) === false) { e.preventDefault(); abNo(''); return; }
     if (e.inputType === 'insertText' && e.data && !e.data.trim() && abLined()) { e.preventDefault(); return; }   // a space on the lines: never typed, they put it in themselves
     if (!abHoles()) return;
     e.preventDefault();
@@ -5585,14 +5585,25 @@
     const end = lo(suffix);
     return all.filter(function (t) { return lo(t).length > end.length && lo(t).slice(-end.length) === end; }).map(function (t) { return t.slice(0, t.length - suffix.length); });
   }
-  // Where the box checks each letter as it comes (the cards that had the coloured letters: a word card that is not a friend's
-  // yet, a copy, a tense form, a beginner's sentence): a wrong letter is never typed. Its key flashes red with the soft "nope"
+  // Where the box checks each letter as it comes (every word card, a copy, a tense form, a
+  // beginner's sentence): a wrong letter is never typed. Its key flashes red with the soft "nope"
   // (abNo; a computer's keyboard: the next line flashes red), and the box shows only right letters, never red ones.
   function abStrict() {
     if (!current || voiceOn() || !typing() || mode === 'story' || $('answerArea').hidden) return false;
     if (mode === 'intro' && current.stage === 'guess') return false;   // a guess at a new word: no letter is told
-    if (mode === 'question' && current.word && !current.adv && !current.gram && !current.sent && /^(friend|close)$/.test(sideRank(current.word.id, current.dir))) return false;   // asked without the colours
-    return answerTargets().length > 0;
+    return answerTargets().length > 0;   // (the owner) a friend's word too: a wrong letter is never let in and pointed at later (the Delete key used to flash)
+  }
+  // After a miss the right letters stay and the gaps wait: the answer is told by then, so a gap takes only its own letter
+  // (on every card with lines: a sentence, grammar, a story's answer too). false: a wrong letter; null: no gap, or no letter.
+  function abHoleOk(k) {
+    if (!abHoles() || k.length !== 1 || !/\p{L}/u.test(k)) return null;
+    const want = abHoleNext(), c = lo(k);
+    if (!want) return null;
+    return c === lo(want) || (!!MARK_BASE && MARK_BASE[lo(want)] === c && !abCopyFL());
+  }
+  function abHoleNext() {   // the letter the first gap waits for
+    const t = abTarget(), v = $('answer').value, i = v.indexOf(HOLE);
+    return t && i >= 0 ? Array.from(t)[Array.from(prefix).length + Array.from(v.slice(0, i)).length] || '' : '';
   }
   function abNo(k) {
     const phone = document.body.classList.contains('phone');
@@ -6268,12 +6279,13 @@
   }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
+    if (abHoles()) return lo(abHoleNext());   // gaps left by a miss: the first gap's letter
     const ts = answerTargets().map(lo);
     for (let i = 0; i < ts.length; i++) {
-      if (HE && /[a-z]/i.test(ts[i])) continue;
+      if (HE && box.lang === FLC && /[a-z]/i.test(ts[i])) continue;   // not the Latin spelling of a Hebrew word (an English meaning is typed in Latin letters)
       if (ts[i].indexOf(cur) === 0) { const s = Array.from(ts[i]), n = Array.from(cur).length, ch = s[abLined() && s[n] === ' ' ? n + 1 : n]; return ch === undefined ? 'go' : ch; }   // (a gap on the lines comes by itself: the letter after it)
     }
-    return cur ? 'del' : '';
+    return '';   // (the owner) never the Delete key: a wrong letter is not let in (abStrict)
   }
   setInterval(function () {
     const kb = $('gkb');
@@ -6387,6 +6399,7 @@
     const meaning = mode === 'intro' && !!current && current.stage === 'meaning';   // (the owner) a new word's meaning typed out: led key by key as the foreign word is
     if (!box || (box.lang !== FLC && !meaning) || !current || !(current.word || verbCard())) return '';
     if (!(mode === 'copy' || (mode === 'intro' && (current.stage === 'reveal' || meaning)))) return '';
+    if (abHoles()) { const h = abHoleNext(); kbGuide.after = ''; kbGuide.cap = !meaning && h !== h.toLowerCase(); return HE ? h : h.toLowerCase(); }   // gaps left by a miss: the first gap's letter
     const had = lo(prefix + box.value), ts = answerTargets();
     for (let i = 0; i < ts.length; i++) {
       const t = ts[i], low = lo(t);
@@ -6405,6 +6418,7 @@
     return had ? 'del' : '';
   }
   window.kwVerbTexts = function () { const out = []; Object.keys(VERBS).forEach(function (id) { const f = verbForms(id); if (f) f.forEach(function (x, i) { if (x) out.push(verbItem(id, i).de); }); }); return out; };   // for the recordings
+  window.kwAbTarget = function () { return abTarget(); };   // for tests
   window.kwCurObj = function () { return current; };   // for tests
   window.kwCur = function () { return { mode: mode, stage: current && current.stage, id: current && current.word && current.word.id, dir: current && current.dir, de: current && current.word && E.display(current.word), en: current && current.word && current.word.en[0], tier: data.lad.tier, card: ladCard && ladCard.type, form: ladCard && ladCard.form }; };   // for tests
   window.kwGramSay = function () { return current && current.gram ? { gaps: current.gram.gaps.join(' '), saying: !!current.saying, verb: !!current.gram.verb } : null; };   // for tests
@@ -14227,7 +14241,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     // Only the answer's letters lit: a right letter is typed and its key breathes green; a wrong one is not typed, it breathes red.
     // The same where the box checks each letter as it comes (abStrict): a wrong one is never typed, its key flashes red with the "nope"
-    const right = kbJudge(kbShift && k.length === 1 ? k.toUpperCase() : k);   // (as typed: a copied word's capital needs Shift)
+    const right = abHoles() ? abHoleOk(k) : kbJudge(kbShift && k.length === 1 ? k.toUpperCase() : k);   // (as typed: a copied word's capital needs Shift)
     if (right === false) { abNo(k); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
     if (right && (kbFade.on || (mode === 'copy' || mode === 'intro' || (current && current.practice)) && abStrict())) kbBreath(k, true);   // (the owner) the practice typing too: a copy, a new word typed out
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
