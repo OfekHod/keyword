@@ -1064,7 +1064,8 @@
       if (barEl) { barEl.remove(); barEl = null; barSig = ''; }
       return;
     }
-    const kind = r.kind, c = CAT[kind], T0 = r.len || 0;
+    const kind = r.kind, c = CAT[kind], T0 = r.len || (kind === 'friends' ? size(kind).len : 0);
+    const line = '<div class="kr-base"></div><div class="kr-fill"></div>' + Array.from({ length: T0 }, function (x, i) { return '<div class="kr-d' + (kind === 'stranger' ? ' kr-sh-w' : '') + '" style="left:calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')"><i></i></div>'; }).join('') + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div>';   // the ride's stops, one a card (every ride with a length)
     if (!barEl || barEl.dataset.k !== kind) {
       if (barEl) barEl.remove();
       barEl = document.createElement('div');
@@ -1073,15 +1074,14 @@
       barEl.style.cssText = '--c:' + c.col + ';--cb:' + c.bg;
       const rr = R(kind, s.ride.arg);
       if (kind === 'friends') {
-        const G = r.goal || 3; let sts = ''; for (let i = 1; i <= G; i++) sts += '<div class="kr-slot"><u></u><b>' + i + '</b></div><div class="kr-sline"><i></i></div>';   // its own goal (the first time 2)
-        barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n} friends', { n: G })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
-          '<div class="kr-slots">' + sts + '<div class="kr-flag"><span><em>🏁</em></span></div></div><div class="kr-run"><i></i></div>';   // (kr-run: the way to the flag, its cards; the ride ends there or at its last friend)
+        const G = r.goal || 3; let sts = ''; for (let i = 1; i <= G; i++) sts += (i > 1 ? '<div class="kr-sline"><i></i></div>' : '') + '<div class="kr-slot"><u></u><b>' + i + '</b></div>';   // its own goal (the first time 2)
+        barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n} friends', { n: G })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
+          '<div class="kr-slots">' + sts + '</div><div class="kr-track">' + line + '</div>';   // (the owner) under the seats its stops, as Stranger Express's: the ride ends at the last one or at its last friend
       } else {
-        let dots = ''; for (let i = 0; i < T0; i++) dots += '<div class="kr-d' + (kind === 'stranger' ? ' kr-sh-w' : '') + '" style="left:calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')"><i></i></div>';
         barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span>' +   // (the owner: the line alone says it; no counts over it)
           (kind === 'stranger' ? '<span class="kr-strg"><b>0</b> <span>' + esc(T('strangers')) + '</span></span><span class="kr-cnt2">· ' + T('<b>0</b> of {n}', { n: T0 }) + '</span>'
             : '<span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n}', { n: T0 })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span>') + '<span class="kr-lft"></span></div>' +
-          '<div class="kr-track" style="margin-top:2px"><div class="kr-base"></div><div class="kr-fill"></div>' + dots + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
+          '<div class="kr-track" style="margin-top:2px">' + line + '</div>';
       }
       const main = document.querySelector('main');
       if (main) main.insertBefore(barEl, main.firstChild); else document.body.appendChild(barEl);
@@ -1097,6 +1097,16 @@
     const W = barEl, res = r.res, n = Math.min(r.n, res.length + 1);
     const just = res.length > lastRes ? res.length - 1 : null;
     lastRes = res.length;
+    const stops = function (end) {   // its stops passed (right, or missed), the train at the next one; end: at the flag
+      const ds = $$('.kr-d', W), done = Math.min(res.length, T0 + 5);
+      ds.forEach((d, i) => { d.classList.remove('kr-done', 'kr-miss', 'kr-just', 'kr-cur'); if (i < done) d.classList.add(res[i] ? 'kr-done' : 'kr-miss'); else if (i === done) d.classList.add('kr-cur'); if (i === just) d.classList.add('kr-just'); });
+      const f = Math.min(done, T0 - 1) / (T0 - 1);
+      const tk = $('.kr-track', W);
+      if (trackW.el !== tk) { if (trackRO) { trackRO.disconnect(); trackRO.observe(tk); } trackW.el = tk; trackW.w = 0; }
+      trackW.f = end ? 1 : f; trackW.end = end || done >= T0; fillTo();
+      $('.kr-mk', W).classList.toggle('kr-gone', end || done >= T0);
+      return done;
+    };
     if (kind === 'friends') {
       const sl = $$('.kr-slot', W), ln = $$('.kr-sline', W);
       r.friends.forEach(function (id) { if (!seatGot[id] && !seatOn[id]) seatOn[id] = setTimeout(function () { seatTake(id); }, 6000); });
@@ -1111,19 +1121,13 @@
       }
       const b = $('.kr-cnt b', W); if (+b.textContent !== fr.length) { b.textContent = fr.length; restartAnim(b, 'kr-bump'); }
       $('.kr-lft', W).textContent = '';   // (the owner) no count of cards
-      const G = r.goal || 3, len = T0 || 8; $('.kr-run i', W).style.transform = 'scaleX(' + Math.min(1, res.length / len).toFixed(3) + ')';
-      $('.kr-flag', W).classList.toggle('kr-on', fr.length >= G || res.length >= len);
-      if (fr.length >= G) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === G - 1) $('.kr-flag', W).classList.add('kr-near');
+      const all = fr.length >= (r.goal || 3), done = stops(all);   // (its last friend made: the train runs on to the flag)
+      const over = all || done >= T0; $('.kr-flag', W).classList.toggle('kr-on', over); $('.kr-flag', W).classList.toggle('kr-near', !over && (fr.length === (r.goal || 3) - 1 || T0 - done <= 3));
+      if (just != null && res[just]) burst(Math.min(just, T0 - 1), c.col);
       if (just != null) { if (res[just]) AU.tone(392 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, res.filter(Boolean).length)] / 12), .3, .05); else AU.tone(293.66, .35, .035, 'triangle'); }
       return;
     }
-    const ds = $$('.kr-d', W), done = Math.min(res.length, T0 + 5);
-    ds.forEach((d, i) => { d.classList.remove('kr-done', 'kr-miss', 'kr-just', 'kr-cur'); if (i < done) d.classList.add(res[i] ? 'kr-done' : 'kr-miss'); else if (i === done) d.classList.add('kr-cur'); if (i === just) d.classList.add('kr-just'); });
-    const f = Math.min(done, T0 - 1) / (T0 - 1);
-    const tk = $('.kr-track', W);
-    if (trackW.el !== tk) { if (trackRO) { trackRO.disconnect(); trackRO.observe(tk); } trackW.el = tk; trackW.w = 0; }
-    trackW.f = f; trackW.end = done >= T0; fillTo();
-    $('.kr-mk', W).classList.toggle('kr-gone', done >= T0);
+    const done = stops(false);
     const cb = $('.kr-cnt b, .kr-cnt2 b', W); if (cb) { cb.textContent = Math.min(done, T0); if (just != null && just < T0) restartAnim(cb, 'kr-bump'); }
     const roll = a.L.rideRoll(S), left = T0 - done, lf = $('.kr-lft', W), fl = $('.kr-flag', W);
     if (kind === 'stranger') {
