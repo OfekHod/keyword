@@ -1493,7 +1493,7 @@
   // a few gold sparks, the card gives a little under it; a soft swoosh, the thud, a snap and a bright chord
   let frStampT = null, frStampEnd = 0;
   function frStampIn(at, cur, tab) {
-    clearTimeout(frStampT); frStampEnd = Date.now() + at + 1400;   // (the owner: over 6 s in all felt stuck) the new stamp lands, a second to see it, and on: about 4 s in all
+    clearTimeout(frStampT); frStampEnd = Date.now() + at + 1100;   // (the owner: over 5 s in all felt stuck) the new stamp lands, a moment to see it, and on: never over 5 s in all
     frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
   }
   function friendStamp(tab) {
@@ -7213,7 +7213,7 @@
       !(kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) || !document.body.classList.contains('phone')) return 0;
     const wait = Math.max(0, kbPicHold - PIC_SEE_MS + 150 - Date.now()), land = wait + GL_LIFT + GL_FLY;
     const tab = $('rankTab');
-    if (tab.classList.contains('rank-wait')) frStampIn(land + 300, cur, tab);   // the stamp once it sits
+    if (tab.classList.contains('rank-wait')) frStampIn(land + 100, cur, tab);   // the stamp once it sits
     else frStampEnd = Math.max(frStampEnd, Date.now() + land + 900);
     const src = box.firstChild.src, emoji = box.classList.contains('emoji'), r = kb.getBoundingClientRect();
     setTimeout(function () {
