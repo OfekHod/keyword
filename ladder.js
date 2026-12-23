@@ -841,6 +841,15 @@
         if (it && S.words[id] && !isFriend(S, id) && !parked(S, id)) return serve(S, Object.assign(wordCard(S, it, course), { form: 'typed', check: true }));
       }
     }
+    // Stranger Express: its strangers all come, whatever else took a card (a word known at sight written, below): each with a
+    // card after it, so the last ones board now when only that many cards are left
+    if (S.ride && S.ride.kind === 'stranger' && S.ride.show && S.ride.show.length) {
+      const ix = wordIndex(course), wait = S.ride.show.filter(function (id) { return !S.words[id] && ix[id] !== undefined; }).length;
+      if (wait && S.ride.len - S.ride.n <= wait * 2) {
+        if (S.beat[S.at] === 'N') S.at++;   // (its own turn for a new word: this one, not one more after it)
+        return serve(S, introCard(S, nextNewWord(S, course)));
+      }
+    }
     if (S.queue.length) {
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
       if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
@@ -1130,6 +1139,7 @@
     seq.forEach(function (x) {
       if (!x.know || order.indexOf(x.id) >= 0 || !by[x.id]) return;
       bring(S, by[x.id], 'deck', 4);
+      if (r.met.indexOf(x.id) < 0) r.met.push(x.id);   // (the owner) met on this ride too: its end counts it with the strangers
       DIRS.forEach(function (d, i) { const it = S.items[key(x.id, d)]; if (it) { it.step = S.p.lagoonJoin[d] || 4; it.due = S.n + S.p.introNext + i; } });
       makeRoom(S, x.id);
       if (S.items[key(x.id, 'e2d')]) (r.check || (r.check = [])).push(x.id);

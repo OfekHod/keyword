@@ -1039,6 +1039,16 @@
     fill.style.width = '';
     fill.style.transform = 'scaleX(' + (trackW.end ? 1 : Math.max(0, (w - 44) * f / Math.max(1, w - 8))).toFixed(4) + ')';
   }
+  // (the owner) Bond Lane: a new friend's seat waits, full, until its picture has glided up into it (app.js friendPop →
+  // seatTake); no picture came (6 s): it sits down by itself. seatEl: the seat it flies to
+  let seatGot = {}, seatOn = {};
+  function seatTake(id) { if (seatGot[id]) return; const x = seatEl(id); if (x) x.classList.add('kr-land'); seatGot[id] = 1; clearTimeout(seatOn[id]); if (barEl) { barSig = ''; bar(); } }
+  function seatEl(id) {
+    const S = A() && A().data().lad, r = S && S.ride;
+    if (!barEl || !barEl.isConnected || barEl.dataset.k !== 'friends' || !r) return null;
+    const i = r.friends.indexOf(id);
+    return i < 0 ? null : $$('.kr-slot', barEl)[i] || null;
+  }
   function bar(off) {
     const s = store(), a = A();
     const S = a && a.data().lad, r = S && S.ride;
@@ -1071,6 +1081,8 @@
       shownMet = r.met.length; rolled = false; lastRes = r.res.length;
       setTimeout(function () { try { hallLoad(r.seen); } catch (e) { /* only pictures */ } }, 4000);
       barSig = '';
+      Object.keys(seatOn).forEach(function (k) { clearTimeout(seatOn[k]); }); seatOn = {}; seatGot = {};
+      r.friends.forEach(function (id) { seatGot[id] = 1; });   // (there already, a game opened again: seated)
     }
     const sig = [r.n, r.res.length, r.met.length, r.friends.length, !!S.chainOn].join();
     if (sig === barSig) return;
@@ -1079,13 +1091,15 @@
     const just = res.length > lastRes ? res.length - 1 : null;
     lastRes = res.length;
     if (kind === 'friends') {
-      const sl = $$('.kr-slot', W), ln = $$('.kr-sline', W), fr = r.friends;
+      const sl = $$('.kr-slot', W), ln = $$('.kr-sline', W);
+      r.friends.forEach(function (id) { if (!seatGot[id] && !seatOn[id]) seatOn[id] = setTimeout(function () { seatTake(id); }, 6000); });
+      const fr = r.friends.filter(function (id) { return seatGot[id]; }), fly = r.friends.length > fr.length;   // (one on its way: its seat stays full, not taken yet)
       sl.forEach((x, i) => { if (i < fr.length && !x.classList.contains('kr-on')) { x.classList.add('kr-on'); x.innerHTML = face(fr[i]); } });
       ln.forEach((l, i) => l.classList.toggle('kr-on', i < fr.length));
       const nx = sl[fr.length];   // (the owner) the next friend's seat fills with every right answer (ladder.js seatFill)
       if (nx && !nx.classList.contains('kr-on')) {
-        nx.style.setProperty('--f', (r.seat || 0).toFixed(3));
-        nx.classList.toggle('kr-hot', (r.seat || 0) >= .7);
+        nx.style.setProperty('--f', fly ? 1 : (r.seat || 0).toFixed(3));
+        nx.classList.toggle('kr-hot', fly || (r.seat || 0) >= .7);
         if (just != null && res[just] && r.seat) restartAnim(nx, 'kr-sip');
       }
       const b = $('.kr-cnt b', W); if (+b.textContent !== fr.length) { b.textContent = fr.length; restartAnim(b, 'kr-bump'); }
@@ -1641,6 +1655,7 @@
     welcomeNow: welcomeNow, firstStart: firstStart,
     firstNow: function () { if (!on() || !store().first || store().ride || (ov && ov.isConnected)) return false; return pre(); },   // intro.js: the start done, the new game's welcome now
     on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, gameNums: gameNums, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
+    seatEl: seatEl, seatTake: seatTake,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return swipesNow(); },   // the 10 of the swipe card; (the owner) Speed Dating's first time 8
     state: function () { return store(); },
