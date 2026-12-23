@@ -468,7 +468,7 @@
   // start from the lift of a finger, and the keys of the game's keyboard act
   // on the press: so a sound that was refused there is kept for a moment and
   // started by the lift that follows.
-  const FX_MORE = { fw: { uri: function () { return fwClip(); }, dur: 1800 } };   // more sounds made as they are first needed: name → { uri(), dur } (blending in; fw: a circle's fireworks)
+  const FX_MORE = { fw: { uri: function () { return fwClip(FW_PLAN); }, dur: 1800 }, fwst: { uri: function () { return fwClip(FW_STATION, STATION_NOTES, 2.75); }, dur: 2400 } };   // more sounds made as they are first needed: name → { uri(), dur } (blending in; fw: a circle's fireworks)
   function fxEl(name) {
     if (fx.els[name]) return fx.els[name];
     const uri = FX_MORE[name] ? FX_MORE[name].uri() : name === 'swish' ? swishClip() : name === 'fast' ? fxClip([[1046.5, 0], [1318.5, 0.07], [1568, 0.14], [2093, 0.21], [2637, 0.3]], 'sine', 0.85, 0.22)   // a fast answer: a bright run up
@@ -538,7 +538,7 @@
       }
       fx.pending = null;
       if (Date.now() < (fx.until || 0)) return;   // one is sounding: leave it
-      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw', 'nfpop', 'nfland'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
+      ['chime', 'buzz', 'nope', 'fast', 'tick', 'miss', 'joined', 'win', 'pop', 'sticker', 'swish', 'fw', 'fwst', 'nfpop', 'nfland'].forEach(function (name) {   // every answer sound made ready by a touch: a phone refuses an unready one started a moment after the finger left (the lagoon's celebration)
         const el = fxEl(name);
         if (el.primed || el.priming) return;
         el.priming = true;
@@ -2216,7 +2216,7 @@
     const back = cardBack();   // the page reopened (a phone that dropped it, a new version): the card it showed, again
     if (back && ladShow(back, was)) { cardKeep(back); renderStats(); return; }
     for (let tries = 0; tries < 24; tries++) {
-      const c = L.next(data.lad, course());
+      const c = L.next(data.lad, course(), aheadRng());
       save();
       if (ladShow(c, was)) { cardKeep(c); renderStats(); return; }
       // a group round's card that cannot be shown (no picture, no form for it): let go for the round, never a dead end
@@ -2354,6 +2354,7 @@
   // The round's card answered: the ladder hears it; the last card of a round ends it (its summary)
   function roundAnswered(result) {
     ladAnswer(result);
+    if (rideKind() === 'mystery' && !data.lad.queue.length) setTimeout(function () { if (data.lad.ride && !data.lad.queue.length && !L.rideDone(data.lad)) sentAhead(); }, 500);   // the next round's first card: its recording fetched while this one is told
     return !data.lad.queue.some(function (x) { return x.type === 'sentence' || x.type === 'question' || x.type === 'grammar'; });
   }
 
@@ -3361,10 +3362,11 @@
     if (HE) tiles.dir = line.dir = 'rtl';   // [he-qa] the Hebrew template reads from the right
     box.textContent = '';
     box.appendChild(line);
-    box.appendChild(tiles);
+    const room = ordRoom(tiles, null, '');
+    box.appendChild(room.node);
     box.hidden = false;
     document.body.classList.add('sorting');
-    const st = { gaps: qaLine(line, p, false), n: 0, miss: 0, done: false, line: line, tiles: tiles, items: [] };
+    const st = { gaps: qaLine(line, p, false), n: 0, miss: 0, done: false, line: line, tiles: tiles, room: room, items: [] };
     current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'pick' }, qa: { p: p, kind: 'pick', again: !!item.again, pick: st }, word: null, dir: 'e2d' };
     const cur = current;
     ordShuffle(QAX.gapWords(p).concat(QAX.decoys(p, 2))).forEach(function (it) {
@@ -3419,14 +3421,10 @@
     mode = 'sorted';
     st.line.classList.add('ok');
     if (sc.right) $('card').classList.add('is-correct');
-    if (st.tiles.parentNode) st.tiles.remove();   // the tiles' room goes; under the line, the verdict
-    const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
     const slips = st.miss ? T(st.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: st.miss }) : '';
-    ver.appendChild(el('span', 'ss-v', T(st.miss ? '✓ Done' : '✓ Right') + slips));
     const note = sc.over ? data.sent.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
-    if (note) ver.appendChild(el('span', 'ss-en', note));
-    said.appendChild(ver);
-    $('verbSort').appendChild(said);
+    ordSaidFill(st.room.said, '', T(st.miss ? '✓ Done' : '✓ Right') + slips, note ? [note] : []);
+    ordSwap(st.tiles, st.room.said);   // the verdict where the tiles were
     // the chime at once, with the last tap (over the words still being said: they are not cut off), then the answer
     chimeNow();
     // then on by itself once the answer has been said (no Continue to press)
@@ -3740,50 +3738,71 @@
     });
   }
 
-  // ---- an ordering card's recording, said as its words are placed
-  // The recording has its words' times (audio-sent/<key>.json, made by tools/sent_times.py). While the tiles placed are the
-  // sentence's start, each word placed is said on its own, from the recording: its part of it, then a short breath, then the
-  // next word placed (words placed quickly wait their turn: never run together into the whole sentence). The file is fetched when the card opens, so the
-  // first word starts at once. No times, or the words in another order: ordSpeak, word by word.
-  let oc = null;   // the card's: { cur, de, words, w: [[start, end] s per word], src, ready, fail, off, n placed, said: the next word to say, stop: the last to say, run }
-  const ocBlobs = [];
-  function ocAlign(words, list) {   // the recording's words to the tiles: [[start s, end s] per tile], or null
-    if (!Array.isArray(list)) return null;
-    const norm = function (x) { return String(x).toLowerCase().replace(/[^0-9a-zäöüßàâçéèêëîïôûùœæáíóúñ]/g, ''); };
-    const rec = list.map(function (x) { return [x[0] / 1000, x[1] / 1000, norm(x[2])]; }).filter(function (x) { return x[2]; });
-    const out = [];
-    let j = 0;
-    for (let k = 0; k < words.length; k++) {
-      const want = norm(words[k]);
-      if (!want || j >= rec.length) return null;
-      let got = '', a = rec[j][0], b = a;
-      while (got.length < want.length && j < rec.length) { got += rec[j][2]; b = rec[j][1]; j++; }
-      if (got !== want) return null;
-      out.push([a, b]);
+  // ---- an ordering card's recording: the whole sentence (a heard card, its 🔊, the line full), from memory
+  let oc = null;   // the card's: { cur, de, words, w: its one stretch [[start, end] s], src, ready, fail, want: asked for before it was here, run }
+  // A sentence's recording, fetched ahead (the next cards', and a talk ride's first while its opening plays: sentAhead), so
+  // it starts with its card, not when the network has brought it. The last few are kept.
+  const sentPre = {}, SENT_KEEP = 10;
+  function sentUrl(de) { return 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(de) + '.mp3'; }
+  function sentFetch(de) {
+    const url = sentUrl(de);
+    if (sentPre[url]) { sentPre[url].at = Date.now(); return sentPre[url].p; }
+    const e = sentPre[url] = { at: Date.now(), src: '', p: null };
+    e.p = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { e.src = URL.createObjectURL(b); return e.src; });
+    e.p.catch(function () { if (sentPre[url] === e) delete sentPre[url]; });
+    const keys = Object.keys(sentPre);
+    if (keys.length > SENT_KEEP) {
+      const old = keys.filter(function (k) { return k !== url && sentPre[k].src && player.src !== sentPre[k].src; }).sort(function (x, y) { return sentPre[x].at - sentPre[y].at; })[0];
+      if (old) { URL.revokeObjectURL(sentPre[old].src); delete sentPre[old]; }
     }
-    return j === rec.length ? out : null;
+    return e.p;
+  }
+  function sentCanFetch() { return !data.muted && !!window.fetch && !!window.URL && !!URL.createObjectURL; }
+  // a sentence said from its recording: the copy in memory when it is there (a phone that will not play it: the file)
+  function sentPlay(text) {
+    const url = sentUrl(text), e = sentPre[url];
+    if (!e || !e.src) return playUrl(url, text, '', SAY_START);
+    return playUrl(e.src, text, '', BLOB_START).then(function (ok) { return ok === false ? playUrl(url, text, '', SAY_START) : ok; });
+  }
+  // What a card of a round says (a sentence, a question and its answer), fetched
+  function cardFetch(c) {
+    if (!c || !sentCanFetch()) return;
+    const q = c.type === 'question' ? qaPair(c.key) : null, t = c.type === 'sentence' && !/^ss:/.test(c.key) ? (/^st:/.test(c.key) ? storyLineOf(c.key) : sentByDe(c.key)) : null;
+    (q ? [q.q, q.a] : t ? [t[0]] : []).forEach(function (x) { sentFetch(x).catch(function () {}); });
+  }
+  // The next card looked up before its time, on a copy of the ladder, and its recording fetched. The dice are thrown now
+  // (aheadSeed) and used again when the card really comes (next), so it is the same card. ride: [kind, first, station] of
+  // a ride not started yet (rides.js: its ticket taken, its opening playing).
+  let aheadSeed = 0;
+  function aheadRng() {
+    let a = aheadSeed;
+    aheadSeed = 0;
+    if (!a) return Math.random;
+    return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function sentAhead(ride) {
+    if (!sentCanFetch()) return;
+    try {
+      const S = JSON.parse(JSON.stringify(data.lad)), seed = 1 + Math.floor(Math.random() * 2147483646);
+      if (ride) { if (S.ride) L.rideEnd(S); L.rideStart(S, ride[0], course(), ride[1], ride[2]); }
+      aheadSeed = seed;
+      const rng = aheadRng(), c = L.next(S, course(), rng);
+      aheadSeed = seed;
+      cardFetch(c);
+    } catch (e) { aheadSeed = 0; }   // (only a help: the card comes without it)
   }
   function ordClip(de, words) {
     oc = null;
-    if (HE) return;   // [he-sent] no word times for the Hebrew recordings (audio-sent/he-*.json): the words one by one, the whole sentence from its recording
-    if (data.muted || !window.fetch || !window.URL || !URL.createObjectURL) return;
-    const o = oc = { cur: current, de: de, words: words, w: null, src: '', ready: false, fail: false, off: false, n: 0, said: 0, stop: -1, run: null, whole: false, want: false, late: 0 };
-    const base = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(de);
-    const get = function (url, how) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r[how](); }); };
-    get(base + '.json', 'json').then(function (j) {
-      const w = ocAlign(words, j && j.w);
-      if (!w) throw new Error('times');
-      return get(base + '.mp3', 'blob').then(function (b) { o.w = w; return b; });
-    }).then(function (b) {
-      o.src = URL.createObjectURL(b);
-      o.url = base + '.mp3';
-      ocBlobs.push(o.src);
-      while (ocBlobs.length > 3) { const old = ocBlobs.shift(); if (player.src !== old) URL.revokeObjectURL(old); }
+    if (!sentCanFetch()) return;
+    const o = oc = { cur: current, de: de, words: words, w: [[0, 8]], src: '', ready: false, fail: false, off: false, n: 0, said: 0, stop: -1, run: null, whole: false, want: false, late: 0 };
+    sentFetch(de).then(function (src) {
+      o.src = src;
+      o.url = sentUrl(de);
       if (o.fail) return;
       o.ready = true;
       if (oc !== o || current !== o.cur) return;
-      // the player free: it takes the recording now, so the first word starts at once
-      if (!playFin && player.paused && !(synth && synth.speaking)) { try { player.src = o.src; player.load(); } catch (e) { /* on the first word */ } }
+      // the player free: it takes the recording now, so it starts at once
+      if (!playFin && player.paused && !(synth && synth.speaking)) { try { if (player.src !== o.src) { player.src = o.src; player.load(); } } catch (e) { /* when it is said */ } }
       ocFlush(o);
     }).catch(function () { ocGiveUp(o); });
   }
@@ -3794,7 +3813,7 @@
     if (o.want) { o.want = false; if (voice) sentVoice(o.de); else sayText(o.de, 'de'); return; }
     for (let k = o.said; k <= o.stop; k++) ordSpeak(o.words[k], false);
   }
-  function ocWait(o) { if (!o.late) o.late = setTimeout(function () { if (!o.ready) ocGiveUp(o); }, 1500); }   // a slow network: not held up long
+  function ocWait(o) { if (!o.late) o.late = setTimeout(function () { if (!o.ready) ocGiveUp(o, true); }, 3000); }   // a slow network: not held up long, then the voice (never the same file asked for again from its start)
   function ordClipBusy() {
     const o = oc;
     return !!o && o.cur === current && (!!o.run || (!o.fail && o.said <= o.stop) || (!o.ready && !o.fail && o.want));   // (words placed still to say, one by one)
@@ -3803,6 +3822,7 @@
   function ordWhole(de) {
     const o = oc;
     if (!o || o.fail || o.de !== de || o.cur !== current || data.muted) return false;
+    if (o.want && !o.ready) return true;   // asked for already, on its way: a tap on the 🔊 does not send for it again
     o.want = true;
     if (o.run) o.run.fin('stop');   // from the start again
     if (o.ready) ocFlush(o); else ocWait(o);
@@ -3857,10 +3877,21 @@
       if (player.readyState >= 1) seek(); else player.addEventListener('loadedmetadata', seek, { once: true });
       player.kwAt = Date.now();
       const p = player.play();
-      if (p && p.catch) p.catch(function (err) { fin(err && err.name === 'AbortError' ? 'stop' : false); });
-      // a safety net: a phone that never ends it (no time going on, no 'ended') does not hold up the words after it
-      const to = whole ? o.w[last][1] : o.w[from][1];
-      run.safe = setTimeout(function () { if (done) return; try { if (!player.paused) player.pause(); } catch (e) { /* ignore */ } fin(whole || from >= last ? true : 'end'); }, (to - run.t) * 1000 + 2000);
+      // (cut off before it sounded though nothing took its place: a phone's sound changing hands as a ride opens. Once more)
+      if (p && p.catch) p.catch(function (err) {
+        if (done) return;
+        if (err && err.name === 'AbortError' && !run.again) { run.again = true; if (run.unwatch) run.unwatch(); clearTimeout(run.safe); run.timer = setTimeout(go, 250); return; }
+        fin(err && err.name === 'AbortError' ? 'stop' : false);
+      });
+      // a safety net: a phone that never ends it (no time going on, no 'ended') does not hold up what comes after it
+      const safe = function () {
+        if (done) return;
+        clearTimeout(run.safe);
+        const to = isFinite(player.duration) && player.duration > 0 ? player.duration : o.w[last][1];
+        run.safe = setTimeout(function () { if (done) return; try { if (!player.paused) player.pause(); } catch (e) { /* ignore */ } fin(true); }, (to - run.t) * 1000 + 2000);
+      };
+      safe();
+      if (player.readyState < 1) player.addEventListener('loadedmetadata', safe, { once: true });
       // taken but silent (its time not moving: a phone that neither plays it nor says why): it could not play, the next way says it
       run.unwatch = clipStartWatch(run.t, function () { if (done) return; try { if (!player.paused) player.pause(); } catch (e) { /* ignore */ } fin(false); }, o.src !== o.url ? BLOB_START : SAY_START);   // (the copy in memory starts at once)
       watch();
@@ -3873,7 +3904,7 @@
     const mine = ++sentTalking, end = function (ok) { if (sentTalking === mine) sentTalking = 0; return ok; };
     if (FLC === 'en') return ssSay(text).then(end, end);   // the English courses' sentences: their recording, else the online voice
     if (HE) return ssSay(text).then(end, end);   // [he-qa] [hear-he] the Hebrew course's sentences (questions, hearing cards): audio-sent/he-<key>.mp3, else the voice
-    return playUrl('audio-sent/' + sentKey(text) + '.mp3', text, '', SAY_START).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; }).then(end, end);
+    return sentPlay(text).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; }).then(end, end);
   }
   // A sentence said by the device's voice only (its recording would not play)
   function sentVoice(text) {
@@ -4054,13 +4085,16 @@
     if (HE) tiles.dir = line.dir = 'rtl';   // [he-qa] a Hebrew answer is put in order from the right
     line.dataset.k = 0;   // a dragged tile finds the line by this
     box.textContent = '';
-    box.appendChild(tiles);
-    box.appendChild(line);
     const items = ordShuffle(words);
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
     // a heard card has a second part: its English, put in order the same way (only where the meanings are English)
     const enWords = item.ear && !item.fresh && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
-    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
+    let opts = null;   // "which is its English?": its two answers, in their places from the start (ordRoom)
+    if (enWords.length >= 2) { const wrong = ordWrongEn({ de: t[0], en: t[1] }); opts = [t[1]].concat(wrong ? [wrong] : []); if (Math.random() < 0.5) opts.reverse(); }
+    const room = ordRoom(tiles, opts, item.ear ? t[1] : '');
+    box.appendChild(room.node);
+    box.appendChild(line);
+    current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, room: room, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
       sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
@@ -4083,49 +4117,46 @@
     ordCoachSoon(tiles, words[0]);
     goLabel('skip');
     goSync();
-    ordClip(t[0], words);   // its recording and its words' times, fetched now: the first word placed starts at once
+    ordClip(t[0], words);   // its recording (fetched ahead already, as a rule)
+    setTimeout(function () { if (current === cur) data.lad.queue.slice(0, 2).forEach(cardFetch); }, 1500);   // and the round's next ones' (this one's first)
     const cur = current;
-    ordPrep(words, false);   // and each word's own recording (said word by word in another order, or without the sentence's)
-    if (enWords.length >= 2) ordPrep(enWords, true);
     // the words' meanings (shown when the sentence is done) looked up now, while the player reads the card, not on the last tap
-    setTimeout(function () { if (current === cur && !cur.sort.checked) { items.forEach(function (x) { ordMeaning(cur.sort, x); }); ordWarm(box); } }, 700);
-    if (current.sent.enWords) setTimeout(function () { if (current === cur && !cur.sort.enWrong) cur.sort.enWrong = ordWrongEn(cur.sent); }, 400);   // "which is its English?" made ready while the German is put in order
+    setTimeout(function () { if (current === cur && !cur.sort.checked) { items.forEach(function (x) { ordMeaning(cur.sort, x); }); } }, 700);
     if (item.ear) {
       const de = t[0], hear = function () { if (!ordWhole(de)) sayText(de, 'de'); };
       $('prompt').onclick = function (e) { e.stopPropagation(); hear(); };
       setTimeout(function () { if (current && current.sent && current.sent.de === de && mode === 'sort') hear(); }, 250);
     }
   }
-  // The verdict's line laid out once, out of sight, while the first card is read: its first layout (the ✓ and its font) is
-  // slow on a phone, and would otherwise come with the last tap
-  let ordWarmed = false;
-  function ordWarm(box) {
-    if (ordWarmed || !box) return;
-    ordWarmed = true;
-    const said = el('div', 'ord-said-box'), ver = el('div', 'sub ss-verdict ord-said ok');
-    ver.appendChild(el('span', 'ss-v', T('✓ Right') + ' ' + T('✓ Done') + ' ' + T('✓ Also possible{s}', { s: '' })));
-    ver.appendChild(el('span', 'ss-en', '1'));
-    said.appendChild(ver);
-    said.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;';
-    box.appendChild(said);
-    said.getBoundingClientRect();
-    said.remove();
+  // The card's room (the owner: a layout that holds still, with room from the start for all that may come): the words, then
+  // "which is its English?" (its two answers, a heard card only), then the verdict, all in the one place above the line. They
+  // lie on top of each other in one grid cell, those still to come unseen, so the card has its full height from its first
+  // moment and nothing on it, nor the picture under it, moves when they come.
+  function ordRoom(tiles, opts, heard) {
+    const room = el('div', 'ord-room'), said = el('div', 'ord-said-box ord-off');
+    room.appendChild(tiles);
+    let choice = null;
+    if (opts) {
+      choice = el('div', 'en-choice ord-off');
+      opts.forEach(function (text) { const b = el('button', 'vs-tile en-opt', text); b.type = 'button'; b.lang = 'en'; b.tabIndex = -1; choice.appendChild(b); });
+      room.appendChild(choice);
+    }
+    ordSaidFill(said, heard, T('✓ Done') + T(' · {n} slips', { n: 2 }), opts ? [T('English: {n} slip', { n: 1 })] : []);   // the longest it may be
+    room.appendChild(said);
+    return { node: room, tiles: tiles, choice: choice, said: said };
   }
-  // An ordering card done: its verdict (said, already under the line) stays there when it fits above the buttons; else it
-  // goes into the room the words left above the line (`tiles`, its empty slots), held at its height. Either way the line
-  // and its words do not move: they only turn green.
-  function ordSaidFit(said, tiles) {
-    if (!said || !tiles || !tiles.isConnected || tiles.contains(said)) return;
-    const card = $('card'), go = $('goRow'), g = go && !go.hidden ? go.getBoundingClientRect() : null;
-    const lim = g && g.height ? g.top : card.getBoundingClientRect().bottom;
-    const b = said.getBoundingClientRect().bottom, room = tiles.getBoundingClientRect().height;
-    if (b <= lim - 2 || said.offsetHeight > room + 2) return;   // room under the line (or none above it either: left under it)
-    tiles.style.height = room + 'px';
-    tiles.style.minHeight = '0';
-    tiles.style.position = 'relative';
-    tiles.textContent = '';
-    said.style.cssText = 'position:absolute;left:0;right:0;top:0;margin:0;';
-    tiles.appendChild(said);
+  function ordSaidFill(said, heard, verdict, notes) {
+    said.textContent = '';
+    if (heard) { const h = el('div', 'ord-heard', heard); h.lang = 'en'; said.appendChild(h); }   // (the German words can be tapped for theirs)
+    const ver = el('div', 'sub ss-verdict ord-said ok');
+    ver.appendChild(el('span', 'ss-v', verdict));
+    notes.forEach(function (t) { ver.appendChild(el('span', 'ss-en', t)); });
+    said.appendChild(ver);
+  }
+  // one leaves its place, the next comes into it: both at once, softly
+  function ordSwap(out, into) {
+    if (out) out.classList.add('ord-off', 'ord-out');
+    if (into) { void into.offsetWidth; into.classList.remove('ord-off'); into.classList.toggle('ord-late', !!out && out.classList.contains('en-choice')); }   // (the right answer green for a moment first)
   }
   // The wrong choice of "which is its English?": another sentence's English of about its length (one of the 8 closest, at random)
   let enLens = null;
@@ -4244,20 +4275,14 @@
     o.miss++;
     orderPlace(it);
   }
-  // A heard card, its German in order: the sentence is counted now (its confidence is the German's alone), the German
-  // tiles' room goes, and the English words come right under the German line, shuffled, to be put in order on their own line.
+  // A heard card, its German in order: the sentence is counted now (its confidence is the German's alone), and "which is its
+  // English?": two answers, the sentence's and another's of about its length, where the words were (ordRoom)
   function orderEnglish() {
-    const s = current.sort, c = current.sent, box = $('verbSort');
+    const s = current.sort, c = current.sent;
     orderScore();
     s.line.classList.add('ok');   // green where it is: the line keeps its height, the words' room (now empty slots) stays above it
-    // which is its English? two choices: the sentence's, and another sentence's of about its length
-    const line = el('div', 'en-line'), tiles = el('div', 'en-choice');
-    box.insertBefore(line, s.line.nextSibling);
-    box.insertBefore(tiles, line.nextSibling);
-    const wrong = s.enWrong || ordWrongEn(c);   // made when the card opened
-    s.en = { items: [], words: [], orders: [[]], placed: [], line: line, tiles: tiles, miss: 0, choice: true };
-    const opts = [c.en].concat(wrong ? [wrong] : []);
-    if (Math.random() < 0.5) opts.reverse();
+    const tiles = s.room.choice;
+    s.en = { items: [], words: [], orders: [[]], placed: [], line: s.line, tiles: tiles, miss: 0, choice: true };
     const pick = function (b, text) {
       if (!current || current.sort !== s || s.checked) return;
       if (text === c.en) { b.classList.add('ok'); orderCheck(); orderDoneKeys(); return; }
@@ -4268,17 +4293,17 @@
       const r = tiles.querySelector('[data-right]');
       if (r) { r.classList.remove('yes'); void r.offsetWidth; r.classList.add('yes'); setTimeout(function () { r.classList.remove('yes'); }, 900); }
     };
-    opts.forEach(function (text) {
-      const b = el('button', 'vs-tile en-opt', text);
-      b.type = 'button';
-      b.lang = 'en';
+    tiles.querySelectorAll('.en-opt').forEach(function (b) {
+      const text = b.textContent;
+      b.removeAttribute('tabindex');
       if (text === c.en) b.dataset.right = '1';
       b.addEventListener('click', function (e) { e.stopPropagation(); pick(b, text); });
-      tiles.appendChild(b);
     });
-    setSub('Which is its English?');
-    sceneFit();   // (the picture under the card makes room for the two answers)
+    ordSwap(s.tiles, tiles);
+    ordSubTo('Which is its English?');
   }
+  // the line under the card's top changed on a card already up: its room stays as it was
+  function ordSubTo(t) { const sub = $('sub'), h = sub.getBoundingClientRect().height; setSub(t); sub.style.minHeight = h ? h + 'px' : ''; }
   // The orders a line may follow: the sentence, and those with a time or place word moved (see orderAlt)
   function orderOrders(de, want) {
     const out = [want], seen = {}, add = function (g) { const k = g.join(' '); if (!seen[k] && orderAlt(de, want, g)) { seen[k] = 1; out.push(g); } };
@@ -4344,22 +4369,12 @@
     s.line.classList.add('ok');   // the words turn green where they are: the line keeps its height and its words their size
     if (right) $('card').classList.add('is-correct');
     sentTab(c.de);
-    // the words' room (empty slots now) stays above the line, so nothing moves; under the German line: a heard sentence's
-    // English in green, then the verdict (ordSaidFit: in the words' room instead when there is no room under it)
-    if (s.en) { s.en.line.remove(); s.en.tiles.remove(); setSub('Put the words in the order you hear them'); }
-    const said = el('div', 'ord-said-box'), box = $('verbSort');
-    box.insertBefore(said, s.line.nextSibling);
-    if (c.ear) { const h = el('div', 'ord-heard', c.en); h.lang = 'en'; said.appendChild(h); }   // (the German words can be tapped for theirs)
-    const ver = el('div', 'sub ss-verdict ord-said ok');
+    // the words' room stays above the line, so nothing moves: in it the English of a heard sentence in green, and the verdict
     const slips = s.miss ? T(s.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: s.miss }) : '';
-    ver.appendChild(el('span', 'ss-v', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips })));
-    said.appendChild(ver);
-    const enMiss = s.en ? s.en.miss : 0;
-    if (enMiss) ver.appendChild(el('span', 'ss-en', T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })));
-    const note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
-    if (note) ver.appendChild(el('span', 'ss-en', note));
-    ordSaidFit(said, s.tiles);
-    sceneFit();
+    const enMiss = s.en ? s.en.miss : 0, note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
+    ordSaidFill(s.room.said, c.ear ? c.en : '', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips }),
+      (enMiss ? [T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })] : []).concat(note ? [note] : []));
+    ordSwap(s.en ? s.en.tiles : s.tiles, s.room.said);
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
     chimeNow();
     // then the whole sentence, once every word placed has been said; just said in one go: not again
@@ -6037,7 +6052,9 @@
     g.animate([{ transform: 'none' }, { transform: 'translate3d(' + (-d * (r.width + SCENE_GAP)) + 'px, 0, 0)' }], { duration: SCENE_MS, easing: SCENE_EASE, fill: 'forwards' });
     setTimeout(function () { g.remove(); }, SCENE_MS + 30);
   }
-  function sceneFit() { afterPaint(sceneCard); setTimeout(sceneCard, 420); }   // (once more when what moved is in its place)
+  // A new sentence card: the room it needs measured once, as it comes (its words, answers and verdict all have their places
+  // already: ordRoom), so the picture never moves while it is played. first: the scene only comes now: at its size at once.
+  function sceneFit(first) { sceneCard(first === true); setTimeout(sceneCard, 420); }   // (once more: its fonts there now)
   function sceneSync() {
     const kb = $('gkb');
     if (!kb) return;
@@ -6059,7 +6076,7 @@
       if (b.getAttribute('src') === src && b.complete && b.naturalWidth) show(); else b.src = src;
     }
     if (on) { if (kb.kwCard !== current) { kb.kwCard = current; sceneFit(); } return; }
-    kb.kwCard = current; sceneFit();
+    kb.kwCard = current;
     kb.classList.add('kb-scene');
     kb.style.height = '';
     if (!kb.classList.contains('kb-sink') && !kb.classList.contains('kb-sunk')) {
@@ -6067,6 +6084,7 @@
       kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0', 'kb-picgo', 'kb-quiet');
       if ($('answerArea').hidden) kb.classList.add('kb-sunk');
     }
+    sceneFit(true);
     kbWatchOn(kb, current);
     // the next ones of the story ready before they are asked for
     const s = current.story, P = window.KW_STORY_PICS;
@@ -6075,7 +6093,7 @@
   // a page that is taller than its room: the scene gives it some of its own (never less than 45% of it left), gliding;
   // over(): how many px too tall it is, asked with the scene at its full height
   // (a card, all: a sentence too long for that too, on a small phone: the picture gives it more, then all of its room)
-  function sceneRoom(over, all) {
+  function sceneRoom(over, all, now) {   // now: no gliding
     const kb = $('gkb');
     if (!kb || !kb.classList.contains('kb-scene')) return 0;
     const was = kb.offsetHeight;
@@ -6084,7 +6102,8 @@
     const full = kb.offsetHeight, need = sceneHolds() ? Math.ceil(over()) : 0, to = need <= 0 ? full : all ? (need > full * .7 ? 0 : full - need) : Math.max(Math.round(full * .45), full - need);
     kb.style.height = to + 'px';
     const left = need > 0 ? over() : 0;   // (still too tall: the page scrolls)
-    if (was !== to) { kb.style.height = was + 'px'; void kb.offsetWidth; }
+    if (was !== to && !now) { kb.style.height = was + 'px'; void kb.offsetWidth; }
+    if (now) { kb.style.height = to + 'px'; void kb.offsetWidth; }
     kb.classList.remove('kb-nomove');
     kb.style.height = to + 'px';
     kb.classList.toggle('kb-noroom', !to);   // (no strip of it left: its padding stays)
@@ -6093,14 +6112,14 @@
     return left;
   }
   // a sentence's tiles (showOrder, a question's answer): the same, for the whole card
-  function sceneCard() {
+  function sceneCard(first) {
     if (mode === 'story') return;
-    sceneRoom(function () {
-      const c = $('card'), box = $('verbSort'), b = c.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(c).paddingBottom) || 0);
+    sceneRoom(function () {   // (places in the layout, not on the screen: the card may be sliding in, its words gliding)
+      const c = $('card'), box = $('verbSort');
       let end = 0;
-      box.querySelectorAll('.vs-tile, .vs-bin, .vs-tiles').forEach(function (n) { if (n.getAnimations && n.getAnimations().length) return; const r = n.getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); });   // (one on its way: not where it ends)
-      return Math.max(end - b, box.scrollHeight - box.clientHeight - 1, c.scrollHeight - c.clientHeight - 1);
-    }, true);
+      Array.from(box.children).forEach(function (n) { if (n.offsetHeight && getComputedStyle(n).position !== 'absolute') end = Math.max(end, n.offsetTop + n.offsetHeight); });
+      return box.offsetTop + end - (c.clientHeight - (parseFloat(getComputedStyle(c).paddingBottom) || 0));
+    }, true, first === true);
   }
   // the scene on, and nothing to type: the keys stay down (kbUnfold)
   function sceneHolds() { const kb = $('gkb'); return !!kb && kb.classList.contains('kb-scene') && ($('answerArea').hidden || document.body.classList.contains('sorting')); }
@@ -7117,23 +7136,39 @@
     }
     return out;
   }
-  function fwClip() {   // the whole show's sound as one recording (a phone)
-    const rate = 22050, end = Math.max.apply(null, FW_PLAN.map(function (r) { return r[0] + r[1] + 1.5; })), mix = new Float32Array(Math.ceil(rate * end));
-    FW_PLAN.forEach(function (r, i) {
+  // A station finished (pathmap.js finish): a shorter show, over with its scene, and its fanfare: [[hz, at s, share]], shape,
+  // loudness, length. (The long one went on for 2.5 s over the map after it.) On a phone fanfare and fireworks are one
+  // recording: a recording playing holds back what is made live, and the fanfare came when the scene was over.
+  const FW_STATION = [[0, 0.5, 0.5, 0.2], [0.22, 0.6, 0.22, 0.27], [0.45, 0.6, 0.8, 0.23], [0.8, 0.6, 0.38, 0.15]];
+  const STATION_NOTES = [
+    [[[130.81, 0, 1.2], [261.63, 0], [329.63, 0], [392, 0], [523.25, 0.16], [659.25, 0.3], [783.99, 0.44], [1046.5, 0.58, 1.3], [1318.5, 0.6, 0.8], [1567.98, 0.62, 0.7]], 'triangle', 0.06, 1.5],
+    [[[2093, 0.7, 0.5], [2637, 0.8, 0.4], [3135.96, 0.9, 0.3]], 'sine', 0.04, 0.9]];
+  function fwClip(plan, notes, most) {   // the whole show's sound as one recording (a phone); most: its length, faded out
+    const rate = 22050, end = most || Math.max.apply(null, plan.map(function (r) { return r[0] + r[1] + 1.5; })), mix = new Float32Array(Math.ceil(rate * end));
+    (notes || []).forEach(function (g) {
+      g[0].forEach(function (x) {
+        const at = Math.floor(rate * x[1]), len = g[3], vol = g[2] * (x[2] || 1) * 1.7;
+        for (let j = 0; at + j < mix.length && j < len * rate; j++) {
+          const t = j / rate, ph = t * x[0], w = g[1] === 'triangle' ? 4 * Math.abs(ph - Math.floor(ph + 0.5)) - 1 : Math.sin(2 * Math.PI * ph);
+          mix[at + j] += w * vol * (t < 0.015 ? t / 0.015 : Math.pow(0.0015, (t - 0.015) / (len - 0.015)));
+        }
+      });
+    });
+    plan.forEach(function (r, i) {
       const v = fwVoice(rate, r[1], 101 + i * 977), at = Math.floor(rate * r[0]);
       for (let j = 0; j < v.length && at + j < mix.length; j++) mix[at + j] += v[j];
     });
-    const pcm = new Int16Array(mix.length);
-    for (let i = 0; i < mix.length; i++) pcm[i] = Math.round(Math.tanh(mix[i] * 1.3) * 0.8 * 32767);
+    const pcm = new Int16Array(mix.length), out = most ? Math.floor(rate * 0.35) : 0;
+    for (let i = 0; i < mix.length; i++) pcm[i] = Math.round(Math.tanh(mix[i] * 1.3) * 0.8 * 32767 * (out ? Math.min(1, (mix.length - i) / out) : 1));
     return wavUri(pcm, rate);
   }
-  function fwLive(i) {   // one rocket's sound, live (a computer)
+  function fwLive(i, plan) {   // one rocket's sound, live (a computer)
     if (!data.sound || document.hidden || data.muted || speaking()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       audio = window.KW_SND.live(); if (!audio) return;   // (now or not at all: none kept for later)
-      const r = FW_PLAN[i], v = fwVoice(22050, r[1], 101 + i * 977), buf = audio.createBuffer(1, v.length, 22050);
+      const r = plan[i], v = fwVoice(22050, r[1], 101 + i * 977), buf = audio.createBuffer(1, v.length, 22050);
       buf.getChannelData(0).set(v);
       const src = audio.createBufferSource(), gain = audio.createGain();
       src.buffer = buf;
@@ -7178,7 +7213,9 @@
     });
     const phone = document.body.classList.contains('phone') || W < 560, N = phone ? 50 : 72, S = Math.max(220, Math.min(380, Math.min(W, H) * 0.75));
     const keep = o.avoid && o.avoid.getBoundingClientRect();   // o.avoid: what must stay clear (the word on its card): bursts there go below it
-    const rockets = FW_PLAN.map(function (r, i) {
+    const plan = o.station ? FW_STATION : FW_PLAN;
+    let rec = false;   // its sound is a recording (a phone)
+    const rockets = plan.map(function (r, i) {
       const bx = W * (r[2] + (Math.random() - 0.5) * 0.06);
       let by = H * (r[3] + (Math.random() - 0.5) * 0.04);
       if (keep && keep.width && bx > keep.left - 40 && bx < keep.right + 40 && by > keep.top - 40 && by < keep.bottom + 40) by = Math.min(H * 0.72, keep.bottom + 60 + (i % 3) * 45);
@@ -7196,8 +7233,8 @@
     const t0 = performance.now();
     let last = t0;
     if (data.sound && !data.muted && !speaking() && !document.hidden) {
-      if (COARSE) fxPlay('fw');
-      else FW_PLAN.forEach(function (r, i) { setTimeout(function () { if (cv.isConnected) fwLive(i); }, r[0] * 1000); });
+      if (COARSE) { rec = fxPlay(o.station ? 'fwst' : 'fw'); fx.pending = null; }   // (now or not at all: never at the next tap)
+      else plan.forEach(function (r, i) { setTimeout(function () { if (cv.isConnected) fwLive(i, plan); }, r[0] * 1000); });
     }
     setTimeout(function () { cv.remove(); }, 7000);   // a page that draws no frames (put aside) still loses it
     (function frame(now) {
@@ -7257,8 +7294,15 @@
       g.globalAlpha = 1;
       if (busy || t < 0.2) requestAnimationFrame(frame); else cv.remove();
     })(t0);
+    return rec;
   }
-  window.KW_FIREWORKS = function (host, o) { fwShow(host, o); };   // (the path's map: a station finished)
+  // (the path's map: a station finished) what it gives back: the fanfare still to be played live, null when it is in the recording
+  window.KW_FIREWORKS = function (host, o) { const rec = fwShow(host, o); return o && o.station && !rec ? STATION_NOTES : null; };
+  window.KW_FIREWORKS_OFF = function () {   // the scene left before its end (a tap): its sound goes with it
+    if (COARSE) ['fw', 'fwst'].forEach(function (n) { const a = fx.els[n]; if (a && a.real && !a.paused) { try { a.pause(); } catch (e) { /* silent anyway */ } } });
+    fx.until = 0;
+    window.KW_SND.flush();
+  };
   window.kwFireworks = function () { fwShow(document.body); };   // for tests
   // ---- every new friend's celebration
   // A new friend: the screen dims, the word comes up big with its picture, fireworks, the word check's fanfare; then the
@@ -9001,7 +9045,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwWarmPick = warmPick;   // for tests
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
-    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun,
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun, sentAhead: sentAhead,
     storyMet: function () { return lastStoryMet.slice(); },   // [rides] the story's destination: the words it brought in as met
     stats: function () { renderStats(); },
     blank: function () {   // nothing on the card (a ride's screen covers it)
@@ -9544,10 +9588,9 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function ssTokens(text) { return text.replace(/[¿?¡!;.,]/g, '').trim().split(/\s+/); }
   function ssSay(text) {   // the sentence's recording, or the device's voice
-    const url = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(text) + '.mp3';
     if (data.muted && !voiceOn()) return Promise.resolve(false);
-    if (FLC === 'en') return playUrl(url, text, '', SAY_START).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FLC), text, '', SAY_START) : ok; }).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; });   // the English course: the step sentences are recorded, the others go to the online voice
-    return playUrl(url, text, '', SAY_START).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; });   // (a recording that stays silent: the voice, at once)
+    if (FLC === 'en') return sentPlay(text).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FLC), text, '', SAY_START) : ok; }).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; });   // the English course: the step sentences are recorded, the others go to the online voice
+    return sentPlay(text).then(function (ok) { return ok === false ? speakAsync(text, 'de', VOICE_START) : ok; });   // (a recording that stays silent: the voice, at once)
   }
   // English typed for a sentence heard: right when most of its words are there (articles and contractions aside)
   function enWords(text) {
@@ -10210,6 +10253,8 @@ body.phone .card.is-pier .big-go{display:none}
     goLabel('Open the story');
     const me = current;
     setTimeout(function () { if (current === me && c.phase === 'intro' && !c.opening && book.isConnected) stage.classList.add('sc-tap'); }, 5000);   // (the owner) no button: the book is it; untouched 5 s, it glows to be tapped
+    const P = window.KW_STORY_PICS, f = P && document.body.classList.contains('phone') ? P.of(CO.id, st.id, 0) : '';
+    if (f) (new Image()).src = f;   // the first page's picture, there when the book opens
     storySay(st.t[0]);
   }
   // The cover's picture: a word of the title first, then of the story (a scene before a single thing)
@@ -10233,40 +10278,57 @@ body.phone .card.is-pier .big-go{display:none}
     if (still || !c.book || !c.book.isConnected || !document.body.animate) { storyRead(0); return; }
     c.opening = true;
     tipsOff();
-    // The cover's screen goes onto a layer over the board, where it is; under it the first page is laid out now, at its
-    // final size (nothing of it moves or changes size after). The title fades, the cover swings open on its spine, and
-    // the layer fades off the page: one motion of about 0.85 s, transform and opacity only.
-    const box = $('verbSort'), r0 = box.getBoundingClientRect(), book = c.book;
+    // (the owner: smooth, no letters popping) The cover's screen, the whole card as it stands, goes onto a layer of its own
+    // over the page (its own coming-in is over: story.css keeps it from playing again there). Under it, unseen, the first
+    // page is laid out, its picture comes in and its letters take their final size. On the layer, one motion: the title goes,
+    // the cover swings open on its spine, the open book comes closer and melts into the card, and only then the page shows.
+    const card = $('card'), box = $('verbSort'), r = card.getBoundingClientRect(), r0 = box.getBoundingClientRect(), book = c.book;
     const bookT = getComputedStyle(book).transform;   // where its float is now: it settles from there, no snap
-    const layer = el('div', 'sc-layer');
-    while (box.firstChild) layer.appendChild(box.firstChild);
+    const held = Array.from(box.childNodes);
+    held.forEach(function (n) { n.remove(); });
+    const layer = card.cloneNode(true), lbox = layer.querySelector('#verbSort');
+    held.forEach(function (n) { lbox.appendChild(n); });
+    layer.classList.add('sc-layer');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+    const back = el('div', 'sc-under');   // under it the page's own ground, to the screen's end: nothing of the page peeks out at its edges
+    back.setAttribute('aria-hidden', 'true');
+    lbox.style.height = r0.height + 'px';
+    [layer, back].forEach(function (n) { n.addEventListener('click', function (e) { e.stopPropagation(); }); document.body.insertBefore(n, null); });
+    document.body.insertBefore(back, layer);
+    back.style.top = r.top + 'px';
     c.hush = true;   // the sentence is said once the book is open
     storyRead(0);
     c.hush = false;
-    c.opening = false; storyFit(true); c.opening = true;   // (the owner: nothing jumps) the page at its fitted size under the cover, never refitted once seen
-    layer.style.height = r0.height + 'px';
-    layer.style.padding = getComputedStyle(box).padding;
-    layer.style.background = getComputedStyle($('card')).backgroundColor;   // it hides the page until it fades
     if (!document.body.classList.contains('phone')) box.style.minHeight = r0.height + 'px';   // the board keeps the cover's height while the story is read: nothing below it moves (a phone's board fills its card anyway)
-    box.appendChild(layer);
+    const fit = function () { if (current && current.story === c && c.opening) { c.opening = false; storyFit(true); c.opening = true; } };   // the page at its fitted size under the cover, never refitted once seen
+    c.opening = true;
+    fit();
+    back.style.top = Math.min(r.top, card.getBoundingClientRect().top) - 2 + 'px';
+    setTimeout(fit, 320);   // (its picture there by now)
     const anims = [];
     const go = function (node, frames, o) { const a = node.animate(frames, Object.assign({ fill: 'both' }, o)); anims.push(a); return a; };
     book.classList.add('open');
-    go(book, [{ transform: bookT === 'none' ? 'none' : bookT }, { transform: 'translateX(48%)' }], { duration: 760, easing: 'cubic-bezier(.45,.05,.3,1)' });   // straightened, and moved so the open book is in the middle
-    go(book.querySelector('.sc-cover'), [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-165deg)' }], { duration: 760, easing: 'cubic-bezier(.45,.05,.3,1)' });
-    layer.querySelectorAll('.sc-title, .st-title-en').forEach(function (n) { go(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' }); });
-    go(layer, [{ opacity: 1 }, { opacity: 0 }], { delay: 470, duration: 380, easing: 'ease-in-out' });
+    const turn = { duration: 760, easing: 'cubic-bezier(.45,.05,.3,1)' };
+    go(book, [{ transform: bookT === 'none' ? 'none' : bookT }, { transform: 'translateX(48%)' }], turn);   // straightened, and moved so the open book is in the middle
+    go(book.querySelector('.sc-cover'), [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-165deg)' }], turn);
+    lbox.querySelectorAll('.sc-title, .st-title-en').forEach(function (n) { go(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' }); });
+    const near = lbox.querySelector('.sc-stage');
+    go(near, [{ transform: 'none' }, { transform: 'scale(1.22)' }], { delay: 520, duration: 480, easing: 'cubic-bezier(.4,0,.7,.4)' });
+    go(near, [{ opacity: 1 }, { opacity: 0 }], { delay: 620, duration: 280, easing: 'ease-in' });
+    [layer, back].forEach(function (n) { go(n, [{ opacity: 1 }, { opacity: 0 }], { delay: 820, duration: 320, easing: 'ease-in-out' }); });
+    layer.querySelectorAll('.label, #label').forEach(function (n) { go(n, [{ opacity: 1 }, { opacity: 0 }], { delay: 560, duration: 240, easing: 'ease-out' }); });
     c.openAnims = anims;   // (for tests: sampled at any time of the opening)
     bookFx();
     const done = function () {
+      layer.remove();
+      back.remove();
       if (!c.opening) return;
       c.opening = false;
-      anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } });
-      layer.remove();
       c.openAnims = null;
       if (current && current.story === c && c.phase === 'read') storyTell();
     };
-    setTimeout(done, 880);
+    setTimeout(done, 1160);
   }
   window.kwStoryOpen = storyOpen;   // for tests
   window.kwStoryOpening = function () { const c = current && current.story; return c && c.openAnims ? c.openAnims : null; };   // for tests
@@ -10472,15 +10534,15 @@ body.phone .card.is-pier .big-go{display:none}
   const ST_FITS = ['st-fit1', 'st-fit2', 'st-fit3', 'st-fit4'];
   function storyFit(still) {   // still: no glide (the page not seen yet)
     const card = $('card'), box = $('verbSort'), c = current && current.story;
+    if (c && c.opening && mode === 'story') return;   // (the cover's layer over the page, its size set: storyOpen)
     const from = c && mode === 'story' && still !== true ? storyGlideFrom() : null;
     const was = box.scrollTop;   // (scrolled before: it stays where it was while what is asked is still in sight)
     card.classList.remove('st-fit1', 'st-fit2', 'st-fit3', 'st-fit4', 'st-fit-scroll');
     box.scrollTop = 0;
     storyFit.was = was;
     if (mode !== 'story' || !c || box.hidden || !document.body.classList.contains('phone')) return;
-    if (c.opening) return;   // (the cover's layer over the page: asked again once it is open)
     // (the owner: a solid page) a size once needed stays to the story's end: its letters never grow back and shrink again
-    const floor = c.fitFloor || (c.fitFloor = $('gkb') && $('gkb').classList.contains('kb-scene') ? { 'st-fit1': 1 } : {});   // (with its scenes: the size it is typed at from the start)
+    const floor = c.fitFloor || (c.fitFloor = sceneOf(current) ? { 'st-fit1': 1 } : {});   // (with its scenes: the size it is typed at from the start)
     ['st-fit1', 'st-fit3'].forEach(function (k) { if (floor[k]) card.classList.add(k); });
     try { storyFit1(card, box, floor); } finally { ['st-fit1', 'st-fit3'].forEach(function (k) { if (card.classList.contains(k)) floor[k] = 1; }); if (from) storyGlideTo(from); }
   }

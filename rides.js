@@ -711,9 +711,11 @@
   function goalN(r) { return Math.max(1, Math.min(8, +(r.stub && r.stub[0]) || 3)); }   // Bond Lane: the friends it asks
   function routeStops(r) { return r.rt === 'slots' ? goalN(r) : r.rt === 'homes' ? (r.homes.length || 5) : r.rt === 'game' ? 1 : Math.max(2, Math.min(12, r.len || 8)); }
   const RUN = 2100;   // ms: the train's run along the route
+  // Small Talk Express: its first sentence's recording fetched while the train pulls out, so it is heard as its card comes
+  function ahead(r) { if (r.kind === 'mystery') later(400, () => A().sentAhead(['mystery', tutSize('mystery') || firstRide('mystery'), r.st])); }
   function openRide(el, r, idx) {
     if ($('.kr-np-ov', el)) return;
-    clearAll(); tap();
+    clearAll(); tap(); ahead(r);
     $$('.kr-tkc', el).forEach(c => { c.classList.add('kr-tkc-out'); setTimeout(() => c.remove(), 300); });   // (a note that came while the finger was already down: it goes with the tickets, never over the ride)
     const cards = $$('.kr-jc', el); cards.forEach((c, i) => c.classList.add(i === idx ? 'kr-pk' : 'kr-away'));
     // (the owner) the boarding point, one station for each thing the ride asks (3 friends: 3 stations), then where the train
@@ -759,7 +761,7 @@
   }
   function board(el, r, btn) {   // a connection taken: straight to the doors
     if (btn.classList.contains('kr-press')) return;
-    btn.classList.add('kr-press'); tap();
+    btn.classList.add('kr-press'); tap(); ahead(r);
     depart(el, r);
   }
 

@@ -22,6 +22,8 @@
     if (!C) return null;
     try { ac = new C(); } catch (e) { ac = null; }
     primed = false; bus = null; gen++; clk = null; seen = null; stuckSince = 0;
+    // stopped by the phone (a recording starting, a call): what was still to come would wait for it and be heard late: cut
+    if (ac) { const a = ac; try { a.onstatechange = function () { if (a === ac && a.state !== 'running') flush(); }; } catch (e) { /* the heartbeat has it */ } }
     return ac;
   }
   // where every made sound goes: the bus (a context not ours: its own output)

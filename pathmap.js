@@ -316,13 +316,13 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     const t1 = T0 + n * GAP + 150;
     later(t1, function () {
       ring.style.strokeDashoffset = 0;
-      if (root.KW_FIREWORKS) root.KW_FIREWORKS(fin, { z: 1 });
-      snd([[130.81, 0, 1.2], [261.63, 0], [329.63, 0], [392, 0], [523.25, .16], [659.25, .3], [783.99, .44], [1046.5, .58, 1.3], [1318.5, .6, .8], [1567.98, .62, .7]], 'triangle', .06, 1.5);
-      snd([[2093, .7, .5], [2637, .8, .4], [3135.96, .9, .3]], 'sine', .04, .9);
+      const live = root.KW_FIREWORKS ? root.KW_FIREWORKS(fin, { z: 1, station: true }) : null;
+      if (live) live.forEach(function (g) { snd(g[0], g[1], g[2], g[3]); });   // the fanfare (on a phone: in the fireworks' recording)
     });
     let gone = false;
     const off = function () {
       if (gone || ov !== M.el) return; gone = true;
+      if (root.KW_FIREWORKS_OFF) root.KW_FIREWORKS_OFF();   // (nothing of it sounds on over the map)
       const p = fin.querySelector('.kp-fp'), to = M.map.querySelector('.kp-st[data-i="' + gi + '"]');
       fin.classList.add('kp-off');
       if (p && to && p.animate) {
@@ -333,7 +333,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
       later(560, function () { fin.remove(); snd([[783.99, 0], [1567.98, .05, .5]], 'sine', .07, .5); then(); });
     };
     later(700, function () { fin.addEventListener('click', function (e) { e.stopPropagation(); off(); }); });
-    later(t1 + 1900, off);
+    later(t1 + 2700, off);   // (its fireworks and fanfare over)
   }
   // the next stop (the owner): the station finished (above), it turns passed (✓), the train rides on to the next one
   function next(mv, done) {
