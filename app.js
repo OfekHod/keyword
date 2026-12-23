@@ -14395,6 +14395,9 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function kbTint(lang) {
     const kb = $('gkb'), t = KB_TINT[lang];
+    // (the owner) the lines to write on: in the foreign language's own colour (the keys' one); the player's own language: gray
+    const line = lang === FLC && KB_HUE[lang] || '';
+    if (document.body.style.getPropertyValue('--ab-hue') !== line) { if (line) document.body.style.setProperty('--ab-hue', line); else document.body.style.removeProperty('--ab-hue'); document.body.classList.toggle('ab-for', !!line); }
     if (!kb) return;
     kb.classList.toggle('tint', !!t);
     // every key in the foreign language's own tone (the mocks' KeyColors, subtle); the player's own language: only ⇧ ⌫ 🔊
