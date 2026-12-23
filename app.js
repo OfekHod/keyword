@@ -2650,7 +2650,7 @@
     const c = current;
     c.kbOn = true; c.deMiss = !!miss;
     if (clean) { abWave(); winChime(); winCard(); } else { abGold(); if (miss) buzz(); else winChime(); }
-    ['listen', 'second', 'hint', 'freeHint', 'halfHint', 'hintEnd', 'keyHelp', 'fadeUsed', 'fadeTold', 'longFade', 'redN', 'anyBack', 'tried'].forEach(function (k) { delete c[k]; });
+    ['listen', 'second', 'hint', 'freeHint', 'halfHint', 'hintEnd', 'keyHelp', 'fadeUsed', 'fadeTold', 'longFade', 'redN', 'noN', 'anyBack', 'tried'].forEach(function (k) { delete c[k]; });
     c.known = 2; c.dir = 'd2e'; c.since = performance.now();
     flag('de');
     $('label').textContent = tx('German → English');
@@ -3093,7 +3093,7 @@
     if (!heard && !voice && r.grade === 'correct') { abRemember(); save(); }   // (the owner) its lines next time
     if ((current.known || current.test) && !voice && !current.practice && ladCard) {   // both sides on one card: this one's own result (ladder.js answerCard); up to one mistake is still fine (the owner)
       const helped = (!!current.hint && !current.freeHint) || !!current.keyHelp || !!current.fadeUsed, art = !!(r.articleWrong || r.articleMissing), miss = r.empty || r.grade === 'wrong';
-      const n = (current.second ? 1 : 0) + (helped ? 1 : 0) + (r.grade === 'almost' ? Math.max(art ? 0 : 1, r.cost || 0) : 0) + (art ? 1 : 0);
+      const n = (current.second ? 1 : 0) + (helped ? 1 : 0) + (r.grade === 'almost' ? Math.max(art ? 0 : 1, r.cost || 0) : 0) + (art ? 1 : 0) + (current.known ? Math.min(2, current.noN || 0) : 0);
       (ladCard.two || (ladCard.two = {}))[dir] = { r: miss ? 'wrong' : n === 0 || (n === 1 && r.grade === 'almost' && !toGerman) ? 'right' : 'almost', ok: !miss && n <= 1 };
       if (current.known === 1) { fastBar(0); knownTurn(word, !miss && r.grade === 'correct' && !art, miss); return; }
     }
@@ -3532,7 +3532,8 @@
   }
   function submitQA() {
     const q = current.qa, p = q.p, free = q.kind === 'free', typedText = $('answer').value, empty = !typedText.trim();
-    const g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(free ? p.a : QAX.gapWords(p).join(' '), typedText);
+    let g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(free ? p.a : QAX.gapWords(p).join(' '), typedText);
+    if (g === 'correct' && abTried()) g = 'almost';
     const right = g !== 'wrong';
     if (!free && QAX) typedCredit(QAX.gapWords(p), g === 'correct' ? 'right' : right ? 'almost' : 'wrong');   // the gap words typed: each one's German side on its ladder
     const sc = qaDone(g === 'correct' ? 'clean' : right ? 'slip' : 'miss', false, right, false);
@@ -3562,7 +3563,7 @@
     }
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
-    setVerdict(g === 'correct' ? 'Correct' : g === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
+    setVerdict(g === 'correct' || (right && abTried()) ? 'Correct' : g === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
     $('typedKey').textContent = 'You typed';
     const row = $('typedRow');
     row.textContent = '';
@@ -4474,7 +4475,7 @@
     const toGerman = c.kind === 'write' || c.kind === 'speak';
     const texts = heardTexts || [typed()];   // (with a hint's start in front: abHint)
     const r = gradeSentence(c, texts), empty = !r.said.trim();
-    if ((c.tapped || current.hint) && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first, or the hint: helped
+    if ((c.tapped || current.hint || abTried()) && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first, or the hint: helped
     const right = r.grade !== 'wrong';
     s.queue.shift();
     if (right) s.right++;
@@ -5282,7 +5283,7 @@
     if (e.isComposing) return;
     if (current && current.abShow) { e.preventDefault(); return; }   // I don't know is filling the box
     // a computer's keyboard where each letter is checked as it comes (abStrict): a wrong letter is not typed (the next line flashes red)
-    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /\p{L}/u.test(e.data) && (abHoles() ? abHoleOk(e.data) : kbJudge(e.data)) === false) { e.preventDefault(); abNo(''); return; }
+    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /[\p{L}'’׳\-]/u.test(e.data) && (abHoles() ? abHoleOk(e.data) : kbJudge(e.data)) === false) { e.preventDefault(); abNo(''); return; }
     if (e.inputType === 'insertText' && e.data && !e.data.trim() && abLined()) { e.preventDefault(); return; }   // a space on the lines: never typed, they put it in themselves
     if (!abHoles()) return;
     e.preventDefault();
@@ -5639,15 +5640,23 @@
     const end = lo(suffix);
     return all.filter(function (t) { return lo(t).length > end.length && lo(t).slice(-end.length) === end; }).map(function (t) { return t.slice(0, t.length - suffix.length); });
   }
-  // Where the box checks each letter as it comes (every word card, a copy, a tense form, a
-  // beginner's sentence): a wrong letter is never typed. Its key flashes red with the soft "nope"
-  // (abNo; a computer's keyboard: the next line flashes red), and the box shows only right letters, never red ones.
-  function abStrict() {
-    if (!current || voiceOn() || !typing() || mode === 'story' || $('answerArea').hidden) return false;
-    if (mode === 'intro' && current.stage === 'guess') return false;   // a guess at a new word: no letter is told
-    if (mode === 'question' && current.known) return false;   // the test of a word said to be known: none either
-    return answerTargets().length > 0;   // (the owner) a friend's word too: a wrong letter is never let in and pointed at later (the Delete key used to flash)
+  // (the owner) The keyboard never lets a wrong letter in, on any card: a word either way (a friend's, an almost friend's, a
+  // first guess at a new word, the test of a word said to be known), a copy, a sentence, a gap, a story's answer. Its key
+  // flashes red with the soft "nope" (abNo; a computer's keyboard: the next line flashes red); only right letters are shown.
+  // typeTargets: the answers a letter is judged by: a word's own, else those the lines can spell (abWants)
+  function typeTargets() {
+    const t = answerTargets(true);
+    if (t.length) return t;
+    const it = current && current.gram, alt = HEG && it && !it.verb && it.alt ? it.alt.map(function (x) { return abPlain(x[0]); }) : [];   // [he-grammar] its other right answers
+    return abWants().concat(alt);
   }
+  function abStrict() {
+    if (!current || voiceOn() || !typing() || $('answerArea').hidden) return false;
+    return typeTargets().length > 0;
+  }
+  // Letters refused on the card count, or trying key after key would earn what knowing does: two make a guess at a new word
+  // a helped one, each is a mistake in the test of a known word, one in a gap (two in a whole sentence) makes it "almost"
+  function abTried() { const n = (current && current.noN) || 0; return current && current.sent ? n >= 2 : n >= 1; }
   // After a miss the right letters stay and the gaps wait: the answer is told by then, so a gap takes only its own letter
   // (on every card with lines: a sentence, grammar, a story's answer too). false: a wrong letter; null: no gap, or no letter.
   function abHoleOk(k) {
@@ -5664,6 +5673,7 @@
     const phone = document.body.classList.contains('phone');
     if (k && phone) kbBreath(k, false);   // the key itself: a red breath
     nope();
+    if (current) current.noN = (current.noN || 0) + 1;
     const cell = !phone && abLined() ? $('abLines').querySelector('.ab-c.next') : null;
     if (cell) { replay(cell, 'no'); clearTimeout(cell.noT); cell.noT = setTimeout(function () { cell.classList.remove('no'); }, 420); }
     else if (!phone) shake($('answer'));
@@ -9011,6 +9021,7 @@ body.phone .card.is-pier .big-go{display:none}
     partName: function (part) { return String(vName(vsplit(part).v)).replace(/\s*\([^)]*\)/g, ''); }, partOpened: function (part) { const x = vsplit(part); return partOpened(x.v, x.p); },
     partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
     tenseCand: function () { return tenseDue(); },
+    tenseParts: function () { const S = data.lad; return Object.keys(S.words).filter(function (v) { return VERBS[v] && S.words[v].from !== 'known' && L.isFriend(S, v) && !L.parked(S, v); }).map(tenseUpPart).filter(Boolean); },   // every tense part a verb made a friend has open to ride (rides.js: the side trips)
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
     story: function (id) { const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
@@ -10296,12 +10307,31 @@ body.phone .card.is-pier .big-go{display:none}
     c.ws.filter(function (x) { return x.si === si; }).forEach(function (x, k) {
       if (k) line.appendChild(document.createTextNode(' '));   // (a flex line shows no spaces; its text keeps them)
       if (o.gap && x.ti === o.gap.ti) { line.appendChild(el('span', 'st-tok st-gap', '_'.repeat(Math.max(3, Math.min(9, x.w.length))) + x.t.slice(x.t.indexOf(x.w) + x.w.length))); return; }
-      const b = el(o.tap ? 'button' : 'span', 'st-tok' + (o.hit && x.ti === o.hit.ti ? ' st-hit' : ''), x.t);
+      const b = el(o.tap ? 'button' : 'span', 'st-tok' + (o.hit && x.ti === o.hit.ti ? ' st-hit' : ''), o.hear && x.ti === o.hear.ti ? '' : x.t);
+      if (o.hear && x.ti === o.hear.ti) {   // (the owner) the word asked: its room kept, a small speaker in it, until it is written (storyShow)
+        const at = Math.max(0, x.t.indexOf(x.w));
+        b.classList.add('st-hearw');
+        if (!canHearNow()) b.classList.add('st-mute');
+        b.setAttribute('aria-label', T('Hear it again'));
+        b.appendChild(document.createTextNode(x.t.slice(0, at)));
+        b.appendChild(el('span', 'st-hw', x.w));
+        b.appendChild(document.createTextNode(x.t.slice(at + x.w.length)));
+      }
       if (o.tap) { b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); storyTap(x, b, line); }); }
       line.appendChild(b);
     });
     return line;
   }
+  function canHearNow() { return !data.muted && !window.KW_QUIET; }
+  // the word asked is written (or told): it stands in its sentence
+  function storyShow(tok) {
+    if (!tok || !tok.classList.contains('st-hearw')) return;
+    tok.classList.remove('st-hearw', 'st-mute');
+    tok.classList.add('st-shown');
+    tok.removeAttribute('aria-label');
+  }
+  // the word asked, said as it stands in the sentence (its own recording when it is the word itself)
+  function storyAskSay(a) { const w = byId[a.id]; return lo(w.de.split('~')[0]) === lo(a.w) ? wordSay(w) : sayText(a.w, 'de'); }
   // The story so far, all of it: its title, the sentences read (white, a little smaller), the one being read (large). A new
   // sentence comes in under the others, which settle to their smaller size; the list scrolls up to show the whole story.
   function storyRead(i) { storyGlide(function () { storyRead0(i); }); }
@@ -10327,6 +10357,7 @@ body.phone .card.is-pier .big-go{display:none}
       storyCoachOff(false);   // (the first stories' bubble that tells how: it goes with its sentence)
       v.cur.classList.remove('st-cur');
       v.cur.classList.add('st-past');
+      v.cur.querySelectorAll('.st-hearw').forEach(storyShow);
       v.cur.querySelectorAll('.st-ask').forEach(function (n) { n.classList.remove('st-ask'); });
       v.cur.querySelectorAll('.tipped').forEach(function (n) { n.classList.remove('tipped'); });
     } else {
@@ -10364,7 +10395,8 @@ body.phone .card.is-pier .big-go{display:none}
       box.appendChild(row);
       setSub('');
     }
-    const line = storyLine(i, { tap: true });
+    c.askX = storyAskPick(i);   // its word to write: hidden from the start (storyLine)
+    const line = storyLine(i, { tap: true, hear: c.askX });
     line.classList.add('st-cur');
     v.list.appendChild(line);
     v.cur = line;
@@ -10557,8 +10589,10 @@ body.phone .card.is-pier .big-go{display:none}
   // story's own record (data.story.ord: sentences built, of them without a slip, skipped), never on the ladder or the tier.
   // ---- each sentence: its hardest word marked, its meaning typed (a tap on it: the answer). Hardest: a word not met yet,
   // else the lowest on its ladder, a friend last; never a little word (der, und), a name, a word that means itself, one put
-  // aside, or one asked already in this story. A noun, verb or adjective before another, the longer first. Booked as a
-  // story's meaning question (storyBook). Then the sentence's meaning put in order, as before.
+  // aside, or one asked already in this story. A noun, verb or adjective before another, the longer first.
+  // (the owner) Both sides, as the test of a word (knownTurn): in the sentence it is only a speaker; it is heard and written
+  // (stage 'de'), then it stands there and its meaning is written (stage 'en'). Both right: a friend (storyAskBook). No
+  // sound: its meaning is shown and only the word is written. Then the sentence's meaning put in order, as before.
   function storyAskPick(si) {
     const c = current.story, S = data.lad;
     const rank = function (id) { return !met(id) ? 0 : isFriend(id) ? 10 : 1 + L.meaningStep(S, id) / 10; };
@@ -10572,31 +10606,77 @@ body.phone .card.is-pier .big-go{display:none}
     return ok[0] || null;
   }
   function storyAsk(line) {
-    const c = current.story, x = storyAskPick(c.at);
+    const c = current.story, x = c.askX;
     c.ask = null;
     if (!x) return false;
     c.asked[x.id] = true;
-    c.ask = { kind: 'mean', id: x.id, w: x.w, ti: x.ti, si: c.at, done: false, on: false, timer: 0 };
+    c.ask = { kind: 'gap', stage: 'de', single: !canHearNow(), two: {}, id: x.id, w: x.w, ti: x.ti, si: c.at, done: false, on: false, timer: 0 };
     storyOrdOff(true);
     const tok = line.querySelectorAll('.st-tok')[c.ws.filter(function (y) { return y.si === c.at; }).indexOf(x)];
     storyGlideFrom();   // (the page as it was: what moves now glides, storyFit)
     if (tok) tok.classList.add('st-ask');
     $('card').classList.add('st-asking');   // (the phone: the sentence alone while its word is typed)
     // (its line kept in sight by storyFit: its own scroll, gliding; never a jump of the page after the glide)
-    setSub(T('What does {w} mean here? Type it', { w: x.w }));
+    const mean = c.ask.single && storyMeaning(x);
+    setSub(mean ? T('Type the missing word') + (mean.en ? ' · ' + mean.en : '') : T('Write what you hear'));
     const cur = current, a = c.ask;   // the word marked first, softly; then its box, and the keys with it
     setTimeout(function () {
       if (current !== cur || c.ask !== a || a.done || c.phase !== 'read') return;
       storyGlideFrom();
-      storyTypeBox(false, '');
+      storyAskBox(true);
+      if (!a.single) storyAskSay(a);
       storyFitSoon();
     }, knewMotion() ? 520 : 0);
     storyFitSoon();
     return true;
   }
+  // a side's box: nothing of the last one left in it
+  function storyAskBox(foreign) {
+    current.noN = 0; current.abQuickVal = current.autoAt = undefined;
+    storyTypeBox(foreign, '');
+  }
+  // a side's own result, as in the test of a word (submit): a letter refused or the hint is a mistake; one is still fine
+  function storyAskSide(dir, g) {
+    const n = (current.hint ? 1 : 0) + Math.min(2, current.noN || 0) + (g === 'almost' && !current.hint ? 1 : 0), miss = g === 'wrong';
+    current.story.ask.two[dir] = { r: miss ? 'wrong' : n ? 'almost' : 'right', ok: !miss && n <= 1 };
+  }
+  // The word heard is written (or told): it comes up in its sentence, then its meaning is asked
+  function storyAskHeard(t) {
+    const c = current.story, a = c.ask, cur = current, same = function (x) { return looseTokens(abPlain(x)).join(' '); };
+    const g = !t ? 'wrong' : lo(abPlain(t)) === lo(abPlain(a.w)) ? 'correct' : FL === 'de' ? gradeGerman(a.w, t) : same(t) === same(a.w) ? 'correct' : 'wrong';
+    storyAskSide('e2d', g);
+    const tok = c.view && c.view.cur && c.view.cur.querySelector('.st-ask');
+    storyGlideFrom();
+    storyShow(tok);
+    if (tok) tok.classList.toggle('st-told', g === 'wrong');
+    if (a.single) { storyAskDone(!t ? 'skip' : a.two.e2d.r, false); boxShown(false, g !== 'wrong'); return; }
+    if (g === 'wrong') { if (t) buzz(); } else chime();
+    a.stage = 'en'; a.kind = 'mean';
+    setSub(T('What does {w} mean here? Type it', { w: a.w }));
+    cur.kbOn = true;   // (the same card goes on in the other language: the keys change under the green, kbSweep)
+    storyAskBox(false);
+    storyAskSay(a);
+    storyFitSoon();
+  }
+  // Both sides on the ladder. Both right: a friend at once, as a word's test (ladder.js answerCard). A word waiting for its
+  // test: its test this was. Any other: each side goes its own way.
+  function storyAskBook(a) {
+    const S = data.lad, id = a.id, two = a.two, w = S.words[id];
+    if (data.ignored[id] || !byId[id]) return;
+    if (a.single) { storyBook(id, 'e2d', two.e2d.r); return; }
+    if (!w) { if (two.e2d.ok && two.d2e.ok) L.meet(S, [byId[id]], 'story'); else L.lookedUp(S, id); }   // (not on the ladder yet: known both ways, it joins as a friend; else its turn comes)
+    if (S.words[id] && S.items[id + '|e2d'] && !isFriend(id) && ((two.e2d.ok && two.d2e.ok) || S.words[id].test)) {
+      L.answer(S, { type: 'word', key: id + '|e2d', id: id, dir: 'e2d', check: true, two: two }, 'right');
+      S.t = Date.now();
+      return;
+    }
+    storyBook(id, 'e2d', two.e2d.r);
+    storyBook(id, 'd2e', two.d2e.r);
+  }
   function storyAskTyped() {
     const c = current.story, a = c.ask, t = typed().trim();
     if (!a || a.done) return;
+    if (a.stage === 'de') { storyAskHeard(c.typing ? t : ''); return; }
     // a story's page moves as the box goes (the sentence's other lines come back): no copy of the lines is left where the
     // box was (abWave, abGold would float over the story); the answer is told in the verdict line instead, in green when
     // right (the card's green line too), and the word asked turns green in the sentence
@@ -10616,7 +10696,8 @@ body.phone .card.is-pier .big-go{display:none}
     subKeep();
     a.done = true;
     a.result = result;
-    storyBook(a.id, 'd2e', result);
+    if (!a.single) storyAskSide('d2e', result === 'right' ? 'correct' : result === 'almost' ? 'almost' : 'wrong');
+    storyAskBook(a);
     c.res.push({ id: a.id, result: result });
     const right = result === 'right' || result === 'almost';
     if (right) rightAnswer(); else if (result !== 'skip') buzz();
@@ -10628,7 +10709,7 @@ body.phone .card.is-pier .big-go{display:none}
     m.dir = 'auto';
     if (!only) sub.appendChild(m);
     const tok = c.view && c.view.cur && c.view.cur.querySelector('.st-ask');
-    if (tok) tok.classList.add(right ? 'st-ask-ok' : 'st-ask-no');
+    if (tok) { tok.classList.remove('st-told'); tok.classList.add(right ? 'st-ask-ok' : 'st-ask-no'); }
     sceneSink(right);
     c.typing = false;   // (st-asking stays to the sentence's end: its line keeps its place, storyRead takes it off)
     save();
@@ -10670,7 +10751,7 @@ body.phone .card.is-pier .big-go{display:none}
     storyFitSoon();
     storyCoachSoon();   // (the first story: how a word's meaning is seen, once the word asked is done)
   }
-  window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, en: byId[a.id] ? STY.mainMeaning(wordAt(a)) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
+  window.kwStoryAsk = function () { const c = current && current.story, a = c && c.ask; return a ? { id: a.id, w: a.w, stage: a.stage, two: a.two, en: byId[a.id] ? STY.mainMeaning(wordAt(a)) : '', done: a.done, on: a.on, result: a.result || '' } : null; };   // for tests
   // At most n tiles: the words in order, joined into n runs as even as can be (9 words, 4 tiles: 3 2 2 2)
   function tilesGroup(words, n) {
     if (words.length <= n) return words;
@@ -10957,6 +11038,11 @@ body.phone .card.is-pier .big-go{display:none}
   function storyTap(x, b, line) {
     storyCoachOff(true);   // a story's word tapped: the bubble that tells how is not needed again
     const c = current.story, a = c.ask;
+    if (b.classList.contains('st-hearw')) {   // only a speaker still: the word said again, never told
+      if (canHearNow() && !current.abShow) storyAskSay({ id: x.id, w: x.w });
+      const box = freeTyping() && $('answer'); if (box) box.focus({ preventScroll: true });
+      return;
+    }
     if (c.phase === 'read' && a && !a.done && x.si === c.at && x.ti === a.ti) {   // the word asked, tapped: its answer, written into the box as I don't know does (then on as not known)
       if (freeTyping() && abLined() && !current.abShow) { const w = x.id && byId[x.id]; if (w) say(w); abShowAnswer(); return; }
       if (current.abShow) return;
@@ -11034,8 +11120,9 @@ body.phone .card.is-pier .big-go{display:none}
     const S = data.lad, k = id + '|' + dir, it = S.items[k];
     if (!byId[id] || data.ignored[id]) return;
     if (!it) { if (result === 'wrong') L.lookedUp(S, id); return; }
-    const h = S.hist.slice();
+    const h = S.hist.slice(), fr = isFriend(id);
     L.answer(S, { type: 'word', key: k, id: id, dir: dir, step: it.step }, result);
+    if (!fr && isFriend(id)) it.step = 4;   // (the owner) one side alone never makes a friend in a story: one step before, a word card asks it
     S.hist = h;
     S.t = Date.now();
   }
@@ -12786,7 +12873,7 @@ body.phone .card.is-pier .big-go{display:none}
     }
     const practice = !!current.practice, secondTry = !!current.second && right;
     let over = false, verbNote = '', roundDone = false, partDone = '';
-    const result = empty ? 'skip' : !right ? 'wrong' : secondTry || current.hint ? 'almost' : 'right';
+    const result = empty ? 'skip' : !right ? 'wrong' : secondTry || current.hint || abTried() ? 'almost' : 'right';
     if (!practice && it.verb) {   // a tense form: its own card on the ladder
       const was = L.tenseStep(data.lad, tenseKey(it.verb.id, it.verb.i));
       ladAnswer(result);
@@ -13069,7 +13156,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (current.stage === 'meet') { meetReveal(); return; }   // (Enter on a word intro card: its meaning now)
     const input = $('answer'), word = current.word;
     if (current.stage === 'guess') {
-      const said = (prefix + input.value).trim(), hinted = !!current.hint;
+      const said = (prefix + input.value).trim(), hinted = !!current.hint || (current.noN || 0) >= 2;
       const g = said === '' || said === prefix.trim() ? null : E.grade(word, 'd2e', said, WORDS).grade;
       if (g && g !== 'correct' && g !== 'almost') nope();   // a wrong guess: a soft no (an empty box is no guess)
       current.hinted = hinted;
@@ -14273,7 +14360,7 @@ body.phone .card.is-pier .big-go{display:none}
       const box = kbBox();
       if (!box || !current || !(mode === 'intro' || mode === 'copy' || current.dir === 'e2d')) return;
       if (prefix || abHoles()) return;   // the hint already holds the article (or a miss kept it)
-      if (abStrict() && !answerTargets(true).some(function (t) { return lo(t).indexOf(lo(k + ' ' + box.value.replace(ART_LEAD, ''))) === 0; })) { abNo(k); return; }   // the wrong article: not put in (abStrict)
+      if (abStrict() && !typeTargets().some(function (t) { return lo(t).indexOf(lo(k + ' ' + box.value.replace(ART_LEAD, ''))) === 0; })) { abNo(k); return; }   // the wrong article: not put in (abStrict)
       box.value = box.value.replace(ART_LEAD, '');
       box.setSelectionRange(0, 0);
       kbInsert(k + ' ');
@@ -14293,7 +14380,7 @@ body.phone .card.is-pier .big-go{display:none}
     // The same where the box checks each letter as it comes (abStrict): a wrong one is never typed, its key flashes red with the "nope"
     const right = abHoles() ? abHoleOk(k) : kbJudge(kbShift && k.length === 1 ? k.toUpperCase() : k);   // (as typed: a copied word's capital needs Shift)
     if (right === false) { abNo(k); return; }   // a wrong letter: the red breath and the same soft "nope" as a red shake in the games
-    if (right && (kbFade.on || (mode === 'copy' || mode === 'intro' || (current && current.practice)) && abStrict())) kbBreath(k, true);   // (the owner) the practice typing too: a copy, a new word typed out
+    if (right && (kbFade.on || (mode === 'copy' || (mode === 'intro' && current.stage !== 'guess') || (current && current.practice)) && abStrict())) kbBreath(k, true);   // (the owner) the practice typing too: a copy, a new word typed out
     const up = kbShift;   // typing the last letter of der/die/das turns the capital on: that one stays
     if (typeof right === 'string') { if (kbInsert(right) && up) kbCaps(false); }   // a right letter is typed as the answer writes it: capital or not, whatever the shift says
     else if (kbInsert(up ? k.toUpperCase() : k) && up) kbCaps(false);
@@ -14301,16 +14388,17 @@ body.phone .card.is-pier .big-go{display:none}
   // While only the answer's letters are lit: is this letter the next one of the answer (judged as the coloured letters judge it)?
   // null where it cannot be told (another key, the caret not at the end, no answer known): the key just types.
   function kbJudge(k) {
-    if (!(kbFade.on || abStrict()) || k.length !== 1 || !/\p{L}/u.test(k)) return null;
-    const box = kbBox();
-    if (!box || !answerTargets(true).length) return null;
+    const sign = /^['’׳\-]$/.test(k);   // an apostrophe, a dash: judged too (let in wrong, every letter after it would be red)
+    if (!(kbFade.on || abStrict()) || k.length !== 1 || !(sign || /\p{L}/u.test(k))) return null;
+    const box = kbBox(), targets = typeTargets();
+    if (!box || !targets.length) return null;
     const sp = kbSpan(box), s = sp.s, e = sp.e;
     if (e !== box.value.length) return null;
-    const typed = Array.from(lo(prefix + box.value.slice(0, s))), c = lo(k), PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
+    const flat = function (x) { return lo(x).replace(/[’׳]/g, "'"); }, typed = Array.from(flat(prefix + box.value.slice(0, s))), c = flat(k), PAIR = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' };
     const pairs = germanTyping(), lined = abLined();
     let as = null;   // the letter as the answer writes it (capital or not)
-    const ok = answerTargets(true).some(function (t) {
-      const low = Array.from(lo(t));
+    const ok = targets.some(function (t) {
+      const low = Array.from(flat(t));
       const had = lined && (low[typed.length] === ' ' || (low[typed.length] === '-' && c !== '-')) ? typed.concat(low[typed.length]) : typed, n = had.length;   // on the lines the gap after a word (a dash) comes by itself: the next word's first letter is next
       const same = function (m) { for (let i = 0; i < m; i++) if (had[i] !== low[i]) return false; return true; };
       if (same(n)) {
@@ -14395,7 +14483,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function kbTint(lang) {
     const kb = $('gkb'), t = KB_TINT[lang];
-    // (the owner) the lines to write on: in the foreign language's own colour (the keys' one); the player's own language: gray
+    // (the owner) the lines to write on: in the foreign language's own colour (the keys' one); the player's own language: the letters' colour
     const line = lang === FLC && KB_HUE[lang] || '';
     if (document.body.style.getPropertyValue('--ab-hue') !== line) { if (line) document.body.style.setProperty('--ab-hue', line); else document.body.style.removeProperty('--ab-hue'); document.body.classList.toggle('ab-for', !!line); }
     if (!kb) return;
@@ -14451,7 +14539,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (e !== box.value.length) return want;
     const plainEs = function (x) { return MARK_BASE ? Array.from(x).map(function (c) { return MARK_BASE[c] || c; }).join('') : x; };
     const had0 = lo(prefix + box.value.slice(0, s));   // text that is selected (a wrong try) is typed over
-    answerTargets(true).forEach(function (t) {
+    typeTargets().forEach(function (t) {
       const low = lo(t);
       // Spanish: what was typed without its marks still counts as the beginning of the word
       const had = MARK_BASE && low.indexOf(had0) !== 0 && plainEs(low).indexOf(plainEs(had0)) === 0 ? low.slice(0, had0.length) : had0;
@@ -14854,6 +14942,7 @@ body.phone .card.is-pier .big-go{display:none}
   $('touchHear').addEventListener('click', function () {
     if (current && current.sent) { if (mode !== 'idle') sentenceReplay(); return; }
     if (mode === 'history') { const w = past[pastAt] && past[pastAt].word; if (w) sayNow(w); return; }   // the card being looked at
+    if (mode === 'story' && current && current.story && current.story.phase === 'read' && current.story.ask && !current.story.ask.done) { storyAskSay(current.story.ask); return; }   // the word asked in a story
     if (current && mode !== 'idle' && germanVisible()) {
       if (sayWait) { clearInterval(sayWait); sayWait = null; }
       sayNow(current.word);   // asked for by hand: at once, over whatever is still sounding

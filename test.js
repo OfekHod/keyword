@@ -2094,6 +2094,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       [RL.connection(['tales', 'time', 'circle']), RL.connection(['time']), RL.connection(['tales']), before, after, RL.special(c, ex, false)],
       ['circle', 'time', null, 'circle', ['time', 'time', 'gehen'], 'time']);
   })();
+  check('rides: side trips: every Time Traveller unlocked, the open one first and once, 3 at most',
+    [RL.times('b#0', ['a#0', 'b#0', 'c#1', 'd#0']), RL.times('', ['a#0']), RL.times('', [])], [['b#0', 'a#0', 'c#1'], ['a#0'], []]);
   (function () {   // (the owner) a new game's first rides: Stranger Express, then Speed Dating, then Bond Lane; then the usual
     const c = RL.fresh(), op = function () { return true; };
     const locks = function () { return ['stranger', 'swipe', 'friends'].map(function (k) { return RL.obLocked(c, k); }); };

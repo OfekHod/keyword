@@ -104,7 +104,7 @@ function tick() {
       var nw = cjs.map(function (x) { return x.dataset.id; }).filter(function (k) { return ['friends', 'swipe', 'stranger'].indexOf(k) < 0;   /* (the three regular rides have their own tickets: never the special) */ })[0];
       log.push('connection declined'); window.DECL = nw || ''; cn.querySelector('#kr-no').click(); return setTimeout(tick, 600);
     }
-    if (s === 'pick' && window.DECL) { var spj = document.querySelector('.kr-scr:not(.kr-out) .kr-jc.kr-spec'); log.push('special after declining ' + window.DECL + ': ' + (spj ? spj.dataset.id : 'none') + (spj && spj.dataset.id === window.DECL ? ' (ok)' : ' (WRONG)')); window.DECL = ''; }
+    if (s === 'pick' && window.DECL) { var spj = document.querySelector('.kr-scr:not(.kr-out) .kr-jc.kr-spec'); log.push('special after declining ' + window.DECL + ': ' + (spj ? spj.dataset.id : 'none') + ((spj && spj.dataset.id === window.DECL) || document.querySelector('.kr-scr:not(.kr-out) .kr-sides .kr-jc[data-id="' + window.DECL + '"]') ? ' (ok)' : ' (WRONG)')); window.DECL = ''; }
     if (s !== 'pick') { if (window.SHOT === 'welcome' && n > 6) { kwRideWelcome(); ph = 9; return setTimeout(tick, 400); } play(); return setTimeout(tick, 300); }
     log.push('pick: ' + [].map.call(document.querySelectorAll('.kr-jc'), function (b) { return b.dataset.id + (b.classList.contains('kr-isnew') ? '(NEW)' : '') + (b.classList.contains('kr-off') ? '(OFF)' : ''); }).join(' '));
     window.PICKS = (window.PICKS || 0) + 1;

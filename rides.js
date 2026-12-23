@@ -88,6 +88,9 @@
       if (c.length < 2) return c[0] || null;
       return st.lastTalk === 'tales' ? 'mystery' : 'tales';
     },
+    // [path] (the owner) the Time Travellers among the side trips: every verb unlocked, TIMES at most; the one already open first
+    TIMES: 3,
+    times: function (cur, parts) { return (cur ? [cur] : []).concat((parts || []).filter(function (p) { return p !== cur; })).slice(0, LOGIC.TIMES); },
     // The connection offered at a destination: a line that opened on the ride (a circle first, else a verb's tenses), or null
     connection: function (unl) { return ['circle', 'time'].filter(function (k) { return (unl || []).indexOf(k) >= 0; })[0] || null; },
     // the connections offered at a destination: the lines that opened on the ride, and after Stranger Express always
@@ -443,7 +446,7 @@
   const plain = function (s) { return String(s).replace(/^[^\p{L}\p{N}]+/u, ''); };   // a text without its leading emoji (the paper look has none)
   // spec: the ticket's caption (true: Today's special; a text: that)
   function ticketHTML(r, i, isNew, delay, off, spec) {
-    return '<button class="kr-jc' + (r.talk ? ' kr-talk' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + (spec ? ' kr-spec' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
+    return '<button class="kr-jc' + (r.talk ? ' kr-talk' : '') + (isNew ? ' kr-isnew' : '') + (off ? ' kr-off' : '') + (spec ? ' kr-spec' : '') + '"' + (off ? ' disabled' : '') + ' data-i="' + i + '" data-id="' + r.kind + '" data-arg="' + esc(r.arg || '') + '" style="--c:' + r.col + ';animation-delay:' + delay.toFixed(2) + 's">' +
       '<span class="kr-tx">' + (spec ? '<small>' + esc(typeof spec === 'string' ? spec : T('TODAY’S SPECIAL')) + '</small>' : '') + '<b>' + esc(r.name) + '</b><span>' + esc(off ? (typeof off === 'string' ? off : T('Opens after your first ride')) : r.hint) + '</span></span>' +
       '<span class="kr-stub">' + (isNew ? '<em class="kr-new">' + esc(T('NEW')) + '</em>' : '') + '<b>' + esc(r.stub[0]) + '</b><small>' + esc(r.stub[1]) + '</small></span>' +
       '<i class="kr-nt1" aria-hidden="true"></i><i class="kr-nt2" aria-hidden="true"></i></button>';
@@ -471,10 +474,12 @@
     obFix(s);
     if (LOGIC.obNext(s) === 'mystery' && !(s.unlocked.mystery)) unlockCheck();
     if (LOGIC.obNext(s) === 'tales' && !(s.unlocked.tales)) unlockCheck();
+    if (!s.unlocked.market && !LOGIC.obNext(s) && A().shopOk()) LOGIC.unlock(s, 'market', undefined, Date.now());   // (always among the side trips: open as soon as it can be played)
     const op = open(), REG = ['stranger', 'friends', 'swipe'], ob = LOGIC.obNext(s), TP = !!(ob && s.obP);   // TP: the tutorial on the path: its station card, nothing else
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
-    const spec = ob ? null : LOGIC.special(s, ex, backPick && op.indexOf('shuttle') >= 0);   // (a connection declined at the destination: it, first)
+    const SC = ob && !TP ? null : stationCard(s);
+    const spec = ob ? null : LOGIC.special(s, SC ? ex.filter(function (k) { return k !== 'time' && k !== 'market'; }) : ex, backPick && op.indexOf('shuttle') >= 0);   // (a connection declined at the destination: it, first)
     const rec = TP ? null : ob && op.indexOf(ob) >= 0 ? ob : ob && op.indexOf('stranger') >= 0 ? 'stranger' : null;   // the ticket suggested (a new game's first rides)
     const offWhy = function (k) {
       if (LOGIC.obLocked(s, k)) return k === 'swipe' ? T('Opens after Stranger Express') : k === 'mystery' ? T('Opens after Bond Lane') : T('Opens after Speed Dating');
@@ -484,21 +489,25 @@
     let cards = '', n = 0;
     s.seenT = s.seenT || {}; let seenNow = false;
     picked = [];
-    const add = function (k, off, sp) {
+    const add = function (k, off, sp, arg) {   // arg: this one of its kind (a Time Traveller's verb)
       if (!off && rec && k !== rec) off = T('Opens after the first rides');   // (the owner) a new game's first rides: only the path's ticket, every other one gray
-      const fresh = !off && !s.seenT[k]; if (fresh) { s.seenT[k] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
-      if (!off) picked.push(R(k, (s.unlocked[k] || {}).arg));
-      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
+      const sk = arg ? k + ':' + arg : k, fresh = !off && !s.seenT[sk]; if (fresh) { s.seenT[sk] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
+      if (!off) picked.push(R(k, arg || (s.unlocked[k] || {}).arg));
+      cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!arg && !s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
     };
     // [path] (the owner) a course with stations, the first rides done: no choosing. The station is one big card (stationCard): its four
-    // steps, a tap rides the next one; under it only the side trips (Speed Dating, the talk ticket, Today's special)
-    const SC = ob && !TP ? null : stationCard(s);
+    // steps, a tap rides the next one; under it only the side trips (Speed Dating and the market always, a story, each Time Traveller unlocked, Today's
+    // special). Never Small Talk Express: it is a step of every station (the owner)
     if (!TP) REG.forEach(function (k) { if (!has(FEATURE[k]) || (SC && k !== 'swipe')) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
     if (SC) picked.push(SC.r);
     if (TP) { /* (its station's own ride only) */ }
     else if ((ob === 'mystery' || ob === 'tales') && op.indexOf(ob) >= 0) { add(ob); stationRide(picked[picked.length - 1]); }   // (the owner) a new game's 4th ride, and its 5th: a story
-    else if (SC && talk === SC.r.kind) { const o = TALK.filter(function (k) { return k !== talk && op.indexOf(k) >= 0; })[0]; if (o) add(o); }   // (the station's own ride is one already: the other one)
-    else if (talk && !ob) add(talk); else if (!SC) add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Bond Lane') : T('Opens after a few more words'));
+    else if (SC) {
+      if (op.indexOf('market') >= 0) add('market'); else add('market', T('Opens after a few more words'));   // (the owner) the market always, under Speed Dating
+      if (op.indexOf('tales') >= 0 && SC.r.kind !== 'tales') add('tales');   // (the station's next step a story: no second one)
+      if (has(FEATURE.time)) LOGIC.times(op.indexOf('time') >= 0 ? s.unlocked.time.arg : '', A().tenseParts()).forEach(function (p) { add('time', false, false, p); });
+    }
+    else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Bond Lane') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
@@ -620,7 +629,7 @@
   const UNL_AT = 2050, UNL_GAP = 700;   // (the owner: half a second after the tickets have folded down, 1.55 s)   // (the owner) ms: the tickets in and settled first, then each comes alive in turn
   function unlockShow(el, s, loud, wait) {
     const UA = UNL_AT + (wait || 0);
-    const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (u.arg || ''); };
+    const key = function (b) { const k = b.dataset.id, u = s.unlocked[k] || {}; return k + ':' + (b.dataset.arg || u.arg || ''); };
     const bs = $$('.kr-list .kr-jc:not(.kr-off)', el);
     if (!s.shown) { s.shown = {}; if (s.ob == null) { bs.forEach(function (b) { s.shown[key(b)] = 1; }); keep(); return 0; } }
     const fresh = bs.filter(function (b) { return !s.shown[key(b)]; });
@@ -1402,7 +1411,7 @@
         return '<span class="kr-stn-s' + (x.done ? ' on' : i === at ? ' now' : '') + '" data-i="' + i + '"><em>' + (x.done ? '✓' : STEP[x.k][0]) + '</em><small>' + esc(T(STEP[x.k][1])) + '</small><u>' + (x.b > 1 && !x.done && (i === at || x.a) ? x.a + '/' + x.b : '&nbsp;') + '</u></span>';
       }).join('') + '</span>' +
       '<span class="kr-stn-go"><span><b>' + esc(r.name) + '</b><small>' + esc(r.kind === 'tales' ? T('Read the story of this station') : r.hint) + '</small></span><i aria-hidden="true">›</i></span></button>' +
-      '<button type="button" class="kr-path kr-stn-map" aria-label="' + esc(T('Your path')) + '">' + esc(T('Map')) + ' ›</button></div>';
+      '<button type="button" class="kr-path kr-stn-map" aria-label="' + esc(T('View stations')) + '">' + esc(T('View stations')) + ' ›</button></div>';
     return { r: r, html: html, id: st.id, steps: steps, at: at, done: done, was: was };
   }
   // a step finished since the card was last seen: its stop fills with a ring and a rising chime, the line runs on to the next

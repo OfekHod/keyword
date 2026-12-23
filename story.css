@@ -127,6 +127,16 @@ body.phone .st-ord { gap: 6px; margin-top: 6px; }
 .verb-sort .st-ord .vs-bin.ord-line.ok, body.phone .verb-sort .st-ord .vs-bin.ord-line.ok { border-color: var(--good); padding: 6px 6px; }
 /* the word asked in the sentence being read (storyAsk): marked until answered, then green or red */
 .st-tok.st-ask { background: color-mix(in srgb, var(--accent, #4263eb) 16%, transparent); color: var(--accent, #4263eb); border-radius: 6px; box-shadow: inset 0 -2px 0 var(--accent, #4263eb); transition: background .3s, color .3s, box-shadow .3s; }
+/* (the owner) the word asked, still to be written: its own room in the sentence, a small speaker in it (app.js storyLine) */
+.st-line .st-tok.st-hearw { text-decoration: none; }
+.st-hearw .st-hw { position: relative; display: inline-block; min-width: 1.7em; text-align: center; color: transparent; border-radius: 6px; background: color-mix(in srgb, var(--accent, #4263eb) 14%, transparent); box-shadow: inset 0 -2px 0 var(--accent, #4263eb); user-select: none; -webkit-user-select: none; }
+.st-hearw .st-hw::after { content: '🔊'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .72em; color: var(--ink); }
+.st-hearw.st-mute .st-hw::after { content: none; }
+.st-tok.st-ask.st-hearw { background: none; box-shadow: none; color: inherit; }
+.st-shown .st-hw { display: inline-block; animation: stShow .45s cubic-bezier(.3, 1.5, .5, 1); }
+.st-tok.st-ask.st-told { color: var(--gold); box-shadow: inset 0 -2px 0 var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+@keyframes stShow { from { opacity: 0; transform: translateY(5px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .st-shown .st-hw { animation: none; } }
 .st-tok.st-ask.st-ask-ok { background: color-mix(in srgb, var(--good, #2f9e44) 16%, transparent); color: var(--good, #2f9e44); box-shadow: inset 0 -2px 0 var(--good, #2f9e44); }
 .st-tok.st-ask.st-ask-no { background: var(--warn-bg); color: var(--warn); box-shadow: inset 0 -2px 0 var(--warn); }
 /* the phone: no little scrolling window: the sentence being read in full view, the one before it faded above it, the

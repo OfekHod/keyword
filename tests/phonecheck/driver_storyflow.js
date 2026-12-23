@@ -55,6 +55,7 @@ function sentence(){
   var s=kwStory();if(!s)return out();
   if(s.phase!=='read'){return question();}
   var ak=window.kwStoryAsk&&kwStoryAsk();
+  if(ak&&!ak.done&&ak.stage==='de'){var h=q('#answer');if(q('#answerArea').hidden)return later(sentence,300);log.push('HEARD '+(s.at+1)+' "'+ak.w+'" speaker '+!!q('#verbSort .st-cur .st-hearw'));h.value=ak.w;h.dispatchEvent(new Event('input',{bubbles:true}));return later(function(){if(kwStoryAsk().stage==='de')key('Enter');later(sentence,500);},300);}   // heard and written first (driver_storyask.js checks it)
   if(ak&&!ak.done){   // its hardest word first (storyAsk): sentence 1 typed right, 2 tapped (its answer), 3 typed wrong, then right again
     fit('ask '+(s.at+1));log.push('ASK '+(s.at+1)+' "'+ak.w+'" ('+ak.en+') marked '+!!q('#verbSort .st-cur .st-ask')+' box '+!q('#answerArea').hidden+' sub "'+txt('#sub')+'" go shown '+(q('#gkGo')&&getComputedStyle(q('#gkGo')).display!=='none'&&!q('#gkGo').hidden));
     if(s.at===1){q('#verbSort .st-cur .st-ask').click();}
