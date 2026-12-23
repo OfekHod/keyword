@@ -2201,9 +2201,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
       const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
-      check('path: the tutorial\'s station: 3 words, 1 friend, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { bond: true }), say(4, 1, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
-        ['0/3 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 1/1+ 0/1 0/1', '3/3+ 1/1+ 1/1+ 0/1', true]);
-      check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(3, 0, { bond: true, lite: false }).split(' ')[1]], ['3/3+ 1/1+ 0/1 0/1', '0/5']);
+      check('path: the tutorial\'s station: 3 words, 2 friends, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { bond: true }), say(4, 1, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
+        ['0/3 0/2 0/1 0/1', '3/3+ 0/2 0/1 0/1', '3/3+ 0/2 0/1 0/1', '3/3+ 2/2+ 0/1 0/1', '3/3+ 2/2+ 1/1+ 0/1', true]);
+      check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(3, 0, { bond: true, lite: false }).split(' ')[1]], ['3/3+ 2/2+ 0/1 0/1', '0/5']);
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
@@ -2238,7 +2238,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);
   (function () {   // (the owner) a ride's first time: its smaller sizes
     const F = L.newState(), f = L.rideStart(F, 'stranger', course, true), B = L.newState(), b = L.rideStart(B, 'friends', course, true), M = L.newState(), m = L.rideStart(M, 'mystery', course, true);
-    check('rides: the first time: Stranger Express 6 cards (3 new words), Bond Lane 1 friend, Small Talk Express 4 cards', [f.len, F.beat, f.show0, b.goal, m.len], [6, 'NWNWNW', 3, 1, 4]);
+    check('rides: the first time: Stranger Express 6 cards (3 new words), Bond Lane 2 friends or 6 cards, Small Talk Express 4 cards', [f.len, F.beat, f.show0, b.goal, b.len, m.len], [6, 'NWNWNW', 3, 2, 6, 4]);
+    { const R = L.newState(), g = L.rideStart(R, 'friends', course); const at = function (n, f) { g.n = n; g.friends = ['a', 'b', 'c'].slice(0, f); return L.rideDone(R); };
+      check('rides: Bond Lane ends at 3 friends or 8 cards, whichever comes first (as long as Stranger Express)', [at(7, 2), at(8, 0), at(3, 3), R.p.rides.stranger.len === R.p.rides.friends.len], [false, true, true, true]); }
   })();
   let types = {}, guard = 0;
   while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, course, rng); types[c.type] = 1; L.answer(S, c, 'wrong'); }

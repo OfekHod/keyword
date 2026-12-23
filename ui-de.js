@@ -99,10 +99,10 @@
     'One train, {n} strangers on board.': 'Ein Zug, {n} Fremde an Bord.',
     '{n} new words, each with a picture. A few old friends ride along.': '{n} neue Wörter, jedes mit Bild. Ein paar alte Freunde fahren mit.',
     'ONE TRAIN · {n} CARDS': 'EIN ZUG · {n} KARTEN',
-    'until {n} new friends': 'bis zu {n} neuen Freunden',
-    'Words you have met, until {n} of them become friends.': 'Wörter, die du kennengelernt hast, bis {n} davon Freunde werden.',
-    'No fixed length. The train pulls in when friend number {n} is made.': 'Keine feste Länge. Der Zug fährt ein, wenn Freund Nummer {n} gefunden ist.',
-    'UNTIL {n} NEW FRIENDS': 'BIS ZU {n} NEUEN FREUNDEN',
+    'up to {n} new friends': 'bis zu {n} neuen Freunden',
+    'Words you have met. Up to {n} of them become friends.': 'Wörter, die du kennengelernt hast. Bis zu {n} davon werden Freunde.',
+    '{c} cards, or {n} new friends: the train pulls in at whichever comes first.': '{c} Karten oder {n} neue Freunde: Der Zug fährt ein, sobald eins davon erreicht ist.',
+    'UP TO {n} NEW FRIENDS': 'BIS ZU {n} NEUEN FREUNDEN',
     '{n} quick swipes': '{n} schnelle Wischer',
     '{n} swipes': '{n} Wischer',
     '{n} quick meetings.': '{n} schnelle Begegnungen.',
@@ -530,7 +530,7 @@
     'Meet {n} more': '{n} weitere kennenlernen', 'Done for today': 'Für heute fertig', 'See you tomorrow': 'Bis morgen',
     'Your {n} new friends will be waiting. The next round is ready whenever you are.': 'Deine {n} neuen Freunde warten auf dich. Die nächste Runde ist bereit, wann immer du willst.',
     'Round {n} · done': 'Runde {n} · geschafft', 'Round {n} done!': 'Runde {n} geschafft!', 'Coming up': 'Als Nächstes', 'Well done': 'Gut gemacht',   // the note cards
-    'Make {n} friends': 'Finde {n} Freunde', 'Make {n} new friends': 'Finde {n} neue Freunde', 'Make {n} new friend': 'Finde {n} neuen Freund', 'Turn {n} word into a friend': 'Mach {n} Wort zum Freund', 'until {n} new friend': 'bis zu {n} neuen Freund', '{n} friend': '{n} Freund', 'of {n} friend': 'von {n} Freund', '{a} of {b} friend': '{a} von {b} Freund',
+    'Make {n} friends': 'Finde {n} Freunde', 'Make {n} new friends': 'Finde {n} neue Freunde', 'Make {n} new friend': 'Finde {n} neuen Freund', 'Turn {n} word into a friend': 'Mach {n} Wort zum Freund', 'up to {n} new friend': 'bis zu {n} neuen Freund', '{n} friend': '{n} Freund', 'of {n} friend': 'von {n} Freund', '{a} of {b} friend': '{a} von {b} Freund',
     // first tips (intro.js)
     'Meet your first {l} word': 'Dein erstes {La}es Wort', 'You will meet words one by one. ': 'Du lernst die Wörter eins nach dem anderen kennen. ',
     'Already know each other? Type what it means in English. Never met? Press {k} for an introduction.': 'Kennt ihr euch schon? Tippe die Bedeutung auf {N}. Noch nie gesehen? Drück {k}, dann stellt es sich vor.',

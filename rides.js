@@ -130,7 +130,7 @@
   const CO = root.KW_COURSE || { id: 'de', name: 'German' };
   const KEY = 'keyword.rides.' + CO.id;
   // one friend (Bond Lane's first ride): the words for one, not "1 friends"
-  const ONE = { 'Turn {n} words into friends': 'Turn {n} word into a friend', 'Make {n} new friends': 'Make {n} new friend', 'until {n} new friends': 'until {n} new friend', '{n} friends': '{n} friend', 'of {n} friends': 'of {n} friend', '{a} of {b} friends': '{a} of {b} friend' };
+  const ONE = { 'Turn {n} words into friends': 'Turn {n} word into a friend', 'Make {n} new friends': 'Make {n} new friend', 'up to {n} new friends': 'up to {n} new friend', '{n} friends': '{n} friend', 'of {n} friends': 'of {n} friend', '{a} of {b} friends': '{a} of {b} friend' };
   const T = function (s, v) { if (v && ONE[s] && (('b' in v) ? +v.b : +v.n) === 1) s = ONE[s]; return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const A = function () { return root.KW_APP; };   // app.js: the game's own parts (KW_APP)
@@ -247,8 +247,8 @@
         long: T('One train, {n} strangers on board.', { n: z.show }), blurb: T('{n} new words, each with a picture. A few old friends ride along.', { n: z.show }), first: T('ONE TRAIN · {n} NEW WORDS', { n: z.show }), kd: T('mostly new words') });
     } else if (kind === 'friends') {
       const g = (live && live.goal) || size('friends').goal;
-      Object.assign(o, { name: T('Bond Lane'), hint: T('Turn {n} words into friends', { n: g }), goal: T('until {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T(g === 1 ? 'friend' : 'friends')],
-        long: T('Words you have met, until {n} of them become friends.', { n: g }), blurb: T('No fixed length. The train pulls in when friend number {n} is made.', { n: g }), first: T('UNTIL {n} NEW FRIENDS', { n: g }), kd: T('words you have met') });
+      Object.assign(o, { name: T('Bond Lane'), hint: T('Turn {n} words into friends', { n: g }), goal: T('up to {n} new friends', { n: g }), short: T('{n} friends', { n: g }), stub: [g, T(g === 1 ? 'friend' : 'friends')],
+        long: T('Words you have met. Up to {n} of them become friends.', { n: g }), blurb: T('{c} cards, or {n} new friends: the train pulls in at whichever comes first.', { c: (live && live.len) || size('friends').len, n: g }), first: T('UP TO {n} NEW FRIENDS', { n: g }), kd: T('words you have met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
       const gs = g.split(' · ')[0];   // (the topic's own name: "Pronouns · I, you, he …" → "Pronouns")
@@ -286,7 +286,7 @@
   // (the owner) a ride's sizes now: its first time (never taken) the smaller ones (ladder.js rides.<kind>.first)
   function firstRide(k) { return !LOGIC.taken(store(), k); }
   function size(k) { const p = (A().data().lad.p.rides || {})[k] || {}, t = tutSize(k); return t ? Object.assign({}, p, p.first, t) : firstRide(k) && p.first ? Object.assign({}, p, p.first) : p; }
-  // [path] the tutorial (the first station): each step one short ride (the owner: 3 words, 6 stops; 1 friend: path.js LITE),
+  // [path] the tutorial (the first station): each step one short ride (the owner: 3 words, 6 stops; 2 friends or 6 cards: path.js LITE),
   // so none is asked twice; one left half-way: what is still missing. null: the usual sizes
   function tutSize(k) {
     const s = store(); if (!s.obP || LOGIC.obNext(s) !== k || (k !== 'stranger' && k !== 'friends')) return null;
@@ -1075,7 +1075,7 @@
       if (kind === 'friends') {
         const G = r.goal || 3; let sts = ''; for (let i = 1; i <= G; i++) sts += '<div class="kr-slot"><u></u><b>' + i + '</b></div><div class="kr-sline"><i></i></div>';   // its own goal (the first time 2)
         barEl.innerHTML = '<div class="kr-jl"><span class="kr-ji">' + c.ic + '</span><span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n} friends', { n: G })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span><span class="kr-lft"></span></div>' +
-          '<div class="kr-slots">' + sts + '<div class="kr-flag"><span><em>🏁</em></span></div></div>';
+          '<div class="kr-slots">' + sts + '<div class="kr-flag"><span><em>🏁</em></span></div></div><div class="kr-run"><i></i></div>';   // (kr-run: the way to the flag, its cards; the ride ends there or at its last friend)
       } else {
         let dots = ''; for (let i = 0; i < T0; i++) dots += '<div class="kr-d' + (kind === 'stranger' ? ' kr-sh-w' : '') + '" style="left:calc(8px + (100% - 44px) * ' + (i / (T0 - 1)).toFixed(4) + ')"><i></i></div>';
         barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span>' +   // (the owner: the line alone says it; no counts over it)
@@ -1111,7 +1111,9 @@
       }
       const b = $('.kr-cnt b', W); if (+b.textContent !== fr.length) { b.textContent = fr.length; restartAnim(b, 'kr-bump'); }
       $('.kr-lft', W).textContent = '';   // (the owner) no count of cards
-      const G = r.goal || 3; if (fr.length >= G) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === G - 1) $('.kr-flag', W).classList.add('kr-near');
+      const G = r.goal || 3, len = T0 || 8; $('.kr-run i', W).style.transform = 'scaleX(' + Math.min(1, res.length / len).toFixed(3) + ')';
+      $('.kr-flag', W).classList.toggle('kr-on', fr.length >= G || res.length >= len);
+      if (fr.length >= G) $('.kr-flag', W).classList.add('kr-on'); else if (fr.length === G - 1) $('.kr-flag', W).classList.add('kr-near');
       if (just != null) { if (res[just]) AU.tone(392 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, res.filter(Boolean).length)] / 12), .3, .05); else AU.tone(293.66, .35, .035, 'triangle'); }
       return;
     }
@@ -1224,7 +1226,7 @@
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
-    if (sum.ob && k === 'friends' && lr && lr.friends.length >= (lr.goal || 1) && root.KW_PATHV && root.KW_PATHV.bonded) root.KW_PATHV.bonded();
+    if (sum.ob && k === 'friends' && lr && root.KW_PATHV && root.KW_PATHV.bonded) root.KW_PATHV.bonded();
     LOGIC.took(s, k, r.arg);
     if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); s.tutDone = (s.tutDone || 0) + 1; if (!sum.tut) s.tutStep = 1; else s.tutN = s.tutDone; }   // (the owner) the tutorial's progress: a step's reward on the tickets (tutStep)   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn

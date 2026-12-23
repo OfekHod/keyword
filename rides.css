@@ -351,6 +351,9 @@ body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl{letter-spacing:.04em}
 @keyframes kr-slotLand{0%{transform:none}40%{transform:scale(1.28)}100%{transform:none}}
 @keyframes kr-slotPop{0%{transform:scale(.3)}55%{transform:scale(1.3)}100%{transform:none}}
 .kr-slot.kr-on::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--c);animation:kr-ring .8s ease-out both}
+.kr-run{height:3px;margin:5px 2px 0;border-radius:2px;background:#2a2f37;overflow:hidden}
+.kr-run i{display:block;height:100%;border-radius:2px;background:var(--c);opacity:.75;transform:scaleX(0);transform-origin:left;transition:transform .7s cubic-bezier(.3,1.2,.5,1)}
+body.ui-rtl .kr-run i{transform-origin:right}
 .kr-slots .kr-flag{position:relative;right:auto;top:auto;margin:0}
 /* Stranger Express: strangers counter, on a roll, the suggested answer */
 .kr-strg{flex:none;white-space:nowrap;font-size:17px;font-weight:800}

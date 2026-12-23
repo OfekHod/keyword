@@ -4,7 +4,7 @@
 (function (root) {
   const NEED = 5;   // (the owner) friends a station needs
   const STEPS = ['stranger', 'friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
-  const LITE = { words: 3, friends: 1 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
+  const LITE = { words: 3, friends: 2 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
     const st = [], of = {};

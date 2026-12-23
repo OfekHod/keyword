@@ -95,10 +95,10 @@
     'One train, {n} strangers on board.': 'רכבת אחת, {n} זרים על הסיפון.',
     '{n} new words, each with a picture. A few old friends ride along.': '{n} מילים חדשות, כל אחת עם תמונה. כמה חברים ותיקים נוסעים איתן.',
     'ONE TRAIN · {n} CARDS': 'רכבת אחת · {n} כרטיסים',
-    'until {n} new friends': 'עד {n} חברים חדשים',
-    'Words you have met, until {n} of them become friends.': 'מילים שכבר הכרתם, עד ש-{n} מהן הופכות לחברות.',
-    'No fixed length. The train pulls in when friend number {n} is made.': 'בלי אורך קבוע. הרכבת נכנסת לתחנה כשנוצר החבר מספר {n}.',
-    'UNTIL {n} NEW FRIENDS': 'עד {n} חברים חדשים',
+    'up to {n} new friends': 'עד {n} חברים חדשים',
+    'Words you have met. Up to {n} of them become friends.': 'מילים שכבר הכרתם. עד {n} מהן הופכות לחברות.',
+    '{c} cards, or {n} new friends: the train pulls in at whichever comes first.': '{c} כרטיסים או {n} חברים חדשים: הרכבת נכנסת לתחנה במה שקורה קודם.',
+    'UP TO {n} NEW FRIENDS': 'עד {n} חברים חדשים',
     '{n} quick swipes': '{n} החלקות מהירות',
     '{n} swipes': '{n} החלקות',
     '{n} quick meetings.': '{n} פגישות מהירות.',
@@ -526,7 +526,7 @@
     'Meet {n} more': 'להכיר עוד {n}', 'Done for today': 'סיימתי להיום', 'See you tomorrow': 'נתראה מחר',
     'Your {n} new friends will be waiting. The next round is ready whenever you are.': '{n} החברים החדשים שלכם יחכו לכם. הסבב הבא מוכן מתי שתרצו.',
     'Round {n} · done': 'סבב {n} · הושלם', 'Round {n} done!': 'סבב {n} הושלם!', 'Coming up': 'הבא בתור', 'Well done': 'כל הכבוד',   // the note cards
-    'Make {n} friends': 'להכיר {n} חברים', 'Make {n} new friends': 'להכיר {n} חברים חדשים', 'Make {n} new friend': 'להכיר {n} חבר חדש', 'Turn {n} word into a friend': 'להפוך {n} מילה לחבר', 'until {n} new friend': 'עד {n} חבר חדש', '{n} friend': '{n} חבר', 'of {n} friend': 'מתוך {n} חבר', '{a} of {b} friend': '{a} מתוך {b} חבר',
+    'Make {n} friends': 'להכיר {n} חברים', 'Make {n} new friends': 'להכיר {n} חברים חדשים', 'Make {n} new friend': 'להכיר {n} חבר חדש', 'Turn {n} word into a friend': 'להפוך {n} מילה לחבר', 'up to {n} new friend': 'עד {n} חבר חדש', '{n} friend': '{n} חבר', 'of {n} friend': 'מתוך {n} חבר', '{a} of {b} friend': '{a} מתוך {b} חבר',
     // first tips (intro.js)
     'Meet your first {l} word': 'המילה הראשונה שלכם ב{L}', 'You will meet words one by one. ': 'תכירו את המילים אחת אחת. ',
     'Already know each other? Type what it means in English. Never met? Press {k} for an introduction.': 'כבר מכירים? הקלידו מה זה אומר ב{N}. עוד לא נפגשתם? לחצו {k} להיכרות.',
