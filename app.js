@@ -1492,6 +1492,10 @@
   // The friend's stamp: "Almost friends" lifts off, a "★ Friend" stamp comes down on its place with a thud, an ink ring and
   // a few gold sparks, the card gives a little under it; a soft swoosh, the thud, a snap and a bright chord
   let frStampT = null, frStampEnd = 0;
+  function frStampIn(at, cur, tab) {
+    clearTimeout(frStampT); frStampEnd = Date.now() + at + 900 + 2800;   // (the owner) the new stamp stays a while: 1.5 s longer than the card used to (2.8 s after it lands, was about 1.3)
+    frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
+  }
   function friendStamp(tab) {
     const card = $('card'), rot = document.documentElement.dir === 'rtl' ? 3 : -3, R = function (x) { return 'rotate(' + (rot + x) + 'deg)'; };
     const gh = tab.cloneNode(true); gh.removeAttribute('id'); gh.classList.remove('rank-wait'); gh.style.pointerEvents = 'none';
@@ -1586,8 +1590,7 @@
     if (was === 'al' && st === 'fr' && tab.animate && !still) {   // (the owner) almost → friend: the friend's pop first (on a ride its medallion flies up to FRIENDS), then the stamp lands
       tab.className = 'rank-tab rank-fr rank-al rank-wait'; tab.textContent = T('Almost friends');
       const cur = current, at = window.KW_RIDES && window.KW_RIDES.riding && window.KW_RIDES.riding() ? 2650 : 1100;   // (the owner) 0.4 s after the friend has flown up into the bar
-      clearTimeout(frStampT); frStampEnd = Date.now() + at + 900 + 2800;   // (the owner) the new stamp stays a while: 1.5 s longer than the card used to (2.8 s after it lands, was about 1.3)
-      frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
+      frStampIn(at, cur, tab);
     }
     return;
     tab.title = T(RANK_TIP[rk]);
@@ -7184,9 +7187,67 @@
   const NF_NOTES = [[130.81, 0, 0.9], [261.63, 0.02, 0.7], [523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [1318.5, 0.24, 0.6], [2093, 0.3, 0.35], [2637, 0.38, 0.22]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];
   FX_MORE.nfpop = { uri: function () { return fxClip(NF_NOTES, 'sine', 0.75, 0.3); }, dur: 500 };
   FX_MORE.nfland = { uri: function () { return fxClip(NF_LAND, 'sine', 0.45, 0.26); }, dur: 300 };
+  // where a new friend goes: its seat on Bond Lane's train, on any other ride the FRIENDS count at the top
+  function frSeat(id) { return (window.KW_RIDES && window.KW_RIDES.seatEl && window.KW_RIDES.seatEl(id)) || document.querySelector('#stats .s-friends'); }
+  function frSit(id) { if (window.KW_RIDES && window.KW_RIDES.seatTake) window.KW_RIDES.seatTake(id); frRelease(); }
+  // (the owner) the new friend's moment on the phone: its picture, just uncovered under the keys, gathers into a circle, glides
+  // up over the card and takes its seat; then the stamp lands on the card. Nothing over the card, no words. Only for the word
+  // on the card, its picture in sight under the keys; else the medallion (friendPop). Returns how long until it sits, or 0.
+  const GL_LIFT = 340, GL_FLY = 860;
+  function friendGlide(o) {
+    const kb = $('gkb'), cur = current, box = kb && kb.querySelector('.kb-pic');
+    if (!cur || !cur.word || cur.word.id !== o.id || kbPicCur !== cur || !box || box.hidden || kb.classList.contains('kb-scene') || kb.classList.contains('kb-picgo') ||
+      !(kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk')) || !document.body.classList.contains('phone')) return 0;
+    const wait = Math.max(0, kbPicHold - PIC_SEE_MS + 150 - Date.now()), land = wait + GL_LIFT + GL_FLY;
+    const tab = $('rankTab');
+    if (tab.classList.contains('rank-wait')) frStampIn(land + 300, cur, tab);   // the stamp once it sits
+    else frStampEnd = Math.max(frStampEnd, Date.now() + land + 900);
+    const src = box.firstChild.src, emoji = box.classList.contains('emoji'), r = kb.getBoundingClientRect();
+    setTimeout(function () {
+      const to = frSeat(o.id), t = to && to.getBoundingClientRect();
+      if (!t || !t.width) { frSit(o.id); return; }
+      const R = Math.min(r.width, r.height) * 0.4, x0 = r.left + r.width / 2, y0 = r.top + r.height * 0.48;
+      const seat = to.classList.contains('kr-slot'), dx = t.left + t.width / 2 - x0, dy = t.top + t.height / 2 - y0, end = (seat ? t.width : 26) / (2 * R);
+      const gx = el('div', 'kw-gl'), gy = el('div'), gs = el('div', 'kw-gl-s'), pic = el('div', 'kw-gl-p' + (emoji ? ' emoji' : '')), im = el('img');
+      gx.setAttribute('aria-hidden', 'true'); im.src = src; im.alt = '';
+      gx.style.left = x0 + 'px'; gx.style.top = y0 + 'px'; gs.style.width = gs.style.height = 2 * R + 'px'; gs.style.margin = -R + 'px';
+      pic.appendChild(im); gs.appendChild(pic); gy.appendChild(gs); gx.appendChild(gy); document.body.appendChild(gx);
+      if (current === cur) box.classList.add('kw-lift');   // the picture under it a little darker while its circle is away
+      const f = function (n, k, d, e, w) { n.animate(k, { duration: d, delay: w || 0, easing: e, fill: 'both' }); };
+      f(gs, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1.04)', offset: 0.7 }, { opacity: 1, transform: 'none' }], GL_LIFT, 'cubic-bezier(.2,.8,.3,1)');
+      tones('nfpop', NF_NOTES, 'sine', 0.13, 0.45);
+      const trail = [];
+      setTimeout(function () {   // up: first a small dip, then rising ever faster, smaller mostly at the end; the sideways way at its own pace: a soft curve
+        f(gx, [{ transform: 'none' }, { transform: 'translateX(' + dx + 'px)' }], GL_FLY, 'cubic-bezier(.45,.05,.35,1)');
+        f(gy, [{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(12px)', offset: 0.16, easing: 'cubic-bezier(.55,0,.3,1)' }, { transform: 'translateY(' + dy + 'px)' }], GL_FLY, 'linear');
+        gs.animate([{ transform: 'none' }, { transform: 'scale(' + end + ')' }], { duration: GL_FLY, easing: 'cubic-bezier(.5,.1,.5,1)', fill: 'forwards' });
+        let n = 0; const iv = setInterval(function () {
+          if (++n > 9 || !gx.isConnected) { clearInterval(iv); return; }
+          if (seat && !to.isConnected) { clearInterval(iv); gx.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); return; }   // (tapped on, the ride over: its train is gone)
+          const b = gs.getBoundingClientRect(), d = el('i', 'kw-gl-t'); d.style.cssText = 'left:' + (b.left + b.width * (0.3 + 0.4 * (n % 3) / 2)) + 'px;top:' + (b.top + b.height * 0.8) + 'px;background:' + ['#ffd34d', '#c9b2ff', '#fff'][n % 3];
+          document.body.appendChild(d); trail.push(d);
+        }, 72);
+      }, GL_LIFT);
+      setTimeout(function () {
+        gx.remove(); box.classList.remove('kw-lift');
+        const gone = seat && !to.isConnected;
+        frSit(o.id); if (gone) { trail.forEach(function (d) { d.remove(); }); return; }
+        tones('nfland', NF_LAND, 'sine', 0.11, 0.4);
+        const s = el('div', 'kw-gl-b'); s.style.left = t.left + t.width / 2 + 'px'; s.style.top = t.top + t.height / 2 + 'px';
+        [['#ffd34d', -34, -20], ['#c9b2ff', 34, -22], ['#3cc8b6', -28, 26], ['#ff7fb8', 30, 24], ['#fff', 0, -36], ['#ffd34d', 2, 36]].forEach(function (c) { const i = el('i'); i.style.cssText = 'background:' + c[0] + ';--x:' + c[1] + 'px;--y:' + c[2] + 'px'; s.appendChild(i); });
+        document.body.appendChild(s);
+        setTimeout(function () { s.remove(); trail.forEach(function (d) { d.remove(); }); }, 900);
+      }, GL_LIFT + GL_FLY);
+    }, wait);
+    return land;
+  }
   function friendPop(o) {
     const w = byId[o.id];
-    if (!w || popStill() || voiceOn()) { if (frHold) frRelease(); return 0; }
+    if (!w || popStill() || voiceOn()) { frSit(o.id); return 0; }
+    if (Date.now() >= popEnd) {
+      const g = friendGlide(o);
+      if (g) { popEnd = Date.now() + g + 80; if (frHold) clearTimeout(frHold.t); return g; }
+    }
     const now = Date.now(), at = Math.max(now, popEnd), wait = at - now, LEN = 1540;
     popEnd = at + LEN + 80;
     if (frHold) clearTimeout(frHold.t);   // the count waits for the pop now
@@ -7207,7 +7268,7 @@
       document.body.appendChild(nf);
       // where it flies: the middle of the FRIENDS tile (a page read from the right has it mirrored: measured, not assumed)
       const aim = function () {
-        const ft = document.querySelector('#stats .s-friends'), m = md.getBoundingClientRect();
+        const ft = frSeat(o.id), m = md.getBoundingClientRect();
         if (!ft) return;
         const r = ft.getBoundingClientRect();
         nf.style.setProperty('--fx', Math.round(r.left + r.width / 2 - (m.left + m.width / 2)) + 'px');
@@ -7216,7 +7277,7 @@
       aim();
       tones('nfpop', NF_NOTES, 'sine', 0.13, 0.45);
       setTimeout(function () { aim(); nf.classList.add('out'); bd.classList.add('out'); }, 1050);
-      setTimeout(function () { nf.remove(); bd.remove(); frRelease(); tones('nfland', NF_LAND, 'sine', 0.11, 0.4); }, LEN);
+      setTimeout(function () { nf.remove(); bd.remove(); frSit(o.id); tones('nfland', NF_LAND, 'sine', 0.11, 0.4); }, LEN);
     }, wait);
     return wait + LEN;
   }

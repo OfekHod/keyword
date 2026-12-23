@@ -2487,6 +2487,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('story: every meaning named (HERE) is of a word of its story', bad, []);
   })();
   check('story: a word\'s meaning is taken as on its card: any of its meanings, a verb with its "to" or without (abWants, meaningForms)', [/meaningForms\(wordAt\(q\)\)/.test(grab('abWants')), /meaningForms\(w\)/.test(grab('answerTargets')), new Function(grab('meaningForms') + '; return meaningForms({ en: ["to pass", "to move (house)"] });')()], [true, true, ['to pass', 'pass', 'to move', 'move']]);
+  check('a new friend: its picture glides from under the keys into its seat, the stamp after it; no picture: the medallion, to the same seat', [/friendGlide\(o\)/.test(grab('friendPop')), /frSeat\(o\.id\)/.test(grab('friendPop')), /frStampIn\(land/.test(grab('friendGlide')), /frSit\(o\.id\)/.test(grab('friendGlide'))], [true, true, true, true]);
   check('typed sentence: every line of a long one on the card, the hint row up beside its name (ab-tight)', [/ab-tight2/.test(grab('abPaint')), /is-sent/.test(grab('abPaint'))], [true, true]);
   check('order card: the picture under it makes room when its English is asked, and for its verdict (sceneFit)', [/sceneFit\(\)/.test(grab('orderEnglish')), /sceneFit\(\)/.test(grab('orderCheck'))], [true, true]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);

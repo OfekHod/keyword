@@ -2005,6 +2005,19 @@ window.KW_V = '20261223092109';
   @media (max-width: 359px) { body.phone .stats .stat { min-width: 50px; padding: 3px 6px 5px; } body.phone .stats .s-friends { min-width: 66px; } body.phone .stats .stat b { font-size: 15px; } body.phone .stats .s-friends b { font-size: 16px; } body.phone .stats .stat span { font-size: 9px; } }
   
   /* a new friend: a quick pop over the card (about a second), then it flies into the FRIENDS tile */
+  /* (the owner) a new friend's picture glides up from under the keys into its seat (app.js friendGlide) */
+  .kw-gl { position: fixed; z-index: 66; width: 0; height: 0; pointer-events: none; will-change: transform; }
+  .kw-gl > div { will-change: transform; }
+  .kw-gl-s { position: relative; border-radius: 50%; will-change: transform, opacity; box-shadow: 0 0 0 5px #b197fc, 0 0 44px 8px rgba(177,151,252,.55), 0 14px 34px rgba(0,0,0,.4); }
+  .kw-gl-p { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 36%, #fff6e2, #fbe3bd 66%, #f2cd95); }
+  .kw-gl-p img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+  .kw-gl-p.emoji img { object-fit: contain; padding: 16%; box-sizing: border-box; }
+  .kw-gl-t { position: fixed; z-index: 65; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; animation: kwGlT .7s ease-out both; }
+  @keyframes kwGlT { from { opacity: .95; } to { opacity: 0; transform: translateY(16px) scale(.2); } }
+  .kw-gl-b { position: fixed; z-index: 66; width: 0; height: 0; pointer-events: none; }
+  .kw-gl-b i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; animation: kwSpark .7s ease-out both; }
+  .kb-pic > img { transition: opacity .4s ease; }
+  .kb-pic.kw-lift > img { opacity: .45; }
   .kw-nfbd { position: fixed; inset: 0; z-index: 65; pointer-events: none; animation: kwFadeIn .25s ease both;
     background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--new-bg) 78%, transparent), color-mix(in srgb, var(--bg) 55%, transparent) 70%); }
   .kw-nfbd.out { animation: kwFadeO .45s ease both; }
