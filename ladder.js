@@ -841,7 +841,7 @@
     if (S.ride && S.ride.kind === 'stranger' && S.ride.check && S.ride.check.length) {   // Stranger Express: the words swiped right, checked first
       while (S.ride.check.length) {
         const id = S.ride.check.shift(), it = S.items[key(id, 'e2d')];
-        if (it && S.words[id] && !isFriend(S, id) && !parked(S, id)) return serve(S, Object.assign(wordCard(S, it, course), { form: 'typed', check: true }));
+        if (it && S.words[id] && !isFriend(S, id) && !parked(S, id)) return serve(S, Object.assign(wordCard(S, it, course), { form: 'known', check: true }));
       }
     }
     // Stranger Express: its strangers all come, whatever else took a card (a word known at sight written, below): each with a
@@ -857,11 +857,13 @@
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
       if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
     }
-    // a new word known at sight: its German typed (the friend step) a couple of cards later, before anything else
+    // a new word known at sight: its test (the friend step) a couple of cards later, before anything else. (the owner) The
+    // test of a word said to be known (form 'known'; swiped right too, below): heard, written, then its meaning written (app.js
+    // knownTurn): all right the first time, a friend at once. No sound: its meaning shown, the word written, as before
     const qn = talkOn(S) ? -1 : (S.qual || []).findIndex(function (q) { return S.n >= q.at; });   // (the owner: Small Talk Express is its sentences and questions; these wait for its end)
     if (qn >= 0) {
       const q = S.qual.splice(qn, 1)[0], it = S.items[key(q.id, 'e2d')];
-      if (it && S.words[q.id] && it.step === 4 && !parked(S, q.id)) return serve(S, wordCard(S, it, course));
+      if (it && S.words[q.id] && it.step === 4 && !parked(S, q.id)) return serve(S, Object.assign(wordCard(S, it, course), { form: 'known', check: true }));
     }
     if (S.group) {
       const g = groupCard(S, course, rng);
@@ -1053,10 +1055,14 @@
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
-    if (card.type === 'word' && card.check && S.items[card.key]) {   // a word swiped right, checked: right the first time a friend now
+    if (card.type === 'word' && card.check && S.items[card.key]) {   // a word said to be known, tested: right the first time a friend now
       const it = S.items[card.key];
       if (result === 'right') easyFriend(S, it.id);
-      else answerWord(S, it, result, false);
+      else {
+        answerWord(S, it, result, false);
+        // (card.en: written as heard, but its meaning not known): not known after all, a new word to learn as any
+        if (card.en && result !== 'almost') DIRS.forEach(function (d, i) { const x = S.items[key(it.id, d)]; if (x) { x.step = 1; x.miss = 0; delete x.ear; x.due = S.n + p.introNext + i; x.shown = S.n; } });
+      }
       return;
     }
     if (card.type === 'word' && (result === 'right' || result === 'almost') && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }
@@ -1148,8 +1154,8 @@
       makeRoom(S, x.id);
       if (S.items[key(x.id, 'e2d')]) (r.check || (r.check = [])).push(x.id);
     });
-    // (the owner) the words swiped right ("I know it"): each checked first, one card: its meaning shown, the foreign word
-    // written; right the first time: a friend at once, else a word to learn as any (answerCard, card.check). The ride is
+    // (the owner) the words swiped right ("I know it"): each tested first, one card (form 'known': heard, written, its
+    // meaning written); right the first time: a friend at once, else a word to learn as any (answerCard, card.check). The ride is
     // that much longer.
     if (r.check && r.check.length) r.len += r.check.length;
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });

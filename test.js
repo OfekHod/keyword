@@ -2296,6 +2296,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('deck pre: a word met since, or twice, is not one of them; a deck with no left swipe tops up with its last card', joinPre(['d0', 'd0', 'd1'], 'kk', ['d1']), ['d0', 'd0,d10,d11', 'd0,d10,d11']);
     check('deck pre: none: the deck as before', joinPre([], 'nknn')[1], 'd10,d12,d13');
     check('deck: with a need, it ends at that many "new to me"', [IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), false).end, IL.deckStep(IL.deckBegin(1, 0, 3, null), false).end, IL.deckBegin(1, 0, 3, null, 0).need], [true, false, IL.LEFT]);
+    (function () {   // (the owner) the test of a word said to be known: heard and written, its meaning not known: a new word after all; a slip: neither
+      const go = function (res, en) {
+        const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, 'kknnn'.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));
+        const c = L.next(S, C, function () { return 0.5; }); if (en) c.en = true; L.answer(S, c, res);
+        return [S.items['d0|d2e'].step, S.items['d0|e2d'].step, L.isFriend(S, 'd0')].join();
+      };
+      const j = (L.DEFAULTS || L.PARAMS || {}).lagoonJoin || { d2e: 4, e2d: 4 };
+      check('known test: right a friend; meaning missed: both sides from the start; a slip: as it was', [go('right', true), go('wrong', true), go('skip', true), go('almost', true)], ['5,5,true', '1,1,false', '1,1,false', [j.d2e, j.e2d, false].join()]);
+    })();
     (function () {   // (the owner) every word swiped right: checked first (its foreign word written); right the first time, a friend
       const rng = function () { return 0.5; };   // (its own: the shared one's turns stay as they were for the tests after it)
       const S = L.newState(); L.rideStart(S, 'stranger', C); const len0 = S.ride.len;
@@ -2303,8 +2312,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       const c1 = L.next(S, C, rng); L.answer(S, c1, 'right');
       const c2 = L.next(S, C, rng); L.answer(S, c2, 'wrong');
       const c3 = L.next(S, C, rng);
-      check('stranger: the words swiped right checked first (foreign word typed): right a friend at once, wrong one to learn; the ride longer by them',
-        [c1.check, c1.dir, c1.form, c1.id, L.isFriend(S, 'd0'), c2.id, L.isFriend(S, 'd1'), c3.type, S.ride.len - len0, S.ride.friends.indexOf('d0') >= 0], [true, 'e2d', 'typed', 'd0', true, 'd1', false, 'intro', 2, true]);
+      check('stranger: the words swiped right tested first (heard and written, then its meaning): right a friend at once, wrong one to learn; the ride longer by them',
+        [c1.check, c1.dir, c1.form, c1.id, L.isFriend(S, 'd0'), c2.id, L.isFriend(S, 'd1'), c3.type, S.ride.len - len0, S.ride.friends.indexOf('d0') >= 0], [true, 'e2d', 'known', 'd0', true, 'd1', false, 'intro', 2, true]);
       L.answer(S, c3, 'met'); L.knowIt(S, c3.id);
       let q = null; for (let k = 0; k < 6 && !q; k++) { const c = L.next(S, C, rng); if (c.id === c3.id) q = c; else L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
       const okQ = !!q && q.dir === 'e2d'; if (q) L.answer(S, q, 'right');
@@ -2536,7 +2545,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // and nothing leads the keys or the lines to it. Every course: the foreign word typed on the meaning side is no answer.
   const sub = grab('submit'), tg = grab('answerTargets');
   check('heard card: the heard word typed is not taken (submit grades the meaning only; the keys lean to the meaning only)',
-    [/E\.grade\(word, 'e2d'/.test(sub), /heard-right/.test(sub), /current\.listen\) return en;/.test(tg), /en\.concat\(de\)/.test(tg)], [false, false, true, false]);
+    [/E\.grade\(word, 'e2d'/.test(sub), /heard-right/.test(sub), /current\.listen && current\.dir === 'd2e'\) return en;/.test(tg), /en\.concat\(de\)/.test(tg)], [false, false, true, false]);
   const FW = { de: { de: 'Tisch', art: 'der', en: ['table'] }, es: { de: 'mesa', art: 'la', en: ['table'] }, pl: { de: 'stół', art: '', en: ['table'] },
     ru: { de: 'стол', art: '', en: ['table'] }, el: { de: 'τραπέζι', art: 'το', en: ['table'] }, he: { de: 'שולחן', art: '', en: ['table'] },
     en: { de: 'table', art: '', ml: 'de', en: ['Tisch'] }, eh: { de: 'table', art: '', ml: 'he', en: ['שולחן'] } };

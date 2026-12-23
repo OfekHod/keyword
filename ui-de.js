@@ -366,7 +366,7 @@
     'New function word': 'Neues kleines Wort', 'New word · ': 'Neues Wort · ', 'General': 'Allgemein', '✓ New friend': '✓ Neuer Freund',
     'Type your guess': 'Rate mal', 'Now type it in GERMAN · or Enter to skip': 'Jetzt auf {LU} tippen · oder Enter zum Überspringen',
     'Now type it in GERMAN': 'Jetzt auf {LU} tippen',
-    'Listening': 'Hören', 'Tap 🔊 to hear it again': 'Tippe auf 🔊, um es nochmal zu hören', 'English → German': '{N} → {L}', 'Function word · German → English': 'Kleines Wort · {L} → {N}', 'German → English': '{L} → {N}',
+    'Listening': 'Hören', 'Write what you hear': 'Schreib, was du hörst', 'Tap 🔊 to hear it again': 'Tippe auf 🔊, um es nochmal zu hören', 'English → German': '{N} → {L}', 'Function word · German → English': 'Kleines Wort · {L} → {N}', 'German → English': '{L} → {N}',
     'Group · ': 'Gruppe · ', 'Play it again': 'Nochmal abspielen',
     'Listen and type the English meaning · Space plays it again': 'Hör zu und tippe die Bedeutung auf {N} · Leertaste spielt es nochmal',
     'Seeing it a few times is what makes it stay.': 'Wer es ein paar Mal sieht, behält es.',
