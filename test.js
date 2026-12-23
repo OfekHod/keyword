@@ -2240,6 +2240,29 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       return [show.join(), at4.join(), S.ride.click];
     };
     check('deck: the strangers are the last 3 swiped left; every word swiped right is met, typed on both sides (step 4)', join('nknnkknknk'), ['d3,d6,d8', 'd1,d4,d5,d7,d9', 5]);
+    (function () {   // (the owner) the ride's end counts every word it brought: the ones swiped right too; its 3 strangers always come
+      let sd2 = 11; const rng2 = function () { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; };
+      const ws2 = []; for (let i = 0; i < 400; i++) ws2.push({ id: 'd' + i });
+      const C2 = { words: ws2, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };   // (its own, not a copy: a course keeps the index of its words)
+      let off = 0, gone = 0, left = 0;
+      for (let g = 0; g < 25; g++) {
+        const S = L.newState();
+        for (let k = 0; k < 6; k++) {
+          const was = Object.assign({}, S.words); L.rideStart(S, 'stranger', C2);
+          const free = ws2.filter(function (w) { return !S.words[w.id]; }), seq = []; let s = IL.deckBegin(0, 0, 0, null, S.ride.show0);
+          while (!s.end) { const know = rng2() < 0.6; s = IL.deckStep(s, know); seq.push({ id: free[seq.length].id, know: know }); }
+          L.deckJoin(S, C2, seq, []);
+          let guard = 0;
+          while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, C2, rng2); if (c.type === 'intro') { L.answer(S, c, 'met'); if (rng2() < 0.4) L.knowIt(S, c.id); } else L.answer(S, c, rng2() < 0.8 ? 'right' : 'wrong'); }
+          const r = L.rideEnd(S);
+          if (Object.keys(S.words).filter(function (id) { return !was[id]; }).length !== r.met.length) off++;
+          if (r.show.some(function (id) { return !S.words[id]; })) gone++;
+          if (r.aboard.some(function (id) { return !S.words[id]; })) left++;
+        }
+      }
+      check('stranger: 150 rides: its end counts every word met on it; every stranger shown comes; every word aboard is met', [off, gone, left], [0, 0, 0]);
+      check('stranger: its deck ends with as many new words as its train takes (app.js deckRun)', /need: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
+    })();
     check('deck: fewer than 3 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d8,d9', 'd0,d1,d2,d3,d5,d6,d7', 8]);
     check('deck: nothing new: the last 3 cards', join('kkkkkkkkkk')[0], 'd7,d8,d9');
     // the first Stranger Express (the owner): the level check's "new to me" words are its strangers; the deck only completes them

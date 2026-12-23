@@ -2038,7 +2038,8 @@
       : lists.map(function (list) { const by = [[], [], [], []]; list.forEach(function (w) { if (ok(w)) by[dOf(w)].push(w); }); return by; });
     return { words: words, base: L0 ? L0.at : 0, lo: 0, hi: words.length - 1 };
   }
-  // the deck, then done(): its 4 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
+  // the deck, over at its 3rd word new to the player (as many as the train takes: none swiped "new to me" and then left
+  // behind), then done(): its 3 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
   // for the next train's deck (data.lad.deck: it starts there)
   // The first Stranger Express (the owner): the words swiped "new to me" in the level check (data.start.newIds) are its
   // strangers; the rest are new words of the player's level, picked by themselves: no deck on the first ride (the owner).
@@ -2066,7 +2067,7 @@
       while (pre.length + fill.length < N) { const nx = SL.deckNext(dw.words, s0, used); if (!nx) break; used[nx.w.id] = 1; fill.push({ id: nx.w.id, know: false }); }
       join(fill); save(); renderStats(); done(); return;
     }
-    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, need: st ? N - pre.length : 0, used: asked, done: function (res) {
+    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, need: N - pre.length, used: asked, done: function (res) {
       if (res.at) S.deck = res.at;
       if (res.seq && res.seq.length || pre.length) join(res.seq || []);
       save();
