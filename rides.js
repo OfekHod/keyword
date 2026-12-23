@@ -301,6 +301,7 @@
     if (s.ob == null || s.ob >= LOGIC.ONBOARD.length || !s.obT || !P || !P.on || !P.on()) return;
     if (!s.obP && !s.total && P.unseen) P.unseen();
     if (P.tut) P.tut();
+    if (s.obP && P.bonded && (s.obK === 'mystery' || s.obK === 'tales')) P.bonded();   // (a tutorial already past its Bond Lane)
     const x = P.steps().filter(function (q) { return !q.done; })[0];
     s.obP = 1;
     if (x) s.obK = x.k; else s.ob = LOGIC.ONBOARD.length;
@@ -312,6 +313,7 @@
     const a = A(), u = store().unlocked[k];
     if (!u || !has(FEATURE[k]) || LOGIC.obLocked(store(), k)) return false;
     if (k === 'shuttle') return backPick && (a.warmPick() || []).length >= 3;   // the warm-up: only the first ride after a welcome back
+    if (k === 'friends' && LOGIC.obNext(store()) === 'friends') return true;   // (the tutorial's step: always, its words all friends already or not; new ones come then)
     if (k === 'friends') return bondWords() >= (firstRide('friends') ? 3 : BOND_MIN);   // Bond Lane: words met only, so enough of them to make its friends from (the first time 1)
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
     if (k === 'time') return !!u.arg && !a.partOpened(u.arg);

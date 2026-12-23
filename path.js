@@ -37,7 +37,7 @@
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
     if (!p.tot) return out;
-    add('stranger', p.met, m.lite ? Math.min(LITE.words, p.tot) : p.tot); add('friends', m.lite && m.bond ? Math.max(p.fr, LITE.friends) : p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
+    add('stranger', p.met, m.lite ? Math.min(LITE.words, p.tot) : p.tot); add('friends', m.lite ? (m.bond ? LITE.friends : 0) : p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
     if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
     if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
     return out;

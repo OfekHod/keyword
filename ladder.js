@@ -368,6 +368,7 @@
     if (S.ride && card.type !== 'none') S.ride.n++;   // a ride counts its cards
     if (bondOn(S) && card.type === 'word' && card.id && isFriend(S, card.id)) { const f = S.ride.frN || (S.ride.frN = {}); f[card.id] = (f[card.id] || 0) + 1; }   // (cameN)
     card.at = S.n;
+    if (card.check || card.both) DIRS.forEach(function (d) { const x = S.items[key(card.id, d)]; if (x) x.seen = S.n; });
     if (card.key && S.items[card.key]) S.items[card.key].seen = S.n;   // when a side was last shown: the friend group's turns
     S.forms.push(card.type === 'word' ? card.form : card.type);
     if (S.forms.length > 6) S.forms.shift();
@@ -382,13 +383,24 @@
     S.recent.slice(-k).forEach(function (id) { out[id] = true; });
     return k > 0 ? out : {};
   }
+  // (the owner) the card that asks both sides (form 'known'; app.js knownTurn): the word heard and written, then its meaning
+  // written, on one card. Two words get it: a new word the first time it is asked after its intro card (its test, w.test:
+  // up to one mistake a side, a friend at once), and every friend, always. alt: the side whose turn it was (no sound: only
+  // that side is asked, as it used to be)
+  function twoOn(S, id) { const w = S.words[id]; return !!w && !!S.items[key(id, 'e2d')] && !!S.items[key(id, 'd2e')] && (!!w.test || isFriend(S, id)); }
   function wordCard(S, it, course) {
+    if (it.dir !== 'tense' && twoOn(S, it.id)) {
+      const e = S.items[key(it.id, 'e2d')], c = { type: 'word', key: key(it.id, 'e2d'), id: it.id, dir: 'e2d', step: e.step, form: 'known', alt: it.dir };
+      c[S.words[it.id].test ? 'check' : 'both'] = true;
+      return c;
+    }
     const form = formOf(S, it, course);
     return { type: it.dir === 'tense' ? 'tense' : 'word', key: key(it.id, it.dir), id: it.id, dir: it.dir, step: it.step, form: form };
   }
   // The word card that is most overdue; null when nothing is due (only: the words it may come from)
   function formOf(S, it, course) {
     if (it.dir === 'tense') return 'tense';
+    if (twoOn(S, it.id)) return 'known';
     // (the owner) a friend's meaning is always asked by ear, never shown in writing; one miss does not bring the writing back
     // (it.ear, answerWord), a second one in a row does
     const live = it.dir === 'd2e' ? S.items[key(it.id, 'd2e')] : null, ear = !!live && ((live.step >= 5 && isFriend(S, it.id)) || (live.step === 4 && !!live.ear));
@@ -815,7 +827,7 @@
       return null;
     }
     const card = anyWordCard(S, course, rng, false, open);
-    if (card.key) g.asks[card.key] = (g.asks[card.key] || 0) + 1;
+    if (card.key) (card.check || card.both ? DIRS.map(function (d) { return key(card.id, d); }) : [card.key]).forEach(function (k) { g.asks[k] = (g.asks[k] || 0) + 1; });   // (both sides on one card: both asked)
     // light: never a form above groupForm (the welcome warm-up, g.base, keeps each side's own form: a step up from where it was)
     const cap = S.p.groupForm;
     if (card.type === 'word' && !g.base && typeof cap === 'number' && card.step > cap) {
@@ -1030,6 +1042,7 @@
     DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) { it.step = Math.max(it.step, S.p.knownAtSight[d]); it.due = S.n + S.p.gaps[it.step]; delete it.shown; } });
     const e = S.items[key(id, 'e2d')];
     if (e && e.step === 4) { S.qual = (S.qual || []).filter(function (q) { return q.id !== id; }); S.qual.push({ id: id, at: S.n + (S.p.qualAfter || 3) }); }
+    S.words[id].test = 1;
     if (S.ride && S.ride.kind === 'stranger') S.ride.click = (S.ride.click || 0) + 1;
     return true;
   }
@@ -1044,6 +1057,7 @@
     if (!card) return;
     if (card.type === 'intro') {
       const known = result === 'right' || result === 'almost';
+      if (S.words[card.id]) S.words[card.id].test = 1;   // (the owner) the first time it is asked: its test (twoOn)
       DIRS.forEach(function (d, i) {
         const it = S.items[key(card.id, d)];
         if (!it) return;
@@ -1070,14 +1084,27 @@
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
-    if (card.type === 'word' && card.check && S.items[card.key]) {   // a word said to be known, tested: right the first time a friend now
-      const it = S.items[card.key];
-      if (result === 'right') easyFriend(S, it.id);
-      else {
-        answerWord(S, it, result, false);
-        // (card.en: written as heard, but its meaning not known): not known after all, a new word to learn as any
-        if (card.en && result !== 'almost') DIRS.forEach(function (d, i) { const x = S.items[key(it.id, d)]; if (x) { x.step = 1; x.miss = 0; delete x.ear; x.due = S.n + p.introNext + i; x.shown = S.n; } });
+    if (card.type === 'word' && (card.check || card.both) && S.items[card.key]) {   // both sides asked. card.two (app.js): each side's own { r: result, ok: at most one mistake }; none: the card's result for both
+      const id = card.id, two = card.two || {}, w = S.words[id], all = { r: result, ok: result === 'right' || result === 'almost' };
+      const of = function (d) { return two[d] || all; }, side = function (d) { return S.items[key(id, d)]; };
+      if (card.both) {   // a friend: each side goes its own way, as ever
+        DIRS.forEach(function (d) { if (side(d)) answerWord(S, side(d), of(d).r, !!card.light); });
+        if (w && w.fr == null && isFriend(S, id)) w.fr = S.n;
+        return;
       }
+      if (w) delete w.test;
+      DIRS.forEach(function (d) { const x = side(d); if (x) { x.asks++; if (of(d).ok) x.right++; else x.wrong++; } });
+      const ok = DIRS.filter(function (d) { return of(d).ok; });
+      if (ok.length === DIRS.length) { easyFriend(S, id); return; }
+      // (the owner) one side missed: it is one step before "almost friends", the other one done; both: from the start, a new
+      // word as any. No sound (card.single): only its writing was asked, both sides one step before
+      DIRS.forEach(function (d, i) {
+        const x = side(d); if (!x) return;
+        const good = ok.indexOf(d) >= 0;
+        x.miss = 0; delete x.ear;
+        if (good) { x.step = 5; x.due = S.n + p.gaps[5]; return; }
+        x.step = ok.length || card.single ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
+      });
       return;
     }
     if (card.type === 'word' && (result === 'right' || result === 'almost') && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }

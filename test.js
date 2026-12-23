@@ -944,7 +944,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     c = L.next(S, course, rng);
     kinds[c.type] = (kinds[c.type] || 0) + 1;
     if (c.type === 'intro') maxLowSeen = Math.max(maxLowSeen, L.lowCount(S));
-    L.answer(S, c, c.type === 'lagoon' || c.type === 'intro' ? 'skip' : 'right');   // (new words not known at sight)
+    L.answer(S, c, c.type === 'lagoon' || c.type === 'intro' ? 'skip' : c.check ? 'wrong' : 'right');   // (new words not known at sight, nor at their test)
     groupMax = Math.max(groupMax, Object.keys(L.learnGroup(S)).length);
   }
   check('ladder: 120 cards all right: word cards, new words and a Lazy Lagoon card each beat (13 slots: about 7 beats)', [kinds.word > 40, kinds.intro >= 8, kinds.lagoon >= 6], [true, true, true]);
@@ -975,7 +975,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       L.meet(T, ws, 'test'); const d = T.items['fr|d2e'], e = T.items['fr|e2d'], f = function () { return L.cardOf(T, 'fr', 'd2e', C); }, out = [];
       d.step = 5; e.step = 5; out.push(f().form); L.answer(T, f(), 'wrong'); out.push(d.step + f().form); L.answer(T, f(), 'wrong'); out.push(d.step + f().form);
       d.step = 4; delete d.shown; out.push(f().form); L.answer(T, f(), 'right'); out.push(f().form);
-      check('ladder: a friend is asked by ear, also after one miss; after two in writing, until right again', out, ['listen', '4listen', '3halfEnd', 'typed', 'listen']);
+      check('ladder: a friend is asked by ear, also after one miss; after two in writing, until right again', out, ['known', '4listen', '3halfEnd', 'typed', 'listen']);
     })();
     check('ladder: the learning group is the first maxLow learning words, in the order they came in', Object.keys(g0).length === L.maxLowOf(S) && !!g0.g0 && !g0['g' + L.maxLowOf(S)], true);
     let wOut = 0, fOut = 0, rIn = 0, fBack = [], lastF = {}, lanes = {};
@@ -1022,7 +1022,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     })();
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
-    check('ladder: a friend of the group comes back within the session (median under 40 cards)', fBack.length > 5 && fBack[fBack.length >> 1] < 40, true);
+    check('ladder: a friend of the group comes back within the session (median under 100 cards, both its sides each time)', fBack.length > 5 && fBack[fBack.length >> 1] < 100, true);
     check('ladder: the friend group holds at most its size', (S.fg || []).length <= S.p.friendGroup[S.tier], true);
     // a side right at the top step rests; both did: the word leaves the friend group
     S = L.newState();
@@ -1257,7 +1257,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   n = 0;
   while (S.group && n < 30) { c = L.next(S, course, rng); n++; if (!S.group) break; asks[c.key] = (asks[c.key] || 0) + 1; L.answer(S, c, 'wrong'); }
   check('blend in: a side missed is asked again until it is let go (groupLetGo), and the round still ends',
-    [asks['Apfel|d2e'] <= S.p.groupLetGo && asks['Apfel|d2e'] >= 1, asks['Apfel|e2d'] <= S.p.groupLetGo && asks['Apfel|e2d'] >= 1, S.group, n < 12], [true, true, null, true]);
+    [Object.keys(asks).every(function (k) { return asks[k] <= S.p.groupLetGo; }), asks['Apfel|e2d'] >= 1, S.group, n < 12], [true, true, null, true]);   // (a friend: both its sides on the one card)
   const g0 = { asks: {}, done: 2 }, it0 = { id: 'Apfel', dir: 'd2e', step: 5 };
   check('blend in: the done rule (groupOpen): not asked yet is open; asked once at its top is done; below it, open until groupLetGo asks',
     [L.groupOpen(L.newState(), g0, it0, 2), (g0.asks['Apfel|d2e'] = 1, L.groupOpen(L.newState(), g0, it0, 2)), (it0.step = 1, L.groupOpen(L.newState(), g0, it0, 2)), (g0.asks['Apfel|d2e'] = 3, L.groupOpen(L.newState(), g0, it0, 2))],
@@ -2201,8 +2201,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
       const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
-      check('path: the tutorial\'s station: 3 words, 1 friend, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, talk: true, tale: true }; })],
-        ['0/3 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 1/1+ 0/1 0/1', '3/3+ 1/1+ 1/1+ 0/1', true]);
+      check('path: the tutorial\'s station: 3 words, 1 friend, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { bond: true }), say(4, 1, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
+        ['0/3 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 1/1+ 0/1 0/1', '3/3+ 1/1+ 1/1+ 0/1', true]);
       check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(3, 0, { bond: true, lite: false }).split(' ')[1]], ['3/3+ 1/1+ 0/1 0/1', '0/5']);
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
@@ -2311,13 +2311,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('deck pre: none: the deck as before', joinPre([], 'nknn')[1], 'd10,d12,d13');
     check('deck: with a need, it ends at that many "new to me"', [IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), false).end, IL.deckStep(IL.deckBegin(1, 0, 3, null), false).end, IL.deckBegin(1, 0, 3, null, 0).need], [true, false, IL.LEFT]);
     (function () {   // (the owner) the test of a word said to be known: heard and written, its meaning not known: a new word after all; a slip: neither
-      const go = function (res, en) {
+      const go = function (res, de, en) {
         const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, 'kknnn'.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));
-        const c = L.next(S, C, function () { return 0.5; }); if (en) c.en = true; L.answer(S, c, res);
+        const c = L.next(S, C, function () { return 0.5; }); if (de) c.two = { e2d: { r: 'almost', ok: de === 1 }, d2e: { r: 'almost', ok: en === 1 } }; L.answer(S, c, res);
         return [S.items['d0|d2e'].step, S.items['d0|e2d'].step, L.isFriend(S, 'd0')].join();
       };
-      const j = (L.DEFAULTS || L.PARAMS || {}).lagoonJoin || { d2e: 4, e2d: 4 };
-      check('known test: right a friend; meaning missed: both sides from the start; a slip: as it was', [go('right', true), go('wrong', true), go('skip', true), go('almost', true)], ['5,5,true', '1,1,false', '1,1,false', [j.d2e, j.e2d, false].join()]);
+      check('the test: right, or one mistake a side: a friend; one side missed: that side one step before almost friends; both: from the start', [go('right', 1, 1), go('almost'), go('wrong', 1, 2), go('wrong', 2, 1), go('wrong', 2, 2), go('skip')], ['5,5,true', '5,5,true', '3,5,false', '5,3,false', '1,1,false', '1,1,false']);
+      const T = L.newState(), W = [{ id: 'n1' }, { id: 'n2' }], K = { words: W, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
+      let x = L.next(T, K, function () { return .5; }); const id = x.id; L.answer(T, x, 'met'); const y = L.cardOf(T, id, 'd2e', K); L.answer(T, y, 'right'); const z = L.cardOf(T, id, 'd2e', K);
+      check('a new word: the first time it is asked, its test; a friend then: always both sides', [x.type, y.form, y.dir, !!y.check, L.isFriend(T, id), z.form, z.dir, !!z.both, !!z.check], ['intro', 'known', 'e2d', true, true, 'known', 'e2d', true, false]);
     })();
     (function () {   // (the owner) every word swiped right: checked first (its foreign word written); right the first time, a friend
       const rng = function () { return 0.5; };   // (its own: the shared one's turns stay as they were for the tests after it)

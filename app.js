@@ -1576,6 +1576,7 @@
     let st = '';
     if (cw && !(data.lad.words[cw.id] && data.lad.words[cw.id].from === 'known')) {
       if (isFriend(cw.id)) st = 'fr';
+      else if (current.test) st = 'al';
       else {
         const d = stepOf(cw.id, 'd2e'), e = data.lad.items[cw.id + '|e2d'];
         if (cd === 'e2d' ? (e && e.step === 4 && d >= 5) : (d === 4 && (!e || e.step >= 5))) st = 'al';
@@ -2259,7 +2260,10 @@
       if (f === 'tiles' && !voice && tilesOk(word)) { showLetters(word); return true; }
       const canHear = canHearW(word);
       const half = !voice && /^(halfStart|halfEnd|picture|tiles)$/.test(f) ? (f === 'halfEnd' ? 'end' : 'start') : '';
-      showQuestion(word, c.dir, (f === 'listen' || f === 'known') && canHear && !voice, false, half, f === 'known' && canHear && !voice);
+      const two = !!(c.check || c.both) && canHear && !voice;
+      if (c.both && !two && c.alt) { c.dir = c.alt; c.key = c.id + '|' + c.alt; c.form = 'typed'; c.step = stepOf(c.id, c.alt); delete c.both; }   // no sound: only the side whose turn it was, in writing
+      else if (c.check && !two) c.single = true;
+      showQuestion(word, c.dir, (f === 'listen' || f === 'known') && canHear && !voice, false, half, two, !!c.check);
       return true;
     }
     if (c.type === 'twhen' || c.type === 'tpick') { fresh(); if (showTimeCard(c)) return true; ladCard = null; return false; }   // [rides] Time Traveller's tense cards
@@ -2604,10 +2608,12 @@
   // half: '' | 'start' | 'end': the ladder's half-word steps, half its letters written (the start, or the end after the caret)
   // known: the test of a word said to be known (ladder.js, form 'known'; the owner): heard and written as it sounds (listen, dir
   // e2d), then on the same card its meaning (knownTurn)
-  function showQuestion(word, dir, listen, practice, half, known) {
+  function showQuestion(word, dir, listen, practice, half, known, test) {
     mode = 'question';
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     if (known) current.known = 1;
+    if (known || test) current.noFade = true;   // no keys narrowed for a word low on its ladder: it is asked, not guided
+    if (test) current.test = true;   // "almost friends" on the card: right, a friend
     const toGerman = dir === 'e2d';
     flag(toGerman ? 'en' : 'de');
     $('label').textContent = tx(listen ? 'Listening' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
@@ -2637,21 +2643,20 @@
     else if (toGerman && !listen) clip(word); else say(word); // an English prompt only loads the sound for later
   }
 
-  // The test of a word said to be known, its first turn right (the word written as heard): the same card goes on, the keys
-  // stay, the word is there to read and now its meaning is written. The answer counts once, after it (submit). slip: not
-  // right the first time, so no friend at once
-  function knownTurn(word, slip) {
+  // Both sides on one card (ladder.js twoOn), its first turn over (the word written as heard, or not): the same card goes on,
+  // the keys stay, the word is there to read and now its meaning is written. The answer counts once, after it (submit).
+  // clean: written right, a green wave; else the right word fills the lines in gold first. miss: it is copied at the end
+  function knownTurn(word, clean, miss) {
     const c = current;
-    c.kbOn = true;
-    abWave();
-    winChime(); winCard();
+    c.kbOn = true; c.deMiss = !!miss;
+    if (clean) { abWave(); winChime(); winCard(); } else { abGold(); if (miss) buzz(); else winChime(); }
     ['listen', 'second', 'hint', 'freeHint', 'halfHint', 'hintEnd', 'keyHelp', 'fadeUsed', 'fadeTold', 'longFade', 'redN', 'anyBack', 'tried'].forEach(function (k) { delete c[k]; });
-    c.known = 2; c.slip = !!slip; c.dir = 'd2e'; c.since = performance.now();
-    if (ladCard) ladCard.en = true;
+    c.known = 2; c.dir = 'd2e'; c.since = performance.now();
     flag('de');
     $('label').textContent = tx('German → English');
     $('prompt').classList.remove('listening'); $('prompt').title = '';
     promptWord(word); translit(word); setSub('');
+    rankTab(sideRank(word.id, 'd2e'), false, stepOf(word.id, 'd2e'));   // (its stamp stays)
     showAnswerBox(false, 'In English');
     goLabel('check');
     $('keyTab').hidden = false;
@@ -3069,7 +3074,7 @@
     }
     // A wrong answer gets one more try before it counts. An empty box means
     // "I don't know" and goes straight to the answer.
-    if (r.grade === 'wrong' && !r.empty && !current.second && !(voice && current.practice)) {
+    if (r.grade === 'wrong' && !r.empty && !current.second && !(voice && current.practice) && !(current.test && !voice)) {   // (a new word's test: one go a side, up to one mistake)
       current.second = true;
       fastBar(0);   // no longer a first try
       buzz();
@@ -3086,7 +3091,12 @@
     }
     const secondTry = !!current.second && r.grade === 'correct';
     if (!heard && !voice && r.grade === 'correct') { abRemember(); save(); }   // (the owner) its lines next time
-    if (current.known === 1 && !voice && r.grade === 'correct' && !r.articleWrong && !r.articleMissing) { fastBar(0); knownTurn(word, secondTry || (!!current.hint && !current.freeHint) || !!current.keyHelp || !!current.fadeUsed); return; }
+    if ((current.known || current.test) && !voice && !current.practice && ladCard) {   // both sides on one card: this one's own result (ladder.js answerCard); up to one mistake is still fine (the owner)
+      const helped = (!!current.hint && !current.freeHint) || !!current.keyHelp || !!current.fadeUsed, art = !!(r.articleWrong || r.articleMissing), miss = r.empty || r.grade === 'wrong';
+      const n = (current.second ? 1 : 0) + (helped ? 1 : 0) + (r.grade === 'almost' ? Math.max(art ? 0 : 1, r.cost || 0) : 0) + (art ? 1 : 0);
+      (ladCard.two || (ladCard.two = {}))[dir] = { r: miss ? 'wrong' : n === 0 || (n === 1 && r.grade === 'almost' && !toGerman) ? 'right' : 'almost', ok: !miss && n <= 1 };
+      if (current.known === 1) { fastBar(0); knownTurn(word, !miss && r.grade === 'correct' && !art, miss); return; }
+    }
     // Right at the first try within a couple of seconds: a fast answer.
     // Longer words get more time; the bar at the bottom of the card shows it running out.
     const fast = !voice && data.params.fastSeconds > 0 && !current.second && !current.hint && !current.practice && current.since &&
@@ -3111,8 +3121,14 @@
       stepWas = stepOf(word.id, dir);
       const wasMastered = isMastered(word.id), ever = data.lad.ever || (data.lad.ever = {}), wasEver = !!ever[word.id];
       const articleSlip = r.grade !== 'wrong' && (r.articleWrong || r.articleMissing);
-      const result = r.empty ? 'skip' : r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !secondTry && !hinted && !articleSlip && !current.slip ? 'right' : 'almost';
+      let result = r.empty ? 'skip' : r.grade === 'wrong' ? 'wrong' : r.grade === 'correct' && !secondTry && !hinted && !articleSlip ? 'right' : 'almost';
+      const two = ladCard && ladCard.two;
+      if (two) {   // both sides: the card's result, the worse of the two
+        const ts = Object.keys(two).map(function (k) { return two[k]; }), chk = !!ladCard.check;
+        result = ts.some(function (x) { return x.r === 'wrong' || (chk && !x.ok); }) ? 'wrong' : ts.every(function (x) { return x.r === 'right'; }) ? 'right' : 'almost';
+      }
       ladAnswer(result);
+      current.test = false;
       if (round) roundDone = data.group.again ? E.againOver(data.group.again) : !groupOpenCards(round).length;
       const nowMastered = isMastered(word.id);
       if (nowMastered) ever[word.id] = true;
@@ -3127,7 +3143,7 @@
 
     const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)
     // (the owner) the same card goes on with a box (copyStep: the German word after a right meaning, once more after a slip): the keys stay (kbFold)
-    if (r.grade === 'correct' && !voice && ((!toGerman && !current.known && sideRank(word.id, dir) !== 'close') || (toGerman && (r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack)))) current.kbOn = true;
+    if (r.grade === 'correct' && !voice && ((!toGerman && (!current.known || current.deMiss) && (current.deMiss || sideRank(word.id, dir) !== 'close')) || (toGerman && (r.articleWrong || r.articleMissing || r.caseWrong || !!current.second || !!current.anyBack)))) current.kbOn = true;
     if (r.grade === 'correct') abWave();   // the lines turn green in a wave, where the box stands now (before the card changes)
     else if (only) abGold();   // a miss: the right answer fills the lines in gold
     mode = 'feedback';
@@ -3205,12 +3221,13 @@
     const copyStep = function () {
       if (!voice && unsure) { current.write = true; current.again = true; startCopy(); renderOffer(); }
       // A meaning missed: it is on the card now, so it is not typed again; the German word is written instead
+      else if (!voice && missed && !toGerman && current.known && !current.deMiss) { /* the word was written right already: no copy */ }
       else if (!voice && missed && !toGerman) { current.write = true; current.dir = 'e2d'; current.listen = false; startCopy(); renderOffer(); }
       else if (!voice && missed) { startCopy(); renderOffer(); }
       // A right meaning of a word that is not a close friend yet: the German
       // word can be typed too, on the same card. It is there to be copied, so
       // nothing is scored, and an empty box moves on.
-      else if (!voice && !toGerman && !current.known && sideRank(word.id, dir) !== 'close') {   // (a word said to be known, tested: written already, no practice)
+      else if (!voice && !toGerman && (current.known ? current.deMiss : sideRank(word.id, dir) !== 'close')) {   // (both sides asked: written already, a copy only when it was missed)
         current.write = true;
         current.dir = 'e2d'; current.listen = false;   // from here on the card is a German copy box (heard no more: the word is on the card)
         startCopy();
@@ -3235,7 +3252,8 @@
       // A right answer moves on by itself after a moment (a new name in the corner is given its time first).
       const quick = r.grade === 'correct' && !r.articleWrong && !r.articleMissing && data.params.quickNext > 0 && !offer;   // an invite to a group gets the usual time
       // right: said (a word typed in the language learned), then on by itself; a miss waits for the player
-      if (quick && mode === 'feedback') typedNext(3000, rankNow && rankNow !== rankWas ? 1400 : 0);
+      if (missed && !toGerman && current.known && !current.deMiss) autoNext(3200, true);   // (both sides asked, only the meaning missed: nothing to copy, the right one is read, then on)
+      else if (quick && mode === 'feedback') typedNext(3000, rankNow && rankNow !== rankWas ? 1400 : 0);
       else autoNext(Math.max(2500, quick ? data.params.quickNext * 1000 + (rankNow && rankNow !== rankWas ? 1400 : 0) : data.params.autoNext * 1000), true);   // (typed too: on by itself, no Continue to press)
     }
     if (voice) voiceFeedback(r, justMastered);
@@ -12557,8 +12575,7 @@ body.phone .card.is-pier .big-go{display:none}
     setCard('');
     $('feedback').hidden = true;
     ladCard = L.cardOf(data.lad, c.id, c.dir, course());
-    showQuestion(byId[c.id], c.dir, !!ladCard && ladCard.form === 'listen' && canHearW(byId[c.id]) && !voiceOn());   // (a friend: by ear here too)
-    return true;
+    return ladShow(ladCard);   // (a friend: heard, both sides written, here too)
   }
   window.kwGroupAgain = function () { return data.group && data.group.again ? { left: data.group.again.q.length, n: data.group.again.n, done: data.group.again.done } : null; };   // for tests
   // A group round on the ladder (ladder.js startGroup): its words only, until each card reaches the group's step or is let go.
