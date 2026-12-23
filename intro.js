@@ -928,8 +928,9 @@
   root.KW_DECK = { run: trainRun, on: function () { return !!train; } };
 
   // ---- the result (the owner): the level found, shown climbing up the course's levels to it, and the game starts there by
-  // itself 4 s later; "Not my level?" opens every level of the course, and the one tapped is the start (whatever the cards found)
+  // itself 2 s later (the owner: half of the 4 s before); "Not my level?" opens every level of the course, and the one tapped is the start (whatever the cards found)
   const LV_NAMES = ['Beginner', 'A1', 'A2', 'B1', 'B2'];
+  const RES_WAIT = 2000;
   let res = null;   // { lv: the level found, all, timer, t0, open }
   function results() {
     at = 5; deck = null;
@@ -971,7 +972,7 @@
         if (k === steps.length - 1) {
           big.classList.add('landed'); board.classList.add('landed'); tr.classList.add('in');
           adj.classList.add('in');
-          setTimeout(resCount, still ? 300 : 700);
+          setTimeout(resCount, still ? 300 : 350);
         }
       }, go0 + k * STEP);
     });
@@ -1001,16 +1002,16 @@
       p.f.appendChild(pick);
     }
   }
-  function resCount() {   // 4 s, then the station (not while the list is open, or the page is hidden)
+  function resCount() {   // 2 s, then the station (not while the list is open, or the page is hidden)
     if (!res || res.open || !wrap) return;
     res.t0 = Date.now();
     const tick = function () {
       if (!res || res.open || !wrap) return;
       if (document.hidden) { res.timer = setTimeout(tick, 500); return; }
-      if (Date.now() - res.t0 < 4000) { res.timer = setTimeout(tick, Math.max(50, 4000 - (Date.now() - res.t0))); return; }
+      if (Date.now() - res.t0 < RES_WAIT) { res.timer = setTimeout(tick, Math.max(50, RES_WAIT - (Date.now() - res.t0))); return; }
       resGo(res.lv);
     };
-    res.timer = setTimeout(tick, 4000);
+    res.timer = setTimeout(tick, RES_WAIT);
   }
   function resGo(lv) {   // the start at this level (the one found, or the player's own choice): then the station
     const r = res;
