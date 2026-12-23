@@ -37,7 +37,7 @@ module.exports = K => {
         { en: 'She eats the nose, and then everything.', he: 'היא אוכלת את האף, ואז הכול.', pic: () => scene('love', 'big', { bare: 1 }, { L: [-50, -40], R: [50, -40] }, { L: [-34, -50], R: [70, -30] }) + mush(604, 244, .5, 20) },
         { en: '"Tomorrow I want to eat Grandpa!"', he: '"מחר אני רוצה לאכול את סבא!"', pic: () => scene('surp', 'love', { bare: 1 }, { L: [-56, -96], R: [56, -96] }, { R: [70, -60] }) + say(370, 14, 230, 160, at(0, 0, veg(0, 0, .36) + pa('M-30 20Q0 70 30 20Q20 32 0 30Q-20 32 -30 20z', '#fff') + many(6, i => ci(-28 + i * 11, 30 + (i % 2) * 8, 9, '#fff')) + K.at(-16, -9, K.ring(12, '#5a4a6a', 4)) + K.at(16, -9, K.ring(12, '#5a4a6a', 4)), 1.2), 0) }
       ],
-      q: { en: 'What is the nose?', he: 'מה האף של האיש הקטן?' }, a: [{ en: 'A mushroom.', he: 'פטרייה.' }, { en: 'Corn.', he: 'תירס.' }, { en: 'A tomato.', he: 'עגבנייה.' }], k: { he: 'פטרייה' }, m: { he: { 'פרצוף': '', 'מהירקות': 'ירק' } },
+      q: { en: { de: 'What is the nose?', he: 'What is the little man\'s nose?' }, he: 'מה האף של האיש הקטן?' }, a: [{ en: 'A mushroom.', he: 'פטרייה.' }, { en: 'Corn.', he: 'תירס.' }, { en: 'A tomato.', he: 'עגבנייה.' }], k: { he: 'פטרייה' }, m: { he: { 'פרצוף': '', 'מהירקות': 'ירק' } },
       pic: () => kitchen('day') + desk(-20, 150, 808, 370) + veg(384, 280, 1.25, { nonose: 1 }) + que(384, 330, 110)
     }
   };

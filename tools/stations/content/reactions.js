@@ -14,7 +14,7 @@ module.exports = K => {
       { q: { en: 'Are you jealous of me?', he: 'אתה מקנא בי?' }, a: { en: 'Yes! Your ice cream is bigger.', he: 'כן! ה[גלידה] שלך יותר גדולה.' }, pic: () => beach() + fig(210, 300, .92, NOA, 'big', { legs: 1, R: [96, -10] }) + cone(302, 250, 1.1, 4) + S(560, TOM, 'sad', { L: [-86, -10] }) + cone(474, 230, .62, 1) }
     ],
     story: {
-      t: { en: "Don't worry!", he: 'לא צריך לדאוג!' },
+      t: { en: 'No need to worry!', he: 'לא צריך לדאוג!' },
       s: [
         { en: 'Tom goes on holiday, and Ben looks after Max.', he: 'תום נוסע לחופשה, ובן שומר על מקס.', pic: () => street('day', 2) + S(620, TOM, 'happy', { L: [-60, 60], R: [60, -90] }) + suitcase(520, 400, .8) + S(170, BEN, 'big', { R: [60, -90] }) + dog(320, 370, .85, 'happy') },
         { en: '"No need to worry!" says Ben.', he: '"לא צריך לדאוג!" אומר בן.', pic: () => street('day', 2) + S(230, BEN, 'big', { R: [90, -60], L: [-90, -40] }, 1.05, 262) + dog(480, 350, 1, 'big') + say(310, 24, 150, 120, K.ok(0, 0, 1), 1) },

@@ -30,7 +30,7 @@ module.exports = K => {
         { en: { de: 'But there is no name!', he: 'But there is no name on the paper!' }, de: 'Aber da ist kein Name!', he: 'אבל אין שם על הדף!', pic: () => bare(sheet(470, 256, 1.85, 0, 5, [1, 1, 1, 1, 1], '<rect x="-72" y="-106" width="144" height="34" rx="6" fill="#fff3c4" stroke="#e23c3c" stroke-width="4" stroke-dasharray="10 8"/>' + txt('?', 0, -79, 28, '#e23c3c')) + S(170, LEH, 'surp', { L: [-80, -80], R: [110, -90] }, 1.02, 266)) },
         { en: '"Oh, that is Ben!"', de: '„Ach, das ist Ben!“', he: '"אה, זה בן!"', pic: () => klass('', S(200, LEH, 'big', { R: [116, -40] }, 1, 268) + sheet(330, 200, .55, 6, 5, [1, 1, 1, 1, 1]) + S(570, BEN, 'shy', { L: [-60, 60], R: [40, -110] }, 1, 268) + sweat(640, 120, 1) + at(430, 90, heart(0, 0, .3, '#ef3f57'))) }
       ],
-      q: { en: 'What does Ben forget?', de: 'Was vergisst Ben?', he: 'מה בן שוכח?' }, a: [{ en: 'His name.', de: 'Seinen Namen.', he: 'את השם.' }, { en: 'The pencil.', de: 'Den Bleistift.', he: 'את העיפרון.' }, { en: 'The paper.', de: 'Das Papier.', he: 'את הנייר.' }], k: { de: 'Namen', he: 'השם' },
+      q: { en: 'What does Ben forget?', de: 'Was vergisst Ben?', he: 'מה בן שוכח?' }, a: [{ en: { de: 'His name.', he: 'The name.' }, de: 'Seinen Namen.', he: 'את השם.' }, { en: 'The pencil.', de: 'Den Bleistift.', he: 'את העיפרון.' }, { en: 'The paper.', de: 'Das Papier.', he: 'את הנייר.' }], k: { de: 'Namen', he: 'השם' },
       m: { de: { ach: '', seiten: 'Seite' }, he: { 'בן': '', 'לבן': '', 'אה': '', 'שני': 'שתיים', 'ועוד': 'עוד', 'שם': 'שם~shem', 'השם': 'שם~shem', 'טעויות': 'טעות', 'עמודים': 'עמוד' } },
       pic: () => klass('', S(230, BEN, 'think', { R: [50, -60] }, 1, 268) + sheet(560, 280, 1.1, 5, 5, [1, 1, 1, 1, 1]) + que(400, 200, 160))
     }

@@ -1586,7 +1586,7 @@
     if (was === 'al' && st === 'fr' && tab.animate && !still) {   // (the owner) almost → friend: the friend's pop first (on a ride its medallion flies up to FRIENDS), then the stamp lands
       tab.className = 'rank-tab rank-fr rank-al rank-wait'; tab.textContent = T('Almost friends');
       const cur = current, at = window.KW_RIDES && window.KW_RIDES.riding && window.KW_RIDES.riding() ? 2650 : 1100;   // (the owner) 0.4 s after the friend has flown up into the bar
-      clearTimeout(frStampT); frStampEnd = Date.now() + at + 900 + 2800;   // (the owner) the new stamp stays a while: 1.5 s longer than the card used to (2.8 s after it lands, was about 1.3)
+      clearTimeout(frStampT); frStampEnd = Date.now() + at + 1400;   // (the owner: over 6 s in all felt stuck) the new stamp lands, a second to see it, and on: about 4 s in all
       frStampT = setTimeout(function () { if (current === cur && tab.isConnected && !tab.hidden) friendStamp(tab); }, at);
     }
     return;
@@ -1916,6 +1916,17 @@
       return { from: from, to: i };
     },
     passed: function (i) { return !!pathOn() && KW_PATH.passed(PATHD, i, pathMet, pathFr, pathMore); },
+    // a new game's first card, made ready under its welcome and never seen: its word is new again (else it counts as met and is never taught)
+    unseen: function () {
+      const S = data.lad; let n = 0;
+      Object.keys(S.words).forEach(function (id) {
+        const its = E.DIRS.map(function (d) { return S.items[id + '|' + d]; }).filter(Boolean);
+        if (S.words[id].from === 'known' || its.some(function (it) { return it.step > 0; })) return;
+        delete S.words[id]; E.DIRS.forEach(function (d) { delete S.items[id + '|' + d]; }); n++;
+      });
+      if (n) { courseC = null; save(); }
+      return n;
+    },
     introDue: function () { return pathOn() && !pathS().intro; },
     introDone: function () { if (pathOn()) { pathS().intro = 1; save(); } },
     stationOf: function (id) { if (!pathOn()) return null; const i = PATHD.of[id]; return i === undefined ? null : PATHD.st[i]; }
@@ -2042,8 +2053,8 @@
   function deckRun(done) {
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.kind !== 'stranger' || voiceOn()) { done(); return; }
-    const N = S.ride.show0 || 4, st = S.ride.first && data.start;
-    const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id]; }), N) : [];
+    const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || tutP && {});   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
+    const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : [];
     const join = function (seq) {
       // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
       S.ride.show = pre.concat(seq.map(function (x) { return x.id; }));
@@ -2052,6 +2063,7 @@
       S.deckN++;
     };
     if (st && pre.length >= N) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check: no deck
+    if (tutP) { join(pathOrder(40).filter(function (id) { return pre.indexOf(id) < 0; }).slice(0, N - pre.length).map(function (id) { return { id: id, know: false }; })); save(); renderStats(); done(); return; }
     const asked = {};
     if (st) pre.concat(st.knownIds || [], st.newIds || []).forEach(function (id) { asked[id] = 1; });
     const dw = deckWords();

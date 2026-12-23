@@ -871,9 +871,9 @@
         const em = easyMet(S);   // (the owner) the easiest word met first: its weaker side, now, and two steps at a time from then on
         if (em) { (r.easyMet || (r.easyMet = [])).push(em.id); if ((r.easyIn || (r.easyIn = [])).indexOf(em.id) < 0) r.easyIn.push(em.id); return serve(S, wordCard(S, em, course)); }
         const ew = course.easy(S);   // none: an easy new word
-        if (ew && !S.words[ew.id]) { (r.easy || (r.easy = [])).push(ew.id); return serve(S, introCard(S, ew)); }
+        if (ew && !S.words[ew.id] && !(r.own && course.pathAt && !course.pathAt(ew.id))) { (r.easy || (r.easy = [])).push(ew.id); return serve(S, introCard(S, ew)); }
       }
-      if (pool < fill && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
+      if (pool < (r.own ? 2 : fill) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
       } else r.fillRun = 0;
@@ -1068,9 +1068,10 @@
   function rideStart(S, kind, course, first, st) {
     const p0 = (S.p.rides || {})[kind];
     if (!p0) return null;
-    const p = first && p0.first ? Object.assign({}, p0, p0.first) : p0;   // (the owner) its first time: its smaller sizes
+    const p = first && p0.first ? Object.assign({}, p0, p0.first, typeof first === 'object' ? first : {}) : p0;   // (first, an object: its own sizes, the path's tutorial: rides.js tutSize)   // (the owner) its first time: its smaller sizes
     const base = Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && isFriend(S, id); });   // (a level's assumed words: a friend of the ride once answered in it)
     S.ride = { kind: kind, n: 0, len: p.len || 0, goal: p.goal || 0, show0: p.show || 0, beat0: p.beat || '', first: !!first, base: base, friends: [], met: [], show: [], seen: [], res: [], beats: 0, called: false, talk: 0 };
+    if (first && typeof first === 'object') S.ride.own = true;   // (the path's tutorial) its friends are the station's own words: no other word comes in or counts
     S.queue = S.queue.filter(function (c) { return !isBreak(c); });   // a break waiting (the swipe card after a warm-up): not in a ride
     S.started = true;
     S.at = 0;
@@ -1304,7 +1305,7 @@
     const r = S.ride;
     if (!r) return false;
     const p = S.p.rides[r.kind] || {};
-    if (r.kind === 'friends') return r.friends.length >= (r.goal || p.goal || 3) || r.n >= (p.cap || 120);
+    if (r.kind === 'friends') return (r.own && rankNow ? r.friends.filter(function (id) { return rankNow(id) === 0; }) : r.friends).length >= (r.goal || p.goal || 3) || r.n >= (p.cap || 120);
     if (r.kind === 'stranger') return r.n >= r.len;   // (the owner: 12 and done, a run of new words or not)
     if (r.kind === 'mystery') return r.n >= r.len && !S.queue.some(function (c) { return !!KIND[c.type]; });   // its last round played to its end
     return r.n >= r.len;

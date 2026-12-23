@@ -2089,6 +2089,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
     const three = { unlocked: {}, taken: {}, ob: 3 };
     check('rides: onboarding: a game that had done the three before Small Talk joined goes on as it was', RL.obNext(three), null);
+    const p = Object.assign(RL.fresh(), { obP: 1, obK: 'stranger' }), pw = [[RL.obNext(p), RL.obLocked(p, 'friends'), RL.obLocked(p, 'swipe'), RL.obLocked(p, 'stranger')]];
+    RL.took(p, 'stranger'); pw.push([RL.obNext(p), p.ob]);   // (its step may need another ride: rides.js obSync says which is next)
+    p.obK = 'friends'; pw.push([RL.obNext(p), RL.obLocked(p, 'stranger'), RL.connections([], 'stranger', op, p)]); p.ob = RL.ONBOARD.length; pw.push([RL.obNext(p), RL.obLocked(p, 'swipe')]);
+    check('rides: onboarding on the path: the first station\'s own step, as often as it needs, every other ride waits; then all open', pw, [['stranger', true, true, false], ['stranger', 0], ['friends', true, []], [null, false]]);
     const old = { unlocked: {}, taken: {} };
     check('rides: onboarding: a save from before it has none', [RL.obNext(old), RL.obLocked(old, 'friends')], [null, false]);
   })();

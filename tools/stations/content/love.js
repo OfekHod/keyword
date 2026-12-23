@@ -18,7 +18,7 @@ module.exports = K => {
       { en: 'The weather is changing again.', de: 'Das Wetter ändert sich schon wieder.', pic: () => K.half(street('day', 1) + S(200, MIA, 'happy', { hat: 'straw' }), `<rect width="${W}" height="${H}" fill="${lin(['#6d7d94', '#b3bfcc'])}"/>` + cloud(480, 80, 1.3, '#4f5d72') + cloud(660, 70, 1.3, '#5b6980') + many(30, i => ln(`M${400 + (i * 47) % 360} ${100 + (i * 61) % 380}l-7 24`, '#e8f6ff', 5)) + re(0, 440, W, 80, 0, '#5b6176') + S(570, MIA, 'angry', { L: [-40, 20], R: [40, 20], hat: 'straw' })) + K.arrowG(384, 256, .8, 0, GOLD) }
     ],
     story: {
-      t: { en: 'Daniel in love', de: 'Daniel ist verliebt', he: 'דניאל מאוהב' },
+      t: { en: 'Daniel is in love', de: 'Daniel ist verliebt', he: 'דניאל מאוהב' },
       s: [
         { en: 'Daniel has fallen in love with Lena.', de: 'Daniel hat sich in Lena verliebt.', he: 'דניאל התאהב בלנה.', pic: () => bar(coffee(400, 304, .9)) + fig(190, 250, 1.05, DANIEL, 'love', { L: [-40, -10], R: [40, -10] }) + S(600, LENA, 'happy', { L: [-90, -80] }) + hs([[290, 90, .5], [350, 150, .3], [90, 110, .3]]) },
         { en: { de: 'Every day she looks at him with great interest.', he: 'Every day she notices him and makes eyes at him.' }, de: 'Jeden Tag sieht sie ihn mit großem Interesse an.', he: 'כל יום היא שמה לב אליו ועושה לו עיניים.', pic: () => bar() + big(140, 296, .9) + fig(330, 250, 1.02, DANIEL, 'shy', {}) + S(620, LENA, 'love', { L: [-40, -30], R: [40, -30] }) + ln('M560 176L390 170', '#ef3f57', 6, 'stroke-dasharray="4 18"') + many(4, i => re(420 + i * 44, 40, 36, 38, 5, '#fff') + re(420 + i * 44, 40, 36, 11, 4, '#ef4b45') + at(438 + i * 44, 64, heart(0, 0, .12, '#ef3f57'))) },

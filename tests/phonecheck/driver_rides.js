@@ -91,6 +91,7 @@ function tick() {
   var nm = document.querySelector('.kw-level input.kw-name'); if (nm) { nm.value = 'Lina'; document.querySelector('.kw-level .re-row button').click(); return setTimeout(tick, 400); }
   if (ph === 2) { if (document.querySelector('.kw-level, .kw-intro-full')) { play(); return setTimeout(tick, 400); } kwFreePlay(); kwNext(); ph = 3; return setTimeout(tick, 600); }
   var s = scr();
+  if (s === 'goal') { var gm = document.querySelector('.kr-scr:not(.kr-out) .kr-gl-more'); if (gm && !gm.kwT) { gm.kwT = 1; log.push('goal: ' + document.querySelector('.kr-scr:not(.kr-out) .kr-gl').textContent.replace(/\s+/g, ' ')); if (window.SHOT === 'goal') return stop('goal'); gm.click(); } return setTimeout(tick, 400); }   // the day's goal, the tutorial over: its two buttons
   if (ph === 3) {   // the picker
     if (s === 'welcome' && window.SHOT !== 'welcome') { var wg = document.querySelector('.kr-scr:not(.kr-out) #kr-go'); if (wg && !wg.classList.contains('kr-press')) { log.push('welcome: ' + (document.querySelector('.kr-wb-lbl') || {}).textContent); wg.click(); } return setTimeout(tick, 300); }   // a new game's welcome first
     if (s === 'conn') {   // a connection offered after the destination (a line that opened on the ride): taken the first time, declined after
@@ -118,8 +119,9 @@ function tick() {
     }
     if (window.WHYW) KW_APP.data().lad.p.forms.e2d[1] = 'halfStart';   // (this player cannot build a word from tiles)
     if (k === 'station') {   // [path] the station card: its next step (ALLMET: its words met and friends made first, so each of the last steps comes in turn)
-      var s5 = KW_RIDES.state(); if (s5.ob != null && s5.ob < 5) { s5.ob = 5; s5.tutK = KW_DAY().k; s5.tutStep = 0; kwRidePick(); }   // (the tutorial taken as done)
+      var s5 = KW_RIDES.state(); if (!window.TUT && s5.ob != null && s5.ob < 5) { s5.ob = 5; s5.tutK = KW_DAY().k; s5.tutStep = 0; kwRidePick(); }   // (the tutorial taken as done)
       var sb = document.querySelector('.kr-scr:not(.kr-out) .kr-stn'), sv = KW_PATHV.view();
+      if (window.TUT) log.push('tutorial: ' + ((document.querySelector('.kr-scr:not(.kr-out) .kr-tut') || {}).textContent || 'over') + ' · tickets ' + document.querySelectorAll('.kr-scr:not(.kr-out) .kr-jc').length);   // (TUT: a new game's own first station, played as it is)
       log.push('station ' + sv.st[sv.at].id + ': ' + KW_PATHV.steps().map(function (x) { return x.k + ' ' + x.a + '/' + x.b; }).join(', ') + (window.WHYW ? ' [' + KW_STATIONS[KW_COURSE.id].reduce(function (a, l) { return a.concat(l.stations); }, [])[sv.at].ids.map(function (id) { var S1 = KW_APP.data().lad; return id + ':' + (S1.words[id] ? ['d2e', 'e2d'].map(function (d) { return (S1.items[id + '|' + d] || {}).step; }).join('/') + (S1.park && S1.park[id] ? 'P' : '') : (S1.bank || {})[id] ? 'bank' + S1.bank[id].n : '-'); }).join(' ') + ']' : '') + (sb ? ' → ' + sb.querySelector('.kr-stn-go b').textContent : ' NO STATION CARD'));
       if (sb) { btn = sb; sb.classList.remove('kr-stn-wait'); }
     }
