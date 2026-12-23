@@ -2089,6 +2089,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
     const three = { unlocked: {}, taken: {}, ob: 3 };
     check('rides: onboarding: a game that had done the three before Small Talk joined goes on as it was', RL.obNext(three), null);
+    check('tutorial: Stranger Express stays short: 3 words and 6 stops at most', [12, 3, 2].map(function (n) { const t = RL.tutWords(n); return t.show + '/' + t.len; }), ['3/6', '3/6', '2/4']);
     const p = Object.assign(RL.fresh(), { obP: 1, obK: 'stranger' }), pw = [[RL.obNext(p), RL.obLocked(p, 'friends'), RL.obLocked(p, 'swipe'), RL.obLocked(p, 'stranger')]];
     RL.took(p, 'stranger'); pw.push([RL.obNext(p), p.ob]);   // (its step may need another ride: rides.js obSync says which is next)
     p.obK = 'friends'; pw.push([RL.obNext(p), RL.obLocked(p, 'stranger'), RL.connections([], 'stranger', op, p)]); p.ob = RL.ONBOARD.length; pw.push([RL.obNext(p), RL.obLocked(p, 'swipe')]);
@@ -2177,6 +2178,12 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const more = { talk: false, tale: false }, MO = function () { return more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
     more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
     check('path: then its sentences and its story: only then on', r, ['stranger+ friends+ mystery- tales-', 0, 'stranger+ friends+ mystery+ tales-', 1]);
+    (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
+      const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
+      const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
+      check('path: the tutorial\'s station: 3 words, 1 friend, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, talk: true, tale: true }; })],
+        ['0/3 0/1 0/1 0/1', '3/3+ 0/1 0/1 0/1', '3/3+ 1/1+ 0/1 0/1', '3/3+ 1/1+ 1/1+ 0/1', true]);
+    })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
     check('path: new words: the station\'s first; struggling, a station done: the earlier ones first', [nx.every(function (id) { return P.of[id] === 1; }), P.of[bk[0]]], [true, 1]);

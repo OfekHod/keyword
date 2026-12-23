@@ -87,8 +87,6 @@
     '10 swipes': '10 Wischer',
     'Ten quick meetings. About a minute.': 'Zehn schnelle Begegnungen. Etwa eine Minute.',
     'A GAME · 10 QUICK SWIPES': 'EIN SPIEL · 10 SCHNELLE WISCHER',
-    'WELCOME': 'WILLKOMMEN',
-    'Your first train is waiting.': 'Dein erster Zug wartet.',
     'Opens after your first ride': 'Öffnet nach deiner ersten Fahrt',
     '🎟️ New tickets': '🎟️ Neue Tickets',
     '{g} Line': '{g}-Linie',
@@ -532,7 +530,7 @@
     'Meet {n} more': '{n} weitere kennenlernen', 'Done for today': 'Für heute fertig', 'See you tomorrow': 'Bis morgen',
     'Your {n} new friends will be waiting. The next round is ready whenever you are.': 'Deine {n} neuen Freunde warten auf dich. Die nächste Runde ist bereit, wann immer du willst.',
     'Round {n} · done': 'Runde {n} · geschafft', 'Round {n} done!': 'Runde {n} geschafft!', 'Coming up': 'Als Nächstes', 'Well done': 'Gut gemacht',   // the note cards
-    'Make {n} friends': 'Finde {n} Freunde', 'Make {n} new friends': 'Finde {n} neue Freunde', 'Make {n} new friend': 'Finde {n} neuen Freund', 'until {n} new friend': 'bis zu {n} neuen Freund', '{n} friend': '{n} Freund', 'of {n} friend': 'von {n} Freund', '{a} of {b} friend': '{a} von {b} Freund',
+    'Make {n} friends': 'Finde {n} Freunde', 'Make {n} new friends': 'Finde {n} neue Freunde', 'Make {n} new friend': 'Finde {n} neuen Freund', 'Turn {n} word into a friend': 'Mach {n} Wort zum Freund', 'until {n} new friend': 'bis zu {n} neuen Freund', '{n} friend': '{n} Freund', 'of {n} friend': 'von {n} Freund', '{a} of {b} friend': '{a} von {b} Freund',
     // first tips (intro.js)
     'Meet your first {l} word': 'Dein erstes {La}es Wort', 'You will meet words one by one. ': 'Du lernst die Wörter eins nach dem anderen kennen. ',
     'Already know each other? Type what it means in English. Never met? Press {k} for an introduction.': 'Kennt ihr euch schon? Tippe die Bedeutung auf {N}. Noch nie gesehen? Drück {k}, dann stellt es sich vor.',

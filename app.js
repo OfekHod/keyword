@@ -1834,7 +1834,7 @@
   const LINESC = (window.KW_LINES || {})[FL] || null, LINEST = {}; if (LINESC) { LINESC.S.forEach(function (t) { LINEST[t[3]] = (LINEST[t[3]] || 0) + 1; }); LINESC.T.forEach(function (t) { LINEST['s-' + t.st] = 1; }); }
   function pathMore(i) {
     const id = PATHD.st[i].id, p = data.lad.path || {};
-    return { ok: !!(p.ok && p.ok[id]), talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !LINEST['s-' + id] || voiceOn() };
+    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !LINEST['s-' + id] || voiceOn() };
   }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
@@ -1854,9 +1854,12 @@
     const S = data.lad, at = pathS().at, back = L.tierOf(S) === 'struggling', ids = PATHD.st[at].ids, bank = S.bank || {};
     const few = ids.filter(function (id) { return S.words[id] && !data.ignored[id]; }).length < Math.min(KW_PATH.NEED, ids.length);
     const held = ids.filter(function (id) { return pathHeld(id) && (few || !(bank[id].n > 0)); });
+    // the tutorial's station, passed with some of its words not met yet: they come right after this station's own
+    const lt = pathS().lite, ls = lt && lt !== PATHD.st[at].id ? PATHD.st.filter(function (x) { return x.id === lt; })[0] : null;
+    if (ls) ls.ids.forEach(function (id) { if ((pathNewOk(id) || pathHeld(id)) && held.indexOf(id) < 0) held.push(id); });
     if (!held.length) return KW_PATH.newOrder(PATHD, at, back, pathNewOk, max);
     const own = ids.filter(pathNewOk);
-    return own.concat(held, KW_PATH.newOrder(PATHD, at, back, function (id) { return own.indexOf(id) < 0 && pathNewOk(id); }, max)).slice(0, max);
+    return own.concat(held, KW_PATH.newOrder(PATHD, at, back, function (id) { return own.indexOf(id) < 0 && held.indexOf(id) < 0 && pathNewOk(id); }, max)).slice(0, max);
   }
   function pathHeld(id) { const S = data.lad, w = byId[id]; return !!(S.bank || {})[id] && !!w && !S.words[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
   // the next new word on the path (ladder.js nextNewWord): the station's, then the next stations' (struggling, the tier:
@@ -1890,7 +1893,9 @@
       const p = pathS();
       return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length }; }) };
     },
-    prog: function (i) { return KW_PATH.prog(PATHD, i, pathMet, pathFr); },
+    prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr); if (PATHD.st[i] && pathS().lite === PATHD.st[i].id) r.need = Math.min(r.need, KW_PATH.LITE.friends); return r; },
+    // (the owner) the tutorial's station (rides.js obSync): each of its steps one short ride (path.js LITE)
+    tut: function () { const p = pathS(); if (!p.lite && PATHD.st[p.at]) { p.lite = PATHD.st[p.at].id; save(); } },
     // (the owner) a station's steps, and the one it is at (path.js); said: its sentences were ridden; story: its own story's id
     steps: function (i) { return pathOn() ? KW_PATH.steps(PATHD, i === undefined ? pathS().at : i, pathMet, pathFr, pathMore) : []; },
     said: function (id, k) { const p = pathS(), w = k === 'tales' ? 'tale' : 'talk'; (p[w] || (p[w] = {}))[id] = 1; save(); },
@@ -2057,7 +2062,7 @@
   function deckRun(done) {
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.kind !== 'stranger' || voiceOn()) { done(); return; }
-    const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || tutP && {});   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
+    const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops)   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
     const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : [];
     const join = function (seq) {
       // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
@@ -8919,6 +8924,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.KW_APP = {
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun,
     storyMet: function () { return lastStoryMet.slice(); },   // [rides] the story's destination: the words it brought in as met
+    stats: function () { renderStats(); },
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });

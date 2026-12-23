@@ -11,7 +11,7 @@
   const CSS = `
 .kp-ov{position:fixed;inset:0;z-index:9000;background:#121320;color:#f1eefb;display:flex;flex-direction:column;font-family:inherit;animation:kpIn .35s ease both}
 @keyframes kpIn{from{opacity:0}}
-.kp-ov.kp-out{animation:kpOut .35s ease both}@keyframes kpOut{to{opacity:0}}
+.kp-ov.kp-now{animation:none}.kp-ov.kp-out{animation:kpOut .35s ease both}@keyframes kpOut{to{opacity:0}}
 .kp-hd{flex:none;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px;background:linear-gradient(180deg,#1c1834,#121320)}
 .kp-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .kp-tt{font-family:var(--kr-serif,Georgia,serif);font-size:24px;font-weight:600}
@@ -93,13 +93,14 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
 `;
   let ov = null, timers = [];
   const later = function (ms, fn) { timers.push(setTimeout(fn, ms)); };
-  function close(done) {
+  function close(done, under) {
     timers.forEach(clearTimeout); timers = [];
     const o = ov; ov = null;
     if (!o) { if (done) done(); return; }
     if (still()) { o.remove(); if (done) done(); return; }
     o.classList.add('kp-out');
-    setTimeout(function () { o.remove(); if (done) done(); }, 330);
+    if (under && done) done();   // (the next page up under it first: the map fades onto it, never onto an empty card)
+    setTimeout(function () { o.remove(); if (!under && done) done(); }, 330);
   }
   function styleOnce() { if (document.getElementById('kpCss')) return; const s = document.createElement('style'); s.id = 'kpCss'; s.textContent = CSS; document.head.appendChild(s); }
   const TRAIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d2a00" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M8 21l2-4M16 21l-2-4M5 11h14"/></svg>';
@@ -264,42 +265,27 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     scene(M, (500 + run) * Q + 3400, done);
   }
   // a scene: on by itself (ms), a tap ends it sooner
-  function scene(M, ms, done) {
+  function scene(M, ms, done, under) {
     let over = false;
-    const end = function () { if (over) return; over = true; close(done); };
+    const end = function () { if (over) return; over = true; close(done, under); };
     later(ms, end);
     later(900, function () { if (M.el === ov) M.el.addEventListener('click', end); });
   }
-  // where a new game starts (the owner): the line drawn, the train runs from its first station to the player's; the
-  // stations it passes are skipped (a ring); "Start here"
+  // where a new game starts (the owner): the page of the player's own level, the train coming in at their station; never a
+  // ride through the levels or the stations before it. "Start here", then on by itself; short: the first word waits for it
   function start(done) {
     const V = root.KW_PATHV && root.KW_PATHV.view();
     if (!V || !V.st[V.at]) { if (done) done(); return false; }
-    const to0 = V.at, line0 = V.st[to0].line, thru = line0 > 0 && V.st[to0 - 1] && V.st[to0 - 1].line !== line0;   // the line's first station: the train rides through the line before
-    const to = thru ? to0 - 1 : to0, line = V.st[to].line, M = draw(V, line, { browse: false }), first = M.idx[0];
-    M.idx.forEach(function (gi) { M.setSt(gi, gi === to ? 'next' : gi < to ? 'next' : stateOf(V, gi)); });
-    M.train(first, 0); M.cam(first, 0);
-    const run = Math.min(3200, 600 + (to - first) * 220), Q = still() ? 0 : 1;
-    later(700 * Q, function () {
-      M.train(to, run * Q); M.cam(to, run * Q);
-      M.idx.forEach(function (gi) { if (gi < to) later(run * Q * (gi - first + 1) / Math.max(1, to - first + 1), function () { M.setSt(gi, stateOf(V, gi)); }); });
+    const to = V.at, M = draw(V, V.st[to].line, { browse: false }), from = Math.max(M.idx[0], to - 1), Q = still() ? 0 : 1, run = from < to ? 600 : 0;
+    M.el.classList.add('kp-now');   // (at once, no fade: the card made ready under it never shows through)
+    M.idx.forEach(function (gi) { M.setSt(gi, gi === to ? 'next' : stateOf(V, gi)); });
+    M.train(from, 0); M.cam(from, 0);
+    if (run) later(300 * Q, function () { M.train(to, run * Q); M.cam(to, run * Q); });
+    later((400 + run) * Q, function () {
+      M.arrive(to);
+      later(300 * Q, function () { M.card('<div class="kp-tag">' + esc(T('Start here')) + ' · ' + esc(V.st[to].sub) + '</div><div class="kp-big">' + esc(V.st[to].goal) + '</div>'); });
     });
-    const here = function (N) {
-      N.arrive(to0);
-      later(500 * Q, function () { N.card('<div class="kp-tag">' + esc(T('Start here')) + ' · ' + esc(V.st[to0].sub) + '</div><div class="kp-big">' + esc(V.st[to0].goal) + '</div>'); });
-    };
-    later((700 + run) * Q + 100, function () {
-      if (!thru) { here(M); return; }
-      M.setSt(to, stateOf(V, to));
-      later(400 * Q, function () {   // the next line slides in, the train at its first station: the player's
-        const N = draw(V, line0, { browse: false, still: true });
-        N.idx.forEach(function (gi) { N.setSt(gi, gi === to0 ? 'next' : stateOf(V, gi)); });
-        N.train(to0, 0); N.cam(to0, 0);
-        later(650 * Q, function () { here(N); });
-        scene(N, 650 * Q + 4800, done);
-      });
-    });
-    if (!thru) scene(M, (700 + run) * Q + 4800, done);
+    scene(M, (400 + run) * Q + 2900, done, true);
     return true;
   }
   // (the owner: three sizes of reward) the big one, a station finished: its picture springs up over the whole screen, its

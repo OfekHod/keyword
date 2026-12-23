@@ -4,6 +4,7 @@
 (function (root) {
   const NEED = 5;   // (the owner) friends a station needs
   const STEPS = ['stranger', 'friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
+  const LITE = { words: 3, friends: 1 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
     const st = [], of = {};
@@ -31,12 +32,12 @@
     return { met: m, fr: f, tot: s.ids.length, need: Math.min(NEED, s.ids.length) };
   }
   // its steps: [{ k: the ride, a: done so far, b: of how many, done }]. more(i): what the words cannot say: { ok: passed before
-  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step }
+  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step, lite: the tutorial's station, its first two steps smaller (LITE) }
   function steps(P, i, met, fr, more) {
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
     if (!p.tot) return out;
-    add('stranger', p.met, p.tot); add('friends', p.fr, p.need);
+    add('stranger', p.met, m.lite ? Math.min(LITE.words, p.tot) : p.tot); add('friends', p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
     if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
     if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
     return out;
@@ -77,7 +78,7 @@
   }
   // is this word one of the station's (or of a later one): Bond Lane's focus (the rest: earlier stations)
   function here(P, at, id) { const i = P.of[id]; return i === undefined || i >= at; }
-  const api = { NEED: NEED, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
+  const api = { NEED: NEED, LITE: LITE, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_PATH = api;
 })(typeof self !== 'undefined' ? self : this);

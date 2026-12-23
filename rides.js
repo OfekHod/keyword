@@ -39,6 +39,8 @@
     // was ridden, and is the one suggested (its ticket glows after 5 s, here and as the connection). Then the usual rules.
     // (the owner) then Small Talk Express, its 4th (st.obT: a game begun since; one that had done the three goes on as it was)
     ONBOARD: ['stranger', 'swipe', 'friends', 'mystery', 'tales'],   // (the owner) the 5th: a story, always (app.js storyCan: forced then)
+    // the tutorial's Stranger Express, left: the words still to meet (path.js LITE), 3 at most, each followed by a card: 6 stops
+    tutWords: function (left) { const n = Math.min(3, left); return { show: n, len: 2 * n, beat: 'NW'.repeat(n) }; },
     // [path] (the owner) a course with stations: the tutorial is its first station, ridden like every other one: the ride asked for is
     // the station's own next step (st.obK, kept by obSync below), as often as the step needs it; over when the station is done
     obNext: function (st) { if (st.obP) return st.ob < LOGIC.ONBOARD.length ? st.obK || 'stranger' : null; const k = st.ob != null && st.ob < LOGIC.ONBOARD.length ? LOGIC.ONBOARD[st.ob] : null; return (k === 'mystery' || k === 'tales') && !st.obT ? null : k; },
@@ -128,7 +130,7 @@
   const CO = root.KW_COURSE || { id: 'de', name: 'German' };
   const KEY = 'keyword.rides.' + CO.id;
   // one friend (Bond Lane's first ride): the words for one, not "1 friends"
-  const ONE = { 'Make {n} new friends': 'Make {n} new friend', 'until {n} new friends': 'until {n} new friend', '{n} friends': '{n} friend', 'of {n} friends': 'of {n} friend', '{a} of {b} friends': '{a} of {b} friend' };
+  const ONE = { 'Turn {n} words into friends': 'Turn {n} word into a friend', 'Make {n} new friends': 'Make {n} new friend', 'until {n} new friends': 'until {n} new friend', '{n} friends': '{n} friend', 'of {n} friends': 'of {n} friend', '{a} of {b} friends': '{a} of {b} friend' };
   const T = function (s, v) { if (v && ONE[s] && (('b' in v) ? +v.b : +v.n) === 1) s = ONE[s]; return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const A = function () { return root.KW_APP; };   // app.js: the game's own parts (KW_APP)
@@ -284,20 +286,21 @@
   // (the owner) a ride's sizes now: its first time (never taken) the smaller ones (ladder.js rides.<kind>.first)
   function firstRide(k) { return !LOGIC.taken(store(), k); }
   function size(k) { const p = (A().data().lad.p.rides || {})[k] || {}, t = tutSize(k); return t ? Object.assign({}, p, p.first, t) : firstRide(k) && p.first ? Object.assign({}, p, p.first) : p; }
-  // [path] the tutorial (the first station): every word in one or two rides, its 5 friends in two (2, then 3). null: the usual sizes
+  // [path] the tutorial (the first station): each step one short ride (the owner: 3 words, 6 stops; 1 friend: path.js LITE),
+  // so none is asked twice; one left half-way: what is still missing. null: the usual sizes
   function tutSize(k) {
     const s = store(); if (!s.obP || LOGIC.obNext(s) !== k || (k !== 'stranger' && k !== 'friends')) return null;
     const x = root.KW_PATHV.steps().filter(function (q) { return q.k === k; })[0], left = x ? x.b - x.a : 0;
     if (left < 1) return null;
-    if (k === 'friends') return { goal: left > 3 ? 2 : left };
-    const n = left <= 5 ? left : Math.min(6, Math.ceil(left / 2));
-    return { show: n, len: 2 * n, beat: 'NW'.repeat(n) };
+    if (k === 'friends') return { goal: left };
+    return LOGIC.tutWords(left);
   }
   // the tutorial's step now (st.obK); its station done: the tutorial is over
   function obSync(s) {
     const P = root.KW_PATHV;
     if (s.ob == null || s.ob >= LOGIC.ONBOARD.length || !s.obT || !P || !P.on || !P.on()) return;
     if (!s.obP && !s.total && P.unseen) P.unseen();
+    if (P.tut) P.tut();
     const x = P.steps().filter(function (q) { return !q.done; })[0];
     s.obP = 1;
     if (x) s.obK = x.k; else s.ob = LOGIC.ONBOARD.length;
@@ -405,15 +408,15 @@
   let fromWb = false;   // the welcome panned down: the picker comes up from below
   function welcome() {
     A().blank();
-    const s = store(), t3 = tod(), nm = name(), first = !!s.first;
-    backPick = !first;   // first: a new game's own welcome (no "back", no streak)
+    const s = store(), t3 = tod(), nm = name();
+    backPick = true;
     if (avail('shuttle') || (A().warmPick() || []).length >= 3) { if (LOGIC.unlock(s, 'shuttle', undefined, Date.now())) keep(); }
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][t3]) + (nm ? ', ' + nm : '');
-    const k = first ? 0 : streak();
+    const k = streak();
     // (the owner) the high-speed train of the rides (hsScene): it shoots in and stops at the platform, its windows lighting
     // up one by one, waiting; the greeting's line under it stays 2 s more before the tickets
-    const el = show(hsScene(T(first ? 'WELCOME' : 'WELCOME BACK'), greet, [], R('stranger').col, 'kr-wb').replace(/<\/div>$/, '<div class="kr-np-line">' + (k >= 2 ? '<span class="kr-streak kr-r" style="animation-delay:1.4s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span>'
-        : esc(T(first ? 'Your first train is waiting.' : 'Your words missed you. A train is waiting.'))) + '</div>' + '</div>'));
+    const el = show(hsScene(T('WELCOME BACK'), greet, [], R('stranger').col, 'kr-wb').replace(/<\/div>$/, '<div class="kr-np-line">' + (k >= 2 ? '<span class="kr-streak kr-r" style="animation-delay:1.4s"><span class="kr-fw"><i>🔥</i></span><span class="kr-rl"><span><em>' + (k - 1) + '</em><em>' + k + '</em></span></span> ' + esc(T('days in a row')) + '<i class="kr-pl">+1</i></span>'
+        : esc(T('Your words missed you. A train is waiting.'))) + '</div>' + '</div>'));
     el.dataset.s = 'welcome';
     const P = hsParts(el);
     P.seats.forEach(x => x.classList.add('kr-wait'));
@@ -1542,10 +1545,12 @@
     if (!on()) return false;
     if (ov && ov.isConnected) { A().blank(); return true; }
     const s = store();
-    if (s.first && !s.ride) {   // a new game: its welcome, then the picker (the starter's words come on the first ride)
+    if (s.first && !s.ride) {   // a new game: straight to its first station (the owner: no welcome before the first word)
       if (root.KW_QUIET || document.querySelector('.kw-intro-full, .kw-level, .course-pick')) return false;
       if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');   // (no "welcome back" on a new game)
-      welcome(); return true;
+      if (root.KW_PATHV && root.KW_PATHV.unseen && !s.total) root.KW_PATHV.unseen();   // (the card made ready for it: never seen, not met)
+      if (A().stats) A().stats();   // (and the header says so)
+      backPick = false; pick(); return true;
     }
     if (s.ride) return false;   // a ride going (or at its destination): the welcome back waits for its end (the game goes on where it was)
     const wb = root.KW_ROUNDS_TAKE ? root.KW_ROUNDS_TAKE('welcome') : null;
@@ -1642,7 +1647,7 @@
     if (!wb) return false;
     drop(false); welcome(); return true;
   }
-  // a new game (its level chosen, app.js): the next turn is its welcome and a picker with Stranger Express only
+  // a new game (its level chosen, app.js): the next turn is the picker, its first station or Stranger Express only
   function firstStart() {
     if (!on()) return;
     const s = store();
