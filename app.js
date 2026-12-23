@@ -14189,9 +14189,9 @@ body.phone .card.is-pier .big-go{display:none}
     step();
   }
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkIdk').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
-  // (the owner) I know it (a new word's intro card, Stranger Express): no practice of it now, the next card; its foreign word
+  // (the owner) Skip (a new word's intro card, Stranger Express; was "I know it"): no writing of it now, the next card; its foreign word
   // comes a couple of cards later, written once: right, a friend (ladder.js knowIt)
-  $('gkKnow').textContent = T('I know it');
+  $('gkKnow').textContent = T('Skip');
   $('gkKnow').addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     const cur = current;
@@ -14199,13 +14199,9 @@ body.phone .card.is-pier .big-go{display:none}
     cur.knew = true;
     L.knowIt(data.lad, cur.word.id);
     save();
-    chime();
-    const label = $('label');
-    label.textContent = T('New word · ');
-    label.appendChild(el('span', 'knew', T('✓ You know it')));
     $('answerArea').hidden = true;
     goSync();
-    setTimeout(function () { if (current === cur) next(); }, 650);
+    setTimeout(function () { if (current === cur) next(); }, 200);
   });
   ['touchstart', 'touchend', 'click'].forEach(function (t) { $('gkKnow').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
 
