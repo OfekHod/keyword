@@ -1027,5 +1027,6 @@ function start(host) {
   requestAnimationFrame(() => { if (host.closed) return; set(); void cv.offsetWidth; box.classList.add('up'); talk(); });
 }
 if (DATA) (window.KW_GAMES = window.KW_GAMES || {}).talk = { name: 'The talk', icon: '🎭', start, off: true };
+L.kit = { TAU, smooth, mix, mixHex, clamp, lerp, grad, blob, paint, glow, Actor, trackOf, sound, drawPerson, reduced };   // for the landing (landing.js)
 if (DATA) { const st = document.createElement('style'); st.textContent = FRAME_CSS; document.head.append(st); }
 })();

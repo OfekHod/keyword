@@ -2228,6 +2228,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   (function () {   // [path] (the owner) every station has its own sentences, questions and story, every one of them a picture and a recording
     const fs = require('fs'), pics = {}, snd = {}, key = function (t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
     fs.readdirSync('pics/st').forEach(function (f) { pics[f] = 1; }); fs.readdirSync('audio-sent').forEach(function (f) { snd[f] = 1; });
+    const LT = JSON.parse(fs.readFileSync('tools/live/landing/texts.json', 'utf8')).lines, LV = JSON.parse(fs.readFileSync('tools/live/landing/voice.json', 'utf8')), LJ = fs.readFileSync('landing.js', 'utf8');
+    check('landing: every line recorded, its words timed, landing.js made from the texts as they are', Object.keys(LT).reduce(function (o, c) { return o.concat(Object.keys(LT[c]).filter(function (i) { const v = LV[c][i]; return !v || v.w.length !== LT[c][i][1].split(' ').length || !fs.existsSync('audio-land/' + c + '-' + i + '.mp3') || LJ.indexOf(JSON.stringify(LT[c][i])) < 0; }).map(function (i) { return c + ' ' + i; })); }, []), []);
     const TK = require('./talks.js');
     ['de', 'he', 'es'].forEach(function (c) {
       const D = require('./station-lines-' + c + '.js'), st = require('./stations-' + c + '.js').reduce(function (a, l) { return a.concat(l.stations); }, []), V = {}, n = {}, bad = [], noPic = [], mute = [], own = {}; TK[c].talks.forEach(function (t) { own[t.id] = 1; });
