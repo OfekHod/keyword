@@ -542,6 +542,7 @@
     const pr = el.querySelector('.kr-path');   // [path] the station's name: the map (nothing else taps there)
     if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(null, pick); };   // (the train moved there: the tickets again, its new station)
     const sb = el.querySelector('.kr-stn');
+    if (sb) aliveCard($('.kr-stn-pic img', sb));
     if (sb) later(ASK_MS + (sb.classList.contains('kr-stn-wait') ? 1800 : 0), () => sb.classList.add('kr-ask'));
     if (sb) sb.onclick = () => { if (sb.classList.contains('kr-stn-wait')) return; openRide(el, SC.r, -1); };
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
@@ -854,7 +855,7 @@
   const skyOf = function () { const h = hour(); return h < 5 ? 2 : h < 8 ? 0 : h < 17 ? 1 : h < 20 ? 3 : 2; };
   function hall(ids) {
     const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), st = V && V.st[V.at], P = root.KW_STATION_PICS;
-    let pics = st && P ? P.of(st.id) : [];
+    let pics = st && P ? (P.hall || P.of)(st.id) : [];
     if (!pics.length) {
       const a = A(), S = a.data().lad, pool = (ids || []).concat(Object.keys(S && S.words || {}).reverse());
       for (let i = 0; i < pool.length && i < 60 && pics.length < 3; i++) { const w = a.word(pool[i]); if (w && w.pic && pics.indexOf(w.pic) < 0) pics.push(w.pic); }
@@ -863,8 +864,9 @@
     return { name: st ? st.name : '', pics: pics.slice(0, 3) };
   }
   // the ride's hall pictures fetched while it is played, so they are there as the train comes in
+  const liveId = function (src) { const m = /pics\/st\/s-(.+)-(0|s1|s2)\.webp$/.exec(src || ''); return m ? m[1] + (m[2] === '0' ? '' : '-' + m[2]) : ''; };   // its layers: pics/live/<this>
   let hallGot = '';
-  function hallLoad(ids) { const h = hall(ids), k = h.pics.join(); if (!k || k === hallGot) return; hallGot = k; h.pics.forEach(function (p) { const i = new Image(); i.src = p; }); }
+  function hallLoad(ids) { const h = hall(ids), k = h.pics.join(); if (!k || k === hallGot) return; hallGot = k; h.pics.forEach(function (p) { const i = new Image(), m = liveId(p); i.src = p; if (m && root.KW_ALIVE) root.KW_ALIVE.load(m).catch(function () { }); }); }
   const HALL_ORDER = [1, 0, 2];   // the station's own picture in the middle window
   function hallHTML(h) {
     return '<div class="kr-hall" aria-hidden="true"><i class="kr-hall-top">' + (h.name ? '<b>' + esc(T(h.name)) + '</b>' : '') + '</i><div class="kr-hall-w">' +
@@ -876,7 +878,8 @@
     return '<svg class="kr-floor" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>';
   })();
   const FRONT = '<svg class="kr-front kr-front-l" viewBox="0 0 150 92" aria-hidden="true"><path d="M6 40h118M6 54h118" stroke="#8a5a3c" stroke-width="9" stroke-linecap="round"/><path d="M6 37h118M6 51h118" stroke="#c58a5e" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M4 70h124" stroke="#a06c48" stroke-width="11" stroke-linecap="round"/><path d="M18 32v56M112 32v56" stroke="#2c313d" stroke-width="6" stroke-linecap="round"/></svg>' +
-    '<svg class="kr-front kr-front-r" viewBox="0 0 120 100" aria-hidden="true"><path d="M20 50c-12-16-14-30-10-40 10 8 15 20 16 34 2-20 8-34 20-42 3 14-2 30-13 44 8-9 18-13 28-12-4 11-16 18-30 20z" fill="#3f9a63"/><path d="M26 44c2-20 8-34 20-42M26 50C16 36 11 22 10 10" stroke="#6fc98e" stroke-width="1.6" fill="none"/><path d="M12 54h36l-5 40H17z" fill="#c9764a"/><path d="M12 54h36l-1 8H13z" fill="#e09a6c"/><rect x="62" y="42" width="46" height="50" rx="8" fill="#d9536f"/><path d="M62 58h46M62 76h46" stroke="#b63a57" stroke-width="3"/><path d="M76 42V30h18v12" stroke="#e8edf6" stroke-width="4" fill="none" stroke-linejoin="round"/><rect x="64" y="44" width="6" height="46" rx="3" fill="#f08aa0" opacity=".8"/><circle cx="72" cy="95" r="4" fill="#20242e"/><circle cx="98" cy="95" r="4" fill="#20242e"/></svg>';
+    '<svg class="kr-front kr-front-r" viewBox="0 0 120 100" aria-hidden="true"><g class="kr-leaf"><path d="M20 50c-12-16-14-30-10-40 10 8 15 20 16 34 2-20 8-34 20-42 3 14-2 30-13 44 8-9 18-13 28-12-4 11-16 18-30 20z" fill="#3f9a63"/><path d="M26 44c2-20 8-34 20-42M26 50C16 36 11 22 10 10" stroke="#6fc98e" stroke-width="1.6" fill="none"/></g><path d="M12 54h36l-5 40H17z" fill="#c9764a"/><path d="M12 54h36l-1 8H13z" fill="#e09a6c"/><rect x="62" y="42" width="46" height="50" rx="8" fill="#d9536f"/><path d="M62 58h46M62 76h46" stroke="#b63a57" stroke-width="3"/><path d="M76 42V30h18v12" stroke="#e8edf6" stroke-width="4" fill="none" stroke-linejoin="round"/><rect x="64" y="44" width="6" height="46" rx="3" fill="#f08aa0" opacity=".8"/><circle cx="72" cy="95" r="4" fill="#20242e"/><circle cx="98" cy="95" r="4" fill="#20242e"/></svg>';
+  const aliveCard = (i, o) => { const m = i && root.KW_ALIVE && liveId(i.getAttribute('src')); if (m) root.KW_ALIVE.card(i, m, o); };   // a station's picture, alive
   function hsScene(small, big, words, col, cls, ids) {
     const t3 = skyOf();
     const stars = t3 === 2 ? [[8, 6, 0], [22, 14, .6], [40, 5, 1.2], [58, 12, .3], [70, 22, 1.8], [86, 9, .9], [14, 26, 2], [48, 24, 1.4], [92, 30, .5]].map(([l, t, d]) => '<i class="kr-np-star" style="left:' + l + '%;top:' + t + '%;animation-delay:' + d + 's"></i>').join('') : '';
@@ -893,6 +896,7 @@
       '<div class="kr-hs-chips">' + words.slice(0, HS_SEATS).map(w => '<span' + (w.s ? ' class="kr-hs-new"' : '') + '>' + esc(w.t) + '</span>').join('') + '</div></div>';
   }
   function hsParts(el) {
+    if (root.KW_ALIVE) { root.KW_ALIVE.scene($('.kr-np', el)); $$('.kr-hall-w img', el).forEach(i => aliveCard(i, { py: .5 })); }   // (the owner: the scenes live, alive.js)
     return { np: $('.kr-np', el), hs: $('.kr-hs', el), sign: $('.kr-np-sign', el), board: $('.kr-np-board', el), streaks: $('.kr-hs-streaks', el), gust: $('.kr-hs-gust', el),
       chips: $$('.kr-hs-chips span', el), seats: $$('.kr-hs-seat', el) };
   }
@@ -1693,6 +1697,7 @@
   root.KW_RIDES_OB = function () { return LOGIC.obNext(store()); };   // app.js: the story forced on the onboarding's 5th ride
   root.kwRidePick = function () { pick(); return picked.map(function (r) { return r.kind; }); };
   root.kwRideWelcome = function () { welcome(); };
+  root.kwRideShowcase = function (ids) { showcase(ids); };   // for tests: the departure
   root.kwRideNight = function () { night(); };
   root.kwRideConnect = function (k) { const ks = [].concat(k).filter(avail); if (!ks.length) return false; connect(ks); return true; };
   root.kwRideEnd = function () { const s = store(); if (!s.ride || s.ride.phase !== 'go') return false; arrive(); return true; };

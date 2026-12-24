@@ -1,7 +1,7 @@
 // Draws the game's own pictures (the owner: "your made art" in place of plain emoji), as SVG, in the drawings' look: the warm cream
 // stage, glossy things lit from the upper left, a soft shadow. pics/o/<name>.webp (768x512); ownpics.js says which word shows which.
 // usage: [CHROME=<a chrome>] NODE_PATH=<a folder with playwright> node tools/pics/own.js <Fredoka 700 .woff2> <out folder> [name,name | 1/4]   then tools/pics/own_webp.py <out folder>
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), LV = require('./lv.js');
 const W = 768, H = 512; let uid = 0;
 const lin = (stops, a = 90) => { const id = 'g' + (++uid), r = a * Math.PI / 180, x = Math.cos(r) / 2, y = Math.sin(r) / 2; D.push(`<linearGradient id="${id}" x1="${.5 - x}" y1="${.5 - y}" x2="${.5 + x}" y2="${.5 + y}">${st(stops)}</linearGradient>`); return `url(#${id})`; };
 const rad = (stops, cx = .36, cy = .3, r = .78) => { const id = 'g' + (++uid); D.push(`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${st(stops)}</radialGradient>`); return `url(#${id})`; };
@@ -35,9 +35,9 @@ function digits(t, x, y, s, c) {   // big glossy figures with a body and a shado
   return o;
 }
 const q = (x, y, s, c = PINK) => digits('?', x, y, s, c);
-const cloud = (x, y, k, f) => at(x, y, `<g fill="${f}"><ellipse cx="0" cy="0" rx="70" ry="26"/><circle cx="-26" cy="-14" r="26"/><circle cx="12" cy="-24" r="34"/><circle cx="44" cy="-8" r="22"/></g>`, k);
-const star = (x, y, r, f, o = '') => { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q2 = i % 2 ? r * .46 : r; p += (i ? 'L' : 'M') + (x + Math.cos(a) * q2).toFixed(1) + ' ' + (y + Math.sin(a) * q2).toFixed(1); } return `<path d="${p}z" fill="${f}" stroke="${f}" stroke-width="${r * .16}" stroke-linejoin="round" ${o}/>`; };
-const sun = (x, y, r) => ci(x, y, r * 2.4, rad([['#fff3b0@.8', 0], ['#ffe08a@0', 1]], .5, .5, .5)) + ci(x, y, r, rad(['#fff6bf', '#ffd143', '#f7a51f']));
+const cloud = (x, y, k, f) => LV.lv('cl', at(x, y, `<g fill="${f}"><ellipse cx="0" cy="0" rx="70" ry="26"/><circle cx="-26" cy="-14" r="26"/><circle cx="12" cy="-24" r="34"/><circle cx="44" cy="-8" r="22"/></g>`, k), x, y, { k });
+const star = (x, y, r, f, o = '') => { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q2 = i % 2 ? r * .46 : r; p += (i ? 'L' : 'M') + (x + Math.cos(a) * q2).toFixed(1) + ' ' + (y + Math.sin(a) * q2).toFixed(1); } return LV.lv('sr', `<path d="${p}z" fill="${f}" stroke="${f}" stroke-width="${r * .16}" stroke-linejoin="round" ${o}/>`, x, y); };
+const sun = (x, y, r) => LV.lv('sn', ci(x, y, r * 2.4, rad([['#fff3b0@.8', 0], ['#ffe08a@0', 1]], .5, .5, .5)) + ci(x, y, r, rad(['#fff6bf', '#ffd143', '#f7a51f'])), x, y, { r });
 const pot = (x, y, bloom, c, k = 1) => at(x, y, sh(4, 74, 42, 9) + ln('M0 8V-34', '#4c9a45', 7) + pa('M0 -8q-30 -22 -36 0q18 16 36 6z', lin(GREEN)) + pa('M0 2q30 -22 36 0q-18 16 -36 6z', lin(GREEN)) +
   (bloom ? [0, 60, 120, 180, 240, 300].map(a => g(el(0, -26, 15, 20, rad([c[0], c[1]], .5, .2, .9)), `translate(0 -58) rotate(${a})`)).join('') + ci(0, -58, 14, rad(GOLD)) : pa('M-10 -34q-4 -26 10 -34q14 8 10 34z', lin(['#9ccf6a', '#4c9a45']))) +
   pa('M-36 8H36L27 74H-27z', lin(['#e8936b', '#c4623c', '#99452a'], 0)) + re(-41, 2, 82, 17, 6, lin(['#f3a67e', '#cc6b43', '#a34d2f'], 0)), k);
@@ -55,7 +55,7 @@ const check = (w = 24, c = '#2f8f45') => ln('M-42 4L-12 34L44 -34', c, w);
 // ---- landscapes (months, countries)
 const hills = (a, b, sky) => `<rect width="${W}" height="${H}" fill="${lin(sky)}"/>` + pa('M0 372Q170 290 380 350T768 318V512H0z', lin(a)) + pa('M0 430Q230 356 470 412T768 392V512H0z', lin(b));
 const leaves = (cols, n, sp = 1) => { let o = ''; for (let i = 0; i < n; i++) { const a = i * 2.399, r = Math.sqrt(i / n) * 122 * sp; o += ci((Math.cos(a) * r * 1.18).toFixed(1), (-168 + Math.sin(a) * r * .86).toFixed(1), 26 + (i * 7 % 13), rad([cols[i % cols.length][0], cols[i % cols.length][1]], .35, .25, .85)); } return o; };
-const tree = (x, y, k, top) => at(x, y, sh(10, 4, 120, 16, .3) + pa('M-24 4Q-12 -60 -18 -104L-66 -168L-54 -176L-8 -128L-4 -212H8L10 -126L58 -182L70 -172L22 -100Q18 -50 32 4z', lin(['#a06a3e', '#74452a', '#5a3420'], 0)) + top, k);
+const tree = (x, y, k, top) => LV.lv('tr', at(x, y, sh(10, 4, 120, 16, .3) + pa('M-24 4Q-12 -60 -18 -104L-66 -168L-54 -176L-8 -128L-4 -212H8L10 -126L58 -182L70 -172L22 -100Q18 -50 32 4z', lin(['#a06a3e', '#74452a', '#5a3420'], 0)) + top, k), x, y, { k });
 const bare = ln('M-60 -172L-92 -214M-60 -172L-52 -226M2 -206L-16 -262M2 -206L24 -266M64 -178L58 -236M64 -178L104 -214', '#74452a', 8);
 const flakes = n => Array.from({ length: n }, (_, i) => ci((i * 197) % 768, (i * 113) % 400, 3 + i % 4, '#fff', 'opacity=".9"')).join('');
 const drops = n => Array.from({ length: n }, (_, i) => ln(`M${(i * 151) % 768} ${(i * 89) % 400}l-7 22`, '#e8f6ff', 4, 'opacity=".75"')).join('');
@@ -204,7 +204,7 @@ const fam = (on, girl) => () => { const N = { gp: [384, 92], pa: [214, 250], un:
 PIC.aunt = fam('au'); PIC.uncle = fam('un'); PIC.cousin = fam('co'); PIC.cousin_f = fam('co', 1);
 PIC.small = () => CREAM() + floor(420) + kid(250, 246, 1.62) + halo(540, 350, 120) + kid(540, 356, .72, KA);
 PIC.everyone = () => CREAM() + floor(420) + halo(384, 260, 340, 200) + [[110, KE], [660, KD]].map(([x, o]) => kid(x, 300, .86, o)).join('') + [[238, KC], [530, KB]].map(([x, o]) => kid(x, 306, .98, o)).join('') + kid(384, 312, 1.12, KA);
-const heart = (x, y, k, f) => at(x, y, pa('M0 62C-96 4 -84 -66 -42 -66C-16 -66 0 -44 0 -34C0 -44 16 -66 42 -66C84 -66 96 4 0 62z', f), k);
+const heart = (x, y, k, f) => LV.lv('ht', at(x, y, pa('M0 62C-96 4 -84 -66 -42 -66C-16 -66 0 -44 0 -34C0 -44 16 -66 42 -66C84 -66 96 4 0 62z', f), k), x, y);
 PIC.thanks = () => CREAM() + floor(440) + sh(400, 440, 180, 18) + drop(bubble(184, 74, 400, 266, lin(['#fff', '#f6eadb']))) + heart(384, 212, 1.35, rad(RED)) + gloss(334, 164, 12, 24, 36);
 PIC.welcome = () => CREAM() + floor(440) + sh(400, 440, 220, 18) + drop(bubble(100, 64, 310, 190, lin(['#fff', '#f6eadb']))) + heart(255, 162, .95, rad(RED)) + drop(bubble(350, 208, 320, 190, lin(ORG), -1)) + ci(470, 286, 12, '#fff') + ci(550, 286, 12, '#fff') + ln('M456 322Q510 366 564 322', '#fff', 14);
 // ---- time
@@ -283,7 +283,7 @@ PIC.start_2 = () => { const win = (x, o, q2) => re(x, 132, 184, 158, 34, '#2a335
   return `<ellipse cx="960" cy="456" rx="960" ry="26" fill="#2a1a3a" opacity=".45" filter="url(#b10)"/>` + pa('M12 372Q14 250 150 130Q220 74 380 70H1900V440H60Q14 440 12 372z', lin(['#ffffff', '#eef1f7', '#b9c1d2'])) + pa('M12 372Q14 356 20 340H1900V376H12z', lin(PURP)) + re(20, 388, 1880, 10, 5, '#fff', 'opacity=".55"') + pa('M60 440H1900V466H92Q66 466 60 440z', '#2b2f40') + pa('M70 262Q120 180 206 138Q232 128 236 160V262Q236 282 214 282H84Q60 282 70 262z', lin(['#3d4a70', '#1f2740'])) + pa('M104 258Q146 190 206 156L172 262z', '#fff', 'opacity=".18"') + ci(48, 332, 20, rad(['#fff', '#fff3b8', '#ffd76a'])) + ci(48, 332, 70, rad([['#fff3b8@.7', 0], ['#fff3b8@0', 1]], .5, .5, .5)) + win(286, KA) + win(500, KC) + win(714, KB) + win(928, KD) + win(1142, KE) + win(1356, KC) + win(1570, KA) + win(1784, KB) + re(330, 82, 1570, 9, 5, '#fff'); };
 const DEFS = '<filter id="b2"><feGaussianBlur stdDeviation="2"/></filter><filter id="b3"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="b10" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="9"/></filter><filter id="b14" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="14"/></filter><filter id="dr" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="10" dy="13" stdDeviation="11" flood-color="#7a4518" flood-opacity=".33"/></filter>';
 // (tools/stations/draw.mjs: the stations' pictures) the parts, and a picture as a whole svg
-module.exports = { PIC, K: WORDS._K, svg: k => { D = [DEFS]; const s = PIC[k](); return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${D.join('')}</defs>${s}</svg>`; } };
+module.exports = { PIC, K: WORDS._K, svg: k => { D = [DEFS]; LV.start(k); const s = PIC[k](); return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${D.join('')}</defs>${s}</svg>`; } };
 const [, , font, out, only] = process.argv;
 if (require.main === module) (async () => {
   const { chromium } = require('playwright'), b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), p = await b.newPage({ viewport: { width: W, height: H } });
@@ -293,7 +293,7 @@ if (require.main === module) (async () => {
   for (const k of names) {
     D = ['<filter id="b2"><feGaussianBlur stdDeviation="2"/></filter><filter id="b3"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="b10" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="9"/></filter><filter id="b14" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="14"/></filter><filter id="dr" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="10" dy="13" stdDeviation="11" flood-color="#7a4518" flood-opacity=".33"/></filter>'];
     const z = SIZE[k] || [W, H]; await p.setViewportSize({ width: z[0], height: z[1] });
-    const s = PIC[k]();
+    LV.start(k); const s = PIC[k]();
     await p.evaluate(h => { document.getElementById('d').innerHTML = h; document.querySelector('b').remove && (document.querySelector('b').style.display = 'none'); }, `<svg xmlns="http://www.w3.org/2000/svg" width="${z[0]}" height="${z[1]}" viewBox="0 0 ${z[0]} ${z[1]}"><defs>${D.join('')}</defs>${s}</svg>`);
     await p.screenshot({ path: path.join(out, k + '.png'), omitBackground: !!z[2], ...(/-f$/.test(k) ? { clip: { x: 128, y: 0, width: 512, height: 512 } } : {}) });
   }

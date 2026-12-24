@@ -1,6 +1,7 @@
 // The stories told in several courses (storypics.js SHARE): the singing bus driver, the coffee in the office, the broken finger;
 // and more props for the courses' own stories (own_story_<course>.js).
 // (a colour made by lin or rad lives for one picture only: whatever uses one is a function, never a constant)
+const LV = require('./lv.js');
 module.exports = function (K, PIC) {
   const { W, H, lin, rad, clip, el, ci, re, pa, ln, g, at, sh, drop, gloss, txt, digits, cloud, star, sun, tear, ring, many, homeAt, heart, clockF, fig, paper, check, INK, FIG,
     RED, BLUE, GREEN, GOLD, PURP, PINK, TEAL, ORG, WOOD, STEEL, WHITE, WATER, GREY, BROWN, P, cap, view, wall, room, home, bedroom, kitchen, houses, street, office, clinic, desk, table, inBus, bus, half, frame, door,
@@ -17,16 +18,16 @@ module.exports = function (K, PIC) {
   const dots = (x, y, k = 1, c = '#8b96aa') => at(x, y, ci(-26, 0, 9, c) + ci(0, 0, 9, c) + ci(26, 0, 9, c), k);
   const ok = (x, y, k = 1) => at(x, y, ci(0, 0, 40, lin(GREEN)) + at(0, 0, check(13, '#fff'), .55), k);
   const T = (h, m, x = 660, y = 90, r = 56) => clock(x, y, r, h, m);
-  const lines = (x, y, k = 1, c = '#fff') => at(x, y, ln('M0 -40H70M-14 0H70M0 40H70', c, 9), k);   // speed
+  const lines = (x, y, k = 1, c = '#fff') => LV.lv('sl', at(x, y, ln('M0 -40H70M-14 0H70M0 40H70', c, 9), k), x, y);   // speed
   const mob = (x, y, k = 1, s = '', r = 0, c = '#dff2fb') => at(x, y, drop(re(-46, -84, 92, 168, 16, '#2a3048')) + re(-38, -70, 76, 136, 6, c) + ci(0, 76, 4, '#8b96aa') + s, k, r);   // a phone
   const box = (x, y, k = 1, c = ['#e3ac6e', '#cf9253', '#b57a3f']) => at(x, y, sh(0, 54, 66, 10) + drop(re(-60, -48, 120, 98, 5, lin(c, 20))) + re(-12, -48, 24, 44, 0, '#f6dcb2', 'opacity=".8"') + ln('M-60 -48H60', '#9a6b38', 4), k);
-  const car = (x, y, k = 1, c = BLUE, o = {}) => at(x, y, sh(0, 78, 210, 16) + drop(pa('M-206 60V10Q-206 -14 -176 -18L-120 -26L-76 -84Q-68 -94 -52 -94H60Q76 -94 86 -82L128 -24L186 -12Q208 -6 208 18V60z', lin(c))) + pa('M-96 -26L-64 -76H-8V-26z', '#d8f0fa') + pa('M8 -26V-76H56Q64 -76 70 -68L100 -26z', '#d8f0fa') + (o.f ? `<g ${clip('<path d="M8 -26V-76H56Q64 -76 70 -68L100 -26z"/>')}>` + at(46, -48, o.f, .8) + '</g>' : '') + ln('M0 -24V52', '#000', 3, 'opacity=".2"') + ci(198, 14, 9, '#fff3b8') + ci(-116, 60, 34, '#2f3650') + ci(-116, 60, 15, '#aab6c8') + ci(116, 60, 34, '#2f3650') + ci(116, 60, 15, '#aab6c8'), k);
+  const car = (x, y, k = 1, c = BLUE, o = {}) => LV.lv('vh', at(x, y, sh(0, 78, 210, 16) + drop(pa('M-206 60V10Q-206 -14 -176 -18L-120 -26L-76 -84Q-68 -94 -52 -94H60Q76 -94 86 -82L128 -24L186 -12Q208 -6 208 18V60z', lin(c))) + pa('M-96 -26L-64 -76H-8V-26z', '#d8f0fa') + pa('M8 -26V-76H56Q64 -76 70 -68L100 -26z', '#d8f0fa') + (o.f ? `<g ${clip('<path d="M8 -26V-76H56Q64 -76 70 -68L100 -26z"/>')}>` + at(46, -48, o.f, .8) + '</g>' : '') + ln('M0 -24V52', '#000', 3, 'opacity=".2"') + ci(198, 14, 9, '#fff3b8') + ci(-116, 60, 34, '#2f3650') + ci(-116, 60, 15, '#aab6c8') + ci(116, 60, 34, '#2f3650') + ci(116, 60, 15, '#aab6c8'), k), x, y + 90 * k);
   const fridge = (x, y, k = 1, open = 0, inn = '') => at(x, y, sh(0, 212, 110, 14) + drop(re(-84, -200, 168, 410, 14, lin(['#ffffff', '#dfe7ee', '#b9c6d3']))) + (open ? re(-70, -120, 140, 316, 8, lin(['#eefaff', '#c5e4f0'])) + ln('M-70 -20H70M-70 90H70', '#9fc0cf', 6) + inn + pa('M-84 -128L-176 -108V226L-84 204z', lin(['#f4f8fb', '#c3cfdb'])) : ln('M-84 -80H84', '#aab8c6', 5) + ln('M-60 -160V-110M-60 -50V40', '#8b98a8', 9)), k);
   const lift = (x, y, k = 1, o = {}) => at(x, y, re(-100, -258, 200, 260, 6, lin(['#8f9bb0', '#6a7690'])) + re(-84, -218, 168, 220, 3, o.open ? lin(['#fff3cc', '#f2c987']) : lin(['#e2e8f0', '#b2bdcc'])) + (o.open ? (o.s || '') : ln('M0 -218V2', '#6a7690', 5)) + re(-44, -250, 88, 24, 5, '#2a3048') + pa('M-22 -232L-10 -246L2 -232z', '#ffd24a') + pa('M4 -244H28L16 -231z', '#6a7690') + ci(122, -108, 9, '#ffd24a') + (o.sign ? drop(at(0, -118, re(-52, -34, 104, 68, 5, '#fff6d8') + pa('M0 -24L26 20H-26z', '#ffc53a', 'stroke="#d98613" stroke-width="4" stroke-linejoin="round"') + txt('!', 0, 15, 30, INK), 1, -5)) : ''), k);
   const pizza = (x, y, k = 1) => at(x, y, sh(0, 26, 92, 12) + el(0, 12, 90, 30, lin(['#e0a052', '#b26d2a'])) + el(0, 6, 78, 23, '#ffd56a') + many(6, i => el([-46, -16, 18, 46, -4, 28][i], [4, -6, -6, 4, 14, 14][i], 11, 6, '#d8402f')) + many(4, i => el([-30, 4, 34, 0][i], [12, 4, 4, -10][i], 5, 3, '#4c9a45')), k);
   const sleepB = (x, y, k, L, c, m = 'sleep') => bed(x, y, k, at(-126, -8, fig(0, 60, .72, L, m, { L: 0, R: 0 })), c);   // someone in bed
   const present = (x, y, k = 1, c = PINK) => at(x, y, sh(4, 50, 54, 9) + drop(re(-46, -22, 92, 70, 6, lin(c)) + re(-52, -36, 104, 22, 6, lin(c))) + re(-9, -36, 18, 84, 0, '#fff2c4') + ln('M0 -38q-34 -32 -38 -8q10 12 38 8q34 -32 38 -8q-10 12 -38 8', '#ffe08a', 9), k);
-  const balloons = (x, y, k = 1) => at(x, y, [[-40, -20, RED], [40, -26, BLUE], [0, -62, GOLD]].map(([a, b, c]) => ln(`M${a} ${b + 34}Q${a / 2} 60 0 110`, '#8b96aa', 2.5) + el(a, b, 30, 36, rad([[c[0], 0], [c[1], .55], [c[2], 1]])) + gloss(a - 10, b - 14, 6, 9)).join(''), k);
+  const balloons = (x, y, k = 1) => LV.lv('bl', at(x, y, [[-40, -20, RED], [40, -26, BLUE], [0, -62, GOLD]].map(([a, b, c]) => ln(`M${a} ${b + 34}Q${a / 2} 60 0 110`, '#8b96aa', 2.5) + el(a, b, 30, 36, rad([[c[0], 0], [c[1], .55], [c[2], 1]])) + gloss(a - 10, b - 14, 6, 9)).join(''), k), x, y + 110 * k);
   const confetti = (n = 26, y1 = 260) => many(n, i => at((i * 137 + 40) % W, (i * 71 + 16) % y1, re(-6, -4, 13, 8, 2, [RED, BLUE, GOLD, GREEN, PINK, PURP][i % 6][1]), 1, i * 47));
   const garland = (y = 20) => ln(`M0 ${y}Q192 ${y + 70} 384 ${y + 10}T768 ${y}`, '#fff', 4) + many(11, i => { const x = 34 + i * 70, t = x / W, yy = y + 8 + Math.sin(t * 2 * Math.PI) * 20 + 12; return pa(`M${x - 20} ${yy}h40l-20 34z`, [RED, GOLD, TEAL, PINK, BLUE][i % 5][1]); });
   const hatP = (c = PINK) => pa('M-34 -104L0 -180L34 -104z', lin([c[1], c[2]])) + ci(0, -182, 11, '#ffd24a');   // a party hat (top:)
@@ -62,7 +63,7 @@ module.exports = function (K, PIC) {
   ], () => street('eve', 2) + bus(330, 340, 1.1, RED, [fc(G, 'big')], { driver: at(0, -14, fig(0, 44, .5, D, 'happy', { L: 0, R: 0, top: cap() })) }) + que(670, 240, 210));
   // ======== who drinks the coffee in the office?
   const LI = { t: TEAL, h: '#8a4a24', girl: 1 }, B1 = P.BOSS, mug = (x, y, k, o = {}) => coffee(x, y, k, Object.assign({ c: RED }, o));
-  const steam = (x, y, k = 1) => at(x, y, ln('M-16 0q-12 -18 0 -34t0 -34M16 0q-12 -18 0 -34t0 -34', '#fff', 8, 'opacity=".8"'), k);
+  const steam = (x, y, k = 1) => LV.lv('st', at(x, y, ln('M-16 0q-12 -18 0 -34t0 -34M16 0q-12 -18 0 -34t0 -34', '#fff', 8, 'opacity=".8"'), k), x, y, { k });
   const kit = n => g(kitchen(n), '');
   const noteC = (x, y, r = 0, s, k = 1) => at(x, y, drop(re(-76, -60, 152, 120, 4, '#fff6b8')) + s, k, r);
   const cNo = () => at(-4, 0, coffee(0, 4, .8, { c: RED })) + no(0, 0, 50, 11), thx = at(0, -6, heart(0, 0, .36, '#ef3f57')) + ln('M-46 40H46', '#8b7a3a', 5);

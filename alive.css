@@ -1,0 +1,30 @@
+/* pictures that live (alive.js): the station card's canvas over its picture, the train platform's two canvases and its passengers */
+.kr-stn-pic,.kr-hall-w>span{position:relative}
+.kw-alive{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s;pointer-events:none}
+.kw-alive.on{opacity:1}
+/* (the card's picture fades out at its foot: alive.js paints that fade itself, and the two swap at once - two half-clear pictures over each other made the shading jump) */
+.kr-stn-pic .kw-alive{transition:none}
+.kr-stn-pic:has(.kw-alive.on)>img{opacity:0}
+.kw-av{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .45s}
+.kw-av.on{opacity:1}
+.kw-av-front{z-index:2}
+.kr-hsx .kr-np-line{z-index:3}
+.kr-np-lamp{transform-origin:50% 0}
+.kr-hsx .kr-np-sign{transform-origin:50% -40px;z-index:3}
+.kr-leaf{transform-box:view-box;transform-origin:30px 54px}
+.kr-np-t2 .kr-np-orb{background:radial-gradient(circle at 34% 36%,#d9d1b0 0 13%,transparent 14%),radial-gradient(circle at 64% 60%,#ddd5b6 0 17%,transparent 18%),radial-gradient(circle at 62% 26%,#dfd8bb 0 8%,transparent 9%),radial-gradient(circle at 34% 72%,#dfd8bb 0 7%,transparent 8%),radial-gradient(circle at 38% 34%,#fffbe8,#efe6c4 70%,#d8cda4)}
+/* the passengers (alive.js folk): one canvas in the train; the dark shapes there before them go */
+.kw-seats{position:absolute;display:block;pointer-events:none}
+.kw-folk .kr-hs-w::before,.kw-folk .kr-hs-w::after{display:none}
+/* the train settles on its springs as it stops. One animation, and once in, its place is ON the screen: two at a time over a place off the screen
+   (with one that never ended) made it blink in and out on an iPhone. The light on the hall's glass runs with it */
+.kr-hsx .kr-hs{will-change:transform}
+.kr-hsx .kr-hs.kr-in{transform:none;animation:kw-hsIn 1.95s both}
+[dir=rtl] .kr-hsx .kr-hs.kr-in{transform:scaleX(-1);animation-name:kw-hsInR}
+@keyframes kw-hsIn{0%{transform:translate(1500px,0);filter:blur(3px);animation-timing-function:cubic-bezier(.1,.75,.18,1)}62%{transform:translate(-4px,1.4px);filter:none;animation-timing-function:ease-in-out}76%{transform:translate(2.2px,-.5px)}89%{transform:translate(-.8px,.3px)}100%{transform:none;filter:none}}
+@keyframes kw-hsInR{0%{transform:scaleX(-1) translate(1500px,0);filter:blur(3px);animation-timing-function:cubic-bezier(.1,.75,.18,1)}62%{transform:scaleX(-1) translate(-4px,1.4px);filter:none;animation-timing-function:ease-in-out}76%{transform:scaleX(-1) translate(2.2px,-.5px)}89%{transform:scaleX(-1) translate(-.8px,.3px)}100%{transform:scaleX(-1);filter:none}}
+.kr-hall-w>span::after{content:"";position:absolute;top:-10%;bottom:-10%;width:46%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.62),transparent);opacity:0;pointer-events:none}
+.kr-np:has(.kr-hs.kr-in) .kr-hall-w>span::after{animation:kw-glass .5s .25s ease-out both}
+.kr-np:has(.kr-hs.kr-in) .kr-hall-w>span:nth-child(3)::after{animation-delay:.12s}.kr-np:has(.kr-hs.kr-in) .kr-hall-w>span:nth-child(1)::after{animation-delay:.42s}
+@keyframes kw-glass{0%{opacity:0;left:110%}40%{opacity:1}100%{opacity:0;left:-60%}}
+@media (prefers-reduced-motion:reduce){.kw-alive,.kw-av{display:none}.kr-np .kr-hall-w>span::after{display:none}}

@@ -1,5 +1,6 @@
 // More of the game's own drawings (own.js holds the brushes and the first ones): the small words (but, because, to, from), feelings,
 // people, food, places. One line a picture; ownpics.js says which word shows which.
+const LV = require('./lv.js');
 module.exports = function (B) {
   const { W, H, lin, rad, clip, el, ci, re, pa, ln, g, at, sh, drop, gloss, ball, txt, digits, q, cloud, star, sun, pot, duck, cal, pin, bulb, bubble, jar, box, arrow, medal, check, hills, tree, leaves, bare, flower, FL, country, language,
     doorway, gear, puzzle, say, halo, gift, watch, scene, house, heart, cube, pizza, head, thermo, floor, CREAM, sunS, cloudS,
@@ -29,12 +30,27 @@ module.exports = function (B) {
     woolly: () => pa('M-52 -108Q-52 -166 0 -166Q52 -166 52 -108z', lin(RED)) + re(-58, -122, 116, 24, 12, '#fff') + ci(0, -170, 17, rad(['#fff', '#e6ebf2'])) + ln('M-28 -124V-150M0 -124V-158M28 -124V-150', '#ffb0a3', 6), punk: () => pa('M-14 -128L-30 -196L-4 -168L4 -206L14 -168L36 -194L16 -128z', lin(['#ff7fc0', '#d92e86'])), cap: () => pa('M-50 -110Q-48 -156 0 -156Q48 -156 50 -110z', lin(BLUE)) + pa('M20 -118H86Q88 -104 60 -104H20z', '#1f57ad'),
     straw: () => el(0, -118, 86, 15, lin(['#ffe9a8', '#e3b252'])) + pa('M-42 -120Q-40 -168 0 -168Q40 -168 42 -120z', lin(['#fff0b8', '#e8bd62'])) + re(-43, -132, 86, 12, 3, '#d2553f'), helmet: () => pa('M-56 -84V-104Q-54 -160 0 -160Q54 -160 56 -104V-84H40V-104H-40V-84z', lin(RED)), witch: () => el(0, -122, 92, 16, '#352a55') + pa('M-46 -124Q-14 -160 6 -218Q18 -160 46 -124z', lin(['#5d4a92', '#352a55'])) + re(-44, -138, 88, 14, 3, '#ffb52e')
   };
-  const fig = (x, y, k, o = T1, m = 'happy', a = {}) => { const s = o.s || ['#ffe0c0', '#f3b68a'], sk = m === 'sick' ? ['#dff0b4', '#a9cb78'] : m === 'angry' ? ['#ffc2a4', '#ee8064'] : s, arm = (sx, p) => p ? ln(`M${sx} -8Q${(sx * 1.7 + p[0]) / 2} ${Math.max(p[1], -8) * .55 + 34} ${p[0]} ${p[1]}`, o.t[1], 25) + ci(p[0], p[1], 15, sk[1]) : '';
-    const L = a.L === 0 ? 0 : a.L || [-72, 80], R = a.R === 0 ? 0 : a.R || [72, 80];
+  // (alive.js) a person's living parts: hb the hair behind, bd the chest, hd the head, ld its lids (shut eyes), aL aR the arms, tp what is on top
+  const LIDS = { happy: [[-18, 0], [18, 0]], sad: [[-18, 2], [18, 2]], cry: [[-18, 2], [18, 2]], angry: [[-18, 2], [18, 2]], meh: [[-18, 0], [18, 0]], surp: [[-18, -2, 1], [18, -2, 1]], scared: [[-18, -2, 1], [18, -2, 1]], silly: [[-18, -2, 1], [18, -2, 1]], think: [[-17, -5], [20, -5]], wink: [[-18, 0]], evil: [[-18, 2], [18, 2]] };
+  const lids = (m, c) => (LIDS[m] || []).map(([x, y, w]) => el(x, y, w ? 13 : 9.5, w ? 13 : 9.5, c) + arc(x, y + 1, w ? 10 : 8, w ? 6 : 5, 5)).join('');
+  // an arm: a soft curve from the shoulder to the hand. Where that comes out too short (a hand raised near the shoulder; the owner: one arm half the other),
+  // it gets a real length: the upper arm hangs down and out, an elbow, the forearm goes to the hand
+  const armD = (sx, [hx, hy]) => {
+    const cx = (sx * 1.7 + hx) / 2, cy = Math.max(hy, -8) * .55 + 34, f = v => +v.toFixed(1); let len = 0, q = [sx, -8];
+    for (let i = 1; i <= 12; i++) { const t = i / 12, u = 1 - t, n = [u * u * sx + 2 * u * t * cx + t * t * hx, u * u * -8 + 2 * u * t * cy + t * t * hy]; len += Math.hypot(n[0] - q[0], n[1] - q[1]); q = n; }
+    const A = 49, B = 65, dx = hx - sx, dy = hy + 8, d = Math.hypot(dx, dy);
+    const via = (ex, ey, t = .5) => `M${sx} -8L${f(sx + (ex - sx) * t)} ${f(-8 + (ey + 8) * t)}Q${f(ex)} ${f(ey)} ${f(hx + (ex - hx) * t)} ${f(hy + (ey - hy) * t)}L${hx} ${hy}`;
+    if (hy > 4 && len < 58 && hx * sx > 0 && Math.abs(hx) > 30) return via(hx + Math.sign(sx) * 9, Math.max(hy + 12, 44));   // (a hand held at the chest: the elbow under it)
+    if (hy > 12 || hx * Math.sign(sx) < (hy < -30 ? 62 : 36) || len >= 92 || d >= A + B - 4 || d < 20) return `M${sx} -8Q${cx} ${cy} ${hx} ${hy}`;
+    const a = (A * A - B * B + d * d) / (2 * d), h = Math.sqrt(Math.max(0, A * A - a * a)), n = (-dy * Math.sign(sx) + dx * .8) >= 0 ? 1 : -1, ex = sx + dx / d * a - dy / d * h * n, ey = -8 + dy / d * a + dx / d * h * n;
+    return via(ex, ey);
+  };
+  const fig = (x, y, k, o = T1, m = 'happy', a = {}) => { const s = o.s || ['#ffe0c0', '#f3b68a'], sk = m === 'sick' ? ['#dff0b4', '#a9cb78'] : m === 'angry' ? ['#ffc2a4', '#ee8064'] : s, arm = (sx, p) => p ? ln(armD(sx, p), o.t[1], 25) + ci(p[0], p[1], 15, sk[1]) : '';
+    const fi = LV.n++, L = a.L === 0 ? 0 : LV.hand(fi, 'L', a.L || [-72, 80]), R = a.R === 0 ? 0 : LV.hand(fi, 'R', a.R || [72, 80]);
     return at(x, y, (a.legs ? sh(6, 216, 84, 14, .4) + re(-38, 74, 33, 128, 14, '#3a4870') + re(5, 74, 33, 128, 14, '#34406a') + el(-26, 206, 27, 12, '#5a3a26') + el(28, 206, 27, 12, '#5a3a26') : sh(6, 104, 84, 13, .4)) + (a.back || '') +
-      (o.girl && !o.bun ? pa('M-56 -96Q-62 -150 0 -152Q62 -150 56 -96Q62 -40 48 -16H-48Q-62 -40 -56 -96z', o.h) : '') + (o.bun ? ci(0, -152, 24, o.h) : '') + (a.hidden ? '' : arm(-50, a.behind ? L : 0)) + pa('M-58 104V6Q-58 -34 0 -36Q58 -34 58 6V104Q0 114 -58 104z', lin(o.t, 35)) + re(-14, -58, 28, 32, 10, sk[1]) +
-      ci(0, -92, 50, rad([[sk[0], 0], [sk[0], .5], [sk[1], 1]])) + (o.bald ? '' : pa(o.girl ? 'M-51 -92Q-54 -146 0 -146Q54 -146 51 -92Q42 -120 10 -124Q-30 -120 -51 -92z' : 'M-51 -96Q-56 -148 2 -148Q56 -146 51 -98Q46 -116 30 -120Q-10 -112 -51 -96z', o.h)) + at(0, -88, FACE[m]()) +
-      (o.beard ? pa('M-46 -78Q-44 -28 0 -26Q44 -28 46 -78Q34 -56 18 -64H-18Q-34 -56 -46 -78z', o.h) + at(0, -88, arc(0, 20, 11, 8, 5)) : '') + (o.spec ? at(-18, -88, ring(15, '#5a4a6a', 4.5)) + at(18, -88, ring(15, '#5a4a6a', 4.5)) + ln('M-3 -88H3', '#5a4a6a', 4.5) : '') + (a.hat ? HAT[a.hat]() : '') + (a.front || '') + (a.behind ? '' : arm(-50, L)) + arm(50, R) + (a.top || ''), k); };
+      LV.lv('hb', (o.girl && !o.bun ? pa('M-56 -96Q-62 -150 0 -152Q62 -150 56 -96Q62 -40 48 -16H-48Q-62 -40 -56 -96z', o.h) : '') + (o.bun ? ci(0, -152, 24, o.h) : ''), 0, -46) + (a.hidden ? '' : arm(-50, a.behind ? L : 0)) + LV.lv('bd', pa('M-58 104V6Q-58 -34 0 -36Q58 -34 58 6V104Q0 114 -58 104z', lin(o.t, 35)) + re(-14, -58, 28, 32, 10, sk[1]), 0, 104) +
+      LV.lv('hd', ci(0, -92, 50, rad([[sk[0], 0], [sk[0], .5], [sk[1], 1]])) + (o.bald ? '' : pa(o.girl ? 'M-51 -92Q-54 -146 0 -146Q54 -146 51 -92Q42 -120 10 -124Q-30 -120 -51 -92z' : 'M-51 -96Q-56 -148 2 -148Q56 -146 51 -98Q46 -116 30 -120Q-10 -112 -51 -96z', o.h)) + at(0, -88, FACE[m]()) +
+      (o.beard ? pa('M-46 -78Q-44 -28 0 -26Q44 -28 46 -78Q34 -56 18 -64H-18Q-34 -56 -46 -78z', o.h) + at(0, -88, arc(0, 20, 11, 8, 5)) : '') + (o.spec ? at(-18, -88, ring(15, '#5a4a6a', 4.5)) + at(18, -88, ring(15, '#5a4a6a', 4.5)) + ln('M-3 -88H3', '#5a4a6a', 4.5) : '') + (a.hat ? HAT[a.hat]() : ''), 0, -46, { m }) + (LV.on ? LV.lv('ld', at(0, -88, lids(m, sk[0])), 0, -46) : '') + (a.front || '') + LV.lv('aL', a.behind ? '' : arm(-50, L), -50, -8, { h: L, i: fi }) + LV.lv('aR', arm(50, R), 50, -8, { h: R, i: fi }) + LV.lv('tp', a.top || '', 0, -46), k); };
   const ghost = (x, y, k) => at(x, y, pa('M-58 104V6Q-58 -34 -14 -36V-46A50 50 0 1 1 14 -46V-36Q58 -34 58 6V104z', '#fff', 'opacity=".45"') + pa('M-58 104V6Q-58 -34 -14 -36V-46A50 50 0 1 1 14 -46V-36Q58 -34 58 6V104z', 'none', 'stroke="#b99a6c" stroke-width="6" stroke-dasharray="3 15" stroke-linecap="round"'), k);
   // ---- things used again and again
   const paper = (x, y, w, h, n = 5, c = '#c9d2e0', r = 0) => at(x, y, sh(10, h / 2 + 8, w * .52, 13) + drop(re(-w / 2, -h / 2, w, h, 14, lin(['#ffffff', '#f3ecdf']))) + many(n, i => re(-w * .36, -h * .34 + i * h * .7 / Math.max(1, n - .4), w * (i % 3 === 2 ? .5 : .72), h * .042 + 3, 5, c)), 1, r);

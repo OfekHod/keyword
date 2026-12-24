@@ -174,7 +174,9 @@
   };
   const src = function (f) { return 'pics/' + (/\//.test(f) || /^[bcd]\d\d_/.test(f) ? '' : 's/') + f + '.webp'; };
   const of = function (id) { if (!P[id]) return []; const p = P[id].split(' '); return p[1] ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
-  const api = { of: of, ids: Object.keys(P), src: src };
+  // the hall's three windows: the station's own scenes, the main one in the middle (all three live: pics/live, alive.js)
+  const hall = function (id) { return P[id] && !/ /.test(P[id]) ? ['0', 's1', 's2'].map(function (k) { return src('st/s-' + id + '-' + k); }) : of(id); };
+  const api = { of: of, hall: hall, ids: Object.keys(P), src: src };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STATION_PICS = api;
 })(typeof self !== 'undefined' ? self : this);
