@@ -1875,9 +1875,11 @@
   // the station can be done (every word met)
   // what a station's steps ask beside its words (path.js steps)
   const LINESC = (window.KW_LINES || {})[FL] || null, LINEST = {}; if (LINESC) { LINESC.S.forEach(function (t) { LINEST[t[3]] = (LINEST[t[3]] || 0) + 1; }); LINESC.T.forEach(function (t) { LINEST['s-' + t.st] = 1; }); }
+  // [talk] (the owner) a station's last step is its talk (talks.js, live.js), where it has one; its story is then a side trip
+  function talkOf(id) { return window.KW_LIVE && KW_LIVE.talkOf(id) ? 't-' + id : ''; }
   function pathMore(i) {
     const id = PATHD.st[i].id, p = data.lad.path || {};
-    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, bond: !!p.bond && p.bond === id, talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !LINEST['s-' + id] || voiceOn() };
+    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, bond: !!p.bond && p.bond === id, talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
   }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
@@ -1944,7 +1946,8 @@
     steps: function (i) { return pathOn() ? KW_PATH.steps(PATHD, i === undefined ? pathS().at : i, pathMet, pathFr, pathMore) : []; },
     said: function (id, k) { const p = pathS(), w = k === 'tales' ? 'tale' : 'talk'; (p[w] || (p[w] = {}))[id] = 1; save(); },
     here: function () { return pathOn() ? PATHD.st[pathS().at] : null; },
-    story: function (id) { return LINEST['s-' + id] ? 's-' + id : ''; },
+    story: function (id) { return talkOf(id) || (LINEST['s-' + id] ? 's-' + id : ''); },
+    talk: talkOf,
     friends: function (i) { const s = PATHD && PATHD.st[i]; return s ? s.ids.filter(function (id) { return byId[id] && pathFr(id); }) : []; },   // a station's friends (its finish: their faces)
     words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
       const s = PATHD && PATHD.st[i];
@@ -3632,7 +3635,8 @@
     $('keyTab').hidden = false;
     renderStats();
     if (!right && !empty) shake($('card'));
-    saidNext(function () { return sayText(p.a, 'de'); }, right ? 1200 : 1800);   // the answer said, then on by itself (a miss too: no Continue to press)
+    if (!right) sceneSink(false);
+    saidNext(function () { const cur = current; return sceneOpen().then(function () { return current === cur ? sayText(p.a, 'de') : false; }); }, right ? 1200 : 1800);   // [live] the answer is said once the keys are gone: its scene is seen   // the answer said, then on by itself (a miss too: no Continue to press)
   }
   function sayText(text, lang) {
     if (data.muted && !voiceOn()) return Promise.resolve(false);
@@ -3794,12 +3798,13 @@
   // A sentence's recording, fetched ahead (the next cards', and a talk ride's first while its opening plays: sentAhead), so
   // it starts with its card, not when the network has brought it. The last few are kept.
   const sentPre = {}, SENT_KEEP = 10;
-  function sentUrl(de) { return 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(de) + '.mp3'; }
+  // [live] a text of the talks is said by the one who says it there (audio-sent/t-…)
+  function sentUrl(de) { const t = window.KW_LIVE ? KW_LIVE.file(de) : '', u = 'audio-sent/' + (t || (FL === 'de' ? '' : FLC + '-')) + sentKey(de) + '.mp3'; if (t) KW_LIVE.src(u, de); return u; }
   function sentFetch(de) {
     const url = sentUrl(de);
     if (sentPre[url]) { sentPre[url].at = Date.now(); return sentPre[url].p; }
     const e = sentPre[url] = { at: Date.now(), src: '', p: null };
-    e.p = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { e.src = URL.createObjectURL(b); return e.src; });
+    e.p = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { e.src = URL.createObjectURL(b); if (window.KW_LIVE) KW_LIVE.src(e.src, de); return e.src; });
     e.p.catch(function () { if (sentPre[url] === e) delete sentPre[url]; });
     const keys = Object.keys(sentPre);
     if (keys.length > SENT_KEEP) {
@@ -6054,9 +6059,9 @@
       const own = (window.KW_LINES && window.KW_LINES.of) || {};   // [path] the stations' sentences and questions, each with its own
       Object.keys(own).forEach(function (t) { sceneTexts[t] = 'pics/st/' + own[t].pic + '.webp'; });
       storyList().forEach(function (st) {
-        st.s.forEach(function (x, i) { const f = P.of(CO.id, st.id, i); if (f) sceneTexts[x[0]] = f; });
+        st.s.forEach(function (x, i) { const f = P.of(CO.id, st.id, i); if (f && !sceneTexts[x[0]]) sceneTexts[x[0]] = f; });   // (a station's own sentence keeps its own scene)
         const q = P.of(CO.id, st.id, 'q');
-        if (q && st.q) sceneTexts[st.q[0]] = q;
+        if (q && st.q && !sceneTexts[st.q[0]]) sceneTexts[st.q[0]] = q;
       });
     }
     return sceneTexts[t] || '';
@@ -6132,7 +6137,7 @@
       return;
     }
     let box = kb.querySelector('.kb-scn');
-    if (!box) { box = el('div', 'kb-scn'); box.setAttribute('aria-hidden', 'true'); box.appendChild(el('img')); box.appendChild(el('img')); kb.insertBefore(box, kb.firstChild); }
+    if (!box) { box = el('div', 'kb-scn'); box.setAttribute('aria-hidden', 'true'); const pic = window.KW_LIVE ? KW_LIVE.frame : function () { return el('img'); }; box.appendChild(pic()); box.appendChild(pic()); kb.insertBefore(box, kb.firstChild); }   // [live] a frame answers as a picture does; the talks' pictures are alive in it (live.js)
     if (box.kwSrc !== src) {   // the next picture comes in behind the one before (sceneSlide)
       box.kwSrc = src;
       const last = box.lastElementChild, a = last.classList.contains('on') ? last : null, b = Array.from(box.children).find(function (n) { return n !== last; });
@@ -6143,7 +6148,7 @@
       b.onerror = function () { if (box.kwSrc === src && a) a.classList.remove('on'); };
       if (b.getAttribute('src') === src && b.complete && b.naturalWidth) show(); else b.src = src;
     }
-    if (on) { if (kb.kwCard !== current) { kb.kwCard = current; sceneFit(); } return; }
+    if (on) { if (kb.kwCard !== current) { kb.kwCard = current; sceneFit(); const cur = current; setTimeout(function () { if (current === cur && sceneHolds() && !kb.classList.contains('kb-sink')) { const o = cur && cur.kbOn; sceneSink(false); if (cur) cur.kbOn = o; } }, 60); } return; }   // (nothing to type yet: the keys go, the scene is seen while it is said)
     kb.kwCard = current;
     kb.classList.add('kb-scene');
     kb.style.height = '';
@@ -6204,6 +6209,15 @@
     kb.kbSinkAt = Date.now(); kb.kbWant = false;
     kb.kbSinkT = setTimeout(function () { kb.classList.add('kb-sunk'); kb.classList.remove('kb-sink', 'kb-quiet'); }, 650);
     kbWatchOn(kb, current);
+  }
+  // the keys on their way down: resolves once the scene under them is seen (at once with no scene)
+  function sceneOpen() {
+    const kb = $('gkb'), t0 = Date.now();
+    return new Promise(function (res) {
+      (function look() {
+        if (!kb || !kb.classList.contains('kb-scene') || kb.classList.contains('kb-sunk') || Date.now() - t0 > 2600 || (kb.classList.contains('kb-sink') && Date.now() - kb.kbSinkAt > (kb.classList.contains('kb-quiet') ? 480 : 1500))) res(); else setTimeout(look, 40);
+      })();
+    });
   }
   function kbPicSync() {
     if (current === kbPicCur) return;
@@ -9115,7 +9129,7 @@ body.phone .card.is-pier .big-go{display:none}
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun, sentAhead: sentAhead,
-    storyMet: function () { return lastStoryMet.slice(); },   // [rides] the story's destination: the words it brought in as met
+    storyMet: function () { return lastStoryMet.slice(); }, talk: talkGo, talkAgain: function (id, back) { return !!talkOf(id) && openGame('talk', { id: id, back: back || function () {} }); },   // [rides] the story's destination: the words it brought in as met
     stats: function () { renderStats(); },
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
@@ -9137,7 +9151,7 @@ body.phone .card.is-pier .big-go{display:none}
     tenseCand: function () { return tenseDue(); },
     tenseParts: function () { const S = data.lad; return Object.keys(S.words).filter(function (v) { return VERBS[v] && S.words[v].from !== 'known' && L.isFriend(S, v) && !L.parked(S, v); }).map(tenseUpPart).filter(Boolean); },   // every tense part a verb made a friend has open to ride (rides.js: the side trips)
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
-    story: function (id) { const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
+    story: function (id) { if (/^t-/.test(id || '')) return talkGo(id.slice(2)); const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
     shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
@@ -10282,7 +10296,7 @@ body.phone .card.is-pier .big-go{display:none}
   function storyData() { return data.story || (data.story = { read: {}, first: {}, ord: {} }); }
   function storyClean(x) { const o = x && typeof x === 'object' ? x : {}, ob = function (v) { return v && typeof v === 'object' ? v : {}; }; return { read: ob(o.read), first: ob(o.first), ord: ob(o.ord) }; }
   function storyList() { return STORIES_ALL[FL] || []; }
-  function storyFree() { return storyList().filter(function (x) { return !x.st || (window.KW_PATHV && storyData().read[x.id]); }); }   // [path] a station's own story: only at its station (storyGo with its id); the others as before
+  function storyFree() { const tale = (data.lad.path || {}).tale || {}; return storyList().filter(function (x) { return !x.st || (window.KW_PATHV && (storyData().read[x.id] || (tale[x.st] && talkOf(x.st)))); }); }   // [path] a station's own story: only at its station (storyGo with its id); the others as before
   function storyIdx() { if (!storyIdxC || storyIdxW !== WORDS) { storyIdxC = STY.index(WORDS, verbForms, lo); storyIdxW = WORDS; } return storyIdxC; }
   function storyWords(st) { return STY.words(st, storyIdx(), lo, FLC, FL); }
   // met: in play, or looked up / shown on a sentence card and waiting for its first card (S.wanted)
@@ -11184,7 +11198,7 @@ body.phone .card.is-pier .big-go{display:none}
   // A story's sentence said: its recording, else the online voice, else the device's
   function storySay(text) {
     if (data.muted && !voiceOn()) return Promise.resolve(false);
-    const url = 'audio-sent/' + (FL === 'de' ? '' : FLC + '-') + sentKey(text) + '.mp3';
+    const url = sentUrl(text);
     return playUrl(url, text).then(function (ok) { return ok === false && navigator.onLine !== false ? playUrl(liveUrl(text, FLC), text) : ok; })
       .then(function (ok) { return ok === false ? speakAsync(text, 'de') : ok; });
   }
@@ -12492,6 +12506,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (!document.querySelector('.kwg')) document.body.classList.remove('kwg-on');
       window.removeEventListener('keydown', host.keys, true);
       if (gameOn === host) gameOn = null;
+      if (host.opts && host.opts.back) { host.opts.back(); return; }   // [talk] played again from the map: the map is under it
       if (host.bonus) { next(); return; }   // from the bonus card: back to the cards
       if (toMap !== false && window.KW_MAP_OPEN) { mapGame = key; window.KW_MAP_OPEN(function () { if (window.kwMapTap) window.kwMapTap(key); }); }
     };
@@ -12618,6 +12633,19 @@ body.phone .card.is-pier .big-go{display:none}
     return true;
   }
   window.KW_GAME_OPEN = openGame;   // for tests too
+  // [talk] a station's talk: a game with no card of its own; its end is the ride's, closed before it the step stays to do
+  function talkGo(id) {
+    if (!talkOf(id)) return false;
+    ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; });
+    setCard(''); $('feedback').hidden = true; ladCard = null; current = null; mode = 'idle';
+    return openGame('talk', { bonus: true, id: id, done: function () { if (window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver(true); } });
+  }
+  if (window.KW_LIVE) KW_LIVE.host = {
+    say: function (text) { return data.muted ? Promise.resolve(false) : Promise.resolve(sentPlay(text)); },
+    fetch: function (text) { if (sentCanFetch()) sentFetch(text).catch(function () {}); },
+    hush: hush,
+    sound: function () { return !!data.sound && !document.hidden; }
+  };
   function chip(text) { return el('span', 'go-chip', T(text)); }
   function iconOf(id) { const f = ICONS[id]; return f ? iconSrc(f) : ''; }
   // Under the live card, or (forWord) under a card from before that is being looked at.
@@ -13711,7 +13739,8 @@ body.phone .card.is-pier .big-go{display:none}
   // confidences and rules are the same as when typing.
 
   const AUDIO_EN = window.AUDIO_EN || {};
-  const player = new Audio();     // one element for all clips: a phone lets it play again once a tap has started it
+  const player = new Audio();
+  if (window.KW_LIVE) KW_LIVE.player = player;   // [live] who speaks in the scene follows it     // one element for all clips: a phone lets it play again once a tap has started it
   player.preload = 'auto';
   const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
   let playFin = null, vTok = 0, unlocked = false, rec = null, recCancel = null, lastVoiceDir = '', practiceTries = 0;

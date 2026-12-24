@@ -255,13 +255,15 @@
   // [text, meaning, ids, its station, its picture]; KW_LINES.of: a question's or a sentence's station and picture, by its text
   (function () {
     const D = root.KW_LINES && root.KW_LINES[course.id]; if (!D) return;
-    const of = root.KW_LINES.of = {}, HE = course.id === 'he', sents = HE ? root.SENTENCES_HE : root.SENTENCES, had = {};
+    if (course.id === 'es') { root.SENTENCES_ES = []; root.QA_ES = []; }   // (Spanish: its first stations' own, nothing else yet)
+    const pic = function (st, i) { return /^[st]-/.test(i) ? i : 's-' + st + '-' + i; };   // (a picture by its whole name: a talk's, or a line that has left its station)
+    const of = root.KW_LINES.of = {}, HE = course.id === 'he', ES = course.id === 'es', sents = HE ? root.SENTENCES_HE : ES ? root.SENTENCES_ES : root.SENTENCES, had = {};
     (sents || []).forEach(function (t) { had[t[0]] = t; });
-    D.S.forEach(function (t) { of[t[0]] = { st: t[3], pic: 's-' + t[3] + '-' + t[4] }; const o = had[t[0]]; if (o) { o[2] = t[2]; o[3] = t[3]; } else sents.push([t[0], t[1], t[2], t[3]]); });
-    const qs = D.Q.map(function (t) { of[t[1]] = { st: t[7], pic: 's-' + t[7] + '-' + t[8] }; return t.slice(0, 7); }), own = {};
+    D.S.forEach(function (t) { of[t[0]] = { st: t[3], pic: pic(t[3], t[4]) }; const o = had[t[0]]; if (o) { o[2] = t[2]; o[3] = t[3]; } else sents.push([t[0], t[1], t[2], t[3]]); });
+    const qs = D.Q.map(function (t) { of[t[1]] = { st: t[7], pic: pic(t[7], t[8]) }; return t.slice(0, 7); }), own = {};
     qs.forEach(function (t) { own[t[1]] = 1; });
-    const base = (HE ? root.QA_HE || [] : root.KW_QA ? root.KW_QA.LIST.slice() : []).filter(function (t) { return !own[t[1]]; }), all = base.concat(qs);
-    if (HE) root.QA_HE = all; else if (root.KW_QA) root.KW_QA.use(all);
+    const base = (HE ? root.QA_HE || [] : ES ? [] : root.KW_QA ? root.KW_QA.LIST.slice() : []).filter(function (t) { return !own[t[1]]; }), all = base.concat(qs);
+    if (HE) root.QA_HE = all; else if (ES) root.QA_ES = all; else if (root.KW_QA) root.KW_QA.use(all);
     const st = (root.KW_STORIES || {})[course.id]; if (st) D.T.forEach(function (t) { st.push(t); });
   })();
   if (course.id === 'de') return;
@@ -284,7 +286,7 @@
     return root.KW_ICONS_BY_MEANING(GERMAN_WORDS, GERMAN_ICONS, root.WORDS, main, function (w) { return !!(own[w.id] && own[w.id].single); });
   };
   root.GROUPS = (root['GROUPS_' + U] || []).map(function (g) { return Array.isArray(g) ? { id: g[0], name: g[1], words: g[2] } : g; });
-  root.SENTENCES = course.id === 'he' && root.SENTENCES_HE || [];   // [he-sent] the Hebrew course's sentence rounds and hearing card (he-sentences.js); the others none
+  root.SENTENCES = (course.id === 'he' && root.SENTENCES_HE) || (course.id === 'es' && root.SENTENCES_ES) || [];   // [he-sent] the Hebrew course's sentence rounds and hearing card (he-sentences.js); the others none
   root.GRAMMAR = course.id === 'he' && root.GRAMMAR_HE || [];   // grammar rounds: the Hebrew course's gap sentences (he-grammar.js), else none
   if (root.KW_QA && root['QA_' + U]) root.KW_QA.use(root['QA_' + U]);   // [he-qa] the course's own question cards (QA_HE: he-qa.js)
   root.VERBS = root['VERBS_' + U] || {};   // the course's own tense tables (see app.js VSLOTS)

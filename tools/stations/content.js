@@ -3,10 +3,10 @@
 const fs = require('fs'), path = require('path'), { read, V } = require('./check.js');
 global.self = global;
 const ST = require('../../story.js'), HL = require('../../he-sent-check.js');
-const loHe = s => String(s).toLowerCase().replace(/[ךםןףץ]/g, x => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[x])), LO = { de: s => String(s).toLowerCase(), he: loHe };
-require('../../verbs.js'); require('../../he-verbs.js');
-const VB = { de: self.VERBS || {}, he: self.VERBS_HE || {} }, IDX = {}, BY = {};
-['de', 'he'].forEach(c => { IDX[c] = ST.index(V[c], id => VB[c][id] || null, LO[c]); BY[c] = {}; V[c].forEach(w => BY[c][w.id] = w); });
+const loHe = s => String(s).toLowerCase().replace(/[ךםןףץ]/g, x => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[x])), LO = { de: s => String(s).toLowerCase(), he: loHe, es: s => String(s).toLowerCase() };
+require('../../verbs.js'); require('../../he-verbs.js'); require('../../es-verbs.js');
+const VB = { de: self.VERBS || {}, he: self.VERBS_HE || {}, es: self.VERBS_ES || {} }, IDX = {}, BY = {};
+['de', 'he', 'es'].forEach(c => { IDX[c] = ST.index(V[c], id => VB[c][id] || null, LO[c]); BY[c] = {}; V[c].forEach(w => BY[c][w.id] = w); });
 // Hebrew: the forms the game's finder does not know (עייפה, גדולים): the feminine and the plurals, and he-sent-check.js's own list.
 // A story keeps them as its m (build.js), so a tap in the game finds them too
 const MORE = {}; V.he.forEach(w => { const b = loHe(String(w.de).split('~')[0]); if (/\s/.test(b)) return; const verb = /^ל/.test(b) && w.en.some(m => /^to /.test(m)), put = f => { if (!(f in IDX.he) && !(f in MORE)) MORE[f] = w.id; };
@@ -14,9 +14,9 @@ const MORE = {}; V.he.forEach(w => { const b = loHe(String(w.de).split('~')[0]);
 Object.keys(HL.FORMS || {}).forEach(id => HL.FORMS[id].forEach(x => { const k = loHe(x); if (!(k in IDX.he) && !(k in MORE)) MORE[k] = id; }));
 const more = w => { let k = loHe(w); for (let i = 0; i < 3; i++) { if (k in MORE) return MORE[k]; if (!/^[והבלמשכ]..../.test(k)) return ''; k = k.slice(1); if (k in IDX.he) return IDX.he[k]; } return ''; };
 // words of more than one part (guten Tag aside): found as they stand
-const MULTI = {}; ['de', 'he'].forEach(c => { MULTI[c] = V[c].filter(w => /\s/.test(String(w.de)) && !/^sich /.test(w.de)).map(w => [w.id, LO[c](w.de).split(/\s+/)]); });
+const MULTI = {}; ['de', 'he', 'es'].forEach(c => { MULTI[c] = V[c].filter(w => /\s/.test(String(w.de)) && !/^sich /.test(w.de)).map(w => [w.id, LO[c](w.de).split(/\s+/)]); });
 const SPINE = read(), LINE = {}; SPINE.forEach((s, i) => { s.i = i; LINE[s.id] = s; });
-const NAMES = {}; ['de', 'he'].forEach(c => { NAMES[c] = {}; require('./cast.js').NAMES[c].forEach(n => { if (!/~$/.test(n)) { NAMES[c][n] = ''; if (c === 'he') ['ו', 'ל', 'ש', 'מ', 'ב', 'ה'].forEach(p => { NAMES[c][p + n] = ''; }); } }); });
+const NAMES = {}; ['de', 'he', 'es'].forEach(c => { NAMES[c] = {}; (require('./cast.js').NAMES[c] || []).forEach(n => { if (!/~$/.test(n)) { NAMES[c][n] = ''; if (c === 'he') ['ו', 'ל', 'ש', 'מ', 'ב', 'ה'].forEach(p => { NAMES[c][p + n] = ''; }); } }); });
 const DIR = path.join(__dirname, 'content');
 const files = () => fs.readdirSync(DIR).filter(f => /\.js$/.test(f)).map(f => f.slice(0, -3));
 const load = (id, K) => require(path.join(DIR, id + '.js'))(K ? Object.assign(K, require('./cast.js')(K)) : new Proxy({}, { get: (t, k) => k === 'FIG' || k === 'P' ? {} : /^[A-Z]+$/.test(String(k)) ? ['#000', '#000', '#000'] : /^[a-z]/.test(String(k)) ? () => '' : undefined }));

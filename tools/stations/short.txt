@@ -3,13 +3,13 @@ name|My name|introduce
 from|Where from|city
 how-are-you|How are you?|happy
 who|Who is it?|friend
-numbers-1|1 to 10|o/n5
+numbers-1|How much is it?|o/n5
 greet|Good day|morning
 family|Family|family
 numbers-2|11 to 20|dozen
 age|My age|l_congratulations
 want|I want…|o/want
-cafe|Café|cafe
+cafe|A coffee, please|cafe
 eat|Eating|eat
 today|Today|o/today
 week|The week|l_week
@@ -29,7 +29,7 @@ bus|Bus & train|bus
 invite|Meet up|meet_up
 restaurant|Restaurant|restaurant
 phone|Phone|phone
-understand|I don't get it|l_explain
+understand|What does it mean?|l_explain
 numbers-3|To a million|o/n1000
 address|Address|street
 months|Months|o/m5
@@ -63,7 +63,7 @@ airport|Airport|airport
 holiday|Holiday|beach
 hotel|Hotel|hotel
 animals|Animals|dog
-help|Help!|l_help
+help|It is broken|broken
 rules|The rules|l_forbidden
 all|How much|full
 someone|Them & us|l_group
@@ -166,3 +166,10 @@ bible|Old stories|book
 peoples|Peoples|temple
 history|History|monument
 famous|Famous people|emperor
+slow|Slowly, please|l_conversation
+bill|The bill, please|l_bill
+toilet|Where is the toilet?|toilet
+sos|I need help|l_help_n
+countries|Countries|earth
+peoples-es|Nationalities|l_id_card
+tapas|Tapas|tapas

@@ -456,6 +456,26 @@
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
     'Your first station': 'התחנה הראשונה שלכם', 'Step {a} of {b}': 'שלב {a} מתוך {b}', 'A station teaches you one thing. It has four steps. First, meet its words.': 'כל תחנה מלמדת דבר אחד. יש בה ארבעה שלבים. קודם פוגשים את המילים שלה.', 'Next, practice them. A word you know well becomes a friend.': 'עכשיו מתרגלים אותן. מילה שמכירים היטב הופכת לחברה.', 'Now use your words in sentences.': 'עכשיו משתמשים במילים בתוך משפטים.', 'Last step: a little story with your words.': 'השלב האחרון: סיפור קטן עם המילים שלכם.', 'Good start! Words still to meet: {n}': 'התחלה טובה! מילים שנשאר להכיר: {n}', 'Good start! Friends still to make: {n}': 'התחלה טובה! חברים שנשאר למצוא: {n}', 'Today’s goal: finish your first station': 'היעד של היום: לסיים את התחנה הראשונה', 'Next station: {g}': 'התחנה הבאה: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 3 new friends a day.': 'ממחר, היעד היומי שלכם: 3 חברים חדשים ביום.',   // [path] the tutorial
+    // [talk] a station's talk (live.js)
+    'Real Talk': 'שיחה אמיתית',
+    'Talk to someone, out loud': 'מדברים עם מישהו, בקול',
+    '1 talk': 'שיחה 1',
+    'talk': 'שיחה',
+    'One short talk.': 'שיחה קצרה אחת.',
+    'Two people talk, and you are one of them. Say your lines out loud.': 'שני אנשים מדברים, ואתם אחד מהם. אומרים את המשפטים שלכם בקול.',
+    'A TALK · YOU ARE IN IT': 'שיחה · ואתם בתוכה',
+    'a talk': 'שיחה',
+    'talk done': 'שיחה בקול',
+    'The talk': 'השיחה',
+    'Last step: a real talk. You are in it!': 'השלב האחרון: שיחה אמיתית. ואתם בתוכה!',
+    'A station teaches you one thing. First, meet its words.': 'כל תחנה מלמדת דבר אחד. קודם פוגשים את המילים שלה.',
+    'Text': 'טקסט',
+    'I said it': 'אמרתי',
+    'Say it out loud, then tap': 'אומרים בקול ואז נוגעים',
+    'Write it for me': 'כתבו לי את זה',
+    'Hear it all': 'לשמוע הכול',
+    'Again': 'שוב',
+    'Go on': 'ממשיכים',
     'Side trips': 'טיולי צד', 'Station {n}': 'תחנה {n}', 'Meet the words': 'פוגשים מילים', 'Make friends': 'מתיידדים', 'Say it': 'אומרים את זה', 'The story': 'הסיפור', 'Read the story of this station': 'קוראים את הסיפור של התחנה', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
     'Your station': 'התחנה שלכם', 'Your path': 'המסלול שלכם', 'You are here': 'אתם כאן', 'All friends': 'כולם חברים', 'Passed': 'עברתם', 'Skipped': 'דילגתם', 'Start here': 'מתחילים כאן', 'Next stop': 'התחנה הבאה', 'Station passed': 'עברתם תחנה', 'Ride here': 'נוסעים לכאן',   // [path] the stations (rides.js, pathmap.js)
     'Build the words': 'בונים את המילים', 'Tap the pieces in order': 'בחרו את החלקים לפי הסדר', '1 word closer to being a friend': 'מילה אחת קרובה יותר להיות חברה', '{n} words closer to being friends': '{n} מילים קרובות יותר להיות חברות',
