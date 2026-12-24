@@ -57,8 +57,9 @@
 @keyframes kpFpic{0%{transform:scale(0) rotate(-14deg)}100%{transform:none}}
 .kp-fp svg{position:absolute;inset:0;transform:rotate(-90deg);overflow:visible}
 .kp-fp circle{fill:none;stroke:#ffd34d;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px rgba(255,211,77,.8));transition:stroke-dashoffset .24s ease-out}
-.kp-ff{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;overflow:hidden;background:#231d38;box-shadow:0 0 0 3px #ffd34d,0 6px 16px rgba(0,0,0,.5);transform:translate(var(--x),var(--y)) scale(0);transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
-.kp-ff.on{transform:translate(var(--x),var(--y))}
+.kp-ff{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px;border-radius:50%;overflow:hidden;background:#231d38;box-shadow:0 0 0 3px #ffd34d,0 6px 16px rgba(0,0,0,.5);transform:scale(0);transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
+.kp-ff.on{transform:none}
+.kp-orb,.kp-fu{animation:kpOrb 40s linear infinite}.kp-orb{position:absolute;inset:0;will-change:transform}.kp-fu{position:absolute;left:50%;top:50%;animation-direction:reverse}.kp-fa{position:absolute;inset:0;transform:translate(var(--x),var(--y));pointer-events:none}@keyframes kpOrb{to{transform:rotate(360deg)}}   /* (the owner) the friends float slowly round the picture, each staying upright */
 .kp-ff .kr-im{width:100%;height:100%;object-fit:cover;border-radius:50%}.kp-ff .kr-em{object-fit:contain}.kp-ff .kr-lt{width:100%;height:100%;font-size:26px}.kp-ff .kr-lt3,.kp-ff .kr-lt4{font-size:14px!important}
 .kp-ftag{position:relative;font-size:13px;font-weight:900;letter-spacing:.2em;color:#ffd34d;animation:kpUp .5s .5s cubic-bezier(.2,1,.3,1) both}
 .kp-fnm{position:relative;margin-top:6px;padding:0 20px;text-align:center;font-family:var(--kr-serif,Georgia,serif);font-size:38px;line-height:1.1;font-weight:700;animation:kpUp .5s .6s cubic-bezier(.2,1,.3,1) both}
@@ -239,11 +240,11 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     const sh = document.createElement('div'); sh.className = 'kp-sh';
     sh.innerHTML = '<div class="kp-tag">' + esc(tag) + '</div><div class="kp-big">' + esc(V.st[gi].goal) + '</div>' +
       '<div class="kp-ws">' + ws.map(function (w) { return '<span class="kp-w ' + w.s + '">' + esc(w.t) + '</span>'; }).join('') + '</div>' +
-      (canGo ? '<button type="button" class="kp-go">🚂 ' + esc(T('Ride here')) + '</button>' : '');
+      (canGo ? '<button type="button" class="kp-go">🚂 ' + esc(T('Ride here')) + '</button>' : root.KW_PATHV.talk && root.KW_PATHV.talk(V.st[gi].id) && root.KW_PATHV.passed(gi) ? '<button type="button" class="kp-go kp-talk">🎭 ' + esc(T('The talk')) + '</button>' : '');   // (a station passed: its talk again)
     const gone = function () { bd.remove(); sh.remove(); };
     bd.onclick = gone; sh.onclick = gone;
     const gb = sh.querySelector('.kp-go');
-    if (gb) gb.onclick = function (e) { e.stopPropagation(); const mv = root.KW_PATHV.go(gi); if (mv) rideTo(mv, V.moved); else gone(); };
+    if (gb) gb.onclick = function (e) { e.stopPropagation(); if (gb.classList.contains('kp-talk')) { gone(); root.KW_APP.talkAgain(V.st[gi].id); return; } const mv = root.KW_PATHV.go(gi); if (mv) rideTo(mv, V.moved); else gone(); };
     M.el.appendChild(bd); M.el.appendChild(sh);
   }
   // (the owner) "Ride here": the train rides from where it was to the station picked (another line: from that line's end
@@ -305,8 +306,8 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
   function finish(M, V, gi, then) {
     const fr = root.KW_PATHV.friends ? root.KW_PATHV.friends(gi).slice(0, 6) : [], n = fr.length, fin = document.createElement('div'), F = root.KW_APP && root.KW_APP.face;
     fin.className = 'kp-fin';
-    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T('You can now:')) + '<br>' + esc(V.st[gi].goal) + '</div><div class="kp-fp"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg><span>' + picOf(V, gi, true) + '</span>' +
-      fr.map(function (id, q) { const a = -Math.PI / 2 + q * 2 * Math.PI / Math.max(1, n); return '<div class="kp-ff" style="--x:' + Math.round(Math.cos(a) * 118) + 'px;--y:' + Math.round(Math.sin(a) * 118) + 'px">' + (F ? F(id) : '') + '</div>'; }).join('') + '</div>';
+    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T('You can now:')) + '<br>' + esc(V.st[gi].goal) + '</div><div class="kp-fp"><span>' + picOf(V, gi, true) + '</span><div class="kp-orb"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg>' +
+      fr.map(function (id, q) { const a = -Math.PI / 2 + q * 2 * Math.PI / Math.max(1, n); return '<div class="kp-fa" style="--x:' + Math.round(Math.cos(a) * 118) + 'px;--y:' + Math.round(Math.sin(a) * 118) + 'px"><div class="kp-fu"><div class="kp-ff">' + (F ? F(id) : '') + '</div></div></div>'; }).join('') + '</div></div>';
     M.el.appendChild(fin);
     snd([[98, 0], [196, .02, .6], [392, .05, .5]], 'triangle', .11, 1);
     const ring = fin.querySelector('circle'), T0 = 850, GAP = 170;

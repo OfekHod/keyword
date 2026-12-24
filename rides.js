@@ -263,6 +263,9 @@
       Object.assign(o, { name: T('Time Traveller · {v}', { v: v }), hint: T('Use {v} in past, present and future', { v: v }), goal: T('past, present, future'), stub: [3, T('tenses')],
         long: T('One verb through its tenses, in short sentences.'), blurb: T('One verb through past, present and future: match its forms, then pick and type them.'),
         first: T('TENSES · {v} THROUGH TIME', { v: v.toUpperCase() }), kd: T('only its tenses') });
+    } else if (kind === 'tales' && arg === 'talk') {   // [talk] a station's last step where it has one: two people talk, the player is one of them (live.js)
+      Object.assign(o, { ic: '🎭', name: T('Real Talk'), hint: T('Talk to someone, out loud'), goal: T('1 talk'), stub: [1, T('talk')],
+        long: T('One short talk.'), blurb: T('Two people talk, and you are one of them. Say your lines out loud.'), first: T('A TALK · YOU ARE IN IT'), kd: T('a talk') });
     } else if (kind === 'tales') {
       const s = A().storyTitle() || '';
       Object.assign(o, { name: T('Night Train Tales'), hint: T('Read a short story with your words'), goal: T('1 story'), stub: [1, T('story')],
@@ -320,7 +323,7 @@
     if (k === 'friends') return bondWords() >= (firstRide('friends') ? 3 : BOND_MIN);   // Bond Lane: words met only, so enough of them to make its friends from (the first time 1)
     if (k === 'circle') return !!u.arg && a.blendWords(u.arg).length >= 3 && !a.groupDone(u.arg);
     if (k === 'time') return !!u.arg && !a.partOpened(u.arg);
-    if (k === 'tales') return a.storyOk();
+    if (k === 'tales') return a.storyOk() || talkHere();
     if (k === 'swipe') return a.swipeOk();
     if (k === 'market') return a.shopOk();
     if (k === 'detective') return a.susOk();
@@ -330,6 +333,8 @@
   // Small Talk Express: enough words met, and enough sentences and questions of them (ladder.js talkReady); the call at its end
   const talkOk = function () { const a = A(); return !!(a.L.talkReady && a.L.talkReady(a.data().lad, a.course())); };
   const callOk = function () { return !!(root.KW_CALL && root.KW_CALL.has && root.KW_CALL.has()); };
+  // [talk] the station's next step is its talk
+  function talkHere() { const P = root.KW_PATHV, h = P && P.here && P.here(), x = h && talkAt(h.id) && P.steps().filter(function (q) { return !q.done; })[0]; return !!x && x.k === 'tales'; }
   const BOND_MIN = 5;
   const swipeCan = function () { const s = store(); return !!s.unlocked.swipe && has(FEATURE.swipe) && A().swipeOk(); };
   function bondWords() { const S = A().data().lad; return Object.keys(S.words).filter(function (id) { return S.words[id].from !== 'known' && A().word(id) && !A().L.isFriend(S, id); }).length; }   // met, not yet friends
@@ -346,7 +351,7 @@
     if (s.cq.length && (!s.unlocked.circle || s.taken['circle:' + s.unlocked.circle.arg] > 0 || !avail('circle'))) {   // the open line ridden (or gone): the next topic in the queue opens
       while (s.cq.length) { const g = s.cq.shift(); if (a.blendWords(g).length >= 3 && !a.groupDone(g)) { add('circle', g); break; } }
     }
-    if (a.storyOk()) add('tales');
+    if (a.storyOk() || talkHere()) add('tales');
     if (a.shopOk()) add('market');
     if (a.susOk()) add('detective');
     if (talkOk() || LOGIC.obNext(s) === 'mystery') add('mystery');
@@ -504,7 +509,7 @@
     else if ((ob === 'mystery' || ob === 'tales') && op.indexOf(ob) >= 0) { add(ob); stationRide(picked[picked.length - 1]); }   // (the owner) a new game's 4th ride, and its 5th: a story
     else if (SC) {
       if (op.indexOf('market') >= 0) add('market'); else add('market', T('Opens after a few more words'));   // (the owner) the market always, under Speed Dating
-      if (op.indexOf('tales') >= 0 && SC.r.kind !== 'tales') add('tales');   // (the station's next step a story: no second one)
+      if (op.indexOf('tales') >= 0 && a.storyOk() && (SC.r.kind !== 'tales' || SC.r.arg === 'talk') && a.storyTitle()) add('tales');   // (the station's next step a story: no second one)
       if (has(FEATURE.time)) LOGIC.times(op.indexOf('time') >= 0 ? s.unlocked.time.arg : '', A().tenseParts()).forEach(function (p) { add('time', false, false, p); });
     }
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Bond Lane') : T('Opens after a few more words'));
@@ -556,8 +561,8 @@
   function tutSay(C) {
     if (!C) return '';
     const s = store(), x = C.steps[C.at], left = x.b - x.a, say = {
-      stranger: T('A station teaches you one thing. It has four steps. First, meet its words.'), friends: T('Next, practice them. A word you know well becomes a friend.'),
-      mystery: T('Now use your words in sentences.'), tales: T('Last step: a little story with your words.') };
+      stranger: C.steps.length < 4 ? T('A station teaches you one thing. First, meet its words.') : T('A station teaches you one thing. It has four steps. First, meet its words.'), friends: T('Next, practice them. A word you know well becomes a friend.'),
+      mystery: T('Now use your words in sentences.'), tales: C.r && C.r.arg === 'talk' ? T('Last step: a real talk. You are in it!') : T('Last step: a little story with your words.') };
     return '<div class="kr-tut kr-r" style="animation-delay:.5s"><i class="kr-tkc-ar" aria-hidden="true"></i><div class="kr-tkc-bx"><b>' + esc(T('Step {a} of {b}', { a: C.at + 1, b: C.steps.length })) + '</b><span>' +
       esc(x.a && left && s.total ? (x.k === 'friends' ? T('Good start! Friends still to make: {n}', { n: left }) : T('Good start! Words still to meet: {n}', { n: left })) : say[x.k] || '') + '</span>' +
       '<div class="kr-tp-goal">' + esc(T('Today’s goal: finish your first station')) + '</div></div></div>';
@@ -855,7 +860,7 @@
   const skyOf = function () { const h = hour(); return h < 5 ? 2 : h < 8 ? 0 : h < 17 ? 1 : h < 20 ? 3 : 2; };
   function hall(ids) {
     const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), st = V && V.st[V.at], P = root.KW_STATION_PICS;
-    let pics = st && P ? (P.hall || P.of)(st.id) : [];
+    let pics = st && P ? P.hall(st.id, CO.id) : [];
     if (!pics.length) {
       const a = A(), S = a.data().lad, pool = (ids || []).concat(Object.keys(S && S.words || {}).reverse());
       for (let i = 0; i < pool.length && i < 60 && pics.length < 3; i++) { const w = a.word(pool[i]); if (w && w.pic && pics.indexOf(w.pic) < 0) pics.push(w.pic); }
@@ -864,7 +869,7 @@
     return { name: st ? st.name : '', pics: pics.slice(0, 3) };
   }
   // the ride's hall pictures fetched while it is played, so they are there as the train comes in
-  const liveId = function (src) { const m = /pics\/st\/s-(.+)-(0|s1|s2)\.webp$/.exec(src || ''); return m ? m[1] + (m[2] === '0' ? '' : '-' + m[2]) : ''; };   // its layers: pics/live/<this>
+  const liveId = function (src) { const m = /pics\/st\/s-(.+)-(0|s1|s2)\.webp$/.exec(src || ''); return m ? m[1] + (m[2] === '0' ? '' : '-' + m[2]) : root.KW_LIVE && root.KW_LIVE.has(src) ? src : ''; };   // its layers: pics/live/<this>; a talk's scene (live.js) by its own address
   let hallGot = '';
   function hallLoad(ids) { const h = hall(ids), k = h.pics.join(); if (!k || k === hallGot) return; hallGot = k; h.pics.forEach(function (p) { const i = new Image(), m = liveId(p); i.src = p; if (m && root.KW_ALIVE) root.KW_ALIVE.load(m).catch(function () { }); }); }
   const HALL_ORDER = [1, 0, 2];   // the station's own picture in the middle window
@@ -1240,7 +1245,7 @@
     if (k === 'detective') sum.cases = r.won || 0;
     if (k === 'market') sum.items = (root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'shop' && root.KW_GAME_LAST.items) || 0;
     if (k === 'swipe') { const g = root.KW_GAME_LAST && root.KW_GAME_LAST.key === 'lazy' ? root.KW_GAME_LAST : null; sum.right = g ? g.right : 0; sum.swipes = g && g.swipes ? g.swipes : 10; }
-    if (k === 'tales' && a.storyMet) sum.met = a.storyMet();   // a story: the words it brought in as met (app.js storyRead)
+    if (k === 'tales' && r.arg !== 'talk' && a.storyMet) sum.met = a.storyMet();   // a story: the words it brought in as met (app.js storyRead)
     if (!sum.friends) sum.friends = s.held.map(function (o) { return o.id; });
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
@@ -1289,6 +1294,7 @@
     if (k === 'market') return of(sum.items, T('item served'), T('items served'));
     if (k === 'detective') return of(sum.cases, T('case cracked'), T('cases cracked'));
     if (met.length) return of(met.length, T('word met'), T('words met'), met);
+    if (sum.arg === 'talk') return of(1, T('talk done'), T('talk done'));
     return of(1, T('story read'), T('story read'));
   }
   function dest(sum, unl) {
@@ -1394,10 +1400,12 @@
     if (!h || !r) return r;
     const s = P.steps().filter(function (x) { return x.k === r.kind; })[0];
     if (!s || (r.kind !== 'mystery' && r.kind !== 'tales')) return r;
+    if (r.kind === 'tales' && talkAt(h.id)) Object.assign(r, R('tales', 'talk'));
     r.st = h.id;
     if (r.kind === 'mystery') { const L = root.KW_LINES && root.KW_LINES[CO.id], n = L ? L.S.concat(L.Q).filter(function (x) { return x[x.length - 2] === h.id; }).length : 0; if (n) { r.len = n; r.call = false; r.stub = [n, T('sentences')]; r.goal = r.short = T('{n} sentences', { n: n }); } }
     return r;
   }
+  function talkAt(id) { const P = root.KW_PATHV; return !!(P && P.talk && P.talk(id)); }
   const STEP = { stranger: ['🌱', 'Meet the words'], friends: ['🤝', 'Make friends'], mystery: ['💬', 'Say it'], tales: ['📖', 'The story'] };
   // (the owner) the station card: what the player will be able to do, its four steps, the next ride. null: no path, or its end
   function stationCard(s) {
@@ -1408,15 +1416,15 @@
     let k = steps[at].k; const u = s.unlocked;
     if (!u[k]) u[k] = { at: 0 };
     if (k === 'mystery' && !has(FEATURE.mystery)) k = 'stranger';   // (what cannot be ridden now: on with the words)
-    const r = stationRide(R(k, k === 'mystery' || k === 'tales' || k === 'stranger' || k === 'friends' ? undefined : u[k].arg)), pic = root.KW_STATION_PICS && root.KW_STATION_PICS.of(st.id) || [];
+    const r = stationRide(R(k, k === 'mystery' || k === 'tales' || k === 'stranger' || k === 'friends' ? undefined : u[k].arg)), pic = root.KW_STATION_PICS && root.KW_STATION_PICS.of(st.id, CO.id) || [];
     const done = steps.filter(function (x) { return x.done; }).length, was = s.stepSeen && s.stepSeen.id === st.id ? s.stepSeen.n : -1;
     const html = '<div class="kr-stn-w kr-r" style="animation-delay:.05s"><button type="button" class="kr-stn" style="--c:' + r.col + '">' +
       (pic[1] ? '<span class="kr-stn-pic"><img src="' + esc(pic[1]) + '" alt="" onerror="this.parentNode.remove()"></span>' : '') +
       '<span class="kr-stn-tx"><small>' + esc(T('Station {n}', { n: V.st.filter(function (x, i) { return x.line === st.line && i <= V.at; }).length }) + ' · ' + st.sub) + '</small><b>' + esc(st.goal) + '</b></span>' +
       '<span class="kr-stn-line"><i class="kr-stn-run"></i>' + steps.map(function (x, i) {
-        return '<span class="kr-stn-s' + (x.done ? ' on' : i === at ? ' now' : '') + '" data-i="' + i + '"><em>' + (x.done ? '✓' : STEP[x.k][0]) + '</em><small>' + esc(T(STEP[x.k][1])) + '</small><u>' + (x.b > 1 && !x.done && (i === at || x.a) ? x.a + '/' + x.b : '&nbsp;') + '</u></span>';
+        return '<span class="kr-stn-s' + (x.done ? ' on' : i === at ? ' now' : '') + '" data-i="' + i + '"><em>' + (x.done ? '✓' : x.k === 'tales' && talkAt(st.id) ? '🎭' : STEP[x.k][0]) + '</em><small>' + esc(T(x.k === 'tales' && talkAt(st.id) ? 'The talk' : STEP[x.k][1])) + '</small><u>' + (x.b > 1 && !x.done && (i === at || x.a) ? x.a + '/' + x.b : '&nbsp;') + '</u></span>';
       }).join('') + '</span>' +
-      '<span class="kr-stn-go"><span><b>' + esc(r.name) + '</b><small>' + esc(r.kind === 'tales' ? T('Read the story of this station') : r.hint) + '</small></span><i aria-hidden="true">›</i></span></button>' +
+      '<span class="kr-stn-go"><span><b>' + esc(r.name) + '</b><small>' + esc(r.kind === 'tales' && r.arg !== 'talk' ? T('Read the story of this station') : r.hint) + '</small></span><i aria-hidden="true">›</i></span></button>' +
       '<button type="button" class="kr-path kr-stn-map" aria-label="' + esc(T('View stations')) + '">' + esc(T('View stations')) + ' ›</button></div>';
     return { r: r, html: html, id: st.id, steps: steps, at: at, done: done, was: was };
   }
@@ -1621,6 +1629,7 @@
       return false;
     }
     if (GROUP.indexOf(r.kind) >= 0) { if (a.data().group) return false; arrive(); return true; }
+    if (gameShown && r.open && r.arg === 'talk') { gameShown = false; drop(true); return true; }   // [talk] closed before its end: the step stays to do
     if (gameShown && r.open) { r.open = false; r.played = (r.played || 0) + 1; keep(); }   // its card left before its end (skipped, closed)
     gameShown = false;
     if ((r.played || 0) < (ROUNDS[r.kind] || 1)) { a.blank(); game(); return true; }   // the next round (or the first; a reload mid-round: that round again)

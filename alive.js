@@ -1,6 +1,6 @@
 // KeyWord: pictures that live (the owner: gently, so the game feels alive). KW_ALIVE.card(img, id): a station's picture on its card
 // (pics/live/<id>.webp + .json, cut by tools/stations/live.mjs): people breathe, blink, look about and wave, clouds pass, steam rises. One canvas over
-// the picture, drawn only while it is seen; no layers, no network or "reduce motion": the still picture stays as it was.
+// the picture, drawn only while it is seen; no layers, no network or "reduce motion": the still picture stays as it was. A station with a talk: its scene, drawn by live.js (KW_LIVE.calm).
 (function (root) {
   const W = 768, H = 512, sin = Math.sin, cos = Math.cos, PI2 = Math.PI * 2;
   const RM = function () { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); };
@@ -83,7 +83,9 @@
   }
 
   const got = {};
-  function load(id, base) {
+  const LV = function (id) { return !!(root.KW_LIVE && root.KW_LIVE.has && root.KW_LIVE.has(id)); };   // a talk's scene: live.js draws it itself, no layers
+  function load(id) {
+    if (LV(id)) return Promise.resolve({ live: id });
     if (got[id]) return got[id];
     const src = root.KW_ALIVE_SRC && root.KW_ALIVE_SRC[id];   // (a page that brings its own: { img, meta })
     return got[id] = Promise.all([src ? src.meta : fetch('pics/live/' + id + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), new Promise(function (ok, no) { const i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src ? src.img : 'pics/live/' + id + '.webp'; })])
@@ -92,19 +94,23 @@
   function card(img, id, o) {
     if (!img || !id || RM()) return null; o = o || {};
     const box = img.parentNode, foot = box.classList.contains('kr-stn-pic'), c = document.createElement('canvas'); c.className = 'kw-alive'; c.setAttribute('aria-hidden', 'true');
-    let raf = 0, L = null, t = 0, last = 0, seen = true, io = null, w = 0, h = 0, dead = false;
+    let raf = 0, L = null, t = 0, last = 0, seen = true, io = null, w = 0, h = 0, dead = false, calm = null, off = null, step = 0;
     const size = function () {
-      const r = [img.clientWidth, img.clientHeight], d = Math.min(3, root.devicePixelRatio || 1); if (!r[0] || !r[1]) return false;
+      const r = [img.clientWidth, img.clientHeight], d = Math.min(L && L.live ? 2 : 3, root.devicePixelRatio || 1); if (!r[0] || !r[1]) return false;
       if (r[0] === w && r[1] === h) return true; w = r[0]; h = r[1]; c.width = Math.round(w * d); c.height = Math.round(h * d); return true;
     };
     const frame = function (n) {
       raf = 0; if (dead) return; if (!c.isConnected) return stop();
       const dt = last ? Math.min(.05, (n - last) / 1000) : 0; if (last && n - last < 12) { raf = requestAnimationFrame(frame); return; }   // (60 a second is plenty)
-      last = n; t += dt; paint(); if (seen && !document.hidden) raf = requestAnimationFrame(frame); else last = 0;
+      last = n; t += dt; step = dt; paint(); step = 0; if (seen && !document.hidden) raf = requestAnimationFrame(frame); else last = 0;
     };
     const paint = function () {   // as object-fit: cover does it, at the picture's own object-position
-      if (!size()) return; const k = Math.max(w / W, h / H), py = o.py === undefined ? .38 : o.py; const g = c.getContext('2d'); draw(g, L, t, { k: k * c.width / w, x: (W - w / k) / 2, y: (H - h / k) * py });
+      if (!size()) return; const k = Math.max(w / W, h / H), py = o.py === undefined ? .38 : o.py; const g = c.getContext('2d'), o2 = { k: k * c.width / w, x: (W - w / k) / 2, y: (H - h / k) * py }; if (L.live) talk(g, o2); else draw(g, L, t, o2);
       if (foot) { const f = g.createLinearGradient(0, 0, 0, c.height); f.addColorStop(.62, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = f; g.fillRect(0, 0, c.width, c.height); g.restore(); }   // the fade at its foot, as rides.css gives the still one
+    };
+    const talk = function (g, q) {   // the whole scene on a canvas of its own, then its part that shows
+      const cw = Math.round(W * q.k), ch = Math.round(H * q.k), u = cw / 780; off = off || document.createElement('canvas'); if (off.width !== cw || off.height !== ch) { off.width = cw; off.height = ch; calm = null; }
+      calm = calm || root.KW_LIVE.calm(L.live, u); calm.draw(off.getContext('2d'), step, u); g.drawImage(off, -q.x * q.k, -q.y * q.k);
     };
     const go = function () { if (!raf && L && !dead && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
     const stop = function () { dead = true; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', go); if (io) io.disconnect(); c.remove(); };

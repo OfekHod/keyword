@@ -3,18 +3,23 @@
 // the drawings of the ride's own words (rides.js hallPics).
 (function (root) {
   const P = {
-    "hello": "hello",
-    "name": "introduce",
-    "from": "city",
+    "hello": "hello t",
+    "slow": "l_conversation t",
+    "cafe": "cafe t",
+    "numbers-1": "o/n5 t",
+    "bill": "l_bill t",
+    "toilet": "toilet t",
+    "name": "introduce t",
+    "from": "city t",
+    "bus": "bus t",
+    "sos": "l_help_n t",
     "how-are-you": "happy",
     "who": "friend",
-    "numbers-1": "o/n5",
     "greet": "morning",
     "family": "family",
     "numbers-2": "dozen",
     "age": "l_congratulations",
     "want": "o/want",
-    "cafe": "cafe",
     "eat": "eat",
     "today": "o/today",
     "week": "l_week",
@@ -30,13 +35,14 @@
     "colours": "l_colour",
     "clothes": "clothes",
     "way": "left",
-    "bus": "bus",
     "invite": "meet_up",
     "restaurant": "restaurant",
     "phone": "phone",
     "understand": "l_explain",
     "numbers-3": "o/n1000",
     "address": "street",
+    "countries": "earth .",
+    "peoples-es": "l_id_card .",
     "months": "o/m5",
     "seasons": "l_season",
     "often": "o/often",
@@ -46,6 +52,7 @@
     "groceries": "supermarket",
     "drinks": "juice",
     "lunch": "soup",
+    "tapas": "tapas .",
     "israeli-food": "o/falafel",
     "money": "pay",
     "friends": "friendship",
@@ -68,7 +75,7 @@
     "holiday": "beach",
     "hotel": "hotel",
     "animals": "dog",
-    "help": "l_help",
+    "help": "broken",
     "rules": "l_forbidden",
     "all": "full",
     "someone": "l_group",
@@ -172,10 +179,12 @@
     "history": "monument",
     "famous": "emperor"
   };
+  const N = {"hello":[0,4],"slow":[1,5],"cafe":[1,5],"numbers-1":[0,4],"bill":[0,4],"toilet":[0,4],"name":[0,4],"from":[0,4],"bus":[0,4],"sos":[0,4]};   // a talk's first and last card
   const src = function (f) { return 'pics/' + (/\//.test(f) || /^[bcd]\d\d_/.test(f) ? '' : 's/') + f + '.webp'; };
-  const of = function (id) { if (!P[id]) return []; const p = P[id].split(' '); return p[1] ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
-  // the hall's three windows: the station's own scenes, the main one in the middle (all three live: pics/live, alive.js)
-  const hall = function (id) { return P[id] && !/ /.test(P[id]) ? ['0', 's1', 's2'].map(function (k) { return src('st/s-' + id + '-' + k); }) : of(id); };
+  // c: the course; a station with a talk has that course's own street and people in its pictures
+  const of = function (id, c) { if (!P[id]) return []; const p = P[id].split(' '); if (p[1] === 't') return [src(p[0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][1])]; return p[1] ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
+  // the hall's three windows, all alive (alive.js): the station's own scenes, the main one in the middle; a talk's: its first, last and middle card
+  const hall = function (id, c) { if (!P[id]) return []; const k = P[id].split(' ')[1]; if (k === 't') return [N[id][0], N[id][1], (N[id][0] + N[id][1]) >> 1].map(function (n) { return src('st/t-' + (c || 'de') + '-' + id + '-' + n); }); return k ? of(id, c) : ['0', 's1', 's2'].map(function (n) { return src('st/s-' + id + '-' + n); }); };
   const api = { of: of, hall: hall, ids: Object.keys(P), src: src };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STATION_PICS = api;

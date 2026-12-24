@@ -2017,6 +2017,7 @@
 אַרְכֵאוֹלוֹג | archeolog | archaeologist | 2
 בַּמַּאי | bamai | director (film, theater) | 2
 בְּעָיָה | be'aya | problem | 1
+עֶזְרָה | ezra | help (noun) | 1
 גֵּאוֹלוֹג | ge'olog | geologist | 3
 גַּנָּן | ganan | gardener | 2
 גְּרָפִיקַאי | grafikai | graphic designer | 2

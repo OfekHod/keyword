@@ -1,212 +1,302 @@
 # A1.1
-hello|Say hello
+hello|Be polite to everyone
 de: hallo, ja, nein, bitte, danke, tschüss, gern, willkommen
 he: שלום, כן, לא, תודה, בבקשה, להתראות, היי, אהלן
-name|Say your name
-de: ich, du, Sie, sein, heißen, Name, mein, dein, wie
-he: אני, אתה, את, מה, שם~shem, שמי, מה שמך, מה שמך~ma shimcha, נעים מאוד
-from|Say where you are from
-de: kommen, aus, woher, wohnen, wo, in, Stadt, Land, und
-he: מאיפה, איפה, לגור, עיר, ארץ, ישראל, ישראלי, עברית, אנגלית, לבוא
+es: hola, sí, no, por favor, gracias, adiós, hasta luego, bienvenido
+slow|Say you don't understand
+de: ich, Sie, nicht, verstehen, sprechen, langsam, ein bisschen, Entschuldigung, Englisch, Deutsch
+he: אני, להבין, לדבר, לאט, קצת, סליחה, אנגלית, עברית, עכשיו
+es: yo, usted, entender, no entiendo, hablar, despacio, un poco, perdón, inglés, español, ahora
+cafe|Order something to drink
+de: möchten, Kaffee, Tee, Wasser, Milch, Zucker, Kuchen, mit, ohne, und, Café, trinken
+he: קפה, תה, מים, חלב, סוכר, עוגה, עם, בלי, לרצות, בית קפה, לשתות
+es: café, té, agua, leche, azúcar, tarta, querer, con, sin, y, cafetería, café con leche
+numbers-1|Ask for a price
+de: null, eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn, Euro, kosten
+he: אפס, אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר, שקל, כמה
+es: cero, uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, euro, costar, cuánto, cuánto cuesta
+bill|Pay by card or cash
+de: Rechnung, bezahlen, Karte, bar, Geld, was, nur, zusammen, getrennt
+he: חשבון, לשלם, כרטיס אשראי, מזומן, כסף, רק, או, ביחד
+es: cuenta, pagar, tarjeta, efectivo, dinero, juntos, solamente, o
+toilet|Find a place nearby
+de: wo, sein, Toilette, hier, da, links, rechts, geradeaus, Bahnhof, Hotel
+he: איפה, שירותים, פה, שם, ימינה, שמאלה, ישר, מלון~malon
+es: dónde, estar, baño, aseo, aquí, allí, izquierda, derecha, recto, estación de tren, hotel
+name|Meet someone
+de: du, heißen, Name, mein, dein, wie
+he: אתה, את, מה, שם~shem, שמי, מה שמך, מה שמך~ma shimcha, נעים מאוד
+es: tú, ser, me llamo, cómo te llamas, llamarse, nombre, mi, tu, encantado
+from|Tell where you live and ask back
+de: kommen, aus, woher, wohnen, in, Stadt, Land, auch
+he: מאיפה, לגור, עיר, ארץ, ישראל, ישראלי, לבוא, גם
+es: de dónde, venir, vivir, ciudad, país, en, también, de
+bus|Get on the right train
+de: Bus, Zug, fahren, Fahrkarte, Haltestelle, warten, nach, wann, einsteigen, aussteigen
+he: אוטובוס, רכבת, לנסוע, כרטיס, תחנה, תחנת אוטובוס, לחכות, לעלות, לרדת, מתי
+es: tren, autobús, billete, parada, ir, salir, cuándo, subir, bajar, esperar
+sos|Get help when you need it
+de: brauchen, helfen, Hilfe, Arzt, Polizei, Apotheke, Problem, krank
+he: צריך, לעזור, עזרה, רופא, משטרה, בית מרקחת, בעיה, חולה
+es: necesitar, ayuda, ayudar, problema, médico, farmacia, policía, enfermo, socorro
 how-are-you|Ask how someone is
-de: gehen, gut, schlecht, nicht, auch, sehr, aber, müde
-he: מה שלומך, מה נשמע, בסדר, טוב, גם, מאוד, אבל, עייף, ככה ככה
+de: gehen, gut, schlecht, sehr, aber, müde
+he: מה שלומך, מה נשמע, בסדר, טוב, מאוד, אבל, עייף, ככה ככה
+es: cansado, bueno, malo, muy, pero, vale, qué tal, cómo estás
 who|Say who someone is
 de: wer, er, sie, es, Mann, Frau, Freund, Freundin, Kind
 he: מי, הוא, היא, זה, זאת, איש, אישה, חבר, חברה
-numbers-1|Count to ten
-de: null, eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn
-he: אפס, אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה, תשע, עשר
+es: novio, novia, gente, hombre, mujer, niño, amigo, quién, él, ella
 greet|Greet people all day long
-de: Morgen, Mittag, Abend, Nacht, Tag, Herr, Dame, auf Wiedersehen, Entschuldigung
-he: בוקר טוב, ערב טוב, לילה טוב, יום, צהריים, אדוני, גברת, סליחה, נתראה
+de: Morgen, Mittag, Abend, Nacht, Tag, Herr, Dame, auf Wiedersehen
+he: בוקר טוב, ערב טוב, לילה טוב, יום, צהריים, אדוני, גברת, נתראה
+es: día, mañana, noche, mediodía, señor, señora, buenos días, buenas tardes, buenas noches, hasta mañana, hasta pronto, disculpe
 family|Talk about your family
 de: Familie, Mutter, Vater, Eltern, Bruder, Schwester, Sohn, Tochter, haben
 he: משפחה, אמא, אבא, הורים, אח, אחות, בן, בת, יש
+es: familia, padre, madre, padres, papá, mamá, hijo, hija, hermano, hermana, tener, haber
 numbers-2|Count to twenty
 de: elf, zwölf, dreizehn, vierzehn, fünfzehn, sechzehn, siebzehn, achtzehn, neunzehn, zwanzig
 he: אחת עשרה, שתים עשרה, שלוש עשרה, ארבע עשרה, חמש עשרה, שש עשרה, שבע עשרה, שמונה עשרה, תשע עשרה, עשרים
+es: once, doce, trece, catorce, quince, dieciséis, diecisiete, dieciocho, diecinueve, veinte
 age|Say how old you are
 de: alt, jung, Jahr, Alter, Baby, Junge, Mädchen, Geburtstag
 he: בן כמה, גיל, שנה, צעיר, תינוק, ילד, ילדה, יום הולדת
+es: año, cumpleaños, bebé, niña, chico, chica, edad, joven, viejo, antiguo
 want|Say what you want
-de: was, möchten, brauchen, nehmen, kein, oder, nur, Moment
-he: לרצות, צריך, לקחת, אין, או, רק, קצת, תן לי, רק רגע
-cafe|Order in a café
-de: Café, Kaffee, Tee, Wasser, Milch, Zucker, Kuchen, trinken, mit, ohne
-he: בית קפה, קפה, תה, מים, חלב, סוכר, עוגה, לשתות, עם, בלי
+de: nehmen, kein, oder, Moment
+he: לקחת, אין, תן לי, רק רגע
+es: momento, tomar, tardar, un, ninguno, me gustaría
 eat|Say what you like to eat
 de: essen, Hunger, mögen, Brot, Käse, Ei, Fisch, Fleisch, lecker
 he: לאכול, רעב, לאהוב, לחם, גבינה, ביצה, דג, בשר, טעים
+es: pan, carne, pescado, huevo, queso, hambre, bebida, pez, tener hambre, tener sed, comer, beber, gustar, me gusta
 today|Say what you do today
 de: heute, morgen, gestern, jetzt, arbeiten, lernen, schlafen, dann, wir
-he: היום, מחר, אתמול, עכשיו, לעבוד, ללמוד, לישון, אז, אנחנו
+he: היום, מחר, אתמול, לעבוד, ללמוד, לישון, אז, אנחנו
+es: hoy, mañana~tomorrow, ayer, trabajo, trabajar, aprender, dormir, entonces, nosotros
 week|Name the days of the week
 de: Woche, Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag, Wochenende, am
 he: שבוע, יום ראשון, יום שני, יום שלישי, יום רביעי, יום חמישי, יום שישי, שבת, סוף שבוע
+es: lunes, martes, miércoles, jueves, viernes, sábado, domingo, semana, fin de semana
 clock|Tell the time
-de: Uhr, Zeit, Stunde, Minute, halb, um, wann, spät, früh
-he: שעה, מה השעה, דקה, חצי, רבע, מתי, זמן, מאוחר, מוקדם
+de: Uhr, Zeit, Stunde, Minute, halb, um, spät, früh
+he: שעה, מה השעה, דקה, חצי, רבע, זמן, מאוחר, מוקדם
+es: mitad, vez, hora, minuto, reloj, en punto, y media, y cuarto, menos cuarto, tiempo, tarde~late, temprano, cuando, donde, medio, qué hora es
 questions|Ask simple questions
 de: fragen, Frage, Antwort, antworten, warum, welche, wie viel, wie viele, wohin
-he: לשאול, שאלה, תשובה, לענות, למה, כי, איזה, איזו, כמה, לאן
+he: לשאול, שאלה, תשובה, לענות, למה, כי, איזה, איזו, לאן
+es: pregunta, respuesta, responder, qué, por qué, cuántos, cuál, adónde, no sé, cómo se dice, dígame
 home|Show your home
-de: Haus, Wohnung, Zimmer, Küche, Bad, Toilette, Garten, groß, klein, hier, im
-he: בית, דירה, חדר, מטבח, חדר אמבטיה, שירותים, גינה, גדול, קטן, פה
+de: Haus, Wohnung, Zimmer, Küche, Bad, Garten, groß, klein, im
+he: בית, דירה, חדר, מטבח, חדר אמבטיה, גינה, גדול, קטן
+es: casa, piso, habitación, cocina, comedor, terraza, jardín, patio, grande, pequeño, en casa, plano
 things|Say where things are
-de: Tisch, Stuhl, Bett, Schrank, Tür, Fenster, auf, unter, da
-he: שולחן, כיסא, מיטה, ארון, דלת, חלון, על, מתחת, שם
+de: Tisch, Stuhl, Bett, Schrank, Tür, Fenster, auf, unter
+he: שולחן, כיסא, מיטה, ארון, דלת, חלון, על, מתחת
+es: puerta, ventana, mesa, silla, cama, armario, estantería, váter, bajo, ahí, sobre
 can|Say what you can do
-de: können, machen, sprechen, Sprache, spielen, singen, tanzen, schwimmen, ein bisschen
-he: יכול, לעשות, לדבר, שפה, לשחק, לשיר, לרקוד, לשחות, לדעת
+de: können, machen, Sprache, spielen, singen, tanzen, schwimmen
+he: יכול, לעשות, שפה, לשחק, לשיר, לרקוד, לשחות, לדעת
+es: idioma, baile, bailar, cantar, nadar, poder, jugar
 buy|Buy something
-de: kaufen, Geschäft, Geld, Euro, kosten, teuer, billig, bezahlen, dieser
-he: לקנות, חנות, כסף, שקל, מחיר, יקר, זול, לשלם
+de: kaufen, Geschäft, teuer, billig, dieser
+he: לקנות, חנות, מחיר, יקר, זול
+es: bolso, tienda, céntimo, barato, caro, comprar, parar, este~this, ese, aquel, esto, eso
 whose|Say whose it is
 de: unser, euer, ihr, Tasche, Schlüssel, Handy, gehören, Ding, suchen, finden
 he: של, שלי, שלך, שלך~shelach, שלו, שלה, של מי, תיק, מפתח, לחפש, למצוא
+es: llave, bolsa, cosa, móvil, buscar, encontrar, cómo, conmigo, contigo, su, nuestro, vuestro, mío, tuyo
 feel|Say how you feel
-de: glücklich, traurig, krank, wütend, warm, kalt, heiß, Durst, so
-he: שמח, עצוב, חולה, כועס, חם, קר, צמא, להרגיש, כל כך, איך
+de: glücklich, traurig, wütend, warm, kalt, heiß, Durst, so
+he: שמח, עצוב, כועס, חם, קר, צמא, להרגיש, כל כך, איך
+es: resfriado, sed, feliz, triste, enfadado, tener sueño, tener frío, tener calor, caliente, frío, mal, así, así que, tan, tanto, sediento
 weather|Talk about the weather
 de: Wetter, Sonne, Regen, Wind, Schnee, scheinen, regnen, schneien, schön
 he: מזג אוויר, שמש, גשם, רוח, שלג, חום, קור, יפה, בחוץ
+es: sol, lluvia, nieve, viento, calor, llover, nevar, hace calor, hace frío, hace sol, hace viento, hace buen tiempo, hace mal tiempo, hermoso
 colours|Name the colours
 de: Farbe, rot, blau, grün, gelb, schwarz, weiß, braun, grau
 he: צבע, אדום, כחול, ירוק, צהוב, שחור, לבן, חום~chum, אפור, כתום, ורוד, סגול
+es: color, rojo, azul, verde, amarillo, negro, blanco, gris, marrón, rosa, morado
 clothes|Say what you wear
 de: Kleidung, Hose, Hemd, T-Shirt, Kleid, Jacke, Schuh, tragen, neu, was für ein
 he: בגדים, מכנסיים, חולצה, טי שרט, שמלה, מעיל, נעל, נעליים, ללבוש, חדש
+es: ropa, camisa, camiseta, pantalones, pantalones cortos, vestido, chaqueta, zapatos, pijama, nuevo
 way|Ask the way
-de: Straße, links, rechts, geradeaus, Bahnhof, Hotel, weit, nah, helfen
-he: רחוב, ימינה, שמאלה, מלון~malon, רחוק, קרוב, לעזור, ללכת
-bus|Take the bus or the train
-de: Bus, Zug, fahren, Fahrkarte, Haltestelle, warten, nach, einsteigen, aussteigen
-he: אוטובוס, רכבת, לנסוע, כרטיס, תחנה, תחנת אוטובוס, לחכות, לעלות, לרדת
+de: Straße, weit, nah, Weg, Ecke, zur
+he: רחוב, רחוק, קרוב, ללכת, דרך, פינה, מרכז
+es: centro, calle, esquina, camino, manera, preguntar, cerca, lejos, cerca de, lejos de
 invite|Meet up with a friend
-de: treffen, zusammen, allein, bald, später, vielleicht, leider, Idee, klar, wen
-he: לפגוש, להיפגש, ביחד, לבד, אחר כך, אולי, רעיון, בטח, בוא נלך
+de: treffen, allein, bald, später, vielleicht, leider, Idee, klar, wen
+he: לפגוש, להיפגש, לבד, אחר כך, אולי, רעיון, בטח, בוא נלך
+es: solo, idea, pronto, luego, después, quizás
 restaurant|Eat at a restaurant
-de: Restaurant, Kellner, Speisekarte, bestellen, bringen, Rechnung, Glas, Teller, Gast
-he: מסעדה, מלצר, תפריט, להזמין, להביא, חשבון, כוס, צלחת, אורח
-
+de: Restaurant, Kellner, Speisekarte, bestellen, bringen, Glas, Teller, Gast
+he: מסעדה, מלצר, תפריט, להזמין, להביא, כוס, צלחת, אורח
+es: restaurante, camarero, carta, menú, plato, vaso, reservar, cristal, traer, cenar, pedir, que aproveche, mandar
 # A1.2
 phone|Call someone
 de: Telefon, anrufen, telefonieren, Nummer, Telefonnummer, Anruf, auf Wiederhören, sagen, noch
 he: טלפון, להתקשר, טלפון נייד, מספר, הלו, לטלפן, להגיד, לומר, עוד פעם
-understand|Say you don't understand
-de: verstehen, wissen, wiederholen, langsam, bedeuten, Wort, Deutsch~, erklären, noch einmal~
-he: להבין, לאט, מילה, להסביר, שוב, כלום, מהר
+es: número, teléfono, llamada, número de teléfono, decir, llamar, todavía
+understand|Ask what a word means
+de: wissen, wiederholen, bedeuten, Wort, Deutsch~, erklären, noch einmal~
+he: מילה, להסביר, שוב, כלום, מהר
+es: palabra, saber, conocer, explicar, repetir, significar
 numbers-3|Count to a million
 de: dreißig, vierzig, fünfzig, sechzig, siebzig, achtzig, neunzig, hundert, tausend, Million
 he: שלושים, ארבעים, חמישים, שישים, שבעים, שמונים, תשעים, מאה, מאתיים, אלף, אלפיים, מיליון
+es: veintiuno, treinta, cuarenta, cincuenta, sesenta, setenta, ochenta, noventa, cien, doscientos, mil, millón
 address|Give your address
 de: Adresse, Hausnummer, Postleitzahl, Vorname, Familienname, Wohnort, Vorwahl, buchstabieren, Buchstabe
 he: כתובת, שם פרטי, שם משפחה, אות, אלף בית, מכתב, מעטפה, תיבת דואר, בול
+es: apellido, dirección, zona, letra, nacionalidad, hogar
+countries|Name the countries
+es: España, Francia, Alemania, Italia, Portugal, Inglaterra, Reino Unido, Estados Unidos, México, Argentina, China, Europa, América
+peoples-es|Say what nationality you are
+es: francés, alemán, italiano, portugués, chino, europeo, extranjero, capital, región, internacional
 months|Name the months
 de: Monat, Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember
 he: חודש, ינואר, פברואר, מרץ, אפריל, מאי, יוני, יולי, אוגוסט, ספטמבר, אוקטובר, נובמבר, דצמבר
+es: enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre, mes
 seasons|Talk about the seasons
 de: Jahreszeit, Frühling, Sommer, Herbst, Winter, Baum, Blume, kühl, nass
 he: עונה, אביב, קיץ, סתיו, חורף, עץ, פרח, קריר, רטוב
+es: primavera, verano, otoño, invierno, estación, árbol, flor, madera, mojado, fresco
 often|Say how often you do something
 de: immer, oft, manchmal, nie, meistens, täglich, einmal, wieder, wie oft
 he: תמיד, לפעמים, אף פעם, בדרך כלל, כל יום, פעם, פעמיים, לעיתים קרובות, שוב~
+es: una vez, dos veces, siempre, nunca, a veces, a menudo, normalmente, de nuevo, cada
 morning|Talk about your morning
 de: aufstehen, duschen, Frühstück, frühstücken, waschen, anziehen, Zahn, putzen, zuerst
 he: לקום, להתעורר, להתקלח, מקלחת, ארוחת בוקר, להתלבש, לרחוץ, להתרחץ, לפני, בוקר
+es: diente, desayuno, ducha, ponerse, vestirse, limpio, desayunar, despertarse, levantarse, acostarse, ducharse, lavar, lavarse, limpiar
 evening|Talk about your evening
 de: fernsehen, kochen, Abendessen, lesen, Buch, Musik, hören, Feierabend, nach Hause~
 he: ערב, הערב, לבשל, ארוחת ערב, לקרוא, ספר~sefer, טלוויזיה, מוזיקה, לשמוע, הביתה
+es: anoche, cena, televisión, radio, libro, música, oír, cocinar, leer
 fruit|Buy fruit and vegetables
 de: Obst, Gemüse, Apfel, Banane, Orange, Tomate, Gurke, Kartoffel, Markt, Kilo
 he: פרי, ירק, תפוח, בננה, תפוז, עגבנייה, מלפפון, תפוח אדמה, שוק, קילו
+es: fruta, verdura, manzana, naranja, plátano, uva, tomate, patata, pepino, naranja~orange (colour), mercado, frutería, kilo
 groceries|Go to the supermarket
 de: Supermarkt, einkaufen, Lebensmittel, Butter, Brötchen, Reis, Nudel, Kasse, Tüte
 he: סופרמרקט, מכולת, קניות, חמאה, לחמנייה, אורז, פסטה, קופה, שקית
+es: arroz, pasta, mantequilla, cereales, supermercado, carnicería, compra, hacer la compra, ir de compras
 drinks|Order drinks for everyone
 de: Getränk, Saft, Bier, Wein, Mineralwasser, Flasche, Tasse, noch ein~, leer, voll
 he: משקה, מיץ, מיץ תפוזים, בירה, יין, לימונדה, בקבוק, לחיים, ריק, מלא, עוד
+es: zumo, vino, cerveza, refresco, agua con gas, vino tinto, vino blanco, alcohol, botella, taza, copa, hielo, lleno, vacío
 lunch|Order lunch
 de: Mittagessen, Suppe, Salat, Pizza, Hamburger, Pommes, Hähnchen, Wurst, schmecken, es gibt
 he: ארוחת צהריים, מרק, סלט, פיצה, המבורגר, צ׳יפס, עוף, שניצל, בתאבון
+es: pollo, salchicha, hamburguesa, sopa, ensalada, pizza, patatas fritas, sabor, crudo, frito, vegetariano, almuerzo, hay, almorzar, probar
+tapas|Order tapas
+es: judías, guisantes, lentejas, garbanzos, aceituna, cordero, filete, marisco, gamba, tortilla, paella, tapas, churros
 israeli-food|Eat falafel on the street
 he: פלאפל, חומוס, פיתה, טחינה, בורקס, זית, מלח, חריף, חם~
-money|Pay with card or cash
-de: zahlen, bar, Karte, Kreditkarte, Bank, Automat, Preis, Trinkgeld, zurück
-he: מזומן, כרטיס אשראי, בנק, כספומט, טיפ, עודף, מטבע, שטר, לקבל
+money|Pay and get your change
+de: zahlen, Kreditkarte, Bank, Automat, Preis, Trinkgeld, zurück
+he: בנק, כספומט, טיפ, עודף, מטבע, שטר, לקבל
+es: propina, banco, precio, moneda, tarjeta de crédito, cajero automático
 friends|Talk about your friends
 de: kennen, kennenlernen, Leute, Mensch, nett, lustig, sympathisch, Nachbar, lachen
 he: להכיר, אנשים, אדם, בן אדם, נחמד, מצחיק, שכן, לצחוק, ידיד
+es: persona, vecino, alegre, reír, favor, amistad, gracioso, simpático, antipático, quedar
 look|Say what someone looks like
 de: aussehen, Haar, Auge, lang, kurz, blond, dick, dünn, Brille, Bart
 he: שיער, עין, ארוך, קצר, בלונדיני, שמן, רזה, משקפיים, זקן, גבוה
+es: ojo, pelo, barba, gafas, rubio, moreno, alto, largo, corto, delgado
 body|Name the parts of the body
 de: Körper, Kopf, Nase, Mund, Ohr, Hand, Finger, Arm, Bein, Fuß, Bauch
 he: גוף, ראש, פנים, אף, פה~pe, אוזן, יד, אצבע, רגל, בטן, שן
+es: cuerpo, cabeza, nariz, boca, oreja, labio, espalda, brazo, mano, dedo, uña, pierna, pie, barriga
 doctor|Go to the doctor
-de: Arzt, wehtun, Schmerz, Fieber, Termin, Medikament, Praxis, gesund, Hilfe, zum
-he: רופא, כואב, כאב, חום~, תור, תרופה, בריא, רפואה שלמה, בית חולים
+de: wehtun, Schmerz, Fieber, Termin, Medikament, Praxis, gesund, zum
+he: כואב, כאב, חום~, תור, תרופה, בריא, רפואה שלמה, בית חולים
+es: enfermero, sano, dolor, doler, fiebre, medicamento, cita, dolor de cabeza, tirita, mejorar, cola, que te mejores
 job|Say what you do for a living
 de: Beruf, Arbeit, Job, Firma, Büro, Chef, Kollege, verdienen, Koch
 he: מקצוע, עבודה, משרד, בוס, עובד, חברה~chevra, מנהל, חייל, שוטר, שף
+es: compañero, cocinero, oficina, empresa, jefe, profesión, jubilado, dependiente, mecánico, taxista, puesto de trabajo
 school|Talk about school
 de: Schule, Lehrer, Schüler, Klasse, Unterricht, Hausaufgabe, Pause, schreiben, Heft
 he: בית ספר, מורה, מורה~mora, תלמיד, תלמידה, כיתה, שיעור, שיעורי בית, הפסקה, לכתוב, מחברת
+es: colegio, clase, aula, profesor, maestro, alumno, cuaderno, deberes, lección, recreo, descanso, escribir, romper
 classroom|Work in the classroom
 de: Papier, Bleistift, Kugelschreiber, Seite, Satz, Text, Übung, Test, richtig, falsch, Fehler
 he: נייר, עיפרון, עט, דף, עמוד, לוח, משפט, תרגיל, מבחן, נכון, לא נכון, טעות
+es: bolígrafo, lápiz, goma, regla, papel, hoja, pizarra, página, frase, texto, ejercicio, prueba, error, vocabulario, correcto, falso
 hobbies|Talk about your free time
 de: Hobby, Freizeit, Sport, Fußball, laufen, Rad fahren, wandern, Ball, Spaß
 he: תחביב, ספורט, כדורגל, כדור, לרוץ, לטייל, משחק, כיף, אופניים
+es: videojuego, tiempo libre, afición, deporte, fútbol, balón, pelota, partido, hacer deporte, divertido, correr
 like|Say what you like best
 de: lieben, gefallen, lieber, besser, beste, interessant, langweilig, toll, super
 he: הכי, יותר, מעניין, משעמם, נהדר, אחלה, יופי, אהבה, פחות
+es: amor, interesante, genial, preferido, mejor, único, encantar, sobre todo, menos, qué bien, venga
 cinema|Go to the cinema
 de: Kino, Film, Ticket, Theater, Konzert, beginnen, Ende, Platz, frei, besetzt, ins
 he: קולנוע, סרט, תיאטרון, קונצרט, להתחיל, סוף, מקום, פנוי, תפוס, התחלה
+es: final, plaza, cine, teatro, gratis, concierto, película, libre, empezar, comenzar, acabar
 party|Go to a birthday party
 de: Party, feiern, Geschenk, einladen, Einladung, Schokolade, Lied, Glückwunsch, gratulieren
 he: מסיבה, לחגוג, מתנה, יום הולדת שמח, מזל טוב, שוקולד, שיר, נר, גלידה
+es: chocolate, regalo, canción, fiesta, invitación, invitar, celebrar, felicidades, feliz cumpleaños
 visit|Visit someone at home
 de: besuchen, klingeln~, öffnen, schließen, Balkon, Treppe, sitzen, stehen, bleiben, Besuch
 he: לבקר, לפתוח, לסגור, מרפסת, מדרגות, לשבת, לעמוד, להישאר, ברוך הבא, להיכנס
+es: escalera, balcón, visitar, quedarse, abierto, visita, entrar, abrir, cerrar
 rooms|Furnish a room
 de: Wohnzimmer, Schlafzimmer, Sofa, Lampe, Regal, Bild, Licht, Möbel, stellen, legen
 he: סלון, חדר שנה, ספה, מנורה, מדף, תמונה, אור, רהיט, לשים, שטיח
+es: dormitorio, salón, luz, mueble, sofá, escritorio, lámpara, alfombra, claro, ligero, poner
 where-exactly|Say exactly where it is
 de: in~, neben, hinter, vor, zwischen, über, an, bei, oben, unten, dort, Mitte
 he: ליד, מאחורי, מול, בין, מעל, בתוך, למעלה, למטה~, באמצע, כאן, צד
+es: lado, arriba, abajo, entre, hacia, debajo de, encima de, delante de, detrás de, al lado de, dentro de, antes de
 town|Find your way in town
-de: Zentrum, Park, Kirche, Post, Bäckerei, Apotheke, Krankenhaus, Polizei, Ecke, Weg, zur
-he: מרכז, פארק, דואר, מאפייה, בית מרקחת, משטרה, כנסייה, בית כנסת, מסגד, פינה, דרך
+de: Zentrum, Park, Kirche, Post, Bäckerei, Krankenhaus
+he: פארק, דואר, מאפייה, כנסייה, בית כנסת, מסגד
+es: hospital, parque, oficina de correos, iglesia, catedral, librería, comisaría, fuente, monumento, peluquería, panadería, aparcar
 drive|Get around by car and bike
 de: Auto, Fahrrad, Taxi, Fahrer, zu, halten, schnell, Ampel, parken, von
 he: מכונית, אוטו, מונית, נהג, לנהוג, לעצור, מהיר, רמזור, חניה, כביש
+es: semáforo, aparcamiento, transporte, coche, bicicleta, moto, taxi, conductor, carretera, conducir, velocidad, rápido, lento, a, después de
 airport|Fly somewhere
 de: Flughafen, Flugzeug, fliegen, Pass, Koffer, Gepäck, Abflug, Ankunft, ankommen
 he: שדה תעופה, מטוס, לטוס, דרכון, מזוודה, טיסה, להגיע, נסיעה טובה, חוץ לארץ
+es: avión, aeropuerto, llegada, maleta, equipaje, pasaporte, llegar, volar, buen viaje
 holiday|Go on holiday
 de: Urlaub, Reise, reisen, Meer, Strand, Berg, See, liegen, Foto, ans
 he: חופשה, טיול, ים, חוף, הר, לשכב, לנוח, תייר, מצלמה
+es: gafas de sol, viaje, playa, costa, recuerdo, foto, oficina de turismo, viajar, crema solar, mar, lago, montaña
 hotel|Check in at a hotel
 de: Rezeption, Einzelzimmer, Doppelzimmer, übernachten, reservieren, Dusche, Ausweis, Stock, Aufzug, wie lange
 he: הזמנה, קומה, מעלית, כניסה, יציאה, לילה, אכסניה, שמיכה, מגבת
+es: reserva, suelo, manta, carné de identidad, recepción, cuánto tiempo
 animals|Talk about animals
 de: Tier, Hund, Katze, Vogel, Pferd, Zoo, Maus~, füttern~, lieb, Natur
 he: חיה, כלב, חתול, ציפור, סוס, פרה, גן חיות, פיל, אריה, קוף
-help|Ask for help
-de: Problem, kaputt, Achtung, Vorsicht, passieren, reparieren, sofort, entschuldigen, schlimm
-he: בעיה, שבור, זהירות, מה קרה, לתקן, מיד, אין בעיה, לא חשוב, על לא דבר
+es: naturaleza, granja, animal, perro, gato, pájaro, caballo, vaca, toro, león, elefante, mono
+help|Say that something is broken
+de: kaputt, Achtung, Vorsicht, passieren, reparieren, sofort, entschuldigen, schlimm
+he: שבור, זהירות, מה קרה, לתקן, מיד, אין בעיה, לא חשוב, על לא דבר
+es: lata, culpa, peligro, roto, arreglar, ocurrir, funcionar, equivocarse, de nada, lo siento, no pasa nada
 rules|Say what is allowed
 de: dürfen, müssen, sollen, wollen, erlaubt, verboten, rauchen, Schild, leise
 he: מותר, אסור, אפשר, חייב, לעשן, שלט~shelet, שקט, בשקט, חוק
+es: multa, deber, seguridad, silencio, ruido, tener que, hay que, firmar, fumar
 all|Say how much there is
 de: viel, viele, wenig, mehr, alle, alles, nichts, etwas, genug, andere
 he: הרבה, המון, כל, הכול, כולם, משהו, שום דבר, מספיק, אחר, מעט
+es: algo, nada, todo, todos, otro, mucho, poco, más, bastante
 someone|Talk about them and us
 de: mich, dich, ihn, uns, mir, dir, ihm, euch, jemand, man
 he: אתם, אתן, הם, הן, שלנו, שלהם, מישהו, אף אחד, אלה, אילו
+es: adulto, grupo, vosotros, ustedes, ellos, me, te, lo, le, nos, os, les, mí, ti, estos, alguien, nadie
 story-words|Say what came first
 de: Anfang, anfangen, fertig, letzte, nächste, erste, vorher, schon, lange, seit
 he: ראשון, שני, אחרון, אחרי, כבר, לגמור, מאז, קודם, עד, פתאום
+es: primero, segundo, tercero, cuarto, quinto, sexto, último, segundo~second (time), principio, próximo, durar, ya, desde

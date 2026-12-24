@@ -460,6 +460,26 @@
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
     'Your first station': 'Deine erste Station', 'Step {a} of {b}': 'Schritt {a} von {b}', 'A station teaches you one thing. It has four steps. First, meet its words.': 'Jede Station bringt dir eine Sache bei. Sie hat vier Schritte. Zuerst triffst du ihre Wörter.', 'Next, practice them. A word you know well becomes a friend.': 'Jetzt übst du sie. Ein Wort, das du gut kennst, wird ein Freund.', 'Now use your words in sentences.': 'Jetzt benutzt du deine Wörter in Sätzen.', 'Last step: a little story with your words.': 'Letzter Schritt: eine kleine Geschichte mit deinen Wörtern.', 'Good start! Words still to meet: {n}': 'Guter Anfang! Wörter, die noch fehlen: {n}', 'Good start! Friends still to make: {n}': 'Guter Anfang! Freunde, die noch fehlen: {n}', 'Today’s goal: finish your first station': 'Heutiges Ziel: deine erste Station schaffen', 'Next station: {g}': 'Nächste Station: {g}', 'Every journey is open now.': 'Jetzt sind alle Reisen offen.', 'From tomorrow, your daily goal: 3 new friends a day.': 'Ab morgen dein Tagesziel: 3 neue Freunde am Tag.',   // [path] the tutorial
+    // [talk] a station's talk (live.js)
+    'Real Talk': 'Echtes Gespräch',
+    'Talk to someone, out loud': 'Sprich mit jemandem, laut',
+    '1 talk': '1 Gespräch',
+    'talk': 'Gespräch',
+    'One short talk.': 'Ein kurzes Gespräch.',
+    'Two people talk, and you are one of them. Say your lines out loud.': 'Zwei Leute reden, und du bist einer davon. Sag deine Sätze laut.',
+    'A TALK · YOU ARE IN IT': 'EIN GESPRÄCH · MIT DIR',
+    'a talk': 'ein Gespräch',
+    'talk done': 'Gespräch geführt',
+    'The talk': 'Das Gespräch',
+    'Last step: a real talk. You are in it!': 'Letzter Schritt: ein echtes Gespräch. Du bist dabei!',
+    'A station teaches you one thing. First, meet its words.': 'Jede Station bringt dir eine Sache bei. Zuerst: Triff ihre Wörter.',
+    'Text': 'Text',
+    'I said it': 'Ich habe es gesagt',
+    'Say it out loud, then tap': 'Sag es laut, dann tippe',
+    'Write it for me': 'Schreib es mir auf',
+    'Hear it all': 'Alles hören',
+    'Again': 'Noch mal',
+    'Go on': 'Weiter',
     'Side trips': 'Ausflüge', 'Station {n}': 'Station {n}', 'Meet the words': 'Wörter treffen', 'Make friends': 'Freunde finden', 'Say it': 'Sag es', 'The story': 'Die Geschichte', 'Read the story of this station': 'Lies die Geschichte dieser Station', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
     'Your station': 'Deine Station', 'Your path': 'Dein Weg', 'You are here': 'Du bist hier', 'All friends': 'Alle sind Freunde', 'Passed': 'Geschafft', 'Skipped': 'Übersprungen', 'Start here': 'Hier geht es los', 'Next stop': 'Nächster Halt', 'Station passed': 'Station geschafft', 'Ride here': 'Hierhin fahren',   // [path] the stations (rides.js, pathmap.js)
     'Build the words': 'Baue die Wörter', 'Tap the pieces in order': 'Tippe die Teile der Reihe nach an', '1 word closer to being a friend': '1 Wort ist einer Freundschaft näher', '{n} words closer to being friends': '{n} Wörter sind einer Freundschaft näher',

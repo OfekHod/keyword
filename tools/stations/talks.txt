@@ -1,0 +1,89 @@
+# The talks of the first stations (the owner): each station ends in a short talk between two people, drawn alive (live.js). Its sentences
+# and questions are the station's cards too. talks.js reads this; build.js makes the game's files from it, record.py its voices.
+# station | place | left role(outfit) | right role(outfit) | name | goal
+# S who act mood [set] | en | de | he | es        a sentence
+# Q who act mood [set] | en | de | he | es        a question, the next line its answer (A), [the gap that is typed]
+@ hello | street | B | A | Hello | Be polite to everyone
+S A wave happy | Hi, {B}! | Hallo, {B}! | היי, {B}! | ¡Hola, {B}!
+S B both happy | Welcome, {A}! | Willkommen, {A}! | ברוכה הבאה, {A}! | ¡Bienvenida, {A}!
+Q B offer ask | Coffee? | Kaffee? | קפה? | ¿Café?
+A A chest laugh | Yes, please! | Ja, [gern]! | [כן], תודה! | ¡Sí, [gracias]!
+Q B offer ask | Water? | Wasser? | מים? | ¿Agua?
+A A no warm | No, thank you. | [Nein], [danke]. | [לא], [תודה]. | [No], [gracias].
+S A wave laugh | Bye, {B}! | Tschüss, {B}! | להתראות, {B}! | ¡Adiós, {B}!
+@ slow | park | A | B | Slowly, please | Say you don't understand
+T A offer happy | Hello! Are you looking for the train? | Hallo! Suchen Sie den Zug? | שלום! מחפשת את הרכבת? | ¡Hola! ¿Busca el tren?
+S B both puzzled | Sorry, I don't understand. | Entschuldigung, ich verstehe nicht. | סליחה, לא הבנתי. | Perdón, no entiendo.
+S B offer ask | Slowly, please! | Langsam, bitte! | לאט, בבקשה! | ¡Despacio, por favor!
+Q B offer ask | Do you speak English? | Sprechen Sie Englisch? | את מדברת אנגלית? | ¿Habla inglés?
+A A few warm | Yes, a little. | [Ja], ein bisschen. | [כן], קצת. | [Sí], un poco.
+S B chest happy | I speak a little {LANG}. | Ich spreche ein bisschen Deutsch. | רק קצת עברית. ^ Just a little Hebrew. | Hablo un poco de español.
+Q A offer ask | Do you understand? | Verstehen Sie? | הבנת? | ¿Entiende?
+A B both laugh | Yes, now I understand! | [Ja], [jetzt] verstehe ich! | [כן], [עכשיו] הבנתי! | ¡[Sí], [ahora] entiendo!
+@ cafe | cafe | D/apron | A | A coffee, please | Order something to drink
+T D wave happy | Hello! What would you like? | Hallo! Was möchten Sie? | שלום! מה תרצי? | ¡Hola! ¿Qué desea?
+S A offer warm cup | I'd like a coffee, please. | Ich möchte einen Kaffee, bitte. | אפשר קפה, בבקשה? ^ Can I have a coffee, please? | Quiero un café, por favor.
+Q D milk ask | With milk? | Mit Milch? | עם חלב? | ¿Con leche?
+A A no warm | No, without milk, please. | Nein, [ohne] Milch, bitte. | לא, [בלי] חלב, בבקשה. | No, [sin] leche, por favor.
+Q D sugar ask | With sugar? | Mit Zucker? | עם סוכר? | ¿Con azúcar?
+A A chest happy | Yes, please. | [Ja], [bitte]. | [כן], [בבקשה]. | [Sí], por [favor].
+S A offer cheeky cake | And a cake, please! | Und einen Kuchen, bitte! | ועוגה, בבקשה! | ¡Y una tarta, por favor!
+S D both happy | A coffee and a cake, here you are! | Ein Kaffee und ein Kuchen, bitte! | קפה ועוגה, בבקשה! | ¡Un café y una tarta!
+T A chest laugh | Thank you! | Danke! | תודה! | ¡Gracias!
+@ numbers-1 | market | C/stall | B | How much is it? | Ask for a price
+Q B point ask | How much is that? | Was kostet das? | כמה זה עולה? | ¿Cuánto cuesta?
+A C both warm | That's eight {MONEY}. | Das kostet [acht] Euro. | זה עולה [שמונה] שקלים. | Cuesta [ocho] euros.
+Q C offer ask | How many? | Wie viele? | כמה? | ¿Cuántos?
+A B five happy | Five, please! | [Fünf], [bitte]! | [חמש], [בבקשה]! | ¡[Cinco], por [favor]!
+S C count happy item | One, two, three, four, five! | Eins, zwei, drei, vier, fünf! | אחת, שתיים, שלוש, ארבע, חמש! | ¡Uno, dos, tres, cuatro, cinco!
+S B money warm | Here you go, ten {MONEY}! | Hier, zehn Euro! | הנה, עשרה שקלים! | ¡Aquí tiene, diez euros!
+S C chest laugh | Thank you very much! | Vielen Dank! | תודה רבה! | ¡Muchas gracias!
+@ bill | cafe | D/apron | C | The bill, please | Pay by card or cash
+S C waveup warm item | The bill, please! | Die Rechnung, bitte! | חשבון, בבקשה! | ¡La cuenta, por favor!
+Q D offer ask | Together or separately? | Zusammen oder getrennt? | ביחד או לחוד? | ¿Juntos o separados?
+A C chest warm | Together, please. | [Zusammen], [bitte]. | [ביחד], [בבקשה]. | [Juntos], por [favor].
+Q D both ask | Cash or card? | Bar oder mit Karte? | מזומן או כרטיס? | ¿Efectivo o tarjeta?
+A C card happy | By card, please. | Mit [Karte], bitte. | [כרטיס], בבקשה. | Con [tarjeta], por favor.
+S C offer happy | That is for you! | Das ist für Sie! | זה בשבילך! | ¡Esto es para usted!
+S D chest laugh | Thank you, goodbye! | Danke, auf Wiedersehen! | תודה, להתראות! | ¡Gracias, hasta luego!
+@ toilet | square | A | B | Where is the toilet? | Find a place nearby
+Q B both ask | Where is the toilet? | Wo ist die Toilette? | איפה השירותים? | ¿Dónde está el baño?
+A A pointL warm | There, on the left. | Da, [links]. | שם, [שמאלה]. | Allí, a la [izquierda].
+S A pointR happy | Not left, right! | Nicht links, rechts! | לא שמאלה, ימינה! | ¡A la izquierda no, a la derecha!
+Q B offer ask | Excuse me, where is the station? | Entschuldigung, wo ist der Bahnhof? | סליחה, איפה תחנת הרכבת? | Perdón, ¿dónde está la estación?
+A A pointR warm | Straight ahead and then right. | [Geradeaus] und dann [rechts]. | [ישר] ואז [ימינה]. | Todo [recto] y a la [derecha].
+S A point warm | The hotel is here. | Das Hotel ist hier. | המלון פה. | El hotel está aquí.
+S B pointR laugh | Ah, there it is! Thanks! | Ah, da ist es! Danke! | אה, הנה! תודה! | ¡Ah, ahí está! ¡Gracias!
+@ name | garden | B | A | My name | Meet someone
+S A chest happy | I'm {A}. | Ich bin {A}. | אני {A}. | Soy {A}.
+Q A offer ask | What's your name? | Wie heißt du? | מה השם שלך? | ¿Cómo te llamas?
+A B chest happy | My name is {B}. | Ich [heiße] {B}. | [השם] שלי {B}. | Me [llamo] {B}.
+S A offer laugh | Nice to meet you, {B}! | Freut mich, {B}! | נעים מאוד, {B}! | ¡Mucho gusto, {B}!
+Q B offer cheeky | Are you {C}? | Bist du {C}? | את {C}? | ¿Eres {C}?
+A A no laugh | No, I'm {A}. | [Nein], [ich] bin {A}. | [לא], [אני] {A}. | [No], [soy] {A}.
+S B both laugh | Oh, sorry! | Oh, Entschuldigung! | אוי, סליחה! | ¡Oh, perdón!
+@ from | view | A | B | Where from | Tell where you live and ask back
+Q A offer ask | Where are you from? | Woher kommst du? | מאיפה את? | ¿De dónde eres?
+A B chest happy | I'm from {CITY}. | Ich [komme] aus Berlin. | [אני] מתל אביב. | [Soy] de Madrid.
+Q B offer ask | Where do you live? | Wo wohnst du? | איפה את גרה? | ¿Dónde vives?
+A A pointL warm | Here, in the city. | [Hier], in der [Stadt]. | [פה], [בעיר]. | [Aquí], en la [ciudad].
+S B both laugh | I live here too! | Ich wohne auch hier! | גם אני מפה! ^ I'm from here too! | ¡Yo también vivo aquí!
+S A pointL happy | {CITY} is a beautiful city. | Berlin ist eine schöne Stadt. | תל אביב היא עיר יפה. | Madrid es una ciudad bonita.
+S B chest laugh | I love {CITY}! | Ich liebe Berlin! | אין כמו תל אביב! ^ There's no place like Tel Aviv! | ¡Me encanta Madrid!
+@ bus | platform | C/rail | B | Bus & train | Get on the right train
+Q B offer ask | Does the train go to {TO}? | Fährt der Zug nach Hamburg? | הרכבת נוסעת לחיפה? | ¿El tren va a Sevilla?
+A C both happy | Yes, to {TO}. | [Ja], nach Hamburg. | [כן], לחיפה. | [Sí], a Sevilla.
+S B offer warm | A ticket to {TO}, please. | Eine Fahrkarte nach Hamburg, bitte. | כרטיס לחיפה, בבקשה. | Un billete a Sevilla, por favor.
+Q B offer ask | When does the train leave? | Wann fährt der Zug? | מתי הרכבת נוסעת? | ¿Cuándo sale el tren?
+A C ticket warm | At ten. | Um [zehn]. | ב[עשר]. | A las [diez].
+S C pointR aha train | Look out, the train is coming! | Achtung, der Zug kommt! | זהירות, הרכבת מגיעה! | ¡Atención, llega el tren!
+S C pointR happy train | Please get on! | Bitte einsteigen! | בבקשה לעלות! | ¡Suban, por favor!
+T B wave laugh | Thank you, bye! | Danke, tschüss! | תודה רבה, להתראות! | ¡Gracias, adiós!
+@ sos | pharmacy | C/coat | A | I need help | Get help when you need it
+S A both worried | I need help! | Ich brauche Hilfe! | אפשר עזרה, בבקשה? ^ Can I get some help, please? | ¡Necesito ayuda!
+Q C offer ask | What is the problem? | Was ist das Problem? | מה הבעיה? | ¿Cuál es el problema?
+A A chest worried | I'm ill. | Ich bin [krank]. | אני [חולה]. | Estoy [enferma].
+Q A offer worried | Where is there a doctor? | Wo ist ein Arzt? | איפה יש רופא? | ¿Dónde hay un médico?
+A C pointL warm | Here, on the left. | [Hier], [links]. | [פה], [שמאלה]. | [Aquí], a la [izquierda].
+S C offer happy item | This helps you. | Das hilft Ihnen. | זה עוזר לך. | Esto le ayuda.
+S A chest laugh | Thanks for the help! | Danke für die Hilfe! | תודה על העזרה! | ¡Gracias por la ayuda!
