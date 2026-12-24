@@ -49,6 +49,11 @@ function play() {
     if (sp.length && document.querySelector('#verbSort .sus-clue.on')) sp[cs.ans].click();
     return;
   }
+  if (window.kwBuild && kwBuild()) {   // the Build card: its pieces tapped in order, one step at a time
+    var bs = kwBuild(), br = bs.rows[bs.act]; if (bs.done || !br) return;
+    if (!bs.kwSeen) { bs.kwSeen = 1; cards++; log.push('build card ' + KW_APP.data().lad.ride.n + ' of ' + KW_APP.data().lad.ride.len + ' on ' + KW_RIDES.riding() + ': ' + bs.rows.map(function (r) { return r.want.join('|'); }).join(' ')); }
+    bs.chips.filter(function (x) { return !x.found && x.t === br.want[br.n]; })[0].node.click(); return;
+  }
   if (c.mode === 'tpick') { var bi = window.kwTimePick ? kwTimePick() : -1, tb = document.querySelectorAll('#timePick button'); if (tb[bi]) tb[bi].click(); else kwNext(); cards++; return; }   // Time Traveller: the right form, or the right time
   if (c.mode === 'tdone') return;   // (on by itself)
   var tin = window.kwTimeIntro && kwTimeIntro();   // Time Traveller's intro card: it reveals by itself, then its form typed (no Enter: it goes on by itself)

@@ -1,0 +1,35 @@
+/* The Build card (app.js showBuild): three words in rows, each with its picture, its meaning and the places of its two
+   pieces; the pieces under them. Inside a picture card's box (#picCard). */
+.bw-rows { display: flex; flex-direction: column; gap: 9px; }
+.bw-row { display: flex; align-items: center; gap: 11px; padding: 8px 10px; min-height: 60px; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--accent) 34%, var(--line)); border-radius: 14px; cursor: pointer; transition: background .25s, border-color .25s; }
+.bw-row.act { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.bw-row.ok { border-style: solid; border-color: var(--good); background: color-mix(in srgb, var(--good) 11%, transparent); }
+.bw-row.bw-shake { animation: kwBinNo .42s ease; }
+.bw-pic { flex: none; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: #fbe9c8; }
+.bw-m { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+.bw-w { flex: none; display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 650; white-space: nowrap; }
+.bw-w.long { font-size: 16px; }
+.bw-art { margin-inline-end: 4px; font-weight: 700; }
+.bw-art.g-der { color: var(--g-der); } .bw-art.g-die { color: var(--g-die); } .bw-art.g-das { color: var(--g-das); }
+.bw-gap { width: 4px; overflow: hidden; }
+.bw-s { min-width: 50px; height: 40px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border-bottom: 2.5px solid color-mix(in srgb, var(--ink) 40%, var(--card)); }
+.bw-s.nx { border-bottom-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.bw-s.in { border-bottom-color: transparent; min-width: 0; animation: bwIn .3s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes bwIn { from { transform: translateY(14px) scale(.8); opacity: .2; } }
+.bw-row.ok .bw-w { gap: 0; color: var(--good); animation: bwPop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.bw-row.ok .bw-s { padding: 0; border: 0; }
+@keyframes bwPop { 40% { transform: scale(1.14); } }
+.bw-tiles { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 8px; flex: none; }
+.bw-tiles .vs-tile { min-width: 52px; height: 46px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 20px; cursor: pointer; }
+.bw-tiles .vs-tile.gone { visibility: hidden; }
+.bw-tiles .vs-tile.bw-no { animation: ltNope .3s ease; }
+.bw-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 650; color: var(--good); animation: bwIn .4s; }
+@media (max-height: 700px) {
+  .bw-rows { gap: 6px; } .bw-row { min-height: 50px; padding: 4px 9px; } .bw-pic { width: 38px; height: 38px; } .bw-s { height: 36px; }
+  .bw-tiles { gap: 7px; margin-top: 4px; } .bw-tiles .vs-tile { height: 40px; font-size: 18px; padding: 0 11px; min-width: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { .bw-row.ok .bw-w, .bw-s.in, .bw-done { animation: none; } }
+@media (min-height: 780px) {   /* a tall phone: more of the card used */
+  .bw-rows { gap: 13px; } .bw-row { min-height: 78px; padding: 10px 12px; } .bw-pic { width: 56px; height: 56px; border-radius: 14px; } .bw-m { font-size: 17px; } .bw-w:not(.long) { font-size: 22px; } .bw-s { height: 46px; }
+  .bw-tiles { gap: 12px; margin-top: 22px; } .bw-tiles .vs-tile { height: 54px; min-width: 60px; font-size: 22px; }
+}

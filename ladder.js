@@ -522,6 +522,35 @@
     return dueCard(S, rng, function (it) { return it.dir === 'tense' ? one[verbOf(it.id)] === it : inGroup(g, it) && it.step < top; }, false, course);
   }
   function bondOn(S) { return !!S.ride && S.ride.kind === 'friends'; }   // Bond Lane: the words met, nothing else
+  // (the owner) The Build card: three words, each cut in two pieces, put together on one card (app.js showBuild). Once a ride,
+  // never on a ride's first time: Bond Lane's 4th card (the words closest to a friend, got right once before, none of the card
+  // just before); Stranger Express's last one (the words met on it). Fewer than three that fit (course.build): a card as any.
+  // Easier than writing: it brings a word closer, never makes a friend (buildUp).
+  const BUILD_AT = 3, BUILD_N = 3;
+  function buildDue(S) {
+    const r = S.ride;
+    if (!r || r.first || r.own || r.build || (r.kind !== 'friends' && r.kind !== 'stranger')) return false;
+    if (r.kind === 'friends' ? r.n < BUILD_AT : r.n < r.len - 1) return false;
+    r.build = true;   // its turn, once: made or not
+    return r.kind === 'stranger' || r.n === BUILD_AT;
+  }
+  function buildWords(S, course) {
+    if (!course || typeof course.build !== 'function') return null;
+    const last = S.recent[S.recent.length - 1], bond = bondOn(S);
+    const ok = function (id) { return !!S.words[id] && !isFriend(S, id) && !assumed(S, id) && !parked(S, id); };
+    const got = function (id) { return sidesOf(S, id).some(function (it) { return it.step >= 2 || it.right > 0; }); };
+    const list = bond ? learnUnits(S).filter(function (u) { return !u.verb && ok(u.k) && u.k !== last && got(u.k); }).map(function (u) { return u.k; })
+      : S.ride.met.filter(ok).concat(S.ride.met.filter(function (id) { return isFriend(S, id) && !!S.words[id]; }));   // (one that became a friend on the ride: built too, after the others; nothing changes for it)
+    const out = list.length >= BUILD_N ? course.build(list, BUILD_N) : null;
+    return out && out.length === BUILD_N ? out : null;
+  }
+  // A word built with no wrong piece: its weaker side one step up, never to the friend step; its writing comes soon
+  function buildUp(S, id) {
+    const w = S.items[key(id, 'e2d')], m = S.items[key(id, 'd2e')];
+    const it = [w, m].filter(function (x) { return x && x.step >= 1 && x.step < 4; }).sort(function (a, b) { return a.step - b.step; })[0];
+    if (it) { it.step++; it.due = S.n + S.p.gaps[it.step]; }
+    if (w && w.step < 5) w.due = Math.min(w.due, S.n + 2);
+  }
   function talkOn(S) { return !!S.ride && S.ride.kind === 'mystery'; }   // Small Talk Express: sentences and questions of the words met
   function metOnly(S) { return bondOn(S) || talkOn(S); }   // a ride of the words met only: no new word, no tense form
   // how near a word is to friendship: both its sides' steps together (a friend: 5 and 5)
@@ -898,6 +927,8 @@
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
       if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
     }
+    const bw = buildDue(S) ? buildWords(S, course) : null;   // (the owner) Build: three words put together from their pieces, once a ride
+    if (bw) return serve(S, { type: 'build', ids: bw });
     // a new word known at sight: its test (the friend step) a couple of cards later, before anything else. (the owner) The
     // test of a word said to be known (form 'known'; swiped right too, below): heard, written, then its meaning written (app.js
     // knownTurn): all right the first time, a friend at once. No sound: its meaning shown, the word written, as before
@@ -1104,7 +1135,7 @@
       else { S.choice = 'strengthen'; if (card.circle) S.holdNew = true; }
       return;
     }
-    if (card.type === 'word' && (card.check || card.both) && S.items[card.key]) {   // both sides asked. card.two (app.js): each side's own { r: result, ok: at most one mistake }; none: the card's result for both
+    if (card.type === 'word' && (card.check || card.both) && S.items[card.key]) {   // both sides asked. card.two (app.js): each side's own { r: result, ok: at most one mistake and no hint, hint: right, but with a hint }; none: the card's result for both
       const id = card.id, two = card.two || {}, w = S.words[id], all = { r: result, ok: result === 'right' || result === 'almost' };
       const of = function (d) { return two[d] || all; }, side = function (d) { return S.items[key(id, d)]; };
       if (card.both) {   // a friend: each side goes its own way, as ever
@@ -1114,7 +1145,7 @@
       }
       if (w) delete w.test;
       DIRS.forEach(function (d) { const x = side(d); if (x) { x.asks++; if (of(d).ok) x.right++; else x.wrong++; } });
-      const ok = DIRS.filter(function (d) { return of(d).ok; });
+      const ok = DIRS.filter(function (d) { return of(d).ok; }), some = ok.length || DIRS.some(function (d) { return of(d).hint; });
       if (ok.length === DIRS.length) { easyFriend(S, id); if (bondOn(S)) S.ride.more = 1; return; }
       // (the owner) one side missed: it is one step before "almost friends", the other one done; both: from the start, a new
       // word as any. No sound (card.single): only its writing was asked, both sides one step before
@@ -1123,15 +1154,17 @@
         const good = ok.indexOf(d) >= 0;
         x.miss = 0; delete x.ear;
         if (good) { x.step = 5; x.due = S.n + p.gaps[5]; return; }
-        x.step = ok.length || card.single ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
+        if (of(d).hint) { x.step = 4; x.shown = S.n; x.due = S.n + p.gaps[4]; return; }   // (the owner) right with a hint: almost a friend, never one by it
+        x.step = some || card.single ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
       });
       return;
     }
-    if (card.type === 'word' && (result === 'right' || result === 'almost') && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }
+    if (card.type === 'word' && (result === 'right' || result === 'almost') && !card.hinted && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) { answerWord(S, it, result, !!card.light); const w = S.words[it.id]; if (w && w.fr == null && it.dir !== 'tense' && isFriend(S, it.id)) w.fr = S.n; } return; }   // w.fr: when it became a friend (Bond Lane's newest)
     if (TIME_KINDS[card.type]) { const it = S.items[card.key]; if (it) answerWord(S, it, result, true); return; }   // a tense card picked (Time Traveller): a lighter form
     if (card.type === 'tintro') { if (card.tp) (S.tIntro || (S.tIntro = {}))[card.tp] = 1; return; }   // a form met on its intro card (Time Traveller): its tense introduced, no step
     if (KIND[card.type]) { answerRound(S, card, result); return; }
+    if (card.type === 'build') { (card.clean || []).forEach(function (id) { buildUp(S, id); }); return; }   // card.clean: the words built with no wrong piece
     if (card.type === 'picture' || card.type === 'scene' || card.type === 'hear') {
       if (result !== 'right' && result !== 'almost') return;   // a wrong tap costs nothing
       (card.ids || []).forEach(function (id) {
@@ -1246,7 +1279,8 @@
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
       if (id && S.words[id] && S.words[id].from !== 'known' && isFriend(S, id) && r.base.indexOf(id) < 0 && r.friends.indexOf(id) < 0) r.friends.push(id);
     });
-    if (r.kind === 'friends') seatFill(S, ids, result === 'right' || result === 'almost', r.friends.length > fr0);
+    if (r.kind === 'friends' && card.type === 'build') seatFill(S, card.clean || [], !!(card.clean || []).length, false);
+    else if (r.kind === 'friends') seatFill(S, ids, result === 'right' || result === 'almost', r.friends.length > fr0);
   }
   // (the owner) Bond Lane: the next friend's seat fills a little with every right answer, so each one is seen to count.
   // r.seat (0..1, never full before the friend is made; a miss takes nothing away): a step of what is left, or as far as

@@ -2338,6 +2338,21 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
         return [S.items['d0|d2e'].step, S.items['d0|e2d'].step, L.isFriend(S, 'd0')].join();
       };
       check('the test: right, or one mistake a side: a friend; one side missed: that side one step before almost friends; both: from the start', [go('right', 1, 1), go('almost'), go('wrong', 1, 2), go('wrong', 2, 1), go('wrong', 2, 2), go('skip')], ['5,5,true', '5,5,true', '3,5,false', '5,3,false', '1,1,false', '1,1,false']);
+      const hint = function (de, en) {   // (the owner) right with a hint: almost a friend, never a friend
+        const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, 'kknnn'.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));
+        const c = L.next(S, C, function () { return 0.5; }), side = { ok: { r: 'right', ok: true }, hint: { r: 'almost', ok: false, hint: true }, no: { r: 'wrong', ok: false } };
+        c.two = { e2d: side[de], d2e: side[en] }; L.answer(S, c, 'almost');
+        return [S.items['d0|d2e'].step, S.items['d0|e2d'].step, L.isFriend(S, 'd0')].join();
+      };
+      check('the test with a hint: that side stays almost friends, no friend made', [hint('hint', 'ok'), hint('ok', 'hint'), hint('hint', 'hint'), hint('hint', 'no'), hint('ok', 'ok')], ['5,4,false', '4,5,false', '4,4,false', '3,4,false', '5,5,true']);
+      let made = 0;
+      ['stranger', 'friends'].forEach(function (kind) { ['d2e', 'e2d'].forEach(function (dir) { for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) for (const wait of [1, 5, 30]) {
+        if (a === 5 && b === 5) continue;
+        const S = L.newState(); L.meet(S, [{ id: 'd0' }], 'test'); L.rideStart(S, kind, C); S.ride.easy = ['d0']; S.tier = 'strong';
+        S.items['d0|d2e'].step = a; S.items['d0|e2d'].step = b;
+        for (let k = 0; k < 6; k++) { S.n += wait; L.answer(S, { type: 'word', id: 'd0', key: 'd0|' + dir, dir: dir, hinted: true }, 'almost'); if (L.isFriend(S, 'd0')) { made++; break; } }
+      } }); });
+      check('no answer with a hint ever makes a friend, from any step, however often', made, 0);
       const T = L.newState(), W = [{ id: 'n1' }, { id: 'n2' }], K = { words: W, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
       let x = L.next(T, K, function () { return .5; }); const id = x.id; L.answer(T, x, 'met'); const y = L.cardOf(T, id, 'd2e', K); L.answer(T, y, 'right'); const z = L.cardOf(T, id, 'd2e', K);
       check('a new word: the first time it is asked, its test; a friend then: always both sides', [x.type, y.form, y.dir, !!y.check, L.isFriend(T, id), z.form, z.dir, !!z.both, !!z.check], ['intro', 'known', 'e2d', true, true, 'known', 'e2d', true, false]);
@@ -2440,6 +2455,31 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('rides: Bond Lane focus set: 6 words (normal), the ones closest to a friend in it', [g.length, top.every(function (id) { return g.indexOf(id) >= 0; })], [6, true]);
     B.tier = 'strong'; const g7 = Object.keys(L.learnGroup(B)).length; B.tier = 'struggling'; const g5 = Object.keys(L.learnGroup(B)).length;
     check('rides: Bond Lane focus set: 5 struggling, 7 strong', [g5, g7], [5, 7]);
+  }
+  // (the owner) the Build card: three words on one card, once a ride: Bond Lane's 4th card, Stranger Express's last
+  {
+    const Z = require('./lazyvocab.js'), cc = Object.assign({}, course, { build: function (ids, n) { return ids.slice(0, n); } });
+    const ride = function (kind, first, res, steps) {
+      const B = L.newState(), out = [];
+      if (kind === 'friends') { L.meet(B, words.slice(0, 12), 'test'); words.slice(0, 12).forEach(function (w, i) { ['d2e', 'e2d'].forEach(function (d) { B.items[w.id + '|' + d].step = steps || 1 + i % 4; }); }); }
+      L.rideStart(B, kind, cc, first);
+      let g = 0, prev = '';
+      while (!L.rideDone(B) && g++ < 30) {
+        const c = L.next(B, cc, rng);
+        if (c.type === 'build') { out.push(B.ride.n); ride.b = { ids: c.ids.slice(), prev: prev, met: B.ride.met.slice(), was: c.ids.map(function (id) { return L.isFriend(B, id); }) }; c.clean = c.ids.slice(0, 2); const st = function () { return c.ids.map(function (id) { return B.items[id + '|e2d'].step + B.items[id + '|d2e'].step; }); }, s0 = st(); L.answer(B, c, 'almost'); ride.up = st().map(function (x, i) { return x - s0[i]; }); ride.fr = c.ids.some(function (id) { return L.isFriend(B, id); }); }
+        else { prev = c.id; L.answer(B, c, res); }
+      }
+      return out.join();
+    };
+    check('build: Bond Lane: its 4th card, once; never on its first time', [ride('friends', false, 'wrong'), ride('friends', true, 'wrong')], ['4', '']);
+    ride('friends', false, 'wrong', 3);
+    check('build: three words, none of the card just before, none a friend; built clean: one step up, a slip: none; never a friend by it', [ride.b.ids.length, ride.b.ids.indexOf(ride.b.prev) < 0, ride.b.was.some(Boolean), ride.up, ride.fr], [3, true, false, [1, 1, 0], false]);
+    ride('friends', false, 'wrong', 4);
+    check('build: a word one step from a friend stays there', [ride.up, ride.fr], [[0, 0, 0], false]);
+    check('build: Bond Lane: words never got right: no build card', ride('friends', false, 'wrong', 1), '');
+    check('build: Stranger Express: its last card, of the words met on it; not on the first time', [ride('stranger', false, 'wrong'), ride.b.ids.every(function (id) { return ride.b.met.indexOf(id) >= 0; }), ride('stranger', true, 'wrong')], ['8', true, '']);
+    check('build: Stranger Express: words that became friends on it too (a good player)', ride('stranger', false, 'right'), '8');
+    check('build: any word in two pieces', [['Wohnung', 'de'], ['Hund', 'de'], ['Tee', 'de'], ['ins Bett gehen', 'de'], ['\u05db\u05dc\u05d1', 'he']].map(function (x) { const p = Z.twoParts(x[0], x[1]); return p.a + (p.gap ? '_' : '|') + p.b; }).join(' ') + Z.twoParts('a', 'en'), 'Woh|nung Hu|nd Te|e ins Bett_gehen \u05db\u05dc|\u05d1null');
   }
   // Small Talk Express (kind 'mystery'): sentences and questions of the words met; no new word, no intro, no tense form;
   // the phone rings once, after its last card (before the destination)

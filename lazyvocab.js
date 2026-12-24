@@ -63,6 +63,21 @@
     if (e >= 2 && n - e >= 2 && e < n) return [w.slice(0, e).join(''), w.slice(e).join('')];
     return chunks(w);
   }
+  // The Build card's two pieces of a word, whatever the word (the owner: any word of the pool, not only ones that split
+  // well): at the space nearest its middle (ins | Bett), else between its parts (Wohn|ung), else near its middle.
+  // { a, b, gap: a space between them }; null: one letter only
+  function twoParts(text, lang) {
+    const w = Array.from(String(text)), n = w.length;
+    let cut = 0;
+    const near = function (at) { if (at > 0 && at < n && (!cut || Math.abs(at - n / 2) < Math.abs(cut - n / 2))) cut = at; };
+    w.forEach(function (ch, i) { if (ch === ' ') near(i); });
+    if (cut) return { a: w.slice(0, cut).join(''), b: w.slice(cut + 1).join(''), gap: true };
+    if (n < 2) return null;
+    let at = 0;
+    if (n > 3) { let ps = partsOf(w.join(''), lang); if (ps.length < 2) ps = oneSplit(w.join('')); ps.forEach(function (p) { at += Array.from(p).length; near(at); }); }
+    if (!cut) cut = Math.ceil(n / 2);
+    return { a: w.slice(0, cut).join(''), b: w.slice(cut).join(''), gap: false };
+  }
   // 2-3 letters each, the longer ones first (4: 2+2, 5: 3+2, 7: 3+2+2)
   function chunks(w) {
     const k = Math.ceil(w.length / 3), base = Math.floor(w.length / k), extra = w.length % k, out = [];
@@ -285,7 +300,7 @@
   // A card shown: counted in the tally (heard or not)
   function earCount(t, heard) { t.n++; if (heard) { t.heard++; t.run++; } else t.run = 0; }
 
-  return { PARTS_FROM: PARTS_FROM, PARTS_MAX: PARTS_MAX, tilesPlan: tilesPlan, partsOf: partsOf, rawParts: rawParts, tilesGrade: tilesGrade,
+  return { PARTS_FROM: PARTS_FROM, PARTS_MAX: PARTS_MAX, tilesPlan: tilesPlan, twoParts: twoParts, partsOf: partsOf, rawParts: rawParts, tilesGrade: tilesGrade,
     clean: clean, kindOf: kindOf, decoys: decoys, decoy: decoy, several: several, edits: edits, broadTopic: broadTopic,
     LOOK_MAX: LOOK_MAX, LOOK_LEN: LOOK_LEN, LOOK_SHARE: LOOK_SHARE, LOOK_MIN: LOOK_MIN,
     EAR_SHARE: EAR_SHARE, EAR_RUN: EAR_RUN, earTally: earTally, earWanted: earWanted, earOk: earOk, earCount: earCount };

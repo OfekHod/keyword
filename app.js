@@ -2072,7 +2072,7 @@
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
     const pathAt = function (id) { return PATHD.of[id] === pathS().at; };   // a word of the very station the train is at
     const pathHere = function (id) { return KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return KW_PATH.rank(PATHD, pathS().at, id); };
-    courseC = { _w: WORDS, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, build: buildPick, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -2194,7 +2194,7 @@
   // or one reopened for a new version, shows the same card again, not another one. Kept while unanswered; an answer, or
   // any other card, and it is let go. Only the ladder's plain cards (a word, a new word, a picture); and only if no card
   // was served since (the ladder's card count, S.n, the same).
-  const CARD_KEY = 'keyword.card.' + STORE, CARD_KINDS = { word: 1, intro: 1, picture: 1 };
+  const CARD_KEY = 'keyword.card.' + STORE, CARD_KINDS = { word: 1, intro: 1, picture: 1, build: 1 };
   let cardChecked = false, cardSaved = null;
   try { cardSaved = JSON.parse(sessionStorage.getItem(CARD_KEY)); } catch (e) { cardSaved = null; }   // (read before the first card lets it go)
   function cardKeep(c) {
@@ -2343,6 +2343,7 @@
       storyNext = null;
       return st ? storyGo(st) : false;
     }
+    if (c.type === 'build') { if (showBuild(c.ids || [])) return true; ladCard = null; return false; }
     if (c.type === 'picture' || c.type === 'scene') {
       const pic = c.type === 'picture' ? singleFor(c.id) : sceneFor(c);
       if (!pic) { ladCard = null; return false; }
@@ -3141,7 +3142,7 @@
     if ((current.known || current.test) && !voice && !current.practice && ladCard) {   // both sides on one card: this one's own result (ladder.js answerCard); up to one mistake is still fine (the owner)
       const helped = (!!current.hint && !current.freeHint) || !!current.keyHelp || !!current.fadeUsed, art = !!(r.articleWrong || r.articleMissing), miss = r.empty || r.grade === 'wrong';
       const n = (current.second ? 1 : 0) + (helped ? 1 : 0) + (r.grade === 'almost' ? Math.max(art ? 0 : 1, r.cost || 0) : 0) + (art ? 1 : 0) + (current.known ? Math.min(2, current.noN || 0) : 0);
-      (ladCard.two || (ladCard.two = {}))[dir] = { r: miss ? 'wrong' : n === 0 || (n === 1 && r.grade === 'almost' && !toGerman) ? 'right' : 'almost', ok: !miss && n <= 1 };
+      (ladCard.two || (ladCard.two = {}))[dir] = { r: miss ? 'wrong' : n === 0 || (n === 1 && r.grade === 'almost' && !toGerman) ? 'right' : 'almost', ok: !miss && !helped && n <= 1, hint: !miss && helped && n <= 2 };   // (the owner) right with a hint: never a friend by it, the side stays "almost"
       if (current.known === 1) { fastBar(0); knownTurn(word, !miss && r.grade === 'correct' && !art, miss); return; }
     }
     // Right at the first try within a couple of seconds: a fast answer.
@@ -3172,8 +3173,9 @@
       const two = ladCard && ladCard.two;
       if (two) {   // both sides: the card's result, the worse of the two
         const ts = Object.keys(two).map(function (k) { return two[k]; }), chk = !!ladCard.check;
-        result = ts.some(function (x) { return x.r === 'wrong' || (chk && !x.ok); }) ? 'wrong' : ts.every(function (x) { return x.r === 'right'; }) ? 'right' : 'almost';
+        result = ts.some(function (x) { return x.r === 'wrong' || (chk && !x.ok && !x.hint); }) ? 'wrong' : ts.every(function (x) { return x.r === 'right'; }) ? 'right' : 'almost';
       }
+      if (ladCard && hinted) ladCard.hinted = true;
       ladAnswer(result);
       current.test = false;
       if (round) roundDone = data.group.again ? E.againOver(data.group.again) : !groupOpenCards(round).length;
@@ -9483,6 +9485,7 @@ body.phone .card.is-pier .big-go{display:none}
   function picTap(ch) {
     const s = current && current.pic;
     if (mode !== 'pic' || !s || s.done) return;
+    if (s.build) { buildPut(ch, s.rows[s.act]); return; }
     const b = ch.node, voice = !data.muted && !window.KW_QUIET;
     b.classList.add('shown');   // its meaning under it, from now on
     if (!ch.ok) {   // not in the picture: a soft no, the chip breathes red and can be tapped again
@@ -9532,6 +9535,146 @@ body.phone .card.is-pier .big-go{display:none}
     };
     (voice ? afterSpeech(wait(300).then(function () { return wordSay(ch.w); })) : Promise.race([wait(450), wait(s.single ? 1300 : 1700)])).then(on, on);   // the word said to its end
   }
+  // ---- the Build card (the owner; ladder.js buildDue): three words on one card, each cut in two pieces; their meanings (and
+  // pictures) in rows, the pieces under them with one that belongs to none. A piece tapped goes into the row lit, or is
+  // dragged to its row; a tap on a row lights it. A wrong piece: red, the soft "nope", and the word gets no step up.
+  function buildCut(w) {
+    const t = w ? lettersText(w) : '';
+    return t && !/[\/,;()…]/.test(t) && Array.from(t).length <= 20 && LZ ? LZ.twoParts(t, FL) : null;
+  }
+  function buildPick(ids, n) {   // of these words, the first n that can stand on one card (no two of one meaning)
+    if (voiceOn()) return null;
+    const out = [], en = {}, de = {};
+    ids.forEach(function (id) {
+      const w = byId[id];
+      if (out.length >= n || !w || data.ignored[id] || !buildCut(w)) return;
+      const m = picMeaning(w).toLowerCase(), t = lettersText(w).toLowerCase();
+      if (!m || en[m] || de[t]) return;
+      en[m] = de[t] = 1; out.push(id);
+    });
+    return out;
+  }
+  function buildExtra(words, cuts) {   // a piece of another word met: none of the pieces needed, and no word of the game with one of them
+    const used = {}, all = {};
+    cuts.forEach(function (c) { used[c.a.toLowerCase()] = used[c.b.toLowerCase()] = 1; });
+    WORDS.forEach(function (w) { all[lettersText(w).toLowerCase()] = 1; });
+    const pool = metIds().filter(function (id) { return words.indexOf(id) < 0; }).map(function (id) { return [Math.random(), id]; }).sort(function (a, b) { return a[0] - b[0]; });
+    for (let i = 0; i < pool.length; i++) {
+      const c = buildCut(byId[pool[i][1]]);
+      if (!c || c.gap) continue;
+      const x = Math.random() < .5 ? c.a : c.b, l = x.toLowerCase();
+      if (Array.from(x).length <= 8 && !used[l] && !cuts.some(function (q) { return all[q.a.toLowerCase() + l] || all[l + q.b.toLowerCase()]; })) return x;
+    }
+    return '';
+  }
+  function showBuild(ids) {
+    const words = ids.map(function (id) { return byId[id]; }).filter(Boolean), cuts = words.map(buildCut);
+    if (words.length < 2 || cuts.some(function (c) { return !c; })) return false;
+    slideCard();
+    setCard('is-pic is-build');
+    ['feedback', 'groupCard', 'artPick', 'verbSort', 'answerArea', 'keyHint', 'keyTab'].forEach(function (k) { $(k).hidden = true; });
+    mode = 'pic';
+    flag('en');
+    $('label').textContent = T('Build the words');
+    $('prompt').textContent = '';
+    $('prompt').classList.remove('listening', 'sentence');
+    setSub(T('Tap the pieces in order'));
+    const box = $('picCard'), list = el('div', 'bw-rows'), tiles = el('div', 'bw-tiles'), dir = HE ? 'rtl' : 'ltr';
+    box.textContent = '';
+    box.classList.remove('pic-single', 'pic-hear');
+    const cur = current = { pic: { build: true, chips: [], rows: [], act: 0, left: words.length, done: false, ids: ids.slice() }, word: null }, s = cur.pic;
+    s.rows = words.map(function (w, i) {
+      const c = cuts[i], r = el('div', 'bw-row'), W = el('div', 'bw-w' + (Array.from(c.a + c.b).length > 11 ? ' long' : '')), p = lazyPicFor(w.id), m = el('div', 'bw-m', picMeaning(w));
+      if (p) { const img = document.createElement('img'); img.className = 'bw-pic'; img.alt = ''; img.onerror = function () { img.remove(); }; img.src = p.src; r.appendChild(img); }
+      m.dir = 'auto'; W.dir = dir;
+      if (w.art) W.appendChild(el('span', 'bw-art ' + gCls(w), w.art));
+      const at = [el('span', 'bw-s'), el('span', 'bw-s')];
+      W.appendChild(at[0]);
+      if (c.gap) W.appendChild(el('span', 'bw-gap', '\u00a0'));
+      W.appendChild(at[1]);
+      r.appendChild(m); r.appendChild(W); list.appendChild(r);
+      const R = { w: w, want: [c.a, c.b], at: at, n: 0, slips: 0, node: r, ok: false };
+      r.addEventListener('click', function (e) { e.stopPropagation(); if (current !== cur) return; if (R.ok) { if (!s.done) sayNow(w); return; } s.act = i; buildMark(s); });
+      return R;
+    });
+    const extra = buildExtra(ids, cuts);
+    cuts.reduce(function (a, c) { return a.concat([c.a, c.b]); }, extra ? [extra] : []).map(function (t) { return [Math.random(), t]; }).sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) {
+      const b = el('button', 'vs-tile', x[1]), ch = { t: x[1], node: b };
+      b.type = 'button'; b.dir = dir;
+      buildDrag(cur, ch);
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (ch.dragged) { ch.dragged = false; return; } if (current === cur) picTap(ch); });
+      s.chips.push(ch); tiles.appendChild(b);
+    });
+    s.tiles = tiles;
+    box.appendChild(list); box.appendChild(tiles);
+    box.hidden = false;
+    document.body.classList.add('sorting');   // nothing to type: the keyboard steps back
+    buildMark(s);
+    goLabel('skip');
+    return true;
+  }
+  function buildMark(s) {   // the row lit, and its next place
+    s.rows.forEach(function (R, i) { const on = i === s.act && !R.ok; R.node.classList.toggle('act', on); R.at.forEach(function (x, k) { x.classList.toggle('nx', on && k === R.n); }); });
+  }
+  function buildDrag(cur, ch) {   // a piece dragged to its row (a tap is the click above)
+    const b = ch.node, s = cur.pic;
+    let from = null, fly = null, over = -1;
+    const end = function (drop) {
+      const was = fly;
+      from = null; fly = null;
+      if (!was) return;
+      was.remove(); b.classList.remove('lifted');
+      ch.dragged = true; setTimeout(function () { ch.dragged = false; }, 60);   // (the click that follows is no tap)
+      const R = s.rows[over];
+      if (current !== cur || s.done) return;
+      if (drop && R && !R.ok) { s.act = over; buildPut(ch, R); }
+      buildMark(s);
+    };
+    b.addEventListener('pointerdown', function (e) { from = { x: e.clientX, y: e.clientY }; over = -1; try { b.setPointerCapture(e.pointerId); } catch (x) { /* a test's pointer */ } });
+    b.addEventListener('pointermove', function (e) {
+      if (!from || ch.found || s.done) return;
+      if (!fly && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) { fly = el('div', 'vs-tile vs-ghost', ch.t); fly.dir = b.dir; document.body.appendChild(fly); b.classList.add('lifted'); }
+      if (!fly) return;
+      fly.style.left = e.clientX + 'px'; fly.style.top = e.clientY + 'px';
+      over = s.rows.findIndex(function (R) { const q = R.node.getBoundingClientRect(); return !R.ok && e.clientX > q.left && e.clientX < q.right && e.clientY > q.top - 4 && e.clientY < q.bottom + 4; });
+      s.rows.forEach(function (R, i) { R.node.classList.toggle('act', over < 0 ? i === s.act && !R.ok : i === over); });
+    });
+    b.addEventListener('pointerup', function () { end(true); });
+    b.addEventListener('pointercancel', function () { end(false); });
+  }
+  function buildPut(ch, R) {
+    const s = current && current.pic;
+    if (!s || !s.build || s.done || ch.found || !R || R.ok) return;
+    if (ch.t !== R.want[R.n]) { R.slips++; nope(); replay(ch.node, 'bw-no'); replay(R.node, 'bw-shake'); return; }
+    ch.found = true;
+    ch.node.classList.add('gone'); ch.node.disabled = true;
+    const at = R.at[R.n++], cur = current, voice = !data.muted && !window.KW_QUIET;
+    at.textContent = ch.t; at.classList.add('in');
+    if (R.n < 2) { tick(); buildMark(s); return; }
+    R.ok = true; s.left--;
+    R.node.classList.add('ok');
+    chime();
+    if (s.left) {
+      s.act = s.rows.findIndex(function (x) { return !x.ok; });
+      buildMark(s);
+      if (voice) setTimeout(function () { if (current === cur && !s.done) sayNow(R.w); }, 260);
+      return;
+    }
+    s.done = true;
+    buildMark(s);
+    const clean = s.rows.filter(function (x) { return !x.slips; }).map(function (x) { return x.w.id; });
+    if (ladCard) { ladCard.clean = clean; ladAnswer(clean.length === s.rows.length ? 'right' : 'almost'); save(); renderStats(); }
+    s.chips.forEach(function (x) { x.node.classList.add('gone'); x.node.disabled = true; });
+    const nearer = clean.filter(function (id) { return !isFriend(id); });   // (a friend made on this ride is one already)
+    if (nearer.length) s.tiles.appendChild(el('div', 'bw-done', T(nearer.length === 1 ? '1 word closer to being a friend' : '{n} words closer to being friends', { n: nearer.length })));
+    goLabel('next');
+    autoGo(5000);
+    goArm(next);
+    const on = function () { setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 900); };
+    (voice ? afterSpeech(wait(300).then(function () { return wordSay(R.w); })) : wait(900)).then(on, on);   // the last word to its end, a moment to look
+  }
+  window.kwBuild = function () { const s = current && current.pic; return mode === 'pic' && s && s.build ? s : null; };   // for tests
+  window.kwBuildGo = function (ids) { ids.forEach(function (id) { L.meet(data.lad, [byId[id]], 'test'); }); ladCard = { type: 'build', ids: ids }; return showBuild(ids); };   // for tests
   window.kwHearGo = function (text) {   // for tests: a hearing card of this sentence (or the first fitting one); its words met first
     const t = HEAR_SENT.filter(function (x) { return text ? x[0] === text : x[2].length >= 3 && x[0].length > (HE ? 20 : 30); })[0];   // [hear-he] Hebrew too
     if (!t) return null;
@@ -10744,10 +10887,10 @@ body.phone .card.is-pier .big-go{display:none}
     current.noN = 0; current.abQuickVal = current.autoAt = undefined;
     storyTypeBox(foreign, '');
   }
-  // a side's own result, as in the test of a word (submit): a letter refused or the hint is a mistake; one is still fine
+  // a side's own result, as in the test of a word (submit): a letter refused is a mistake; one is still fine
   function storyAskSide(dir, g) {
     const n = (current.hint ? 1 : 0) + Math.min(2, current.noN || 0) + (g === 'almost' && !current.hint ? 1 : 0), miss = g === 'wrong';
-    current.story.ask.two[dir] = { r: miss ? 'wrong' : n ? 'almost' : 'right', ok: !miss && n <= 1 };
+    current.story.ask.two[dir] = { r: miss ? 'wrong' : n ? 'almost' : 'right', ok: !miss && !current.hint && n <= 1, hint: !miss && !!current.hint && n <= 2 };   // (the owner) with a hint: no friend by it
   }
   // The word heard is written (or told): it comes up in its sentence, then its meaning is asked
   function storyAskHeard(t) {
