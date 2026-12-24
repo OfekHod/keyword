@@ -2261,6 +2261,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   // Stranger Express: its beat has at least 5 new-word slots; the 5 strangers shown first are the first met
   let S = L.newState();
+  (function () {   // (the owner) the tutorial's first card is a new word's intro card, whatever waits (a word to check, a card in the queue)
+    const F = L.newState(), W = [{ id: 'k', de: 'k', en: ['k'] }, { id: 'n1', de: 'n1', en: ['n1'] }, { id: 'n2', de: 'n2', en: ['n2'] }, { id: 'n3', de: 'n3', en: ['n3'] }], c0 = { words: W, sentences: [], questions: [], grammar: [] };
+    L.meet(F, [{ id: 'k' }], 'test'); L.rideStart(F, 'stranger', c0, { len: 6, show: 3 }); F.ride.check = ['k']; F.queue = [{ type: 'word', id: 'k', key: 'k|e2d', dir: 'e2d', step: 1, form: 'typed' }];
+    const c = L.next(F, c0, function () { return .5; }); check('tutorial: its very first card is a new word (the arrow to the keys comes on it)', [c.type, c.id], ['intro', 'n1']);
+  })();
   const r = L.rideStart(S, 'stranger', course);
   check('rides: Stranger Express: 8 slots, 3 of them new words (the owner)', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [8, 3]);
   check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);
