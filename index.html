@@ -52,6 +52,24 @@
 // A major version (KW_MAJOR, raised by hand): a player with progress is asked, before anything else, to keep it or start
 // fresh (the owner: nobody loses progress unasked). Either choice opens the page again: fresh, as on a first visit.
 // (A browser without the mark yet only gets it: the first time this runs nobody is asked.)
+// (the owner) courses that begin again for everyone, once (v: raised by hand for a next time; of: the courses): all their progress goes
+// and the page is as on a first visit. The other courses keep theirs. A player whose language is one of them is asked for the
+// language again; one on another language plays on, and finds the new start on switching. The last save stays aside as
+// kwOld.<course> (nothing reads it: only to bring it back by hand). An older page still open must not write its copy back: tabs.js' mark is new.
+window.KW_FRESH = { v: 1, of: ['es', 'he'] };
+(function () {
+  try {
+    if (+localStorage.getItem('kwFresh') >= KW_FRESH.v) return;
+    KW_FRESH.of.forEach(function (c) {
+      var save = localStorage.getItem('keyword.' + c + '.v1'), re = new RegExp('^(keyword|kw)\\.(.+\\.)?' + c + '(\\.|$)'), n = 0;
+      [localStorage, sessionStorage].forEach(function (S) { var k = [], i; for (i = 0; i < S.length; i++) k.push(S.key(i)); k.forEach(function (x) { if (re.test(x)) { S.removeItem(x); n++; } }); });
+      if (localStorage.getItem('keyword.course') === c) { localStorage.removeItem('keyword.course'); localStorage.removeItem('keyword.reset'); }
+      if (n) localStorage.setItem('keyword.tab.' + c, 'fresh' + KW_FRESH.v);
+      if (save) try { localStorage.setItem('kwOld.' + c, save); } catch (e) { /* no room: it is gone */ }
+    });
+    localStorage.setItem('kwFresh', String(KW_FRESH.v));
+  } catch (e) { /* storage off */ }
+})();
 // (the owner) a new game (no language yet: a first visit, Start over): the game under the language question is never seen, not for a moment (course.js shows it again)
 try { if (!localStorage.getItem('keyword.course') && !/[?&]l=[a-z]{2}\b/i.test(location.search)) document.documentElement.classList.add('kw-boot'); } catch (e) {}
 window.KW_MAJOR = 2;

@@ -40,7 +40,8 @@
   if (!COURSES[id]) {
     // No course chosen yet. A player from before courses existed has a German save: that is
     // the German course, and it loads untouched. Anyone else is asked.
-    if (read(COURSES.de.store)) { id = 'de'; write(KEY, id); }
+    // (its language asked again, KW_FRESH in index.html: the question, whatever the other courses' saves)
+    if (read(COURSES.de.store) && (+read('keyword.reset') || 0) >= (root.KW_RESET || 1)) { id = 'de'; write(KEY, id); }
     else { id = 'de'; pending = true; }
   }
   // A major version of the start (KW_RESET, starter.js) asks for the language again, once
@@ -153,11 +154,11 @@
     if (!(course.pending && startHere(next))) location.reload();
   }
   // (the owner) a first visit: the flag tapped starts the game on this very page. A phone lets a page speak only after a tap on it, and
-  // a page opened again has had none: the plane came down in silence. So with no language and no save yet, the scripts after this one
-  // are kept unread in a <template> (the parser puts the rest of the page in it); a flag of a course with a landing runs this
+  // a page opened again has had none: the plane came down in silence. So with no language yet and a landing's course with no save, the scripts after this one
+  // are kept unread in a <template> (the parser puts the rest of the page in it); the flag of such a course runs this
   // file again, now with its course, and then them, in their order, as an opening page would. Anything amiss: the page opens again.
   const HERE = { de: 1, he: 1, es: 1 }, src = (document.currentScript || {}).src;
-  if (pending && src && document.readyState === 'loading' && !Object.keys(COURSES).some(function (c) { return read(COURSES[c].store); })) {
+  if (pending && src && document.readyState === 'loading' && !COURSES[read(KEY)] && Object.keys(HERE).some(function (c) { return !read(COURSES[c].store); })) {
     document.write('<template id="kw-late">');
     root.addEventListener('load', function () {   // fetched meanwhile, so the tap does not wait for them
       const t = document.getElementById('kw-late');
@@ -166,7 +167,7 @@
   }
   function startHere(next) {
     const t = document.getElementById('kw-late'), list = t && t.content ? Array.from(t.content.querySelectorAll('script[src]'), function (x) { return x.getAttribute('src'); }) : [];
-    if (!HERE[next] || !list.length || !src) return false;
+    if (!HERE[next] || read(COURSES[next].store) || !list.length || !src) return false;   // (a course with a save: the page opens again, on it)
     // the tap's leave to speak, kept in this player (landing.js takes it): a moment of silence, played now
     try {
       const a = root.KW_TAP_SOUND = new Audio('data:audio/wav;base64,' + btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0' + '\x80'.repeat(800))), p = a.play();
