@@ -863,6 +863,7 @@ body.ui-rtl .kr-path svg{transform:scaleX(-1)}
 .kr-stn-s em{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;background:#2b2946;box-shadow:0 0 0 4px #211f36;filter:grayscale(1);opacity:.75}
 .kr-stn-s small{margin-top:6px;font-size:11.5px;line-height:1.15;font-weight:600;color:#8f8aa8}
 .kr-stn-s u{text-decoration:none;font-size:12px;font-weight:800;color:#d9ccff;line-height:1.4}
+@media(max-width:350px){.kr-stn-line{margin:16px 7px 0}.kr-stn-s{width:56px}.kr-stn-line::before,.kr-stn-run{inset-inline-start:28px}.kr-stn-line::before{inset-inline-end:28px}.kr-stn-line .kr-stn-run{width:calc((100% - 56px) * var(--k,0))}.kr-stn-s small{font-size:10.5px}}
 .kr-stn-s.on em{filter:none;opacity:1;background:linear-gradient(180deg,#ffe27a,#ffc533);color:#3d2a00;font-size:19px;font-weight:900}
 .kr-stn-s.on small{color:#ffe08a}
 .kr-stn-s.now em{filter:none;opacity:1;background:#4a3f8a;box-shadow:0 0 0 4px #211f36,0 0 0 6.5px #b197fc,0 0 20px rgba(177,151,252,.7);animation:kr-stnNow 1.7s ease-in-out infinite alternate}

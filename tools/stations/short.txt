@@ -173,3 +173,104 @@ sos|I need help|l_help_n
 countries|Countries|earth
 peoples-es|Nationalities|l_id_card
 tapas|Tapas|tapas
+happened|What happened?|wallet
+return|Take it back|hairdryer
+flat|Rent a flat|key
+symptoms|What's wrong?|medicine
+change-plans|Change of plans|phone
+complain|A complaint|l_complain
+interview|Job interview|l_contract
+advice|Good advice|friendship
+true-feelings|How I feel|heart
+hotline|Phone help|headphones
+romance|Love story|l_love
+growing-up|Growing up|childhood
+like-that|What are they like?|curious
+tricks|Tricks and jokes|humor
+big-party|Celebrate|l_celebrate
+recipe|A recipe|cook
+good-food|Good food|pumpkin
+tidy|Tidy up|l_tidy_up
+repair-it|Repair it|tool
+style|Style|try_on
+small-body|Small injuries|bandage
+emergency|Emergency|ambulance
+road-trip|Road trip|accelerate
+adventure|Adventure|tent
+sights|The sights|monument
+wild-weather|Wild weather|thunder
+outdoors|Landscape|volcano
+species|Wild animals|whale
+planet|Save the planet|pollute
+world|The world|map
+studies|My studies|study
+research|Research|scientist
+success|Success|succeed
+roles|Who does what|leader
+work-life|Working life|l_work_n
+costs|Money matters|coin
+online|Online|l_chat_online
+show-time|Show time|stage
+free-days|Free weekend|chess
+win-lose|Win or lose|l_competition
+vote|Election day|politician
+crime|A crime|police_officer
+peace|Stand up|freedom
+beliefs|Beliefs and tales|tale
+discuss|Discussion|argument
+connect|Link ideas|connect
+how-often|How often?|clock
+promises|A promise|promise
+amounts|Exact words|measure
+conflict|Calm down|calm_down
+your-view|Your view|l_think
+disagree|Disagree politely|quarrel
+convince|Convince a friend|l_idea
+bargain|A good price|l_offer
+mix-up|A misunderstanding|l_message
+make-peace|Make up|forgive
+raise|Ask for a raise|l_salary
+headlines|The news|newspaper
+funny-story|A funny story|laugh
+dreams|What if…?|l_dream
+deep-feelings|Strong feelings|cry
+character-3|Complex people|owl
+objects|Describe a thing|glue
+build|Build a home|build
+handy|Around the house|broom
+body-3|Where it hurts|l_pain
+conditions|Health problems|blood_pressure
+hospital|At the hospital|operation
+mind|A healthy mind|psychologist
+impress|Good impression|suit
+shopping-3|Smart shopping|basket
+bank-2|At the bank|savings
+startup|Start a company|businessman
+hiring|A job offer|office
+deadlines|Deadlines|busy
+degree|University life|university
+think|Think it through|brain
+discovery|A discovery|researcher
+tech|Technology|computer
+measure|Measure it|ruler
+climate|The climate|environment
+coast|The coast|island
+strange-animals|Strange creatures|creature
+travel-3|A hard trip|l_takeoff
+city-life|City life|city
+music-3|Music|cello
+sport-3|Championship|stadium
+film-3|Film and books|l_crime_story
+puzzle|A puzzle|treasure
+crime-2|Crime story|thief
+trial|On trial|lawyer
+war|War and peace|soldier
+history-2|A piece of history|ancient
+politics-2|Politics|board
+values|My values|respect
+conclude|So, in the end…|l_finish
+to-the-point|To what degree?|l_compare
+directions-3|A way through|l_direction
+timeline|The long run|alarm_clock
+teamwork|Teamwork|l_team
+precise|Be precise|pencil

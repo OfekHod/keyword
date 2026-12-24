@@ -1,4 +1,4 @@
-// KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2: stations-<c>.js),
+// KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
 // the player at one station. A station has four steps, in order (the owner): meet its words (every one met), Bond Lane
 // (5 friends of its words), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
@@ -17,9 +17,10 @@
     });
     return { st: st, of: of, lines: (lines || []).map(function (L) { return L.name; }) };
   }
-  // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of A1.1, A1.2 or A2.1
+  // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of A1.1, A1.2 or A2.1;
+  // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2
   function place(P, level) {
-    const want = level >= 2 ? 2 : level >= 1 ? 1 : 0;
+    const last = P.st.length ? P.st[P.st.length - 1].line : 0, want = level >= 4 && last >= 6 ? 6 : level >= 3 && last >= 4 ? 4 : level >= 2 ? 2 : level >= 1 ? 1 : 0;
     for (let i = 0; i < P.st.length; i++) if (P.st[i].line >= want) return i;
     return 0;
   }

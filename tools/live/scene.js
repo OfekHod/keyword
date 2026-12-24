@@ -3,7 +3,8 @@ const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-moti
 const CO = (window.KW_COURSE || {}).id || 'de', DATA = (window.KW_TALKS || {})[CO] || null;
 const LIGHT = ['rgba(255,214,140,.07)', 'rgba(60,30,80,.14)'];
 const REACT = { ask: 'listen', happy: 'happy', laugh: 'laugh', warm: 'warm', puzzled: 'listen', worried: 'worried', cheeky: 'laugh', aha: 'aha' };   // the other one's face, by the one who speaks
-const COUNTER = { cafe: 1, market: 1, pharmacy: 1 };   // the one on the right stands in front of it, the one on the left behind
+const COUNTER = { cafe: 1, market: 1, pharmacy: 1, store: 1, clinic: 1, office: 1, office2: 1, rastro: 1 };   // the one on the right stands in front of it, the one on the left behind
+const SEATS = { restaurant: [-26, 6], restaurant2: [-6, -6], home: [10, 10] };   // who sits is a little lower
 const ITEMS = ['cup', 'cake', 'item'];
 const motes = Array.from({ length: 24 }, (_, i) => ({ x: (i * 197) % 780, y: (i * 331) % 900, r: 1.6 + (i % 5) * .8, v: 6 + (i % 7) * 2, f: i * 1.7 }));
 const leaves = Array.from({ length: 7 }, (_, i) => ({ x: i * 125, y: i * 170, v: 46 + i * 5, f: i * 2.1, k: .7 + (i % 3) * .22 }));
@@ -12,7 +13,7 @@ const placed = {};
 function placeOf(n, H, k) { const id = n + Math.round(H / 12) + '/' + k.toFixed(1); if (!placed[id]) { const q = Object.keys(placed); if (q.length > 3) delete placed[q[0]]; placed[id] = PLACES[n](H, k); } return placed[id]; }
 function cast(D, H, fit, y) {
   const shop = !!COUNTER[D.place.split('-')[0]];
-  return [[D.L, 212, shop ? .9 : .96, .4], [D.R, shop ? 590 : 582, shop ? 1 : .96, -.4]].map((p, i) => { const a = Actor(dressed(...p[0]), p[1], p[2] * fit, p[3]); a.front = shop && i === 1; a.y = y + (shop ? (i ? 22 : -14) : 0); return a; });
+  return [[D.L, 212, shop ? .9 : .96, .4], [D.R, shop ? 590 : 582, shop ? 1 : .96, -.4]].map((p, i) => { const a = Actor(dressed(...p[0]), p[1], p[2] * fit, p[3]); a.front = shop && i === 1; a.y = y + (shop ? (i ? 22 : -14) : 0); const sit = SEATS[D.place.split('-')[0]]; if (sit) a.y += sit[i]; if ((HOLDS[D.place.split('-')[0]] || [])[i]) a.hold = i ? { R: CALL.R } : { L: CALL.L }; return a; });
 }
 function sceneNew(D, w, h, k, fit, y) {   // k: canvas pixels for a pixel
   const S = w / 780, H = h / S; const on = Object.assign({ cup: 0, cake: 0, item: 0, train: 0 }, D.set);
@@ -28,7 +29,7 @@ function sceneStep(g, dt, T) {
 function sceneDraw(c, g, t, k) {   // k: canvas pixels for a unit (780 across)
   const { place, people, cam, H } = g, m = reduced ? 0 : 1, P = { px: cam.x + Math.sin(t * .37) * 5 * m, py: cam.y + Math.sin(t * .29 + 1) * 3 * m }, light = place.light || LIGHT;
   c.setTransform(k, 0, 0, k, 0, 0); c.save(); c.translate(390, H * .42); c.scale(cam.z, cam.z); c.translate(-390, -H * .42);
-  const who = a => { c.save(); c.translate(a.x + P.px * (a.front ? 1.4 : 1), a.y + P.py); c.scale(a.scale, a.scale); drawPerson(c, a.name, a.s, t); c.restore(); };
+  const who = a => { c.save(); if (place.clip) place.clip(c, people.indexOf(a), P); c.translate(a.x + P.px * (a.front ? 1.4 : 1), a.y + P.py); c.scale(a.scale, a.scale); drawPerson(c, a.name, a.s, t); c.restore(); };
   place.back(c, t, P, g.st); leaf(c, g, t, 0);
   people.filter(a => !a.front).forEach(who); place.front(c, t, P, g.st); people.filter(a => a.front).forEach(who); leaf(c, g, t, 1);
   c.save(); c.globalCompositeOperation = 'screen';

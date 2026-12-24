@@ -1854,14 +1854,14 @@
   function pathS() {
     const S = data.lad;
     // a game new to the path: a new game where its level check puts it (A1: A1.2); a game with words already (the owner):
-    // the first station of the level it plays (A1: A1.1, A2 and above: A2.1); both past every station already passed (6
+    // the first station of the level it plays (A1: A1.1, A2: A2.1, Spanish B1: B1.1, B2: B2.1); both past every station already passed (6
     // friends and every word met). v 2: games placed by the first rule before this one are placed again
     const old = Object.keys(S.words).length > 5;
     // v 3 (the owner): placed again, the words the level assumed known not counted (they had carried games past stations)
     // v 4 (the owner): the stations made anew, each a thing to do: placed again; those it knows well count as passed (ok), the
     // train waits at the first it does not. The place is kept by the station's id too, so a change of their order never moves it.
     if (!S.path || typeof S.path.at !== 'number' || !(S.path.v >= 4)) {
-      const at = old ? KW_PATH.place(PATHD, /^(a2|b1|b2)$/.test(data.mode) ? 2 : 0) : KW_PATH.place(PATHD, S.level || 0), ok = {};
+      const up = { a2: 2, b1: 3, b2: 4 }[data.mode] || 0, at = KW_PATH.place(PATHD, old || (S.level || 0) >= 2 ? Math.max(up, old ? 0 : 2) : S.level || 0), ok = {};   // (the level of a new game stops at 2: B1 and B2 are its word pool, data.mode)
       if (old) PATHD.st.forEach(function (s, i) { if (KW_PATH.known(PATHD, i, pathMet, pathFr)) ok[s.id] = 1; });
       let i = at; while (i < PATHD.st.length - 1 && ok[PATHD.st[i].id]) i++;
       S.path = { at: i, id: PATHD.st[i].id, start: at, intro: S.path && !old ? S.path.intro || 0 : 0, ok: ok, talk: {}, tale: {}, v: 4 };
@@ -11656,7 +11656,7 @@ body.phone .card.is-pier .big-go{display:none}
     sub.textContent = T(again ? 'A new start · your words are kept.' : 'The game starts at your level and adjusts as you play.');
     box.appendChild(h); box.appendChild(sub);
     const mine = LEVELS ? data.lad.level || 0 : 0;   // [levels] a course with no levels yet: Beginner only (A1 and A2 grayed out, coming soon)
-    (again ? [['Keep my level · ' + ['Beginner', 'A1', 'A2'][Math.min(2, mine)], 'As chosen before', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five words for how people look', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
+    (again ? [['Keep my level · ' + ['Beginner', 'A1', 'A2', 'B1', 'B2'][Math.min(4, mine)], 'As chosen before', -1]] : []).concat([['Beginner', 'New to it: short first steps, one by one', 0], ['A1', 'I know the basics: a warm-up of five words for how people look', 1], ['A2', 'I can manage simple talks: a warm-up of five words', 2]]).forEach(function (o) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'kw-lv';

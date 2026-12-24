@@ -2,7 +2,9 @@
 // buttons show the words and what they mean. Your lines: say them out loud (nothing listens), or have them written, or skip. A game of
 // the host (app.js KW_GAME_HOST), so it opens, closes and ends as the others do.
 const HUE = { de: ['#2f6fc0', '#7db8f5'], he: ['#1b7fa8', '#6fcbee'], es: ['#b0422f', '#ff9d86'] }, MINE = { de: ['#c07a08', '#ffc64d'], he: ['#b5591c', '#ffb072'], es: ['#7a4fc0', '#c3a4ff'] };
-const ROOM = { park: ['#edf6ea', '#152319'], square: ['#eef4fa', '#17212e'], garden: ['#f6eef6', '#221a2e'], street: ['#eef4fa', '#17212e'], view: ['#fbeee6', '#271a20'], cafe: ['#faf1e6', '#241815'], market: ['#fbf2e2', '#251b13'], platform: ['#eaf2f8', '#161f2b'], pharmacy: ['#eaf6f1', '#12231f'] };
+const ROOM = { park: ['#edf6ea', '#152319'], square: ['#eef4fa', '#17212e'], garden: ['#f6eef6', '#221a2e'], street: ['#eef4fa', '#17212e'], view: ['#fbeee6', '#271a20'], cafe: ['#faf1e6', '#241815'], market: ['#fbf2e2', '#251b13'], platform: ['#eaf2f8', '#161f2b'], pharmacy: ['#eaf6f1', '#12231f'],
+  store: ['#fdf0e2', '#271a14'], flat: ['#fbf3ea', '#241c17'], clinic: ['#e8f5f6', '#122326'], phone: ['#fbf0e4', '#1f1c2b'], phone2: ['#e8f5f6', '#1b1a2b'], restaurant: ['#f9ece4', '#261418'], restaurant2: ['#eef3f1', '#14211f'],
+  office: ['#edf2f9', '#171e2c'], office2: ['#f8ebe6', '#25161d'], rastro: ['#fbf1e4', '#251a16'], rain: ['#ebecf7', '#15172c'], beach: ['#f3ebf6', '#19152e'], home: ['#f8f0e5', '#1f1d1a'] };
 const KT = window.KW_T || (s => s), wait = ms => new Promise(r => setTimeout(r, ms / (window.KW_LIVE_SPEED || 1)));   // KW_LIVE_SPEED: tests
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M17.9 6.4a7.8 7.8 0 0 1 0 11.2"/></svg>';
 let toldTap = false;   // "say it out loud, then tap": the first time only

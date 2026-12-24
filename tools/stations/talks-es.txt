@@ -1,0 +1,279 @@
+# The talks of Spanish B1 and B2 (the owner): the first ten stations of each level, as talks.txt but in Spanish alone.
+# @ station | place | left role(outfit) | right role(outfit), the player | what the end says
+# S/T/Q/A who act mood [set] | en | es, [the gap that is typed] | the player's lines: what to say
+@ happened | park | C | A | What a story!
+T C wave ask | Lucía! What's wrong? | ¡Lucía! ¿Qué te pasa?
+S A both shocked | You won't believe what just happened to me! | ¡No vas a creer lo que acaba de pasarme! | She won't believe what just happened!
+Q C offer ask | Tell me, what happened? | Cuéntame, ¿qué ha pasado?
+A A both worried | My wallet disappeared on the metro. | Mi [cartera] ha [desaparecido] en el metro. | Your wallet disappeared on the metro.
+Q C chest shocked | A robbery? | ¿Un robo?
+A A shrug puzzled | I don't know, I saw nothing. | No lo [sé], no vi [nada]. | You don't know, you saw nothing.
+S A waveup aha | But suddenly a stranger appeared. | Pero de repente apareció un desconocido. | Suddenly a stranger appeared.
+S A both happy | He had my wallet in his hand! | ¡Tenía mi cartera en la mano! | He had your wallet in his hand!
+Q C chest shocked | Seriously? | ¿En serio?
+A A fist laugh | Yes, he gave it back to me right away! | ¡Sí, me la [devolvió] [enseguida]! | Yes, he gave it back right away!
+S C both laugh | Thank goodness! What luck! | ¡Menos mal! ¡Qué suerte!
+T A chest cheeky | And he was very handsome too. | Y además era muy guapo. | And he was very handsome too.
+T C chest laugh | Now I understand that smile! | ¡Ahora entiendo esa sonrisa!
+@ return | store | D/shop | C | Better than new
+T D wave happy | Good afternoon! How can I help you? | ¡Buenas tardes! ¿En qué puedo ayudarle?
+S C offer annoyed item | I bought this hairdryer and it doesn't work. | Compré este secador y no funciona. | The hairdryer you bought doesn't work.
+Q D offer ask | Do you have the receipt? | ¿Tiene la factura?
+A C paper happy | Yes, here it is. | Sí, [aquí] [está]. | Yes, here it is.
+Q D think ask | Have you used it a lot? | ¿Lo ha usado mucho?
+A C no annoyed | No, only once! | ¡No, [solo] una [vez]! | No, only once!
+S D chest warm | Don't worry, it has a guarantee. | No se preocupe, tiene garantía.
+Q D both ask | Do you want another one or the money? | ¿Quiere otro o el dinero?
+A C think happy | I prefer another brand, please. | [Prefiero] otra [marca], por favor. | You prefer another brand.
+S D offer cheeky | This one is a real bargain. | Este es una verdadera ganga.
+S C fist laugh | Perfect, I'll take it! | ¡Perfecto, me lo llevo! | Perfect, you'll take it!
+T D wave laugh | And keep the receipt, just in case! | ¡Y guarde la factura, por si acaso!
+@ flat | flat | F | B | Welcome home
+T F both happy | Come in, come in. Look at that light! | Pase, pase. ¡Mire qué luz!
+S B both aha | What a view! I love it. | ¡Qué vista! Me encanta. | What a view! You love it.
+Q B offer ask | How much is the monthly rent? | ¿Cuánto es el alquiler mensual? | Ask for the monthly rent.
+A F five warm | Eight hundred euros, with water and electricity. | Ochocientos euros, con [agua] y [luz].
+Q B think ask | Is it noisy at night? | ¿Es ruidoso por la noche? | Is it noisy at night?
+A F no cheeky | No, the neighbours are very quiet. | No, los [vecinos] son muy [tranquilos].
+S B count warm | I need a good internet connection. | Necesito una buena conexión a internet. | You need a good internet connection.
+Q F think ask | Do you have any animals? | ¿Tiene algún animal?
+A B few shy | Yes, a cat... a very small one. | Sí, un [gato]... muy [pequeño]. | Yes, a cat... a very small one.
+S F five laugh item | How lovely! I have five! | ¡Qué bonito! ¡Yo tengo cinco!
+Q B offer happy | When is it available? | ¿Cuándo está disponible? | Ask when it is available.
+A F keys laugh | Today! Here are the keys. | ¡[Hoy]! Aquí tiene las [llaves].
+T B fist laugh | Where do I sign the contract? | ¿Dónde firmo el contrato? | Where do you sign the contract?
+@ symptoms | clinic | E/doctor | A | Rest well
+T E offer warm | Sit down. What's the matter? | Siéntese. ¿Qué le pasa?
+S A chest sad | I've been exhausted for a week. | Llevo una semana agotada. | You've been exhausted for a week.
+Q E think ask | Do you have other symptoms? | ¿Tiene otros síntomas?
+A A both worried | I sweat a lot and my head hurts. | [Sudo] mucho y me duele la [cabeza]. | You sweat a lot and your head hurts.
+Q E offer ask | Do you sleep well? | ¿Duerme bien?
+A A no sad | No, barely four hours. | No, [apenas] cuatro [horas]. | No, barely four hours.
+S E think calm | Your blood pressure is a little low. | Tiene la presión un poco baja.
+Q A offer worried | Is it serious, doctor? | ¿Es grave, doctor? | Is it serious?
+A E no warm | No, but you work too much. | No, pero [trabaja] [demasiado].
+S E count warm | The treatment: rest and sleep. | El tratamiento: descansar y dormir.
+S A chest warm | I want to recover soon. | Quiero recuperarme pronto. | You want to recover soon.
+T A offer cheeky | Can you call my boss? | ¿Puede llamar a mi jefe? | Can the doctor call your boss?
+T E paper laugh | I'll write it down for you right now! | ¡Se lo escribo ahora mismo!
+@ change-plans | phone | B | C | See you on Saturday
+T B offer happy | Hi, Carmen! What are you doing? | ¡Hola, Carmen! ¿Qué haces?
+S B chest happy | I feel like going to the cinema. | Tengo ganas de ir al cine.
+Q B offer ask | Are you free tonight? | ¿Estás libre esta noche?
+A C no sad | No, I have dinner with my boss. | No, tengo una [cena] con mi [jefa]. | No, you have dinner with your boss.
+Q B think ask | Can you cancel it? | ¿La puedes cancelar?
+A C no worried | No, it's very important. | No, es muy [importante]. | No, it's very important.
+S B shrug warm | It doesn't matter, let's change the day. | Da igual, cambiamos el día.
+Q C count ask | And on Saturday at seven? | ¿Y el sábado a las siete? | Suggest Saturday at seven.
+A B fist laugh | Perfect, I'll confirm it right now. | Perfecto, lo [confirmo] ahora [mismo].
+S B chest happy | I'll buy the tickets, just in case. | Compro las entradas, por si acaso.
+S C count cheeky | And this time, arrive on time! | ¡Y esta vez, llega a tiempo! | This time he should arrive on time!
+T B chest laugh | I always arrive on time! | ¡Yo siempre llego a tiempo!
+T C shrug cheeky | Of course, in your dreams. | Claro, en tus sueños. | Of course, in his dreams.
+@ complain | restaurant | D/waiter | A | Enjoy your meal
+T D offer happy | Is everything all right? | ¿Está todo bien?
+S A waveup annoyed | Excuse me, I have a complaint. | Perdone, tengo una queja. | You have a complaint.
+Q D chest worried | What's the problem? | ¿Qué problema hay?
+A A point annoyed | The soup is cold and the bread is frozen. | La [sopa] está fría y el pan, [congelado]. | The soup is cold and the bread is frozen.
+S A count annoyed | And I've been waiting for an hour. | Y llevo una hora esperando. | You've been waiting for an hour.
+S D chest shy | You're right, I apologise. | Tiene razón, me disculpo.
+Q D offer ask | Shall I heat up the soup? | ¿Le caliento la sopa?
+A A chest warm | Yes, please. And some more bread. | Sí, por favor. Y otro [pan]. | Yes, and some more bread.
+Q D both ask cake | And a cake for free? | ¿Y una tarta gratis?
+A A shrug cheeky | Well, if you insist... | Bueno, si [insiste]... | Well, if he insists...
+S A both laugh | Now I'm not complaining! | ¡Ahora no me quejo! | Now you're not complaining!
+T D wave laugh | I'll tell the cook! | ¡Se lo digo al cocinero!
+@ interview | office | E/suit | C/suit | You got the job
+T E offer happy | Good morning. Sit down, please. | Buenos días. Siéntese, por favor.
+S C paper happy | Thank you. Here is my CV. | Gracias. Aquí tiene mi currículum. | Give him your CV.
+Q E think ask | Why do you want this position? | ¿Por qué quiere este puesto?
+A C chest happy | Because I like learning new things. | Porque me gusta [aprender] cosas [nuevas]. | You like learning new things.
+Q E offer ask | How many years of experience do you have? | ¿Cuántos años de experiencia tiene?
+A C five proud | Five years as a manager. | [Cinco] años como [gerente]. | Five years as a manager.
+Q E think cheeky | And your biggest problem? | ¿Y su mayor problema?
+A C shrug cheeky | That I am too responsible. | Que soy [demasiado] [responsable]. | That you are too responsible.
+S C count warm | My goal is to lead a team. | Mi meta es dirigir un equipo. | Your goal is to lead a team.
+S E chest happy | You are very well prepared. | Está usted muy bien preparada.
+Q C offer ask | When would I start? | ¿Cuándo empezaría? | Ask when you would start.
+A E both laugh | On Monday! Welcome! | ¡El [lunes]! ¡[Bienvenida]!
+T C fist laugh | Thank you for your trust! | ¡Gracias por su confianza! | Thank him for his trust.
+@ advice | home | B | A | A good friend
+T A offer ask | You don't look well. What's wrong? | Tienes mala cara. ¿Qué te pasa? | He doesn't look well. Ask why.
+S B both sad | I'm very stressed at work. | Estoy muy estresado en el trabajo.
+Q A think ask | Have you talked to your boss? | ¿Has hablado con tu jefe? | Has he talked to his boss?
+A B no worried | No, I'm afraid. | No, [tengo] [miedo].
+S A count warm | I advise you to talk to him soon. | Te aconsejo hablar con él pronto. | Advise him to talk to him soon.
+Q B both worried | And if he gets angry? | ¿Y si se enfada?
+A A fist warm | Trust yourself, you are very good. | [Confía] en ti, eres muy [bueno]. | He should trust himself.
+S B think warm | You're right, I doubt too much. | Tienes razón, dudo demasiado.
+S A fist happy | It's worth trying! | ¡Vale la pena intentarlo! | It's worth trying!
+S A chest warm | And I will always support you. | Y yo siempre te voy a apoyar. | You will always support him.
+Q B offer ask | Will you help me prepare? | ¿Me ayudas a prepararme?
+A A both laugh cup | Of course! But first, a coffee. | ¡[Claro]! Pero primero, un [café]. | Of course! But first, a coffee.
+T B both laugh | I feel better already! | ¡Ya me siento mejor!
+@ true-feelings | view | C | B | It feels good to say it
+T C offer ask | You're very quiet. Are you all right? | Estás muy callado. ¿Estás bien?
+S B chest sad | The truth is, I'm disappointed. | La verdad, estoy decepcionado. | You're disappointed.
+Q C chest worried | With me? | ¿Conmigo?
+A B shrug sad | Yes, you forgot my birthday. | Sí, [olvidaste] mi [cumpleaños]. | Yes, she forgot your birthday.
+S C palm shy | I'm so ashamed! | ¡Estoy muy avergonzada!
+S B chest sad | I felt very alone that day. | Me sentí muy solo ese día. | You felt very alone that day.
+S C chest sad | I feel guilty. Forgive me. | Me siento culpable. Perdóname.
+Q C offer ask | And if I invite you to dinner? | ¿Y si te invito a cenar?
+A B think cheeky | With cake and candles? | ¿Con [tarta] y [velas]? | With cake and candles?
+S C both laugh | With the biggest cake in Madrid! | ¡Con la tarta más grande de Madrid!
+S B chest laugh | Thank you, now I'm happy. | Gracias, ahora estoy contento. | Thank her. Now you're happy.
+T C wave laugh | Happy birthday... a little late! | Feliz cumpleaños... ¡un poco tarde!
+@ hotline | phone2 | A/desk | D | Problem solved
+T A offer happy | Good morning! How can I help you? | ¡Buenos días! ¿En qué puedo ayudarle?
+S D both worried | My computer doesn't work. | Mi ordenador no funciona. | Your computer doesn't work.
+Q A think ask | Have you updated it? | ¿Lo ha actualizado?
+A D shrug worried | Yes, and now the screen is black. | Sí, y ahora la [pantalla] está [negra]. | Yes, and now the screen is black.
+S A count warm | Press the button for ten seconds. | Apriete el botón diez segundos.
+Q A offer ask | What do you see now? | ¿Qué ve ahora?
+A D no annoyed | Nothing, it's still black. | [Nada], [todavía] está negra. | Nothing, it's still black.
+Q A think cheeky | Have you charged the battery? | ¿Ha cargado la batería?
+A D palm shy | Oh... I forgot. | Ay... se me [olvidó]. | Oh... you forgot.
+S A chest laugh item | Don't worry, it happens to everybody. | Tranquilo, le pasa a todo el mundo.
+S D fist laugh | It works now! Thank you so much! | ¡Ya funciona! ¡Muchísimas gracias! | It works now! Thank her.
+T A offer laugh | Thank you for your call! | ¡Gracias por su llamada!
+@ your-view | square | D | A | Well argued
+T D point ask | Look, they want to close the centre to cars. | Mira, quieren cerrar el centro a los coches.
+Q D offer ask | What is your point of view? | ¿Cuál es tu punto de vista?
+A A chest happy | I like it: there would be less noise. | Me gusta: habría [menos] [ruido]. | You like it: there would be less noise.
+S D shrug calm | I see the matter differently. | Yo veo el asunto de otra manera.
+S D count warm | Many shops depend on the cars. | Muchas tiendas dependen de los coches.
+Q A think ask | Do you have a specific example? | ¿Tienes un ejemplo concreto? | Ask for a specific example.
+A D chest shy | Well... my cousin's shop. | Bueno... la [tienda] de mi [primo].
+S A no cheeky | That's not very convincing! | ¡Eso no es muy convincente! | That's not very convincing!
+S A both warm | As for the shops, people would walk more. | En cuanto a las tiendas, la gente caminaría más. | As for the shops: people would walk more.
+Q D think ask | And the older people? | ¿Y las personas mayores?
+A A waveup aha | They would need more buses. | [Necesitarían] más [autobuses]. | They would need more buses.
+S D fist happy | Then we agree! | ¡Entonces estamos de acuerdo!
+T A offer laugh | Shall we tell the mayor? | ¿Se lo decimos al alcalde? | Shall you tell the mayor?
+@ disagree | office | E/suit | C/suit | Politely done
+T E both happy | My proposal: we start tomorrow. | Mi propuesta: empezamos mañana.
+S C chest warm | I understand your approach, but I see it differently. | Entiendo tu enfoque, pero lo veo diferente. | You understand, but you see it differently.
+Q E offer puzzled | Why? | ¿Por qué?
+A C think calm | Because it seems too risky to me. | Porque me parece demasiado [arriesgado]. | It seems too risky to you.
+S E count annoyed | We have already spent half the budget. | Ya hemos gastado la mitad del presupuesto.
+S C stop warm | That's precisely why we must wait. | Precisamente por eso debemos esperar. | That's precisely why you must wait.
+Q E both ask | Then what do you suggest? | Entonces, ¿qué sugieres?
+A C count happy | One more week to improve the plan. | Una [semana] más para [mejorar] el plan. | One more week to improve the plan.
+S E think warm | In part, you are right. | En parte, tienes razón.
+S C chest warm | I don't want to offend you. | No quiero ofenderte. | You don't want to offend him.
+Q E five cheeky | And five days? | ¿Y cinco días?
+A C fist laugh | Agreed! | ¡De [acuerdo]! | Agreed!
+T E chest laugh | Arguing with you is a pleasure! | ¡Discutir contigo es un placer!
+@ convince | park | C | B | She's coming!
+T B ticket happy | Look: two tickets for tomorrow! | Mira: ¡dos billetes para mañana! | Two tickets for tomorrow!
+Q C chest shocked | Tomorrow? Are you crazy? | ¿Mañana? ¿Estás loco?
+A B offer cheeky | A little. Do you dare? | Un poco. ¿Te [atreves]? | A little. Does she dare?
+S C stop worried | I can't leave everything like that. | No puedo dejarlo todo así.
+S B both warm | Someday you'll regret staying. | Algún día te arrepentirás de quedarte. | Someday she'll regret staying.
+Q C think worried | And my job? | ¿Y mi trabajo?
+A B chest cheeky | Your boss already knows! | ¡Tu [jefa] ya lo [sabe]! | Her boss already knows!
+S C both shocked | You did it on purpose! | ¡Lo has hecho a propósito!
+S B chest warm | I swear it will be fantastic. | Te juro que será fantástico. | You swear it will be fantastic.
+Q C think cheeky | And if it rains the whole week? | ¿Y si llueve toda la semana?
+A B both laugh | Then we'll dance in the rain! | ¡Pues [bailamos] bajo la [lluvia]! | Then you'll dance in the rain!
+S C fist laugh | All right, you've convinced me! | ¡Vale, me has convencido!
+T B waveup laugh | Run, pack your suitcase! | ¡Corre, haz la maleta! | She should pack her suitcase!
+@ bargain | rastro | F/stall | B | A good deal
+T F wave happy | Good morning! Do you like the lamp? | ¡Buenos días! ¿Le gusta la lámpara?
+S B point aha item | It's gorgeous! | ¡Es preciosa! | It's gorgeous!
+Q B think ask | Is it very old? | ¿Es muy antigua? | Is it very old?
+A F chest proud | Yes, but it still works very well. | Sí, pero [todavía] [funciona] muy bien.
+Q B offer ask | How much does this lamp cost? | ¿Cuánto cuesta esta lámpara? | Ask the price.
+A F five cheeky | Eighty euros, and it's a gift! | [Ochenta] euros, ¡y es un [regalo]!
+S B point puzzled | But it has a scratch here. | Pero tiene un arañazo aquí. | But it has a scratch.
+Q B think cheeky | And for fifty? | ¿Y por cincuenta? | Try fifty.
+A F stop shocked | You want to ruin me! Seventy! | ¡Me quiere [arruinar]! ¡[Setenta]!
+S B count warm | Sixty, and I'll take it right now. | Sesenta, y me la llevo ahora mismo. | Sixty, and you'll take it now.
+S F chest laugh | You negotiate very well. Agreed! | Negocia muy bien. ¡De acuerdo!
+Q F offer ask | Shall I wrap it for you? | ¿Se la envuelvo?
+A B chest happy | Yes, it's for my mother. | Sí, es [para] mi [madre]. | Yes, it's for your mother.
+T F both laugh | For your mother? Then fifty-five! | ¿Para su madre? ¡Entonces, cincuenta y cinco!
+@ mix-up | garden | D | C | All cleared up
+T C offer worried | Pablo, are you angry with me? | Pablo, ¿estás enfadado conmigo? | Is Pablo angry with you?
+S D shrug sad | Apparently you don't want to see me. | Al parecer, no quieres verme.
+Q C chest shocked | Who told you that? | ¿Quién te ha dicho eso? | Who told him that?
+A D paper annoyed | You did, in your message. | Tú, en tu [mensaje].
+S D think sad | It said: "Dinner without Pablo". | Decía: «Cena sin Pablo».
+S C palm shocked | No! I meant "without bread"! | ¡No! ¡Quería decir «sin pan»! | No! You meant "without bread"!
+S C both laugh | I wrote your name by accident! | ¡Escribí tu nombre sin querer! | You wrote his name by accident!
+Q D chest puzzled | So it was all a mistake? | Entonces, ¿todo fue un error?
+A C chest warm | Yes, and I wanted to clear it up. | Sí, y quería [aclararlo]. | Yes, and you wanted to clear it up.
+S D palm shy | How silly I am! Forgive me. | ¡Qué tonto soy! Perdóname.
+Q D offer cheeky | So there's no bread tonight? | Entonces, ¿esta noche no hay pan?
+A C shrug laugh | No, but there is cake! | ¡No, pero hay [tarta]! | No, but there is cake!
+T D both laugh | Next time I'll ask you! | ¡La próxima vez te pregunto!
+@ make-peace | rain | B/mac | A/mac | Friends again
+T B offer worried | Lucía, wait. Can we talk? | Lucía, espera. ¿Podemos hablar?
+S A no sad | You have disappointed me a lot. | Me has decepcionado mucho. | He has disappointed you a lot.
+S B chest sad | I'm really sorry about it. | Lo lamento de verdad.
+Q A offer sad | Why did you lie to me? | ¿Por qué me mentiste? | Why did he lie to you?
+A B both sad | I was afraid of losing you. | Tenía [miedo] de [perderte].
+S B chest shy | I don't want to blame anyone. | No quiero culpar a nadie.
+S A think calm | I need a little patience. | Necesito un poco de paciencia. | You need a little patience.
+Q B offer worried | Can you forgive me? | ¿Puedes perdonarme?
+A A chest warm | Yes, but no more lies. | Sí, pero no más [mentiras]. | Yes, but no more lies.
+S B chest warm | I promise you with all my heart. | Te lo prometo de todo corazón.
+Q A both cheeky | Shall we go for a hot chocolate? | ¿Vamos a tomar un chocolate caliente? | Suggest a hot chocolate.
+A B fist laugh | Yes! I'm paying! | ¡Sí! ¡[Pago] yo!
+T A waveup laugh | And buy an umbrella! | ¡Y compra un paraguas! | He should buy an umbrella!
+@ raise | office2 | F/suit | D/suit | You earned it
+T F offer warm | Come in, Pablo. What's it about? | Pasa, Pablo. ¿De qué se trata?
+S D chest calm | I would like to talk about my salary. | Quería hablar de mi salario. | You'd like to talk about your salary.
+Q F think ask | What have you achieved this year? | ¿Qué has logrado este año?
+A D count proud | I have met all my goals. | He [cumplido] todos mis [objetivos]. | You have met all your goals.
+S D both happy | And the team works better than ever. | Y el equipo trabaja mejor que nunca. | The team works better than ever.
+S F chest warm | I value your effort a lot. | Valoro mucho tu esfuerzo.
+Q F offer ask | How much more do you want? | ¿Cuánto más quieres?
+A D waveup shy | Ten percent more. | Un [diez] por ciento [más]. | Ten percent more.
+S F stop worried | This year it's complicated. | Este año es complicado.
+Q D five cheeky | And five, with more holidays? | ¿Y un cinco, con más vacaciones? | Try five, with more holidays.
+A F chest laugh | You negotiate better than me! | ¡[Negocias] [mejor] que yo!
+S F both happy | Agreed. And soon, a promotion. | De acuerdo. Y pronto, un ascenso.
+T D fist laugh | You won't regret it! | ¡No te vas a arrepentir! | She won't regret it!
+@ headlines | cafe | D/apron | A | Well informed
+T D offer happy cup | Your coffee. Have you seen the news? | Tu café. ¿Has visto las noticias?
+Q D think ask | Did you see the demonstration? | ¿Viste la manifestación?
+A A paper worried | Yes, there were a lot of people. | Sí, había [mucha] [gente]. | Yes, there were a lot of people.
+S A chest worried | The shortage of flats is shocking. | La escasez de pisos es impactante. | The shortage of flats is shocking.
+S D shrug sad | Nowadays nobody can pay the rent. | Hoy en día nadie puede pagar el alquiler.
+Q A offer ask | And what does the government say? | ¿Y qué dice el gobierno? | What does the government say?
+A D no cheeky | The spokesperson doesn't know anything. | El [portavoz] no sabe [nada].
+S A stop annoyed | The media only talk about the controversy. | Los medios solo hablan de la polémica. | The media only talk about the controversy.
+Q D think ask | Do you believe everything you read? | ¿Crees todo lo que lees?
+A A no cheeky | No, I compare several newspapers. | No, comparo [varios] [periódicos]. | No, you compare several newspapers.
+S D both laugh | You should be a journalist! | ¡Deberías ser periodista!
+T A both ask | And is there any good news? | ¿Y hay alguna buena noticia? | Is there any good news?
+T D offer laugh cake | Yes: today there is cake! | Sí: ¡hoy hay tarta!
+@ funny-story | restaurant2 | A | D | What a storyteller
+T A offer ask | Tell me, what happened at the wedding? | Cuéntame, ¿qué pasó en la boda?
+S D both happy | At first, everything was perfect. | Al principio, todo era perfecto. | At first, everything was perfect.
+S D waveup shocked | Suddenly, I slipped on the stairs. | De repente, resbalé en la escalera. | Suddenly you slipped on the stairs.
+Q A chest worried | Did you hurt yourself? | ¿Te hiciste daño?
+A D no laugh | No, but I was carrying the cake! | No, ¡pero [llevaba] la [tarta]! | No, but you were carrying the cake!
+Q A both shocked | And where did it fall? | ¿Y dónde cayó?
+A D palm shy | On the bride's mother. | Encima de la [madre] de la [novia]. | On the bride's mother.
+S A chest laugh | I can't believe it! What a fright! | ¡No lo creo! ¡Qué susto!
+S D both laugh | Everybody started to shout. | Todo el mundo empezó a gritar. | Everybody started to shout.
+Q A think ask | And what did she do? | ¿Y ella qué hizo?
+A D fist cheeky | She said: "Delicious!" | Ella [dijo]: «¡Deliciosa!» | She said: "Delicious!"
+S A fist laugh | What a good sense of humour! | ¡Qué buen sentido del humor!
+T D shrug laugh | Now they call me "the cake man"! | ¡Ahora me llaman «el de la tarta»! | Now they call you "the cake man"!
+@ dreams | beach | C | B | Dream big
+T C waveup warm | What a beautiful night. Make a wish! | Qué noche tan bonita. ¡Pide un deseo!
+Q C offer ask | What would you do with the lottery? | ¿Qué harías con la lotería?
+A B think happy | I would found a school by the sea. | [Fundaría] una escuela junto al [mar]. | You would found a school by the sea.
+S C chest warm | How lovely! I would travel far. | ¡Qué bonito! Yo viajaría muy lejos.
+Q B offer ask | Where would you go? | ¿Adónde irías? | Where would she go?
+A C waveup happy | Beyond the sea, to another world. | Más allá del [mar], a otro [mundo].
+S B both warm | I would also buy a cabin here. | También compraría una cabaña aquí. | You would also buy a cabin here.
+Q C chest cheeky | And would you invite me? | ¿Y me invitarías?
+A B chest laugh | Of course! With a room for you. | ¡Claro! Con una [habitación] [para] ti. | Of course! With a room for her.
+S C shrug happy | For that we don't need any lottery! | ¡Para eso no necesitamos la lotería!
+S B fist happy item | Then let's start tomorrow! | ¡Entonces empezamos mañana! | Then let's start tomorrow!
+T C waveup laugh | Look, a shooting star! | ¡Mira, una estrella!

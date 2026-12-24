@@ -1,7 +1,7 @@
 // The stations' source (spine*.txt) against the three vocabularies: every word once. node tools/stations/check.js [left]
 global.window = global; const fs = require('fs'), D = __dirname + '/';
 const V = { de: require('../../a2.js'), he: (w => w.WORDS || w)(require('../../he-words.js')),
-  es: (require('../../es-levels.js'), require('../../es-words.js').filter(w => w.lvl === 'A1' || w.lvl === 'A2')) };
+  es: (require('../../es-levels.js'), require('../../es-words.js')) };
 const read = function () {
   const st = []; let line = '', cur = null;
   fs.readdirSync(D).filter(f => /^spine\d\.txt$/.test(f)).sort().forEach(f => fs.readFileSync(D + f, 'utf8').split(/\r?\n/).forEach(l => {

@@ -5,7 +5,7 @@ fs.readFileSync(path.join(__dirname, 'short.txt'), 'utf8').split(/\r?\n/).filter
 const miss = C.SPINE.filter(s => !S[s.id] || !fs.existsSync(path.join(root, 'pics', /\//.test(S[s.id].icon) ? S[s.id].icon + '.webp' : 's/' + S[s.id].icon + '.webp'))).map(s => s.id + ' ' + (S[s.id] || {}).icon); if (miss.length) { console.log('no short name or icon: ' + miss.join(', ')); process.exit(1); }
 // (the owner) the first stations are made of a talk (talks.txt): its sentences and questions are theirs; the sentences written for them
 // before stay in the game, at no station
-const have = new Set(C.files()), J = JSON.stringify, pic = {}, TALK = new Set(K.st.map(s => s.id));
+const have = new Set(C.files()), J = JSON.stringify, pic = {}, TALK = new Set(K.st.map(s => s.id));   // (a Spanish talk of B1 or B2: its station is in that course alone)
 for (const c of ['de', 'he', 'es']) {
   const L = {}, name = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c], out = { S: [], Q: [], T: [] }, NM = {}, TK = K.cards(c, (c, t, names) => { const m = {}; Object.values(names).forEach(n => { m[n] = ''; }); return C.tag(c, t, m); });
   const said = new Set(TK.S.map(x => x[0]).concat(TK.Q.map(x => x[1])));   // (what a talk says: only its own station's, with its own scene)
@@ -19,8 +19,8 @@ for (const c of ['de', 'he', 'es']) {
     x.qa.forEach(l => { if (!mine.has(l.q) && !said.has(l.q)) out.Q.push([lvl, l.q, l.qen, l.qids, gap(l.a), l.aen, l.aids, ...at(l.i)]); });
     if (x.story) { const t = x.story, o = { id: t.id, lvl, st: s.id, t: t.t, s: t.s, q: t.q, a: t.a, ae: t.ae }; if (t.k) o.k = t.k; if (Object.keys(t.m).length) o.m = t.m; out.T.push(o); }
   });
-  fs.writeFileSync(path.join(root, 'stations-' + c + '.js'), `// KeyWord: the ${name} path (the owner): four lines, A1.1 A1.2 A2.1 A2.2, each station one thing the player can do afterwards (goal),
-// every A1 and A2 word once. Made by tools/stations/build.js from tools/stations/spine1.txt and spine2.txt: change those, not this.
+  fs.writeFileSync(path.join(root, 'stations-' + c + '.js'), `// KeyWord: the ${name} path (the owner): ${c === 'es' ? 'eight lines, A1.1 to B2.2' : 'four lines, A1.1 A1.2 A2.1 A2.2'}, each station one thing the player can do afterwards (goal),
+// every word of those levels once. Made by tools/stations/build.js from tools/stations/spine1.txt to spine4.txt: change those, not this.
 (function (root) {
   const LINES = [
 ${Object.keys(L).map(k => `    { id: '${k.toLowerCase()}', name: '${k}', lvl: '${k.slice(0, 2)}', stations: [\n${L[k].join(',\n')}\n    ] }`).join(',\n')}

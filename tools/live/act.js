@@ -30,7 +30,8 @@ function Actor(name, x, scale, face) {
   A.step = (dt, t) => {
     const m = MOOD[A.mood], d = DO[A.act] || {}, T = {}; Object.keys(FACE).forEach(k => T[k] = (m[k] || 0) * A.amp);
     if (m.smile != null) T.smile = m.smile;
-    const look = A.look == null ? A.face : A.look;   // where the head points: a yaw
+    if (d.more) for (const k in d.more) T[k] = (T[k] || 0) + d.more[k];
+    const look = (A.look == null ? A.face : A.look) + (m.away ? -Math.sign(A.face) * m.away : 0);   // where the head points: a yaw
     T.yaw = look + Math.sin(t * .53 + ph) * .035 + Math.sin(t * 1.31 + ph * 3) * .014; T.pitch += Math.sin(t * .71 + ph) * .018; T.roll = T.roll * (A.face < 0 ? -1 : 1) + Math.sin(t * .43 + ph * 2) * .018;
     T.hx = look * 16 + Math.sin(t * .4 + ph) * 2.2; T.hy = 0; T.lean += Math.sin(t * .31 + ph) * .04;
     // the eyes: small quick jumps, more when thinking; they lead the head
@@ -38,10 +39,11 @@ function Actor(name, x, scale, face) {
     T.ex = clamp((look - s.yaw) * 1.8 + look * .5 + sx, -1, 1); T.ey = sy + T.pitch * -1;
     if (d.shake) T.yaw += Math.sin((t - A.at) * 13) * .17 * Math.max(0, 1 - (t - A.at) / 1.0);
     // talking: the mouth from the sounds, the head and brows on the beats
+    if (m.gape && !A.say) { const q = m.gape * clamp(1.6 - (t - (A.moodAt || 0)) * .45, .3, 1); s.mo += (q - s.mo) * clamp(dt * 9); s.mr += (.62 - s.mr) * clamp(dt * 9); }
     const y = A.say, e = clamp(dt * 24, 0, 1), f = clamp(dt * 34, 0, 1); let o = 0, r = 0, w = 1, l = 0, fv = 0;
     if (y) { const q = y.clock(); if (q >= 0) { const env = y.env[Math.min(y.env.length - 1, Math.max(0, Math.floor((q + .03) * 50)))] || 0; const vs = visemeAt(y.track, q + .035); if (vs) { o = vs[0] * (.35 + env * .75); r = vs[1]; w = vs[2]; l = vs[3]; fv = vs[4]; } else o = env * .1;
       y.beats.forEach((b, i) => { if (!b.hit && q >= b.t) { b.hit = 1; A.v.pitch += b.w * .95; A.v.hy += b.w * 46; A.v.brow += b.w * 1.7; A.v.roll += (i % 2 ? 1 : -1) * b.w * .28; } }); T.brow += env * .16; T.pitch -= .02; } }
-    s.mo += (o - s.mo) * f; s.mr += (r - s.mr) * e; s.mw += (w - s.mw) * e; s.ml += (l - s.ml) * e; s.mf += (fv - s.mf) * f;
+    if (y || !m.gape) { s.mo += (o - s.mo) * f; s.mr += (r - s.mr) * e; } s.mw += (w - s.mw) * e; s.ml += (l - s.ml) * e; s.mf += (fv - s.mf) * f;
     for (const k in FACE) spring2(A, k, T[k], FACE[k], k === 'ex' || k === 'ey' ? .95 : .74, dt);
     // blinks: quick down, slower up; now and then two
     if (t > nextBlink && bl < 0) { bl = 0; nextBlink = t + 1.9 + (Math.sin(t * 37 + ph) + 1) * 1.7; if (Math.sin(t * 71) > .72) nextBlink = t + .34; }
@@ -51,15 +53,16 @@ function Actor(name, x, scale, face) {
     // arms: shoulder first, then the elbow, the wrist a little late, the fingers last; each starts softly and lands softly
     if (A.next && t - A.at >= HOLD) { A.act = A.next; A.at = t; A.next = null; }
     ['L', 'R'].forEach(k => {
-      const c = s[k], sd = k === 'L' ? -1 : 1; let g = d[k] || REST[k]; const low = Math.abs(c.th - Math.PI / 2) < .42 && Math.abs(c.ph) < .75;
-      if (c.prop && c.prop !== g.prop) g = REST[k];   // what is held goes down first, out of sight
-      if (g.prop && !c.prop) { if (low) { c.prop = g.prop; c.pk = 1; } else g = REST[k]; }
-      if (c.prop && g === REST[k] && low) { c.prop = null; c.pk = 0; }
+      const c = s[k], sd = k === 'L' ? -1 : 1; let g = A.hold && A.hold[k] || d[k] || REST[k]; const low = Math.abs(c.th - Math.PI / 2) < .42 && Math.abs(c.ph) < .75;
+      if (A.hold && A.hold[k]) { if (!c.prop) { const q = joints(name, k, g); c.th = c.tth = q[0]; c.ph = c.tph = q[1]; c.a = c.ta = g.a; c.u = g.u || 1; } c.prop = 'phone'; c.pk = 1; }
+      else if (c.prop && c.prop !== g.prop) g = REST[k];   // what is held goes down first, out of sight
+      if (g.prop && !c.prop && !(A.hold && A.hold[k])) { if (low) { c.prop = g.prop; c.pk = 1; } else g = REST[k]; }
+      if (c.prop && g === REST[k] && low && !(A.hold && A.hold[k])) { c.prop = null; c.pk = 0; }
       const [th, ph] = joints(name, k, g), up = g !== REST[k], ease = (o, z, to, r) => { o[z] += (to - o[z]) * Math.min(1, dt * r); };
       ease(c, 'tth', th, 9); ease(c, 'tph', ph, 7.5); ease(c, 'ta', g.a, 6);
       const near = up ? clamp(1 - Math.abs(c.ph - ph) * 2.2) : 0; wIn[k] += (((g.wave ? 1 : 0) * near * (t - A.at < 1.9 ? 1 : .22)) - wIn[k]) * Math.min(1, dt * 6);
       const w = Math.sin((t - A.at) * 8.6), w2 = Math.sin((t - A.at) * 8.6 - .8), idle = up ? .018 : .012;
-      spring(c, 'th', 'vt', c.tth + Math.sin(t * .9 + ph0 + sd) * idle, 50, 1, dt);
+      spring(c, 'th', 'vt', c.tth + Math.sin(t * .9 + ph0 + sd) * idle + (g.pump ? Math.sin(Math.min(Math.PI * 4, Math.max(0, t - A.at - .32) * 11)) * .11 : 0), 50, 1, dt);
       spring(c, 'ph', 'vp', c.tph + Math.sin(t * 1.15 + ph0 * 2 + sd) * idle * 1.4 + w * .15 * wIn[k], 62, .95, dt);
       spring(c, 'a', 'va', c.ta + sd * clamp(-(c.vt + c.vp) * .055, -.22, .22) + sd * w2 * .17 * wIn[k], 110, .92, dt);
       c.u += ((g.u || 1) - c.u) * Math.min(1, dt * 7);   // while it swings an arm comes towards you, so it looks shorter
@@ -67,7 +70,7 @@ function Actor(name, x, scale, face) {
       const fq = Math.min(1, dt * 5.5); ['f', 'c', 't'].forEach(z => c.p[z].forEach((_, i) => c.p[z][i] += (g.p[z][i] - c.p[z][i]) * fq));
     });
   };
-  A.go = (act, mood, t) => { if (act) { if (act === A.act) A.next = null; else if (A.act !== 'rest' && t - A.at < HOLD) A.next = act; else { A.act = act; A.at = t; A.next = null; } } if (mood) A.mood = mood; };
+  A.go = (act, mood, t) => { if (act) { if (act === A.act) A.next = null; else if (A.act !== 'rest' && t - A.at < HOLD) A.next = act; else { A.act = act; A.at = t; A.next = null; } } if (mood) { if (mood !== A.mood) A.moodAt = t; A.mood = mood; } };
   A.at = -9; A.next = null; return A;
 }
 function spring2(A, k, to, st, z, dt) { const s = A.s, v = A.v; v[k] += ((to - s[k]) * st - v[k] * 2 * Math.sqrt(st) * z) * dt; s[k] += v[k] * dt; }

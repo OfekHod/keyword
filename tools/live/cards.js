@@ -60,7 +60,7 @@ function loop(now) {
 }
 if (DATA) requestAnimationFrame(loop);
 // for tools/live/stills.js: a card's first look, as a picture
-L.still = (src, w, h, k) => { const D = SCENES[src], f = D.first, g = sceneNew(D, w, h, k, cardFit, cardY), a = g.people[f.w], b = g.people[1 - f.w]; a.go(side(f.a, !!f.w), f.m, 0); b.go('rest', REACT[f.m] || 'warm', 0); if (f.s) { g.want[f.s] = 1; g.st[f.s] = 1; } for (let t = 0; t < 1.6; t += .01) g.people.forEach(p => p.step(.01, t)); g.people.forEach(p => { p.s.blink = 0; }); a.s.mo = .6; const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; sceneDraw(cv.getContext('2d'), g, 2.2, g.S * k); return cv.toDataURL('image/webp', .84); };
+L.still = (src, w, h, k, fit, y) => { const D = SCENES[src], f = D.first, g = sceneNew(D, w, h, k, fit || cardFit, y || cardY), a = g.people[f.w], b = g.people[1 - f.w]; a.go(side(f.a, !!f.w), f.m, 0); b.go('rest', REACT[f.m] || 'warm', 0); if (f.s) { g.want[f.s] = 1; g.st[f.s] = 1; } for (let t = 0; t < 1.6; t += .01) g.people.forEach(p => p.step(.01, t)); g.people.forEach(p => { p.s.blink = 0; }); a.s.mo = .6; const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; sceneDraw(cv.getContext('2d'), g, 2.2, g.S * k); return cv.toDataURL('image/webp', .84); };
 L.scenes = () => Object.keys(SCENES);
 L.has = src => !!SCENES[src];
 // the same scene at ease, with nothing said, for the station card and the hall's windows (alive.js): it starts as its picture stands, and now and

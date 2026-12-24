@@ -1,0 +1,104 @@
+# B2.1
+your-view|Give your opinion
+es: punto de vista, postura, plantear, concreto, destacar, convincente, lógico, asunto, debatir, oponerse, en cuanto a, mientras que, alcalde
+disagree|Disagree politely
+es: desacuerdo, propuesta, enfoque, comentarios, justificar, crítica, criticar, no obstante, en parte, precisamente, ofender, arriesgado, presupuesto
+convince|Convince a friend
+es: atreverse, arrepentirse, rogar, convencido, dispuesto, desafiar, inesperado, a propósito, algún día, jurar, apresurarse, prever
+bargain|Negotiate a price
+es: negociar, asequible, precioso, restaurar, coleccionista, comerciante, grieta, arañazo, estropear, envolver, en total, conservar
+mix-up|Clear up a misunderstanding
+es: aclarar, al parecer, suposición, sospechar, sin querer, revelar, disculpa, gesto, susurrar, notar, percibir, literalmente
+make-peace|Apologise and make up
+es: lamentar, disculpar, decepcionar, decepción, culpar, abrazar, consolar, consuelo, paciencia, lágrima, compromiso, arrepentimiento, soportar
+raise|Ask for a raise
+es: ascenso, salario, lograr, cumplir, reconocimiento, valorar, evaluar, ingresos, liderazgo, destacado, conceder, plantilla, exigir
+headlines|Talk about the news
+es: medios, polémica, polémico, manifestación, manifestante, portavoz, emitir, impactante, hoy en día, últimamente, conciencia, generalizado, escasez
+funny-story|Tell a funny story well
+es: al principio, resbalar, tropezar, derramar, arruinar, susto, gritar, grito, humor, de alguna manera, asombroso, arrastrar, atrapar
+dreams|Say what you would do
+es: lotería, deseo, desear, ilusión, heredar, herencia, riqueza, afortunado, emprender, fundar, tesoro, más allá de, cabaña, de la noche a la mañana
+deep-feelings|Name strong feelings
+es: ira, ansiedad, ansioso, deprimido, desesperado, aliviado, alivio, conmocionado, orgullo, compasión, lástima, desanimar, incertidumbre
+character-3|Describe a complex person
+es: sabiduría, sabio, genio, rasgo, debilidad, bondad, atrevido, comprensivo, apasionado, malvado, agresivo, expectativa, equilibrado
+objects|Describe an object exactly
+es: doblado, hueco, rígido, pegajoso, puntiagudo, plegable, dorado, colorido, mango, asa, alambre, acero, entero
+build|Talk about building a home
+es: ladrillo, hormigón, cimientos, vivienda, hipoteca, urbanización, iluminación, interruptor, escalera de mano, derrumbarse, reconstruir, comodidad, local
+handy|Get things done at home
+es: barrer, frotar, cesta, pañuelo de papel, partir, rasgar, repartir, agarrar, masa, ración, lácteos, trigo, grano
+body-3|Explain where it hurts exactly
+es: oído, talón, cadera, articulación, nervio, cráneo, tejido, tragar, rascarse, estirar, inconsciente, golpe, golpear
+conditions|Talk about health problems
+es: remedio, discapacidad, discapacitado, trastorno, obesidad, derrame cerebral, quemadura, daño, dañar, dañino, gravemente, ciego, mortal
+hospital|Follow a doctor's explanation
+es: cirujano, cirugía, recuperación, sanidad, enfermería, consulta, someterse, aliviar, tratar, gen, beneficioso, minucioso
+mind|Look after your mind
+es: terapia, terapeuta, psicólogo, psicología, psicológico, bienestar, pesadilla, afrontar, superar, distraer, fortalecer, provocar, estimular
+impress|Make a good impression
+es: insignia, maquillaje, seda, a juego, desnudo, sofisticado, grandioso, impresionar, impresionado, elogiar, apropiado, distinto
+shopping-3|Be a smart shopper
+es: subasta, mostrador, comestibles, existencias, entrega, adquirir, seleccionar, satisfacer, cuota, etiquetar, demanda, publicidad, consumo
+bank-2|Talk to the bank
+es: préstamo, ahorro, transferencia, retirar, financiar, finanzas, fondo, ganancia, cifra, obtener, pensión, jubilación, billón
+startup|Start a company
+es: emprendedor, empresarial, fundador, sede, logotipo, inversión, inversor, ejecutivo, asesor, financiación, lanzamiento, patrocinador, patrocinar
+hiring|Understand a job offer
+es: contratación, requisito, prácticas, a tiempo parcial, a tiempo completo, contable, funcionario, oficinista, periodismo, mano de obra, dimitir, lugar de trabajo, permiso
+deadlines|Meet a deadline
+es: archivar, archivo adjunto, redactar, borrador, firma, pauta, asignar, abordar, programar, taller, plazo, en breve, retrasar
+# B2.2
+degree|Get through university
+es: evaluación, plan de estudios, libro de texto, ensayo, inscripción, inscribirse, beca, obligatorio, calificar, revisión, cuestionario, esquema, rotulador, tinta
+think|Think something through
+es: filosofía, deducir, resumir, cálculo, ángulo, coherente, exacto, preciso, especular, implicar, certeza, indicio, detallado
+discovery|Explain a discovery
+es: hallazgo, avance, cohete, fenómeno, oxígeno, vapor, corriente, evolucionar, lente, extraterrestre, ser humano, masivo, inmenso
+tech|Talk about technology
+es: base de datos, programación, búsqueda, cobertura, disco, gráficos, innovador, instantáneo, al instante, automáticamente, rastrear, introducir, modificar
+measure|Measure and compare
+es: fabricación, fabricar, carga, medida, pulgada, tonelada, máximo, mínimo, capacidad, multiplicar, dividir, variar, ajustar, ampliar
+climate|Discuss the climate
+es: calentamiento global, sequía, emisión, sostenible, derretirse, disminuir, fauna, cosecha, pronosticar, invernadero, combatir
+coast|Describe the coast
+es: acantilado, orilla, arroyo, arbusto, empinado, poco profundo, oscuridad, flotar, cavar, finca, ramo, deambular, rodear
+strange-animals|Talk about strange creatures
+es: murciélago, bicho, criatura, rata, gusano, monstruo, infierno, aterrorizar, fe, alma, sagrado
+travel-3|Handle a complicated trip
+es: tripulación, cubierta, aterrizaje, pasaje, complejo turístico, escala, tarifa, alojar, acoger, lejano, acompañar, carril, choque, de repuesto
+city-life|Talk about city life
+es: instalaciones, mezquita, desfile, refugio, refugiarse, flecha, cercano, sin hogar, vigilar, ocupar, norma, reglamento, obedecer
+music-3|Talk about music
+es: coro, orquesta, compositor, componer, melodía, bolo, globo, fama, encuentro, atraer, transmitir
+sport-3|Follow a championship
+es: campeonato, liga, árbitro, penalti, derrota, derrotar, adversario, deportivo, concurso, premiar, recompensa, bucear, tobogán
+film-3|Review a film or a book
+es: reparto, trama, leyenda, mito, entretenido, predecible, conmovedor, obra de arte, artesanía, creatividad, exponer, ilustrar, deprimente
+puzzle|Solve a puzzle
+es: rompecabezas, apuesta, trampa, resolver, oculto, intencionado, desafiante, intento, aleatorio
+crime-2|Follow a crime story
+es: delito, delincuente, banda, atracar, sospechoso, celda, pena, encarcelar, liberar, rescate, rescatar, amenaza, recuperar
+trial|Follow a trial
+es: juicio, jurado, audiencia, testigo, presenciar, acusar, condenar, defensa, imponer
+war|Talk about war and peace
+es: ejército, tropas, comandante, bombardeo, bala, disparo, tiroteo, invadir, armado, superviviente, supervivencia, refugiado
+history-2|Tell a piece of history
+es: imperio, colonia, esclavo, gobernador, antepasado, anciano, anteriormente, posterior, previo, movimiento, establecer, poseer
+politics-2|Discuss politics
+es: gobernar, votación, conservador, progresista, aprobación, agencia, asistencia, restringir, reforzar
+values|Stand up for your values
+es: ética, ético, prejuicio, diversidad, género, vínculo, unir, favorecer, excluir, aislar, aislado, conducta
+conclude|Draw a conclusion
+es: por consiguiente, por lo tanto, de lo contrario, básicamente, en general, en gran parte, relativamente, en definitiva, aparte, comentario, abiertamente
+to-the-point|Say to what degree
+es: profundamente, plenamente, por completo, a fondo, terriblemente, verdaderamente, constantemente, poco a poco, aproximadamente
+directions-3|Explain a way through
+es: hacia arriba, hacia abajo, en otro sitio, dondequiera que, junto a, avanzar, pisar, deslizarse, apoyarse, trasladar
+timeline|Talk about the long run
+es: rutina, frecuencia, fase, prisa, a largo plazo, a corto plazo, temporal, en curso, breve, definitivo, surgir, retener, desafortunado
+teamwork|Work as a team
+es: socio, impulso, impulsar, adaptarse, asegurar, realizar, dedicar, garantizar, manejar, proyectar, prometedor, necesidad, aplicar
+precise|Be precise
+es: amplio, completo, extenso, menor, mixto, puro, alcance, especificar, clasificar, recién

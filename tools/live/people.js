@@ -138,11 +138,12 @@ function drawPerson(c, name, s, t) {
     if (girl) { c.strokeStyle = '#f7d27a'; c.lineWidth = 3; c.beginPath(); c.moveTo(-26, 162); c.quadraticCurveTo(0, 210, 26, 162); c.stroke(); c.fillStyle = '#ffd97a'; c.beginPath(); c.arc(0, 190, 5.5, 0, TAU); c.fill(); }
   } else {
     c.fillStyle = mixHex(p.top[0], '#ffffff', .12); c.beginPath(); c.moveTo(-50, 144); c.quadraticCurveTo(0, 210, 50, 144); c.lineTo(72, 176); c.lineTo(30, 222); c.lineTo(0, 194); c.lineTo(-30, 222); c.lineTo(-72, 176); c.closePath(); c.fill(); c.strokeStyle = p.top[2]; c.globalAlpha = .5; c.lineWidth = 3; c.beginPath(); c.moveTo(-30, 222); c.lineTo(0, 194); c.lineTo(30, 222); c.stroke(); c.globalAlpha = 1;
-    c.strokeStyle = p.top[2]; c.globalAlpha = .35; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 200); c.lineTo(0, 620); c.stroke(); c.globalAlpha = 1; c.fillStyle = p.wear === 'rail' ? '#ffd76a' : 'rgba(255,255,255,.85)'; for (let y = 250; y < 560; y += 62) { c.beginPath(); c.arc(p.wear === 'rail' || p.wear === 'coat' ? 13 : 0, y, 5.5, 0, TAU); c.fill(); }
+    if (p.wear !== 'suit' && p.wear !== 'mac' && p.wear !== 'waiter') { c.strokeStyle = p.top[2]; c.globalAlpha = .35; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 200); c.lineTo(0, 620); c.stroke(); c.globalAlpha = 1; c.fillStyle = p.wear === 'rail' ? '#ffd76a' : 'rgba(255,255,255,.85)'; for (let y = 250; y < 560; y += 62) { c.beginPath(); c.arc(p.wear === 'rail' || p.wear === 'coat' ? 13 : 0, y, 5.5, 0, TAU); c.fill(); } }
     if (p.wear === 'coat') { c.fillStyle = '#6fc3b4'; c.beginPath(); c.moveTo(-30, 160); c.quadraticCurveTo(0, 190, 30, 160); c.lineTo(0, 236); c.closePath(); c.fill(); c.fillStyle = '#ffffff'; [-1, 1].forEach(k => { c.beginPath(); c.moveTo(k * 46, 146); c.lineTo(k * 84, 200); c.lineTo(k * 52, 214); c.lineTo(k * 56, 232); c.lineTo(k * 2, 286); c.lineTo(k * 26, 170); c.closePath(); c.fill(); c.strokeStyle = '#b7c6d4'; c.lineWidth = 3; c.stroke(); }); c.fillStyle = '#23a06a'; c.fillRect(56, 268, 24, 8); c.fillRect(64, 260, 8, 24); }
     if (p.wear === 'rail') { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-34, 152); c.quadraticCurveTo(0, 196, 34, 152); c.lineTo(0, 258); c.closePath(); c.fill(); c.fillStyle = '#e0463f'; c.beginPath(); c.moveTo(-10, 184); c.lineTo(10, 184); c.lineTo(5, 202); c.lineTo(12, 246); c.lineTo(0, 260); c.lineTo(-12, 246); c.lineTo(-5, 202); c.closePath(); c.fill(); c.fillStyle = p.top[1]; [-1, 1].forEach(k => { c.beginPath(); c.moveTo(k * 48, 146); c.lineTo(k * 78, 190); c.lineTo(k * 50, 212); c.lineTo(k * 2, 274); c.lineTo(k * 34, 160); c.closePath(); c.fill(); c.strokeStyle = p.top[2]; c.lineWidth = 3; c.stroke(); }); c.fillStyle = '#ffd76a'; c.beginPath(); c.roundRect(50, 262, 40, 13, 4); c.fill(); }
   }
 
+  wearMore(c, p, sh, girl);
   const roll = p.wear === 'apron' || p.wear === 'tee', aw = girl ? [32, 27, 21] : [40, 32, 25];
   const arms = [[-1, s.L], [1, s.R]].map(([k, h]) => {
     const S = [k * (wide - (girl ? 27 : 33)), 212 + sh], an = h.th + h.ph, E = [S[0] + Math.cos(h.th) * h.l1, S[1] + Math.sin(h.th) * h.l1], H = [E[0] + Math.cos(an) * h.l2, E[1] + Math.sin(an) * h.l2], q = roll ? .40 : .93;
@@ -187,7 +188,7 @@ function drawHead(c, p, s, Y, PT, jaw, at, girl) {
   const sd = Y >= 0 ? 1 : -1; blob(c, sd * 122, 20, 92, 'rgba(214,120,92,A)', .18 + Math.abs(Y) * .5);
   blob(c, Y * 14, 138, 74, 'rgba(206,112,86,A)', .34);
   const hs = at(0, -1.0); blob(c, hs[0] * .5, -98, 88, 'rgba(150,70,50,A)', .3);
-  [-1, 1].forEach(k => { const q = at(k * .66, .40); const f = clamp(q[2] + .15); blob(c, q[0], q[1] - s.joy * 4, 34 * (.55 + .45 * f), 'rgba(255,104,98,A)', (.36 + s.joy * .16) * f); });
+  [-1, 1].forEach(k => { const q = at(k * .66, .40); const f = clamp(q[2] + .15); blob(c, q[0], q[1] - s.joy * 4, 34 * (.55 + .45 * f), 'rgba(255,104,98,A)', (.36 + s.joy * .16 + (s.blush || 0) * .34) * f); });
   c.restore();
   if (p.beard) (p.beard > 1 ? trimmed : beard)(c, p, s, Y, PT, jaw);
 
@@ -206,7 +207,7 @@ function drawHead(c, p, s, Y, PT, jaw, at, girl) {
     c.fillStyle = p.hair[1]; const h = 5.4 * p.brow; c.beginPath(); c.moveTo(-20, -1 - h * .55); c.bezierCurveTo(-8, -9 - h * .7, 10, -9 - h * .6, 25, 4); c.bezierCurveTo(10, -5 + h * .3, -8, -4 + h * .5, -20, -1 + h * .6); c.quadraticCurveTo(-25, -1, -20, -1 - h * .55); c.fill(); c.restore();
   });
   mouth(c, p, s, Y, at(0, .60, 1.03));
-  hairFront(c, p, s, Y, PT); if (p.shades) shades(c, Y, PT);
+  hairFront(c, p, s, Y, PT); if (p.shades) shades(c, Y, PT); headMore(c, p, s, Y, at);
 }
 
 function shades(c, Y, PT) {   // sunglasses pushed up into the hair

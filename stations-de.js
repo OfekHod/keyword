@@ -1,5 +1,5 @@
 // KeyWord: the German path (the owner): four lines, A1.1 A1.2 A2.1 A2.2, each station one thing the player can do afterwards (goal),
-// every A1 and A2 word once. Made by tools/stations/build.js from tools/stations/spine1.txt and spine2.txt: change those, not this.
+// every word of those levels once. Made by tools/stations/build.js from tools/stations/spine1.txt to spine4.txt: change those, not this.
 (function (root) {
   const LINES = [
     { id: 'a1.1', name: 'A1.1', lvl: 'A1', stations: [

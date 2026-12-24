@@ -304,7 +304,8 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     } catch (e) { /* no sound */ }
   }
   function finish(M, V, gi, then) {
-    const fr = root.KW_PATHV.friends ? root.KW_PATHV.friends(gi).slice(0, 6) : [], n = fr.length, fin = document.createElement('div'), F = root.KW_APP && root.KW_APP.face;
+    const F = root.KW_APP && root.KW_APP.face, all = root.KW_PATHV.friends ? root.KW_PATHV.friends(gi) : [], noPic = function (id) { return F && /kr-lt/.test(F(id)) ? 1 : 0; };
+    const fr = all.slice().sort(function (a, b) { return noPic(a) - noPic(b); }).slice(0, 6), n = fr.length, fin = document.createElement('div');   // (the words with a picture first)
     fin.className = 'kp-fin';
     fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T('You can now:')) + '<br>' + esc(V.st[gi].goal) + '</div><div class="kp-fp"><span>' + picOf(V, gi, true) + '</span><div class="kp-orb"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg>' +
       fr.map(function (id, q) { const a = -Math.PI / 2 + q * 2 * Math.PI / Math.max(1, n); return '<div class="kp-fa" style="--x:' + Math.round(Math.cos(a) * 118) + 'px;--y:' + Math.round(Math.sin(a) * 118) + 'px"><div class="kp-fu"><div class="kp-ff">' + (F ? F(id) : '') + '</div></div></div>'; }).join('') + '</div></div>';

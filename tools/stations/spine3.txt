@@ -1,0 +1,102 @@
+# B1.1
+happened|Tell what happened to you
+es: acabar de, menos mal, aparecer, desaparecer, cartera, desconocido, reconocer, asustar, enseguida, afortunadamente, en serio, robo
+return|Take something back to the shop
+es: garantía, devolución, factura, etiqueta, marca, usado, reparar, secador, pedido, entregar, ganga, cajero, hacer falta
+flat|Rent a flat
+es: estancia, propiedad, disponible, ruidoso, contrato, mensual, incómodo, gasto, urbano, conexión, congelador, colchón
+symptoms|Explain to a doctor what's wrong
+es: síntoma, tratamiento, doloroso, pálido, respiración, sudor, sudar, pulmón, recuperarse, presión, agotado, herir, sufrir
+change-plans|Make plans, then change them
+es: tener ganas de, cancelar, confirmar, a tiempo, exposición, sugerir, darse prisa, por si acaso, dar igual, en cuanto, faltar, estar a punto de
+complain|Complain in a restaurant
+es: quejarse, queja, disculparse, evitar, congelado, grosero, injusto, molesto, insistir, admitir, enfriar, calentar, desagradable
+interview|Do well in a job interview
+es: currículum, puesto, solicitud, solicitar, experimentado, responsable, responsabilidad, habilidad, capaz, contratar, cualificado, meta, candidato
+advice|Give a friend advice
+es: aconsejar, animar, dudar, confianza, confiar, valer la pena, apoyar, preocupación, enfrentarse, merecer, estresado, calmar, relajado
+true-feelings|Say how you really feel
+es: decepcionado, agradecido, satisfecho, solitario, celoso, culpable, disgustado, emoción, expresar, felicidad, tristeza, confundido, avergonzado
+hotline|Solve a problem by phone
+es: ponerse en contacto, técnico, actualizar, actualización, versión, hacer clic, apretar, función, borrar, cargar, acceso, acceder, teclear
+romance|Tell a love story
+es: enamorarse, romántico, encantador, atractivo, admirar, comprometido, matrimonio, aniversario, joya, diamante, para siempre, tener suerte, ambiente
+growing-up|Talk about growing up
+es: infancia, juventud, generación, embarazo, gemelo, criar, adoptar, divorcio, divorciarse, cuna, llevarse bien, década
+like-that|Say what someone is like
+es: honesto, leal, egoísta, torpe, estricto, curioso, descuidado, sensible, decidido, ambicioso, ambición, actitud, conocido
+tricks|Play a trick on a friend
+es: chiste, fingir, truco, disfraz, magia, engañar, hacer trampa, esconder, callarse, asombrado, fantasma, de memoria, en voz alta
+big-party|Celebrate something big
+es: celebración, ceremonia, invitado, champán, brindar, cóctel, borracho, alcohólico, resaca, decorar, fuegos artificiales, animado
+recipe|Explain a recipe
+es: hornear, freír, verter, olla, hervir, mezclar, mezcla, picar, congelar, especia, vinagre, docena, guiso, alubia
+good-food|Choose good food
+es: calabaza, guisante, melón, almendra, salmón, maduro, podrido, limonada, batido, aperitivo, merienda, alimentar, abundante
+tidy|Get the house in order
+es: fregar, fregadero, polvo, suciedad, desorden, vaciar, planchar, colgar, doblar, estante, montón, ordenar, contenedor, papelera
+repair-it|Repair it yourself
+es: tubería, clavo, aguja, cuerda, cadena, hierro, pegar, atar, tirar de, empujar, empujón, afilado, inútil
+style|Talk about style
+es: probarse, de moda, anticuado, suelto, manga, guante, pañuelo, tela, uniforme, pendiente, lujo, brillante
+small-body|Describe a small injury
+es: dedo del pie, aliento, cintura, ceja, puño, pulgar, forma física, leve, diminuto, redondo, fino, caerse
+emergency|React in an emergency
+es: emergencia, herido, sangrar, veneno, venenoso, víctima, sobrevivir, escapar, humo, incendio, quemar, llama, avisar, cuidado
+road-trip|Go on a road trip
+es: cinturón de seguridad, frenar, freno, acelerar, chocar, neumático, combustible, furgoneta, túnel, ruta, límite, alcanzar, hacia atrás
+adventure|Plan an adventure
+es: visado, turismo, temporada, crucero, recorrer, recorrido, explorar, expedición, acampar, al aire libre, vela, navegar, helicóptero
+sights|Show the sights
+es: atracción, estatua, palacio, rascacielos, histórico, impresionante, cementerio, época, obra, casa de campo, hacer cola, amanecer, atardecer
+# B1.2
+wild-weather|Talk about wild weather
+es: huracán, inundación, inundar, trueno, relámpago, ola de calor, pronóstico, humedad, gota, terremoto, caluroso, predecir, barro
+outdoors|Describe a landscape
+es: rama, semilla, raíz, césped, sombra, roca, cueva, superficie, volcán, brillar, profundo, profundidad, suave, valla
+species|Talk about wild animals
+es: pluma, hormiga, águila, paloma, ballena, tiburón, jaula, nido, pata, especie, morder, caza, cazar
+planet|Protect the planet
+es: medioambiental, contaminación, contaminar, carbón, petróleo, proteger, destruir, reducir, consumir, riesgo, cada vez más, aumentar
+world|Talk about the world
+es: nación, continente, occidental, oriental, mundial, nativo, británico, estadounidense, inmigrante, población, ciudadano, a lo largo de
+studies|Talk about your studies
+es: académico, graduarse, definición, capítulo, resumen, literatura, poema, poesía, traducción, concentrarse, presentación, básico, avanzado
+research|Explain how you found out
+es: laboratorio, investigación, investigar, analizar, conclusión, comparación, porcentaje, calcular, medir, pesar, líquido, unidad, experto
+success|Talk about success
+es: talento, talentoso, inteligencia, conocimiento, logro, tener éxito, fracaso, fracasar, esfuerzo, objetivo, desarrollar, principiante
+roles|Say what people do
+es: juez, fotógrafo, político, sacerdote, capitán, gerente, vendedor, líder, voluntario, miembro, depender, preparado, adecuado
+work-life|Talk about working life
+es: turno, empleo, desempleado, despedir, huelga, jubilarse, competencia, competitivo, semanal, diario, duración, anual, anterior
+costs|Talk about money matters
+es: beneficio, impuesto, invertir, economía, económico, financiero, deuda, exportar, comercio, permitirse, pago, valor, valioso, transportar
+online|Share something online
+es: adjuntar, carpeta, red social, grabar, diseño, diseñar, técnica, mando a distancia, lanzar, común, reciente, actual, explotar
+show-time|Talk about a show
+es: documental, episodio, canal, personaje, actuar, espectáculo, en directo, entretener, escenario, público, aplaudir, ritmo, tambor, volumen
+free-days|Fill a free weekend
+es: colección, coleccionar, fotografía, escultura, juego de mesa, pesca, pescar, senderismo, patinar, ocio, de vez en cuando, marco, placer
+win-lose|Win and lose
+es: campeón, ganador, perdedor, aficionado, torneo, marcar, victoria, dar una patada, apostar, enemigo, fuerza, luchar, lucha
+vote|Talk about an election
+es: prensa, titular, campaña, anunciar, elección, votar, voto, política, oficial, autoridad, influir, actualmente, acuerdo
+crime|Report a crime
+es: arrestar, asesinato, violento, violencia, juzgar, ilegal, inocente, castigar, castigo, cárcel, prisionero, tribunal, cometer
+peace|Stand up for something
+es: batalla, arma, disparar, pacífico, prohibir, protesta, protestar, perseguir, huir, minoría, comunidad, respeto, respetar
+beliefs|Talk about beliefs and tales
+es: religión, religioso, rezar, oración, creencia, príncipe, princesa, pobreza, donar, presente
+discuss|Hold a discussion
+es: convencer, en mi opinión, sin duda, suponer, de hecho, obvio, es decir, consciente, en realidad, por cierto
+connect|Link your ideas
+es: a menos que, siempre que, a pesar de que, como si, a pesar de, a diferencia de, gracias a, además de, frente a, lo que sea
+how-often|Say how often and how much
+es: con frecuencia, rara vez, apenas, principalmente, especialmente, ligeramente, por todas partes, mientras tanto, desafortunadamente, rato, madrugada, dormirse
+promises|Keep a promise
+es: prometer, promesa, intención, mantener, dejar de, ignorar, señalar, fijarse, preguntarse, acercarse, privado
+amounts|Describe it exactly
+es: doble, capa, fila, conjunto, gama, esencial, práctico, fiable, incapaz, repentino, cubrir
+conflict|Calm an argument down
+es: enfadarse, enfado, discusión, negar, rechazar, amenazar
