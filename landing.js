@@ -152,7 +152,7 @@ const LAND = { on: false, q: 1 };
   // a phone lets a page speak only after a tap (a page opened anew has had none): asked for at once, and again at every tap until it may
   // (a tenth of a second of silence, with samples in it: Safari refuses an empty recording. Only "not allowed" means locked.)
   const SILENT = 'data:audio/wav;base64,' + btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0' + '\x80'.repeat(800));
-  function unlock() { if (!G || G.loud || speaking) return; const g = G; if (!A) A = new Audio(); A.muted = false; A.src = SILENT; const p = A.play(); if (p && p.then) p.then(() => { g.loud = true; }, e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') g.loud = true; }); else g.loud = true; }
+  function unlock() { if (!G || G.loud || speaking) return; const g = G; if (window.KW_TAP_SOUND) { A = window.KW_TAP_SOUND; window.KW_TAP_SOUND = null; } if (!A) A = new Audio(); A.muted = false; A.src = SILENT; const p = A.play(); if (p && p.then) p.then(() => { g.loud = true; }, e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') g.loud = true; }); else g.loud = true; }
   function keys(e) {
     if (!root || e.metaKey || e.ctrlKey || e.altKey) return; e.stopPropagation(); if (e.repeat) return; const D = $('.ld-deck'), b = $('.ld-go');
     if (D.classList.contains('go') && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); LAND.answer(e.key === 'ArrowRight'); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unlock(); if (b.classList.contains('on')) b.click(); else tap(); }

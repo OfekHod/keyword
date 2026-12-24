@@ -5,7 +5,7 @@
 //
 // Storage: 'keyword.course' holds 'de' or 'he'. German progress stays in 'keyword.v1' (as before
 // courses existed); Hebrew progress is kept apart in 'keyword.he.v1'. Switching course reloads the
-// page; neither save is touched by the other course.
+// page (a first visit's flag does not: startHere); neither save is touched by the other course.
 (function (root) {
   'use strict';
   const KEY = 'keyword.course';
@@ -88,6 +88,8 @@
     '.course-pick .cp-ask button.go { background: var(--accent, #4a67d6); border-color: var(--accent, #4a67d6); color: #fff; }' +
     '.gkb button[data-k="ο"].art { color: var(--g-der); } .gkb button[data-k="η"].art { color: var(--g-die); } .gkb button[data-k="το"].art { color: var(--g-das); }' +
     '.course-pick .cp-flag { width: 140px !important; max-width: 27vw !important; padding: 14px 12px 12px !important; font-size: 17px !important; }' +
+    '.course-pick.cp-go { background: linear-gradient(#5aa5e6, #9fd0f3 40%, #dff0f6 75%, #ffeed2) !important; pointer-events: none; }' +
+    '.course-pick > * { transition: opacity .2s; } .course-pick.cp-go > * { opacity: 0; }' +
     '.course-pick .cp-row { gap: 14px !important; max-width: 560px; }' +
     '.kb-legend { font-size: 12.5px; color: var(--muted); }' +
     '.gkb button[data-k="el"] { color: var(--g-der); } .gkb button[data-k="la"] { color: var(--g-die); }' +
@@ -148,7 +150,50 @@
     write(KEY, next);
     write('keyword.reset', String(RESET));
     if (same) { close(); return; }
-    location.reload();
+    if (!(course.pending && startHere(next))) location.reload();
+  }
+  // (the owner) a first visit: the flag tapped starts the game on this very page. A phone lets a page speak only after a tap on it, and
+  // a page opened again has had none: the plane came down in silence. So with no language and no save yet, the scripts after this one
+  // are kept unread in a <template> (the parser puts the rest of the page in it); a flag of a course with a landing runs this
+  // file again, now with its course, and then them, in their order, as an opening page would. Anything amiss: the page opens again.
+  const HERE = { de: 1, he: 1, es: 1 }, src = (document.currentScript || {}).src;
+  if (pending && src && document.readyState === 'loading' && !Object.keys(COURSES).some(function (c) { return read(COURSES[c].store); })) {
+    document.write('<template id="kw-late">');
+    root.addEventListener('load', function () {   // fetched meanwhile, so the tap does not wait for them
+      const t = document.getElementById('kw-late');
+      if (t) t.content.querySelectorAll('script[src]').forEach(function (x) { const p = document.createElement('link'); p.rel = 'preload'; p.as = 'script'; p.href = x.getAttribute('src'); document.head.appendChild(p); });
+    }, { once: true });
+  }
+  function startHere(next) {
+    const t = document.getElementById('kw-late'), list = t && t.content ? Array.from(t.content.querySelectorAll('script[src]'), function (x) { return x.getAttribute('src'); }) : [];
+    if (!HERE[next] || !list.length || !src) return false;
+    // the tap's leave to speak, kept in this player (landing.js takes it): a moment of silence, played now
+    try {
+      const a = root.KW_TAP_SOUND = new Audio('data:audio/wav;base64,' + btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0' + '\x80'.repeat(800))), p = a.play();
+      if (p && p.catch) p.catch(function () { /* the doors ask for a tap then */ });
+    } catch (e) { /* the same */ }
+    const box = document.querySelector('.course-pick');
+    if (box) box.classList.add('cp-go');   // the sky already, till the plane is there
+    if (document.readyState === 'complete') run(); else root.addEventListener('load', run, { once: true });   // (tapped very early: once this page is whole)
+    return true;
+    function run() {
+      t.remove();
+      Object.defineProperty(document, 'readyState', { configurable: true, get: function () { return 'loading'; } });   // (what waits for the whole page waits for the last of them)
+      let left = list.length + 1;
+      const one = function () {
+        if (--left) return;
+        delete document.readyState;
+        document.dispatchEvent(new Event('DOMContentLoaded'));
+        root.dispatchEvent(new Event('load'));
+        if (box) setTimeout(function () { box.remove(); }, 0);   // (intro.js covers the page by now)
+      };
+      [src].concat(list).forEach(function (u) {
+        const s = document.createElement('script');
+        s.async = false; s.src = u; s.onload = one;
+        s.onerror = function () { if (/^games\//.test(u)) one(); else location.reload(); };   // (a game not there yet is simply missing)
+        document.body.appendChild(s);
+      });
+    }
   }
   function close() { const p = document.querySelector('.course-pick'); if (p) p.remove(); }
   function open(first) {
