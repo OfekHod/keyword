@@ -71,7 +71,7 @@ L.calm = (src, k) => {
   let t = 1.6, at = t + 2.6, up = true;
   return { draw: (c, dt, q) => {
     const n = Math.ceil(dt / .009); for (let i = 0; i < n; i++) { t += dt / n; sceneStep(g, dt / n, t); }
-    if (t > at) { up = !up; if (up) a.go(side(f.a, !!f.w), f.m, t); else a.go(keep ? null : 'rest', 'warm', t); if (!up) b.v.pitch += 1.2; at = t + (up ? 2.6 : 4.5 + Math.random() * 3); }
+    if (t > at) { up = !up; if (up) a.go(side(f.a, !!f.w), f.m, t); else a.go(keep ? null : 'rest', f.m === 'worried' ? 'worried' : 'warm', t); if (!up) b.v.pitch += 1.2; at = t + (up ? 2.6 : 4.5 + Math.random() * 3); }
     sceneDraw(c, g, t, q);
   } };
 };

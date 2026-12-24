@@ -40,6 +40,7 @@ function play() {
     if (lg && lg.card && !lg.busy && lg.card !== window.SWLAST) { window.SWLAST = lg.card; window.SWN = (window.SWN || 0) + 1; lazyGame.choose(lg.n > 2 ? true : lg.up); }
     return;
   }
+  if (document.querySelector('.kwg-talk')) { var lr = document.querySelector('.kwg-talk .lv-turn.in:not(.said):not(.gone) .lv-ring'); if (lr) { lr.click(); window.TALKN = (window.TALKN || 0) + 1; log.push('talk: my line ' + window.TALKN); } return; }   // a station's talk (live.js): each of your lines said; it ends and closes by itself
   if (document.querySelector('.kwg')) { var x =document.querySelector('.kwg .kwg-x, .kwg [aria-label="Close"]'); if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
   if (c.mode === 'note') { var b = document.querySelector('#groupCard .gc-go'); if (b) b.click(); return; }
   if (c.mode === 'bonus') { var sg = KW_RIDES.riding() === 'swipe' && document.querySelector('#groupCard .sw-go'); if (sg) { if (!window.SWGO) { window.SWGO = 1; sg.click(); } return; } kwNext(); return; }   // Speed Dating's swipe card: Start swiping (other bonus cards: skipped)
