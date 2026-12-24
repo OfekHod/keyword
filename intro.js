@@ -164,8 +164,16 @@
   try { saved = JSON.parse(read(CO.store) || 'null'); again = !!saved && ((+saved.resetV || 0) < (root.KW_RESET || 1) || !!saved.needStart); } catch (e) { again = false; }
   const fresh = force || !(read(SEEN) || read(CO.store));   // not seen before, and no progress yet
   // (nothing of the game seen before it: the sunrise covers the page until it opens; 6 s at most)
-  if (fresh) { document.documentElement.classList.add('kw-dawn'); ['back', '0', '1', '2'].forEach(function (n) { const i = new Image(); i.src = 'pics/start/' + n + '.webp'; }); setTimeout(undawn, 6000); }
-  function undawn() { document.documentElement.classList.remove('kw-dawn'); }
+  // (the owner) a new game lands in the country of its language (landing.js: Berlin, Tel Aviv, Madrid; tools/live/landing): two locals say
+  // hello, the level check, the trains and the day's goal in one scene. The other courses, and a landing that does not come in time: the pages below
+  const lands = !!{ de: 1, he: 1, es: 1 }[CO.id] && (root.KW_UI_LANG || 'en') === 'en' && !/[?&]intro=pages/.test(location.search), landUrl = 'landing.js?v=' + (root.KW_V || '');
+  if (fresh) {
+    document.documentElement.classList.add('kw-dawn');
+    if (lands) { document.documentElement.classList.add('kw-sky'); const p = document.createElement('link'); p.rel = 'preload'; p.as = 'script'; p.href = landUrl; document.head.appendChild(p); }
+    else ['back', '0', '1', '2'].forEach(function (n) { const i = new Image(); i.src = 'pics/start/' + n + '.webp'; });
+    setTimeout(undawn, lands ? 9000 : 6000);
+  }
+  function undawn() { document.documentElement.classList.remove('kw-dawn', 'kw-sky'); }
   if (fresh || again) root.KW_QUIET = true;   // the game says no word while this covers its first card
 
   const T = root.KW_T || function (s, v) { return v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };   // the player's language (ui-de.js)
@@ -292,6 +300,7 @@
     '@keyframes kwSiPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #748ffc) 50%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }',
     // ---- the sunrise station (the owner: "you can redo the overview style by your choice")
     'html.kw-dawn::before { content: ""; position: fixed; inset: 0; z-index: 949; background: linear-gradient(#27215c, #5b3f8f 26%, #b65a94 48%, #f58f7c 64%, #ffc884 78%, #3b3350 78.1%); }',
+    'html.kw-sky::before { background: linear-gradient(#5aa5e6, #9fd0f3 40%, #dff0f6 75%, #ffeed2); }',
     '.kw-intro-full { z-index: 950; --ink: #fff; --text: #fff; --muted: #ffe9dd; --line: rgba(255, 255, 255, .38); background: #3b2a66; color: #fff; }',
     '.kw-intro-full .si-world { position: absolute; inset: 0; overflow: hidden; direction: ltr; pointer-events: none; }',
     '.kw-intro-full .si-back { position: absolute; left: 0; top: 0; height: 100%; width: max(165vw, 142vh); max-width: none; object-fit: cover; object-position: 50% 100%; transform: translate3d(calc(var(--px, 0) * (100vw - 100%)), 0, 0); }',
@@ -467,11 +476,44 @@
     undawn();
     pages();
   }
+  // the landing (landing.js) over the page; no landing.js, or an error in it: the pages above
+  let landT = null;
+  function land() {
+    write(SEEN, '1');
+    root.KW_QUIET = true;
+    let gone = false;
+    const pages = function () { if (gone) return; gone = true; if (hooks.parentNode) hooks.remove(); open(); };
+    // (for a test driver: Skip and the levels, as the pages have them)
+    const hooks = el('div', 'kw-intro-full kw-level'); hooks.style.display = 'none';
+    const go = function () {
+      if (gone) return;
+      const w = root.KW_LANDING ? checkNew() : null;
+      if (!w) { pages(); return; }
+      const d = root.KW_APP && root.KW_APP.data ? root.KW_APP.data() : {}, card = function (x) { const s = shown(x.w), a = x.w.art && s.indexOf(x.w.art + ' ') === 0 ? x.w.art : ''; return { art: a, w: a ? s.slice(a.length + 1) : s }; };
+      const end = function (lv, r) { gone = true; hooks.remove(); if (root.KW_START) root.KW_START.set(lv, r); after(); };
+      hooks.appendChild(el('button', 'kw-skip', 'Skip'));
+      [0, 1, 2].forEach(function (lv) { const b = hooks.appendChild(el('button', 'kw-lv', LV_NAMES[lv])); b.addEventListener('click', function (e) { e.stopPropagation(); root.KW_LANDING.close(); end(lv, null); }); });
+      document.body.appendChild(hooks);
+      try {
+        root.KW_LANDING.open({ first: function () { return card(cur); }, answer: function (know) { answered(know); return cur ? card(cur) : null; }, level: function () { return found().lv; }, top: found().top,
+          mute: !!d.muted, quiet: d.sound === false, fail: pages, end: function (lv) { end(lv, { newIds: found().all, knownIds: knownIds }); } });
+        undawn();
+      } catch (e) { try { root.KW_LANDING.close(); } catch (x) { /* not open */ } pages(); }
+    };
+    clearTimeout(landT);
+    if (root.KW_LANDING) { go(); return; }
+    const s = document.createElement('script');
+    s.src = landUrl; s.onload = go; s.onerror = pages;
+    document.head.appendChild(s);
+    landT = setTimeout(function () { if (!root.KW_LANDING) pages(); }, 6000);
+  }
   function close() {
     if (!wrap) return;
     wrap.remove(); wrap = null; pg = null; deck = null; clearTimeout(autoT);
     root.removeEventListener('keydown', keys, true);
-    // the card is seen now: its word is said, as it would have been
+    after();
+  }
+  function after() {   // the card is seen now: its word is said, as it would have been
     root.KW_QUIET = false;
     if (root.KW_RIDES && root.KW_RIDES.firstNow && root.KW_RIDES.firstNow()) return;   // a new game: its welcome and the first ride come first
     const hear = document.getElementById('touchHear');
@@ -648,6 +690,28 @@
       show: function (w) { return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; } });
   }
   function shown(w) { const K = root.KW_START || {}; return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; }
+  // the check itself, without its screen (the landing has its own): a new one, an answer, what it found
+  function checkNew() {
+    TI = words(); used = TI.map(function () { return 0; }); st = LOGIC.begin(); newIds = []; knownIds = [];
+    st.lv = Math.min(st.lv, TI.length - 1);
+    return cur = LOGIC.next(TI, used, st.lv);
+  }
+  function answered(know) {
+    (know ? knownIds : newIds).push(cur.w.id);
+    used[cur.t]++;
+    st.lv = cur.t;   // (the level of the word shown, should its own have run out)
+    st = LOGIC.step(st, know, TI.length - 1);
+    cur = st.end ? null : LOGIC.next(TI, used, st.lv);
+  }
+  function found() {
+    let first = newIds.slice(-5);
+    if (!first.length && TI) {   // nothing new to the player: the next words of the level reached
+      const u = used.slice();
+      for (let i = 0; i < 5; i++) { const nx = LOGIC.next(TI, u, st.lv); if (!nx) break; first.push(nx.w.id); u[nx.t]++; }
+    }
+    const top = onlyBeginner() ? 0 : Math.min(LV_NAMES.length - 1, topLv());   // Beginner only: never above it
+    return { all: first.concat(newIds.filter(function (id) { return first.indexOf(id) < 0; })), top: top, lv: Math.max(0, Math.min(top, LOGIC.start(st, !onlyBeginner(), topLv()))) };
+  }
   let pagesOnly = false;
   function check() {
     if (pagesOnly) { pagesOnly = false; close(); root.KW_QUIET = true; if (root.KW_LEVEL_ASK) root.KW_LEVEL_ASK(go); else go(); return; }   // (a saved game: the level question, not the check)
@@ -656,10 +720,8 @@
     const skip = wrap.querySelector('.kw-skip');
     if (skip) skip.remove();
     wrap.classList.add('kw-level');
-    TI = words(); used = TI.map(function () { return 0; }); st = LOGIC.begin(); newIds = []; knownIds = []; pg = null;
-    st.lv = Math.min(st.lv, TI.length - 1);
-    cur = LOGIC.next(TI, used, st.lv);
-    if (!cur) { results(); return; }
+    pg = null;
+    if (!checkNew()) { results(); return; }
     // the old level question's buttons, hidden: a test driver may still pick a level straight away (Beginner, A1, A2)
     const hooks = el('div', 'si-hooks');
     [0, 1, 2].forEach(function (lv) {
@@ -854,12 +916,8 @@
       cur = train.s.end ? null : LOGIC.deckNext(train.words, train.s, train.used);
       was = ts.lv; now = train.s.lv;
     } else {
-    (know ? knownIds : newIds).push(w.id);
-    used[cur.t]++;
-    st.lv = cur.t;   // (the level of the word shown, should its own have run out)
-    was = st.lv;
-    st = LOGIC.step(st, know, TI.length - 1);
-    cur = st.end ? null : LOGIC.next(TI, used, st.lv);
+    was = cur.t;
+    answered(know);
     now = st.lv;
     }
     // the card thrown; the ones under move up a step from where the drag had lifted them
@@ -937,12 +995,7 @@
     wrap.classList.remove('kw-level');
     const hooks = wrap.querySelector('.si-hooks');
     if (hooks) hooks.remove();
-    let first = newIds.slice(-5);
-    if (!first.length && TI) {   // nothing new to the player: the next words of the level reached
-      for (let i = 0; i < 5; i++) { const nx = LOGIC.next(TI, used, st.lv); if (!nx) break; first.push(nx.w.id); used[nx.t]++; }
-    }
-    const all = first.concat(newIds.filter(function (id) { return first.indexOf(id) < 0; }));
-    const top = onlyBeginner() ? 0 : Math.min(LV_NAMES.length - 1, topLv()), lv = Math.max(0, Math.min(top, LOGIC.start(st, !onlyBeginner(), topLv())));   // Beginner only: never above it
+    const f = found(), all = f.all, top = f.top, lv = f.lv;
     res = { lv: lv, all: all, timer: 0, open: false };
     const p = parts(), s = p.s, still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     wrap.classList.add('si-done');
@@ -1030,12 +1083,12 @@
     const need = root.KW_START ? root.KW_START.need() : 'fresh';
     if (again && !force && need === 'again') { pagesOnly = true; open(); return; }   // a major version: the overview pages again, then the level question (its words kept)
     if (!fresh && need !== 'fresh') { go(); return; }   // (a game with no start yet gets it, even where these pages were seen once before)
-    open();
+    if (lands) land(); else open();
   }
   {   // (always asked: the game itself knows best whether its start is still to come, KW_START.need)
     if (document.readyState === 'complete') setTimeout(start, 300);
     else root.addEventListener('load', function () { setTimeout(start, 300); });
   }
   // "Start over" in the game: a new beginning, so this comes again.
-  root.addEventListener('kw-start-over', function () { root.KW_QUIET = true; setTimeout(open, 300); });
+  root.addEventListener('kw-start-over', function () { root.KW_QUIET = true; setTimeout(lands ? land : open, 300); });
 })(typeof self !== 'undefined' ? self : this);

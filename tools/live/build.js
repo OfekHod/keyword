@@ -7,6 +7,7 @@ fs.writeFileSync(path.join(root, 'live.js'), `// KeyWord: the living scenes. Peo
 (function () {
 'use strict';
 ${['people', 'places', 'act', 'scene', 'cards', 'style', 'talk'].map(src).join('\n')}
+L.kit = { TAU, smooth, mix, mixHex, clamp, lerp, grad, blob, paint, glow, Actor, trackOf, sound, drawPerson, reduced };   // for the landing (landing.js)
 if (DATA) { const st = document.createElement('style'); st.textContent = FRAME_CSS; document.head.append(st); }
 })();
 `);
@@ -30,4 +31,18 @@ ${Object.keys(D).map(c => '    ' + c + ': { talks: [\n' + D[c].talks.map(t => ' 
   else root.KW_TALKS = D;
 })(typeof self !== 'undefined' ? self : this);
 `);
-['live.js', 'talks.js'].forEach(f => console.log(f, Math.round(fs.statSync(path.join(root, f)).size / 1024) + ' KB'));
+// the landing (a new game's start): landing/*.js, its texts and its voices' timing. Loaded by intro.js, for a new game only
+const land = f => fs.readFileSync(path.join(__dirname, 'landing', f), 'utf8').trim(), LT = JSON.parse(land('texts.json')).lines, LV = JSON.parse(land('voice.json'));
+Object.keys(LT).forEach(c => Object.keys(LT[c]).forEach(i => { if (!LV[c][i]) throw Error(c + ': no voice for the landing\'s ' + i); if (!fs.existsSync(path.join(root, 'audio-land', c + '-' + i + '.mp3'))) throw Error('audio-land/' + c + '-' + i); }));
+fs.writeFileSync(path.join(root, 'landing.js'), `// KeyWord: the landing, a new game's start as one scene (German: Berlin, Hebrew: Tel Aviv, Spanish: Madrid; intro.js opens it).
+// Made by tools/live/build.js from tools/live/landing/: change those.
+(function () {
+'use strict';
+const CO = (window.KW_COURSE || {}).id || 'de', { TAU, smooth, mix, mixHex, clamp, lerp, grad, blob, paint, glow, Actor, trackOf, sound, drawPerson, reduced } = window.KW_LIVE.kit;
+const LANDT = ${J(LT)}[CO], LANDV = ${J(LV)}[CO];
+${land('city.js')}
+${land('run.js')}
+const css = document.createElement('style'); css.textContent = ${J(land('style.css'))}; document.head.append(css);
+})();
+`);
+['live.js', 'talks.js', 'landing.js'].forEach(f => console.log(f, Math.round(fs.statSync(path.join(root, f)).size / 1024) + ' KB'));
