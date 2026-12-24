@@ -14922,9 +14922,13 @@ body.phone .card.is-pier .big-go{display:none}
   // typed (its practice), again ("Now type it in German"). Gone at the first key of that language; after the two, never
   // again in that game (data.typed; data.tapL: the languages typed so far).
   const TAP_NAME = { en: 'English', de: 'German', he: 'Hebrew', es: 'Spanish', pl: 'Polish', ru: 'Russian', el: 'Greek' };
-  let tapEl = null;
+  let tapEl = null, tapAt = 0;   // tapAt: since when it is seen
+  // (the owner) always on the very first word: one who types before it is there, or at once as it comes, has not had it: it
+  // goes on, letter by letter, until it has been seen (TAP_SEEN ms), then the next key ends it
+  const TAP_SEEN = 700;
   function tapLang() { const kb = $('gkb'); return (kb && kb.kbLang) || ''; }
   function tapTyped() {
+    if (!data.typed && (!tapEl || Date.now() - tapAt < TAP_SEEN)) return;
     tapOff();
     if (data.typed) return;
     const l = tapLang() || '?';
@@ -14937,7 +14941,7 @@ body.phone .card.is-pier .big-go{display:none}
   function tapOff() { if (tapEl) { tapEl.remove(); tapEl = null; } document.querySelectorAll('.kw-tap-key').forEach(function (x) { x.classList.remove('kw-tap-key'); }); }
   function tapKey() {   // the visible key of the next letter, when the keys can be seen and typed on
     const kb = $('gkb'), box = kbBox();
-    if (!box || box.value || !kb || !kb.offsetHeight || kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk') || kb.classList.contains('kb-rise') || kb.classList.contains('kb-nin') || kb.classList.contains('sy-away') || kbCovered(kb)) return null;
+    if (!box || !kb || !kb.offsetHeight || kb.classList.contains('kb-sink') || kb.classList.contains('kb-sunk') || kb.classList.contains('kb-rise') && Date.now() - (kb.kbRiseAt || 0) < 420 || kb.classList.contains('kb-nin') || kb.classList.contains('sy-away') || kbCovered(kb)) return null;
     if (document.body.classList.contains('kwg-on') || document.querySelector('.kr-pop, .kr-ov, .kw-intro-full')) return null;
     const want = Object.keys(kbWanted());
     for (let i = 0; i < want.length; i++) {
@@ -14956,7 +14960,7 @@ body.phone .card.is-pier .big-go{display:none}
       tapOff();
       tapEl = el('div', 'kw-tap', '');
       tapEl.setAttribute('aria-hidden', 'true');
-      tapEl.kwText = text;
+      tapEl.kwText = text; tapAt = Date.now();
       if (text) { const t = el('span', 'kw-tap-tx', text); t.dir = 'auto'; tapEl.appendChild(t); }
       tapEl.appendChild(el('span', 'kw-tap-ar', ''));
       document.body.appendChild(tapEl);
@@ -15097,7 +15101,7 @@ body.phone .card.is-pier .big-go{display:none}
     $('answer').setAttribute('inputmode', 'none');   // the phone's own keyboard stays away
     $('gkb').setAttribute('aria-hidden', 'false');
     kbBuild();
-    setInterval(tapWatch, 250);
+    setInterval(tapWatch, 100);
     if (/[?&]kbzones=1/.test(location.search)) { setTimeout(kbDraw, 1500); window.addEventListener('resize', kbDraw); }
     window.kwWant = function () { return Object.keys(kbWanted()).join(','); };   // for tests
     window.kwPick = function (x, y) { const b = kbPick(x, y); return b ? b.dataset.k : ''; };   // for tests

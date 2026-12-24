@@ -908,6 +908,11 @@
     hereNow = course && typeof course.pathHere === 'function' ? course.pathHere : null;
     rankNow = course && typeof course.pathRank === 'function' ? course.pathRank : null;
     if (S.ride && S.ride.deck && S.ride.deck.length) return serve(S, S.ride.deck.shift());   // Time Traveller: its deck, card by card
+    // (the owner) the tutorial's very first card is always a new word's intro card: the arrow to the keys comes on it (app.js tapWatch)
+    if (S.ride && S.ride.kind === 'stranger' && S.ride.own && !S.ride.n && !S.ride.met.length) {
+      const w0 = nextNewWord(S, course);
+      if (w0) { if (S.beat[S.at] === 'N') S.at++; return serve(S, introCard(S, w0)); }
+    }
     if (S.ride && S.ride.kind === 'stranger' && S.ride.check && S.ride.check.length) {   // Stranger Express: the words swiped right, checked first
       while (S.ride.check.length) {
         const id = S.ride.check.shift(), it = S.items[key(id, 'e2d')];
