@@ -2148,6 +2148,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     lay.platform = 1; Object.keys(lay).forEach(function (k) { if (!fs.existsSync('pics/live/' + k + '.webp') || !fs.existsSync('pics/live/' + k + '.json')) noLay.push(k); });
     check('stations: the living pictures have their layers (node tools/stations/live.mjs <id> <id>-s1 <id>-s2)', noLay, []);
     check('stations: no layers left over in pics/live', fs.readdirSync('pics/live').filter(function (f) { return !lay[f.replace(/\.(webp|json)$/, '')]; }), []);
+    check('no half-merged file: no conflict marks in the page, its scripts and styles', fs.readdirSync('.').filter(function (f) { return /\.(html|js|css|txt|md)$/.test(f) && /^(<{7} |>{7} )/m.test(fs.readFileSync(f, 'utf8')); }), []);
     check('stations: a new game\'s windows have their drawings', ['cafe', 'book', 'flower'].filter(function (f) { return !fs.existsSync(SP.src(f)); }), []);
     const src = fs.readFileSync('app.js', 'utf8');
     check('faces: a word with no picture gets its letter badge, one place for all', [/face: faceHTML/.test(src), /return A\(\)\.face\(id\)/.test(fs.readFileSync('rides.js', 'utf8'))], [true, true]);
