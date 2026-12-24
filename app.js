@@ -4951,12 +4951,17 @@
   const HINT_POINT = /[֑-ׇ]/;
   // The answer the box's lines spell (abTarget, current.abT), while they are on: a hint gives its letters, never another's
   function abLineT() { return current && current.abT && abLined() && !current.gram && !current.ss ? current.abT : ''; }
-  function hintTargets() {
-    const all = answerTargets(), t = abLineT();
-    if (!t) return all;
+  function lineOnly(all, t) {   // of these answers, the one the lines spell (with its "to" or without)
     const mine = all.filter(function (x) { return lo(x) === lo(t) || lo('to ' + x) === lo(t) || lo(x) === lo('to ' + t); });
     return mine.length ? mine : [t];
   }
+  function hintTargets() {
+    const all = answerTargets(), t = abLineT();
+    return t ? lineOnly(all, t) : all;
+  }
+  // (the owner) A meaning with a hint given: the hint, the lines and the keys stay on that one answer to the card's end
+  // (der Herr: gentleman, Mr or sir). '' : no hint yet, or the foreign word is written
+  function hintLock() { return current && current.hint && current.word && !suffix && $('answer').lang !== FLC ? abLineT() : ''; }
   function hintSpot(post) {
     const v = Array.from($('answer').value), np = function (x) { return lo(String(x).replace(/[֑-ׇ]/g, '')); }, q = np(post || '');
     let best = null, good = 0, used = 0;
@@ -5072,10 +5077,11 @@
     // the player last got right on this word and side (abPref), else the main one. Another answer that counts is still
     // taken: a shorter one when it is typed whole (abQuick; then the lines shrink to it), a longer one gets its lines only
     // when one line is left (or the lines are typed past), added one by one (abPaint). One as long: at once (same lines).
-    const fits = function (x) { return lo(x).replace(/ /g, '').indexOf(had.replace(/ /g, '')) === 0; };   // (spaces are the lines' own: never typed)
+    const fits = function (x) { return lo(x).replace(/[ \-]/g, '').indexOf(had.replace(/[ \-]/g, '')) === 0; };   // (spaces and dashes are the lines' own: never typed)
     const len = function (x) { return Array.from(x).length; };
     let t = current.abT && all.indexOf(current.abT) >= 0 ? current.abT : null;
     if (!t) { const p = lo(abPref()), mine = p ? all.filter(function (x) { return lo(x) === p; })[0] : null; t = mine && fits(mine) ? mine : all.find(fits) || all[0]; }
+    if (hintLock() && t === current.abT && fits(t)) return t;   // (the owner) a hint given: the lines never change after it
     if (v.indexOf(HOLE) < 0) {   // (with lines still to fill after a miss it stays)
       const slots = len(t) - Array.from(prefix).length - Array.from(suffix).length, nv = len(v);
       const same = !fits(t) ? all.filter(function (x) { return fits(x) && len(x) === len(t); })[0] : null;
@@ -5090,7 +5096,7 @@
         if (pick) t = pick;
       }
     }
-    if (current.abT && current.abT !== t) current.fadeText = undefined;   // (the narrowed keys follow the lines)
+    if (current.abT !== t) current.fadeText = undefined;   // (the narrowed keys follow the lines)
     current.abT = t;
     return t;
   }
@@ -5373,7 +5379,7 @@
     if (!t) return;
     // the gaps are those of the answer the letters are typed for: the lines' own, else another that counts ("first" on the
     // lines of "at first": no gap put into it)
-    const sq = function (x) { return lo(x).replace(/\s+/g, ''); }, had = sq(prefix + v);
+    const sq = function (x) { return lo(x).replace(/[\s\-]+/g, ''); }, had = sq(prefix + v);   // (a dash is the lines' own too: "em" is the start of "e-mail")
     if (sq(t).indexOf(had) !== 0) { const o = abWants().map(function (x) { return suffix && mode === 'question' && current.word ? x + suffix : x; }).filter(function (x) { return sq(x).indexOf(had) === 0; })[0]; if (o) t = o; }
     const a = Array.from(t), np = Array.from(prefix).length, ns = Array.from(suffix).length, slots = a.slice(np, a.length - ns);
     const SP = /[  \t\r\n]/g, at = input.selectionStart === null ? v.length : input.selectionStart;
@@ -5708,8 +5714,8 @@
   // flashes red with the soft "nope" (abNo; a computer's keyboard: the next line flashes red); only right letters are shown.
   // typeTargets: the answers a letter is judged by: a word's own, else those the lines can spell (abWants)
   function typeTargets() {
-    const t = answerTargets(true);
-    if (t.length) return t;
+    const t = answerTargets(true), lock = t.length ? hintLock() : '';
+    if (t.length) return lock ? lineOnly(t, lock) : t;
     const it = current && current.gram, alt = HEG && it && !it.verb && it.alt ? it.alt.map(function (x) { return abPlain(x[0]); }) : [];   // [he-grammar] its other right answers
     return abWants().concat(alt);
   }
@@ -6340,9 +6346,9 @@
     kbFade.on = !!on;
     if (on && current) {   // only the letters of the answer (its main spelling or meaning, fixed for the card) …
       if (current.fadeText === undefined) {
-        current.fadeText = lo(answerTargets()[0] || '');
+        current.fadeText = lo((!suffix && abLineT()) || answerTargets()[0] || '');   // (the owner) the answer the lines spell, never another one's letters
         // a word written the same as another (זקן: beard, old): the first meaning of each is lit too
-        current.fadeAlso = current.dir === 'd2e' && mode === 'question' && !current.listen ? twinsOf(current.word).map(function (o) { return lo(String(o.en[0] || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()); }).filter(Boolean) : [];
+        current.fadeAlso = current.dir === 'd2e' && mode === 'question' && !current.listen && !hintLock() ? twinsOf(current.word).map(function (o) { return lo(String(o.en[0] || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()); }).filter(Boolean) : [];
       }
       const had = lo(prefix + $('answer').value), all = [current.fadeText].concat(current.fadeAlso || []);
       const on2 = all.length > 1 ? all.filter(function (t) { return t.indexOf(had) === 0; }) : [];
@@ -6412,7 +6418,7 @@
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
     if (abHoles()) return lo(abHoleNext());   // gaps left by a miss: the first gap's letter
-    const ts = answerTargets().map(lo);
+    const line = suffix ? '' : lo(abLineT()), ts = answerTargets().map(lo).sort(function (a, b) { return (b === line) - (a === line); });   // (the lines' own answer first)
     for (let i = 0; i < ts.length; i++) {
       if (HE && box.lang === FLC && /[a-z]/i.test(ts[i])) continue;   // not the Latin spelling of a Hebrew word (an English meaning is typed in Latin letters)
       if (ts[i].indexOf(cur) === 0) { const s = Array.from(ts[i]), n = Array.from(cur).length, ch = s[abLined() && s[n] === ' ' ? n + 1 : n]; return ch === undefined ? 'go' : ch; }   // (a gap on the lines comes by itself: the letter after it)
@@ -14926,7 +14932,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwTap = function () { return tapEl ? tapEl.kwFor.dataset.k + (tapEl.kwText ? ' | ' + tapEl.kwText : '') : ''; };   // for tests
   function kbBuild() {
     const rows = [
-      { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'el', 'la'] : PL ? Array.from('ąćęłńóśźż') : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'], cls: 'fl' },
+      { keys: ES ? ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', "'", 'el', 'la'] : PL ? Array.from("ąćęłńóśźż'") : ['ä', 'ö', 'ü', 'ß', '-', "'", 'der', 'die', 'das'], cls: 'fl' },
       { keys: 'q w e r t y u i o p'.split(' ') },
       { keys: 'a s d f g h j k l'.split(' '), cls: 'in' },
       { keys: ['shift'].concat('z x c v b n m'.split(' '), ['del']) },
