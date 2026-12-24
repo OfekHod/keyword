@@ -3091,6 +3091,7 @@
   window.kwTwins = function (id) { const w = WORDS.find(function (x) { return x.id === id; }); return w ? twinsOf(w).map(function (o) { return o.id; }) : null; };   // for tests
 
   function submit(heard) {
+    if (current.boxAfter === 1) { current.boxGo(); return; }   // (its box still to come: now)
     if (current.gram) { submitGrammar(); return; }
     if (current.qa) { submitQA(); return; }
     if (current.sent) { submitSentence(); return; }
@@ -3371,6 +3372,7 @@
     else if (item.kind === 'pick') qaPick(p, item);
     else qaTyped(p, item);
     const cur = current;
+    if (cur.qa && cur.qa.said) return;   // (typed: said already, boxHeard)
     setTimeout(function () { if (current === cur) sayText(p.q, 'de'); }, 250);
   }
   // Tiles: the answer's words put in order, as an ordering card (showOrder; orderScore counts it through qaDone)
@@ -3495,11 +3497,12 @@
     box.textContent = '';
     box.appendChild(line);
     box.hidden = false;
-    current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'write' }, qa: { p: p, kind: item.kind, again: !!item.again }, word: null, dir: 'e2d' };
+    current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'write' }, qa: { p: p, kind: item.kind, again: !!item.again }, word: null, dir: 'e2d', boxAfter: boxWaits() };
     current.qa.gaps = qaLine(line, p, free);
     goLabel('check');
-    showAnswerBox(true, '');
-    qaFill();
+    const cur = current;
+    cur.qa.said = true;   // (here, not in showQA)
+    boxHeard(wait(250).then(function () { return current === cur ? sayText(p.q, 'de') : false; }), function () { showAnswerBox(true, ''); qaFill(); });
   }
   // The typed words into the gaps, in order; the gap being typed (or the next one) is marked
   // The lines of a typed question are its template's gaps: each gap a short line per letter of its word, the letters typed
@@ -3978,7 +3981,7 @@
     const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
     const toGerman = kind === 'write' || kind === 'speak';
     mode = 'question';
-    current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null };
+    current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null, boxAfter: toGerman ? 0 : boxWaits() };
     setCard('is-sent');
     $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME[kind]) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
     flag(toGerman ? 'en' : 'de');
@@ -3993,8 +3996,19 @@
     if (voiceOn()) { voiceSentence(); return; }
     setSub(kind === 'listen' ? 'Listen and type the sentence in English · Space plays it again' :
       toGerman ? 'Type this sentence in German' : 'Type this sentence in English');
-    showAnswerBox(toGerman, '');
-    if (!toGerman) sayText(t[0], 'de');
+    if (toGerman) { showAnswerBox(true, ''); return; }
+    boxHeard(sayText(t[0], 'de'), function () { showAnswerBox(false, ''); });
+  }
+  // (the owner) a sentence or question said, then typed: as a story's word (storyTell): its picture in the keys' place while it
+  // is said (sceneOf: current.boxAfter), then the box and the keys together. The phone, with sound; else the box at once
+  function boxWaits() { return document.body.classList.contains('phone') && !voiceOn() && canHearNow() ? 1 : 0; }   // (current.boxAfter, from the card's first moment: its scene goes on from the one before)
+  function boxHeard(said, box) {
+    const cur = current;
+    if (!cur.boxAfter) { box(); return; }
+    $('answerArea').hidden = true;   // (boxAfter 1: still to come, 2: there)
+    const go = function () { if (current === cur && cur.boxAfter === 1 && mode === 'question') { cur.boxAfter = 2; box(); } };
+    cur.boxGo = go;
+    afterSpeech(said).then(go, go);
   }
   function sentenceReplay() {
     const c = current.sent;
@@ -6063,7 +6077,7 @@
       if (!q) return '';
       return (q.kind !== 'story' && (q.done || q.kind !== 'gist') ? P.of(CO.id, s.st.id, q.si) : '') || P.of(CO.id, s.st.id, 'q');   // (which line was in the story: its scene only once it is answered)
     }
-    return c.sent && !c.gram && (mode === 'sort' || mode === 'sorted') ? sentPic(c.sent) : '';
+    return c.sent && !c.gram && (mode === 'sort' || mode === 'sorted' || (c.boxAfter && (mode === 'question' || mode === 'feedback'))) ? sentPic(c.sent) : '';
   }
   // (the owner) from one picture to the next: a film strip. The one before moves off to the side as the next comes in right
   // behind it, the way the cards go (slideCard); one asked for meanwhile goes on from where they are.
@@ -6175,6 +6189,7 @@
   function sceneSink(right) {
     const kb = $('gkb');
     if (!kb || !kb.classList.contains('kb-scene') || kb.classList.contains('kb-sunk')) return;
+    if (current) current.kbOn = false;   // (nothing more is typed on this sentence)
     if (right) { kbFold($('answer').value); return; }
     clearTimeout(kb.kbRiseT); clearTimeout(kb.kbSinkT); clearTimeout(kb.kbPicT);
     kb.classList.remove('kb-rise', 'kb-nin', 'kb-nin0', 'kb-picgo');
@@ -10905,7 +10920,9 @@ body.phone .card.is-pier .big-go{display:none}
     if (g === 'wrong') { if (t) buzz(); } else chime();
     a.stage = 'en'; a.kind = 'mean';
     setSub(T('What does {w} mean here? Type it', { w: a.w }));
-    cur.kbOn = true;   // (the same card goes on in the other language: the keys change under the green, kbSweep)
+    // (the same card goes on in the other language: the keys stay and change under the green, kbSweep. Taken by kbFold at once:
+    // left on, the last answer's fold took it for its own, and the keys stayed up through every sentence after)
+    cur.kbOn = true; kbFold(t); cur.kbOn = false;
     storyAskBox(false);
     storyAskSay(a);
     storyFitSoon();
