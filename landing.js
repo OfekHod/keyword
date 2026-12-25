@@ -215,9 +215,9 @@ const LAND = { on: false, q: 1 };
     B.cue = []; B.show('map'); await say('t1', me, { act: ['offer'], mood: 'warm', gap: .5, cues: [[13, () => cue(0)], [16, () => cue(1)], [19, () => cue(2)]] });
     B.word = G.ans.new || G.ans.first; B.fr = 0; B.show('friend'); await say('t2', me, { act: ['chest', 'both'], mood: 'warm', then: 'laugh', gap: .7, cues: [[16, () => { B.fr = T; yes(); tone(1319, .5, .05, .16); burst2(16, G.top + 200); }]] });
     B.goal = []; B.show('goal'); await say('g1', me, { act: ['offer'], mood: 'happy', then: 'laugh', gap: .4, cues: [[2, () => goal(0)], [3, () => goal(1)], [4, () => goal(2)]] });
-    // the first train
+    // the first train (the owner: nothing to tap: it comes, its doors open, and off it goes with you)
     G.skip = false; B.text(C.board[0], C.rail); flaps(20); M.tx = 150; F.tx = 632; G.trainTo = 1; noise(240, 700, 2.2, .14, 0, .5); noise(1500, 500, .8, .05, 1.9, 1); setTimeout(() => { if (me === seq && G) { G.doorTo = 1; tone(880, .3, .05); tone(660, .4, .05, .16); } }, 2050); M.look = .5; await wait(.5, me, true);
-    const told2 = say('e1', me, { act: ['offer'], mood: 'happy', then: 'happy', gap: 0 }); await wait(1.6, me, true); await button('Get on the train', me); if (speaking) speaking.stop(); await told2; $('.ld-skip').hidden = true; M.go('wave', 'laugh', T); F.go('waveR', 'laugh', T);
+    const told2 = say('e1', me, { act: ['offer'], mood: 'happy', then: 'happy', gap: .2 }); await wait(2.4, me, true); await told2; $('.ld-skip').hidden = true; M.go('wave', 'laugh', T); F.go('waveR', 'laugh', T);
     await say('e2', me, { act: ['waveR'], mood: 'laugh', then: 'laugh', gap: 0 }); hush(); G.board = T; noise(300, 900, 1.3, .1, 0, .6); await wait(.75, me, true); $('.ld-wash').classList.add('on'); await wait(.6, me, true); const e = HOST.end; e(G.lv); setTimeout(() => { if (me === seq) { bg.classList.add('off'); setTimeout(() => { if (me === seq) close(); }, 420); } }, 60);
   }
   const cue = i => { if (!G) return; G.B.cue[i] = T; tone([523, 659, 784][i], .4, .06); }, goal = i => { if (!G) return; G.B.goal[i] = T; tone([523, 659, 880][i], .4, .07); burst2(6, G.top + 200); };
