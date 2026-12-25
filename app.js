@@ -9986,7 +9986,7 @@ body.phone .card.is-pier .big-go{display:none}
   // ======== [suspect] "Who took the key?" (suspect.js): the hooks for the ladder ========
   // The ladder's card between beats takes turns, Market Pier, the Lazy Lagoon, then a case (ladder.js breakCard): course().suspect(S) says whether a case can be made
   // now (suspectCase), ladShow shows it (suspectStart), and each clue's words are booked as word answers of their meaning
-  // side through the ladder (suspectResults). Also: a new game at A1 or A2 puts the words its level assumes high on the ladder (suspectKnown).
+  // side through the ladder (suspectResults). Also: a new game at A2 puts the A1 words high on the ladder, resting (suspectKnown).
   const SUS = window.KW_SUSPECT || null;
   let susNext = null;   // the case made when the ladder asked if one could be (shown when its card comes)
   function susData() { return data.sus || (data.sus = { first: {} }); }
@@ -10163,22 +10163,20 @@ body.phone .card.is-pier .big-go{display:none}
     save();
   }
   function suspectGo(cs, bare, n) { slideCard(); setCard(''); $('feedback').hidden = true; suspectStart(cs, bare, n); save(); return true; }   // bare: straight to the lineup (tests)
-  // A new game at A1 or A2: the words its level assumes (starter.js known) go on the ladder high, as known (step 6, both sides)
+  // A new game at A2: the A1 words are assumed known. (The owner: no pool of easy words, a man, a woman, tall, short, any more, at any
+  // level: a ride's own words are enough, and those are taught at their stations. ladder.js dropEasy: the games that had it)
   const KNOWN_REST = 1e9;   // [level-pool] an A1 word an A2 player knows rests this many cards: for good
   function suspectKnown(lv) {
-    // [level-pool] Hebrew A2 starts from nothing: no word assumed known, the A2 words only
+    // [level-pool] A1 starts from nothing, and Hebrew A2 too: no word assumed known, the A2 words only
     const fresh = {};   // the words the level check found new to the player are never assumed known
     (data.start && data.start.newIds || []).forEach(function (id) { fresh[id] = true; });
-    const S = data.lad, k = HE && lv >= 2 ? [] : ((STARTER_ALL.known || [])[lv] || []).filter(function (id) { return byId[id] && !fresh[id]; });
-    L.meet(S, k.map(function (id) { return byId[id]; }), 'known');
-    k.forEach(function (id) { L.DIRS.forEach(function (d) { const it = S.items[id + '|' + d]; if (it) { it.step = 6; it.due = S.n + S.p.gaps[6]; } }); });
+    const S = data.lad;
     // [level-pool] A2: every A1 word is known too: met, so sentences, questions and stories use it, but never asked as a card
     // (it rests on the ladder for good: no learning, friend or other card takes a resting word)
     const a1 = lv >= 2 && LEVELS && !HE ? WORDS.filter(function (w) { return w.lvl === 'A1' && !w.a2new && !w.custom && !data.ignored[w.id] && !S.words[w.id] && !fresh[w.id]; }) : [];
     L.meet(S, a1, 'known');
     a1.forEach(function (w) { S.park[w.id] = S.n + KNOWN_REST; L.DIRS.forEach(function (d) { const it = S.items[w.id + '|' + d]; if (it) { it.step = 6; it.due = S.n + KNOWN_REST; } }); });
     if (a1.length) courseC = null;
-    if (k.length) courseC = null;
   }
   window.kwSuspectGo = function (tier, bare) { const cs = suspectCase(tier, null, true); return cs ? suspectGo(cs, bare) && { ans: cs.ans, n: cs.people.length, clues: cs.clues.map(function (c) { return c.text; }) } : null; };   // for tests: a case now
   window.kwSuspect = function () { return current && current.sus ? current.sus.cs : null; };   // for tests: the case on the card
@@ -14924,9 +14922,13 @@ body.phone .card.is-pier .big-go{display:none}
     const r = b.getBoundingClientRect();
     tapEl.style.left = Math.round(r.left + r.width / 2) + 'px';
     tapEl.style.top = Math.round(r.top) + 'px';
+    // a key at the screen's edge (ש, the first letter of שלום): a smaller arrow, moved in, whole and still on its key
+    const W0 = window.innerWidth || 390, mid = r.left + r.width / 2, room = Math.min(mid, W0 - mid), ar = tapEl.querySelector('.kw-tap-ar');
+    const k = room >= 46 ? 1 : Math.max(.66, (room + r.width * .22) / 46), over = Math.max(0, 46 * k - room);
+    ar.style.zoom = k === 1 ? '' : k; ar.style.marginLeft = over ? Math.round((mid < W0 / 2 ? over : -over) / k) + 'px' : '';
     const tx = tapEl.querySelector('.kw-tap-tx');
     if (tx) {   // the words over the arrow, kept inside the screen
-      tx.style.marginLeft = '0px';
+      tx.style.marginLeft = '0px'; tx.style.bottom = k === 1 ? '' : Math.round(20 + 112 * k) + 'px';
       const tr = tx.getBoundingClientRect(), W = window.innerWidth || 390;
       const shift = tr.left < 10 ? 10 - tr.left : tr.right > W - 10 ? W - 10 - tr.right : 0;
       tx.style.marginLeft = Math.round(shift) + 'px';

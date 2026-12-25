@@ -1399,6 +1399,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // "Who took the key?" (suspect.js): the case maker's promises in every course, its sentences, and the first cases of a new game.
 (function () {
   const fs = require('fs'), S = require('./suspect.js'), ST = require('./starter.js');
+  const base = function (c) { return ['man', 'woman', 'tall', 'short'].map(function (k) { return S.IDS[c][k]; }); };   // (the very basics of a case)
   const L = { de: require('./a2.js'), es: require('./es-words.js'), he: require('./he-words.js'), en: require('./en-words.js'), eh: require('./eh-words.js') };
   const clash = function (a, b) { return a.a === b.a || (a.a === 'age' && b.a === 'hair') || (a.a === 'hair' && b.a === 'age'); };
   Object.keys(L).forEach(function (c) {
@@ -1438,13 +1439,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       return Object.keys(out).sort();
     };
     check('suspect, ' + c + ': a case right after step 1, the A1 warm-up and the A2 warm-up (3 suspects, 2 clues)',
-      [first(ST[c][0].words), first(ST[c].known[1].concat(ST[c].warm[0].words)), first(ST[c].known[2].concat(ST[c].warm[1].words))], [['3/2'], ['3/2'], ['3/2']]);
+      [first(ST[c][0].words), first(base(c).concat(ST[c].warm[0].words)), first(base(c).concat(ST[c].warm[0].words, ST[c].warm[1].words))], [['3/2'], ['3/2'], ['3/2']]);
     const cs1 = S.make(c, { tier: 0, rnd: S.rng(5), usable: function (id) { return ST[c][0].words.indexOf(id) >= 0; } });
     check('suspect, ' + c + ': the step 1 case is two men, one tall and one short, and a woman (or the other way round)',
       cs1.people.map(function (p) { return p.sex === cs1.people[cs1.ans].sex ? p.height : 'other'; }).sort(), ['other', 'short', 'tall']);
     check('suspect, ' + c + ': step 1 is 8 words; I, you, he, she, a man, a woman, tall, short; hello, yes and no in step 10',
       [ST[c][0].words.length, ST[c][0].words.slice(4).join(), ST[c][9].words.length], [8, [S.IDS[c].man, S.IDS[c].woman, S.IDS[c].tall, S.IDS[c].short].join(), 8]);
-    check('suspect, ' + c + ': A1 assumes a man, a woman, tall and short known; A2 those and the A1 warm-up', [ST[c].known[0], ST[c].known[1].length, ST[c].known[2].length, ST[c].warm.map(function (g) { return g.words.length; })], [[], 4, 9, [5, 5]]);
+check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool of them)', [ST[c].known, ST[c].warm.map(function (g) { return g.words.length; })], [undefined, [5, 5]]);
   });
   // the sentences: each language's forms as a native speaker says them
   const say = function (c, a, v, neg, sex, fact) { return S.text(S.LANG[c], { a: a, v: v, neg: neg }, sex, fact); };
@@ -1469,7 +1470,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // Platform Detective (rides): a ride's 3 cases differ (other clues, other suspects); a new A1 player (a man, a woman, tall,
   // short known) still gets all sorts of looks at the easiest tier, over 20 rides
   ['de', 'he', 'es'].forEach(function (c) {
-    const known = ST[c].known[1], r = S.rng(77 + c.charCodeAt(0)), kinds = {}, bad = [];
+    const known = base(c), r = S.rng(77 + c.charCodeAt(0)), kinds = {}, bad = [];
     for (let k = 0; k < 20; k++) {
       const before = [], cases = [];
       for (let i = 0; i < 3; i++) {
@@ -1515,7 +1516,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   };
   const a1 = function (c) { const by = {}; L[c].forEach(function (w) { if (!/^[BC]|A2/.test(w.lvl || '')) by[w.id] = true; }); return function (id) { return !!by[id]; }; };
   const want = [['3/2 3/2 4/3 4/3 4/3n'], {}];
-  check('lineup: a 5-case run for a fresh A1 de player (easy A1 words, or none)', [lineup('de', ST.de.known[1], a1('de')), lineup('de', ST.de.known[1], null)], [want, want]);
+  check('lineup: a 5-case run for a fresh A1 de player (easy A1 words, or none)', [lineup('de', base('de'), a1('de')), lineup('de', base('de'), null)], [want, want]);
   check('lineup: a 5-case run for a fresh he beginner after step 1 (easy words, or none)', [lineup('he', ST.he[0].words, a1('he')), lineup('he', ST.he[0].words, null)], [want, want]);
   // the recordings: every sentence of every language has its clip
   const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
@@ -2839,6 +2840,21 @@ check('order card: its words, its two answers and its verdict share one place, t
   const s = require('fs').readFileSync('course.js', 'utf8'), i = s.indexOf('  function planeSounds()'), out = [];
   new Function('URL', 'Blob', s.slice(i, s.indexOf('  // the plane is heard from the tap on')) + ';planeSounds();')({ createObjectURL: function (b) { out.push(b); return 'x'; } }, function (p) { this.b = p[0]; });
   check('landing: the plane heard at the flag\'s tap: a loop and a coming down, neither silent nor too loud', out.map(function (o) { const v = new Int16Array(o.b.slice(44)), h = 5512; for (let a = 0; a + h <= Math.min(v.length, 3.5 * 11025); a += h) { let q = 0; for (let x = a; x < a + h; x++) q += v[x] * v[x]; const r = Math.sqrt(q / h) / 32767; if (!(r > .03 && r < .3)) return 'bad ' + r; } return 'ok'; }), ['ok', 'ok']);
+})();
+// (the owner) no pool of easy words (a man, a woman first): a game that has them, never answered, loses them; the first word of a level's
+// first station is none of the family's, nor a phrase
+(function () {
+  const L = require('./ladder.js'), mk = function (a2) {
+    const S = L.newState(); L.meet(S, [{ id: 'Mann' }, { id: 'Frau' }, { id: 'jung' }, { id: 'own' }], 'known');
+    ['Mann', 'Frau', 'jung', 'own'].forEach(function (id) { L.DIRS.forEach(function (d) { S.items[id + '|' + d].step = 6; }); });
+    S.words.own.from = 'level'; S.words.jung.seen = 1; S.queue = [{ type: 'word', id: 'Mann' }, { type: 'word', id: 'own' }];
+    if (a2) { L.meet(S, [{ id: 'rest' }], 'known'); S.park.rest = 1e9; }
+    return L.fix(S);
+  }, a = mk(false), b = mk(true);
+  check('easy words: gone at A1 (one seen waits for its card), resting at A2; the answered one stays', [Object.keys(a.words), Object.keys(a.items).length, a.wanted, a.queue.length,
+    Object.keys(b.words).length, ['Mann', 'Frau', 'jung', 'own', 'rest'].filter(function (id) { return b.park[id] > 1e6; })], [['own'], 2, ['jung'], 1, 5, ['Mann', 'Frau', 'rest']]);
+  check('stations: the first word of each line a game starts at', ['de', 'he', 'es'].map(function (c) { return require('./stations-' + c + '.js').filter(function (l) { return /^(a1\.[12]|[ab]2\.1|b1\.1)$/.test(l.id); }).map(function (l) { return l.stations[0].ids[0]; }).join(' '); }),
+    ['hallo Telefon witzig', 'שלום טלפון שפם', 'hola número cantante cartera alma']);
 })();
 // sound.js: never a sound kept for later (a stalled clock, the page put away and back, a frozen page thawing)
 (function () { const save = Date.now; try { const r = require('./tests/sound-test.js'); check('sound: none kept for a burst later', r.bad, 0); } finally { Date.now = save; } })();

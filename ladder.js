@@ -200,7 +200,22 @@
     if (!S || typeof S !== 'object' || !S.items || !S.words) return fresh;
     Object.keys(fresh).forEach(function (k) { if (S[k] === undefined) S[k] = fresh[k]; });
     S.p = Object.assign({}, DEFAULTS, params || {});
+    dropEasy(S);
     return S;
+  }
+  // (the owner) a level's few easy words (a man, a woman, tall, short), assumed known and asked from the first ride on, are no more: in a
+  // game that has them, never answered, they are new words again, taught at their stations (one seen in a line: waiting for its card, still
+  // met). A game at A2, its A1 words resting for good: they rest too. The words answered stay the player's
+  function dropEasy(S) {
+    const all = Object.keys(S.words).filter(function (id) { return S.words[id] && S.words[id].from === 'known'; }), park = S.park || (S.park = {});
+    const rests = function (id) { return (park[id] || 0) > S.n + 1e6; }, a2 = all.some(rests), gone = {};
+    all.forEach(function (id) {
+      const w = S.words[id]; if (rests(id) || (a2 && w.seen)) return;
+      if (a2) { park[id] = S.n + 1e9; DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) it.due = S.n + 1e9; }); return; }
+      if (w.seen) { S.wanted = S.wanted || []; if (S.wanted.indexOf(id) < 0) S.wanted.push(id); }
+      delete S.words[id]; delete park[id]; DIRS.forEach(function (d) { delete S.items[key(id, d)]; }); gone[id] = true;
+    });
+    if (S.queue) S.queue = S.queue.filter(function (c) { return !c || !(gone[c.id] || (c.ids || []).some(function (x) { return gone[x]; })); });
   }
 
   // ---------------------------------------------------------------- reading the state
