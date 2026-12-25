@@ -172,7 +172,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // Picture cards: the things in each picture found among each course's words by their main English meaning.
 (function () {
   const fs = require('fs'), PIC = require('./pics.js'), ST = require('./starter.js');
-  const lists = { de: require('./a2.js'), he: require('./he-words.js'), es: require('./es-words.js'), el: require('./el-words.js'), ru: require('./ru-words.js'), pl: require('./pl-words.js') };
+  const lists = { de: require('./a2.js'), he: require('./he-words.js'), es: require('./es-words.js') };
   const all = {};
   PIC.pics.forEach(function (p) { p.tags.forEach(function (t) { all[t] = true; }); });
   const maps = {};
@@ -187,7 +187,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   });
   check('pictures, de: a noun is not a verb (train is Zug, not trainieren; rain is Regen)', [maps.de.train, maps.de.rain], [['Zug'], ['Regen']]);
   check('pictures, de: der Star is no star in the sky', maps.de.star, undefined);
-  check('pictures, ru: to go by vehicle is not a walk', (maps.ru.go || []).indexOf('ехать'), -1);
   check('pictures: every picture is there, at most 90 KB', PIC.pics.filter(function (p) { const f = 'pics/' + p.f + '.webp'; return !fs.existsSync(f) || fs.statSync(f).size > 90 * 1024; }).map(function (p) { return p.f; }), []);
   // single-word pictures: a thing to a noun, a doing to a verb
   const one = { de: PIC.singleMap(lists.de), he: PIC.singleMap(lists.he) };
@@ -515,12 +514,11 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [gk('art', false, 0), gk('pl', false, 5), gk('pl', true, 8), gk('tense', false, 9), gk('person', false, 4), G.DOORS, G.PERS], ['gart', 'gpl', 'gplear', 'gtense', 'gperson', ['der', 'die', 'das'], LG.PERSONS]);
 })();
 
-// ---- the lagoon's grammar cards in the other courses (lazygram.js COURSES): es, el, ru, pl, he, eh
+// ---- the lagoon's grammar cards in the other courses (lazygram.js COURSES): es, he, eh
 (function () {
   const LG = require('./lazygram.js'), HV = require('./he-verbs.js');
   const C = {
-    es: [require('./es-words.js'), require('./es-verbs.js')], el: [require('./el-words.js'), require('./el-verbs.js')],
-    ru: [require('./ru-words.js'), require('./ru-verbs.js')], pl: [require('./pl-words.js'), require('./pl-verbs.js')],
+    es: [require('./es-words.js'), require('./es-verbs.js')],
     he: [require('./he-words.js'), HV], eh: [require('./eh-words.js'), HV]
   };
   let sd = 11;
@@ -561,15 +559,15 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       [none, formBad, timeBad, oneBad, sizeBad], [0, 0, 0, 0, 0]);
   });
   check('lagoon grammar: which card kinds each course gets (doors where the course has articles)', kinds,
-    { es: 'art person tense', el: 'art person tense', ru: 'person tense', pl: 'person tense', he: 'person tense', eh: 'person tense' });
+    { es: 'art person tense', he: 'person tense', eh: 'person tense' });
   check('lagoon grammar: German stays as it was, the English course for German speakers has none', [LG.has('de'), LG.has('es'), LG.has('eh'), LG.has('en')], [true, true, true, false]);
-  // doors: es el / la (two: always two doors), el ο / η / το
-  const es = T.es, el = T.el, he = T.he, eh = T.eh, ru = T.ru;
+  // doors: es el / la (two: always two doors)
+  const es = T.es, he = T.he, eh = T.eh;
   const esArt = es.cd('art:' + Object.keys(es.by).find(function (id) { return es.by[id].art === 'la' && !es.by[id].fn; }));
-  check('lagoon doors: Spanish la / el, two doors at any confidence; Greek ο / η / το',
-    [esArt.doors, esArt.doorCls, LG.choices(esArt, 0.95, rng).length, LG.choices(esArt, null, rng).length, el.cd('art:εκατομμύριο').full, el.cd('art:εκατομμύριο').doors,
-      LG.itemsOf('los', { id: 'x', art: 'los', de: 'x' }, es.tb, true), LG.itemsOf('x', { id: 'x', art: 'τα', de: 'x' }, el.tb, true)],
-    [['el', 'la'], ['der', 'die'], 2, 2, 'το εκατομμύριο', ['ο', 'η', 'το'], [], []]);
+  check('lagoon doors: Spanish la / el, two doors at any confidence',
+    [esArt.doors, esArt.doorCls, LG.choices(esArt, 0.95, rng).length, LG.choices(esArt, null, rng).length,
+      LG.itemsOf('los', { id: 'x', art: 'los', de: 'x' }, es.tb, true)],
+    [['el', 'la'], ['der', 'die'], 2, 2, []]);
   // Hebrew: the present by gender and number, the past by person; RTL
   const h0 = he.cd('person:לאכול:n0'), h1 = he.cd('person:לאכול:n1'), h2 = he.cd('person:לאכול:n2');
   check('lagoon who, Hebrew: הוא אוכל / היא אוכלת / הם אוכלים, one right each, right to left, the phrase in English',
@@ -590,10 +588,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('lagoon who, Spanish: respira is él / ella / usted (one place), its English per look',
     [ec.form, ec.oks, LG.whoAll(ec), LG.whoLine(ec, 2), LG.whoLine(ec, 2, 'ella', 'she'), LG.whoLine(ec, 2, 'usted', 'you (polite)'), LG.whoAll(es.cd('person:respirar:n5')), LG.whoAll(es.cd('person:respirar:n0'))],
     ['respira', [2], 'respira = él · ella · usted', 'él respira · he breathes', 'ella respira · she breathes', 'usted respira · you breathe', 'respiran = ellos · ellas · ustedes', '']);
-  // Russian: the past by gender; они is мы and вы too
-  const rp = ru.cd('person:болеть:p1');
-  check('lagoon who, Russian past: болела is она; болели они · мы · вы',
-    [rp.form, rp.oks, LG.whoLine(rp, 1), LG.whoAll(ru.cd('person:болеть:p2'))], ['болела', [1], 'она болела · she was ill', 'болели = они · мы · вы']);
   // eh: he / she / they with the English forms, glossed in Hebrew; eats is he and she
   const e0 = eh.cd('person:לאכול:n0'), e2 = eh.cd('person:לאכול:n2'), ew = eh.cd('person:להתרחץ:n1');
   check('lagoon who, English for Hebrew speakers: he eats / they eat, the gloss in Hebrew, eats never shown twice',
@@ -1405,7 +1399,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 // "Who took the key?" (suspect.js): the case maker's promises in every course, its sentences, and the first cases of a new game.
 (function () {
   const fs = require('fs'), S = require('./suspect.js'), ST = require('./starter.js');
-  const L = { de: require('./a2.js'), es: require('./es-words.js'), he: require('./he-words.js'), el: require('./el-words.js'), ru: require('./ru-words.js'), pl: require('./pl-words.js'), en: require('./en-words.js'), eh: require('./eh-words.js') };
+  const L = { de: require('./a2.js'), es: require('./es-words.js'), he: require('./he-words.js'), en: require('./en-words.js'), eh: require('./eh-words.js') };
   const clash = function (a, b) { return a.a === b.a || (a.a === 'age' && b.a === 'hair') || (a.a === 'hair' && b.a === 'age'); };
   Object.keys(L).forEach(function (c) {
     const by = {};
@@ -1460,15 +1454,9 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     ['El ladrón es un hombre.', 'Es alta.', 'Es pelirroja.', 'No tiene ningún libro.', 'No lleva chaqueta.', 'Tiene el pelo rizado.']);
   check('suspect, he: sentences agree with her and him', [say('he', 'sex', 'f'), say('he', 'height', 'short', false, 'f'), say('he', 'glasses', true, false, 'm'), say('he', 'jacket', true, true, 'f'), say('he', 'hat', true, false, 'm'), say('he', 'hair', 'black', false, 'f')],
     ['הגנבת היא אישה.', 'היא נמוכה.', 'יש לו משקפיים.', 'היא לא לובשת מעיל.', 'הוא חובש כובע.', 'יש לה שיער שחור.']);
-  check('suspect, el: sentences agree with her and him', [say('el', 'sex', 'm'), say('el', 'height', 'tall', false, 'f'), say('el', 'age', 'young', false, 'f'), say('el', 'item', 'coffee', false, 'm'), say('el', 'item', 'coffee', true, 'm'), say('el', 'curly', true, false, 'f')],
-    ['Ο κλέφτης είναι άντρας.', 'Είναι ψηλή.', 'Είναι νέα.', 'Έχει έναν καφέ.', 'Δεν έχει καφέ.', 'Έχει σγουρά μαλλιά.']);
-  check('suspect, ru: sentences agree with her and him, negation in the genitive', [say('ru', 'sex', 'f'), say('ru', 'height', 'tall', false, 'f'), say('ru', 'glasses', true, true, 'm'), say('ru', 'item', 'book', true, 'f'), say('ru', 'beard', true, false, 'm'), say('ru', 'hair', 'blond', false, 'f')],
-    ['Воровка — женщина.', 'Она высокая.', 'Он без очков.', 'У неё нет книги.', 'У него борода.', 'У неё светлые волосы.']);
-  check('suspect, pl: sentences agree with her and him, negation in the genitive', [say('pl', 'sex', 'f'), say('pl', 'height', 'short', false, 'f'), say('pl', 'glasses', true, true, 'm'), say('pl', 'jacket', true, false, 'f'), say('pl', 'item', 'book', true, 'm'), say('pl', 'item', 'coffee', false, 'f')],
-    ['Złodziejka to kobieta.', 'Jest niska.', 'Nie nosi okularów.', 'Ma na sobie kurtkę.', 'Nie ma książki.', 'Ma kawę.']);
   check('suspect, en: sentences', [say('en', 'sex', 'm'), say('en', 'glasses', true, true, 'f'), say('en', 'item', 'apple', false, 'm'), say('en', 'item', 'water', true, 'f'), say('en', 'hat', true, false, 'f')],
     ['The thief is a man.', 'She doesn\'t wear glasses.', 'He has an apple.', 'She doesn\'t have any water.', 'She is wearing a hat.']);
-  ['de', 'es', 'he', 'el', 'ru', 'pl', 'en'].forEach(function (l) {
+  ['de', 'es', 'he', 'en'].forEach(function (l) {
     const all = S.sentences(l);
     check('suspect, ' + l + ': every sentence whole (a capital or ¡ first, a stop last, no gap left)', all.filter(function (x) { return /[{}]|undefined|  |^\s|\s$/.test(x) || !/[.!]$/.test(x) || (l !== 'he' && !/^[¡A-ZÄÖÜÉÓ\u0391-\u03A9\u0386-\u038F\u0410-\u042FŁŚŻŹ]/.test(x)); }), []);
     check('suspect, ' + l + ': at most 110 sentences to record', all.length <= 110, true);
@@ -1532,7 +1520,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   // the recordings: every sentence of every language has its clip
   const key = function (s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
   const missing = [];
-  ['de', 'es', 'he', 'el', 'ru', 'pl', 'en'].forEach(function (l) { S.sentences(l).forEach(function (x) { const f = 'audio-sent/' + (l === 'de' ? '' : l + '-') + key(x) + '.mp3'; if (!fs.existsSync(f)) missing.push(l + ': ' + x); }); });
+  ['de', 'es', 'he', 'en'].forEach(function (l) { S.sentences(l).forEach(function (x) { const f = 'audio-sent/' + (l === 'de' ? '' : l + '-') + key(x) + '.mp3'; if (!fs.existsSync(f)) missing.push(l + ': ' + x); }); });
   check('suspect: every sentence is recorded (audio-sent/)', missing.slice(0, 5), []);
 })();
 
@@ -1599,7 +1587,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const S = require('./intro.js');
   let s = S.begin();
   'kkkkkkkkkk'.split('').forEach(function (a) { if (!s.end) s = S.step(s, a === 'k'); });
-  check('levels: Greek, Polish and Russian have no levels yet; the level check starts them at Beginner, a course with levels where it found',
+  check('levels: a course without levels starts at Beginner, a course with levels where it found',
     [['el', 'pl', 'ru'].map(function (c) { return F.has(c, 'levels'); }), S.start(s, false), S.start(s, true)], [[false, false, false], 0, 2]);
   const app = require('fs').readFileSync('app.js', 'utf8');
   check('levels: no levels: KW_START.set starts at Beginner, the old level question grays out A1 and A2',
@@ -1771,7 +1759,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const F = require('./features.js');
   check('features: the full courses are German, Hebrew and both English courses', F.FULL.slice().sort(), ['de', 'eh', 'en', 'he']);
   check('features: every course listed in a feature is a known course', Object.keys(F.FEATURES).filter(function (k) { return F.FEATURES[k].courses.some(function (c) { return F.COURSES.indexOf(c) < 0; }); }), []);
-  check('features: a core feature is everyone\'s; German and Spanish have sentences, Greek has none', [F.has('es', 'lagoon'), F.has('de', 'sentences') && F.has('es', 'sentences'), F.has('el', 'sentences')], [true, true, false]);
+  check('features: a core feature is everyone\'s; German and Spanish have sentences, a course not listed has none', [F.has('es', 'lagoon'), F.has('de', 'sentences') && F.has('es', 'sentences'), F.has('el', 'sentences')], [true, true, false]);
   const g = F.gaps();
   console.log('     (features: ' + g.length + ' gaps left in the full courses: node tools/features-table.js)');
 })();
@@ -1897,7 +1885,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('story: every sentence and question of every story has its picture (tools/pics/own_story.js)', noPic.slice(0, 4), []);
   check('story: the right answer has its meaning', noAe, []);
   check('story: index.html loads storypics.js', /storypics\.js/.test(fsS.readFileSync('index.html', 'utf8')), true);
-  check('story: the courses with stories', Object.keys(require('./stories.js')).sort(), ['de', 'eh', 'el', 'en', 'es', 'he', 'pl', 'ru']);
+  check('story: the courses with stories', Object.keys(require('./stories.js')).sort(), ['de', 'eh', 'en', 'es', 'he']);
   // the tier: the last 4 typed answers (a hint half): 4 strong, 3 or 3.5 normal, 2.5 or less struggling
   const tier = function (h) { const S = LD.newState(); S.hist = h; return LD.tierOf(S); };
   check('story: the tier from the last 4 typed answers', [tier([1, 1, 1]), tier([0, 0, 1, 1, 1, 1]), tier([1, 1, 1, 0]), tier([1, 1, 1, 0.5]), tier([1, 1, 0.5, 0]), tier([1, 0, 0, 0])],
@@ -2715,7 +2703,7 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('alike: many words move, none higher (es ' + dES[1] + '+' + dES[2] + ', de ' + dDE[1] + '+' + dDE[2] + ')', [dES[1] + dES[2] > 500, dDE[1] + dDE[2] > 150, ES.concat(DE).every(function (w) { return !w.lvlWas || ['A1', 'A2', 'B1', 'B2'].indexOf(w.lvl) <= ['A1', 'A2', 'B1', 'B2'].indexOf(w.lvlWas); })], [true, true, true]);
   check('alike: the English word as learned (en, eh) and the Hebrew transliteration (he) are compared',
     [A.score('en', { de: 'hotel', en: ['das Hotel'], ens: ['hotel'] }) === 0, A.score('en', { de: 'about', en: ['circa'], ens: ['about', 'circa'] }) === 1, A.score('he', { tr: 'falafel', en: ['falafel'] }) === 0, A.score('eh', { de: 'internet', mt: 'internet' }) === 0], [true, true, true, true]);
-  check('alike: no course without levels moves (el, pl, ru)', [A.apply('el', [{ de: 'τούνελ', en: ['tunnel'], lvl: 'A2' }])[1], A.apply('pl', [{ de: 'tunel', en: ['tunnel'] }])[1]], [0, 0]);
+  check('alike: no course without levels moves', [A.apply('el', [{ de: 'τούνελ', en: ['tunnel'], lvl: 'A2' }])[1], A.apply('pl', [{ de: 'tunel', en: ['tunnel'] }])[1]], [0, 0]);
   const html = fs.readFileSync('index.html', 'utf8'), app = fs.readFileSync('app.js', 'utf8'), at = function (f) { return html.indexOf('src="' + f); };
   check('alike: index.html loads alike.js before app.js; app.js applies it for a course with levels before the level pools',
     [at('alike.js') > 0 && at('alike.js') < at('app.js'), app.indexOf('KW_ALIKE.apply') > 0 && app.indexOf('KW_ALIKE.apply') < app.indexOf('const LVS =')], [true, true]);
@@ -2727,10 +2715,22 @@ check('order card: its words, its two answers and its verdict share one place, t
   const app = require('fs').readFileSync('app.js', 'utf8'), row = /keys: ES \? (\[[^\]]*\]) : PL \? Array\.from\("([^"]*)"\) : (\[[^\]]*\])/.exec(app), loan = new Function('return ' + /const LOAN = MARK_BASE \|\| HE \? \{\} : (\{[^}]*\});/.exec(app)[1])();
   const az = Array.from('abcdefghijklmnopqrstuvwxyz'), top = { es: new Function('return ' + row[1])(), pl: Array.from(row[2]), de: new Function('return ' + row[3])() }, bad = [];
   const see = function (c, t) { Array.from(String(t || '').toLowerCase()).forEach(function (ch) { if (/[\p{L}\p{M}]/u.test(ch) && az.indexOf(ch) < 0 && top[c].indexOf(ch) < 0 && !(c === 'de' && loan[ch])) bad.push(c + ' ' + t); }); };
-  [['de', './a2.js'], ['de', './en-words.js'], ['de', './eh-words.js'], ['es', './es-words.js'], ['pl', './pl-words.js']].forEach(function (x) { const m = require(x[1]); (m.WORDS || m).forEach(function (w) { see(x[0], w.de); }); });
+  [['de', './a2.js'], ['de', './en-words.js'], ['de', './eh-words.js'], ['es', './es-words.js']].forEach(function (x) { const m = require(x[1]); (m.WORDS || m).forEach(function (w) { see(x[0], w.de); }); });
   ['de', 'es'].forEach(function (c) { const D = require('./station-lines-' + c + '.js'); D.S.forEach(function (s) { see(c, s[0]); }); D.Q.forEach(function (q) { see(c, q[4]); }); });
   check('keys: every letter to type has its key', bad, []);
   check('keys: e writes the é of das Café, lit and taken everywhere a letter is judged', [loan['é'], (app.match(/loanFor\(/g) || []).length], ['e', 4]);
+})();
+// ---- (the owner) Greek, Russian and Polish taken out: grey flags, no content left, and the English recordings the other courses took from them kept
+(function () {
+  const fs = require('fs'), cs = fs.readFileSync('course.js', 'utf8'), ix = fs.readFileSync('index.html', 'utf8'), OUT = ['el', 'ru', 'pl'];
+  const off = new Function('return ' + /const OFF = (\{[^}]*\});/.exec(cs)[1])();
+  check('taken out: the three flags are off, still in the row, and no course', [Object.keys(off), OUT.every(function (c) { return new RegExp("ORDER = \\[[^\\]]*'" + c + "'").test(cs); }), OUT.some(function (c) { return new RegExp("\\{ id: '" + c + "'").test(cs) || new RegExp('src="(audio-|map-)?' + c + '[-.]').test(ix); }), /if \(OFF\[c\]\) \{ b\.disabled = true;/.test(cs)], [OUT, true, false, true]);
+  const left = []; ['audio-sent', 'audio-verb', 'pics/st'].forEach(function (d) { fs.readdirSync(d).forEach(function (f) { if (/^(t-)?(el|ru|pl)-/.test(f)) left.push(d + '/' + f); }); });
+  check('taken out: nothing of them left', left.slice(0, 4), []);
+  const w = {}; require('vm').runInNewContext(fs.readFileSync('audio-en-words.js', 'utf8'), { self: w });
+  check('taken out: every English recording kept from them is there', [w.AUDIO_EN_MORE.length > 200, w.AUDIO_EN_MORE.filter(function (f) { return !fs.existsSync('audio-en/' + f + '.mp3'); })], [true, []]);
+  const eh = require('./eh-words.js').audio;
+  check('english for Hebrew speakers: every word\'s recording is there', Object.keys(eh).filter(function (k) { return !fs.existsSync(eh[k] + '.mp3'); }), []);
 })();
 // ---- [fresh] courses that begin again for everyone, once (index.html KW_FRESH): theirs go, the others' stay
 (function () {

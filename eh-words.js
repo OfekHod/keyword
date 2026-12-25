@@ -43,7 +43,7 @@
   // ---- the English recordings: a file that says exactly this English word, from any course's English recordings
   const slug = function (s) { return String(s).toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
   const SOURCES = [['audio-en/', 'audio-en.js', 'AUDIO_EN'], ['audio-he-en/', 'audio-he.js', 'AUDIO_HE_EN'], ['audio-es-en/', 'audio-es.js', 'AUDIO_ES_EN'],
-    ['audio-el-en/', 'audio-el.js', 'AUDIO_EL_EN'], ['audio-ru-en/', 'audio-ru.js', 'AUDIO_RU_EN'], ['audio-pl-en/', 'audio-pl.js', 'AUDIO_PL_EN']];
+    ['audio-en/', 'audio-en-words.js', 'AUDIO_EN_MORE']];
   const said = {};   // slug -> path of a recording that says it
   // the English course's own one-word recordings first (audio-en/w-…), then every file named after what it says
   const OWN = load('audio-en-words.js', 'AUDIO_EN_WORDS');

@@ -71,7 +71,7 @@ window.KW_FRESH = { v: 1, of: ['es', 'he'] };
   } catch (e) { /* storage off */ }
 })();
 // (the owner) a new game (no language yet: a first visit, Start over): the game under the language question is never seen, not for a moment (course.js shows it again)
-try { if (!localStorage.getItem('keyword.course') && !/[?&]l=[a-z]{2}\b/i.test(location.search)) document.documentElement.classList.add('kw-boot'); } catch (e) {}
+try { if (/^(el|ru|pl)?$/.test(localStorage.getItem('keyword.course') || '') && !/[?&]l=[a-z]{2}\b/i.test(location.search)) document.documentElement.classList.add('kw-boot'); } catch (e) {}
 window.KW_MAJOR = 2;
 (function () {
   var M = String(window.KW_MAJOR), was, keys = function () { var k = []; for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(x)) k.push(x); } return k; };
@@ -2345,15 +2345,6 @@ window.KW_V = '20261225111910';
 <script src="es-levels.js?v=20261225111910"></script>
 <script src="es-groups.js?v=20261225111910"></script><script src="es-verbs.js?v=20261225111910"></script>
 <script src="audio-es.js?v=20261225111910"></script>
-<script src="el-words.js?v=20261225111910"></script>
-<script src="el-groups.js?v=20261225111910"></script><script src="el-verbs.js?v=20261225111910"></script>
-<script src="audio-el.js?v=20261225111910"></script>
-<script src="ru-words.js?v=20261225111910"></script>
-<script src="ru-groups.js?v=20261225111910"></script><script src="ru-verbs.js?v=20261225111910"></script>
-<script src="audio-ru.js?v=20261225111910"></script>
-<script src="pl-words.js?v=20261225111910"></script>
-<script src="pl-groups.js?v=20261225111910"></script><script src="pl-verbs.js?v=20261225111910"></script>
-<script src="audio-pl.js?v=20261225111910"></script>
 <script src="audio-en-words.js?v=20261225111910"></script>
 <script src="en-levels.js?v=20261225111910"></script>
 <script src="en-words.js?v=20261225111910"></script>

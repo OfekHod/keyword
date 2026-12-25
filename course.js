@@ -14,22 +14,22 @@
     de: { id: 'de', he: false, name: 'German', store: 'keyword.v1' },
     he: { id: 'he', he: true, name: 'Hebrew', store: 'keyword.he.v1' },
     es: { id: 'es', he: false, name: 'Spanish', store: 'keyword.es.v1' },
-    el: { id: 'el', he: false, name: 'Greek', store: 'keyword.el.v1' },
-    ru: { id: 'ru', he: false, name: 'Russian', store: 'keyword.ru.v1' },
-    pl: { id: 'pl', he: false, name: 'Polish', store: 'keyword.pl.v1' },
     // English for German speakers: the German course turned around (en-words.js). ui: the game talks German (KW_UI_LANG).
     en: { id: 'en', he: false, name: 'English', store: 'keyword.en.v1', ui: 'de', who: 'für Deutschsprachige' },
     // English for Hebrew speakers: the Hebrew course turned around (eh-words.js). The game talks Hebrew, right to left (ui-he.js);
     // lang: the language learned (its voice, its keys), ml: the language of the meanings.
     eh: { id: 'eh', he: false, name: 'English', store: 'keyword.eh.v1', ui: 'he', lang: 'en', ml: 'he', who: 'לדוברי עברית' }
   };
+  // (the owner) taken out: the flag stays, grey, and cannot be tapped. Its content is gone (git history has it); a player's save of
+  // it stays where it was (keyword.<id>.v1), and one who was on it is asked for a language again.
+  const OFF = { el: 'Greek', ru: 'Russian', pl: 'Polish' };
   const ORDER = ['de', 'es', 'he', 'el', 'ru', 'pl', 'en', 'eh'];
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
 
   // (the owner) a link per language (de/, es/, he/ … : ?l=de): the game opens in that language, no question asked (a game
   // already on in another language switches to it: each keeps its own progress). The address is tidied afterwards.
-  const LINK = { de: 'de', es: 'es', he: 'he', il: 'he', el: 'el', gr: 'el', ru: 'ru', pl: 'pl', en: 'en', eh: 'eh' };
+  const LINK = { de: 'de', es: 'es', he: 'he', il: 'he', en: 'en', eh: 'eh' };
   const lq = (/[?&]l=([a-z]{2})\b/i.exec(location.search) || [])[1];
   if (lq && LINK[lq.toLowerCase()]) {
     write(KEY, LINK[lq.toLowerCase()]);
@@ -41,7 +41,7 @@
     // No course chosen yet. A player from before courses existed has a German save: that is
     // the German course, and it loads untouched. Anyone else is asked.
     // (its language asked again, KW_FRESH in index.html: the question, whatever the other courses' saves)
-    if (read(COURSES.de.store) && (+read('keyword.reset') || 0) >= (root.KW_RESET || 1)) { id = 'de'; write(KEY, id); }
+    if (!OFF[id] && read(COURSES.de.store) && (+read('keyword.reset') || 0) >= (root.KW_RESET || 1)) { id = 'de'; write(KEY, id); }
     else { id = 'de'; pending = true; }
   }
   // A major version of the start (KW_RESET, starter.js) asks for the language again, once
@@ -119,6 +119,7 @@
     '.course-pick .cp-flag:hover, .course-pick .cp-flag:focus-visible, .course-pick .cp-flag.now { border-color: #ffc53a; } .course-pick .cp-flag.now { box-shadow: 0 0 0 4px rgba(255, 197, 58, .5), 0 14px 22px -8px rgba(40, 15, 70, .6); }' +
     '.course-pick .cp-who { max-width: 100%; font-size: 10.5px !important; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; color: #7a6f92; margin-top: -6px; }' +
     '.course-pick .cp-cancel { color: #fff !important; font-weight: 700; text-shadow: 0 1px 8px rgba(40, 15, 70, .8); }' +
+    '.course-pick .cp-flag.off { cursor: default; pointer-events: none; filter: grayscale(1); background: #d9d6dd; border-color: #e9e7ec; color: #8a8592; box-shadow: none; } .course-pick .cp-flag.off svg { opacity: .45; }' +
     '@keyframes cpIn { from { opacity: 0; transform: translateY(24px) scale(.85); } to { opacity: 1; transform: none; } }' +
     '@media (prefers-reduced-motion: reduce) { .course-pick .cp-flag { animation: none; } }' +
     '.course-pick .cp-cancel { font: inherit; font-size: 15px; background: none; border: 0; color: var(--muted, #777); cursor: pointer; text-decoration: underline; }' +
@@ -219,7 +220,8 @@
       b.className = 'cp-flag' + (!first && c === course.id ? ' now' : '');
       b.dataset.course = c;
       b.innerHTML = FLAG[c];
-      b.appendChild(document.createTextNode(T(COURSES[c].name)));
+      b.appendChild(document.createTextNode(T(OFF[c] || COURSES[c].name)));
+      if (OFF[c]) { b.disabled = true; b.classList.add('off'); row.appendChild(b); return; }
       if (COURSES[c].who) { const w = document.createElement('span'); w.className = 'cp-who'; w.textContent = COURSES[c].who.replace('Deutschs', 'Deutsch\u00ads'); w.dir = 'auto'; b.appendChild(w); }
       if (!first && c === course.id) { const s = document.createElement('small'); s.textContent = T('you are here'); b.appendChild(s); }
       b.addEventListener('click', function (e) { e.stopPropagation(); if (ASK[c] && c !== course.id) ask(box, c); else choose(c); });
@@ -283,7 +285,7 @@
   course.openFirst = function () { open(true); };   // after start over: the first question again, which language
   course.isOpen = function () { return !!document.querySelector('.course-pick'); };
   course.names = {};
-  ORDER.forEach(function (c) { course.names[c] = COURSES[c].name; });
+  ORDER.forEach(function (c) { course.names[c] = OFF[c] || COURSES[c].name; });
   root.KW_COURSE = course;
 
   if (course.pending) { open(true); return; }   // app.js does not start until a flag is picked
@@ -326,7 +328,7 @@
     const EL_FEM = { agua: 1, 'águila': 1, alma: 1, arma: 1, hambre: 1, aula: 1, 'área': 1, hacha: 1, hada: 1, ala: 1, ave: 1, habla: 1, acta: 1, ancla: 1, asa: 1, asma: 1, alba: 1, alga: 1, 'ama de casa': 1 };
     (root.WORDS_ES || []).forEach(function (w) { w.fem = w.art === 'la' || w.art === 'las' || (w.art === 'el' && !!EL_FEM[w.de]); });
   }
-  const U = course.id.toUpperCase();   // the course's data: WORDS_ES, GROUPS_EL, VERBS_RU, AUDIO_PL, AUDIO_PL_EN …
+  const U = course.id.toUpperCase();   // the course's data: WORDS_ES, GROUPS_HE, AUDIO_ES_EN …
   const EN = course.id === 'en', EH = course.id === 'eh', GERMAN_AUDIO = root.AUDIO || {};
   const GERMAN_WORDS = root.WORDS || [], GERMAN_ICONS = root.ICONS || {};   // the German pictures, keyed by the German words (icons.js)
   root.WORDS = root['WORDS_' + U] || [];
@@ -392,14 +394,6 @@
     if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption">' + caption + '</span>' +
       Array.from(letters).map(function (ch) { return '<div class="umlaut"><button type="button" data-char="' + ch + '" tabindex="-1">' + ch + '</button></div>'; }).join('');
   };
-  if (course.id === 'el') {
-    if ($('artPick')) $('artPick').innerHTML = '<button type="button" data-a="ο" data-c="der" class="ap-der">ο</button><button type="button" data-a="η" data-c="die" class="ap-die">η</button><button type="button" data-a="το" data-c="das" class="ap-das">το</button>';
-    if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption kb-legend">Latin keys type Greek: a α · b β · g γ · d δ · e ε · z ζ · h η · u θ · i ι · k κ · l λ · m μ · n ν · j ξ · o ο · p π · r ρ · s σ · w ς · t τ · y υ · f φ · x χ · c ψ · v ω · ; then a vowel: accent (optional)</span>';
-  }
-  if (course.id === 'ru') {
-    if ($('umlauts')) $('umlauts').innerHTML = '<span class="caption kb-legend">Latin keys type Russian: a а · b б · v в · g г · d д · e е · z з · i и · j й · k к · l л · m м · n н · o о · p п · r р · s с · t т · u у · f ф · h х · c ц · y ы · x ь · q я · w ш · [ ю · ] щ · ; ж · \' э · \\ ч · = ъ · ` ё</span>';
-  }
-  if (course.id === 'pl') marks('click', 'ąćęłńóśźż');
   if (EN) marks('klick', 'äöüß');   // for the German meanings (optional: a, o, u and ss count too)
   if (ES) {
     // el or la: two buttons to tap; and the letters with a mark, to click on a computer (they are optional).

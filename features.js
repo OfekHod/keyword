@@ -12,8 +12,8 @@
   else root.KW_FEATURES = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const COURSES = ['de', 'he', 'es', 'pl', 'ru', 'el', 'en', 'eh'];
-  const NAMES = { de: 'German', he: 'Hebrew', es: 'Spanish', pl: 'Polish', ru: 'Russian', el: 'Greek', en: 'English (for German speakers)', eh: 'English (for Hebrew speakers)' };
+  const COURSES = ['de', 'he', 'es', 'en', 'eh'];
+  const NAMES = { de: 'German', he: 'Hebrew', es: 'Spanish', en: 'English (for German speakers)', eh: 'English (for Hebrew speakers)' };
   const FULL = ['de', 'he', 'en', 'eh'];
 
   const CORE = {
@@ -36,7 +36,7 @@
     questions: { name: 'Questions and answers', courses: ['de', 'he', 'en', 'eh', 'es'], needs: 'question/answer pairs in levels (qa.js)' },
     grammar: { name: 'Grammar gap sentences', courses: ['de', 'he', 'en', 'eh'], needs: 'gap sentences (grammar.js; he-grammar.js for Hebrew, en-grammar.js for both English courses)' },
     tenses: { name: 'Tense cards', courses: ['de', 'he', 'en', 'eh'], needs: 'a verb table' },
-    articles: { name: 'Article cards', courses: ['de', 'es', 'el'], needs: 'nouns with their article',
+    articles: { name: 'Article cards', courses: ['de', 'es'], needs: 'nouns with their article',
       na: { he: 'no article to choose', en: 'one article, "the"', eh: 'one article, "the"' } },
     levels: { name: 'Levels (A1, A2)', courses: ['de', 'he', 'en', 'eh', 'es'], needs: 'each word marked A1 or A2' },
     classWords: { name: 'Class words (own list, F2)', courses: ['de'], needs: 'a class word list',
@@ -48,7 +48,7 @@
   const HELPERS = {
     de: 'umlaut keys, ae for ä, nouns with a capital',
     he: 'right to left, vowel points on request, final letters either way, answers in Latin letters',
-    es: 'marks on letters optional', el: 'marks on letters optional',
+    es: 'marks on letters optional',
     en: 'the game speaks German', eh: 'the game speaks Hebrew, meanings typed in Hebrew'
   };
 

@@ -8,8 +8,8 @@
 //   explain  – a meaning that explains rather than translates ("used to …", "said when …", "a kind of …")
 // Run with: node answer-check.js [course] [--all]   (--all lists every hit; without it the counts and the first few)
 // Exports check(course) -> { course, words, bracket: [...], marks: [...], long: [...], explain: [...] } for test.js.
-const COURSES = ['de', 'he', 'es', 'el', 'pl', 'ru', 'en', 'eh'];
-const FILES = { de: './a2.js', he: './he-words.js', es: './es-words.js', el: './el-words.js', pl: './pl-words.js', ru: './ru-words.js', en: './en-words.js', eh: './eh-words.js' };
+const COURSES = ['de', 'he', 'es', 'en', 'eh'];
+const FILES = { de: './a2.js', he: './he-words.js', es: './es-words.js', en: './en-words.js', eh: './eh-words.js' };
 
 const bare = function (m) { return String(m).replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); };   // as answerTargets types a meaning
 const letters = function (s) { return Array.from(String(s).replace(/[\s'’.\-֑-ׇ]/g, '')).length; };

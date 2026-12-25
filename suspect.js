@@ -19,8 +19,8 @@
   const ITEM_KEYS = Object.keys(ITEMS);
 
   // ---- the course: the language its sentences are in, and the language of their meanings
-  const LANG = { de: 'de', es: 'es', he: 'he', el: 'el', ru: 'ru', pl: 'pl', en: 'en', eh: 'en' };
-  const MEAN = { de: 'en', es: 'en', he: 'en', el: 'en', ru: 'en', pl: 'en', en: 'de', eh: 'he' };
+  const LANG = { de: 'de', es: 'es', he: 'he', en: 'en', eh: 'en' };
+  const MEAN = { de: 'en', es: 'en', he: 'en', en: 'de', eh: 'he' };
 
   // ---- the words of each course (ids of its words file) a clue is made of. null: the course has no such word, so
   // that clue is never asked (it may still be said as feedback). The English courses use their base course's ids.
@@ -37,18 +37,6 @@
       black: 'שחור', brown: 'חום~chum', blond: 'בלונדיני', red: null, grey: 'אפור', curly: 'מתולתל', jacket: 'מעיל', beard: 'זקן', hat: 'כובע', scarf: 'צעיף', tie: 'עניבה',
       water: 'מים', coffee: 'קפה', bread: 'לחם', ticket: 'כרטיס', tea: 'תה', beer: 'בירה', cake: 'עוגה', apple: 'תפוח', book: 'ספר~sefer',
       flower: 'פרח', umbrella: 'מטרייה', banana: 'בננה', newspaper: 'עיתון' },
-    el: { man: 'άντρας', woman: 'γυναίκα', tall: 'ψηλός', short: 'κοντός', old: null, young: 'νέος', glasses: 'γυαλιά', hair: 'μαλλιά',
-      black: 'μαύρος', brown: null, blond: null, red: 'κόκκινος', grey: null, curly: 'σγουρός', jacket: 'μπουφάν', beard: 'γένια', hat: 'καπέλο', scarf: 'κασκόλ', tie: 'γραβάτα',
-      water: 'νερό', coffee: 'καφές', bread: 'ψωμί', ticket: 'εισιτήριο', tea: 'τσάι', beer: 'μπίρα', cake: 'κέικ', apple: 'μήλο', book: 'βιβλίο',
-      flower: 'λουλούδι', umbrella: 'ομπρέλα', banana: 'μπανάνα', newspaper: 'εφημερίδα' },
-    ru: { man: 'мужчина', woman: 'женщина', tall: 'высокий', short: 'низкий', old: 'старый', young: 'молодой', glasses: 'очки', hair: 'волосы',
-      black: 'чёрный', brown: null, blond: 'светлый', red: null, grey: null, curly: 'кудрявый', jacket: 'куртка', beard: 'борода', hat: 'шляпа', scarf: 'шарф', tie: 'галстук',
-      water: 'вода', coffee: 'кофе', bread: 'хлеб', ticket: 'билет', tea: 'чай', beer: 'пиво', cake: 'торт', apple: 'яблоко', book: 'книга',
-      flower: 'цветок', umbrella: 'зонтик', banana: 'банан', newspaper: 'газета' },
-    pl: { man: 'mężczyzna', woman: 'kobieta', tall: 'wysoki', short: 'niski', old: 'stary', young: 'młody', glasses: 'okulary', hair: 'włosy',
-      black: 'czarny', brown: 'brązowy', blond: null, red: null, grey: null, curly: 'kręcony', jacket: 'kurtka', beard: 'broda', hat: 'kapelusz', scarf: 'szalik', tie: 'krawat',
-      water: 'woda', coffee: 'kawa', bread: 'chleb', ticket: 'bilet', tea: 'herbata', beer: 'piwo', cake: 'ciasto', apple: 'jabłko', book: 'książka',
-      flower: 'kwiat', umbrella: 'parasol', banana: 'banan', newspaper: 'gazeta' }
   };
   IDS.en = IDS.de;
   IDS.eh = IDS.he;
@@ -124,52 +112,6 @@
       ['flower', 'פרח'], ['umbrella', 'מטרייה'], ['banana', 'בננה'], ['newspaper', 'עיתון']].forEach(function (x) { t['item.' + x[0]] = ['יש {L} ' + x[1] + '.', 'אין {L} ' + x[1] + '.']; });
     return t;
   })();
-  TX.el = (function () {
-    const t = { thief: MF('Ο κλέφτης είναι άντρας.', 'Η κλέφτρα είναι γυναίκα.'), is: MF('Είναι άντρας.', 'Είναι γυναίκα.'),
-      caught: MF('Τον πιάσαμε!', 'Την πιάσαμε!'), no: ['ένα', 'δύο', 'τρία', 'τέσσερα', 'πέντε', 'έξι'].map(function (n) { return 'Όχι! Το νούμερο ' + n + '.'; }),
-      tall: MF('Είναι ψηλός.', 'Είναι ψηλή.'), short: MF('Είναι κοντός.', 'Είναι κοντή.'), old: MF('Είναι ηλικιωμένος.', 'Είναι ηλικιωμένη.'), young: MF('Είναι νέος.', 'Είναι νέα.'),
-      glasses: ['Φοράει γυαλιά.', 'Δεν φοράει γυαλιά.'], jacket: ['Φοράει μπουφάν.', 'Δεν φοράει μπουφάν.'],
-      beard: ['Έχει γένια.', 'Δεν έχει γένια.'], hat: ['Φοράει καπέλο.', 'Δεν φοράει καπέλο.'],
-      scarf: ['Φοράει κασκόλ.', 'Δεν φοράει κασκόλ.'], tie: ['Φοράει γραβάτα.', 'Δεν φοράει γραβάτα.'],
-      curly: ['Έχει σγουρά μαλλιά.', 'Έχει ίσια μαλλιά.'] };
-    [['black', 'μαύρα'], ['brown', 'καστανά'], ['blond', 'ξανθά'], ['red', 'κόκκινα'], ['grey', 'γκρίζα']].forEach(function (h) { t['hair.' + h[0]] = 'Έχει ' + h[1] + ' μαλλιά.'; });
-    [['water', 'νερό', 'νερό'], ['coffee', 'έναν καφέ', 'καφέ'], ['bread', 'ψωμί', 'ψωμί'], ['ticket', 'ένα εισιτήριο', 'εισιτήριο'], ['tea', 'ένα τσάι', 'τσάι'],
-      ['beer', 'μια μπίρα', 'μπίρα'], ['cake', 'ένα κέικ', 'κέικ'], ['apple', 'ένα μήλο', 'μήλο'], ['book', 'ένα βιβλίο', 'βιβλίο'], ['flower', 'ένα λουλούδι', 'λουλούδι'],
-      ['umbrella', 'μια ομπρέλα', 'ομπρέλα'], ['banana', 'μια μπανάνα', 'μπανάνα'], ['newspaper', 'μια εφημερίδα', 'εφημερίδα']].forEach(function (x) {
-      t['item.' + x[0]] = ['Έχει ' + x[1] + '.', 'Δεν έχει ' + x[2] + '.'];
-    });
-    return t;
-  })();
-  TX.ru = (function () {
-    const t = { P: MF('Он', 'Она'), G: MF('него', 'неё'),
-      thief: MF('Вор — мужчина.', 'Воровка — женщина.'), is: MF('Это мужчина.', 'Это женщина.'),
-      caught: MF('Попался!', 'Попалась!'), no: ['один', 'два', 'три', 'четыре', 'пять', 'шесть'].map(function (n) { return 'Нет! Номер ' + n + '.'; }),
-      tall: MF('Он высокий.', 'Она высокая.'), short: '{P} низкого роста.', old: MF('Он старый.', 'Она старая.'), young: MF('Он молодой.', 'Она молодая.'),
-      glasses: ['{P} в очках.', '{P} без очков.'], jacket: ['{P} в куртке.', '{P} без куртки.'],
-      beard: ['У {G} борода.', 'У {G} нет бороды.'], hat: ['{P} в шляпе.', '{P} без шляпы.'],
-      scarf: ['{P} в шарфе.', '{P} без шарфа.'], tie: ['{P} в галстуке.', '{P} без галстука.'],
-      curly: ['У {G} кудрявые волосы.', 'У {G} прямые волосы.'] };
-    [['black', 'чёрные'], ['brown', 'каштановые'], ['blond', 'светлые'], ['red', 'рыжие'], ['grey', 'седые']].forEach(function (h) { t['hair.' + h[0]] = 'У {G} ' + h[1] + ' волосы.'; });
-    [['water', 'вода', 'воды'], ['coffee', 'кофе', 'кофе'], ['bread', 'хлеб', 'хлеба'], ['ticket', 'билет', 'билета'], ['tea', 'чай', 'чая'], ['beer', 'пиво', 'пива'],
-      ['cake', 'торт', 'торта'], ['apple', 'яблоко', 'яблока'], ['book', 'книга', 'книги'], ['flower', 'цветок', 'цветка'], ['umbrella', 'зонтик', 'зонтика'],
-      ['banana', 'банан', 'банана'], ['newspaper', 'газета', 'газеты']].forEach(function (x) { t['item.' + x[0]] = ['У {G} ' + x[1] + '.', 'У {G} нет ' + x[2] + '.']; });
-    return t;
-  })();
-  TX.pl = (function () {
-    const t = { thief: MF('Złodziej to mężczyzna.', 'Złodziejka to kobieta.'), is: MF('To mężczyzna.', 'To kobieta.'),
-      caught: MF('Mamy go!', 'Mamy ją!'), no: ['jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć'].map(function (n) { return 'Nie! Numer ' + n + '.'; }),
-      tall: MF('Jest wysoki.', 'Jest wysoka.'), short: MF('Jest niski.', 'Jest niska.'), old: MF('Jest stary.', 'Jest stara.'), young: MF('Jest młody.', 'Jest młoda.'),
-      glasses: ['Nosi okulary.', 'Nie nosi okularów.'], jacket: ['Ma na sobie kurtkę.', 'Nie ma na sobie kurtki.'],
-      beard: ['Ma brodę.', 'Nie ma brody.'], hat: ['Ma na sobie kapelusz.', 'Nie ma na sobie kapelusza.'],
-      scarf: ['Ma na sobie szalik.', 'Nie ma na sobie szalika.'], tie: ['Ma na sobie krawat.', 'Nie ma na sobie krawata.'],
-      curly: ['Ma kręcone włosy.', 'Ma proste włosy.'] };
-    [['black', 'czarne'], ['brown', 'brązowe'], ['blond', 'blond'], ['red', 'rude'], ['grey', 'siwe']].forEach(function (h) { t['hair.' + h[0]] = 'Ma ' + h[1] + ' włosy.'; });
-    [['water', 'wodę', 'wody'], ['coffee', 'kawę', 'kawy'], ['bread', 'chleb', 'chleba'], ['ticket', 'bilet', 'biletu'], ['tea', 'herbatę', 'herbaty'], ['beer', 'piwo', 'piwa'],
-      ['cake', 'ciasto', 'ciasta'], ['apple', 'jabłko', 'jabłka'], ['book', 'książkę', 'książki'], ['flower', 'kwiat', 'kwiatu'], ['umbrella', 'parasol', 'parasola'],
-      ['banana', 'banana', 'banana'], ['newspaper', 'gazetę', 'gazety']].forEach(function (x) { t['item.' + x[0]] = ['Ma ' + x[1] + '.', 'Nie ma ' + x[2] + '.']; });
-    return t;
-  })();
-
   // ---- clues: { a: attribute, v: value, neg } — a: sex | height | age | hair | item | one of BOOLS (v true)
   function keyOf(o) { return o.a === 'height' || o.a === 'age' ? o.v : o.a === 'hair' || o.a === 'item' ? o.a + '.' + o.v : o.a; }
   function fill(l, e, sex) {

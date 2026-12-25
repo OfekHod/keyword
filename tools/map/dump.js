@@ -6,14 +6,14 @@ const ROOT = path.join(__dirname, '..', '..');
 const ctx = { console: console };
 ctx.self = ctx; ctx.window = ctx;
 vm.createContext(ctx);
-['words.js', 'a1.js', 'a2.js', 'engine.js', 'hebrew.js', 'he-words.js', 'es-words.js', 'el-words.js', 'ru-words.js', 'pl-words.js', 'audio-en.js', 'audio-en-words.js', 'groups.js', 'en-words.js', 'he-groups.js', 'eh-words.js', 'core.js', 'he-book.js', 'starter.js'].forEach(function (f) {
+['words.js', 'a1.js', 'a2.js', 'engine.js', 'hebrew.js', 'he-words.js', 'es-words.js', 'audio-en.js', 'audio-en-words.js', 'groups.js', 'en-words.js', 'he-groups.js', 'eh-words.js', 'core.js', 'he-book.js', 'starter.js'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 });
 const E = ctx.Engine, out = {};
 if (ctx.KW_CORE && ctx.KW_CORE.de) ctx.KW_CORE.en = ctx.KW_CORE.de;   // the English course: the German course's words (as course.js does)
 if (ctx.KW_CORE && ctx.KW_CORE.he) ctx.KW_CORE.eh = ctx.KW_CORE.he;   // the English course for Hebrew speakers: the Hebrew course's words
 if (ctx.KW_BOOK && ctx.KW_BOOK.he) ctx.KW_BOOK.eh = ctx.KW_BOOK.he;
-['de', 'he', 'es', 'el', 'ru', 'pl', 'en', 'eh'].forEach(function (c) {
+['de', 'he', 'es', 'en', 'eh'].forEach(function (c) {
   const list = c === 'de' ? ctx.WORDS : ctx['WORDS_' + c.toUpperCase()];
   // the same level changes as app.js makes at start (core.js first/later words, the Hebrew class book)
   const core = (ctx.KW_CORE || {})[c] || {}, first = {}, later = {}, book = {};

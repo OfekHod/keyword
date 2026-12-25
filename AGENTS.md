@@ -6,15 +6,15 @@ The owner plays mostly on an iPhone (dark mode, Safari), and also on a PC. Check
 
 ## Working with the owner
 - Keep answers short, one topic at a time, in plain words. No percentages anywhere in the UI.
-- A change applies to **every course** unless the owner says otherwise. Check Hebrew (right to left), the Greek and Russian keyboards, and eh. If something can't apply to a course, say so.
+- A change applies to **every course** unless the owner says otherwise. Check Hebrew (right to left) and eh. If something can't apply to a course, say so.
 - When the owner asks "what do you think", give your opinion and wait. Build only after they agree.
 - **No wide button under the card, ever** (no Continue, Skip or Check): it is not in the page. Every card goes on by itself: lines check themselves when full, a typed answer is checked after 2.5 s still (app.js, the interval after noGoStall), an answer shown moves on (typedNext/shownNext/autoNext, and noGoStall after 4 s). On-card buttons for a card's own task are fine. Test with `NOGO=1` in tests/phonecheck/driver_rides.js: all rides must finish with no Enter.
 - Never edit the main checkout. Work in a git worktree on a branch, then merge to `main` to release.
 - Other sessions commit to this repo at the same time. Stage only your own files and hunks, and never run a bare `git stash`. Leave untracked logs you didn't make alone.
 
 ## Courses
-`de he es pl ru el en eh`. The game's language is English, except **en** (English for German speakers, the game speaks German) and **eh** (English for Hebrew speakers, the game speaks Hebrew).
-- **Full courses**: de, he, en and eh must have every feature. es, pl, ru and el are lighter.
+`de he es en eh`. (Greek, Russian and Polish were taken out by the owner on 2026-12-25: their flags stay, grey and not tappable (course.js `OFF`), their words, stories, recordings and pictures are deleted (git history has them), players' saves are left alone. The English recordings the other courses took from them are in audio-en/, listed in audio-en-words.js `AUDIO_EN_MORE`.) The game's language is English, except **en** (English for German speakers, the game speaks German) and **eh** (English for Hebrew speakers, the game speaks Hebrew).
+- **Full courses**: de, he, en and eh must have every feature. es is lighter.
 - `features.js` is the one table of which course has what. Code asks `KW_FEATURES.has(course, feature)`, and `node tools/features-table.js` prints the gaps. A new feature goes in that table.
 - Levels: A1 and A2; Spanish also B1 and B2 (a level exists from 100 words: `LVS` in app.js). A word that looks like its meaning in the player's language drops (`alike.js`, applied in app.js before the pools): very close 2 levels, fairly close 1, down to the first words (diff 0); a false friend keeps its level (compared with its own meanings, plus the `NOT` lists). The player's level is `data.mode` and follows them: the level check (intro.js LOGIC) and F4 only. Stranger Express's swipe deck (intro.js `LOGIC.deckBegin/deckStep/deckNext`, `KW_DECK.run`; app.js `deckWords`/`deckRun`; where it ended: `data.lad.deck`) ranges one level around it; ladder.js `deckJoin` makes its result (right swipes in at step 4, the last 4 left swipes the train's strangers). The first ride never shows the deck (the owner): its strangers are the level check's new words, topped up with new words of the player's level (app.js `deckRun`). On that ride every new word gets the word intro card (app.js `meetIntro`, ladder result `'met'`), never a guess; on it only the foreign word is typed, never its meaning (the owner: less to do). Class words (F2) are German only.
 - Each course has its own data files (`<c>-words.js`, `-groups.js`, `-verbs.js`, `audio-<c>.js`, and so on) and its own progress in localStorage. `course.js` swaps a course in.
@@ -177,7 +177,7 @@ Several names changed over time. The old names still show up in the code and in 
 ## Checks before a release
 1. Run `node --check` on the files you changed, then `node test.js`, which must end with "all passed". Run the data checks you touched (`he-check.js`, `story-check.js`, `es-check.js` and so on).
 2. If the change shows on screen, run the quick phone layout check. It runs headless Edge in a phone-size iframe; see `tests/phonecheck/run.sh`.
-   `QUICK_DIR=<scratch> PORT0=8840 CS="de he eh es el" bash tests/phonecheck/quick.sh` must end with "quick: N runs, 0 problems".
+   `QUICK_DIR=<scratch> PORT0=8840 CS="de he eh es" bash tests/phonecheck/quick.sh` must end with "quick: N runs, 0 problems".
    - Run it on its own: running it alongside other headless runs gives false errors.
    - The full check (`phonecheck.sh`, all levels and sizes) runs only on request or for a big structural change.
 3. If you changed rides, run `tests/phonecheck/driver_rides.js` as `driver.js` in a work dir with a seed that opens the rides. It should end with "all rides done".

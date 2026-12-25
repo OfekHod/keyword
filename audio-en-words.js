@@ -601,4 +601,24 @@
    "wieso": "w-how-come",
    "womit": "w-with-what"
   };
+  // more English recordings, each file named after what it says (from the Greek, Russian and Polish courses, now taken out):
+  // the words of the English courses and of the ordering cards (eh-words.js, app.js enFileMap)
+  root.AUDIO_EN_MORE = ["africa", "along", "among", "ancient", "ankle-boots", "any", "anything", "apricot", "as", "ashamed", "asia", "at-night", 
+    "at-what-time", "athens", "australia", "bacon", "baker", "baklava", "bar", "beef-patty", "beetroot", "beige", "bench", "berry", 
+    "bin", "birth", "boiled", "businessman", "canada", "cartoon", "cashier", "caviar", "chalk", "choice", "cleaning", "coin", 
+    "countryside", "crete", "crime", "crisis", "crisps", "cruise", "cyprus", "delicious", "destination", "dish", "do-you-speak-english", "doll", 
+    "doughnut", "dumplings", "each-one", "easter", "elections", "exams", "fashionable", "fiance", "fire-brigade", "fitting-room", "footwear", "fountain", 
+    "frappe", "frost", "furious", "godfather", "godmother", "good-day", "grass", "greek", "greengrocer-s", "gyros", "half-an-hour", "hare", 
+    "have-a-good-evening", "her", "i-am-cold", "i-am-from", "i-have", "i-think", "i-want", "ice-hockey", "in-the-evening", "in-the-morning", "injury", "it-depends", 
+    "it-is-raining", "it-is-snowing", "it-is-warm", "job-interview", "jug", "kvass", "length", "like", "lips", "little", "loaf", "local", 
+    "lucky", "meatballs", "merry-christmas", "metre", "miss", "moscow", "moussaka", "mug", "mushrooms", "mustard", "name-day", "navy-blue", 
+    "network", "new-year", "ocean", "octopus", "old-man", "old-woman", "olive-oil", "on-or-at", "owl", "painting", "palm", "pancakes", 
+    "path", "pedestrian-street", "pharmacist", "pie", "pole", "pork", "porridge", "postman", "primary-school", "quickly", "quietly", "race", 
+    "railway-station", "rainbow", "rare", "razor", "return", "return-ticket", "roof-terrace", "rouble", "rule", "running", "sale", "seafood", 
+    "seagull", "secondary-school", "sesame-bread-ring", "shape", "silver", "skates", "sleepy", "slim", "slipper", "smartphone", "society", "sock", 
+    "somewhere", "sour-rye-soup", "souvenir", "spinach-pie", "squid", "squirrel", "st-petersburg", "state", "steak", "steering-wheel", "still-water", "stork", 
+    "syrup", "tail", "technology", "ten-grams", "the-sales", "thermometer", "thessaloniki", "to-be-bored", "to-be-located", "to-carry", "to-hug", "to-joke", 
+    "to-kiss", "to-make-a-mistake", "to-me", "to-owe", "to-quarrel", "to-recall", "to-seem", "to-take-care-of", "to-take-photos", "to-the-left", "to-watch", "to-water", 
+    "to-you", "toilet-paper", "too", "tour-guide", "tracksuit", "trolleybus", "tzatziki", "user", "vase", "walnut", "wardrobe", "warsaw", 
+    "washbasin", "watch", "we-ll-see", "website", "where-are-you-from", "whoever", "woollen", "worker", "worse", "wrist"];
 })(typeof self !== 'undefined' ? self : this);

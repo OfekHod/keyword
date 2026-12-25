@@ -3777,8 +3777,7 @@
     if (FLC === 'en') WORDS.forEach(function (w) { if (AUDIO[w.id]) put(enSlug(w.de), AUDIO_DIR + AUDIO[w.id] + '.mp3'); });   // the course's own words
     const own = window.AUDIO_EN_WORDS || {};
     Object.keys(own).forEach(function (id) { const f = own[id]; if (f) put(f.replace(/^w-/, ''), 'audio-en/' + f + '.mp3'); });
-    [['audio-en/', window.KW_EN_FILES], ['audio-he-en/', window.AUDIO_HE_EN], ['audio-es-en/', window.AUDIO_ES_EN], ['audio-el-en/', window.AUDIO_EL_EN],
-      ['audio-ru-en/', window.AUDIO_RU_EN], ['audio-pl-en/', window.AUDIO_PL_EN]].forEach(function (s) {
+    [['audio-en/', window.KW_EN_FILES], ['audio-he-en/', window.AUDIO_HE_EN], ['audio-es-en/', window.AUDIO_ES_EN], ['audio-en/', window.AUDIO_EN_MORE]].forEach(function (s) {
       const map = s[1] || {};
       Object.keys(map).forEach(function (id) { const f = map[id]; if (f && f.charAt(0) !== '_') put(f, s[0] + f + '.mp3'); });
     });
