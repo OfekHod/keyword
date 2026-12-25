@@ -17,10 +17,12 @@
   ['gab', 'Wetterhexe', 'Eiszeit', 'Hausdach', 'Lauf', 'Leid'].forEach(function (id) { SKIP[id + '@de'] = true; });
   const LOGIC = {
     MIN: MIN, RUN: RUN, CAP: CAP,
-    // Its levels: 0 the first words, 1 A1, 2 A2, 3 B1, 4 B2 (as far as the course goes). It starts at A1.
+    // Its levels: 0 the first words, 1 A1, 2 A2, 3 B1, 4 B2 (as far as the course goes). It starts at A1
+    // (FIRST: English for Hebrew speakers at A2, the owner: they have met a lot of English; the rules are the same).
     // (the owner: until the first word new to the player, every known word a level up; from then on up after 2 known in a
     // row, and down a level after every new one. The start level: see level; never above the course's top level)
-    begin: function () { return { lv: 1, seen: 0, run: 0, rt: 0, known: 0, high: -1, missed: false, k: [0, 0, 0, 0, 0], n: [0, 0, 0, 0, 0], end: false }; },
+    FIRST: { eh: 2 },
+    begin: function (course) { return { lv: LOGIC.FIRST[course] || 1, seen: 0, run: 0, rt: 0, known: 0, high: -1, missed: false, k: [0, 0, 0, 0, 0], n: [0, 0, 0, 0, 0], end: false }; },
     step: function (s, know, top) {
       top = typeof top === 'number' ? top : TOP;
       const t = s.lv, n = s.seen + 1, run = know ? 0 : s.run + 1, rt = know ? (s.rt || 0) + 1 : 0;
@@ -695,7 +697,7 @@
   function shown(w) { const K = root.KW_START || {}; return K.show ? K.show(w) : (w.art ? w.art + ' ' : '') + w.de; }
   // the check itself, without its screen (the landing has its own): a new one, an answer, what it found
   function checkNew() {
-    TI = words(); used = TI.map(function () { return 0; }); st = LOGIC.begin(); newIds = []; knownIds = [];
+    TI = words(); used = TI.map(function () { return 0; }); st = LOGIC.begin(CO.id); newIds = []; knownIds = [];
     st.lv = Math.min(st.lv, TI.length - 1);
     return cur = LOGIC.next(TI, used, st.lv);
   }

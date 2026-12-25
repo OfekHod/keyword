@@ -1589,6 +1589,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   'kkkkkkkkkk'.split('').forEach(function (a) { if (!s.end) s = S.step(s, a === 'k'); });
   check('levels: a course without levels starts at Beginner, a course with levels where it found',
     [['el', 'pl', 'ru'].map(function (c) { return F.has(c, 'levels'); }), S.start(s, false), S.start(s, true)], [[false, false, false], 0, 2]);
+  (function () {   // (the owner) English for Hebrew speakers: the check starts at A2, its rules as for every course
+    const run = function (t) { let x = S.begin('eh'); t.split('').forEach(function (c) { x = S.step(x, c === 'k', 2); }); return S.level(x, 2); };
+    check('level check: Hebrew speakers start at A2, the others at A1; all new: Beginner, all known: A2', [S.begin('eh').lv, S.begin('de').lv, S.begin().lv, S.step(S.begin('eh'), false, 2).lv, run('nnnnnnnnnn'), run('kkkkkkkkkk')], [2, 1, 1, 1, 0, 2]);
+  })();
   const app = require('fs').readFileSync('app.js', 'utf8');
   check('levels: no levels: KW_START.set starts at Beginner, the old level question grays out A1 and A2',
     [/startFresh\(LEVELS \? Math\.max\(0, Math\.min\(LVS\.length, \+lv \|\| 0\)\) : 0, res\)/.test(app), /if \(!LEVELS && o\[2\] > 0\) \{ b\.disabled = true;/.test(app)], [true, true]);
