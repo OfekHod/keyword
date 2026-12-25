@@ -155,6 +155,6 @@ module.exports = function (B) {
   S2('alien', S(() => sh(400, 440, 90, 13) + at(384, 280, drop(pa('M-60 150Q-70 40 0 40T60 150z', lin(GREEN)) + pa('M0 -160Q130 -160 110 -40Q80 60 0 66Q-80 60 -110 -40Q-130 -160 0 -160z', rad(['#d9f7a0', '#86cf5a', '#3f9440']))) + el(-46, -46, 30, 42, '#1f2a24', 'transform="rotate(22 -46 -46)"') + el(46, -46, 30, 42, '#1f2a24', 'transform="rotate(-22 46 -46)"') + ci(-52, -62, 9, '#fff') + ci(40, -62, 9, '#fff') + arc(0, 26, 16, 9) + ln('M-50 -150L-76 -196M50 -150L76 -196', '#62b645', 8) + ci(-78, -200, 13, '#ffd24a') + ci(78, -200, 13, '#ffd24a')), 440), 0);
   PIC.WIDE = WIDE;
   Object.assign(B, { S, S2, fig, emo, ghost, paper, glass, laptop, phone, bowl, plate, road, map, coinB, tile, clockF, sign, blob, tear, sky, ring, many, homeAt, calN, WATER, GREY, BROWN, INK, FIG: { T1, T2, T3, T4, T5, T6, T7, OLD, OLDW, NO } });
-  require('./own_words2.js')(B, PIC); require('./own_words3.js')(B, PIC); require('./own_words4.js')(B, PIC); require('./own_story.js')(B, PIC);
+  require('./own_words2.js')(B, PIC); require('./own_words3.js')(B, PIC); require('./own_words4.js')(B, PIC); require('./own_words5.js')(B, PIC); require('./own_story.js')(B, PIC);
   return PIC;
 };

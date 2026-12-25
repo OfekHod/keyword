@@ -2325,7 +2325,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         check('rides: Bond Lane: a new word got right brings the next, up to 3 in a row, then the words met', [run('right'), run('wrong')], ['NNN---', 'N-----']);
         const line = function (k, n, st) { return Array.from({ length: n }, function (x, j) { return Object.assign({ key: k + st + j, st: st, lvl: 1 }, k === 'q' ? { aids: ['w' + j], qids: ['w' + j] } : { ids: ['w' + j] }); }); };
         const talk = function (first) { const M = L.newState(), co = { words: words, sentences: line('s', 4, 'x'), questions: line('q', 3, 'x'), singles: {}, lagoon: {}, scenes: [] }; L.meet(M, words.slice(0, 8), 'test'); L.rideStart(M, 'mystery', co, first, 'x'); let out = ''; for (let k = 0; k < 12 && !L.rideDone(M); k++) { const c = L.next(M, co, rng); out += c.type.charAt(0); L.answer(M, c, 'right'); } return out; };
-        check('rides: the tutorial\'s Small Talk: its sentences first, then its questions', [talk(true), talk(false).length], ['ssssqqq', 7]);
+        check('rides: the tutorial\'s Small Talk: 4 stops, its sentences first, then its questions (the owner); the next ones: all of the station\'s', [talk(true), talk(false).length], ['ssqq', 7]);
       }
   })();
   let types = {}, guard = 0;

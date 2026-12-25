@@ -711,10 +711,13 @@
   // ---- rounds of sentences, questions and grammar gap sentences
   const TYPE = { qa: 'question', sent: 'sentence', gram: 'grammar' }, KIND = { question: 'qa', sentence: 'sent', grammar: 'gram' };
   function storeOf(S, kind) { return kind === 'qa' ? S.qas : kind === 'gram' ? (S.grams || (S.grams = {})) : S.sents; }
+  function metPart(S, ids) { return ids && ids.length ? ids.filter(function (id) { return inPlay(S, id); }).length / ids.length : 0; }   // how much of it is met
   function roundOf(S, course, kind, rng) {
     const p = S.p, strong = S.tier === 'strong', last = {};
     // (the owner) Small Talk Express: a round no longer than the cards left (one kept for its word card in the middle)
     const size = talkOn(S) ? Math.max(1, Math.min(p.roundSize, S.ride.len - S.ride.n - (S.ride.mid ? 0 : 1))) : p.roundSize;
+    const left = talkOn(S) && S.ride.left ? S.ride.left[kind] || 0 : Infinity;   // (a short first ride: its 2 sentences, its 2 questions)
+    if (!left) return null;
     S.lastRound.forEach(function (k) { last[k] = true; });
     const store = storeOf(S, kind), need = kind === 'qa' ? p.qaNeed : kind === 'gram' ? p.gramNeed : p.sentNeed;
     const forms = kind === 'qa' ? p.qaForms : kind === 'gram' ? p.gramForms : p.sentForms;
@@ -724,7 +727,7 @@
       const level = qaLevel(S), own = talkOn(S) && !!S.ride.st;
       const early = S.qaRounds < p.qaEarly && !talkOn(S);   // (Small Talk Express: only questions of the words met)
       ofStation(S, course.questions).forEach(function (q) {
-        if (own) { const k = support(S, q.aids, need); pool.push({ x: q, sup: Math.max(0, k), share: 1, part: k < 0 }); return; }
+        if (own) { const k = support(S, q.aids, need); pool.push({ x: q, sup: Math.max(0, k), share: left < Infinity ? metPart(S, qaIds(q)) : 1, part: k < 0 }); return; }
         if (q.lvl > level || last[q.key]) return;
         const sup = support(S, q.aids, need);
         const share = q.qids.length ? q.qids.filter(function (id) { return inPlay(S, id); }).length / q.qids.length : 1;
@@ -738,7 +741,7 @@
       (kind === 'gram' ? course.grammar || [] : ofStation(S, course.sentences)).forEach(function (s) {
         if (!own && last[s.key]) return;
         let sup = support(S, s.ids, need);
-        if (own) { pool.push({ x: s, sup: Math.max(0, sup), share: 1, part: sup < 0 }); return; }
+        if (own) { pool.push({ x: s, sup: Math.max(0, sup), share: left < Infinity ? metPart(S, s.ids) : 1, part: sup < 0 }); return; }
         const full = sup >= 0;
         if (!full && (kind === 'gram' || !partOk(S, s.ids))) return;   // a part met: put in order, its meaning shown
         if (!full) sup = 0;
@@ -762,7 +765,8 @@
     later.sort(function (a, b) { return (store[a.x.key].due - store[b.x.key].due) || (a.r - b.r); });
     let pick = due.slice(0, size - 1).concat(fresh).concat(due.slice(size - 1)).concat(later);
     if (ear) { S.ride.ear = true; pick = [{ x: ear.x, sup: 0, ear: ear }].concat(pick.filter(function (c) { return c.x.key !== ear.x.key; })); }
-    pick = pick.slice(0, size);
+    pick = pick.slice(0, Math.min(size, left));
+    if (left < Infinity) S.ride.left[kind] -= pick.length;
     S.rounds++;
     if (kind === 'qa') S.qaRounds++;
     S.lastRound = pick.map(function (c) { return c.x.key; });
@@ -1231,7 +1235,8 @@
     S.started = true;
     S.at = 0;
     if (kind === 'mystery') S.ride.len = talkLen(S, course, p);   // a short pool: a short ride
-    if (kind === 'mystery' && st) { if (first) S.ride.sentFirst = true; S.ride.st = st; S.ride.mid = S.ride.called = true; S.ride.len = ofStation(S, course.sentences).length + ofStation(S, course.questions).length; }
+    if (kind === 'mystery' && st) { if (first) S.ride.sentFirst = true; S.ride.st = st; S.ride.mid = S.ride.called = true; const a = ofStation(S, course.sentences).length, b = ofStation(S, course.questions).length; S.ride.len = a + b;
+      if (first && p.len < a + b) { const q = Math.min(b, p.len >> 1), t = Math.min(a, p.len - q); S.ride.left = { sent: t, qa: q }; S.ride.len = t + q; } }   // (the owner: the tutorial's, any first one, is short: 4 stops) left: how many of each are still to come
     if (join) { S.ride.goal = 0; if (join.meet !== false) { S.ride.half = 1; S.ride.m = p.meet; } }
     if (meetsOn(S)) {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)

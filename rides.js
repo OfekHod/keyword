@@ -314,7 +314,10 @@
     const P = root.KW_PATHV, x = P && P.steps ? P.steps().filter(function (q) { return q.k === 'friends'; })[0] : null;
     return !x || x.done || x.met[0] < x.met[1];
   }
-  function startLadder(S, kind, st) { return A().L.rideStart(S, kind, A().course(), tutSize(kind) || firstRide(kind), st, kind === 'friends' ? { meet: meetNow() } : undefined); }
+  function startLadder(S, kind, st) {
+    if (kind === 'mystery' && firstRide(kind)) try { localStorage.removeItem('kw.ordTap.' + CO.id); } catch (e) { /* storage off */ }   // (the owner) the first Small Talk always shows how: "Tap the words in order" (app.js ordCoachSoon), also to one who began again
+    return A().L.rideStart(S, kind, A().course(), tutSize(kind) || firstRide(kind), st, kind === 'friends' ? { meet: meetNow() } : undefined);
+  }
   // the tutorial's step now (st.obK); its station done: the tutorial is over
   function obSync(s) {
     const P = root.KW_PATHV;
@@ -1374,7 +1377,7 @@
     if (!s || (r.kind !== 'mystery' && r.kind !== 'tales')) return r;
     if (r.kind === 'tales' && talkAt(h.id)) Object.assign(r, R('tales', 'talk'));
     r.st = h.id;
-    if (r.kind === 'mystery') { const L = root.KW_LINES && root.KW_LINES[CO.id], n = L ? L.S.concat(L.Q).filter(function (x) { return x[x.length - 2] === h.id; }).length : 0; if (n) { r.len = n; r.call = false; r.stub = [n, T('sentences')]; r.goal = r.short = T('{n} sentences', { n: n }); } }
+    if (r.kind === 'mystery') { const L = root.KW_LINES && root.KW_LINES[CO.id]; let n = L ? L.S.concat(L.Q).filter(function (x) { return x[x.length - 2] === h.id; }).length : 0; const f = firstRide('mystery') ? size('mystery').len : 0; if (f && f < n) n = f; if (n) { r.len = n; r.call = false; r.stub = [n, T('sentences')]; r.goal = r.short = T('{n} sentences', { n: n }); } }
     return r;
   }
   function talkAt(id) { const P = root.KW_PATHV; return !!(P && P.talk && P.talk(id)); }
