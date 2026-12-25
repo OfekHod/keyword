@@ -2718,11 +2718,11 @@ check('order card: its words, its two answers and its verdict share one place, t
   const run = function (o) { const w = {}; new Function('window', 'localStorage', 'sessionStorage', src.replace(/KW_FRESH\.(v|of)/g, 'window.KW_FRESH.$1'))(w, store(o), store(o['keyword.es.v1'] ? { 'keyword.card.keyword.es.v1': '1' } : {})); return o; };
   const rest = { 'keyword.v1': 'D', 'keyword.rides.de': 'd', 'keyword.days.de': 'd', 'keyword.eh.v1': 'E', 'keyword.rides.eh': 'e', 'keyword.el.v1': 'G', 'kw.call.de': '1', kwMajor: '2' };
   const gone = {}; ['es', 'he'].forEach(function (c) { ['keyword.' + c + '.v1', 'keyword.rides.' + c, 'keyword.round.' + c, 'keyword.round.' + c + '.early', 'keyword.days.' + c, 'keyword.active.' + c, 'keyword.welcome.' + c, 'keyword.intro.' + c, 'keyword.tab.' + c, 'kw.call.' + c, 'kw.storyTap.' + c, 'kw.ordTap.' + c].forEach(function (k) { gone[k] = 'S' + c; }); });
-  const after = Object.assign({}, rest, { 'keyword.tab.es': 'fresh1', 'keyword.tab.he': 'fresh1', 'kwOld.es': 'Ses', 'kwOld.he': 'She', kwFresh: '1' });
+  const after = Object.assign({}, rest, { 'keyword.tab.es': 'fresh1', 'keyword.tab.he': 'fresh1', kwFresh: '1' });
   const same = function (a, b) { const f = function (o) { return Object.keys(o).sort().map(function (k) { return k + '=' + o[k]; }).join(); }; check('fresh: ' + b[0], f(a), f(b[1])); };
   same(run(Object.assign({ 'keyword.course': 'es', 'keyword.reset': '3' }, rest, gone)), ['a Spanish player: Spanish and Hebrew gone, every other course as it was, the language asked again', after]);
   same(run(Object.assign({ 'keyword.course': 'de', 'keyword.reset': '3' }, rest, gone)), ['a German player stays in German', Object.assign({ 'keyword.course': 'de', 'keyword.reset': '3' }, after)]);
-  same(run(Object.assign({ 'keyword.course': 'es', kwFresh: '1' }, gone)), ['only once: the new game is never touched', Object.assign({ 'keyword.course': 'es', kwFresh: '1' }, gone)]);
+  same(run(Object.assign({ 'keyword.course': 'es', kwFresh: '1', 'kwOld.es': 'x', 'kwOld.he': 'x' }, gone)), ['only once: the new game is never touched, and the copies of the first day go', Object.assign({ 'keyword.course': 'es', kwFresh: '1' }, gone)]);
   same(run({}), ['a first visit: only the mark', { kwFresh: '1' }]);
 })();
 // ---- [pictures] the other courses take the German pictures by meaning (icons.js KW_ICONS_BY_MEANING, course.js)

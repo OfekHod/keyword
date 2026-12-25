@@ -54,18 +54,18 @@
 // (A browser without the mark yet only gets it: the first time this runs nobody is asked.)
 // (the owner) courses that begin again for everyone, once (v: raised by hand for a next time; of: the courses): all their progress goes
 // and the page is as on a first visit. The other courses keep theirs. A player whose language is one of them is asked for the
-// language again; one on another language plays on, and finds the new start on switching. The last save stays aside as
-// kwOld.<course> (nothing reads it: only to bring it back by hand). An older page still open must not write its copy back: tabs.js' mark is new.
+// language again; one on another language plays on, and finds the new start on switching. Nothing is kept aside (the
+// first day's copies, kwOld.<course>, go too). An older page still open must not write its copy back: tabs.js' mark is new.
 window.KW_FRESH = { v: 1, of: ['es', 'he'] };
 (function () {
   try {
+    KW_FRESH.of.forEach(function (c) { localStorage.removeItem('kwOld.' + c); });
     if (+localStorage.getItem('kwFresh') >= KW_FRESH.v) return;
     KW_FRESH.of.forEach(function (c) {
-      var save = localStorage.getItem('keyword.' + c + '.v1'), re = new RegExp('^(keyword|kw)\\.(.+\\.)?' + c + '(\\.|$)'), n = 0;
+      var re = new RegExp('^(keyword|kw)\\.(.+\\.)?' + c + '(\\.|$)'), n = 0;
       [localStorage, sessionStorage].forEach(function (S) { var k = [], i; for (i = 0; i < S.length; i++) k.push(S.key(i)); k.forEach(function (x) { if (re.test(x)) { S.removeItem(x); n++; } }); });
       if (localStorage.getItem('keyword.course') === c) { localStorage.removeItem('keyword.course'); localStorage.removeItem('keyword.reset'); }
       if (n) localStorage.setItem('keyword.tab.' + c, 'fresh' + KW_FRESH.v);
-      if (save) try { localStorage.setItem('kwOld.' + c, save); } catch (e) { /* no room: it is gone */ }
     });
     localStorage.setItem('kwFresh', String(KW_FRESH.v));
   } catch (e) { /* storage off */ }
