@@ -6060,6 +6060,7 @@
   }
   function lookPic(w) {
     if (!w) return null;
+    const O = window.KW_OWN_PICS, own = O && O.sure[w.id]; if (own) return { src: O.src(own), drawn: true };   // (a word whose picture by its meaning would mislead)
     const p = lazyPicFor(w.id);
     if (p && p.kind === 'single') return { src: p.src, drawn: true };
     const f = ICONS[w.id];

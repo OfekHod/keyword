@@ -2135,6 +2135,90 @@
 לִצְנֹחַ | litznoach | to parachute; to drop sharply | 3 | לצנוח
 `);
 
+  // the words the sentences, talks and stories had and the game did not teach (the owner: every word seen can be met)
+  t('Little words', `
+לְחוּד | lechud | separately | 2
+כָּכָה | kacha | like this; so | 2
+חוּץ מִזֶּה | chutz mize | besides (that); apart from that | 2
+בְּאֹפֶן כְּלָלִי | be'ofen klali | generally; in general | 3 | באופן כללי
+מִקְרֶה | mikre | case; incident | 3
+נֶגֶד | neged | against | 2
+לְתוֹךְ | letoch | into | 2
+אֶלָּא | ela | but rather | 3
+`);
+  t('Pronouns', `
+לִי | li | me (dative); to me | 1
+לְךָ | lecha | you (dative); to you | 1
+לוֹ | lo | him (dative); to him | 1
+לָהּ | la | her (dative); to her | 1
+אוֹתִי | oti | me (object) | 1
+אִתִּי | iti | with me | 2 | איתי
+אוֹתְךָ | otcha | you (object) | 1
+לָנוּ | lanu | us (dative); to us | 1
+אוֹתוֹ | oto | him | 1
+אוֹתָהּ | ota | her (object) | 1
+לָהֶם | lahem | them (dative); to them | 2
+לָכֶם | lachem | you all (dative); to you all | 2
+אוֹתָנוּ | otanu | us (object) | 2
+אוֹתָם | otam | them (object) | 2
+`);
+  t('Phrases', `
+בַּיי | bai | bye | 1 | ביי
+`);
+  t('City and places', `
+פִּיצֶרְיָה | pitzeria | pizzeria | 1 | פיצרייה
+אֵזוֹר | ezor | area; region | 2
+`);
+  t('Food', `
+נַקְנִיקִיָּה | naknikiya | sausage; hot dog | 2 | נקניקייה
+`);
+  t('Free time', `
+בָּלוֹן | balon | balloon | 1
+גּוֹל | gol | goal (in sport) | 1
+לַהֲקָה | lahaka | band (music) | 2
+קִרְקָס | kirkas | circus | 1
+`);
+  t('Action verbs', `
+לְהִשָּׂרֵף | lehisaref | to burn; to get burnt | 3 | להישרף
+לִסְרֹג | lisrog | to knit | 3 | לסרוג
+לְהַשְׁאִיר | lehash'ir | to leave (something) | 2
+לְפַסְפֵס | lefasfes | to miss (a bus) | 2
+לְהִסָּגֵר | lehisager | to close (by itself) | 3 | להיסגר
+לִלְחֹץ | lilchotz | to press; to click | 2 | ללחוץ
+לְהוֹצִיא | lehotzi | to take out | 2
+`);
+  t('Character', `
+חוּשׁ הוּמוֹר | chush humor | sense of humour | 2
+`);
+  t('Clothes', `
+גֶּרֶב | gerev | sock | 2
+`);
+  t('Adjectives', `
+חָסֵר | chaser | missing | 2
+רוֹמַנְטִי | romanti | romantic | 1
+מֻזְמָן | muzman | invited | 2 | מוזמן
+צוֹדֵק | tzodek | right (about something) | 2
+`);
+  t('Animals', `
+דִּינוֹזָאוּר | dinosaur | dinosaur | 1
+סָפָארִי | safari | safari | 1
+`);
+  t('Things at home', `
+בּוּעָה | bu'a | bubble | 2
+`);
+  t('People', `
+מְכַשֵּׁפָה | mechashefa | witch | 2
+`);
+  t('School', `
+טֶקְסְט | tekst | text | 1
+`);
+  t('Thinking and feeling verbs', `
+דֵּעָה | de'a | opinion | 2
+`);
+  t('Society', `
+לִרְצֹחַ | lirtzoach | to murder | 3 | לרצוח
+`);
+
   // A word that sounds like its English meaning (טמפרטורה temperatura, מרתון maraton, ג'ירפה jirafa) is an easy one,
   // whatever its level: it is guessed at sight. Its transliteration is compared with its own meaning.
   (function () {

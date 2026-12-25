@@ -1575,7 +1575,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
   check('es levels: an A2 word is in the A2 mode and out of the A1 mode, an A1 word the other way round', W.filter(function (w) { return !!w.a2 !== (w.lvl === 'A2') || !!w.a2new !== (w.lvl !== 'A1'); }).length, 0);
   check('es levels: a good share of each level (A1 ' + n.A1 + ', A2 ' + n.A2 + ', B1 ' + n.B1 + ', B2 ' + n.B2 + ')', [n.A1 >= 600, n.A2 >= 400, n.B1 >= 500, n.B2 >= 500, n.A1 + n.A2 + n.B1 + n.B2 === W.length], [true, true, true, true, true]);
   check('es levels: a B1 or B2 word is written as one (es-words.js b blocks), and none has an A1 English meaning', [W.filter(function (w) { return /^B/.test(w.lvl) && !w.cefr; }).length, W.filter(function (w) { return /^B/.test(w.lvl) && LV[w.en[0]] === 'A1'; }).map(function (w) { return w.id; })], [0, []]);
-  check('es levels: a word whose English is A1 in en-levels.js is A1 (but for the few overrides)', W.filter(function (w) { return !w.cefr && LV[w.en[0]] === 'A1' && w.lvl !== 'A1'; }).map(function (w) { return w.id; }).length <= 5, true);
+  check('es levels: a word whose English is A1 in en-levels.js is A1 (but for the few overrides)', W.filter(function (w) { return !w.cefr && LV[w.en[0]] === 'A1' && w.lvl !== 'A1'; }).map(function (w) { return w.id; }).length <= 9, true);   // (some sit at an A2 station, where the sentences have them: evento, proyecto …)
   check('es levels: everyday words A1, harder ones A2 (casa, martes, me llamo; tormenta, tijeras)',
     ['casa', 'martes', 'me llamo', 'tormenta', 'tijeras'].map(function (id) { return by[id] && by[id].lvl; }), ['A1', 'A1', 'A1', 'A2', 'A2']);
   const st = require('./starter.js').es;

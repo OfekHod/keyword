@@ -92,6 +92,24 @@
   T('More little words', 'früher=earlier|in the past|formerly; gerade=just now|right now|straight|just; zurzeit=at the moment|currently|at present; weiter=further|on|farther; daneben=next to it|beside it; circa~ca.=about|approximately|circa; zum Beispiel~z. B.=for example|for instance; also=so (therefore)|therefore|well; ab=from (starting point)|starting from|off; was für ein=what kind of|what a; dich=you (accusative, informal)|you; dir=you (dative, informal)|to you|you; sich=oneself|himself|herself|themselves|itself; euer=your (plural, informal)|your');
   T('More verbs', 'aussehen=to look|appear|look like; empfehlen=to recommend; erlauben=to allow|permit; kriegen=to get (informal)|receive; mitmachen=to join in|take part|participate; mitnehmen=to take along|take with; sich freuen~freuen=to be glad|be happy|be pleased; sich vorstellen~vorstellen=to introduce oneself|introduce|imagine; sich kümmern~kümmern=to take care|look after; an sein=to be on|be switched on; auf sein=to be open|be up; aus sein=to be off|be over; zu sein=to be closed|be shut; weg sein=to be gone|be away');
   T('More ideas & things', 'das Studium=studies|university studies|course of studies; das Thema=topic|subject|theme; der Blick=view|look|glance; der Dank=thanks|gratitude; der Schluss=end (of a story, event)|conclusion');
+  // the words the sentences, talks and stories had and the game did not teach (the owner: every word seen can be met)
+  T('Food', 'der Keks~Plätzchen=biscuit|cookie; die Limonade~Limo=lemonade; der Orangensaft~O-Saft=orange juice');
+  T('Shopping & money', 'der Cent=cent');
+  T('Greetings & phrases', 'okay~ok~o.k.=OK|all right; prost~zum Wohl=cheers');
+  T('Home', 'der Boden~Fußboden=floor (you walk on)|ground; die Wand=wall');
+  T('Furniture & things', 'der Spiegel=mirror; die Kerze=candle; die Kaffeemaschine=coffee machine|coffee maker');
+  T('Travel & places', 'Israel=Israel');
+  T('People & family', 'der Papa~Vati=dad|daddy');
+  T('Media & messages', 'die App=app; das Video=video');
+  T('Nature & animals', 'der Schmetterling=butterfly; der Elefant=elephant; der Löwe=lion; der Affe=monkey; das Gras=grass');
+  T('When & how often', 'zweimal=twice|two times; dreimal=three times');
+  T('Free time', 'die Überraschung=surprise');
+  T('Weather', 'der Schneemann=snowman; der Regenbogen=rainbow');
+  T('Daily routine', 'schauen=to look (at something)|to watch; die Zahnpasta~Zahncreme=toothpaste');
+  T('Directions', 'zweite=second (order); dritte=third');
+  T('School & learning', 'zählen=to count');
+  T('Clothes', 'der Handschuh=glove; der Turnschuh~Sportschuh=trainer (shoe)|sneaker');
+  T('Eating out', 'die Pizzeria=pizzeria');
 
   list.skipped = skipped;
   const FN = {};

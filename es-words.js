@@ -1674,6 +1674,90 @@ oye | hey; listen | 3
 dígame | hello (answering the phone) | 3 | diga
 `);
 
+  // the words the sentences, talks and stories had and the game did not teach (the owner: every word seen can be met)
+  t('Adjectives', `
+separado | separate | 2
+maravilloso | marvellous; wonderful | 2
+delicioso | delicious | 1
+blando | soft (not hard) | 2
+popular | popular | 1
+justo | fair; just | 2
+loco | crazy; mad | 1
+automático | automatic | 1
+`);
+  t('Phrases', `
+la atención | attention | 1
+`);
+  t('Feelings', `
+la sensación | sensation; feeling | 2
+`);
+  t('Animals', `
+la jirafa | giraffe | 2
+`);
+  t('Food', `
+el pastel | cake (small); pastry | 1
+la mayonesa | mayonnaise | 2
+el falafel | falafel | 1
+el pomelo | grapefruit | 3 | toronja
+`);
+  t('Numbers', `
+ochocientos | eight hundred | 2
+`);
+  t('Countries', `
+Asia | Asia | 1
+`);
+  t('Verbs', `
+soplar | to blow | 2
+mojarse | to get wet | 2
+peinarse | to comb your hair | 2
+interesar | to interest | 2
+reposar | to stand (dough); to rest | 3
+pronunciar | to pronounce | 2
+corregir | to correct | 2
+apetecer | to fancy; to feel like | 3
+comparar | to compare | 1
+`);
+  t('Hobbies', `
+el circo | circus | 1
+el entrenamiento | training; workout | 2
+el festival | festival | 1
+`);
+  t('City', `
+el zoo | zoo | 1 | zoológico
+el quiosco | kiosk; newsstand | 2 | kiosco
+`);
+  t('Home', `
+el cubo | bucket | 2 | cubeta;balde
+el martillo | hammer | 3
+el agujero | hole | 2 | hoyo
+`);
+  t('Adverbs', `
+exactamente | exactly | 2
+por desgracia | sadly; unfortunately | 3 | desgraciadamente
+atrás | back; backwards | 2
+`);
+  t('People', `
+el deportista | athlete | 2 | atleta
+`);
+  t('Technology', `
+la tableta | tablet (computer) | 1 | tablet
+`);
+  t('School', `
+la informática | computer science; IT | 3 | computación
+la guardería | nursery; daycare | 3
+`);
+  t('Shopping', `
+gratuito | free (of charge) | 2
+el modelo | model | 1
+`);
+  t('Travel', `
+despegar | to take off (plane) | 3
+`);
+  t('Work', `
+el proyecto | project | 1
+el evento | event | 1
+`);
+
   b('B1', 'People', `
 el candidato | candidate | 1 | candidata
 el capitán | captain | 1 | capitana
@@ -3126,6 +3210,71 @@ dondequiera que | wherever | 3
 la pulgada | inch | 3
 la tonelada | tonne; ton | 2
 la medida | measurement; measure | 2
+`);
+  // the words the sentences, talks and stories had and the game did not teach (the owner: every word seen can be met)
+  b('B1', 'Feelings', `
+la sonrisa | smile | 2
+sorprendido | surprised | 2
+la memoria | memory | 1
+`);
+  b('B1', 'Verbs', `
+sorprender | to surprise | 2
+caber | to fit (inside) | 3
+dirigir | to direct; to manage | 2
+resultar | to turn out | 3
+`);
+  b('B1', 'Home', `
+el ático | attic; penthouse | 3
+el interior | interior; inside | 2
+`);
+  b('B1', 'Adverbs', `
+ni siquiera | not even | 3
+`);
+  b('B1', 'Nature', `
+la selva | jungle | 2
+el cambio climático | climate change | 2
+`);
+  b('B1', 'Hobbies', `
+la pieza | piece (of a set) | 2
+la patada | kick | 3
+`);
+  b('B1', 'School', `
+la charla | talk; chat | 2
+`);
+  b('B1', 'Technology', `
+los datos | data | 2
+el micrófono | microphone | 2
+el contacto | contact | 1
+`);
+  b('B1', 'Society', `
+el discurso | speech (talk) | 3
+`);
+  b('B1', 'Travel', `
+la distancia | distance | 1
+`);
+  b('B1', 'Shopping', `
+el crédito | credit | 1
+`);
+  b('B2', 'Feelings', `
+el sentido | sense | 2
+`);
+  b('B2', 'Verbs', `
+tratarse de | to be about | 3
+`);
+  b('B2', 'Adjectives', `
+sólido | solid | 2
+humano | human | 1
+turístico | tourist (for tourists) | 2
+`);
+  b('B2', 'Animals', `
+el dragón | dragon | 2
+`);
+  b('B2', 'Society', `
+la realidad | reality | 2
+el reino | kingdom | 2
+`);
+  b('B2', 'School', `
+la física | physics | 1
 `);
 
   // A word that looks like its English meaning (hospital, ambulancia, millón, la estación) is an easy one,

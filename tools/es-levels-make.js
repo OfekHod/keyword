@@ -35,7 +35,9 @@ const A1 = [
   'tú', 'usted', 'vosotros', 'ustedes', 'ellos', 'me', 'te', 'le', 'os', 'les', 'mí', 'ti', 'conmigo', 'contigo', 'mío', 'tuyo',
   // phrases
   'hasta luego', 'hasta mañana', 'hasta pronto', 'lo siento', 'disculpe', 'qué tal', 'cómo estás', 'cómo te llamas', 'me llamo', 'encantado',
-  'feliz Navidad', 'no sé', 'no entiendo', 'creo que sí', 'me gusta', 'me gustaría', 'cuánto cuesta', 'cómo se dice', 'oye'
+  'feliz Navidad', 'no sé', 'no entiendo', 'creo que sí', 'me gusta', 'me gustaría', 'cuánto cuesta', 'cómo se dice', 'oye',
+  // words of the sentences, at the level of their station
+  'separado', 'atención', 'sensación', 'jirafa', 'pastel', 'ochocientos', 'Asia', 'maravilloso', 'soplar', 'mojarse', 'peinarse', 'circo', 'zoo', 'interesar', 'quiosco'
 ];
 const A2 = [
   'único',      // unique (B1); matched "only" by its second meaning
@@ -43,7 +45,8 @@ const A2 = [
   'copa',       // wine glass, trophy; matched "cup" by its second meaning
   // written as B1 or B2 words, but their English is A1: everyday words a learner meets by A2
   'emocionado', 'esperanza', 'dieta', 'sediento', 'escalar', 'adivinar', 'describir', 'pasado mañana', 'alrededor de', 'a través de',
-  'que te mejores', 'hogar', 'título', 'puesto de trabajo', 'mandar', 'marcharse', 'plano'
+  'que te mejores', 'hogar', 'título', 'puesto de trabajo', 'mandar', 'marcharse', 'plano',
+  'cubo', 'reposar', 'delicioso', 'mayonesa', 'falafel', 'pomelo', 'blando', 'exactamente', 'deportista', 'entrenamiento', 'martillo', 'agujero', 'tableta', 'informática', 'pronunciar', 'popular', 'corregir', 'justo', 'loco', 'por desgracia', 'guardería', 'apetecer', 'gratuito', 'modelo', 'despegar', 'proyecto', 'evento', 'comparar', 'festival', 'atrás', 'automático'
 ];
 
 const low = {};

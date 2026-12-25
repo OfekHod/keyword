@@ -6,6 +6,19 @@
 // VERBS_EN and VERBS_EH hold the tables under each course's word ids (course.js puts them where the game looks).
 (function (root) {
   const T = {
+    "to look (at something)": ["look", "look", "looks", "look", "look", "looked", "looked", "looked", "looked", "have looked", "have looked", "has looked", "have looked"],
+    "to move (your body)": ["move", "move", "moves", "move", "move", "moved", "moved", "moved", "moved", "have moved", "have moved", "has moved", "have moved"],
+    "to come in": ["come in", "come in", "comes in", "come in", "come in", "came in", "came in", "came in", "came in", "have come in", "have come in", "has come in", "have come in"],
+    "to burn": ["burn", "burn", "burns", "burn", "burn", "burnt", "burnt", "burnt", "burnt", "have burnt", "have burnt", "has burnt", "have burnt"],
+    "to paint (a wall)": ["paint", "paint", "paints", "paint", "paint", "painted", "painted", "painted", "painted", "have painted", "have painted", "has painted", "have painted"],
+    "to plug in": ["plug in", "plug in", "plugs in", "plug in", "plug in", "plugged in", "plugged in", "plugged in", "plugged in", "have plugged in", "have plugged in", "has plugged in", "have plugged in"],
+    "to lead": ["lead", "lead", "leads", "lead", "lead", "led", "led", "led", "led", "have led", "have led", "has led", "have led"],
+    "to knit": ["knit", "knit", "knits", "knit", "knit", "knitted", "knitted", "knitted", "knitted", "have knitted", "have knitted", "has knitted", "have knitted"],
+    "to leave (something)": ["leave", "leave", "leaves", "leave", "leave", "left", "left", "left", "left", "have left", "have left", "has left", "have left"],
+    "to miss (a bus)": ["miss", "miss", "misses", "miss", "miss", "missed", "missed", "missed", "missed", "have missed", "have missed", "has missed", "have missed"],
+    "to press": ["press", "press", "presses", "press", "press", "pressed", "pressed", "pressed", "pressed", "have pressed", "have pressed", "has pressed", "have pressed"],
+    "to take out": ["take out", "take out", "takes out", "take out", "take out", "took out", "took out", "took out", "took out", "have taken out", "have taken out", "has taken out", "have taken out"],
+    "to murder": ["murder", "murder", "murders", "murder", "murder", "murdered", "murdered", "murdered", "murdered", "have murdered", "have murdered", "has murdered", "have murdered"],
     "to pay (for something)": ["pay", "pay", "pays", "pay", "pay", "paid", "paid", "paid", "paid", "have paid", "have paid", "has paid", "have paid"],
     "to begin (everyday)": ["begin", "begin", "begins", "begin", "begin", "began", "began", "began", "began", "have begun", "have begun", "has begun", "have begun"],
     "to open (everyday)": ["open", "open", "opens", "open", "open", "opened", "opened", "opened", "opened", "have opened", "have opened", "has opened", "have opened"],
@@ -424,6 +437,8 @@
     "to parachute": ["parachute", "parachute", "parachutes", "parachute", "parachute", "parachuted", "parachuted", "parachuted", "parachuted", "have parachuted", "have parachuted", "has parachuted", "have parachuted"]
   };
   const SKIP = {
+    "to work (function)": "said of things (\"it works\")",
+    "to close (by itself)": "said of doors and shops (\"it closes\")",
     "to last": "said of things (\"it lasts\"), not of I / you / we",
     "to rain": "weather verb: only \"it rains\"",
     "to snow": "weather verb: only \"it snows\"",
