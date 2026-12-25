@@ -28,7 +28,6 @@
     'Its name follows the clock: Morning, Afternoon or Evening Shuttle.': 'Sein Name geht nach der Uhr: Morgen-, Mittags- oder Abend-Shuttle.',
     'A QUICK WARM-UP': 'KURZES AUFWÄRMEN',
     'a few of your words': 'ein paar deiner Wörter',
-    'Stranger Express': 'Fremden-Express',
     'Meet 4 new words · 12 cards': 'Lerne 4 neue Wörter kennen · 12 Karten',
     '12 cards': '12 Karten',
     'One train, five strangers on board. About 8 minutes.': 'Ein Zug, fünf Fremde an Bord. Etwa 8 Minuten.',
@@ -93,6 +92,16 @@
     'Circle Line': 'Kreis-Linie',
     '1 shift': '1 Schicht',
     'shift': 'Schicht',
+    'Meet {n} new words, then make friends': 'Lerne {n} neue Wörter kennen, dann finde Freunde',
+    'Make friends with the words you met': 'Freunde dich mit deinen Wörtern an',
+    'stops': 'Stopps',
+    'Meet new words. The ones you know well become friends.': 'Lerne neue Wörter kennen. Die du gut kannst, werden Freunde.',
+    'First you meet {n} new words, then you practice the words you have met.': 'Zuerst lernst du {n} neue Wörter kennen, dann übst du deine Wörter.',
+    'NEW WORDS, NEW FRIENDS': 'NEUE WÖRTER, NEUE FREUNDE',
+    'New friends': 'Neue Freunde',
+    'Ready for a few new words?': 'Lust auf ein paar neue Wörter?',
+    'First, meet new words and make friends with them.': 'Lerne zuerst neue Wörter kennen und freunde dich mit ihnen an.',
+    'A station has three steps. First, meet new words and make friends with them.': 'Eine Station hat drei Schritte. Lerne zuerst neue Wörter kennen und freunde dich mit ihnen an.',
     'Bond Lane': 'Bond Lane',
     // (the owner) the rides' sizes in their texts (the first time smaller)
     'Meet {n} new words · {c} cards': 'Lerne {n} neue Wörter kennen · {c} Karten',
@@ -140,7 +149,7 @@
     'items served': 'Waren verkauft',
     'TODAY’S SPECIAL': 'TAGESEMPFEHLUNG',
     'Opens after a few more words': 'Öffnet nach ein paar Wörtern mehr',
-    'Mind the gap': 'Zurückbleiben, bitte', 'CHECKED': 'ENTWERTET', 'Opens after Stranger Express': 'Öffnet nach dem Fremden-Express', 'Opens after Speed Dating': 'Öffnet nach dem Speed-Dating',
+    'Mind the gap': 'Zurückbleiben, bitte', 'CHECKED': 'ENTWERTET', 'Opens after Speed Dating': 'Öffnet nach dem Speed-Dating',
     'Meet 1 more word to open it': 'Lerne noch 1 Wort kennen, um sie zu öffnen',
     'Meet {n} more words to open it': 'Lerne noch {n} Wörter kennen, um sie zu öffnen',
     '20 quick swipes': '20 schnelle Wischer',
@@ -207,7 +216,6 @@
     'DEPARTS': 'ABFAHRT',
     'ALL ABOARD': 'ALLE EINSTEIGEN',
     'Here we go…': 'Los geht’s…',
-    'STRANGER EXPRESS': 'FREMDEN-EXPRESS',
     'Next ›': 'Weiter ›',
     'Got them ›': 'Hab sie ›',
     '🚂 Start the ride': '🚂 Losfahren',
@@ -268,7 +276,7 @@
     '{v} — now, before, and later': '{v} – jetzt, vorher und später',
     'Take the connection': 'Anschluss nehmen',
     'Your new words become friends': 'Deine neuen Wörter werden Freunde', 'NEXT TRAIN': 'NÄCHSTER ZUG',
-    'Your strangers are waiting. Make them friends?': 'Deine Fremden warten. Freunde werden?', 'Pick your connection.': 'Wähle deinen Anschluss.',
+    'Pick your connection.': 'Wähle deinen Anschluss.',
     'Connections available': 'Anschlüsse verfügbar', 'Departing now': 'Fährt jetzt ab',
     'Quick swipes, new words': 'Schnell wischen, neue Wörter', 'Ready for a quick round?': 'Bereit für eine schnelle Runde?',
     'TIME TRAVELLER': 'ZEITREISENDER',
@@ -454,7 +462,7 @@
     'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst', 'Listen · tap the words you hear': 'Hör zu · tippe an, was du hörst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
-    'Your first station': 'Deine erste Station', 'Step {a} of {b}': 'Schritt {a} von {b}', 'A station teaches you one thing. It has four steps. First, meet its words.': 'Jede Station bringt dir eine Sache bei. Sie hat vier Schritte. Zuerst triffst du ihre Wörter.', 'Next, practice them. A word you know well becomes a friend.': 'Jetzt übst du sie. Ein Wort, das du gut kennst, wird ein Freund.', 'Now use your words in sentences.': 'Jetzt benutzt du deine Wörter in Sätzen.', 'Last step: a little story with your words.': 'Letzter Schritt: eine kleine Geschichte mit deinen Wörtern.', 'Good start! Words still to meet: {n}': 'Guter Anfang! Wörter, die noch fehlen: {n}', 'Good start! Friends still to make: {n}': 'Guter Anfang! Freunde, die noch fehlen: {n}', 'Today’s goal: finish your first station': 'Heutiges Ziel: deine erste Station schaffen', 'Next station: {g}': 'Nächste Station: {g}', 'Every journey is open now.': 'Jetzt sind alle Reisen offen.', 'From tomorrow, your daily goal: 3 new friends a day.': 'Ab morgen dein Tagesziel: 3 neue Freunde am Tag.',   // [path] the tutorial
+    'Your first station': 'Deine erste Station', 'Step {a} of {b}': 'Schritt {a} von {b}', 'Now use your words in sentences.': 'Jetzt benutzt du deine Wörter in Sätzen.', 'Last step: a little story with your words.': 'Letzter Schritt: eine kleine Geschichte mit deinen Wörtern.', 'Good start! Words still to meet: {n}': 'Guter Anfang! Wörter, die noch fehlen: {n}', 'Today’s goal: finish your first station': 'Heutiges Ziel: deine erste Station schaffen', 'Next station: {g}': 'Nächste Station: {g}', 'Every journey is open now.': 'Jetzt sind alle Reisen offen.', 'From tomorrow, your daily goal: 3 new friends a day.': 'Ab morgen dein Tagesziel: 3 neue Freunde am Tag.',   // [path] the tutorial
     // [talk] a station's talk (live.js)
     'Real Talk': 'Echtes Gespräch',
     'Talk to someone, out loud': 'Sprich mit jemandem, laut',
@@ -467,7 +475,6 @@
     'talk done': 'Gespräch geführt',
     'The talk': 'Das Gespräch',
     'Last step: a real talk. You are in it!': 'Letzter Schritt: ein echtes Gespräch. Du bist dabei!',
-    'A station teaches you one thing. First, meet its words.': 'Jede Station bringt dir eine Sache bei. Zuerst: Triff ihre Wörter.',
     'Text': 'Text',
     'I said it': 'Ich habe es gesagt',
     'Say it out loud, then tap': 'Sag es laut, dann tippe',
@@ -475,7 +482,7 @@
     'Hear it all': 'Alles hören',
     'Again': 'Noch mal',
     'Go on': 'Weiter',
-    'Side trips': 'Ausflüge', 'Station {n}': 'Station {n}', 'Meet the words': 'Wörter treffen', 'Make friends': 'Freunde finden', 'Say it': 'Sag es', 'The story': 'Die Geschichte', 'Read the story of this station': 'Lies die Geschichte dieser Station', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
+    'Side trips': 'Ausflüge', 'Station {n}': 'Station {n}', 'Make friends': 'Freunde finden', 'Say it': 'Sag es', 'The story': 'Die Geschichte', 'Read the story of this station': 'Lies die Geschichte dieser Station', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
     'Your station': 'Deine Station', 'Your path': 'Dein Weg', 'You are here': 'Du bist hier', 'All friends': 'Alle sind Freunde', 'Passed': 'Geschafft', 'Skipped': 'Übersprungen', 'Start here': 'Hier geht es los', 'Next stop': 'Nächster Halt', 'Station passed': 'Station geschafft', 'Ride here': 'Hierhin fahren',   // [path] the stations (rides.js, pathmap.js)
     'Build the words': 'Baue die Wörter', 'Tap the pieces in order': 'Tippe die Teile der Reihe nach an', '1 word closer to being a friend': '1 Wort ist einer Freundschaft näher', '{n} words closer to being friends': '{n} Wörter sind einer Freundschaft näher',
     'Tap the letters in order': 'Tippe die Buchstaben der Reihe nach an', 'Tap the word parts in order': 'Tippe die Wortteile der Reihe nach an', 'Tap the words in order': 'Tippe die Wörter der Reihe nach an', 'Meet {n} new words': 'Triff {n} neue Wörter', 'new words': 'neue Wörter', 'Swipe {n} words to their pictures': 'Wisch {n} Wörter zu ihren Bildern', 'Build sentences and answer questions': 'Bau Sätze und beantworte Fragen', 'Every ticket is a journey': 'Jedes Ticket ist eine Reise', 'Each one has its own destination. This one: meet {n} new words. Strangers today, friends soon.': 'Jede hat ihr eigenes Ziel. Diese hier: Triff {n} neue Wörter. Heute Fremde, bald Freunde.', 'Warm up with words you know': 'Wärm dich mit Wörtern auf, die du kennst', 'Turn {n} words into friends': 'Mach {n} Wörter zu Freunden', 'Learn the {g} words together': 'Lern die Wörter zu {g} zusammen', 'Use {v} in past, present and future': 'Benutz {v} in Vergangenheit, Gegenwart und Zukunft', 'Read a short story with your words': 'Lies eine kurze Geschichte mit deinen Wörtern', 'Serve customers in {l}': 'Bediene Kunden auf {l}', 'Listen and solve {n} cases': 'Hör zu und löse {n} Fälle', '{n} new words': '{n} neue Wörter', 'ONE TRAIN · {n} NEW WORDS': 'EIN ZUG · {n} NEUE WÖRTER', 'past, present, future': 'Vergangenheit, Gegenwart, Zukunft', 'tenses': 'Zeiten', '{n} sentences': '{n} Sätze', 'sentences': 'Sätze', 'Your first day: 1 new friend': 'Dein erster Tag: 1 neuer Freund', 'Your first day: {n} new friends': 'Dein erster Tag: {n} neue Freunde', '1 new friend today': '1 neuer Freund heute', '{n} new friends today': '{n} neue Freunde heute', '+{n} more': '+{n} weitere', 'TUTORIAL COMPLETE': 'EINFÜHRUNG GESCHAFFT', 'TODAY’S GOAL': 'TAGESZIEL', '1 word met today': '1 Wort heute kennengelernt', '{n} words met today': '{n} Wörter heute kennengelernt', '3 friends a day is about 1,000 words a year.': '3 Freunde am Tag sind etwa 1.000 Wörter im Jahr.', 'You have tried every kind of journey.': 'Du hast jede Art von Reise ausprobiert.', 'Keep exploring, or call it a day. Your words will be waiting.': 'Reise weiter oder mach Schluss für heute. Deine Wörter warten auf dich.', 'You’re ready to go places 🎉': 'Du bist bereit für die Reise 🎉', 'Every journey is open now. Pick whichever fits your mood. From tomorrow, your daily goal: 3 new friends a day.': 'Jetzt sind alle Reisen offen. Nimm die, die zu deiner Stimmung passt. Ab morgen dein Tagesziel: 3 neue Freunde am Tag.', 'Today’s goal reached: {n} new friends': 'Tagesziel erreicht: {n} neue Freunde', 'Today: {a} of {b} new friends': 'Heute: {a} von {b} neuen Freunden', 'Today’s goal: finish the tutorial': 'Heutiges Ziel: die Einführung schaffen', '{a} of {b} journeys': '{a} von {b} Reisen', 'One more to go!': 'Nur noch eine!', 'Journey {a} done!': 'Reise {a} geschafft!', 'Next stop: {r}': 'Nächster Halt: {r}', '{a} of {b} new friends': '{a} von {b} neuen Freunden', 'Today’s goal reached!': 'Tagesziel erreicht!', 'Today’s goal': 'Tagesziel', 'Call it a day': 'Schluss für heute', 'Keep exploring': 'Weiter entdecken', 'Your words will be waiting.': 'Deine Wörter warten auf dich.', 'Type it in {l}': 'Schreib es auf {l}', 'Now type it in {l}': 'Jetzt schreib es auf {l}', 'Swipe the word to its picture': 'Wisch das Wort zu seinem Bild', 'Someone says this to you. Answer: {a}': 'Jemand sagt das zu dir. Antworte: {a}',

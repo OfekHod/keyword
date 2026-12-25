@@ -331,32 +331,14 @@ body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl{letter-spacing:.04em}
 .kr-plus1{position:absolute;top:-8px;font-size:12px;font-weight:900;color:var(--c);pointer-events:none;animation:kr-plusB .9s ease-out both}
 @keyframes kr-plusB{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}25%{opacity:1;transform:translate(-50%,-4px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-20px)}}
 /* friend slots */
-.kr-slots{position:relative;display:flex;align-items:center;height:46px;margin-top:4px;padding:0 2px}
-.kr-slots .kr-sline{flex:1;height:2px;margin:0 6px;border-radius:1px;background:#2a2f37;position:relative;overflow:hidden}
-.kr-slots .kr-sline i{position:absolute;inset:0;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 60%,#fff));transform-origin:left;transform:scaleX(0);transition:transform .7s cubic-bezier(.3,1.2,.5,1)}
-.kr-slots .kr-sline.kr-on i{transform:none}
-.kr-slot{position:relative;flex:none;width:40px;height:40px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--c) 55%,#3a3f48);background:#15171a;display:flex;align-items:center;justify-content:center;font-size:19px;color:#4b515b;font-weight:900}
-.kr-slot:not(.kr-on){isolation:isolate}
-.kr-slot>u{position:absolute;inset:1px;border-radius:50%;overflow:hidden;z-index:-1;isolation:isolate}
-.kr-slot>u::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),color-mix(in srgb,var(--c) 62%,#1e2125) 60%);transform:translateY(calc((1 - var(--f,0)) * 101%));transition:transform .75s cubic-bezier(.3,1.35,.5,1)}
-.kr-slot>b{font-weight:inherit;transition:color .4s}
-.kr-slot.kr-hot{border-style:solid;border-color:var(--c)}
-.kr-slot.kr-hot>b{color:#fff}
-.kr-slot.kr-sip{animation:kr-sip .6s cubic-bezier(.3,1.5,.5,1)}
-.kr-slot.kr-sip::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--c);animation:kr-ring .7s ease-out both}
-@keyframes kr-sip{0%{transform:none}35%{transform:scale(1.16)}100%{transform:none}}
-.kr-slot.kr-on{border:2px solid var(--c);background:radial-gradient(circle,color-mix(in srgb,var(--c) 30%,#1e2125),#1e2125 70%);box-shadow:0 0 16px color-mix(in srgb,var(--c) 55%,transparent);animation:kr-slotPop .7s cubic-bezier(.3,1.8,.5,1) both;color:inherit}
-/* its picture has just glided in at full size: it settles with one bounce, never small first */
-.kr-slot.kr-land.kr-on{animation-name:kr-slotLand}
+.kr-rideW{transition:none}
+.kr-bondW .kr-track .kr-fill{background:linear-gradient(90deg,#69db7c 38%,var(--c) 56%)}
+.kr-d b{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--c);background:#1e2125;box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent);display:grid;place-items:center;overflow:hidden;font-size:13px;z-index:2;animation:kr-slotLand .6s cubic-bezier(.3,1.6,.5,1) both}
+.kr-d.kr-fr{z-index:3}.kr-d.kr-fr i{opacity:0}
+.kr-d.kr-fr:not(.kr-land) b{animation:none}
+body.ui-rtl .kr-d b{transform:scaleX(-1);animation:none}
 @keyframes kr-slotLand{0%{transform:none}40%{transform:scale(1.28)}100%{transform:none}}
-@keyframes kr-slotPop{0%{transform:scale(.3)}55%{transform:scale(1.3)}100%{transform:none}}
-.kr-slot.kr-on::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--c);animation:kr-ring .8s ease-out both}
 /* Stranger Express: strangers counter, on a roll, the suggested answer */
-.kr-strg{flex:none;white-space:nowrap;font-size:17px;font-weight:800}
-.kr-strg b{display:inline-block;color:var(--c);font-weight:900;font-variant-numeric:tabular-nums}
-.kr-strg b.bump,.kr-cnt2 b.bump{animation:kr-bumpC .5s cubic-bezier(.3,1.7,.5,1)}
-.kr-cnt2{flex:1;min-width:0;white-space:nowrap;font-size:13.5px;font-weight:700;color:#6c7480}
-.kr-cnt2 b{display:inline-block;color:#c3c8cf;font-variant-numeric:tabular-nums}
 .kr-lft.kr-roll{color:#ffd43b;font-weight:800;text-shadow:0 0 10px rgba(255,212,59,.6);animation:blinkC 1.4s ease-in-out infinite}
 .kr-flag.kr-roll{filter:none;opacity:1;border-color:#ffd43b;background:#2e2810;animation:kr-glowY 1.2s ease-in-out infinite}
 @keyframes kr-glowY{0%,100%{box-shadow:0 0 0 0 rgba(255,212,59,0)}50%{box-shadow:0 0 16px 2px rgba(255,212,59,.6)}}
@@ -417,9 +399,9 @@ body.ui-rtl .kr-xh small,body.ui-rtl .kr-tl{letter-spacing:.04em}
 .kr-lt{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;overflow:hidden;box-sizing:border-box;font-family:ui-rounded,'SF Pro Rounded',system-ui,sans-serif;font-style:normal;font-size:.62em;line-height:1;font-weight:900;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);background:radial-gradient(circle at 34% 24%,var(--l1,#8f7bff),var(--l2,#5b3fd6) 78%);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 -2px 3px rgba(0,0,0,.28)}
 .kr-lt::after{content:"";position:absolute;inset:-20%;background:linear-gradient(118deg,transparent 40%,rgba(255,255,255,.26) 47%,rgba(255,255,255,.08) 54%,transparent 55%);pointer-events:none}
 .kr-wpic .kr-lt{font-size:44px}
-.kr-slot .kr-im,.kr-ps .kr-im,.kr-fc .kr-im,.kr-rn .kr-im{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.kr-slot .kr-em,.kr-ps .kr-em,.kr-fc .kr-em,.kr-gl-f .kr-em,.kw-gl-p .kr-em{object-fit:contain!important}
-.kr-slot .kr-lt,.kr-ps .kr-lt,.kr-fc .kr-lt,.kr-rn .kr-lt,.kr-gl-f .kr-lt,.kr-md .kr-lt,.kw-gl-p .kr-lt{width:100%;height:100%;font-size:19px}
+.kr-d b .kr-im,.kr-ps .kr-im,.kr-fc .kr-im,.kr-rn .kr-im{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.kr-d b .kr-em,.kr-ps .kr-em,.kr-fc .kr-em,.kr-gl-f .kr-em,.kw-gl-p .kr-em{object-fit:contain!important}
+.kr-d b .kr-lt,.kr-ps .kr-lt,.kr-fc .kr-lt,.kr-rn .kr-lt,.kr-gl-f .kr-lt,.kr-md .kr-lt,.kw-gl-p .kr-lt{width:100%;height:100%;font-size:19px}
 .kr-lt.kr-lt2{font-size:15px!important}.kr-lt.kr-lt3{font-size:12px!important}.kr-lt.kr-lt4{font-size:10px!important}
 .kr-md .kr-lt1,.kw-gl-p .kr-lt1{font-size:56px}.kr-md .kr-lt2,.kw-gl-p .kr-lt2{font-size:44px!important}.kr-md .kr-lt3,.kw-gl-p .kr-lt3{font-size:36px!important}.kr-md .kr-lt4,.kw-gl-p .kr-lt4{font-size:30px!important}
 .kr-gl-f .kr-lt1{font-size:26px}.kr-gl-f .kr-lt2{font-size:21px!important}.kr-gl-f .kr-lt3{font-size:17px!important}.kr-gl-f .kr-lt4{font-size:14px!important}
@@ -434,31 +416,12 @@ body.kr-ov-on{overflow:hidden}
 body.ui-rtl .kr-track,body.ui-rtl .kr-route{transform:scaleX(-1)}
 body.ui-rtl .kr-flag em,body.ui-rtl .kr-plus1 b,body.ui-rtl .kr-route .kr-rn span,body.ui-rtl .kr-route .kr-rlb b,body.ui-rtl .kr-route .kr-rlb small{transform:scaleX(-1)}
 body.ui-rtl .kr-route .kr-rlb b,body.ui-rtl .kr-route .kr-rlb small{display:block}
-body.ui-rtl .kr-slots .kr-sline i{transform-origin:right}
 
 /* the game's own colours for the ride screens */
 .kr-ov{--bg:#15171a;--card:#1e2125;--ink:#e9ecef;--muted:#9aa1ab;--line:#30343a;--accent:#748ffc;--good:#51cf66;--new:#b197fc;--new-bg:#231d38}
 /* ---------- ★ Friendship Line opens with the circle card: the goal first (the owner's friends B) ---------- */
 /* "Make 3 friends" big, three seats under it that fill as friends are made, the slogan one quiet line above the button */
-.kr-co{flex:1;min-height:0;display:flex;flex-direction:column;padding:22px 20px 16px;overflow-y:auto;scrollbar-width:none;background:radial-gradient(ellipse at 50% 20%,#251f3d,transparent 62%)}
-.kr-co::-webkit-scrollbar{display:none}
-.kr-co-top{flex:none;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9aa1ab}
-body.ui-rtl .kr-co-top{letter-spacing:.04em}
 .kr-co-sp{flex:1;min-height:16px}
-.kr-co-goal{flex:none;text-align:center;font-size:clamp(32px,10.8vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1;animation:kr-rise .7s .2s cubic-bezier(.2,.8,.2,1) both}
-.kr-co-goal span{color:#b197fc}
-.kr-seats{flex:none;display:flex;justify-content:center;gap:18px;margin-top:28px}
-.kr-seat{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px dashed #8e7bd0;background:#1b1830;animation:kr-seatIn .5s cubic-bezier(.3,1.4,.5,1) backwards}
-@keyframes kr-seatIn{from{opacity:0;transform:scale(.6)}}
-.kr-seat b{font-size:19px;font-weight:600;color:#7d73a3}
-.kr-seat.kr-on{border:2px solid #b197fc;background:#b197fc;box-shadow:0 0 16px rgba(177,151,252,.45)}
-.kr-seat svg{fill:none;stroke:#15171a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.kr-seat.kr-next::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:5px solid rgba(177,151,252,.14);opacity:0;animation:kr-seatB 2.6s 1.6s ease-in-out infinite}
-@keyframes kr-seatB{0%,100%{opacity:0;transform:scale(.9)}50%{opacity:1;transform:none}}
-.kr-co-cnt{flex:none;text-align:center;font-size:16px;color:#c3c8cf;margin-top:14px}
-.kr-co-slo{flex:none;text-align:center;font-size:15px;font-style:italic;color:#9aa1ab;margin-bottom:18px}
-.kr-co .kr-gobtn{color:#10131a;font-weight:900;font-size:18px;background:linear-gradient(135deg,#748ffc,#a5b4fd)}
-.kr-co .kr-gobtn::after{display:none}
 .kr-jc.kr-spec .kr-tx small{color:color-mix(in srgb,var(--c) 70%,#1d2230);margin-bottom:2px}
 .kr-stn{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%}
 .kr-board{margin:16px auto 0;width:100%;max-width:300px;background:#0d1016;border:1px solid #2a3140;border-radius:10px;padding:8px 12px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;box-shadow:inset 0 0 18px rgba(0,0,0,.6)}

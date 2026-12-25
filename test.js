@@ -2083,15 +2083,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const RL = require('./rides.js'), L = require('./ladder.js');
   // the slot rule: a word ride first (in turn), the newest ride not taken yet, a game or a story
   let st = RL.fresh();
-  check('rides: the first picker: Stranger Express, Friendship Line, Speed Dating', RL.tickets(st, ['stranger', 'friends', 'swipe']), ['stranger', 'friends', 'swipe']);
-  RL.took(st, 'stranger');
-  check('rides: after Stranger Express, slot 1 is Friendship Line', RL.tickets(st, ['stranger', 'friends', 'swipe'])[0], 'friends');
+  check('rides: the first picker: Bond Lane, Speed Dating', RL.tickets(st, ['friends', 'swipe']), ['friends', 'swipe']);
   check('rides: a ride opens once, NEW until it is taken', [RL.unlock(st, 'mystery', undefined, 5), RL.unlock(st, 'mystery', undefined, 6), RL.isNew(st, 'mystery'), RL.isNew(st, 'friends')], [true, false, true, false]);
   RL.unlock(st, 'tales', undefined, 7);
-  check('rides: slot 2 the newest ride opened and not taken, slot 3 a game or a story (the new one first)', RL.tickets(st, ['stranger', 'friends', 'tales', 'swipe', 'mystery']), ['friends', 'tales', 'swipe']);
+  check('rides: slot 2 the newest ride opened and not taken, slot 3 a game or a story (the new one first)', RL.tickets(st, ['friends', 'tales', 'swipe', 'mystery']), ['friends', 'tales', 'swipe']);
   RL.took(st, 'tales');
-  check('rides: ... once taken, the next newest', RL.tickets(st, ['stranger', 'friends', 'tales', 'swipe', 'mystery']), ['friends', 'mystery', 'swipe']);
-  check('rides: fewer rides open: the tickets there are', [RL.tickets(RL.fresh(), ['stranger']), RL.tickets(RL.fresh(), ['stranger', 'friends'])], [['stranger'], ['stranger', 'friends']]);
+  check('rides: ... once taken, the next newest', RL.tickets(st, ['friends', 'tales', 'swipe', 'mystery']), ['friends', 'mystery', 'swipe']);
+  check('rides: fewer rides open: the tickets there are', [RL.tickets(RL.fresh(), ['friends']), RL.tickets(RL.fresh(), ['friends', 'swipe'])], [['friends'], ['friends', 'swipe']]);
   check('rides: a circle opens again with a new circle once the last one was ridden', [RL.unlock(st, 'circle', 'fruit', 9), RL.unlock(st, 'circle', 'days', 10), (RL.took(st, 'circle', 'fruit'), RL.unlock(st, 'circle', 'days', 11)), st.unlocked.circle.arg], [true, false, true, 'days']);
   (function () {   // a connection at the destination (Blend-in first, else Time Traveller); declined, it is the next picker's special
     const c = RL.fresh();
@@ -2099,7 +2097,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const ex = ['circle', 'time', 'tales'], before = RL.special(c, ex, false);
     RL.decline(c, 'time');
     const after = [RL.special(c, ex, false), RL.special(c, ex, true), c.unlocked.time.arg];
-    RL.took(c, 'stranger');
+    RL.took(c, 'friends');
     check('rides: a connection: circle first, else time; declined, it is the next special (over the warm-up), once; a new line first only once',
       [RL.connection(['tales', 'time', 'circle']), RL.connection(['time']), RL.connection(['tales']), before, after, RL.special(c, ex, false)],
       ['circle', 'time', null, 'circle', ['time', 'time', 'gehen'], 'time']);
@@ -2108,24 +2106,26 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     [RL.times('b#0', ['a#0', 'b#0', 'c#1', 'd#0']), RL.times('', ['a#0']), RL.times('', [])], [['b#0', 'a#0', 'c#1'], ['a#0'], []]);
   (function () {   // (the owner) a new game's first rides: Stranger Express, then Speed Dating, then Bond Lane; then the usual
     const c = RL.fresh(), op = function () { return true; };
-    const locks = function () { return ['stranger', 'swipe', 'friends'].map(function (k) { return RL.obLocked(c, k); }); };
-    const steps = [[RL.obNext(c), locks(), RL.connections([], 'stranger', op, c)]];
-    RL.took(c, 'stranger'); steps.push([RL.obNext(c), locks(), RL.connections(['circle'], 'stranger', op, c)]);
+    const locks = function () { return ['friends', 'swipe', 'mystery'].map(function (k) { return RL.obLocked(c, k); }); };
+    const steps = [[RL.obNext(c), locks(), RL.connections([], 'friends', op, c)]];
+    RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections(['circle'], 'friends', op, c)]);
     RL.took(c, 'friends'); steps.push(RL.obNext(c));   // (not the one next: no step on)
     RL.took(c, 'swipe'); steps.push([RL.obNext(c), locks(), RL.connections([], 'swipe', op, c)]);
-    RL.took(c, 'friends'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.obLocked(c, 'mystery')]);
-    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c)]);
-    RL.took(c, 'tales'); steps.push([RL.obNext(c), locks(), RL.connections([], 'stranger', op, c), RL.connections([], 'friends', op, c)]);
-    check('rides: onboarding: one ride after the other (then Small Talk Express, the owner), no connection meanwhile (the tickets), then the usual rules', steps, [
-      ['stranger', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
-      ['friends', [false, false, false], []], ['mystery', [false, false, false], [], false], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
-    const three = { unlocked: {}, taken: {}, ob: 3 };
-    check('rides: onboarding: a game that had done the three before Small Talk joined goes on as it was', RL.obNext(three), null);
-    check('tutorial: Stranger Express stays short: 3 words and 6 stops at most', [12, 3, 2].map(function (n) { const t = RL.tutWords(n); return t.show + '/' + t.len; }), ['3/6', '3/6', '2/4']);
-    const p = Object.assign(RL.fresh(), { obP: 1, obK: 'stranger' }), pw = [[RL.obNext(p), RL.obLocked(p, 'friends'), RL.obLocked(p, 'swipe'), RL.obLocked(p, 'stranger')]];
-    RL.took(p, 'stranger'); pw.push([RL.obNext(p), p.ob]);   // (its step may need another ride: rides.js obSync says which is next)
-    p.obK = 'friends'; pw.push([RL.obNext(p), RL.obLocked(p, 'stranger'), RL.connections([], 'stranger', op, p)]); p.ob = RL.ONBOARD.length; pw.push([RL.obNext(p), RL.obLocked(p, 'swipe')]);
-    check('rides: onboarding on the path: the first station\'s own step, as often as it needs, every other ride waits; then all open', pw, [['stranger', true, true, false], ['stranger', 0], ['friends', true, []], [null, false]]);
+    RL.took(c, 'mystery'); steps.push([RL.obNext(c), locks(), RL.connections([], 'mystery', op, c)]);
+    RL.took(c, 'tales'); steps.push([RL.obNext(c), locks(), RL.connections([], 'mystery', op, c), RL.connections([], 'friends', op, c)]);
+    check('rides: onboarding: one ride after the other, no connection meanwhile (the tickets), then the usual rules', steps, [
+      ['friends', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
+      ['mystery', [false, false, false], []], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
+    check('tutorial: Bond Lane stays short: 3 words and 12 stops at most', [12, 3, 2, 0].map(function (n) { const t = RL.tutWords(n); return t.show + '/' + t.meet + '/' + t.len; }), ['3/6/12', '3/6/12', '2/4/10', '0/0/6']);
+    const p = Object.assign(RL.fresh(), { obP: 1, obK: 'friends' }), pw = [[RL.obNext(p), RL.obLocked(p, 'friends'), RL.obLocked(p, 'swipe')]];
+    RL.took(p, 'friends'); pw.push([RL.obNext(p), p.ob]);   // (rides.js obSync says which is next)
+    p.obK = 'mystery'; pw.push([RL.obNext(p), RL.obLocked(p, 'friends'), RL.connections([], 'friends', op, p)]); p.ob = RL.ONBOARD.length; pw.push([RL.obNext(p), RL.obLocked(p, 'swipe')]);
+    check('rides: onboarding on the path: the first station\'s own step, as often as it needs, every other ride waits; then all open', pw, [['friends', false, true], ['friends', 0], ['mystery', true, []], [null, false]]);
+    // (the owner) Stranger Express and Bond Lane one ride: a save from before goes on where it was
+    const J = function (o) { return RL.join(Object.assign({ unlocked: { stranger: { at: 0 }, friends: { at: 0 }, swipe: { at: 0 } }, taken: {}, obT: 1 }, o)); };
+    check('rides: a save from before the two were one ride: its place in the first rides, its rides taken, a ride under way', [[0, 1, 2, 3, 4, 5].map(function (n) { return RL.obNext(J({ ob: n })); }), RL.obNext(J({ ob: 0, obP: 1, obK: 'stranger' })), RL.obNext(J({ ob: 5, obP: 1 })),
+      J({ taken: { stranger: 2, friends: 1 } }).taken, J({ ride: { kind: 'stranger', phase: 'go' } }).ride.kind, J({}).unlocked.stranger === undefined, J({}).ob === undefined],
+      [['friends', 'swipe', 'mystery', 'mystery', 'tales', null], 'friends', null, { friends: 3 }, 'friends', true, true]);
     const old = { unlocked: {}, taken: {} };
     check('rides: onboarding: a save from before it has none', [RL.obNext(old), RL.obLocked(old, 'friends')], [null, false]);
   })();
@@ -2227,13 +2227,13 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     })();
     const more = { talk: false, tale: false }, MO = function () { return more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
     more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
-    check('path: then its sentences and its story: only then on', r, ['stranger+ friends+ mystery- tales-', 0, 'stranger+ friends+ mystery+ tales-', 1]);
+    check('path: then its sentences and its story: only then on', r, ['friends+ mystery- tales-', 0, 'friends+ mystery+ tales-', 1]);
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
       const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
       check('path: the tutorial\'s station: 3 words, 2 friends, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { bond: true }), say(4, 1, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
-        ['0/3 0/2 0/1 0/1', '3/3+ 0/2 0/1 0/1', '3/3+ 0/2 0/1 0/1', '3/3+ 2/2+ 0/1 0/1', '3/3+ 2/2+ 1/1+ 0/1', true]);
-      check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(3, 0, { bond: true, lite: false }).split(' ')[1]], ['3/3+ 2/2+ 0/1 0/1', '0/5']);
+        ['0/3 0/1 0/1', '0/2 0/1 0/1', '0/2 0/1 0/1', '2/2+ 0/1 0/1', '2/2+ 1/1+ 0/1', true]);
+      check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(12, 0, { bond: true, lite: false }).split(' ')[0]], ['2/2+ 0/1 0/1', '0/5']);
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
@@ -2288,6 +2288,20 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const F = L.newState(), W = [{ id: 'k', de: 'k', en: ['k'] }, { id: 'n1', de: 'n1', en: ['n1'] }, { id: 'n2', de: 'n2', en: ['n2'] }, { id: 'n3', de: 'n3', en: ['n3'] }], c0 = { words: W, sentences: [], questions: [], grammar: [] };
     L.meet(F, [{ id: 'k' }], 'test'); L.rideStart(F, 'stranger', c0, { len: 6, show: 3 }); F.ride.check = ['k']; F.queue = [{ type: 'word', id: 'k', key: 'k|e2d', dir: 'e2d', step: 1, form: 'typed' }];
     const c = L.next(F, c0, function () { return .5; }); check('tutorial: its very first card is a new word (the arrow to the keys comes on it)', [c.type, c.id], ['intro', 'n1']);
+  })();
+  (function () {   // (the owner) Bond Lane is the two rides one after the other: the same cards by the same rules, one line of stops, no goal of friends
+    const play = function (join, miss, first, meet, near) {
+      let q = 7; const rng = function () { q = (q * 16807) % 2147483647; return q / 2147483647; };
+      const S = L.newState(), o = { n: [], half: [], met: 0, fr: 0 }; L.meet(S, words.slice(0, 6), 'test'); if (near) Object.keys(S.items).forEach(function (k) { S.items[k].step = 4; });
+      const run = function (r) { let g = 0; while (!L.rideDone(S) && g++ < 60) { const c = L.next(S, course, rng); o.n.push(c.type + ':' + (c.id || (c.ids || []).join('+')) + ':' + (c.dir || '')); o.half.push(r.half || 0); L.answer(S, c, miss && o.n.length % miss === 0 ? 'wrong' : c.type === 'intro' ? 'met' : 'right'); } o.met += r.met.length; o.fr += r.friends.length; o.len = r.len; L.rideEnd(S); };
+      if (join) run(L.rideStart(S, 'friends', course, first, undefined, { meet: meet })); else { run(L.rideStart(S, 'stranger', course, first)); run(L.rideStart(S, 'friends', course, { goal: 99, len: first ? 6 : 8 })); }
+      return o;
+    };
+    const A = play(true, 4), B = play(true, 4, true), C = play(true, 4, false, false), D = play(true, 0, false, false, true);
+    check('rides: Bond Lane, one ride: 16 stops, 3 words met in the first 8; the first time 12, in the first 6; the words met already: 16 with no meeting part',
+      [A, B, C].map(function (o) { return [o.n.length, o.half.filter(function (h) { return h === 1; }).length, o.met >= 3 || o.met]; }).concat([[C.half.join('') === '0'.repeat(16)]]), [[16, 8, true], [12, 6, true], [16, 0, C.met >= 3 || C.met], [true]]);
+    check('rides: Bond Lane never ends before its last stop, however many friends', [D.n.length, D.fr > 3 || D.fr], [16, true]);
+    check('rides: Bond Lane\'s first half card for card Stranger Express\'s', [play(false, 4).n.slice(0, 8), play(false, 4, true).n.slice(0, 6)], [A.n.slice(0, 8), B.n.slice(0, 6)]);
   })();
   const r = L.rideStart(S, 'stranger', course);
   check('rides: Stranger Express: 8 slots, 3 of them new words (the owner)', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [8, 3]);
@@ -2488,7 +2502,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const fillB = Object.keys(S.words).length - metB, poolB = Object.keys(S.words).filter(function (id) { return !L.isFriend(S, id); }).length;
   check('rides: Bond Lane: no tense or round card; new words only to fill a small pool (4, 6 or 8 not friends yet, by tier)', [fillB >= 0 && (fillB === 0 || poolB <= 8 + 3), ['tense', 'question', 'sentence', 'grammar', 'story'].filter(function (k) { return types[k]; })], [true, []]);
   // Stranger Express: its word cards in turn the most overdue and the weakest (ladder.js dueCard)
-  check('rides: Stranger Express alternates overdue and weakest', [/S\.ride\.kind === 'stranger' && S\.n % 2 === 1/.test(require('fs').readFileSync(__dirname + '/ladder.js', 'utf8'))], [true]);
+  check('rides: Stranger Express alternates overdue and weakest', [/const weak = meetsOn\(S\) && S\.n % 2 === 1/.test(require('fs').readFileSync(__dirname + '/ladder.js', 'utf8'))], [true]);
   // Bond Lane's focus set: 5/6/7 words by tier, the closest to a friend first
   {
     const B = L.newState(), ws = course.words.slice(0, 12);
@@ -2707,6 +2721,16 @@ check('order card: its words, its two answers and its verdict share one place, t
     hh('ש', ['שולחן'], { word: {}, dir: 'e2d', gPre: '', gPost: 'חן' }, 'חן'), [true, 'ש', 'שו']);
 })();
 
+// ---- a word tapped: what no card knows (gloss.js), and an English word of the talk (align.js, align-more.js)
+(function () {
+  const G = require('./gloss.js'), A = require('./align.js'), M = require('./align-more.js'), html = require('fs').readFileSync('index.html', 'utf8');
+  const bad = []; Object.keys(G).forEach(function (c) { Object.keys(G[c]).forEach(function (k) { if (!G[c][k] || k !== k.trim() || k !== k.toLowerCase() && !/^[A-Z]/.test(k) || /[=;]/.test(k + G[c][k])) bad.push(c + ' ' + k); }); });
+  check('gloss: every form has a meaning, and "schau" its own', [bad, G.de.schau, G.he['היה'], G.es.era], [[], 'look!', 'was', 'was']);
+  check('align: every rule has an English and a foreign phrase', Object.keys(M).map(function (c) { return A.rules(M[c]).filter(function (r) { return !r[0] || !r[1].length || r[1].some(function (x) { return !x || /[=;]/.test(x); }); }); }), [[], [], []]);
+  const w = ['Schau', 'das', 'ist', 'meine', 'Familie'], m = [['look!'], ['that', 'the'], ['to be'], ['my'], ['family']];
+  check('align: Look, this is my family!', A.hints('Look, this is my family!', w, function (i) { return m[i]; }, A.rules(M.de)), w);
+  check('gloss, align: loaded before app.js', ['gloss.js', 'align.js', 'align-more.js'].map(function (f) { const i = html.indexOf('src="' + f); return i > 0 && i < html.indexOf('src="app.js'); }), [true, true, true]);
+})();
 // ---- [alike] a word that looks like its meaning in the player's language comes lower (alike.js): very close 2 levels, fairly 1
 (function () {
   const A = require('./alike.js'), fs = require('fs');

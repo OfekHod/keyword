@@ -1,10 +1,10 @@
 // KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
-// the player at one station. A station has four steps, in order (the owner): meet its words (the first 12: FIRST), Bond Lane
-// (5 friends of its words), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
+// the player at one station. A station has three steps, in order (the owner): Bond Lane (meet its words, the first 12: FIRST, and
+// make 5 friends of them), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
   const NEED = 5;   // (the owner) friends a station needs
   const FIRST = 12;   // (the owner) words a station needs met: a station of about 30 words lets the train on after its first 12; the others come later
-  const STEPS = ['stranger', 'friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
+  const STEPS = ['friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
   const LITE = { words: 3, friends: 2 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
@@ -39,7 +39,11 @@
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
     if (!p.tot) return out;
-    add('stranger', p.met, Math.min(m.lite ? LITE.words : FIRST, p.tot)); add('friends', m.lite ? (m.bond ? LITE.friends : 0) : p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
+    // Bond Lane, both its halves: met: [the words met, of how many], fr: [the friends, of how many]; a, b: the half it is at (words first)
+    const M = Math.min(m.lite ? LITE.words : FIRST, p.tot), F = m.lite ? Math.min(LITE.friends, p.need) : p.need, bond = ok || (m.lite && m.bond);
+    const mt = [bond ? M : Math.min(p.met, M), M], fr2 = [bond ? F : m.lite ? 0 : Math.min(p.fr, F), F];
+    if (mt[0] < M) add('friends', mt[0], M); else add('friends', fr2[0], F);
+    out[0].met = mt; out[0].fr = fr2;
     if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
     if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
     return out;

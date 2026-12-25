@@ -659,9 +659,9 @@
       s.appendChild(art);
       big.textContent = T('Know it. Write it.\nFriends.'); delay(big, 0.3);
       sub.textContent = T("Get its meaning, write it once yourself, and it's yours."); delay(sub, 0.5);
-    } else {   // the rides: three tickets fan in (Stranger Express, Bond Lane, Speed Dating)
+    } else {   // the rides: three tickets fan in (Bond Lane, Small Talk Express, Speed Dating)
       const art = el('div', 'si-art si-a2'), fan = el('div', 'si-fan si-r');
-      [['Stranger Express', '#69db7c', -3, -16, -52], ['Bond Lane', '#9775fa', 1, 8, 0], ['Speed Dating', '#f783ac', -2, -4, 52]].forEach(function (t, i) {
+      [['Bond Lane', '#9775fa', -3, -16, -52], ['Small Talk Express', '#e599f7', 1, 8, 0], ['Speed Dating', '#f783ac', -2, -4, 52]].forEach(function (t, i) {
         const k = fan.appendChild(el('div', 'si-tk'));
         k.style.setProperty('--c', t[1]); k.style.setProperty('--r', t[2] + 'deg'); k.style.setProperty('--x', t[3] + 'px'); k.style.setProperty('--y', t[4] + 'px'); k.style.setProperty('--d', (0.3 + i * 0.5) + 's');   // one after another, half a second apart
         k.appendChild(el('b', '', T(t[0])));
@@ -748,7 +748,7 @@
     const p = parts(), s = p.s, box = el('div', 'si-check');
     s.appendChild(box);
     s.style.width = '100%';
-    const cap = el('div', 'si-cap si-r', train ? '🌱 ' + T('STRANGER EXPRESS') : T('YOUR LEVEL')), h = el('h2', 'si-big si-r', T('Which do you know?'));
+    const cap = el('div', 'si-cap si-r', train ? '🤝 ' + T('Bond Lane').toUpperCase() : T('YOUR LEVEL')), h = el('h2', 'si-big si-r', T('Which do you know?'));
     const sub = el('p', 'si-sub si-r', train ? T('Swipe right if you know it, left if not. The new ones ride with you.') : T('Swipe right if you know it, left if not. The game starts at your level.'));
     box.appendChild(cap); box.appendChild(h); box.appendChild(sub);
     const stack = el('div', 'si-stack');

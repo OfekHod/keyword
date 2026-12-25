@@ -44,15 +44,15 @@ function start(host) {
   // ---- (the owner) a word tapped: its meaning over it, and the talk waits: 5 s from the last word (or button) tapped; the same word again,
   // or a tap on anything else: the meaning goes, and it goes on a second later. On your turn nothing goes on by itself anyway.
   const LOOK = 5000, LOOK_END = 1000, keep = ms => { hold = performance.now() + ms / (window.KW_LIVE_SPEED || 1); };
-  function tipOff() { const x = box.querySelector('.lv-tipw'); if (x) x.remove(); box.querySelectorAll('.lv-de .tipped').forEach(w => w.classList.remove('tipped')); return !!x; }
+  function tipOff() { const x = box.querySelector('.lv-tipw'); if (x) x.remove(); box.querySelectorAll('.tipped').forEach(w => w.classList.remove('tipped')); return !!x; }
   function wordTap(w, m) {
     const same = w.classList.contains('tipped'); tipOff(); if (same) return keep(LOOK_END); keep(LOOK);
     const p = w.closest('.lv-line,.lv-turn'), tip = document.createElement('div'); tip.className = 'lv-tipw'; tip.dir = 'auto'; if (m.base) { const b = document.createElement('small'); b.textContent = m.base; tip.append(b); } tip.append(m.en); p.append(tip); w.classList.add('tipped');
     const a = w.getBoundingClientRect(), q = p.getBoundingClientRect(), k = q.width / (p.offsetWidth || 1) || 1, W = tip.offsetWidth, x = Math.max(0, Math.min(p.offsetWidth - W, (a.left + a.width / 2 - q.left) / k - W / 2)); tip.style.left = x + 'px'; tip.style.top = (a.top - q.top) / k - tip.offsetHeight - 7 + 'px'; tip.style.setProperty('--ar', (a.left + a.width / 2 - q.left) / k - x + 'px');
     if (!busy && m.say) m.say();   // (never over the voice of the talk)
   }
-  function wordsIn(p, text, late) {   // its words, each to tap where the game knows it
-    const M = L.host && L.host.words ? L.host.words(text) : []; p.textContent = '';
+  function wordsIn(p, text, late, of, cue) {   // its words, each to tap where the game knows it; of: the words of the English of that line, each showing what it is there (the owner: a hint while you make it yourself)
+    const H = L.host, M = of ? H && H.english ? H.english(text, of, cue) : [] : H && H.words ? H.words(text) : []; p.textContent = '';
     text.split(' ').forEach((w, k) => { const e = document.createElement('span'), m = M[k]; e.textContent = w; if (late) e.style.transitionDelay = 120 + k * 130 + 'ms'; if (k) p.append(' '); p.append(e); if (m) { e.classList.add('tw'); e.onclick = q => { q.stopPropagation(); wordTap(e, m); }; } });
   }
   box.addEventListener('click', e => { if (e.target.closest('.tw,.lv-tipw,button')) return; if (tipOff() || hold > performance.now()) keep(LOOK_END); });
@@ -66,7 +66,7 @@ function start(host) {
   function lineEl(i, mine, open) {
     const l = D.lines[i], el = document.createElement('div'), de0 = open || pref.de, en0 = pref.en; el.className = 'lv-line' + (mine ? ' mine' : '') + (de0 ? ' de1' : '') + (en0 ? ' en1' : '');
     el.innerHTML = `<canvas class="lv-wave"></canvas><div class="lv-fold t1"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><div class="lv-fold t2"><div><p class="lv-en"></p></div></div><div class="lv-keys"><button type="button" class="again" aria-label="${KT('Hear it again')}">${SPK}</button><button type="button" class="k1" aria-pressed="${!!de0}">${KT('Text')}</button><button type="button" class="k2" aria-pressed="${en0}">${KT('English')}</button></div>`;
-    wordsIn(el.querySelector('.lv-de'), l.t); el.querySelector('.lv-en').textContent = l.en; el.querySelector('.lv-keys').prepend(faceOf(l.w));
+    wordsIn(el.querySelector('.lv-de'), l.t); wordsIn(el.querySelector('.lv-en'), l.en, false, l.t); el.querySelector('.lv-keys').prepend(faceOf(l.w));
     const show = (de, en) => { tipOff(); keep(LOOK); pref.de = de; pref.en = en; el.classList.toggle('de1', de); el.classList.toggle('en1', en); el.querySelector('.k1').setAttribute('aria-pressed', de); el.querySelector('.k2').setAttribute('aria-pressed', en); };
     el.onclick = e => { const de = el.classList.contains('de1'), en = el.classList.contains('en1'), b = e.target.closest('button');
       if (!b) { if (!de && !en && !e.target.closest('.lv-tipw')) { e.stopPropagation(); show(true, false); } return; }   // (nothing written yet: a tap on the line writes it)
@@ -99,7 +99,7 @@ function start(host) {
   async function settle(ms) { const my = run; await wait(ms); while (alive(my) && (busy || performance.now() < hold)) await wait(80); hold = 0; if (alive(my)) tipOff(); }
   function turn(i) {   // your turn: what to say, and a circle to tap once you said it
     const l = D.lines[i], el = document.createElement('div'); el.className = 'lv-turn';
-    el.innerHTML = `<p class="lv-cue"></p><div class="lv-fold wr"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><button type="button" class="lv-ring" aria-label="${KT('I said it')}"><b></b><b></b><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg><span><i></i><i></i><i></i><i></i></span></button><p class="lv-tip">${toldTap ? '' : KT('Say it out loud, then tap')}</p><div class="lv-keys"><button type="button" class="write">${KT('Write it for me')}</button><button type="button" class="skip">${KT('Skip')}</button></div>`; el.querySelector('.lv-cue').textContent = l.cue; put(el);
+    el.innerHTML = `<p class="lv-cue"></p><div class="lv-fold wr"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><button type="button" class="lv-ring" aria-label="${KT('I said it')}"><b></b><b></b><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg><span><i></i><i></i><i></i><i></i></span></button><p class="lv-tip">${toldTap ? '' : KT('Say it out loud, then tap')}</p><div class="lv-keys"><button type="button" class="write">${KT('Write it for me')}</button><button type="button" class="skip">${KT('Skip')}</button></div>`; wordsIn(el.querySelector('.lv-cue'), l.cue, false, l.t, true); put(el);
     wordsIn(el.querySelector('.lv-de'), l.t, true);
     el.querySelector('.write').onclick = () => flip(() => el.classList.add('written'));
     return new Promise(r => { el.querySelector('.lv-ring').onclick = () => { toldTap = true; el.classList.add('said'); FX.said(); sparks(g.now, 18, 700); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no buzz */ } r(el); }; el.querySelector('.skip').onclick = () => { el.classList.add('said', 'quiet'); r(el); }; });

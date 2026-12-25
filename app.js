@@ -2172,7 +2172,7 @@
   // strangers; the rest are new words of the player's level, picked by themselves: no deck on the first ride (the owner).
   function deckRun(done) {
     const S = data.lad, D = window.KW_DECK;
-    if (!D || !S.ride || S.ride.kind !== 'stranger' || voiceOn()) { done(); return; }
+    if (!D || !S.ride || S.ride.half !== 1 || voiceOn()) { done(); return; }
     const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops)   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
     const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : [];
     const join = function (seq) {
@@ -2541,7 +2541,7 @@
   // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
   // [path] a new word's tag on its card: its line and station (A1.1 · Café 1), else its topic
   function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? st.sub + ' · ' + st.name : T(word.topic || 'General'); }
-  function meetOn() { const r = data.lad.ride; return !!r && r.kind === 'stranger' && !!ladCard && ladCard.type === 'intro' && !voiceOn(); }
+  function meetOn() { const r = data.lad.ride; return !!r && r.half === 1 && !!ladCard && ladCard.type === 'intro' && !voiceOn(); }
   const MEET_LOOK = 1950;   // ms: the word alone on the card before its meaning (its arrival, then a look)
   function meetIntro(word) {
     mode = 'intro';
@@ -7436,7 +7436,7 @@
   const NF_NOTES = [[130.81, 0, 0.9], [261.63, 0.02, 0.7], [523.25, 0], [659.25, 0.06], [783.99, 0.12], [1046.5, 0.18], [1318.5, 0.24, 0.6], [2093, 0.3, 0.35], [2637, 0.38, 0.22]], NF_LAND = [[1567.98, 0], [2093, 0.05, 0.5]];
   FX_MORE.nfpop = { uri: function () { return fxClip(NF_NOTES, 'sine', 0.75, 0.3); }, dur: 500 };
   FX_MORE.nfland = { uri: function () { return fxClip(NF_LAND, 'sine', 0.45, 0.26); }, dur: 300 };
-  // where a new friend goes: its seat on Bond Lane's train, on any other ride the FRIENDS count at the top
+  // where a new friend goes: its stop on Bond Lane's line, on any other ride the FRIENDS count at the top
   function frSeat(id) { return (window.KW_RIDES && window.KW_RIDES.seatEl && window.KW_RIDES.seatEl(id)) || document.querySelector('#stats .s-friends'); }
   function frSit(id) { if (window.KW_RIDES && window.KW_RIDES.seatTake) window.KW_RIDES.seatTake(id); frRelease(); }
   // (the owner) the new friend's moment on the phone: its picture, just uncovered under the keys, gathers into a circle, glides
@@ -7459,7 +7459,7 @@
       const to = frSeat(o.id), t = to && to.getBoundingClientRect();
       if (!t || !t.width) { frSit(o.id); return; }
       const r = seen ? kb.getBoundingClientRect() : null, R = seen ? Math.min(r.width, r.height) * 0.4 : 52, x0 = seen ? r.left + r.width / 2 : innerWidth / 2, y0 = seen ? r.top + r.height * 0.48 : innerHeight - Math.max(110, innerHeight * 0.2);
-      const seat = to.classList.contains('kr-slot'), dx = t.left + t.width / 2 - x0, dy = t.top + t.height / 2 - y0, end = (seat ? t.width : 26) / (2 * R);
+      const seat = !!to.closest('.kr-track'), dx = t.left + t.width / 2 - x0, dy = t.top + t.height / 2 - y0, end = 26 / (2 * R);
       const gx = el('div', 'kw-gl'), gy = el('div'), gs = el('div', 'kw-gl-s'), pic = el('div', 'kw-gl-p' + (emoji ? ' emoji' : ''));
       gx.setAttribute('aria-hidden', 'true');
       gx.style.left = x0 + 'px'; gx.style.top = y0 + 'px'; gs.style.width = gs.style.height = 2 * R + 'px'; gs.style.margin = -R + 'px';
@@ -8219,7 +8219,18 @@ body.phone .card.is-pier .big-go{display:none}
   const ORD_ART = { der: 'the', die: 'the', das: 'the', den: 'the', dem: 'the', des: 'the', ein: 'a', eine: 'a', einen: 'a', einem: 'a', einer: 'a', eines: 'a' };
   function ordMeaning(s, it) {
     if (!it) return null;
-    if (it.mean !== undefined) return it.mean;
+    return it.mean !== undefined ? it.mean : (it.mean = meanOf(it.text, (current.sent && current.sent.ids) || []));
+  }
+  // What a word as it stands in a sentence means: { en, base }, of the sentence's own words first, then of the whole course's; one that is
+  // no card of the game (schau, mal, vor: gloss.js, checked by test.js), from there. null: nothing known
+  function meanOf(text, ids) {
+    const it = { text: String(text).replace(/^["'„“”¿¡(…]+|[.,!?;:)"“”…]+$/g, '') }, G = meanOf.g || (meanOf.g = (function (o) { const h = {}; Object.keys(o).forEach(function (k) { h[lo(k)] = o[k]; }); return h; })((window.KW_GLOSS || {})[CO.id] || {})), IN = { ה: 'the', ו: 'and', ב: 'in', ל: 'to', מ: 'from', ש: 'that', כ: 'like' };
+    const own = function () {   // (Hebrew: with the letters in front of it: ולנה, and + a name)
+      const t = lo(it.text), get = function (k) { return Object.prototype.hasOwnProperty.call(G, k) ? G[k] : ''; };
+      if (get(t)) return { en: get(t), base: '' };
+      for (let k = 1; FL === 'he' && k <= 2 && IN[t.charAt(k - 1)] && t.length - k >= 2; k++) if (get(t.slice(k))) return { en: t.slice(0, k).split('').map(function (x) { return IN[x]; }).join(' ') + ' + ' + get(t.slice(k)), base: '' };
+      return null;
+    };
     if (!ordAll || ordAll.src !== WORDS) {   // every word, then every verb's present forms (ist → sein)
       ordAll = { src: WORDS, map: {} };
       WORDS.forEach(function (w) { const k = lo(w.de); if (!(k in ordAll.map)) ordAll.map[k] = w.id; });
@@ -8228,8 +8239,7 @@ body.phone .card.is-pier .big-go{display:none}
         if (f) f.slice(0, 6).forEach(function (x) { const k = lo(String(x).split(' ')[0]); if (!(k in ordAll.map)) ordAll.map[k] = id; });
       });
     }
-    if (FL === 'de' && ORD_ART[lo(it.text)]) return (it.mean = { en: ORD_ART[lo(it.text)], base: '' });   // der, eine: no word of their own in the game
-    const ids = (current.sent && current.sent.ids) || [];
+    if (FL === 'de' && ORD_ART[lo(it.text)]) return { en: ORD_ART[lo(it.text)], base: '' };   // der, eine: no word of their own in the game
     const cands = ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, de: byId[id].de, forms: verbForms(id) || [] }; });
     let id = E.tokenWord(it.text, cands, ordAll.map, lo);
     if (!id && FL === 'de') {   // an ending on a word of the game: diesem → dieser, tolle → toll, schönen → schön
@@ -8239,11 +8249,12 @@ body.phone .card.is-pier .big-go{display:none}
     // [he-sent] a Hebrew word with a letter or two in front (ה ו ב ל מ ש כ): הילד → ילד, ובבית → בית
     for (let k = 1; !id && FL === 'he' && k <= 2 && /^[הובלמשכ]$/.test(it.text.charAt(k - 1)) && it.text.length - k >= 2; k++) id = E.tokenWord(it.text.slice(k), cands, ordAll.map, lo);
     const w = id && byId[id];
-    if (!w || !w.en || !w.en.length) return (it.mean = null);
+    if (!w || !w.en || !w.en.length) return own();
     const m = w.en.map(function (x) { return String(x).replace(/\s*\([^)]*\)/g, '').trim(); }).filter(Boolean);
     const base = lo(w.de) !== lo(it.text) ? E.display(w) : '';   // a form of it: its base too (höre: hören)
-    return (it.mean = m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 22 ? m[0] + ', ' + m[1] : m[0], base: base } : null);
+    return m.length ? { en: m.length > 1 && (m[0] + ', ' + m[1]).length <= 22 ? m[0] + ', ' + m[1] : m[0], base: base } : null;
   }
+  window.kwMean = function (text, ids) { return meanOf(text, ids || []); };   // for tests: every word of every sentence
   function ordTip(it) {
     const s = current && current.sort;
     if (!s || !s.order || !s.checked) return;
@@ -11103,6 +11114,7 @@ body.phone .card.is-pier .big-go{display:none}
   }
   function storyMeaning(x) {
     if (x.art) return { en: x.art === '—' ? '' : x.art, base: '' };
+    if (!x.id && x.w && !(current && current.story && STY.place(x.w, lo, FL === 'en' ? 1 : FL === 'eh' ? 2 : 0))) { const m = meanOf(x.w, []); if (m) return m; }   // (no card found for it: as an ordering card finds it)
     if (!x.id && x.w && current && current.story) return { en: STY.place(x.w, lo, FL === 'en' ? 1 : FL === 'eh' ? 2 : 0) || T('a name'), base: '' };   // a story's names: no card of their own
     const w = x.id && wordAt(x);
     if (!w || !w.en || !w.en.length) return null;
@@ -12531,18 +12543,18 @@ body.phone .card.is-pier .big-go{display:none}
     say: function (text) { return data.muted ? Promise.resolve(false) : Promise.resolve(sentPlay(text)); },
     fetch: function (text) { if (sentCanFetch()) sentFetch(text).catch(function () {}); },
     hush: hush,
-    // each word of a line of the talk: what it means and how it is said (null: a name, a number); the first tap on one meets it, as in a sentence
-    words: function (text) {
-      if (!STY) return [];
-      const idx = storyIdx(), done = {};
-      return STY.tokens(text).map(function (x) {
-        const a = x.w ? STY.art(x.w, FL, lo) : '', y = { w: x.w, id: x.w && !a ? STY.match(x.w, idx, null, lo, FLC) : '', art: a }, m = (y.id || y.art) && storyMeaning(y);
-        if (!m || !m.en) return null;
-        return { en: m.en, base: m.base, say: function () {
-          const w = y.id && byId[y.id];
-          if (w && !done[y.id] && !data.ignored[y.id]) { done[y.id] = 1; L.lookedUp(data.lad, y.id); data.lad.t = Date.now(); save(); renderStats(); }
-          if (w && lo(w.de.split('~')[0]) === lo(y.w)) say(w); else sayText(y.w, 'de');
-        } };
+    // (the owner) each word of the line's English: the words of the line it stands for, as they stand there, a hint while you make the sentence
+    // yourself; the base of a form with it (align.js; by hand: align-more.js). null: nothing to show
+    english: function (en, text, cue) {
+      if (!STY || !window.KW_ALIGN) return [];
+      const idx = storyIdx(), W = text.split(' ').map(function (t) { return { t: t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}׳']+$/gu, '') }; }).filter(function (x) { return x.t; });
+      W.forEach(function (x, i) { const a = STY.art(x.t, FL, lo), id = a ? '' : STY.match(x.t, idx, null, lo, FLC), m = meanOf(x.t, id ? [id] : []); x.id = id; const you = FL === 'de' && i && /^(Sie|Ihnen|Ihre?[nmrs]?)$/.test(x.t) ? [/^Ihr/.test(x.t) ? 'your' : 'you'] : []; x.m = you.length ? you : (id && byId[id] ? byId[id].en : []).concat(m ? [m.en] : [], a && a !== '—' ? [a] : []); x.base = m && m.base; if (FL === 'he' && x.t.length > 2) { const P = { ו: ['and'], ב: ['in', 'at', 'on'], ל: ['to', 'for'], מ: ['from'], ה: ['the'] }[x.t.charAt(0)], w = id && byId[id]; if (P && !(w && lo(w.de.split('~')[0]).charAt(0) === lo(x.t).charAt(0))) x.m = x.m.concat(P); } });
+      const A = window.KW_ALIGN, rules = meanOf.r || (meanOf.r = A.rules((window.KW_ALIGN_MORE || {})[CO.id]));
+      const mine = !cue ? en : en.split(' ').map(function (e) { const k = { you: 'I', your: 'my', "you'd": "I'd", "you're": "I'm", "you've": "I've", "you'll": "I'll" }[A.clean(e)]; return k || e; }).join(' ');   // (what to say: "Your grandma": my)
+      return A.hints(mine, W.map(function (x) { return x.t; }), function (i) { return W[i].m; }, rules).map(function (h) {
+        if (!h) return null;
+        const x = W.filter(function (y) { return y.t === h; })[0];
+        return { en: h, base: x && x.base ? x.base : '', of: h, say: function () { sayText(h, 'de'); } };
       });
     },
     sound: function () { return !!data.sound && !document.hidden; }

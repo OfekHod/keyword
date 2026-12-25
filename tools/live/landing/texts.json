@@ -78,6 +78,10 @@
    "k2": [
     "F",
     "Wahnsinn!"
+   ],
+   "s1": [
+    "F",
+    "Swipe right if you know the word, left if you don't."
    ]
   },
   "he": {
@@ -120,6 +124,10 @@
    "e2": [
     "M",
     "נסיעה טובה!"
+   ],
+   "s1": [
+    "F",
+    "Swipe right if you know the word, left if you don't."
    ]
   },
   "es": {
@@ -170,6 +178,10 @@
    "e2": [
     "M",
     "¡Buen viaje!"
+   ],
+   "s1": [
+    "F",
+    "Swipe right if you know the word, left if you don't."
    ]
   }
  }

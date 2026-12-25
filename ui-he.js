@@ -24,7 +24,6 @@
     'Its name follows the clock: Morning, Afternoon or Evening Shuttle.': 'השם שלו הולך לפי השעה: שאטל בוקר, צהריים או ערב.',
     'A QUICK WARM-UP': 'חימום קצר',
     'a few of your words': 'כמה מהמילים שלכם',
-    'Stranger Express': 'אקספרס הזרים',
     'Meet 4 new words · 12 cards': 'הכירו 4 מילים חדשות · 12 כרטיסים',
     '12 cards': '12 כרטיסים',
     'One train, five strangers on board. About 8 minutes.': 'רכבת אחת, חמישה זרים על הסיפון. בערך 8 דקות.',
@@ -89,6 +88,16 @@
     'Circle Line': 'קו המעגל',
     '1 shift': 'משמרת 1',
     'shift': 'משמרת',
+    'Meet {n} new words, then make friends': 'מכירים {n} מילים חדשות, ואז מתיידדים',
+    'Make friends with the words you met': 'מתיידדים עם המילים שהכרתם',
+    'stops': 'תחנות',
+    'Meet new words. The ones you know well become friends.': 'מכירים מילים חדשות. מילים שיודעים טוב הופכות לחברות.',
+    'First you meet {n} new words, then you practice the words you have met.': 'קודם מכירים {n} מילים חדשות, ואז מתרגלים את המילים שהכרתם.',
+    'NEW WORDS, NEW FRIENDS': 'מילים חדשות, חברים חדשים',
+    'New friends': 'חברים חדשים',
+    'Ready for a few new words?': 'מוכנים לכמה מילים חדשות?',
+    'First, meet new words and make friends with them.': 'קודם מכירים מילים חדשות ומתיידדים איתן.',
+    'A station has three steps. First, meet new words and make friends with them.': 'בכל תחנה יש שלושה שלבים. קודם מכירים מילים חדשות ומתיידדים איתן.',
     'Bond Lane': 'נתיב הקשר',
     // (the owner) the rides' sizes in their texts (the first time smaller)
     'Meet {n} new words · {c} cards': 'הכירו {n} מילים חדשות · {c} כרטיסים',
@@ -136,7 +145,7 @@
     'items served': 'פריטים שהוגשו',
     'TODAY’S SPECIAL': 'המיוחד של היום',
     'Opens after a few more words': 'ייפתח אחרי עוד כמה מילים',
-    'Mind the gap': 'היזהרו מהרווח', 'CHECKED': 'נוקב', 'Opens after Stranger Express': 'ייפתח אחרי אקספרס הזרים', 'Opens after Speed Dating': 'ייפתח אחרי דייט מהיר',
+    'Mind the gap': 'היזהרו מהרווח', 'CHECKED': 'נוקב', 'Opens after Speed Dating': 'ייפתח אחרי דייט מהיר',
     'Meet 1 more word to open it': 'הכירו עוד מילה אחת כדי לפתוח',
     'Meet {n} more words to open it': 'הכירו עוד {n} מילים כדי לפתוח',
     '20 quick swipes': '20 החלקות מהירות',
@@ -203,7 +212,6 @@
     'DEPARTS': 'יציאה',
     'ALL ABOARD': 'כולם לעלות',
     'Here we go…': 'יוצאים לדרך…',
-    'STRANGER EXPRESS': 'אקספרס הזרים',
     'Next ›': '‹ הבא',
     'Got them ›': '‹ קלטתי',
     '🚂 Start the ride': '🚂 יוצאים לנסיעה',
@@ -264,7 +272,7 @@
     '{v} — now, before, and later': '{v} – עכשיו, קודם ואחר כך',
     'Take the connection': 'עולים על הרכבת המקשרת',
     'Your new words become friends': 'המילים החדשות נהיות חברים', 'NEXT TRAIN': 'הרכבת הבאה',
-    'Your strangers are waiting. Make them friends?': 'הזרים שלכם מחכים. נהפוך אותם לחברים?', 'Pick your connection.': 'בחרו רכבת מקשרת.',
+    'Pick your connection.': 'בחרו רכבת מקשרת.',
     'Connections available': 'יש רכבות מקשרות', 'Departing now': 'יוצאות עכשיו',
     'Quick swipes, new words': 'החלקות מהירות, מילים חדשות', 'Ready for a quick round?': 'מוכנים לסיבוב מהיר?',
     'TIME TRAVELLER': 'נוסע בזמן',
@@ -450,7 +458,7 @@
     'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים', 'Listen · tap the words you hear': 'הקשבה · בחרו את המילים שאתם שומעים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
-    'Your first station': 'התחנה הראשונה שלכם', 'Step {a} of {b}': 'שלב {a} מתוך {b}', 'A station teaches you one thing. It has four steps. First, meet its words.': 'כל תחנה מלמדת דבר אחד. יש בה ארבעה שלבים. קודם פוגשים את המילים שלה.', 'Next, practice them. A word you know well becomes a friend.': 'עכשיו מתרגלים אותן. מילה שמכירים היטב הופכת לחברה.', 'Now use your words in sentences.': 'עכשיו משתמשים במילים בתוך משפטים.', 'Last step: a little story with your words.': 'השלב האחרון: סיפור קטן עם המילים שלכם.', 'Good start! Words still to meet: {n}': 'התחלה טובה! מילים שנשאר להכיר: {n}', 'Good start! Friends still to make: {n}': 'התחלה טובה! חברים שנשאר למצוא: {n}', 'Today’s goal: finish your first station': 'היעד של היום: לסיים את התחנה הראשונה', 'Next station: {g}': 'התחנה הבאה: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 3 new friends a day.': 'ממחר, היעד היומי שלכם: 3 חברים חדשים ביום.',   // [path] the tutorial
+    'Your first station': 'התחנה הראשונה שלכם', 'Step {a} of {b}': 'שלב {a} מתוך {b}', 'Now use your words in sentences.': 'עכשיו משתמשים במילים בתוך משפטים.', 'Last step: a little story with your words.': 'השלב האחרון: סיפור קטן עם המילים שלכם.', 'Good start! Words still to meet: {n}': 'התחלה טובה! מילים שנשאר להכיר: {n}', 'Today’s goal: finish your first station': 'היעד של היום: לסיים את התחנה הראשונה', 'Next station: {g}': 'התחנה הבאה: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 3 new friends a day.': 'ממחר, היעד היומי שלכם: 3 חברים חדשים ביום.',   // [path] the tutorial
     // [talk] a station's talk (live.js)
     'Real Talk': 'שיחה אמיתית',
     'Talk to someone, out loud': 'מדברים עם מישהו, בקול',
@@ -463,7 +471,6 @@
     'talk done': 'שיחה בקול',
     'The talk': 'השיחה',
     'Last step: a real talk. You are in it!': 'השלב האחרון: שיחה אמיתית. ואתם בתוכה!',
-    'A station teaches you one thing. First, meet its words.': 'כל תחנה מלמדת דבר אחד. קודם פוגשים את המילים שלה.',
     'Text': 'טקסט',
     'I said it': 'אמרתי',
     'Say it out loud, then tap': 'אומרים בקול ואז נוגעים',
@@ -471,7 +478,7 @@
     'Hear it all': 'לשמוע הכול',
     'Again': 'שוב',
     'Go on': 'ממשיכים',
-    'Side trips': 'טיולי צד', 'Station {n}': 'תחנה {n}', 'Meet the words': 'פוגשים מילים', 'Make friends': 'מתיידדים', 'Say it': 'אומרים את זה', 'The story': 'הסיפור', 'Read the story of this station': 'קוראים את הסיפור של התחנה', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
+    'Side trips': 'טיולי צד', 'Station {n}': 'תחנה {n}', 'Make friends': 'מתיידדים', 'Say it': 'אומרים את זה', 'The story': 'הסיפור', 'Read the story of this station': 'קוראים את הסיפור של התחנה', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
     'Your station': 'התחנה שלכם', 'Your path': 'המסלול שלכם', 'You are here': 'אתם כאן', 'All friends': 'כולם חברים', 'Passed': 'עברתם', 'Skipped': 'דילגתם', 'Start here': 'מתחילים כאן', 'Next stop': 'התחנה הבאה', 'Station passed': 'עברתם תחנה', 'Ride here': 'נוסעים לכאן',   // [path] the stations (rides.js, pathmap.js)
     'Build the words': 'בונים את המילים', 'Tap the pieces in order': 'בחרו את החלקים לפי הסדר', '1 word closer to being a friend': 'מילה אחת קרובה יותר להיות חברה', '{n} words closer to being friends': '{n} מילים קרובות יותר להיות חברות',
     'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the word parts in order': 'בחרו את חלקי המילה לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Meet {n} new words': 'הכירו {n} מילים חדשות', 'new words': 'מילים חדשות', 'Swipe {n} words to their pictures': 'החליקו {n} מילים לתמונות שלהן', 'Build sentences and answer questions': 'בנו משפטים וענו על שאלות', 'Every ticket is a journey': 'כל כרטיס הוא מסע', 'Each one has its own destination. This one: meet {n} new words. Strangers today, friends soon.': 'לכל מסע יעד משלו. במסע הזה: הכירו {n} מילים חדשות. היום זרות, בקרוב חברות.', 'Warm up with words you know': 'חימום עם מילים שאתם מכירים', 'Turn {n} words into friends': 'הפכו {n} מילים לחברות', 'Learn the {g} words together': 'למדו יחד את המילים של {g}', 'Use {v} in past, present and future': 'השתמשו ב-{v} בעבר, בהווה ובעתיד', 'Read a short story with your words': 'קראו סיפור קצר עם המילים שלכם', 'Serve customers in {l}': 'שרתו לקוחות ב{l}', 'Listen and solve {n} cases': 'הקשיבו ופתרו {n} תיקים', '{n} new words': '{n} מילים חדשות', 'ONE TRAIN · {n} NEW WORDS': 'רכבת אחת · {n} מילים חדשות', 'past, present, future': 'עבר, הווה, עתיד', 'tenses': 'זמנים', '{n} sentences': '{n} משפטים', 'sentences': 'משפטים', 'Your first day: 1 new friend': 'היום הראשון שלכם: חבר חדש אחד', 'Your first day: {n} new friends': 'היום הראשון שלכם: {n} חברים חדשים', '1 new friend today': 'חבר חדש אחד היום', '{n} new friends today': '{n} חברים חדשים היום', '+{n} more': '+{n} נוספות', 'TUTORIAL COMPLETE': 'ההדרכה הושלמה', 'TODAY’S GOAL': 'היעד של היום', '1 word met today': 'מילה אחת הכרתם היום', '{n} words met today': '{n} מילים הכרתם היום', '3 friends a day is about 1,000 words a year.': '3 חברים ביום הם בערך 1,000 מילים בשנה.', 'You have tried every kind of journey.': 'ניסיתם כל סוג של מסע.', 'Keep exploring, or call it a day. Your words will be waiting.': 'המשיכו לטייל, או סיימו להיום. המילים שלכם יחכו לכם.', 'You’re ready to go places 🎉': 'אתם מוכנים לצאת לדרך 🎉', 'Every journey is open now. Pick whichever fits your mood. From tomorrow, your daily goal: 3 new friends a day.': 'עכשיו כל המסעות פתוחים. בחרו את מה שמתאים למצב הרוח. ממחר, היעד היומי שלכם: 3 חברים חדשים ביום.', 'Today’s goal reached: {n} new friends': 'הגעתם ליעד היומי: {n} חברים חדשים', 'Today: {a} of {b} new friends': 'היום: {a} מתוך {b} חברים חדשים', 'Today’s goal: finish the tutorial': 'היעד של היום: לסיים את ההדרכה', '{a} of {b} journeys': '{a} מתוך {b} מסעות', 'One more to go!': 'עוד אחד וסיימתם!', 'Journey {a} done!': 'מסע {a} הושלם!', 'Next stop: {r}': 'התחנה הבאה: {r}', '{a} of {b} new friends': '{a} מתוך {b} חברים חדשים', 'Today’s goal reached!': 'הגעתם ליעד היומי!', 'Today’s goal': 'היעד של היום', 'Call it a day': 'מספיק להיום', 'Keep exploring': 'להמשיך לטייל', 'Your words will be waiting.': 'המילים שלכם יחכו לכם.', 'Type it in {l}': 'הקלידו ב{l}', 'Now type it in {l}': 'עכשיו הקלידו ב{l}', 'Swipe the word to its picture': 'החליקו את המילה לתמונה שלה', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
