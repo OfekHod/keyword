@@ -2046,16 +2046,26 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('level check: starts at A1; up a level with every known word until the first new one', [run('kkkkkkkkkk').lv, run('kkkkkkkkkk', 2).lv], ['1234444444', '1222222222']);
   check('level check: after the first new word, 2 known in a row a level up, a new one a level down', [run('knkkknkknk').lv, run('nnkkkk').lv], ['1211221121', '100011']);
   check('level check: the owner\'s examples (all known: B2; A2 to B1: B1; a beginner)', [run('kkkkkkkkkk').level, run('kkknknkkkn').level, run('nnnnnnnnnn').level], [4, 3, 0]);
-  check('level check: one level up only from about 7 in 10 known (not from half)', [run('kkknknkkkn').level, run('kkknkkkkkk').level], [3, 4]);
-  check('level check: a level counts only when no level under it was clearly not known', [run('kknnnnnnnn').level, run('nkknkknkkn').level, run('kknkknknkn').level], [0, 0, 2]);
+  check('level check: nearly all known: the top level; the harder half missed: one under it', [run('kkknkkkkkk').level, run('kkknknkkkn').level], [4, 3]);
+  // (the owner: "a bit too harsh": an A2 to B1 player with a few words missed was called a beginner)
+  check('level check: a few easy words missed never hide the harder ones known (5 of 6 A2 words: A2)', [run('kkkkkknnnn', 2).level, run('kkkkknknnn', 2).level, run('kknkknknkn', 2).level], [2, 2, 2]);
+  check('level check: a first word known by chance is still a beginner', [run('kknnnnnnnn', 2).level, run('knnnnnnnnn', 2).level, run('nknnknnnnn', 2).level], [0, 0, 0]);
+  check('level check: 6 of 10 known is never a beginner', (function () { let bad = 0; for (let m = 0; m < 1024; m++) { let a = ''; for (let i = 0; i < 10; i++) a += m >> i & 1 ? 'k' : 'n'; if (a.split('k').length > 6 && !run(a, 2).level) bad++; } return bad; })(), 0);
   check('level check: never above the course\'s top level', [run('kkkkkkkkkk', 2).level, run('kkkkkkkkkk', 3).level], [2, 3]);
-  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnnnnnnn').title, run('knnnnnnnnn').title, run('knkkknkknk').title, run('kknkknknkn').title, run('kkknknkkkn').title, run('kkkkkkkkkk', 2).title], [0, 0, 1, 2, 3, 3]);
+  check('level check: its titles (fresh, the basics, a lot, impressive)', [run('nnnnnnnnnn').title, run('knnnnnnnnn').title, run('knnkknnkkn').title, run('kknknknknn').title, run('kkknknkkkn').title, run('kkkkkkkkkk', 2).title], [0, 0, 1, 2, 3, 3]);
   // the words of each level: the first words, A1, A2, then B1 and B2 where the course has them (a level of 100 words)
   const W = function (id, lvl, diff, x) { return Object.assign({ id: id, de: id, art: '', en: ['x'], lvl: lvl, diff: diff }, x || {}); };
   const words = [];
   for (let i = 0; i < 8; i++) { words.push(W('core' + i, 'A1', 0)); words.push(W('easy' + i, 'A1', 1)); words.push(W('mid' + i, 'A2', 2, { a2new: true })); words.push(W('hard' + i, 'B1', 3)); words.push(W('top' + i, 'B2', 3)); }
   words.push(W('ein Satz', 'A1', 0), W('ab', 'A1', 0), W('und', 'A1', 1, { fn: true }));
   const rng = function () { return 0.5; };
+  const PK = [0, 1, 2].map(function (t) { return Array.from({ length: 10 }, function (x, i) { return 'p' + t + i; }); }), PW = words.concat([].concat.apply([], PK).map(function (id) { return W(id, 'A2', 3); }));
+  (function () {   // check-words.js: every word is one of the course's, once
+    const CW = require('./check-words.js'), V = require('./tools/stations/content.js').V, out = [];
+    Object.keys(CW).forEach(function (c) { const has = {}, seen = {}; V[c].forEach(function (w) { has[w.id] = 1; }); CW[c].forEach(function (t, i) { if (t.length < 15) out.push(c + i + ' short'); t.forEach(function (id) { if (!has[id] || seen[id]) out.push(c + ':' + id); seen[id] = 1; }); }); });
+    check('level check words: the hand-picked words are the course\'s own, each once, enough for every level', [out, CW.de.length, CW.he.length, CW.es.length], [[], 3, 3, 5]);
+  })();
+  check('level check words: a course\'s own hand-picked words, where it has them for every level', [S.tiers(PW, { levels: true, rng: rng, pick: PK }).map(function (t) { return t.map(function (w) { return w.id; }).sort().join() === PK[+t[0].id[1]].join(); }), S.tiers(words, { levels: true, rng: rng, pick: PK })[0].length], [[true, true, true], 8]);
   const T4 = S.tiers(words, { levels: true, top: 4, rng: rng }), pre = function (t) { return T4[t].map(function (w) { return w.id.replace(/\d+$/, ''); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(); };
   check('level check words: the first words, A1, A2, B1, B2; no phrases, short words or function words', [T4.length, pre(0), pre(1), pre(2), pre(3), pre(4), T4[0].length], [5, 'core', 'easy', 'mid', 'hard', 'top', 8]);
   const T2 = S.tiers(words, { levels: true, rng: rng });

@@ -39,34 +39,6 @@
  },
  "lines": {
   "de": {
-   "w2": [
-    "F",
-    "Hi! So good to have you here! I'm Svenja, and this is Ofek."
-   ],
-   "w3": [
-    "M",
-    "You just landed, and we can't wait to show you around. Los geht's!"
-   ],
-   "d1": [
-    "F",
-    "But first, a quick game! You know the word? Swipe right. It's new to you? Swipe left."
-   ],
-   "t1": [
-    "M",
-    "Here, we travel by train. And every station is something real: order a coffee, ask the way, meet a friend."
-   ],
-   "t2": [
-    "F",
-    "On the way, you meet new words. Get to know them well, and they become your friends."
-   ],
-   "g1": [
-    "M",
-    "Your goal? Three new friends a day. That's it!"
-   ],
-   "e1": [
-    "F",
-    "Look, your train is here! Kommst du?"
-   ],
    "e2": [
     "M",
     "Gute Reise!"
@@ -95,51 +67,23 @@
     "M",
     "Macht nichts!"
    ],
-   "l0": [
+   "k0": [
     "F",
-    "Perfekt! You're a beginner. The best place to start: everything is new!"
+    "Perfekt!"
    ],
-   "l1": [
+   "k1": [
     "F",
-    "Wunderbar! You're A 1. You already know the basics!"
+    "Wunderbar!"
    ],
-   "l2": [
+   "k2": [
     "F",
-    "Wahnsinn! You're A 2. You already know a lot!"
+    "Wahnsinn!"
    ]
   },
   "he": {
-   "d1": [
-    "F",
-    "But first, a quick game! You know the word? Swipe right. It's new to you? Swipe left."
-   ],
-   "t2": [
-    "F",
-    "On the way, you meet new words. Get to know them well, and they become your friends."
-   ],
-   "t1": [
-    "F",
-    "Here, we travel by train. And every station is something real: order a coffee, ask the way, meet a friend."
-   ],
-   "g1": [
-    "F",
-    "Your goal? Three new friends a day. That's it!"
-   ],
    "w1": [
     "M",
     "שלום! ברוכים הבאים לתל אביב!"
-   ],
-   "w2": [
-    "F",
-    "Hi! So good to have you here! I'm Maya, and this is Noa."
-   ],
-   "w3": [
-    "F",
-    "You just landed, and we can't wait to show you around."
-   ],
-   "w4": [
-    "M",
-    "יאללה, בואו נתחיל!"
    ],
    "r1": [
     "M",
@@ -173,75 +117,15 @@
     "M",
     "וואו!"
    ],
-   "l0": [
-    "F",
-    "You're a beginner. The best place to start: everything is new!"
-   ],
-   "l1": [
-    "F",
-    "You're A 1. You already know the basics!"
-   ],
-   "l2": [
-    "F",
-    "You're A 2. You already know a lot!"
-   ],
-   "e1": [
-    "F",
-    "Look, your train is here!"
-   ],
    "e2": [
     "M",
     "נסיעה טובה!"
    ]
   },
   "es": {
-   "d1": [
-    "F",
-    "But first, a quick game! You know the word? Swipe right. It's new to you? Swipe left."
-   ],
-   "t1": [
-    "F",
-    "Here, we travel by train. And every station is something real: order a coffee, ask the way, meet a friend."
-   ],
-   "t2": [
-    "F",
-    "On the way, you meet new words. Get to know them well, and they become your friends."
-   ],
-   "g1": [
-    "F",
-    "Your goal? Three new friends a day. That's it!"
-   ],
-   "l0": [
-    "F",
-    "You're a beginner. The best place to start: everything is new!"
-   ],
-   "l1": [
-    "F",
-    "You're A 1. You already know the basics!"
-   ],
-   "l2": [
-    "F",
-    "You're A 2. You already know a lot!"
-   ],
-   "e1": [
-    "F",
-    "Look, your train is here!"
-   ],
-   "w3": [
-    "F",
-    "You just landed, and we can't wait to show you around."
-   ],
    "w1": [
     "M",
     "¡Hola! ¡Bienvenidos a Madrid!"
-   ],
-   "w2": [
-    "F",
-    "Hi! So good to have you here! I'm Carmen, and this is Pablo."
-   ],
-   "w4": [
-    "M",
-    "¡Venga, vamos!"
    ],
    "r1": [
     "M",
@@ -282,14 +166,6 @@
    "k4": [
     "M",
     "¡Madre mía!"
-   ],
-   "l3": [
-    "F",
-    "You're B 1. You can already say so much!"
-   ],
-   "l4": [
-    "F",
-    "You're B 2. That's really impressive!"
    ],
    "e2": [
     "M",
