@@ -1624,7 +1624,7 @@ function start(host) {
   }
   async function say(i, el, again) {   // a line is heard, and acted
     const my = run, G = g.now, l = D.lines[i], v = voiceOf(l.t) || { d: 1.5, env: [], w: [] }, mine = l.w === 1, a = G.people[l.w], b = G.people[1 - l.w], cue = side(l.a, mine), words = [...el.querySelectorAll('.lv-de span')], mark = (w, c) => { w.classList.remove('now', 'past'); if (c) w.classList.add(c); };
-    let quiet = 0, ended = false, begun = false; busy = true; if (L.host) L.host.hush();
+    let quiet = 0, ended = false, begun = false; busy = true; if (L.host) L.host.hush(); if (L.host && L.host.met) L.host.met(l.t);
     // no sound (muted, or it will not play): the line is acted all the same, in its own time
     const silent = () => { if (!quiet) quiet = performance.now(); }, ck = () => quiet ? (performance.now() - quiet) / 1000 * (window.KW_LIVE_SPEED || 1) : saysNow() === l.t && L.player.currentTime > 0 ? (begun = true, clock()) : begun ? v.d : -1;
     if (L.host && !window.KW_LIVE_SPEED) L.host.say(l.t).then(ok => { if (ok === false) silent(); else ended = true; }, silent); else silent();

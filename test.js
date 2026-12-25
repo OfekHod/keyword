@@ -2739,7 +2739,17 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('align: every rule has an English and a foreign phrase', Object.keys(M).map(function (c) { return A.rules(M[c]).filter(function (r) { return !r[0] || !r[1].length || r[1].some(function (x) { return !x || /[=;]/.test(x); }); }); }), [[], [], []]);
   const w = ['Schau', 'das', 'ist', 'meine', 'Familie'], m = [['look!'], ['that', 'the'], ['to be'], ['my'], ['family']];
   check('align: Look, this is my family!', A.hints('Look, this is my family!', w, function (i) { return m[i]; }, A.rules(M.de)), w);
-  check('gloss, align: loaded before app.js', ['gloss.js', 'align.js', 'align-more.js'].map(function (f) { const i = html.indexOf('src="' + f); return i > 0 && i < html.indexOf('src="app.js'); }), [true, true, true]);
+  (function () {   // (the owner: "every word that I see in the foreign language will be automatically added to the met words")
+    const F = require('./forms.js'), off = [];
+    ['de', 'es', 'he'].forEach(function (c) { const ids = {}; require('./stations-' + c + '.js').forEach(function (l) { l.stations.forEach(function (s) { s.ids.forEach(function (id) { ids[id] = 1; }); }); }); F[c].split(';').forEach(function (x) { const id = x.slice(x.indexOf('=') + 1); if (id !== '-' && !ids[id]) off.push(c + ' ' + x); }); });
+    check('forms: each stands for a word of its course (buena: bueno)', [off, /(^|;)buena=bueno(;|$)/.test(F.es), /(^|;)טובה=טוב(;|$)/.test(F.he)], [[], true, true]);
+    const LD = require('./ladder.js'), S = LD.newState(), w = function (id, from, step) { S.words[id] = { at: 0, from: from }; LD.DIRS.forEach(function (d) { S.items[id + '|' + d] = { id: id, dir: d, step: step, due: 1e9 }; }); };
+    w('a', 'known', 6); w('b', 'group', 2); S.park.a = 1e9;
+    check('ladder: a word the level assumed known, seen in a line: met once, among the easy words that come, no friend yet; another word as it was',
+      [LD.seeKnown(S, 'a'), LD.seeKnown(S, 'a'), LD.seeKnown(S, 'b'), LD.seeKnown(S, 'none'), S.words.a.seen, S.words.a.from, S.park.a === undefined, S.items['a|d2e'].due < 100, S.words.b.seen === undefined], [true, false, false, false, 1, 'known', true, true, true]);
+    check('align: a word of what to say with no partner in the line shows the course\'s own word (invite: invitar)', A.hints('Invite him for Sunday', ['Ven', 'el', 'domingo'], function (i) { return [['come'], ['the'], ['Sunday']][i]; }, [], function (e) { return /^invite/i.test(e) ? { id: 'invitar' } : null; }).slice(0, 4).map(function (x) { return x.id || x; }), ['invitar', '', 'domingo', 'domingo']);
+  })();
+  check('gloss, align: loaded before app.js', ['gloss.js', 'forms.js', 'align.js', 'align-more.js'].map(function (f) { const i = html.indexOf('src="' + f); return i > 0 && i < html.indexOf('src="app.js'); }), [true, true, true, true]);
 })();
 // ---- [alike] a word that looks like its meaning in the player's language comes lower (alike.js): very close 2 levels, fairly 1
 (function () {

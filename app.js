@@ -1230,7 +1230,7 @@
   function dayKey() { const d = new Date(Date.now() - 4 * 3600000); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function dayIds() {
     const S = data.lad, fr = [], inp = [];
-    Object.keys(S.words).forEach(function (id) { if (!byId[id] || S.words[id].from === 'known') return; inp.push(id); if (isFriend(id)) fr.push(id); });
+    Object.keys(S.words).forEach(function (id) { if (!byId[id] || (S.words[id].from === 'known' && !S.words[id].seen)) return; inp.push(id); if (S.words[id].from !== 'known' && isFriend(id)) fr.push(id); });
     return { fr: fr, met: inp };
   }
   function dayNow() {
@@ -1284,8 +1284,9 @@
   function mineAll() {
     const S = data.lad, o = { friends: [], almost: [], learning: [], met: [], today: window.KW_RIDES && window.KW_RIDES.goalOn && window.KW_RIDES.goalOn() ? dayNow() : null }, seen = {};
     Object.keys(S.words).forEach(function (id) {
-      if (!byId[id] || S.words[id].from === 'known') return;
+      if (!byId[id] || (S.words[id].from === 'known' && !S.words[id].seen)) return;
       seen[id] = 1;
+      if (S.words[id].from === 'known') { o.met.push(id); return; }   // (assumed known and seen in a line: met, no friend until answered)
       (isFriend(id) ? o.friends : nearFriend(id) >= 4 ? o.almost : o.learning).push(id);
     });
     Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !seen[id]) { seen[id] = 1; o.met.push(id); } });
@@ -1329,8 +1330,9 @@
     const hop = function (node, ms, ease) { if (!still && node.animate) node.animate([{ transform: 'none' }, { transform: 'scale(1.45)', offset: 0.35 }, { transform: 'none' }], { duration: ms, easing: ease }); };
     let fr = 0, mastered = 0, inPlay = 0;
     Object.keys(S.words).forEach(function (id) {
-      if (!byId[id] || S.words[id].from === 'known') return;   // the words a level (A1, A2) assumes known: neither met nor friends in the counts
+      if (!byId[id] || (S.words[id].from === 'known' && !S.words[id].seen)) return;   // the words a level (A1, A2) assumes known: neither met nor friends in the counts; one seen in a line since (seen): met
       inPlay++;
+      if (S.words[id].from === 'known') return;
       if (isFriend(id)) fr++;
       if (isMastered(id)) mastered++;
     });
@@ -10205,16 +10207,51 @@ body.phone .card.is-pier .big-go{display:none}
   // from then on: one not in play waits in S.wanted (as ladder.js shownMet does with a round's ids)
   function textIds(text) {
     if (!STY || !text) return [];
-    const idx = storyIdx(), out = [];
-    STY.tokens(String(text)).forEach(function (x) { const id = x.w && !STY.art(x.w, FL, lo) ? STY.match(x.w, idx, null, lo, FLC) : ''; if (id && byId[id] && out.indexOf(id) < 0) out.push(id); });
+    const idx = storyIdx(), forms = wordForms(), out = [], put = function (id) { if (id && byId[id] && out.indexOf(id) < 0) out.push(id); }, all = STY.tokens(String(text)).map(function (x) { return x.w; }).filter(Boolean);
+    all.forEach(function (w) { if (!STY.art(w, FL, lo)) put(forms[lo(w)] || STY.match(w, idx, null, lo, FLC)); });
+    const line = ' ' + all.map(lo).join(' ') + ' ';   // a word of several (por favor, auf Wiedersehen)
+    wordForms.many.forEach(function (x) { if (line.indexOf(' ' + x[0] + ' ') >= 0) put(x[1]); });
     return out;
+  }
+  // An English word → the word of the course that means it (the owner: every word of what to say can be tapped, "invite" too, with no word
+  // of its own in the line: invitar). { id }, null: none. The word that means just that, its first meaning, of the lowest level
+  function wordFor(en) {
+    const A = window.KW_ALIGN;
+    if (wordFor.src !== WORDS) {
+      const m = wordFor.map = {}, LV = { a1: 0, a2: 1, b1: 2, b2: 3 }; wordFor.src = WORDS;
+      WORDS.forEach(function (w) {
+        if (w.custom || !Array.isArray(w.en)) return;
+        w.en.forEach(function (e, i) { String(e).replace(/\s*\([^)]*\)/g, '').split(/[,;/]/).forEach(function (one, j) {
+          const t = one.trim().replace(/^(to|the|a|an) (?=\S)/, ''); if (!t || /\s/.test(t)) return;
+          const n = (i || j ? 10 : 0) + (LV[lvOf(w)] || 0) * 2 + (/\s/.test(w.de) ? 5 : 0) + (/\(/.test(e) ? 1 : 0), k = A.clean(t);
+          if ((!m[k] || n < m[k].n) && !(/^[A-Z]/.test(t) && t !== 'I')) m[k] = { id: w.id, n: n };
+        }); });
+      });
+      String((window.KW_ALIGN_WORD || {})[CO.id] || '').split(';').forEach(function (x) { const i = x.indexOf('='), id = x.slice(i + 1); if (i > 0 && byId[id]) m[x.slice(0, i)] = { id: id, n: -1 }; });   // by hand (align-more.js)
+    }
+    const k = A.clean(en), tries = k.length < 4 ? [k] : [k, k.replace(/ies$/, 'y'), k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/(ed|ing)$/, ''), k.replace(/(ed|ing)$/, 'e'), k.replace(/(.)\1(ed|ing)$/, '$1')];
+    for (let i = 0; i < tries.length; i++) if (tries[i].length > 1 && Object.prototype.hasOwnProperty.call(wordFor.map, tries[i])) return wordFor.map[tries[i]];
+    return null;
+  }
+  // forms.js: buena → bueno, a word in a form its table does not have. many: the course's words of several words, as they stand in a line
+  function wordForms() {
+    if (wordForms.src !== WORDS) {
+      wordForms.src = WORDS; wordForms.map = {};
+      String((window.KW_FORMS || {})[CO.id] || '').split(';').forEach(function (x) { const i = x.indexOf('='); if (i > 0) wordForms.map[lo(x.slice(0, i))] = x.slice(i + 1); });
+      wordForms.many = WORDS.map(function (w) { return [lo(String(w.de).split('~')[0].replace(/\s*\([^)]*\)/g, '').replace(/^[¡¿]|[.,!?]+$/g, '').trim()), w.id]; }).filter(function (x) { return x[0].indexOf(' ') > 0 && !/^(der|die|das|el|la|los|las|sich) /.test(x[0]); });
+    }
+    return wordForms.map;
   }
   function lineMet(ids, texts) {
     const S = data.lad;
     S.wanted = S.wanted || [];
     (texts || []).forEach(function (t) { ids = (ids || []).concat(textIds(t)); });
     const added = [];
-    (ids || []).forEach(function (id) { if (id && byId[id] && !data.ignored[id] && !S.words[id] && S.wanted.indexOf(id) < 0) { S.wanted.push(id); if (!metNow(id)) added.push(id); } });
+    (ids || []).forEach(function (id) {
+      if (!id || !byId[id] || data.ignored[id]) return;
+      if (L.seeKnown(S, id)) added.push(id);   // (the owner) a word the level assumed known, now seen: met too, and it comes to be asked now and then, as the easy words do
+      else if (!S.words[id] && S.wanted.indexOf(id) < 0) { S.wanted.push(id); if (!metNow(id)) added.push(id); }
+    });
     return added;
   }
   // a word already counted as met some other way (Speed Dating's bank): not new again
@@ -12546,16 +12583,18 @@ body.phone .card.is-pier .big-go{display:none}
     say: function (text) { return data.muted ? Promise.resolve(false) : Promise.resolve(sentPlay(text)); },
     fetch: function (text) { if (sentCanFetch()) sentFetch(text).catch(function () {}); },
     hush: hush,
+    met: function (text) { if (lineMet(null, [text]).length) { save(); renderStats(); } },   // (the owner) the words of a line of the talk are met, as a sentence's
     // (the owner) each word of the line's English: the words of the line it stands for, as they stand there, a hint while you make the sentence
     // yourself; the base of a form with it (align.js; by hand: align-more.js). null: nothing to show
     english: function (en, text, cue) {
       if (!STY || !window.KW_ALIGN) return [];
       const idx = storyIdx(), W = text.split(' ').map(function (t) { return { t: t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}׳']+$/gu, '') }; }).filter(function (x) { return x.t; });
-      W.forEach(function (x, i) { const a = STY.art(x.t, FL, lo), id = a ? '' : STY.match(x.t, idx, null, lo, FLC), m = meanOf(x.t, id ? [id] : []); x.id = id; const you = FL === 'de' && i && /^(Sie|Ihnen|Ihre?[nmrs]?)$/.test(x.t) ? [/^Ihr/.test(x.t) ? 'your' : 'you'] : []; x.m = you.length ? you : (id && byId[id] ? byId[id].en : []).concat(m ? [m.en] : [], a && a !== '—' ? [a] : []); x.base = m && m.base; if (FL === 'he' && x.t.length > 2) { const P = { ו: ['and'], ב: ['in', 'at', 'on'], ל: ['to', 'for'], מ: ['from'], ה: ['the'] }[x.t.charAt(0)], w = id && byId[id]; if (P && !(w && lo(w.de.split('~')[0]).charAt(0) === lo(x.t).charAt(0))) x.m = x.m.concat(P); } });
+      W.forEach(function (x, i) { const a = STY.art(x.t, FL, lo), id = a ? '' : STY.match(x.t, idx, null, lo, FLC), m = meanOf(x.t, id ? [id] : []), of = !a && !id && byId[wordForms()[lo(x.t)]]; x.id = id; const you = FL === 'de' && i && /^(Sie|Ihnen|Ihre?[nmrs]?)$/.test(x.t) ? [/^Ihr/.test(x.t) ? 'your' : 'you'] : []; x.m = you.length ? you : (id && byId[id] ? byId[id].en : []).concat(m ? [m.en] : [], a && a !== '—' ? [a] : []); if (of) x.m = x.m.concat(of.en); x.base = (m && m.base) || (of ? E.display(of) : ''); if (FL === 'he' && x.t.length > 2) { const P = { ו: ['and'], ב: ['in', 'at', 'on'], ל: ['to', 'for'], מ: ['from'], ה: ['the'] }[x.t.charAt(0)], w = id && byId[id]; if (P && !(w && lo(w.de.split('~')[0]).charAt(0) === lo(x.t).charAt(0))) x.m = x.m.concat(P); } });
       const A = window.KW_ALIGN, rules = meanOf.r || (meanOf.r = A.rules((window.KW_ALIGN_MORE || {})[CO.id]));
       const mine = !cue ? en : en.split(' ').map(function (e) { const k = { you: 'I', your: 'my', "you'd": "I'd", "you're": "I'm", "you've": "I've", "you'll": "I'll" }[A.clean(e)]; return k || e; }).join(' ');   // (what to say: "Your grandma": my)
-      return A.hints(mine, W.map(function (x) { return x.t; }), function (i) { return W[i].m; }, rules).map(function (h) {
+      return A.hints(mine, W.map(function (x) { return x.t; }), function (i) { return W[i].m; }, rules, wordFor).map(function (h) {
         if (!h) return null;
+        if (h.id) return { en: E.display(byId[h.id]), base: '', of: '', say: function () { wordSay(byId[h.id]); } };
         const x = W.filter(function (y) { return y.t === h; })[0];
         return { en: h, base: x && x.base ? x.base : '', of: h, say: function () { sayText(h, 'de'); } };
       });

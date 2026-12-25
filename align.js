@@ -22,7 +22,8 @@
   // by hand: rules 'english phrase=foreign phrase|another' (align-more.js), the first of them that stands in the line; then a little word with no
   // word of its own (do, the, to, of) shows what the next one shows (you understand?: verstehen), at the end what the one before shows
   const LITTLE = /^(a|an|the|to|of|do|does|did|is|are|am|was|were|be|been|will|would|shall|has|have|had|on|at|in|for|by|it|there|as|us|you|me|up|out|any|get|got|with|too|i|he|she|we|they|i'll|i'd|i've|we'll|we've|he'll|she'll|you'll|that's|it's|there's|i'm|you're|he's|she's|we're|they're)$/;
-  function hints(en, words, means, rules) {
+  // other(word): what a word with no partner in the line shows (app.js wordFor: the course's own word for it), null: nothing
+  function hints(en, words, means, rules, other) {
     const E = String(en).split(' '), K = E.map(clean), out = align(en, words, means).map(function (l) { return l.map(function (i) { return words[i]; }).join(' '); }), hand = E.map(function () { return false; });
     const line = ' ' + words.join(' ').toLowerCase() + ' ';
     (rules || []).forEach(function (r) {
@@ -33,11 +34,13 @@
         const at = line.indexOf(' ' + f.toLowerCase() + ' '), said = words.join(' ').slice(at, at + f.length); p.forEach(function (x, j) { out[k + j] = said; hand[k + j] = true; });
       }
     });
+    if (other) E.forEach(function (w, k) { if (!out[k] && !LITTLE.test(K[k])) out[k] = other(w) || other(w.split('-')[0].replace(/'.*$/, '')) || ''; });
     for (let k = E.length - 1; k >= 0; k--) if (!out[k] && LITTLE.test(K[k])) out[k] = out[k + 1] || '';
     for (let k = 1; k < E.length; k++) if (!out[k] && LITTLE.test(K[k])) out[k] = out[k - 1] || '';
+    if (other) E.forEach(function (w, k) { if (!out[k]) out[k] = other(w) || ''; });
     return out;
   }
   function rules(text) { return String(text || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1).split('|')]; }).sort(function (a, b) { return b[0].split(' ').length - a[0].split(' ').length; }); }
-  const A = { align: align, clean: clean, hints: hints, rules: rules };
+  const A = { align: align, stem: stem, clean: clean, hints: hints, rules: rules };
   if (typeof module !== 'undefined' && module.exports) module.exports = A; else root.KW_ALIGN = A;
 })(typeof window !== 'undefined' ? window : this);

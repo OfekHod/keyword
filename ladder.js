@@ -214,12 +214,24 @@
   function meetsOn(S) { return !!S.ride && (S.ride.kind === 'stranger' || S.ride.half === 1); }
   function meetEnd(r) { return r.half === 1 ? r.m : r.len; }
   function bondN(S) { return S.ride.n - (S.ride.n0 || 0); }
-  function knownWaits(S, id) { return bondOn(S) && bondN(S) < KNOWN_AFTER && !S.ride.knOpen && !!S.words[id] && S.words[id].from === 'known'; }
+  // The joined ride's Bond Lane part is 8 cards: there they wait for half of it, and one of them comes a ride (easyRests), so a word
+  // assumed known and seen in a line does come back (seeKnown)
+  function knownAfter(S) { return S.ride.half ? KNOWN_AFTER / 2 : KNOWN_AFTER; }
+  function knownWaits(S, id) { return bondOn(S) && bondN(S) < knownAfter(S) && !S.ride.knOpen && !!S.words[id] && S.words[id].from === 'known'; }
   // (the owner) Bond Lane: such an easy word (assumed known, or once assumed so: from 'level') comes once a ride, and the one
   // seen longest ago first (friendCard), so the next ride has another: the same Frau came again and again. A miss too: it is one
   // to practise the next ride (S.ride.ez: those that came). r.ezAgain: nothing else to ask
   function assumed(S, id) { const w = S.words[id]; return !!w && (w.from === 'known' || w.from === 'level'); }
-  function easyRests(S, id) { return bondOn(S) && !S.ride.ezAgain && (S.ride.ez || []).indexOf(id) >= 0; }
+  // (the owner: "I do want them to be there") a word a level assumed known, seen in a sentence, a question, a talk or a story: from then on
+  // it is met (w.seen: the counts), and one that rested for good is among the easy words that come (it stays from 'known', no friend, until
+  // it was answered). true: it is met now, and was not before
+  function seeKnown(S, id) {
+    const w = S.words[id]; if (!w || w.from !== 'known' || w.seen) return false;
+    w.seen = 1;
+    if ((S.park[id] || 0) > S.n + 1e6) { delete S.park[id]; DIRS.forEach(function (d, i) { const it = S.items[key(id, d)]; if (it && it.due > S.n + 1e6) it.due = S.n + S.p.gaps[6] + i; }); }
+    return true;
+  }
+  function easyRests(S, id) { const z = bondOn(S) && !S.ride.ezAgain && S.ride.ez; return !!z && (z.indexOf(id) >= 0 || (!!S.ride.half && z.length > 0 && !!S.words[id] && S.words[id].from === 'known')); }
   function parked(S, id) { return (S.park[id] || 0) > S.n || knownWaits(S, id) || easyRests(S, id); }
   // (the owner) Bond Lane: every friend comes once before one comes again on the same ride (S.ride.frN: how often each came)
   function cameN(S, id) { return (S.ride && S.ride.frN && S.ride.frN[id]) || 0; }
@@ -676,7 +688,7 @@
     const soon = dueCard(S, rng, only, true, course);
     if (soon) return wordCard(S, soon, course);
     const w = metOnly(S) ? null : nextNewWord(S, course);   // nothing in play at all: a new word whatever the limit (Bond Lane, Small Talk Express: never)
-    if (!(w && !S.group) && bondOn(S) && !S.ride.knOpen && bondN(S) < KNOWN_AFTER) { S.ride.knOpen = true; return anyWordCard(S, course, rng, mayNew); }   // (nothing else to ask: the words assumed known at once, never an empty card)
+    if (!(w && !S.group) && bondOn(S) && !S.ride.knOpen && bondN(S) < knownAfter(S)) { S.ride.knOpen = true; return anyWordCard(S, course, rng, mayNew); }   // (nothing else to ask: the words assumed known at once, never an empty card)
     if (!(w && !S.group) && bondOn(S) && !S.ride.ezAgain && (S.ride.ez || []).length) { S.ride.ezAgain = true; return anyWordCard(S, course, rng, mayNew); }   // (nor then: the easy ones that came, again)
     return w && !S.group ? introCard(S, w) : { type: 'none' };
   }
@@ -1882,7 +1894,7 @@
     rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe, lagoonBank: lagoonBank, lagoonCheckNow: lagoonCheckNow, lagoonReady: lagoonReady, inBank: inBank,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
-    fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
+    fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, seeKnown: seeKnown, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
     rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
