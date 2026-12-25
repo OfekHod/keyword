@@ -126,6 +126,7 @@ window.KW_V = '20261225182559';
     var keep = location.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^r=/.test(p); });
     keep.push('r=' + v);
     var url = location.pathname + '?' + keep.join('&') + location.hash;
+    if (window.KW_TAPPED && !window.KW_NEW_VERSION) { asked = 0; return; }   // (a flag just tapped: asked again on the next return)
     if (window.KW_NEW_VERSION && window.KW_NEW_VERSION(url)) return;   // (the game is on: at its next card)
     location.replace(url);
   }).catch(function () {});

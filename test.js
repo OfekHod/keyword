@@ -2764,6 +2764,12 @@ check('order card: its words, its two answers and its verdict share one place, t
     [(cs.match(/root\.ICONS = borrowed\(/g) || []).length, /own\[w\.id\] && own\[w\.id\]\.single/.test(cs)], [2, true]);
 })();
 
+// (the owner) the flag's tap is heard on an iPhone: the plane's two recordings, made in course.js, are really there: not silent, not too loud
+(function () {
+  const s = require('fs').readFileSync('course.js', 'utf8'), i = s.indexOf('  function planeSounds()'), out = [];
+  new Function('URL', 'Blob', s.slice(i, s.indexOf('  // the plane is heard from the tap on')) + ';planeSounds();')({ createObjectURL: function (b) { out.push(b); return 'x'; } }, function (p) { this.b = p[0]; });
+  check('landing: the plane heard at the flag\'s tap: a loop and a coming down, neither silent nor too loud', out.map(function (o) { const v = new Int16Array(o.b.slice(44)), h = 5512; for (let a = 0; a + h <= Math.min(v.length, 3.5 * 11025); a += h) { let q = 0; for (let x = a; x < a + h; x++) q += v[x] * v[x]; const r = Math.sqrt(q / h) / 32767; if (!(r > .03 && r < .3)) return 'bad ' + r; } return 'ok'; }), ['ok', 'ok']);
+})();
 // sound.js: never a sound kept for later (a stalled clock, the page put away and back, a frozen page thawing)
 (function () { const save = Date.now; try { const r = require('./tests/sound-test.js'); check('sound: none kept for a burst later', r.bad, 0); } finally { Date.now = save; } })();
 

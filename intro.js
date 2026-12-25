@@ -482,7 +482,7 @@
     write(SEEN, '1');
     root.KW_QUIET = true;
     let gone = false;
-    const pages = function () { if (gone) return; gone = true; if (hooks.parentNode) hooks.remove(); open(); };
+    const pages = function () { if (gone) return; gone = true; if (root.KW_PLANE) { root.KW_PLANE.stop(); root.KW_PLANE = null; } if (hooks.parentNode) hooks.remove(); open(); };
     // (for a test driver: Skip and the levels, as the pages have them)
     const hooks = el('div', 'kw-intro-full kw-level'); hooks.style.display = 'none';
     const go = function () {

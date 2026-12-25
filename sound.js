@@ -50,6 +50,8 @@
   // a finger lifted, a click, a key: what a phone takes as leave to sound. A silent sample once makes an iPhone's start for good.
   function unlock() {
     tapAt = Date.now();
+    // (an iPhone's silent switch mutes made sounds, not recordings, unless the page says it plays like a player: from the first tap on)
+    try { const s = root.navigator && root.navigator.audioSession; if (s && s.type !== 'playback') s.type = 'playback'; } catch (e) { /* older Safari */ }
     wake();
     if (!ac || primed) return;
     try { const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); primed = true; } catch (e) { /* the next tap */ }
