@@ -11,7 +11,7 @@ const said = (city, id, toks, i) => city === 'es' ? !!MEANS.es[id] : city === 'd
 const LAND = { on: false, q: 1 };
 (function () {
   const $ = s => root.querySelector(s); let HOST = null, bg = null, root = null, cv = null, A = null, G = null, speaking = null, raf = 0, lastT = 0, seq = 0, slowL = 0, bad = 0;
-  const HTML = '<canvas></canvas><div class="ld-t"></div><button class="ld-skip" type="button">Skip</button><div class="ld-pop"></div><div class="ld-deck"></div><div class="ld-say"><p></p><small></small></div><div class="ld-lv"></div><button class="ld-go" type="button"></button><div class="ld-door"><i></i><i></i></div><div class="ld-wash"></div>';
+  const HTML = '<canvas></canvas><div class="ld-t"></div><button class="ld-snd" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Tap for sound</button><button class="ld-skip" type="button">Skip</button><div class="ld-pop"></div><div class="ld-deck"></div><div class="ld-say"><p></p><small></small></div><div class="ld-lv"></div><button class="ld-go" type="button"></button><div class="ld-door"><i></i><i></i></div><div class="ld-wash"></div>';
   // ---- small sounds, made here
   function snd(f) { if (HOST && HOST.quiet) return; const S = window.KW_SND, a = S && S.live ? S.live() : null; if (!a) return; try { f(a, S.out(a), a.currentTime + .01); } catch (e) { /* silent */ } }
   const tone = (f, d, v, at, type) => snd((a, out, t) => { const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.value = f; t += at || 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .05); });
@@ -29,7 +29,10 @@ const LAND = { on: false, q: 1 };
   // a phone lets a page speak only after a tap (a page opened anew has had none): asked for at once, and again at every tap until it may
   // (a tenth of a second of silence, with samples in it: Safari refuses an empty recording. Only "not allowed" means locked.)
   const SILENT = 'data:audio/wav;base64,' + btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0' + '\x80'.repeat(800));
-  function unlock() { if (!G || G.loud || speaking) return; const g = G; if (window.KW_TAP_SOUND) { A = window.KW_TAP_SOUND; window.KW_TAP_SOUND = null; } if (!A) A = new Audio(); A.muted = false; A.src = SILENT; const p = A.play(); if (p && p.then) p.then(() => { g.loud = true; }, e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') g.loud = true; }); else g.loud = true; }
+  // (the owner: no button to come in: with no tap yet it all goes on in silence, a small sign says so, and the first tap anywhere only turns the
+  // sound on: the line being said is said again, aloud)
+  let woke = -9e9; const quiet = on => { const b = $('.ld-snd'); if (b) b.hidden = !on; }, loud = g => { g.loud = true; if (g === G) quiet(false); };
+  function unlock(e) { if (!G || G.loud) return; const sk = e && e.target.closest && e.target.closest('.ld-skip'); if (e && !HOST.mute && !sk) { if (e.type === 'touchend' || performance.now() - woke > 600) woke = performance.now(); } if (speaking) { if (e && !sk) speaking.aloud(); return; } const g = G; if (window.KW_TAP_SOUND) { A = window.KW_TAP_SOUND; window.KW_TAP_SOUND = null; } if (!A) A = new Audio(); A.muted = false; A.src = SILENT; const p = A.play(); if (p && p.then) p.then(() => loud(g), e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') loud(g); }); else loud(g); }
   function keys(e) {
     if (!root || e.metaKey || e.ctrlKey || e.altKey) return; e.stopPropagation(); if (e.repeat) return; const D = $('.ld-deck'), b = $('.ld-go');
     if (D.classList.contains('go') && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); LAND.answer(e.key === 'ArrowRight'); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unlock(); if (b.classList.contains('on')) b.click(); else tap(); }
@@ -46,8 +49,8 @@ const LAND = { on: false, q: 1 };
   // ---- waiting: every wait ends early with a tap or Skip
   let wake = null; const alive = me => { if (me !== seq) throw 'gone'; };
   const wait = (s, me, firm) => new Promise((r, j) => { let id = 0; const f = () => { clearTimeout(id); if (wake === f) wake = null; me === seq ? r() : j('gone'); }; id = setTimeout(f, s * 1000); if (!firm) wake = f; });
-  const tap = () => { if (speaking) speaking.stop(); else if (wake) wake(); };
-  function skip() { if (!G) return; G.skip = true; tap(); }
+  const tap = () => { if (performance.now() - woke < 500) return; if (speaking) speaking.stop(); else if (wake) wake(); };
+  function skip() { if (!G) return; G.skip = true; woke = -9e9; tap(); }
   const passed = () => G.skip;   // Skip: everything up to the next thing to do
   // ---- a line said: the mouth, the bubble (its words come as they are said), the cues
   function say(id, me, o) {
@@ -61,11 +64,13 @@ const LAND = { on: false, q: 1 };
     let J; const cues = (o.cues || []).map(q => [v.w[q[0]] ? v.w[q[0]][0] : 0, q[1]]);
     return fileSoon(id).then(url => new Promise((r, j) => {
       if (me !== seq) return j('gone'); if (passed() || o.off && o.off()) { a.say = null; box.classList.remove('on'); return r(); }
-      let ended = false, guard = 0; const fin = () => { if (ended) return; ended = true; clearInterval(iv); clearTimeout(guard); A.onended = null; try { A.pause(); } catch (e) { /* silent */ } if (me !== seq) return j('gone'); cues.forEach(q => { if (q[1]) { q[1](); q[1] = null; } }); spans.forEach(s => s.classList.add('on')); a.say = null; speaking = null; b.v.pitch += 1.1; a.go('rest', o.then || 'warm', T); Object.assign(G.to, { x: 0, y: 0, z: 1 }); r(); };
+      let ended = false, guard = 0, late = 0; const fin = () => { if (ended) return; ended = true; clearInterval(iv); clearTimeout(guard); clearTimeout(late); A.onended = null; try { A.pause(); } catch (e) { /* silent */ } if (me !== seq) return j('gone'); cues.forEach(q => { if (q[1]) { q[1](); q[1] = null; } }); spans.forEach(s => s.classList.add('on')); a.say = null; speaking = null; b.v.pitch += 1.1; a.go('rest', o.then || 'warm', T); Object.assign(G.to, { x: 0, y: 0, z: 1 }); r(); };
       let t0 = performance.now(), mute = !url || HOST.mute; const clk = () => mute ? (performance.now() - t0) / 1000 : A.currentTime > .01 ? A.currentTime : 0; a.say.clock = clk;   // (no sound: the words and the mouth go on by themselves)
       const iv = setInterval(() => { const q = clk(); spans.forEach((s, i) => { if (v.w[i] && q >= v.w[i][0] - .06) s.classList.add('on'); }); cues.forEach(c => { if (c[1] && q >= c[0] - .05) { c[1](); c[1] = null; } }); if ((o.act || [])[1] && q > v.d * .5) { a.go(o.act[1], null, T); o.act = [o.act[0]]; } if (performance.now() - t0 > v.d * 1000 + 4000) fin(); }, 40);
-      J = speaking = { stop: fin }; const silent = () => { if (ended || guard) return; mute = true; t0 = performance.now(); A.onended = null; guard = setTimeout(fin, v.d * 1000); };
-      if (mute) silent(); else { A.src = url; A.onended = fin; const p = A.play(); if (p && p.catch) p.catch(silent); setTimeout(() => { if (speaking === J && A.currentTime < .01) silent(); }, 2500); }   // (always tried; it does not come: on without it)
+      J = speaking = { stop: fin }; const g = G, silent = () => { if (ended || guard) return; mute = true; t0 = performance.now(); A.onended = null; guard = setTimeout(fin, v.d * 1000); };
+      const sound = () => { A.src = url; A.onended = fin; const p = A.play(); if (p && p.then) p.then(() => loud(g), silent); clearTimeout(late); late = setTimeout(() => { if (speaking === J && A.currentTime < .01) silent(); }, 2500); };
+      J.aloud = () => { if (ended || !guard || !url || HOST.mute) return; clearTimeout(guard); guard = 0; mute = false; t0 = performance.now(); spans.forEach(s => s.classList.remove('on')); sound(); };
+      if (mute) silent(); else sound();   // (always tried; it does not come: on without it)
     })).then(() => passed() ? null : wait(o.gap == null ? .35 : o.gap, me));
   }
   const hush = () => { const b = $('.ld-say'); if (b) b.classList.remove('on'); };
@@ -77,8 +82,8 @@ const LAND = { on: false, q: 1 };
   // ---- the story
   async function play(me) {
     Object.keys(LANDT).forEach((id, i) => setTimeout(() => { if (me === seq) file(id); }, i * 40)); const { C, B } = G, [M, F] = G.people, R = () => { alive(me); };
-    title(C.sign); noise(180, 420, 4.6, .13, 0, .5); noise(900, 300, 1.1, .16, 3.55, .6); await wait(.05, me, true); hallSoon(me);
-    await wait(4.7, me); await doors(true, me); if (!G.loud && !HOST.mute) { await button('Welcome! Come in', me); G.loud = true; } if (!G.hall) G.hall = hall(G.city, G.H, G.S * G.k); G.shot = 'hall'; Object.assign(G.cam, { z: 1.16, vz: 0 }); title(''); await wait(.35, me, true); chime(); doors(false, me);
+    title(C.sign); noise(180, 420, 4.6, .13, 0, .5); noise(900, 300, 1.1, .16, 3.55, .6); await wait(.05, me, true); hallSoon(me); setTimeout(() => { if (me === seq && !G.loud && !HOST.mute) quiet(true); }, 900);
+    await wait(4.7, me); await doors(true, me); if (!G.hall) G.hall = hall(G.city, G.H, G.S * G.k); G.shot = 'hall'; Object.assign(G.cam, { z: 1.16, vz: 0 }); title(''); await wait(.35, me, true); chime(); doors(false, me);
     await wait(.35, me, true); B.text(...C.board); flaps(26); M.go('wave', 'happy', T); setTimeout(() => { if (me === seq) G.people[1].go('waveR', 'laugh', T); }, 260); burst2(18, G.H * .5);
     await wait(.7, me); R(); await say('w1', me, { act: ['wave'], mood: 'happy', then: 'happy' }); await say('w2', me, { act: ['chest', 'offer'], mood: 'happy' }); await say('w3', me, { act: ['both'], mood: 'laugh', then: 'happy' }); await say('w4', me, { act: ['wave'], mood: 'laugh', then: 'happy' });
     // the words
