@@ -100,8 +100,7 @@
     'NEW WORDS, NEW FRIENDS': 'NEUE WÖRTER, NEUE FREUNDE',
     'New friends': 'Neue Freunde',
     'Ready for a few new words?': 'Lust auf ein paar neue Wörter?',
-    'First, meet new words and make friends with them.': 'Lerne zuerst neue Wörter kennen und freunde dich mit ihnen an.',
-    'A station has three steps. First, meet new words and make friends with them.': 'Eine Station hat drei Schritte. Lerne zuerst neue Wörter kennen und freunde dich mit ihnen an.',
+   
     'Bond Lane': 'Bond Lane',
     // (the owner) the rides' sizes in their texts (the first time smaller)
     'Meet {n} new words · {c} cards': 'Lerne {n} neue Wörter kennen · {c} Karten',
@@ -462,7 +461,7 @@
     'Picture · which word is it?': 'Bild · welches Wort ist es?', 'Picture · tap what you see': 'Bild · tippe an, was du siehst', 'Listen · tap the words you hear': 'Hör zu · tippe an, was du hörst',
     '✓ Right': '✓ Richtig', '✗ Not quite · it is': '✗ Nicht ganz · richtig ist', '✓ Done · {n} slips': '✓ Geschafft · {n} Fehler', '✓ Done · {n} slip': '✓ Geschafft · {n} Fehler',
     'build the sentence': 'Satz bauen', 'answer what you hear': 'antworte auf das Gehörte', 'heard again': 'nochmal gehört', 'listen': 'hören',
-    'Your first station': 'Deine erste Station', 'Step {a} of {b}': 'Schritt {a} von {b}', 'Now use your words in sentences.': 'Jetzt benutzt du deine Wörter in Sätzen.', 'Last step: a little story with your words.': 'Letzter Schritt: eine kleine Geschichte mit deinen Wörtern.', 'Good start! Words still to meet: {n}': 'Guter Anfang! Wörter, die noch fehlen: {n}', 'Today’s goal: finish your first station': 'Heutiges Ziel: deine erste Station schaffen', 'Next station: {g}': 'Nächste Station: {g}', 'Every journey is open now.': 'Jetzt sind alle Reisen offen.', 'From tomorrow, your daily goal: 3 new friends a day.': 'Ab morgen dein Tagesziel: 3 neue Freunde am Tag.',   // [path] the tutorial
+    'Your first station': 'Deine erste Station', 'Next station: {g}': 'Nächste Station: {g}', 'Every journey is open now.': 'Jetzt sind alle Reisen offen.', 'From tomorrow, your daily goal: 3 new friends a day.': 'Ab morgen dein Tagesziel: 3 neue Freunde am Tag.',   // [path] the tutorial
     // [talk] a station's talk (live.js)
     'Real Talk': 'Echtes Gespräch',
     'Talk to someone, out loud': 'Sprich mit jemandem, laut',
@@ -474,7 +473,6 @@
     'a talk': 'ein Gespräch',
     'talk done': 'Gespräch geführt',
     'The talk': 'Das Gespräch',
-    'Last step: a real talk. You are in it!': 'Letzter Schritt: ein echtes Gespräch. Du bist dabei!',
     'Text': 'Text',
     'I said it': 'Ich habe es gesagt',
     'Say it out loud, then tap': 'Sag es laut, dann tippe',

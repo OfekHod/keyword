@@ -37,8 +37,17 @@ const QACT = [[/^(where|who)/i, 'both'], [/^(how (much|many|long|often|old|far)|
 const NAME = { de: { A: 'Mias?', B: 'Toms?', C: 'Lenas?', D: 'Daniels?' }, he: { A: '[ולשמבה]?נועה', B: '[ולשמבה]?מאיה', C: '[ולשמבה]?תמר', D: '[ולשמבה]?שירה' } };
 const SAID = c => Object.fromEntries(Object.entries(NAME[c]).map(([r, n]) => [r, new RegExp('(^|[^A-Za-zäöüßא-ת])(' + n + ')(?=$|[^A-Za-zäöüßא-ת])')]));
 const SELF = { de: [[/Ich (heiße|bin) Mia|bin Mia\.|heiße Mia/, 'A'], [/Ich (heiße|bin) Tom|heiße Tom/, 'B'], [/Mein Name ist Lena/, 'C'], [/ich heiße Daniel|Name ist Daniel/i, 'D'], [/schwanger|Ehefrau\b.*\bbin|rotes Kleid|Strumpfhose/, 'AC'], [/Ich bin (Polizist|Arzt|Student|Rentner)|war Beamter|meine Krawatte|meinen Anzug|Ich bin sein Ehemann/, 'BD']], he: [] };
+// Spanish: its own stage (stage.js: lines-es.txt, stage-es.txt), and new-es.txt; z: B1 1, B2 2 (how fast they speak, record.py)
+const spanish = () => {
+  const ROLE = Object.fromEntries(Object.entries(K.CAST.es).map(([k, v]) => [v, k])), z = id => /^B2/.test(C.LINE[id].line) ? 2 : /^B1/.test(C.LINE[id].line) ? 1 : 0, had = {}, out = [];
+  K.of('es').forEach(s => s.cards.forEach(x => { had[x.t.es.text] = 1; }));
+  require('./stage.js').scenes().forEach(s => { let was = -1; const lines = s.lines.map(l => { const o = Object.assign({}, l); if (l.p !== was) { was = l.p; o.src = s.cards[l.p]; } return o; }), no = new Set(lines.filter(l => l.src && had[l.t]).map(l => l.p)); lines.forEach(l => { had[l.t] = 1; });
+    out.push({ id: s.id, station: s.id.replace(/-x$/, ''), place: s.place, L: s.L, R: s.R, z: s.z, who: [ROLE[s.L[0]], ROLE[s.R[0]]], lines: lines.filter(l => !no.has(l.p)) }); });
+  M.fresh('es').forEach(s => out.push({ id: s.id + '-n', station: s.id, place: s.place, L: s.L, R: s.R, who: s.who, z: z(s.id), nw: 1, lines: s.lines.map(l => { const o = Object.assign({}, l); if (!o.s) delete o.s; return o; }) }));
+  return out;
+};
 const scenes = c => scenes['m' + c] || (scenes['m' + c] = (() => {
-  const h = {}, out = [], N = SAID(c), had = {}, FEM = /[AC]/; K.of(c).forEach(s => s.cards.forEach(x => [x, x.a].forEach(y => { if (y) { h[y.t[c].text] = y.who; had[y.t[c].text] = 1; } })));
+  if (c === 'es') return spanish(); const h = {}, out = [], N = SAID(c), had = {}, FEM = /[AC]/; K.of(c).forEach(s => s.cards.forEach(x => [x, x.a].forEach(y => { if (y) { h[y.t[c].text] = y.who; had[y.t[c].text] = 1; } })));
   M.fresh(c).forEach(s => { out.push({ id: s.id + '-x', station: s.id, place: s.place, L: s.L, R: s.R, who: s.who, nw: 1, lines: s.lines.map(l => { if (h[l.t] && h[l.t] !== s.who[l.w]) throw Error('new: said by two: ' + l.t); h[l.t] = s.who[l.w]; const o = Object.assign({}, l); if (!o.s) delete o.s; return o; }) }); s.cards.forEach(x => { had[x.t] = 1; }); });
   const at = {}; fs.readFileSync(path.join(__dirname, 'stage.txt'), 'utf8').split(/\r?\n/).forEach(l => { if (!l.trim() || l[0] === '#') return; const p = l.split('|').map(x => x.trim()); at[p[0]] = p; });
   C.SPINE.filter(s => s[c].length && C.files().includes(s.id)).forEach((s, si) => {
@@ -55,12 +64,12 @@ const scenes = c => scenes['m' + c] || (scenes['m' + c] = (() => {
   });
   return out;
 })());
-const voices = c => { const h = {}, o = []; K.of(c).forEach(s => s.cards.forEach(x => [x, x.a].forEach(y => { if (y) h[y.t[c].text] = y.who; }))); scenes(c).forEach(s => s.lines.forEach(l => { const r = s.who[l.w]; if (h[l.t] && h[l.t] !== r) throw Error('said by two people: ' + l.t); if (!h[l.t]) o.push([r, l.t, 0]); h[l.t] = r; })); return o; };
+const voices = c => { const h = {}, o = []; K.of(c).forEach(s => s.cards.forEach(x => [x, x.a].forEach(y => { if (y) h[y.t[c].text] = y.who; }))); scenes(c).forEach(s => s.lines.forEach(l => { const r = s.who[l.w]; if (h[l.t] && h[l.t] !== r) throw Error('said by two people: ' + l.t); if (!h[l.t]) o.push([r, l.t, s.z || 0]); h[l.t] = r; })); return o; };
 // a course of mixed stations (mix-<c>.txt): its lines, each at the station that asks it (mix.js ride), with its scene's picture
 function lines(c) {
   const TK = K.cards(c, (c, t, names) => { const m = {}; Object.values(names).forEach(n => { m[n] = ''; }); return C.tag(c, t, m); }), S = TK.S.map(x => ({ t: x[0], en: x[1], ids: x[2], own: x[3], pic: x[4] })), Q = TK.Q.map(x => ({ q: 1, lvl: x[0], t: x[1], en: x[2], qids: x[3], a: x[4], aen: x[5], aids: x[6], own: x[7], pic: x[8] })), L = S.concat(Q), src = {};
   M.fresh(c).forEach(s => s.cards.forEach(x => { src[x.t] = x; }));
-  scenes(c).forEach(s => { let was = -1; s.lines.forEach(l => { if (l.p === was) return; was = l.p; const x = l.src || src[l.t], o = { t: x.t, en: x.en, st: s.station, nw: s.nw, pic: 't-' + c + '-' + s.id + '-' + l.p }; if (x.q) Object.assign(o, { q: 1, lvl: C.LINE[s.station].line[1] === '1' ? 1 : 2, qids: x.ids, a: x.a, aen: x.aen, aids: x.aids }); else o.ids = x.ids; L.push(o); }); });
+  scenes(c).forEach(s => { let was = -1; s.lines.forEach(l => { if (l.p === was) return; was = l.p; const x = l.src || src[l.t], o = { t: x.t, en: x.en, st: s.station, nw: s.nw, pic: 't-' + c + '-' + s.id + '-' + l.p }; if (x.q) Object.assign(o, { q: 1, lvl: (c === 'es' ? /^A1/ : /^.1/).test(C.LINE[s.station].line) ? 1 : 2, qids: x.ids, a: x.a, aen: x.aen, aids: x.aids }); else o.ids = x.ids; L.push(o); }); });
   L.forEach(l => { if (l.q) l.ids = l.qids.concat(l.aids.filter(w => !l.qids.includes(w))); }); const at = M.ride(c, L); L.forEach(l => { l.at = at.get(l); }); return L;
 }
 module.exports = { scenes, lines, voices };

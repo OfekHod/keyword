@@ -2,7 +2,7 @@
 // -w: every sentence with the word each of its words was taken for, to read through. GUIDE.md says how a file is written.
 const fs = require('fs'), path = require('path'), { read, V } = require('./check.js');
 global.self = global;
-const ST = require('../../story.js'), HL = require('../../he-sent-check.js');
+const FEM = require('./fem.js').fem, ST = require('../../story.js'), HL = require('../../he-sent-check.js');
 const loHe = s => String(s).toLowerCase().replace(/[ךםןףץ]/g, x => ({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }[x])), LO = { de: s => String(s).toLowerCase(), he: loHe, es: s => String(s).toLowerCase() };
 require('../../verbs.js'); require('../../he-verbs.js'); require('../../es-verbs.js');
 const VB = { de: self.VERBS || {}, he: self.VERBS_HE || {}, es: self.VERBS_ES || {} }, IDX = {}, BY = {};
@@ -30,6 +30,8 @@ function tag(c, text, m) {
 const idsOf = ws => ws.map(x => x.id).filter((x, i, a) => x && a.indexOf(x) === i);
 const HELP = new Set((HL.HELPERS || []).map(loHe));
 const L2 = ['de', 'he'], EN = (x, c) => x && x.en && typeof x.en === 'object' ? x.en[c] : x && x.en;   // en: one meaning for both languages, or { de, he } where they say different things
+// Hebrew: said by a woman to a woman (fem.js); the words are found in the text as it is written there
+const sheSays = (t, c) => c === 'he' ? FEM(t) : t, sheIds = (t, c, ids) => sheSays(t, c) === t ? ids : ids.map(i => i === 'אתה' ? 'את' : i).filter((x, i, l) => l.indexOf(x) === i);
 // the parts of a station's content in one course: { lines: [{ i, t, en, ids }], qa: [...], story }
 function of(id, c, K) {
   const x = load(id, K), out = { id, sent: [], qa: [], story: null, bad: [], unknown: [], pics: {} };
@@ -40,10 +42,10 @@ function of(id, c, K) {
     if (typeof l.pic !== 'function') bad('line ' + i + ': no picture');
     if (l.q) { if (!l.q[c] && !l.a[c]) return; if (!l.q[c] || !l.a[c] || !EN(l.q, c) || !EN(l.a, c)) bad('line ' + i + ': a side is missing');
       const a = String(l.a[c]), plain = a.replace(/[[\]]/g, ''); if (!/\[/.test(a)) bad('line ' + i + ': the answer has no [key] word');
-      out.qa.push({ i, q: l.q[c], qen: EN(l.q, c), qids: idsOf(tg(l.q[c], (l.m || {})[c])), a, aen: EN(l.a, c), aids: idsOf(tg(plain, (l.m || {})[c])), ws: plain }); return; }
+      out.qa.push({ i, q: sheSays(l.q[c], c), qen: EN(l.q, c), qids: sheIds(l.q[c], c, idsOf(tg(l.q[c], (l.m || {})[c]))), a: sheSays(a, c), aen: EN(l.a, c), aids: sheIds(a, c, idsOf(tg(plain, (l.m || {})[c]))), ws: sheSays(plain, c) }); return; }
     if (!l[c]) return; if (!EN(l, c)) bad('line ' + i + ': no English');
     const n = l[c].split(/\s+/).length; if (n > 9) bad('line ' + i + ' has ' + n + ' words (9 at most): ' + l[c]);
-    out.sent.push({ i, t: l[c], en: EN(l, c), ids: idsOf(tg(l[c], (l.m || {})[c])) });
+    out.sent.push({ i, t: sheSays(l[c], c), en: EN(l, c), ids: sheIds(l[c], c, idsOf(tg(l[c], (l.m || {})[c]))) });
   });
   const s = x.story;
   if (s && s.t[c]) {
@@ -75,6 +77,7 @@ function spanish() {
   const bare = {}; V.es.forEach(w => { const k = LO.es(w.de).normalize('NFD').replace(/[\u0300\u0301]/g, ''); if (!(k in bare)) bare[k] = w.id; });
   const form = w => { const k = w.toLowerCase(); if (k in H) { if (H[k] && !BY.es[H[k]]) throw Error('esForms: ' + k + ' ' + H[k]); return H[k]; } for (const [r, t] of [[/s$/, ''], [/a$/, 'o'], [/as$/, 'o'], [/a$/, ''], [/es$/, ''], [/as$/, ''], [/ces$/, 'z']]) if (r.test(k)) { const q = k.replace(r, t); if (q.length > 2 && (ids[q] || bare[q])) return ids[q] || bare[q]; } return ''; };
   const lost = spanish.lost = {}, found = spanish.found = {};
+  spanish.tag = t => { const ws = tag('es', t.replace(/[[\]]/g, ''), no); ws.forEach(x => { if (!x.id && !x.art && !x.own) x.id = form(x.w); }); return ws; };   // (mix.js: the sentences of new-es.txt)
   const tg = t => { const ws = tag('es', t.replace(/[[\]]/g, ''), no); ws.forEach(x => { if (x.id || x.art || x.own) return; x.id = form(x.w); (x.id ? found : lost)[x.w.toLowerCase()] = x.id; }); return idsOf(ws); };
   Object.values(out).forEach(s => s.l.forEach(x => { x.ids = tg(x.t); if (x.q) x.aids = tg(x.a); }));
   return out;

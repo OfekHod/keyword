@@ -20,7 +20,7 @@ const stations = c => once('st' + c, () => {
 });
 const name = c => { const m = {}; Object.values(K.NAMES[c]).forEach(n => { m[n] = ''; }); return m; };
 function found(c, text) {   // its words, the finder's mistakes put right
-  const add = [], plain = text.replace(/\{([^}]*)\}/g, (m, x) => { add.push(x); return ''; }).trim(), m = Object.assign({}, FIX.two[c], (FIX.mix || {})[c]), ws = C.tag(c, plain.replace(/[[\]]/g, ''), name(c));
+  const add = [], plain = text.replace(/\{([^}]*)\}/g, (m, x) => { add.push(x); return ''; }).trim(), m = Object.assign({}, FIX.two[c], (FIX.mix || {})[c]), ws = c === 'es' ? once('es', () => { C.spanish(); return C.spanish.tag; })(plain) : C.tag(c, plain.replace(/[[\]]/g, ''), name(c));
   ws.forEach(w => { const k = w.w.toLowerCase(); if (k in m) { w.id = m[k]; if (!w.id) w.own = true; } });
   let ids = C.idsOf(ws); add.forEach(x => { const [a, b] = x.includes('>') ? x.split('>') : ['', x]; if (a) { if (!ids.includes(a)) throw Error('{' + x + '} ' + text); ids = ids.filter(y => y !== a); } if (b) { if (!C.BY[c][b]) throw Error('{' + x + '} ' + text); if (!ids.includes(b)) ids.push(b); } });
   return { t: plain, ids, ws, no: ws.filter(w => !w.id && !w.art && !w.own && !/^[\d:.,]*$/.test(w.w) && !add.length).map(w => w.w) };

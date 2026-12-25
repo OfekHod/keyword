@@ -167,7 +167,7 @@
     }, { once: true });
   }
   // the sentences' living scenes (scenes-<c>.js), where the course has them, read before live.js; startHere brings them itself
-  const scenesOf = function (c) { return /^(de|es)$/.test(c) && src ? src.replace('course.js', 'scenes-' + c + '.js') : ''; };
+  const scenesOf = function (c) { return /^(de|es|he)$/.test(c) && src ? src.replace('course.js', 'scenes-' + c + '.js') : ''; };
   if (!pending && scenesOf(course.id) && document.readyState === 'loading' && !root.KW_STARTS_HERE) document.write('<script src="' + scenesOf(course.id) + '"></' + 'script>');
   // The plane as recordings made here (nothing to fetch): on an iPhone only a recording is sure to be heard at the tap itself, and with the
   // silent switch on. hum: a loop, from the tap till the plane is there; down: the 4.9 s it comes down, its wheels touching at 3.6 s.

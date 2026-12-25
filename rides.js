@@ -300,7 +300,7 @@
 
   // (the owner) a ride's sizes now: its first time (never taken) the smaller ones (ladder.js rides.<kind>.first)
   function firstRide(k) { return !LOGIC.taken(store(), k); }
-  function size(k) { const p = (A().data().lad.p.rides || {})[k] || {}, t = tutSize(k); return t ? Object.assign({}, p, p.first, t) : firstRide(k) && p.first ? Object.assign({}, p, p.first) : p; }
+  function size(k) { const Z = A().data().lad.p.rides || {}, p = Z[k === 'friends' ? 'bond' : k] || Z[k] || {}, t = tutSize(k); return t ? Object.assign({}, p, p.first, t) : firstRide(k) && p.first ? Object.assign({}, p, p.first) : p; }
   // [path] the tutorial (the first station): each step one short ride (the owner: 3 words in 6 stops, then 6 more: path.js LITE),
   // so none is asked twice; one left half-way: what is still missing. null: the usual sizes
   function tutSize(k) {
@@ -477,9 +477,14 @@
     const s = store(), a = A();
     a.blank();
     // [path] (the owner) a game's first ticket page: first where its level puts it on the path, the train running there
-    if (root.KW_PATHV && root.KW_PATHMAP && root.KW_PATHV.introDue()) { root.KW_PATHV.introDone(); if (root.KW_PATHMAP.start(pick)) return; }
+    // (the owner) not in its tutorial: from the start straight into the train (leg)
+    if (root.KW_PATHV && root.KW_PATHMAP && root.KW_PATHV.introDue()) { root.KW_PATHV.introDone(); obFix(s); if (!(LOGIC.obNext(s) && s.obP) && root.KW_PATHMAP.start(pick)) return; }
     LOGIC.day(s, todayStr());
     if (s.tutNote) { goalScene(true, dayNow(), pick); return; }   // (the owner) the tutorial over: its own screen first, with its two buttons (left with the page before one was tapped: again)
+    if (s.tutMv) {   // (the owner) then the next station: its last one's big finish and the next stop
+      s.tutMv = 0; keep(); const mv = root.KW_PATHMAP && root.KW_PATHV ? root.KW_PATHV.advance() : null;
+      if (mv && root.KW_PATHMAP.next(mv, pick)) return;
+    }
     // four tickets (the owner's call): Stranger Express, Bond Lane and Speed Dating always (grayed until they can open), then
     // one "Today's special" that takes turns through all the other rides: a ride just opened first (NEW), the warm-up on the
     // first pick after a welcome back, else the next open one in SPECIAL's order from where the turn stands (s.rot: one step
@@ -490,7 +495,10 @@
     if (LOGIC.obNext(s) === 'mystery' && !(s.unlocked.mystery)) unlockCheck();
     if (LOGIC.obNext(s) === 'tales' && !(s.unlocked.tales)) unlockCheck();
     if (!s.unlocked.market && !LOGIC.obNext(s) && A().shopOk()) LOGIC.unlock(s, 'market', undefined, Date.now());   // (always among the side trips: open as soon as it can be played)
-    const op = open(), REG = ['friends', 'swipe'], ob = LOGIC.obNext(s), TP = !!(ob && s.obP);   // TP: the tutorial on the path: its station card, nothing else
+    // (the owner: "much less friction to the first word") the tutorial on the path: no page at all, neither before its first ride nor between
+    // two: the train scene of its station's next step, and the ride
+    if (LOGIC.obNext(s) && s.obP) { const C = stationCard(s); if (C) { leg(C.r); return; } }
+    const op = open(), REG = ['friends', 'swipe'], ob = LOGIC.obNext(s), TP = !!(ob && s.obP);   // TP: the tutorial on the path (reached only where its station has no card)
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
     const SC = ob && !TP ? null : stationCard(s);
@@ -531,7 +539,6 @@
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 && !TP ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(TP ? T('Your first station') : r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
       (SC ? SC.html : pathRow()) +
       (SC && n ? '<div class="kr-side kr-r" style="animation-delay:.2s">' + esc(T('Side trips')) + '</div>' : '') +
-      (TP ? tutSay(SC) : '') +
       '<div class="kr-list' + (SC ? ' kr-sides' : n > 4 ? ' kr-five' : '') + '">' + cards + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
       (TP ? '' : '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>') +
@@ -566,16 +573,6 @@
     });
   }
   const ASK_MS = 3000;   // (the owner) no tap for 3 s: the button to press breathes with a golden ring (.kr-ask; the start's pages the same, intro.js askArm)
-  // [path] the tutorial's note under the station card (the page has nothing else to tap): which step this is and what it is for
-  function tutSay(C) {
-    if (!C) return '';
-    const s = store(), x = C.steps[C.at], left = x.b - x.a, say = {
-      friends: C.steps.length < 3 ? T('First, meet new words and make friends with them.') : T('A station has three steps. First, meet new words and make friends with them.'),
-      mystery: T('Now use your words in sentences.'), tales: C.r && C.r.arg === 'talk' ? T('Last step: a real talk. You are in it!') : T('Last step: a little story with your words.') };
-    return '<div class="kr-tut kr-r" style="animation-delay:.5s"><i class="kr-tkc-ar" aria-hidden="true"></i><div class="kr-tkc-bx"><b>' + esc(T('Step {a} of {b}', { a: C.at + 1, b: C.steps.length })) + '</b><span>' +
-      esc(x.a && left && s.total && x.k === 'friends' && x.met[0] < x.met[1] ? T('Good start! Words still to meet: {n}', { n: left }) : say[x.k] || '') + '</span>' +
-      '<div class="kr-tp-goal">' + esc(T('Today’s goal: finish your first station')) + '</div></div></div>';
-  }
   // (the owner) a new game's first ticket page: a purple note under Bond Lane, its arrow up at it, says what a ticket
   // is (a journey with its own destination) and what this one brings. Once per game; a tap anywhere lets it go. After it
   // a new ticket needs no words: it is one more journey
@@ -726,7 +723,13 @@
   const RUN = 2100;   // ms: the train's run along the route
   // Small Talk Express: its first sentence's recording fetched while the train pulls out, so it is heard as its card comes
   function ahead(r) { if (r.kind === 'mystery') later(400, () => A().sentAhead(['mystery', tutSize('mystery') || firstRide('mystery'), r.st])); }
-  function openRide(el, r, idx) {
+  // (the owner) the tutorial's rides one after another: the train scene with no page under it. The first of them straight from the start's own train
+  function leg(r) {
+    const el = show('<div class="kr-pk"></div>'); fromWb = false; el.dataset.s = 'ticket';
+    if (r.kind === 'friends') { setTimeout(function () { if (el.isConnected) go(r.kind, r.arg, r.st); }, 0); return; }   // (its words get on the train: a train scene of its own, showcase)
+    openRide(el, r, -1, true);
+  }
+  function openRide(el, r, idx, quick) {
     if ($('.kr-np-ov', el)) return;
     clearAll(); tap(); ahead(r);
     $$('.kr-tkc', el).forEach(c => { c.classList.add('kr-tkc-out'); setTimeout(() => c.remove(), 300); });   // (a note that came while the finger was already down: it goes with the tickets, never over the ride)
@@ -754,11 +757,11 @@
       // the conductor's punch: its swing in, a sharp metal clip and the jaw's thunk, the chad's flick, then a bright little chord
       AU.noise(.1, .05, 'highpass', 2000, 0, .1); AU.tone(2600, .03, .1, 'square', .31); AU.noise(.04, .35, 'bandpass', 3200, 0, .31, 3); AU.sweep(140, 70, .14, .35, 'sine', .32);
       AU.tone(4200, .2, .018, 'sine', .36); AU.noise(.06, .18, 'bandpass', 2400, 0, .7, 2); [[880, .5], [1174.66, .58], [1760, .66]].forEach(([f, t]) => AU.tone(f, .45, .035, 'sine', t));
-      later(1200, () => depart(el, r));
+      later(quick ? 950 : 1200, () => depart(el, r, quick));
     });
   }
   // the doors close under their sign, the train leaves: the ride (from a ticket, or a connection taken)
-  function depart(el, r) {
+  function depart(el, r, quick) {   // quick: the tutorial's, a second shorter
     if ($('.kr-np-doors', el)) return;
     clearAll();
     const d = document.createElement('div'); d.className = 'kr-np-doors'; d.style.cssText = '--c:' + r.col;
@@ -769,8 +772,8 @@
     AU.noise(.5, .07, 'bandpass', 900, 300); AU.tone(1318.5, .5, .055, 'sine', .05); AU.tone(1046.5, .7, .055, 'sine', .38);
     AU.noise(.12, .28, 'lowpass', 300, 0, .6); AU.sweep(70, 45, .2, .3, 'sine', .6);
     AU.noise(1.2, .1, 'bandpass', 300, 2000, 1); [1.1, 1.45, 1.7, 1.9].forEach(t => { AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); });
-    later(2150, () => d.classList.add('kr-np-away'));   // (the owner) a second longer under the sign, to take it in
-    later(2700, () => go(r.kind, r.arg, r.st));
+    later(quick ? 1250 : 2150, () => d.classList.add('kr-np-away'));   // (the owner) a second longer under the sign, to take it in
+    later(quick ? 1800 : 2700, () => go(r.kind, r.arg, r.st));
   }
   function board(el, r, btn) {   // a connection taken: straight to the doors
     if (btn.classList.contains('kr-press')) return;
@@ -1418,10 +1421,8 @@
   }
   function afterRide(sum, go) {
     const s = store(), D = dayNow();
-    if (sum && sum.tut && !s.tutK) { s.tutK = D ? D.k : '-'; s.goalK = s.tutK; s.tutNote = 1; keep();   // (the owner) the tutorial's end: [path] its station's big finish and the next stop, then its own screen with two buttons (pick)
-      const mv = s.obP && root.KW_PATHMAP ? root.KW_PATHV.advance() : null;
-      if (!(mv && root.KW_PATHMAP.next(mv, go))) go();
-      return;
+    if (sum && sum.tut && !s.tutK) { s.tutK = D ? D.k : '-'; s.goalK = s.tutK; s.tutNote = 1; if (s.obP) s.tutMv = 1; keep();   // (the owner) the tutorial's end: its own screen first, with two buttons; then [path] its station's big finish and the next stop (pick)
+      go(); return;
     }
     // [path] (the owner) the station passed: its own scene (the map: the next stop), then the day's goal, its own scene too
     if (!(sum && sum.ob) && root.KW_PATHV && root.KW_PATHMAP) { const mv = root.KW_PATHV.advance(); if (mv && root.KW_PATHMAP.next(mv, () => goalStep(D, go))) return; }
@@ -1437,7 +1438,7 @@
     const a = A(), fr = D ? D.friends.filter(function (id) { return a.word(id); }) : [], n = fr.length;
     const met = D ? D.met.filter(function (id) { return a.word(id) && fr.indexOf(id) < 0; }) : [];
     const all = fr.concat(met), MAXC = tut ? 8 : 20, shown = all.slice(0, MAXC);
-    const h = tut ? (n === 1 ? T('Your first day: 1 new friend') : T('Your first day: {n} new friends', { n: n })) : (n === 1 ? T('1 new friend today') : T('{n} new friends today', { n: n }));
+    const h = tut && !n && met.length ? (met.length === 1 ? T('1 word met today') : T('{n} words met today', { n: met.length })) : tut ? (n === 1 ? T('Your first day: 1 new friend') : T('Your first day: {n} new friends', { n: n })) : (n === 1 ? T('1 new friend today') : T('{n} new friends today', { n: n }));
     const faces = fr.slice(0, 8).map(function (id, i) { return '<span class="kr-gl-f" style="--d:' + (1.1 + i * .14).toFixed(2) + 's">' + face(id) + '</span>'; }).join('');
     const t0 = 1.5 + Math.min(8, n) * .14;
     const chips = shown.map(function (id, i) { return '<span class="kr-gl-c' + (i < fr.length ? ' kr-gl-cf' : '') + '" style="--d:' + (t0 + i * .05).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>'; }).join('') +
@@ -1448,9 +1449,9 @@
       (tut ? '' : '<div class="kr-tw-tp kr-gl-g3"><div class="kr-tp kr-tp-o" aria-hidden="true"><i class="on new"><b>✓</b></i><i class="on new"><b>✓</b></i><i class="on new"><b>✓</b></i></div><div class="kr-tp-n">' + esc(T('{a} of {b} new friends', { a: 3, b: 3 })) + '</div></div>') +
       '<div class="kr-gl-h kr-r" style="animation-delay:.75s">' + esc(h) + '</div>' +
       (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
-      (all.length ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div><div class="kr-gl-cs">' + chips + '</div>' : '') +
+      (all.length && (n || !tut) ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div>' : '') + (all.length ? '<div class="kr-gl-cs">' + chips + '</div>' : '') +
       '<div style="height:26px"></div>' +
-      '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('3 friends a day is about 1,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>' +
+      (tut && store().tutMv ? '' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('3 friends a day is about 1,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
       '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('From tomorrow, your daily goal: 3 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
       '<div class="kr-gl-bt kr-r" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">🚂 ' + esc(T('Keep exploring')) + '</button></div>' +
       '</div>');

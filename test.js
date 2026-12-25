@@ -2140,7 +2140,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   })();
   (function () {   // what each station looks like (stationpics.js): three drawings each, every file there, no station left out or left over
     const fs = require('fs'), SP = require('./stationpics.js'), ids = [], bad = [];
-    const was = require('./stations-de.js').was || [], esOnly = {};   // (Spanish B1 and B2: in that course alone)
+    const was = ['de', 'he', 'es'].reduce(function (a, c) { return a.concat(require('./stations-' + c + '.js').was || []); }, []), esOnly = {};   // (Spanish B1 and B2: in that course alone)
     ['./stations-de.js', './stations-he.js', './stations-es.js'].forEach(function (f) { require(f).forEach(function (l) { l.stations.forEach(function (s) { if (ids.indexOf(s.id) < 0) { ids.push(s.id); if (/-es\.js$/.test(f)) esOnly[s.id] = 1; } }); }); });
     ids.forEach(function (id) { const p = SP.of(id).concat(SP.of(id, 'he').slice(1), SP.of(id, 'es').slice(1)); if (p.length !== 7 || p.filter(function (f) { return !/^pics\/st\/t-(de|he)-/.test(f) || !esOnly[id]; }).some(function (f) { return !fs.existsSync(f); })) bad.push(id); });
     check('stations: each has its three drawings', bad.concat(SP.ids.filter(function (id) { return ids.indexOf(id) < 0 && was.indexOf(id) < 0; })), []);   // (was: a mixed course's stations of before: their scenes' stills)
@@ -2372,6 +2372,8 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
         }
       }
       check('stranger: 150 rides: its end counts every word met on it; every stranger shown comes; every word aboard is met', [off, gone, left], [0, 0, 0]);
+      { const A = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
+        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /pathOrder\(12\)\.filter\(swipedNew\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ asked\[id\] = 1/.test(A), true); }
       check('stranger: its deck ends with as many new words as its train takes (app.js deckRun)', /need: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
     })();
     check('deck: fewer than 3 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d8,d9', 'd0,d1,d2,d3,d5,d6,d7', 8]);

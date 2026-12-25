@@ -2,14 +2,14 @@
 #   audio-sent/t-<c>-<fnv1a of the text>.mp3, its .json (word times, as sent_times.py's) and tools/live/voice-<c>.json (word times and
 #   loudness, for the mouths). Every person has a voice of their own; the pauses are kept short. --raw: what the service sent, kept, so
 #   only new texts are asked for. Then: node tools/live/build.js
-import asyncio,json,subprocess,sys,os,numpy as np,hashlib
+import re,asyncio,json,subprocess,sys,os,numpy as np,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.join(HERE,'..','..')
 def opt(n,d):return sys.argv[sys.argv.index(n)+1] if n in sys.argv else d
 if opt('--ca',''):
     import certifi;certifi.where=lambda:opt('--ca','')
 import edge_tts   # (after the certificates are set)
 c=sys.argv[1];RAW=opt('--raw',os.path.join(HERE,'raw'));os.makedirs(RAW,exist_ok=True)
-L=json.loads(subprocess.run(['node','-e','const K=require("./tools/stations/talks.js"),o=[],h={};K.of("'+c+'").forEach(s=>s.cards.forEach(x=>[x,x.a].forEach(y=>{if(!y)return;const t=y.t["'+c+'"].text;if(h[t]&&h[t]!==y.who)throw Error("same text, two voices: "+t);if(!h[t])o.push([y.who,t,s.only==="es"?(s.line[1]==="1"?1:2):0]);h[t]=y.who})));o.push(...require("./tools/stations/"+("'+c+'"==="es"?"stage":"scenes")+".js").voices("'+c+'"));console.log(JSON.stringify(o))'],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
+L=json.loads(subprocess.run(['node','-e','const K=require("./tools/stations/talks.js"),o=[],h={};K.of("'+c+'").forEach(s=>s.cards.forEach(x=>[x,x.a].forEach(y=>{if(!y)return;const t=y.t["'+c+'"].text;if(h[t]&&h[t]!==y.who)throw Error("same text, two voices: "+t);if(!h[t])o.push([y.who,t,s.only==="es"?(s.line[1]==="1"?1:2):0]);h[t]=y.who})));o.push(...require("./tools/stations/scenes.js").voices("'+c+'"));console.log(JSON.stringify(o))'],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
 def key(t):
     h=0x811c9dc5
     for u in np.frombuffer(t.encode('utf-16-le'),np.uint16):h=((h^int(u))*0x01000193)&0xffffffff
@@ -21,6 +21,7 @@ V={'de':{'A':('de-DE-SeraphinaMultilingualNeural','+0Hz'),'B':('de-DE-ConradNeur
 SAY={'מה השם שלך?':'מה השם שֶׁלָּךְ?','זה עוזר לך.':'זה עוזר לָךְ.','זה בשבילך!':'זה בִּשְׁבִילֵךְ!','אני חולה.':'אני חוֹלָה.','הבנת?':'הֵבַנְתְּ?','המלון פה.':'הַמָּלוֹן פה.',
  # (A1 and A2: talks-2.txt)
  'זה המספר החדש שלך?':'זה המספר החדש שֶׁלָּךְ?','להתקשר אלייך אחר כך?':'להתקשר אֵלַיִךְ אחר כך?','תראי, פרפר!':'תראי, פַּרְפַּר!','מה זה "פרפר"?':'מה זה פַּרְפַּר?','בטח: פרפר!':'בטח: פַּרְפַּר!','מעולה! עכשיו יש לך אלף שקלים!':'מעולה! עכשיו יש לָךְ אֶלֶף שקלים!','כן! יש לך מיליון!':'כן! יש לָךְ מיליון!','את רוצה את האלף או את המיליון?':'אַתְּ רוֹצָה את הָאֶלֶף או את המיליון?','מה שם המשפחה שלך?':'מה שם המשפחה שֶׁלָּךְ?','האות הראשונה היא ל׳.':'האות הראשונה היא לָמֶד.','מתי יום ההולדת שלך?':'מתי יום ההולדת שֶׁלָּךְ?','ושלך? ביוני?':'וְשֶׁלָּךְ? ביוני?','את אוהבת את הקיץ?':'אַתְּ אוהבת את הקיץ?','ואת? כמה פעמים בשבוע?':'וְאַתְּ? כמה פעמים בשבוע?','את תמיד נוסעת באוטובוס?':'אַתְּ תמיד נוסעת באוטובוס?','מה את עושה הערב?':'מה אַתְּ עושה הערב?','ואת רואה טלוויזיה?':'וְאַתְּ רואה טלוויזיה?','רוצה לאכול איתי ארוחת ערב?':'רוֹצָה לאכול איתי ארוחת ערב?','אני רוצה להכיר את סבתא שלך!':'אני רוֹצָה להכיר את סבתא שֶׁלָּךְ!','בואי בשבת, אני אציג אותך!':'בואי בשבת, אני אציג אוֹתָךְ!','את מכירה פה הרבה אנשים?':'אַתְּ מכירה פה הרבה אנשים?','לא, רק אותך!':'לא, רק אוֹתָךְ!','את מכירה אותם טוב?':'אַתְּ מכירה אותם טוב?','את נשואה?':'אַתְּ נשואה?','רוצה לרקוד?':'רוֹצָה לרקוד?','ארבעה עשר שקלים, ושקל אחד בשבילך!':'ארבעה עשר שקלים, ושקל אחד בִּשְׁבִילֵךְ!','את צריכה חופש!':'אַתְּ צריכה חופש!','את! אני מנקה את המטבח.':'אַתְּ! אני מנקה את המטבח.','את יכולה לטעום את המרק?':'אַתְּ יכולה לטעום את המרק?','את רעבה?':'אַתְּ רעבה?','רוצה עוד מנה?':'רוֹצָה עוד מנה?','שלום! משהו מתוק בשבילך?':'שלום! משהו מתוק בִּשְׁבִילֵךְ?','באיזה מקום מקס?':'באיזה מקום מַקְס?','קדימה, מקס! מהר!':'קדימה, מַקְס! מהר!','מקום ראשון! כל הכבוד, מקס!':'מקום ראשון! כל הכבוד, מַקְס!'}
+if c=='he':SAY={**json.loads(subprocess.run(['node',os.path.join(HERE,'say-he.js')],capture_output=True).stdout),**SAY}   # (its scenes: say-he.js; the talks' own lines above come first)
 RATES=['+0%' if c=='he' else '-8%','-4%','+0%']   # (B1 a little slow, B2 as people speak)
 RATE={t:RATES[z] for _,t,z in L};L=[(w,t) for w,t,z in L]
 VF=os.path.join(HERE,f'voice-{c}.json');OLD={} if '--all' in sys.argv or not os.path.exists(VF) else json.load(open(VF))
@@ -36,7 +37,7 @@ async def one(who,t):
         w=[];s=edge_tts.Communicate(SAY.get(t,t),V[who][0],rate=RATE[t],pitch=V[who][1],boundary='WordBoundary');b=b''
         async for x in s.stream():
             if x['type']=='audio':b+=x['data']
-            elif x['type']=='WordBoundary':w.append([round(x['offset']/1e7,3),round((x['offset']+x['duration'])/1e7,3),x['text']])
+            elif x['type']=='WordBoundary':w.append([round(x['offset']/1e7,3),round((x['offset']+x['duration'])/1e7,3),re.sub('[\u0591-\u05c7]','',x['text'])])
         assert b and w
         open(p+'.mp3','wb').write(b);json.dump(w,open(p+'.json','w'),ensure_ascii=False);return
       except Exception as e:

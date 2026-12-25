@@ -96,8 +96,7 @@
     'NEW WORDS, NEW FRIENDS': 'מילים חדשות, חברים חדשים',
     'New friends': 'חברים חדשים',
     'Ready for a few new words?': 'מוכנים לכמה מילים חדשות?',
-    'First, meet new words and make friends with them.': 'קודם מכירים מילים חדשות ומתיידדים איתן.',
-    'A station has three steps. First, meet new words and make friends with them.': 'בכל תחנה יש שלושה שלבים. קודם מכירים מילים חדשות ומתיידדים איתן.',
+   
     'Bond Lane': 'נתיב הקשר',
     // (the owner) the rides' sizes in their texts (the first time smaller)
     'Meet {n} new words · {c} cards': 'הכירו {n} מילים חדשות · {c} כרטיסים',
@@ -458,7 +457,7 @@
     'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים', 'Listen · tap the words you hear': 'הקשבה · בחרו את המילים שאתם שומעים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
-    'Your first station': 'התחנה הראשונה שלכם', 'Step {a} of {b}': 'שלב {a} מתוך {b}', 'Now use your words in sentences.': 'עכשיו משתמשים במילים בתוך משפטים.', 'Last step: a little story with your words.': 'השלב האחרון: סיפור קטן עם המילים שלכם.', 'Good start! Words still to meet: {n}': 'התחלה טובה! מילים שנשאר להכיר: {n}', 'Today’s goal: finish your first station': 'היעד של היום: לסיים את התחנה הראשונה', 'Next station: {g}': 'התחנה הבאה: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 3 new friends a day.': 'ממחר, היעד היומי שלכם: 3 חברים חדשים ביום.',   // [path] the tutorial
+    'Your first station': 'התחנה הראשונה שלכם', 'Next station: {g}': 'התחנה הבאה: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 3 new friends a day.': 'ממחר, היעד היומי שלכם: 3 חברים חדשים ביום.',   // [path] the tutorial
     // [talk] a station's talk (live.js)
     'Real Talk': 'שיחה אמיתית',
     'Talk to someone, out loud': 'מדברים עם מישהו, בקול',
@@ -470,7 +469,6 @@
     'a talk': 'שיחה',
     'talk done': 'שיחה בקול',
     'The talk': 'השיחה',
-    'Last step: a real talk. You are in it!': 'השלב האחרון: שיחה אמיתית. ואתם בתוכה!',
     'Text': 'טקסט',
     'I said it': 'אמרתי',
     'Say it out loud, then tap': 'אומרים בקול ואז נוגעים',

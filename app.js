@@ -2174,7 +2174,7 @@
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.half !== 1 || voiceOn()) { done(); return; }
     const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops)   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
-    const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : [];
+    const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : pathOn() ? L.deckPre(S, pathOrder(12).filter(swipedNew), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
     const join = function (seq) {
       // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
       S.ride.show = pre.concat(seq.map(function (x) { return x.id; }));
@@ -2182,10 +2182,10 @@
       L.deckJoin(S, course(), seq, pre);
       S.deckN++;
     };
-    if (st && pre.length >= N) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check: no deck
+    if (pre.length >= N) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check: no deck
     if (tutP) { join(pathOrder(40).filter(function (id) { return pre.indexOf(id) < 0; }).slice(0, N - pre.length).map(function (id) { return { id: id, know: false }; })); save(); renderStats(); done(); return; }
     const asked = {};
-    if (st) pre.concat(st.knownIds || [], st.newIds || []).forEach(function (id) { asked[id] = 1; });
+    pre.concat(st ? st.knownIds || [] : [], data.start && data.start.newIds || []).forEach(function (id) { asked[id] = 1; });   // (the owner) a word swiped left at the start is never asked again
     const dw = deckWords();
     // (the owner) the first ride never asks for swipes again right after the level check's: the strangers it did not bring
     // are new words of the player's level, the easiest first (the deck's own pick, LOGIC.deckNext), none it asked
@@ -2541,7 +2541,10 @@
   // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
   // [path] a new word's tag on its card: its line and station (A1.1 · Café 1), else its topic
   function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? st.sub + ' · ' + st.name : T(word.topic || 'General'); }
-  function meetOn() { const r = data.lad.ride; return !!r && r.half === 1 && !!ladCard && ladCard.type === 'intro' && !voiceOn(); }
+  // (the owner) a word swiped left at the start (the level check's data.start.newIds) is introduced with its meaning the first time it
+  // comes, whenever and wherever that is: never a guess. The words that come as a guess are the ones never asked in a swipe.
+  function swipedNew(id) { return !!data.start && (data.start.newIds || []).indexOf(id) >= 0; }
+  function meetOn() { const r = data.lad.ride; return !!ladCard && ladCard.type === 'intro' && !voiceOn() && (!!r && r.half === 1 || swipedNew(ladCard.id)); }
   const MEET_LOOK = 1950;   // ms: the word alone on the card before its meaning (its arrival, then a look)
   function meetIntro(word) {
     mode = 'intro';

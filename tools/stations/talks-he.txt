@@ -1,0 +1,130 @@
+# The Hebrew talks of A2's first ten stations, in Hebrew alone (as talks-de.txt: a talk uses the station's mixed words, not only its
+# topic's); in place of the ones of talks-2.txt. @ station | place | left | right, the player | what the end says; S/T/Q/A who act mood [set] | en | he | the player's lines: what to say
+@ relatives | album | B | A | What a family!
+S A both happy item | Look, this is my family! | תראי, זאת המשפחה שלי! | Show Maya your family.
+Q B point ask | Who is the woman with the glasses? | מי האישה עם המשקפיים?
+A A chest warm | That's my grandma. She is wise and patient. | זאת [סבתא] שלי. היא [חכמה] וסבלנית. | Your grandma. She is wise and patient.
+Q B think ask | And your grandpa? Is he serious? | וסבא שלך? הוא רציני?
+A A no laugh | No, he tells stories and smiles. | לא, הוא [מספר] [סיפורים] ומחייך. | No, he tells stories and smiles.
+Q B offer ask | Do you miss the village? | את מתגעגעת לכפר?
+A A palm warm | Yes, I grew up there. | כן, [גדלתי] [שם]. | Yes, you grew up there.
+Q B point cheeky item2 | And who is this baby? | ומי התינוקת הזאת?
+A A palm shy | That's me, with chocolate in my hair. | זאת [אני], עם [שוקולד] בשיער. | That's you, with chocolate in your hair.
+S B both laugh | You look like Grandma! | את דומה לסבתא!
+S B chest laugh | I want to meet your grandma! | אני רוצה להכיר את סבתא שלך!
+S A offer cheeky | Come on Saturday, I'll introduce you! | בואי בשבת, אני אציג אותך! | Invite her for Saturday, to introduce her.
+@ cook | cooking | A | D | Pizza is good too
+T A both happy | Today we're cooking for our friends! | היום אנחנו מבשלות לחברים!
+Q D offer ask | What shall I cut? | מה לחתוך? | Ask what to cut.
+A A point warm | The onion. And also garlic, please. | את ה[בצל]. וגם [שום], בבקשה.
+S D palm sad | I always cry with onions! | אני תמיד בוכה מבצל! | Onions always make you cry!
+Q A think ask | Did you light the oven? | הדלקת את התנור?
+A D fist proud | Yes, and the pot is on the gas. | [כן], וה[סיר] על הגז. | Yes, and the pot is on the gas.
+Q D think happy | It smells perfect! May I taste it? | הריח מושלם! אפשר לטעום? | It smells perfect! Ask to taste it.
+A A few cheeky | Yes, the food is almost ready! | כן, האוכל [כמעט] [מוכן]!
+S A stop shocked item | Careful, the food is burning! | זהירות, האוכל נשרף!
+S D both worried | Quick, open the window! | מהר, תפתחי את החלון! | Quick, the window!
+Q A shrug sad | And what do we eat now? | ומה אוכלים עכשיו?
+A D fist cheeky | I'm ordering pizza for everyone! | אני [מזמינה] [פיצה] לכולם! | You're ordering pizza for everyone!
+T A both laugh | That's the best recipe! | זה המתכון הכי טוב!
+@ date | planner | A | B | See you on Saturday
+S A palm sad | I'm sorry, I have to change our meeting. | אני מצטערת, אני חייבת לשנות את הפגישה.
+Q B offer ask | Is the day after tomorrow possible? | מחרתיים אפשרי? | Ask about the day after tomorrow.
+A A no sad | No, I'm very busy this week. | [לא], אני מאוד [עסוקה] השבוע.
+Q B offer ask | And tonight? | והלילה? | Ask about tonight.
+A A palm worried | Tonight I'm working until midnight. | הלילה אני עובדת [עד] [חצות].
+S B shrug warm | You need a holiday! | את צריכה חופש! | Noa needs a holiday!
+S A pointR aha item | On Saturday afternoon I have time! | בשבת אחר הצהריים יש לי זמן!
+Q B think ask | Exactly at four? | בדיוק בארבע? | Exactly at four?
+A A count warm | Yes, and I'll send a message. | [כן], ואני אשלח [הודעה].
+S B fist happy | Good, I'll write it in the calendar. | טוב, אני כותבת ביומן. | Good, you'll write it in the calendar.
+T A count cheeky | It's important, so please don't be late! | זה חשוב, אז בבקשה לא לאחר!
+S B chest laugh | I promise! I'm almost always on time. | אני מבטיחה! אני כמעט תמיד בזמן. | You promise! You're almost always on time.
+@ people-2 | party | C | D | You danced all night
+S C both happy | What a nice party! | איזו מסיבה יפה!
+Q D offer ask | Do you know many people here? | את מכירה פה הרבה אנשים? | Ask if she knows many people here.
+A C shrug shy | No, only you. I'm a bit shy. | לא, [רק] אותך. אני קצת [ביישנית].
+S D both warm | But everyone here is really friendly! | אבל כולם פה באמת ידידותיים! | But everyone here is really friendly!
+Q C think puzzled item | And who is the man there? | ומי הגבר שם?
+A D shrug cheeky | A stranger, nobody knows him. | מישהו [זר], [אף אחד] לא מכיר אותו. | A stranger, nobody knows him.
+S C palm laugh | He dances like my father! | הוא רוקד כמו אבא שלי!
+S D think cheeky | Maybe he's a famous journalist? | אולי הוא עיתונאי מפורסם? | Maybe he's a famous journalist?
+Q C offer ask | Shall we talk to him? | נדבר איתו?
+A D fist laugh | No, we'll dance with him! | לא, [נרקוד] [איתו]! | No, you'll dance with him!
+T C both laugh | Good idea, I'm in a good mood! | רעיון טוב, יש לי מצב רוח!
+@ numbers-m | market | D | A | What a discount!
+S A waveup happy | Look, there's a sale today! | תראי, יש היום מבצע! | Look, there's a sale today!
+Q D offer ask | Do you have the list? | הרשימה אצלך?
+A A paper calm | Yes: five sandwiches and a watermelon. | [כן]: חמישה כריכים ו[אבטיח]. | Yes: five sandwiches and a watermelon.
+Q D think ask | And how many friends are coming? | וכמה חברים באים?
+A A count happy | Eleven friends, and my sister. | [אחד עשר] חברים, ו[אחות] שלי. | Eleven friends, and your sister.
+S D both shocked | That's twelve! We need a cart! | זה שנים עשר! צריך עגלה!
+Q A offer ask | How much does the watermelon cost? | כמה עולה האבטיח? | Ask how much the watermelon costs.
+A D count calm | Fourteen shekels, with a discount. | [ארבעה עשר] שקלים, עם [הנחה].
+Q D palm worried | Where is my wallet? | איפה הארנק שלי?
+A A point laugh | In the basket, under the sandwiches! | ב[סל], [מתחת] לכריכים! | In the basket, under the sandwiches!
+S D fist happy | Thank you! I'm paying today. | תודה! היום אני משלמת.
+T A both cheeky | Gladly! And ask for a receipt! | בכיף! ותבקשי קבלה! | Gladly! And she should ask for a receipt!
+@ sweet | sweets | D/apron | A | Sweet!
+T D wave happy | Hello! Something sweet for you? | שלום! משהו מתוק בשבילך?
+S A shrug shy | No, I'm on a diet. | לא, אני בדיאטה. | No, you're on a diet.
+S D both warm | Our lemon cake is light and fresh. | עוגת הלימון שלנו קלה וטרייה.
+Q A think ask | What do you recommend: strawberry or lemon? | על מה את ממליצה: תות או לימון? | Ask what she recommends: strawberry or lemon.
+A D count cheeky | I prefer lemon! | אני [מעדיפה] [לימון]!
+Q A offer ask | Is it very sour? | היא חמוצה מאוד? | Ask if it's very sour.
+A D few warm | No, there's honey and cream in it. | [לא], יש בה [דבש] ושמנת.
+S A offer happy item | Then a big slice, please! | אז פרוסה גדולה, בבקשה! | You'd like a big slice!
+S D both laugh item2 | And a biscuit, as a surprise! | ועוגייה, בהפתעה!
+S A chest laugh | Wonderful! I'll come again tomorrow! | נפלא! מחר אני באה שוב! | Wonderful! You'll come again tomorrow!
+@ housework | laundry | B | C | Clean!
+T B palm worried | My parents are coming today! | ההורים שלי באים היום!
+S C both shocked | The floor is dirty! It's awful! | הרצפה מלוכלכת! זה נורא! | The floor is dirty! It's awful!
+S B shrug cheeky | I got tired. I'm lazy today. | התעייפתי. אני עצלנית היום.
+S C stop annoyed | We have to hurry! | צריך למהר! | You have to hurry!
+Q C offer ask | Where does the laundry go? | לאן הכביסה? | Ask where the clothes go.
+A B point aha item | Into the washing machine, quickly! | ל[מכונת הכביסה], [מהר]!
+Q B think ask | Who is throwing out the rubbish? | מי זורקת את האשפה?
+A C point cheeky | You! I'm washing the floor. | [את]! אני [שוטפת] את הרצפה. | Maya is! You're washing the floor.
+S B fist proud item2 | Now everything is clean! | עכשיו הכול נקי!
+Q C waveup cheeky | And the sock on the lamp? | והגרב על המנורה? | And the sock on the lamp?
+A B both shocked item3 | Oh no, my parents are here! | אוי לא, ה[הורים] שלי [פה]!
+T C chest laugh | Quick, open the door and smile! | מהר, לפתוח את הדלת ולחייך! | Quick, open the door and smile!
+@ wedding | wedding | B/fest | C/fest | Long live the couple!
+S B both happy | What a beautiful wedding! | איזו חתונה יפה!
+S C chest happy | I'm so excited! There are tears already! | אני כל כך מתרגשת! כבר יש דמעות! | You're so excited! There are tears already!
+Q B offer ask | Do you know them well? | את מכירה אותם טוב?
+A C chest warm | Yes, she's my friend from university. | כן, היא [חברה] שלי מה[אוניברסיטה]. | Yes, she's your friend from university.
+Q B think ask | Are you married? | את נשואה?
+A C no laugh | No, I'm still single. | [לא], אני עדיין [רווקה]. | No, you're still single.
+S B few shy | Me too... since yesterday. | גם אני... מאתמול.
+S C waveup aha item | Look, the gold rings! | תראי, טבעות הזהב! | Look, the gold rings!
+Q C offer ask | And who is the singer? | ומי הזמר? | Ask who the singer is.
+A B no cheeky | That's not a singer, that's the groom! | זה לא [זמר], זה ה[חתן]!
+S B fist laugh | We wish you much happiness! | אנחנו מאחלות לכם הרבה אושר!
+Q B offer shy | Do you want to dance? | רוצה לרקוד?
+A C both cheeky | Yes, but slowly, please! | כן, אבל [לאט], [בבקשה]! | Yes, but slowly!
+@ table | dinner | C | B | Enjoy your meal
+S C both happy item | The food is almost ready! | האוכל כמעט מוכן!
+Q B offer ask | What do we still need on the table? | מה עוד צריך על השולחן? | Ask what the table still needs.
+A C count warm | A knife, a fork and a big bowl. | [סכין], [מזלג] וקערה גדולה.
+S B both happy item2 | Here is everything, and the challah too! | הנה הכול, וגם החלה! | Here is everything, and the challah too!
+S C stop shocked | Don't touch the pot, it's hot! | לא לגעת בסיר, הוא חם!
+Q C offer ask | Are you hungry? | את רעבה?
+A B chest laugh | Yes, very hungry! | כן, [מאוד] [רעבה]! | Yes, you're very hungry!
+S C both warm item3 | The food is ready, enjoy! | האוכל מוכן, בתיאבון!
+Q C offer ask | Do you want another portion? | רוצה עוד מנה?
+A B stop shy | No, thank you... well, with sauce! | לא, תודה... [טוב], עם [רוטב]! | No, thank you... well, with sauce!
+T C fist laugh | There's dessert too! | יש גם קינוח!
+S B palm laugh | Oh, I can't any more! | אוי, אני לא יכולה יותר! | You can't any more!
+@ numbers-m2 | race | C | B | First place!
+S C both happy | Seventeen dogs are running today! | שבעה עשר כלבים רצים היום!
+Q C offer ask | In which place is Max? | באיזה מקום מקס?
+A B palm worried | In tenth place, he's tired. | במקום [עשירי], הוא [עייף]. | In tenth place, he's tired.
+S C waveup happy | The crowd is shouting! Come on, Max! | הקהל צועק! קדימה, מקס!
+S B waveup aha item | Now he's in fifth place! | עכשיו הוא במקום החמישי! | Now he's in fifth place!
+Q C think ask | And who is in third place? | ומי במקום השלישי?
+A B point warm | A white dog, and he is strong. | [כלב] לבן, והוא [חזק]. | A white dog, and he is strong.
+S B fist aha item2 | Fourth, third, second... | רביעי, שלישי, שני... | Fourth, third, second...
+S C both laugh item3 | First place! Bravo, Max! | מקום ראשון! כל הכבוד, מקס!
+Q C offer cheeky | How did he win the competition? | איך הוא ניצח בתחרות?
+A B few laugh | He saw my sandwich! | הוא [ראה] את ה[כריך] שלי! | He saw your sandwich!

@@ -25,14 +25,14 @@ const D = {}, r3 = x => Math.round(x * 1000) / 1000;
 // and those of the mixed stations' courses (scenes.js)
 ['es', 'de', 'he'].forEach(c => {
 const file = path.join(root, 'scenes-' + c + '.js'); if (c !== 'es' && !fs.existsSync(path.join(__dirname, '../stations/mix-' + c + '.txt'))) return;
-const X = c === 'es' ? require('../stations/stage.js').scenes() : require('../stations/scenes.js').scenes(c), XV = {}, VE = JSON.parse(fs.readFileSync(path.join(__dirname, 'voice-' + c + '.json'), 'utf8')), lang = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c];
+const X = require('../stations/scenes.js').scenes(c), XV = {}, VE = JSON.parse(fs.readFileSync(path.join(__dirname, 'voice-' + c + '.json'), 'utf8')), lang = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c];
 X.forEach(s => s.lines.forEach(l => { const q = VE[l.t]; if (!q) throw Error(c + ': no voice for ' + l.t); if (!D[c].v[l.t]) XV[l.t] = [r3(q.d), q.e, q.w.map(w => [r3(w[0]), r3(w[1]), w[2]])]; }));
 fs.writeFileSync(file, `// KeyWord: the ${lang} sentences and questions that are no station's talk, as living scenes: who stands where (L, R), who says each line (w 1: the one
 // on the right), how it is acted (a, m, s), its card (p); still: the picture for a phone that cannot draw it. v: how the recordings go, as in talks.js.
-// Made by tools/live/build.js from tools/stations/ (${c === 'es' ? 'lines-es.txt and stage-es.txt' : 'new-' + c + '.txt, stage.txt and content/'}): change those. Loaded by course.js, for ${lang} alone.
+// Made by tools/live/build.js from tools/stations/ (${c === 'es' ? 'new-es.txt, lines-es.txt and stage-es.txt' : 'new-' + c + '.txt, stage.txt and content/'}): change those. Loaded by course.js, for ${lang} alone.
 (function (root) {
   const D = { scenes: [
-${X.map(s => '    ' + J({ id: s.id, place: s.place, L: s.L, R: s.R, still: SP.still((s.station || s.id).replace(/-x$/, ''), c), lines: s.lines.map(l => { const o = { w: l.w, t: l.t, a: l.a, m: l.m, p: l.p }; if (l.s) o.s = l.s; return o; }) })).join(',\n')}
+${X.map(s => '    ' + J({ id: s.id, place: s.place, L: s.L, R: s.R, still: SP.still((s.station || s.id).replace(/-[xn]$/, ''), c), lines: s.lines.map(l => { const o = { w: l.w, t: l.t, a: l.a, m: l.m, p: l.p }; if (l.s) o.s = l.s; return o; }) })).join(',\n')}
   ], v: {
 ${Object.keys(XV).map(t => '    ' + J(t) + ': ' + J(XV[t])).join(',\n')}
   } };
