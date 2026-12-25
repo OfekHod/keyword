@@ -289,6 +289,7 @@
     '🌙 Done for today': '🌙 סיימנו להיום',
     'closed! {a} of {b}': 'נסגר! {a} מתוך {b}',
     'See you tomorrow, {name}': 'נתראה מחר, {name}',
+    '🔥 Your first day · tomorrow makes 2': '🔥 היום הראשון · מחר יהיו 2',
     '🔥 {a} days in a row · tomorrow makes {b}': '🔥 {a} ימים ברצף · מחר יהיו {b}',
     'Your words rest tonight. Your friends stay.': 'המילים שלכם נחות הלילה. החברים נשארים.',
     'OPENED TODAY · WAITING FOR YOU': 'נפתח היום · מחכה לכם',

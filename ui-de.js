@@ -293,6 +293,7 @@
     '🌙 Done for today': '🌙 Fertig für heute',
     'closed! {a} of {b}': 'geschlossen! {a} von {b}',
     'See you tomorrow, {name}': 'Bis morgen, {name}',
+    '🔥 Your first day · tomorrow makes 2': '🔥 Dein erster Tag · morgen werden es 2',
     '🔥 {a} days in a row · tomorrow makes {b}': '🔥 {a} Tage in Folge · morgen werden es {b}',
     'Your words rest tonight. Your friends stay.': 'Deine Wörter ruhen heute Nacht. Deine Freunde bleiben.',
     'OPENED TODAY · WAITING FOR YOU': 'HEUTE GEÖFFNET · WARTET AUF DICH',

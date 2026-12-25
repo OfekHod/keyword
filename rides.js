@@ -1296,12 +1296,13 @@
     if (ov) { ov.classList.add('kr-see'); setTimeout(() => { if (ov) ov.classList.remove('kr-see'); }, 700); }   // (it rises over the ride's last card)
     const sgn = v => (L0.head ? esc(L0.head) + ' · ' : '') + '<span class="kr-end-c">' + v + '</span> ' + esc(L0.t(v));   // the sign's line
     const still = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches), P = hsParts(el), W = $$('.kr-end-w', el), big = $('b', P.board);
+    const fit = () => { big.style.fontSize = ''; const o = big.scrollWidth / Math.max(1, big.clientWidth - 6); if (o > 1) big.style.fontSize = Math.max(13, Math.floor(parseFloat(getComputedStyle(big).fontSize) / o)) + 'px'; };   // (a long line, or two big numbers: always inside the sign)
     P.sign.classList.add('kr-later');
     P.seats.slice(0, n).forEach(x => x.classList.add('kr-lit', 'kr-still'));
     if (root.KW_RIDES_FAST) { later(300, goOn); return; }   // (tests)
     if (still) {   // (less motion asked for: the same end, already there, seen for 2.5 s)
       P.sign.classList.remove('kr-later'); P.hs.classList.add('kr-in'); W.forEach((w, i) => { w.style.opacity = '1'; if (i >= rest.length) w.classList.add('kr-on'); });
-      if (L0.n) big.innerHTML = sgn(L0.n);
+      if (L0.n) { big.innerHTML = sgn(L0.n); fit(); }
       P.np.classList.add('kr-end-win'); if (U.length) $('.kr-end-new', el).classList.add('kr-on');
       el.addEventListener('click', goOn); setTimeout(() => { if (el.isConnected) goOn(); }, 2500); return;
     }
@@ -1310,7 +1311,7 @@
     let shown = -1;
     const count = v => {   // the sign turns over to the count, then each one bumps it
       if (v === shown || v < 1) return;
-      const put = () => { big.innerHTML = sgn(v); };
+      const put = () => { big.innerHTML = sgn(v); fit(); };
       if (shown < 0) { restartAnim(P.board, 'kr-flip'); setTimeout(put, 330); } else { put(); restartAnim(P.board, 'kr-end-bump'); }
       shown = v;
     };
@@ -1531,7 +1532,7 @@
     const el = show('<div class="kr-nt">' + stars +
       '<div style="font-size:66px;line-height:1;animation:kr-moonIn 1.4s .3s cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 0 24px rgba(255,236,170,.45))">🌙</div>' +
       '<div style="font-size:28px;font-weight:800;margin-top:20px;animation:kr-ttlIn 1.2s .8s ease both">' + esc(nm ? T('See you tomorrow, {name}', { name: nm }) : T('See you tomorrow')) + '</div>' +
-      '<div class="kr-r" style="animation-delay:1.4s;margin-top:12px;color:#a3aab4;font-size:15px">' + esc(T('🔥 {a} days in a row · tomorrow makes {b}', { a: k, b: k + 1 })) + '</div>' +
+      '<div class="kr-r" style="animation-delay:1.4s;margin-top:12px;color:#a3aab4;font-size:15px">' + esc(k < 2 ? T('🔥 Your first day · tomorrow makes 2') : T('🔥 {a} days in a row · tomorrow makes {b}', { a: k, b: k + 1 })) + '</div>' +
       '<div class="kr-r" style="animation-delay:1.8s;margin-top:4px;color:#7d8594;font-size:14px">' + esc(T('Your words rest tonight. Your friends stay.')) + '</div>' +
       (wait.length ? '<div class="kr-r" style="animation-delay:2.2s;margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#c9a94a">' + esc(T('OPENED TODAY · WAITING FOR YOU')) + '</div><div style="display:flex;gap:10px">' +
         wait.map((kk, i) => '<span style="width:46px;height:46px;border-radius:13px;background:rgba(242,201,76,.08);border:1px solid rgba(242,201,76,.35);display:flex;align-items:center;justify-content:center;font-size:22px;animation:kr-glimmer 3.2s ' + (i * .5) + 's ease-in-out infinite">' + CAT[kk].ic + '</span>').join('') + '</div></div>' : '') +
@@ -1669,7 +1670,8 @@
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return swipesNow(); },   // the 10 of the swipe card; (the owner) Speed Dating's first time 8
     state: function () { return store(); },
-    goalOn: function () { return goalOn(); }
+    goalOn: function () { return goalOn(); },
+    tutOver: function () { const s = store(); return !s.first && !LOGIC.obNext(s); }   // the tutorial's rides are over (rounds.js: the days in a row and the welcome back from then on)
   };
   // for tests: a ride now (kind: its name, or the ticket's number on the picker), or the screens
   root.kwRideGo = function (k) { if (typeof k === 'number') k = (picked[k] || {}).kind; if (!k) return false; const s = store(); if (!s.unlocked[k]) LOGIC.unlock(s, k, undefined, Date.now()); closeOv(); go(k, (s.unlocked[k] || {}).arg); return true; };

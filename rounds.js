@@ -89,6 +89,7 @@
     if (!d || !d.lad) return false;
     if (!d.starter) return Object.keys(d.lad.words).length >= 5;   // an old game (before the steps) plays on; a new one has not begun
     if (d.starter.done) return true;
+    if (root.KW_RIDES && root.KW_RIDES.tutOver && root.KW_RIDES.tutOver()) return true;   // the tutorial's rides ridden (they took the place of the three steps)
     const g = d.groupDone || {};
     return !!(g['words:starter1'] || g['words:starterA1'] || g['words:starterA2']);
   }
