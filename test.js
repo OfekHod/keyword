@@ -2711,6 +2711,16 @@ check('order card: its words, its two answers and its verdict share one place, t
   ['./es-words.js', './es-levels.js', './words.js', './a1.js', './a2.js'].forEach(fresh);
 })();
 
+// ---- (the owner: das Café, stuck at é) every letter of a word or sentence to type has its key, or a plain key that writes it (app.js LOAN)
+(function () {
+  const app = require('fs').readFileSync('app.js', 'utf8'), row = /keys: ES \? (\[[^\]]*\]) : PL \? Array\.from\("([^"]*)"\) : (\[[^\]]*\])/.exec(app), loan = new Function('return ' + /const LOAN = MARK_BASE \|\| HE \? \{\} : (\{[^}]*\});/.exec(app)[1])();
+  const az = Array.from('abcdefghijklmnopqrstuvwxyz'), top = { es: new Function('return ' + row[1])(), pl: Array.from(row[2]), de: new Function('return ' + row[3])() }, bad = [];
+  const see = function (c, t) { Array.from(String(t || '').toLowerCase()).forEach(function (ch) { if (/[\p{L}\p{M}]/u.test(ch) && az.indexOf(ch) < 0 && top[c].indexOf(ch) < 0 && !(c === 'de' && loan[ch])) bad.push(c + ' ' + t); }); };
+  [['de', './a2.js'], ['de', './en-words.js'], ['de', './eh-words.js'], ['es', './es-words.js'], ['pl', './pl-words.js']].forEach(function (x) { const m = require(x[1]); (m.WORDS || m).forEach(function (w) { see(x[0], w.de); }); });
+  ['de', 'es'].forEach(function (c) { const D = require('./station-lines-' + c + '.js'); D.S.forEach(function (s) { see(c, s[0]); }); D.Q.forEach(function (q) { see(c, q[4]); }); });
+  check('keys: every letter to type has its key', bad, []);
+  check('keys: e writes the é of das Café, lit and taken everywhere a letter is judged', [loan['é'], (app.match(/loanFor\(/g) || []).length], ['e', 4]);
+})();
 // ---- [fresh] courses that begin again for everyone, once (index.html KW_FRESH): theirs go, the others' stay
 (function () {
   const h = require('fs').readFileSync('index.html', 'utf8'), i = h.indexOf('window.KW_FRESH = '), src = h.slice(i, h.indexOf('})();', i) + 5);

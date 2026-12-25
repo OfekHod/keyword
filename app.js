@@ -24,6 +24,10 @@
     : EL ? { 'ά': 'α', 'έ': 'ε', 'ή': 'η', 'ί': 'ι', 'ό': 'ο', 'ύ': 'υ', 'ώ': 'ω', 'ϊ': 'ι', 'ϋ': 'υ', 'ΐ': 'ι', 'ΰ': 'υ', 'ς': 'σ' }
     : RU ? { 'ё': 'е' }
     : PL ? { 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z' } : null;
+  // (the owner) a letter with no key of its own (das Café): its plain key types it, on the Latin keys of a course whose marks are
+  // not optional (MARK_BASE: there they have keys). want: the answer's next letter → it, when k is its plain key
+  const LOAN = MARK_BASE || HE ? {} : { 'é': 'e', 'è': 'e', 'ê': 'e', 'à': 'a', 'á': 'a', 'â': 'a', 'ç': 'c', 'ñ': 'n', 'ô': 'o', 'ó': 'o', 'î': 'i', 'í': 'i', 'û': 'u', 'ú': 'u' };
+  function loanFor(k, want) { return want && LOAN[want.toLowerCase()] === String(k).toLowerCase() ? want : ''; }
   // The articles a noun is typed with, and where the recordings of this course are.
   const ARTS = ES ? ['el', 'la', 'los', 'las'] : EL ? ['ο', 'η', 'το', 'οι', 'τα'] : ['der', 'die', 'das'], ARTX = ARTS.join('|');
   const ARTKEYS = EL ? [] : ARTS;   // keys that type an article (Greek ο and η are letters too: typed as letters)
@@ -5370,8 +5374,10 @@
   $('answer').addEventListener('beforeinput', function (e) {
     if (e.isComposing) return;
     if (current && current.abShow) { e.preventDefault(); return; }   // I don't know is filling the box
+    let judged = null;
     // a computer's keyboard where each letter is checked as it comes (abStrict): a wrong letter is not typed (the next line flashes red)
-    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /[\p{L}'’׳\-]/u.test(e.data) && (abHoles() ? abHoleOk(e.data) : kbJudge(e.data)) === false) { e.preventDefault(); abNo(''); return; }
+    if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /[\p{L}'’׳\-]/u.test(e.data) && (judged = abHoles() ? abHoleOk(e.data) : kbJudge(e.data)) === false) { e.preventDefault(); abNo(''); return; }
+    if (typeof judged === 'string' && loanFor(e.data, judged)) { e.preventDefault(); kbInsert(judged); return; }   // e typed for é: the é is written
     if (e.inputType === 'insertText' && e.data && !e.data.trim() && abLined()) { e.preventDefault(); return; }   // a space on the lines: never typed, they put it in themselves
     if (!abHoles()) return;
     e.preventDefault();
@@ -5751,6 +5757,7 @@
     if (!abHoles() || k.length !== 1 || !/\p{L}/u.test(k)) return null;
     const want = abHoleNext(), c = lo(k);
     if (!want) return null;
+    if (loanFor(k, want)) return want;   // (typed as the answer writes it: das Café)
     return c === lo(want) || (!!MARK_BASE && MARK_BASE[lo(want)] === c && !abCopyFL());
   }
   function abHoleNext() {   // the letter the first gap waits for
@@ -6390,6 +6397,7 @@
         Array.from(current.fadeText).forEach(function (c) { keep[c] = (keep[c] || 0) + 1; });
         Array.from(had).forEach(function (c) { if (keep[c]) keep[c]--; });   // … and a letter used up fades too: a finished word leaves none lit
       }
+      Object.keys(keep).forEach(function (c) { if (LOAN[c] && keep[c]) keep[LOAN[c]] = (keep[LOAN[c]] || 0) + keep[c]; });   // (é: its plain key is lit)
       if (abLined()) delete keep['-'];   // (the owner) on the lines a dash is theirs ("self-employed"): never a key to press
     }
     // The wave: across the keyboard in reading order, row by row a little later, each key over .5 s. Each key's delay (--kd)
@@ -6472,7 +6480,7 @@
     if (val !== keyIdle.val) { keyIdle.at = now; keyIdle.val = val; keyIdle.last = 0; return; }   // a key typed: the clock starts again
     const wait = keyIdle.last || keyIdle.guided ? 500 : hard ? 7500 : val ? 6000 : 15000;   // once a key was lit, the next ones follow every half second; stuck in the middle of a word: 6 s
     if (now - (keyIdle.last || keyIdle.at) < wait) return;
-    const k = keyHelpNext();
+    const k0 = keyHelpNext(), k = LOAN[k0] || k0;
     if (!k || k === 'go') return;
     const all = Array.from(kb.querySelectorAll('button')).filter(function (x) { return x.offsetParent !== null; });
     const b = all.find(function (x) { return x.dataset.k === k; }) || all.find(function (x) { return (HE ? x.dataset.k : lo(x.dataset.k || '')) === k; });   // the plain key before ё or ά
@@ -6509,7 +6517,7 @@
     if (!kb || !document.body.classList.contains('phone')) return;
     if (kbFade.on) kbFade(true);   // a letter typed: the used-up ones fade at once
     kbGuide.cap = false;
-    const guide = kbGuide(), after = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '';
+    const g0 = kbGuide(), guide = LOAN[g0] || g0, a0 = guide && guide !== 'go' && guide !== 'del' ? kbGuide.after : '', after = LOAN[a0] || a0;   // (é: its plain key is lit)
     kbGray.cap = !!guide && guide !== 'go' && guide !== 'del' && !!kbGuide.cap;   // the next letter a capital: Shift lit too, until it is on
     const shiftFirst = kbGray.cap && !kbShift;   // a capital next: first Shift alone is lit; its letter only once Shift is on
     // Shift or Space the key to press: it alone is lit (no softer next letter beside it: only one key to look for)
@@ -14712,6 +14720,7 @@ body.phone .card.is-pier .big-go{display:none}
           if (ch && ch.toLowerCase() === k.toLowerCase()) as = ch;
           return true;
         }   // only the capital may differ (never another letter: Hebrew finals, marks)   // the next letter of the answer
+        if (loanFor(c, low[n])) { as = Array.from(t)[n]; return true; }   // e for é: the é is written
         if (MARK_BASE && MARK_BASE[low[n]] === c && !abCopyFL()) return true;   // the plain letter for one with its mark (the mark is optional; a word copied: written as it is)
         const p = pairs && PAIR[low[n]];
         if (!!p && p[0] === c) { const ch = Array.from(t)[n]; as = ch && ch !== lo(ch) ? c.toUpperCase() : c; return true; }   // u where the answer has ü: the first of the pair (ue becomes ü)
@@ -14853,6 +14862,7 @@ body.phone .card.is-pier .big-go{display:none}
       if (low.indexOf(had) !== 0 || low.length <= had.length) return;
       const at = abLined() && (low.charAt(had.length) === ' ' || low.charAt(had.length) === '-') ? had.length + 1 : had.length;   // on the lines a gap (a dash) comes by itself: the next word's first letter is wanted
       want[HEKB && box.lang === 'he' ? t.charAt(at).toLowerCase() : low.charAt(at)] = true;   // Hebrew: the key as the answer writes it, final letter or not
+      if (LOAN[low.charAt(at)]) want[LOAN[low.charAt(at)]] = true;   // (no key of its own: its plain one)
       if (MARK_BASE) { const plain = MARK_BASE[low.charAt(at)]; if (plain) want[plain] = true; }   // the mark is optional: the plain letter is wanted as much
       if (!had && ART_SP.test(low)) want[low.match(ART_SP)[1]] = true;
     });
