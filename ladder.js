@@ -92,11 +92,12 @@
     tierAlmost: 0.5,      // an "almost" (a spelling slip) counts this much of a right answer for the tier
     strugglingBelow: 0.75, // under this share right: struggling (2.5 of 4 or less)
     strongFrom: 1,        // this share or more: strong (4 of 4, no help)
-    // ---- sentences: heard order → seen order → read → listen → write; questions: tiles → pick → type gaps → free
-    sentForms: ['orderHeard', 'orderSeen', 'read', 'listen', 'write'],
-    sentNeed: [1, 1, 4, 4, 5],     // the step every word of the sentence needs for each form (write: all friends)
-    qaForms: ['tiles', 'pick', 'type', 'free'],
-    qaNeed: [1, 3, 4, 5],          // the same for the answer's words of a question
+    // ---- sentences: heard order → seen order → one word of it typed; questions: tiles → pick → type gaps. (the owner) a whole
+    // sentence is never typed: its pieces are put in order, however long it is, or one word is missing and typed
+    sentForms: ['orderHeard', 'orderSeen', 'gap'],
+    sentNeed: [1, 1, 4],           // the step every word of the sentence needs for each form
+    qaForms: ['tiles', 'pick', 'type'],
+    qaNeed: [1, 3, 4],             // the same for the answer's words of a question
     gramForms: ['gap'],            // grammar gap sentences (the third kind of round): the missing words typed
     gramNeed: [4],                 // every word of it familiar
     qaFriends: [0, 0, 40, 90, 160, 260],   // friends (meaning at step 5) that open question level 1..5 (qa.js)
@@ -115,7 +116,6 @@
                           // (a "Who took the key?" case, suspect.js: the card between beats, its turn with the lagoon: lagoonEvery)
     roundGaps: [1, 2, 3, 5, 8],    // rounds until a sentence or question at this step comes again
     strongStart: 1,                // a strong player's new sentences and questions start this many steps higher
-    longFrom: 2,                   // a sentence too long to order starts at this step (read)
     // ---- pictures and the lagoon
     picGap: 30,           // cards before the same picture may come again
     picLift: 2,           // a word found in a picture climbs its meaning side up to this step (recognising is not recalling)
@@ -326,9 +326,8 @@
     const u = ids.filter(function (id, i) { return ids.indexOf(id) === i; });
     return u.length ? u.filter(function (id) { return metWord(S, id); }).length / u.length : 0;
   }
-  // A sentence or question not all of whose words are in play, usable at its first form (talkShare of its words met; one
-  // too long to put in order: no)
-  function partOk(S, ids, long) { return !long && !!ids && ids.length > 0 && metShare(S, ids) >= S.p.talkShare; }
+  // A sentence or question not all of whose words are in play, usable at its first form (talkShare of its words met)
+  function partOk(S, ids) { return !!ids && ids.length > 0 && metShare(S, ids) >= S.p.talkShare; }
   function qaIds(q) { return (q.qids || []).concat(q.aids || []); }
   // (the owner) Small Talk Express: one sentence of every ride is heard and put in order, whatever is known of it (even
   // nothing). Which: one with a word of the station the train is at (course.pathAt) first; then one with a word not met yet
@@ -342,7 +341,7 @@
     (course.words || []).forEach(function (w) { mine[w.id] = true; });
     let best = null, bs = null;
     ofStation(S, course.sentences).forEach(function (s) {
-      if (s.long || s.story || s.heard || !s.ids || !s.ids.length || last[s.key]) return;
+      if (s.story || s.heard || !s.ids || !s.ids.length || last[s.key]) return;
       const u = s.ids.filter(function (id, i) { return s.ids.indexOf(id) === i; }), rec = S.sents[s.key];
       const fresh = u.filter(function (id) { return !metWord(S, id); });
       const sc = [fresh.every(function (id) { return mine[id] || at(id); }) ? 1 : 0, u.some(at) ? 1 : 0, fresh.length ? 1 : 0, -(rec ? rec.n : 0),
@@ -694,8 +693,8 @@
         const sup = support(S, q.aids, need);
         const share = q.qids.length ? q.qids.filter(function (id) { return inPlay(S, id); }).length / q.qids.length : 1;
         if (early && q.lvl === 1 && !store[q.key]) { pool.push({ x: q, sup: Math.max(0, sup), early: true, share: share }); return; }
-        const full = sup >= 0 && share >= p.qaShare && !(q.long && sup < 1);
-        if (!full && !partOk(S, qaIds(q), q.long)) return;   // a part met: its first form only (tiles, the answer's meaning shown)
+        const full = sup >= 0 && share >= p.qaShare;
+        if (!full && !partOk(S, qaIds(q))) return;   // a part met: its first form only (tiles, the answer's meaning shown)
         pool.push({ x: q, sup: full ? sup : 0, share: share, part: !full, near: near(qaIds(q)) });
       });
     } else {
@@ -704,8 +703,8 @@
         if (!own && last[s.key]) return;
         let sup = support(S, s.ids, need);
         if (own) { pool.push({ x: s, sup: Math.max(0, sup), share: 1, part: sup < 0 }); return; }
-        const full = sup >= 0 && !(s.long && sup < p.longFrom);
-        if (!full && (kind === 'gram' || !partOk(S, s.ids, s.long))) return;   // a part met: put in order, its meaning shown
+        const full = sup >= 0;
+        if (!full && (kind === 'gram' || !partOk(S, s.ids))) return;   // a part met: put in order, its meaning shown
         if (!full) sup = 0;
         if (typeof s.top === 'number') sup = Math.min(sup, s.top);   // (a story's line: put in order only)
         pool.push({ x: s, sup: sup, share: 1, part: !full, near: s.story ? 99 : near(s.ids) });
@@ -735,11 +734,9 @@
     const cards = pick.map(function (c) {
       let rec = store[c.x.key];
       if (!rec) {
-        let start = c.x.long ? p.longFrom : 0;
-        if (strong) start += p.strongStart;
-        rec = store[c.x.key] = { step: Math.min(start, Math.max(0, c.sup)), due: S.rounds, n: 0 };
+        rec = store[c.x.key] = { step: Math.min(strong ? p.strongStart : 0, Math.max(0, c.sup)), due: S.rounds, n: 0 };
       }
-      const step = c.ear ? 0 : Math.min(rec.step, Math.max(0, c.sup));
+      const step = c.ear ? 0 : Math.min(rec.step, forms.length - 1, Math.max(0, c.sup));   // (a save from when whole sentences were typed: a step there is no more)
       const card = { type: TYPE[kind], key: c.x.key, ids: (kind === 'qa' ? c.x.aids : c.x.ids).slice(), step: step, form: forms[step] };
       if (c.part) { card.part = true; card.form = kind === 'sent' ? 'orderSeen' : forms[0]; }   // not every word met: put in order, its meaning shown
       if (c.ear && c.ear.fresh) card.fresh = true;   // a word of it is new: only its meaning is shown after it, never asked
@@ -1057,6 +1054,7 @@
     if (!rec) return;
     const need = kind === 'qa' ? p.qaNeed : kind === 'gram' ? p.gramNeed : p.sentNeed, sup = support(S, card.ids, need);
     rec.n++;
+    rec.step = Math.min(rec.step, need.length - 1);
     if (result === 'right') { if (rec.step + 1 < need.length && sup >= rec.step + 1) rec.step++; }
     else if (result !== 'almost') rec.step = Math.max(0, rec.step - 1);
     const ok = result === 'right' || result === 'almost';
@@ -1446,9 +1444,9 @@
   // and half its words, or talkShare of all its words met)
   function talkPool(S, course) {
     const p = S.p, level = qaLevel(S);
-    const sent = (course.sentences || []).filter(function (s) { return !s.long && s.ids && s.ids.length && (support(S, s.ids, p.sentNeed) >= 0 || partOk(S, s.ids, false)); }).length;
+    const sent = (course.sentences || []).filter(function (s) { return s.ids && s.ids.length && (support(S, s.ids, p.sentNeed) >= 0 || partOk(S, s.ids)); }).length;
     const qa = (course.questions || []).filter(function (q) {
-      if (q.lvl > level || q.long) return false;
+      if (q.lvl > level) return false;
       if (partOk(S, qaIds(q), false)) return true;
       if (support(S, q.aids, p.qaNeed) < 0) return false;
       return !q.qids.length || q.qids.filter(function (id) { return inPlay(S, id); }).length / q.qids.length >= p.qaShare;

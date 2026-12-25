@@ -730,7 +730,6 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   const bf = QA.byKey['Wo ist der Bahnhof?'];
   check('qa: a pair parsed (answer, gaps, template)', [bf.a, QA.gapWords(bf), QA.template(bf).map(function (t) { return t.gap ? '_' + t.w + '_' + (t.post || '') : t.w; }).join(' ')],
     ['Der Bahnhof ist dort.', ['Bahnhof', 'dort'], 'Der _Bahnhof_ ist _dort_.']);
-  check('qa: free: every word a gap, the punctuation stays outside', QA.template(bf, true).map(function (t) { return t.gap + ':' + t.w + (t.post || ''); }), ['true:Der', 'true:Bahnhof', 'true:ist', 'true:dort.']);
   const dc = QA.decoys(bf, 2, function () { return 0.5; });
   check('qa: two tiles that do not belong, not words of the answer', [dc.length, dc.some(function (w) { return /^(der|bahnhof|ist|dort)$/i.test(w); })], [2, false]);
 
@@ -760,11 +759,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('qa: early round: three fresh level-1 pairs as tiles, the one with its question in play among them',
     [er.length, er.some(function (x) { return x.p.key === 'Wo ist der Bahnhof?'; }), er.map(function (x) { return QA.form(x.v, { typed: true, mastered: false }, S); })], [3, true, ['tiles', 'tiles', 'tiles']]);
 
-  // the ladder: tiles → pick → type → free, from the pair's confidence (the sentences' numbers)
+  // the ladder: tiles → pick → type, from the pair's confidence (the sentences' numbers)
   const f = function (v, typed, mastered) { return QA.form(v, { typed: typed, mastered: mastered }, S); };
   check('qa: forms by confidence', [f(0.15, true, true), f(0.4, true, true), f(0.65, true, true), f(0.65, false, true), f(0.9, true, false), f(0.9, true, true)],
-    ['tiles', 'pick', 'type', 'pick', 'type', 'free']);
-  check('qa: an answer too long to order starts at its template', [QA.form(0.15, { typed: true, long: true }, S), QA.form(0.4, { typed: true, long: true }, S)], ['pick', 'pick']);
+    ['tiles', 'pick', 'type', 'pick', 'type', 'type']);
   // a round: one known, one being learned, one new (the most of the question in play first); easiest card first
   const mk = function (key, v, fresh, sh, seen) { return { p: QA.byKey[key], v: v, fresh: fresh, share: sh, seen: seen || 0, late: 0 }; };
   const pool = [mk('Wie heißt du?', 0.7, false, 1), mk('Woher kommst du?', 0.3, false, 1), mk('Wo wohnst du?', 0.15, true, 0.5),
@@ -1278,7 +1276,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   L.meet(S, [{ id: 'rot' }, { id: 'drei' }]);
   check('ladder: words at step 1: a sentence of them only in the order forms', L.support(S, ['rot', 'drei'], S.p.sentNeed), 1);
   ['rot', 'drei'].forEach(function (id) { item(S, id, 'd2e').step = 5; item(S, id, 'e2d').step = 5; });
-  check('ladder: words at step 5: up to writing it', L.support(S, ['rot', 'drei'], S.p.sentNeed), 4);
+  check('ladder: words at step 5: up to one word of it typed, never the whole sentence', [L.support(S, ['rot', 'drei'], S.p.sentNeed), S.p.sentForms, S.p.qaForms], [2, ['orderHeard', 'orderSeen', 'gap'], ['tiles', 'pick', 'type']]);
 })();
 
 
@@ -1840,7 +1838,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   check('he sent: features.js gives the Hebrew course sentence rounds; no full course lacks a feature', [F.has('he', 'sentences'), F.has('he', 'hearing'), F.gaps()], [true, true, []]);
   const cs = fs.readFileSync('course.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8'), lad = fs.readFileSync('ladder.js', 'utf8');
   check('he sent: course.js makes SENTENCES_HE the Hebrew course\'s SENTENCES; no sentence is for the hearing card only',
-    [/root\.SENTENCES = \(course\.id === 'he' && root\.SENTENCES_HE\)/.test(cs), /hearOnly/.test(app + lad), /HEB\.gradeSentence\(c\.de, x, heLex\(\)\)/.test(app)], [true, false, true]);
+    [/root\.SENTENCES = \(course\.id === 'he' && root\.SENTENCES_HE\)/.test(cs), /hearOnly/.test(app + lad)], [true, false]);
   // every form: the sentences' words all friends, the sentences' records at each step
   let sd = 5;
   const rng = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -1853,7 +1851,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     sentences: some.map(function (x) { return { key: x[0], ids: x[2] }; }) };
   const forms = {};
   for (let i = 0; i < 60; i++) { const c = L.next(S, course, rng); if (c && c.type === 'sentence') forms[c.form] = true; if (c) L.answer(S, c, 'almost'); }
-  check('he sent: the Hebrew sentences come in every form (order heard and seen, read, listen, write)', Object.keys(forms).sort(), ['listen', 'orderHeard', 'orderSeen', 'read', 'write']);
+  check('he sent: the Hebrew sentences come in every form (order heard and seen, one word typed), never typed whole, an old save too', Object.keys(forms).sort(), ['gap', 'orderHeard', 'orderSeen']);
   // a Hebrew sentence typed (the write form): nikud, punctuation and final letters aside; a slip close enough; a wrong word wrong
   const g = function (t, y) { return HB.gradeSentence(t, y); };
   check('he sent: a typed Hebrew sentence: right with or without punctuation and nikud, final letters either way',
@@ -2643,7 +2641,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
 check('order card: its words, its two answers and its verdict share one place, there from the start (ordRoom), so the picture never moves', [/ordRoom\(tiles, opts/.test(grab('showOrder')), /ordRoom\(tiles/.test(grab('qaPick')), /sceneFit|insertBefore/.test(grab('orderEnglish') + grab('orderCheck') + grab('qaPickDone')), /ordSwap\(/.test(grab('orderEnglish')) && /ordSwap\(/.test(grab('orderCheck'))], [true, true, false, true]);
   check('sentence: its recording fetched ahead (the ride\'s first while the train pulls out), the same card served as looked up', [/aheadRng\(\)/.test(grab('next')), /sentAhead\(\)/.test(grab('roundAnswered')), /ahead\(r\)/.test(fs.readFileSync('rides.js', 'utf8').split('function openRide')[1].slice(0, 300)), /JSON\.parse\(JSON\.stringify\(data\.lad\)\)/.test(grab('sentAhead'))], [true, true, true, true]);
   check('story: a word asked both ways: the keys stay for its second side only (kbOn never left on), down through the next sentence', [/kbOn = true; kbFold\(t\); cur\.kbOn = false;/.test(grab('storyAskHeard')), /kbOn = false/.test(grab('sceneSink'))], [true, true]);
-  check('sentence, question said and then typed: its box and keys only after the voice', [/boxHeard\(sayText/.test(grab('showSentence')), /boxHeard\(/.test(grab('qaTyped')), /afterSpeech\(said\)/.test(grab('boxHeard'))], [true, true, true]);
+  check('sentence, question said and then typed: its box and keys only after the voice', [/qaTyped\(sentGap/.test(grab('showSentence')), /boxHeard\(/.test(grab('qaTyped')), /afterSpeech\(said\)/.test(grab('boxHeard'))], [true, true, true]);
   check('station finished: its fireworks and fanfare are over before its scene goes, one recording on a phone', [/station: true/.test(fs.readFileSync('pathmap.js', 'utf8')), /KW_FIREWORKS_OFF\(\)/.test(fs.readFileSync('pathmap.js', 'utf8')), /fwClip\(FW_STATION, STATION_NOTES/.test(fs.readFileSync('app.js', 'utf8'))], [true, true, true]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
   // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),

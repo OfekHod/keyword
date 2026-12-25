@@ -153,18 +153,9 @@
     return out;
   }
   // The card form for a pair's confidence (the sentences' ladder, engine.js SENT): easy to hard
-  // tiles: all the answer's words as tiles, put in order, with both meanings shown;
-  // pick: the answer's template, its gaps filled from tiles (two of them do not belong), the question's English gone;
-  // type: the template, its gap words typed; free: the whole answer typed (its words all mastered).
-  // o = { typed: typing allowed, mastered: every answer word mastered, long: too many words to order (it starts at pick) }.
-  // S: engine.js SENT.
-  function form(v, o, S) {
-    o = o || {};
-    if (v < S.seenAt) return o.long ? 'pick' : 'tiles';
-    if (v < S.readAt || !o.typed) return 'pick';
-    if (v < S.writeAt || !o.mastered) return 'type';
-    return 'free';
-  }
+  // tiles: the answer put in order from tiles, with both meanings shown; pick: the answer's template, its gaps filled from
+  // tiles (two of them do not belong), the question's English gone; type: the template, its gap words typed (typed: typing allowed).
+  function form(v, o, S) { return v < S.seenAt ? 'tiles' : v < S.readAt || !(o && o.typed) ? 'pick' : 'type'; }
   // How many pairs of each level went well (at the first typed form or above). vals: { key: confidence now }.
   function goodByLevel(vals, S) {
     const out = {};
@@ -215,10 +206,10 @@
     cands.sort(function (a, b) { return (a.d - b.d) || (a.r - b.r); });
     return cands.slice(0, n).map(function (c) { return c.w; });
   }
-  // The template as shown: each token a fixed word or a gap; free: every word a gap (its punctuation stays)
-  function template(p, free) {
+  // The template as shown: each token a fixed word or a gap (its punctuation stays)
+  function template(p) {
     return p.toks.map(function (x, i) {
-      const gap = free || p.gaps.indexOf(i) >= 0, w = bare(x), at = x.indexOf(w);
+      const gap = p.gaps.indexOf(i) >= 0, w = bare(x), at = x.indexOf(w);
       return gap ? { gap: true, w: w, pre: x.slice(0, at), post: x.slice(at + w.length) } : { gap: false, w: x };
     });
   }

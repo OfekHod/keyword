@@ -2038,7 +2038,7 @@
       x.sents.forEach(function (t, i) { sentences.push({ key: 'ss:' + x.id + ':' + i, ids: [], heard: true }); });
     });
     const questions = !QAX || !has('questions') || voiceOn() ? [] : QAX.PAIRS.filter(function (p) { return !flagged[p.key] && p.aids.every(function (id) { return byId[id]; }); })
-      .map(function (p) { return { key: p.key, st: lineSt(p.q), lvl: p.lvl || 1, qids: known(p.qids || []), aids: known(p.aids), long: qaLong(p) }; });
+      .map(function (p) { return { key: p.key, st: lineSt(p.q), lvl: p.lvl || 1, qids: known(p.qids || []), aids: known(p.aids) }; });
     const grammar = [];
     if (has('grammar') && !voiceOn()) GRAMMAR.forEach(function (g, i) { const it = gramItem(i); if (it && it.ids && it.ids.every(function (id) { return byId[id]; })) grammar.push({ key: 'g' + i, i: i, ids: known(it.ids) }); });
     const singles = {}, tags = singleTags();
@@ -2386,18 +2386,18 @@
     return false;
   }
   // A round's card (a sentence, a question, a grammar gap sentence) as its screen wants it. Its form comes from the ladder.
-  const SENT_KIND = { orderHeard: { kind: 'order', ear: true }, orderSeen: { kind: 'order', ear: false }, read: { kind: 'read' }, listen: { kind: 'listen' }, write: { kind: 'write' } };
+  // (the owner) a sentence is put in order, or one word of it is missing and typed: never typed whole (a card saved with an old form: its gap)
+  const SENT_KIND = { orderHeard: { kind: 'order', ear: true }, orderSeen: { kind: 'order', ear: false }, gap: { kind: 'gap' } };
   function roundItem(c) {
     if (c.type === 'grammar') { const i = +String(c.key).slice(1); return gramItem(i) ? i : null; }
     if (c.type === 'question') return qaPair(c.key) ? { qa: c.key, kind: c.form } : null;
-    if (/^st:/.test(c.key)) { const t = storyLineOf(c.key); return t && !sentLong(t) ? { t: t, kind: 'order', ear: c.form === 'orderHeard' && sentHear() } : null; }   // [story] a story's line: put in order
+    if (/^st:/.test(c.key)) { const t = storyLineOf(c.key); return t ? { t: t, kind: 'order', ear: c.form === 'orderHeard' && sentHear() } : null; }   // [story] a story's line: put in order
     if (/^ss:/.test(c.key)) { const p = c.key.split(':'); return groupById[p[1]] && groupById[p[1]].sents && groupById[p[1]].sents[+p[2]] ? { heard: p[1], i: p[2] } : null; }
     const t = sentByDe(c.key), i = SENTENCES.indexOf(t);
     if (i < 0) return null;
-    let f = SENT_KIND[c.form] || SENT_KIND.read;
+    let f = SENT_KIND[c.form] || SENT_KIND.gap;
     if (f.ear && !sentHear()) f = SENT_KIND.orderSeen;
-    if (f.kind === 'listen' && !sentHear()) f = SENT_KIND.read;
-    if (f.kind === 'order' && sentLong(t)) f = SENT_KIND.read;
+    if (f.kind === 'gap' && !sentGap(t)) f = SENT_KIND.orderSeen;   // (no word of it that can be asked)
     return f.kind === 'order' ? { i: i, kind: 'order', ear: !!f.ear, fresh: !!c.fresh } : { i: i, kind: f.kind };
   }
   // The round's card answered: the ladder hears it; the last card of a round ends it (its summary)
@@ -3101,7 +3101,6 @@
     if (current.boxAfter === 1) { current.boxGo(); return; }   // (its box still to come: now)
     if (current.gram) { submitGrammar(); return; }
     if (current.qa) { submitQA(); return; }
-    if (current.sent) { submitSentence(); return; }
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
     const voice = voiceOn();
     let r = heard || E.grade(word, dir, typed(), WORDS);
@@ -3325,9 +3324,9 @@
   // [hear-he] [en-hear] [he-sent] The hearing card's sentences ([text, English, [word ids]]): the course's SENTENCES (course.js),
   // which serve its sentence rounds too. Hebrew: its own bank (he-sentences.js, recorded as audio-sent/he-<sentKey>.mp3).
   const HEAR_SENT = has('hearing') ? SENTENCES : [];
-  const KIND_NAME = { read: 'read', write: 'write', listen: 'listen', speak: 'speak', order: 'order' };
+  const KIND_NAME = { gap: 'write', order: 'order' };
 
-  const ORDER_MAX = 8;   // a sentence of 9 words or more cannot be ordered: it waits until its words are mastered, then comes typed (read first)
+  const ORDER_MAX = 8;   // a sentence of 9 words or more is put in order in pieces of a few words, never word by word (showOrder)
   function sentHear() { return !data.muted && !!currentVoice(); }
   function sentLong(t) { return orderTiles(t[0]).length > ORDER_MAX; }
   let sentIdx = null;
@@ -3347,10 +3346,35 @@
   // template's gap words typed → the whole answer typed.
   const QAX = window.KW_QA || null;
   function qaPair(key) { return (QAX && QAX.byKey[key]) || null; }
-  function qaLong(p) { return orderTiles(p.a).length > ORDER_MAX; }   // too many words to order: its template instead
+  // [gap] a sentence known well, as a question's card with no question: one word of it missing, typed (qaTyped). The words in turn
+  // from one time to the next; never a little word, a name or a word of two parts. null: no such word in it
+  function sentGap(t) {
+    if (!QAX || !STY) return null;
+    const idx = storyIdx(), toks = String(t[0]).split(/\s+/).filter(Boolean), at = [];
+    toks.forEach(function (x, i) {
+      const w = QAX.bare(x), id = w && !/['’\-]/.test(w) && !STY.art(w, FL, lo) ? STY.match(w, idx, null, lo, FLC) : '';
+      if (id && byId[id] && !byId[id].fn && t[2].indexOf(id) >= 0 && Array.from(w).length > 1) at.push(i);
+    });
+    if (!at.length) return null;
+    const rec = data.lad.sents[t[0]], n = (rec && rec.n) || 0;
+    return { sent: true, key: t[0], q: t[1], qen: '', qids: [], a: t[0], aen: t[1], aids: t[2], toks: toks, gaps: [at[n % at.length]] };
+  }
+  window.kwSentGap = function (de) { const p = sentGap(sentByDe(de)); return p ? QAX.gapWords(p)[0] : ''; };   // for tests
   // The card's top: the round's count, the German question (tapped: heard again)
   function qaHead(p) {
     const s = data.sent;
+    if (p.sent) {   // [gap] a sentence: its meaning on top, a tap says it again
+      $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME.gap) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME.gap) });
+      flag('en');
+      sentTab();
+      $('prompt').textContent = p.q;
+      $('prompt').dir = 'auto';
+      $('prompt').classList.remove('listening');
+      $('prompt').classList.add('sentence');
+      $('prompt').title = T('Play it again');
+      $('prompt').onclick = function (e) { e.stopPropagation(); sayText(p.a, 'de'); };
+      return;
+    }
     $('label').textContent = rideKind() ? T('Questions') : T('Questions · {a}/{b}', { a: s.at || 1, b: s.total || 1 });   // (the owner) a ride: each card its own station, no count of a round
     flag('de');
     rankTab('');
@@ -3365,6 +3389,7 @@
     const sub = $('sub');
     sub.textContent = '';
     sub.className = 'sub qa-sub';
+    if (p.sent) return;
     if (kind === 'tiles') { const q = el('span', 'qa-qen', p.qen); q.lang = ML; q.dir = 'auto'; sub.appendChild(q); }   // [en-qa] the meanings' language (German, Hebrew in the English courses)
     const a = el('span', 'qa-hint', T('Answer: {a}', { a: p.aen }));
     a.lang = ML;
@@ -3374,8 +3399,7 @@
   function showQA(item) {
     const p = qaPair(item.qa);
     if (!p) return;
-    if (item.kind === 'tiles' && !qaLong(p)) qaTiles(p, item);
-    else if (item.kind === 'tiles') qaPick(p, item);
+    if (item.kind === 'tiles') qaTiles(p, item);
     else if (item.kind === 'pick') qaPick(p, item);
     else qaTyped(p, item);
     const cur = current;
@@ -3390,11 +3414,11 @@
     qaHead(p);
     qaSub(p, 'tiles');
   }
-  // The answer's template on a line: its fixed words, and a gap for each key word (every word when free). An empty gap
+  // The answer's template on a line: its fixed words, and a gap for each key word. An empty gap
   // holds its word unseen, so the line holds still as it fills. Returns the gaps [{ node, w }].
-  function qaLine(line, p, free) {
+  function qaLine(line, p) {
     const gaps = [];
-    QAX.template(p, free).forEach(function (t) {
+    QAX.template(p).forEach(function (t) {
       if (!t.gap) { line.appendChild(el('span', 'qa-fix', t.w)); return; }
       const tok = el('span', 'qa-tok'), g = el('span', 'qa-gap qa-blank', t.w);
       if (t.pre) tok.appendChild(document.createTextNode(t.pre));
@@ -3423,7 +3447,7 @@
     box.appendChild(room.node);
     box.hidden = false;
     document.body.classList.add('sorting');
-    const st = { gaps: qaLine(line, p, false), n: 0, miss: 0, done: false, line: line, tiles: tiles, room: room, items: [] };
+    const st = { gaps: qaLine(line, p), n: 0, miss: 0, done: false, line: line, tiles: tiles, room: room, items: [] };
     current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'pick' }, qa: { p: p, kind: 'pick', again: !!item.again, pick: st }, word: null, dir: 'e2d' };
     const cur = current;
     ordShuffle(QAX.gapWords(p).concat(QAX.decoys(p, 2))).forEach(function (it) {
@@ -3490,10 +3514,9 @@
     goSync();
     renderStats();
   }
-  // Type: the template's gap words typed in order (they fill the gaps as they are typed); free: the whole answer typed.
+  // Type: the template's gap words typed in order (they fill the gaps as they are typed); never the whole answer (the owner).
   // On a phone the template is the answer box: the words typed show only in its gaps (the box itself is kept out of sight).
   function qaTyped(p, item) {
-    const free = item.kind === 'free';
     mode = 'question';
     setCard('is-sent is-qa qa-typing');
     qaHead(p);
@@ -3504,12 +3527,12 @@
     box.textContent = '';
     box.appendChild(line);
     box.hidden = false;
-    current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'write' }, qa: { p: p, kind: item.kind, again: !!item.again }, word: null, dir: 'e2d', boxAfter: boxWaits() };
-    current.qa.gaps = qaLine(line, p, free);
+    current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'write' }, qa: { p: p, kind: 'type', again: !!item.again }, word: null, dir: 'e2d', boxAfter: boxWaits() };
+    current.qa.gaps = qaLine(line, p);
     goLabel('check');
     const cur = current;
     cur.qa.said = true;   // (here, not in showQA)
-    boxHeard(wait(250).then(function () { return current === cur ? sayText(p.q, 'de') : false; }), function () { showAnswerBox(true, ''); qaFill(); });
+    boxHeard(wait(250).then(function () { return current === cur ? sayText(p.sent ? p.a : p.q, 'de') : false; }), function () { showAnswerBox(true, ''); qaFill(); });   // (a sentence: said whole, then its missing word typed, as in a story)
   }
   // The typed words into the gaps, in order; the gap being typed (or the next one) is marked
   // The lines of a typed question are its template's gaps: each gap a short line per letter of its word, the letters typed
@@ -3553,7 +3576,7 @@
     again = false;   // a miss comes back by the ladder, not once more in the round
     if (right) d.right++;
     const over = roundAnswered(sentResult(how));
-    if (over && !rideKind()) d.summary = T('Questions done · {a} of {b} right.', { a: d.right, b: d.total });   // (a ride: no round's tally)
+    if (over && !rideKind()) d.summary = T(current.qa && current.qa.p.sent ? 'Sentences done · {a} of {b} right.' : 'Questions done · {a} of {b} right.', { a: d.right, b: d.total });   // (a ride: no round's tally)
     save();
     return { right: right, again: again, over: over };
   }
@@ -3587,11 +3610,11 @@
     });
   }
   function submitQA() {
-    const q = current.qa, p = q.p, free = q.kind === 'free', typedText = $('answer').value, empty = !typedText.trim();
-    let g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(free ? p.a : QAX.gapWords(p).join(' '), typedText);
+    const q = current.qa, p = q.p, typedText = $('answer').value, empty = !typedText.trim();
+    let g = empty ? 'wrong' : (HE ? qaGradeHe : gradeGerman)(QAX.gapWords(p).join(' '), typedText);
     if (g === 'correct' && abTried()) g = 'almost';
     const right = g !== 'wrong';
-    if (!free && QAX) typedCredit(QAX.gapWords(p), g === 'correct' ? 'right' : right ? 'almost' : 'wrong');   // the gap words typed: each one's German side on its ladder
+    typedCredit(QAX.gapWords(p), g === 'correct' ? 'right' : right ? 'almost' : 'wrong');   // the gap words typed: each one's German side on its ladder
     const sc = qaDone(g === 'correct' ? 'clean' : right ? 'slip' : 'miss', false, right, false);
     // typed on the lines (the template's gaps, or the box): the answer is shown there only (boxShown); the gaps stay in sight
     const gapped = !!(q.gaps && q.gaps.length && q.gaps.some(function (x) { return x.cells; }));
@@ -3623,7 +3646,7 @@
     $('typedKey').textContent = 'You typed';
     const row = $('typedRow');
     row.textContent = '';
-    row.appendChild(el('span', '', free ? typedText.trim() : qaTypedAnswer(p, typedText)));   // the gap words typed, in their answer
+    row.appendChild(el('span', '', qaTypedAnswer(p, typedText)));   // the gap words typed, in their answer
     row.hidden = $('typedKey').hidden = empty || g === 'correct';   // right: the answer in green says it all (it fits a small phone over the keys)
     $('correctRow').textContent = p.a;
     $('correctRow').classList.remove('plain', 'one');
@@ -3987,26 +4010,7 @@
   function showSentence(item) {
     if (item.qa) { showQA(item); return; }
     if (item.kind === 'order') { showOrder(item); return; }
-    const t = SENTENCES[item.i], s = data.sent, kind = item.kind;
-    const toGerman = kind === 'write' || kind === 'speak';
-    mode = 'question';
-    current = { sent: { de: t[0], en: t[1], ids: t[2], kind: kind }, dir: toGerman ? 'e2d' : 'd2e', word: null, boxAfter: toGerman ? 0 : boxWaits() };
-    setCard('is-sent');
-    $('label').textContent = rideKind() ? T('Sentences · {k}', { k: T(KIND_NAME[kind]) }) : T('Sentences · {a}/{b} · {k}', { a: s.at || 1, b: s.total || 1, k: T(KIND_NAME[kind]) });   // [en-hear] in the player's language
-    flag(toGerman ? 'en' : 'de');
-    sentTab(t[0]);
-    if (kind === 'listen' || toGerman) $('prompt').textContent = kind === 'listen' ? '🔊' : t[1];
-    else tapText($('prompt'), t[0], function () { if (mode === 'question' && current.sent) current.sent.tapped = true; });   // a word looked up: the translation counts as a hint
-    if (HE) $('prompt').dir = 'auto';   // [he-sent] a Hebrew sentence reads from the right (its full stop on the left); setCard clears it
-    $('prompt').classList.add(kind === 'listen' ? 'listening' : 'sentence');
-    $('prompt').title = kind === 'listen' ? 'Play it again' : '';
-    goLabel('check');
-    $('keyTab').hidden = toGerman;
-    if (voiceOn()) { voiceSentence(); return; }
-    setSub(kind === 'listen' ? 'Listen and type the sentence in English · Space plays it again' :
-      toGerman ? 'Type this sentence in German' : 'Type this sentence in English');
-    if (toGerman) { showAnswerBox(true, ''); return; }
-    boxHeard(sayText(t[0], 'de'), function () { showAnswerBox(false, ''); });
+    qaTyped(sentGap(SENTENCES[item.i]), item);   // [gap]
   }
   // (the owner) a sentence or question said, then typed: as a story's word (storyTell): its picture in the keys' place while it
   // is said (sceneOf: current.boxAfter), then the box and the keys together. The phone, with sound; else the box at once
@@ -4021,7 +4025,7 @@
   }
   function sentenceReplay() {
     const c = current.sent;
-    if (current.qa) { sayText(mode === 'feedback' || mode === 'sorted' ? current.qa.p.a : current.qa.p.q, 'de'); return; }   // a question card: its question (once answered, the answer)
+    if (current.qa) { sayText(mode === 'feedback' || mode === 'sorted' || current.qa.p.sent ? current.qa.p.a : current.qa.p.q, 'de'); return; }   // a question card: its question (once answered, the answer)
     if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) { if (!(c.kind === 'order' && ordWhole(c.de))) sayText(c.de, 'de'); }   // an ordering card: its recording, already fetched
   }
 
@@ -4137,7 +4141,7 @@
     });
   }
   function showOrder(item) {
-    const t = item.t || SENTENCES[item.i], s = data.sent, single = orderTiles(t[0], t[1]), lv = talkLevel(item);   // item.t: a question card's answer [German, English, ids]
+    const t = item.t || SENTENCES[item.i], s = data.sent, single = orderTiles(t[0], t[1]), lv0 = talkLevel(item), lv = lv0 < 0 && single.length > ORDER_MAX ? tierLv() : lv0;   // item.t: a question card's answer [German, English, ids]
     const words = lv >= 0 ? talkTiles(t[0], single, lv) : single;
     mode = 'sort';
     setCard('is-sort is-order');
@@ -4537,107 +4541,6 @@
     return share === 1 && left.length <= 1 ? 'correct' : share >= 0.75 && left.length <= 2 ? 'almost' : 'wrong';
   }
   window.kwGradeMeaning = gradeMeaning;   // for tests
-  // [he-sent] the course's Hebrew spellings ({ folded: word id }): a slip that makes another course word is a wrong word
-  let heLexMap = null;
-  function heLex() {
-    if (heLexMap) return heLexMap;
-    heLexMap = {};
-    BASE.forEach(function (w) { HEB.spellings(w).forEach(function (s) { const k = HEB.fold(s); if (k && !heLexMap[k]) heLexMap[k] = w.id; }); });
-    return heLexMap;
-  }
-  function gradeSentence(c, texts) {
-    const toGerman = c.kind === 'write' || c.kind === 'speak', rank = { correct: 2, almost: 1, wrong: 0 };
-    let best = 'wrong', said = texts[0] || '';
-    texts.forEach(function (x) {
-      const g = toGerman ? (HE ? HEB.gradeSentence(c.de, x, heLex()) : gradeGerman(c.de, x, c.kind === 'speak')) : ML === 'en' ? gradeEnglish(c.en, x) : gradeMeaning(c.en, x);   // [en-hear] German or Hebrew meanings; [he-sent] a Hebrew sentence typed: hebrew.js
-      if (rank[g] > rank[best]) { best = g; said = x; }
-    });
-    return { grade: best, said: said };
-  }
-
-  const WRONG_SENTENCE_MS = 20000;   // a missed sentence stays this long, to read the right one
-  function submitSentence(heardTexts) {
-    const s = data.sent, c = current.sent, voice = voiceOn();
-    const toGerman = c.kind === 'write' || c.kind === 'speak';
-    const texts = heardTexts || [typed()];   // (with a hint's start in front: abHint)
-    const r = gradeSentence(c, texts), empty = !r.said.trim();
-    if ((c.tapped || current.hint || abTried()) && r.grade === 'correct') r.grade = 'almost';   // a word of it looked up first, or the hint: helped
-    const right = r.grade !== 'wrong';
-    s.queue.shift();
-    if (right) s.right++;
-    const over = roundAnswered(empty ? 'skip' : r.grade === 'correct' ? 'right' : right ? 'almost' : 'wrong');
-    if (over && !rideKind()) s.summary = T('Sentences done · {a} of {b} right.', { a: s.right, b: s.total });
-    save();
-
-    const only = !voice && boxOnly();   // typed on the lines: the answer is shown there only (boxShown)
-    if (right) abWave();   // the lines green with a soft glow, where the box stands now (before the card changes)
-    else if (only) abGold();   // a miss: the right sentence fills the lines in gold
-    mode = 'feedback';
-    setCard('is-' + (right ? 'correct' : 'wrong') + ' was-sent');
-    sentTab(c.de);
-    $('prompt').classList.add('sentence');
-    if (only && toGerman) { /* the English stays the question; the German is in the box */ }
-    else { tapText($('prompt'), c.de); if (HE) $('prompt').dir = 'auto'; }   // [he-sent] its words tapped for their meaning, as a story's
-    setSub(only ? '' : c.en);   // (typed: its meaning is in the box, not written again under it)
-    $('sub').className = 'sub gold';
-    if (right) rightAnswer(); else buzz();
-    $('answerArea').hidden = true;
-    $('feedback').hidden = false;
-    setVerdict(r.grade === 'correct' ? 'Correct' : r.grade === 'almost' ? 'Close enough' : empty ? 'Here it is' : 'Not quite');
-    $('typedKey').textContent = T(voice ? 'You said' : 'You typed');   // [en-hear] T(): in the player's language
-    $('typedKey').hidden = false;
-    const row = $('typedRow');
-    row.hidden = false;
-    row.textContent = '';
-    const said = row.appendChild(el('span', empty ? 'none' : '', empty ? T('no answer') : r.said));
-    if (HE) said.dir = 'auto';   // [he-sent] typed Hebrew reads from the right
-    row.hidden = $('typedKey').hidden = empty;
-    $('correctRow').textContent = toGerman ? c.de : c.en;
-    if (HE && toGerman) $('correctRow').dir = 'rtl';   // [he-sent] setCard clears it
-    $('correctRow').classList.remove('plain', 'one');
-    boxShown(only, right);
-    const notes = $('notes');
-    notes.textContent = '';
-    notes.appendChild(el('div', '', T(right ? 'Practice only · the words in it are refreshed, so they fade more slowly' : 'Only this sentence goes down · its words do not change')));
-    if (over) notes.appendChild(el('div', '', s.summary));
-    const flag = el('button', 'flag', T('Report this sentence'));
-    flag.type = 'button';
-    flag.addEventListener('click', function (e) {
-      e.stopPropagation();
-      if (s.flagged.indexOf(c.de) < 0) s.flagged.push(c.de);
-      save();
-      flag.disabled = true;
-      flag.textContent = T('Reported · it will not be shown again here');
-      showFlagged();
-    });
-    notes.appendChild(flag);
-    goLabel('next');
-    $('keyTab').hidden = false;
-    renderStats();
-    if (!right && !empty) shake($('card'));
-    const shownAt = Date.now();
-    if (voice) {
-      const cur = current;
-      heardLine('');
-      vs.skip = true;
-      setPhase('busy');
-      lastVoiceDir = '';
-      chain([function () { return wait(600); }, function () { return sentDe(c.de); }, function () { return wait(250); },
-        function () { return speakAsync(c.en, 'en'); }, function () { return wait(right ? 700 : Math.max(700, WRONG_SENTENCE_MS - (Date.now() - shownAt))); }]).then(function (ok) { if (ok && current === cur) next(); });
-    } else {
-      // a sentence typed in German is heard; one typed in English was heard when the card came
-      if (right) { if (toGerman) sayText(c.de, 'de'); typedNext(6000); }
-      else saidNext(function () { return toGerman ? sayText(c.de, 'de') : null; }, missRead(toGerman ? c.de : c.en));   // a miss: read (and heard), then on by itself
-    }
-  }
-  // By voice: the sentence is said, then a tap starts the answer.
-  function voiceSentence() {
-    const cur = current, c = cur.sent, toGerman = c.kind === 'speak';
-    const model = function () { return toGerman ? speakAsync(c.en, 'en') : sentDe(c.de); };
-    setSub(toGerman ? 'Say this sentence in German' : 'Say this sentence in English');
-    ask(toGerman ? 'de' : 'en', [function () { return phrase(toGerman ? 'now-in-german' : 'now-in-english'); }, function () { return wait(150); }, model], model,
-      function (alts) { if (current === cur) submitSentence(alts.length ? alts : ['']); });
-  }
   function showFlagged() {
     const n = data.sent.flagged.length;
     $('flaggedRow').hidden = !n;
@@ -5073,12 +4976,8 @@
     }
     if (current.gram) return current.gram.gaps && current.gram.gaps.length ? [abPlain(current.gram.gaps.join(' '))] : [];
     if (current.qa && current.qa.gaps) return [current.qa.gaps.map(function (g) { return abPlain(g.w); }).join(' ')];   // the template's gaps, in order (they are the lines: qaMirror)
-    if (current.qa && current.qa.p) { const p = current.qa.p; return [abPlain(current.qa.kind === 'free' || !QAX ? p.a : QAX.gapWords(p).join(' '))].filter(Boolean); }
+    if (current.qa && current.qa.p) { const p = current.qa.p; return [abPlain(QAX.gapWords(p).join(' '))].filter(Boolean); }
     if (current.ss) return answerTargets().map(abPlain).filter(Boolean);
-    if (current.sent) {
-      const c = current.sent, de = c.kind === 'write' || c.kind === 'speak';
-      return (de ? [c.de] : String(c.en || '').split(/\s*[\/|]\s*/)).map(abPlain).filter(Boolean);
-    }
     if (current.word) {   // only answers in the box's script (Hebrew: its letters, not the Latin spelling; an English box: never the Hebrew word)
       const heard = mode === 'question' && current.listen && current.dir === 'd2e' ? foreignForms(current.word) : [];   // a heard card: its lines spell the meaning (the word itself typed is wrong: submit)
       return answerTargets(true).filter(function (t) { return inBoxScript(t) && heard.indexOf(t) < 0; });
