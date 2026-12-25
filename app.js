@@ -4176,8 +4176,7 @@
   // [talk] (the owner) Small Talk Express: the foreign sentence put in order from 2 to 5 tiles of a few words each, cut where a
   // reader would pause (story.js meanCuts), not word by word. How many: the player's tier (struggling, normal, strong), and
   // how this sentence or question went before (missed last time: one step easier; right twice in a row: one step harder);
-  // the card again after a miss: the easiest. Easiest 2 tiles, then 3 (4 for a long one), hardest 5 (a short one: a word
-  // a tile). -1: not a ride card (word by word, as ever).
+  // the card again after a miss: the easiest. Easiest 2 tiles, then 3 (4 for a long one), hardest 5 (a short one: 3 or 4). -1: not a ride card (word by word, as ever).
   function talkLevel(item) {
     const S = data.lad, c = ladCard;
     if (!S.ride || S.ride.kind !== 'mystery' || !c || (c.type !== 'sentence' && c.type !== 'question') || /^(st|ss):/.test(c.key || '')) return -1;
@@ -4189,8 +4188,8 @@
     return Math.max(0, Math.min(2, lv));
   }
   // [min, most] tiles and what one more is worth: struggling 2; normal 3 (a long one: 3 or 4); strong 5 (4 when a fifth cut
-  // would break the sense)
-  function talkTileCount(n, lv) { return lv <= 0 ? [2, 2, 0] : lv >= 2 ? [4, 5, 4] : n <= 6 ? [3, 3, 0] : [3, 4, 0]; }
+  // would break the sense); a short one, up to 5 words, is groups of words for strong players too (the owner): 3, or 4
+  function talkTileCount(n, lv) { return lv <= 0 ? [2, 2, 0] : lv >= 2 ? (n <= 5 ? [3, n > 4 ? 4 : 3, 0] : [4, 5, 4]) : n <= 6 ? [3, 3, 0] : [3, 4, 0]; }
   // (the owner) the player's tier as a level for word tiles everywhere: struggling 0, normal 1, strong 2
   function tierLv() { const lv = { struggling: 0, normal: 1, strong: 2 }[L.tierOf(data.lad)]; return lv === undefined ? 1 : lv; }
   function talkTiles(de, words, lv) {

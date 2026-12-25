@@ -391,7 +391,7 @@
   function keys(e) {
     if (!ov || !ov.isConnected) return;
     e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-gobtn, .kr-scr:not(.kr-out) .kr-btn', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0]; if (b) b.click(); }
+    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0]; if (b) b.click(); }
   }
   function closeOv() {
     clearAll();
@@ -981,7 +981,7 @@
   }
 
   // ---- 3b · the Blend-in ride (its {g} Line): the circle's words first, one by one as Stranger Express shows its strangers
-  // (picture, word, said aloud) but with what each means; then all of them on one screen, and Start
+  // (picture, word, said aloud) but with what each means; then all of them on one screen, and the ride leaves by itself
   function circleIntro(gid) {
     const r = R('circle', gid), a = A();
     const ids = a.blendWords(gid).filter(id => a.word(id));
@@ -1018,8 +1018,11 @@
       sm.innerHTML = '<div class="kr-wn">' + esc(T('ALL {n} WORDS', { n: n })) + '</div><div class="kr-ci-all">' + ids.map((id, i) => { const w = a.word(id); return '<span style="animation-delay:' + (.1 + i * .07).toFixed(2) + 's"><em>' + face(id) + '</em><b>' + esc(w.text) + '</b><small>' + esc(w.en) + '</small></span>'; }).join('') + '</div>';
       setTimeout(() => stageEl.appendChild(sm), 160);
       ids.forEach((w, i) => later(200 + i * 80, () => AU.tone(523.25 * Math.pow(2, [0, 4, 7, 12, 16][i % 5] / 12), .3, .035)));
-      nb.outerHTML = '<button class="kr-gobtn kr-r" style="--c:' + r.col + '" id="kr-startR">' + esc(T('🚂 Start the ride')) + '</button>';
-      $('#kr-startR', el).onclick = (e) => { if (e.currentTarget.classList.contains('kr-press')) return; tap(); e.currentTarget.classList.add('kr-press'); later(260, () => { AU.whoosh(); closeOv(); A().next(); }); };
+      // (the owner: no "Start the ride") the ride leaves by itself, all the words read; a tap anywhere: at once
+      nb.style.visibility = 'hidden';   // (its place stays: nothing moves)
+      let gone = false; const go = () => { if (gone) return; gone = true; AU.whoosh(); closeOv(); A().next(); };
+      later(500, () => { el.onclick = () => { tap(); go(); }; });   // (not by the tap that brought them)
+      if (!root.KW_INTRO_HOLD) later(2600 + n * 160, go);
     };
     nb.onclick = () => { tap(); showWord(); };
     later(450, showWord);

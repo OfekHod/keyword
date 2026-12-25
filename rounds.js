@@ -142,7 +142,7 @@
     notes.push({ kind: 'welcome', label: T(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'),
       title: name ? T('Welcome back, {name}!', { name: name }) : T('Welcome back!'),
       sub: T("Let's warm up with a few of your words."), button: T('Warm up'),
-      none: { sub: T('Good to see you again.'), button: T("Let's go") },
+      none: { sub: T('Good to see you again.') },
       circle: { n: round.n, run: next.run } });
     if (root.KW_WELCOME_NOW) setTimeout(root.KW_WELCOME_NOW, 0);   // now if nothing is in the middle (the picker, a page just opened); else at a natural point (app.js)
   }
@@ -150,7 +150,7 @@
     const n = round.n, S = lad(), inPlay = S ? Object.keys(S.words).filter(function (id) { return !LD.isFriend(S, id); }).length : 0;   // (the words a level knows already: not counted)
     return { kind: 'circle', label: T('Circle {n}', { n: n }), title: T('Words come and go. Friends stay.'),
       sub: n === 1 && inPlay <= 12 ? T("You've met {m} words. Now make {n} of them friends.", { m: inPlay, n: round.goal }) : n === 1 ? T('Make {n} friends: words you know without help.', { n: round.goal }) : '',
-      circle: { n: n, goal: round.goal, made: 0, close: closest(4), prev: round.prev || null }, button: T("Let's go") };
+      circle: { n: n, goal: round.goal, made: 0, close: closest(4), prev: round.prev || null } };
   }
   // The header's dots (app.js): the circle now, and the friends made in it
   root.KW_CIRCLE = function () { return round && round.circle ? { n: round.n, goal: round.goal, made: Math.min(round.goal, gained().length) } : null; };
