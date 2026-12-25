@@ -2140,14 +2140,22 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   })();
   (function () {   // what each station looks like (stationpics.js): three drawings each, every file there, no station left out or left over
     const fs = require('fs'), SP = require('./stationpics.js'), ids = [], bad = [];
-    const was = ['de', 'he', 'es'].reduce(function (a, c) { return a.concat(require('./stations-' + c + '.js').was || []); }, []), esOnly = {};   // (Spanish B1 and B2: in that course alone)
-    ['./stations-de.js', './stations-he.js', './stations-es.js'].forEach(function (f) { require(f).forEach(function (l) { l.stations.forEach(function (s) { if (ids.indexOf(s.id) < 0) { ids.push(s.id); if (/-es\.js$/.test(f)) esOnly[s.id] = 1; } }); }); });
-    ids.forEach(function (id) { const p = SP.of(id).concat(SP.of(id, 'he').slice(1), SP.of(id, 'es').slice(1)); if (p.length !== 7 || p.filter(function (f) { return !/^pics\/st\/t-(de|he)-/.test(f) || !esOnly[id]; }).some(function (f) { return !fs.existsSync(f); })) bad.push(id); });
+    const was = ['de', 'he', 'es'].reduce(function (a, c) { return a.concat(require('./stations-' + c + '.js').was || []); }, []);
+    ['./stations-de.js', './stations-he.js', './stations-es.js'].forEach(function (f) { require(f).forEach(function (l) { l.stations.forEach(function (s) { if (ids.indexOf(s.id) < 0) { ids.push(s.id); } }); }); });
+    const own = {}; ['de', 'he', 'es'].forEach(function (c) { require('./stations-' + c + '.js').forEach(function (l) { l.stations.forEach(function (s) { (own[s.id] = own[s.id] || []).push(c); }); }); });   // a course's own stations, with that course's own pictures
+    ids.forEach(function (id) { own[id].forEach(function (c) { const p = SP.of(id, c); if (p.length !== 3 || p.some(function (f) { return !fs.existsSync(f); })) bad.push(c + ' ' + id); }); });
     check('stations: each has its three drawings', bad.concat(SP.ids.filter(function (id) { return ids.indexOf(id) < 0 && was.indexOf(id) < 0; })), []);   // (was: a mixed course's stations of before: their scenes' stills)
     const lay = {}, noLay = [];   // the hall's windows, and their layers (pics/live, alive.js): each there, none left over
-    ids.forEach(function (id) { (esOnly[id] ? ['es'] : ['de', 'he', 'es']).forEach(function (c) { SP.hall(id, c).forEach(function (f) { if (!fs.existsSync(f)) noLay.push(f); const m = /pics\/st\/s-(.+)-(0|s1|s2)\.webp$/.exec(f); if (m) lay[m[1] + (m[2] === '0' ? '' : '-' + m[2])] = 1; }); }); });
+    ids.forEach(function (id) { own[id].forEach(function (c) { SP.hall(id, c).forEach(function (f) { if (!fs.existsSync(f)) noLay.push(f); const m = /pics\/st\/s-(.+)-(0|s1|s2)\.webp$/.exec(f); if (m) lay[m[1] + (m[2] === '0' ? '' : '-' + m[2])] = 1; }); }); });
     lay.platform = 1; Object.keys(lay).forEach(function (k) { if (!fs.existsSync('pics/live/' + k + '.webp') || !fs.existsSync('pics/live/' + k + '.json')) noLay.push(k); });
     check('stations: the living pictures have their layers (node tools/stations/live.mjs <id> <id>-s1 <id>-s2)', noLay, []);
+    (function () {   // pics/st: only what a story, a station or a living scene's still shows; a drawing nothing uses goes
+      const use = {}, add = function (f) { use[String(f).split('/').pop()] = 1; }, SPS = require('./storypics.js'), ALL = require('./stories.js');
+      ['de', 'he', 'es', 'en', 'eh'].forEach(function (c) { const L = /^(de|he|es)$/.test(c) ? require('./station-lines-' + c + '.js') : {}; (ALL[c] || []).concat(L.T || []).forEach(function (s) { s.s.forEach(function (x, i) { add(SPS.of(c, s.id, i)); }); add(SPS.of(c, s.id, 'q')); });
+        if (!L.S) return; L.S.forEach(function (x) { add(x[4] + '.webp'); }); L.Q.forEach(function (x) { add(x[8] + '.webp'); }); require('./scenes-' + c + '.js').scenes.forEach(function (s) { add(s.still); }); require('./talks.js')[c].talks.forEach(function (t) { t.lines.forEach(function (l) { if (l.p !== undefined) add('t-' + c + '-' + t.id + '-' + l.p + '.webp'); }); });
+        require('./stations-' + c + '.js').forEach(function (l) { l.stations.forEach(function (s) { SP.of(s.id, c).concat(SP.hall(s.id, c), [SP.still(s.id, c)]).forEach(add); }); }); });
+      check('stations: no drawing left over in pics/st', fs.readdirSync('pics/st').filter(function (f) { return !use[f]; }), []);
+    })();
     check('stations: no layers left over in pics/live', fs.readdirSync('pics/live').filter(function (f) { return !lay[f.replace(/\.(webp|json)$/, '')]; }), []);
     check('no half-merged file: no conflict marks in the page, its scripts and styles', fs.readdirSync('.').filter(function (f) { return /\.(html|js|css|txt|md)$/.test(f) && /^(<{7} |>{7} )/m.test(fs.readFileSync(f, 'utf8')); }), []);
     check('stations: a new game\'s windows have their drawings', ['cafe', 'book', 'flower'].filter(function (f) { return !fs.existsSync(SP.src(f)); }), []);
