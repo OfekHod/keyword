@@ -18,14 +18,12 @@
   // (mystery: Small Talk Express, the old Mystery Ride's id kept for the saves; its call at the end only where the course has one: KW_CALL.has)
   // Where the game's own celebration views go (the owner decides; each is one switch):
   //   friendPop:   'ride': the gentle pop on the ride, as a friend is made; 'off': none
-  //   friendCard:  'destination': the full new-friend card (app.js friendParty), one for each new friend at the destination,
-  //                before the haul; 'ride': at once, as before (it stops the ride)
   //   circleCard:  'friendship': the circle card ("Circle n · Words come and go. Friends stay.") opens Friendship Line as
   //                the prototype's opening screen (B2: Circle n, the slogan, the almost-friends, the "Make 3 new friends"
   //                ticket); 'card': it opens Friendship Line as the game's own note card; 'ride': mid-play as a circle starts
   //   circleDone:  'destination': the circle-done screen at the destination of the ride that closed the circle;
   //                'ride': mid-play, as before
-  const PLACE = { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' };
+  const PLACE = { friendPop: 'ride', circleCard: 'friendship', circleDone: 'destination' };
 
   const LOGIC = {
     KINDS: KINDS, WORD: WORD, GAMES: GAMES, LADDER: LADDER, GROUP: GROUP, PLACE: PLACE, FEATURE: FEATURE, TALK: TALK,
@@ -1267,7 +1265,7 @@
   function destStep() {
     const s = store(), a = A(), r = s.ride;
     if (partyWait) { a.blank(); return true; }   // the friend cards still on: the card under them waits (a next() meanwhile changes nothing)
-    if (s.held.length && PLACE.friendCard === 'destination') { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
+    if (s.held.length) { s.held.splice(0).forEach(function (o) { if (o && o.id && a.blendOffer) a.blendOffer(o.id); }); keep(); }   // (each new friend's circle may open its Blend-in ride, as its card used to on closing)   // the owner's call: no friend cards at the end of a ride (the destination lists the friends made; a circle closed still gets its screen)
     if (!r.unl) { r.unl = unlockCheck(); keep(); }
     if (r.sum && r.sum.ob) obFix(s);
     dest(r.sum, r.unl);
@@ -1644,12 +1642,12 @@
     go(k, (s.unlocked[k] || {}).arg);
     if (ov && ov.isConnected) { closeOv(); A().next(); }
   }
-  // a new friend (rounds.js → app.js KW_FRIEND_PARTY): on a ride, the gentle pop now and the full card at the destination
+  // a new friend (rounds.js → app.js KW_FRIEND_PARTY): the gentle pop
   function friendMade(o) {
     if (!on() || o.tense) return false;
     const s = store();
-    if (s.ride && s.ride.phase !== 'go' && PLACE.friendCard === 'destination') return true;   // a friend made by a ride's last card, heard after it ended: it is on the arrival screen's new friends already, no card over it
-    if (!s.ride || s.ride.phase !== 'go' || PLACE.friendCard !== 'destination') return false;
+    if (s.ride && s.ride.phase !== 'go') return true;   // a friend made by a ride's last card, heard after it ended: it is on the arrival screen's new friends already, no card over it
+    if (!s.ride || s.ride.phase !== 'go') return false;
     if (s.held.some(function (x) { return x.id === o.id; })) return true;
     s.held.push({ id: o.id, made: o.made, goal: o.goal, n: o.n, pre: o.pre });
     keep();

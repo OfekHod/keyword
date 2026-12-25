@@ -2265,7 +2265,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       check('stations ' + c + ': every text has its picture, and its recording', [noPic, mute], [[], []]);
     });
   })();
-  check('rides: the defaults of the celebrations (one switch each)', RL.PLACE, { friendPop: 'ride', friendCard: 'destination', circleCard: 'friendship', circleDone: 'destination' });
+  check('rides: the defaults of the celebrations (one switch each)', RL.PLACE, { friendPop: 'ride', circleCard: 'friendship', circleDone: 'destination' });
 
   const words = []; for (let i = 0; i < 80; i++) words.push({ id: 'w' + i });
   const course = { words: words, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
@@ -2647,7 +2647,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('story: every meaning named (HERE) is of a word of its story', bad, []);
   })();
   check('story: a word\'s meaning is taken as on its card: any of its meanings, a verb with its "to" or without (abWants, meaningForms)', [/meaningForms\(wordAt\(q\)\)/.test(grab('abWants')), /meaningForms\(w\)/.test(grab('answerTargets')), new Function(grab('meaningForms') + '; return meaningForms({ en: ["to pass", "to move (house)"] });')()], [true, true, ['to pass', 'pass', 'to move', 'move']]);
-  check('a new friend: its picture glides from under the keys into its seat, the stamp after it; no picture: the medallion, to the same seat', [/friendGlide\(o\)/.test(grab('friendPop')), /frSeat\(o\.id\)/.test(grab('friendPop')), /frStampIn\(land/.test(grab('friendGlide')), /frSit\(o\.id\)/.test(grab('friendGlide'))], [true, true, true, true]);
+  check('a new friend (the owner): only then the keys go down, its picture\'s circle flies up into its seat; no picture in sight: a small circle, never a pop-up or a screen of its own',
+    [/friendGlide\(\{ id: o\.id/.test(grab('friendPop')), /kbFriend\(\)/.test(grab('friendGlide')), /frSeat\(o\.id\)/.test(grab('friendGlide')), /kbFriend\(\)/.test(grab('rankTab')), /kw-nf|fpKeep/.test(fs.readFileSync('app.js', 'utf8'))], [true, true, true, true, false]);
+  check('a word\'s right answer: the keys stay (kbStays: not a sentence, a story, a scene)', [/!on && !friend && kbStays\(current\)/.test(grab('kbFold')), /!c\.sent && !c\.story/.test(grab('kbStays'))], [true, true]);
+  check('a friend\'s label: its picture only once the answer is out (frOut), a star before', [/frLabel\(tab, cw, frOut\(\)\)/.test(grab('rankTab')), /!current\.kbOn/.test(grab('frOut'))], [true, true]);
   check('typed sentence: every line of a long one on the card, the hint row up beside its name (ab-tight)', [/ab-tight2/.test(grab('abPaint')), /is-sent/.test(grab('abPaint'))], [true, true]);
 check('a word tapped: every wait that ends in going on asks looking() first (the owner: 5 s from the last word, 1 s after a tap elsewhere)', [/LOOK_MS = 5000, LOOK_END = 1000/.test(fs.readFileSync('app.js', 'utf8')), ['autoNext', 'typedNext', 'shownNext', 'abRight', 'storyAutoOn', 'storyOrdPlace', 'storyAskDone'].filter(function (f) { return !/looking\(/.test(grab(f)); }), /afterLook\(/.test(grab('saidNext')), /lookOpen\(\)/.test(grab('wordTip'))], [true, [], true, true]);
 check('which is its English, picked wrong: the right one turns green by itself a second later', /\}, 1000\);/.test(grab('orderEnglish')), true);
