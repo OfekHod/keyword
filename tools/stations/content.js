@@ -57,7 +57,29 @@ function of(id, c, K) {
   }
   return out;
 }
-module.exports = { SPINE, LINE, files, load, of, tag, idsOf, BY, V, LO };
+// the Spanish stations' own lines (lines-es.txt): { station: [{ q, en, t, aen, a, pic }] } (q: a question; t: the text; pic: the picture's number, '' none)
+const NO = ['Lucía', 'Diego', 'Carmen', 'Pablo', 'Inés', 'Mia', 'Tom', 'Lena', 'Daniel', 'Noa', 'Ben', 'Max', 'Berlín', 'Lisboa', 'Londres', 'Picasso', 'Lorca', 'Asia', 'Madrid', 'América del Sur'];   // the people of the drawings, and names: no words to learn
+function spanish() {
+  const out = {}; let at = null;
+  fs.readFileSync(path.join(__dirname, 'lines-es.txt'), 'utf8').split('\n').forEach((l, n) => {
+    if (!l.trim() || l[0] === '#') return; const er = t => { throw Error('lines-es.txt ' + (n + 1) + ': ' + t + ': ' + l); };
+    if (l[0] === '@') { const id = l.slice(2).trim(); if (!LINE[id] || !LINE[id].es.length || out[id]) er('no such Spanish station, or twice'); at = out[id] = { id, l: [] }; return; }
+    const p = l.split('|').map(x => x.trim()), m = /^(\S+)\s*(=?)\s*(.*)$/.exec(p[0]), num = /^\d+$/.test(m[1]), src = num ? load(at.id).lines[+m[1]] : null, one = x => x && x.en && (typeof x.en === 'object' ? x.en.de || x.en.he : x.en);
+    if (num ? !src || !!m[2] !== !!m[3] : !/^[SQ]$/.test(m[1]) || !m[3]) er('no such line, or no meaning');
+    const q = num ? p.length === (m[2] ? 4 : 3) : m[1] === 'Q'; if (p.length !== (q ? (num && !m[2] ? 3 : 4) : 2)) er('parts'); if (q && (!/\[/.test(p[p.length - 1]) || (num && !m[2] && !src.q))) er('no [gap], or no question there');
+    const own = !num || m[2]; at.l.push(q ? { q: 1, en: own ? m[3] : one(src.q), t: p[1], aen: own ? p[2] : one(src.a), a: p[p.length - 1], pic: num ? +m[1] : '' } : { en: own ? m[3] : src.q ? one(src.q) : one(src), t: p[1], pic: num ? +m[1] : '' });
+  });
+  const no = {}; NO.forEach(n => n.split(' ').forEach(x => { no[x] = ''; }));
+  // a form the finder does not know: by hand (talks-words.js esForms, esMore), else a feminine or a plural of a word of the course
+  const F = require('./talks-words.js'), H = Object.assign({}, F.esForms, F.esMore), ids = {}; V.es.forEach(w => { ids[LO.es(w.de)] = w.id; });
+  const bare = {}; V.es.forEach(w => { const k = LO.es(w.de).normalize('NFD').replace(/[\u0300\u0301]/g, ''); if (!(k in bare)) bare[k] = w.id; });
+  const form = w => { const k = w.toLowerCase(); if (k in H) { if (H[k] && !BY.es[H[k]]) throw Error('esForms: ' + k + ' ' + H[k]); return H[k]; } for (const [r, t] of [[/s$/, ''], [/a$/, 'o'], [/as$/, 'o'], [/a$/, ''], [/es$/, ''], [/as$/, ''], [/ces$/, 'z']]) if (r.test(k)) { const q = k.replace(r, t); if (q.length > 2 && (ids[q] || bare[q])) return ids[q] || bare[q]; } return ''; };
+  const lost = spanish.lost = {}, found = spanish.found = {};
+  const tg = t => { const ws = tag('es', t.replace(/[[\]]/g, ''), no); ws.forEach(x => { if (x.id || x.art || x.own) return; x.id = form(x.w); (x.id ? found : lost)[x.w.toLowerCase()] = x.id; }); return idsOf(ws); };
+  Object.values(out).forEach(s => s.l.forEach(x => { x.ids = tg(x.t); if (x.q) x.aids = tg(x.a); }));
+  return out;
+}
+module.exports = { SPINE, LINE, files, load, of, tag, idsOf, BY, V, LO, spanish };
 if (require.main === module) {
   const args = process.argv.slice(2), all = args.includes('-w'), ids = args.filter(a => a[0] !== '-'); let bad = 0, n = 0;
   (ids.length ? ids : files()).forEach(id => { const sp = LINE[id]; if (!sp) { console.log('FAIL', id, 'no such station'); bad++; return; }

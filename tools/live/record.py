@@ -1,4 +1,4 @@
-# The voices of the first stations' talks (tools/stations/talks.txt): python3 tools/live/record.py de|he|es [--raw DIR] [--ca FILE]
+# The voices of the stations' talks (tools/stations/talks.txt; Spanish: the other stations' sentences too, stage.js): python3 tools/live/record.py de|he|es [--raw DIR] [--ca FILE]
 #   audio-sent/t-<c>-<fnv1a of the text>.mp3, its .json (word times, as sent_times.py's) and tools/live/voice-<c>.json (word times and
 #   loudness, for the mouths). Every person has a voice of their own; the pauses are kept short. --raw: what the service sent, kept, so
 #   only new texts are asked for. Then: node tools/live/build.js
@@ -9,7 +9,7 @@ if opt('--ca',''):
     import certifi;certifi.where=lambda:opt('--ca','')
 import edge_tts   # (after the certificates are set)
 c=sys.argv[1];RAW=opt('--raw',os.path.join(HERE,'raw'));os.makedirs(RAW,exist_ok=True)
-L=json.loads(subprocess.run(['node','-e','const K=require("./tools/stations/talks.js"),o=[],h={};K.of("'+c+'").forEach(s=>s.cards.forEach(x=>[x,x.a].forEach(y=>{if(!y)return;const t=y.t["'+c+'"].text;if(h[t]&&h[t]!==y.who)throw Error("same text, two voices: "+t);if(!h[t])o.push([y.who,t,s.only?(s.line[1]==="1"?1:2):0]);h[t]=y.who})));console.log(JSON.stringify(o))'],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
+L=json.loads(subprocess.run(['node','-e','const K=require("./tools/stations/talks.js"),o=[],h={};K.of("'+c+'").forEach(s=>s.cards.forEach(x=>[x,x.a].forEach(y=>{if(!y)return;const t=y.t["'+c+'"].text;if(h[t]&&h[t]!==y.who)throw Error("same text, two voices: "+t);if(!h[t])o.push([y.who,t,s.only?(s.line[1]==="1"?1:2):0]);h[t]=y.who})));if("'+c+'"==="es")o.push(...require("./tools/stations/stage.js").voices());console.log(JSON.stringify(o))'],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
 def key(t):
     h=0x811c9dc5
     for u in np.frombuffer(t.encode('utf-16-le'),np.uint16):h=((h^int(u))*0x01000193)&0xffffffff

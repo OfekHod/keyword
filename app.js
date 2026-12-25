@@ -3408,7 +3408,7 @@
   }
   // Tiles: the answer's words put in order, as an ordering card (showOrder; orderScore counts it through qaDone)
   function qaTiles(p, item) {
-    showOrder({ t: [p.a, p.aen, p.aids], ear: false, again: !!item.again });
+    showOrder({ t: [p.a, p.aen, p.aids], ear: false, again: !!item.again, asked: p.q });
     current.qa = { p: p, kind: 'tiles', again: !!item.again };
     $('card').classList.add('is-qa');
     qaHead(p);
@@ -4170,7 +4170,7 @@
     box.appendChild(room.node);
     box.appendChild(line);
     current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, room: room, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
-      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
+      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', asked: item.asked, ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
@@ -5973,7 +5973,7 @@
     return sceneTexts[t] || '';
   }
   function sentPic(x) {
-    const f = (current && current.sent === x && current.qa && current.qa.p && sceneText(current.qa.p.q)) || sceneText(x.de);   // a question card: its question's own
+    const f = (current && current.sent === x && current.qa && current.qa.p && sceneText(current.qa.p.q)) || (x.asked && sceneText(x.asked)) || sceneText(x.de);   // a question card: its question's own, from the first moment (asked: before current.qa is there)
     if (f) return f;
     let best = null, top = -1;
     (x.ids || []).forEach(function (id) {   // its main word: a thing before a doing, a doing before the rest; drawn pictures only, never a little word's

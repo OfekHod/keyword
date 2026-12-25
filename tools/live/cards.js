@@ -1,20 +1,20 @@
 // ---- a sentence card's picture that is alive: the people of its station's talk stand in the picture's place (app.js sceneSync), breathe and
 // look, and the one who says the sentence says it (the game's player tells when)
 const SCENES = {};
-if (DATA) DATA.talks.forEach(D => {
+if (DATA) DATA.talks.concat(MORE ? MORE.scenes : []).forEach(D => {
   const set = {}; let q = null;
   D.lines.forEach(l => {
-    if (l.p !== undefined) { if (!q || q.p !== l.p) { q = { p: l.p, place: D.place, L: D.L, R: D.R, set: Object.assign({}, set), lines: {} }; SCENES['pics/st/t-' + CO + '-' + D.id + '-' + l.p + '.webp'] = q; } if (!q.first) q.first = l; q.lines[l.t] = l; }
+    if (l.p !== undefined) { if (!q || q.p !== l.p) { q = { p: l.p, place: D.place, L: D.L, R: D.R, set: Object.assign({}, set), lines: {}, still: D.still }; SCENES['pics/st/t-' + CO + '-' + D.id + '-' + l.p + '.webp'] = q; } if (!q.first) q.first = l; q.lines[l.t] = l; }
     if (l.s) set[l.s] = 1;
   });
 });
 // A frame of the strip: it answers as an <img> does, and shows a living scene where the picture has one
-const frames = [];
+const frames = [], D0 = v => SCENES[v] && SCENES[v].still || v;
 L.frame = () => {
   const d = document.createElement('div'), im = document.createElement('img'), cv = document.createElement('canvas'); d.className = 'kb-fr'; im.alt = ''; d.append(im, cv); d.im = im; d.cv = cv; let live = null, src = '';
   Object.defineProperty(d, 'src', { get: () => src, set: v => {
     src = v; d.setAttribute('src', v); live = SCENES[v] || null; d.classList.toggle('live', !!live); d.scene = null;
-    if (live) { im.removeAttribute('src'); setTimeout(() => { if (src !== v) return; try { mount(d, live); } catch (e) { live = null; d.classList.remove('live'); im.src = v; } if (d.onload) d.onload(); }, 0); }
+    if (live) { im.removeAttribute('src'); setTimeout(() => { if (src !== v) return; try { mount(d, live); } catch (e) { live = null; d.classList.remove('live'); im.src = D0(v); } if (d.onload) d.onload(); }, 0); }
     else { im.onload = () => d.onload && d.onload(); im.onerror = () => d.onerror && d.onerror(); im.src = v; }
   } });
   Object.defineProperty(d, 'complete', { get: () => !!live || im.complete }); Object.defineProperty(d, 'naturalWidth', { get: () => live ? 1 : im.naturalWidth });
@@ -61,7 +61,7 @@ function loop(now) {
 if (DATA) requestAnimationFrame(loop);
 // for tools/live/stills.js: a card's first look, as a picture
 L.still = (src, w, h, k, fit, y) => { const D = SCENES[src], f = D.first, g = sceneNew(D, w, h, k, fit || cardFit, y || cardY), a = g.people[f.w], b = g.people[1 - f.w]; a.go(side(f.a, !!f.w), f.m, 0); b.go('rest', REACT[f.m] || 'warm', 0); if (f.s) { g.want[f.s] = 1; g.st[f.s] = 1; } for (let t = 0; t < 1.6; t += .01) g.people.forEach(p => p.step(.01, t)); g.people.forEach(p => { p.s.blink = 0; }); a.s.mo = .6; const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; sceneDraw(cv.getContext('2d'), g, 2.2, g.S * k); return cv.toDataURL('image/webp', .84); };
-L.scenes = () => Object.keys(SCENES);
+L.scenes = full => full ? Object.keys(SCENES).map(s => [s, !SCENES[s].still]) : Object.keys(SCENES);
 L.has = src => !!SCENES[src];
 // the same scene at ease, with nothing said, for the station card and the hall's windows (alive.js): it starts as its picture stands, and now and
 // then one of the two makes their gesture again. draw(g, dt, k): onto a canvas 780 x 520 units big, k its pixels for a unit

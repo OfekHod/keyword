@@ -1,0 +1,1549 @@
+# The Spanish stations' own sentences and questions (the owner), in Spanish alone: what "Say it" is played with. build.js reads it.
+# B1 and B2 (no picture of their own: the picture of the sentence's main word is shown):
+#   @ station   /   S english | spanish   /   Q english | spanish | the answer in english | in spanish, [the gap that is typed]
+# A1 and A2 (drawn already for German and Hebrew, content/<station>.js): the line's number there instead of the english, so its picture
+#   and its meaning are used:   3 | spanish   /   4 | question | answer with its [gap].   3 = english | spanish: its own meaning
+@ romance
+S I fell in love with a charming boy. | Me enamoré de un chico encantador.
+S Tomorrow is our anniversary. | Mañana es nuestro aniversario.
+S He gave me a diamond ring. | Me regaló un anillo de diamantes.
+S I'll love you forever. | Te querré para siempre.
+Q Is she engaged? | ¿Está comprometida? | Yes, and she's very lucky. | Sí, y [tiene] mucha [suerte].
+Q How was the dinner? | ¿Qué tal la cena? | There was a very romantic atmosphere. | Había un [ambiente] muy [romántico].
+@ growing-up
+S I had a very happy childhood. | Tuve una infancia muy feliz.
+S My twin and I are the same. | Mi gemelo y yo somos iguales.
+S The baby sleeps in its cradle. | El bebé duerme en su cuna.
+S They raised five children. | Criaron a cinco hijos.
+Q Do you get on well with your brother? | ¿Te llevas bien con tu hermano? | Yes, since our youth. | Sí, desde nuestra [juventud].
+Q Did your parents get divorced? | ¿Se divorciaron tus padres? | Yes, but the divorce was easy. | Sí, pero el [divorcio] fue [fácil].
+@ like-that
+S My best friend is very loyal. | Mi mejor amigo es muy leal.
+S I'm so clumsy in the kitchen! | ¡Soy muy torpe en la cocina!
+S Our teacher is strict but fair. | Nuestra profesora es estricta pero justa.
+S I like your attitude. | Me gusta tu actitud.
+Q What is your boss like? | ¿Cómo es tu jefe? | He's ambitious and a bit selfish. | Es [ambicioso] y un poco [egoísta].
+Q Is he a friend? | ¿Es un amigo? | No, just an acquaintance. | No, solo un [conocido].
+@ tricks
+S I'm going to hide behind the door. | Voy a esconderme detrás de la puerta.
+S I know that joke by heart. | Me sé ese chiste de memoria.
+S Don't cheat! | ¡No hagas trampa!
+S He pretended to be ill. | Fingió estar enfermo.
+Q What's your costume? | ¿Cuál es tu disfraz? | I'm a ghost! | ¡Soy un [fantasma]!
+Q Is it magic? | ¿Es magia? | No, it's just a trick. | No, es solo un [truco].
+@ big-party
+S We're going to decorate the living room. | Vamos a decorar el salón.
+S Let's toast with champagne! | ¡Vamos a brindar con champán!
+S The ceremony starts at five. | La ceremonia empieza a las cinco.
+S Today I have a terrible hangover. | Hoy tengo una resaca horrible.
+Q How many guests are coming? | ¿Cuántos invitados vienen? | About fifty guests. | Unos [cincuenta] [invitados].
+Q Did you see the fireworks? | ¿Visteis los fuegos artificiales? | Yes, the party was very lively. | Sí, la fiesta estuvo muy [animada].
+@ recipe
+S First you chop the onion. | Primero picas la cebolla.
+S Then you mix it all in a pot. | Luego lo mezclas todo en una olla.
+S Don't fry it, it's better baked. | No lo frías, es mejor hornearlo.
+S You need a dozen eggs. | Necesitas una docena de huevos.
+Q Is the water boiling yet? | ¿Ya hierve el agua? | Yes, pour the beans in now. | Sí, [vierte] ya las [alubias].
+Q What does the stew need? | ¿Qué le falta al guiso? | A bit of vinegar and spices. | Un poco de [vinagre] y [especias].
+@ good-food
+S This melon is not ripe yet. | Este melón todavía no está maduro.
+S The tomatoes are rotten. | Los tomates están podridos.
+S We had salmon with peas for dinner. | Cenamos salmón con guisantes.
+S The meal was plentiful and cheap. | La comida era abundante y barata.
+Q What do you want for a snack? | ¿Qué quieres de merienda? | A strawberry milkshake. | Un [batido] de [fresa].
+Q Would you like an appetizer? | ¿Quieres un aperitivo? | Yes, almonds and a lemonade. | Sí, [almendras] y una [limonada].
+@ tidy
+S What a mess! | ¡Qué desorden!
+S I hate ironing shirts. | Odio planchar camisas.
+S There's dust on the shelf. | Hay polvo en el estante.
+S Hang up your coat, please. | Cuelga el abrigo, por favor.
+Q Who's going to empty the bin? | ¿Quién va a vaciar la papelera? | Me, and you fold the clothes. | Yo, y tú [doblas] la [ropa].
+Q Where are the dirty plates? | ¿Dónde están los platos sucios? | There's a pile in the sink. | Hay un [montón] en el [fregadero].
+@ repair-it
+S The bathroom pipe is broken. | La tubería del baño está rota.
+S Careful, the needle is very sharp. | Cuidado, la aguja está muy afilada.
+S We have to push the car. | Tenemos que empujar el coche.
+S This old hammer is useless. | Este martillo viejo es inútil.
+Q How do I hang the picture? | ¿Cómo cuelgo el cuadro? | With a nail and a rope. | Con un [clavo] y una [cuerda].
+Q Can the cup be glued? | ¿Se puede pegar la taza? | Yes, but it's a lot of work. | Sí, pero es mucho [trabajo].
+@ style
+S Can I try on this dress? | ¿Puedo probarme este vestido?
+S Those trousers are old-fashioned. | Esos pantalones están anticuados.
+S I've lost a glove and an earring. | He perdido un guante y un pendiente.
+S At my school we wear a uniform. | En mi colegio llevamos uniforme.
+Q Is that scarf in fashion? | ¿Está de moda ese pañuelo? | Yes, and the fabric is very soft. | Sí, y la [tela] es muy [suave].
+Q Is the shirt too big? | ¿Te queda grande la camisa? | Yes, the sleeves are loose. | Sí, las [mangas] están [sueltas].
+@ small-body
+S I hit my toe. | Me di un golpe en el dedo del pie.
+S It's only a minor injury. | Es solo una herida leve.
+S She raised one eyebrow. | Levantó una ceja.
+S I'm out of breath! | ¡Estoy sin aliento!
+Q Did you fall down? | ¿Te caíste? | Yes, and my thumb hurts. | Sí, y me duele el [pulgar].
+Q Are you in good shape? | ¿Estás en buena forma física? | No, I get tired right away. | No, me [canso] enseguida.
+@ emergency
+S It's an emergency! | ¡Es una emergencia!
+S There's a fire on the third floor. | Hay un incendio en la tercera planta.
+S Don't touch it, it's poisonous. | No lo toques, es venenoso.
+S Everyone managed to escape. | Todos lograron escapar.
+Q Is anyone injured? | ¿Hay algún herido? | Yes, he's bleeding a lot. | Sí, está [sangrando] mucho.
+Q What do we do now? | ¿Qué hacemos ahora? | We have to alert the fire brigade. | Hay que [avisar] a los [bomberos].
+@ road-trip
+S Put your seat belt on. | Ponte el cinturón de seguridad.
+S Brake, there's a red light! | ¡Frena, hay un semáforo en rojo!
+S The van doesn't fit in the tunnel. | La furgoneta no cabe en el túnel.
+S He almost crashed going backwards. | Casi choca al ir hacia atrás.
+Q Why are we stopping? | ¿Por qué paramos? | We're running out of fuel. | Nos quedamos sin [combustible].
+Q What's the speed limit here? | ¿Cuál es el límite aquí? | Ninety, don't speed up! | Noventa, ¡no [aceleres]!
+@ adventure
+S I want to travel all over South America. | Quiero recorrer toda América del Sur.
+S We're going to camp by the lake. | Vamos a acampar junto al lago.
+S I love sleeping outdoors. | Me encanta dormir al aire libre.
+S The expedition starts at dawn. | La expedición empieza al amanecer.
+Q Do I need a visa? | ¿Necesito visado? | No, only your passport. | No, solo el [pasaporte].
+Q Why don't we go on a cruise? | ¿Y si hacemos un crucero? | I prefer to explore the island. | Prefiero [explorar] la [isla].
+@ sights
+S The palace is very impressive. | El palacio es muy impresionante.
+S We watched the sunset from the skyscraper. | Vimos el atardecer desde el rascacielos.
+S This statue is from another era. | Esta estatua es de otra época.
+S I love the historic centre. | Me encanta el centro histórico.
+Q Do you have to queue? | ¿Hay que hacer cola? | Yes, it's the most famous attraction. | Sí, es la [atracción] más [famosa].
+Q Whose work is it? | ¿De quién es esta obra? | It's by Picasso. | Es [de] Picasso.
+@ wild-weather
+S The hurricane is getting closer. | El huracán se acerca.
+S The heatwave lasts until Friday. | La ola de calor dura hasta el viernes.
+S My boots are full of mud. | Tengo las botas llenas de barro.
+S The river flooded the whole village. | El río inundó todo el pueblo.
+Q Are you afraid of thunder? | ¿Te dan miedo los truenos? | No, I like lightning. | No, me gustan los [relámpagos].
+Q What does the forecast say? | ¿Qué dice el pronóstico? | Not a drop of rain. | Ni una [gota] de [lluvia].
+@ outdoors
+S We sat in the shade. | Nos sentamos a la sombra.
+S There's a deep cave behind the rock. | Hay una cueva profunda detrás de la roca.
+S The stars shine a lot here. | Aquí las estrellas brillan mucho.
+S You can see the volcano from here. | Desde aquí se ve el volcán.
+Q What did the bird eat? | ¿Qué comió el pájaro? | Some seeds from the lawn. | Unas [semillas] del [césped].
+Q Did you jump over the fence? | ¿Saltaste la valla? | No, I climbed up a branch. | No, subí por una [rama].
+@ species
+S A shark! Get out of the water! | ¡Un tiburón! ¡Sal del agua!
+S The ants are eating our lunch. | Las hormigas se comen nuestra comida.
+S The eagle has a nest up there. | El águila tiene un nido allí arriba.
+S That species is in danger. | Esa especie está en peligro.
+Q Does your dog bite? | ¿Muerde tu perro? | No, but his paw hurts. | No, pero le duele la [pata].
+Q What do whales eat? | ¿Qué comen las ballenas? | They hunt small fish. | [Cazan] peces [pequeños].
+@ planet
+S We must protect the planet. | Debemos proteger el planeta.
+S The air is more and more dirty. | El aire está cada vez más sucio.
+S This factory pollutes the river. | Esta fábrica contamina el río.
+S Coal and oil will run out. | El carbón y el petróleo se acabarán.
+Q How can we reduce pollution? | ¿Cómo podemos reducir la contaminación? | By consuming less energy. | [Consumiendo] menos [energía].
+Q Is there a risk? | ¿Hay algún riesgo? | Yes, and it keeps increasing. | Sí, y sigue [aumentando].
+@ world
+S Asia is the biggest continent. | Asia es el continente más grande.
+S My neighbour is British, not American. | Mi vecino es británico, no estadounidense.
+S The population grows every year. | La población crece cada año.
+S We walked along the river. | Caminamos a lo largo del río.
+Q Are you a citizen of this country? | ¿Es usted ciudadano de este país? | No, I'm an immigrant. | No, soy [inmigrante].
+Q Is Spanish your native language? | ¿El español es tu lengua nativa? | No, but it's a world language. | No, pero es una lengua [mundial].
+@ studies
+S I graduated in June. | Me gradué en junio.
+S I can't concentrate with this noise. | No puedo concentrarme con este ruido.
+S I've only read the first chapter. | Solo he leído el primer capítulo.
+S Tomorrow I give my presentation. | Mañana hago mi presentación.
+Q Is it a basic course? | ¿Es un curso básico? | No, it's quite advanced. | No, es bastante [avanzado].
+Q What do you study? | ¿Qué estudias? | Literature and translation. | [Literatura] y [traducción].
+@ research
+S The expert works in a laboratory. | El experto trabaja en un laboratorio.
+S First we have to analyse the data. | Primero hay que analizar los datos.
+S The police are investigating the case. | La policía investiga el caso.
+S That conclusion surprises me. | Esa conclusión me sorprende.
+Q How much does the liquid weigh? | ¿Cuánto pesa el líquido? | I'm going to calculate it. | Voy a [calcularlo].
+Q What percentage says yes? | ¿Qué porcentaje dice que sí? | Eighty percent. | El [ochenta] por ciento.
+@ success
+S You have a lot of talent. | Tienes mucho talento.
+S He failed, but he learned a lot. | Fracasó, pero aprendió mucho.
+S My goal is to speak well. | Mi objetivo es hablar bien.
+S It was worth the effort. | Valió la pena el esfuerzo.
+Q Are you a beginner? | ¿Eres principiante? | Yes, but I have some knowledge. | Sí, pero tengo algunos [conocimientos].
+Q How did she succeed? | ¿Cómo tuvo éxito? | With intelligence and work. | Con [inteligencia] y [trabajo].
+@ roles
+S The captain speaks to the passengers. | El capitán habla con los pasajeros.
+S My mother is a judge. | Mi madre es jueza.
+S I'm a volunteer at the hospital. | Soy voluntario en el hospital.
+S The photographer isn't ready yet. | El fotógrafo todavía no está preparado.
+Q Who's the manager here? | ¿Quién es el gerente aquí? | Ask the salesman. | Pregunta al [vendedor].
+Q Is he the right leader? | ¿Es el líder adecuado? | It depends on the members. | [Depende] de los [miembros].
+@ work-life
+S Tonight I have the night shift. | Hoy tengo turno de noche.
+S They fired my cousin yesterday. | Ayer despidieron a mi primo.
+S There's a train strike tomorrow. | Mañana hay huelga de trenes.
+S In my previous job I earned less. | En mi empleo anterior ganaba menos.
+Q When are you going to retire? | ¿Cuándo vas a jubilarte? | At sixty-five. | A los [sesenta] y [cinco].
+Q Is it a daily meeting? | ¿Es una reunión diaria? | No, it's weekly. | No, es [semanal].
+@ costs
+S We can't afford it. | No podemos permitírnoslo.
+S Taxes went up again. | Los impuestos subieron otra vez.
+S He invested all his money. | Invirtió todo su dinero.
+S This painting is very valuable. | Este cuadro es muy valioso.
+Q Do you have any debts? | ¿Tienes deudas? | No, I made the last payment. | No, ya hice el último [pago].
+Q How's the economy doing? | ¿Cómo va la economía? | Better, there's more trade. | Mejor, hay más [comercio].
+@ online
+S I forgot to attach the photo. | Olvidé adjuntar la foto.
+S Who has the remote control? | ¿Quién tiene el mando a distancia?
+S Don't record me, please! | ¡No me grabes, por favor!
+S I like the design of your website. | Me gusta el diseño de tu página.
+Q Where did you save it? | ¿Dónde lo guardaste? | In the most recent folder. | En la [carpeta] más [reciente].
+Q Is it on social media? | ¿Está en las redes sociales? | Yes, they launched it today. | Sí, lo [lanzaron] hoy.
+@ show-time
+S My favourite character dies! | ¡Mi personaje favorito muere!
+S The audience applauds. | El público aplaude.
+S Turn down the volume, please. | Baja el volumen, por favor.
+S The concert is live. | El concierto es en directo.
+Q Shall we watch another episode? | ¿Vemos otro episodio? | No, I prefer a documentary. | No, prefiero un [documental].
+Q What does he play? | ¿Qué toca? | The drum, he has a lot of rhythm. | El [tambor], tiene mucho [ritmo].
+@ free-days
+S I collect old coins. | Colecciono monedas antiguas.
+S On Sundays we go fishing. | Los domingos vamos a pescar.
+S I put the photo in a frame. | Puse la foto en un marco.
+S Now and then I go hiking. | De vez en cuando hago senderismo.
+Q Do you know how to skate? | ¿Sabes patinar? | No, I prefer board games. | No, prefiero los [juegos] de [mesa].
+Q Do you like photography? | ¿Te gusta la fotografía? | Yes, and sculpture too. | Sí, y también la [escultura].
+@ win-lose
+S We are the champions! | ¡Somos los campeones!
+S He kicked the ball. | Le dio una patada al balón.
+S It was an easy victory. | Fue una victoria fácil.
+S I bet you ten euros. | Te apuesto diez euros.
+Q Who won the tournament? | ¿Quién ganó el torneo? | They did, they scored three goals. | Ellos, [marcaron] tres [goles].
+Q Are you a football fan? | ¿Eres aficionado al fútbol? | Yes, but a bad loser. | Sí, pero mal [perdedor].
+@ vote
+S On Sunday I'm going to vote. | El domingo voy a votar.
+S The campaign starts today. | La campaña empieza hoy.
+S I don't like talking about politics. | No me gusta hablar de política.
+S They finally reached an agreement. | Por fin llegaron a un acuerdo.
+Q What does the headline say? | ¿Qué dice el titular? | They announced the elections. | [Anunciaron] las [elecciones].
+Q Is the result official? | ¿Es oficial el resultado? | No, one vote is missing. | No, falta un [voto].
+@ crime
+S They arrested the thief last night. | Anoche arrestaron al ladrón.
+S That's illegal! | ¡Eso es ilegal!
+S The court has to decide. | El tribunal tiene que decidir.
+S The prisoner escaped from jail. | El prisionero escapó de la cárcel.
+Q Is she innocent? | ¿Es inocente? | Yes, she didn't commit the crime. | Sí, no [cometió] el crimen.
+Q What was the punishment? | ¿Cuál fue el castigo? | Two years in jail. | Dos años de [cárcel].
+@ peace
+S It was a peaceful protest. | Fue una protesta pacífica.
+S They want to ban weapons. | Quieren prohibir las armas.
+S We all deserve respect. | Todos merecemos respeto.
+S Many families had to flee. | Muchas familias tuvieron que huir.
+Q Why are you protesting? | ¿Por qué protestáis? | For the rights of our community. | Por los [derechos] de nuestra [comunidad].
+Q Who won the battle? | ¿Quién ganó la batalla? | Nobody. War has no winners. | [Nadie]. La [guerra] no tiene ganadores.
+@ beliefs
+S The princess lives in a castle. | La princesa vive en un castillo.
+S My grandmother prays every night. | Mi abuela reza todas las noches.
+S I respect all religions. | Respeto todas las religiones.
+S We donate clothes every winter. | Donamos ropa cada invierno.
+Q Are you religious? | ¿Eres religioso? | No, but I have my beliefs. | No, pero tengo mis [creencias].
+Q How does the tale end? | ¿Cómo termina el cuento? | The prince marries the cook. | El [príncipe] se casa con la [cocinera].
+@ discuss
+S In my opinion, it's a bad idea. | En mi opinión, es una mala idea.
+S You're not going to convince me. | No me vas a convencer.
+S By the way, happy birthday! | Por cierto, ¡feliz cumpleaños!
+S He's actually my brother. | En realidad es mi hermano.
+Q Is it going to rain? | ¿Va a llover? | Without a doubt. | Sin [duda].
+Q Are you aware of the problem? | ¿Eres consciente del problema? | Yes, it's obvious. | Sí, es [obvio].
+@ connect
+S Thanks to you, we arrived on time. | Gracias a ti llegamos a tiempo.
+S He talks as if he knew everything. | Habla como si lo supiera todo.
+S We went out despite the rain. | Salimos a pesar de la lluvia.
+S Unlike you, I do cook. | A diferencia de ti, yo sí cocino.
+Q What do you want to eat? | ¿Qué quieres comer? | Whatever, as long as it's hot. | Lo que sea, [siempre] que esté [caliente].
+Q Where's the bank? | ¿Dónde está el banco? | Opposite the station. | [Frente] a la [estación].
+@ how-often
+S I hardly slept last night. | Anoche apenas dormí.
+S He fell asleep on the sofa. | Se durmió en el sofá.
+S There are tourists everywhere. | Hay turistas por todas partes.
+S Unfortunately, there are no tickets left. | Desafortunadamente, no quedan entradas.
+Q Do you eat meat often? | ¿Comes carne con frecuencia? | No, rarely. | No, [rara] vez.
+Q When did you get home? | ¿Cuándo llegaste a casa? | In the small hours. | De [madrugada].
+@ promises
+S I promise to call you tomorrow. | Prometo llamarte mañana.
+S I want to quit smoking. | Quiero dejar de fumar.
+S Don't ignore me! | ¡No me ignores!
+S I wonder where she is. | Me pregunto dónde está.
+Q Did he keep his promise? | ¿Mantuvo su promesa? | Not yet, but he intends to. | Todavía no, pero tiene la [intención].
+Q Did you notice his shoes? | ¿Te fijaste en sus zapatos? | Yes, one is blue! | Sí, ¡uno es [azul]!
+@ amounts
+S Coffee is essential for me. | El café es esencial para mí.
+S I'll sit in the front row. | Me siento en la primera fila.
+S Cover the pot, please. | Cubre la olla, por favor.
+S This bag is very practical. | Esta bolsa es muy práctica.
+Q Is the car reliable? | ¿Es fiable el coche? | Yes, but it costs double. | Sí, pero cuesta el [doble].
+Q How many layers does the cake have? | ¿Cuántas capas tiene la tarta? | Three, and all chocolate. | Tres, y todas de [chocolate].
+@ conflict
+S Don't get angry with me. | No te enfades conmigo.
+S It was a silly argument. | Fue una discusión tonta.
+S He denied everything. | Lo negó todo.
+S They rejected our offer. | Rechazaron nuestra oferta.
+Q Did he threaten you? | ¿Te amenazó? | No, he was just angry. | No, solo estaba [enfadado].
+Q Has your anger passed? | ¿Se te pasó el enfado? | Yes, let's make peace. | Sí, hagamos las [paces].
+@ deep-feelings
+S What a relief to see you! | ¡Qué alivio verte!
+S I'm very anxious about the exam. | Estoy muy ansioso por el examen.
+S He was desperate and called me. | Estaba desesperado y me llamó.
+S What a pity you can't come! | ¡Qué lástima que no puedas venir!
+Q How did you take the news? | ¿Cómo te tomaste la noticia? | I'm still shocked. | Sigo [conmocionado].
+Q Are you proud of her? | ¿Estás orgulloso de ella? | Yes, I cried with pride. | Sí, lloré de [orgullo].
+@ character-3
+S My grandfather is a wise man. | Mi abuelo es un hombre sabio.
+S Chocolate is my weakness. | El chocolate es mi debilidad.
+S She's a genius at chess. | Es un genio del ajedrez.
+S What a daring dress! | ¡Qué vestido tan atrevido!
+Q What's your boss like? | ¿Qué tal es tu jefa? | Very understanding and balanced. | Muy [comprensiva] y [equilibrada].
+Q Is the character evil? | ¿Es malvado el personaje? | No, he's just a bit aggressive. | No, solo es un poco [agresivo].
+@ objects
+S The table is folding. | La mesa es plegable.
+S The knife's handle is made of steel. | El mango del cuchillo es de acero.
+S The floor is sticky. | El suelo está pegajoso.
+S He ate the whole cake. | Se comió la tarta entera.
+Q What does it look like? | ¿Cómo es? | It's golden and pointed. | Es [dorado] y [puntiagudo].
+Q Is the wall solid? | ¿La pared es sólida? | No, it's hollow inside. | No, está [hueca] por dentro.
+@ build
+S We have a thirty-year mortgage. | Tenemos una hipoteca a treinta años.
+S The house is made of brick. | La casa es de ladrillo.
+S I like the lighting in this room. | Me gusta la iluminación de esta habitación.
+S The old bridge collapsed. | El puente viejo se derrumbó.
+Q Where's the switch? | ¿Dónde está el interruptor? | Next to the door, on the left. | Junto a la [puerta], a la [izquierda].
+Q Do you need a chair? | ¿Necesitas una silla? | No, bring me the ladder. | No, tráeme la [escalera] de mano.
+@ handy
+S I sweep the kitchen every day. | Barro la cocina todos los días.
+S Grab the basket with both hands! | ¡Agarra la cesta con las dos manos!
+S The dough has to rest for an hour. | La masa tiene que reposar una hora.
+S Shall we split the last piece? | ¿Partimos el último trozo?
+Q Can you eat dairy? | ¿Puedes comer lácteos? | Yes, but not wheat. | Sí, pero [trigo] no.
+Q Do you have a tissue? | ¿Tienes un pañuelo de papel? | Yes, take the whole pack. | Sí, toma el [paquete] entero.
+@ body-3
+S My hip hurts when I walk. | Me duele la cadera al caminar.
+S It hurts when I swallow. | Me duele al tragar.
+S Don't scratch! | ¡No te rasques!
+S You have to stretch after running. | Hay que estirar después de correr.
+Q Where does it hurt exactly? | ¿Dónde le duele exactamente? | In my left ear. | En el [oído] [izquierdo].
+Q Is he unconscious? | ¿Está inconsciente? | Yes, he had a blow to the head. | Sí, se dio un [golpe] en la [cabeza].
+@ conditions
+S My neighbour is blind. | Mi vecino es ciego.
+S Smoking damages the lungs. | Fumar daña los pulmones.
+S Nobody was seriously injured. | Nadie resultó gravemente herido.
+S This lift is for disabled people. | Este ascensor es para personas discapacitadas.
+Q What happened to your hand? | ¿Qué te pasó en la mano? | It's a burn from the oven. | Es una [quemadura] del horno.
+Q Is there a remedy for a cold? | ¿Hay algún remedio para el resfriado? | Sleep and lots of soup. | [Dormir] y mucha [sopa].
+@ hospital
+S The surgeon explained everything to us. | El cirujano nos explicó todo.
+S The surgery lasted four hours. | La cirugía duró cuatro horas.
+S These pills relieve the pain. | Estas pastillas alivian el dolor.
+S The doctor was very thorough. | El médico fue muy minucioso.
+Q How is the recovery going? | ¿Cómo va la recuperación? | Slowly, but well. | [Despacio], pero bien.
+Q When is the surgery open? | ¿Cuándo abre la consulta? | From nine to two. | De [nueve] a [dos].
+@ mind
+S Last night I had a nightmare. | Anoche tuve una pesadilla.
+S We have to face the problem. | Tenemos que afrontar el problema.
+S She overcame her fear of flying. | Superó su miedo a volar.
+S The phone distracts me too much. | El móvil me distrae demasiado.
+Q Does therapy help you? | ¿Te ayuda la terapia? | Yes, my psychologist is great. | Sí, mi [psicóloga] es genial.
+Q What do you do for your well-being? | ¿Qué haces por tu bienestar? | I walk and sleep well. | [Camino] y [duermo] bien.
+@ impress
+S That shirt isn't appropriate. | Esa camisa no es apropiada.
+S The shoes match the bag. | Los zapatos van a juego con el bolso.
+S He wanted to impress his boss. | Quería impresionar a su jefe.
+S My scarf is made of silk. | Mi pañuelo es de seda.
+Q Are you wearing make-up? | ¿Llevas maquillaje? | Yes, do I look different? | Sí, ¿me ves [distinta]?
+Q Did she like the speech? | ¿Le gustó el discurso? | Yes, she praised it a lot. | Sí, lo [elogió] mucho.
+@ shopping-3
+S The delivery is free. | La entrega es gratuita.
+S He bought it at an auction. | Lo compró en una subasta.
+S I don't believe the advertising. | No me creo la publicidad.
+S Ask at the counter. | Pregunta en el mostrador.
+Q Do you have this in stock? | ¿Tienen existencias de este modelo? | No, there's a lot of demand. | No, hay mucha [demanda].
+Q How is it paid? | ¿Cómo se paga? | In three instalments. | En tres [cuotas].
+@ bank-2
+S I need a loan for the car. | Necesito un préstamo para el coche.
+S I want to withdraw two hundred euros. | Quiero retirar doscientos euros.
+S My savings are in this account. | Mis ahorros están en esta cuenta.
+S His pension is quite small. | Su pensión es bastante pequeña.
+Q Did the transfer arrive? | ¿Llegó la transferencia? | Yes, but the figure is wrong. | Sí, pero la [cifra] está mal.
+Q How did they fund the film? | ¿Cómo financiaron la película? | With public funds. | Con [fondos] [públicos].
+@ startup
+S The founder is only twenty. | La fundadora solo tiene veinte años.
+S The headquarters are in Madrid. | La sede está en Madrid.
+S We're looking for an investor. | Buscamos un inversor.
+S The launch is on Monday. | El lanzamiento es el lunes.
+Q Do you like the logo? | ¿Te gusta el logotipo? | Yes, but in another colour. | Sí, pero en otro [color].
+Q Who sponsors the event? | ¿Quién patrocina el evento? | We don't have a sponsor yet. | Aún no tenemos [patrocinador].
+@ hiring
+S I work part-time. | Trabajo a tiempo parcial.
+S He resigned yesterday morning. | Dimitió ayer por la mañana.
+S My sister is an accountant. | Mi hermana es contable.
+S Speaking English is a requirement. | Hablar inglés es un requisito.
+Q Are the internships paid? | ¿Las prácticas son pagadas? | Yes, and they're full-time. | Sí, y son a tiempo [completo].
+Q Do you have a work permit? | ¿Tienes permiso de trabajo? | Yes, until next year. | Sí, hasta el [año] que viene.
+@ deadlines
+S The deadline ends tomorrow. | El plazo termina mañana.
+S It's only a draft. | Es solo un borrador.
+S Your signature is missing here. | Falta tu firma aquí.
+S I'll answer you shortly. | Le contestaré en breve.
+Q Did you see the attachment? | ¿Viste el archivo adjunto? | No, I'll open it now. | No, ahora lo [abro].
+Q Can we delay the meeting? | ¿Podemos retrasar la reunión? | Yes, I'll schedule it for Friday. | Sí, la [programo] para el [viernes].
+@ degree
+S I got a scholarship! | ¡Me dieron una beca!
+S The essay is about Lorca. | El ensayo es sobre Lorca.
+S This subject is compulsory. | Esta asignatura es obligatoria.
+S My pen has run out of ink. | Mi bolígrafo se quedó sin tinta.
+Q When does enrolment end? | ¿Cuándo termina la inscripción? | On the last day of September. | El último día de [septiembre].
+Q Do I have to buy the textbook? | ¿Tengo que comprar el libro de texto? | No, it's in the library. | No, está en la [biblioteca].
+@ think
+S I like reading philosophy. | Me gusta leer filosofía.
+S Can you summarize it for me? | ¿Me lo puedes resumir?
+S At that exact moment, he laughed. | En ese momento exacto se rio.
+S There's no certainty about anything. | No hay certeza de nada.
+Q Is there any clue? | ¿Hay algún indicio? | Yes, a detailed letter. | Sí, una carta [detallada].
+Q Is the calculation right? | ¿Está bien el cálculo? | Yes, it's very precise. | Sí, es muy [preciso].
+@ discovery
+S The rocket takes off at six. | El cohete despega a las seis.
+S We can't live without oxygen. | No podemos vivir sin oxígeno.
+S It's a great advance for medicine. | Es un gran avance para la medicina.
+S The desert is immense. | El desierto es inmenso.
+Q Do you believe in aliens? | ¿Crees en los extraterrestres? | No, only in human beings. | No, solo en los [seres] [humanos].
+Q How did they explain the find? | ¿Cómo explicaron el hallazgo? | As a natural phenomenon. | Como un [fenómeno] [natural].
+@ tech
+S There's no coverage here. | Aquí no hay cobertura.
+S Enter your password. | Introduce tu contraseña.
+S The door opens automatically. | La puerta se abre automáticamente.
+S I like the game's graphics. | Me gustan los gráficos del juego.
+Q Did he reply? | ¿Te contestó? | Yes, instantly! | Sí, ¡al [instante]!
+Q Can I track the package? | ¿Puedo rastrear el paquete? | Yes, with this search. | Sí, con esta [búsqueda].
+@ measure
+S Ten divided by two is five. | Diez dividido entre dos son cinco.
+S The maximum is four people. | El máximo son cuatro personas.
+S The truck carries a tonne of sand. | El camión lleva una tonelada de arena.
+S They manufacture toys here. | Aquí fabrican juguetes.
+Q What size is the screen? | ¿Qué tamaño tiene la pantalla? | Fifteen inches. | Quince [pulgadas].
+Q Is the chair too low? | ¿Está muy baja la silla? | Yes, I'm going to adjust it. | Sí, voy a [ajustarla].
+@ climate
+S The ice is melting. | El hielo se está derritiendo.
+S The drought ruined the harvest. | La sequía arruinó la cosecha.
+S We want sustainable transport. | Queremos un transporte sostenible.
+S Tomatoes grow in a greenhouse. | Los tomates crecen en un invernadero.
+Q How can we fight climate change? | ¿Cómo combatimos el cambio climático? | By reducing emissions. | Reduciendo las [emisiones].
+Q Are there fewer bees? | ¿Hay menos abejas? | Yes, their number is decreasing. | Sí, su número [disminuye].
+@ coast
+S Don't go near the cliff! | ¡No te acerques al acantilado!
+S The path is very steep. | El camino es muy empinado.
+S A bottle floats near the shore. | Una botella flota cerca de la orilla.
+S The dog dug a hole. | El perro cavó un agujero.
+Q Is the stream deep? | ¿El arroyo es profundo? | No, it's shallow. | No, es [poco] [profundo].
+Q What did he bring you? | ¿Qué te trajo? | A bouquet of flowers. | Un [ramo] de [flores].
+@ strange-animals
+S There's a bat in the attic! | ¡Hay un murciélago en el ático!
+S The rat ran under the bed. | La rata corrió debajo de la cama.
+S Cows are sacred there. | Allí las vacas son sagradas.
+S He sold his soul for a beer. | Vendió su alma por una cerveza.
+Q What's that creature? | ¿Qué es esa criatura? | It's just a worm. | Es solo un [gusano].
+Q Do bugs scare you? | ¿Te dan miedo los bichos? | They terrify me! | ¡Me [aterrorizan]!
+@ travel-3
+S The landing was perfect. | El aterrizaje fue perfecto.
+S The crew is very friendly. | La tripulación es muy amable.
+S I'll come with you to the airport. | Te acompaño al aeropuerto.
+S He's driving in the wrong lane. | Conduce por el carril equivocado.
+Q Is it a direct flight? | ¿Es un vuelo directo? | No, there's a stopover in Lisbon. | No, hace [escala] en Lisboa.
+Q Do we have a spare wheel? | ¿Llevamos rueda de repuesto? | Yes, in the boot. | Sí, en el [maletero].
+@ city-life
+S Follow the red arrow. | Sigue la flecha roja.
+S The parade goes past my house. | El desfile pasa por mi casa.
+S The mosque is very old. | La mezquita es muy antigua.
+S You have to obey the rules. | Hay que obedecer las normas.
+Q Is there a shelter nearby? | ¿Hay un refugio cercano? | Yes, behind the station. | Sí, [detrás] de la [estación].
+Q Who's watching the entrance? | ¿Quién vigila la entrada? | The guard with the cap. | El [guardia] de la gorra.
+@ music-3
+S My aunt sings in a choir. | Mi tía canta en un coro.
+S The orchestra plays tonight. | La orquesta toca esta noche.
+S I can't forget that melody. | No puedo olvidar esa melodía.
+S The balloon went up to the sky. | El globo subió al cielo.
+Q Who composed this song? | ¿Quién compuso esta canción? | A very young composer. | Un [compositor] muy [joven].
+Q Is he looking for fame? | ¿Busca la fama? | No, he only wants to convey joy. | No, solo quiere [transmitir] [alegría].
+@ sport-3
+S The referee didn't see anything! | ¡El árbitro no vio nada!
+S It was a sad defeat. | Fue una derrota triste.
+S The children go down the slide. | Los niños bajan por el tobogán.
+S We won the league again. | Ganamos la liga otra vez.
+Q Was it a penalty? | ¿Fue penalti? | Yes, the opponent fell. | Sí, el [adversario] se cayó.
+Q Do you know how to scuba-dive? | ¿Sabes bucear? | Yes, I learned in Mexico. | Sí, [aprendí] en México.
+@ film-3
+S The plot is very predictable. | La trama es muy predecible.
+S The ending was moving. | El final fue conmovedor.
+S It's a true work of art. | Es una verdadera obra de arte.
+S The legend talks about a dragon. | La leyenda habla de un dragón.
+Q Is the book entertaining? | ¿Es entretenido el libro? | No, it's a bit depressing. | No, es un poco [deprimente].
+Q Did you like the cast? | ¿Te gustó el reparto? | Yes, they all acted well. | Sí, todos [actuaron] bien.
+@ puzzle
+S Two pieces of the puzzle are missing. | Faltan dos piezas del rompecabezas.
+S There's a hidden door. | Hay una puerta oculta.
+S I solved it on the first attempt. | Lo resolví al primer intento.
+S It's a trap! | ¡Es una trampa!
+Q Was it on purpose? | ¿Fue intencionado? | No, it was random. | No, fue [aleatorio].
+Q Is the game difficult? | ¿Es difícil el juego? | Challenging, but fun. | [Desafiante], pero [divertido].
+@ crime-2
+S A gang robbed the bank. | Una banda atracó el banco.
+S The suspect is in his cell. | El sospechoso está en su celda.
+S They released him this morning. | Lo liberaron esta mañana.
+S The police recovered the painting. | La policía recuperó el cuadro.
+Q Is it a serious crime? | ¿Es un delito grave? | Yes, the penalty is ten years. | Sí, la [pena] es de diez años.
+Q Who rescued the child? | ¿Quién rescató al niño? | Two firefighters. | Dos [bomberos].
+@ trial
+S The trial lasts a week. | El juicio dura una semana.
+S The jury hasn't decided yet. | El jurado todavía no ha decidido.
+S They accuse him of stealing a car. | Lo acusan de robar un coche.
+S The defence has a surprise. | La defensa tiene una sorpresa.
+Q Was there a witness? | ¿Hubo algún testigo? | Yes, she saw it all. | Sí, ella lo [vio] todo.
+Q Did they convict him? | ¿Lo condenaron? | No, there was no evidence. | No, no había [pruebas].
+@ war
+S The army left the city. | El ejército salió de la ciudad.
+S The survivors are safe now. | Los supervivientes ya están a salvo.
+S The troops came home. | Las tropas volvieron a casa.
+S The refugees need blankets. | Los refugiados necesitan mantas.
+Q Did you hear a shot? | ¿Oíste un disparo? | No, it was a door. | No, fue una [puerta].
+Q Were they armed? | ¿Estaban armados? | No, they were civilians. | No, eran [personas] normales.
+@ history-2
+S The empire lasted five centuries. | El imperio duró cinco siglos.
+S My ancestors came from Portugal. | Mis antepasados vinieron de Portugal.
+S The old man tells old stories. | El anciano cuenta historias antiguas.
+S The country was a colony before. | El país antes era una colonia.
+Q Who was the governor? | ¿Quién era el gobernador? | A man who owned ships. | Un hombre que [poseía] [barcos].
+Q When was the movement born? | ¿Cuándo nació el movimiento? | In the previous century. | En el [siglo] [anterior].
+@ politics-2
+S Governing is not easy. | Gobernar no es fácil.
+S The voting ends at eight. | La votación termina a las ocho.
+S My father is quite conservative. | Mi padre es bastante conservador.
+S We need the parents' approval. | Necesitamos la aprobación de los padres.
+Q Is the new law progressive? | ¿Es progresista la nueva ley? | No, it restricts our rights. | No, [restringe] nuestros [derechos].
+Q Do they offer assistance? | ¿Ofrecen asistencia? | Yes, at the agency. | Sí, en la [agencia].
+@ values
+S Diversity makes us strong. | La diversidad nos hace fuertes.
+S Music brings people together. | La música une a la gente.
+S We don't want to exclude anyone. | No queremos excluir a nadie.
+S He has many prejudices. | Tiene muchos prejuicios.
+Q Is it ethical? | ¿Es ético? | No, that conduct is unfair. | No, esa [conducta] es [injusta].
+Q Do you feel isolated? | ¿Te sientes aislado? | No, I have a strong bond with my family. | No, tengo un fuerte [vínculo] con mi familia.
+@ conclude
+S Take the umbrella, otherwise you'll get wet. | Lleva el paraguas, de lo contrario te mojarás.
+S It's raining; therefore, we're staying. | Llueve; por lo tanto, nos quedamos.
+S In general, I sleep well. | En general, duermo bien.
+S It's basically the same thing. | Básicamente es lo mismo.
+Q Was the comment rude? | ¿Fue grosero el comentario? | No, he spoke openly. | No, habló [abiertamente].
+Q Was the exam easy? | ¿Fue fácil el examen? | Yes, relatively easy. | Sí, [relativamente] fácil.
+@ to-the-point
+S I'm truly sorry. | Lo siento verdaderamente.
+S She changes her mind constantly. | Cambia de opinión constantemente.
+S I'm learning little by little. | Aprendo poco a poco.
+S I completely forgot. | Lo olvidé por completo.
+Q How many people came? | ¿Cuánta gente vino? | Approximately a hundred. | [Aproximadamente] cien personas.
+Q Did you clean the flat? | ¿Limpiaste el piso? | Yes, thoroughly. | Sí, a [fondo].
+@ directions-3
+S Look up! | ¡Mira hacia arriba!
+S Don't step on the grass. | No pises la hierba.
+S He slipped on the ice. | Se deslizó por el hielo.
+S My keys must be somewhere else. | Mis llaves estarán en otro sitio.
+Q Where is your house? | ¿Dónde está tu casa? | Next to the church. | [Junto] a la [iglesia].
+Q Do I go up? | ¿Voy hacia arriba? | No, go downwards. | No, avanza hacia [abajo].
+@ timeline
+S It's a temporary job. | Es un trabajo temporal.
+S I'm in a hurry! | ¡Tengo prisa!
+S In the long run, it's cheaper. | A largo plazo es más barato.
+S Every phase has its problems. | Cada fase tiene sus problemas.
+Q Is the date definitive? | ¿Es definitiva la fecha? | No, a problem came up. | No, [surgió] un [problema].
+Q Was the talk long? | ¿Fue larga la charla? | No, it was brief. | No, fue [breve].
+@ teamwork
+S My partner handles the money. | Mi socio maneja el dinero.
+S We adapted to the changes. | Nos adaptamos a los cambios.
+S She devotes her life to music. | Dedica su vida a la música.
+S The project is very promising. | El proyecto es muy prometedor.
+Q Will it be ready? | ¿Estará listo? | Yes, I guarantee it. | Sí, te lo [garantizo].
+Q What does the team need? | ¿Qué necesita el equipo? | A bit of momentum. | Un poco de [impulso].
+@ precise
+S The menu is very wide. | El menú es muy amplio.
+S This is pure gold. | Esto es oro puro.
+S Can you specify the date? | ¿Puede especificar la fecha?
+S Fresh bread, just baked! | ¡Pan recién hecho!
+Q Is the list complete? | ¿Está completa la lista? | No, two names are missing. | No, faltan dos [nombres].
+Q Is the school mixed? | ¿Es mixto el colegio? | Yes, boys and girls. | Sí, [niños] y [niñas].
+@ how-are-you
+0 | ¡Muy bien, gracias!
+1 | Estoy muy cansado.
+2 | Max también está cansado.
+3 | ¿Cómo estás? | Estoy [bien].
+4 | ¿Qué tal? | [Así], así.
+5 = Are you okay? | ¿Estás bien? | No, not so good. | No, no muy [bien].
+@ who
+0 | Este es mi amigo Tom.
+1 | Esta es mi amiga Lena.
+2 | La niña es Noa.
+3 | ¿Quién es el hombre? | [Él] es mi [amigo].
+4 | ¿Quién es la mujer? | [Ella] es Lena.
+5 | ¿Quién es? | ¡Soy [yo]!
+@ greet
+0 = Thank you, and see you soon! | ¡Gracias, y hasta pronto!
+1 | Es mediodía.
+2 = Good morning, Diego! | ¡Buenos días, Diego!
+3 = Good night, Inés! | ¡Buenas noches, Inés!
+4 | ¿Café para la señora? | No, [té], por favor.
+5 | ¿Café para el señor? | ¡[Sí], por favor!
+6 | ¡Disculpe! ¿Todo bien? | Sí, [todo] bien.
+@ family
+0 | Esta es mi familia.
+1 | Estos son mis padres.
+2 | Noa es la hija de Tom.
+3 | ¿Tienes un hermano? | No, tengo una [hermana].
+4 | ¿Es ese tu padre? | Sí, y esa es mi [madre].
+@ numbers-2
+0 | ¡Once, doce, trece!
+1 | ¡Veinte pasteles, por favor!
+2 | ¡El autobús número diecisiete!
+3 | ¿Habitación catorce? | ¡No, [dieciséis]!
+4 | ¿Once o doce? | ¡[Doce]!
+@ age
+0 | El bebé tiene un año.
+1 | La niña tiene ocho años.
+2 | Hoy es el cumpleaños del chico.
+3 | Nombre y edad, por favor.
+4 | ¿Max es viejo? | No, es [joven].
+5 | ¿Cuántos años tienes? | Tengo [veinte] [años].
+@ want
+0 | Necesito un café.
+1 = I'd like the cake. | Me gustaría el pastel.
+2 | ¡Un momento, por favor!
+3 | Solo un poco de azúcar, por favor.
+4 | ¡Dame la pelota, Max!
+5 = What are you having? | ¿Qué quieres tomar? | A water, please. | Un [agua], por favor.
+6 | ¿Café o té? | Solo [agua], por favor.
+@ eat
+0 | Como pan con queso.
+1 | ¡El huevo está muy rico!
+2 | Me gusta el pescado.
+3 | ¿Tienes hambre? | ¡Sí, tengo mucha [hambre]!
+4 | ¿Te gusta la carne? | No, no como [carne].
+@ today
+0 | Hoy trabajo.
+1 = Now we're learning. | Ahora aprendemos.
+2 | Mañana voy a dormir.
+3 | El pan es de ayer.
+4 | ¿Trabajas hoy? | No, [mañana].
+5 | ¿Qué haces ahora? | [Trabajo], y luego voy a [dormir].
+@ week
+0 | El lunes trabajo.
+1 | El sábado duermo.
+2 | La semana tiene siete días.
+3 | ¡Hasta el jueves!
+4 | ¿Hoy es martes? | No, hoy es [miércoles].
+5 | ¿Trabajas el fin de semana? | ¡No, [duermo]!
+@ clock
+0 | Son las tres en punto.
+1 | Son las tres y media.
+2 | Son las tres y cuarto.
+3 | ¡Espero desde hace una hora!
+4 | ¡No tenemos tiempo!
+5 | ¡Solo un minuto!
+6 | ¿Qué hora es? | Son las [siete].
+7 | ¿Cuándo vienes? | A las [ocho].
+@ questions
+0 | Tengo una pregunta.
+1 | Noa pregunta y Tom responde.
+2 | ¡Es una buena respuesta!
+3 = Where are you going? | ¿Adónde vas? | To the café. | A la [cafetería].
+4 = How many coffees do you drink? | ¿Cuántos cafés tomas? | A lot! | ¡[Muchos]!
+5 | ¿Por qué estás cansado? | Porque [trabajo] mucho.
+6 | ¿Qué ciudad es esa? | Es [Berlín].
+7 | ¿Qué día es hoy? | ¡[Viernes]!
+@ home
+0 | ¡La casa es grande!
+1 | Mi habitación es pequeña.
+2 | Aquí está la cocina.
+3 | Max está en el baño.
+4 = Is the bathroom here? | ¿El baño está aquí? | Yes, next to the bedroom. | Sí, al [lado] del [dormitorio].
+5 | ¿Tienes jardín? | Sí, es muy [pequeño].
+@ things
+0 | El café está sobre la mesa.
+1 | Max está bajo la cama.
+2 | Ahí hay una silla.
+3 | ¿Dónde está Noa? | ¡En el [armario]!
+4 | ¿Quién está en la ventana? | ¡La [abuela]!
+@ can
+0 | No puedo dormir.
+1 | ¡Max sabe nadar!
+2 | Noa baila y canta.
+3 | ¿Sabes nadar? | No, no sé [nadar].
+4 | ¿Qué haces ahí? | [Juego] con Max.
+5 = What language do you speak? | ¿Qué idioma hablas? | English, and a little Spanish. | [Inglés], y un poco de [español].
+@ buy
+0 = I want to buy a bed. | Quiero comprar una cama.
+1 | La tienda es muy pequeña.
+2 | ¡Esta mesa es muy cara!
+3 | ¿Solo un euro? ¡Qué barato!
+4 | ¿Cuánto cuesta la silla? | [Veinte] euros.
+5 = Do you have money? | ¿Tienes dinero? | Yes, twenty euros. | Sí, [veinte] euros.
+6 = Do you want to pay now? | ¿Quiere pagar ahora? | Yes, with a card, please. | Sí, con [tarjeta], por favor.
+@ whose
+0 | ¡Esa es nuestra bolsa, no la vuestra!
+1 | No encuentro mi llave.
+2 = Her bag is big, his is small. | Su bolsa es grande, la de él es pequeña.
+3 = Whose phone is it? | ¿De quién es el móvil? | It is Mia's. | Es de [Mia].
+4 | ¿Qué buscáis? | ¡[Buscamos] a Max!
+5 = Is this fish yours, Lucía? | ¿Es tuyo este pez, Lucía? | Yes, it's mine! | ¡Sí, es [mío]!
+6 = What is that? | ¿Qué es esa cosa? | It's my key! | ¡Es mi [llave]!
+@ feel
+0 | ¡Hoy estoy muy feliz!
+1 | ¡El té está muy caliente!
+2 | Tengo frío.
+3 | Tengo sed.
+4 = How do you feel? | ¿Cómo te sientes? | Not good. I am sick. | [Mal]. Estoy [enfermo].
+5 | ¿Estás enfadado? | ¡No, solo tengo [hambre]!
+6 = Is the coffee hot? | ¿Está caliente el café? | No, it is cold. | No, está [frío].
+@ weather
+0 | Hoy hace buen tiempo.
+1 = It is sunny. | Hace sol.
+2 | Está lloviendo.
+3 | El viento es frío.
+4 | ¡Hoy hace mucho calor!
+5 | ¡Hoy hace mucho frío!
+6 | ¿Qué tiempo hace? | ¡Está [nevando]!
+7 | ¿Te gusta la lluvia? | ¡No, me gusta el [sol]!
+@ colours
+0 | Mi bolso es rojo.
+1 | Max es marrón y blanco.
+2 | La casa grande es gris.
+3 | ¿De qué color es la puerta? | Es [verde].
+4 = Do you want the black bag? | ¿Quiere el bolso negro? | No, the blue one, please. | No, el [azul], por favor.
+5 | ¿Rosa o morado? | ¡[Naranja]!
+@ clothes
+0 | Llevo un vestido rojo.
+1 | ¡Mis pantalones son muy grandes!
+2 | La camisa es blanca y la chaqueta es negra.
+3 | Los zapatos son nuevos.
+4 | Necesito ropa nueva.
+5 | ¿Qué llevas hoy? | Una [camiseta] [azul].
+6 = Which dress do you want? | ¿Qué vestido quieres? | The blue one, please. | El [azul], por favor.
+@ way
+0 = Excuse me, how do I get to the station? | Perdón, ¿cómo voy a la estación? | Left here, and then right. | Aquí a la [izquierda] y luego a la [derecha].
+1 | Todo recto por aquí, por favor.
+2 | Vivo en esta calle.
+3 | ¡Vamos a la derecha, no a la izquierda!
+4 | ¿El hotel está lejos? | No, está muy [cerca].
+5 = Can you help me? | ¿Me puede ayudar? | Yes, sure! | ¡Sí, [claro]!
+@ invite
+0 | ¡Tengo una idea!
+1 | Hoy como solo.
+2 | Vengo más tarde.
+3 = Sorry, I have no time. | Lo siento, no tengo tiempo.
+4 | ¡Vamos!
+5 = Shall we have a coffee together? | ¿Tomamos un café juntos? | Yes, what a good idea! | ¡Sí, qué buena [idea]!
+6 | ¿Vienes mañana? | [Quizás], pero trabajo.
+7 = Who are you meeting later? | ¿Con quién quedas luego? | With a friend. | Con un [amigo].
+@ restaurant
+0 | La carta, por favor.
+1 | Necesito un vaso y un plato.
+2 | El camarero trae el pescado.
+3 | Hoy tenemos un invitado.
+4 = What do you want to order? | ¿Qué quiere pedir? | The meat, please. | La [carne], por favor.
+5 = Can you bring the bill? | ¿Me trae la cuenta? | Yes, one moment, please. | Sí, un [momento], por favor.
+@ phone
+0 = I want to call my mum. | Quiero llamar a mi madre.
+1 | Daniel todavía está al teléfono.
+2 | ¡La llamada es para ti!
+3 | A mi madre le gusta hablar por teléfono.
+4 = I have a new mobile phone. | Tengo un móvil nuevo.
+5 = Thanks for the call, goodbye! | ¡Gracias por la llamada, adiós!
+6 | ¿Cuál es tu número de teléfono? | [Cinco], tres, [ocho].
+7 = Can you say the number again? | ¿Puedes decir el número otra vez? | Sure, the number is five. | Claro, el [número] es el [cinco].
+@ understand
+0 | ¡No entiendo nada!
+1 | No lo sé.
+2 | ¡Hablas muy rápido!
+3 | ¿Qué significa la palabra? | Es una [casa].
+4 | ¿Puede repetir eso, por favor? | Sí, ahora muy [despacio].
+5 | ¿Puedes explicarlo? | Claro, dos y dos son [cuatro].
+@ numbers-3
+0 | ¡Hoy cumplo treinta años!
+1 | Mi abuela tiene ochenta años.
+2 | Una hora tiene sesenta minutos.
+3 | La cama cuesta dos mil euros.
+4 | Un millón de personas viven en la ciudad.
+5 | ¿Cuánto cuesta el teléfono? | [Doscientos] euros.
+6 | ¿Cuánto son cuarenta y cincuenta? | ¡[Noventa]!
+@ address
+0 = What is your address? | ¿Cuál es tu dirección? | Eight Station Street. | [Calle] Estación, número [ocho].
+1 | El número de la casa es el cien.
+2 = Is Diego your name? | ¿Diego es tu nombre? | Yes, and my surname is very long! | Sí, ¡y mi [apellido] es muy largo!
+3 = How do you spell it? | ¿Cómo se escribe? | It is only five letters. | Son solo cinco [letras].
+6 = I live in Berlin. | Vivo en Berlín.
+8 = Noa knows all the letters. | Noa conoce todas las letras.
+@ countries
+S Portugal is next to Spain. | Portugal está al lado de España.
+S I want to travel to Argentina. | Quiero viajar a Argentina.
+S London is in England. | Londres está en Inglaterra.
+S France is a big country. | Francia es un país grande.
+Q Where are you from? | ¿De dónde sois? | We are from Mexico. | Somos de [México].
+Q Is Italy in Europe? | ¿Italia está en Europa? | Yes, and China is in Asia. | Sí, y [China] está en Asia.
+@ peoples-es
+S My neighbour is French. | Mi vecina es francesa.
+S The Italian restaurant is very good. | El restaurante italiano es muy bueno.
+S Madrid is the capital of Spain. | Madrid es la capital de España.
+S I like this region. | Me gusta esta región.
+Q Do you speak German? | ¿Hablas alemán? | No, only Portuguese. | No, solo [portugués].
+Q Are you a foreigner? | ¿Eres extranjero? | Yes, I'm Portuguese. | Sí, soy [portugués].
+@ months
+0 | En diciembre hace frío.
+1 | Mi cumpleaños es en mayo.
+2 | En julio y agosto nadamos.
+3 | Febrero es muy corto.
+4 | ¿En qué mes estamos? | En [octubre].
+5 | ¿Cuándo vienes a Berlín? | En [marzo] o en [abril].
+@ seasons
+0 = In spring there are flowers. | En primavera hay flores.
+1 | En verano hace calor.
+2 = In autumn the wind is cool. | En otoño el viento es fresco.
+3 | ¡Mis zapatos están mojados!
+4 | ¿Qué estación te gusta? | Me gusta el [invierno].
+5 | ¿De qué color es el árbol en otoño? | [Rojo] y [amarillo].
+@ often
+0 | Lena siempre está cansada.
+1 | Nunca como pescado.
+2 | A menudo bebemos té.
+3 | A veces Tom canta en la ducha.
+4 | ¡Llueve de nuevo!
+5 = How many times a day do you drink coffee? | ¿Cuántas veces al día tomas café? | Twice. | Dos [veces].
+6 | ¿Vas en autobús cada día? | No, [normalmente] voy a pie.
+@ morning
+0 | Me levanto a las seis.
+1 | Primero tomo un café.
+2 | Noa se lava los dientes.
+3 | El desayuno es a las ocho.
+4 | Antes de comer me lavo las manos.
+5 | A Max no le gusta ducharse.
+6 | ¿Te duchas por la mañana? | No, por la [noche].
+7 = What do you want to put on? | ¿Qué quieres ponerte? | The blue T-shirt. | La [camiseta] [azul].
+@ evening
+0 | Por la noche veo la televisión.
+1 | Esta noche cocino yo.
+2 | Lena lee un libro en la cama.
+4 = What are you listening to? | ¿Qué escuchas? | Music on the radio. | [Música] en la [radio].
+5 | ¿Qué haces esta noche? | [Leo] un [libro].
+6 | ¿Cuándo es la cena? | A las [siete].
+@ fruit
+0 | Me gustan la fruta y la verdura.
+1 | Un kilo de patatas, por favor.
+2 | Compramos fruta en el mercado.
+3 | Noa come una manzana y un plátano.
+4 | El pepino es grande, el tomate es pequeño.
+5 | ¿Cuánto cuestan las naranjas? | Solo [cinco] euros el [kilo].
+6 | ¿Necesitas tomates? | No, necesito [pepinos].
+@ groceries
+0 = Today we're doing the shopping. | Hoy hacemos la compra.
+1 = I need butter and bread. | Necesito mantequilla y pan.
+2 = Rice is cheap at the supermarket. | El arroz es barato en el supermercado.
+3 | La tienda pequeña también tiene leche.
+5 | ¿Necesita una bolsa? | No, gracias, tengo una [bolsa].
+@ drinks
+0 = A bottle of sparkling water, please. | Una botella de agua con gas, por favor.
+1 | La botella está vacía, el vaso está lleno.
+2 | Dos cervezas y una copa de vino, por favor.
+3 = Noa drinks a soft drink. | Noa bebe un refresco.
+5 = Which drink do you want? | ¿Qué bebida quieres? | A juice, please. | Un [zumo], por favor.
+6 = Another cup of coffee? | ¿Otra taza de café? | Yes, a big cup! | ¡Sí, una [taza] grande!
+@ lunch
+0 | Tomo la sopa y una ensalada.
+1 | Noa quiere una hamburguesa con patatas fritas.
+2 = The chicken is very tasty. | El pollo está muy rico.
+3 = How is the pizza? | ¿Cómo está la pizza? | It's very tasty! | ¡Está muy [rica]!
+4 = What's for lunch? | ¿Qué hay para el almuerzo? | There's sausage with chips. | Hay [salchicha] con [patatas].
+@ tapas
+S A portion of olives, please. | Unas aceitunas, por favor.
+S I love chickpeas. | Me encantan los garbanzos.
+S We have churros for breakfast. | Desayunamos churros.
+S The prawns are very good today. | Las gambas están muy buenas hoy.
+Q Shall we order tapas? | ¿Pedimos tapas? | Yes, and an omelette. | Sí, y una [tortilla].
+Q Does the paella have seafood? | ¿La paella lleva marisco? | Yes, and peas too. | Sí, y también [guisantes].
+@ money
+0 = The tip is for the waiter. | La propina es para el camarero.
+1 | En el banco hay un cajero automático.
+2 = Here are two euros for you. | Aquí tiene dos euros.
+3 | ¡Es un buen precio!
+4 | Tengo un billete y tres monedas.
+5 | ¿Puedo pagar con tarjeta? | No, solo en [efectivo].
+6 | ¿Dónde está mi tarjeta de crédito? | Está en tu [bolso].
+@ friends
+0 | Mi vecina es muy simpática.
+1 | Ben es gracioso. Nos reímos mucho.
+2 | Aquí conozco a gente nueva.
+3 | Lena es una buena persona.
+4 = Daniel is very cheerful. | Daniel es muy alegre.
+5 | ¿Conoces a Tom? | Sí, es mi [vecino].
+6 | ¿Es tu novio? | No, solo un buen [amigo].
+@ look
+0 | Mia tiene el pelo largo.
+1 | Ben es rubio. Tiene el pelo corto.
+2 | El abuelo tiene barba y gafas.
+3 | El gato es gordo y el perro es delgado.
+4 | ¿Cómo es él? | Es [alto] y tiene [barba].
+5 | ¿De qué color son sus ojos? | Sus ojos son [verdes].
+@ body
+0 | Max tiene las orejas grandes.
+1 | Una mano tiene cinco dedos.
+2 | Tengo los brazos y las piernas largos.
+3 | Tengo la barriga llena.
+4 | El deporte es bueno para el cuerpo.
+5 | El bebé tiene un diente en la boca.
+6 | ¿Dónde está tu nariz? | ¡Aquí está mi [nariz]!
+7 | ¿Tienes los pies fríos? | ¡Sí, muy [fríos]!
+@ doctor
+0 | Hoy voy al médico.
+1 | Me duele la cabeza.
+2 | El medicamento ayuda contra el dolor.
+3 | Ben tiene fiebre. Se queda en la cama.
+5 | ¡Al hospital, por favor!
+6 | ¿Tiene cita? | Sí, a las [nueve].
+7 | ¿Dónde le duele? | Me [duele] la [barriga].
+@ job
+0 | Mi amigo es cocinero.
+1 | Trabajo en una empresa grande.
+2 | Mi jefa ya está en la oficina.
+3 | El trabajo es bueno, pero no gano mucho.
+5 | ¿Cuál es su profesión? | Soy [policía].
+6 | ¿Ese es tu jefe? | No, es solo un [compañero].
+@ school
+0 | Noa va al colegio.
+1 | El profesor escribe una palabra.
+2 | En la clase hay veinte alumnos.
+3 | ¡Es el recreo! Jugamos.
+4 | "Noa es una buena alumna", dice el maestro.
+5 = When is the lesson? | ¿Cuándo es la clase? | At nine. | A las [nueve].
+6 | ¿Dónde está tu cuaderno? | Mi [cuaderno] está en [casa].
+@ classroom
+0 | Necesito papel y un lápiz.
+1 | El texto está en la página diez.
+2 | La frase de la pizarra está mal.
+3 | En el ejercicio hay solo un error.
+4 = Is it correct? | ¿Es correcto? | Yes, it's correct! | ¡Sí, es [correcto]!
+5 | ¿Tienes un bolígrafo? | No, solo un [lápiz].
+@ hobbies
+0 | En mi tiempo libre voy en bicicleta.
+2 | ¡El fútbol es divertido!
+3 | Max corre. Quiere el balón.
+4 | ¿Cuál es tu afición? | Me gusta [leer].
+5 | ¿Haces deporte? | Sí, me gusta [nadar].
+@ like
+0 | La película es aburrida.
+1 | El libro es muy interesante.
+2 | El verano es mejor que el invierno.
+3 | ¡Es el mejor pastel!
+4 | ¡Qué buena idea!
+5 | ¡Genial, hasta mañana!
+6 | Menos azúcar, por favor.
+7 = Do you like the dress? | ¿Te gusta el vestido? | Yes, I love it! | ¡Sí, me [encanta]!
+8 = What do you prefer, tea or coffee? | ¿Qué prefieres, té o café? | I prefer coffee. | [Prefiero] el [café].
+@ cinema
+0 | Hoy vamos al cine.
+1 | Tengo dos entradas para el concierto.
+2 | El teatro es muy bonito.
+3 | El final es muy triste.
+5 = Is this seat free? | ¿Está libre este asiento? | No, it's taken. | No, está [ocupado].
+6 = When does the film start? | ¿Cuándo empieza la película? | In ten minutes. | En [diez] minutos.
+@ party
+0 = Happy birthday, Lucía! | ¡Feliz cumpleaños, Lucía!
+1 | Te invito a mi fiesta.
+2 | Hoy celebramos un cumpleaños.
+3 | Hay cinco velas en la tarta.
+4 | ¿Qué hay en el regalo? | ¡[Chocolate]!
+5 = Do you want an ice cream? | ¿Quieres un helado? | Yes, a big ice cream! | ¡Sí, un [helado] grande!
+@ visit
+0 | Hoy visitamos a la abuela.
+1 | Estamos sentados en el balcón.
+2 | El abuelo está en la escalera.
+3 = Welcome, Diego! | ¡Bienvenido, Diego!
+4 = Can I come in? | ¿Puedo entrar? | Yes, the door is open! | ¡Sí, la [puerta] está abierta!
+5 = Can you close the window? | ¿Puedes cerrar la ventana? | Yes, right away. | Sí, [enseguida].
+6 = Are you staying to eat? | ¿Te quedas a comer? | Yes, I'm hungry! | ¡Sí, tengo [hambre]!
+@ rooms
+0 | El sofá está en el salón.
+1 | En el dormitorio hay solo una cama.
+2 | Necesito más luz.
+3 | ¿Dónde pongo la lámpara? | Sobre la [mesa].
+4 | ¿Qué hay en la estantería? | Muchos [libros].
+5 | Pongo el libro sobre la mesa.
+@ where-exactly
+0 | Max está sentado al lado del sofá.
+1 | El cuadro está encima del sofá.
+2 | El banco está entre el café y el hotel.
+3 | Nosotros vivimos arriba, la abuela vive abajo.
+4 | La tienda está al otro lado.
+5 | ¿Dónde estás? | Estoy [delante] de la [casa].
+6 = Where is the girl? | ¿Dónde está la niña? | She is with Mia, behind the tree. | Está con Mia, [detrás] del [árbol].
+@ town
+0 | La iglesia está en el centro.
+1 | La panadería está en la esquina.
+2 | Voy a la farmacia.
+3 | El hospital está al lado de la comisaría.
+5 | ¿Dónde está la oficina de correos? | Al lado del [parque].
+6 = Is this the way to the station? | ¿Se va por aquí a la estación? | Yes, and then right. | Sí, y luego a la [derecha].
+@ drive
+0 | El coche rojo es muy rápido.
+1 | El semáforo está en rojo. El taxi para.
+2 = I'm riding my bike to Mia's. | Voy en bicicleta a casa de Mia.
+3 | Hay muchos coches en la carretera.
+4 | ¿Se puede aparcar aquí? | Sí, [allí].
+5 | ¿Está lejos de aquí? | No, a [diez] minutos en [coche].
+@ airport
+0 | Estamos en el aeropuerto.
+1 | El avión vuela a Berlín.
+2 = The flight is at eight. | El vuelo es a las ocho.
+3 | ¿Cuándo llegamos? | La [llegada] es a las [once].
+4 | ¿Tiene equipaje? | Sí, una [maleta].
+5 | ¡Buen viaje!
+@ holiday
+0 = We're going to the sea. | Vamos al mar.
+1 | Lena está en la playa.
+2 | La montaña es muy alta.
+3 | El lago está muy frío.
+4 = The tourist takes a photo. | El turista hace una foto.
+5 | ¿Cuándo tienes vacaciones? | En [agosto].
+6 | ¿Qué tal el viaje? | [Bonito], pero estoy [cansado].
+@ hotel
+0 | Su carné de identidad, por favor.
+1 | La habitación está en la tercera planta.
+2 | Necesito una toalla y una manta.
+3 | ¡La ducha está fría!
+4 | La entrada está aquí y la salida está allí.
+5 = Do you have a reservation? | ¿Tiene una reserva? | Yes, a single room. | Sí, una [habitación] [individual].
+6 | ¿Cuánto tiempo se queda? | Dos [noches].
+@ animals
+0 = My dog is very nice. | Mi perro es muy simpático.
+1 | El gato ve un pájaro.
+2 | El caballo quiere una manzana.
+3 | Me gusta estar en la naturaleza.
+4 | La vaca nos da leche.
+5 | ¿Qué animal te gusta? | Me gustan los [gatos].
+6 | ¿Vas al zoo? | Sí, el [sábado].
+@ help
+0 | ¡Cuidado, el café está caliente!
+1 | Mi móvil está roto.
+2 | ¡Atención, viene el tren!
+3 | ¿Qué ocurre? | Mi [bicicleta] está [rota].
+4 | ¿Puedes ayudarme? | ¡Sin problema, voy [enseguida]!
+5 = Thanks for your help! | ¡Gracias por tu ayuda! | You are welcome, Diego! | ¡De [nada], Diego!
+6 = Oh, I'm sorry! | ¡Uy, lo siento! | It doesn't matter. | No [pasa] nada.
+@ rules
+0 = You can't smoke here. | Aquí no se puede fumar.
+1 = Dogs can come in here. | Aquí pueden entrar perros.
+2 = Silence, please! | ¡Silencio, por favor!
+3 = Can I open the window? | ¿Puedo abrir la ventana? | No, it is forbidden. | No, está [prohibido].
+5 = You have to stop at a red light. | Hay que parar con el semáforo en rojo.
+@ all
+0 | Lena bebe mucho café.
+1 | Hay mucha gente en el parque.
+2 | Tom tiene poco dinero.
+3 | ¡Todos están aquí!
+4 | ¿Quieres comer algo? | No, tengo [bastante].
+5 | ¿Tienen otro color? | ¡Sí, tenemos [muchos]!
+@ someone
+0 | ¡Te quiero!
+1 | Hay alguien en la puerta.
+3 | No hay nadie en casa.
+4 | ¿Dónde estáis? ¡No os veo! | ¡Estamos aquí, [detrás] del [autobús]!
+6 = How are you, sir? | ¿Cómo está usted? | Well, and you? | [Bien], ¿y [usted]?
+7 = They want coffee and the others want tea. | Ellos quieren café y los otros quieren té.
+@ story-words
+0 | Hoy es mi primer día.
+1 | ¡Es el último autobús!
+2 | ¡Primero lávate las manos!
+3 | Son amigos desde el colegio.
+4 = It's hard at the beginning. | Al principio es difícil.
+5 | ¿Cuándo podemos empezar? | Ahora, [ya] estoy [listo].
+6 | ¿Esperas desde hace mucho? | Sí, [desde] hace una [hora].
+7 | La próxima parada es la nuestra.
+8 | Trabajo hasta las cinco.
+@ relatives
+0 | Mis abuelos viven junto al mar.
+1 | El abuelo cocina y la abuela arregla el coche.
+2 | Esta es mi jefa con su marido.
+3 = My aunt is dancing, but my uncle is asleep. | Mi tía baila, pero mi tío duerme.
+4 = Do you have any brothers or sisters? | ¿Tienes hermanos? | Yes, one brother and two sisters. | Sí, un [hermano] y dos [hermanas].
+5 = Who is that man? | ¿Quién es ese hombre? | A relative from Berlin. | Un [pariente] de Berlín.
+7 | ¿Es tu esposa? | No, es mi [pareja].
+8 | Mi tío tiene un nieto y dos nietas.
+@ wedding
+0 | ¡Nos casamos el domingo!
+1 = We wish you lots of joy! | ¡Os deseamos mucha alegría!
+2 | Los novios están muy felices.
+4 | Lleva un collar de su abuela.
+6 | ¿Estás casada? | No, todavía estoy [soltera].
+7 | ¿Quieres casarte conmigo? | ¡Sí, me [encantaría]!
+@ date
+0 | Pasado mañana es el cumpleaños de Noa.
+1 = I write it on the calendar. | Lo escribo en el calendario.
+2 | Mi calendario está lleno esta semana.
+3 | ¿Tienes tiempo por la mañana? | No, solo por la [tarde].
+4 | ¿Vienes? | ¡Un [momento]! ¡Voy [enseguida]!
+6 | Esta noche hay una fiesta. ¿Vienes? | ¡Claro! ¡Voy a [medianoche]!
+7 | ¡Hasta pronto!
+@ housework
+0 = Today we are cleaning the house. | Hoy limpiamos la casa.
+1 | Tom ordena el salón.
+2 | La ropa está en la lavadora.
+4 | ¿Qué hay en la bolsa? | ¡Solo [basura]!
+5 | ¿Está seca la camisa? | No, todavía está [mojada].
+6 | La abuela lava, plancha y dobla.
+@ cook
+0 | Mia corta una cebolla.
+2 | Frío un huevo en la sartén.
+3 = Tom is making a cake in the oven. | Tom hace un pastel en el horno.
+4 | Nos falta aceite y sal.
+5 | Añado ajo y pimienta.
+6 | ¿Qué hay en la nevera? | Solo una [cebolla].
+7 | ¿Está picante la sopa? | ¡Sí! ¡[Agua], por favor!
+@ table
+0 | El cuchillo y el tenedor están en la mesa.
+1 | ¡Necesito una cuchara para la sopa!
+2 = She puts tea in the cup. | Ella pone té en la taza.
+4 | La comida está lista. ¡Que aproveche!
+5 | Compartimos el resto con Max.
+6 = Are you very hungry? | ¿Tienes mucha hambre? | Yes, a big plate, please! | ¡Sí, un [plato] grande, por favor!
+7 = More food? | ¿Más comida? | No, thank you, that's enough! | No, gracias, ¡es [suficiente]!
+@ sweet
+0 = The lemon is very bitter! | ¡El limón es muy amargo!
+1 | El café sin azúcar es amargo.
+2 | Las fresas están frescas y dulces.
+3 | ¿Qué quieres de postre? | ¡[Fresas] con nata!
+4 | ¿Qué helado quieres? | De [limón], por favor.
+6 | La miel es dulce, pero las aceitunas son saladas.
+7 | Noa tiene una galleta y un caramelo.
+8 | ¡Toma una pera, por favor, no caramelos!
+@ snack
+0 | Llevamos zanahorias.
+1 | Hay jamón en el pan.
+4 | ¿Qué traes? | ¡Un [trozo] grande de tarta de [zanahoria]!
+5 | ¿Es ternera o cerdo? | Es [ternera].
+6 | Como una tostada con mermelada.
+7 | En el bocadillo hay atún y mayonesa.
+@ fruit-2
+0 | El melón es naranja y la sandía es roja.
+1 | El pomelo es un poco amargo.
+4 = I am buying a pear, a peach and cherries. | Compro una pera, un melocotón y cerezas.
+5 | ¿Qué fruta te gusta más? | ¡El mango! ¡Y también la [piña]!
+6 = How much are the grapes? | ¿Cuánto cuestan las uvas? | Ten euros a kilo. | [Diez] euros el [kilo].
+@ shop-2
+0 | La camisa está de oferta hoy.
+1 | Los zapatos no me quedan bien.
+4 | ¿Puede cambiar cien euros, por favor?
+5 | ¿Qué talla necesita? | La talla [cuarenta], por favor.
+6 | ¿Cuánta leche? | Un [litro], por favor.
+7 | En el centro comercial venden de todo.
+9 = Can I return this? | ¿Puedo devolver esto? | Yes, but only with a receipt. | Sí, pero solo con el [recibo].
+10 = The customer is waiting. | El cliente está esperando.
+@ clothes-2
+0 | La falda es bonita y colorida.
+1 | Tengo frío. Necesito un jersey.
+2 | Ben está muy elegante con traje.
+4 | ¿Te quitas el abrigo? | ¡No, tengo [frío]!
+5 | Compro un par de botas nuevas.
+6 | En verano llevo sandalias, sin calcetines.
+@ clothes-3
+0 | Llueve. ¡Toma un paraguas!
+1 = The money is in the backpack. | El dinero está en la mochila.
+2 | En invierno llevo bufanda y guantes.
+3 | ¿Qué te parece mi corbata? | ¡Ahora está de [moda]!
+4 | ¿Estás listo? | Un momento, ¿dónde está mi [sombrero]?
+5 | El cinturón y el reloj están en la caja.
+@ describe
+1 | La maleta es pesada, la bolsa es ligera.
+2 | La calle es estrecha y el coche es ancho.
+3 | La estantería es alta y la silla es baja.
+5 | El coche del abuelo es viejo y lento.
+6 | ¿Es blanda la cama? | ¡No, es muy [dura]!
+@ opinion
+0 | Creo que va a llover.
+1 | Tu opinión es importante para mí.
+2 | ¿Qué piensas? | ¡Es [estupendo]!
+3 | ¿Es posible? | ¡Por [supuesto]!
+4 | El sombrero es realmente raro.
+5 | ¡Qué pena, no hay más helado!
+6 | Todo es perfecto: sol, mar y café.
+@ agree
+0 | ¿Dos y dos son cuatro? | Sí, tienes [razón].
+1 | ¿Vas a comer eso? | ¡De ninguna [manera]!
+2 | ¿Me ayudas? | ¡Sí, por [supuesto]!
+3 | ¡No es rojo, sino azul!
+4 = I'm tired, but the film is good. | Estoy cansado, pero la película es buena.
+5 | ¿No vienes? | ¡Sí que [voy]!
+@ thanks
+0 = Thank you for everything, Lucía! | ¡Gracias por todo, Lucía! | You are welcome, Pablo! | ¡De [nada], Pablo!
+1 | ¡Lo siento! Lo he olvidado.
+2 | ¿A quién le das las flores? | A la [abuela].
+3 | ¡Saluda a la abuela!
+4 = Bless you, Pablo! | ¡Salud, Pablo!
+5 | ¡Buena suerte en el examen!
+7 | Hay tarta y todos reciben un trozo.
+@ feelings-2
+0 | Ben está nervioso hoy.
+1 | En el lago me siento tranquilo.
+2 | Daniel está contento con su trabajo.
+5 | Noa está sola y aburrida.
+6 | ¿Por qué estás enfadada conmigo? | ¡Tu [música] está muy [alta]!
+7 | ¿Tienes miedo de Max? | No, ¿por qué? ¡Es muy [simpático]!
+8 | ¿Cómo te sientes hoy? | ¡Bien! Estoy muy [contento].
+@ character
+0 | La abuela es fuerte y Tom es débil.
+1 | Ben es trabajador y Max es perezoso.
+4 | El camarero es amable y educado.
+5 | Noa es pequeña, pero valiente.
+8 | ¿Cómo es tu nuevo vecino? | Un poco [raro], pero [simpático].
+9 | ¿El vecino es siempre tan serio? | No, solo es [tímido]. ¡Pero muy [amable]!
+10 | ¿Es inteligente tu perro? | Sí, pero muy [perezoso].
+@ look-2
+0 | Tiene el pelo largo y rizado.
+1 | La jirafa tiene el cuello largo.
+3 | Es deportista y tiene buen corazón.
+5 = You have chocolate on your cheek! | ¡Tienes chocolate en la mejilla!
+6 | ¿Qué huele tan bien aquí? | Es mi [perfume] [nuevo].
+9 | ¿Tengo fiebre? | Sí, tienes la [frente] muy [caliente].
+10 = Is this dog ugly? | ¿Es feo este perro? | No, he's very handsome! | ¡No, es muy [guapo]!
+@ hurt
+0 | Estoy resfriado y tengo tos.
+1 | Me duele el estómago.
+2 | Me duele la espalda, y también el hombro.
+3 = I have a cut on my knee. | Tengo una herida en la rodilla.
+5 | Hubo un accidente, pero todos están bien.
+8 | ¿Dónde te duele? | La [garganta], mucho.
+9 | ¿Es peligrosa la gripe? | A veces. Hay que [descansar].
+10 | ¿Has tomado la pastilla? | Sí, con un [vaso] de [agua].
+@ body-2
+0 | El corazón está a la izquierda del pecho.
+1 = We breathe air. | Respiramos aire.
+4 | Tengo la piel roja por el sol.
+5 | Tengo el cerebro cansado y el estómago vacío.
+6 | ¿Dónde está el codo? | En medio del [brazo].
+7 = Do you have strong muscles? | ¿Tienes los músculos fuertes? | Yes, I run every day! | ¡Sí, [corro] todos los días!
+@ clinic
+0 = I need a dentist appointment. | Necesito una cita con el dentista.
+1 | Está embarazada. Todo va bien.
+2 | La salud es lo más importante.
+4 = The insurance pays for that. | Eso lo paga el seguro.
+6 | ¡Necesitamos una ambulancia, es una emergencia!
+7 | ¿Es peligrosa la medicina? | No, es muy [segura].
+8 | ¿Duele la vacuna? | No, solo un [poco].
+@ fit
+0 = Granny goes running every day. | La abuela sale a correr todos los días.
+2 | Está en el gimnasio todas las tardes.
+6 | La dieta empieza mañana.
+7 = In this class you jump a lot. | En esta clase se salta mucho.
+8 | ¿Vienes al entrenamiento? | No, estoy muy [cansada].
+10 | ¿Damos un paseo? | Sí, [caminar] siempre es bueno.
+11 = Where do you get your strength? | ¿De dónde sacas la fuerza? | From swimming and yoga. | De la [natación] y el yoga.
+@ match
+0 | Mia juega al tenis contra Tom.
+1 | ¡Nuestro equipo gana!
+2 | Los aficionados están tristes: perdemos.
+3 | ¡El jugador tira la pelota y Noa la coge!
+5 | En invierno vamos a esquiar.
+6 | ¿Quién ganó el concurso? | ¡Mi [equipo]!
+7 | ¿Quién juega al baloncesto, Tom o Ben? | ¡Los dos! Son muy [buenos].
+@ music
+0 | Mia toca el piano.
+1 | En la radio hay una canción romántica.
+3 | La cantante canta con un micrófono.
+4 | Escucho música con auriculares.
+5 | La estrella canta en el festival.
+7 = Which instrument do you play? | ¿Qué instrumento tocas? | I play the guitar. | Toco la [guitarra].
+8 | ¿Te apetece ir a un festival? | ¡Sí, allí la [música] es genial!
+@ nature
+0 | El aire del bosque es muy bueno.
+1 | Hay un pueblo pequeño junto al río.
+3 | La planta necesita agua y buena tierra.
+4 | En el desierto hay muchas piedras.
+5 | El campo está lleno de flores.
+6 | Es el paisaje más bonito del mundo.
+8 | ¿Qué llevas a la isla? | Un [libro] y mi [perro].
+@ weather-2
+0 | El cielo está azul, sin una sola nube.
+1 | Hay niebla. No veo nada.
+2 | Mañana va a estar nublado y con viento.
+3 | De noche se ven la luna y las estrellas.
+5 | El aire de la montaña es frío y seco.
+6 | ¿Qué temperatura hace hoy? | Veinte [grados], [soleado] y con calor.
+@ animals-2
+1 | La gallina nos da huevos.
+3 | Al cerdo le encanta el barro.
+4 | El pato nada en el cubo.
+6 | ¿Tienes una mascota? | Sí, tengo un [conejo] [blanco].
+7 | ¿Quién vive aquí? | Un [ratón] pequeño.
+@ animals-3
+0 | El oso duerme en la cueva todo el invierno.
+2 | El zorro es pequeño, pero muy listo.
+3 = It's hot in the jungle, and it rains a lot. | En la selva hace calor y llueve mucho.
+5 | La serpiente es muy larga, pero no es peligrosa.
+7 | ¿Es un perro o un lobo? | Es un [lobo], ¡vámonos!
+@ travel
+0 | El tren sale del andén tres.
+1 | El tren tiene diez minutos de retraso.
+2 | El horario está en el andén.
+4 = All the passengers are running to the train. | Todos los pasajeros corren hacia el tren.
+5 | Desde el tren se ve el mar.
+7 | ¿Cómo se va a la ciudad? | En [tren], es [rápido].
+8 = Is this seat taken? | ¿Está ocupado este asiento? | No, it is free. | No, está [libre].
+10 | ¿Cuándo viene el tren? | En [cinco] [minutos].
+@ directions-2
+0 | En el cruce tiene que girar a la derecha.
+1 | Hay que seguir hasta el puente.
+5 | Fuera llueve, dentro hace calor.
+7 | Los niños caminan por la acera.
+8 | ¿Hay un banco por aquí? | Sí, solo tiene que [cruzar] la [calle].
+9 | ¿Se puede ir a pie? | Sí, son solo [cinco] [minutos].
+@ town-2
+0 = Berlin is a very big city. | Berlín es una ciudad muy grande.
+1 | En la biblioteca siempre hay silencio.
+3 | La torre antigua es muy famosa.
+4 | En verano todos están en la piscina.
+5 | En el centro comercial hay de todo.
+6 | En mi barrio hay un quiosco pequeño.
+7 | ¿Dónde está la entrada? | Allí. Esto es la [salida].
+8 | ¿Qué quieres visitar? | El [museo] y la [iglesia] antigua.
+@ compass
+0 | El metro va por debajo de la ciudad.
+1 | El tranvía pasa por el centro.
+2 | El barco va hacia el norte.
+3 | En el sur hace calor, en el norte hace frío.
+4 | El sol sale por el este.
+5 = What do you take to work? | ¿En qué vas al trabajo? | Always the train. | Siempre en [tren].
+6 | ¿Dónde está el oeste? | Donde está el [sol] por la [tarde].
+@ car
+0 | El coche está en el taller.
+1 | ¡Cuánto tráfico hay hoy en la autopista!
+2 | El camión no cabe en el túnel.
+3 = The car needs four new wheels. | El coche necesita cuatro ruedas nuevas.
+4 | ¿Tienes carné de conducir? | ¡Sí, desde [ayer]!
+7 | ¿Hay una gasolinera por aquí? | Sí, después del [túnel].
+@ plane
+0 | El vuelo sale en dos horas.
+1 | ¿Dónde está su pasaporte? | En la [maleta]. ¡Oh, no!
+3 | El piloto va al aeropuerto en bicicleta.
+4 | Volar es seguro, ¿verdad?
+5 | ¡No entiendo el anuncio!
+7 = The ship has left the port. | El barco ha dejado el puerto.
+8 | ¿Cuánto falta para la frontera? | Solo un [kilómetro].
+@ holiday-2
+0 | En las vacaciones dormimos en una tienda de campaña.
+2 | ¿Dónde está vuestro alojamiento? | Cerca de la [playa], por una [semana].
+5 | No hacemos el viaje sin guía.
+6 | Por la noche todos se divierten en el paseo.
+7 | ¿De qué haces una foto? | De la [isla] pequeña de allí.
+8 | ¿Te gusta? | Sí, ¡pero la [arena] está [caliente]!
+@ move
+0 = What a high rent! | ¡Qué alquiler tan alto!
+1 | Me gustaría alquilar un piso.
+2 | ¿En qué piso vives? | ¡En el último, bajo el [techo]!
+4 | ¿Por qué quieres mudarte? | ¡El [dueño] vive al lado!
+6 | Pintamos la pared de azul.
+7 = Who lives in the basement? | ¿Quién vive en el sótano? | A very quiet man. | Un hombre muy [tranquilo].
+8 | El sillón no cabe por el pasillo.
+@ fix
+0 = Can you turn on the light? | ¿Puedes encender la luz? | No, the bulb is broken. | No, la [bombilla] está [rota].
+1 | ¿Está encendida la calefacción? | No, está [apagada].
+3 = Shall I open the window? | ¿Abro la ventana? | No, please close it! | No, ¡[ciérrala], por favor!
+4 | Tom usa el martillo para todo.
+5 | Para estas tijeras necesito unas tijeras.
+6 | No funciona. La batería está vacía.
+8 = The plumber isn't coming until tomorrow. | El fontanero no viene hasta mañana.
+@ at-home-2
+0 | ¿Has cerrado la puerta? | Sí, ¡pero la [llave] está en la [casa]!
+1 | El garaje está abierto, ¡y el coche no está!
+2 | El gato está otra vez en el tejado.
+4 | ¿Sigue abierto el supermercado? | No, ya está [cerrado].
+8 | El mando está en el cajón, bajo los juguetes.
+9 | ¡El timbre! ¡Rápido, cierra la cortina!
+@ bathroom
+0 | ¿Dónde está el jabón? | Bajo la [toalla].
+1 | Max no quiere bañarse hoy.
+4 = Only in the bathroom does Dad get some peace. | Solo en el baño papá tiene paz.
+5 | Max se sienta en mi toalla. ¡Qué cómodo!
+6 | ¿Es un cepillo de dientes? | No, ¡es un [peine]!
+7 | Tom se peina con el cepillo de Max.
+9 = Lena falls asleep in the bath with a pillow. | Lena se duerme en la bañera con una almohada.
+@ kitchen-2
+0 | Hoy hacemos una tarta.
+1 = You need flour, sugar and cream. | Necesitas harina, azúcar y nata.
+2 | Primero rompes tres huevos.
+4 = What smells so good? | ¿Qué huele tan bien? | The pizza in the oven! | ¡La pizza del [horno]!
+5 | ¿Lleno la taza hasta arriba? | No, solo hasta la [mitad].
+@ story-1
+0 | El abuelo cuenta un cuento.
+1 | Antes nadie tenía móvil.
+2 | La abuela nació en los años cincuenta.
+3 | ¿Y qué pasa al final? | ¡Por fin [llueve]!
+4 | ¿Te acuerdas de aquel tiempo? | ¡Sí, éramos tan [jóvenes]!
+5 | ¡Noa ha crecido muy rápido!
+@ linking-1
+0 | Max hace ruido, por eso no puedo dormir.
+2 | Lena toma café, aunque es de noche.
+3 | La tarta es para ti, porque es tu cumpleaños.
+4 | ¿Por qué no hay tarta? | La [razón] está bajo la mesa.
+5 = What do you need the ladder for? | ¿Para qué necesitas la escalera? | For the cat on the roof. | Para el [gato] del [tejado].
+10 | Si llueve, me quedo en la cama.
+@ linking-2
+0 | Cuando Max tiene hambre, trae su plato.
+2 | Antes de hablar, Lena toma café.
+3 | Mientras Mia trabaja, Max duerme.
+6 | ¿Sabes si Lena trabaja ahora mismo? | No, ahora está [durmiendo].
+7 | ¿Hasta cuándo dura la película? | Hasta la [medianoche].
+14 | Según mi reloj, es de noche.
+@ exactly
+0 | ¡Max se ha comido una tarta entera!
+1 | Los dos son parecidos, pero no iguales.
+2 | La mayoría duerme y nadie trabaja.
+5 | ¿Cuánto cuesta el kilo? | [Casi] dos [euros].
+6 | ¿Estás seguro? | ¡Al cien por [cien]!
+7 | La maleta pesa casi una tonelada.
+9 | ¿Cuánto vale el cuadro? | ¡Un [millón] de dólares!
+@ little-1
+1 | Este perro es diferente.
+2 = Is it easy? | ¿Es fácil? | No, it's very complicated! | ¡No, es muy [complicado]!
+3 | ¡Tienes que probar la tarta!
+4 | Ni siquiera a Max le gusta la sopa.
+5 = Noa is five and she can already read as well. | Noa tiene cinco años y además ya lee.
+9 | La entrada principal está junto a la estación.
+@ little-2
+0 | ¡No encuentro mis gafas en ningún lugar! | ¡Las llevas en la [cabeza]!
+3 | Todos bailan, excepto Lena.
+4 | Pasamos a través de un pueblo.
+6 | ¿Queda algún sitio libre aquí? | Sí, en la [última] [fila].
+9 | ¿Puedes mover el pie? | No, el [perro] está encima.
+10 | ¡No se puede tocar el cuadro!
+12 | El ascensor lleva a seis personas.
+@ computer
+0 = Is the internet working? | ¿Funciona internet? | No, there's no wifi. | No, no hay [wifi].
+1 | La impresora no imprime otra vez.
+2 | ¡No olvides guardar el archivo!
+3 | El gato está sentado en el teclado.
+4 | La abuela quiere descargar una aplicación.
+5 | ¿Tienes un cargador para la tableta? | Sí, pero está en [casa].
+6 = The computer is new, but the screen is black. | El ordenador es nuevo, pero la pantalla está negra.
+@ messages
+0 | ¡Envíame el enlace, por favor!
+1 | ¿Recibiste mi mensaje? | ¡Sí, los [veinte]!
+3 = Mia and Lena write to each other every evening. | Mia y Lena se escriben todas las noches.
+4 = There is only Max on our website. | En nuestra página web solo sale Max.
+5 = Did you call Mia's mobile phone? | ¿Llamaste al móvil de Mia? | Yes, but she doesn't answer. | Sí, pero no [contesta].
+@ news
+0 | El abuelo lee el periódico cada mañana.
+1 | Dan las noticias, pero el abuelo duerme.
+2 = What's on this channel? | ¿Qué ponen en este canal? | Only adverts! | ¡Solo [anuncios]!
+3 | El programa dice: ¡mañana va a llover!
+5 = The magazine is out of date. | La revista es muy antigua.
+7 | ¿Has visto el vídeo de Max? | ¡Sí, ya cien [veces]!
+9 | Lena estudia mucho y no tiene energía.
+@ art
+0 | Tom pinta un cuadro de Max.
+1 | Este artista es muy famoso.
+2 | A la abuela le encantan los castillos viejos.
+3 = Ben makes funny drawings. | Ben hace dibujos graciosos.
+5 = Do you like modern art? | ¿Te gusta el arte moderno? | No, I prefer old paintings. | No, prefiero los [cuadros] [antiguos].
+7 = Is that real art? | ¿Es arte de verdad? | No, just a poster. | No, solo un [cartel].
+@ events
+0 | Organizamos un evento grande.
+1 | Mia prepara su cumpleaños.
+4 | ¿Discoteca o restaurante? | [Prefiero] el restaurante, tengo [hambre].
+5 | ¿Quieres venir al circo? | ¡Sí, con mucho [gusto]!
+6 = What do you recommend? | ¿Qué me recomiendas? | The cake, of course! | ¡La [tarta], por supuesto!
+@ plans
+0 = Tom dreams of an island in the sun. | Tom sueña con una isla con sol.
+1 = I hope the rain will end soon. | Espero que la lluvia termine pronto.
+2 = We spend the summer by the sea. | Pasamos el verano junto al mar.
+4 = What are we doing on Sunday? | ¿Qué hacemos el domingo? | I've got an idea: sleep! | Tengo una idea: ¡[dormir]!
+5 = Did you manage it? | ¿Lo has conseguido? | Yes, I did it by myself! | ¡Sí, lo hice yo [solo]!
+7 | En el futuro todo va a cambiar.
+@ love
+0 = Grandpa gives Grandma flowers every Friday. | El abuelo regala flores a la abuela cada viernes.
+1 = Ben looks after Noa. | Ben cuida de Noa.
+2 = Max is asleep. The sofa is so pleasant. | Max duerme. El sofá es muy agradable.
+3 = Are you interested in football? | ¿Te interesa el fútbol? | No, only coffee. | No, solo el [café].
+4 = Is this singer popular? | ¿Es popular este cantante? | Yes, everyone loves him! | ¡Sí, [todos] lo quieren!
+5 | Por desgracia, la abuela vive muy lejos.
+@ argue
+0 | Tom y Ben discuten sobre fútbol.
+2 | ¿Te molesto? | No, solo estoy [durmiendo].
+3 | ¿Es verdad? | ¡No, está [mintiendo]!
+4 = I hate Mondays! | ¡Odio los lunes!
+5 | ¿De quién es ese zapato? | Es de Ben, por [desgracia].
+@ emotions
+0 | ¡Qué sensación tan maravillosa!
+2 = Noa is sad: her ice cream fell. | Noa está triste: se cayó su helado.
+4 | ¿Por qué estás sorprendida? | ¡Porque Ben llegó a [tiempo]!
+5 = Is it stress or sadness? | ¿Es estrés o tristeza? | No, I'm just hungry. | No, solo tengo [hambre].
+6 = Grandma worries and calls again and again. | La abuela se preocupa y llama una y otra vez.
+@ talk
+0 | Los abuelos tienen una larga conversación.
+1 | El tema es muy aburrido.
+2 = Can you describe the dog? | ¿Puedes describir al perro? | Small and brown. | [Pequeño] y [marrón].
+3 = Can I see the photo? | ¿Puedo ver la foto? | I'll show it to you, but no laughing! | Te la [muestro], ¡pero sin reír!
+5 | ¿Tarta o helado? ¡Qué situación tan difícil!
+7 = Grandpa listens to old songs. | El abuelo escucha canciones antiguas.
+@ translate
+0 = Mia is taking a language course. | Mia hace un curso de idiomas.
+1 | ¡Hable despacio y claro, por favor!
+2 | ¿Puedes pronunciar la palabra? | No, es demasiado [difícil].
+3 | ¿Puedes traducir eso? | ¡Sí, es muy [sencillo]!
+4 | Escribo palabras nuevas, por ejemplo "manzana".
+5 | No puedo recordar la palabra.
+6 | La profesora nos da un ejemplo.
+7 = Grandpa has a very big dictionary. | El abuelo tiene un diccionario muy grande.
+@ exam
+0 | La solución está en la pizarra.
+1 = My best subject is maths. | Mi mejor asignatura son las matemáticas.
+4 | ¿Has aprobado el examen? | ¡Sí, con buena [nota]!
+5 = What is the result? | ¿Cuál es el resultado? | Eleven, I think. | [Once], creo.
+6 = The teacher checks the homework. | La profesora corrige las tareas.
+8 = Today: history, geography and grammar. | Hoy: historia, geografía y gramática.
+@ university
+0 | Ben es estudiante en la universidad.
+2 = Do you see a difference? | ¿Ves alguna diferencia? | No, I have to look again. | No, tengo que [mirar] otra vez.
+4 | Mi hermano estudia informática.
+7 | El científico estudia los gatos.
+8 = Science is also fun. | La ciencia también es divertida.
+11 | El abuelo enseña en una guardería.
+@ apply
+0 = Ben wants a new job. | Ben quiere un trabajo nuevo.
+1 | Ella tiene mucha experiencia.
+2 | Gana un buen sueldo.
+4 = There are many employees at the factory. | En la fábrica hay muchos empleados.
+5 = Why are you so busy? | ¿Por qué estás tan ocupada? | I have a meeting. | Tengo una [reunión].
+7 = Does your grandpa still work? | ¿Tu abuelo todavía trabaja? | No, he's retired. | No, está [jubilado].
+@ jobs-2
+0 = The firefighter and the barber live here. | Aquí viven el bombero y el peluquero.
+2 = We make a very good product. | Hacemos un producto muy bueno.
+4 | ¿Tu hermana es secretaria? | No, es [ingeniera].
+5 | Aquí viven un agricultor, un policía y un ama de casa.
+7 | ¿Todavía trabaja usted? | No, ya estoy [jubilado].
+@ family-3
+0 = They have twins: a boy and a girl. | Tienen gemelos: un niño y una niña.
+1 | Mi sobrino crece muy rápido.
+2 | ¿Está casado tu cuñado? | No, está [divorciado].
+5 | ¿Quién es esta mujer? | Es mi [suegra].
+6 = A father, a mother and their three children. | Un padre, una madre y sus tres hijos.
+@ bank
+0 | Ahorro dinero todos los meses.
+1 | ¡Hoy el café es gratis!
+2 = Can the bank lend you money? | ¿Te puede prestar dinero el banco? | Yes, for a house. | Sí, para una [casa].
+3 = Is there a discount for children? | ¿Hay descuento para niños? | Yes, children pay half. | Sí, los niños pagan la [mitad].
+6 | Ricos o pobres, a todos les gusta el falafel.
+@ politics
+1 = Every country has a flag. | Cada país tiene una bandera.
+2 | El museo cuenta la historia de la guerra.
+3 | Este parque es público.
+5 = Do you talk about politics at home? | ¿Habláis de política en casa? | Sometimes, but not at dinner. | A veces, pero no en la [cena].
+6 = Does the law allow it? | ¿La ley lo permite? | Yes, it is allowed here. | Sí, aquí está [permitido].
+@ wild
+2 = The water in the spring is very cold. | El agua de la fuente está muy fría.
+3 | Estamos sentados en una piedra grande.
+4 | En la cueva está muy oscuro.
+5 | ¿Adónde vais? | Al [jardín] botánico.
+6 = Is this bag plastic? | ¿Esta bolsa es de plástico? | No, it's paper. | No, es de [papel].

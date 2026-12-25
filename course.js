@@ -165,6 +165,9 @@
       if (t) t.content.querySelectorAll('script[src]').forEach(function (x) { const p = document.createElement('link'); p.rel = 'preload'; p.as = 'script'; p.href = x.getAttribute('src'); document.head.appendChild(p); });
     }, { once: true });
   }
+  // Spanish alone: its sentences' living scenes (scenes-es.js), read before live.js; startHere brings them itself
+  const scenesOf = function (c) { return c === 'es' && src ? src.replace('course.js', 'scenes-es.js') : ''; };
+  if (!pending && scenesOf(course.id) && document.readyState === 'loading' && !root.KW_STARTS_HERE) document.write('<script src="' + scenesOf(course.id) + '"></' + 'script>');
   function startHere(next) {
     const t = document.getElementById('kw-late'), list = t && t.content ? Array.from(t.content.querySelectorAll('script[src]'), function (x) { return x.getAttribute('src'); }) : [];
     if (!HERE[next] || read(COURSES[next].store) || !list.length || !src) return false;   // (a course with a save: the page opens again, on it)
@@ -180,7 +183,9 @@
     function run() {
       t.remove();
       Object.defineProperty(document, 'readyState', { configurable: true, get: function () { return 'loading'; } });   // (what waits for the whole page waits for the last of them)
-      let left = list.length + 1;
+      root.KW_STARTS_HERE = true;
+      const all = [src].concat(scenesOf(next) || [], list);
+      let left = all.length;
       const one = function () {
         if (--left) return;
         delete document.readyState;
@@ -188,7 +193,7 @@
         root.dispatchEvent(new Event('load'));
         if (box) setTimeout(function () { box.remove(); }, 0);   // (intro.js covers the page by now)
       };
-      [src].concat(list).forEach(function (u) {
+      all.forEach(function (u) {
         const s = document.createElement('script');
         s.async = false; s.src = u; s.onload = one;
         s.onerror = function () { if (/^games\//.test(u)) one(); else location.reload(); };   // (a game not there yet is simply missing)
