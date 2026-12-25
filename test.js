@@ -2226,7 +2226,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('landing: every line recorded, its words timed, landing.js made from the texts as they are', Object.keys(LT).reduce(function (o, c) { return o.concat(Object.keys(LT[c]).filter(function (i) { const v = LV[c][i]; return !v || v.w.length !== LT[c][i][1].split(' ').length || !fs.existsSync('audio-land/' + c + '-' + i + '.mp3') || LJ.indexOf(JSON.stringify(LT[c][i])) < 0; }).map(function (i) { return c + ' ' + i; })); }, []), []);
     const TK = require('./talks.js'), XS = require('./scenes-es.js'), alive = {};   // XS: the other Spanish stations' sentences, living scenes with no still of their own
     XS.scenes.forEach(function (s) { s.lines.forEach(function (l) { const k = 't-es-' + s.id + '-' + l.p; (alive[k] = alive[k] || []).push(l.t); }); });
-    const starts = require('./stations-es.js').filter(function (l) { return /^(A1|B1|B2)\.1$/.test(l.name); }).map(function (l) { return l.stations.slice(0, 10); }), tens = function () { return [].concat.apply([], starts); };   // Spanish: the first ten stations of A1, of B1 and of B2
+    const tens = function (c) { return [].concat.apply([], require('./stations-' + c + '.js').filter(function (l) { return /^(A1\.[12]|A2\.1|B1\.1|B2\.1)$/.test(l.name); }).map(function (l) { return l.stations.slice(0, 10); })); };   // (the owner) the first ten stations of each level a player can start at: Beginner, A1, A2, and in Spanish B1 and B2
     ['de', 'he', 'es'].forEach(function (c) {
       const D = require('./station-lines-' + c + '.js'), st = require('./stations-' + c + '.js').reduce(function (a, l) { return a.concat(l.stations); }, []), V = {}, n = {}, bad = [], noPic = [], mute = [], own = {}; TK[c].talks.forEach(function (t) { own[t.id] = 1; });
       (c === 'de' ? require('./a2.js') : require('./' + c + '-words.js')).forEach(function (w) { V[w.id] = 1; });
@@ -2234,7 +2234,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       D.S.forEach(function (x) { n[x[3]] = (n[x[3]] || 0) + 1; say(x[0]); pic(x[3], x[4]); if (!x[1] || !x[2].length || x[2].some(function (id) { return !V[id]; })) bad.push(x[0]); });
       D.Q.forEach(function (x) { n[x[7]] = (n[x[7]] || 0) + 1; say(x[1]); say(x[4].replace(/[\[\]]/g, '')); pic(x[7], x[8]); if (!x[2] || !x[5] || !/\[/.test(x[4]) || x[3].concat(x[6]).some(function (id) { return !V[id]; })) bad.push(x[1]); });
       const tale = {}; D.T.forEach(function (t) { tale[t.st] = 1; [t.t[0], t.q[0]].concat(t.s.map(function (x) { return x[0]; })).forEach(say); t.s.forEach(function (x, i) { pic(t.id + '-s' + i); if (!x[1]) bad.push(x[0]); }); pic(t.id + '-q'); if (t.a.length < 3 || !t.ae) bad.push(t.id); });
-      check('stations ' + c + ': each has its lines (4 or more) and its talk or story' + (c === 'es' ? ' (the first ten of each level)' : ''), (c === 'es' ? tens() : st).filter(function (x) { return !(n[x.id] >= 4) || !(own[x.id] || tale[x.id]); }).map(function (x) { return x.id; }), []);
+      check('stations ' + c + ': each has its lines (4 or more) and its talk or story' + (c === 'es' ? ' (the first ten of each level)' : ''), (c === 'es' ? tens(c) : st).filter(function (x) { return !(n[x.id] >= 4) || !(own[x.id] || tale[x.id]); }).map(function (x) { return x.id; }), []);
       check('stations ' + c + ': every text has its meaning and known words', bad, []);
       if (c === 'es') {   // (the owner) every Spanish station has sentences and questions, each a living scene in which its people say it
         const ns = {}, nq = {}, off = [], fs2 = require('./stationpics.js'), lv = fs.readFileSync('live.js', 'utf8'), has = function (p, t) { return alive[p] && alive[p].indexOf(t) >= 0; };
@@ -2249,7 +2249,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
         check('stations es: each of them a living scene, said by the one who says it there, with the station\'s pictures', off, []);
       }
       const T = TK[c], odd = [], cards = {}; D.S.forEach(function (x) { cards[x[4]] = [x[0]]; }); D.Q.forEach(function (x) { cards[x[8]] = [x[1], x[4].replace(/[\[\]]/g, '')]; });
-      check('talks ' + c + ': the first ten stations' + (c === 'es' ? ' of A1, B1 and B2' : '') + ', in their order', T.talks.map(function (t) { return t.id; }), (c === 'es' ? tens() : st.slice(0, 10)).map(function (x) { return x.id; }));
+      check('talks ' + c + ': the first ten stations of each level, in their order', T.talks.map(function (t) { return t.id; }), tens(c).map(function (x) { return x.id; }));
       T.talks.forEach(function (t) { t.lines.forEach(function (l) { const v = T.v[l.t]; if (!v || !(v[0] > .3) || !v[2].length || Math.abs(v[1].length / 50 - v[0]) > .3) odd.push(l.t); say(l.t); if (!l.en || (l.w === 1 && !l.cue)) odd.push(l.t); if (l.p !== undefined && (cards['t-' + c + '-' + t.id + '-' + l.p] || []).indexOf(l.t) < 0) odd.push(t.id + ' ' + l.p); }); if (!t.lines.some(function (l) { return l.w === 1; }) || !t.done) odd.push(t.id); });
       check('talks ' + c + ': every line said, with its meaning, yours with what to say, its card the same', odd, []);
       check('stations ' + c + ': every text has its picture, and its recording', [noPic, mute], [[], []]);

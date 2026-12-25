@@ -38,10 +38,10 @@ const ACT = [
   [/^(¡?sí\b.*)?\b(yo|mi|mis|me|soy|estoy|tengo|tuve|quiero|prefiero|trabajo|vivo|necesito|llevo|siento)\b/i, 'chest'], [/^¡?no[, ]/i, 'no']];
 const QACT = [[/^¿(dónde|adónde)/i, 'both'], [/^¿(cuánt|qué hora|cuándo)/i, 'think'], [/^¿por qué/i, 'shrug'], [/^¿(tienes|tiene|quieres|quiere|puedes|puede|me )/i, 'offer']];
 function scenes() {
-  const T = new Set(K.st.map(s => s.id)), L = C.spanish(), out = [], had = {};
+  const T = new Set(K.of('es').map(s => s.id)), L = C.spanish(), out = [], had = {};
   fs.readFileSync(path.join(__dirname, 'stage-es.txt'), 'utf8').split('\n').forEach(l => {
     if (!l.trim() || l[0] === '#') return; const [id, place, a, b, says] = l.split('|').map(x => x.trim()), s = L[id], er = t => { throw Error('stage-es.txt: ' + id + ': ' + t); };
-    if (!s || had[id] || T.has(id)) er('no such station, or twice'); had[id] = 1; if (says.length !== s.l.length || /[^lr]/.test(says)) er(says.length + ' says, ' + s.l.length + ' lines');
+    if (!s || had[id]) er('no such station, or twice'); had[id] = 1; if (says.length !== s.l.length || /[^lr]/.test(says)) er(says.length + ' says, ' + s.l.length + ' lines');
     const cast = x => { const [r, o] = x.split('/'); return [K.CAST.es[r], o || '']; }, lines = [], was = ['', '']; let n = id.length;
     const put = (p, w, t, en) => {
       n++; const alt = ['both', 'offer', 'chest', 'offer', 'both', 'point'], phone = /^phone/.test(place); let a = /\?/.test(t) ? by(QACT, '')(t) || by(ACT.slice(3, 16), '')(t) || ['offer', 'both', 'chest'][n % 3] : by(ACT, '')(t) || alt[n % 6];
@@ -49,10 +49,10 @@ function scenes() {
       const o = { p, w, t, en, a, m: mood(t, n) }; if (/^(home|restaurant2)$/.test(place) && B('café|té|taza|desayuno').test(t)) o.s = 'cup'; if (place === 'cafe' && B('tarta|pastel|galleta').test(t)) o.s = 'cake'; else if (place === 'cafe' && B('café|té|taza').test(t)) o.s = 'cup'; if (place === 'platform' && B('tren|trenes|vagón').test(t)) o.s = 'train'; lines.push(o);
     };
     s.l.forEach((x, i) => { const w = says[i] === 'r' ? 1 : 0; put(i, w, x.t, x.en); if (x.q) put(i, 1 - w, x.a.replace(/[[\]]/g, ''), x.aen); });
-    out.push({ id, place: place + '-es', L: cast(a), R: cast(b), z: /^B2/.test(C.LINE[id].line) ? 2 : /^B1/.test(C.LINE[id].line) ? 1 : 0, lines, cards: s.l });
+    out.push({ id: T.has(id) ? id + '-x' : id, at: T.has(id) ? '' : id, place: place + '-es', L: cast(a), R: cast(b), z: /^B2/.test(C.LINE[id].line) ? 2 : /^B1/.test(C.LINE[id].line) ? 1 : 0, lines, cards: s.l });
   });
   const no = C.SPINE.filter(s => s.es.length && !T.has(s.id) && !had[s.id]); if (no.length) throw Error('stage-es.txt: no scene for ' + no.map(s => s.id).join(', '));
-  return out.sort((x, y) => C.LINE[x.id].i - C.LINE[y.id].i);
+  const no2 = x => C.LINE[x.id.replace(/-x$/, '')].i; return out.sort((x, y) => no2(x) - no2(y));   // (-x: its station has a talk now; its sentences stay in the game, at no station)
 }
 // who says a text (A to F) and at which level, for record.py; the same text by two people cannot be
 const ROLE = Object.fromEntries(Object.entries(K.CAST.es).map(([k, v]) => [v, k]));

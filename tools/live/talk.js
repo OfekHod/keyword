@@ -4,7 +4,9 @@
 const HUE = { de: ['#2f6fc0', '#7db8f5'], he: ['#1b7fa8', '#6fcbee'], es: ['#b0422f', '#ff9d86'] }, MINE = { de: ['#c07a08', '#ffc64d'], he: ['#b5591c', '#ffb072'], es: ['#7a4fc0', '#c3a4ff'] };
 const ROOM = { park: ['#edf6ea', '#152319'], square: ['#eef4fa', '#17212e'], garden: ['#f6eef6', '#221a2e'], street: ['#eef4fa', '#17212e'], view: ['#fbeee6', '#271a20'], cafe: ['#faf1e6', '#241815'], market: ['#fbf2e2', '#251b13'], platform: ['#eaf2f8', '#161f2b'], pharmacy: ['#eaf6f1', '#12231f'],
   store: ['#fdf0e2', '#271a14'], flat: ['#fbf3ea', '#241c17'], clinic: ['#e8f5f6', '#122326'], phone: ['#fbf0e4', '#1f1c2b'], phone2: ['#e8f5f6', '#1b1a2b'], restaurant: ['#f9ece4', '#261418'], restaurant2: ['#eef3f1', '#14211f'],
-  office: ['#edf2f9', '#171e2c'], office2: ['#f8ebe6', '#25161d'], rastro: ['#fbf1e4', '#251a16'], rain: ['#ebecf7', '#15172c'], beach: ['#f3ebf6', '#19152e'], home: ['#f8f0e5', '#1f1d1a'] };
+  office: ['#edf2f9', '#171e2c'], office2: ['#f8ebe6', '#25161d'], rastro: ['#fbf1e4', '#251a16'], rain: ['#ebecf7', '#15172c'], beach: ['#f3ebf6', '#19152e'], home: ['#f8f0e5', '#1f1d1a'],
+  meadow: ['#edf6ea', '#152319'], quiz: ['#f1ebf9', '#1c1433'], post: ['#fdf5e0', '#241d10'], birthday: ['#fdefe8', '#1b2329'], seasons: ['#eef6ee', '#17231c'], gym: ['#e9f2fa', '#142030'], bedroom: ['#fbf0e4', '#1c1a30'], evening: ['#f8f0e5', '#1f1d1a'], airport: ['#eaf3fa', '#152130'], hotel: ['#eaf4f0', '#12221d'],
+  album: ['#f8f0e5', '#1f1d1a'], party: ['#f6eef6', '#221a2e'], wedding: ['#fbf0f4', '#261a2c'], sea: ['#fdf5e4', '#132330'], race: ['#eef6e9', '#16241a'], planner: ['#fdf0e9', '#2a1a18'], laundry: ['#e8f5f6', '#122326'], cooking: ['#fdf3e2', '#201d15'], dinner: ['#fbf0e6', '#15211f'], sweets: ['#fdeef0', '#2a161c'], picnic: ['#edf6ea', '#152319'], sale: ['#fdf0e2', '#271a14'] };
 const KT = window.KW_T || (s => s), wait = ms => new Promise(r => setTimeout(r, ms / (window.KW_LIVE_SPEED || 1)));   // KW_LIVE_SPEED: tests
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M17.9 6.4a7.8 7.8 0 0 1 0 11.2"/></svg>';
 let toldTap = false;   // "say it out loud, then tap": the first time only
@@ -81,7 +83,7 @@ function start(host) {
     return new Promise(r => { el.querySelector('.lv-ring').onclick = () => { toldTap = true; el.classList.add('said'); FX.said(); sparks(g.now, 18, 700); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no buzz */ } r(el); }; el.querySelector('.skip').onclick = () => { el.classList.add('said', 'quiet'); r(el); }; });
   }
   async function talk(hearOnly) {
-    const my = ++run, G = g.now, [him, me] = G.people; if (L.host) L.host.hush(); live = null; busy = false; touched = 0; G.people.forEach(a => { a.say = null; a.look = null; a.go('rest', 'calm', t); }); Object.assign(G.want, { cup: 0, cake: 0, item: 0, train: 0 }); G.to.z = 1; top.innerHTML = ''; dots(0); await wait(hearOnly ? 350 : 750);
+    const my = ++run, G = g.now, [him, me] = G.people; if (L.host) L.host.hush(); live = null; busy = false; touched = 0; G.people.forEach(a => { a.say = null; a.look = null; a.go('rest', 'calm', t); }); Object.keys(G.want).forEach(k => { G.want[k] = 0; }); G.to.z = 1; top.innerHTML = ''; dots(0); await wait(hearOnly ? 350 : 750);
     for (let i = 0; i < D.lines.length && alive(my); i++) {
       const l = D.lines[i], mine = l.w === 1; dots(i); let el;
       if (mine && !hearOnly) {

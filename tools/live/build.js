@@ -6,7 +6,7 @@ fs.writeFileSync(path.join(root, 'live.js'), `// KeyWord: the living scenes. Peo
 // cards' picture (app.js sceneSync). Made by tools/live/build.js from tools/live/*.js: change those.
 (function () {
 'use strict';
-${['people', 'people2', 'places', 'places2', 'places3', 'act', 'scene', 'act2', 'cards', 'style', 'talk'].map(src).join('\n')}
+${['people', 'people2', 'places', 'places2', 'places3', 'places4', 'act', 'scene', 'act2', 'cards', 'style', 'talk'].map(src).join('\n')}
 L.kit = { TAU, smooth, mix, mixHex, clamp, lerp, grad, blob, paint, glow, Actor, trackOf, sound, drawPerson, reduced };   // for the landing (landing.js)
 if (DATA) { const st = document.createElement('style'); st.textContent = FRAME_CSS; document.head.append(st); }
 })();
@@ -29,7 +29,7 @@ fs.writeFileSync(path.join(root, 'scenes-es.js'), `// KeyWord: the sentences of 
 // Made by tools/live/build.js from tools/stations/lines-es.txt and stage-es.txt: change those. Loaded by course.js, for Spanish alone.
 (function (root) {
   const D = { scenes: [
-${X.map(s => '    ' + J({ id: s.id, place: s.place, L: s.L, R: s.R, still: SP.still(s.id), lines: s.lines.map(l => { const o = { w: l.w, t: l.t, a: l.a, m: l.m, p: l.p }; if (l.s) o.s = l.s; return o; }) })).join(',\n')}
+${X.map(s => '    ' + J({ id: s.id, place: s.place, L: s.L, R: s.R, still: SP.still(s.id.replace(/-x$/, '')), lines: s.lines.map(l => { const o = { w: l.w, t: l.t, a: l.a, m: l.m, p: l.p }; if (l.s) o.s = l.s; return o; }) })).join(',\n')}
   ], v: {
 ${Object.keys(XV).map(t => '    ' + J(t) + ': ' + J(XV[t])).join(',\n')}
   } };
@@ -38,7 +38,7 @@ ${Object.keys(XV).map(t => '    ' + J(t) + ': ' + J(XV[t])).join(',\n')}
 })(typeof self !== 'undefined' ? self : this);
 `);
 fs.writeFileSync(path.join(root, 'talks.js'), `// KeyWord: the talk of each of the first stations (Spanish: of each level's), and how its recordings go (length, loudness, the words' times).
-// Made by tools/live/build.js from tools/stations/talks.txt. lines: w 1 yours, t the words, en their meaning, a m s how it is acted, p its card, cue what to say
+// Made by tools/live/build.js from tools/stations/talks.txt, talks-2.txt and talks-es.txt. lines: w 1 yours, t the words, en their meaning, a m s how it is acted, p its card, cue what to say
 (function (root) {
   const D = {
 ${Object.keys(D).map(c => '    ' + c + ': { talks: [\n' + D[c].talks.map(t => '      ' + J(t)).join(',\n') + '\n    ], v: {\n' + Object.keys(D[c].v).map(t => '      ' + J(t) + ': ' + J(D[c].v[t])).join(',\n') + '\n    } }').join(',\n')}

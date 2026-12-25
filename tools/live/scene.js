@@ -4,9 +4,9 @@ const CO = (window.KW_COURSE || {}).id || 'de', DATA = (window.KW_TALKS || {})[C
 if (MORE) Object.assign(DATA.v, MORE.v);
 const LIGHT = ['rgba(255,214,140,.07)', 'rgba(60,30,80,.14)'];
 const REACT = { ask: 'listen', happy: 'happy', laugh: 'laugh', warm: 'warm', puzzled: 'listen', worried: 'worried', cheeky: 'laugh', aha: 'aha' };   // the other one's face, by the one who speaks
-const COUNTER = { cafe: 1, market: 1, pharmacy: 1, store: 1, clinic: 1, office: 1, office2: 1, rastro: 1, airport: 1, hotel: 1 };   // the one on the right stands in front of it, the one on the left behind
-const SEATS = { restaurant: [-26, 6], restaurant2: [-6, -6], home: [10, 10] };   // who sits is a little lower
-const ITEMS = ['cup', 'cake', 'item'];
+const COUNTER = { cafe: 1, market: 1, pharmacy: 1, store: 1, clinic: 1, office: 1, office2: 1, rastro: 1, airport: 1, hotel: 1, post: 1, sweets: 1, sale: 1 };   // the one on the right stands in front of it, the one on the left behind
+const SEATS = { restaurant: [-26, 6], restaurant2: [-6, -6], home: [10, 10], evening: [10, 10], album: [6, 6], dinner: [-10, -10] };   // who sits is a little lower
+const ITEMS = ['cup', 'cake', 'item', 'item2', 'item3', 'item4'];
 const motes = Array.from({ length: 24 }, (_, i) => ({ x: (i * 197) % 780, y: (i * 331) % 900, r: 1.6 + (i % 5) * .8, v: 6 + (i % 7) * 2, f: i * 1.7 }));
 const leaves = Array.from({ length: 7 }, (_, i) => ({ x: i * 125, y: i * 170, v: 46 + i * 5, f: i * 2.1, k: .7 + (i % 3) * .22 }));
 // a place painted for a size: the last few are kept
@@ -17,7 +17,7 @@ function cast(D, H, fit, y) {
   return [[D.L, 212, shop ? .9 : .96, .4], [D.R, shop ? 590 : 582, shop ? 1 : .96, -.4]].map((p, i) => { const a = Actor(dressed(...p[0]), p[1], p[2] * fit, p[3]); a.front = shop && i === 1; a.y = y + (shop ? (i ? 22 : -14) : 0); const sit = SEATS[D.place.split('-')[0]]; if (sit) a.y += sit[i]; if ((HOLDS[D.place.split('-')[0]] || [])[i]) a.hold = i ? { R: CALL.R } : { L: CALL.L }; return a; });
 }
 function sceneNew(D, w, h, k, fit, y) {   // k: canvas pixels for a pixel
-  const S = w / 780, H = h / S; const on = Object.assign({ cup: 0, cake: 0, item: 0, train: 0 }, D.set);
+  const S = w / 780, H = h / S; const on = Object.assign({ cup: 0, cake: 0, item: 0, item2: 0, item3: 0, item4: 0, train: 0 }, D.set);
   return { D, S, H, w, h, place: placeOf(D.place, H, Math.min(2, S * k * 1.05)), people: cast(D, H, fit(H), y(H)), cam: { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0 }, to: { x: 0, y: 0, z: 1 }, st: Object.assign({ v: {} }, on), want: Object.assign({}, on), sparks: [] };
 }
 function sceneStep(g, dt, T) {

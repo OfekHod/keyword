@@ -5,18 +5,18 @@ fs.readFileSync(path.join(__dirname, 'short.txt'), 'utf8').split(/\r?\n/).filter
 const miss = C.SPINE.filter(s => !S[s.id] || !fs.existsSync(path.join(root, 'pics', /\//.test(S[s.id].icon) ? S[s.id].icon + '.webp' : 's/' + S[s.id].icon + '.webp'))).map(s => s.id + ' ' + (S[s.id] || {}).icon); if (miss.length) { console.log('no short name or icon: ' + miss.join(', ')); process.exit(1); }
 // (the owner) the first stations are made of a talk (talks.txt): its sentences and questions are theirs; the sentences written for them
 // before stay in the game, at no station
-const have = new Set(C.files()), J = JSON.stringify, pic = {}, solo = {}, TALK = new Set(K.st.map(s => s.id));   // (a Spanish talk of B1 or B2: its station is in that course alone)
+const have = new Set(C.files()), J = JSON.stringify, pic = {}, solo = {}, TALK = (id, c) => K.of(c).some(s => s.id === id);   // (a talk of A1 and A2, talks-2.txt, is not in every course)
 for (const c of ['de', 'he', 'es']) {
   const L = {}, name = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c], out = { S: [], Q: [], T: [] }, NM = {}, TK = K.cards(c, (c, t, names) => { const m = {}; Object.values(names).forEach(n => { m[n] = ''; }); return C.tag(c, t, m); });
   const said = new Set(TK.S.map(x => x[0]).concat(TK.Q.map(x => x[1])));   // (what a talk says: only its own station's, with its own scene)
   C.SPINE.filter(s => s[c].length).forEach(s => {
     (L[s.line] = L[s.line] || []).push('      ' + J({ id: s.id, name: S[s.id].short, goal: s.name, ids: s[c] }));
-    const own = TALK.has(s.id), gap = a => a.replace(/\[([^\]]+)\]/g, (m, w) => w.split(' ').map(y => '[' + y + ']').join(' '));
+    const own = TALK(s.id, c), gap = a => a.replace(/\[([^\]]+)\]/g, (m, w) => w.split(' ').map(y => '[' + y + ']').join(' '));
     if (own) { TK.S.filter(x => x[3] === s.id).forEach(x => out.S.push(x)); TK.Q.filter(x => x[7] === s.id).forEach(x => out.Q.push([...x.slice(0, 4), gap(x[4]), ...x.slice(5)])); }
     if (c === 'es') {   // (its other stations: lines-es.txt, every card a living scene: scenes-es.js, made by tools/live/build.js)
-      const x = X.find(y => y.id === s.id); if (own || !x) return;
-      x.cards.forEach((l, i) => { const p = 't-es-' + s.id + '-' + i; if (l.q) out.Q.push([s.line[1] === '1' && s.line[0] === 'A' ? 1 : 2, l.t, l.en, l.ids, gap(l.a), l.aen, l.aids, s.id, p]); else out.S.push([l.t, l.en, l.ids, s.id, p]); });
-      if (x.z) solo[s.id] = [0, x.cards.length - 1];   // (B1 and B2: no drawn picture, so its card and its hall show these scenes)
+      const x = X.find(y => y.id === s.id + (own ? '-x' : '')); if (!x) return; const at = own ? '' : s.id;
+      x.cards.forEach((l, i) => { const p = 't-es-' + x.id + '-' + i; if (own && said.has(l.t)) return; if (l.q) out.Q.push([s.line[1] === '1' && s.line[0] === 'A' ? 1 : 2, l.t, l.en, l.ids, gap(l.a), l.aen, l.aids, at, p]); else out.S.push([l.t, l.en, l.ids, at, p]); });
+      if (x.z && !own) solo[s.id] = [0, x.cards.length - 1];   // (B1 and B2: no drawn picture, so its card and its hall show these scenes)
       return;
     }
     if (!have.has(s.id)) return;
@@ -61,16 +61,18 @@ fs.writeFileSync(path.join(root, 'stationpics.js'), `// KeyWord: what each stati
 // the drawings of the ride's own words (rides.js hallPics).
 (function (root) {
   const P = {
-${C.SPINE.map(s => '    ' + J(s.id) + ': ' + J(S[s.id].icon + (TALK.has(s.id) || solo[s.id] ? ' t' : pic[s.id] ? '' : ' .'))).join(',\n')}
+${C.SPINE.map(s => '    ' + J(s.id) + ': ' + J(S[s.id].icon + (solo[s.id] ? ' t' : K.st.some(x => x.id === s.id) ? (x => x.two && x.cs.length < 3 && (s.de.length || s.he.length) ? ' t:' + x.cs.join() : ' t')(K.st.find(x => x.id === s.id)) : pic[s.id] ? '' : ' .'))).join(',\n')}
   };
   const N = ${J(Object.fromEntries(K.st.map(s => [s.id, s.cards.map((x, i) => x.k === 'T' ? -1 : i).filter(i => i >= 0).filter((x, i, a) => !i || i === a.length - 1)]).concat(Object.entries(solo))))};   // the first and last card of a talk, or of a Spanish station of living scenes
+  // is it a talk in this course? (t:de,es : in those alone; in the others the station's drawn pictures)
+  const talk = function (id, c) { const k = P[id].split(' ')[1] || ''; return k === 't' || k.indexOf('t:') === 0 && k.slice(2).split(',').indexOf(c || 'de') >= 0; }, kind = function (id) { return P[id].split(' ')[1] === '.'; };
   const src = function (f) { return 'pics/' + (/\\//.test(f) || /^[bcd]\\d\\d_/.test(f) ? '' : 's/') + f + '.webp'; };
   // c: the course; a station with a talk has that course's own street and people in its pictures
-  const of = function (id, c) { if (!P[id]) return []; const p = P[id].split(' '); if (p[1] === 't') return [src(p[0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][1])]; return p[1] ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
+  const of = function (id, c) { if (!P[id]) return []; const p = P[id].split(' '); if (talk(id, c)) return [src(p[0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][1])]; return kind(id) ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
   // the hall's three windows, all alive (alive.js): the station's own scenes, the main one in the middle; a talk's: its first, last and middle card
-  const hall = function (id, c) { if (!P[id]) return []; const k = P[id].split(' ')[1]; if (k === 't') return [N[id][0], N[id][1], (N[id][0] + N[id][1]) >> 1].map(function (n) { return src('st/t-' + (c || 'de') + '-' + id + '-' + n); }); return k ? of(id, c) : ['0', 's1', 's2'].map(function (n) { return src('st/s-' + id + '-' + n); }); };
+  const hall = function (id, c) { if (!P[id]) return []; if (talk(id, c)) return [N[id][0], N[id][1], (N[id][0] + N[id][1]) >> 1].map(function (n) { return src('st/t-' + (c || 'de') + '-' + id + '-' + n); }); return kind(id) ? of(id, c) : ['0', 's1', 's2'].map(function (n) { return src('st/s-' + id + '-' + n); }); };
   // a Spanish living scene's still picture (scenes-es.js), for a phone that cannot draw: the station's own
-  const still = function (id) { const p = P[id].split(' '); return p[1] ? src(p[1] === 't' ? 'st/t-es-' + id + '-' + N[id][0] : p[0]) : src('st/s-' + id + '-0'); };
+  const still = function (id) { const p = P[id].split(' '); return talk(id, 'es') || kind(id) ? src(talk(id, 'es') ? 'st/t-es-' + id + '-' + N[id][0] : p[0]) : src('st/s-' + id + '-0'); };
   const api = { of: of, hall: hall, still: still, ids: Object.keys(P), src: src };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STATION_PICS = api;
