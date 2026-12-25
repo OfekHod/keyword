@@ -1540,12 +1540,18 @@
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
   function iconSrc(f) { return /^pics\//.test(f) ? f + '.webp' : 'icons/' + f + '.png'; }   // an emoji, or a drawn picture (pics/s/…)
+  // (the owner: every word comes with its art) the picture in a card's corner: the drawing the word has everywhere else (lookPic;
+  // its square one, where it has one), else its emoji
+  function cornerPic(word) {
+    const L = lookPic(word), f = ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON;
+    return L && L.drawn ? { src: L.face || L.src, drawn: true } : f ? { src: iconSrc(f), drawn: /^pics\//.test(f) } : null;
+  }
   function showIcon(word) {
-    const file = ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON, img = $('wordIcon');
-    if (!file) return;
+    const pic = cornerPic(word), img = $('wordIcon');
+    if (!pic) return;
     img.onerror = function () { img.hidden = true; $('card').classList.remove('has-icon'); };
-    img.classList.toggle('lt-pic', /^pics\//.test(file));   // a drawn picture has its rounded frame (the letter tiles card shows one there too)
-    img.src = iconSrc(file);
+    img.classList.toggle('lt-pic', pic.drawn);   // a drawn picture has its rounded frame (the letter tiles card shows one there too)
+    img.src = pic.src;
     img.hidden = false;
     $('card').classList.add('has-icon');
   }
@@ -2603,23 +2609,15 @@
     box.appendChild(w);
   }
   window.kwGoldThread = goldThread;
-  // its picture: the course's own little picture (German: ICONS), else its drawn picture (pics/s, as the picture cards
-  // show it); a word with neither (most abstract words) comes as its meaning alone
+  // its picture: cornerPic, the word's own drawing
   // (the owner) the picture's room kept from the start: its landing at the reveal never squeezes the word above onto another line
   function meetRoom(word) {
-    const p = word && !(ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON) ? lazyPicFor(word.id) : null;
-    if (word && (ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON || (p && p.kind === 'single'))) $('card').classList.add('has-icon');
-  }
-  function meetPic(word) {
-    if ((ICONS[word.id] || (window.TOPIC_ICONS || {})[word.topic] || window.DEFAULT_ICON)) { showIcon(word); return; }
-    const p = lazyPicFor(word.id), img = $('wordIcon');
-    if (!p || p.kind !== 'single') return;
-    img.onerror = function () { img.hidden = true; $('card').classList.remove('has-icon'); };
-    img.classList.add('lt-pic');
-    img.src = p.src;
-    img.hidden = false;
+    const pic = word && cornerPic(word);
+    if (!pic) return;
     $('card').classList.add('has-icon');
+    new Image().src = pic.src;   // (fetched now: there when the meaning lands)
   }
+  function meetPic(word) { showIcon(word); }
   function meetSparks() {
     const img = $('wordIcon'), card = $('card');
     if (img.hidden) return;
