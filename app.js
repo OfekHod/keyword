@@ -1897,7 +1897,7 @@
   let courseC = null, courseKey = '';
   function lineSt(t) { const o = window.KW_LINES && window.KW_LINES.of && window.KW_LINES.of[t]; return o ? o.st : ''; }   // [path] the station a question is of
   // ---- [path] (the owner): the course's stations (stations-<c>.js, path.js; German only for now). The player is at one
-  // station (data.lad.path.at); new words come from it; the train moves on at its 6 friends and every word met (rides.js,
+  // station (data.lad.path.at); new words come from it; the train moves on at its 5 friends and its first 12 words met (rides.js,
   // at a ride's end: KW_PATHV.advance, the map's next stop).
   const PATHD = window.KW_PATH && window.KW_STATIONS && window.KW_STATIONS[FL] ? window.KW_PATH.make(window.KW_STATIONS[FL]) : null;
   function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
@@ -1919,7 +1919,15 @@
       const up = { a2: 2, b1: 3, b2: 4 }[data.mode] || 0, at = KW_PATH.place(PATHD, old || (S.level || 0) >= 2 ? Math.max(up, old ? 0 : 2) : S.level || 0), ok = {};   // (the level of a new game stops at 2: B1 and B2 are its word pool, data.mode)
       if (old) PATHD.st.forEach(function (s, i) { if (KW_PATH.known(PATHD, i, pathMet, pathFr)) ok[s.id] = 1; });
       let i = at; while (i < PATHD.st.length - 1 && ok[PATHD.st[i].id]) i++;
-      S.path = { at: i, id: PATHD.st[i].id, start: at, intro: S.path && !old ? S.path.intro || 0 : 0, ok: ok, talk: {}, tale: {}, v: 4 };
+      S.path = { at: i, id: PATHD.st[i].id, start: at, intro: S.path && !old ? S.path.intro || 0 : 0, ok: ok, talk: {}, tale: {}, v: 4, mix: PATHD.mix };
+    }
+    // (the owner) the stations made fewer and bigger (mix, a course's own number): the words stay as they are, a finished station
+    // stays finished, one known well is; the train waits at the first of its line that is not
+    if (PATHD.mix && S.path.mix !== PATHD.mix) {
+      const p = S.path, ok = p.ok || (p.ok = {});
+      PATHD.st.forEach(function (s, i) { if (KW_PATH.known(PATHD, i, pathMet, pathFr)) ok[s.id] = 1; });
+      const m = KW_PATH.moved(PATHD, PATHD.was, p.id, p.start, ok);
+      p.at = m.at; p.start = m.start; p.id = PATHD.st[m.at].id; p.mix = PATHD.mix; delete p.rel;
     }
     const now = PATHD.st[S.path.at];
     if (!now || now.id !== S.path.id) { const k = PATHD.st.findIndex(function (s) { return s.id === S.path.id; }); S.path.at = k >= 0 ? k : Math.min(S.path.at, PATHD.st.length - 1); S.path.id = PATHD.st[S.path.at].id; }

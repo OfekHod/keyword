@@ -1,0 +1,170 @@
+# Where the sentences of content/ (German, Hebrew) are said, each a living scene (scenes.js): station | place | what the one on the left wears | who
+# says each line (l, r; for one who asks, and is answered). Nothing there: two friends, in turn. Who they are: scenes.js, so nobody speaks of themselves by name
+hello | street
+cafe | cafe | apron | rrrlll
+numbers-1 | market | stall | rrrlll
+name | garden
+from | view
+bus | platform | rail | rllrll
+how-are-you | street
+who | park
+greet | cafe | apron | rrllllr
+family | home
+numbers-2 | street
+age | school
+want | cafe | apron | rrlrrll
+eat | restaurant2
+today | office2
+week | office
+clock | platform
+questions | school
+home | flat
+things | home
+can | park
+buy | store | shop | rrrrrll
+whose | platform
+feel | home
+weather | view
+colours | store | shop | rrrlll
+clothes | store | shop | rrrrrll
+way | square
+invite | phone
+restaurant | restaurant | waiter | rrrllr
+phone | phone
+understand | park
+numbers-3 | home
+address | office | desk | lrllrrrrr
+months | view
+seasons | garden
+often | cafe
+morning | kitchen
+evening | home
+fruit | market | stall | rrrrlrl
+groceries | store | shop | rrrrrl
+drinks | cafe | apron | rrrrrll
+lunch | restaurant | waiter | rrrlr
+israeli-food | market | stall | rrrrlr
+money | cafe | apron | rrlrrrr
+friends | park
+look | museum
+body | gym
+doctor | clinic | doctor | rrlrrrll
+job | office
+school | school
+classroom | school
+hobbies | park
+like | restaurant2
+cinema | stage
+party | birthday
+visit | home
+rooms | flat
+where-exactly | phone
+town | street
+drive | street
+airport | airport | desk | rllrll
+holiday | beach
+hotel | hotel | suit | llrrlll
+animals | farm
+help | platform
+rules | museum
+all | store | shop | rrrrlr
+someone | phone
+story-words | street
+relatives | album
+people-2 | party
+wedding | wedding
+numbers-m | school
+numbers-m2 | school
+date | planner
+housework | laundry
+cook | kitchen
+table | dinner
+sweet | cafe | apron | rrlllrrrl
+snack | picnic
+drinks-2 | cafe | apron | rrlrrrl
+fruit-2 | market | stall | rrlrrlrr
+veg-2 | market | stall | rrrrrrl
+shop-2 | store | shop | lrrrrllrrrl
+clothes-2 | store | shop | rrlrlrrl
+clothes-3 | flat
+jewellery | store | shop | llrlll
+fabric | store | shop | llrrrll
+describe | flat
+opinion | view
+agree | office
+thanks | home
+feelings-2 | park
+character | square
+look-2 | home
+hurt | clinic | doctor | rrrrrllllrl
+body-2 | gym
+clinic | clinic | doctor | rlllrrrrrr
+fit | gym
+match | park
+music | stage
+nature | mountain
+weather-2 | view
+animals-2 | farm
+animals-3 | mountain
+animals-4 | mountain
+travel | platform | rail | lllrrrrlrrr
+directions-2 | square
+town-2 | view
+compass | square
+car | street
+plane | airport | desk | llrrrrrrrr
+holiday-2 | beach
+move | flat | suit | rrlrlrrrrrr
+fix | home
+at-home-2 | flat
+bathroom | home
+kitchen-2 | kitchen
+kitchen-3 | kitchen
+story-1 | home
+linking-1 | home
+linking-2 | office2
+exactly | store
+little-1 | office
+little-2 | museum
+computer | office2
+messages | phone
+post | post | desk | lrllrrrrlllrr
+news | home
+art | museum
+stage | stage
+hobbies-2 | home
+events | office
+plans | beach
+love | park
+argue | street
+emotions | garden
+reactions | park
+character-2 | square
+annoying | office
+talk | view
+translate | school
+grammar | school
+exam | school
+university | school
+sciences | museum
+scholars | museum
+apply | office | suit | lrlrrllr
+jobs-2 | square
+office | office | desk | lllrlrr
+forms-2 | office | desk | rlllrlrl
+family-3 | home
+bank | office | suit | rllrrrrr
+rules-2 | square
+politics | museum
+describe-2 | view
+illness | clinic | doctor | llllrll
+wild | mountain
+life | garden
+israel | view
+holidays | dinner
+shabbat | dinner
+faith | museum
+bible | museum
+peoples | square
+history | museum
+famous | museum

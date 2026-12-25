@@ -382,7 +382,8 @@ Object.assign(PEOPLE, {
 const OUTFIT = {   // the same person at work
   apron: { wear: 'apron' }, stall: { wear: 'apron', fruit: 1 }, coat: { wear: 'coat', top: ['#ffffff', '#eef4f8', '#b7c6d4'] }, rail: { wear: 'rail', top: ['#4d6699', '#2c4274', '#1a294d'] }
 };
-function dressed(who, o) { const k = o ? who + '/' + o : who; if (!PEOPLE[k]) PEOPLE[k] = Object.assign({}, PEOPLE[who], OUTFIT[o]); return k; }
+PEOPLE['daniel/home'] = Object.assign({}, PEOPLE.daniel, { wear: 'shirt' });   // (his apron only where he works)
+function dressed(who, o) { if (who === 'daniel' && !o) return 'daniel/home'; const k = o ? who + '/' + o : who; if (!PEOPLE[k]) PEOPLE[k] = Object.assign({}, PEOPLE[who], OUTFIT[o]); return k; }
 Object.assign(HAND, { point: { f: [-.03, .10, .2, .3], c: [0, .95, .97, .98], t: [-.5, .7] }, five: { f: [-.34, -.1, .14, .42], c: [0, 0, 0, 0], t: [-1.15, 1.05] }, pinch: { f: [-.06, .04, .13, .22], c: [.55, .62, .68, .74], t: [-.3, .95] } });
 const PROP2 = {
   card(c) { c.rotate(-.14); c.fillStyle = 'rgba(40,20,30,.25)'; c.beginPath(); c.roundRect(-38, -46, 84, 56, 9); c.fill(); c.fillStyle = grad(c, -40, -50, 44, 6, ['#4f8df0', '#3a5fd0', '#5a3fb0']); c.beginPath(); c.roundRect(-42, -52, 84, 56, 9); c.fill(); c.fillStyle = '#ffd56a'; c.beginPath(); c.roundRect(-32, -38, 17, 13, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 4; i++) c.fillRect(-32 + i * 16, -14, 11, 4); c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(4, -52); c.lineTo(24, -52); c.lineTo(-2, 4); c.lineTo(-22, 4); c.fill(); },

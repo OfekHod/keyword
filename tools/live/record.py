@@ -9,7 +9,7 @@ if opt('--ca',''):
     import certifi;certifi.where=lambda:opt('--ca','')
 import edge_tts   # (after the certificates are set)
 c=sys.argv[1];RAW=opt('--raw',os.path.join(HERE,'raw'));os.makedirs(RAW,exist_ok=True)
-L=json.loads(subprocess.run(['node','-e','const K=require("./tools/stations/talks.js"),o=[],h={};K.of("'+c+'").forEach(s=>s.cards.forEach(x=>[x,x.a].forEach(y=>{if(!y)return;const t=y.t["'+c+'"].text;if(h[t]&&h[t]!==y.who)throw Error("same text, two voices: "+t);if(!h[t])o.push([y.who,t,s.only?(s.line[1]==="1"?1:2):0]);h[t]=y.who})));if("'+c+'"==="es")o.push(...require("./tools/stations/stage.js").voices());console.log(JSON.stringify(o))'],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
+L=json.loads(subprocess.run(['node','-e','const K=require("./tools/stations/talks.js"),o=[],h={};K.of("'+c+'").forEach(s=>s.cards.forEach(x=>[x,x.a].forEach(y=>{if(!y)return;const t=y.t["'+c+'"].text;if(h[t]&&h[t]!==y.who)throw Error("same text, two voices: "+t);if(!h[t])o.push([y.who,t,s.only==="es"?(s.line[1]==="1"?1:2):0]);h[t]=y.who})));o.push(...require("./tools/stations/"+("'+c+'"==="es"?"stage":"scenes")+".js").voices("'+c+'"));console.log(JSON.stringify(o))'],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
 def key(t):
     h=0x811c9dc5
     for u in np.frombuffer(t.encode('utf-16-le'),np.uint16):h=((h^int(u))*0x01000193)&0xffffffff
@@ -44,9 +44,9 @@ async def one(who,t):
         await asyncio.sleep(2)
 async def main():await asyncio.gather(*[one(w,t) for w,t in L])
 asyncio.run(main());out={}
-for who,t in L:
-    p=f(who,t)
-    if not os.path.exists(p+'.json'):continue
+def cut(x0):
+    who,t=x0;p=f(who,t)
+    if not os.path.exists(p+'.json'):return
     w=json.load(open(p+'.json'));x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',p+'.mp3','-ac','1','-ar',str(R),'-f','s16le','-'],capture_output=True).stdout,np.int16).astype(np.float32)
     hop=R//50;rm=np.array([np.sqrt(np.mean(x[j:j+hop]**2)+1) for j in range(0,len(x)-hop,hop)])
     parts=[];pos=0;shift=0;nw=[]
@@ -61,5 +61,7 @@ for who,t in L:
     json.dump({'d':round(len(y)/R*1000),'w':[[round(a*1000),round(b*1000),u] for a,b,u in nw]},open(o+'.json','w'),ensure_ascii=False,separators=(',',':'))
     rm=np.array([np.sqrt(np.mean(y[j:j+hop]**2)+1) for j in range(0,len(y),hop)]);en=np.clip(rm/np.percentile(rm,95),0,1)**.7
     out[t]={'w':nw,'d':round(len(y)/R,3),'e':''.join(chr(48+int(v*40)) for v in en)}
+from concurrent.futures import ThreadPoolExecutor
+list(ThreadPoolExecutor(6).map(cut,L))
 out={t:out.get(t) or OLD[t] for t in ALL if t in out or t in OLD}
 json.dump(out,open(VF,'w'),ensure_ascii=False,indent=0,separators=(',',':'));print(c,len(L),len(out),round(sum(v['d'] for v in out.values()),1),'s')

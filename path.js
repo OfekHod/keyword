@@ -1,8 +1,9 @@
 // KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
-// the player at one station. A station has four steps, in order (the owner): meet its words (every one met), Bond Lane
+// the player at one station. A station has four steps, in order (the owner): meet its words (the first 12: FIRST), Bond Lane
 // (5 friends of its words), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
   const NEED = 5;   // (the owner) friends a station needs
+  const FIRST = 12;   // (the owner) words a station needs met: a station of about 30 words lets the train on after its first 12; the others come later
   const STEPS = ['stranger', 'friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
   const LITE = { words: 3, friends: 2 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
@@ -15,7 +16,7 @@
         x.ids.forEach(function (id) { if (!(id in of)) of[id] = x.i; });
       });
     });
-    return { st: st, of: of, lines: (lines || []).map(function (L) { return L.name; }) };
+    return { st: st, of: of, mix: (lines && lines.mix) || 0, was: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
   }
   // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of A1.1, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2
@@ -38,14 +39,25 @@
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
     if (!p.tot) return out;
-    add('stranger', p.met, m.lite ? Math.min(LITE.words, p.tot) : p.tot); add('friends', m.lite ? (m.bond ? LITE.friends : 0) : p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
+    add('stranger', p.met, Math.min(m.lite ? LITE.words : FIRST, p.tot)); add('friends', m.lite ? (m.bond ? LITE.friends : 0) : p.fr, m.lite ? Math.min(LITE.friends, p.need) : p.need);
     if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
     if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
     return out;
   }
   function passed(P, i, met, fr, more) { const s = steps(P, i, met, fr, more); return s.length > 0 && s.every(function (x) { return x.done; }); }
   // a game from before these stations: one it knows well enough (most of its words met, some friends) counts as passed
-  function known(P, i, met, fr) { const p = prog(P, i, met, fr); return p.tot > 0 && p.fr >= Math.min(3, p.need) && p.met >= Math.ceil(p.tot * .75); }
+  function known(P, i, met, fr) { const p = prog(P, i, met, fr); return p.tot > 0 && p.fr >= Math.min(3, p.need) && p.met >= Math.ceil(Math.min(FIRST, p.tot) * .75); }
+  // (the owner) the stations made fewer and bigger: a game that was at a station of before (was: their ids in their order, stations-<c>.js):
+  // where its train goes on: the first station of its line it has not finished (ok), from the line it started in; { at, start }
+  function moved(P, was, id, start, ok) {
+    const now = {}; P.st.forEach(function (s, i) { now[s.id] = i; });
+    const to = function (k) { for (; k >= 0 && k < was.length; k++) if (was[k] in now) return now[was[k]]; return P.st.length - 1; };
+    const k = was.indexOf(id), s0 = Math.max(0, start | 0), here = k < 0 ? 0 : to(k), from = Math.min(here, to(s0)); let line = P.st[here].line;
+    for (let q = k; q >= s0; q--) if (was[q] in now) { line = Math.min(line, P.st[now[was[q]]].line); break; }   // (a station that is no more: the line of the one before it, if that is an earlier one)
+    let i = P.st[from].line === line ? from : P.st.findIndex(function (s) { return s.line === line; });
+    while (i < P.st.length - 1 && ok[P.st[i].id]) i++;
+    return { at: i, start: from };
+  }
   // the station the train is at now: from at, past every station passed (the last station stays)
   function advance(P, at, met, fr, more) {
     let i = Math.max(0, Math.min(at | 0, P.st.length - 1));
@@ -79,7 +91,7 @@
   }
   // is this word one of the station's (or of a later one): Bond Lane's focus (the rest: earlier stations)
   function here(P, at, id) { const i = P.of[id]; return i === undefined || i >= at; }
-  const api = { NEED: NEED, LITE: LITE, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
+  const api = { NEED: NEED, FIRST: FIRST, moved: moved, LITE: LITE, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_PATH = api;
 })(typeof self !== 'undefined' ? self : this);

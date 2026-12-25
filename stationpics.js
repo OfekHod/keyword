@@ -80,21 +80,21 @@
     "all": "full",
     "someone": "l_group",
     "story-words": "o/first",
-    "relatives": "l_grandparents t",
-    "people-2": "l_get_to_know t:de,he",
-    "wedding": "wedding t",
+    "relatives": "l_grandparents t:he,es",
+    "people-2": "l_get_to_know t:he",
+    "wedding": "wedding t:he,es",
     "numbers-m": "coin t:he",
     "numbers-m2": "o/third t:he",
-    "date": "o/date t",
-    "housework": "broom t",
-    "cook": "cook t",
-    "table": "lay_table t",
-    "sweet": "ice_cream t",
-    "snack": "sandwich t:de,es",
+    "date": "o/date t:he,es",
+    "housework": "broom t:he,es",
+    "cook": "cook t:he,es",
+    "table": "lay_table t:he,es",
+    "sweet": "ice_cream t:he,es",
+    "snack": "sandwich t:es",
     "drinks-2": "o/cocktail",
     "fruit-2": "watermelon t:es",
     "veg-2": "salad",
-    "shop-2": "shop t:de,es",
+    "shop-2": "shop t:es",
     "clothes-2": "sweater",
     "clothes-3": "suitcase",
     "jewellery": "necklace",
@@ -120,7 +120,7 @@
     "travel": "train",
     "directions-2": "map",
     "town-2": "l_town_hall",
-    "compass": "l_subway",
+    "compass": "l_subway .",
     "car": "mechanic",
     "plane": "plane",
     "holiday-2": "tent",
@@ -160,13 +160,13 @@
     "scholars": "research",
     "apply": "l_contract",
     "jobs-2": "farmer",
-    "office": "l_signature",
-    "forms-2": "l_id_card",
+    "office": "l_signature .",
+    "forms-2": "l_id_card .",
     "family-3": "baby",
     "bank": "bank",
-    "rules-2": "o/allowed",
+    "rules-2": "o/allowed .",
     "politics": "politician",
-    "describe-2": "l_exciting",
+    "describe-2": "l_exciting .",
     "illness": "hospital",
     "wild": "cave",
     "life": "tree",
@@ -280,16 +280,17 @@
     "teamwork": "l_team t",
     "precise": "pencil t"
   };
+  const W = {"de":{"family":["t-de-family-x-0","t-de-family-y-3","t-de-family-x-11"],"hobbies":["t-de-hobbies-x-0","t-de-hobbies-y-4","t-de-hobbies-y-0"],"relatives":["t-de-relatives-0","t-de-relatives-7","t-de-relatives-4"],"shop-2":["t-de-shop-2-1","t-de-shop-2-5","t-de-shop-2-3"],"cook":["t-de-cook-1","t-de-cook-7","t-de-cook-4"],"people-2":["t-de-people-2-0","t-de-people-2-8","t-de-people-2-4"],"housework":["t-de-housework-1","t-de-housework-7","t-de-housework-4"],"sweet":["t-de-sweet-0","t-de-sweet-7","t-de-sweet-4"],"date":["t-de-date-0","t-de-date-8","t-de-date-4"],"table":["t-de-table-0","t-de-table-8","t-de-table-4"],"wedding":["t-de-wedding-0","t-de-wedding-9","t-de-wedding-5"],"snack":["t-de-snack-1","t-de-snack-8","t-de-snack-5"],"travel":["t-de-travel-x-0","t-de-travel-y-4","t-de-travel-y-1"],"clinic":["t-de-clinic-x-0","t-de-clinic-y-6","t-de-clinic-y-2"],"town-2":["t-de-town-2-x-1","t-de-town-2-y-6","t-de-town-2-y-3"],"move":["t-de-move-x-0","t-de-move-y-3","t-de-move-y-0"],"computer":["t-de-computer-x-0","t-de-computer-y-5","t-de-computer-x-3"],"events":["t-de-events-x-2","t-de-events-y-7","t-de-events-y-2"],"match":["t-de-match-x-0","t-de-match-y-6","t-de-match-y-4"],"fix":["t-de-fix-x-0","t-de-fix-y-4","t-de-fix-x-5"],"car":["t-de-car-x-0","t-de-car-y-6","t-de-car-y-0"],"apply":["t-de-apply-x-0","t-de-apply-y-5","t-de-apply-x-5"],"story-1":["t-de-story-1-x-0","t-de-story-1-y-2","t-de-story-1-x-5"],"holiday-2":["t-de-holiday-2-x-0","t-de-holiday-2-y-4","t-de-holiday-2-y-2"],"argue":["t-de-argue-x-0","t-de-argue-y-5","t-de-argue-x-6"],"office":["t-de-office-x-1","t-de-office-y-6","t-de-office-x-4"],"news":["t-de-news-x-0","t-de-news-y-7","t-de-news-y-1"],"exam":["t-de-exam-x-0","t-de-exam-y-6","t-de-exam-y-1"]}};   // a course's mixed stations with no talk: the scenes of their rides, first, last, middle
   const N = {"hello":[0,4],"slow":[1,5],"cafe":[1,5],"numbers-1":[0,4],"bill":[0,4],"toilet":[0,4],"name":[0,4],"from":[0,4],"bus":[0,4],"sos":[0,4],"phone":[0,5],"understand":[0,7],"numbers-3":[1,7],"address":[1,6],"countries":[0,6],"peoples-es":[1,6],"months":[0,6],"seasons":[0,6],"often":[0,6],"morning":[1,6],"evening":[0,5],"fruit":[1,5],"relatives":[0,7],"people-2":[0,5],"wedding":[0,7],"numbers-m":[0,6],"numbers-m2":[0,7],"date":[0,7],"housework":[1,5],"cook":[1,6],"table":[0,7],"sweet":[1,6],"snack":[1,7],"fruit-2":[1,6],"shop-2":[1,5],"happened":[1,7],"return":[1,7],"flat":[1,7],"symptoms":[1,7],"change-plans":[1,7],"complain":[1,7],"interview":[1,7],"advice":[1,8],"true-feelings":[1,8],"hotline":[1,7],"your-view":[1,8],"disagree":[1,8],"convince":[1,8],"bargain":[1,8],"mix-up":[1,8],"make-peace":[1,8],"raise":[1,8],"headlines":[1,7],"funny-story":[1,8],"dreams":[1,7],"romance":[0,5],"growing-up":[0,5],"like-that":[0,5],"tricks":[0,5],"big-party":[0,5],"recipe":[0,5],"good-food":[0,5],"tidy":[0,5],"repair-it":[0,5],"style":[0,5],"small-body":[0,5],"emergency":[0,5],"road-trip":[0,5],"adventure":[0,5],"sights":[0,5],"wild-weather":[0,5],"outdoors":[0,5],"species":[0,5],"planet":[0,5],"world":[0,5],"studies":[0,5],"research":[0,5],"success":[0,5],"roles":[0,5],"work-life":[0,5],"costs":[0,5],"online":[0,5],"show-time":[0,5],"free-days":[0,5],"win-lose":[0,5],"vote":[0,5],"crime":[0,5],"peace":[0,5],"beliefs":[0,5],"discuss":[0,5],"connect":[0,5],"how-often":[0,5],"promises":[0,5],"amounts":[0,5],"conflict":[0,5],"deep-feelings":[0,5],"character-3":[0,5],"objects":[0,5],"build":[0,5],"handy":[0,5],"body-3":[0,5],"conditions":[0,5],"hospital":[0,5],"mind":[0,5],"impress":[0,5],"shopping-3":[0,5],"bank-2":[0,5],"startup":[0,5],"hiring":[0,5],"deadlines":[0,5],"degree":[0,5],"think":[0,5],"discovery":[0,5],"tech":[0,5],"measure":[0,5],"climate":[0,5],"coast":[0,5],"strange-animals":[0,5],"travel-3":[0,5],"city-life":[0,5],"music-3":[0,5],"sport-3":[0,5],"film-3":[0,5],"puzzle":[0,5],"crime-2":[0,5],"trial":[0,5],"war":[0,5],"history-2":[0,5],"politics-2":[0,5],"values":[0,5],"conclude":[0,5],"to-the-point":[0,5],"directions-3":[0,5],"timeline":[0,5],"teamwork":[0,5],"precise":[0,5]};   // the first and last card of a talk, or of a Spanish station of living scenes
   // is it a talk in this course? (t:de,es : in those alone; in the others the station's drawn pictures)
   const talk = function (id, c) { const k = P[id].split(' ')[1] || ''; return k === 't' || k.indexOf('t:') === 0 && k.slice(2).split(',').indexOf(c || 'de') >= 0; }, kind = function (id) { return P[id].split(' ')[1] === '.'; };
   const src = function (f) { return 'pics/' + (/\//.test(f) || /^[bcd]\d\d_/.test(f) ? '' : 's/') + f + '.webp'; };
   // c: the course; a station with a talk has that course's own street and people in its pictures
-  const of = function (id, c) { if (!P[id]) return []; const p = P[id].split(' '); if (talk(id, c)) return [src(p[0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][1])]; return kind(id) ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
+  const of = function (id, c) { if (!P[id]) return []; const p = P[id].split(' '), w = (W[c || 'de'] || {})[id]; if (w) return [src(p[0]), src('st/' + w[0]), src('st/' + w[1])]; if (talk(id, c)) return [src(p[0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][0]), src('st/t-' + (c || 'de') + '-' + id + '-' + N[id][1])]; return kind(id) ? [src(p[0]), src(p[0]), src(p[0])] : [src(p[0]), src('st/s-' + id + '-0'), src('st/s-' + id + '-s1')]; };
   // the hall's three windows, all alive (alive.js): the station's own scenes, the main one in the middle; a talk's: its first, last and middle card
-  const hall = function (id, c) { if (!P[id]) return []; if (talk(id, c)) return [N[id][0], N[id][1], (N[id][0] + N[id][1]) >> 1].map(function (n) { return src('st/t-' + (c || 'de') + '-' + id + '-' + n); }); return kind(id) ? of(id, c) : ['0', 's1', 's2'].map(function (n) { return src('st/s-' + id + '-' + n); }); };
-  // a Spanish living scene's still picture (scenes-es.js), for a phone that cannot draw: the station's own
-  const still = function (id) { const p = P[id].split(' '); return talk(id, 'es') || kind(id) ? src(talk(id, 'es') ? 'st/t-es-' + id + '-' + N[id][0] : p[0]) : src('st/s-' + id + '-0'); };
+  const hall = function (id, c) { if (!P[id]) return []; const w = (W[c || 'de'] || {})[id]; if (w) return w.map(function (x) { return src('st/' + x); }); if (talk(id, c)) return [N[id][0], N[id][1], (N[id][0] + N[id][1]) >> 1].map(function (n) { return src('st/t-' + (c || 'de') + '-' + id + '-' + n); }); return kind(id) ? of(id, c) : ['0', 's1', 's2'].map(function (n) { return src('st/s-' + id + '-' + n); }); };
+  // a living scene's still picture (scenes-<c>.js), for a phone that cannot draw: the station's own
+  const still = function (id, c) { const p = P[id].split(' '), w = (W[c] || {})[id]; return w ? src('st/' + w[0]) : talk(id, c) ? src('st/t-' + c + '-' + id + '-' + N[id][0]) : kind(id) || W[c] ? src(p[0]) : src('st/s-' + id + '-0'); };
   const api = { of: of, hall: hall, still: still, ids: Object.keys(P), src: src };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STATION_PICS = api;

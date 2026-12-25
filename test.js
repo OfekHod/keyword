@@ -2140,10 +2140,10 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
   })();
   (function () {   // what each station looks like (stationpics.js): three drawings each, every file there, no station left out or left over
     const fs = require('fs'), SP = require('./stationpics.js'), ids = [], bad = [];
-    const esOnly = {};   // (Spanish B1 and B2: in that course alone)
+    const was = require('./stations-de.js').was || [], esOnly = {};   // (Spanish B1 and B2: in that course alone)
     ['./stations-de.js', './stations-he.js', './stations-es.js'].forEach(function (f) { require(f).forEach(function (l) { l.stations.forEach(function (s) { if (ids.indexOf(s.id) < 0) { ids.push(s.id); if (/-es\.js$/.test(f)) esOnly[s.id] = 1; } }); }); });
     ids.forEach(function (id) { const p = SP.of(id).concat(SP.of(id, 'he').slice(1), SP.of(id, 'es').slice(1)); if (p.length !== 7 || p.filter(function (f) { return !/^pics\/st\/t-(de|he)-/.test(f) || !esOnly[id]; }).some(function (f) { return !fs.existsSync(f); })) bad.push(id); });
-    check('stations: each has its three drawings', bad.concat(SP.ids.filter(function (id) { return ids.indexOf(id) < 0; })), []);
+    check('stations: each has its three drawings', bad.concat(SP.ids.filter(function (id) { return ids.indexOf(id) < 0 && was.indexOf(id) < 0; })), []);   // (was: a mixed course's stations of before: their scenes' stills)
     const lay = {}, noLay = [];   // the hall's windows, and their layers (pics/live, alive.js): each there, none left over
     ids.forEach(function (id) { (esOnly[id] ? ['es'] : ['de', 'he', 'es']).forEach(function (c) { SP.hall(id, c).forEach(function (f) { if (!fs.existsSync(f)) noLay.push(f); const m = /pics\/st\/s-(.+)-(0|s1|s2)\.webp$/.exec(f); if (m) lay[m[1] + (m[2] === '0' ? '' : '-' + m[2])] = 1; }); }); });
     lay.platform = 1; Object.keys(lay).forEach(function (k) { if (!fs.existsSync('pics/live/' + k + '.webp') || !fs.existsSync('pics/live/' + k + '.json')) noLay.push(k); });
@@ -2215,9 +2215,16 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     const s0 = P.st[0], met = {}, fr = {};
     const M = function (id) { return !!met[id]; }, F = function (id) { return !!fr[id]; };
     s0.ids.slice(0, 5).forEach(function (id) { fr[id] = 1; });
-    check('path: 5 friends but not every word met: the train stays', PA.advance(P, 0, M, F), 0);
+    s0.ids.slice(5, 11).forEach(function (id) { met[id] = 1; });
+    check('path: 5 friends but only 11 words met: the train stays', PA.advance(P, 0, M, F), 0);
+    met[s0.ids[11]] = 1;
+    check('path: 5 friends and its first 12 words met: on to the next station (one with no sentences or story)', [s0.ids.length > 20, PA.advance(P, 0, M, F)], [true, 1]);
     s0.ids.forEach(function (id) { met[id] = 1; });
-    check('path: 5 friends and every word met: on to the next station (one with no sentences or story)', PA.advance(P, 0, M, F), 1);
+    (function () {   // (the owner) fewer and bigger stations: about 30 words, goal words and others; a game of before keeps what it finished
+      const n = P.st.map(function (s) { return s.ids.length; }), was = P.was, mv = function (id, start, k) { const ok = {}; was.slice(was.indexOf(start), k === undefined ? was.indexOf(id) : k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(P, was, id, was.indexOf(start), ok); return [P.st[m.at].sub, P.st[m.start].id, P.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < P.st[m.at].line; }), !ok[P.st[m.at].id]]; };
+      check('path: German: 48 stations of about 30 words', [P.st.length, Math.min.apply(null, n) >= 27, Math.max.apply(null, n) <= 33, was.length], [48, true, true, 138]);
+      check('path: a game of before: on at the first station of its line it has not finished, never before its start', [mv('hello', 'hello'), mv('want', 'hello'), mv('fit', 'relatives'), mv('car', 'relatives')], [['A1.1', 'hello', true, true], ['A1.2', 'hello', true, true], ['A2.1', 'relatives', true, true], ['A2.2', 'relatives', true, true]]);
+    })();
     const more = { talk: false, tale: false }, MO = function () { return more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
     more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
     check('path: then its sentences and its story: only then on', r, ['stranger+ friends+ mystery- tales-', 0, 'stranger+ friends+ mystery+ tales-', 1]);
@@ -2238,29 +2245,29 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     fs.readdirSync('pics/st').forEach(function (f) { pics[f] = 1; }); fs.readdirSync('audio-sent').forEach(function (f) { snd[f] = 1; });
     const LT = JSON.parse(fs.readFileSync('tools/live/landing/texts.json', 'utf8')).lines, LV = JSON.parse(fs.readFileSync('tools/live/landing/voice.json', 'utf8')), LJ = fs.readFileSync('landing.js', 'utf8');
     check('landing: every line recorded, its words timed, landing.js made from the texts as they are', Object.keys(LT).reduce(function (o, c) { return o.concat(Object.keys(LT[c]).filter(function (i) { const v = LV[c][i]; return !v || v.w.length !== LT[c][i][1].split(' ').length || !fs.existsSync('audio-land/' + c + '-' + i + '.mp3') || LJ.indexOf(JSON.stringify(LT[c][i])) < 0; }).map(function (i) { return c + ' ' + i; })); }, []), []);
-    const TK = require('./talks.js'), XS = require('./scenes-es.js'), alive = {};   // XS: the other Spanish stations' sentences, living scenes with no still of their own
-    XS.scenes.forEach(function (s) { s.lines.forEach(function (l) { const k = 't-es-' + s.id + '-' + l.p; (alive[k] = alive[k] || []).push(l.t); }); });
+    const TK = require('./talks.js'), XC = {}, alive = {};   // XC: the sentences and questions that are no talk's, living scenes with no still of their own (scenes-<c>.js)
+    ['de', 'he', 'es'].forEach(function (c) { if (!fs.existsSync('scenes-' + c + '.js')) return; XC[c] = require('./scenes-' + c + '.js'); XC[c].scenes.forEach(function (s) { s.lines.forEach(function (l) { const k = 't-' + c + '-' + s.id + '-' + l.p; (alive[k] = alive[k] || []).push(l.t); }); }); });
     const tens = function (c) { return [].concat.apply([], require('./stations-' + c + '.js').filter(function (l) { return /^(A1\.[12]|A2\.1|B1\.1|B2\.1)$/.test(l.name); }).map(function (l) { return l.stations.slice(0, 10); })); };   // (the owner) the first ten stations of each level a player can start at: Beginner, A1, A2, and in Spanish B1 and B2
     ['de', 'he', 'es'].forEach(function (c) {
-      const D = require('./station-lines-' + c + '.js'), st = require('./stations-' + c + '.js').reduce(function (a, l) { return a.concat(l.stations); }, []), V = {}, n = {}, bad = [], noPic = [], mute = [], own = {}; TK[c].talks.forEach(function (t) { own[t.id] = 1; });
+      const XS = XC[c] || null, D = require('./station-lines-' + c + '.js'), st = require('./stations-' + c + '.js').reduce(function (a, l) { return a.concat(l.stations); }, []), V = {}, n = {}, bad = [], noPic = [], mute = [], own = {}; TK[c].talks.forEach(function (t) { own[t.id] = 1; });
       (c === 'de' ? require('./a2.js') : require('./' + c + '-words.js')).forEach(function (w) { V[w.id] = 1; });
-      const say = function (t) { if (!snd[(TK[c].v[t] || (c === 'es' && XS.v[t]) ? 't-' + c + '-' : c === 'de' ? '' : 'he-') + key(t) + '.mp3']) mute.push(t); }, pic = function (f, i) { f = i === undefined ? f : /^[st]-/.test(i) ? i : 's-' + f + '-' + i; if (!pics[f + '.webp'] && !(c === 'es' && alive[f])) noPic.push(f); };   // (a talk's texts: their own recordings)
+      const say = function (t) { if (!snd[(TK[c].v[t] || (XS && XS.v[t]) ? 't-' + c + '-' : c === 'de' ? '' : 'he-') + key(t) + '.mp3']) mute.push(t); }, pic = function (f, i) { f = i === undefined ? f : /^[st]-/.test(i) ? i : 's-' + f + '-' + i; if (!pics[f + '.webp'] && !alive[f]) noPic.push(f); };   // (a talk's texts: their own recordings)
       D.S.forEach(function (x) { n[x[3]] = (n[x[3]] || 0) + 1; say(x[0]); pic(x[3], x[4]); if (!x[1] || !x[2].length || x[2].some(function (id) { return !V[id]; })) bad.push(x[0]); });
       D.Q.forEach(function (x) { n[x[7]] = (n[x[7]] || 0) + 1; say(x[1]); say(x[4].replace(/[\[\]]/g, '')); pic(x[7], x[8]); if (!x[2] || !x[5] || !/\[/.test(x[4]) || x[3].concat(x[6]).some(function (id) { return !V[id]; })) bad.push(x[1]); });
       const tale = {}; D.T.forEach(function (t) { tale[t.st] = 1; [t.t[0], t.q[0]].concat(t.s.map(function (x) { return x[0]; })).forEach(say); t.s.forEach(function (x, i) { pic(t.id + '-s' + i); if (!x[1]) bad.push(x[0]); }); pic(t.id + '-q'); if (t.a.length < 3 || !t.ae) bad.push(t.id); });
       check('stations ' + c + ': each has its lines (4 or more) and its talk or story' + (c === 'es' ? ' (the first ten of each level)' : ''), (c === 'es' ? tens(c) : st).filter(function (x) { return !(n[x.id] >= 4) || !(own[x.id] || tale[x.id]); }).map(function (x) { return x.id; }), []);
       check('stations ' + c + ': every text has its meaning and known words', bad, []);
-      if (c === 'es') {   // (the owner) every Spanish station has sentences and questions, each a living scene in which its people say it
-        const ns = {}, nq = {}, off = [], fs2 = require('./stationpics.js'), lv = fs.readFileSync('live.js', 'utf8'), has = function (p, t) { return alive[p] && alive[p].indexOf(t) >= 0; };
-        D.S.forEach(function (x) { ns[x[3]] = (ns[x[3]] || 0) + 1; if (!own[x[3]] && !has(x[4], x[0])) off.push(x[0]); });
-        D.Q.forEach(function (x) { nq[x[7]] = (nq[x[7]] || 0) + 1; if (!own[x[7]] && !(has(x[8], x[1]) && has(x[8], x[4].replace(/[\[\]]/g, '')))) off.push(x[1]); });
-        check('stations es: every one has 2 sentences and a question or more', st.filter(function (x) { return !(ns[x.id] >= 2 && nq[x.id] >= 1); }).map(function (x) { return x.id; }), []);
+      if (XS) {   // (the owner) every station has sentences and questions, each a living scene in which its people say it
+        const ns = {}, nq = {}, off = [], said = {}; TK[c].talks.forEach(function (t) { t.lines.forEach(function (l) { if (l.p !== undefined) said['t-' + c + '-' + t.id + '-' + l.p] = 1; }); }); const fs2 = require('./stationpics.js'), lv = fs.readFileSync('live.js', 'utf8'), has = function (p, t) { return alive[p] && alive[p].indexOf(t) >= 0; };
+        D.S.forEach(function (x) { ns[x[3]] = (ns[x[3]] || 0) + 1; if (!said[x[4]] && !has(x[4], x[0])) off.push(x[0]); });
+        D.Q.forEach(function (x) { nq[x[7]] = (nq[x[7]] || 0) + 1; if (!said[x[8]] && !(has(x[8], x[1]) && has(x[8], x[4].replace(/[\[\]]/g, '')))) off.push(x[1]); });
+        check('stations ' + c + ': every one has 2 sentences and a question or more', st.filter(function (x) { return !(ns[x.id] >= 2 && nq[x.id] >= 1); }).map(function (x) { return x.id; }), []);
         XS.scenes.forEach(function (s) {
-          if (lv.indexOf("'" + s.place + "'") < 0 && !new RegExp("\\b" + s.place.replace('-es', '') + '\\b').test(lv)) off.push(s.id + ' ' + s.place); if (!fs.existsSync(s.still)) off.push(s.still);
-          s.lines.forEach(function (l) { const v = XS.v[l.t] || TK.es.v[l.t]; if (!v || !(v[0] > .3) || !v[2].length || Math.abs(v[1].length / 50 - v[0]) > .3 || !l.a || !l.m) off.push(l.t); });
+          if (lv.indexOf("'" + s.place + "'") < 0 && !new RegExp("\\b" + s.place.replace('-' + c, '') + '\\b').test(lv)) off.push(s.id + ' ' + s.place); if (!fs.existsSync(s.still)) off.push(s.still);
+          s.lines.forEach(function (l) { const v = XS.v[l.t] || TK[c].v[l.t]; if (!v || !(v[0] > .3) || !v[2].length || Math.abs(v[1].length / 50 - v[0]) > .3 || !l.a || !l.m) off.push(l.t); });
         });
-        st.forEach(function (x) { fs2.of(x.id, 'es').concat(fs2.hall(x.id, 'es')).forEach(function (p) { if (!fs.existsSync(p)) off.push(p); }); });
-        check('stations es: each of them a living scene, said by the one who says it there, with the station\'s pictures', off, []);
+        st.forEach(function (x) { fs2.of(x.id, c).concat(fs2.hall(x.id, c)).forEach(function (p) { if (!fs.existsSync(p)) off.push(p); }); });
+        check('stations ' + c + ': each of them a living scene, said by the one who says it there, with the station\'s pictures', off, []);
       }
       const T = TK[c], odd = [], cards = {}; D.S.forEach(function (x) { cards[x[4]] = [x[0]]; }); D.Q.forEach(function (x) { cards[x[8]] = [x[1], x[4].replace(/[\[\]]/g, '')]; });
       check('talks ' + c + ': the first ten stations of each level, in their order', T.talks.map(function (t) { return t.id; }), tens(c).map(function (x) { return x.id; }));

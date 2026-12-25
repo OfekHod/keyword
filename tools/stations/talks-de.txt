@@ -1,0 +1,131 @@
+# The German talks of A2's first ten stations, in German alone (the owner: a talk uses the station's mixed words, not only its topic's);
+# in place of the ones of talks-2.txt. The format of talks-es.txt: @ station | place | left | right, the player | what the end says; S/T/Q/A who act mood [set] | en | de | the player's lines: what to say
+@ relatives | album | B | A | What a family!
+S A both happy item | Look, this is my family! | Schau, das ist meine Familie! | Show Tom your family.
+Q B point ask | Who is the woman with the glasses? | Wer ist die Frau mit der Brille?
+A A chest warm | That's my grandma. She is very clever. | Das ist meine [Oma]. Sie ist sehr [klug]. | Your grandma. She is very clever.
+Q B think ask | And your grandpa? Is he quiet? | Und dein Opa? Ist er ruhig?
+A A no laugh | No, funny! He tells stories from the old days. | Nein, [witzig]! Er [erzählt] Geschichten von früher. | No, funny! He tells stories from the old days.
+Q B offer ask | And your siblings? | Und deine Geschwister?
+A A palm laugh | They are always loud! | Die sind [immer] [laut]! | They are always loud!
+Q B point cheeky item2 | And who is this baby? | Und wer ist dieses Baby?
+A A palm shy | That's me, with chocolate in my hair. | Das bin [ich], mit [Schokolade] im Haar. | That's you, with chocolate in your hair.
+S B chest laugh | I want to meet your grandma! | Ich möchte deine Oma kennenlernen!
+S A offer cheeky | Come on Sunday, I'll introduce you! | Komm am Sonntag, ich stelle dich vor! | Invite him for Sunday, to introduce him.
+S B fist happy | Good! I won't forget it! | Gut! Das vergesse ich nicht!
+@ people-2 | party | C | D | You danced all night
+S C both happy | What a nice party! | Was für eine schöne Party!
+Q D offer ask | Do you know many people here? | Kennst du hier viele Leute? | Ask if she knows many people here.
+A C shrug shy | I know no one. I'm a little nervous. | Ich kenne [niemanden]. Ich bin ein bisschen [nervös].
+S D chest warm | The group is new to me too. | Mir ist die Gruppe auch fremd. | The group is new to you too.
+S D both warm | But I think everyone is friendly. | Aber ich denke, jeder ist freundlich. | But you think everyone is friendly.
+Q C think puzzled item | And who is the man there? | Und wer ist der Mann da?
+A D shrug cheeky | I don't know. Nobody knows him! | Das [weiß] ich nicht. [Niemand] kennt ihn! | You don't know. Nobody knows him!
+S C palm laugh | He dances like my father! | Er tanzt wie mein Vater!
+Q C offer ask | Shall we talk to him? | Sollen wir mit ihm sprechen?
+A D fist laugh | No, we'll dance with him! | Nein, wir [tanzen] [mit] ihm! | No, you'll dance with him!
+S C both happy | Finally a contact in the new city! | Endlich ein Kontakt in der neuen Stadt!
+Q D offer ask | Will you send me a message tomorrow? | Schickst du mir morgen eine Nachricht? | Ask for a message tomorrow.
+A C chest cheeky | Yes, to both of you! | [Ja], euch [beiden]!
+@ wedding | wedding | B/fest | C/fest | Long live the couple!
+S B both happy | What a beautiful wedding! | Was für eine schöne Hochzeit!
+S C chest happy | I'm happy that you're here! | Ich freue mich, dass du da bist! | You're happy that he's here.
+Q B offer ask | Do you know the two of them well? | Kennst du die beiden gut?
+A C chest warm | Yes, she is my best friend. | Ja, sie ist meine [beste] [Freundin]. | Yes, she's your best friend.
+Q B think ask | Are you married? | Bist du verheiratet?
+A C no laugh | No, I'm single. | [Nein], ich bin [ledig]. | No, you're single.
+S B few shy | Me too... since yesterday. | Ich auch ... seit gestern.
+S C waveup aha item | Look, the rings! How romantic! | Schau, die Ringe! Wie romantisch! | Look, the rings! How romantic!
+S B point cheeky | Suddenly he stood there, with a rose. | Plötzlich stand er da, mit einer Rose.
+Q C offer ask | Was he afraid? | Hatte er Angst? | Ask if he was afraid.
+A B no warm | No, he was so happy! | [Nein], er war so [froh]!
+S B fist laugh | We wish the couple much happiness! | Wir wünschen dem Paar viel Glück!
+Q B offer shy | Would you like to dance? | Möchtest du tanzen?
+A C both cheeky | Yes, but slowly, please! | Ja, aber [langsam], [bitte]! | Yes, but slowly!
+@ date | planner | A | B | See you on Saturday
+S A palm sad | I'm sorry, I have to postpone our appointment. | Es tut mir leid, ich muss unseren Termin verschieben.
+Q B offer ask | Is the day after tomorrow possible? | Ist es übermorgen möglich? | Ask about the day after tomorrow.
+A A no sad | No, that's a public holiday. | [Nein], das ist ein [Feiertag].
+Q B offer ask | And tonight? | Und heute Nacht? | Ask about tonight.
+A A palm worried | Today I'm working until midnight. | Heute arbeite ich [bis] [Mitternacht].
+S B shrug warm | You need a holiday! | Du brauchst Urlaub! | Mia needs a holiday!
+S A pointR aha item | On Saturday afternoon I have time! | Am Samstagnachmittag habe ich Zeit!
+Q B think ask | From three o'clock? How long does it take? | Ab drei Uhr? Wie lange dauert es? | From three? Ask how long it takes.
+A A count warm | Until four o'clock. | [Bis] [vier] Uhr.
+S B fist happy | Right! I'll write it in the calendar. | Stimmt! Ich schreibe es in den Kalender. | Right! You'll write it in the calendar.
+T A count cheeky | It's important, so please be on time! | Es ist wichtig, also sei bitte pünktlich!
+S B chest laugh | I'm always on time! Almost always. | Ich bin immer pünktlich! Fast immer. | You're always on time! Almost always.
+@ housework | laundry | B | C | Clean!
+T B palm worried | My parents are coming today! | Meine Eltern kommen heute!
+S C both shocked | The dishes are dirty! And there's rubbish everywhere! | Das Geschirr ist schmutzig! Und überall liegt Müll! | The dishes are dirty! And there's rubbish everywhere!
+S B shrug cheeky | I don't care. Today I'm lazy. | Das ist mir egal. Heute bin ich faul.
+S C stop annoyed | Even so! Hurry up! | Trotzdem! Beeil dich! | Even so! He should hurry up!
+Q C offer ask | Where does the laundry go? | Wohin kommt die Wäsche? | Ask where the laundry goes.
+A B point aha item | Into the washing machine! I'll turn it on. | In die [Waschmaschine]! Ich [mache] sie an.
+Q B think ask | Who is taking the rubbish to the cellar? | Wer bringt den Müll in den Keller?
+A C point cheeky | You! I'm hanging up the laundry. | [Du]! Ich [hänge] die Wäsche auf. | He is! You're hanging up the laundry.
+S B fist proud item2 | Hopefully everything is clean now! | Hoffentlich ist jetzt alles sauber!
+Q C waveup cheeky | And the sock on the lamp? | Und die Socke auf der Lampe? | And the sock on the lamp?
+A B both shocked item3 | Oh no, my parents are here! | Oh nein, meine [Eltern] sind [da]!
+T C chest laugh | Quick, open the door and smile! | Schnell, Tür auf und lächeln! | Quick, open the door and smile!
+@ cook | cooking | A | D | Pizza is good too
+T A both happy | Today we're cooking for our friends! | Heute kochen wir für unsere Freunde!
+Q D offer ask | What shall I cut? | Was soll ich schneiden? | Ask what to cut.
+A A point warm | The onion. But be careful! | Die [Zwiebel]. Aber sei [vorsichtig]!
+S D palm sad | I'm crying because it is so strong! | Ich weine, weil sie so scharf ist! | You're crying because it is so strong!
+S A offer warm | Please give me the salt. | Gib mir bitte das Salz.
+Q D think happy | It smells wonderful! May I try it? | Es riecht wunderbar! Darf ich probieren? | It smells wonderful! Ask to try it.
+A A few cheeky | Yes, the food is almost ready! | Ja, das Essen ist [fast] [fertig]!
+S A stop shocked item | Careful, the food is burning! | Achtung, das Essen brennt an!
+S D both worried | Quick, turn off the stove! | Schnell, mach den Herd aus! | Quick, the stove!
+Q A shrug sad | And what do we eat now? | Und was essen wir jetzt?
+A D fist cheeky | I'm ordering pizza for everyone! | Ich [bestelle] [Pizza] für alle! | You're ordering pizza for everyone!
+T A both laugh | That's the best recipe! | Das ist das beste Rezept!
+@ table | dinner | C | B | Enjoy your meal
+S C both happy item | The food is almost ready! | Das Essen ist fast fertig!
+S C offer warm | Sit down! The chair opposite is comfortable. | Setz dich! Der Stuhl gegenüber ist bequem.
+Q B both ask | Thank you. Where is my spoon? | Danke. Wo ist mein Löffel? | Say thanks and ask for your spoon.
+A C point warm | Here is the knife, the spoon is next to it. | Hier ist das [Messer], der Löffel liegt [daneben].
+S B both happy item2 | Everyone is here, except Dad! | Alle sind da, außer Papa! | Everyone is here, except Dad!
+S C stop cheeky | Eat, otherwise the food will get cold! | Iss, sonst wird das Essen kalt!
+S C both warm item3 | Enjoy your meal! | Guten Appetit!
+Q C offer ask | Would you like another portion? | Möchtest du noch eine Portion?
+A B few shy | Agreed, but we'll share it! | [Einverstanden], aber wir [teilen] sie! | Agreed, but you'll share it!
+T C fist laugh | There's dessert too! | Es gibt auch Nachtisch!
+S B palm laugh | Oh, I can't any more! | Oh, ich kann nicht mehr! | You can't any more!
+@ sweet | sweets | D/apron | A | Sweet!
+Q D wave happy | Hello! Do you feel like cake? | Hallo! Haben Sie Lust auf Torte?
+A A shrug shy | Actually yes, but it's too sweet for me. | [Eigentlich] ja, aber sie ist mir zu [süß]. | Actually yes, but it's too sweet for you.
+S D both warm | Our ice cream is light. | Unser Eis ist leicht.
+S D chest proud | And the strawberries are fresh, of course! | Und die Erdbeeren sind natürlich frisch!
+Q A think ask | What is your opinion: strawberry or lemon? | Was ist Ihre Meinung: Erdbeere oder Zitrone? | Ask his opinion: strawberry or lemon?
+A D count cheeky | I think lemon! | Ich [glaube], [Zitrone]!
+S A offer happy item | Then a big piece, please! | Dann ein großes Stück, bitte! | You'd like a big piece!
+S D fist happy | You're lucky, it's the last piece! | Sie haben Glück, das ist das letzte!
+S D both laugh item2 | And there's even a biscuit as a present! | Und es gibt sogar einen Keks!
+S A chest laugh | I'll come again tomorrow! | Morgen komme ich wieder! | You'll come again tomorrow!
+@ snack | picnic | C | D | A lovely trip
+T C both happy | A lovely day for a trip to the forest! | Ein schöner Tag für einen Ausflug im Wald!
+S D palm laugh | My backpack is so heavy! | Mein Rucksack ist so schwer! | Your backpack is so heavy!
+S C waveup happy | We're eating outside by the river! | Wir essen draußen am Fluss!
+Q D offer ask | What is there to eat? | Was gibt es zu essen? | Ask what there is to eat.
+A C count proud item | Bread with ham and a carrot. | Brot mit [Schinken] und eine [Karotte].
+Q C think ask | And what did you bring? | Und was hast du mitgebracht?
+A D both cheeky item2 | A whole cake! | Eine [ganze] [Torte]! | A whole cake!
+S C palm laugh | For two people? | Für zwei Personen?
+S D shrug laugh | A piece for you, the rest for me! | Ein Stück für dich, der Rest für mich! | A piece for her, the rest for you!
+Q C stop worried | Isn't the fire dangerous? | Ist das Feuer nicht gefährlich?
+A D no warm | No, we're only grilling cheese. | Nein, wir [grillen] nur [Käse]. | No, you're only grilling cheese.
+Q C pointR shocked item3 | And who is eating with us there? | Und wer isst da mit?
+A D stop aha | Oh no, a little bird! | Oh nein, ein [kleiner] [Vogel]! | Oh no, a little bird!
+@ shop-2 | sale | A/shop | B | What a bargain
+T A wave happy | Hello! Today everything is on offer! | Guten Tag! Heute ist alles im Angebot!
+S B point happy item | The coat is pretty, but too tight. | Der Mantel ist hübsch, aber zu eng. | The coat is pretty, but too tight.
+Q A think ask | Which size do you need exactly? | Welche Größe brauchen Sie genau?
+A B count warm | Size forty, please. | [Größe] [vierzig], bitte. | Size forty, please.
+Q B offer ask | Is it really on offer? | Ist er wirklich im Angebot? | Ask if it's really on offer.
+A A both happy | Yes, today you get it especially cheap. | Ja, heute [bekommen] Sie ihn besonders [günstig].
+S B fist happy | It fits! I'm very satisfied. | Er passt! Ich bin sehr zufrieden. | It fits! You're very satisfied.
+Q A paper ask | Do you need the receipt? | Brauchen Sie die Rechnung?
+A B stop laugh | No, I'm not giving it back! | Nein, ich [gebe] ihn nicht [zurück]! | No, you're not giving it back!
+T A chest cheeky | Can you still move? | Können Sie sich noch bewegen?

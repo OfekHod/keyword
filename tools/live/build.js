@@ -22,14 +22,17 @@ const D = {}, r3 = x => Math.round(x * 1000) / 1000;
   D[c] = { talks, v };
 });
 // the other Spanish stations' sentences as living scenes (stage.js): a file of their own, which only the Spanish course loads (course.js)
-const X = require('../stations/stage.js').scenes(), XV = {}, VE = JSON.parse(fs.readFileSync(path.join(__dirname, 'voice-es.json'), 'utf8'));
-X.forEach(s => s.lines.forEach(l => { const q = VE[l.t]; if (!q) throw Error('es: no voice for ' + l.t); if (!D.es.v[l.t]) XV[l.t] = [r3(q.d), q.e, q.w.map(w => [r3(w[0]), r3(w[1]), w[2]])]; }));
-fs.writeFileSync(path.join(root, 'scenes-es.js'), `// KeyWord: the sentences of the Spanish stations that have no talk, as living scenes: who stands where (L, R), who says each line (w 1: the one
+// and those of the mixed stations' courses (scenes.js)
+['es', 'de', 'he'].forEach(c => {
+const file = path.join(root, 'scenes-' + c + '.js'); if (c !== 'es' && !fs.existsSync(path.join(__dirname, '../stations/mix-' + c + '.txt'))) return;
+const X = c === 'es' ? require('../stations/stage.js').scenes() : require('../stations/scenes.js').scenes(c), XV = {}, VE = JSON.parse(fs.readFileSync(path.join(__dirname, 'voice-' + c + '.json'), 'utf8')), lang = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c];
+X.forEach(s => s.lines.forEach(l => { const q = VE[l.t]; if (!q) throw Error(c + ': no voice for ' + l.t); if (!D[c].v[l.t]) XV[l.t] = [r3(q.d), q.e, q.w.map(w => [r3(w[0]), r3(w[1]), w[2]])]; }));
+fs.writeFileSync(file, `// KeyWord: the ${lang} sentences and questions that are no station's talk, as living scenes: who stands where (L, R), who says each line (w 1: the one
 // on the right), how it is acted (a, m, s), its card (p); still: the picture for a phone that cannot draw it. v: how the recordings go, as in talks.js.
-// Made by tools/live/build.js from tools/stations/lines-es.txt and stage-es.txt: change those. Loaded by course.js, for Spanish alone.
+// Made by tools/live/build.js from tools/stations/ (${c === 'es' ? 'lines-es.txt and stage-es.txt' : 'new-' + c + '.txt, stage.txt and content/'}): change those. Loaded by course.js, for ${lang} alone.
 (function (root) {
   const D = { scenes: [
-${X.map(s => '    ' + J({ id: s.id, place: s.place, L: s.L, R: s.R, still: SP.still(s.id.replace(/-x$/, '')), lines: s.lines.map(l => { const o = { w: l.w, t: l.t, a: l.a, m: l.m, p: l.p }; if (l.s) o.s = l.s; return o; }) })).join(',\n')}
+${X.map(s => '    ' + J({ id: s.id, place: s.place, L: s.L, R: s.R, still: SP.still((s.station || s.id).replace(/-x$/, ''), c), lines: s.lines.map(l => { const o = { w: l.w, t: l.t, a: l.a, m: l.m, p: l.p }; if (l.s) o.s = l.s; return o; }) })).join(',\n')}
   ], v: {
 ${Object.keys(XV).map(t => '    ' + J(t) + ': ' + J(XV[t])).join(',\n')}
   } };
@@ -37,6 +40,7 @@ ${Object.keys(XV).map(t => '    ' + J(t) + ': ' + J(XV[t])).join(',\n')}
   else root.KW_SCENES = D;
 })(typeof self !== 'undefined' ? self : this);
 `);
+});
 fs.writeFileSync(path.join(root, 'talks.js'), `// KeyWord: the talk of each of the first stations (Spanish: of each level's), and how its recordings go (length, loudness, the words' times).
 // Made by tools/live/build.js from tools/stations/talks.txt, talks-2.txt and talks-es.txt. lines: w 1 yours, t the words, en their meaning, a m s how it is acted, p its card, cue what to say
 (function (root) {
@@ -61,4 +65,4 @@ ${land('run.js')}
 const css = document.createElement('style'); css.textContent = ${J(land('style.css'))}; document.head.append(css);
 })();
 `);
-['live.js', 'talks.js', 'scenes-es.js', 'landing.js'].forEach(f => console.log(f, Math.round(fs.statSync(path.join(root, f)).size / 1024) + ' KB'));
+['live.js', 'talks.js', 'scenes-es.js', 'scenes-de.js', 'scenes-he.js', 'landing.js'].filter(f => fs.existsSync(path.join(root, f))).forEach(f => console.log(f, Math.round(fs.statSync(path.join(root, f)).size / 1024) + ' KB'));

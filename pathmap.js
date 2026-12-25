@@ -112,8 +112,8 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
     if (i === V.at) return 'cur';
     const p = root.KW_PATHV.prog(i);
     if (p.tot && p.fr >= p.tot) return 'gold';
-    if (i < V.at) return root.KW_PATHV.passed(i) ? 'pass' : 'skip';   // (behind the train and not done: the start, or a ride elsewhere, "Ride here")
-    return 'next';
+    if (root.KW_PATHV.passed(i)) return 'pass';   // (ahead of the train too: done before the stations were made anew)
+    return i < V.at ? 'skip' : 'next';   // (behind the train and not done: the start, or a ride elsewhere, "Ride here")
   }
   // the overlay, one line drawn: { el, sc, map, st(i): its button, setSt(i, s), train(i, ms), cam(i, ms), done(i, ms), card(html) }
   function draw(V, line, o) {

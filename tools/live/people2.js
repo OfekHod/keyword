@@ -3,7 +3,8 @@ Object.assign(PEOPLE, {
   ramon: { skin: ['#ffdcc2', '#f3bc98', '#d18f6c'], hair: ['#f1f3f5', '#c5ccd4', '#8d97a3'], top: ['#8fa9c9', '#5b7ba6', '#395679'], iris: ['#5f8fb0', '#274a63'], cut: 'swept', wide: 154, wear: 'shirt', beard: 2, brow: 1.3, old: 1 },
   ines: { skin: ['#ffe2d0', '#f8c8ae', '#d99a80'], hair: ['#f4eef2', '#d2c6d2', '#9b8b9f'], top: ['#e98fa9', '#bd527a', '#853352'], iris: ['#6d8a5a', '#324a24'], cut: 'long', bob: .5, wide: 128, wear: 'roll', lash: 1, brow: .8, nobag: 1, old: 1, glasses: '#8a3b55' }
 });
-const SUIT = { ramon: [['#59668a', '#38435f', '#222a41'], '#c04a58'], carmen: [['#4f8c93', '#2f656d', '#1b434b'], '#fff3e6'], ines: [['#8d6bb0', '#654488', '#42285e'], '#fff1ea'], pablo: [['#5c86c4', '#3b609a', '#233f6d'], '#f0b23a'] };
+const SUIT = { ramon: [['#59668a', '#38435f', '#222a41'], '#c04a58'], carmen: [['#4f8c93', '#2f656d', '#1b434b'], '#fff3e6'], ines: [['#8d6bb0', '#654488', '#42285e'], '#fff1ea'], pablo: [['#5c86c4', '#3b609a', '#233f6d'], '#f0b23a'],
+  tom: [['#5b6f93', '#384a6d', '#202d49'], '#d9534f'], daniel: [['#6a6f7d', '#444957', '#282c38'], '#3fa39a'], mia: [['#c2697c', '#97445b', '#64283c'], '#fff3ea'], lena: [['#4f7f9b', '#2f5a76', '#1a384d'], '#fff6ea'], noa: [['#5a8f86', '#38675f', '#1f423d'], '#fff3ea'], maya: [['#7a6bb0', '#544688', '#34295c'], '#fff1ea'], tamar: [['#b5735a', '#8a4d38', '#5a2e20'], '#fff3ea'], shira: [['#54739f', '#34507a', '#1d3150'], '#fff6ea'] };
 const MAC = { diego: ['#ffd25e', '#f0ab2a', '#b97712'], lucia: ['#ff8f86', '#df5058', '#a02f42'] };
 Object.assign(OUTFIT, {
   shop: { wear: 'shirt', top: ['#ff9b5c', '#ec6a2c', '#b14416'], badge: 1 }, doctor: { wear: 'coat', top: ['#ffffff', '#eef4f8', '#b7c6d4'], steth: 1 },
