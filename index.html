@@ -685,6 +685,16 @@ window.KW_V = '20261225203945';
   .en-choice { display: flex; flex-direction: column; gap: 10px; }
   .en-choice .en-opt { width: 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 12px 14px; font-weight: 500; }
   .en-choice .en-opt:disabled { opacity: .45; }
+  .en-choice .en-opt.bad { opacity: 1; border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad); box-shadow: none; }
+  /* its English built from groups of words (app.js orderEnglish): its line, its words under it */
+  .en-build { display: flex; flex-direction: column; gap: 10px; }
+  .en-build .vs-tile, .en-line .vs-tile { font-weight: 500; }
+  .ord-room > .en-build { transition: opacity .26s ease-out, transform .36s cubic-bezier(.22, 1, .36, 1); }
+  .ord-room > .en-build.ord-off { opacity: 0; transform: translateY(12px); }
+  .ord-room > .en-build.ord-out { transform: none; transition: opacity .2s ease-in .5s, visibility 0s .7s; }
+  .sub.qa-sub.qa-asked { visibility: hidden; }
+  .qa-line .qa-tap { padding: 0; }
+  .ord-w { border-radius: 5px; } .ord-w.tipped { box-shadow: 0 0 0 2px var(--sent); }
   /* an ordering card's room (app.js ordRoom): the words, the two answers, the verdict, each in its turn in the same place */
   .ord-room { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
   .ord-room > * { grid-area: 1 / 1; min-width: 0; }

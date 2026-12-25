@@ -965,11 +965,46 @@
   // holds for that card in that stage only, and not in the wait's first moments (a letter tapped once too often). A tap on
   // a thing that does something of its own (a button, a word that shows its meaning, a sound) stays that thing's.
   const TAP_FROM = 350;
+  // (the owner) a word of the answer tapped: the card stays, its meaning over it, for LOOK_MS from the last word tapped; the same
+  // word again, or a tap on anything that is no word: the meaning goes, and the card goes on LOOK_END later (a word tapped
+  // meanwhile: it stays again). Every wait that ends in going on asks looking() first.
+  const LOOK_MS = 5000, LOOK_END = 1000;
+  function lookOpen() {
+    const c = current;
+    if (!c || voiceOn() || !((c.goNow && c.goNow.mode === mode) || (c.autoGo && c.autoGo.mode === mode))) return;
+    c.look = { mode: mode, open: true, till: Date.now() + LOOK_MS, off: 0 };
+    autoGo(Math.max(SAID_MOST, (c.autoGo ? c.autoGo.until - Date.now() - 1500 : 0)), c);   // (no button meanwhile)
+  }
+  function lookClose() {
+    const k = current && current.look;
+    if (!k || !k.open) return;
+    k.open = false; k.off = Date.now(); k.till = k.off + LOOK_END;
+  }
+  function looking(cur) { cur = cur || current; return !!(cur && cur.look && Date.now() < cur.look.till); }
+  // fn after ms, and once no word's meaning is looked at any more; ok(): still that card
+  function afterLook(cur, ms, ok, fn) {
+    return setTimeout(function go() {
+      if (!ok()) return;
+      if (looking(cur)) { setTimeout(go, 80); return; }
+      fn();
+    }, ms);
+  }
+  window.kwLook = function () { const k = current && current.look; return k ? { open: k.open, left: Math.max(0, k.till - Date.now()) } : null; };   // for tests
+  document.addEventListener('pointerdown', function (e) {   // a finger on anything that is no word: the meaning goes
+    const k = current && current.look, t = e.target;
+    if (!k || !k.open || !t || !t.closest) return;
+    if (t.closest('.tap-tok, .st-tok:not(.tap-plain)') || (mode === 'sorted' && t.closest('.ord-line .vs-tile'))) return;   // (a word: its own tap decides)
+    lookClose();
+    tipsOff();
+    document.querySelectorAll('.ord-line > .ord-tip').forEach(function (x) { x.remove(); });
+    document.querySelectorAll('.ord-line .vs-tile.tipped, .ord-w.tipped').forEach(function (x) { x.classList.remove('tipped'); });
+  }, true);
   function goArm(fn, cur) { cur = cur || current; if (cur) cur.goNow = { mode: mode, stage: cur.stage, at: Date.now(), fn: fn }; }
   function goTap(target) {
     const g = current && current.goNow;
     if (!g || g.mode !== mode || g.stage !== current.stage || Date.now() - g.at < TAP_FROM || voiceOn() || anyDialogOpen()) return false;
     if (!target || !target.closest) return false;
+    if (current.look && Date.now() - current.look.off < 700) return true;   // (this tap took a word's meaning away: on a second later)
     if (Date.now() < Math.max(frStampEnd, popEnd, frMade)) return false;   // (the owner) a new friend's celebration to its end: the card goes on by itself right after it
     const keys = !!target.closest('#gkb');
     if (target.closest('#gkb button[data-k="hear"]')) return false;   // (the speaker's key only says it)
@@ -1005,7 +1040,8 @@
     ms = Math.max(ms, frStampEnd - Date.now());   // a friend's stamp to its end, and its moment after
     autoGo(ms);   // (a dialog open when the time is up: it stays, and the button comes back)
     goArm(next);
-    holdTimer = setTimeout(function () {
+    holdTimer = setTimeout(function go() {
+      if (looking()) { holdTimer = setTimeout(go, 80); return; }
       holdTimer = null;
       if (mode === 'feedback' && !anyDialogOpen()) next();
     }, ms);
@@ -1029,7 +1065,7 @@
       const age = Date.now() - t0;
       if (current !== cur || mode !== 'feedback') { clearInterval(poll); return; }
       if (quiet() && !cur.saying) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < min || Date.now() < frStampEnd || (age < most && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath (a friend's stamp to its end too)
+      if (anyDialogOpen() || looking(cur) || age < min || Date.now() < frStampEnd || (age < most && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath (a friend's stamp to its end too)
       clearInterval(poll);
       next();
     }, 100);
@@ -1062,7 +1098,7 @@
     autoGo((later ? 15000 : 0) + SAID_MOST + least);   // (ordThen waits up to 15 s for words still being said)
     goArm(next);
     const on = function () {
-      setTimeout(function () { if (current === cur && mode === m && !anyDialogOpen()) next(); }, Math.max(0, least - (Date.now() - t0)));
+      afterLook(cur, Math.max(0, least - (Date.now() - t0)), function () { return current === cur && mode === m; }, function () { if (!anyDialogOpen()) next(); });
     };
     const start = function () {
       if (current !== cur) return;
@@ -1084,7 +1120,7 @@
       const age = Date.now() - t0;
       if (current !== cur || mode !== m) { clearInterval(poll); return; }
       if (quiet() && !cur.saying) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < least || (age < most && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
+      if (anyDialogOpen() || looking(cur) || age < least || (age < most && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
       clearInterval(poll);
       next();
     }, 100);
@@ -1107,7 +1143,7 @@
       if (current !== cur) { clearInterval(poll); return; }
       const age = Date.now() - t0;
       if (quiet()) { if (!calm) calm = Date.now(); } else calm = 0;
-      if (anyDialogOpen() || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
+      if (anyDialogOpen() || looking(cur) || age < 1500 || (age < SAID_MOST && (!calm || Date.now() - calm < SPEECH_BREATH))) return;   // the voice to its end, and a breath
       done();
     }, 100);
     goArm(function () { done(); }, cur);
@@ -3429,6 +3465,27 @@
     });
     return gaps;
   }
+  // The answer there: each of its words can be tapped for its meaning, where it stands (nothing moves). words: the gaps' words
+  function qaTaps(line, words) {
+    if (!STY || line.classList.contains('tap-line')) return;
+    const idx = storyIdx();
+    let k = 0;
+    line.classList.add('tap-line');
+    line.querySelectorAll('.qa-fix, .qa-tok').forEach(function (n) {
+      const text = n.classList.contains('qa-tok') ? words[k++] || '' : n.textContent, ws = STY.tokens(text).filter(function (x) { return x.w; });
+      if (ws.length !== 1) return;
+      const a = STY.art(ws[0].w, FL, lo), y = { w: ws[0].w, t: ws[0].t, id: a ? '' : STY.match(ws[0].w, idx, null, lo, FLC), art: a };
+      if (!y.id && !y.art) return;
+      n.classList.add('st-tok', 'tap-tok', 'qa-tap');
+      n.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const cur = current;
+        if (!cur) return;
+        if (!cur.taps) cur.taps = {};
+        wordTip(y, n, line, cur.taps);
+      });
+    });
+  }
   // Pick: the template's gaps filled in order from tiles (the key words and two that do not belong). A tile that is not the
   // next gap's word stays and shakes its head, a slip. All filled: done (no slip: clean; engine.js: sentHow).
   function qaPick(p, item) {
@@ -3501,6 +3558,7 @@
     const sc = qaDone(E.sentHow(st.miss), true, !st.miss, st.miss >= 2);
     mode = 'sorted';
     st.line.classList.add('ok');
+    qaTaps(st.line, st.gaps.map(function (g) { return g.w; }));
     if (sc.right) $('card').classList.add('is-correct');
     const slips = st.miss ? T(st.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: st.miss }) : '';
     const note = sc.over ? data.sent.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
@@ -3639,6 +3697,8 @@
         if (!right && only && g.cells) g.node.classList.add('qa-gold');
       });
       if (all.length) { abStagger(all); kbFold(typedText); }
+      const ln = $('verbSort').querySelector('.qa-typed');
+      if (ln) qaTaps(ln, q.gaps.map(function (x) { return x.w; }));
     }
     $('answerArea').hidden = true;
     $('feedback').hidden = false;
@@ -4162,31 +4222,39 @@
     const items = ordShuffle(words);
     const pl = { key: 'line', name: '', many: true, line: true, node: line };
     // a heard card has a second part: its English, put in order the same way (only where the meanings are English)
-    const enWords = item.ear && !item.fresh && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
+    const enWords = (item.ear || item.asked) && !item.fresh && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
+    // (the owner) about half the time its English is built from groups of words, the other half picked from two (a question's
+    // answer: built, or not asked, as its meaning is on the card)
+    const enRuns = enWords.length >= 2 ? enGroups(t[1]) : [], build = enRuns.length >= 2 && enTurn(item);
     let opts = null;   // "which is its English?": its two answers, in their places from the start (ordRoom)
-    if (enWords.length >= 2) { const wrong = ordWrongEn({ de: t[0], en: t[1] }); opts = [t[1]].concat(wrong ? [wrong] : []); if (Math.random() < 0.5) opts.reverse(); }
-    const room = ordRoom(tiles, opts, item.ear ? t[1] : '');
+    if (enWords.length >= 2 && !build && item.ear) { const wrong = ordWrongEn({ de: t[0], en: t[1] }); opts = [t[1]].concat(wrong ? [wrong] : []); if (Math.random() < 0.5) opts.reverse(); }
+    const room = ordRoom(tiles, opts, item.ear || build ? t[1] : '', build ? enRuns : null);
     box.appendChild(room.node);
     box.appendChild(line);
     current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, room: room, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
-      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', asked: item.asked, ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: enWords.length >= 2 ? enWords : null }, word: null, dir: 'e2d' };
+      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', asked: item.asked, ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: build || opts ? enWords : null, enRuns: build ? enRuns : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
       tileText(b, it.text);
       it.node = b;
       sortDrag(b, it);
-      b.addEventListener('click', function () {   // the sentence done: a word tapped shows its meaning
+      b.addEventListener('click', function (e) {   // the sentence done: a word tapped shows its meaning
         const s = current && current.sort;
         if (mode !== 'sorted' || !s || !s.checked || s.items !== items || !it.placed) return;
         if (performance.now() - s.doneAt < 600) return;   // the click of the tap that put the last word in (on whatever word is under the finger now): no bubble
-        if (COARSE) ordTip(it); else kfRing(b);
+        const tip = it.node.parentNode && it.node.parentNode.querySelector('.ord-tip'), sp = it.parts && e.target.closest && e.target.closest('.ord-w');
+        const x = it.parts ? it.parts.filter(function (y) { return y.node === sp; })[0] || it.parts[0] : it;   // (a tile of a few words: the word under the finger)
+        if (tip && x.node.classList.contains('tipped') && current.look) { tip.remove(); x.node.classList.remove('tipped'); lookClose(); return; }   // the same word again: its meaning goes
+        if (ordMeaning(s, x)) lookOpen();
+        if (COARSE || it.parts) ordTip(x); else kfRing(b);
       });
       tiles.appendChild(b);
     });
     box.hidden = false;
     document.body.classList.add('sorting');
     lineHold(line, words);
+    if (build) lineHold(room.build.line, enRuns);   // (its English's line too: the card has its full height from the start)
     kfHint(box);
     ordCoachSoon(tiles, words[0]);
     goLabel('skip');
@@ -4206,18 +4274,33 @@
   // "which is its English?" (its two answers, a heard card only), then the verdict, all in the one place above the line. They
   // lie on top of each other in one grid cell, those still to come unseen, so the card has its full height from its first
   // moment and nothing on it, nor the picture under it, moves when they come.
-  function ordRoom(tiles, opts, heard) {
+  function ordRoom(tiles, opts, heard, runs) {
     const room = el('div', 'ord-room'), said = el('div', 'ord-said-box ord-off');
     room.appendChild(tiles);
-    let choice = null;
+    let choice = null, build = null;
+    if (runs) {   // its English built: its line, its words under it
+      const node = el('div', 'en-build ord-off'), line = el('div', 'vs-bin ss-line ord-line en-line'), box = el('div', 'vs-tiles ord-tiles en-tiles');
+      const items = ordShuffle(runs);
+      items.forEach(function (it) {
+        const b = el('button', 'vs-tile', it.text);
+        b.type = 'button'; b.lang = 'en'; b.tabIndex = -1;
+        it.node = b;
+        b.addEventListener('click', function (e) { const s = current && current.sort; if (s && s.en && s.en.items === items && !s.checked) { e.stopPropagation(); if (performance.now() - s.en.at > 300) orderTap(it); } });
+        box.appendChild(b);
+      });
+      node.appendChild(line);
+      node.appendChild(box);
+      room.appendChild(node);
+      build = { node: node, line: line, tiles: box, items: items };
+    }
     if (opts) {
       choice = el('div', 'en-choice ord-off');
       opts.forEach(function (text) { const b = el('button', 'vs-tile en-opt', text); b.type = 'button'; b.lang = 'en'; b.tabIndex = -1; choice.appendChild(b); });
       room.appendChild(choice);
     }
-    ordSaidFill(said, heard, T('✓ Done') + T(' · {n} slips', { n: 2 }), opts ? [T('English: {n} slip', { n: 1 })] : []);   // the longest it may be
+    ordSaidFill(said, heard, T('✓ Done') + T(' · {n} slips', { n: 2 }), opts || runs ? [T('English: {n} slips', { n: 2 })] : []);   // the longest it may be
     room.appendChild(said);
-    return { node: room, tiles: tiles, choice: choice, said: said };
+    return { node: room, tiles: tiles, choice: choice, build: build, said: said };
   }
   function ordSaidFill(said, heard, verdict, notes) {
     said.textContent = '';
@@ -4230,7 +4313,22 @@
   // one leaves its place, the next comes into it: both at once, softly
   function ordSwap(out, into) {
     if (out) out.classList.add('ord-off', 'ord-out');
-    if (into) { void into.offsetWidth; into.classList.remove('ord-off'); into.classList.toggle('ord-late', !!out && out.classList.contains('en-choice')); }   // (the right answer green for a moment first)
+    if (into) { void into.offsetWidth; into.classList.remove('ord-off'); into.classList.toggle('ord-late', !!out && /en-(choice|build)/.test(out.className)); }   // (the right answer green for a moment first)
+  }
+  // The English in groups of a few words, cut where a reader would pause, as many as the player's level (as a story's meanings)
+  function enGroups(text) {
+    if (!STY || !STY.meanTiles) return [];
+    const caps = enCaps(), one = STY.meanTiles(text, caps), lv = tierLv(), c = talkTileCount(one.length, lv);
+    if (one.length <= c[1]) return one;
+    const cut = lv === 1 ? STY.meanCuts(text, caps, 4, 'en') : STY.meanCuts(text, caps, c[1], 'en', { exact: true, min: c[0], lean: c[2] || undefined });
+    return cut && cut.length ? cut : tilesGroup(one, 4);
+  }
+  // Built this time? About every second one that can be, those known better first (data.lad.enT: how far the built ones are ahead)
+  function enTurn(item) {
+    const S = data.lad, key = item.asked ? '' : (item.t ? item.t[0] : (SENTENCES[item.i] || [])[0]), rec = item.asked ? (S.qas || {})[ladCard && ladCard.key] : (S.sents || {})[key];
+    const n = S.enT || 0, yes = !item.again && (rec && rec.r > 0 ? n <= 1 : n <= -1);
+    S.enT = Math.max(-2, Math.min(2, n + (yes ? 1 : -1)));
+    return yes;
   }
   // The wrong choice of "which is its English?": another sentence's English of about its length (one of the 8 closest, at random)
   let enLens = null;
@@ -4352,9 +4450,18 @@
   // A heard card, its German in order: the sentence is counted now (its confidence is the German's alone), and "which is its
   // English?": two answers, the sentence's and another's of about its length, where the words were (ordRoom)
   function orderEnglish() {
-    const s = current.sort, c = current.sent;
+    const s = current.sort, c = current.sent, t0 = performance.now();   // (the click of the tap that put the last word in lands on whatever is under the finger now: not an answer)
     orderScore();
     s.line.classList.add('ok');   // green where it is: the line keeps its height, the words' room (now empty slots) stays above it
+    if (s.room.build) {   // built from its words: the same moves as the sentence's
+      const b = s.room.build;
+      s.en = { items: b.items, words: c.enRuns, orders: [c.enRuns], placed: [], line: b.line, tiles: b.tiles, miss: 0, at: t0 };
+      b.items.forEach(function (it) { it.node.removeAttribute('tabindex'); });
+      ordSwap(s.tiles, b.node);
+      if (current.qa) $('sub').classList.add('qa-asked');   // (a question's card shows its answer's meaning: not while it is asked)
+      else ordSubTo('Put its meaning in order');
+      return;
+    }
     const tiles = s.room.choice;
     s.en = { items: [], words: [], orders: [[]], placed: [], line: s.line, tiles: tiles, miss: 0, choice: true };
     const pick = function (b, text) {
@@ -4364,14 +4471,15 @@
       fx.keep = true; try { nope(); } finally { fx.keep = false; }
       shake(b);
       b.disabled = true;
-      const r = tiles.querySelector('[data-right]');
-      if (r) { r.classList.remove('yes'); void r.offsetWidth; r.classList.add('yes'); setTimeout(function () { r.classList.remove('yes'); }, 900); }
+      b.classList.add('bad');
+      // (the owner) the right one turns green by itself a second later, and the card goes on: nothing more to tap
+      setTimeout(function () { const r = tiles.querySelector('[data-right]'); if (r && current && current.sort === s && !s.checked) r.click(); }, 1000);
     };
     tiles.querySelectorAll('.en-opt').forEach(function (b) {
       const text = b.textContent;
       b.removeAttribute('tabindex');
       if (text === c.en) b.dataset.right = '1';
-      b.addEventListener('click', function (e) { e.stopPropagation(); pick(b, text); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (performance.now() - t0 > 300) pick(b, text); });
     });
     ordSwap(s.tiles, tiles);
     ordSubTo('Which is its English?');
@@ -4441,14 +4549,15 @@
     const same = got.join(' ') === want.join(' ');
     mode = 'sorted';
     s.line.classList.add('ok');   // the words turn green where they are: the line keeps its height and its words their size
+    s.placed.forEach(ordParts);
     if (right) $('card').classList.add('is-correct');
     sentTab(c.de);
     // the words' room stays above the line, so nothing moves: in it the English of a heard sentence in green, and the verdict
     const slips = s.miss ? T(s.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: s.miss }) : '';
     const enMiss = s.en ? s.en.miss : 0, note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
-    ordSaidFill(s.room.said, c.ear ? c.en : '', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips }),
+    ordSaidFill(s.room.said, c.ear || c.enRuns ? c.en : '', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips }),
       (enMiss ? [T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })] : []).concat(note ? [note] : []));
-    ordSwap(s.en ? s.en.tiles : s.tiles, s.room.said);
+    ordSwap(s.en ? (s.en.choice ? s.en.tiles : s.room.build.node) : s.tiles, s.room.said);
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
     chimeNow();
     // then the whole sentence, once every word placed has been said; just said in one go: not again
@@ -8198,7 +8307,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (mode === 'sorted' && s && s.order && s.checked) return s.placed.map(function (x) { return x.node; });
     if (s && s.order && !s.checked && s.en && s.en.choice) return Array.prototype.filter.call(s.en.tiles.querySelectorAll('.en-opt'), function (t) { return !t.disabled; });   // which is its English: Tab rings a choice, Enter picks it
     if (!((mode === 'sort' && s) || (mode === 'tiles' && current && (current.ss || current.lt)))) return [];
-    return Array.prototype.filter.call(box.querySelectorAll('.vs-tiles .vs-tile'), function (t) { return !t.disabled; });
+    return Array.prototype.filter.call(box.querySelectorAll('.vs-tiles .vs-tile'), function (t) { return !t.disabled && !t.closest('.ord-off'); });
   }
   function kfRing(t) {
     if (kfTile && kfTile !== t) kfTile.classList.remove('kf');
@@ -8278,7 +8387,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (!s || !s.order || !s.checked) return;
     const line = s.places[0].node;
     let tip = line.querySelector('.ord-tip');
-    s.placed.forEach(function (x) { x.node.classList.toggle('tipped', x === it); });
+    s.placed.forEach(function (x) { x.node.classList.toggle('tipped', x === it); (x.parts || []).forEach(function (y) { y.node.classList.toggle('tipped', y === it); }); });
     const m = ordMeaning(s, it);
     if (!m) { if (tip) tip.remove(); return; }
     if (!tip) { tip = el('div', 'ord-tip'); line.appendChild(tip); }
@@ -8287,13 +8396,22 @@ body.phone .card.is-pier .big-go{display:none}
     tip.appendChild(el('span', 'ord-tip-en', m.en));
     // over its word (positions in the line, not on screen: a word still gliding has its place already), inside the line:
     // under the line come the English and the verdict, which it would cover
-    const t = it.node, W = line.clientWidth, w = Math.min(tip.offsetWidth, W);
+    const up = it.of && it.of.node, pr = up && it.node.getBoundingClientRect(), t = up ? { offsetLeft: up.offsetLeft + pr.left - up.getBoundingClientRect().left, offsetTop: up.offsetTop, offsetWidth: pr.width } : it.node, W = line.clientWidth, w = Math.min(tip.offsetWidth, W);
     let x = t.offsetLeft + t.offsetWidth / 2 - w / 2;
     x = Math.max(0, Math.min(W - w, x));
     tip.style.left = x + 'px';
     tip.classList.add('up');
     tip.style.top = (t.offsetTop - tip.offsetHeight - 6) + 'px';
     tip.style.setProperty('--ar', (t.offsetLeft + t.offsetWidth / 2 - x) + 'px');   // its little arrow points at the word
+  }
+  // a tile of a few words, its sentence done: each word of it can be tapped (nothing moves: the same text)
+  function ordParts(it) {
+    if (it.parts || !/\s/.test(it.text)) return;
+    it.node.textContent = '';
+    it.parts = it.text.split(/\s+/).map(function (w, k) {
+      if (k) it.node.appendChild(document.createTextNode(' '));
+      return { text: w, of: it, node: it.node.appendChild(el('span', ('ord-w ' + tokCls(w)).trim(), w)) };
+    });
   }
   function lineHold(line, words) {
     const tmp = words.map(function (w) { const b = el('button', 'vs-tile', w); b.type = 'button'; line.appendChild(b); return b; });
@@ -9462,7 +9580,7 @@ body.phone .card.is-pier .big-go{display:none}
       s.said.hidden = false;
       autoGo(SAID_MOST + 900);
       goArm(next);
-      const on = function () { setTimeout(function () { if (current === cur && mode === 'pic') next(); }, 500); };
+      const on = function () { afterLook(cur, 500, function () { return current === cur && mode === 'pic'; }, next); };
       afterSpeech(wait(400).then(function () { return voice ? hearPlay(cur) : wait(1500); })).then(on, on);   // heard to its end, a breath
       return;
     }
@@ -10925,7 +11043,7 @@ body.phone .card.is-pier .big-go{display:none}
     const t0 = Date.now(), least = right ? 1100 : 1700, q = { kind: 'mean', id: a.id };
     autoGo(SAID_MOST + least);   // no button meanwhile
     const on = function () {
-      a.timer = setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'read' && c.ask === a) storyAskOn(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250));   // (the green wave seen to its end first)
+      a.timer = setTimeout(function wait1() { if (current === cur && c.ask === a && looking(cur)) { a.timer = setTimeout(wait1, 80); return; } autoGoEnd(cur); if (current === cur && c.phase === 'read' && c.ask === a) storyAskOn(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250));   // (the green wave seen to its end first)
     };
     afterSpeech(result === 'skip' ? null : storyAnswerSay(q)).then(on, on);   // said to its end, a breath
   }
@@ -11058,7 +11176,7 @@ body.phone .card.is-pier .big-go{display:none}
     const t0 = Date.now(), said = c.said || Promise.resolve(), cur = current;
     autoGo(SAID_MOST + 1100);   // no button meanwhile
     const on = function () {
-      o.timer = setTimeout(function () { autoGoEnd(cur); if (current && current.story === c && c.ord === o && c.phase === 'read') storyOn(); }, Math.max(0, 1100 - (Date.now() - t0)));
+      o.timer = setTimeout(function wait1() { if (current === cur && c.ord === o && looking(cur)) { o.timer = setTimeout(wait1, 80); return; } autoGoEnd(cur); if (current && current.story === c && c.ord === o && c.phase === 'read') storyOn(); }, Math.max(0, 1100 - (Date.now() - t0)));
     };
     afterSpeech(said).then(on, on);   // said to its end, a breath
   }
@@ -11080,7 +11198,8 @@ body.phone .card.is-pier .big-go{display:none}
     const said = c.said || Promise.resolve();
     autoGo(SAID_MOST + ms);
     const go = function () {
-      c.autoT = setTimeout(function () {
+      c.autoT = setTimeout(function wait1() {
+        if (current === cur && c.at === at && looking(cur)) { c.autoT = setTimeout(wait1, 80); return; }
         autoGoEnd(cur);
         if (current === cur && c.phase === 'read' && c.at === at && !c.opening && !(c.ask && !c.ask.done) && !(c.ord && !c.ord.done)) storyOn();
       }, ms);
@@ -11249,8 +11368,9 @@ body.phone .card.is-pier .big-go{display:none}
   // said, and once a card (taps: id → what L.lookedUp did) the word to the player's cards. The line is the bubble's frame.
   function wordTip(x, b, line, taps) {
     storyCoachOff(false);   // (its bubble is never taken for the word's)
-    if (b.classList.contains('tipped') && line.querySelector('.ord-tip')) { tipsOff(); return; }   // the same word again: the bubble goes
+    if (b.classList.contains('tipped') && line.querySelector('.ord-tip')) { tipsOff(); lookClose(); return; }   // the same word again: the bubble goes
     const m = storyMeaning(x);
+    if (m) lookOpen();
     line.querySelectorAll('.st-tok').forEach(function (n) { n.classList.toggle('tipped', n === b); });
     let tip = line.querySelector('.ord-tip');
     const w = x.id && byId[x.id];
@@ -11434,7 +11554,7 @@ body.phone .card.is-pier .big-go{display:none}
     const cur = current, qi = c.qi, t0 = Date.now(), least = o && o.ok ? 1000 : 2000;   // (the owner) wrong: 2 s with the right one shown, then on
     autoGo(SAID_MOST + least);
     goArm(function () { autoGoEnd(cur); if (c.phase === 'q' && c.qi === qi && q.done) storyEnter(); });
-    const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250)); };
+    const on = function () { afterLook(cur, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250), function () { return current === cur; }, function () { autoGoEnd(cur); if (c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }); };
     afterSpeech(storyAnswerSay(q)).then(on, on);   // said to its end, a breath
   }
   // A question's right answer said, after the answer's sound: the story's answer, else the word
@@ -11513,7 +11633,7 @@ body.phone .card.is-pier .big-go{display:none}
     const cur = current, qi = c.qi, t0 = Date.now(), least = g !== 'wrong' ? 1500 : 2000;
     autoGo(SAID_MOST + least);
     goArm(function () { autoGoEnd(cur); if (c.phase === 'q' && c.qi === qi && q.done) storyEnter(); });
-    const on = function () { setTimeout(function () { autoGoEnd(cur); if (current === cur && c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250)); };
+    const on = function () { afterLook(cur, Math.max(0, least - (Date.now() - t0), abWaveLeft() + 250), function () { return current === cur; }, function () { autoGoEnd(cur); if (c.phase === 'q' && c.qi === qi && q.done) storyEnter(); }); };
     afterSpeech(storyAnswerSay(q)).then(on, on);   // said to its end, a breath
   }
   // Enter, or the wide button: on through the story
@@ -12550,6 +12670,20 @@ body.phone .card.is-pier .big-go{display:none}
     say: function (text) { return data.muted ? Promise.resolve(false) : Promise.resolve(sentPlay(text)); },
     fetch: function (text) { if (sentCanFetch()) sentFetch(text).catch(function () {}); },
     hush: hush,
+    // each word of a line of the talk: what it means and how it is said (null: a name, a number); the first tap on one meets it, as in a sentence
+    words: function (text) {
+      if (!STY) return [];
+      const idx = storyIdx(), done = {};
+      return STY.tokens(text).map(function (x) {
+        const a = x.w ? STY.art(x.w, FL, lo) : '', y = { w: x.w, id: x.w && !a ? STY.match(x.w, idx, null, lo, FLC) : '', art: a }, m = (y.id || y.art) && storyMeaning(y);
+        if (!m || !m.en) return null;
+        return { en: m.en, base: m.base, say: function () {
+          const w = y.id && byId[y.id];
+          if (w && !done[y.id] && !data.ignored[y.id]) { done[y.id] = 1; L.lookedUp(data.lad, y.id); data.lad.t = Date.now(); save(); renderStats(); }
+          if (w && lo(w.de.split('~')[0]) === lo(y.w)) say(w); else sayText(y.w, 'de');
+        } };
+      });
+    },
     sound: function () { return !!data.sound && !document.hidden; }
   };
   function chip(text) { return el('span', 'go-chip', T(text)); }

@@ -1489,8 +1489,8 @@ const FRAME_CSS = '.kb-scn .kb-fr{position:absolute;inset:0;overflow:hidden;opac
 const CSS = `
 .kwg.kwg-talk{background:var(--bg);color:var(--ink)}.kwg-talk::before{display:none}
 .kwg-talk .kwg-x{border:0;background:rgba(128,120,140,.14);color:var(--muted);box-shadow:none;border-radius:50%;font-weight:500;font-size:17px}
-.lv{--hue:var(--huel);--mine:var(--minel);--on:#fff;--li:#23201f;--lm:#6d675f;--serif:ui-serif,"New York",Georgia,"Times New Roman",serif;position:absolute;inset:0;background:var(--rooml);color:var(--li);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media(prefers-color-scheme:dark){.lv{--hue:var(--hued);--mine:var(--mined);--on:#1a151c;--li:#f3eee8;--lm:#b0a8a6;background:var(--roomd)}}
+.lv{--on-t:#fff;--room:var(--rooml);--hue:var(--huel);--mine:var(--minel);--on:#fff;--li:#23201f;--lm:#6d675f;--serif:ui-serif,"New York",Georgia,"Times New Roman",serif;position:absolute;inset:0;background:var(--rooml);color:var(--li);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){.lv{--on-t:#1a151c;--room:var(--roomd);--hue:var(--hued);--mine:var(--mined);--on:#1a151c;--li:#f3eee8;--lm:#b0a8a6;background:var(--roomd)}}
 .lv-in{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding-top:max(10px,env(safe-area-inset-top));box-sizing:border-box}
 .lv button{font:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .lv button:focus-visible{outline:3px solid var(--hue);outline-offset:3px}
@@ -1505,8 +1505,11 @@ const CSS = `
 .de1 .lv-wave,.en1 .lv-wave{width:120px;height:34px}
 .lv-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s cubic-bezier(.2,1,.3,1),opacity .35s}.lv-fold>div{overflow:hidden}
 .de1 .t1,.en1 .t2,.written .wr{grid-template-rows:1fr;opacity:1}
-.lv-de{margin:0;padding:4px 0 3px;font:600 clamp(24px,7.4vw,31px)/1.2 var(--serif);color:var(--li);letter-spacing:-.005em;text-wrap:balance}
+.lv-de{margin:0;padding:4px 3px 3px;font:600 clamp(24px,7.4vw,31px)/1.2 var(--serif);color:var(--li);letter-spacing:-.005em;text-wrap:balance}
 .lv-de span{transition:color .18s}.lv-line.on .lv-de span{color:color-mix(in srgb,var(--li) 42%,transparent)}.lv-line.on .lv-de .past{color:var(--li)}.lv-line.on .lv-de .now{color:var(--hue)}.lv-line.mine.on .lv-de .now{color:var(--mine)}
+.lv-de .tw{cursor:pointer;border-radius:7px;text-decoration:underline dotted color-mix(in srgb,currentColor 34%,transparent);text-decoration-thickness:1.5px;text-underline-offset:.2em}.lv-de .tipped{box-shadow:0 0 0 2px var(--hue)}
+.lv-tipw{position:absolute;z-index:5;width:max-content;max-width:100%;box-sizing:border-box;padding:6px 12px;border-radius:11px;background:var(--li);color:var(--on-t);font:600 16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.22);animation:lvTip .22s cubic-bezier(.2,1.4,.4,1)}.lv-tipw small{font-size:14px;font-weight:500;opacity:.7;margin-inline-end:7px}.lv-tipw::before{content:'';position:absolute;bottom:-5px;left:calc(var(--ar,50%) - 6px);border:6px solid transparent;border-bottom:0;border-top-color:var(--li)}@keyframes lvTip{from{opacity:0;transform:translateY(5px) scale(.94)}}
+.lv-face{width:38px;height:38px;margin:-2px 2px -2px 0;border-radius:50%;background:color-mix(in srgb,var(--hue) 26%,var(--room));box-shadow:0 0 0 2px color-mix(in srgb,var(--hue) 55%,transparent)}.mine .lv-face{background:color-mix(in srgb,var(--mine) 26%,var(--room));box-shadow:0 0 0 2px color-mix(in srgb,var(--mine) 55%,transparent)}
 .lv-en{margin:0;padding:1px 0 3px;font-size:17px;color:var(--lm);text-wrap:balance}
 .lv-keys{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .lv .lv-keys button{position:relative;height:34px;min-width:44px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:500;color:var(--li);background:color-mix(in srgb,var(--li) 9%,transparent);transition:background .25s,color .25s,transform .15s;display:grid;place-items:center}
@@ -1518,7 +1521,7 @@ const CSS = `
 .lv-line.old .lv-wave{height:0;opacity:0;transition:height .4s,opacity .2s}.lv-line.old .lv-de{font-size:20px}.lv-line.old .lv-en{font-size:15px}.lv-line.old .lv-keys{margin-top:5px}
 .lv-line.mine,.lv-turn{min-height:226px;justify-content:center}
 .lv-talk .gone{opacity:0;transform:translateY(-22px) scale(.97);transition:opacity .28s,transform .4s;position:absolute;pointer-events:none}.lv-talk .lv-line.gone{position:relative}
-.lv-turn{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(20px);transition:opacity .45s,transform .7s cubic-bezier(.2,1.2,.3,1)}.lv-turn.in{opacity:1;transform:none}
+.lv-turn{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(20px);transition:opacity .45s,transform .7s cubic-bezier(.2,1.2,.3,1)}.lv-turn.in{opacity:1;transform:none}
 .lv-cue{margin:0 0 6px;font:600 clamp(21px,6.1vw,26px)/1.2 var(--serif);text-align:center;text-wrap:balance;transition:color .3s}
 .lv-tip{margin:0;font-size:14px;color:var(--lm)}.lv-tip:empty{display:none}
 .lv-turn .lv-keys{margin-top:4px}.lv .lv-keys .skip{background:none;color:var(--lm)}
@@ -1563,7 +1566,8 @@ function start(host) {
   if (!document.getElementById('lvCss')) { const st = document.createElement('style'); st.id = 'lvCss'; st.textContent = CSS; document.head.append(st); }
   const box = document.createElement('div'), pair = (k, v) => { box.style.setProperty(k + 'l', v[0]); box.style.setProperty(k + 'd', v[1]); }; box.className = 'lv'; pair('--room', ROOM[spot]); pair('--hue', HUE[CO]); pair('--mine', MINE[CO]);
   box.innerHTML = '<div class="lv-in"><div class="lv-dots"></div><div class="lv-talk"></div><canvas class="lv-stage"></canvas></div>'; host.root.append(box); host.root.parentNode.setAttribute('aria-label', KT('The talk'));
-  const $ = s => box.querySelector(s), top = $('.lv-talk'), cv = $('.lv-stage'); let run = 1, t = 1, was = 0, live = null, touched = 0, busy = false;
+  const $ = s => box.querySelector(s), top = $('.lv-talk'), cv = $('.lv-stage'); let run = 1, t = 1, was = 0, live = null, hold = 0, busy = false;
+  const pref = { de: false, en: false };   // (the owner) what the buttons were set to holds for every line after it, both people's, to the end of this talk
   const g = { now: null }, alive = my => my === run && !host.closed;
   L.talking = true; const over = () => { if (L.talking) { L.talking = false; ++run; if (L.host) L.host.hush(); } removeEventListener('resize', fit); };
   if (L.host) D.lines.forEach(l => L.host.fetch(l.t));
@@ -1584,19 +1588,40 @@ function start(host) {
       for (let i = 0; i < n; i++) { const m = Math.abs(i - (n - 1) / 2) / (n / 2), e = q >= 0 ? (live.env[Math.max(0, Math.floor(q * 50 - m * 7))] || 0) : 0, to = e * (1 - m * m * .75) * (.62 + .38 * Math.sin(i * 2.3 + t * 9)); el._l[i] += (to - el._l[i]) * (to > el._l[i] ? .5 : .16); const s = Math.max(4.2, el._l[i] * h * .96); x.globalAlpha = 1 - m * .55; x.beginPath(); if (x.roundRect) x.roundRect(i * u + u / 2 - 2.1, h / 2 - s / 2, 4.2, s, 2.1); else x.rect(i * u + u / 2 - 2.1, h / 2 - s / 2, 4.2, s); x.fill(); }
     });
   }
-  // one line: only heard at first; its buttons show the words and what they mean (a tap on the line: one after the other)
+  // ---- (the owner) a word tapped: its meaning over it, and the talk waits: 5 s from the last word (or button) tapped; the same word again,
+  // or a tap on anything else: the meaning goes, and it goes on a second later. On your turn nothing goes on by itself anyway.
+  const LOOK = 5000, LOOK_END = 1000, keep = ms => { hold = performance.now() + ms / (window.KW_LIVE_SPEED || 1); };
+  function tipOff() { const x = box.querySelector('.lv-tipw'); if (x) x.remove(); box.querySelectorAll('.lv-de .tipped').forEach(w => w.classList.remove('tipped')); return !!x; }
+  function wordTap(w, m) {
+    const same = w.classList.contains('tipped'); tipOff(); if (same) return keep(LOOK_END); keep(LOOK);
+    const p = w.closest('.lv-line,.lv-turn'), tip = document.createElement('div'); tip.className = 'lv-tipw'; tip.dir = 'auto'; if (m.base) { const b = document.createElement('small'); b.textContent = m.base; tip.append(b); } tip.append(m.en); p.append(tip); w.classList.add('tipped');
+    const a = w.getBoundingClientRect(), q = p.getBoundingClientRect(), k = q.width / (p.offsetWidth || 1) || 1, W = tip.offsetWidth, x = Math.max(0, Math.min(p.offsetWidth - W, (a.left + a.width / 2 - q.left) / k - W / 2)); tip.style.left = x + 'px'; tip.style.top = (a.top - q.top) / k - tip.offsetHeight - 7 + 'px'; tip.style.setProperty('--ar', (a.left + a.width / 2 - q.left) / k - x + 'px');
+    if (!busy && m.say) m.say();   // (never over the voice of the talk)
+  }
+  function wordsIn(p, text, late) {   // its words, each to tap where the game knows it
+    const M = L.host && L.host.words ? L.host.words(text) : []; p.textContent = '';
+    text.split(' ').forEach((w, k) => { const e = document.createElement('span'), m = M[k]; e.textContent = w; if (late) e.style.transitionDelay = 120 + k * 130 + 'ms'; if (k) p.append(' '); p.append(e); if (m) { e.classList.add('tw'); e.onclick = q => { q.stopPropagation(); wordTap(e, m); }; } });
+  }
+  box.addEventListener('click', e => { if (e.target.closest('.tw,.lv-tipw,button')) return; if (tipOff() || hold > performance.now()) keep(LOOK_END); });
+  // the one who speaks, small, beside the buttons (drawn once each)
+  const faces = [];
+  function faceOf(i) {
+    if (!faces[i]) { const d = Math.min(3, window.devicePixelRatio || 1), c = document.createElement('canvas'), x = c.getContext('2d'), a = Actor(dressed(...(i ? D.R : D.L)), 0, 1, i ? -.4 : .4); c.width = c.height = Math.round(38 * d); a.look = i ? -.12 : .12; a.go('rest', 'warm', 0); for (let k = 0, q = 0; k < 160; k++) { q += .009; a.step(.009, q); } a.s.blink = 0; const z = c.width / 330; x.setTransform(z, 0, 0, z, c.width / 2 - a.s.hx * z, c.width * .54 - (a.s.hy + 22) * z); drawPerson(x, a.name, a.s, 0); faces[i] = c; }
+    const c = document.createElement('canvas'); c.width = faces[i].width; c.height = faces[i].height; c.getContext('2d').drawImage(faces[i], 0, 0); c.className = 'lv-face'; c.setAttribute('aria-hidden', 'true'); return c;
+  }
+  // one line: only heard at first; its buttons show the words and what they mean
   function lineEl(i, mine, open) {
-    const l = D.lines[i], el = document.createElement('div'); el.className = 'lv-line' + (mine ? ' mine' : '') + (open ? ' de1' : '');
-    el.innerHTML = `<canvas class="lv-wave"></canvas><div class="lv-fold t1"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><div class="lv-fold t2"><div><p class="lv-en"></p></div></div><div class="lv-keys"><button type="button" class="again" aria-label="${KT('Hear it again')}">${SPK}</button><button type="button" class="k1" aria-pressed="${!!open}">${KT('Text')}</button><button type="button" class="k2" aria-pressed="false">${KT('English')}</button></div>`;
-    el.querySelector('.lv-de').innerHTML = l.t.split(' ').map(w => `<span>${w}</span>`).join(' '); el.querySelector('.lv-en').textContent = l.en;
-    const show = (de, en) => { touched = performance.now(); el.classList.toggle('de1', de); el.classList.toggle('en1', en); el.querySelector('.k1').setAttribute('aria-pressed', de); el.querySelector('.k2').setAttribute('aria-pressed', en); };
+    const l = D.lines[i], el = document.createElement('div'), de0 = open || pref.de, en0 = pref.en; el.className = 'lv-line' + (mine ? ' mine' : '') + (de0 ? ' de1' : '') + (en0 ? ' en1' : '');
+    el.innerHTML = `<canvas class="lv-wave"></canvas><div class="lv-fold t1"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><div class="lv-fold t2"><div><p class="lv-en"></p></div></div><div class="lv-keys"><button type="button" class="again" aria-label="${KT('Hear it again')}">${SPK}</button><button type="button" class="k1" aria-pressed="${!!de0}">${KT('Text')}</button><button type="button" class="k2" aria-pressed="${en0}">${KT('English')}</button></div>`;
+    wordsIn(el.querySelector('.lv-de'), l.t); el.querySelector('.lv-en').textContent = l.en; el.querySelector('.lv-keys').prepend(faceOf(l.w));
+    const show = (de, en) => { tipOff(); keep(LOOK); pref.de = de; pref.en = en; el.classList.toggle('de1', de); el.classList.toggle('en1', en); el.querySelector('.k1').setAttribute('aria-pressed', de); el.querySelector('.k2').setAttribute('aria-pressed', en); };
     el.onclick = e => { const de = el.classList.contains('de1'), en = el.classList.contains('en1'), b = e.target.closest('button');
-      if (!b) return de && en ? show(false, false) : de ? show(true, true) : show(true, en);
-      if (b.classList.contains('k1')) show(!de, en); else if (b.classList.contains('k2')) show(de, !en); else { touched = performance.now(); if (!busy) say(i, el, true); } };
+      if (!b) { if (!de && !en && !e.target.closest('.lv-tipw')) { e.stopPropagation(); show(true, false); } return; }   // (nothing written yet: a tap on the line writes it)
+      if (b.classList.contains('k1')) show(!de, en); else if (b.classList.contains('k2')) show(de, !en); else { keep(LOOK); if (!busy) say(i, el, true); } };
     return el;
   }
   async function say(i, el, again) {   // a line is heard, and acted
-    const my = run, G = g.now, l = D.lines[i], v = voiceOf(l.t) || { d: 1.5, env: [], w: [] }, mine = l.w === 1, a = G.people[l.w], b = G.people[1 - l.w], cue = side(l.a, mine), words = [...el.querySelectorAll('.lv-de span')];
+    const my = run, G = g.now, l = D.lines[i], v = voiceOf(l.t) || { d: 1.5, env: [], w: [] }, mine = l.w === 1, a = G.people[l.w], b = G.people[1 - l.w], cue = side(l.a, mine), words = [...el.querySelectorAll('.lv-de span')], mark = (w, c) => { w.classList.remove('now', 'past'); if (c) w.classList.add(c); };
     let quiet = 0, ended = false, begun = false; busy = true; if (L.host) L.host.hush();
     // no sound (muted, or it will not play): the line is acted all the same, in its own time
     const silent = () => { if (!quiet) quiet = performance.now(); }, ck = () => quiet ? (performance.now() - quiet) / 1000 * (window.KW_LIVE_SPEED || 1) : saysNow() === l.t && L.player.currentTime > 0 ? (begun = true, clock()) : begun ? v.d : -1;
@@ -1607,27 +1632,27 @@ function start(host) {
     await new Promise(done => { let nod = 0, on = again; (function tick() {
       if (!alive(my)) return done(); const q = ended ? v.d : ck();
       if (!on && q >= 0) { on = 1; a.go(cue, l.m, t); if (l.s && !mine) G.want[l.s] = 1; }
-      words.forEach((w, j) => { const x = v.w[j]; w.className = x && q >= x[0] - .03 ? (q < x[1] + .05 ? 'now' : 'past') : ''; });
+      words.forEach((w, j) => { const x = v.w[j]; mark(w, x && q >= x[0] - .03 ? (q < x[1] + .05 ? 'now' : 'past') : ''); });
       if (mine && !nod && q > v.d * .55) { nod = 1; b.go('rest', REACT[l.m] || 'warm', t); b.v.pitch += 1.5; }
       if (q >= v.d) return done(); requestAnimationFrame(tick);
     })(); });
-    busy = false; if (!alive(my)) return; if (l.s && mine) G.want[l.s] = 1; a.say = null; el.classList.remove('on'); words.forEach(w => { w.className = ''; }); if (live && live.el === el.querySelector('.lv-wave')) live = null;
+    busy = false; if (!alive(my)) return; if (l.s && mine) G.want[l.s] = 1; a.say = null; el.classList.remove('on'); words.forEach(w => mark(w, '')); if (live && live.el === el.querySelector('.lv-wave')) live = null;
   }
   function camTo(i, close) { const G = g.now; Object.assign(G.to, { x: (390 - G.people[i].x) * (close ? .36 : .25), y: close ? 12 : 4, z: close ? 1.12 : 1.04 }); }
   function dots(i) { $('.lv-dots').innerHTML = D.lines.map((l, j) => `<i class="${l.w ? 'm' : ''} ${j < i ? 'd' : j === i ? 'n' : ''}"></i>`).join(''); }
   function flip(f) { const k = [...top.children].filter(x => !x.classList.contains('gone')), a = k.map(x => x.getBoundingClientRect()); f(); if (reduced) return; k.forEach((x, i) => { if (!x.isConnected || !x.animate) return; const dy = a[i].top - x.getBoundingClientRect().top; if (Math.abs(dy) > 1) x.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration: 620, easing: 'cubic-bezier(.2,1,.3,1)' }); }); }
   function put(el, off) { flip(() => { if (off) off.remove(); [...top.children].forEach(x => { if (x.classList.contains('lv-line') && x !== el) x.classList.add('old'); }); top.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in'))); }); }
   async function clear() { const k = [...top.children]; k.forEach(x => { x.classList.add('gone'); setTimeout(() => x.remove(), 420); }); await wait(k.length ? 300 : 0); }
-  async function settle(ms) { const my = run; await wait(ms); while (alive(my) && touched && performance.now() - touched < 2200 / (window.KW_LIVE_SPEED || 1)) await wait(120); }
+  async function settle(ms) { const my = run; await wait(ms); while (alive(my) && (busy || performance.now() < hold)) await wait(80); hold = 0; if (alive(my)) tipOff(); }
   function turn(i) {   // your turn: what to say, and a circle to tap once you said it
     const l = D.lines[i], el = document.createElement('div'); el.className = 'lv-turn';
     el.innerHTML = `<p class="lv-cue"></p><div class="lv-fold wr"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><button type="button" class="lv-ring" aria-label="${KT('I said it')}"><b></b><b></b><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg><span><i></i><i></i><i></i><i></i></span></button><p class="lv-tip">${toldTap ? '' : KT('Say it out loud, then tap')}</p><div class="lv-keys"><button type="button" class="write">${KT('Write it for me')}</button><button type="button" class="skip">${KT('Skip')}</button></div>`; el.querySelector('.lv-cue').textContent = l.cue; put(el);
-    el.querySelector('.lv-de').innerHTML = l.t.split(' ').map((w, k) => `<span style="transition-delay:${120 + k * 130}ms">${w}</span>`).join(' ');
+    wordsIn(el.querySelector('.lv-de'), l.t, true);
     el.querySelector('.write').onclick = () => flip(() => el.classList.add('written'));
     return new Promise(r => { el.querySelector('.lv-ring').onclick = () => { toldTap = true; el.classList.add('said'); FX.said(); sparks(g.now, 18, 700); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no buzz */ } r(el); }; el.querySelector('.skip').onclick = () => { el.classList.add('said', 'quiet'); r(el); }; });
   }
   async function talk(hearOnly) {
-    const my = ++run, G = g.now, [him, me] = G.people; if (L.host) L.host.hush(); live = null; busy = false; touched = 0; G.people.forEach(a => { a.say = null; a.look = null; a.go('rest', 'calm', t); }); Object.keys(G.want).forEach(k => { G.want[k] = 0; }); G.to.z = 1; top.innerHTML = ''; dots(0); await wait(hearOnly ? 350 : 750);
+    const my = ++run, G = g.now, [him, me] = G.people; if (L.host) L.host.hush(); live = null; busy = false; hold = 0; tipOff(); G.people.forEach(a => { a.say = null; a.look = null; a.go('rest', 'calm', t); }); Object.keys(G.want).forEach(k => { G.want[k] = 0; }); G.to.z = 1; top.innerHTML = ''; dots(0); await wait(hearOnly ? 350 : 750);
     for (let i = 0; i < D.lines.length && alive(my); i++) {
       const l = D.lines[i], mine = l.w === 1; dots(i); let el;
       if (mine && !hearOnly) {

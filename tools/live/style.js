@@ -3,8 +3,8 @@ const FRAME_CSS = '.kb-scn .kb-fr{position:absolute;inset:0;overflow:hidden;opac
 const CSS = `
 .kwg.kwg-talk{background:var(--bg);color:var(--ink)}.kwg-talk::before{display:none}
 .kwg-talk .kwg-x{border:0;background:rgba(128,120,140,.14);color:var(--muted);box-shadow:none;border-radius:50%;font-weight:500;font-size:17px}
-.lv{--hue:var(--huel);--mine:var(--minel);--on:#fff;--li:#23201f;--lm:#6d675f;--serif:ui-serif,"New York",Georgia,"Times New Roman",serif;position:absolute;inset:0;background:var(--rooml);color:var(--li);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media(prefers-color-scheme:dark){.lv{--hue:var(--hued);--mine:var(--mined);--on:#1a151c;--li:#f3eee8;--lm:#b0a8a6;background:var(--roomd)}}
+.lv{--on-t:#fff;--room:var(--rooml);--hue:var(--huel);--mine:var(--minel);--on:#fff;--li:#23201f;--lm:#6d675f;--serif:ui-serif,"New York",Georgia,"Times New Roman",serif;position:absolute;inset:0;background:var(--rooml);color:var(--li);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){.lv{--on-t:#1a151c;--room:var(--roomd);--hue:var(--hued);--mine:var(--mined);--on:#1a151c;--li:#f3eee8;--lm:#b0a8a6;background:var(--roomd)}}
 .lv-in{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding-top:max(10px,env(safe-area-inset-top));box-sizing:border-box}
 .lv button{font:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .lv button:focus-visible{outline:3px solid var(--hue);outline-offset:3px}
@@ -19,8 +19,11 @@ const CSS = `
 .de1 .lv-wave,.en1 .lv-wave{width:120px;height:34px}
 .lv-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s cubic-bezier(.2,1,.3,1),opacity .35s}.lv-fold>div{overflow:hidden}
 .de1 .t1,.en1 .t2,.written .wr{grid-template-rows:1fr;opacity:1}
-.lv-de{margin:0;padding:4px 0 3px;font:600 clamp(24px,7.4vw,31px)/1.2 var(--serif);color:var(--li);letter-spacing:-.005em;text-wrap:balance}
+.lv-de{margin:0;padding:4px 3px 3px;font:600 clamp(24px,7.4vw,31px)/1.2 var(--serif);color:var(--li);letter-spacing:-.005em;text-wrap:balance}
 .lv-de span{transition:color .18s}.lv-line.on .lv-de span{color:color-mix(in srgb,var(--li) 42%,transparent)}.lv-line.on .lv-de .past{color:var(--li)}.lv-line.on .lv-de .now{color:var(--hue)}.lv-line.mine.on .lv-de .now{color:var(--mine)}
+.lv-de .tw{cursor:pointer;border-radius:7px;text-decoration:underline dotted color-mix(in srgb,currentColor 34%,transparent);text-decoration-thickness:1.5px;text-underline-offset:.2em}.lv-de .tipped{box-shadow:0 0 0 2px var(--hue)}
+.lv-tipw{position:absolute;z-index:5;width:max-content;max-width:100%;box-sizing:border-box;padding:6px 12px;border-radius:11px;background:var(--li);color:var(--on-t);font:600 16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.22);animation:lvTip .22s cubic-bezier(.2,1.4,.4,1)}.lv-tipw small{font-size:14px;font-weight:500;opacity:.7;margin-inline-end:7px}.lv-tipw::before{content:'';position:absolute;bottom:-5px;left:calc(var(--ar,50%) - 6px);border:6px solid transparent;border-bottom:0;border-top-color:var(--li)}@keyframes lvTip{from{opacity:0;transform:translateY(5px) scale(.94)}}
+.lv-face{width:38px;height:38px;margin:-2px 2px -2px 0;border-radius:50%;background:color-mix(in srgb,var(--hue) 26%,var(--room));box-shadow:0 0 0 2px color-mix(in srgb,var(--hue) 55%,transparent)}.mine .lv-face{background:color-mix(in srgb,var(--mine) 26%,var(--room));box-shadow:0 0 0 2px color-mix(in srgb,var(--mine) 55%,transparent)}
 .lv-en{margin:0;padding:1px 0 3px;font-size:17px;color:var(--lm);text-wrap:balance}
 .lv-keys{display:flex;justify-content:center;gap:8px;margin-top:10px}
 .lv .lv-keys button{position:relative;height:34px;min-width:44px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:500;color:var(--li);background:color-mix(in srgb,var(--li) 9%,transparent);transition:background .25s,color .25s,transform .15s;display:grid;place-items:center}
@@ -32,7 +35,7 @@ const CSS = `
 .lv-line.old .lv-wave{height:0;opacity:0;transition:height .4s,opacity .2s}.lv-line.old .lv-de{font-size:20px}.lv-line.old .lv-en{font-size:15px}.lv-line.old .lv-keys{margin-top:5px}
 .lv-line.mine,.lv-turn{min-height:226px;justify-content:center}
 .lv-talk .gone{opacity:0;transform:translateY(-22px) scale(.97);transition:opacity .28s,transform .4s;position:absolute;pointer-events:none}.lv-talk .lv-line.gone{position:relative}
-.lv-turn{display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(20px);transition:opacity .45s,transform .7s cubic-bezier(.2,1.2,.3,1)}.lv-turn.in{opacity:1;transform:none}
+.lv-turn{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(20px);transition:opacity .45s,transform .7s cubic-bezier(.2,1.2,.3,1)}.lv-turn.in{opacity:1;transform:none}
 .lv-cue{margin:0 0 6px;font:600 clamp(21px,6.1vw,26px)/1.2 var(--serif);text-align:center;text-wrap:balance;transition:color .3s}
 .lv-tip{margin:0;font-size:14px;color:var(--lm)}.lv-tip:empty{display:none}
 .lv-turn .lv-keys{margin-top:4px}.lv .lv-keys .skip{background:none;color:var(--lm)}
