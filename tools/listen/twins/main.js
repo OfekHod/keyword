@@ -42,7 +42,7 @@ const inShot = { door: 'dan noa', react: 'dan noa', table: 'savta saba doda', ki
 function step(dt, t) {
   LIFE += dt; TNOW = LIFE; const a = inShot[shotAt(t)[1]], b = inShot[shotAt(t + .7)[1]];
   Object.keys(WHO).forEach(k => { if (t > .1 && !a.includes(k) && !b.includes(k) && Math.floor(LIFE / dt) % 4) return; const d = t > .1 && !a.includes(k) && !b.includes(k) ? Math.min(dt * 4, .05) : dt; X[k] = wants(k, t, LIFE); B[k].step(d, LIFE, X[k]); });
-  B.saba.s.tw = TWITCH(t); const D_ = B.dan.s; D_.L.prop = t < W('n2') - .2 ? 'flowers' : null; D_.L.pk = 1; const S_ = B.savta.s; S_.L.prop = t > GROUP - .5 ? 'flowers' : null; S_.L.pk = .80; B.doda.s.ring = ez(t, HIGH, WE('t1') + .3, .1, .3);
+  B.saba.s.tw = TWITCH(t); const D_ = B.dan.s; D_.L.prop = t < W('n2') - .2 ? 'flowers' : null; D_.L.pk = 1; const S_ = B.savta.s; S_.L.prop = t >= GROUP ? 'flowers' : null; S_.L.pk = .80; B.doda.s.ring = ez(t, HIGH, WE('t1') + .3, .1, .3);
   const u = { ear: .15, ex: 0 }, hurt = ez(t, WE('d3') + .12, W('m1', 3), .1, .5), si = t > TURN && t < W('d4'); if (t < W('d3', 4)) { u.slow = 1; u.lid = .25; u.ex = -.2; u.yaw = -.2; }
   if (hurt) { u.frown = .9; u.ear = -.8; u.yaw = .45; u.ex = .7; u.ey = -.4; u.pitch = -.2; u.wide = .3; u.open = ez(t, WE('d3') + .16, WE('d3') + .82, .08, .2) * .9; u.wag = 6; }
   if (t > W('m2', 1) && t < TURN) { u.yaw = t > W('m2', 3) + .1 ? .45 : -.45; u.ex = u.yaw * 1.6; u.pitch = -.25; u.ey = -.5; u.ear = .5; u.wide = .4; }
