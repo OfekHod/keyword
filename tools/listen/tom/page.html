@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tom und der Kaffee</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root { --out: #e9e2d8; --ink: #33262b; } @media (prefers-color-scheme: dark) { :root { --out: #17151b; } } :root[data-theme="light"] { --out: #e9e2d8; } :root[data-theme="dark"] { --out: #17151b; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } html, body { margin: 0; height: 100%; background: var(--out); overflow: hidden; overscroll-behavior: none; }
+body { display: grid; place-items: center; font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; }
+#stage { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; background: #f6d9b4; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+@media (min-aspect-ratio: 7/10) { #stage { height: min(100dvh - 32px, 860px); width: auto; aspect-ratio: 390 / 844; border-radius: 44px; box-shadow: 0 24px 70px rgba(30, 15, 25, .35); } }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; } button:focus-visible { outline: 3px solid #2f7fe0; outline-offset: 4px; }
+.round { position: absolute; left: 50%; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #e8503f; box-shadow: 0 10px 30px rgba(70, 25, 25, .30); transition: opacity .3s, transform .45s cubic-bezier(.3, 1.5, .5, 1), visibility .3s; }
+#go { width: 92px; height: 92px; margin-left: -46px; bottom: calc(max(9%, env(safe-area-inset-bottom) + 34px)); } #go svg { width: 40px; height: 40px; margin-left: 6px; }
+#stage[data-mode="start"] #go { animation: call 2.6s ease-in-out infinite; } @keyframes call { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+#stage[data-mode="play"] #go, #stage[data-mode="end"] #go { opacity: 0; visibility: hidden; transform: scale(.6); }
+#again { left: auto; right: calc(14px + env(safe-area-inset-right)); width: 48px; height: 48px; bottom: calc(19px + env(safe-area-inset-bottom)); } #again svg { width: 24px; height: 24px; } #stage:not([data-mode="end"]) #again { opacity: 0; visibility: hidden; transform: scale(.6); }
+#out { position: absolute; z-index: 2; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .82); color: #5b4650; transition: opacity .3s, visibility .3s; } #out svg { width: 24px; height: 24px; } #stage[data-mode="play"] #out { opacity: 0; visibility: hidden; } #stage[data-mode="end"] #out { top: auto; bottom: calc(19px + env(safe-area-inset-bottom)); }   /* back to the list of stories */
+#play { position: absolute; z-index: 2; left: calc(74px + env(safe-area-inset-left)); right: calc(74px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); height: 62px; display: flex; align-items: center; justify-content: center; gap: 11px; border-radius: 31px; background: #e8503f; color: #fff; font-size: 17px; line-height: 1.16; font-weight: 800; text-decoration: none; box-shadow: 0 10px 26px rgba(90, 20, 20, .42), inset 0 2px 0 rgba(255, 255, 255, .25); transition: opacity .35s .9s, transform .55s .9s cubic-bezier(.3, 1.5, .5, 1), visibility .3s .9s; } #play i { flex: none; width: 32px; height: 23px; border-radius: 5px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); } #play[data-course="de"] i { background: linear-gradient(#222 33.4%, #d9222a 0 66.7%, #ffcf2e 0); } #play[data-course="es"] i { background: linear-gradient(#c8202f 25%, #ffc62b 0 75%, #c8202f 0); }
+#stage:not([data-mode="end"]) #play { opacity: 0; visibility: hidden; transform: translateY(20px) scale(.8); transition-delay: 0s; transition-duration: .2s; } #stage[data-mode="end"] #play { animation: call 2.6s 4s ease-in-out infinite; } #play:active { filter: brightness(.93); } #play:focus-visible { outline: 3px solid #2f7fe0; outline-offset: 4px; } @media (max-width: 350px) { #play { font-size: 15px; gap: 8px; } }   /* into the game (tools/listen/play.js) */
+#lost { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .62); color: #5b4650; transition: opacity .3s, background .2s, visibility .3s; } #lost svg { width: 24px; height: 24px; }
+#stage[data-lost="1"] #lost, #stage[data-lost="2"] #lost { background: #fff; color: #e8503f; } #stage[data-mode="start"] #lost, #stage[data-mode="end"] #lost { opacity: 0; visibility: hidden; }
+#say { position: absolute; left: 16px; right: 74px; bottom: calc(14px + env(safe-area-inset-bottom)); min-height: 48px; padding: 10px 16px; border-radius: 22px; background: rgba(255, 255, 255, .95); color: var(--ink); text-align: center; font-size: 19px; line-height: 1.25; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .25s; pointer-events: none; display: flex; flex-direction: column; justify-content: center; } #say.on { opacity: 1; transform: none; } #say small { font-size: 15.5px; font-weight: 500; color: #7a6570; margin-top: 2px; } #say small[hidden] { display: none; } #stage[data-mode="pause"] #go { bottom: calc(max(15%, env(safe-area-inset-bottom) + 108px)); }
+#veil { position: absolute; inset: 0; background: #fff4e2; opacity: 0; pointer-events: none; } #veil.go { animation: veil .6s ease-out; } @keyframes veil { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #stage #go, #stage #play { animation: none; } .round, #say { transition-duration: .01s; } }
+</style>
+</head>
+<body>
+<main id="stage" data-mode="start" data-lost="0">
+<canvas id="cv" role="img" aria-label="Tom tells a short story in German"></canvas><div id="veil"></div>
+<div id="say" lang="de"><span></span><small lang="en" hidden></small></div>
+<a id="out" href="../" aria-label="All stories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></a>
+<button id="lost" type="button" aria-label="Show the sentence" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H12l-4.5 4v-4H4z"/><path d="M8 9.3h8M8 12.4h5"/></svg></button>
+<button id="go" class="round" type="button" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.2c0-1.2 1.3-1.9 2.3-1.3l11 7.8c.9.6.9 2 0 2.6l-11 7.8c-1 .6-2.3-.1-2.3-1.3z"/></svg></button>
+<a id="play" href="../../?l=de" data-course="de"><i></i><span>Ready to learn<br>some German?</span></a>
+<button id="again" class="round" type="button" aria-label="Again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.8 3.2v4.6h-4.6"/></svg></button>
+</main>

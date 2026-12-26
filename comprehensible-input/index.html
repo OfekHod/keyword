@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KeyWord · Stories to listen to</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Short animated stories. You understand the language by watching and listening.">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../app-icon-180.png"><link rel="apple-touch-icon" href="../app-icon-180.png">
+<style>
+/* The list of the listening stories (AGENTS.md, "Listening stories"). A new one: its line in STORIES below, its folder and poster beside this page. */
+:root { --bg: #f6f5f1; --ink: #1f2328; --muted: #6b7280; --accent: #3b5bdb; --shade: rgba(40, 30, 50, .22); }
+@media (prefers-color-scheme: dark) { :root { --bg: #15171a; --ink: #e9ecef; --muted: #9aa1ab; --accent: #748ffc; --shade: rgba(0, 0, 0, .5); } }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { width: min(860px, 100%); margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.brand { display: inline-block; padding: 8px 0; color: var(--ink); font-weight: 800; font-size: 20px; text-decoration: none; } .brand b { color: var(--accent); }
+h1 { margin: 10px 0 2px; font-size: 32px; line-height: 1.1; letter-spacing: -.02em; }
+p { margin: 0 0 20px; color: var(--muted); }
+#list { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.st { position: relative; display: block; aspect-ratio: 1 / 1.08; border-radius: 28px; overflow: hidden; color: #fff; text-decoration: none; background: #6a5a78 center / cover; box-shadow: 0 14px 34px var(--shade); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.st:active { transform: scale(.975); } .st:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.st img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.st::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(24, 12, 26, .84)); }
+.st div { position: absolute; z-index: 1; left: 20px; right: 92px; bottom: 18px; } .st h2 { margin: 0; font-size: 26px; line-height: 1.12; letter-spacing: -.01em; } .st span { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 600; font-size: 16px; white-space: nowrap; } @media (max-width: 350px) { .st h2 { font-size: 21px; } .st span { font-size: 14px; } .st div { left: 16px; right: 74px; } a.st svg.go { width: 48px; height: 48px; right: 14px; padding: 13px 11px 13px 15px; } }
+.flag { flex: none; width: 24px; height: 17px; border-radius: 4px; } .de { background: linear-gradient(#222 33.4%, #d9222a 0 66.7%, #ffcf2e 0); } .es { background: linear-gradient(#c8202f 25%, #ffc62b 0 75%, #c8202f 0); }
+.st .go { position: absolute; z-index: 1; right: 18px; bottom: 20px; width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #e8503f; padding: 16px 14px 16px 18px; }
+@media (prefers-reduced-motion: reduce) { .st { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+<a class="brand" href="../">Key<b>Word</b></a>
+<h1>Stories to listen to</h1>
+<p>Watch, listen, and understand.</p>
+<div id="list"></div>
+</main>
+<script>
+// folder (also its poster: <folder>.webp), title, language, level, length
+const STORIES = [
+  { id: 'tom', title: 'Tom und der Kaffee', flag: 'de', lang: 'de', about: 'German · Beginner · 1 min' }
+];
+document.getElementById('list').innerHTML = STORIES.map(s => `<a class="st" href="${s.id}/"><img src="${s.id}.webp" alt=""><div><h2 lang="${s.lang}">${s.title}</h2><span><i class="flag ${s.flag}"></i>${s.about}</span></div><svg class="go" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.6c0-1.2 1.3-1.9 2.3-1.3l14 9.4c.9.6.9 2 0 2.6l-14 9.4c-1 .6-2.3-.1-2.3-1.3z"/></svg></a>`).join('');
+</script>
+</body>
+</html>

@@ -2834,6 +2834,15 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('wask: the built sentence at the top, marked as a question', [/k\.from \? waskLift\(k\)/.test(app), (app.match(/waskInner\(/g) || []).length, /'w-sen', 'w-long', 'w-left', 'w-right'/.test(set ? set[1] : ''), /\.w-ask\.w-blank \{ color: transparent/.test(css), /ord-line\.w-gone \{ display: none/.test(css)].join(), 'true,3,true,true,true');
 })();
 
+// ---- [listen] the listening stories (comprehensible-input/): each one in the list is there with its poster, and none is left out of it
+(function () {
+  const fs = require('fs'), d = __dirname + '/comprehensible-input/', ids = (fs.readFileSync(d + 'index.html', 'utf8').match(/\{ id: '([a-z-]+)'/g) || []).map(function (x) { return x.slice(7, -1); }).sort();
+  check('listen: the list and the folders are the same', ids, fs.readdirSync(d).filter(function (f) { return !/\./.test(f); }).sort());
+  const cj = fs.readFileSync(__dirname + '/course.js', 'utf8'), pj = fs.readFileSync(__dirname + '/tools/listen/play.js', 'utf8');
+  check('listen: the button into the game knows where each course keeps its game', ['de', 'he', 'es'].filter(function (c) { const m = new RegExp("    " + c + ": \\{[^\\n]*?store: '([^']*)'").exec(cj); return !m || pj.indexOf("'" + c + "': '" + m[1] + "'") < 0; }), []);
+  check('listen: each with its page and poster', ids.filter(function (x) { return !fs.existsSync(d + x + '/index.html') || !fs.existsSync(d + x + '.webp'); }), []);
+})();
+
 // ---- [orders] another German order that is right too (story.js orders): only one that is good German
 (function () {
   const STY = require('./story.js'), V = require('./verbs.js').VERBS, o = function (de) { const w = de.replace(/[.,!]/g, '').split(' '); if (!/^(Sie|[A-Z]\w+s)$/.test(w[0])) w[0] = w[0].charAt(0).toLowerCase() + w[0].slice(1); return STY.orders(w, V, de).map(function (x) { return x.join(' '); }).join('|'); };
@@ -2876,9 +2885,9 @@ check('order card: its words, its two answers and its verdict share one place, t
     [(cs.match(/root\.ICONS = borrowed\(/g) || []).length, /own\[w\.id\] && own\[w\.id\]\.single/.test(cs)], [2, true]);
 })();
 
-// (the owner) the flag's tap is heard on an iPhone: the plane's two recordings, made in course.js, are really there: not silent, not too loud
+// (the owner) the flag's tap is heard on an iPhone: the plane's two recordings, made in plane.js, are really there: not silent, not too loud
 (function () {
-  const s = require('fs').readFileSync('course.js', 'utf8'), i = s.indexOf('  function planeSounds()'), out = [];
+  const s = require('fs').readFileSync('plane.js', 'utf8'), i = s.indexOf('  function planeSounds()'), out = [];
   new Function('URL', 'Blob', s.slice(i, s.indexOf('  // the plane is heard from the tap on')) + ';planeSounds();')({ createObjectURL: function (b) { out.push(b); return 'x'; } }, function (p) { this.b = p[0]; });
   check('landing: the plane heard at the flag\'s tap: a loop and a coming down, neither silent nor too loud', out.map(function (o) { const v = new Int16Array(o.b.slice(44)), h = 5512; for (let a = 0; a + h <= Math.min(v.length, 3.5 * 11025); a += h) { let q = 0; for (let x = a; x < a + h; x++) q += v[x] * v[x]; const r = Math.sqrt(q / h) / 32767; if (!(r > .03 && r < .3)) return 'bad ' + r; } return 'ok'; }), ['ok', 'ok']);
 })();
