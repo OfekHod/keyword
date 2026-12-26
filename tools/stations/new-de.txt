@@ -25,6 +25,9 @@ S l pointL calm | A door and a window. | Eine Tür und ein Fenster.
 S r waveup warm | The school is beautiful. | Die Schule ist schön.
 Q l offer ask chest happy | Are you learning German? | Lernen Sie Deutsch? | Yes, I'm learning an hour today. | Ja, ich [lerne] heute eine [Stunde].
 Q r point puzzled no cheeky | Is this coffee? | Ist das Kaffee? | No, this isn't coffee! | [Nein], das ist [kein] Kaffee!
+S l pointR calm | We work on Monday. | Am Montag arbeiten wir.
+S l fist calm | The girl works on Monday. | Am Montag arbeitet das Mädchen.
+S r palm shocked | The shoe is very expensive! | Der Schuh ist sehr teuer!
 @ cafe
 S r palm shy | I'm hungry! | Ich habe Hunger!
 S l offer happy | I'll take the bread with cheese. | Ich nehme das Brot mit Käse.
@@ -36,6 +39,14 @@ S r point calm | The cup is on the table. | Die Tasse ist auf dem Tisch.
 S l offer warm | A chair, please! | Einen Stuhl, bitte!
 Q l offer ask palm happy | Are you thirsty? | Haben Sie Durst? | Yes, a juice, please! | Ja, einen [Saft], bitte!
 Q r offer ask few warm | Do you have tea? | Haben Sie Tee? | Yes, with sugar? | Ja, mit [Zucker]?
+Q! l offer ask chest happy | Are you looking for a table? | Suchen Sie einen Tisch? | Yes, I'm meeting a friend. | Ja, ich [treffe] eine [Freundin].
+S! r waveup happy | The café is new. | Das Café ist neu.
+S! r both warm | The sun is nice and warm! | Die Sonne ist schön warm!
+S! l pointR calm | The waiter brings tea and cake. | Der Kellner bringt Tee und Kuchen.
+S! r pointR warm | She is alone and drinks tea. | Sie ist allein und trinkt Tee.
+S! l point happy | The cake is on the table. | Der Kuchen ist auf dem Tisch.
+S! r chest happy | I love music and coffee! | Ich liebe Musik und Kaffee!
+Q! l offer ask fist happy | A glass of milk? | Ein Glas Milch? | Good idea! | Gute [Idee]!
 @ numbers-1
 S r count happy | I'm buying three apples. | Ich kaufe drei Äpfel.
 S l count warm | The flower costs two euros. | Die Blume kostet zwei Euro.
@@ -48,6 +59,7 @@ S l five warm | Six bottles of water, please! | Sechs Flaschen Wasser, bitte!
 S r fist happy | Only nine euros! That's cheap! | Neun Euro! Das ist billig!
 Q l offer ask count happy | What are you buying? | Was kaufen Sie? | I'm buying four flowers. | Ich [kaufe] [vier] Blumen.
 Q r think ask count warm | How many children do you have? | Wie viele Kinder haben Sie? | Two, and a dog. | [Zwei], und einen [Hund].
+S l count calm | Two cups are grey. | Zwei Tassen sind grau.
 @ bill
 Q l offer ask chest proud | Who is paying today? | Wer bezahlt heute? | I'm paying today! | Heute [bezahle] [ich]!
 S r offer happy | I'm ordering a pizza and a salad. | Ich bestelle eine Pizza und einen Salat.
@@ -62,6 +74,8 @@ S l wave calm | Good night, Lena! | Gute Nacht, Lena!
 S l point warm | Lena is a good friend. | Lena ist eine gute Freundin.
 S r chest puzzled | The phone is not on the table. | Das Handy ist nicht auf dem Tisch.
 Q r think ask count calm | How much does the wine cost? | Wie viel kostet der Wein? | Five euros. | [Fünf] [Euro].
+S r point happy | This dress is red! | Dieses Kleid ist rot!
+S l pointR warm | The dog likes the garden. | Der Hund mag den Garten.
 @ toilet
 S l waveup happy | The hotel is big and beautiful. | Das Hotel ist groß und schön.
 S r few calm | The bathroom is small. | Das Bad ist klein.
@@ -90,6 +104,9 @@ S r point cheeky | The ball belongs to the dog. | Der Ball gehört dem Hund.
 Q l offer ask count proud | How old is your dog? | Wie alt ist dein Hund? | He is twelve years old. | Er ist [zwölf] [Jahre] alt.
 Q r offer ask fist happy | Can you dance? | Kannst du tanzen? | Yes, and I can sing! | Ja, und ich [kann] [singen]!
 Q l point puzzled chest shy | Is your friend young? | Ist dein Freund jung? | No, he is very old. | Nein, er ist sehr [alt].
+S l shrug sad | It's raining on Friday. | Am Freitag regnet es.
+S r pointR warm | He asks and she answers. | Er fragt, und sie antwortet.
+S r both happy | On Saturday we make music. | Am Samstag machen wir Musik.
 @ from
 S r chest calm | I work in Berlin. | Ich arbeite in Berlin.
 S l pointR calm | She lives alone in the city. | Sie wohnt allein in der Stadt.
@@ -151,6 +168,7 @@ Q l offer ask point warm | Which shirt is new? | Welches Hemd ist neu? | The blu
 Q r point ask chest proud | How old is your brother? | Wie alt ist dein Bruder? | He is seventeen. | Er ist [siebzehn].
 Q l offer ask fist happy | Cinema on Friday? | Kino am Freitag? | Yes, with my mother! | [Ja], mit meiner [Mutter]!
 Q r think ask both laugh | What kind of film is it? | Was für ein Film ist das? | A film for all! | Ein [Film] für [alle]!
+S l point laugh | Dad likes yellow bananas. | Papa mag gelbe Bananen.
 @ phone
 Q r offer ask palm happy | What is there for lunch? | Was gibt es zum Mittagessen? {geben>es gibt} | Rice with fish. | [Reis] mit [Fisch].
 S l chest warm | On Sunday I'm visiting my grandma. | Am Sonntag besuche ich meine Oma.
@@ -164,12 +182,18 @@ S l stop worried | My arm hurts. | Mein Arm tut weh. {tun>}
 S r fist happy | The dog is healthy again. | Der Hund ist wieder gesund.
 S l point calm | The table is in the middle. | Der Tisch steht in der Mitte.
 Q r offer ask waveup warm | Where are we staying the night? | Wo übernachten wir? | The driver knows a hotel. | Der [Fahrer] [kennt] ein Hotel.
+S l stop calm | We have to close the door quietly. | Wir müssen die Tür leise schließen.
+S r point calm | The lift is at the end. | Der Aufzug ist am Ende.
+Q l paper ask both cheeky | Are you paying for the mineral water? | Zahlen Sie das Mineralwasser? | Yes, and the pasta too! | Ja, und die [Nudeln] auch!
 @ numbers-3
 S r count proud | My grandpa is eighty years old. | Mein Opa ist achtzig Jahre alt.
 @ address
 S l card calm | The area code is new. | Die Vorwahl ist neu.
 S r both happy | We have a visitor today! | Heute haben wir Besuch!
 Q l offer ask palm cheeky | Do you like your work? | Gefällt Ihnen die Arbeit? | Yes, but that's enough for today! | Ja, aber für heute ist es [genug]!
+S l both happy | We're sitting by the lake. | Wir sitzen am See.
+S r paper calm | The appointment starts at two. | Der Termin beginnt um zwei.
+S l stop annoyed | The sign says: No swimming! | Auf dem Schild steht: Schwimmen verboten!
 @ months
 S l count calm | School starts in September. | Im September beginnt die Schule.
 S r both laugh | In January there is a lot of snow. | Im Januar gibt es viel Schnee. {geben>es gibt}
@@ -178,6 +202,9 @@ Q r offer ask fist proud | How was the test? | Wie war der Test? | Very good! | 
 S l both happy | Congratulations, Tom! | Herzlichen Glückwunsch, Tom!
 @ seasons
 S r pointR calm | The practice is closed in summer. | Im Sommer ist die Praxis geschlossen.
+S r both happy | I'd rather have chips and a hamburger. | Ich nehme lieber Pommes und einen Hamburger.
+S l point calm | The drink is from the vending machine. | Das Getränk ist aus dem Automaten.
+S r palm annoyed | Sport is boring! | Sport ist langweilig!
 @ often
 S r chest calm | Mostly I drink tea. | Meistens trinke ich Tee.
 S l pointR warm | The café is downstairs. | Das Café ist unten.
@@ -186,6 +213,7 @@ S r count laugh | The beginning is always hard! | Der Anfang ist immer schwer!
 S l chest calm | We have breakfast at eight. | Wir frühstücken um acht.
 S r stop cheeky | I clean my glasses first. | Zuerst putze ich meine Brille.
 S l both happy | The children want to sing a song. | Die Kinder wollen ein Lied singen.
+S l waveup laugh | The bird is funny! | Der Vogel ist lustig!
 @ evening
 S l chest calm | We watch TV in the evening. | Wir sehen am Abend fern. {sehen>fernsehen}
 S r both happy | The dinner is ready! | Das Abendessen ist fertig!
@@ -194,10 +222,15 @@ S r ticket happy | I have a ticket for you. | Ich habe ein Ticket für dich.
 S l fist happy | We congratulate you, Lena! | Wir gratulieren dir, Lena!
 S r pointR calm | The furniture is very old. | Die Möbel sind sehr alt.
 Q l offer ask fist proud | Can you repair something? | Kannst du etwas reparieren? | Yes, my old bike. | Ja, mein altes [Fahrrad].
+S r both happy | There's rice for lunch. | Zum Mittagessen gibt es Reis.
+S l point calm | The office is downstairs. | Das Büro ist unten.
+Q r offer ask stop warm | Can you open the door for us? | Können Sie uns die Tür öffnen? | Yes, right away! | Ja, [sofort]!
 @ fruit
 S l pointR calm | The sausage is up there on the right. | Die Wurst ist oben rechts.
 S r chest happy | We are travelling and coming back on Sunday. | Wir reisen und kommen am Sonntag zurück.
 S l both laugh | The noodles are in the lift! | Die Nudeln sind im Aufzug!
+S r pointR sad | The horse stays at the zoo. | Das Pferd bleibt im Zoo.
+S l count cheeky | We count the potatoes on the balcony. | Wir zählen die Kartoffeln auf dem Balkon.
 @ hobbies | park | D | A
 S l palm worried | My head hurts. | Mein Kopf tut weh. {tun>}
 S r stop annoyed | The sentence is wrong. | Der Satz ist falsch.
@@ -235,6 +268,9 @@ S r few shy | I tried to bake a cake. | Ich habe versucht, einen Kuchen zu backe
 S l shrug cheeky | Unfortunately it didn't work out. | Leider hat es nicht geklappt.
 S r stop shocked | Take a towel, the pot is hot! | Nimm ein Handtuch, der Topf ist heiß!
 Q r think ask few warm | How much oil? | Wie viel Öl? | Only a small amount. | Nur eine kleine [Menge].
+S l palm sad | The restaurant is closed today. | Das Restaurant ist heute geschlossen.
+S r stop calm | We have quiet until eight. | Bis acht Uhr haben wir Ruhe.
+Q r offer ask no cheeky | Do we get the recipe? | Kriegen wir das Rezept? | No, actually not! | Nein, [eigentlich] nicht!
 @ people-2
 S l both happy | Then the two of us can chat! | Dann unterhalten wir beide uns!
 S r chest calm | In the group we talk about various topics. | In der Gruppe reden wir über verschiedene Themen.
@@ -246,6 +282,9 @@ S l point warm | An acquaintance of mine is a student. | Ein Bekannter von mir i
 S r fist proud | He is very active in the club. | Er ist sehr aktiv im Verein.
 S l both happy | The club is well known. Join in! | Der Verein ist bekannt. Mach mit! {machen>mitmachen}{mit>}
 S r stop cheeky | Adults only! Each person pays ten euros. | Nur für Erwachsene! Jede Person zahlt zehn Euro.
+S l pointR proud | A well-known professor is sitting at the front. | Vorn sitzt ein bekannter Professor. {Bekannte>bekannt}
+S r point calm | The course is by the river. | Der Kurs ist am Fluss.
+S r no annoyed | The poster is stupid! | Das Plakat ist blöd!
 @ housework
 S r chest cheeky | I need order. That's typical of me! | Ich brauche Ordnung. Das ist typisch für mich!
 S l point happy | The new device is practical for the household. | Das neue Gerät ist praktisch für den Haushalt.
@@ -256,6 +295,7 @@ S l palm worried | We have to tidy up the garage. | Wir müssen die Garage aufr�
 S r both shocked | It's terrible there! | Dort ist es schrecklich!
 S l pointL calm | Please close the window. | Mach bitte das Fenster zu. {machen>zumachen}{zu>}
 S r fist happy | The heating is finally working! | Die Heizung funktioniert endlich!
+S l point calm | Show me the garage first! | Zeig mir erst die Garage!
 @ sweet
 Q r offer ask shrug cheeky | What can you recommend? | Was können Sie empfehlen? | Everything! I can't choose! | [Alles]! Ich kann nicht [wählen]!
 S r both happy | The cake is fantastic! | Die Torte ist fantastisch!
@@ -268,6 +308,9 @@ S r offer calm | I'll also have a coffee. | Ich nehme außerdem einen Kaffee.
 Q l offer ask waveup happy | Will you sit inside? | Sitzen Sie drinnen? | No, outside in the sun! | Nein, [draußen] in der [Sonne]!
 S r stop puzzled | The lemon is too sour for me. | Die Zitrone ist mir zu sauer.
 S r palm cheeky | The cake is too fatty! | Die Torte ist zu fett!
+S l pointR warm | In the north they fry pears. | Im Norden braten sie Birnen.
+S r point laugh | The ship is round! | Das Schiff ist rund!
+S l stop cheeky | The topic today is: cake! | Das Thema ist heute: Torte!
 @ date
 S l think warm | My suggestion: Friday morning. | Mein Vorschlag: Freitag am Vormittag.
 Q l offer ask fist happy | Can you definitely come? | Kannst du sicher kommen? | Yes, I'm coming on time! | Ja, ich komme [pünktlich]!
@@ -279,6 +322,8 @@ S r palm worried | I don't want to miss the train. | Ich will den Zug nicht verp
 S l palm worried | At the moment everything is urgent! | Zurzeit ist alles dringend!
 S r stop calm | We'll finish the meeting in a moment. | Wir beenden das Gespräch gleich.
 S l fist happy | The plan is ready! | Der Plan ist fertig!
+S l paper calm | The project takes all morning. | Das Projekt dauert den ganzen Vormittag.
+S r think calm | We'll try another date. | Wir versuchen ein anderes Datum.
 @ table
 S l both happy | Come in! The food is ready. | Herein! Das Essen ist fertig.
 S r point calm | The table stands in the room at the back. | Der Tisch steht im Raum da hinten.
@@ -291,6 +336,8 @@ S r pointR happy | They are playing over there. | Sie spielen drüben.
 S l fist cheeky | Still hungry? Then keep eating! | Noch hungrig? Dann iss weiter!
 Q r offer ask pointL warm | Can you show me the spoons? | Kannst du mir die Löffel zeigen? | They are there at the front. | Sie sind da [vorn].
 S l offer cheeky | May I offer you the rest? | Darf ich dir den Rest anbieten?
+S r both happy | My partner is finally here! | Endlich ist mein Partner da!
+S l chest happy | Happiness is a piece of cake! | Glück ist ein Stück Kuchen!
 @ wedding
 S l both warm | You are a lovely couple! How was it back then? | Ihr seid ein schönes Paar! Wie war es damals?
 S r waveup warm | They fell in love on an island. | Sie haben sich auf einer Insel verliebt.
@@ -304,6 +351,11 @@ S l waveup happy | It is really beautiful! | Es ist echt schön!
 S r chest happy | We're getting married in summer! | Wir heiraten im Sommer!
 S l both laugh | Congratulations! | Herzlichen Glückwunsch!
 S r think warm | Our biggest wish is a house. | Unser größter Wunsch ist ein Haus.
+S l paper happy | They're making a plan before they get married. | Bevor sie heiraten, machen sie einen Plan.
+S r stop shocked | The ring mustn't fall! | Der Ring darf nicht fallen!
+S r both happy | My wish: everyone joins in! | Mein Wunsch: Alle machen mit!
+S l pointR laugh | The wedding in the east was stupid. | Die Hochzeit im Osten war dumm.
+S r paper warm | Hand in the note at the counter! | Bitte den Zettel am Schalter abgeben!
 @ snack
 S l paper calm | Please pack the ham and the beans. | Pack bitte den Schinken und die Bohnen ein. {auspacken>einpacken}
 S r waveup happy | The sky is blue, and it is sunny. | Der Himmel ist blau, und es ist sonnig.
@@ -316,16 +368,25 @@ S l fist happy | The tent is still dry. | Das Zelt ist noch trocken.
 Q l offer ask no worried | Are we going by bike? | Fahren wir mit dem Rad? | No, it's too windy. | Nein, es ist zu [windig].
 S r point calm | The meat is beef. | Das Fleisch ist vom Rind.
 S l both warm | In the cafeteria there are beans today. | In der Cafeteria gibt es heute Bohnen. {geben>es gibt}
+S l point happy | The festival is open until eight. | Das Festival ist bis acht geöffnet.
+S r no annoyed | Cigarettes are harmful! | Zigaretten sind schädlich!
+S l fist proud | We're training for the race. | Wir trainieren für den Lauf.
+S r pointR laugh | The king takes care of the oven. | Der König kümmert sich um den Ofen. {sich kümmern}
+S r pointR proud | The king describes the hammer. | Der König beschreibt den Hammer.
+S l no cheeky | The weight is high at the moment. | Das Gewicht ist zurzeit hoch.
 @ travel | platform | C/rail | B
 S l palm worried | The departure is at five to nine! | Die Abfahrt ist um kurz vor neun!
 S r waveup shocked | Did you hear the thunder? | Hast du den Donner gehört? {gehören>hören}
 S l stop cheeky | Come out, Max! | Komm heraus, Max!
 S r chest proud | My studies last three years. | Mein Studium dauert drei Jahre.
+S l waveup happy | The sky in the west is red. | Der Himmel im Westen ist rot.
+S r palm annoyed | We've been waiting for at least an hour! | Wir warten mindestens eine Stunde!
 @ clinic | clinic | C/coat | D
 S l paper calm | The doctor is examining Tom. | Der Doktor untersucht Tom.
 S r fist proud | I'm training for the run. | Ich trainiere für den Lauf.
 S l think calm | I write everything down so I remember it. | Ich notiere alles, damit ich es mir merke.
 S r offer happy | At the flea market I found an old book. | Auf dem Flohmarkt habe ich ein Buch gefunden.
+S r both happy | The south is simply beautiful. | Der Süden ist einfach schön.
 @ town-2 | view | C | B
 S l both warm | The tourists are doing a tour of the city. | Die Touristen machen einen Rundgang durch die Stadt.
 S r chest happy | It's raining, so we're going to the museum. | Es regnet, darum gehen wir ins Museum.
@@ -334,6 +395,8 @@ S l pointR warm | Noa is still in kindergarten. | Noa geht noch in den Kindergar
 S l both happy | We're moving in on Saturday! | Am Samstag ziehen wir ein! {umziehen>einziehen}
 S r palm annoyed | First we have to renovate the kitchen. | Zuerst müssen wir die Küche renovieren.
 S l paper calm | I'd like to cancel the contract. | Ich möchte den Vertrag kündigen.
+S l point calm | The towel is in the sand. | Das Handtuch liegt im Sand.
+S r palm annoyed | At midnight you can hear the loudspeaker. | Um Mitternacht hört man den Lautsprecher.
 @ computer | office | A | D
 S l palm shy | I've forgotten the password. | Ich habe das Passwort vergessen.
 S r pointL calm | Please click on the link. | Bitte klicken Sie den Link an. {an>}
@@ -350,6 +413,8 @@ S r fist laugh | Always forward, never back! | Immer vorwärts, nie zurück!
 Q l offer ask no laugh | Are you rich? | Bist du reich? | No, but happy! | Nein, aber [glücklich]!
 @ match | park | B | A
 S l think cheeky | Guess who won! | Rate mal, wer gewonnen hat! {Mal>}
+S r offer warm | Send me the link to the match! | Schick mir doch den Link zum Spiel!
+S l both shocked | An accident during the match! | Ein Unfall während des Spiels!
 @ fix | home | B | C
 S l fist proud | We're building a house for the birds. | Wir bauen ein Haus für die Vögel.
 S r palm worried | It is dark, because the lamp is broken. | Es ist dunkel, denn die Lampe ist kaputt.
@@ -374,6 +439,9 @@ S r chest sad | He has been unemployed for a year. | Er ist seit einem Jahr arbe
 S l pointR warm | This is your workplace. | Das ist Ihr Arbeitsplatz.
 S r palm shy | That was a stupid mistake. | Das war ein dummer Fehler.
 S l offer happy | Would you like to look at the office? | Möchten Sie das Büro ansehen?
+S l paper calm | The postcard is useful. | Die Postkarte ist nützlich.
+S r both happy | We discuss things and practise Chinese. | Wir diskutieren und üben Chinesisch.
+S l pointR worried | He lends her his purse. | Er leiht ihr seine Geldbörse.
 @ story-1 | home | A | B
 S l think calm | Back then there was no internet. | Damals gab es kein Internet.
 S r chest cheeky | Grandpa took the biggest piece. | Opa nahm den größten Teil.
@@ -386,6 +454,7 @@ S l stop annoyed | Please stop it! | Hör bitte auf! {hören>aufhören}{auf>}
 S l paper happy | All the hotels are in the brochure. | Im Prospekt stehen alle Hotels.
 S r stop puzzled | I didn't hear the announcement. | Ich habe die Durchsage nicht gehört. {gehören>hören}
 S l offer calm | Please fill in this sheet. | Bitte füllen Sie diesen Bogen aus. {aus>}
+S r pointR warm | He's drawing a skirt. | Er zeichnet einen Rock.
 @ argue | home | C | D
 S r stop annoyed | Don't scold me! | Schimpf nicht mit mir!
 S l point annoyed | That's a lie! | Das ist eine Lüge!
@@ -394,6 +463,8 @@ S l fist proud | We've reached our goal! | Wir haben unser Ziel erreicht!
 S r think calm | Can you give reasons for that? | Kannst du das begründen?
 S l chest calm | The employees finish work at five. | Die Angestellten haben um fünf Feierabend.
 S r both warm | That's it for today! | Schluss für heute!
+S l shrug sad | They surf and don't talk. | Sie surfen und reden nicht.
+S r point happy | The printer is modern. | Der Drucker ist modern.
 @ office | office | A/desk | D
 S l paper calm | You'll find the information in the hall. | Die Information finden Sie in der Halle.
 S r fist happy | I'm for it! | Ich bin dafür! {sein>}
@@ -401,6 +472,7 @@ S l offer warm | Here is a city map. | Hier ist ein Stadtplan.
 S r palm worried | My flight leaves at six! | Mein Flug geht um sechs!
 S l paper puzzled | There's no recipient on the letter. | Auf dem Brief steht kein Empfänger.
 S r paper calm | I make myself a note. | Ich mache mir eine Notiz.
+S l pointR calm | She asks for permission. | Sie bittet um Erlaubnis.
 @ news | home | A | D
 S l point warm | The star is giving an interview. | Der Star gibt ein Interview.
 S r paper calm | The newspaper reports on the festival. | Die Zeitung berichtet über das Festival.

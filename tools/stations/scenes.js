@@ -69,7 +69,7 @@ const voices = c => { const h = {}, o = []; K.of(c).forEach(s => s.cards.forEach
 function lines(c) {
   const TK = K.cards(c, (c, t, names) => { const m = {}; Object.values(names).forEach(n => { m[n] = ''; }); return C.tag(c, t, m); }), S = TK.S.map(x => ({ t: x[0], en: x[1], ids: x[2], own: x[3], pic: x[4] })), Q = TK.Q.map(x => ({ q: 1, lvl: x[0], t: x[1], en: x[2], qids: x[3], a: x[4], aen: x[5], aids: x[6], own: x[7], pic: x[8] })), L = S.concat(Q), src = {};
   M.fresh(c).forEach(s => s.cards.forEach(x => { src[x.t] = x; }));
-  scenes(c).forEach(s => { let was = -1; s.lines.forEach(l => { if (l.p === was) return; was = l.p; const x = l.src || src[l.t], o = { t: x.t, en: x.en, st: s.station, nw: s.nw, pic: 't-' + c + '-' + s.id + '-' + l.p }; if (x.q) Object.assign(o, { q: 1, lvl: (c === 'es' ? /^A1/ : /^.1/).test(C.LINE[s.station].line) ? 1 : 2, qids: x.ids, a: x.a, aen: x.aen, aids: x.aids }); else o.ids = x.ids; L.push(o); }); });
+  scenes(c).forEach(s => { let was = -1; s.lines.forEach(l => { if (l.p === was) return; was = l.p; const x = l.src || src[l.t], o = { t: x.t, en: x.en, st: s.station, nw: s.nw, pic: 't-' + c + '-' + s.id + '-' + l.p }; if (x.q) Object.assign(o, { q: 1, lvl: (c === 'es' ? /^A1/ : /^.1/).test(C.LINE[s.station].line) ? 1 : 2, qids: x.ids, a: x.a, aen: x.aen, aids: x.aids }); else o.ids = x.ids; if (x.must) o.must = 1; L.push(o); }); });
   L.forEach(l => { if (l.q) l.ids = l.qids.concat(l.aids.filter(w => !l.qids.includes(w))); }); const at = M.ride(c, L); L.forEach(l => { l.at = at.get(l); }); return L;
 }
 module.exports = { scenes, lines, voices };

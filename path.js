@@ -16,7 +16,7 @@
         x.ids.forEach(function (id) { if (!(id in of)) of[id] = x.i; });
       });
     });
-    return { st: st, of: of, mix: (lines && lines.mix) || 0, was: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
+    return { st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
   }
   // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of A1.1, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2

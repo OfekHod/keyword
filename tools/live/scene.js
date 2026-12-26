@@ -5,7 +5,7 @@ if (MORE) Object.assign(DATA.v, MORE.v);
 const LIGHT = ['rgba(255,214,140,.07)', 'rgba(60,30,80,.14)'];
 const REACT = { ask: 'listen', happy: 'happy', laugh: 'laugh', warm: 'warm', puzzled: 'listen', worried: 'worried', cheeky: 'laugh', aha: 'aha' };   // the other one's face, by the one who speaks
 const COUNTER = { cafe: 1, market: 1, pharmacy: 1, store: 1, clinic: 1, office: 1, office2: 1, rastro: 1, airport: 1, hotel: 1, post: 1, sweets: 1, sale: 1 };   // the one on the right stands in front of it, the one on the left behind
-const SEATS = { restaurant: [-26, 6], restaurant2: [-6, -6], home: [10, 10], evening: [10, 10], album: [6, 6], dinner: [-10, -10] };   // who sits is a little lower
+const SEATS = { restaurant: [-26, 6], restaurant2: [-6, -6], home: [10, 10], evening: [10, 10], album: [6, 6], dinner: [-10, -10], carriage: [16, 16] };   // who sits is a little lower
 const ITEMS = ['cup', 'cake', 'item', 'item2', 'item3', 'item4'];
 const motes = Array.from({ length: 24 }, (_, i) => ({ x: (i * 197) % 780, y: (i * 331) % 900, r: 1.6 + (i % 5) * .8, v: 6 + (i % 7) * 2, f: i * 1.7 }));
 const leaves = Array.from({ length: 7 }, (_, i) => ({ x: i * 125, y: i * 170, v: 46 + i * 5, f: i * 2.1, k: .7 + (i % 3) * .22 }));

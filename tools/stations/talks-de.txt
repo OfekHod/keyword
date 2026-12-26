@@ -129,3 +129,29 @@ S B fist happy | It fits! I'm very satisfied. | Er passt! Ich bin sehr zufrieden
 Q A paper ask | Do you need the receipt? | Brauchen Sie die Rechnung?
 A B stop laugh | No, I'm not giving it back! | Nein, ich [gebe] ihn nicht [zurück]! | No, you're not giving it back!
 T A chest cheeky | Can you still move? | Können Sie sich noch bewegen?
+@ match | stands | B | A | What a game
+T B both happy | Welcome to the match of the century! | Willkommen zum Spiel des Jahrhunderts!
+Q A offer ask | Which team is our team? | Welche Mannschaft ist unser Team? | Ask which team is yours.
+A B point warm | Our team is red. Both are good! | Unser [Team] ist rot. [Beide] sind gut!
+S A shrug shy | I only know tennis and skiing. | Ich kenne nur Tennis und Ski. | You only know tennis and skiing.
+Q B think ask | Are you afraid? | Hast du Angst?
+A A fist proud | No, we're going to win, you know! | Nein, wir [gewinnen] [doch]! | No, you're going to win, you know!
+S A waveup happy item | Yes! Yes! We're winning! | Ja! Ja! Wir gewinnen! | Yes! You're winning!
+S B palm sad | Mia ... that isn't our team. | Mia ... das ist nicht unser Team.
+S A both shocked | What? What a pity! That's strange! | Was? Schade! Das ist komisch! | What a pity! And strange!
+Q B shrug ask item2 | Why are the other fans laughing? | Warum lachen die Fans?
+A A chest cheeky | Some of them like me now! | [Einige] mögen mich [jetzt]! | Some of them like you now!
+T B both laugh | Come, we're going! Quick! | Komm, wir gehen! Schnell!
+@ travel | carriage | C | B | The sky is beautiful anyway
+Q B offer ask | Does this train go to Hamburg? | Fährt diese Bahn nach Hamburg? | Ask if this train goes to Hamburg.
+A C no puzzled | No, it's going west! | Nein, sie [fährt] nach [Westen]!
+S B both shocked | Oh no, this isn't my platform! | Oh nein, das ist nicht mein Gleis! | Oh no, not your platform!
+Q C think ask item | Do you have a ticket? | Haben Sie eine Fahrkarte?
+A B paper shy | Yes, but to Hamburg. | Ja, [aber] [nach] Hamburg. | Yes, but to Hamburg.
+S C point warm | You can change trains later. | Sie können später umsteigen.
+S C count calm | The connection comes in at least an hour. | Der Anschluss kommt in mindestens einer Stunde.
+Q C offer ask | Is it important? | Ist es wichtig?
+A B palm worried | Yes, my mother cries when I'm late! | Ja, meine Mutter weint, [wenn] ich spät [komme]! | Yes, your mother cries when you're late!
+S C waveup happy | Look, the sky in the west! | Schauen Sie, der Himmel im Westen!
+S B chest laugh | Okay, I'm happy to go west! | Okay, ich fahre gern nach Westen! | You're happy to go west!
+T C both laugh | Have a good trip! | Gute Fahrt!

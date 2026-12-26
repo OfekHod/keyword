@@ -5,10 +5,11 @@
 // new-<c>.txt: the sentences and questions written for them, each a living scene:
 //   @ station [| place | left | right]     (as its talk, where it has one)
 //   S l|r act mood [set] | meaning | text        Q l|r act mood act mood | meaning | question | meaning | answer with its [gap]
+//   S! or Q!: always asked at its station, beside its talk
 //   {word}: a word the finder misses; {a>b}: it is b and not a; {a>}: not a
 // node tools/stations/mix.js <c> [station ...]: every station with its words and the lines of its ride; -w: the words found in the new lines
 const fs = require('fs'), path = require('path'), C = require('./content.js'), K = require('./talks.js'), FIX = require('./talks-words.js');
-const file = n => { const f = path.join(__dirname, n); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/) : null; }, memo = {}, once = (k, f) => memo[k] || (memo[k] = f()), FIRST = 12, RIDE = 10;
+const file = n => { const f = path.join(__dirname, n); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/) : null; }, memo = {}, once = (k, f) => memo[k] || (memo[k] = f()), FIRST = 12, RIDE = 10, OTHERS = 12;
 const stations = c => once('st' + c, () => {
   const l = file('mix-' + c + '.txt'); if (!l) return null; const out = [], at = {}; let line = '';
   l.forEach(x => { if (!x.trim()) return; if (x[0] === '#') { const m = /^# ([AB]\d\.\d)$/.exec(x.trim()); if (m) line = m[1]; return; }
@@ -30,23 +31,26 @@ const fresh = c => once('new' + c, () => {
   const cast = x => { const [r, o] = x.split('/'); return [K.CAST[c][r], o || '']; };
   l.forEach((x, n) => { if (!x.trim() || x[0] === '#') return; const p = x.split('|').map(y => y.trim()), er = t => { throw Error('new-' + c + '.txt ' + (n + 1) + ': ' + t + ': ' + x); };
     if (x[0] === '@') { const id = p[0].slice(1).trim(), t = TK[id]; if (!C.LINE[id] || out.some(s => s.id === id) || (p.length !== 4 && !(t && p.length === 1))) er('station'); const [pl, L, R] = p.length === 4 ? p.slice(1) : [t.place, t.L, t.R]; out.push({ id, place: pl + '-' + c, L: cast(L), R: cast(R), who: [L[0], R[0]], cards: [], lines: [] }); return; }
-    const s = out[out.length - 1], k = p[0].split(' '), q = k[0] === 'Q'; if (!/^[SQ]$/.test(k[0]) || !/^[lr]$/.test(k[1]) || p.length !== (q ? 5 : 3) || k.length < (q ? 6 : 4)) er('parts'); if (q !== /\[/.test(p[4] || '')) er('gap');
+    const s = out[out.length - 1], k = p[0].split(' '), must = k[0][1] === '!'; k[0] = k[0].replace('!', ''); const q = k[0] === 'Q'; if (!/^[SQ]$/.test(k[0]) || !/^[lr]$/.test(k[1]) || p.length !== (q ? 5 : 3) || k.length < (q ? 6 : 4)) er('parts'); if (q !== /\[/.test(p[4] || '')) er('gap');
     const w = k[1] === 'r' ? 1 : 0, f = found(c, p[2]), a = q ? found(c, p[4]) : null, i = s.cards.length; if ([f, a].some(y => y && y.t.replace(/[[\]]/g, '').split(/\s+/).length > 9)) er('long');
-    s.cards.push(q ? { q: 1, t: f.t, en: p[1], ids: f.ids, a: a.t, aen: p[3], aids: a.ids, no: f.no.concat(a.no), ws: f.ws.concat(a.ws) } : { t: f.t, en: p[1], ids: f.ids, no: f.no, ws: f.ws });
+    s.cards.push(q ? { q: 1, t: f.t, en: p[1], ids: f.ids, a: a.t, aen: p[3], aids: a.ids, no: f.no.concat(a.no), ws: f.ws.concat(a.ws) } : { t: f.t, en: p[1], ids: f.ids, no: f.no, ws: f.ws }); if (must) s.cards[i].must = 1;
     s.lines.push({ p: i, w, t: f.t, en: p[1], a: k[2], m: k[3], s: q ? '' : k[4] || '' }); if (q) s.lines.push({ p: i, w: 1 - w, t: a.t.replace(/[[\]]/g, ''), en: p[3], a: k[4], m: k[5], s: k[6] || '' }); });
   return out;
 });
 // who says each of them: [[role, text]] for record.py; the same text by two people cannot be
 const voices = c => { const h = {}, o = []; K.of(c).forEach(s => s.cards.forEach(x => [x, x.a].forEach(y => { if (y) h[y.t[c].text] = y.who; }))); fresh(c).forEach(s => s.lines.forEach(l => { const r = s.who[l.w]; if (h[l.t] && h[l.t] !== r) throw Error('said by two people: ' + l.t + ' (' + s.id + ')'); if (!h[l.t]) o.push([r, l.t, 0]); h[l.t] = r; })); return o; };
 // which station each line is asked at, of all the course's lines [{ t, ids, own (its talk's station), st (the station it was written for), nw }]: a
-// line at the station that brings its last word, and only there if its first words and the stations before are all it needs; the talk's own always;
-// about ten a station, the others at none (''): they come later, as every sentence whose words are met
+// line at the station that brings its last word (one of them may be a word that comes after the first 12: a new word met in a sentence; one more in a
+// long one, one more in one written for this station); the talk's own always; about ten a station, up to three more where fewer than 12 of its other words are said yet; the rest at none (''):
+// they come later, as every sentence whose words are met
 function ride(c, L) {
   const at = {}, out = new Map(), N = stations(c); N.forEach(s => s.ids.forEach((w, k) => { at[w] = [s.i, k]; })); const by = N.map(() => []); L.forEach(l => out.set(l, ''));
   L.forEach(l => { if (l.own) { const s = N.find(x => x.id === l.own); if (!s) throw Error('a talk at no station: ' + l.own); by[s.i].push(l); out.set(l, l.own); return; }
-    let i = -1, late = false, n = 0; l.ids.forEach(w => { const p = at[w]; if (p && p[0] > i) { i = p[0]; } }); l.ids.forEach(w => { const p = at[w]; if (p && p[0] === i) { n++; if (p[1] >= FIRST) late = true; } }); if (i >= 0 && !late) { l.n = n; (N[i].may = N[i].may || []).push(l); } });
-  N.forEach(s => { const own = by[s.i], may = (s.may || []).sort((a, b) => (b.st === s.id) - (a.st === s.id) || !!b.nw - !!a.nw || b.n - a.n), seen = {}; delete s.may; const goes = l => { own.push(l); out.set(l, s.id); l.ids.forEach(w => { seen[w] = (seen[w] || 0) + 1; }); }; own.forEach(l => l.ids.forEach(w => { seen[w] = 1; }));
-    const want = own.length ? Math.max(RIDE, own.length + 2) : RIDE; while (own.length < want && may.length) { const fresh1 = l => l.ids.filter(w => at[w] && at[w][0] === s.i && !seen[w]).length, qs = own.filter(l => l.q).length, late = l => l.ids.filter(w => at[w] && at[w][0] < s.i && at[w][1] >= FIRST).length, sc = l => fresh1(l) * 4 - late(l) * 2 + (l.st === s.id ? 2 : 0) + (l.nw ? 1 : 0) + (l.q ? (qs * 3 < own.length ? 3 : -2) : 0); let b = 0; may.forEach((l, k) => { if (sc(l) > sc(may[b])) b = k; }); goes(may.splice(b, 1)[0]); } });
+    let i = -1, late = 0, n = 0; l.ids.forEach(w => { const p = at[w]; if (p && p[0] > i) { i = p[0]; } }); l.ids.forEach(w => { const p = at[w]; if (p && p[0] === i) { n++; if (p[1] >= FIRST) late++; } }); if (i >= 0 && (l.must && l.st === N[i].id || late <= (l.ids.length > 4) + (l.st === N[i].id) + 1)) { l.n = n; (N[i].may = N[i].may || []).push(l); } });
+  N.forEach(s => { const own = by[s.i], may = (s.may || []).sort((a, b) => (b.st === s.id) - (a.st === s.id) || !!b.nw - !!a.nw || b.n - a.n), seen = {}; delete s.may; const goes = l => { own.push(l); out.set(l, s.id); l.ids.forEach(w => { seen[w] = (seen[w] || 0) + 1; }); }; own.forEach(l => l.ids.forEach(w => { seen[w] = 1; })); for (let k = may.length - 1; k >= 0; k--) if (may[k].must && may[k].st === s.id) goes(may.splice(k, 1)[0]);
+    const want = Math.max(RIDE, own.length, own.filter(l => l.own).length + 2), other = () => s.ids.filter(w => seen[w] && !s.goal.includes(w)).length; while (may.length && (own.length < want || own.length < want + 3 && other() < OTHERS)) { const goal = s.goal, fresh1 = l => l.ids.reduce((a, w) => a + (at[w] && at[w][0] === s.i && !seen[w] ? goal.includes(w) ? .5 : 1.5 : 0), 0), qs = own.filter(l => l.q).length, late = l => l.ids.filter(w => at[w] && at[w][0] < s.i && at[w][1] >= FIRST).length, sc = l => fresh1(l) * 4 - late(l) * 2 + (l.st === s.id ? 2 : 0) + (l.nw ? 1 : 0) + (l.q ? (qs * 3 < own.length ? 3 : -2) : 0); let b = 0; may.forEach((l, k) => { if (sc(l) > sc(may[b])) b = k; }); goes(may.splice(b, 1)[0]); }
+    // still under 12: change one of them for a line that says more
+    const oth = L => { const h = new Set(L.flatMap(l => l.ids)); return s.ids.filter(w => h.has(w) && !s.goal.includes(w)).length; }; for (let n = oth(own), go = 1; n < OTHERS && go;) { go = 0; let best = n, x, y; own.forEach(a => { if (a.own || a.must) return; const rest = own.filter(l => l !== a); may.forEach(b => { if (a.q && !b.q && own.filter(l => l.q).length < 4) return; const m = oth(rest.concat(b)); if (m > best) { best = m; x = a; y = b; } }); }); if (x) { own[own.indexOf(x)] = y; may[may.indexOf(y)] = x; out.set(x, ''); out.set(y, s.id); n = best; go = 1; } } });
   return out;
 }
 module.exports = { FIRST, stations, fresh, voices, ride, found };

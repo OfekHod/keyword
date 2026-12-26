@@ -91,18 +91,17 @@ A B both shocked item3 | Oh no, my parents are here! | אוי לא, ה[הורי�
 T C chest laugh | Quick, open the door and smile! | מהר, לפתוח את הדלת ולחייך! | Quick, open the door and smile!
 @ wedding | wedding | B/fest | C/fest | Long live the couple!
 S B both happy | What a beautiful wedding! | איזו חתונה יפה!
-S C chest happy | I'm so excited! There are tears already! | אני כל כך מתרגשת! כבר יש דמעות! | You're so excited! There are tears already!
-Q B offer ask | Do you know them well? | את מכירה אותם טוב?
-A C chest warm | Yes, she's my friend from university. | כן, היא [חברה] שלי מה[אוניברסיטה]. | Yes, she's your friend from university.
+S C waveup aha item | Look, the rings! | תראי, הטבעות! | Look, the rings!
+S B pointR warm | The groom is so excited! | החתן כל כך מתרגש!
+S C chest happy | The bride has a beautiful smile. | לכלה יש חיוך יפה. | What a beautiful smile the bride has!
+S B point warm | They fell in love at university. | הם התאהבו באוניברסיטה.
+S C few cheeky | The groom is shy, but he plays the guitar! | החתן ביישן, אבל הוא מנגן בגיטרה! | He's shy, but he plays the guitar!
 Q B think ask | Are you married? | את נשואה?
 A C no laugh | No, I'm still single. | [לא], אני עדיין [רווקה]. | No, you're still single.
-S B few shy | Me too... since yesterday. | גם אני... מאתמול.
-S C waveup aha item | Look, the gold rings! | תראי, טבעות הזהב! | Look, the gold rings!
-Q C offer ask | And who is the singer? | ומי הזמר? | Ask who the singer is.
-A B no cheeky | That's not a singer, that's the groom! | זה לא [זמר], זה ה[חתן]!
-S B fist laugh | We wish you much happiness! | אנחנו מאחלות לכם הרבה אושר!
-Q B offer shy | Do you want to dance? | רוצה לרקוד?
-A C both cheeky | Yes, but slowly, please! | כן, אבל [לאט], [בבקשה]! | Yes, but slowly!
+Q C offer ask | Who organized the wedding? | מי ארגן את החתונה? | Ask who organized it.
+A B chest proud | Me, on my own! | [אני], [לבד]!
+S C both happy | I'm especially enjoying the dance! | אני נהנית במיוחד מהריקוד! | You're enjoying the dance most of all!
+S B fist laugh | Good luck to the bride and groom! | בהצלחה לחתן ולכלה!
 @ table | dinner | C | B | Enjoy your meal
 S C both happy item | The food is almost ready! | האוכל כמעט מוכן!
 Q B offer ask | What do we still need on the table? | מה עוד צריך על השולחן? | Ask what the table still needs.
@@ -128,3 +127,39 @@ S B fist aha item2 | Fourth, third, second... | רביעי, שלישי, שני..
 S C both laugh item3 | First place! Bravo, Max! | מקום ראשון! כל הכבוד, מקס!
 Q C offer cheeky | How did he win the competition? | איך הוא ניצח בתחרות?
 A B few laugh | He saw my sandwich! | הוא [ראה] את ה[כריך] שלי! | He saw your sandwich!
+@ shop-2 | sale | A/shop | B | What a bargain
+T A wave happy | Hello! Today everything in the mall is cheap! | שלום! היום הכול זול בקניון!
+Q B point ask | How much do the gloves cost? | כמה עולות הכפפות? | Ask how much the gloves cost.
+A A count warm | Only fifteen shekels! | [רק] [חמישה עשר] שקלים!
+S B few puzzled item | The coat is pretty, but the size is small. | המעיל יפה, אבל המידה קטנה. | Pretty coat, small size.
+Q B offer ask | Can I exchange it? | אפשר להחליף אותו? | Ask to exchange it.
+A A no sad | No, it's the only one! | לא, הוא ה[יחיד]!
+S A paper cheeky | There's another customer, but no pressure! | יש עוד קונה, אבל בלי לחץ!
+Q A offer ask | Shall I give you a receipt? | לתת לך קבלה?
+A B stop laugh | No, I'm not giving it back! | לא, אני לא [מחזירה] [אותו]! | No, you're not giving it back!
+T A chest cheeky | Can you still move? | את עוד יכולה לזוז?
+@ match | stands | B | A | What a game
+T B both happy | Welcome to the big match! | ברוכה הבאה למשחק הגדול!
+Q A offer ask | Who are our players? | מי השחקנים שלנו? | Ask who your players are.
+A B point warm | The athletes in yellow! | ה[ספורטאים] ב[צהוב]!
+S A shrug shy | I only understand tennis. | אני מבינה רק בטניס. | You only understand tennis.
+Q B think ask | Are we going to win? | אנחנו ננצח?
+A A fist proud | Certainly! It's our competition! | [בוודאי]! זאת ה[תחרות] שלנו! | Certainly! It's your competition!
+S A waveup happy item | We won! What a victory! | ניצחנו! איזה ניצחון! | You won! What a victory!
+S B palm sad | Noa... it isn't our victory. | נועה... זה לא הניצחון שלנו.
+S A both shocked | What? So we're losing?! | מה? אז אנחנו מפסידות?! | What? So you're losing?!
+Q B shrug ask item2 | Why are the fans laughing? | למה האוהדים צוחקים?
+A A chest cheeky | Because I'm proud of both of them! | כי אני [גאה] ב[שניהם]! | Because you're proud of both!
+T B both laugh | Come on, let's go, quick! | בואי נלך, מהר!
+@ travel | carriage | C | B | All's well that ends well
+Q B offer ask | Does the train go to Haifa? | הרכבת נוסעת לחיפה? | Ask if the train goes to Haifa.
+A C no puzzled | No, it's going back to Tel Aviv! | לא, היא [חוזרת] ל[תל אביב]!
+S B both shocked | Oh no, this isn't my platform! | אוי לא, זה לא הרציף שלי! | Oh no, not your platform!
+Q C think ask item | Do you have a ticket? | יש לך כרטיס?
+A B paper shy | Yes, but the line is different. | כן, אבל ה[קו] [שונה]. | Yes, but the line is different.
+S C point warm | You can get off at the station. | אפשר לצאת בתחנה.
+Q C offer ask | Is it important to be there today? | חשוב להיות שם היום?
+A B palm worried | Yes, the doctor is waiting for me! | כן, ה[דוקטור] [מחכה] לי! | Yes, the doctor is waiting for you!
+S C both happy | Thank God, there's another train! | ברוך השם, יש עוד רכבת!
+S B chest laugh | So I have time for a nice ride! | אז יש לי זמן לנסיעה יפה! | So you have time for a nice ride!
+T C both laugh | Have a good trip! | נסיעה טובה!

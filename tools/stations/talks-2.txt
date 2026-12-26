@@ -290,3 +290,29 @@ S A both laugh | It fits you very well! | Sie passt Ihnen sehr gut! | - | ¡Le q
 Q A paper ask | Do you need the receipt? | Brauchen Sie die Rechnung? | - | ¿Necesita el recibo?
 A B stop laugh | No, I'm not giving it back! | Nein, ich [gebe] sie nicht [zurück]! | - | ¡No, no la quiero [devolver]! ^ No, I don't want to give it back! | No, you're not giving it back!
 T A chest cheeky | Can you still move? | Können Sie sich noch bewegen? | - | ¿Puede moverse?
+@ match | stands | B | A | What a game
+T B both happy | Welcome to the match of the year! | - | - | ¡Bienvenida al partido del año!
+Q A offer ask | Which one is our team? | - | - | ¿Cuál es nuestro equipo? | Ask which team is yours.
+A B point warm | The red one. They're very good! | - | - | El [rojo]. ¡Son muy [buenos]!
+S A shrug shy | I only understand tennis. | - | - | Yo solo entiendo de tenis. | You only understand tennis.
+Q B think ask | Are we going to win? | - | - | ¿Vamos a ganar?
+A A fist proud | Yes, the prize is ours! | - | - | ¡Sí, el [premio] es [nuestro]! | Yes, the prize is yours!
+S A waveup happy item | Goal! Goal! What luck! | - | - | ¡Gol! ¡Gol! ¡Qué suerte! | Goal! What luck!
+S B palm sad | Lucía... that isn't our team. | - | - | Lucía... ese no es nuestro equipo.
+S A both shocked | What? Impossible! | - | - | ¿Qué? ¡Imposible! | What? Impossible!
+Q B shrug ask item2 | Why is the whole neighbourhood looking at you? | - | - | ¿Por qué te mira todo el barrio?
+A A chest cheeky | I'm the best player in the game! | - | - | ¡Soy la [mejor] [jugadora] del juego! | You're the best player in the game!
+T B both laugh | Come on, quick, let's go! | - | - | ¡Rápido, vamos!
+@ travel | carriage | C | B | The river is beautiful anyway
+Q B offer ask | Does this train go to Seville? | - | - | ¿Este tren va a Sevilla? | Ask if this train goes to Seville.
+A C no puzzled | No, this is the line to the west! | - | - | ¡No, esta es la [línea] del [oeste]!
+S B both shocked | Oh no, this isn't my platform! | - | - | ¡Ay, no es mi andén! | Oh no, not your platform!
+Q C think ask item | Do you have a ticket? | - | - | ¿Tiene billete?
+A B paper shy | Yes, a return ticket to Seville. | - | - | Sí, de [ida] [y] [vuelta] a Sevilla. | Yes, a return ticket to Seville.
+S C point warm | There's another train, but it's delayed. | - | - | Hay otro tren, pero con retraso.
+S B palm sad | My wife misses me. | - | - | Mi mujer me echa de menos. | Your wife misses you.
+Q C offer ask | Would you like this seat? | - | - | ¿Quiere este asiento?
+A B chest warm | Yes, to see the river, please! | - | - | ¡Sí, para ver el [río], por [favor]! | Yes, to see the river!
+S C waveup happy | Look, a safe place for your suitcase! | - | - | ¡Mire, un lugar seguro para su maleta!
+S B both laugh | At last I have time! | - | - | ¡Por fin tengo tiempo! | At last you have time!
+T C both laugh | Have a good trip! | - | - | ¡Buen viaje!

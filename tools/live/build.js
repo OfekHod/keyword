@@ -6,7 +6,7 @@ fs.writeFileSync(path.join(root, 'live.js'), `// KeyWord: the living scenes. Peo
 // cards' picture (app.js sceneSync). Made by tools/live/build.js from tools/live/*.js: change those.
 (function () {
 'use strict';
-${['people', 'people2', 'places', 'places2', 'places3', 'places4', 'act', 'scene', 'act2', 'cards', 'style', 'talk'].map(src).join('\n')}
+${['people', 'people2', 'places', 'places2', 'places3', 'places4', 'places5', 'act', 'scene', 'act2', 'cards', 'style', 'talk'].map(src).join('\n')}
 L.kit = { TAU, smooth, mix, mixHex, clamp, lerp, grad, blob, paint, glow, Actor, trackOf, sound, drawPerson, reduced };   // for the landing (landing.js)
 if (DATA) { const st = document.createElement('style'); st.textContent = FRAME_CSS; document.head.append(st); }
 })();

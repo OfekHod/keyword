@@ -1934,7 +1934,8 @@
     if (PATHD.mix && S.path.mix !== PATHD.mix) {
       const p = S.path, ok = p.ok || (p.ok = {});
       PATHD.st.forEach(function (s, i) { if (KW_PATH.known(PATHD, i, pathMet, pathFr)) ok[s.id] = 1; });
-      const m = KW_PATH.moved(PATHD, PATHD.was, p.id, p.start, ok);
+      const was = PATHD.olds[p.mix | 0] || PATHD.was; if (p.mix) was.slice(p.start | 0, Math.max(0, was.indexOf(p.id))).forEach(function (id) { ok[id] = 1; });   // (its order of then: the stations its train has left behind stay finished)
+      const m = KW_PATH.moved(PATHD, was, p.id, p.start, ok);
       p.at = m.at; p.start = m.start; p.id = PATHD.st[m.at].id; p.mix = PATHD.mix; delete p.rel;
     }
     const now = PATHD.st[S.path.at];

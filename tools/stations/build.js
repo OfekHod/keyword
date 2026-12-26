@@ -5,6 +5,7 @@ fs.readFileSync(path.join(__dirname, 'short.txt'), 'utf8').split(/\r?\n/).filter
 const miss = C.SPINE.filter(s => !S[s.id] || !fs.existsSync(path.join(root, 'pics', /\//.test(S[s.id].icon) ? S[s.id].icon + '.webp' : 's/' + S[s.id].icon + '.webp'))).map(s => s.id + ' ' + (S[s.id] || {}).icon); if (miss.length) { console.log('no short name or icon: ' + miss.join(', ')); process.exit(1); }
 // (the owner) the first stations are made of a talk (talks.txt): its sentences and questions are theirs; the sentences written for them
 // before stay in the game, at no station
+const MIX = 2, wasOf = c => [C.SPINE.filter(s => s[c].length).map(s => s.id).join(' ')].concat(fs.readFileSync(path.join(__dirname, 'was.txt'), 'utf8').split(/\r?\n/).filter(l => l.slice(2, 5) === c + ':').map(l => l.slice(5).trim()));   // (what mix-<c>.txt is now, and the orders of before: was.txt)
 const have = new Set(C.files()), J = JSON.stringify, pic = {}, solo = {}, own2 = {}, TALK = (id, c) => K.of(c).some(s => s.id === id);   // (a talk of A1 and A2, talks-2.txt, is not in every course)
 for (const c of ['de', 'he', 'es']) {
   const L = {}, name = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c], out = { S: [], Q: [], T: [] }, NM = {}, TK = K.cards(c, (c, t, names) => { const m = {}; Object.values(names).forEach(n => { m[n] = ''; }); return C.tag(c, t, m); });
@@ -39,7 +40,8 @@ for (const c of ['de', 'he', 'es']) {
   const LINES = [
 ${Object.keys(L).map(k => `    { id: '${k.toLowerCase()}', name: '${k}', lvl: '${k.slice(0, 2)}', stations: [\n${L[k].join(',\n')}\n    ] }`).join(',\n')}
   ];
-${MX ? `  LINES.mix = 1; LINES.was = '${C.SPINE.filter(s => s[c].length).map(s => s.id).join(' ')}'.split(' ');   // (a game of before: the stations there were, in their order; path.js moved)\n` : ''}  if (typeof module !== 'undefined' && module.exports) module.exports = LINES;
+${MX ? `  LINES.mix = ${MIX}; LINES.was = [\n${wasOf(c).map(w => `    '${w}'`).join(',\n')}
+  ].map(function (x) { return x.split(' '); });   // (games of before: the stations there were in mix 0, 1 ..., in their order; path.js moved)\n` : ''}  if (typeof module !== 'undefined' && module.exports) module.exports = LINES;
   else root.KW_STATIONS = root.KW_STATIONS || {}, root.KW_STATIONS.${c} = LINES;
 })(typeof self !== 'undefined' ? self : this);
 `);
