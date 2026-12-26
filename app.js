@@ -4223,7 +4223,7 @@
     // its text: the sentence as written; put in another right order: as it was put
     let text = c.de;
     const got = k.from.map(function (x) { return x.text; });
-    if (got.join(' ') !== s.words.join(' ')) { const end = /[.!?…]+$/.exec(c.de); text = got.join(' '); text = text.charAt(0).toUpperCase() + text.slice(1) + (end ? end[0] : ''); }
+    if (got.join(' ') !== s.words.join(' ')) { const end = /[.!?…]+$/.exec(c.de); const at = c.de.split(/\s+/); text = got.map(function (x, i) { const m = got.length === at.length && i < got.length - 1 && /[,;:]$/.exec(at[i]); return x + (m ? m[0] : ''); }).join(' '); text = text.charAt(0).toUpperCase() + text.slice(1) + (end ? end[0] : ''); }
     s.up = true;
     line.classList.add('w-gone');
     pr.classList.remove('listening');
@@ -4850,46 +4850,11 @@
   }
   // the line under the card's top changed on a card already up: its room stays as it was
   function ordSubTo(t) { const sub = $('sub'), h = sub.getBoundingClientRect().height; setSub(t); sub.style.minHeight = h ? h + 'px' : ''; }
-  // The orders a line may follow: the sentence, and those with a time or place word moved (see orderAlt)
+  // The orders a line may follow: the sentence, and the one with its time or place word moved (story.js orders); a question keeps its order
   function orderOrders(de, want) {
-    const out = [want], seen = {}, add = function (g) { const k = g.join(' '); if (!seen[k] && orderAlt(de, want, g)) { seen[k] = 1; out.push(g); } };
-    seen[want.join(' ')] = 1;
-    want.forEach(function (A, i) {   // A moved to the front: [A, verb, subject (1-3 words), the rest]
-      if (!i) return;
-      for (let j = 1; j <= 3 && j + 1 < want.length; j++) {
-        const rest = want.slice(j + 1), k = rest.indexOf(A);
-        if (k < 0) continue;
-        rest.splice(k, 1);
-        add([A, want[j]].concat(want.slice(0, j), rest));
-      }
-    });
-    for (let j = 1; j <= 3 && j + 2 <= want.length; j++) {   // the sentence's front word moved back: subject, verb, then it somewhere in the rest
-      const rest = want.slice(j + 2);
-      for (let k = 0; k <= rest.length; k++) add(want.slice(2, j + 2).concat([want[1]], rest.slice(0, k), [want[0]], rest.slice(k)));
-    }
-    return out;
+    return [want].concat(/\?\s*$/.test(de) || want.length < 3 || typeof VERBS === 'undefined' ? [] : STY.orders(want, VERBS, de));
   }
-  // Another order that is right too: a time or place word moved to the front, with the verb before the subject
-  const ORD_FRONT = { heute: 1, morgen: 1, gestern: 1, jetzt: 1, gern: 1, gerne: 1, dort: 1, hier: 1, oft: 1, immer: 1, manchmal: 1, bald: 1,
-    dann: 1, später: 1, abends: 1, morgens: 1, mittags: 1, nachts: 1, nie: 1, selten: 1, sofort: 1, endlich: 1, leider: 1, zuerst: 1, danach: 1, montags: 1, sonntags: 1 };
-  function ordFronted(a, b) {   // b is a with b[0] moved to the front: [word, verb, subject (1-3 words), the rest]
-    const A = b[0];
-    if (!ORD_FRONT[A] || a[0] === A) return false;
-    for (let j = 1; j <= 3 && j + 1 < a.length; j++) {
-      const rest = a.slice(j + 1), k = rest.indexOf(A);
-      if (k < 0) continue;
-      rest.splice(k, 1);
-      if ([A, a[j]].concat(a.slice(0, j), rest).join(' ') === b.join(' ')) return true;
-    }
-    return false;
-  }
-  function orderAlt(de, want, got) {
-    if (/\?\s*$/.test(de) || want.length < 3 || want.length !== got.length) return false;   // a question keeps its order
-    const W = want.map(function (x) { return x.toLowerCase(); }), G = got.map(function (x) { return x.toLowerCase(); });
-    if (W.slice().sort().join(' ') !== G.slice().sort().join(' ')) return false;
-    return ordFronted(W, G) || ordFronted(G, W);
-  }
-  window.kwOrderAlt = orderAlt; window.kwOrderTiles = orderTiles; window.kwOrderOrders = orderOrders;   // for tests
+  window.kwOrderTiles = orderTiles; window.kwOrderOrders = orderOrders;   // for tests
   // The last word in: the line is right (each word was checked as it came). No slip: a right sentence, its confidence
   // goes up; 1-2 slips: up a little; 3 or more: down (engine.js: sentAnswer). Two or more slips: it also comes once more later in this round.
   // Only the German slips count: the English of a heard card is a check that it was understood, and English often has

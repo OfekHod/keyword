@@ -2834,6 +2834,14 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('wask: the built sentence at the top, marked as a question', [/k\.from \? waskLift\(k\)/.test(app), (app.match(/waskInner\(/g) || []).length, /'w-sen', 'w-long', 'w-left', 'w-right'/.test(set ? set[1] : ''), /\.w-ask\.w-blank \{ color: transparent/.test(css), /ord-line\.w-gone \{ display: none/.test(css)].join(), 'true,3,true,true,true');
 })();
 
+// ---- [orders] another German order that is right too (story.js orders): only one that is good German
+(function () {
+  const STY = require('./story.js'), V = require('./verbs.js').VERBS, o = function (de) { const w = de.replace(/[.,!]/g, '').split(' '); if (!/^(Sie|[A-Z]\w+s)$/.test(w[0])) w[0] = w[0].charAt(0).toLowerCase() + w[0].slice(1); return STY.orders(w, V, de).map(function (x) { return x.join(' '); }).join('|'); };
+  check('orders: a time or place word moved, the verb second', ['Heute wird es schnell dunkel.', 'Es wird heute schnell dunkel.', 'Heute Abend sehen wir einen Film.', 'Dann sehen wir uns am Wochenende.', 'Meine Freundin ist heute müde.', 'Zuerst hört man den Donner, dann kommt der Regen.'].map(o),
+    ['es wird heute schnell dunkel', 'heute wird es schnell dunkel', 'wir sehen heute Abend einen Film', 'wir sehen uns dann am Wochenende', 'heute ist meine Freundin müde', 'man hört zuerst den Donner dann kommt der Regen']);
+  check('orders: none where it would be wrong', ['Sie telefoniert sehr oft.', 'Morgen fahre ich früh.', 'Ich bezahle, dann gehen wir.', 'Der erste Winter hier war schwer.', 'Heute ist Mittwoch, morgen ist Donnerstag.', 'Morgen ist mein erster Tag bei der Arbeit.', 'Das macht sie jetzt.', 'Es kommen heute viele Leute.'].map(o).filter(Boolean), []);
+})();
+
 // ---- [fresh] courses that begin again for everyone, once (index.html KW_FRESH): theirs go, the others' stay
 (function () {
   const h = require('fs').readFileSync('index.html', 'utf8'), i = h.indexOf('window.KW_FRESH = '), src = h.slice(i, h.indexOf('})();', i) + 5);

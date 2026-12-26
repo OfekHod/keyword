@@ -450,7 +450,49 @@
     best.picked.concat(tiles.length - 1).forEach(function (i) { out.push(tiles.slice(a, i + 1).join(' ')); a = i + 1; });
     return out;
   }
-  const api = { meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, stands: stands, mainMeaning: mainMeaning, kindOf: kindOf };
+  // ---- [orders] Another German order that is right too (app.js orderOrders): its time or place word at the front, or back after the verb.
+  // "Heute wird es schnell dunkel" = "Es wird heute schnell dunkel". The words are read as what they are: that word, the verb, who does it;
+  // where one of them is not surely known, there is no other order. w: the sentence's tiles (the first in small letters unless a noun or a name),
+  // verbs: the tense tables (verbs.js VERBS), de: the sentence as written, for its commas. Gives [] or [the other order].
+  const OSET = function (t) { const o = {}; t.split(' ').forEach(function (x) { o[x] = 1; }); return o; };
+  const O_TIME = OSET('heute morgen gestern jetzt dort hier oft manchmal bald dann später zuerst danach leider sofort endlich abends morgens mittags nachts montags dienstags mittwochs donnerstags freitags samstags sonntags');
+  const O_DAY = OSET('heute morgen gestern'), O_PART = OSET('Abend Nacht Mittag Nachmittag Vormittag Morgen früh');
+  const O_WHO = OSET('ich du er wir man sie es ihr Sie niemand jemand das alles'), O_SURE = OSET('ich du er wir man'), O_OBJ = OSET('mich dich sich uns euch mir dir ihm ihn ihr ihnen es sie Ihnen');
+  const O_DET = /^(der|die|das|(ein|kein|mein|dein|sein|ihr|unser|euer|eur)e?|diese[rs]?|alle|viele)$/;
+  const O_AFTER = OSET('noch mehr wieder genug als wie und oder auch schon nur oben unten drüben vorne hinten drinnen draußen einmal ' + Object.keys(O_PART).join(' '));   // it belongs with the word before it
+  const O_VERB = OSET('bin bist ist sind seid war warst waren wart habe hast hat haben habt hatte hatten werde wirst wird werden werdet wurde wurden kann kannst können könnt konnte konnten muss musst müssen müsst musste mussten will willst wollen wollt wollte wollten soll sollst sollen sollt sollte darf darfst dürfen durfte mag magst mögen möchte möchtest möchten gab fuhr fuhren trank nahm kam kamen ging gingen');
+  let oForms = null;
+  function orders(w, verbs, de) {
+    const cut = String(de || '').split(/\s+/).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüß]/.test(x); }), comma = cut.length === w.length ? cut.findIndex(function (x) { return /[,;:.!?…–-]["“”]?$/.test(x); }) : -1;   // the first part ends there
+    const over = function (i) { return comma >= 0 && comma < i; };   // words up to i that go over the comma: "Ich bezahle, dann gehen wir"
+    if (!oForms) { oForms = Object.assign({}, O_VERB); Object.keys(verbs || {}).forEach(function (k) { verbs[k][0].forEach(function (f) { oForms[f] = 1; }); }); }
+    const big = function (x) { return !!x && /^[A-ZÄÖÜ]/.test(x); }, verb = function (x) { return Object.prototype.hasOwnProperty.call(oForms, x || ''); };
+    const time = function (i) { return !O_TIME[w[i]] ? 0 : O_DAY[w[i]] && O_PART[w[i + 1]] ? 2 : 1; };   // "heute", "heute Abend"
+    // who does it, from word i: how many words (0: not surely). A pronoun, or a, the, my … with its noun
+    const who = function (i) {
+      if (O_DET.test(w[i] || '')) { for (let n = 1; n < 4; n++) { if (big(w[i + n])) return w[i + n] === 'Sie' ? 0 : n + 1; if (!w[i + n] || verb(w[i + n]) || O_TIME[w[i + n]] || O_OBJ[w[i + n]]) break; } }
+      return O_WHO[w[i]] ? 1 : 0;
+    };
+    const fits = function (i, v) { return !(w[i] === 'es' && /en$|sind/.test(v)); };   // "Es kommen heute viele"
+    const past = function (i) { while (O_OBJ[w[i]] || w[i] === 'das' && w[i + 1] && who(i) === 1 && !big(w[i + 2])) i++; return i; };   // "wir sehen uns | dann"
+    const t = time(0);
+    if (t) {   // at the front: back after the verb
+      const v = w[t], n = verb(v) ? who(t + 1) : 0;
+      if (!n || !fits(t + 1, v) || w[t + 1] === 'niemand') return [];   // ("Niemand war leider da" says something else)
+      const r = t + 1 + n, p = past(r);
+      if (over(r - 1) || /^(ist|sind|war|waren)$/.test(v) && O_DET.test(w[t + 1]) && n > 1 && (/^k?ein/.test(w[t + 1]) || n > 2 && !/^(der|die|das)$/.test(w[t + 1]))) return [];   // "Heute ist ein wichtiger Tag"
+      if (over(p - 1)) return [];
+      if (t === 1 && O_AFTER[w[p]] || O_TIME[w[p]] || verb(w[p]) && p < w.length - 1 && verb(w[p + 1])) return [];
+      return [w.slice(t + 1, r).concat([v], w.slice(r, p), w.slice(0, t), w.slice(p))];
+    }
+    const n = who(0), v = w[n];
+    if (!n || !verb(v) || !fits(0, v)) return [];
+    const p = past(n + 1), k = time(p);
+    if (over(p + k - 1) || !k || k === 1 && O_AFTER[w[p + 1]] || O_TIME[w[p + k]]) return [];
+    if (!O_SURE[w[0]] && (O_SURE[w[n + 1]] || p > n + 1 && O_WHO[w[n + 1]])) return [];   // "Das macht sie jetzt": who does it stands after the verb
+    return [w.slice(p, p + k).concat([v], w.slice(0, n), w.slice(n + 1, p), w.slice(p + k))];
+  }
+  const api = { orders: orders, meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, stands: stands, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);
