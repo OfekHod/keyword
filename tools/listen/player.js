@@ -31,3 +31,20 @@ function nameTag(c, w, en, x, y, r, k, s = 1, room = 999) {   // room: no wider 
   c.translate(x, y); c.scale(k, k); c.translate(x1 - x, r * .90); c.fillStyle = 'rgba(60,25,30,.20)'; c.beginPath(); c.roundRect(-W / 2, 7 * s, W, h, 26 * s); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-W / 2, 0, W, h, 26 * s); c.fill();
   c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#3b2a33'; c.font = fw; c.direction = rtl ? 'rtl' : 'ltr'; c.fillText(w, 0, 42 * s); c.direction = 'ltr'; c.fillStyle = '#80697a'; c.font = fe; c.fillText(en, 0, 75 * s); c.restore();
 }
+// (the owner) what is said is hidden at first: a tap on its button shows it, the next one adds the meaning, the third takes it all away, and the choice stays.
+// A word that has its picture is marked with colour as it is spoken: the colour runs through it at the voice's own pace, then fades
+const LYRICS = (() => {
+  const css = document.createElement('style'); css.textContent = `#say b { font-weight: 700; display: inline-block; } #say b.mk { border-radius: .32em; padding: 0 .16em; margin: 0 -.16em; background: linear-gradient(rgb(255 201 71 / var(--o, 0)), rgb(255 201 71 / var(--o, 0))) no-repeat left / calc(var(--q, 0) * 100%) 100%; } #say [dir="rtl"] b.mk { background-position: right; }`; css.textContent += ` #stage[data-mode="pause"] #go { bottom: calc(max(15%, env(safe-area-inset-bottom) + 108px)); } #stage[data-mode="pause"][data-lost="1"] #go, #stage[data-mode="pause"][data-lost="2"] #go { bottom: calc(max(27%, env(safe-area-inset-bottom) + var(--say, 150px) + 50px)); }`;   // the resume button: in the middle, always above the words and clear of the speed button at the side
+  document.head.appendChild(css);
+  const bare = x => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), RUN = {}; let on = 0, now = []; try { const q = localStorage.getItem('listen.text'); if (q === '1' || q === '2') on = +q; } catch (e) { /* 0 */ }
+  return {
+    get on() { return on; }, next() { on = (on + 1) % 3; try { localStorage.setItem('listen.text', on); } catch (e) { /* for this story only */ } return on; },
+    // the words of a line that belong to each picture: the one it comes on, and those beside it that stand on its card too ("un vaso de agua")
+    learn(name) { VOICE.pics.forEach(([at, id, l]) => { const L = VOICE.lines.find(q => q.id === l), i = L.w.findIndex(w => Math.abs(w[0] - at) < .002), card = name(id, l).split(/\s+/).map(bare), has = k => L.w[k] && card.includes(bare(L.w[k][2])); let a = i, b = i; while (has(a - 1)) a--; while (has(b + 1)) b++; const s = L.w[a][0], e = Math.max(L.w[b][1], s + .75) + .12; for (let k = a; k <= b; k++) (RUN[l] = RUN[l] || {})[k] = [L.w[k][0], L.w[k][1], e]; }); },
+    // the line now: none once a long silence has begun
+    line(T) { let r = null, n = null; for (const l of VOICE.lines) if (T > l.a - .12) r = l; else { n = l; break; } return r && T > r.b + 2 && (!n || n.a - r.b > 3.2) ? null : r; },
+    // its words, put into el; the box takes its new height smoothly
+    put(box, el, l, change) { const h0 = box.classList.contains('on') ? box.offsetHeight : 0, fresh = el.dataset.id !== l.id; if (fresh) { el.dataset.id = l.id; const R = RUN[l.id] || {}; now = []; el.replaceChildren(...l.t.split(' ').flatMap((x, i) => { const b = document.createElement('b'); b.textContent = x; b.dataset.i = i; if (R[i]) { b.className = 'mk'; now.push([b, R[i], '']); } return i ? [' ', b] : [b]; })); } change(); stage.style.setProperty('--say', box.offsetHeight + 'px'); if (CALM || !h0 || !box.animate) return; const h1 = box.offsetHeight; if (h0 !== h1) box.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 240, easing: 'cubic-bezier(.3,.7,.3,1)' }); if (fresh) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); },
+    mark(T) { now.forEach(m => { const [b, [s, e, end]] = m, q = smooth(clamp((T - s + .04) / clamp(e - s, .18, .6))), o = 1 - smooth(clamp((T - end) / .45)), k = q.toFixed(3) + o.toFixed(3); if (k === m[2]) return; m[2] = k; b.style.setProperty('--q', q.toFixed(3)); b.style.setProperty('--o', o.toFixed(3)); }); },
+  };
+})();

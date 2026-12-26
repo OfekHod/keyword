@@ -112,15 +112,15 @@ function endPictures(c) { WORDS.forEach((id, i) => { const [x, y, r] = OVER(i), 
 
 // ---- the sound: one recording, one element, started inside the touch
 au.preload = 'auto'; au.setAttribute('playsinline', ''); { const b = atob(SOUND), n = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) n[i] = b.charCodeAt(i); au.src = URL.createObjectURL(new Blob([n], { type: 'audio/mpeg' })); au.load(); }
-let mode = 'start', est = 0, clipEnd = 0, lost = 0, shown = '';   // start, play, pause, end
+let mode = 'start', est = 0, clipEnd = 0, lost = LYRICS.on, shown = ''; LYRICS.learn(id => NAME[id][0]); $('#lost').setAttribute('aria-pressed', lost > 0);   // start, play, pause, end
 const ui = () => { stage.dataset.mode = mode; $('#go').setAttribute('aria-label', mode === 'pause' ? 'Continue' : 'Play'); lostText(); };
-const lostText = () => { const l = lost && (mode === 'play' || mode === 'pause') ? VOICE.lines.filter(l => T > l.a - .12).pop() : null, key = lost + (l ? l.id : ''); if (key === shown) return; shown = key; const e = $('#say'); stage.dataset.lost = lost; if (l) { e.firstElementChild.textContent = l.t; e.lastElementChild.textContent = l.en; e.lastElementChild.hidden = lost < 2; } e.classList.toggle('on', !!l); };
+const lostText = () => { const l = lost && (mode === 'play' || mode === 'pause') ? LYRICS.line(T) : null, key = lost + (l ? l.id : ''); LYRICS.mark(T); if (key === shown) return; shown = key; const e = $('#say'); stage.dataset.lost = lost; if (l) { LYRICS.put(e, e.firstElementChild, l, () => { e.lastElementChild.textContent = l.en; e.lastElementChild.hidden = lost < 2; }); LYRICS.mark(T); } e.classList.toggle('on', !!l); };
 function play() { PLAY.ready(); SPEED.keep(); const p = au.play(); mode = 'play'; ui(); if (p && p.catch) p.catch(e => { if (e && e.name === 'AbortError') return; mode = T > 0 ? 'pause' : 'start'; ui(); }); }
 function pause() { au.pause(); mode = 'pause'; ui(); }
 function again() { try { au.pause(); au.currentTime = 0; } catch (e) { } T = est = 0; after = 0; hot = null; fresh(); play(); const v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); }
 stage.addEventListener('click', e => {
   if (e.target.closest('#out, #play')) return;
-  if (e.target.closest('#lost')) { lost = (lost + 1) % 3; shown = '-'; lostText(); $('#lost').setAttribute('aria-pressed', lost > 0); return; }
+  if (e.target.closest('#lost')) { lost = LYRICS.next(); shown = '-'; lostText(); $('#lost').setAttribute('aria-pressed', lost > 0); return; }
   if (e.target.closest('#again')) return again();
   if (mode === 'start' || mode === 'pause') return play(); if (mode === 'play') return pause();
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 780, y = (e.clientY - r.top) / r.height * H; WORDS.forEach((id, i) => { const o = OVER(i); if (after > .12 * i + .1 && Math.hypot(x - o[0], y - o[1]) < o[2] * 1.18) { hot = id; hotAt = LIFE; const q = VOICE.clips[id]; clipEnd = q[1]; au.currentTime = q[0]; const p = au.play(); if (p && p.catch) p.catch(() => { }); } });
