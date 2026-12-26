@@ -8,17 +8,19 @@ const arrive = start => {   // its poster, grown to the whole screen in the list
   setTimeout(() => { start(); g.style.visibility = ''; v.style.transition = 'opacity .55s ease-out'; requestAnimationFrame(() => { v.style.opacity = 0; }); setTimeout(() => { v.style.cssText = ''; v.textContent = ''; }, 700); }, 40);
 };
 // (the owner) how fast they speak: as recorded, slower, or a little faster. One small button; the choice stays for the next story
+// A story may have a pace of its own (PACE in its tale.js; the owner: the Hebrew one a tenth slower): its 1× is that, and the other speeds count from it
 const SPEED = (() => {
-  const ALL = [1.25, 1, .75, .5], say = r => String(r).replace(/^0/, '') + '×', S = { rate: 1 }; try { const r = +localStorage.getItem('listen.speed'); if (ALL.includes(r)) S.rate = r; } catch (e) { /* 1 */ }
+  const base = typeof PACE === 'undefined' ? 1 : PACE; let pick = 1;
+  const ALL = [1.25, 1, .75, .5], say = r => String(r).replace(/^0/, '') + '×', S = { rate: 1 }; try { const r = +localStorage.getItem('listen.speed'); if (ALL.includes(r)) pick = r; } catch (e) { /* 1 */ }
   const css = document.createElement('style'); css.textContent = `#speed { position: absolute; z-index: 3; right: calc(14px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); width: 48px; display: flex; flex-direction: column; border-radius: 24px; background: rgba(255, 255, 255, .62); color: #5b4650; overflow: hidden; transition: background .2s, opacity .3s, visibility .3s; }
 #speed button { width: 48px; height: 48px; font-size: 15px; font-weight: 800; line-height: 48px; text-align: center; letter-spacing: -.02em; border-radius: 24px; } #speed:not(.on) button:not([aria-checked="true"]) { display: none; } #speed.on { background: #fff; box-shadow: 0 10px 30px rgba(70, 25, 25, .28); } #speed.on button { height: 44px; line-height: 44px; } #speed.on button[aria-checked="true"] { background: #e8503f; color: #fff; } #speed.slow:not(.on) { background: #fff; color: #e8503f; }
 #stage[data-mode="start"] #speed, #stage[data-mode="end"] #speed { opacity: 0; visibility: hidden; }`; document.head.appendChild(css);
   const box = document.createElement('div'); box.id = 'speed'; box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', 'How fast they speak');
-  const set = r => { S.rate = r; au.defaultPlaybackRate = au.playbackRate = r; au.preservesPitch = au.webkitPreservesPitch = true; box.classList.toggle('slow', r !== 1); [...box.children].forEach(b => b.setAttribute('aria-checked', +b.value === r)); };
+  const set = r => { pick = r; S.rate = r * base; au.defaultPlaybackRate = au.playbackRate = S.rate; au.preservesPitch = au.webkitPreservesPitch = true; box.classList.toggle('slow', r !== 1); [...box.children].forEach(b => b.setAttribute('aria-checked', +b.value === r)); };
   ALL.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.value = r; b.setAttribute('role', 'radio'); b.textContent = say(r); b.setAttribute('aria-label', r === 1 ? 'Normal speed' : say(r) + ' speed'); box.appendChild(b); });
   box.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (box.classList.contains('on')) { set(+b.value); try { localStorage.setItem('listen.speed', b.value); } catch (x) { /* for this story only */ } } box.classList.toggle('on'); });
   document.addEventListener('click', e => { if (box.classList.contains('on') && !e.target.closest('#speed')) { box.classList.remove('on'); e.stopPropagation(); } }, true);
-  document.querySelector('#stage').appendChild(box); set(S.rate); S.keep = () => { if (au.playbackRate !== S.rate) set(S.rate); }; return S;
+  document.querySelector('#stage').appendChild(box); set(pick); S.keep = () => { if (Math.abs(au.playbackRate - S.rate) > .001) set(pick); }; return S;
 })();
 // how sharp: lowered on a phone that cannot follow, always just before a picture is drawn (a canvas given a new size is empty till then: a flash).
 // 30 pictures a second with little work done is a phone saving its battery: nothing to gain there
