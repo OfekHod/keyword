@@ -1,0 +1,127 @@
+title es="El último falafel" he="הפלאפל האחרון"
+poster "And I have a knife!" +1
+end 2.8
+who a es=diego he=ofek voice=M1
+who b es=lucia he=maya voice=F1
+who gran es=oma he=savta voice=A
+who w es=javi/waiter he=yoni/waiter voice=M3
+
+@ restaurant a@206,0,1.02 b@576,0,1.02 table=white cam=all:1.03
+s a bliss !chew/1.6 R=fork R:fork; b bliss !chew/1.6 R=fork R:fork; put p falafel 390,440,1.25; put x plateempty 170,470,.95; put y plateempty 610,470,.95
+.8 a bright >b; b bright >a
+b 1.3 "Only one falafel is left."
+ es Solo/only queda/is_left ^1un/one falafel/falafel{falafel!2=un_falafel;one_falafel}.
+ he נשאר/is_left רק/only ^1פלאפל/falafel אחד/one{falafel!2=פלאפל_אחד;one_falafel}.
+ s b blank >p; a blank >p
+ 1 cam 390,300 1.35 .8
+ e a sneak >b; b sneak >a; sfx dun .6
+a>b .7 "Do you want it?"
+ es ¿Lo/it ^1quieres/do_you_want tú/you?
+ he את/you ^1רוצה/want אותו/it?
+ s a polite R:offer R=-; cam all 1.05 .5
+ 1 a cheeky; b innocent
+b>a .5 "No, no! It’s for you!"
+ es ¡No/no, no/no! ¡Es/it’s ^1para/for ti/you{give!2=para_ti;for_you}!
+ he לא/no, לא/no! זה/it’s ^1בשבילך/for_you{give!=בשבילך;for_you}!
+ s b polite R=- B:no
+ 1 b charm R:palm
+
+@ restaurant b@390,0,1.1 table=white cam=b:1.25
+s b sneak >Ldn; put p falafel 220,450,1.2; fx vig gold 2
+b .5 "I’m so hungry…"
+ es Tengo/I_have mucha/much ^1hambre/hunger{hungry!=tener_hambre;to_be_hungry}…
+ he אני/I_am כל/so כך/(so) ^1רעבה/hungry{hungry!}...
+ s b plead >p; sfx growl 1
+ 1 b hurt B:belly >you
+ e b >p dreamy !lick/.6
+
+@ restaurant a@390,0,1.1 table=white cam=a:1.25
+s a stone >Rdn; put p falafel 560,450,1.2; sfx wind .4; fx vig red 3
+a .5 "I want that falafel!"
+ es ¡Quiero/I_want ^1ese/that falafel/falafel!
+ he אני/I ^1רוצה/want{please=רוצה;want} את/(the) הפלאפל/falafel הזה/that!
+ s a glare >you
+ 1 a evil >p; cam a 1.45 .5
+
+@ restaurant a@206,0,1.02 b@576,0,1.02 table=white cam=all:1.03
+s put p falafel 390,440,1.25; a charm >b; b charm >a
+a>b .5 "Please! You first!"
+ es ¡Por/(please) favor/please{please~2=por_favor;please}! ¡^1Tú/you primero/first{first!2=tú_primero;you_first}!
+ he בבקשה/please{please~}! ^1את/you קודם/first{first!2=את_קודם;you_first}!
+ s a polite !bow/.9 R:offer
+ 1 b proud L:no
+b>a .4 "I’m full!"
+ es ¡Estoy/I_am ^1llena/full{full!}!
+ he אני/I_am ^1שבעה/full{full!}!
+ s b innocent B:belly
+ 1 b beam
+ e sfx growl 1.2 1.1; b frozen !shiver/.8; fx shake
+a .9 "What is that noise?"
+ es ¿Qué/what es/is ese/that ^1ruido/noise{fat~=el_ruido;the_noise}?
+ he מה/what זה/is ^1הרעש/the_noise{fat~=הרעש;the_noise} הזה/this?
+ s a suspect R:ear1 >b; b uneasy >you
+ 1 b caught >up; cam b 1.35 .4
+
+@ restaurant b@390,0,1.1 table=white tint=sunset cam=b:1.3
+s b glare >you R=fork R:up; sfx slap 1; sfx wind .5; fx wind 1.6; put p falafel 220,450,1.2
+b .7 "I have a fork…"
+ es Yo/I tengo/have un/a ^1tenedor…/fork{fork!=el_tenedor;the_fork}
+ he יש/I_have לי/(to_me) ^1מזלג.../a_fork{fork!=מזלג;fork}
+ s b steel
+ 1 b evil; cam b 1.5 .6; sfx sparkle .6
+
+@ restaurant a@390,0,1.1 table=white tint=sunset cam=a:1.3
+s a glare >you R=knife R:up; sfx slap 1; fx wind 1.6; put p falafel 560,450,1.2
+a .5 "And I have a knife!"
+ es ¡Y/and yo/I un/a ^1cuchillo/knife{knife!=el_cuchillo;the_knife}!
+ he ולי/and_I_have יש/(there_is) ^1סכין/a_knife{knife!}!
+ s a steel
+ 1 a evil; cam a 1.5 .6; sfx sparkle .6
+
+@ restaurant a@206,0,1.02 b@576,0,1.02 table=white tint=sunset cam=all:1.0
+s a glare >b R=knife R:fistUp; b glare >a L=fork L:fistUp; put p falafel 390,440,1.25; sfx drum 1 1.2; fx vig red 3
+.9 cam 390,40 1.2 1.6
+b 1.6 "Can we share it?"
+ es ¿Lo/it podemos/can_we ^1compartir/share{share!}?
+ he אפשר/can_we ^1לחלק/share{share!} אותו/it?
+ s b soft L:rest L=- R:palm; a surprise; cam all 1.05 .5
+ 1 b hopeful; a tender R:rest R=-
+ e a love >b; b shyjoy >a; fx hearts a 1
+
+@ restaurant a@150,0,.98 b@630,0,.98 gran@390,30,1.02 table=white cam=all:1.03
+s put p falafel 390,440,1.25; gran sneak in:B/.5 >p; a gaspL >gran; b gaspL >gran
+.6 gran R:tableNear
+1 del p; put q plateempty 390,440,1.25; gran L=falafel L:near bliss !chew/2.6; sfx pop; sfx drip .5
+1.9 gran L=- L:rest; a shock; b shock; sfx dun; cam gran 1.3 .5
+gran 2.6 "What? It was delicious!"
+ es ¿Qué/what? ¡Estaba/it_was muy/very ^1rico/tasty{delicious!}!
+ he מה/what? הוא/it היה/was מאוד/very ^1טעים/tasty{delicious!}!
+ s gran innocent >you B:poof
+ 1 gran cheeky !lick/.6 R:belly
+gran .8 "Children… in love, people share."
+ es Hijos…/children en/in el/(the) ^1amor/love{love~=el_amor;love} se/one comparte/shares.
+ he ילדים.../children ^1באהבה/in_love{love~=אהבה;love} מחלקים/people_share.
+ s gran wise R:index; cam all 1.05 .7; a >gran; b >gran
+ 1 a >b sheepish; b >a sheepish
+gran .4 "Now, a kiss!"
+ es ¡Ahora/now, un/a ^1beso/kiss{kiss!=un_beso;a_kiss}!
+ he עכשיו/now, ^1נשיקה/a_kiss{kiss!}!
+ s gran beam B:clap
+ 1 gran R:kissit L:rest !kiss/.5; fx kisses gran 1
+
+@+.5 restaurant a@240,0,1.04 b@540,0,1.04 table=white cam=all:1.1
+s a shyjoy >b; b shyjoy >a; fx halo 390,0 6
+.6 a go:300,0/.7; b go:480,0/.7; cam 390,10 1.35 1
+1.2 a kiss >b !kiss/.8; b kiss >a !kiss/.8; sfx kiss; fx hearts a 3; fx hearts b 3; sfx love .8
+
+@+3 restaurant a@150,0,.98 b@630,0,.98 w@390,20,1.0 table=white cam=all:1.04
+s w polite in:B/.5; a inlove >b; b inlove >a
+w 3.5 "Another falafel?"
+ es ¿^1Otro/another falafel/falafel{again~2=otro_falafel;another_falafel}?
+ he ^1עוד/another פלאפל/falafel{again~2=עוד_פלאפל;another_falafel}?
+ s w hopeful >you R=falafel R:tray; a blank >w; b blank >w
+a .3 "Two!"
+ es ¡^1Dos/two{n2!}!
+ he ^1שניים/two{n2!}!
+ s a beam R:cheer; b beam L:cheer; w surprise; fx confetti 3; cam all 1.12 1
+ 1 a !laugh/1.6; b !laugh/1.6; sfx laugh .7

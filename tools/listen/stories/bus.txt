@@ -1,0 +1,83 @@
+title de="Wo ist der Bus?"
+poster "Your ticket, please!" +3.6
+who o de=karl voice=G
+who g de=oma voice=A
+who j de=jonas voice=M1
+who she de=frida voice=F1
+
+@ street she@640,0,1 cam=she:1.15
+s she bliss >you R=cup R:near !chew/2
+she 1 "Mmm. Good morning!"
+ de Mmm/mmm. Guten/good ^1Morgen/morning{morning=guten_Morgen;good_morning}!
+ s she glad
+ 1 she warm L:hi
+
+@ street o@110,-6,.96 g@330,10,.94 she@650,0,.98 cam=o:1.3
+s o grumpy >you; g tired >R; she bliss >R R=cup R:near; sfx tick .8 1.4
+o .7 "Where is the bus?!"
+ de Wo/where ist/is der/the ^1Bus/bus{bus!=der_Bus;the_bus}?!
+ s o rage
+ 1 o search >R
+ e cam all 1.0 .6
+g .5 "We have been waiting for a long time!"
+ de Wir/we ^1warten/are_waiting{wait!=warten;to_wait} schon/already ^2lange/long!
+ s g tired
+ 1 g weepy L:head
+o .5 "The driver is sleeping!"
+ de Der/the Busfahrer/bus_driver ^1schläft/sleeps{sleep!=schlafen;to_sleep}!
+ s o evil L:poof; cam o 1.3 .4
+ 1 o mimic; g laugh !laugh/1; she blank >you
+g .5 "Or he is drinking coffee!"
+ de Oder/or er/he ^1trinkt/drinks Kaffee/coffee{coffee!2=Kaffee_trinken;to_drink_coffee}!
+ s g cheeky L:accuse; cam all 1.02 .5
+ 1 she >Rdn
+she .8 "Maybe it is a woman?"
+ de Vielleicht/maybe ist/is es/it eine/a ^1Frau/woman{woman!=eine_Frau;a_woman}?
+ s she innocent >o
+ 1 she cheeky
+o .5 "A woman? Ha ha ha!"
+ de Eine/a ^1Frau/woman? Ha/ha{laugh!=lachen;to_laugh}, ha/ha, ha/ha!
+ s o disbelief
+ 1 o laughcry !laugh/2; g laughcry !laugh/2; sfx laugh .8
+ e she stone >you; cam she 1.35 .7
+
+@ street she@390,0,1.1 cam=she:1.3
+s she steel >you L=cup L:near; sfx slurp .8; fx vig dark 3
+.9 she L=- R=key R:show evil; sfx ding; fx rays she 5
+she 1.6 "It is eight o’clock. All aboard!"
+ de Es/it ist/is ^1acht/eight Uhr/o’clock{n8!2=acht_Uhr;eight_o’clock}. Alle/all ^2einsteigen/get_on, bitte/please!
+ s she as:/conductor wise; fx puff she; sfx tada
+ 2 she triumph L:hips
+
+@ street o@200,-6,1.02 g@560,10,1 cam=all:1.1
+s o shock >you; g shock >you; sfx dun; fx shake; sfx crash .4
+o .8 "You?! You drive the bus?!"
+ de ^1Sie/you{you_!}?! Sie/you ^2fahren/drive den/the Bus/bus?!
+ s o disbelief R:palm
+ 2 o ashamed; g laugh >o !laugh/1.2
+
+@ street she@580,0,1.03 o@200,-6,1.02 cam=all:1.05
+s she as:/conductor polite >o; o sheepish >she; sfx horn .7
+she .7 "Your ticket, please!"
+ de Ihre/your ^1Fahrkarte/ticket{ticket!=die_Fahrkarte;the_ticket}, bitte/please!
+ s she stern L:offer
+ 1 she suspect
+o .7 "My ticket? Oh… at home."
+ de Meine/my Fahrkarte/ticket? Oh.../oh zu/at ^1Hause/home{home!2=zu_Hause;at_home}.
+ s o search >down B:belly; cam o 1.3 .4
+ 1 o ohno; fx sweat o 2
+she .6 "Then please get off!"
+ de Dann/then bitte/please ^1aussteigen/get_off{bye!=aussteigen;to_get_off}!
+ s she evil L:accuse; cam she 1.3 .4
+ 1 she cheeky
+
+@ carriage she@200,0,1.02 g@580,10,1 cam=all:1.06
+s she as:/conductor bliss >you; g bliss >you; fx wind 1.4; sfx horn .5
+g .8 "He is walking?"
+ de ^1Läuft/walks er/he{run!2=er_läuft;he_is_walking}?
+ s g gossip >L L:near
+ 1 g cheeky
+she .6 "Yes. Slowly. And I drink coffee!"
+ de Ja/yes. Und/and ich/I ^1trinke/drink ^2Kaffee/coffee{coffee!=der_Kaffee;the_coffee}!
+ s she R=cup R:show
+ 2 she laugh R:mouth; g laughcry !laugh/1.8; sfx laugh .7; fx confetti 2; cam all 1.14 .8

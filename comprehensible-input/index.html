@@ -9,23 +9,24 @@
 <link rel="icon" href="../app-icon-180.png"><link rel="apple-touch-icon" href="../app-icon-180.png">
 <style>
 /* The list of the listening stories (AGENTS.md, "Listening stories"). A new one: its line in STORIES below, its folder and poster beside this page. */
-:root { --bg: #f6f5f1; --ink: #1f2328; --muted: #6b7280; --accent: #3b5bdb; --shade: rgba(40, 30, 50, .22); }
-@media (prefers-color-scheme: dark) { :root { --bg: #15171a; --ink: #e9ecef; --muted: #9aa1ab; --accent: #748ffc; --shade: rgba(0, 0, 0, .5); } }
+:root { --bg: #f6f5f1; --ink: #1f2328; --muted: #6b7280; --accent: #3b5bdb; --shade: rgba(40, 30, 50, .22); --tab: #e8e5de; }
+@media (prefers-color-scheme: dark) { :root { --bg: #15171a; --ink: #e9ecef; --muted: #9aa1ab; --accent: #748ffc; --shade: rgba(0, 0, 0, .5); --tab: #262a30; } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 main { width: min(860px, 100%); margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .brand { display: inline-block; padding: 8px 0; color: var(--ink); font-weight: 800; font-size: 20px; text-decoration: none; } .brand b { color: var(--accent); }
 h1 { margin: 10px 0 2px; font-size: 32px; line-height: 1.1; letter-spacing: -.02em; }
 p { margin: 0 0 20px; color: var(--muted); }
-#list { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-.st { position: relative; display: block; aspect-ratio: 1 / 1.08; border-radius: 28px; overflow: hidden; color: #fff; text-decoration: none; background: #6a5a78 center / cover; box-shadow: 0 14px 34px var(--shade); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+#pick { display: flex; gap: 8px; margin: 0 0 18px; } #pick button { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; border: 0; border-radius: 24px; background: var(--tab); color: var(--ink); font: 700 16px/1 inherit; font-family: inherit; cursor: pointer; transition: background .2s, color .2s; } #pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); } #pick button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; } @media (max-width: 350px) { #pick { gap: 6px; } #pick button { font-size: 14px; gap: 5px; min-width: 0; padding: 0 2px; } #pick .flag { width: 20px; height: 14px; } }
+#list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); } #list.in .st { animation: in .45s calc(var(--n) * 35ms) cubic-bezier(.2, .9, .3, 1) backwards; } @keyframes in { from { opacity: 0; transform: translateY(14px); } }
+.st { position: relative; display: block; aspect-ratio: 1 / 1.3; border-radius: 24px; overflow: hidden; color: #fff; text-decoration: none; background: #6a5a78 center / cover; box-shadow: 0 8px 20px var(--shade); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
 .st:active { transform: scale(.975); } .st:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .st img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .st::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(24, 12, 26, .84)); }
-.st div { position: absolute; z-index: 1; left: 20px; right: 92px; bottom: 18px; } .st h2 { margin: 0; font-size: 26px; line-height: 1.12; letter-spacing: -.01em; } .st span { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 600; font-size: 16px; white-space: nowrap; } @media (max-width: 350px) { .st h2 { font-size: 21px; } .st span { font-size: 14px; } .st div { left: 16px; right: 74px; } a.st svg.go { width: 48px; height: 48px; right: 14px; padding: 13px 11px 13px 15px; } }
+.st div { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 13px; } .st h2 { margin: 0; font-size: clamp(16px, 4.6vw, 21px); line-height: 1.14; letter-spacing: -.01em; text-wrap: balance; } .st span { display: block; margin-top: 4px; font-weight: 600; font-size: 13.5px; line-height: 1.25; opacity: .92; }
 .flag { flex: none; width: 24px; height: 17px; border-radius: 4px; } .de { background: linear-gradient(#222 33.4%, #d9222a 0 66.7%, #ffcf2e 0); } .es { background: linear-gradient(#c8202f 25%, #ffc62b 0 75%, #c8202f 0); } .flag.he { background: linear-gradient(#fff 14%, #1f55c4 0 32%, #fff 0 68%, #1f55c4 0 86%, #fff 0); }
-.st .go { position: absolute; z-index: 1; right: 18px; bottom: 20px; width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #e8503f; padding: 16px 14px 16px 18px; }
-@media (prefers-reduced-motion: reduce) { .st { transition: none; } }
+.st .go { position: absolute; z-index: 1; right: 10px; top: 10px; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #e8503f; padding: 11px 9px 11px 12px; }
+@media (prefers-reduced-motion: reduce) { .st { transition: none; } #list.in .st { animation: none; } }
 </style>
 </head>
 <body>
@@ -33,30 +34,48 @@ p { margin: 0 0 20px; color: var(--muted); }
 <a class="brand" href="../">Key<b>Word</b></a>
 <h1>Stories to listen to</h1>
 <p>Watch, listen, and understand.</p>
+<div id="pick" role="group" aria-label="Language"></div>
 <div id="list"></div>
 </main>
 <script>
-// folder (also its poster: <folder>.webp), title, language, level, length
-const STORIES = [
-  { id: 'tom', title: 'Tom und der Kaffee', flag: 'de', lang: 'de', about: 'German · Beginner · 1 min' },
-  { id: 'pendiente', title: 'El pendiente', flag: 'es', lang: 'es', about: 'Spanish · B1 · 2 min' },
-  { id: 'twins', title: 'התאומות', flag: 'he', lang: 'he', about: 'Hebrew · A2 · 1 min' }
-];
-document.getElementById('list').innerHTML = STORIES.map(s => `<a class="st" href="${s.id}/"><img src="${s.id}.webp" alt=""><div><h2 lang="${s.lang}">${s.title}</h2><span><i class="flag ${s.flag}"></i>${s.about}</span></div><svg class="go" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.6c0-1.2 1.3-1.9 2.3-1.3l14 9.4c.9.6.9 2 0 2.6l-14 9.4c-1 .6-2.3-.1-2.3-1.3z"/></svg></a>`).join('');
+// language: folder (also its poster: <folder>.webp), title, what it is about. In the order of the game's own first ten stations.
+const LANGS = [['de', 'German', 'A1'], ['es', 'Spanish', 'A2'], ['he', 'Hebrew', 'A2']], STORIES = {
+  de: [
+    ['de-hello', 'Hallo!', 'Saying hello'], ['de-slow', 'Langsam, bitte!', 'Slowly, please'], ['de-cafe', 'Der zweite Tee', 'At the café'], ['de-numbers-1', 'Zehn Euro!', 'Asking for a price'], ['de-bill', 'Zusammen oder getrennt?', 'Paying the bill'],
+    ['de-toilet', 'Wo ist die Toilette?', 'Finding a place'], ['de-name', 'Wie heißt du?', 'Names'], ['de-from', 'Woher kommst du?', 'Where from'], ['de-bus', 'Wo ist der Bus?', 'Bus and train'], ['de-sos', 'Hilfe!', 'Getting help'],
+    ['tom', 'Tom und der Kaffee', 'A lost dog']],
+  es: [
+    ['es-relatives', 'El novio de la abuela', 'The family'], ['es-cook', 'El ingrediente secreto', 'Cooking'], ['es-date', 'La reunión de medianoche', 'Making a date'], ['es-shop-2', 'El vestido secreto', 'Shopping'], ['es-housework', 'El armario', 'Cleaning up'],
+    ['es-table', 'El último falafel', 'At the table'], ['es-sweet', '¿Quién se comió la tarta?', 'Dessert'], ['es-match', 'La cámara del beso', 'At the match'], ['es-wedding', '¡Alto a la boda!', 'A wedding'], ['es-travel', 'No habla español', 'A train trip'],
+    ['pendiente', 'El pendiente', 'B1 · An earring']],
+  he: [
+    ['he-relatives', 'החבר של סבתא', 'The family'], ['he-cook', 'המתכון הסודי', 'Cooking'], ['he-date', 'פגישה בחצות', 'Making a date'], ['he-shop-2', 'השמלה הסודית', 'Shopping'], ['he-housework', 'הארון', 'Cleaning up'],
+    ['he-table', 'הפלאפל האחרון', 'At the table'], ['he-sweet', 'מי אכל את העוגה?', 'Dessert'], ['he-match', 'מצלמת הנשיקה', 'At the match'], ['he-wedding', 'עצרו את החתונה!', 'A wedding'], ['he-travel', 'הוא לא מדבר עברית', 'A train trip'],
+    ['twins', 'התאומות', 'Twin sisters']]
+};
+const $list = document.getElementById('list'), $pick = document.getElementById('pick'), KEEP = 'listen.lang', ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+let lang = [/[?&]l=(\w\w)/.exec(location.search)?.[1], ls(KEEP), ls('keyword.course')].find(l => STORIES[l]) || 'de';   // (the one picked last; else the game's)
+$pick.innerHTML = LANGS.map(([l, n]) => `<button type="button" value="${l}"><i class="flag ${l}"></i>${n}</button>`).join('');
+function show(moving) {
+  [...$pick.children].forEach(b => b.setAttribute('aria-pressed', b.value === lang)); $list.classList.toggle('in', !!moving); const lvl = LANGS.find(l => l[0] === lang)[2];
+  $list.innerHTML = STORIES[lang].map(([id, title, about], n) => `<a class="st" style="--n:${n}" href="${id}/"><img src="${id}.webp" alt=""${n > 5 ? ' loading="lazy"' : ''}><div><h2 lang="${lang}" dir="${lang === 'he' ? 'rtl' : 'ltr'}">${title}</h2><span>${/^[AB]\d/.test(about) ? '' : lvl + ' · '}${about}</span></div><svg class="go" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.6c0-1.2 1.3-1.9 2.3-1.3l14 9.4c.9.6.9 2 0 2.6l-14 9.4c-1 .6-2.3-.1-2.3-1.3z"/></svg></a>`).join('');
+}
+show(); $pick.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.value === lang) return; lang = b.value; try { localStorage.setItem(KEEP, lang); } catch (x) { /* this visit only */ } show(true); ahead(); });
 // (the owner: no second play button) A tap on a picture starts its story at once. A phone lets a page speak only after a tap on it, and a page
 // opened anew has had none: so the story is read beforehand, written in here at its own address, and given the player this very tap has started
 // (tools/listen/player.js takes it, and the poster, which meanwhile grows to the whole screen). Anything amiss: the plain link, with its button.
-const PAGES = {}, page = id => PAGES[id] || (PAGES[id] = fetch(id + '/index.html').then(r => r.ok ? r.text() : '').then(t => /<\/html>\s*$/.test(t) ? t : '').catch(() => '')), HUSH = (() => { const b = new Uint8Array(844), v = new DataView(b.buffer), s = (o, w) => [...w].forEach((c, i) => { b[o + i] = c.charCodeAt(0); }); s(0, 'RIFF'); v.setUint32(4, 836, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, 800, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); })();
-if (/^http/.test(location.protocol)) { const all = STORIES.map(s => s.id), next = () => { const id = all.shift(); if (id) page(id).then(next); }; if (!(navigator.connection && navigator.connection.saveData)) addEventListener('load', () => setTimeout(next, 300)); }
+const PAGES = {}, STUDIO = {}, page = id => PAGES[id] || (PAGES[id] = fetch(id + '/index.html').then(r => r.ok ? r.text() : '').then(t => { const q = /src="\.\.\/(studio\.js\?\w+)"/.exec(t); if (q && !STUDIO[q[1]]) STUDIO[q[1]] = fetch(q[1]).then(r => r.text()).catch(() => { }); return /<\/html>\s*$/.test(t) ? t : ''; }).catch(() => '')), HUSH = (() => { const b = new Uint8Array(844), v = new DataView(b.buffer), s = (o, w) => [...w].forEach((c, i) => { b[o + i] = c.charCodeAt(0); }); s(0, 'RIFF'); v.setUint32(4, 836, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, 800, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); })();
+function ahead() { if (!/^http/.test(location.protocol) || navigator.connection && navigator.connection.saveData) return; const L = lang, all = STORIES[L].map(s => s[0]), next = () => { const id = all.shift(); if (id && L === lang) page(id).then(next); }; next(); }   // (the pages, and once the people and places they share)
+addEventListener('load', () => setTimeout(ahead, 300));
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 let going = false;
-document.getElementById('list').addEventListener('click', e => {
+$list.addEventListener('click', e => {
   const a = e.target.closest('.st'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !/^http/.test(location.protocol)) return; e.preventDefault(); if (going) return; going = true;
   const id = a.getAttribute('href').replace('/', ''), au = new Audio(HUSH); au.loop = true; au.setAttribute('playsinline', ''); const p = au.play(); if (p && p.catch) p.catch(() => { }); window.KW_TAP_AUDIO = au;
-  const im = a.querySelector('img'), r = a.getBoundingClientRect(), big = im.cloneNode(), S = big.style, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; S.cssText = `position:fixed;z-index:9;object-fit:cover;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:28px;transition:all ${calm ? 0 : .38}s cubic-bezier(.3,.9,.3,1)`; document.body.appendChild(big); void big.offsetWidth; S.left = S.top = 0; S.width = '100vw'; S.height = '100dvh'; S.borderRadius = 0;
-  Promise.all([page(id), new Promise(f => setTimeout(f, calm ? 0 : 400))]).then(([html]) => {
+  const im = a.querySelector('img'), r = a.getBoundingClientRect(), big = im.cloneNode(), S = big.style, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; S.cssText = `position:fixed;z-index:9;object-fit:cover;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:24px;transition:all ${calm ? 0 : .38}s cubic-bezier(.3,.9,.3,1)`; document.body.appendChild(big); void big.offsetWidth; S.left = S.top = 0; S.width = '100vw'; S.height = '100dvh'; S.borderRadius = 0;
+  Promise.all([page(id).then(t => Promise.all(Object.values(STUDIO)).then(() => t)), new Promise(f => setTimeout(f, calm ? 0 : 400))]).then(([html]) => {
     if (!html) { location.href = id + '/'; return; }
-    S.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'; window.KW_POSTER = big; history.pushState(null, '', id + '/'); document.open(); document.write(html); document.close();
+    scrollTo(0, 0); S.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'; window.KW_POSTER = big; history.pushState(null, '', id + '/'); document.open(); document.write(html); document.close();
   });
 });
 </script>

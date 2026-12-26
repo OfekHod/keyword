@@ -1,0 +1,83 @@
+title de="Zusammen oder getrennt?"
+poster "Together… or separately?" +5.2
+who me de=jonas voice=M1
+who she de=frida voice=F1
+who w de=karl/waiter voice=G
+
+@ restaurant me@200,0,1.02 she@580,0,1.02 table=red cam=all:1.04
+s me shyjoy >she; she charm >me; sfx love .7; put c candle 390,400,1
+me 1 "She is so beautiful!"
+ de Sie/she ist/is so/so ^1schön/beautiful{beautiful!}!
+ s me gossip >you; cam me 1.25 .6
+ 1 me inlove >she; fx hearts me 1.4
+me .5 "But I only have ten euros…"
+ de Aber/but ich/I habe/have ^1nur/only zehn/ten ^2Euro/euros{n10!2=zehn_Euro;ten_euros}...
+ s me nervous >you R=note R:near
+ 2 me dread !gulp/.5; fx sweat me 2
+
+@ restaurant me@120,0,.97 she@665,0,.97 w@392,-20,.92 table=red cam=she:1.25
+s w polite >she in:B/.5; me R=- polite >she; she delight >w; put c candle 390,420,.9
+she .8 "I’d like fish, wine and cake!"
+ de Ich/I möchte/would_like Fisch/fish, ^1Wein/wine{wine!=der_Wein;the_wine} und/and ^2Kuchen/cake!
+ s she eager B:clap
+ 1 cam all 1.0 .7; me gaspL >she
+ 2 me panic >you; sfx cash
+w .5 "And for you?"
+ de Und/and für/for ^1Sie/you?
+ s w wise >me; me frozen
+ 1 she >me
+me .6 "Water. I’m not hungry."
+ de ^1Wasser/water{water!=das_Wasser;the_water}. Ich/I habe/have keinen/no ^2Hunger/hunger.
+ s me polite L:no; cam me 1.3 .5
+ 2 me innocent; sfx growl 1.2 1
+ e me hurt B:belly >you
+
+@ restaurant she@390,0,1.08 table=red cam=she:1.2
+s she bliss !chew/1.6 R=fork R:fork; put d dish 390,450,1.1; put g glass 560,440,1; fx clock 1.6; sfx tick .8 1.6
+she 1.6 "Delicious! Another bottle, please!"
+ de ^1Lecker/delicious{delicious!}! Noch/another eine/a ^2Flasche/bottle, bitte/please!
+ s she delight
+ 2 she R:up; sfx cash
+
+@ restaurant me@120,0,.97 she@665,0,.97 w@392,-20,.92 table=red cam=w:1.3
+s w polite >you R=receipt R:show; me shock >w; she glad >w; sfx dun; fx vig dark 6
+w .7 "The bill, please."
+ de Die/the ^1Rechnung/bill{receipt!=die_Rechnung;the_bill}, bitte/please.
+ s w stern
+ 1 cam me 1.3 .6; me ohno; fx sweat me 3
+w .7 -15,0 "Together… or separately?"
+ de ^1Zusammen/together{together!}... oder/or ^2getrennt/separately{separate!}?
+ s cam all 1.0 .8; sfx heart 1 2.6; w suspect >me
+ 1 w >she
+ 2 w >me; she >me
+me 1.4 "My card… is broken."
+ de Meine/my ^1Karte/card{card!=die_Karte;the_card}... ist/is ^2kaputt/broken.
+ s me weepy L=card L:show; cam me 1.35 .7
+ 2 me ashamed; sfx wrong .6
+w .6 "In cash?"
+ de ^1Bar/in_cash{money!=bar;in_cash}?
+ s w glare R:offer; cam w 1.35 .4
+ 1 me drop
+she .9 "Together. I’m paying."
+ de ^1Zusammen/together. Ich/I ^2bezahle/pay{pay!=bezahlen;to_pay}.
+ s she charm L=card L:show >w; cam she 1.3 .6; sfx sparkle; fx halo she 4
+ 2 me shock >she; w glad
+me .7 "You? Thank you!"
+ de ^1Du/you? ^2Danke/thank_you{thanks!}!
+ s me disbelief; cam all 1.05 .5
+ 2 me joycry B:clasp; fx hearts me 1.6
+
+@ restaurant me@200,0,1.02 she@580,0,1.02 table=red cam=all:1.08
+s she cheeky >me; me love >she; put c candle 390,420,1
+she .6 "Tomorrow you pay."
+ de ^1Morgen/tomorrow{tomorrow!} bezahlst/pay du/you.
+ s she charm L:accuse
+ 1 me beam
+me .6 "Tomorrow?! With me?!"
+ de Morgen/tomorrow?! Mit/with ^1mir/me?!
+ s me surprise R:chest; fx bang me 1; sfx ding
+ 1 me delight B:cheer; fx confetti 2.4
+me .6 "Now I am hungry!"
+ de Jetzt/now habe/have ich/I ^1Hunger/hunger{hungry!=der_Hunger;the_hunger}!
+ s me eager >Rdn; put k cookie 390,440,1.2; sfx pop
+ 1 del k; me R=cookie R:mouth bliss !chew/2; she laugh !laugh/1.6; cam all 1.15 .8

@@ -1,0 +1,96 @@
+title de="Wo ist die Toilette?"
+poster "Hey! This is our room!" +1
+end 3
+who me de=max voice=M3
+who a de=svenja voice=F1
+who k de=karl/chef voice=G
+who f de=frida voice=F2
+
+@ hotel me@390,0,1.08 cam=me:1.2
+s me panic >you B:belly !shiver/2; sfx splash .5; fx sweat me 5
+me .8 "Where is the toilet?!"
+ de ^1Wo/where ist/is die/the ^2Toilette/toilet{toilet!=die_Toilette;the_toilet}?!
+ s me plead !hop/.6
+ 2 me search >L
+ e me search >R
+
+@ hotel me@200,0,1.02 a@580,0,1.02 cam=all:1.05
+s me panic >a !shiver/6; a glad >me
+me .6 "Excuse me! The toilet, quickly!"
+ de Entschuldigung/excuse_me! Die/the Toilette/toilet, ^1schnell/quickly{fast!}!
+ s me weepy B:clasp
+ 1 me panic !hop/.5
+a .4 "Straight on, then left."
+ de ^1Geradeaus/straight_on{straight!}, dann/then ^2links/left{left!}.
+ s a polite L:flowOne
+ 1 a wise
+ 2 a L:show >L
+ e me go:-200,0/.7; sfx run 1 1
+
+@+.9 kitchen k@390,0,1.08 table=wood cam=k:1.15
+s k happy L=spoon L:show !sing/1 >you; put p pot 390,430,1.3; sfx sizzle .6; fx notes k 1
+@+1.8 kitchen k@560,0,1.04 me@190,0,1.02 table=wood cam=all:1.05
+s me relief in:L/.3 >you; k gaspL >me L=spoon L:up; put p pot 560,430,1.3; sfx crash .7
+k 2.6 "No! This is the kitchen!"
+ de Nein/no! Das/this ist/is die/the ^1Küche/kitchen{kitchen!=die_Küche;the_kitchen}!
+ s k rage L=spoon L:up; me shock >k; fx anger k 2
+ 1 k stern R:no
+me .4 "Sorry! And the toilet?"
+ de Entschuldigung/sorry! Und/and die/the ^1Toilette/toilet?
+ s me weepy B:belly !hop/.5
+ 1 me panic
+k .4 "Right! Go!"
+ de ^1Rechts/right{right!}!
+ en "To the right!"
+ s k glare R:aim; sfx slap .8
+ 1 me go:-240,0/.6; sfx run 1 1
+
+@+.9 bedroom a@250,0,1.03 f@530,0,1.03 cam=all:1.15
+s a kiss >f; f kiss >a; fx hearts a 2; sfx love .8; fx vig pink 3
+@+1.9 bedroom a@150,0,.98 f@640,0,.98 me@390,10,1.02 cam=me:1.3
+s me relief in:B/.35 >you; a shock >me; f shock >me; sfx crash .7
+f 2.7 "Hey! This is our room!"
+ de Hey/hey! Das/this ist/is unser/our ^1Zimmer/room{sleep!=das_Zimmer;the_room}!
+ s f rage L:fistUp; a shock; cam all 1.0 .5; fx shake
+ 1 me ashamed
+me .4 "Sorry, sorry, sorry!"
+ de ^1Entschuldigung/sorry{sorry!=Entschuldigung;sorry}, Entschuldigung/sorry!
+ s me ohno B:peek
+ 1 me out:B/.5; sfx whoosh; sfx run .8 1
+
+@+1.1 stage me@390,0,1.1 cam=me:1.1
+s me relief in:L/.7 >you; sfx murmur .5
+.8 me blank !stare/1; fx rays me 9; sfx cheer; cam all 1.0 .5
+me 1.8 "Oh. This is a stage."
+ de Oh/oh. Das/this ist/is ^1kein/no ^2Bad/bathroom{wrong!=kein_Bad;not_a_bathroom}.
+ en "Oh. This is not a bathroom."
+ s me frozen
+ 2 me gulp !gulp/.5; fx sweat me 2
+me .6 -20,30 "Where… is… the toilet?"
+ de ^1Wo.../where ist.../is die/the Toi-let-te/toilet{sing!=singen;to_sing}?
+ s me sing !sing/2.4 B:flow; fx notes me 3
+ 1 me bliss; cam me 1.35 1.6
+ e sfx cheer 1.4; sfx clap 1 2; fx confetti 4; fx stars me 2; me surprise >you
+a 1.4 "Bravo! A photo, please!"
+ de ^1Bravo/bravo! Ein/a ^2Foto/photo{phone!=ein_Foto;a_photo}, bitte/please!
+ s me polite; fx flash; sfx shutter
+ 2 fx flash; sfx shutter; me shyjoy R:wavy
+me .6 "Thank you! And… the toilet?"
+ de ^1Danke/thank_you! Und.../and die/the ^2Toilette/toilet?
+ s me beam !bow/.8
+ 2 me weepy B:belly; cam me 1.3 .5
+k .6 "There, on the left!"
+ de ^1Da/there, links/left{here!=da;there}!
+ s me delight >L
+ 1 me go:-240,0/.6; sfx run 1 1; fx puff me
+
+@+.9 hotel me@280,0,1.06 cam=all:1.0
+s me delight in:L/.5 >you; put d door 640,170,3.2 back
+.8 me hopeful >R R:reach
+1.3 put c closed 640,40,1.1 back; sfx wrong; me shock
+me 2.2 "Closed?!"
+ de ^1Geschlossen/closed{closed!}?!
+ s me ohno B:head; cam me 1.35 .5; sfx sad; fx vig dark 3
+ 1 me weepy >R
+ e me drop
+ e+.8 me !faint/6; sfx thud

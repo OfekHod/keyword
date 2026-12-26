@@ -1,0 +1,89 @@
+title de="Langsam, bitte!"
+poster "Do you speak… English?" +1.6
+end 3
+who me de=sami voice=M3
+who she de=svenja voice=F1
+
+@ market me@390,0,1.08 cam=me:1.15
+s me happy R=book R:near; fx halo me 3; sfx murmur .6
+me .8 "I am learning German."
+ de Ich/I ^1lerne/am_learning{learn!=lernen;to_learn} ^2Deutsch/German.
+ s me proud >you
+ 1 me beam
+ 2 me R:show
+me .5 "A little bit…"
+ de ^1Ein/a bisschen/little_bit{little!2=ein_bisschen;a_little_bit}...
+ s me sheepish !gulp/.4
+ 1 me sheepish L:few
+ e me surprise >R; sfx love .8
+
+@ market me@200,0,1.02 she@580,0,1.02 cam=all:1.05
+s me R=- shyjoy >she; she bright >me R=bag R:rest
+me .6 "Excuse me… where is the station?"
+ de ^1Entschuldigung/excuse_me{please!=Entschuldigung;excuse_me}... wo/where ist/is der/the ^2Bahnhof/station?
+ s me polite R:hi
+ 1 me hopeful
+ 2 she bright !nod/.4
+she .5 75,10 "Straight on, then left, then right, then left again, very easy!"
+ de Geradeaus/straight_on, dann/then links/left, dann/then ^1rechts/right, dann/then noch/again mal/(once) links/left, ganz/very einfach/easy!
+ s she delight L:flowOne; sfx whoosh; fx wind 2; me shock
+ .7 she L:palm R:poof; me puzzled; fx ask me 1.4
+ 1 cam me 1.3 .5; me !tremble/1; fx stars me 1.6
+me .7 "I don’t understand…"
+ de Ich/I ^1verstehe/understand nicht/not{dontknow!2=ich_verstehe_nicht;I_don’t_understand}...
+ s me ashamed
+ 1 me puzzled R:head
+me .5 "Slowly, please!"
+ de ^1Langsam/slowly{slow!=langsam;slowly}, bitte/please!
+ s me plead B:pray; cam all 1.04 .5
+ 1 she surprise >me
+
+@ market me@200,0,1.02 she@580,0,1.02 cam=she:1.3
+s she bright >me; me hopeful >she
+she .5 95,30 "Slowly? Of course! So: straight on, then left, then right!"
+ de Langsam/slowly? Ja/yes klar/of_course! Also/so: geradeaus/straight_on, dann/then links/left, dann/then rechts/right!
+ s she delight L:flowOne R:poof; sfx whoosh; fx wind 2.4; fx lines 1.6
+ .6 she L:palm R:offer
+ 1.4 cam all 1.0 .4; me daze !sway/1.6; fx stars me 2; sfx boing
+me 1 "Do you speak… English?"
+ de ^1Sprechen/do_speak{speak!=sprechen;to_speak} Sie/you... ^2Englisch/English?
+ s me tired
+ 1 me plead
+ 2 she >up wonder
+she .5 "No. You are learning German!"
+ de Nein/no. ^1Sie/you{you_!} lernen/are_learning Deutsch/German!
+ s she stern L:no; cam she 1.25 .5
+ 1 she cheeky L:accuse
+me .6 "Yes… but slowly!"
+ de Ja/yes... aber/but ^1langsam/slowly{slow}!
+ s me weepy B:clasp; cam me 1.25 .5
+ 1 me plead
+
+@ market me@250,0,1.04 she@540,0,1.04 cam=all:1.1
+s she tender >me; me hopeful >she
+she .8 -30,0 "Okay… slowly…"
+ de ^1Okay/okay... ^2langsam/slowly...
+ s she warm R=- B:rest
+ 2 cam she 1.35 1.4; fx vig pink 6; sfx heart 1 2
+she .7 -35,0 "I… like… you."
+ de ^1Ich/I... mag/like... ^2dich/you{love!3=ich_mag_dich;I_like_you}.
+ s she shyjoy L:chest
+ 1 she love
+ 2 she dreamy !wink/.5; fx hearts she 2
+me .9 "I understand that!"
+ de ^1Das/that verstehe/understand{understand!2=das_verstehe_ich;I_understand_that} ich/I!
+ s me shock >she; cam me 1.35 .4; sfx ding
+ 1 me delight B:armsUp !hop/.6; fx confetti 2
+me .5 "And the station?"
+ de Und/and der/the ^1Bahnhof/station{station!=der_Bahnhof;the_station}?
+ s me puzzled R:scratch; cam all 1.08 .5
+ 1 she cheeky
+she .5 "No station. Coffee!"
+ de Nein/no Bahnhof/station. ^1Kaffee/coffee{coffee!=der_Kaffee;the_coffee}!
+ s she evil L:no
+ 1 she charm L:offer; me shyjoy
+she .6 95,30 "I know a very nice café, it’s not far, come, come, come!"
+ de Ich/I kenne/know ein/a sehr/very schönes/nice Café/café, gar/(at_all) nicht/not weit/far, komm/come, komm/come, komm/come!
+ s she delight L:flowOne R:poof; sfx whoosh; fx wind 2; fx lines 1.4
+ .5 me daze; fx stars me 3; cam all 1.0 .5
+ 1.3 me !faint/6; sfx thud; she gaspL >me

@@ -1,0 +1,147 @@
+title es="La reunión de medianoche" he="פגישה בחצות"
+poster "And I brought the calendar!" +2.2
+who me es=lucia he=maya voice=N
+who boss es=karl/suit he=saba/suit voice=G
+who col es=pablo he=yoni voice=M1
+who lady es=carmen he=doda voice=F2
+who boy es=javi he=ofek voice=M3
+
+@ evening me@390,0,1.08 cam=me:1.14
+s me dreamy R=phone R:show L:type >Rdn; sfx tick .5
+me .6 "I’m writing a message to my boyfriend."
+ es Escribo/I’m_writing un/a ^1mensaje/message{message!=un_mensaje;a_message} a/to mi/my ^2novio/boyfriend{boyfriend~}.
+ he אני/I_am כותבת/writing ^1הודעה/a_message{message!} לחבר/to_the_boyfriend ^2שלי/my{boyfriend~2=החבר_שלי;my_boyfriend}.
+ s me love
+ 1 me screenjoy; sfx tick .4
+ 2 me inlove >you L:heart; fx hearts me 1.4
+me .4 "At midnight, on the beach."
+ es A/at ^1medianoche/midnight{midnight!=a_medianoche;at_midnight}, en/on la/the ^2playa/beach{sea~=la_playa;the_beach}.
+ he ^1בחצות/at_midnight{midnight!}, על/on ^2הים/the_beach{sea~=הים;the_sea}.
+ s me secret >Rdn L:type; chat me 3.4 es="A medianoche, en la playa ❤️" he="בחצות, על הים ❤️"
+ 1 me sneak >you
+me .4 "And a thousand kisses!"
+ es ¡Y/and mil/a_thousand ^1besos/kisses{kiss!=besos;kisses}!
+ he והמון/and_lots_of ^1נשיקות/kisses{kiss!=נשיקות;kisses}!
+ s me charm L:kissit
+ 1 me kiss !kiss/.5; fx kisses me 1.6; sfx kiss
+ e me L:type happy >Rdn; sfx whoosh 1
+
+@ evening me@390,0,1.08 cam=me:1.3
+s me relief R=phone R:show >Rdn L:rest
+.5 me puzzled !stare/.5
+1 me panic L:head; sfx dun; fx shake; fx vig dark 3; cam me 1.45 .3
+me 1.1 "Oh no! It’s the office group!"
+ es ¡Ay/oh, no/no! ¡Es/it’s el/the ^1grupo/group de/of la/the ^2oficina/office{everyone!=el_grupo_de_la_oficina;the_office_group}!
+ he אוי/oh לא/no! זאת/it’s ^1הקבוצה/the_group של/of ^2העבודה/work{everyone!2=הקבוצה_של_העבודה;the_work_group}!
+ s me ohno >you
+ 1 me panic L:head
+ 2 me rage B:poof; sfx buzz
+
+@ office2 boss@390,0,1.1 cam=boss:1.16
+s boss puzzled R=phone R:show >Rdn; sfx phone .8
+boss .6 "A meeting? At midnight? Okay…"
+ es ¿Una/a ^1reunión/meeting{meeting!=una_reunión;a_meeting}? ¿A/at medianoche/midnight? ^2Vale/okay…
+ he ^1פגישה/a_meeting{meeting!}? בחצות/at_midnight? ^2בסדר/okay...
+ s boss suspect
+ 1 boss stern L:chin
+ 2 boss stern L:rest !nod/.6
+
+@ phone col@196,0,1.0 lady@584,0,1.0 cam=all:1
+s col shock R=phone R:show >Rdn; lady surprise L=phone L:show >Ldn; sfx buzz .8
+lady .5 "Tonight? How strange!"
+ es ¿Esta/this ^1noche/night{tonight!2=esta_noche;tonight}? ¡Qué/how ^2raro/strange{strange~}!
+ he ^1הלילה/tonight{tonight!}? ^2מוזר/strange{strange~}!
+ s lady puzzled R:palm; col gaspL
+ 2 lady suspect >you; col sheepish >you R:scratch
+me .5 "What do I do? How embarrassing!"
+ es ¿Qué/what hago/do_I_do? ¡Qué/how ^1vergüenza/embarrassment{ashamed~2=qué_vergüenza;how_embarrassing}!
+ he מה/what לעשות/to_do? איזו/what_an ^1בושה/embarrassment{ashamed~2=איזו_בושה;how_embarrassing}!
+ s cam all 1.04 .5; col >lady; lady >col !laugh/1.4 cheeky
+
+@ beach me@390,0,1.06 cam=me:1.1
+s me uneasy B:hug >R; sfx tick .8 1.5; fx clock 1.8; sfx wind .4
+.2 sfx bell .5
+me 1.6 "Midnight. Maybe nobody will come…"
+ es Las/the doce/twelve. Quizás/maybe no/(not) viene/comes ^1nadie/nobody{nothing~=nadie;nobody}…
+ he חצות/midnight. אולי/maybe אף/no ^1אחד/one{nothing~2=אף_אחד;nobody} לא/(not) בא/comes...
+ s me hopeful >L; cam me 1.25 2
+ 1 me relief >you !nod/.4
+
+@ beach boss@390,-4,1.08 me@80,20,.94 cam=all:1.02
+s boss proud L=laptop L:boxOut in:R/.9; me gaspL >boss; sfx steps .7
+boss .8 "Good evening! Are we starting the meeting?"
+ es ¡Buenas/good noches/evening! ¿^1Empezamos/we_start la/the ^2reunión/meeting?
+ he ערב/evening טוב/good! ^1מתחילים/we_start את/(the) ^2הפגישה/the_meeting?
+ s boss stern >you; me frozen
+ 1 cam boss 1.25 .6
+ 2 me panic >you
+ e boss >L
+
+@ beach lady@560,0,1.02 col@196,0,1.02 cam=all:1.02
+s col bright R=laptop R:boxOut in:L/.7; lady bright in:R/.8
+col .5 "I brought the computer."
+ es He/I_have traído/brought el/the ^1ordenador/computer{laptop!=el_ordenador;the_computer}.
+ he הבאתי/I_brought את/(the) ^1המחשב/the_computer{laptop!=מחשב;computer}.
+ s col proud >you
+lady .4 "And I brought the calendar!"
+ es ¡Y/and yo/I el/the ^1calendario/calendar{calendar!=el_calendario;the_calendar}!
+ he ואני/and_I את/(the) ^1היומן/the_diary{calendar!=יומן;diary}!
+ s lady R=calendar R:up delight; col >lady
+ 1 lady cheeky >you
+
+@ beach me@390,0,1.06 boss@110,16,.96 lady@672,16,.96 cam=all:1.03
+s me nervous; boss stern >me; lady hopeful >me; fx sweat me 3
+me .6 "Eh… excellent! First topic…"
+ es Eh…/er ¡excelente/excellent! ^1Primer/first tema/topic{first~2=primer_tema;first_topic}…
+ he אה.../er מצוין/excellent! נושא/topic ^1ראשון/first{first~2=נושא_ראשון;first_topic}...
+ s me polite B:offer
+ 1 me uneasy >Rup R:scratch; cam me 1.35 1; sfx tick .8 1
+
+@ beach boy@566,0,1.05 me@200,10,1 cam=boy:1.2
+s boy inlove L=flowers L:hold in:R/.8; me panic >boy; sfx love; fx halo boy 3
+boy .7 "My love!… Who are these people?"
+ es ¡Mi/my ^1amor/love{love!2=mi_amor;my_love}!… ¿Quiénes/who son/are ^2todos/everyone{everyone~}?
+ he אהובה/love ^1שלי/my{love!2=אהובה_שלי;my_love}!... מי/who ^2כולם/are_they_all{everyone~}?
+ s boy love >me R:offer
+ 1 boy blank >you
+ 2 boy puzzled R:palm; cam all 1.02 .6; me L:no
+
+@ beach boss@390,-4,1.1 lady@96,18,.95 col@690,18,.95 cam=boss:1.15
+s boss suspect >you; lady gaspL >R; col gaspL >L; sfx dun .8; fx vig dark 3
+boss .7 "“My love”?"
+ es ¿«Mi/my ^1amor/love»?
+ he ״אהובה/love ^1שלי״/my?
+ s boss stern; cam boss 1.4 1
+ 1 boss disbelief !stare/1
+
+@ beach me@390,0,1.08 cam=me:1.3
+s me ashamed >Rdn; sfx tense .5 1.4
+me .7 "Okay… the truth."
+ es Vale…/okay la/the ^1verdad/truth{truth~=la_verdad;the_truth}.
+ he טוב.../okay ^1האמת/the_truth{truth~=האמת;the_truth}.
+ s me drain
+ 1 me admit >you R:palm
+me .5 "The message was not for you!"
+ es ¡El/the mensaje/message ^1no/not era/was para/for vosotros/you!
+ he ההודעה/the_message ^1לא/not הייתה/was אליכם/to_you!
+ s me protest B:offerUp
+ 1 me ohno B:cover
+boss 1 "And the kisses… neither?"
+ es ¿Y/and los/the ^1besos…/kisses{sad!3=¿los_besos_tampoco?;not_the_kisses_either?} tampoco/neither?
+ he וגם/and_also ^1הנשיקות.../the_kisses{sad!3=גם_הנשיקות_לא?;not_the_kisses_either?} לא/not?
+ s me peeks B:peek; sfx sad .7
+
+@ beach boss@390,-4,1.1 lady@96,18,.95 col@690,18,.95 cam=boss:1.35
+s boss lonely >Rdn; lady >boss; col >boss
+.9 lady !laugh/1.6 laughcry; col !laugh/1.6 laugh; cam all 1.02 .5; sfx laugh .8
+2.1 boss cheeky >you !laugh/1; fx confetti 4
+boss 2.6 "The next meeting… on the beach too!"
+ es ¡La/the próxima/next reunión…/meeting ^1también/also{party~=en_la_playa;on_the_beach} en/on la/the playa/beach!
+ he גם/also הפגישה/the_meeting הבאה.../next ^1על/on הים/the_beach{party~2=על_הים;on_the_beach}!
+ s boss proud R:up
+ 1 boss beam B:offerUp !dance/3; lady beam B:offerUp !dance/3; col beam B:offerUp !dance/3; sfx tada; fx notes boss 3
+
+@+.9 beach me@270,0,1.04 boy@530,0,1.06 cam=all:1.1
+s me relief >boy; boy love >me L=flowers L:hold; fx hearts me 3
+.5 me L:heart inlove; cam all 1.3 1.6; sfx love
+2 fx confetti 2

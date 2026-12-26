@@ -1,0 +1,124 @@
+title es="No habla español" he="הוא לא מדבר עברית"
+poster "No! He doesn’t speak %!" +0.2
+who me es=lucia he=shira voice=N
+who man es=diego he=yoni voice=M1
+who con es=carmen/conductor he=noa/conductor voice=F2
+who fr voice=F1
+
+@ carriage me@390,0,1.06 cam=me:1.1
+s me relief R=suitcase R:rest; sfx train .8; fx wind .8
+me .8 "At last on the train!"
+ es ¡Por/at fin/last en/on el/the ^1tren/train{train=el_tren;the_train}!
+ he סוף/at סוף/last ^1ברכבת/on_the_train{train=רכבת;train}!
+ s me happy >you L:wipe
+ 1 me beam
+me .4 "Where is my seat?"
+ es ¿Dónde/where está/is mi/my ^1asiento/seat{seat!=el_asiento;the_seat}?
+ he איפה/where ^1המושב/the_seat{seat!=מושב;seat} שלי/my?
+ s me search >L
+ 1 me search >R L:chin
+ e me gaspL >R; sfx love .8; fx hearts me 1.6
+
+@ carriage man@566,0,1.04 me@214,0,1.02 cam=man:1.35
+s man charm >me R:hi; me blank >man; fx halo man 5
+man>me .6 "Hello."
+ es ^1Hello/hello{hello~=hello;hello}.
+ he ^1Hello/hello{hello~=hello;hello}.
+ s man dreamy !wink/.4
+ 1 me inlove >man; cam all 1.05 .8
+ e me melt >you L:heart
+me .5 "A tourist!"
+ es ¡Un/a ^1turista/tourist{map!=un_turista;a_tourist}!
+ he ^1תייר/a_tourist{map!}!
+ s me gossip >you; cam me 1.3 .5
+ 1 me evil; man >R wonder R=book R:tableHand
+
+@ carriage me@214,0,1.02 man@566,0,1.02 cam=me:1.25
+s me gossip >you L=phone L:phoneEar; man glad >Rdn R=book R:near; sfx phone .6
+me .7 "There is a very handsome man beside me!"
+ es ¡A/at mi/my lado/side hay/is un/a ^1hombre/man muy/very ^2guapo/handsome{inlove!3=un_hombre_muy_guapo;a_very_handsome_man}!
+ he יושב/sits לידי/beside_me ^1גבר/a_man ממש/really ^2חתיך/handsome{inlove!3=גבר_ממש_חתיך;a_very_handsome_man}!
+ s me inlove
+ 1 me >man sneak
+ 2 man caught >you; me delight >you; fx hearts me 1.2
+me .4 "What eyes!"
+ es ¡Qué/what ^1ojos/eyes{look!=los_ojos;the_eyes}!
+ he איזה/what ^1עיניים/eyes{look!}!
+ s me bliss; cam man 1.35 .5
+ 1 man surprise !stare/.7; sfx sparkle .8
+me .4 "I want to marry him!"
+ es ¡Quiero/I_want ^1casarme/to_marry{married!=casarse;to_marry} con/(with) él/him!
+ he אני/I רוצה/want ^1להתחתן/to_marry{married!} איתו/him!
+ s cam all 1.05 .5; me dreamy
+ 1 me inlove !sway/1.6; man gulp !gulp/.5; fx bang man 1
+fr .5 "And if he understands you?"
+ es ¿Y/and si/if te/you ^1entiende/understands{understand!=entender;to_understand}?
+ he ואם/and_if הוא/he ^1מבין/understands{understand!=להבין;to_understand} אותך/you?
+ s me puzzled
+ 1 me >man; man innocent >R
+me .5 "No! He doesn’t speak Spanish!"
+ en.he "No! He doesn’t speak Hebrew!"
+ es ¡No/no! ¡No/doesn’t habla/speak ^1español/Spanish{language!=hablar_español;to_speak_Spanish}!
+ he לא/no! הוא/he לא/doesn’t מדבר/speak ^1עברית/Hebrew{language!=לדבר_עברית;to_speak_Hebrew}!
+ s me laugh !laugh/1 >you
+ 1 me proud; man cheeky >you
+ e me L=- L:rest; sfx pop
+
+@ carriage me@120,10,.95 con@390,-10,1 man@664,10,.95 cam=con:1.25
+s con polite >you R:hi in:B/.5; me glad >con; man glad >con
+con .7 "Tickets, please!"
+ es ¡^1Billetes/tickets{ticket!=los_billetes;the_tickets}, por/(please) favor/please!
+ he ^1כרטיסים/tickets{ticket!}, בבקשה/please!
+ s con stern R:offer
+ 1 cam all 1.02 .6; me R=ticket R:give; man L=ticket L:give
+man>con .5 "Here you are. Is there a delay?"
+ es Aquí/here tiene/you_are. ¿Hay/is_there ^1retraso/a_delay{late!=un_retraso;a_delay}?
+ he בבקשה/here_you_are. יש/is_there ^1איחור/a_delay{late!}?
+ s man polite >con; cam man 1.35 .4
+ 1 me frozen >man; sfx dun
+con>man .5 "Only five minutes."
+ es Solo/only ^1cinco/five minutos/minutes{minute@R2=cinco_minutos;five_minutes}.
+ he רק/only ^1חמש/five דקות/minutes{minute@R2=חמש_דקות;five_minutes}.
+ s con glad >man; cam me 1.35 .8
+ 1 me ohno >you B:peek
+
+@ carriage me@214,0,1.02 man@566,0,1.02 cam=all:1.06
+s me shock >man; man charm >me
+me>man .6 "You… speak Spanish?!"
+ en.he "You… speak Hebrew?!"
+ es ¡¿Tú…/you ^1hablas/speak español/Spanish{speak~2=hablas_español;you_speak_Spanish}?!
+ he אתה.../you ^1מדבר/speak עברית/Hebrew{speak~2=מדבר_עברית;speak_Hebrew}?!
+ s me panic R:poof
+ 1 me dread
+man>me .4 "Of course! I’m from Madrid."
+ en.he "Of course! I’m from Tel Aviv."
+ es ¡Claro/of_course! Soy/I’m de/from ^1Madrid/Madrid{city!=la_ciudad;the_city}.
+ he ברור/of_course! אני/I’m ^1מתל/from_Tel אביב/Aviv{city!=עיר;city}.
+ s man laugh L:chest
+ 1 man proud; fx halo man 3; sfx tada .8
+me .5 "How embarrassing!"
+ es ¡Qué/what ^1vergüenza/embarrassment{ashamed!2=qué_vergüenza;how_embarrassing}!
+ he איזו/what ^1פדיחה/embarrassment{ashamed!=פדיחה;embarrassment}!
+ s me ashamed >you; cam me 1.4 .4; fx steam me 1.6
+ 1 me ohno B:peek; sfx sad .6
+man>me .5 "And the wedding?"
+ es ¿Y/and la/the ^1boda/wedding{bride!=la_boda;the_wedding}?
+ he ומה/and_what עם/about ^1החתונה/the_wedding{bride!}?
+ s man cheeky >me; cam all 1.06 .5; me peeks
+ 1 man charm !wink/.4
+man .7 "First… a coffee?"
+ es Primero…/first ¿un/a ^1café/coffee{coffee!=un_café;a_coffee}?
+ he קודם.../first ^1קפה/a_coffee{coffee!}?
+ s man tender R:offer
+ 1 me surprise B:rest; man hopeful
+ e me shyjoy >man; fx hearts me 1.6
+me>man .5 "At the next station!"
+ es ¡En/at la/the próxima/next ^1estación/station{station!=la_estación;the_station}!
+ he ^1בתחנה/at_the_station{station!=תחנה;station} הבאה/next!
+ s me beam !nod/.5; cam all 1.14 .8
+ 1 me inlove >man; man inlove >me; fx hearts man 1.6; sfx love .7
+fr .7 "I heard everything!"
+ es ¡Lo/it he/I_have ^1oído/heard todo/everything{fat~2=oír_todo;to_hear_everything}!
+ he שמעתי/I_heard ^1הכול/everything{fat~=לשמוע;to_hear}!
+ s me gaspL L=phone L:up; man gaspL; sfx boing; cam all 1.0 .3
+ 1 me laughcry !laugh/1.8; man laughcry !laugh/1.8; fx confetti 2.4; sfx laugh .7

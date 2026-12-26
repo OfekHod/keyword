@@ -1,0 +1,92 @@
+title de="Wie heißt du?"
+poster "Who are you?!" +0.8
+who he de=jonas voice=M1
+who she de=frida voice=F1
+who old de=karl voice=G
+who gran de=oma voice=A
+
+@ home he@200,0,1.02 she@580,0,1.02 table=wood cam=all:1.04
+s he sleepy >you !yawn/1; she sleepy >you; put a cup 200,440,1.2; put b cup 580,440,1.2; sfx love .6
+.9 he shyjoy >she; she shyjoy >he
+he 1.4 "Good morning… you!"
+ de Guten/good ^1Morgen.../morning{morning!=guten_Morgen;good_morning} du/you!
+ s he charm R:hi
+ 1 he frozen >you
+she .6 "Good morning… you!"
+ de Guten/good Morgen.../morning ^1du/you{you_}!
+ s she charm L:hi
+ 1 she frozen >you
+
+@ home he@390,0,1.1 table=wood cam=he:1.3
+s he panic >you; fx dark 4; put a cup 230,440,1.2
+he .7 -10,0 "Help! What is her name?"
+ de Hilfe/help! ^1Wie/what heißt/is_called sie/she{name!3=Wie_heißt_sie?;What_is_her_name?}?
+ s he ohno R:head L:head; sfx heart 1 1.6
+ 1 he search >up; fx ask he 1.6
+
+@ home he@200,0,1.02 she@580,0,1.02 table=wood cam=he:1.2
+s he innocent >she; she glad >he; put a cup 200,440,1.2; put b cup 580,440,1.2
+he .6 "Your name… is very beautiful."
+ de Dein/your ^1Name.../name ist/is sehr/very ^2schön/beautiful{beautiful~}.
+ s he charm R:offer
+ 2 he gulp !gulp/.4; cam all 1.05 .6
+she .5 "Thanks! And what is my name?"
+ de Danke/thanks! Und/and ^1wie/what heiße/am_called ich/I?
+ s she cheeky
+ 1 she suspect L:chin >he; sfx dun .8; he shock
+he .9 "Äh… Anna?"
+ de Äh.../um ^1Anna/Anna{dontknow~=Anna?;Anna?}?
+ s he nervous R:scratch
+ 1 he hopeful; fx sweat he 2
+she .3 "No!"
+ de ^1Nein/no{no!}!
+ s she grumpy L:no; sfx wrong
+he .4 "Maria? Lena? Peter?"
+ de Maria/Maria? Lena/Lena? ^1Peter/Peter?!
+ s he plead B:pray; cam he 1.3 .4
+ 1 he ohno; sfx wrong; she disbelief
+she .5 "You don’t know!"
+ de Du/you ^1weißt/know es/it nicht/not{forget!3=du_weißt_es_nicht;you_don’t_know_it}!
+ s she rage L:accuse; cam she 1.3 .4; fx anger she 1.6
+ 1 she offend B:cross
+he .6 "And what is my name?"
+ de Und/and ^1wie/what heiße/am_called ich/I?
+ s he suspect B:cross; cam all 1.05 .5
+ 1 he cheeky; she frozen >you
+she .9 "You… are called…  Bert?"
+ de Du/you ^1heißt.../are_called Schatz/darling{love!=Schatz;darling}!
+ en "Your name… is Darling!"
+ s she caught >up
+ 1 she innocent L:offer; he laugh !laugh/1.2; she laughcry !laugh/1.2; sfx laugh .6
+
+@ home he@200,0,1.02 she@580,0,1.02 table=wood cam=all:1.08
+s he tender >she; she tender >he; put a cup 200,440,1.2; put b cup 580,440,1.2
+he .5 "My name is Jonas."
+ de Ich/I ^1heiße/am_called{hello~=ich_heiße;my_name_is} ^2Jonas/Jonas.
+ s he warm R:chest
+she .5 "And mine is Frida. You have a nice house!"
+ de Und/and ich/I ^1Frida/Frida. Dein/your ^2Haus/house{home!=dein_Haus;your_house} ist/is schön/nice!
+ s she warm L:heart
+ 2 she wonder >up
+he .6 "My house? It’s your house!"
+ de ^1Mein/my Haus/house{my!2=mein_Haus;my_house}? Das/that ist/is ^2dein/your Haus/house!
+ s he puzzled
+ 2 he blank; she blank >he; sfx dun; cam all 1.0 .4
+she .9 "No…"
+ de ^1Nein.../no
+ s she shock >you; he shock >you; sfx heart 1 1
+
+@+.4 home old@250,0,1.03 gran@540,0,1.03 cam=all:1.1
+s sfx bang; old shock >you in:B/.35; gran shock >you in:B/.35 B:fist
+old 1.1 "Who are you?!"
+ de ^1Wer/who{stranger!=Wer?;who?} sind/are ^2Sie/you?!
+ s old rage R:accuse; fx anger old 2; fx shake
+ 1 cam all 1.25 .4; gran disbelief B:poof
+
+@ home he@200,0,1.02 she@580,0,1.02 cam=all:1.05
+s he frozen >you; she frozen >you
+he .7 "Um… we are Anna and Peter!"
+ de Äh.../um wir/we sind/are Anna/Anna und/and ^1Peter/Peter! ^2Tschüss/bye{bye!}!
+ en "Um… we are Anna and Peter! Bye!"
+ s he polite R:wavy; she polite L:wavy
+ 2 he go:-260,0/.6; she go:-140,0/.7; sfx run 1 1.4; fx puff 390,60; sfx whoosh

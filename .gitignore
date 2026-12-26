@@ -1,1 +1,4 @@
 tools/live/raw/
+__pycache__/
+tools/listen/out/*/story.mp3
+tools/listen/studio/raw/

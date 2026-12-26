@@ -1,0 +1,87 @@
+title de="Der zweite Tee"
+poster "She has a friend…" +1.7
+who w de=jonas/waiter voice=M1
+who she de=frida voice=F1
+who man de=karl voice=G
+
+@ cafe she@390,0,1.06 w@760,0,.98 table=wood cam=she:1.15
+s she glad >R; sfx murmur .6; w go:640,0/.8 bright
+.8 cam all 1.02 .8; w R=book R:near >she; she >w
+w 1.4 "Hello! What would you like?"
+ de Hallo/hello! Was/what ^1möchten/would_like Sie/you?
+ s w polite L:hi
+ 1 w glad R:tableHand; she wonder >up
+she .5 "Tea, please. Two teas!"
+ de ^1Tee/tea{tea!}, bitte/please. ^2Zwei/two Tee/teas!
+ s she charm >w
+ 2 she L:few; w surprise
+w .5 "Two? For you and… a friend?"
+ de ^1Zwei/two{n2}? Für/for Sie/you und/and... einen/a ^2Freund/friend{boyfriend~=ein_Freund;a_friend}?
+ s w curious
+ 2 w dread >you; cam w 1.25 .5
+ e she cheeky >you
+she .5 "Yes. He is very nice."
+ de Ja/yes. Er/he ist/is sehr/very ^1nett/nice{smile~}.
+ s cam she 1.25 .5; she dreamy
+ 1 she inlove; fx hearts she 1.6
+
+@ cafe w@390,0,1.08 table=wood cam=w:1.25
+s w sad >you L=tea L:show R=-; fx rain 3; sfx sad .8
+w .6 "She has a friend…"
+ de ^1Sie/she hat/has einen/a ^2Freund/friend{sad!=traurig;sad}...
+ s w weepy
+ 2 w sulk >down
+
+@ cafe she@200,0,1.02 w@580,0,1.02 table=wood cam=all:1.04
+s w polite L=tea L:tray >she; she glad >w; put a tea 90,440,1.2; put b tea 380,440,1.2; sfx ding .7
+w .7 "With milk? With sugar?"
+ de Mit/with ^1Milch/milk{milk!=die_Milch;the_milk}? Mit/with ^2Zucker/sugar?
+ s w L=- L:rest R:offer
+ 2 w hopeful
+she .5 "Without sugar. But with cake!"
+ de Ohne/without Zucker/sugar. Aber/but mit/with ^1Kuchen/cake{cake!=der_Kuchen;the_cake}!
+ s she L:no
+ 1 she delight R:clap L:clap; put c cake 232,440,.9; sfx pop; w tired
+
+@ cafe she@200,0,1.02 w@580,0,1.02 table=wood cam=w:1.2
+s w curious >R R=cloth R:wipeT; she glad >up; put a tea 90,440,1.2; put b tea 380,440,1.2; put c cake 232,440,.9; fx clock 1.4; sfx tick .8 1.4
+w 1.6 "He is late, your friend."
+ de Er/he ist/is ^1spät/late{late!}, Ihr/your Freund/friend.
+ s w evil
+ 1 w innocent >she; cam all 1.05 .6
+she .5 "No. He is here."
+ de Nein/no. Er/he ist/is ^1hier/here{here!}.
+ s she charm >w
+ 1 w gaspL >L; she tender
+ e w search >R; sfx boing .7
+w .5 "Where? You are alone!"
+ de ^1Wo/where? Sie/you sind/are ^2allein/alone{alone~}!
+ s w puzzled R=- B:poof
+ 2 w disbelief >she
+she .7 "The tea… is for you."
+ de Der/the ^1Tee/tea{tea!=der_Tee;the_tea}... ist/is für/for ^2Sie/you{you_!=für_Sie;for_you}.
+ s she shyjoy L:tableGive; cam she 1.3 .7; sfx heart .9 1.2
+ 1 move b 490,440/.6
+ 2 she love >w; fx hearts she 1.4
+w .9 "For me?!"
+ de Für/for ^1mich/me?!
+ s w shock R:chest; cam w 1.4 .3; fx rays w 2; sfx tada
+ 1 w joycry
+ e w delight B:armsUp !hop/.5; fx confetti 2.4
+w .5 "I take the table!"
+ de Ich/I nehme/take den/the ^1Tisch/table{table!=der_Tisch;the_table}!
+ s w beam >you; cam all 1.06 .5
+ 1 w go:500,0/.7 R:rest L:rest; she beam
+
+@ cafe man@600,0,1.02 she@110,0,.96 w@340,0,.98 table=wood cam=man:1.25
+s man rage >w in:R/.5; she inlove >w; w inlove >she; put a tea 130,440,1.2; put b tea 320,440,1.2; fx anger man 2
+man .8 "Waiter! And my coffee?!"
+ de ^1Kellner/waiter{waiter!=der_Kellner;the_waiter}! Und/and mein/my ^2Kaffee/coffee?!
+ s man glare R:fistUp
+ 1 cam all 1.0 .5; fx shake
+ 2 man protest
+w .6 "The coffee is for free… tomorrow!"
+ de ^1Morgen/tomorrow{tomorrow!}!
+ en "Tomorrow!"
+ s w dreamy >she R:no
+ 1 man shock; she laugh !laugh/1.6; w kiss >she !kiss/.8; sfx kiss; fx hearts w 2.4; fx kisses she 2; cam all 1.12 .8

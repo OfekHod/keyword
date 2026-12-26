@@ -1,0 +1,169 @@
+title es="El novio de la abuela" he="החבר של סבתא"
+poster "My boyfriend!" +1
+who me es=lucia he=maya voice=N
+who gran es=oma he=savta voice=A
+who man es=karl he=karl voice=G
+who uncle es=pablo he=yoni voice=M1
+who aunt es=carmen he=doda voice=F2
+who boy es=javi he=ofek voice=M3
+
+@ dining gran@390,-10,1.02 uncle@92,20,.98 aunt@700,16,.98 cam=gran:1.12
+s gran glad; gran L=flowers L:hold; uncle bright; aunt bright; fx confetti 2.6; cam all 1 2.6
+me .5 "Today is my grandma’s birthday."
+ es Hoy/today es/is ^1el/the cumpleaños/birthday de/of mi/my abuela/grandma{grandma!}.
+ he היום/today יום/day ההולדת/of_birth/ההוּלֶּדֶת של/of ^1סבתא/grandma{grandma!=סבתא;grandma;סַבְתָּא} שלי/my.
+ s uncle B:clap; aunt B:clap; gran beam
+ 1 gran love >you R:heart
+ e uncle L:rest R:rest; aunt L:rest R:rest
+
+@ dining me@390,0,1.06 cam=me:1.2
+s me hello
+me .55 "The whole family is here."
+ es Está/is ^1toda/all la/the familia/family{family!=la_familia;the_family}.
+ he כל/all ^1המשפחה/the_family{family!=המשפחה;the_family} כאן/here.
+ s me R:wavy >you; me laugh
+ 1 me B:offerUp
+me .5 "But… who is that man with the moustache?"
+ es Pero…/but ^1¿quién/who es/is ese/that señor/man del/with_the ^2bigote/moustache{mustache!=el_bigote;the_moustache}?
+ he אבל.../but ^1מי/who האיש/the_man עם/with ^2השפם/the_moustache{mustache!=שפם;moustache;שָׂפָם}?
+ s me drop L:rest R:rest >Rfar; me suspect
+ 1 me curious >R
+ 2 me puzzled R:stache >R; cam me 1.45 .6
+
+@ dining man@390,-6,1.06 aunt@80,20,.98 uncle@706,20,.98 cam=man:1.05
+s man bliss !chew/9 L=fork L:hold; aunt >man puzzled; uncle >man puzzled
+1.4 aunt >uncle; uncle >aunt
+me .55 "He eats… and eats… and eats."
+ es ^1Come…/he_eats{eat!} y/and ^2come…/eats y/and come/eats.
+ he ^1הוא/he אוכל.../eats{eat!=אוכל;eats} ^2ואוכל.../and_eats ואוכל/and_eats.
+ s put d dish 390,300,1.0; cam man 1.25 2.5
+ 1 man delight >down
+ 2 man beam >you L=spoon
+
+@ dining me@214,16,1.02 uncle@566,0,1.04 cam=all:1.04
+s me puzzled >uncle; uncle glad
+me>uncle .45 "Uncle, is he your cousin?"
+ es Tío/uncle{uncle~}, ¿es/is_he ^1tu/your primo/cousin?
+ he דוד/uncle{uncle~}, הוא/he הבן/the_son_(of) ^1דוד/uncle שלך/your?
+ s me R:palm
+ 1 me hopeful
+uncle>me .5 "No! Isn’t he your aunt’s husband?"
+ es ¡No/no{no}! ¿No/not es/is_he el/the ^1marido/husband de/of tu/your tía/aunt{aunt~}?
+ he לא/no{no}! הוא/he לא/not ^1הבעל/the_husband של/of דודה/aunt{aunt~}?
+ s uncle surprise R:no
+ 1 uncle puzzled R:scratch; uncle >me
+ e me puzzled >R
+
+@ dining aunt@420,0,1.12 cam=aunt:1.15
+s aunt shock >you; fx bang aunt 1
+aunt .55 "A husband? I’m single!"
+ es ¿Marido/husband? ^1¡Estoy/I_am ^2soltera/single{single!}!
+ he בעל/husband? ^1אני/I_am ^2רווקה/single{single!=רווקה;single;רַוָּקָה}!
+ s aunt offend B:hips; cam aunt 1.35 .4
+ 1 aunt protest R:chest
+ 2 aunt cheeky L:no
+ e aunt charm >R !wink/.4
+
+@ dining me@390,0,1.06 uncle@110,24,.94 aunt@672,24,.94 cam=me:1.1
+s me suspect >you; uncle suspect >Rfar; aunt suspect >Rfar; fx vig dark 3.4; sfx tense .8 1.6
+me .4 "Nobody knows him!"
+ es ¡Nadie/nobody ^1lo/him conoce/knows{stranger!=nadie_lo_conoce;nobody_knows_him}!
+ he אף/no אחד/one ^1לא/not מכיר/knows אותו/him{stranger!4=לא_מכיר;doesn’t_know}!
+ s me gaspL B:poof
+ 1 me frozen; uncle shock; aunt shock
+uncle .6 "I’m calling the police!"
+ es ¡Voy/I’m_going a/to ^1llamar/call a/to la/the ^2policía/police{police!}!
+ he אני/I ^1מתקשר/am_calling ^2למשטרה/the_police{police!=משטרה;police}!
+ s uncle rage >you R=phone R:show; cam uncle 1.25 .4; me shock >uncle; aunt shock >uncle; fx shake; fx anger uncle 2
+ 2 aunt B:coverIn
+
+@ dining gran@390,-4,1.08 cam=gran:1.1
+s gran L=-; gran stern B:hips; sfx slap 1.3; fx shake; gran !quick/.4
+.5 cam gran 1.35 1
+gran .5 "Family… I want to introduce someone to you."
+ es Familia…/family ^1os/to_you quiero/I_want presentar/to_introduce{meet~=presentar;to_introduce} a/(to) ^2alguien/someone.
+ he משפחה.../family ^1אני/I רוצה/want להציג/to_introduce{meet~=להציג;to_introduce} לכם/to_you ^2מישהו/someone.
+ s gran proud L:rest R:rest
+ 1 gran warm R:offer
+ 2 gran love >R
+
+@ dining gran@232,10,1.02 man@556,-16,1.08 cam=all:1.04
+s gran love >man; man caught >you !chew/.7 L=fork L:hold
+.7 man sheepish L=- L:rest >gran
+gran .5 "This is Manolo."
+ es Este/this es/is ^1Manolo/Manolo.
+ he זה/this ^1משה/Moshe/מֹשֶׁה.
+ s gran R:arm
+ 1 man charm >you R:wavy !bow/.9
+gran 1.5 "My boyfriend!"
+ es ^1¡Mi/my ^2novio/boyfriend{boyfriend!=mi_novio;my_boyfriend}!
+ he ^1החבר/the_boyfriend ^2שלי/my{boyfriend!2=החבר_שלי;my_boyfriend}!
+ s gran inlove R:heart >man; man inlove >gran; cam all 1.14 .8; fx hearts gran 2; fx hearts man 2; sfx love .8
+
+@ dining uncle@150,16,.98 me@390,0,1 aunt@630,16,.98 cam=all:1
+s uncle gaspV >you; me frozen >you; aunt gaspV >you; uncle B:cover; aunt B:mouth; sfx dun; cam all 1.12 .3; fx vig dark 3
+.7 uncle disbelief; sfx crash .9
+1.5 uncle !faint/9; sfx thud 1 
+1.7 me gaspL >L; aunt gaspL >L
+aunt .5 "But Mum… you’re eighty!"
+ es ¡Pero/but ^1mamá/mum…! ¡Tienes/you_have ^2ochenta/eighty años/years!
+ he אבל/but ^1אמא/mum...! את/you בת/are_(aged) ^2שמונים/eighty!
+ s aunt protest B:offer; me >aunt; cam aunt 1.2 .6
+ 2 aunt ohno B:poof
+
+@ dining gran@232,10,1.04 man@556,-16,1.08 cam=gran:1.3
+s gran mimic >you; man innocent >up
+gran .5 "So what? He’s younger than me!"
+ es ¿Y/and qué/what? ^1¡Él/he es/is más/more ^2joven/young que/than yo/me{proud~2=más_joven;younger}!
+ he אז/so מה/what? ^1הוא/he יותר/more ^2צעיר/young ממני/than_me{proud~3=יותר_צעיר;younger}!
+ s gran cheeky B:hips
+ 1 gran triumph R:offer; cam all 1.06 .7
+ 2 man proud >you R:chest
+gran .7 "And he dances very well!"
+ es ^1¡Y/and baila/he_dances ^2muy/very bien/well{dance!3=baila_bien;dances_well}!
+ he ^1והוא/and_he רוקד/dances ^2מצוין/excellently{dance!2=רוקד;dances}!
+ s gran delight L:rest R:rest
+ 1 gran beam B:offerUp !dance/2.4; man beam B:offerUp !dance/2.4; fx notes gran 2.4; fx notes man 2.4; fx confetti 2.4
+ e gran >man inlove; man >gran inlove
+
+@ garden me@390,0,1.06 cam=me:1.15
+s me drop >you
+me .5 "My grandma has a boyfriend…"
+ es Mi/my abuela/grandma tiene/has ^1novio/a_boyfriend{love~=novio;boyfriend}…
+ he לסבתא/grandma שלי/my יש/has ^1חבר/a_boyfriend{love~=חבר;boyfriend}...
+ s me admit R:palm
+ 1 me dreamy
+me .6 "And I don’t!"
+ es ^1¡Y/and yo/I ^2no/don’t{lonely!=yo_no;not_me}!
+ he ^1ולי/and_I ^2אין/don’t{lonely!=לי_אין;I_don’t_have}!
+ s me lonely B:poof
+ 1 me sulk; cam me 1.4 .8
+ 2 me sad B:rest
+
+@ garden gran@214,20,1.0 me@566,10,1.02 cam=all:1.02
+s me sad >down; gran cheeky in:L/.7
+gran>me .4 "Don’t worry, dear."
+ es No/don’t ^1te/you preocupes/worry{calm~3=no_te_preocupes;don’t_worry}, cariño/dear.
+ he ^1אל/don’t תדאגי/worry{calm~2=אל_תדאגי;don’t_worry}, חמודה/sweetie.
+ s gran tender R:offer; me hurt >gran
+gran>me .9 "Manolo has… a grandson."
+ es Manolo/Manolo tiene…/has ^1un/a ^2nieto/grandson{man!=un_nieto;a_grandson}.
+ he למשה/Moshe יש.../has ^2^1נכד/a_grandson{man!=נכד;grandson;נֶכֶד}.
+ s gran secret >you
+ 1 gran cheeky >me !wink/.5; me curious >gran
+ e me surprise
+
+@ garden boy@572,0,1.08 me@214,14,1.02 cam=boy:1.3
+s boy charm L=flowers L:hold in:R/.8 >me; me gaspL >boy; sfx sparkle; fx halo boy 5; fx hearts me 4
+.9 cam all 1.05 1
+boy>me .5 "Hi, beautiful!"
+ es ¡Hola/hi, ^1guapa/beautiful{beautiful~}!
+ he היי/hi, ^1יפה/beautiful{beautiful~}!
+ s boy cheeky >me
+ 1 boy !wink/.5; me shyjoy B:claspIn
+me 1.6 "Thank you, Grandma!"
+ es ¡Gracias/thank_you, ^1abuela/grandma{thanks!2=gracias,_abuela;thank_you,_grandma}!
+ he תודה/thank_you, ^1סבתא/grandma{thanks!2=תודה,_סבתא;thank_you,_grandma;תודה_סבתא}!
+ s me inlove >you; me L:heart
+ 1 me joycry >you !hop/.5; fx confetti 3
+ e me beam >boy; boy love >me; cam all 1.12 1.4

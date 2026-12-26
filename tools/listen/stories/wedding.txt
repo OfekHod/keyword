@@ -1,0 +1,122 @@
+title es="¡Alto a la boda!" he="עצרו את החתונה!"
+poster "Stop!" +0.8
+end 4
+who off es=karl/suit he=saba/suit voice=G
+who bride es=paula/bride he=shira/bride voice=F2
+who groom es=diego/groom he=yoni/groom voice=M1
+who man es=javi he=ofek voice=M3
+who sis es=lucia he=maya voice=F1
+
+@ wedding bride@214,0,1.02 groom@566,0,1.02 cam=all:1.0
+s bride inlove >groom R=flowers R:near; groom inlove >bride; fx confetti 2.4; sfx bell; fx hearts bride 1.4
+.9 cam bride 1.3 1
+bride 1.2 "Today is my wedding!"
+ es ¡Hoy/today es/is mi/my ^1boda/wedding{married!=la_boda;the_wedding}!
+ he היום/today ^1החתונה/the_wedding{married!=חתונה;wedding} שלי/my!
+ s bride joycry >you
+ 1 bride delight !bob/.8
+bride .4 "I’m so happy!"
+ es ¡Qué/what ^1alegría/joy{happy~=la_alegría;joy}!
+ he אני/I_am כל/so כך/(so) ^1מתרגשת/excited{happy~=להתרגש;to_be_excited}!
+ s bride melt !tears/1; cam all 1.05 .7
+ 1 groom tender >bride
+
+@ wedding bride@110,10,.96 off@390,-10,1 groom@672,10,.96 cam=off:1.2
+s off polite >you; bride love >groom; groom proud >bride R=ringbox R:show
+off .6 "The ring, please!"
+ es ¡El/the ^1anillo/ring{ring!=el_anillo;the_ring}, por/(please) favor/please!
+ he ^1הטבעת/the_ring{ring!=טבעת;ring}, בבקשה/please!
+ s off wise R:offer
+ 1 groom beam; cam groom 1.3 .5; sfx sparkle
+off .5 "Is anyone… against?"
+ es ¿Alguien/anyone está…/is ^1en/(against) contra/against{quiet=en_contra;against}?
+ he מישהו.../anyone ^1נגד/against{quiet}?
+ s off suspect >you; cam off 1.3 .6
+ 1 off L:ear1 >R; bride >off; groom >off
+ e off relief; sfx tick .7 1
+
+@+.7 wedding man@390,0,1.1 cam=man:1.2
+s sfx crash; fx flash; man panic R:palm in:B/.35; fx shake; fx wind 1; sfx dun
+man .9 "Stop!"
+ es ¡^1Alto/stop{stop!}!
+ he ^1רגע/moment{stop!=רגע!;wait!}!
+ s man rage B:poof; cam man 1.4 .3
+ 1 man protest; fx vig red 1.6
+
+@ wedding bride@214,0,1.02 groom@566,0,1.02 cam=all:1.04
+s bride shock >R; groom shock >R
+groom .8 "Who is that?! Your ex?!"
+ es ¡¿^1Quién/who{stranger~=¿quién_es?;who_is_he?} es/is ese/that?! ¡¿Tu/your ^2ex/ex?!
+ he ^1מי/who{stranger~2=מי_זה;who_is_he} זה/is_that?! ^2האקס/the_ex שלך/your?!
+ s groom jealous >bride; bride >groom
+ 1 groom rage R:accuse
+ 2 groom hurt; fx anger groom 1.6
+bride .4 "Mine? Yours!"
+ es ¿Mío/mine? ¡^1Tuyo/yours!
+ he שלי/mine? ^1שלך/yours!
+ s bride offend R:chest
+ 1 bride rage R:accuse >groom; groom gaspL; sfx slap .7
+
+@ wedding man@390,0,1.1 cam=man:1.2
+s man nervous >you B:pray; fx sweat man 4
+man .6 "Sorry… I have something important."
+ es Perdón…/sorry tengo/I_have algo/something ^1importante/important{danger~}.
+ he סליחה.../sorry יש/I_have לי/(to_me) משהו/something ^1חשוב/important{danger~}.
+ s man tender R:heart
+ 1 man dread; sfx heart 1 1.4; cam man 1.45 1.6
+
+@ wedding bride@110,10,.96 off@390,-10,1 groom@672,10,.96 cam=bride:1.3
+s bride dread >you B:claspIn; groom dread >bride; off gossip >you; sfx heart 1 1.4; cam all 1.0 1.2
+man 1.6 "Whose is the white car?"
+ es ¿De/of quién/whom es/is el/the ^1coche/car blanco/white{car!2=el_coche_blanco;the_white_car}?
+ he של/of מי/whom ^1המכונית/the_car הלבנה/white{car!2=המכונית_הלבנה;the_white_car}?
+ s bride blank; groom blank; off blank; sfx boing
+ 1 bride >you disbelief; groom puzzled >up; off puzzled
+man .5 "I can’t get out!"
+ es ¡No/not puedo/I_can ^1salir/get_out{corner~=salir;to_get_out}!
+ he אני/I לא/not יכול/can ^1לצאת/get_out{corner~=לצאת;to_get_out}!
+ s groom relief R:wipe; bride relief B:heart
+
+@ wedding sis@250,0,1.02 man@600,0,1.02 cam=sis:1.3
+s sis ashamed >you R=glass R:near; man >sis stern
+sis .6 "Oops… it’s mine."
+ es Uy…/oops es/it’s ^1mío/mine{my~}.
+ he אופס.../oops היא/it’s ^1שלי/mine{my~}.
+ s sis sheepish R:show L:hi
+ 1 sis charm >man; cam all 1.05 .7
+ e man melt >sis; fx hearts man 1.6; sfx love .8
+man>sis .8 "Are you… married?"
+ es ¿Estás…/are_you ^1casada/married{ring!=casada;married}?
+ he את.../are_you ^1נשואה/married{ring!}?
+ s man shyjoy R:scratch
+ 1 man hopeful >sis; sis wonder >man
+sis>man .5 "Single!"
+ es ¡^1Soltera/single{single!}!
+ he ^1רווקה/single{single!}!
+ s sis charm !wink/.4
+ 1 sis cheeky R=- R:chin
+man>sis .4 "Shall we dance?"
+ es ¿^1Bailamos/shall_we_dance{dance!=bailar;to_dance}?
+ he ^1נרקוד/shall_we_dance{dance!=לרקוד;to_dance}?
+ s man charm !bow/.8 R:offer
+ 1 sis delight >man; fx notes sis 1.6; sfx sparkle
+
+@+.3 wedding sis@180,0,.96 man@600,0,.96 cam=all:1.0
+s sis beam !dance/3.2 L:flowUp R:flow >man; man beam !dance/3.2 L:flowUp R:flow >sis; fx notes sis 3; sfx tada .9
+.4 cam all 1.12 1.6
+@+2.6 wedding bride@110,10,.96 off@390,-10,1 groom@672,10,.96 cam=bride:1.25
+s bride rage >R B:hips; groom puzzled >bride; off laughcry !dance/3 >you
+bride 3 "Hey! This is our wedding!"
+ es ¡Eh/hey! ¡Es/it’s ^1nuestra/our boda/wedding{angry~2=nuestra_boda;our_wedding}!
+ he היי/hey! זאת/this_is ^1החתונה/the_wedding שלנו/our{angry~2=החתונה_שלנו;our_wedding}!
+ s bride rage R:accuse; fx anger bride 2
+ 1 bride protest; fx shake
+groom>bride .5 "Quiet… and kiss me."
+ es Silencio…/quiet y/and ^1bésame/kiss_me{kiss!=el_beso;the_kiss}.
+ he שקט.../quiet ^1ונשקי/and_kiss אותי/me{kiss!=נשיקה;kiss}.
+ s groom charm >bride; cam all 1.02 .6; off surprise >L
+ 1 bride melt >groom
+
+@+.3 wedding bride@286,0,1.04 groom@474,0,1.04 cam=all:1.25
+s bride kiss >groom !kiss/1.4; groom kiss >bride !kiss/1.4; sfx kiss; fx hearts bride 3; fx hearts groom 3; fx confetti 4; sfx cheer .8
+1.6 bride inlove >you; groom inlove >you; fx kisses groom 3; cam all 1.1 .8

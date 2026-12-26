@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>%TITLE%</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root { --out: #e9e2d8; --ink: #33262b; } @media (prefers-color-scheme: dark) { :root { --out: #17151b; } } :root[data-theme="light"] { --out: #e9e2d8; } :root[data-theme="dark"] { --out: #17151b; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } html, body { margin: 0; height: 100%; background: var(--out); overflow: hidden; overscroll-behavior: none; }
+body { display: grid; place-items: center; font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; }
+#stage { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; background: #f6d9b4; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+@media (min-aspect-ratio: 7/10) { #stage { height: min(100dvh - 32px, 860px); width: auto; aspect-ratio: 390 / 844; border-radius: 44px; box-shadow: 0 24px 70px rgba(30, 15, 25, .35); } }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; } button:focus-visible { outline: 3px solid #2f7fe0; outline-offset: 4px; }
+.round { position: absolute; left: 50%; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #e8503f; box-shadow: 0 10px 30px rgba(70, 25, 25, .30); transition: opacity .3s, transform .45s cubic-bezier(.3, 1.5, .5, 1), visibility .3s; }
+#go { width: 92px; height: 92px; margin-left: -46px; bottom: calc(max(9%, env(safe-area-inset-bottom) + 34px)); } #go svg { width: 40px; height: 40px; margin-left: 6px; }
+#stage[data-mode="start"] #go { animation: call 2.6s ease-in-out infinite; } @keyframes call { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+#stage[data-mode="play"] #go, #stage[data-mode="end"] #go { opacity: 0; visibility: hidden; transform: scale(.6); }
+#again { left: auto; right: calc(14px + env(safe-area-inset-right)); width: 48px; height: 48px; bottom: calc(19px + env(safe-area-inset-bottom)); } #again svg { width: 24px; height: 24px; } #stage:not([data-mode="end"]) #again { opacity: 0; visibility: hidden; transform: scale(.6); }
+#out { position: absolute; z-index: 2; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .82); color: #5b4650; transition: opacity .3s, visibility .3s; } #out svg { width: 24px; height: 24px; } #stage[data-mode="play"] #out { opacity: 0; visibility: hidden; } #stage[data-mode="end"] #out { top: auto; bottom: calc(19px + env(safe-area-inset-bottom)); }   /* back to the list of stories */
+#play { position: absolute; z-index: 2; left: calc(74px + env(safe-area-inset-left)); right: calc(74px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); height: 62px; display: flex; align-items: center; justify-content: center; gap: 11px; border-radius: 31px; background: #e8503f; color: #fff; font-size: 17px; line-height: 1.16; font-weight: 800; text-decoration: none; box-shadow: 0 10px 26px rgba(90, 20, 20, .42), inset 0 2px 0 rgba(255, 255, 255, .25); transition: opacity .35s .9s, transform .55s .9s cubic-bezier(.3, 1.5, .5, 1), visibility .3s .9s; } #play i { flex: none; width: 32px; height: 23px; border-radius: 5px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); } #play[data-course="de"] i { background: linear-gradient(#222 33.4%, #d9222a 0 66.7%, #ffcf2e 0); } #play[data-course="es"] i { background: linear-gradient(#c8202f 25%, #ffc62b 0 75%, #c8202f 0); } #play[data-course="he"] i { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 23'%3E%3Cpath fill='none' stroke='%231f5fd0' stroke-width='1.3' d='M16 7.2l3.7 6.4h-7.4zM16 15.8l-3.7-6.4h7.4z'/%3E%3C/svg%3E") center / 100% 100%, linear-gradient(#fff 9%, #1f5fd0 0 23%, #fff 0 77%, #1f5fd0 0 91%, #fff 0); }
+#stage:not([data-mode="end"]) #play { opacity: 0; visibility: hidden; transform: translateY(20px) scale(.8); transition-delay: 0s; transition-duration: .2s; } #stage[data-mode="end"] #play { animation: call 2.6s 4s ease-in-out infinite; } #play:active { filter: brightness(.93); } #play:focus-visible { outline: 3px solid #2f7fe0; outline-offset: 4px; } @media (max-width: 350px) { #play { font-size: 15px; gap: 8px; } }   /* into the game (tools/listen/play.js) */
+#lost { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .62); color: #5b4650; transition: opacity .3s, background .2s, visibility .3s; } #lost svg { width: 24px; height: 24px; }
+#stage[data-lost="1"] #lost, #stage[data-lost="2"] #lost { background: #fff; color: #e8503f; } #stage[data-mode="start"] #lost, #stage[data-mode="end"] #lost { opacity: 0; visibility: hidden; }
+#say { position: absolute; left: 16px; right: 74px; bottom: calc(14px + env(safe-area-inset-bottom)); min-height: 48px; padding: 10px 16px; border-radius: 22px; background: rgba(255, 255, 255, .95); color: var(--ink); text-align: center; font-size: 19px; line-height: 1.25; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .25s; pointer-events: none; display: flex; flex-direction: column; justify-content: center; } #say.on { opacity: 1; transform: none; } #say small { font-size: 15.5px; font-weight: 500; color: #7a6570; margin-top: 2px; } #say small[hidden] { display: none; } #say p { margin: 0; font-size: 21px; } #say b { font-weight: 700; display: inline-block; padding: 5px 2px; margin: -5px -1px; border-radius: 9px; } #say.on b { pointer-events: auto; } #say b.hot { background: #ffe0d6; color: #c8392a; } #tip { position: absolute; left: 0; top: 0; max-width: 100%; padding: 7px 13px; border-radius: 14px; background: #33262b; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; transform: scale(.8); transition: opacity .12s, transform .2s cubic-bezier(.3, 1.6, .5, 1); } #tip.on { opacity: 1; transform: none; }
+#veil { position: absolute; inset: 0; background: #fff4e2; opacity: 0; pointer-events: none; } #veil.go { animation: veil .6s ease-out; } @keyframes veil { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #stage #go, #stage #play { animation: none; } .round, #say { transition-duration: .01s; } }
+</style>
+</head>
+<body>
+<main id="stage" data-mode="start" data-lost="0">
+<canvas id="cv" role="img" aria-label="A short story in %NAME%: %TITLE%"></canvas><div id="veil"></div>
+<div id="say"><p lang="%LANG%" dir="%DIR%"></p><small lang="en" hidden></small><div id="tip" lang="en" role="status"></div></div>
+<a id="out" href="../" aria-label="All stories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></a>
+<button id="lost" type="button" aria-label="Show the sentence" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H12l-4.5 4v-4H4z"/><path d="M8 9.3h8M8 12.4h5"/></svg></button>
+<button id="go" class="round" type="button" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.2c0-1.2 1.3-1.9 2.3-1.3l11 7.8c.9.6.9 2 0 2.6l-11 7.8c-1 .6-2.3-.1-2.3-1.3z"/></svg></button>
+<a id="play" href="../../?l=%LANG%" data-course="%LANG%"><i></i><span>Ready to learn<br>some %NAME%?</span></a>
+<button id="again" class="round" type="button" aria-label="Again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.8 3.2v4.6h-4.6"/></svg></button>
+</main>
+<script>if (window.KW_TAP_AUDIO && window.KW_POSTER) { const v = document.querySelector('#veil'); document.querySelector('#go').style.visibility = 'hidden'; v.style.cssText = 'opacity:1;z-index:4'; v.appendChild(window.KW_POSTER); }   /* (from the list: its picture stays over all till player.js takes it) */</script>
+<script>window.KW_TALE = %TALE%;</script>
+<script src="%STUDIO%"></script>
+<script>KW_STUDIO(window.KW_TALE);</script>
+</body>
+</html>

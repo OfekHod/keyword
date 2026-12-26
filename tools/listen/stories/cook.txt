@@ -1,0 +1,152 @@
+title es="El ingrediente secreto" he="המתכון הסודי"
+poster "Oh no! The food is burning!" +2.3
+who me es=diego/apron he=ofek/apron voice=M1
+who she es=paula he=maya voice=F1
+who boy es=javi he=yoni voice=M3
+
+@ kitchen me@390,0,1.06 table=wood cam=me:1.12
+s me glad L=spoon L:hold; sfx ding .6
+me .6 "Tonight my girlfriend is coming."
+ es Esta/this noche/night viene/is_coming mi/my ^1novia/girlfriend{inlove~=mi_novia;my_girlfriend}.
+ he הערב/tonight ^1החברה/girlfriend שלי/my{inlove~2=החברה_שלי;my_girlfriend} באה/is_coming.
+ s me charm R:palm
+ 1 me love R:heart
+me .5 "And I am cooking!"
+ es ¡Y/and yo/I ^1cocino/cook{cook!}!
+ he ואני/and_I ^1מבשל/am_cooking{cook!}!
+ s me proud L:up
+ 1 me beam R:cheer !hop/.5; sfx tada .7
+
+@ kitchen me@390,0,1.1 table=wood cam=me:1.2
+s me eager L=- L:rest R:rest; put o onion 390,470,1.0; me R=knife R:stir L:stir; sfx knock .5
+me .5 "First, I cut the onion."
+ es Primero/first, ^1corto/I_cut la/the ^2cebolla/onion{onion!=la_cebolla;the_onion}.
+ he קודם/first ^1אני/I חותך/cut ^2בצל/onion{onion!}.
+ 1 sfx knock .5
+ 2 me tearful; fx blank .1
+me .5 "Why am I crying?!"
+ es ¿Por/(why) qué/why estoy/am_I ^1llorando/crying{cry!}?
+ he למה/why אני/am_I ^1בוכה/crying{cry!}?
+ s me weepy R=- R:wipe !tears/3; cam me 1.45 1
+ 1 me ohno R:wipe !sob/1.4; sfx cry .6
+
+@ kitchen me@390,0,1.1 table=wood cam=me:1.15
+s me brave R=pepper L=garlic R:hold L:hold; put p pot 390,500,1.1
+me .45 "Garlic, salt…"
+ es ^1Ajo/garlic{garlic=el_ajo;the_garlic}, ^2sal/salt{salt~}…
+ he ^1שום/garlic{garlic}, ^2מלח/salt{salt~}...
+ 1 me L:show >L
+ 2 me bright R=salt R:show !shake/.6 >R
+me .5 "And a lot of chilli!"
+ es ¡Y/and mucho/a_lot_of ^1picante/spicy{spicy!}!
+ he והרבה/and_a_lot_of ^1חריף/spicy{spicy!}!
+ s me cheeky R=chili R:up L=- L:rest
+ 1 me mimic R=- R:poof; fx fire 390,560 2.2; sfx whoosh; fx steam me 2
+
+@ kitchen me@390,0,1.1 table=wood cam=me:1.1 tint=sunset
+s me shock >down; put p pan 390,480,1.3; fx fire 390,440 6; fx smoke 390,380 6 dark; sfx sizzle 1; sfx alarm .5 1.6; fx shake
+me .7 "Oh no! The food is burning!"
+ es ¡Ay/oh, no/no! ¡La/the comida/food se/(itself) ^1quema/burns{burn!=se_quema;it’s_burning}!
+ he אוי/oh לא/no! האוכל/the_food ^1נשרף/is_burning{burn!}!
+ s me frozen B:poof
+ 1 me ohno R:head L:head; cam me 1.3 .4
+
+@ kitchen me@390,0,1.1 table=wood cam=me:1.2
+s me worried; put p pan 390,500,1.2; fx smoke 390,400 2 dark
+me 1 "Wait… I have an idea."
+ es Espera…/wait tengo/I_have una/an ^1idea/idea{idea~}.
+ he רגע.../wait יש/I_have לי/(to_me) ^1רעיון/idea{idea~}.
+ s me search R:chin >up
+ 1 me wonder R:index !bob/.4; sfx ding
+me .5 "Hello, restaurant? Dinner for two!"
+ es ¿Hola/hello, ^1restaurante/restaurant{restaurant!}? ¡Cena/dinner para/for dos/two!
+ he שלום/hello, ^1מסעדה/restaurant{restaurant!}? ארוחה/a_meal לשניים/for_two!
+ s me sneak R=phone R:phoneEar >you
+ 1 me secret L:secret; cam me 1.35 .8
+ e me R:rest R=- cheeky !wink/.4
+
+@ doorstep boy@566,0,1.02 me@214,0,1.04 cam=all:1.02
+s boy bright L=box L:tray in:R/.7; me sneak >L; sfx doorbell
+boy>me .7 "Your food. Good luck!"
+ es Su/your comida/food. ¡Buena/good ^1suerte/luck{luck~2=buena_suerte;good_luck}!
+ he האוכל/the_food שלך/your. ^1בהצלחה/good_luck{luck!}!
+ s boy cheeky L:boxOut
+ 1 me relief R:heart; boy !wink/.5
+me .4 "And the box? In the fridge!"
+ es ¿Y/and la/the caja/box? ¡En/in la/the ^1nevera/fridge{fridge!=la_nevera;the_fridge}!
+ he והקופסה/and_the_box? ^1למקרר/to_the_fridge{fridge!=מקרר;fridge}!
+ s me sneak >you L=box L:hold; boy puzzled >me
+ 1 me L=- L:rest R:secret; sfx thud .6; cam me 1.3 .6
+
+@ dinner she@214,0,1.02 me@566,0,1.02 table=red cam=all:1.02
+s she charm L=fork L:fork; me hopeful >she; put d dish 214,450,.9; put e dish 566,450,.9
+she .6 "Mmm! It’s excellent!"
+ es ¡Mmm/mmm! ¡Está/it_is ^1excelente/excellent{delicious!}!
+ he ממ/mmm! זה/it’s ^1טעים/tasty{delicious!} מאוד/very!
+ s she bliss !chew/.8; cam she 1.3 .8
+ 1 she delight L:cheer; me proud >you R:chest
+ e me triumph
+she>me .5 "What is the secret ingredient?"
+ es ¿Cuál/what es/is el/the ingrediente/ingredient ^1secreto/secret{secret!2=ingrediente_secreto;secret_ingredient}?
+ he מה/what ^1המתכון/the_recipe{secret!2=המתכון_הסודי;the_secret_recipe} הסודי/secret?
+ s she curious R:chin; cam all 1.06 .6; me caught
+ 1 me uneasy >Rup R:scratch; fx sweat me 2
+me .7 "Eh… love!"
+ es Eh…/er ¡el/the ^1amor/love{love~}!
+ he אה.../er ^1אהבה/love{love~}!
+ s me nervous !gulp/.4
+ 1 me charm R:heart; fx hearts me 1.4; sfx love .6
+
+@ dinner she@320,0,1.08 me@640,20,.98 table=red cam=she:1.2
+s she puzzled >you L=spoon L:hold; me hopeful >she; put d dish 320,470,.9
+she .5 "How strange… it tastes like my restaurant."
+ es Qué/how raro…/strange sabe/it_tastes a/like mi/my ^1restaurante/restaurant.
+ he מוזר.../strange יש/it_has לזה/(to_it) ^1טעם/a_taste{taste~} של/of המסעדה/restaurant שלי/my.
+ en.es "How strange… it tastes like my restaurant."
+ en.he "Strange… it tastes like my restaurant."
+ s she suspect R:chin >up
+ 1 she suspect >me
+ e me gaspL
+me .4 "Your… restaurant?"
+ es ¿Tu…/your ^1restaurante/restaurant?
+ he המסעדה.../the_restaurant ^1שלך/your?
+ s me frozen !gulp/.4; cam me 1.35 .5; sfx dun .8; fx vig dark 2
+
+@ dinner she@390,0,1.12 table=red cam=she:1.2
+s she as:/chef proud B:hips; fx puff she; sfx tada; fx rays she 3
+she .8 "Yes. I am the cook!"
+ es Sí/yes. ¡Soy/I_am la/the ^1cocinera/cook{chef!=la_cocinera;the_cook}!
+ he כן/yes. אני/I_am ^1הטבחית/the_cook{chef!}!
+ s she cheeky
+ 1 she triumph R:chest; cam she 1.35 .4
+she .5 "And I cooked this dinner!"
+ es ¡Y/and esta/this cena/dinner la/it he/I_have cocinado/cooked ^1yo/I{i~}!
+ he ואת/and הארוחה/dinner הזאת/this ^1אני/I{i~} בישלתי/cooked!
+ s she stern >you L=dish L:tray
+ 1 she cheeky R:palm; sfx slap .6
+
+@ dinner she@214,0,1.02 me@566,20,1 table=red cam=me:1.3
+s she stern >me B:cross; me ashamed >Rdn
+me .5 "I’m sorry…"
+ es ^1Lo/it siento/I’m_sorry{sorry!2=lo_siento;I’m_sorry}…
+ he ^1סליחה/sorry{sorry!}...
+ s me tearful B:pray >she; sfx sad .7
+ e cam all 1.03 .8; she !laugh/1.4 laughcry
+she>me 1.2 "Come, let’s cook together!"
+ es ¡Ven/come! ¡Cocinamos/let’s_cook ^1juntos/together{together!}!
+ he בוא/come! נבשל/let’s_cook ^1ביחד/together{together!}!
+ s she tender R:offer; me surprise >she
+ 1 me joycry; fx hearts she 1.6
+
+@ kitchen she@214,0,1.02 me@566,0,1.04 table=wood cam=all:1.03
+s she as:/chef R=spoon R:hold; she stern; me eager; put o onion 566,470,.9
+she>me .5 "But you… only cut the onion!"
+ es Pero/but tú…/you ¡solo/only la/the ^1cebolla/onion{onion!=la_cebolla;the_onion}!
+ he אבל/but אתה.../you רק/only ^1הבצל/the_onion{onion!=בצל;onion}!
+ s she cheeky R:accuse >me
+ 1 me ohno; she !laugh/1.6
+me .5 "I’m crying again!"
+ es ¡Estoy/I_am ^1llorando/crying otra/(again) vez/again!
+ he אני/I_am ^1בוכה/crying שוב/again!
+ s me R=knife R:stir weepy !tears/4; she !laugh/2; cam all 1.12 1.6; fx hearts she 3
+ e me laughcry >she; she love >me; fx confetti 3

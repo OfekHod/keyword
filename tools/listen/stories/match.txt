@@ -1,0 +1,126 @@
+title es="La cámara del beso" he="מצלמת הנשיקה"
+poster "I’m not!" +2
+who me es=javi he=ofek voice=M3
+who girl es=lucia he=gal voice=F1
+who boss es=karl he=saba voice=G
+
+@ evening me@390,0,1.08 cam=me:1.15
+s me hurt R=phone R:phoneEar L:head >you; fx steam me 1; sfx phone .7
+me .8 "Boss… today I’m ill."
+ es Jefe…/boss hoy/today estoy/I_am ^1enfermo/ill{sick!}.
+ he בוס.../boss היום/today אני/I_am ^1חולה/ill{sick!}.
+ s me weepy !cough/.7
+ 1 me hurt L:belly !cough/.7
+boss .7 "Poor boy! Sleep well."
+ es ¡Pobre/poor_thing! ^1Duerme/sleep{sleep=dormir;to_sleep} bien/well.
+ he מסכן/poor_thing! ^1תישן/sleep{sleep=לישון;to_sleep} טוב/well.
+ s me weepy !nod/.5
+ 1 me innocent >up
+ e me R=- R:rest evil >you; sfx pop
+
+@ stands me@390,0,1.08 cam=me:1.1
+s me as:/team delight B:armsUp !hop/.6 in:B/.4; sfx cheer; fx confetti 3
+me .9 "At last! The match!"
+ es ¡Por/at fin/last! ¡El/the ^1partido/match{goal!=el_partido;the_match}!
+ he סוף/at סוף/last! ^1המשחק/the_match{goal!=המשחק;the_match}!
+ s me bliss
+ 1 me beam B:cheer !jump/.5
+me .5 "My team is going to win!"
+ es ¡Mi/my ^1equipo/team va/is_going a/to ^2ganar/win{win!}!
+ he ^1הקבוצה/team שלי/my ^2תנצח/will_win{win!=לנצח;to_win}!
+ s me proud R:chest
+ 2 me triumph R:fistUp; sfx drum .8 .8
+
+@ stands girl@566,0,1.04 me@206,0,1.02 cam=all:1.04
+s me as:/team bright >R; girl as:/team bright in:R/.7 >me; sfx sparkle .8
+girl>me .7 "Your team is my team too!"
+ es ¡Tu/your equipo/team es/is mi/my equipo/team ^1también/too{same~}!
+ he הקבוצה/team שלך/your היא/is ^1גם/also{same~2=גם_שלי;mine_too} שלי/mine!
+ s girl cheeky R:fistUp
+ 1 me wonder >girl; fx halo girl 3; girl charm
+ e me shyjoy >you; fx hearts me 1.2
+
+@ stands girl@566,0,1.04 me@206,0,1.02 cam=all:1.0
+s me as:/team hopeful >you; girl as:/team hopeful >you; sfx drum 1 1.2; me B:clasp; girl B:clasp
+me 1.5 "Goal!"
+ es ¡^1Gol/goal{goal!=¡gol!;goal!}!
+ he ^1גול/goal{goal!}!
+ s me amazed !jump/.6 B:armsUp; girl delight !jump/.6 B:armsUp; sfx cheer 1.4; fx confetti 4; fx shake
+ 1 me beam !jump/.6; girl beam !jump/.6; cam all 1.12 .4
+
+@ stands girl@566,0,1.04 me@206,0,1.02 cam=all:1.0
+s me as:/team beam; girl as:/team beam; put s screen 390,-300,3.1; sfx love .8
+girl>me 1 "Look at the big screen!"
+ es ¡Mira/look_at la/the ^1pantalla/screen{screen!=la_pantalla;the_screen} grande/big!
+ he תראה/look את/(at) ^1המסך/the_screen{screen!=מסך;screen} הגדול/big!
+ s girl R:rest L:aim >up
+ 1 me >up surprise; girl gaspL >up
+me .5 "It’s us!"
+ es ¡Somos/it’s ^1nosotros/us{we!}!
+ he זה/it’s ^1אנחנו/us{we!}!
+ s me shock >up R:chest
+ 1 me panic >girl; fx vig pink 2; sfx cheer .6
+
+@ stands girl@566,0,1.04 me@206,0,1.02 cam=girl:1.3
+s me as:/team uneasy >girl; girl as:/team cheeky >me
+girl>me .6 "A kiss?"
+ es ¿Un/a ^1beso/kiss{kiss!=un_beso;a_kiss}?
+ he ^1נשיקה/a_kiss{kiss!}?
+ s girl charm L:chin
+ 1 girl hopeful !wink/.4; sfx murmur .8
+me>girl .5 "I… I’m shy."
+ es Yo…/I soy/am ^1tímido/shy{shy!}.
+ he אני.../I_am קצת/a_little ^1ביישן/shy{shy!}.
+ s me nervous R:scratch; cam me 1.3 .4
+ 1 me shyjoy >Ldn B:claspIn
+girl .4 "I’m not!"
+ es ¡Yo/I ^1no/not!
+ he אני/I ^1לא/not!
+ s girl evil; cam all 1.06 .4; girl go:470,0/.6
+ 1 girl R:rest L:give
+
+@+.25 stands girl@450,0,1.06 me@286,0,1.04 cam=all:1.3
+s girl as:/team kiss >me !kiss/1.4; me as:/team shock >girl !kiss/1.4; sfx kiss; fx hearts me 3; fx hearts girl 3; fx flash; sfx cheer 1.2
+1.5 me daze >you; girl beam >you; fx stars me 2; fx kisses me 6; cam all 1.12 .6
+me 3 "It’s the best day of my life!"
+ es ¡Es/it’s el/the mejor/best ^1día/day{inlove!2=el_mejor_día;the_best_day} de/of mi/my vida/life!
+ he זה/it’s ^1היום/the_day{inlove!3=היום_הכי_טוב;the_best_day} הכי/most טוב/good בחיים/in_life שלי/my!
+ s me inlove
+ 1 me daze !sway/1.4
+
+@ stands boss@640,-10,1.04 me@210,0,1.02 cam=me:1.25
+s me as:/team dreamy >you; boss as:/team stern >me
+boss>me .6 "Are you better?"
+ es ¿Estás/are_you ^1mejor/better?
+ he אתה/you ^1מרגיש/feel יותר/more טוב/good?
+ s me frozen !stare/1; sfx dun; cam all 1.0 .6
+ 1 me panic >boss
+me .5 "Boss?! You’re here?!"
+ es ^1¡¿Jefe/boss{boss!=el_jefe;the_boss}?! ¡¿Usted/you ^2aquí/here?!
+ he ^1בוס/boss{boss!}?! אתה/you ^2פה/here?!
+ s me ohno B:poof
+ 2 boss gaspL >you
+boss .7 "I… am ill too."
+ es Yo…/I también/also estoy/am ^1enfermo/ill{sick!}.
+ he גם/also אני.../I_am ^1חולה/ill{sick!}.
+ s boss caught >up; cam boss 1.3 .4
+ 1 boss hurt !cough/.8 R:belly; me suspect >boss
+
+@ stands boss@672,-10,.98 girl@390,0,1.0 me@110,0,.98 cam=girl:1.15
+s boss as:/team gaspL >girl; girl as:/team surprise >boss; me as:/team blank >girl
+girl>boss .5 "Dad? Do you know him?"
+ es ¿^1Papá/dad{father!}? ¿Lo/him ^2conoces/do_you_know?
+ he ^1אבא/dad{father!}? אתה/you ^2מכיר/know אותו/him?
+ s girl puzzled L:palm
+ 1 me shock >boss; fx bang me 1; sfx dun; cam all 1.0 .5
+ 2 boss glare >me; me frozen
+me .5 "Goodbye, job!"
+ es ¡^1Adiós/goodbye{bye!}, trabajo/job!
+ he ^1שלום/goodbye{bye!}, עבודה/job!
+ s me weepy >you R:wavy; cam me 1.35 .4; sfx sad .8
+ 1 me lonely
+boss>me .8 "Tomorrow we talk… about the wedding!"
+ es Mañana/tomorrow hablamos…/we_talk ¡de/about la/the ^1boda/wedding{married!=la_boda;the_wedding}!
+ he מחר/tomorrow נדבר.../we’ll_talk על/about ^1החתונה/the_wedding{married!=החתונה;the_wedding}!
+ s boss stern R:accuse; cam boss 1.35 .4; me gulp !gulp/.4
+ 1 boss beam R:up !laugh/2; girl laughcry !laugh/2; me gaspL !faint/9; cam all 1.02 .5; fx confetti 4; sfx laugh .8

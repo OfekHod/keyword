@@ -1,0 +1,92 @@
+title de="Hilfe!"
+poster "I want my mum!" +1.8
+who me de=svenja voice=F1
+who p de=jonas/police voice=M1
+who d de=felix/doctor voice=M3
+who g de=oma voice=A
+
+@ flat me@390,0,1.08 cam=me:1.15
+s me happy >you B:wavy; fx notes me 1.4; put x spider 640,440,1
+.9 me gaspL >Rdn; cam me 1.35 .3; sfx dun
+me 1.4 20,30 "Help!"
+ de ^1Hilfe/help{help!}!
+ s me panic B:head !scream/1; fx shake; sfx slide .8
+ 1 me dread
+me .8 "I need help! Quickly!"
+ de Ich/I ^1brauche/need Hilfe/help! ^2Schnell/quickly{fast!}!
+ s me panic R=phone R:phoneEar
+ 2 me weepy L:head; sfx phone .7
+
+@ flat p@390,0,1.1 cam=p:1.2
+s p steel >you in:B/.35 B:hips; sfx alarm; sfx bang .8; fx flash
+p 1.2 "Police! Where is the man?"
+ de ^1Polizei/police{police_!=die_Polizei;the_police}! Wo/where ist/is der/the ^2Mann/man?
+ s p stern R:palm
+ 2 p search >R
+me .4 "No man…"
+ de Kein/no ^1Mann.../man
+ s p puzzled
+
+@ flat d@390,0,1.1 cam=d:1.2
+s d eager >you in:B/.35 R=thermometer R:show; sfx bang .7
+d .9 "I am a doctor. Are you ill?"
+ de Ich/I bin/am ^1Arzt/doctor{doctor!=der_Arzt;the_doctor}. Sind/are Sie/you ^2krank/ill?
+ s d wise
+ 2 d careful R:near
+
+@ flat p@110,0,.96 me@390,10,1 d@680,0,.96 cam=me:1.3
+s me panic >Rdn; p stern >me; d curious >me
+me .5 "I’m not ill! There! The problem!"
+ de Nein/no! Da/there! Das/that ist/is das/the ^1Problem/problem{problem!=das_Problem;the_problem}!
+ s me protest
+ 1 me panic R:accuse; cam all 1.0 .5; p >Rdn; d >Ldn
+ e p blank; d blank; sfx boing
+
+@ flat cam=390,200:1.7
+s put x spider 390,150,2.6; sfx drip; fx vig dark 3
+@+1.3 flat p@110,0,.96 me@390,10,1 d@680,0,.96 cam=all:1.0
+s p panic B:head !scream/1 >Rdn; d panic B:head !scream/1 >Ldn; me panic B:head !scream/1; fx shake; sfx slide; put x spider 390,560,.8
+p 1.6 "A spider!"
+ de Eine/a ^1Spinne/spider{spider!=eine_Spinne;a_spider}!
+ s p gaspV B:peek
+ 1 p weepy; d ohno; cam all 1.1 .4
+d .4 "Now I need a doctor!"
+ de Jetzt/now ^1brauche/need ich/I einen/a ^2Arzt/doctor!
+ s d daze !sway/1.4; cam d 1.35 .4
+ 2 d dead !faint/9; sfx thud
+p .5 "I want my mum!"
+ de Ich/I will/want zu/to ^1Mama/mum{mother!=meine_Mama;my_mum}!
+ s p weepy !sob/1.6; cam p 1.35 .4
+ 1 p tearful
+
+@ flat g@390,0,1.08 cam=g:1.15
+s g glad in:R/.7 >you L=glass L:near; sfx sparkle .7; put x spider 180,440,1
+g 1 "So small…"
+ de So/so ^1klein.../small{small!}
+ s g curious >Ldn
+ 1 g tender
+ e g L:tableNear; put q glass 180,430,1.3; g L=-; sfx ding
+g .8 "Come, out you go!"
+ de Komm/come, wir/we gehen/go ^1raus/out{door!=raus;out}!
+ s g warm; del q; del x; g R=glass R:show
+ 1 g go:920,0/1
+
+@ flat p@110,0,.96 me@390,10,1 d@680,0,.96 cam=all:1.02
+s p sheepish >R; d sheepish >L; me ashamed >you; fx dots me 1.2
+me .9 "Thank you… police."
+ de ^1Danke.../thank_you{thanks} ^2Polizei/police.
+ s me stern >p
+ 2 me stone; p ashamed
+p .6 "Please don’t tell anyone!"
+ de Bitte/please... nicht/don’t ^1sprechen/talk{secret!2=nicht_sprechen;don’t_talk}!
+ s p plead B:pray; cam p 1.3 .4
+ 1 d plead B:pray; cam all 1.05 .5
+
+@ flat p@110,0,.96 me@390,10,1 d@680,0,.96 cam=all:1.02
+s p relief; me relief; d relief; sfx knock 1.2
+1 p puzzled >R; d puzzled >R; me puzzled >R
+1.3 put m spider 390,330,5; sfx dun 1.3; fx shake; fx vig dark 4
+me 1.9 "Oh! The mother!"
+ de Oh/oh! Die/the ^1Mutter/mother{mother!=die_Mutter;the_mother}!
+ s me shock >you; p shock >you; d shock >you
+ 1 me panic !scream/1.4 B:head; p panic !scream/1.4 B:head; d panic !scream/1.4 B:head; sfx slide; fx shake; sfx run 1 1.4

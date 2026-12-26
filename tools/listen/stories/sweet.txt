@@ -1,0 +1,130 @@
+title es="¿Quién se comió la tarta?" he="מי אכל את העוגה?"
+poster "And I like ice cream more!" +3.5
+who me es=paula he=gal voice=N
+who bro es=pablo he=yoni voice=M1
+who gran es=oma he=savta voice=A
+who kid es=nico he=tal voice=K
+
+@ kitchen me@390,0,1.08 table=pink cam=me:1.1
+s me happy >down; put p plateempty 390,440,1.5
+.4 me !stare/.8 blank; sfx dun; fx vig dark 3
+.9 me panic R:head L:head; cam me 1.3 .4
+me 1.4 "Who ate my cake?!"
+ es ¡¿Quién/who se/(up) ha/has comido/eaten mi/my ^1tarta/cake{cake!=la_tarta;the_cake}?!
+ he מי/who אכל/ate את/(the) ^1העוגה/the_cake{cake!=עוגה;cake} שלי/my?!
+ s me rage B:poof; fx anger me 2; fx shake
+ 1 me weepy B:pray >down
+me .5 "There is only one strawberry left…"
+ es Solo/only queda/is_left una/one ^1fresa…/strawberry{strawberry!=una_fresa;a_strawberry}
+ he נשאר/is_left רק/only ^1תות/strawberry{strawberry!} אחד.../one
+ s me R=strawberry R:near lonely >R
+ 1 me suspect >R; sfx tick .6 1
+ e me stern >you
+
+@ kitchen me@390,0,1.08 table=pink cam=me:1.2
+s me as:/police stern R=magnifier R:show; fx puff me; sfx tada .8; fx rays me 2.4
+me .7 "I am the detective. Nobody leaves!"
+ es Soy/I_am la/the ^1detective/detective{find~=la_detective;the_detective}. ¡Nadie/nobody ^2sale/leaves!
+ he אני/I_am ^1הבלשית/the_detective{find~=הבלשית;the_detective}. אף/no אחד/one לא/(not) ^2יוצא/leaves!
+ s me proud
+ 1 me steel; cam me 1.4 .6
+ 2 me L:no; sfx slap .9
+
+@ evening bro@390,0,1.08 me@84,20,.96 tint=storm cam=bro:1.12
+s bro nervous >you; me stern >bro R=magnifier R:show; fx sweat bro 4; fx halo bro 6
+me>bro .5 "Where were you at midnight?"
+ es ¿Dónde/where estabas/were_you a/at ^1medianoche/midnight{midnight~}?
+ he איפה/where היית/were_you ^1בחצות/at_midnight{midnight~=חצות;midnight}?
+ s me glare; bro uneasy
+ 1 bro gulp !gulp/.5; me L:accuse
+bro .5 "In bed! I don’t like sweet things!"
+ es ¡En/in la/the ^1cama/bed{sleep~=la_cama;the_bed}! ¡No/not me/(to_me) gusta/like lo/the ^2dulce/sweet{sweet!}!
+ he ^1במיטה/in_bed{sleep~=מיטה;bed}! אני/I לא/don’t אוהב/like ^2מתוק/sweet{sweet!}!
+ s bro innocent B:no
+ 1 bro R:palm
+ 2 bro protest L:no; me suspect
+me>bro .5 "And this biscuit?"
+ es ¿Y/and esta/this ^1galleta/biscuit{cookie!=la_galleta;the_biscuit}?
+ he ומה/and_what עם/about ^1העוגייה/the_biscuit{cookie!=עוגייה;biscuit} הזאת/this?
+ s me R=cookie R:show evil; bro gaspL >me
+ 1 bro caught >up; sfx dun .8; cam bro 1.35 .4
+
+@ evening gran@390,0,1.08 tint=storm cam=gran:1.14
+s gran bliss >you R=lemon R:near; fx halo gran 5
+gran .6 "I only eat lemon!"
+ es ¡Yo/I solo/only como/eat ^1limón/lemon{lemon!=el_limón;the_lemon}!
+ he אני/I אוכלת/eat רק/only ^1לימון/lemon{lemon!}!
+ s gran proud
+ 1 gran R:mouth !lick/.5
+ e gran hurt !shiver/1.1 R:rest; sfx boing; cam gran 1.4 .3
+
+@ evening kid@390,120,.92 tint=storm cam=kid:1.2
+s kid innocent >you R=icecream R:near; fx halo kid 5
+kid .8 "And I like ice cream more!"
+ es ¡Y/and a/to mí/me me/(to_me) gusta/like más/more el/the ^1helado/ice_cream{icecream!=el_helado;the_ice_cream}!
+ he ואני/and_I אוהב/like יותר/more ^1גלידה/ice_cream{icecream!}!
+ s kid bright
+ 1 kid delight !lick/.8
+
+@ kitchen me@320,0,1.04 kid@640,120,.88 table=pink cam=me:1.2
+s me as:/police puzzled R:chin >up; kid >me
+me .5 "So… who was it?"
+ es Entonces…/so ¿^1quién/who{dontknow~=¿quién?;who?} fue/was_it?
+ he אז.../so ^1מי/who{dontknow~=מי;who} זה/(it) היה/was?
+ s fx ask me 1.6
+ 1 me tired
+kid>me .5 "There is a video!"
+ es ¡Hay/there_is un/a ^1vídeo/video{phone!=un_vídeo;a_video}!
+ he יש/there_is ^1סרטון/a_video{phone!=סרטון;video}!
+ s kid cheeky L=phone L:up; cam all 1.06 .5
+ 1 kid triumph; me gaspL >kid; sfx ding
+
+@ kitchen me@390,0,1.08 table=pink tint=night cam=all:1.06
+s me as:- !sleep/9 R:stiff L:stiff in:L/1.6; put c cake 390,430,1.3; fx zzz me 6
+1.8 cam me 1.3 1.2; me R=slice R:near !chew/3; del c; put d slice 390,430,1.2; sfx pop
+me 3 "Mmm… cream…"
+ es Mmm…/mmm ^1nata…/cream{cream!=la_nata;the_cream}
+ he ממ.../mmm ^1שמנת.../cream{cream!}
+ s me R:mouth
+ 1 me !lick/.8; del d; put e plateempty 390,440,1.3
+ e me R=- R:rest go:900,0/1.4
+
+@+1.3 evening bro@150,0,.98 gran@390,-10,1 kid@620,130,.88 cam=all:1.02
+s bro gaspL >you R:accuse; gran gaspL >you R:accuse; kid laugh >you R:accuse; sfx dun; fx shake
+bro 1.9 "It’s you!"
+ es ¡Eres/it’s ^1tú/you{you_!=¡eres_tú!;it’s_you!}!
+ he זאת/it’s ^1את/you{you_!2=זאת_את;it’s_you}!
+ s bro triumph
+ 1 cam all 1.12 .3; gran disbelief; sfx bang .7
+
+@ kitchen me@390,0,1.08 table=pink cam=me:1.25
+s me blank >you !stare/1; sfx crash .6
+me .9 "Me? Impossible!"
+ es ¿Yo/me? ¡^1Imposible/impossible{no!}!
+ he אני/me? ^1לא/not{no!2=לא_יכול_להיות;impossible} יכול/can להיות/be!
+ s me R:chest shock
+ 1 me protest L:no
+gran 1 "You were asleep."
+ es Estabas/you_were ^1dormida/asleep{sleep}.
+ he ^1ישנת/you_were_asleep{sleep}.
+ s me >R; me puzzled
+ 1 me R:mouth blank >R; put n cream 470,20,.35
+me .6 "Okay… it was me."
+ es Vale…/okay fui/it_was ^1yo/me{ashamed!=fui_yo;it_was_me}.
+ he טוב.../okay זאת/it_was ^1אני/me{ashamed!2=זאת_אני;it_was_me}.
+ s me ashamed >down; del n
+ 1 me peeks B:peek; sfx sad .7
+
+@ kitchen me@230,0,1.04 kid@590,120,.9 table=pink cam=all:1.04
+s me sheepish; kid hopeful >me; put s slice 390,430,1.2
+kid>me .5 "Is there a piece left?"
+ es ¿Queda/is_left algún/any ^1trozo/piece{piece!=un_trozo;a_piece}?
+ he נשארה/is_left ^1חתיכה/a_piece{piece!}?
+ s kid plead B:pray
+ 1 me tender >kid
+me>kid .6 "Yes. But it’s mine!"
+ es Sí/yes. ¡Pero/but es/it’s ^1mío/mine{my!}!
+ he כן/yes. אבל/but היא/it’s ^1שלי/mine{my!}!
+ s me charm R:offer; kid bright
+ 1 del s; me R=slice R:mouth evil !chew/2.4; kid gaspL; sfx pop; cam all 1.16 .8
+ e kid !laugh/1.6 laughcry; me laugh !laugh/1.6; fx confetti 2.4; sfx laugh .7

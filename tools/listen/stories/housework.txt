@@ -1,0 +1,144 @@
+title es="El armario" he="הארון"
+poster "Hello, children!" +1
+end 4
+who me es=javi he=ofek voice=M3
+who she es=lucia he=maya voice=F1
+who mum es=carmen/apronr he=tamar/apronr voice=F2
+
+@ evening me@390,0,1.06 cam=me:1.1
+s me bored L:rest; put a sock 130,560,1.2; put b trash 660,560,1.5; put c pizza 190,760,1.1; put d shirt 640,800,1.2; fx blank .1
+me .7 "My flat is very dirty."
+ es Mi/my casa/home está/is muy/very ^1sucia/dirty{dirty!=sucio;dirty}.
+ he הבית/the_home שלי/my מאוד/very ^1מלוכלך/dirty{dirty!}.
+ s me sheepish R:poof >R
+ 1 me R=sock R:near hurt >R; fx steam me 1.6; sfx boing .7
+me .5 "And in five minutes my girlfriend is coming!"
+ es ¡Y/and en/in ^1cinco/five minutos/minutes{minute!2=cinco_minutos;five_minutes} viene/is_coming mi/my ^2novia/girlfriend{inlove~=mi_novia;my_girlfriend}!
+ he ועוד/and_in ^1חמש/five דקות/minutes{minute!2=חמש_דקות;five_minutes} באה/is_coming ^2החברה/girlfriend שלי/my{inlove~2=החברה_שלי;my_girlfriend}!
+ s me surprise R=- R:rest; sfx tick 1 1.5
+ 1 me panic L:head R:head; cam me 1.35 .5
+ 2 me ohno >you B:poof; fx shake
+
+@ evening me@390,0,1.06 cam=me:1.12
+s me search >L R:reach; put b trash 660,560,1.5; put d shirt 640,800,1.2; fx clock 1.2
+me .5 "Where is the vacuum cleaner?"
+ es ¿Dónde/where está/is la/the ^1aspiradora/vacuum_cleaner{vacuum!=la_aspiradora;the_vacuum_cleaner}?
+ he איפה/where ^1שואב/vacuum האבק/cleaner{vacuum!2=שואב_אבק;vacuum_cleaner}?
+ s me search >R L:reach
+ 1 me puzzled >L B:poof
+ e me wonder >R; sfx ding .6
+me .6 "Okay… everything into the wardrobe!"
+ es Vale…/okay ¡todo/everything al/into_the ^1armario/wardrobe{wardrobe!=el_armario;the_wardrobe}!
+ he טוב.../okay הכול/everything ^1לארון/into_the_wardrobe{wardrobe!=ארון;wardrobe}!
+ s me evil >R R:index
+ 1 me R:accuse cheeky; cam me 1.25 .5; sfx dun .6
+
+@ evening me@250,0,1.04 cam=all:1.0
+s me eager; put w closetopen 610,210,3.4 back; put d shirt 180,430,.9; move d 610,150,.4/.5 arc260 spin1; sfx whoosh; me L:give R:give !bob/2 >R
+.8 put e sock 180,430,.8; move e 610,150,.3/.5 arc260 spin2; sfx whoosh
+me .5 "The clothes… the socks…"
+ es La/the ropa…/clothes los/the ^1calcetines…/socks{sock=los_calcetines;the_socks}
+ he ^1הכביסה.../the_laundry{dress=הכביסה;the_laundry} הגרביים.../the_socks
+ 1 put f sock 180,430,.8; move f 610,150,.3/.5 arc300 spin2; sfx whoosh
+me .4 "The dishes… and the rubbish too!"
+ es Los/the platos…/dishes ¡y/and la/the ^1basura/rubbish{trash!=la_basura;the_rubbish} también/too!
+ he הצלחות.../the_dishes וגם/and_also ^1האשפה/the_rubbish{trash!=אשפה;rubbish}!
+ s me evil; put g plate 180,430,.8; move g 610,150,.3/.5 arc300 spin1; sfx crash .7
+ 1 put h trash 180,430,1; move h 610,180,.4/.6 arc300 spin1; sfx thud
+ e me relief R:wipe; sfx bang .7; fx puff 610,150 .7; del w soft; put v closet 610,210,3.4 back soft
+
+@ evening me@390,0,1.08 cam=me:1.15
+s me proud B:hips; fx sparkle me 2; sfx sparkle
+me .6 "Perfect! Everything is clean!"
+ es ¡Perfecto/perfect! ¡Todo/everything ^1limpio/clean{clean!}!
+ he מושלם/perfect! הכול/everything ^1נקי/clean{clean!}!
+ s me triumph
+ 1 me charm R:palm !wink/.4
+ e sfx doorbell; me gaspL >R
+
+@ evening she@214,0,1.02 me@576,0,1.02 cam=all:1.02
+s she wonder in:L/.8 >R; me polite >she; put w closet 700,190,3.2 back
+she .9 "Wow! How tidy!"
+ es ¡Guau/wow! ¡Qué/how ^1ordenado/tidy{tidy!}!
+ he וואו/wow! איזה/what ^1סדר/order{tidy!=מסודר;tidy}!
+ s she amazed B:offerUp
+ 1 she love >me; fx hearts she 1.4
+me>she .5 "I always clean a lot."
+ es Yo/I siempre/always ^1limpio/clean{clean~=limpio;I_clean} mucho/a_lot.
+ he אני/I ^1תמיד/always מנקה/clean{clean~=מנקה;clean}.
+ s me innocent R:heart
+ 1 me charm >up; think me liar 1.6
+
+@ evening she@214,0,1.02 me@576,0,1.02 cam=all:1.05
+s sfx vacuum 1 1.4; put w closet 700,190,3.2 back; she puzzled >R; me frozen >R
+she 1.2 "What is that noise?"
+ es ¿Qué/what es/is ese/that ^1ruido/noise{fat!=el_ruido;the_noise}?
+ he מה/what זה/is ^1הרעש/the_noise{fat!=הרעש;the_noise} הזה/this?
+ s she suspect R:ear1
+ 1 she puzzled >me; sfx vacuum .7 1; fx sweat me 2
+me>she .4 "Nothing… the wind!"
+ es ^1Nada…/nothing{nothing~} ¡el/the ^2viento/wind!
+ he ^1כלום.../nothing{nothing~} זאת/it’s ^2הרוח/the_wind!
+ s me nervous L:no
+ 1 me R:poof polite !gulp/.4
+ 2 fx wind 1.4; sfx wind .6
+she .5 "Someone is in the wardrobe!"
+ es ¡Hay/there_is ^1alguien/someone en/in el/the ^2armario/wardrobe{wardrobe!=el_armario;the_wardrobe}!
+ he יש/there_is ^1מישהו/someone ^2בארון/in_the_wardrobe{wardrobe!=ארון;wardrobe}!
+ s she shock >R
+ 1 she gaspL
+ 2 she panic R:accuse; me panic B:no; cam all 1.12 .4; fx shake
+
+@ evening mum@390,0,1.08 cam=mum:1.15
+s put w closetopen 390,200,4 back; mum bright R=vacuum R:take L:hi; sfx crash; fx flash; fx puff 390,60 .8; put a sock 200,-60,.8; put b shirt 560,-40,.8; move a 160,620/.8 arc80 spin1; move b 620,620/.8 arc80 spin1; mum in:B/.4
+mum 1 "Hello, children!"
+ es ¡Hola/hello, ^1hijos/children{hello}!
+ he שלום/hello, ^1ילדים/children{hello}!
+ s mum glad L:wavy
+ 1 mum cheeky
+me .5 "Mum?!"
+ es ^1¡¿Mamá/mum{mother!=mi_mamá;my_mum}?!
+ he ^1אמא/mum{mother!}?!
+ s mum >R innocent; fx bang mum 1
+
+@ evening mum@390,-4,1.06 she@92,16,.96 me@690,16,.96 cam=mum:1.2
+s mum gossip >you R=vacuum R:take; she blank >mum; me ashamed >mum
+mum .5 "I’ve been looking for the vacuum since Tuesday!"
+ es ¡Busco/I’m_looking_for la/the ^1aspiradora/vacuum_cleaner{vacuum!=la_aspiradora;the_vacuum_cleaner} desde/since el/(the) martes/Tuesday!
+ he אני/I מחפשת/am_looking_for את/(the) ^1השואב/the_vacuum{vacuum!=שואב_אבק;vacuum_cleaner} מיום/since שלישי/Tuesday!
+ s mum stern L:offer
+ 1 mum protest
+mum .4 "And I found twelve socks!"
+ es ¡Y/and he/I_have encontrado/found ^1doce/twelve calcetines/socks{sock!2=doce_calcetines;twelve_socks}!
+ he ומצאתי/and_I_found ^1שנים/twelve עשר/(teen) גרביים/socks{sock!3=שנים_עשר_גרביים;twelve_socks}!
+ s mum R=- L=sock L:up disbelief
+ 1 mum hurt >picR; cam all 1.02 .5; she >me; me ohno R:head
+
+@ evening she@214,0,1.02 me@566,20,1 cam=all:1.04
+s she cheeky B:cross >me; me ashamed >Ldn
+she>me .5 "You always clean a lot?"
+ es ¿Siempre/always ^1limpias/you_clean mucho/a_lot{liar~2=mentiroso;liar}?
+ he אתה/you ^1תמיד/always מנקה/clean{liar~2=שקרן;liar}?
+ s she suspect; cam she 1.3 .5
+ 1 she mimic
+me .5 "I’m sorry…"
+ es ^1Lo/it siento/I’m_sorry{sorry~2=lo_siento;I’m_sorry}…
+ he ^1סליחה/sorry{sorry~}...
+ s me weepy B:pray; cam me 1.3 .5; sfx sad .7
+
+@ evening mum@214,0,1.02 me@566,20,1 cam=all:1.04
+s mum stern R=broom R:give >me; me gaspL >mum
+mum>me .5 "Take it. Now you clean!"
+ es Toma/take_it. ¡Ahora/now ^1limpias/clean{broom!=limpiar;to_clean} tú/you!
+ he קח/take_it. עכשיו/now ^1אתה/you מנקה/clean{broom!2=לנקות;to_clean}!
+ s mum triumph
+ 1 mum L:accuse; me drop L:reach
+she 1 "And we… will have a coffee!"
+ es Y/and nosotras…/we ¡tomamos/have un/a ^1café/coffee{coffee!=un_café;a_coffee}!
+ he ואנחנו.../and_we שותות/drink ^1קפה/coffee{coffee!}!
+ s mum cheeky >you R=- R:rest
+
+@+.4 evening mum@96,0,.98 she@330,0,1.0 me@640,20,.98 cam=all:1.02
+s mum bliss R=cup R:near; she bliss R=cup R:near; me R=broom R:take weepy >you; fx sweat me 3; sfx tada .7
+1 mum laughcry !laugh/1.6; she laughcry !laugh/1.6; sfx laugh .8; me sulk
+2.4 fx hearts she 1

@@ -1,0 +1,79 @@
+title de="Hallo!"
+poster "To me? Hello!" +0.4
+who he de=felix voice=M3
+who she de=svenja voice=F1
+
+@ cafe he@180,0,1.02 cam=he:1.15
+s he bored L=cup L:near >R; sfx murmur .7
+@+.9 cafe he@190,0,1.02 she@590,0,1.02 cam=she:1.2
+s she bright in:R/.8 L:rest >you; he blank >she; sfx sparkle .8; fx halo she 4
+she 2.2 "Hello!"
+ de ^1Hallo/hello{hello!}!
+ s she beam >he L:hi
+ 1 he surprise >she; cam all 1.03 .8; fx hearts he 1.2
+she .8 "Good day!"
+ de Guten/good ^1Tag/day{morning!=guten_Tag;good_day}!
+ s she charm !wink/.4 >he
+ 1 he shyjoy >you R:chest; cam he 1.25 .5
+he .7 "To me? Hello!"
+ de Ich/me? ^1Hallo/hello{hello}!
+ s he puzzled R:chest
+ 1 he delight R:wavy L=- L:rest >she; cam all 1.04 .6
+she .6 "Yes! Very nice!"
+ de ^1Ja/yes{yes!}! Sehr/very ^2schön/nice{beautiful~}!
+ s she delight !nod/.5
+ 2 she love; he melt R:hair
+he .6 "Thank you! You too!"
+ de ^1Danke/thank_you{thanks!}! Sie/you auch/too!
+ s he shyjoy B:claspIn
+ 1 he bliss
+ e he beam >she R:offer; cam all 1.1 .7
+
+@ cafe he@190,0,1.02 she@590,0,1.02 cam=all:1.08
+s he hopeful >she; she glad >R
+he .7 "A coffee? You and I?"
+ de Einen/a ^1Kaffee/coffee{coffee!=der_Kaffee;the_coffee}? Sie/you und/and ich/I?
+ s he charm R:offer
+ 1 he eager
+she .7 "No, no, no!"
+ de ^1Nein/no{no!}, nein/no, nein/no!
+ s she grumpy L:no; sfx slap .8
+ 1 he shock; cam he 1.35 .4; fx crack he 1.4; sfx dun .8
+she 1 "Bye, Mum!"
+ de ^1Tschüss/bye{bye!}, ^2Mama/mum!
+ s cam she 1.25 .5; she L=phone L:show bright
+ 2 she beam !kiss/.5; sfx phone .6
+ e he ohno >you R:head; cam all 1.02 .6
+
+@ cafe he@390,0,1.1 cam=he:1.2
+s he ashamed >you; fx steam he 1.6; sfx boing
+he .7 "Oh! The phone…"
+ de Oh/oh! Das/the ^1Handy/phone{phone!=das_Handy;the_phone}...
+ s he blank
+ 1 he ashamed B:peek; sfx sad .8
+
+@ cafe he@190,0,1.02 she@590,0,1.02 cam=all:1.05
+s he ashamed B:peek >you; she puzzled >he
+she .7 "Excuse me… who are you?"
+ de Entschuldigung/excuse_me... ^1wer/who{stranger~=wer?;who?} sind/are Sie/you?
+ s she curious R:palm
+ 1 he frozen B:rest >she
+he .6 "I am… the man with the coffee."
+ de Ich/I bin/am... der/the ^1Mann/man{man!=der_Mann;the_man} mit/with dem/the Kaffee/coffee.
+ s he sheepish R:scratch
+ 1 he L=cup L:show
+she .8 "The coffee is cold."
+ de Der/the Kaffee/coffee ist/is ^1kalt/cold{cold!}.
+ s she suspect >L
+ 1 she blank; he tired
+ e he drop >down
+she .7 "Then… two coffees, please!"
+ de Dann/then... ^1zwei/two{n2!} Kaffee/coffees, ^2bitte/please{please~}!
+ s she charm >he L:offer; cam all 1.12 .7
+ 1 he surprise >she; sfx ding
+ 2 he hopeful; she beam
+he .6 "Yes! Gladly!"
+ de ^1Ja/yes{yes}! Sehr/very ^2gern/gladly{love!=sehr_gern;gladly}!
+ s he delight B:armsUp !hop/.6; fx confetti 3; sfx tada .8
+ 1 she laugh !laugh/1.4
+ 2 fx hearts he 2; fx hearts she 2; cam all 1.2 .8

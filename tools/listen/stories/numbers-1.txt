@@ -1,0 +1,85 @@
+title de="Zehn Euro!"
+poster "Ten euros!" +1.7
+who me de=felix voice=M3
+who sel de=karl/stall voice=G
+who gran de=oma voice=A
+
+@ market me@200,0,1.02 sel@580,0,1.02 table=green cam=all:1.04
+s me wonder >R; sel glad >me; put l lamp 390,420,1.6; put a plate 200,450,.9; put b clock 600,440,.9; sfx murmur .7
+me 1 "How much is the lamp?"
+ de Wie/how viel/much kostet/costs die/the ^1Lampe/lamp{lamp!=die_Lampe;the_lamp}?
+ s me curious R:palm >sel
+ 1 me wonder >Rdn
+sel .5 "Two euros!"
+ de ^1Zwei/two ^2Euro/euros{n2!=zwei_Euro;two_euros}!
+ s sel charm L:few
+ 1 sel beam
+me .5 "Only two euros? Cheap!"
+ de Nur/only ^1zwei/two Euro/euros? ^2Billig/cheap{discount!=billig;cheap}!
+ s me delight >you; cam me 1.3 .5
+ 2 me triumph R:fistUp; sfx sparkle
+
+@ market me@110,0,.96 sel@390,-10,.98 gran@680,20,.96 table=green cam=gran:1.25
+s gran bright in:R/.6 >sel; me gaspL >gran; sel blank >gran; put l lamp 390,420,1.6; sfx dun .7
+gran .9 "Stop! Three euros!"
+ de Stopp/stop! ^1Drei/three Euro/euros{n3!2=drei_Euro;three_euros}!
+ s gran stern L:palm
+ 1 gran cheeky; cam all 1.0 .6
+ e me grumpy >gran
+me .4 "Four!"
+ de ^1Vier/four{n4!}!
+ s me rage R:up; cam me 1.3 .4; sfx drum .6 .6
+gran .3 "Five!"
+ de ^1Fünf/five{n5!}!
+ s gran evil L:up; cam gran 1.3 .4; sfx drum .7 .6
+me .3 "Six!"
+ de ^1Sechs/six{n6!}!
+ s me glare >gran R:fistUp; cam me 1.4 .4; fx vig red 2; sfx drum .8 .6
+gran .3 "Eight!"
+ de ^1Acht/eight{n8!}!
+ s gran cold L:up; cam gran 1.45 .4; fx vig red 2; sfx drum .9 .6
+me .4 20,20 "Ten euros!"
+ de ^1Zehn/ten Euro/euros{n10!2=zehn_Euro;ten_euros}!
+ s me amazed B:armsUp !jump/.6; cam me 1.35 .3; fx shake; sfx crash .6
+ 1 cam all 1.0 .5; sel shock
+gran .9 "Oh… too expensive."
+ de Oh/oh... zu/too ^1teuer/expensive{expensive!}.
+ s gran sad; cam gran 1.25 .6
+ 1 gran weepy L:head
+
+@ street me@390,0,1.08 cam=me:1.15
+s me triumph R=lamp R:show >you; fx rays me 3; sfx tada; fx confetti 2.4
+me .9 "Ten euros! I am so good!"
+ de Zehn/ten Euro/euros! Ich/I bin/am so/so ^1gut/good{win!=gut;good}!
+ s me proud L:chest
+ 1 me bliss !dance/1.6
+
+@ market sel@220,-10,1 gran@570,0,1 table=green cam=all:1.05
+s sel sneak >R; gran sneak >L; sfx pop
+sel .7 "Grandma, you are super!"
+ de ^1Oma/grandma{grandma!=die_Oma;the_grandma}, du/you bist/are super/super!
+ s sel laugh >gran R:clap L:clap
+ 1 gran evil >you
+gran .5 "Ten for me, zero for him!"
+ de ^1Zehn/ten{money!=zehn_Euro;ten_euros} für/for mich/me, ^2null/zero für/for ihn/him!
+ s gran triumph R=note R:show; cam gran 1.3 .5; sfx cash
+ 2 gran cheeky; sel laughcry !laugh/1.2; cam all 1.05 .5
+sel .5 "Another lamp, please!"
+ de Noch/another eine/a ^1Lampe/lamp{again!=noch_eine_Lampe;another_lamp}, bitte/please!
+ s sel evil >Rdn
+ 1 put l lamp 390,420,1.6; put m lamp 200,430,1.3; put n lamp 600,430,1.3; sfx pop
+
+@ market me@390,0,1.08 table=green cam=me:1.25
+s me blank R=lamp R:rest >you; put m lamp 180,430,1.3; put n lamp 620,430,1.3; sfx crash .5; fx vig dark 3
+me 1 "One, two, three lamps?!"
+ de ^1Eins/one, zwei/two, ^2drei/three Lampen/lamps{n3=drei_Lampen;three_lamps}?!
+ s me suspect >L
+ 2 me rage >R; fx steam me 1.4
+me .5 "Give me my ten euros!"
+ de ^1Meine/my zehn/ten Euro/euros{giveback!3=meine_zehn_Euro;my_ten_euros}, bitte/please!
+ s me glare R=- R:offer; fx anger me 2; cam me 1.45 .5
+gran .7 "Run!"
+ de ^1Schnell/fast{run!=schnell;fast}!
+ en "Quick!"
+ s me shock >R; sfx whoosh; fx puff 640,60; cam me 1 .4; sfx run 1 1.6
+ 1 me disbelief B:poof; fx dots me 1.6

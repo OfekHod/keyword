@@ -3,9 +3,10 @@
 // on it, so the list writes the story into its own page and hands over the player that its tap has already started.
 const TAPPED = window.KW_TAP_AUDIO || null, au = TAPPED || new Audio(); window.KW_TAP_AUDIO = null;
 addEventListener('popstate', () => location.reload());
-const arrive = start => {   // its poster, grown to the whole screen in the list, stands over it till then and fades into the scene
+const arrive = (start, wait) => {   // wait: what must be there first (its sound), but no longer than a few seconds
+    // its poster, grown to the whole screen in the list, stands over it till then and fades into the scene
   if (!TAPPED) return; const v = document.querySelector('#veil'), g = document.querySelector('#go'), p = window.KW_POSTER; g.style.visibility = 'hidden'; v.style.cssText = 'opacity:1;z-index:4'; if (p) { v.appendChild(p); window.KW_POSTER = null; }
-  setTimeout(() => { start(); g.style.visibility = ''; v.style.transition = 'opacity .55s ease-out'; requestAnimationFrame(() => { v.style.opacity = 0; }); setTimeout(() => { v.style.cssText = ''; v.textContent = ''; }, 700); }, 40);
+  const go = () => { start(); g.style.visibility = ''; v.style.transition = 'opacity .55s ease-out'; requestAnimationFrame(() => { v.style.opacity = 0; }); setTimeout(() => { v.style.cssText = ''; v.textContent = ''; }, 700); }; Promise.race([wait, new Promise(r => setTimeout(r, wait ? 5000 : 0))]).then(() => setTimeout(go, 40));
 };
 // (the owner) how fast they speak: as recorded, slower, or a little faster. One small button; the choice stays for the next story
 // Two clocks. BEAT.a: the sound's time. T: the tale's (its lines, pictures and acting): it goes slower while a new word has its moment (beat.py: a breath,

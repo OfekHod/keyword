@@ -2858,7 +2858,7 @@ check('order card: its words, its two answers and its verdict share one place, t
 
 // ---- [listen] the listening stories (comprehensible-input/): each one in the list is there with its poster, and none is left out of it
 (function () {
-  const fs = require('fs'), d = __dirname + '/comprehensible-input/', ids = (fs.readFileSync(d + 'index.html', 'utf8').match(/\{ id: '([a-z-]+)'/g) || []).map(function (x) { return x.slice(7, -1); }).sort();
+  const fs = require('fs'), d = __dirname + '/comprehensible-input/', h = fs.readFileSync(d + 'index.html', 'utf8'), ids = (h.slice(h.indexOf('STORIES = {'), h.indexOf('const $list')).match(/\['[a-z0-9-]+'/g) || []).map(function (x) { return x.slice(2, -1); }).sort();
   check('listen: the list and the folders are the same', ids, fs.readdirSync(d).filter(function (f) { return !/\./.test(f); }).sort());
   const cj = fs.readFileSync(__dirname + '/course.js', 'utf8'), pj = fs.readFileSync(__dirname + '/tools/listen/play.js', 'utf8');
   check('listen: the button into the game knows where each course keeps its game', ['de', 'he', 'es'].filter(function (c) { const m = new RegExp("    " + c + ": \\{[^\\n]*?store: '([^']*)'").exec(cj); return !m || pj.indexOf("'" + c + "': '" + m[1] + "'") < 0; }), []);
@@ -2930,6 +2930,13 @@ check('order card: its words, its two answers and its verdict share one place, t
 })();
 // sound.js: never a sound kept for later (a stalled clock, the page put away and back, a frozen page thawing)
 (function () { const save = Date.now; try { const r = require('./tests/sound-test.js'); check('sound: none kept for a burst later', r.bad, 0); } finally { Date.now = save; } })();
+
+// the listening stories of the studio: every one in the list has its page, sound and poster, and was made with the studio.js that is there
+(function () { const fs = require('fs'), D = __dirname + '/comprehensible-input/', h = fs.readFileSync(D + 'index.html', 'utf8'), ids = h.slice(h.indexOf('STORIES = {'), h.indexOf('const $list')).match(/\['[a-z0-9-]+'/g).map(function (x) { return x.slice(2, -1); });
+  const md = require('crypto').createHash('md5').update(fs.readFileSync(D + 'studio.js')).digest('hex').slice(0, 8), has = function (f) { return fs.existsSync(D + f); };
+  check('listening stories: page, sound, poster, the studio.js of today', ids.filter(function (i) { if (!has(i + '/index.html') || !has(i + '.webp')) return true; const p = fs.readFileSync(D + i + '/index.html', 'utf8'); return /^\w\w-/.test(i) && (!has(i + '/story.mp3') || p.indexOf('../studio.js?' + md) < 0); }), []);
+  check('listening stories: ten for each first line', ['de', 'es', 'he'].map(function (c) { return ids.filter(function (i) { return i.indexOf(c + '-') === 0; }).map(function (i) { return i.slice(3); }).join() === require('./stations-' + c + '.js').filter(function (l) { return l.id === (c === 'de' ? 'a1.1' : 'a2.1'); })[0].stations.slice(0, 10).map(function (s) { return s.id; }).join(); }), [true, true, true]);
+})();
 
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,125 @@
+title es="El vestido secreto" he="השמלה הסודית"
+poster "You! The shop assistant!" +1
+who me es=paula he=shira voice=N
+who girl es=carmen he=noa voice=F1
+who boy es=diego he=yoni voice=M1
+
+@ sale me@214,0,1.04 girl@576,0,1.0 cam=me:1.12
+s me wonder >R in:L/.7; girl polite >me; sfx bell .6
+me .6 "What a beautiful dress!"
+ es ¡Qué/what ^1vestido/dress{dress!=el_vestido;the_dress} tan/so ^2bonito/pretty!
+ he איזו/what ^1שמלה/a_dress{dress!} ^2יפה/pretty!
+ s me delight R:offer
+ 1 me inlove; girl R=dress R:up charm
+ 2 me B:clasp !hop/.5
+girl>me .5 "Which size do you need?"
+ es ¿Qué/which ^1talla/size{size!=la_talla;the_size} necesitas/do_you_need?
+ he איזו/which ^1מידה/size{size!} את/you צריכה/need?
+ s girl polite; cam all 1.03 .8
+ 1 girl curious >me; me >Rdn L:chin
+me .5 "Medium. Oh! It’s very expensive!"
+ es La/the mediana/medium. ¡Uf/phew! ¡Es/it’s muy/very ^1caro/expensive{expensive!=muy_caro;very_expensive}!
+ he בינונית/medium. אוי/oh! היא/it’s ^1יקרה/expensive{expensive!} מאוד/very!
+ s me bright; girl L=tag L:show
+ 1 me gaspL >picL; sfx cash .8; girl innocent >you
+
+@ sale me@390,0,1.08 cam=me:1.2
+s me sneak >R L=dress L:hold
+me .4 "And the receipt, please."
+ es Y/and el/the ^1recibo/receipt{receipt!=el_recibo;the_receipt}, por/(please) favor/please.
+ he ואת/and ^1הקבלה/the_receipt{receipt!=קבלה;receipt}, בבקשה/please.
+ s me polite R:offer
+ 1 me R=receipt R:show; sfx pop .7
+me .5 "It’s a secret: tomorrow I’ll return it!"
+ es Es/it’s un/a ^1secreto/secret{secret~}: ¡mañana/tomorrow lo/it ^2devuelvo/I_return{giveback!=devolver;to_return}!
+ he זה/it’s ^1סוד/a_secret{secret~}: מחר/tomorrow אני/I ^2מחזירה/return{giveback!=להחזיר;to_return} אותה/it!
+ s me secret R:secret >you; cam me 1.4 .6
+ 1 me >R cheeky
+ 2 me evil >you !wink/.4
+
+@ party me@390,0,1.06 cam=me:1.12 tint=party
+s me as:/gown charm in:B/.6; me B:poof; fx sparkle me 2; sfx sparkle; fx notes me 3
+me .8 "I hide the price…"
+ es Escondo/I_hide el/the ^1precio/price{price~=el_precio;the_price}…
+ he אני/I ^1מחביאה/hide{hide~} את/(the) המחיר/the_price...
+ s me sneak >L R=tag R:show
+ 1 me R=- R:hide innocent >up; sfx zip .8
+
+@ party boy@566,0,1.04 me@206,0,1.02 cam=boy:1.2 tint=party
+s me as:/gown shy >boy; boy wonder >me L=wine L:glassMe; sfx love .6
+boy>me .5 "Wow! You are beautiful!"
+ es ¡Guau/wow! ¡Estás/you_are ^1guapísima/very_beautiful{beautiful!}!
+ he וואו/wow! את/you_are ^1יפהפייה/very_beautiful{beautiful!}!
+ s boy amazed R:heart
+ 1 boy charm; cam all 1.04 .6; me shyjoy B:claspIn; fx hearts boy 1.6
+boy>me .5 "A little wine?"
+ es ¿Un/a poco/little de/of ^1vino/wine{wine!=el_vino;the_wine}?
+ he קצת/a_little ^1יין/wine{wine!}?
+ s boy L:glassOver; me gaspL
+ 1 me panic B:no; sfx tense .6 1; cam me 1.3 .4
+me .3 "No! Careful with the dress!"
+ es ¡No/no! ^1¡Cuidado/careful{danger~} con/with el/the vestido/dress!
+ he לא/no! ^1זהירות/careful{danger~}, השמלה/the_dress!
+ s me shock R:no L:no; boy surprise L:glassLow
+ 1 me relief R:chest; boy sheepish
+
+@ party me@390,0,1.08 cam=me:1.3 tint=party
+s me as:/gown relief
+.4 me !stare/.8 blank >R; sfx dun .6
+me 1 "Wait… that girl has the same dress!"
+ es Espera…/wait ¡esa/that chica/girl lleva/wears el/the ^1mismo/same{same!3=el_mismo_vestido;the_same_dress} vestido/dress!
+ he רגע.../wait לבחורה/the_girl ההיא/that יש/has ^1אותה/the_same{same!2=אותה_שמלה;the_same_dress} שמלה/dress!
+ s me puzzled >R
+ 1 me gaspL R:accuse
+
+@ party girl@566,0,1.04 me@206,0,1.02 cam=girl:1.35 tint=party
+s girl as:/gown caught >you; me as:/gown shock >girl; sfx dun; fx flash
+.6 girl uneasy R:wavy >me; cam all 1.03 .7
+me>girl .9 "You! The shop assistant!"
+ es ¡Tú/you! ¡La/the ^1vendedora/shop_assistant{buy~=la_vendedora;the_shop_assistant}!
+ he את/you! ^1המוכרת/the_shop_assistant{buy~=המוכרת;the_shop_assistant}!
+ s me R:accuse gaspV; girl ohno
+ 1 girl L:coverIn
+girl>me .5 "Shh! I can see your price!"
+ es ¡Shhh/shh! ¡Se/one ve/sees tu/your ^1precio/price{price!=el_precio;the_price}!
+ he ששש/shh! רואים/one_sees לך/(of_you) את/(the) ^1המחיר/the_price{price!=מחיר;price}!
+ s girl L:secret secret; me puzzled
+ 1 girl cheeky L:rest R=tag R:show; me ohno R:head
+me>girl .5 "And yours too!"
+ es ¡Y/and el/the ^1tuyo/yours también/too!
+ he וגם/and_also את/(the) ^1שלך/yours!
+ s me R:accuse; girl gaspL >Rdn
+ 1 me laughcry !laugh/1.8; girl laugh !laugh/1.8; sfx laugh .8
+girl 1.4 "I am returning it tomorrow, too!"
+ es ¡Yo/I también/too lo/it ^1devuelvo/return{giveback!=devolver;to_return} mañana/tomorrow!
+ he גם/also אני/I ^1מחזירה/return{giveback!=להחזיר;to_return} אותה/it מחר/tomorrow!
+ s girl gossip >me R:secret R=-; me cheeky >girl
+
+@+.6 party boy@390,-20,.94 girl@600,0,1.04 me@180,0,1.02 cam=all:1.04 tint=party
+s girl as:/gown beam >me L=wine L:glassUp; me as:/gown beam >girl R=wine R:glassUp; boy happy; fx confetti 2
+1 boy panic R=wine R:glassOver !shiver/.5; sfx boing
+1.3 fx splash 180,240 1 crimson; fx splash 600,240 1 crimson; sfx splash; fx shake; me gaspL B:poof L=- R=-; girl gaspL B:poof L=- R=-; boy frozen
+me 2.7 "Oh no! Now it’s dirty!"
+ es ¡Ay/oh, no/no! ¡Ahora/now está/it_is ^1sucio/dirty{dirty!}!
+ he אוי/oh לא/no! עכשיו/now היא/it_is ^1מלוכלכת/dirty{dirty!}!
+ s me panic B:poof; girl weepy; boy ashamed B:pray; cam me 1.25 .4
+ 1 me rage >boy; fx anger me 1.6
+
+@+.9 street me@214,0,1.02 girl@566,0,1.02 cam=all:1.02
+s me as:-; girl as:-; me sad >R B:rest; girl sad >L; put c closed 390,-330,1.5; sfx wind .5; fx wind 3
+me 1.9 "And the shop is closed."
+ es Y/and la/the tienda/shop está/is ^1cerrada/closed{closed!}.
+ he והחנות/and_the_shop ^1סגורה/closed{closed!}.
+ s me drop >up; girl drop >up
+ 1 me lonely; sfx sad .7
+girl>me .8 "I have an idea… we sell them!"
+ es Tengo/I_have una/an ^1idea…/idea{idea~=una_idea;an_idea} ¡los/them ^2vendemos/we_sell!
+ he יש/I_have לי/(to_me) ^1רעיון.../an_idea{idea~=רעיון;idea} ^2נמכור/we’ll_sell אותן/them!
+ s girl wonder R:chin >up
+ 1 girl cheeky R:index; sfx ding
+ 2 girl triumph R=dress R:up; me surprise >girl
+me .5 "At a big discount!"
+ es ¡Con/with un/a gran/big ^1descuento/discount{discount!=el_descuento;the_discount}!
+ he ^1בהנחה/at_a_discount{discount!} גדולה/big!
+ s me delight L:cheer
+ 1 me laughcry >girl !laugh/2; girl laughcry >me !laugh/2; sfx laugh .8; cam all 1.12 1.4; fx confetti 3; fx money 3
