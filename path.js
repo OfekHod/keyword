@@ -1,9 +1,9 @@
 // KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
-// the player at one station. A station has three steps, in order (the owner): Bond Lane (meet its words, the first 12: FIRST, and
-// make 5 friends of them), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
+// the player at one station. A station has three steps, in order (the owner), each one ride: Bond Lane (once, however many words and
+// friends it brought: never a second one at the same station), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
-  const NEED = 5;   // (the owner) friends a station needs
-  const FIRST = 12;   // (the owner) words a station needs met: a station of about 30 words lets the train on after its first 12; the others come later
+  const NEED = 5;   // the friends of a station a new word kept back waits for (app.js pathOrder)
+  const FIRST = 12;   // of a station of about 30 words: so many met make it one known well (known)
   const STEPS = ['friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
   const LITE = { words: 3, friends: 2 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
@@ -34,16 +34,16 @@
     return { met: m, fr: f, tot: s.ids.length, need: Math.min(NEED, s.ids.length) };
   }
   // its steps: [{ k: the ride, a: done so far, b: of how many, done }]. more(i): what the words cannot say: { ok: passed before
-  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step, lite: the tutorial's station, its first two steps smaller (LITE), bond: its Bond Lane ridden to its end (the owner: a friend of any station counts) }
+  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step, lite: the tutorial's station, a shorter ride (LITE), bond: its Bond Lane ridden to its end }
   function steps(P, i, met, fr, more) {
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
     if (!p.tot) return out;
-    // Bond Lane, both its halves: met: [the words met, of how many], fr: [the friends, of how many]; a, b: the half it is at (words first)
-    const M = Math.min(m.lite ? LITE.words : FIRST, p.tot), F = m.lite ? Math.min(LITE.friends, p.need) : p.need, bond = ok || (m.lite && m.bond);
-    const mt = [bond ? M : Math.min(p.met, M), M], fr2 = [bond ? F : m.lite ? 0 : Math.min(p.fr, F), F];
-    if (mt[0] < M) add('friends', mt[0], M); else add('friends', fr2[0], F);
-    out[0].met = mt; out[0].fr = fr2;
+    // Bond Lane: done once it was ridden to its end here, one time (the owner: "just only one and then move to the sentences and
+    // questions"; until then a station asked for 12 words met and 5 friends: two or three rides). met: [the words met, of how many]: any new ones on it?
+    const M = Math.min(m.lite ? LITE.words : p.tot, p.tot);
+    add('friends', m.bond ? 1 : 0, 1);
+    out[0].met = [out[0].done ? M : Math.min(p.met, M), M];
     if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
     if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
     return out;

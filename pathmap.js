@@ -1,7 +1,7 @@
 // KeyWord: the path's map (the owner's pick: D, a metro map). One view for everything: the player's own look (from the
 // station's name on the tickets), where a new game starts (start) and the next stop at a ride's end (next). A line's stations
 // in rows of four that snake; each station its own small picture (stationpics.js: the owner), dark until the train has been
-// there, in full colour once passed; its state in its rim (gold ✓ all friends, purple ✓ passed, thin: skipped, glowing: here); the station you are at: its friends as 6 small dots. A tap on a station:
+// there, in full colour once passed; its state in its rim (gold ✓ all friends, purple ✓ passed, thin: skipped, glowing: here); the station you are at: its steps as small dots. A tap on a station:
 // its words (gold friends, purple met, gray not yet). No riding another station (the owner: only the progression for now).
 // Data: app.js KW_PATHV.
 (function (root) {
@@ -169,7 +169,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
         b.classList.toggle('kp-n', nf > 0);
         n.className = 'kp-nm' + (s === 'next' || s === 'skip' ? ' kp-dim' : '') + (s === 'cur' ? ' kp-me' : '');
         const old = n.querySelector('.kp-dots'); if (old) old.remove();
-        if (s === 'cur' && o.dots !== false) { const p = root.KW_PATHV.prog(gi), f = Math.min(p.fr, p.need); n.insertAdjacentHTML('beforeend', '<div class="kp-dots">' + Array.from({ length: p.need }, function (x, q) { return '<i' + (q < f ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'); }
+        if (s === 'cur' && o.dots !== false) { const p = root.KW_PATHV.prog(gi); n.insertAdjacentHTML('beforeend', '<div class="kp-dots">' + Array.from({ length: p.dots }, function (x, q) { return '<i' + (q < p.on ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'); }
       },
       train: function (gi, ms) {
         const k = Math.max(0, K(gi)), p = pts[k] || [0, 0];
@@ -205,7 +205,7 @@ body.ui-rtl .kp-ov.kp-slide.kp-back .kp-map{animation-name:kpSlide}
           });
         } catch (e) {}
         const n = map.querySelector('.kp-nm[data-n="' + gi + '"]');
-        if (n) { n.className = 'kp-nm kp-me'; if (o.dots !== false) { const old = n.querySelector('.kp-dots'); if (old) old.remove(); const pr = root.KW_PATHV.prog(gi), f = Math.min(pr.fr, pr.need); n.insertAdjacentHTML('beforeend', '<div class="kp-dots">' + Array.from({ length: pr.need }, function (x, q) { return '<i' + (q < f ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'); } }
+        if (n) { n.className = 'kp-nm kp-me'; if (o.dots !== false) { const old = n.querySelector('.kp-dots'); if (old) old.remove(); const pr = root.KW_PATHV.prog(gi); n.insertAdjacentHTML('beforeend', '<div class="kp-dots">' + Array.from({ length: pr.dots }, function (x, q) { return '<i' + (q < pr.on ? ' class="on"' : '') + '></i>'; }).join('') + '</div>'); } }
       },
       card: function (h) { const old = el.querySelector('.kp-card'); if (old) old.remove(); if (h) el.insertAdjacentHTML('beforeend', '<div class="kp-card">' + h + '</div>'); }
     };

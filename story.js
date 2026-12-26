@@ -465,7 +465,7 @@
   function orders(w, verbs, de) {
     const cut = String(de || '').split(/\s+/).filter(function (x) { return /[0-9A-Za-zÄÖÜäöüß]/.test(x); }), comma = cut.length === w.length ? cut.findIndex(function (x) { return /[,;:.!?…–-]["“”]?$/.test(x); }) : -1;   // the first part ends there
     const over = function (i) { return comma >= 0 && comma < i; };   // words up to i that go over the comma: "Ich bezahle, dann gehen wir"
-    if (!oForms) { oForms = Object.assign({}, O_VERB); Object.keys(verbs || {}).forEach(function (k) { verbs[k][0].forEach(function (f) { oForms[f] = 1; }); }); }
+    if (!oForms) { oForms = Object.assign({}, O_VERB); Object.keys(verbs || {}).forEach(function (k) { (Array.isArray(verbs[k] && verbs[k][0]) ? verbs[k][0] : []).forEach(function (f) { oForms[f] = 1; }); }); }
     const big = function (x) { return !!x && /^[A-ZÄÖÜ]/.test(x); }, verb = function (x) { return Object.prototype.hasOwnProperty.call(oForms, x || ''); };
     const time = function (i) { return !O_TIME[w[i]] ? 0 : O_DAY[w[i]] && O_PART[w[i + 1]] ? 2 : 1; };   // "heute", "heute Abend"
     // who does it, from word i: how many words (0: not surely). A pronoun, or a, the, my … with its noun

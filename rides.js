@@ -309,7 +309,7 @@
     if (!x || x.done) return null;
     return LOGIC.tutWords(x.met[1] - x.met[0]);
   }
-  // (the owner) Bond Lane: new words to meet on it? Not once the station's words are met and only friends are missing (no pile of new words)
+  // (the owner) Bond Lane: new words to meet on it? Not once all the station's words are met
   function meetNow() {
     const P = root.KW_PATHV, x = P && P.steps ? P.steps().filter(function (q) { return q.k === 'friends'; })[0] : null;
     return !x || x.done || x.met[0] < x.met[1];
@@ -1219,7 +1219,7 @@
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
-    if (sum.ob && k === 'friends' && lr && root.KW_PATHV && root.KW_PATHV.bonded) root.KW_PATHV.bonded();
+    if (k === 'friends' && lr && root.KW_PATHV && root.KW_PATHV.bonded && root.KW_PATHV.here && root.KW_PATHV.here()) root.KW_PATHV.bonded();   // [path] (the owner) one Bond Lane a station
     LOGIC.took(s, k, r.arg);
     if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); s.tutDone = (s.tutDone || 0) + 1; if (!sum.tut) s.tutStep = 1; else s.tutN = s.tutDone; }   // (the owner) the tutorial's progress: a step's reward on the tickets (tutStep)   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
@@ -1420,11 +1420,11 @@
   function pathRow() {
     const P = root.KW_PATHV, V = P && P.view();
     if (!V || !V.st[V.at]) return '';
-    const st = V.st[V.at], p = P.prog(V.at), f = Math.min(p.fr, p.need);
+    const st = V.st[V.at], p = P.prog(V.at);
     return '<button type="button" class="kr-path kr-r" style="animation-delay:.05s" aria-label="' + esc(T('Your station') + ': ' + st.name) + '">' +
       '<svg width="46" height="32" viewBox="0 0 46 32" aria-hidden="true"><path d="M4 16H42" stroke="#2f2c48" stroke-width="5" stroke-linecap="round"/><path d="M4 16H23" stroke="#b197fc" stroke-width="5" stroke-linecap="round"/><circle cx="6" cy="16" r="4.5" fill="#5f4bb6"/><circle cx="23" cy="16" r="8" fill="#748ffc" stroke="#15171a" stroke-width="3"/><circle cx="40" cy="16" r="4.5" fill="#22223a" stroke="#403b62" stroke-width="2"/></svg>' +
       '<span class="kr-path-t"><small>' + esc(T('Your station') + ' · ' + st.sub) + '</small><b>' + esc(st.name) + '</b></span>' +
-      '<span class="kr-path-d">' + Array.from({ length: p.need }, (x, q) => '<i' + (q < f ? ' class="on"' : '') + '></i>').join('') + '</span></button>';
+      '<span class="kr-path-d">' + Array.from({ length: p.dots }, (x, q) => '<i' + (q < p.on ? ' class="on"' : '') + '></i>').join('') + '</span></button>';
   }
   function afterRide(sum, go) {
     const s = store(), D = dayNow();

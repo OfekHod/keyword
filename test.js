@@ -2225,9 +2225,8 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     const M = function (id) { return !!met[id]; }, F = function (id) { return !!fr[id]; };
     s0.ids.slice(0, 5).forEach(function (id) { fr[id] = 1; });
     s0.ids.slice(5, 11).forEach(function (id) { met[id] = 1; });
-    check('path: 5 friends but only 11 words met: the train stays', PA.advance(P, 0, M, F), 0);
-    met[s0.ids[11]] = 1;
-    check('path: 5 friends and its first 12 words met: on to the next station (one with no sentences or story)', [s0.ids.length > 20, PA.advance(P, 0, M, F)], [true, 1]);
+    const BL = function (x) { return function (i) { return Object.assign({ noTalk: true, noTale: true, bond: i === 0 }, x); }; };
+    check('path: (the owner) Bond Lane once a station: not ridden yet, the train stays, whatever its words; ridden once, on (no sentences or story here), whatever its words', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function () { return false; }, function () { return false; }, BL())], [0, 1, 1]);
     s0.ids.forEach(function (id) { met[id] = 1; });
     (function () {   // (the owner) fewer and bigger stations: about 30 words, goal words and others; a game of before keeps what it finished
       const n = P.st.map(function (s) { return s.ids.length; }), was = P.was, mv = function (id, start, k) { const ok = {}; was.slice(was.indexOf(start), k === undefined ? was.indexOf(id) : k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(P, was, id, was.indexOf(start), ok); return [P.st[m.at].sub, P.st[m.start].id, P.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < P.st[m.at].line; }), !ok[P.st[m.at].id]]; };
@@ -2256,15 +2255,15 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         check('path ' + y[1] + ': a game of the order before keeps every finished station and goes on where it was', bad, []);
       });
     })();
-    const more = { talk: false, tale: false }, MO = function () { return more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
+    const more = { bond: true, talk: false, tale: false }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
     more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
     check('path: then its sentences and its story: only then on', r, ['friends+ mystery- tales-', 0, 'friends+ mystery+ tales-', 1]);
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
       const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
-      check('path: the tutorial\'s station: 3 words, 2 friends, its sentences, its story, each done after one ride', [say(0, 0), say(3, 0), say(4, 1), say(4, 1, { bond: true }), say(4, 1, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
-        ['0/3 0/1 0/1', '0/2 0/1 0/1', '0/2 0/1 0/1', '2/2+ 0/1 0/1', '2/2+ 1/1+ 0/1', true]);
-      check('path: the tutorial\'s Bond Lane made its friend of another station: its step is done (only in the tutorial)', [say(3, 0, { bond: true }), say(12, 0, { bond: true, lite: false }).split(' ')[0]], ['2/2+ 0/1 0/1', '0/5']);
+      check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(3, 0, { bond: true }), say(3, 0, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
+        ['0/1 0/1 0/1', '0/1 0/1 0/1', '1/1+ 0/1 0/1', '1/1+ 1/1+ 0/1', true]);
+      check('path: every other station too: one Bond Lane, then its sentences', [say(29, 9, { lite: false }), say(3, 0, { lite: false, bond: true })], ['0/1 0/1 0/1', '1/1+ 0/1 0/1']);
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
@@ -2865,6 +2864,7 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('listen: each with its page and poster', ids.filter(function (x) { return !fs.existsSync(d + x + '/index.html') || !fs.existsSync(d + x + '.webp'); }), []);
 })();
 
+check('orders: German only (its rules on a Hebrew or Spanish sentence stopped the card: their verbs are kept another way)', String(/return \[want\]\.concat\(FLC !== 'de' \|\| /.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8'))), 'true');
 // ---- [orders] another German order that is right too (story.js orders): only one that is good German
 (function () {
   const STY = require('./story.js'), V = require('./verbs.js').VERBS, o = function (de) { const w = de.replace(/[.,!]/g, '').split(' '); if (!/^(Sie|[A-Z]\w+s)$/.test(w[0])) w[0] = w[0].charAt(0).toLowerCase() + w[0].slice(1); return STY.orders(w, V, de).map(function (x) { return x.join(' '); }).join('|'); };

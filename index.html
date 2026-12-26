@@ -724,7 +724,10 @@ window.KW_V = '20261226164909';
   .w-mk { padding: 0 4px; margin: 0 -3px; border-radius: 7px; }
   .w-ask { --at: left; background: linear-gradient(#4c6ef5, #4c6ef5) var(--at) / 100% 100% no-repeat; color: #fff !important; text-decoration: none !important; cursor: pointer; animation: wMark .34s cubic-bezier(.3, 0, .2, 1); transition: background-size .34s cubic-bezier(.3, 0, .2, 1), color .3s; }
   .w-ask.w-rtl { --at: right; }
+  /* the word to write (the owner: never a solid block): its place empty in the sentence, on a line of the foreign language's colour, faintly lit; filled, the line runs off and the word stands there */
+  .w-ask.w-gap { background: linear-gradient(var(--w-hue), var(--w-hue)) var(--at) 100% / 100% 2.5px no-repeat color-mix(in srgb, var(--w-hue) 13%, transparent); border-radius: 5px 5px 2px 2px; animation-name: wGap; transition: background-size .34s cubic-bezier(.3, 0, .2, 1), background-color .3s, color .3s; }
   .w-ask.w-blank { color: transparent !important; }
+  .w-ask.w-gap.w-ok, .w-ask.w-gap.w-no { background-size: 0 2.5px; background-color: transparent; animation: none; }
   .w-ask.w-ok, .w-ask.w-no { --at: right; background-size: 0 100%; animation: none; color: var(--good) !important; }
   .w-ask.w-rtl.w-ok, .w-ask.w-rtl.w-no { --at: left; }
   .w-ask.w-no { color: var(--gold) !important; }
@@ -737,6 +740,7 @@ window.KW_V = '20261226164909';
   .w-lit.w-ok { color: var(--good); } .w-lit.w-no { color: var(--gold); }
   .verb-sort .vs-bin.ord-line.w-gone { display: none; }
   .w-gh { position: absolute; border: 1px solid var(--good); border-radius: 10px; background: color-mix(in srgb, var(--good) 12%, var(--card)); pointer-events: none; }
+  @keyframes wGap { from { background-size: 0 2.5px; background-color: transparent; color: var(--good); } }
   @keyframes wMark { from { background-size: 0 100%; color: var(--good); } }
   @keyframes wIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .w-ask, .card.w-asking > .answer-area, .card.w-qin #verbSort, .card.w-qin > .sub { animation: none; } .ord-room.w-room { transition: none; } }

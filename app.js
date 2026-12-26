@@ -1905,7 +1905,7 @@
   let courseC = null, courseKey = '';
   function lineSt(t) { const o = window.KW_LINES && window.KW_LINES.of && window.KW_LINES.of[t]; return o ? o.st : ''; }   // [path] the station a question is of
   // ---- [path] (the owner): the course's stations (stations-<c>.js, path.js; German only for now). The player is at one
-  // station (data.lad.path.at); new words come from it; the train moves on at its 5 friends and its first 12 words met (rides.js,
+  // station (data.lad.path.at); new words come from it; the train moves on once its steps are ridden (path.js steps; rides.js,
   // at a ride's end: KW_PATHV.advance, the map's next stop).
   const PATHD = window.KW_PATH && window.KW_STATIONS && window.KW_STATIONS[FL] ? window.KW_PATH.make(window.KW_STATIONS[FL]) : null;
   function pathOn() { return !!PATHD; }   // (every mode: a game's default mode is 'class' until its level check)
@@ -1941,6 +1941,8 @@
     const now = PATHD.st[S.path.at];
     if (!now || now.id !== S.path.id) { const k = PATHD.st.findIndex(function (s) { return s.id === S.path.id; }); S.path.at = k >= 0 ? k : Math.min(S.path.at, PATHD.st.length - 1); S.path.id = PATHD.st[S.path.at].id; }
     if (S.path.rel !== S.path.at) { pathRelease(S.path.at); S.path.rel = S.path.at; }
+    // (one Bond Lane a station: a game from before that already rode it where it is now goes on with the sentences; the tutorial's mark of before)
+    if (!S.path.bonds) { const p = S.path; p.bonds = {}; if (p.bond) p.bonds[p.bond] = 1; if ((p.talk && p.talk[p.id]) || KW_PATH.prog(PATHD, p.at, pathMet, pathFr).met >= KW_PATH.LITE.words) p.bonds[p.id] = 1; delete p.bond; }
     return S.path;
   }
   // the train's station: its words the level assumed known (suspectKnown, parked for good: never asked) become new words, so
@@ -1951,7 +1953,7 @@
   function talkOf(id) { return window.KW_LIVE && KW_LIVE.talkOf(id) ? 't-' + id : ''; }
   function pathMore(i) {
     const id = PATHD.st[i].id, p = data.lad.path || {};
-    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, bond: !!p.bond && p.bond === id, talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
+    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, bond: !!(p.bonds && p.bonds[id]), talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
   }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
@@ -2019,8 +2021,9 @@
       const p = pathS();
       return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length }; }) };
     },
-    prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr); if (PATHD.st[i] && pathS().lite === PATHD.st[i].id) { r.need = Math.min(r.need, KW_PATH.LITE.friends); if (pathS().bond === PATHD.st[i].id) r.fr = Math.max(r.fr, r.need); } return r; },
-    bonded: function () { const p = pathS(); if (p.lite && PATHD.st[p.at] && PATHD.st[p.at].id === p.lite) { p.bond = p.lite; save(); } },   // (the owner) the tutorial's Bond Lane made its friend, of any station: its step is done
+    // a station's words and friends (path.js prog); its small dots: on of dots, its steps done
+    prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr), x = KW_PATH.steps(PATHD, i, pathMet, pathFr, pathMore); r.dots = x.length; r.on = x.filter(function (q) { return q.done; }).length; return r; },
+    bonded: function () { const p = pathS(), s = PATHD.st[p.at]; if (s) { (p.bonds || (p.bonds = {}))[s.id] = 1; save(); } },   // (the owner) Bond Lane ridden to its end here: once a station, then its sentences and questions
     // (the owner) the tutorial's station (rides.js obSync): each of its steps one short ride (path.js LITE)
     tut: function () { const p = pathS(); if (!p.lite && PATHD.st[p.at]) { p.lite = PATHD.st[p.at].id; save(); } },
     // (the owner) a station's steps, and the one it is at (path.js); said: its sentences were ridden; story: its own story's id
@@ -4190,7 +4193,7 @@
     if (!k.from) waskSub(T('What does it mean?'));
     const mark = function () {
       if (!on()) return;
-      k.marks.forEach(function (n) { n.classList.add('w-ask'); if (k.side === 'gap') n.classList.add('w-blank'); });
+      k.marks.forEach(function (n) { n.classList.add('w-ask'); if (k.side === 'gap') { n.classList.add('w-gap', 'w-blank'); n.style.setProperty('--w-hue', KB_HUE[FLC] || 'var(--accent)'); } });   // (the word to write: an empty line in the foreign language's colour, as its letters' lines)
       setTimeout(function () { if (on()) waskBox(k); }, !knewMotion() ? 0 : k.from ? 240 : 520);
     };
     if (ms) setTimeout(mark, ms); else mark();
@@ -4849,7 +4852,7 @@
   function ordSubTo(t) { const sub = $('sub'), h = sub.getBoundingClientRect().height; setSub(t); sub.style.minHeight = h ? h + 'px' : ''; }
   // The orders a line may follow: the sentence, and the one with its time or place word moved (story.js orders); a question keeps its order
   function orderOrders(de, want) {
-    return [want].concat(/\?\s*$/.test(de) || want.length < 3 || typeof VERBS === 'undefined' ? [] : STY.orders(want, VERBS, de));
+    return [want].concat(FLC !== 'de' || /\?\s*$/.test(de) || want.length < 3 || typeof VERBS === 'undefined' ? [] : STY.orders(want, VERBS, de));
   }
   window.kwOrderTiles = orderTiles; window.kwOrderOrders = orderOrders;   // for tests
   // The last word in: the line is right (each word was checked as it came). No slip: a right sentence, its confidence
