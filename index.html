@@ -56,7 +56,7 @@
 // and the page is as on a first visit. The other courses keep theirs. A player whose language is one of them is asked for the
 // language again; one on another language plays on, and finds the new start on switching. Nothing is kept aside (the
 // first day's copies, kwOld.<course>, go too). An older page still open must not write its copy back: tabs.js' mark is new.
-window.KW_FRESH = { v: 1, of: ['es', 'he'] };
+window.KW_FRESH = { v: 2, of: ['es', 'he'] };
 (function () {
   try {
     KW_FRESH.of.forEach(function (c) { localStorage.removeItem('kwOld.' + c); });
