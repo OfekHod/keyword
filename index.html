@@ -715,16 +715,29 @@ window.KW_V = '20261226094304';
   body.phone .card.w-corner > .go-row .idk-pill { height: 34px; padding: 0 8px; font-size: 14px; }
   .card.w-tight .ord-line { height: auto !important; min-height: 0 !important; gap: 4px !important; padding: 2px 0 4px !important; }
   .card.w-tight .ord-line .vs-tile { font-size: 14px !important; padding: 3px 7px !important; }
-  .card.w-tight.w-lit-on > .sub { display: none; }   /* (its word lit in the meaning on top says the same) */
+  .card.w-tight > .prompt.w-sen, body.phone #card.w-tight > .prompt.w-sen { font-size: 15.5px; line-height: 1.2; }
   .card.w-q #verbSort { visibility: hidden; opacity: 0; }
   .card.w-qin #verbSort, .card.w-qin > .sub { animation: wIn .42s cubic-bezier(.22, 1, .36, 1); }
   .card > .sub.w-sub { white-space: nowrap; display: block; }
   .sub.w-sub.ok b { color: var(--good); } .sub.w-sub.bad b { color: #e03131; } .sub.w-sub b { margin-inline-end: 10px; }
-  .w-ask { --w: var(--accent); border-radius: 6px; transition: background .3s, color .3s, box-shadow .3s; background: color-mix(in srgb, var(--w) 18%, transparent) !important; color: var(--w) !important; box-shadow: inset 0 -2px 0 var(--w) !important; text-decoration: none !important; animation: wMark .6s cubic-bezier(.3, 0, .2, 1); }
-  .w-ask.w-ok { --w: var(--good); animation: none; } .w-ask.w-no { --w: var(--gold); animation: none; }
+  /* the word asked: a marker drawn over it (app.js waskInner: .w-mk keeps its room from the start), gone again once it is known */
+  .w-mk { padding: 0 4px; margin: 0 -3px; border-radius: 7px; }
+  .w-ask { --at: left; background: linear-gradient(#4c6ef5, #4c6ef5) var(--at) / 100% 100% no-repeat; color: #fff !important; text-decoration: none !important; cursor: pointer; animation: wMark .34s cubic-bezier(.3, 0, .2, 1); transition: background-size .34s cubic-bezier(.3, 0, .2, 1), color .3s; }
+  .w-ask.w-rtl { --at: right; }
   .w-ask.w-blank { color: transparent !important; }
-  .w-ask.w-blank * { color: transparent !important; }
-  @keyframes wMark { 0% { transform: none; } 40% { transform: scale(1.07); } 100% { transform: none; } }
+  .w-ask.w-ok, .w-ask.w-no { --at: right; background-size: 0 100%; animation: none; color: var(--good) !important; }
+  .w-ask.w-rtl.w-ok, .w-ask.w-rtl.w-no { --at: left; }
+  .w-ask.w-no { color: var(--gold) !important; }
+  .prompt.w-sen { position: relative; z-index: 1; color: var(--good); } .prompt.w-sen.w-right { text-align: right; } .prompt.w-sen.w-left { text-align: left; }
+  body.phone #card > .prompt.w-sen.w-long { font-size: 17px; }
+  @media (max-width: 350px) { body.phone #card > .prompt.w-sen.w-long { font-size: 15.5px; line-height: 1.22; } }
+  .w-spk { display: inline-block; transform-origin: 0 0; color: var(--ink); font-weight: 400; margin-inline-end: 3px; }
+  .card > .sub.w-tr { font-size: 14px; line-height: 1.35; }
+  .w-lit { color: var(--accent); font-weight: 700; }
+  .w-lit.w-ok { color: var(--good); } .w-lit.w-no { color: var(--gold); }
+  .verb-sort .vs-bin.ord-line.w-gone { display: none; }
+  .w-gh { position: absolute; border: 1px solid var(--good); border-radius: 10px; background: color-mix(in srgb, var(--good) 12%, var(--card)); pointer-events: none; }
+  @keyframes wMark { from { background-size: 0 100%; color: var(--good); } }
   @keyframes wIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .w-ask, .card.w-asking > .answer-area, .card.w-qin #verbSort, .card.w-qin > .sub { animation: none; } .ord-room.w-room { transition: none; } }
   .ord-room > .ord-tiles { align-self: start; }

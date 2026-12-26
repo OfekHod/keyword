@@ -2829,6 +2829,9 @@ check('order card: its words, its two answers and its verdict share one place, t
     STY.stands(w(['to stand']), 'I get up at seven.'), STY.stands(w(['die Wolke']), 'Die Wolken am Himmel sind dunkel.')].join(), 'true,true,true,true,false,true');
   const app = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
   check('wask: on sentences and on questions', String(/waskOrder\(/.test(app) && /waskQuestion\(p, item, k\)/.test(app)), 'true');
+  // the sentence just built glides to the card's top, its word marked there as a question's is (waskInner); the next card starts clean
+  const css = require('fs').readFileSync(__dirname + '/index.html', 'utf8'), set = /function setCard\(cls\)[\s\S]*?classList\.remove\(('heard-right'[^)]*)\)/.exec(app);
+  check('wask: the built sentence at the top, marked as a question', [/k\.from \? waskLift\(k\)/.test(app), (app.match(/waskInner\(/g) || []).length, /'w-sen', 'w-long', 'w-left', 'w-right'/.test(set ? set[1] : ''), /\.w-ask\.w-blank \{ color: transparent/.test(css), /ord-line\.w-gone \{ display: none/.test(css)].join(), 'true,3,true,true,true');
 })();
 
 // ---- [fresh] courses that begin again for everyone, once (index.html KW_FRESH): theirs go, the others' stay

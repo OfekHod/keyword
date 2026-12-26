@@ -1535,7 +1535,7 @@
     new MutationObserver(paint).observe(p, { childList: true, characterData: true, subtree: true });
   })();
   function setCard(cls) { const small = /\bwas-sent\b/.test(cls) && $('card').classList.contains('ab-tight2'); if (small) cls += ' ab-tight2';   // (a long sentence keeps its size once answered)
-    promptPopClose(); delete $('prompt').dataset.full; $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
+    promptPopClose(); delete $('prompt').dataset.full; $('card').querySelectorAll('.win-ring, .win-run, .meet-spark').forEach(function (n) { n.remove(); }); $('wordIcon').classList.remove('meet-pop'); $('answerArea').classList.remove('meet-in'); $('sub').classList.remove('meet-shine'); $('feedback').classList.remove('box-only'); $('feedback').style.marginTop = ''; $('sub').style.minHeight = ''; $('sub').style.marginTop = ''; fastBar(0); nudge(false); hintSync(cls); if (!cls) rankTab(''); $('card').className = 'card' + (cls ? ' ' + cls : ''); $('wordIcon').hidden = true; $('prompt').classList.remove('heard-right', 'listening', 'sentence', 'tap-line', 'w-sen', 'w-long', 'w-left', 'w-right'); if (HE) $('prompt').dir = $('correctRow').dir = ''; }   // [he-sent] the sentence cards set them
   // The picture of a word, for the moments its answer is on screen. Call it
   // after setCard, which hides it again.
   const ICONS = window.ICONS || {};
@@ -4184,16 +4184,93 @@
   }
   function waskSubOff() { const sub = $('sub'); sub.classList.remove('w-sub', 'ok', 'bad'); sub.style.fontSize = ''; }
   // k: the word; k.marks: where it stands; k.host: where its box comes (over the words' room, a question: its answer's); k.keep: the next
-  // box follows at once (the keys stay); k.then: on with the card
+  // box follows at once (the keys stay); k.then: on with the card; k.from: a sentence just built, its words: it glides to the card's top first
   function waskMark(k) {
     const cur = current;
     waskLast.push(k.id); if (waskLast.length > 4) waskLast.shift();
     $('card').classList.add('w-asking');
-    k.marks.forEach(function (n) { n.classList.add('w-ask'); });
-    if (k.side === 'gap' && k.lit && k.lit.length) $('card').classList.add('w-lit-on');
-    if (k.side === 'gap') { k.marks[0].classList.add('w-blank'); (k.lit || []).forEach(function (n) { n.classList.add('w-ask'); }); }
-    waskSub(k.side === 'gap' ? T('Type the missing word') + ' · ' + k.mean : T('What does it mean?'));
-    setTimeout(function () { if (current === cur && cur.wask === k && !k.done) waskBox(k); }, knewMotion() ? 520 : 0);
+    const ms = k.from ? waskLift(k) : 0, on = function () { return current === cur && cur.wask === k && !k.done; };
+    if (!k.from) waskSub(T('What does it mean?'));
+    const mark = function () {
+      if (!on()) return;
+      k.marks.forEach(function (n) { n.classList.add('w-ask'); if (k.side === 'gap') n.classList.add('w-blank'); });
+      setTimeout(function () { if (on()) waskBox(k); }, !knewMotion() ? 0 : k.from ? 240 : 520);
+    };
+    if (ms) setTimeout(mark, ms); else mark();
+  }
+  // the word inside its token (Lied in "Lied,"): what is marked
+  function waskInner(tok, w) {
+    if (!tok) return null;
+    const t = tok.textContent, at = lo(t).indexOf(lo(w));
+    if (at < 0) return tok;
+    tok.textContent = '';
+    if (at) tok.appendChild(document.createTextNode(t.slice(0, at)));
+    const n = tok.appendChild(el('span', 'w-mk' + (HE ? ' w-rtl' : ''), t.slice(at, at + w.length)));
+    if (at + w.length < t.length) tok.appendChild(document.createTextNode(t.slice(at + w.length)));
+    return n;
+  }
+  // (the owner) The sentence just built glides from its green tiles to the card's top, whole and green, its words the tappable ones
+  // of a question (tapText); the word asked is marked in it once it has landed. The line's place goes to the words' room: the card
+  // keeps its height. Built from its meaning: that glides under it, the same word lit in it. Returns how long until it has landed.
+  function waskLift(k) {
+    const s = current.sort, c = current.sent, pr = $('prompt'), sub = $('sub'), box = $('verbSort'), room = s.room.node, line = s.line, card = $('card'), move = knewMotion() && !!document.body.animate;
+    const textRect = function (n, a, b) { const g = document.createRange(); if (a === undefined) g.selectNodeContents(n); else { g.setStart(n, a); g.setEnd(n, b); } return g.getBoundingClientRect(); };
+    const size = function (n) { return parseFloat(getComputedStyle(n).fontSize) || 16; };
+    const from = k.from.map(function (x) { return { t: lo(ordClean(x.text)), r: textRect(x.node), c: getComputedStyle(x.node).color, s: size(x.node) }; });
+    const boxes = s.placed.map(function (x) { return x.node.getBoundingClientRect(); }), en = [], C = card.getBoundingClientRect();
+    if (k.side === 'gap' && pr.firstChild && pr.firstChild.nodeType === 3) { const t = pr.firstChild, re = /\S+/g, cs = getComputedStyle(pr).color, z = size(pr); let m; while ((m = re.exec(t.data))) en.push({ t: m[0], r: textRect(t, m.index, m.index + m[0].length), c: cs, s: z }); }
+    const spk = c.ear ? { r: textRect(pr), s: size(pr) } : null, top0 = box.offsetTop, high = line.offsetTop + line.offsetHeight - room.offsetTop;
+    // its text: the sentence as written; put in another right order: as it was put
+    let text = c.de;
+    const got = k.from.map(function (x) { return x.text; });
+    if (got.join(' ') !== s.words.join(' ')) { const end = /[.!?…]+$/.exec(c.de); text = got.join(' '); text = text.charAt(0).toUpperCase() + text.slice(1) + (end ? end[0] : ''); }
+    s.up = true;
+    line.classList.add('w-gone');
+    pr.classList.remove('listening');
+    pr.classList.add('sentence', 'w-sen');
+    pr.classList.add(HE ? 'w-right' : 'w-left');
+    if (text.length > 44) pr.classList.add('w-long');
+    tapText(pr, text);
+    pr.dir = 'auto';
+    const toks = Array.from(pr.querySelectorAll('.st-tok')), ws = STY.tokens(text);
+    if (c.ear) { pr.insertBefore(document.createTextNode(' '), pr.firstChild); pr.insertBefore(el('span', 'w-spk', '🔊'), pr.firstChild); }
+    const at = ws.findIndex(function (x) { return lo(x.w) === lo(k.w); });
+    k.marks = at >= 0 ? [waskInner(toks[at], ws[at].w)] : [];
+    if (k.side === 'gap') { waskSubOff(); sub.className = 'sub w-tr'; k.lit = waskLight(c, k); } else waskSub(T('What does it mean?'));
+    room.style.height = '';
+    room.style.height = Math.max(high - (box.offsetTop - top0), room.offsetHeight) + 'px';
+    if (!move) return 0;
+    // each word from where it stood to where it stands now (its own letters on its own letters)
+    let last = 0;
+    const glide = function (nodes, words, list, dur, gap, wait) {
+      nodes.forEach(function (n) { n.style.display = 'inline-block'; });
+      const to = nodes.map(function (n, i) {
+        const key = words[i], j = key ? list.findIndex(function (x) { return x && x.t === key; }) : -1;
+        if (j < 0) return null;
+        const a = list[j], i0 = n.querySelector('.w-mk'), t = i0 ? i0.firstChild : n.firstChild, p = Math.max(0, lo(t.data).indexOf(key));
+        list[j] = null;
+        return { a: a, b: textRect(t, p, Math.min(t.data.length, p + key.length)), n: n.getBoundingClientRect(), s: size(n) };
+      });
+      nodes.forEach(function (n, i) {
+        const o = to[i];
+        if (!o) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: wait + dur - 200, fill: 'backwards' }); return; }
+        n.style.transformOrigin = (o.b.left - o.n.left) + 'px ' + (o.b.top - o.n.top) + 'px';
+        n.animate([{ transform: 'translate(' + (o.a.r.left - o.b.left) + 'px,' + (o.a.r.top - o.b.top) + 'px) scale(' + o.a.s / o.s + ')', color: o.a.c }, { transform: 'none' }], { duration: dur, delay: wait + i * gap, easing: 'cubic-bezier(.45,0,.12,1)', fill: 'backwards' });
+        last = Math.max(last, wait + dur + i * gap);
+      });
+    };
+    glide(toks, ws.map(function (x) { return x.w ? lo(x.w) : ''; }), from, 680, 9, k.side === 'gap' ? 160 : 0);   // (its meaning on top makes room first)
+    if (k.side === 'gap') { const list = Array.from(sub.children), was = last; glide(list, list.map(function (n) { return n.textContent; }), en, 360, 0, 0); last = was; }
+    else sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 380, fill: 'backwards' });
+    if (c.ear) { const n = pr.querySelector('.w-spk'); const r = textRect(n); n.animate([{ transform: 'translate(' + (spk.r.left - r.left) + 'px,' + (spk.r.top - r.top) + 'px) scale(' + spk.s / size(n) + ')' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.45,0,.12,1)' }); }
+    boxes.forEach(function (r) {   // their tiles let go of them
+      const g = el('i', 'w-gh');
+      g.style.cssText = 'left:' + (r.left - C.left - card.clientLeft) + 'px;top:' + (r.top - C.top - card.clientTop) + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+      card.appendChild(g);
+      g.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.04)' }], { duration: 360, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(function () { g.remove(); }, 380);
+    });
+    return Math.max(0, last - 120);
   }
   function waskBox(k) {
     mode = 'question';
@@ -4236,7 +4313,7 @@
   }
   // where the last thing on the card ends (a card with room left reads no taller than itself)
   function waskLow(card) {
-    const line = current.sort.line, go = $('goRow'), at = function (n) { let y = 0; for (let m = n; m && m !== card; m = m.offsetParent) y += m.offsetTop; return y + n.offsetHeight; };
+    const line = current.sort.up ? current.sort.room.node : current.sort.line, go = $('goRow'), at = function (n) { let y = 0; for (let m = n; m && m !== card; m = m.offsetParent) y += m.offsetTop; return y + n.offsetHeight; };
     return Math.max(at(line), getComputedStyle(go).position === 'absolute' ? 0 : at(line) + go.offsetHeight) + 2;
   }
   // done: its room as it was, and the picture's (measured as it will be)
@@ -4289,7 +4366,9 @@
       $('card').classList.remove('w-asking');
       waskSubOff();
       $('card').classList.remove('ok-line');   // (the card goes on: its green line only at its end)
-      if ($('sub').firstChild) $('sub').firstChild.remove();   // (the card's own verdict or its next part comes now: only what the word means stays)
+      if (cur.sort && cur.sort.up) k.marks.forEach(function (n) { n.classList.remove('w-no'); n.classList.add('w-ok'); });   // (the whole sentence green)
+      if (cur.sort && cur.sort.up && k.side === 'gap') { $('sub').className = 'sub w-tr'; $('sub').textContent = cur.sent.en; $('sub').dir = 'auto'; }   // (its meaning stays under it)
+      else if ($('sub').firstChild) $('sub').firstChild.remove();   // (the card's own verdict or its next part comes now: only what the word means stays)
       k.then(ok);
       waskBack(k);
       goSync();
@@ -4307,24 +4386,25 @@
     const cur = current;
     orderScore();
     s.line.classList.add('ok');
-    k.marks = [x.node]; k.host = s.room.node; k.then = then;
-    if (k.side === 'gap') k.lit = waskLight(c, k);
+    k.marks = []; k.from = words; k.host = s.room.node; k.then = then;
     cur.wask = k;
     setTimeout(function () { if (current === cur) waskMark(k); }, 420);   // (the line green for a moment first)
     return true;
   }
-  // the same word in the meaning on top (align.js, as the talk's; else the word itself)
+  // its meaning under it, word by word, the same word lit (align.js, as the talk's; else the word itself)
   function waskLight(c, k) {
-    const pr = $('prompt'), ws = String(c.en).split(' ');
+    const sub = $('sub'), ws = String(c.en).split(' ');
     let of = [];
     try { of = window.KW_LIVE && KW_LIVE.host ? KW_LIVE.host.english(c.en, c.de) : []; } catch (e) { of = []; }
     let hit = ws.map(function (w, i) { return !!of[i] && !!of[i].of && of[i].of.split(' ').some(function (y) { return lo(ordClean(y)) === lo(k.w); }); });
     const own = lo(k.mean).replace(/^to /, '').split(' ').filter(Boolean), clean = function (w) { return lo(ordClean(w)); };
     const plain = ws.map(function (w) { return own.indexOf(clean(w)) >= 0 && !E_LITTLE.test(clean(w)); });
     if (plain.some(Boolean)) hit = plain;
-    if (!hit.some(Boolean)) return [];
-    pr.textContent = '';
-    return ws.map(function (w, i) { if (i) pr.appendChild(document.createTextNode(' ')); return hit[i] ? pr.appendChild(el('span', 'w-lit', w)) : (pr.appendChild(document.createTextNode(w)), null); }).filter(Boolean);
+    sub.textContent = '';
+    sub.dir = 'auto';
+    const out = ws.map(function (w, i) { if (i) sub.appendChild(document.createTextNode(' ')); const n = sub.appendChild(el('span', hit[i] ? 'w-lit' : '', w)); return hit[i] ? n : null; }).filter(Boolean);
+    if (!out.length) { sub.appendChild(document.createTextNode(' ')); sub.appendChild(el('span', 'w-lit', '· ' + k.mean)); }   // (said another way there: what it means itself)
+    return out;
   }
   const E_LITTLE = /^(a|an|the|to|of|in|on|at|for|with)$/;
   // A question: heard, its word asked, then what to answer and its words come in where their room was from the start
@@ -4334,7 +4414,7 @@
     cur.wask = k;
     k.q = true; k.host = box; k.keep = kind === 'type';
     const n = $('prompt').children[k.ti];
-    k.marks = n ? [n] : [];
+    k.marks = n ? [waskInner(n, k.w)] : [];
     card.classList.add('w-asking', 'w-q');
     sub.style.minHeight = sub.offsetHeight + 'px';
     setSub('');
@@ -4714,7 +4794,7 @@
   function orderDoneKeys() {
     const s = current && current.sort;
     if (!s || !s.checked) return;
-    if (COARSE) { kfRing(null); return; }
+    if (COARSE || s.up) { kfRing(null); return; }
     afterPaint(function () { if (current && current.sort === s) kfRing(s.placed[0] && s.placed[0].node); });   // its bubble measures the line: after the frame
   }
   // Enter on an ordering card: the next word is put in for you (a slip)
@@ -8430,7 +8510,7 @@ body.phone .card.is-pier .big-go{display:none}
     if (pc && !pc.done) return pc.chips.filter(function (c) { return !c.found && c.node; }).map(function (c) { return c.node; });   // a picture's words: Tab rings one, Enter picks it
     const box = $('verbSort'), s = current && current.sort;
     if (box.hidden) return [];
-    if (mode === 'sorted' && s && s.order && s.checked) return s.placed.map(function (x) { return x.node; });
+    if (mode === 'sorted' && s && s.order && s.checked) return s.up ? [] : s.placed.map(function (x) { return x.node; });
     if (s && s.order && !s.checked && s.en && s.en.choice) return Array.prototype.filter.call(s.en.tiles.querySelectorAll('.en-opt'), function (t) { return !t.disabled; });   // which is its English: Tab rings a choice, Enter picks it
     if (!((mode === 'sort' && s) || (mode === 'tiles' && current && (current.ss || current.lt)))) return [];
     return Array.prototype.filter.call(box.querySelectorAll('.vs-tiles .vs-tile'), function (t) { return !t.disabled && !t.closest('.ord-off'); });
@@ -11539,7 +11619,7 @@ body.phone .card.is-pier .big-go{display:none}
   function wordTip(x, b, line, taps) {
     storyCoachOff(false);   // (its bubble is never taken for the word's)
     if (b.classList.contains('tipped') && line.querySelector('.ord-tip')) { tipsOff(); lookClose(); return; }   // the same word again: the bubble goes
-    const m = storyMeaning(x);
+    const mean = storyMeaning(x), m = mean && mean.en ? mean : null;   // (a: no word for it in Hebrew: no empty bubble)
     if (m) lookOpen();
     line.querySelectorAll('.st-tok').forEach(function (n) { n.classList.toggle('tipped', n === b); });
     let tip = line.querySelector('.ord-tip');
@@ -14665,6 +14745,7 @@ body.phone .card.is-pier .big-go{display:none}
     const idk = !(g && !voiceOn() && abWants().length > 0);
     const kn = !knowOk;
     if ($('gkKnow').hidden !== kn) $('gkKnow').hidden = kn;
+    if ($('gkIdk').textContent !== T('I don\'t know')) $('gkIdk').textContent = T('I don\'t know');
     if ($('gkIdk').hidden !== idk) $('gkIdk').hidden = idk;   // I don't know: every box typed freely that knows its answer (a new word's guess, a word, a sentence, grammar, a story's answer)
     const on = hintOn();
     b.classList.toggle('gone', !on);
