@@ -2,6 +2,8 @@
 import certifi;certifi.where=lambda:'/root/.ccr/ca-bundle.crt'
 import edge_tts,asyncio,json,subprocess,os,hashlib,numpy as np
 from lines import *
+import sys;sys.path.insert(0,'..')
+from beat import Beat,moment,big
 R=24000;VOICE='he-IL-HilaNeural';os.makedirs('raw',exist_ok=True);rng=np.random.default_rng(7);CW=('-14%','+0Hz')
 f=lambda t,r,p:'raw/'+hashlib.md5('|'.join([VOICE,t,r,p]).encode()).hexdigest()[:10]
 async def one(t,r,p,s):
@@ -52,21 +54,23 @@ def sing(y):   # three notes from one, the last one far too high and trembling
     z=np.where(pos<a,pos,0);w=pos-a;c=np.mod(w,2*per);c=np.where(c<per,c,2*per-c);z=np.where(pos<a,pos,a+c);s=np.interp(z,np.arange(len(v)),v)*np.clip((d-q)/.09,0,1)*np.clip(q/.01,0,1)*g
     out+=[s,np.zeros(int(.07*R))];nw.append([t,t+d]);t+=d+.07
   return np.concatenate(out),nw
-punct='.,!?…';out=[];t=.75;LL=[]
+punct='.,!?…';out=[];t=ta=.75;LL=[];BT=Beat(t);RUNS={q[0]:q[1:] for q in HOLD}
 for id,who,txt,tts,en,pause,gl in L:
   r,p,k=VO[who];tok=txt.split();y,w=cut(tts,r,p,.34*k,k,None if who=='T' else len(tok))
   if who=='T':y,w=sing(y)
   assert len(w)==len(tok)==len(gl),(id,len(w),len(tok),len(gl))
-  d=len(y)/R;LL.append(dict(id=id,who=who,t=txt,en=en,a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),u.strip(punct),g] for (a,b),u,g in zip(w,tok,gl)]));out.append((t,y));t+=d+pause
+  d=len(y)/R;LL.append(dict(id=id,who=who,t=txt,en=en,a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),u.strip(punct),g] for (a,b),u,g in zip(w,tok,gl)]));y2,w2,run=y,w,RUNS.get(id)
+  if run:y2,w2,_=moment(y,w,*run,R)
+  out.append((ta,y2));ta=BT.line(t,ta,y,w,y2,w2,pause,run,R);t+=d+pause
 END=t;clips={};t+=.8
 for id,txt,tts,en in WORDS:
-  y,w=cut(tts,*CW,.2);d=len(y)/R;clips[id]=[round(t-.05,3),round(t+d+.08,3),txt,en];out.append((t,y));t+=d+.7
-N=int((t+.4)*R);S=np.zeros(N,np.float32)
+  y,w=cut(tts,*CW,.2);d=len(y)/R;ta=BT.A(t);clips[id]=[round(ta-.05,3),round(ta+d+.08,3),txt,en];out.append((ta,y));t+=d+.7
+N=int((BT.A(t)+.4)*R);S=np.zeros(N,np.float32)
 for a,y in out:i=int(a*R);S[i:i+len(y)]+=y
 vo=S.copy();by={l['id']:l for l in LL}
 # ---- small sounds, all made here
-def put(a,y,g=1):
-  i=int(a*R)
+def put(a,y,g=1):   # a: the tale's time
+  i=int(BT.A(a)*R)
   if i<0:y=y[-i:];i=0
   y=y[:max(0,N-i)];S[i:i+len(y)]+=y*g
 q_=lambda d:np.arange(int(d*R))/R
@@ -101,8 +105,8 @@ KISS=float(w('g2',3))+.28;q=q_(.07);put(KISS,band(noise(.07),1200,5200)*np.sin(n
 for i,m in enumerate([659,622,587,440]):bell(B('s2')+.16+i*.13,m,430,.5,8)
 SNAP=END-1.0;E['snap']=round(SNAP,3);q=q_(.05);put(SNAP,band(noise(.05),1500,8000)*np.exp(-q*120),1500);put(SNAP+.09,band(noise(.05),1000,6000)*np.exp(-q*140),1100)
 S=np.clip(S,-32000,32000);subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ar',str(R),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','64k','-write_xing','0','story.mp3'],input=S.astype(np.int16).tobytes(),check=True)
-h=R//50;rm=np.array([np.sqrt(np.mean(vo[j:j+h]**2)+1) for j in range(0,int(END*R),h)]);en=np.clip(rm/np.percentile(rm[rm>300],92),0,1)**.7
-json.dump(dict(end=round(END,3),lines=LL,clips=clips,pics=pics,ev=E,env=''.join(chr(48+int(v*40)) for v in en)),open('voice.json','w'),ensure_ascii=False)
+h=R//50;rm=np.array([np.sqrt(np.mean(vo[j:j+h]**2)+1) for j in range(0,int(BT.A(END)*R),h)]);en=np.clip(rm/np.percentile(rm[rm>300],92),0,1)**.7
+json.dump(dict(end=round(END,3),lines=LL,clips=clips,pics=pics,ev=E,beat=BT.out(),big=big(pics,by,HOLD),env=''.join(chr(48+int(v*40)) for v in en)),open('voice.json','w'),ensure_ascii=False)
 print('end',round(END,2),'file',round(len(S)/R,2),os.path.getsize('story.mp3'),E)
 def f0(y):
   y=y[np.abs(y)>0];best=[]

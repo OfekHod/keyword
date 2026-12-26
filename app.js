@@ -1998,20 +1998,16 @@
     const ids = pathOrder(1);
     return ids.length ? byId[ids[0]] : null;
   }
-  // [path] (the owner) Speed Dating's new words (ladder.js lagoonBank): half the station's (this one's and the next ones',
-  // past the few Stranger Express brings next), half anywhere at the player's level or one above, at random: exploration;
-  // in turn. A word met there counts at its own station.
+  // [path] (the owner) Speed Dating's new words (ladder.js lagoonBank), in turn: one of the station's (this one's, then the next
+  // ones', past the few Bond Lane brings next), one never met of the stations ridden before it (the nearest first, back to where the
+  // player began: an A2 player gets no A1 words; none left: the next stations'). A word met there counts at its own station.
   function pathBank(S) {
     if (!pathOn()) return null;
-    const free = function (id) { const w = byId[id]; return !!w && !S.words[id] && !data.ignored[id] && !w.custom && !w.fn; };
-    const here = KW_PATH.newOrder(PATHD, pathS().at, false, free, 80).slice(S.p.lagoonBankSkip || 0);
-    const li = Math.max(0, LVS.indexOf(data.mode)), lv = {};
-    LVS.slice(li, li + 2).forEach(function (m) { lv[m.toUpperCase()] = true; });
-    const away = {}; here.forEach(function (id) { away[id] = 1; });
-    const wide = WORDS.filter(function (w) { return lv[w.lvl || 'A1'] && free(w.id) && !away[w.id]; }).map(function (w) { return [Math.random(), w.id]; })
-      .sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
-    const out = [];
-    for (let i = 0; i < Math.max(here.length, wide.length); i++) { if (i < here.length) out.push(here[i]); if (i < wide.length) out.push(wide[i]); }
+    const at = pathS().at, first = Math.min(pathS().start || 0, at), free = function (id) { const w = byId[id]; return !!w && !S.words[id] && !data.ignored[id] && !w.custom && !w.fn; };
+    const here = KW_PATH.newOrder(PATHD, at, false, free, 80).slice(S.p.lagoonBankSkip || 0);
+    const back = KW_PATH.newOrder(PATHD, at, true, function (id) { return free(id) && PATHD.of[id] !== at && PATHD.of[id] >= first; }, 80);
+    const out = [], got = {}, next = function (l) { while (l.length) { const id = l.shift(); if (!got[id]) { got[id] = 1; out.push(id); return; } } };
+    while (here.length || back.length) { next(here); next(back); }
     return out;
   }
   // [path] for the tickets, the map and the scenes (rides.js, pathmap.js)

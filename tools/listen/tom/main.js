@@ -5,7 +5,7 @@ const Z = 1.34, TX = 300, DX = 592, DZ = 1.14, MX = 866, MZ = 1.27, FW = 830;
 const tomTrack = VOICE.lines.filter(l => l.who === 'T'), miaTrack = VOICE.lines.filter(l => l.who === 'M'), KEYW = new Set(VOICE.pics.map(p => Math.round(p[0] * 1000)));
 [...VOICE.lines].forEach(l => { l.track = trackOf(l.w); l.beats = l.w.filter(w => w[2].length > 3).map(w => ({ t: w[0], w: KEYW.has(Math.round(w[0] * 1000)) ? .95 : .55 })); });
 const ENV = Array.from(VOICE.env, ch => (ch.charCodeAt(0) - 48) / 40); let RUN = 1;
-const saying = (ls, t) => { for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((t + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
+const saying = (ls, t) => { for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((BEAT.a + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
 let tom, mia, dog, T = 0, LIFE = 3;   // T: the tale's time; LIFE: the time that never stops
 const DOGK = { yaw: 60, pitch: 80, roll: 55, open: 120, joy: 90, brow: 150, worry: 100, lid: 70, wide: 120, ear: 130, earK: 120, lean: 45, hy: 85, k: 70, tongue: 60, wag: 30, paw: 80, lick: 120, ex: 500, ey: 500, jig: 90, slant: 80, wet: 40 };
 function newDog() { const d = { hair: 0, blink: 0, wagP: 0, pawP: 0, lickP: 0, nb: 2, bl: -1, v: {} }; Object.keys(DOGK).forEach(k => { d[k] = 0; d.v[k] = 0; }); return d; }
@@ -102,8 +102,8 @@ function draw(t) {
   c.restore();
   if (!CALM && run > 0 && run < 1) { c.fillStyle = `rgba(40,12,12,${.25 * clamp((780 - fx) / 120)})`; c.fillRect(fx - 22, 0, 22, H); c.drawImage(TOWNS.facade, fx, 0, FW, H); c.fillStyle = 'rgba(20,30,70,.18)'; c.fillRect(fx + FW, 0, 18, H); } if (CALM && run > 0 && run < 1) { c.fillStyle = `rgba(255,244,226,${1 - Math.abs(run * 2 - 1)})`; c.fillRect(0, 0, 780, H); }
   // the pictures
-  SHOWN.forEach((p, i) => { const k = CALM ? smooth(clamp((t - p.at + .04) / .15)) * smooth(clamp((p.to - t) / .2)) : popAt(p, t); if (k < .02) return; const S = SPOT[p.spot], sm = p.spot.length === 1 ? 92 : 116, a = t - p.at, x = S[0], y = y0 + S[1] + Math.sin(LIFE * 1.5 + i) * 6 * (CALM ? 0 : 1); picture(c, p.id, x, y, sm, k, Math.sin(LIFE * 1.1 + i * 2) * .035 + (1 - k) * .25, LIFE, a); nameTag(c, ...NAME[p.id], x, y, sm, k);
-    if (!CALM && a > 0 && a < .55) { const q = a / .55; for (let n = 0; n < 9; n++) { const an = n / 9 * TAU + .3 + i, d = sm * (1.02 + .5 * (1 - (1 - q) * (1 - q))); c.fillStyle = ['#ffd45e', '#ff8a72', '#ffffff', '#7cc0ff'][n % 4]; c.globalAlpha = 1 - q; c.beginPath(); c.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, (n % 2 ? 8 : 5.5) * (1 - q * .6), 0, TAU); c.fill(); } c.globalAlpha = 1; } });
+  SHOWN.forEach((p, i) => { const T0 = t; { const t = BEAT.a; const k = CALM ? smooth(clamp((t - p.at + .04) / .15)) * smooth(clamp((p.to - t) / .2)) : popAt(p, t); if (k < .02) return; const S = SPOT[p.spot], s0 = p.spot.length === 1 ? 92 : 116, [x, sm, up] = BEAT.grow(p, S[0], s0), a = t - p.at, y = Math.max(sm + 12, y0 + S[1] - up) + Math.sin(LIFE * 1.5 + i) * 6 * (CALM ? 0 : 1); picture(c, p.id, x, y, sm, k, Math.sin(LIFE * 1.1 + i * 2) * .035 + (1 - k) * .25, LIFE, a); nameTag(c, ...NAME[p.id], x, y, sm, k, sm / s0, 999, LYRICS.tint(p.t0, T0));
+    if (!CALM && a > 0 && a < .55) { const q = a / .55; for (let n = 0; n < 9; n++) { const an = n / 9 * TAU + .3 + i, d = sm * (1.02 + .5 * (1 - (1 - q) * (1 - q))); c.fillStyle = ['#ffd45e', '#ff8a72', '#ffffff', '#7cc0ff'][n % 4]; c.globalAlpha = 1 - q; c.beginPath(); c.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, (n % 2 ? 8 : 5.5) * (1 - q * .6), 0, TAU); c.fill(); } c.globalAlpha = 1; } } });
   if (after > 0) endPictures(c);
 }
 // ---- after the tale: its words, floating
@@ -112,12 +112,12 @@ function endPictures(c) { WORDS.forEach((id, i) => { const [x, y, r] = OVER(i), 
 
 // ---- the sound: one recording, one element, started inside the touch
 au.preload = 'auto'; au.setAttribute('playsinline', ''); { const b = atob(SOUND), n = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) n[i] = b.charCodeAt(i); au.src = URL.createObjectURL(new Blob([n], { type: 'audio/mpeg' })); au.load(); }
-let mode = 'start', est = 0, clipEnd = 0, lost = LYRICS.on, shown = ''; LYRICS.learn(id => NAME[id][0]); $('#lost').setAttribute('aria-pressed', lost > 0);   // start, play, pause, end
+let mode = 'start', est = 0, clipEnd = 0, lost = LYRICS.on, shown = ''; LYRICS.learn(id => NAME[id][0]); BEAT.stay(p => SPOT[p.spot]); $('#lost').setAttribute('aria-pressed', lost > 0);   // start, play, pause, end
 const ui = () => { stage.dataset.mode = mode; $('#go').setAttribute('aria-label', mode === 'pause' ? 'Continue' : 'Play'); lostText(); };
 const lostText = () => { const l = lost && (mode === 'play' || mode === 'pause') ? LYRICS.line(T) : null, key = lost + (l ? l.id : ''); LYRICS.mark(T); if (key === shown) return; shown = key; const e = $('#say'); stage.dataset.lost = lost; if (l) { LYRICS.put(e, e.firstElementChild, l, () => { e.lastElementChild.textContent = l.en; e.lastElementChild.hidden = lost < 2; }); LYRICS.mark(T); } e.classList.toggle('on', !!l); };
 function play() { PLAY.ready(); SPEED.keep(); const p = au.play(); mode = 'play'; ui(); if (p && p.catch) p.catch(e => { if (e && e.name === 'AbortError') return; mode = T > 0 ? 'pause' : 'start'; ui(); }); }
 function pause() { au.pause(); mode = 'pause'; ui(); }
-function again() { try { au.pause(); au.currentTime = 0; } catch (e) { } T = est = 0; after = 0; hot = null; fresh(); play(); const v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); }
+function again() { try { au.pause(); au.currentTime = 0; } catch (e) { } T = est = 0; BEAT.at(0); after = 0; hot = null; fresh(); play(); const v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); }
 stage.addEventListener('click', e => {
   if (e.target.closest('#out, #play')) return;
   if (e.target.closest('#lost')) { lost = LYRICS.next(); shown = '-'; lostText(); $('#lost').setAttribute('aria-pressed', lost > 0); return; }
@@ -135,7 +135,7 @@ function size() {
 let last = 0, cost = 0, turned = false; window.__cost = [];
 function frame(now) {
   if (window.KW_TALE_OFF) return; requestAnimationFrame(frame); if (window.__still) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (SHARP.look(dt, cost) || turned) { turned = false; size(); }
-  if (mode === 'play') { const raw = au.currentTime; est += dt * SPEED.rate; if (Math.abs(raw - est) > .22 || au.paused) est = raw; else est += (raw - est) * .08; T = Math.max(T, est); if (T > OUT0 - .5) TOWNS.rest(); if (T >= END - .02 || au.ended) { T = END; au.pause(); mode = 'end'; ui(); } lostText(); }
+  if (mode === 'play') { const raw = au.currentTime; est += dt * SPEED.rate; if (Math.abs(raw - est) > .22 || au.paused) est = raw; else est += (raw - est) * .08; T = Math.max(T, BEAT.at(est)); if (T > OUT0 - .5) TOWNS.rest(); if (T >= END - .02 || au.ended) { T = END; au.pause(); mode = 'end'; ui(); } lostText(); }
   if (mode === 'end') { after += dt; if (hot && !au.paused && au.currentTime > clipEnd) au.pause(); }
   const q0 = performance.now(); for (let r = dt; r > .0001; r -= .017) step(Math.min(r, .017), mode === 'start' ? -.5 : T); draw(mode === 'start' ? -.5 : T); const q = cost = performance.now() - q0; window.__cost.push(q); if (window.__cost.length > 900) window.__cost.shift();
 }
@@ -143,5 +143,5 @@ window.addEventListener('resize', () => { turned = true; }); size(); fresh(); ui
 // chosen in the list: it starts by itself, once all of its places are painted (painted later, they would stop the picture for a moment)
 arrive(() => { TOWNS.rest(); play(); });
 // for looking at any moment: everything is acted from the start up to there
-window.__at = (list, f) => { window.__still = 1; TOWNS.rest(); let t = 0; T = 0; LIFE = 3; after = 0; fresh(); return list.map(q => { while (t < q) { const d = Math.min(1 / 60, q - t + 1e-6); t += d; after = Math.max(0, t - END); step(d, Math.min(t, END)); } T = Math.min(t, END); draw(T); return f ? f(t) : t; }); };
-window.__end = () => { try { au.currentTime = END - .6; } catch (e) { } T = est = END - .6; };
+/* (its times, and those of __to: the sound's) */ window.__at = (list, f) => { window.__still = 1; TOWNS.rest(); let t = 0; T = 0; LIFE = 3; after = 0; fresh(); return list.map(q => { while (t < q) { const d = Math.min(1 / 60, q - t + 1e-6); t += d; after = Math.max(0, t - BEAT.end); step(d, Math.min(BEAT.at(t), END)); } T = Math.min(BEAT.at(t), END); draw(T); return f ? f(t) : t; }); };
+window.__end = () => { est = BEAT.end - .6; try { au.currentTime = est; } catch (e) { } T = BEAT.at(est); };

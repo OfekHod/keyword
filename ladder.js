@@ -1587,9 +1587,11 @@
     }
     const bank = S.bank;
     Object.keys(bank).forEach(function (id) { if (!fits(id)) delete bank[id]; });
+    // (the owner) its words come from the path's stations now: the ones chosen before and never swiped make room, once
+    if (typeof course.pathBank === 'function' && S.bankV !== 2) { S.bankV = 2; Object.keys(bank).forEach(function (id) { if (!bank[id].n && !bank[id].ok) delete bank[id]; }); }
     let size = Object.keys(bank).length;
     const pb = size < p.lagoonBank && typeof course.pathBank === 'function' ? course.pathBank(S) : null;
-    if (pb) {   // the path (the owner): half the station's words, half exploration (app.js pathBank)
+    if (pb) {   // the path (the owner): half the station's words, half earlier stations' never met (app.js pathBank)
       const fit = function (id) { return !bank[id] && fits(id) && !wanted[id]; }, list = pb.filter(fit);
       const take = function (id) { bank[id] = { ok: 0, last: 0, n: 0 }; size++; };
       // in turn, each half on: a half whose words have no picture leaves its places to the other

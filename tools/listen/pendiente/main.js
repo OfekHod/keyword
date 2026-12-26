@@ -4,7 +4,7 @@ const stage = $('#stage'), cv = $('#cv'), cx2 = cv.getContext('2d', { alpha: fal
 const KEYW = new Set(VOICE.pics.map(p => Math.round(p[0] * 1000)));
 VOICE.lines.forEach(l => { l.track = trackOf(l.w.map(w => [w[0], w[1], sound(w[2], 'es')])); l.beats = l.w.filter(w => w[2].length > 3).map(w => ({ t: w[0], w: KEYW.has(Math.round(w[0] * 1000)) ? .95 : .55 })); });
 const ENV = Array.from(VOICE.env, ch => (ch.charCodeAt(0) - 48) / 40); let RUN = 1;
-const saying = (ls, t) => { for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((t + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
+const saying = (ls, t) => { for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((BEAT.a + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
 let T = 0, LIFE = 3, after = 0, hot = null, hotAt = -9; const A = {}; CAST.forEach(a => A[a.id] = a);   // T: the tale's time; LIFE: the time that never stops
 const showing = (a, t, m) => a.on.some(q => t > q[0] - (m || 0) && t < q[1]), handOfPose = (n, k) => { if (!POSE[n]) throw Error('no pose ' + n); return POSE[n][k] || REST[k]; };
 const at = (a, t) => [a.x(t), a.y(t), a.z ? a.z(t) : 1];
@@ -82,8 +82,8 @@ function draw(t0) {
   // evening light at the edges; a colder one when she grows suspicious, and at the very end
   const sus = Math.max(ez(t, WE('b3') + .2, W('b5') - .3, 1.2, .3), ez(t, EV.stop, END + .4, 1.2, .8)); { const g = c.createRadialGradient(390, y0 - 20, 300, 390, y0, H * .72); g.addColorStop(0, 'rgba(20,8,40,0)'); g.addColorStop(1, `rgba(20,8,40,${.26 + .34 * sus})`); c.fillStyle = g; c.fillRect(0, 0, 780, H); }
   thought(c, t); hearts(c, t);
-  SHOWN.forEach((p, i) => { const k = CALM ? smooth(clamp((t - p.at + .04) / .15)) * smooth(clamp((p.to - t) / .2)) : popAt(p, t); if (k < .02) return; const S = p.spot, sm = S[2], a = t - p.at, x = S[0], y = Math.max(sm * 1.12 + 8, y0 + S[1]) + Math.sin(LIFE * 1.5 + i) * 6 * (CALM ? 0 : 1); picture(c, p.id, x, y, sm, k, Math.sin(LIFE * 1.1 + i * 2) * .035 + (1 - k) * .25, LIFE, a); nameTag(c, ...p.name, x, y, sm, k);
-    if (!CALM && a > 0 && a < .55) { const q = a / .55; for (let n = 0; n < 9; n++) { const an = n / 9 * TAU + .3 + i, d = sm * (1.02 + .5 * (1 - (1 - q) * (1 - q))); c.fillStyle = ['#ffd45e', '#ff8a72', '#ffffff', '#7cc0ff'][n % 4]; c.globalAlpha = 1 - q; c.beginPath(); c.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, (n % 2 ? 8 : 5.5) * (1 - q * .6), 0, TAU); c.fill(); } c.globalAlpha = 1; } });
+  SHOWN.forEach((p, i) => { const T0 = t; { const t = BEAT.a; const k = CALM ? smooth(clamp((t - p.at + .04) / .15)) * smooth(clamp((p.to - t) / .2)) : popAt(p, t); if (k < .02) return; const S = p.spot, s0 = S[2], [x, sm, up] = BEAT.grow(p, S[0], s0), a = t - p.at, y = Math.max(sm * 1.12 + 8, y0 + S[1] - up) + Math.sin(LIFE * 1.5 + i) * 6 * (CALM ? 0 : 1); picture(c, p.id, x, y, sm, k, Math.sin(LIFE * 1.1 + i * 2) * .035 + (1 - k) * .25, LIFE, a); nameTag(c, ...p.name, x, y, sm, k, sm / s0, 999, LYRICS.tint(p.t0, T0));
+    if (!CALM && a > 0 && a < .55) { const q = a / .55; for (let n = 0; n < 9; n++) { const an = n / 9 * TAU + .3 + i, d = sm * (1.02 + .5 * (1 - (1 - q) * (1 - q))); c.fillStyle = ['#ffd45e', '#ff8a72', '#ffffff', '#7cc0ff'][n % 4]; c.globalAlpha = 1 - q; c.beginPath(); c.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, (n % 2 ? 8 : 5.5) * (1 - q * .6), 0, TAU); c.fill(); } c.globalAlpha = 1; } } });
   if (after > 0) endPictures(c);
 }
 // ---- after the tale: its words, floating
@@ -92,12 +92,12 @@ function endPictures(c) { WORDS.forEach((id, i) => { const [x, y, r] = OVER(i), 
 
 // ---- the sound: one recording, one element, started inside the touch
 au.preload = 'auto'; au.setAttribute('playsinline', ''); { const b = atob(SOUND), n = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) n[i] = b.charCodeAt(i); au.src = URL.createObjectURL(new Blob([n], { type: 'audio/mpeg' })); au.load(); }
-let mode = 'start', est = 0, clipEnd = 0, lost = LYRICS.on, shown = ''; LYRICS.learn((id, l) => (SAID[l + id] || NAME[id])[0]); $('#lost').setAttribute('aria-pressed', lost > 0);   // start, play, pause, end
+let mode = 'start', est = 0, clipEnd = 0, lost = LYRICS.on, shown = ''; LYRICS.learn((id, l) => (SAID[l + id] || NAME[id])[0]); BEAT.stay(p => p.spot); $('#lost').setAttribute('aria-pressed', lost > 0);   // start, play, pause, end
 const ui = () => { stage.dataset.mode = mode; $('#go').setAttribute('aria-label', mode === 'pause' ? 'Continue' : 'Play'); lostText(); };
 const lostText = () => { const l = lost && (mode === 'play' || mode === 'pause') ? LYRICS.line(T) : null, key = lost + (l ? l.id : ''); LYRICS.mark(T); if (key === shown) return; shown = key; const e = $('#say'); stage.dataset.lost = lost; if (l) { LYRICS.put(e, e.firstElementChild, l, () => { e.lastElementChild.textContent = l.en; e.lastElementChild.hidden = lost < 2; }); LYRICS.mark(T); } e.classList.toggle('on', !!l); };
 function play() { PLAY.ready(); SPEED.keep(); const p = au.play(); mode = 'play'; ui(); if (p && p.catch) p.catch(e => { if (e && e.name === 'AbortError') return; mode = T > 0 ? 'pause' : 'start'; ui(); }); }
 function pause() { au.pause(); mode = 'pause'; ui(); }
-function again() { try { au.pause(); au.currentTime = 0; } catch (e) { } T = est = 0; after = 0; hot = null; SN.key = ''; fresh(); play(); const v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); }
+function again() { try { au.pause(); au.currentTime = 0; } catch (e) { } T = est = 0; BEAT.at(0); after = 0; hot = null; SN.key = ''; fresh(); play(); const v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); }
 stage.addEventListener('click', e => {
   if (e.target.closest('#out, #play')) return;
   if (e.target.closest('#lost')) { lost = LYRICS.next(); shown = '-'; lostText(); $('#lost').setAttribute('aria-pressed', lost > 0); return; }
@@ -115,7 +115,7 @@ function size() {
 let last = 0, cost = 0, turned = false; window.__cost = [];
 function frame(now) {
   if (window.KW_TALE_OFF) return; requestAnimationFrame(frame); if (window.__still) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (SHARP.look(dt, cost) || turned) { turned = false; size(); }
-  if (mode === 'play') { const raw = au.currentTime; est += dt * SPEED.rate; if (Math.abs(raw - est) > .22 || au.paused) est = raw; else est += (raw - est) * .08; T = Math.max(T, est); if (T > OUTSIDE - .6) SETS.rest(); if (T >= END - .02 || au.ended) { T = END; au.pause(); mode = 'end'; ui(); } lostText(); }
+  if (mode === 'play') { const raw = au.currentTime; est += dt * SPEED.rate; if (Math.abs(raw - est) > .22 || au.paused) est = raw; else est += (raw - est) * .08; T = Math.max(T, BEAT.at(est)); if (T > OUTSIDE - .6) SETS.rest(); if (T >= END - .02 || au.ended) { T = END; au.pause(); mode = 'end'; ui(); } lostText(); }
   if (mode === 'end') { after += dt; if (hot && !au.paused && au.currentTime > clipEnd) au.pause(); }
   const q0 = performance.now(); for (let r = dt; r > .0001; r -= .017) step(Math.min(r, .017), mode === 'start' ? -.5 : T); draw(mode === 'start' ? -.5 : T); const q = cost = performance.now() - q0; window.__cost.push([T, q]); if (window.__cost.length > 9000) window.__cost.shift();
 }
@@ -123,5 +123,5 @@ window.addEventListener('resize', () => { turned = true; }); size(); fresh(); ui
 // chosen in the list: it starts by itself, once all of its places are painted (painted later, they would stop the picture for a moment)
 arrive(() => { SETS.rest(); play(); });
 // for looking at any moment: everything is acted from the start up to there
-window.__at = (list, f) => { window.__still = 1; SETS.rest(); let t = 0; T = 0; LIFE = 3; after = 0; SN.key = ''; fresh(); return list.map(q => { while (t < q) { const d = Math.min(1 / 60, q - t + 1e-6); t += d; after = Math.max(0, t - END); step(d, Math.min(t, END)); } T = Math.min(t, END); draw(T); return f ? f(t) : t; }); };
-window.__end = () => { try { au.currentTime = END - .6; } catch (e) { } T = est = END - .6; };
+/* (its times, and those of __to: the sound's) */ window.__at = (list, f) => { window.__still = 1; SETS.rest(); let t = 0; T = 0; LIFE = 3; after = 0; SN.key = ''; fresh(); return list.map(q => { while (t < q) { const d = Math.min(1 / 60, q - t + 1e-6); t += d; after = Math.max(0, t - BEAT.end); step(d, Math.min(BEAT.at(t), END)); } T = Math.min(BEAT.at(t), END); draw(T); return f ? f(t) : t; }); };
+window.__end = () => { est = BEAT.end - .6; try { au.currentTime = est; } catch (e) { } T = BEAT.at(est); };

@@ -30,3 +30,6 @@ L=[
 WORDS=[('savta','סבתא','סָבְתָא','grandma'),('saba','סבא','סַבָּא','grandpa'),('doda','דודה','דודה','aunt'),('safam','שפם','שָׂפָם','moustache'),('chacham','חכם','חָכָם','wise'),('retzini','רציני','רְצִינִי','serious'),('teomot','תאומות','תְּאוֹמוֹת','twins'),('lechayech','לחייך','לְחַיֵּךְ','to smile'),('lishkoach','לשכוח','לִשְׁכּוֹחַ','to forget')]
 # line, word number, picture
 PICS=[('n1', 1, 'shishi'),('n1', 7, 'mishpacha'),('d1', 2, 'lachutz'),('a1', 0, 'daag'),('a1', 3, 'kef'),('a2', 1, 'savta'),('a2', 5, 'chacham'),('s1', 0, 'baruch'),('s1', 2, 'chamud'),('a3', 1, 'saba'),('a3', 3, 'safam'),('a4', 1, 'retzini'),('a4', 6, 'lechayechno'),('a5', 0, 'doda'),('a5', 3, 'lashir'),('n2', 1, 'arucha'),('n2', 4, 'mitbach'),('d2', 4, 'mafchid'),('d3', 4, 'chatul'),('m1', 0, 'naim'),('m2', 3, 'teomot'),('n3', 1, 'shamu'),('d4', 0, 'slicha'),('d4', 4, 'dome'),('n4', 0, 'pitom'),('n4', 2, 'lechayech'),('g1', 0, 'gamli'),('g2', 1, 'shishim'),('g2', 3, 'nishakti'),('s2', 0, 'ma'),('g3', 1, 'lishkoach'),('g3', 2, 'hablar'),('m3', 0, 'baruch'),('m3', 2, 'mishpacha'),('d5', 0, 'toda')]
+
+# the new words that get their own moment (beat.py): line, its first and last word
+HOLD=[('d1',2,2),('a1',3,3),('a2',5,5),('a4',1,1),('n2',4,4),('d2',4,4),('m2',3,3),('d4',4,4),('n4',0,0),('g3',2,2)]
