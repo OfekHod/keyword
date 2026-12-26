@@ -4,7 +4,7 @@ const stage = $('#stage'), cv = $('#cv'), cx2 = cv.getContext('2d', { alpha: fal
 const KEYW = new Set(VOICE.pics.map(p => Math.round(p[0] * 1000)));
 VOICE.lines.forEach(l => { l.track = l.who === 'T' ? l.w.map(w => [w[0] + .04, w[1], [1, .1, 1.05, .2, 0]]) : trackOf(l.w.map(w => [w[0], w[1], heb(w[2])])); l.beats = l.w.filter(w => w[2].length > 2).map(w => ({ t: w[0], w: KEYW.has(Math.round(w[0] * 1000)) ? .95 : .55 })); });
 const ENV = Array.from(VOICE.env, ch => (ch.charCodeAt(0) - 48) / 40); let RUN = 1;
-const saying = (ls, t) => { for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((BEAT.a + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
+const saying = (ls, t) => { if (BEAT.shut()) return null; for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((BEAT.a + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
 const WHO = { dan: 'danT', noa: 'noaT', maya: 'mayaT', savta: 'savta', saba: 'saba', doda: 'doda', saba60: 'saba60', wrong60: 'wrong60', right60: 'savta60' }; PEOPLE.wrong60 = Object.assign({}, PEOPLE.savta60, { pearls: 0 });
 let B = {}, X = {}, kitty, T = 0, LIFE = 3;   // T: the tale's time; LIFE: the time that never stops
 function fresh() { B = {}; X = {}; Object.keys(WHO).forEach(k => { B[k] = Body(WHO[k], 0); }); kitty = newCat(); RUN++; for (let i = 0; i < 60; i++) step(.02, -.5); }

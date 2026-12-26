@@ -4,12 +4,13 @@ const stage = $('#stage'), cv = $('#cv'), cx2 = cv.getContext('2d', { alpha: fal
 const KEYW = new Set(VOICE.pics.map(p => Math.round(p[0] * 1000)));
 VOICE.lines.forEach(l => { l.track = trackOf(l.w.map(w => [w[0], w[1], sound(w[2], 'es')])); l.beats = l.w.filter(w => w[2].length > 3).map(w => ({ t: w[0], w: KEYW.has(Math.round(w[0] * 1000)) ? .95 : .55 })); });
 const ENV = Array.from(VOICE.env, ch => (ch.charCodeAt(0) - 48) / 40); let RUN = 1;
-const saying = (ls, t) => { for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((BEAT.a + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
+const saying = (ls, t) => { if (BEAT.shut()) return null; for (const l of ls) if (t > l.a - .1 && t < l.b + .06) return { q: t, env: ENV[Math.max(0, Math.floor((BEAT.a + .03) * 50))] || 0, track: l.track, beats: l.beats, run: RUN }; return null; };
 let T = 0, LIFE = 3, after = 0, hot = null, hotAt = -9; const A = {}; CAST.forEach(a => A[a.id] = a);   // T: the tale's time; LIFE: the time that never stops
 const showing = (a, t, m) => a.on.some(q => t > q[0] - (m || 0) && t < q[1]), handOfPose = (n, k) => { if (!POSE[n]) throw Error('no pose ' + n); return POSE[n][k] || REST[k]; };
 const at = (a, t) => [a.x(t), a.y(t), a.z ? a.z(t) : 1];
 function wants(a, t, w) {
-  const e = SEE[a.look(t)], hd = SEE[a.look(t - .10)], q = CALM ? .35 : 1;
+  let e = SEE[a.look(t)], hd = SEE[a.look(t - .10)]; const q = CALM ? .35 : 1;
+  const g = a.id === 'lucia' && e === SEE.you ? SHOWN.find(p => p.big > 1.2 && BEAT.a > p.at + .04 && BEAT.a < p.at + 1.35) : null; if (g) { const p = at(a, t); e = hd = [clamp((g.spot[0] - 390 - (p[0] - camNow.x) * camNow.z) / 620, -.40, .40), -.16]; }   // a glance at the new word's picture, then back to you
   const X = { mood: a.face(t), eyaw: e[0], epitch: e[1], yaw: hd[0], pitch: hd[1], lean: 0, jig: 0, laugh: 0, lp: w * 12.5, shake: 0, bob: 0, L: handOfPose(a.Lh(t), 'L'), R: handOfPose(a.Rh(t), 'R'), say: a.lines.length ? saying(a.lines, t) : null, over: { L: [0, 0, 0], R: [0, 0, 0] }, add: {} };
   a.more && a.more(X, t, w, q); return X;
 }
