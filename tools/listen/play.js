@@ -11,7 +11,7 @@ const PLAY = (() => {
     if (saved() || !html || !/^http/.test(location.protocol)) { location.href = link; return; }
     window.KW_TAPPED = true; window.KW_TALE_OFF = true;   // (index.html: a newer version does not open the page again under the tap)
     try { window.KW_PLANE_ON(); } catch (x) { /* the landing's own sounds */ }
-    history.replaceState(null, '', link); document.open(); document.write(html); document.close();
+    history.replaceState(null, '', link); document.open(); document.write(html); document.close(); window.addEventListener('popstate', () => location.reload());
   });
   return { ready() { if (html || saved()) return; try { window.KW_PLANE_ON.ready(); } catch (e) { /* made at the tap */ } fetch('../../index.html').then(r => r.ok ? r.text() : '').then(t => { html = /<\/html>\s*$/.test(t) ? t : ''; }).catch(() => { /* the link */ }); } };
 })();

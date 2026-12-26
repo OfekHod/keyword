@@ -100,22 +100,22 @@ function draw(t) {
     c.restore(); snow(c, LIFE + 40, .5, 1);
   }
   c.restore();
-  if (!CALM && fx < 780 && fx > -FW) { c.fillStyle = 'rgba(40,12,12,.25)'; c.fillRect(fx - 22, 0, 22, H); c.drawImage(TOWNS.facade, fx, 0, FW, H); c.fillStyle = 'rgba(20,30,70,.18)'; c.fillRect(fx + FW, 0, 18, H); } if (CALM && run > 0 && run < 1) { c.fillStyle = `rgba(255,244,226,${1 - Math.abs(run * 2 - 1)})`; c.fillRect(0, 0, 780, H); }
+  if (!CALM && run > 0 && run < 1) { c.fillStyle = `rgba(40,12,12,${.25 * clamp((780 - fx) / 120)})`; c.fillRect(fx - 22, 0, 22, H); c.drawImage(TOWNS.facade, fx, 0, FW, H); c.fillStyle = 'rgba(20,30,70,.18)'; c.fillRect(fx + FW, 0, 18, H); } if (CALM && run > 0 && run < 1) { c.fillStyle = `rgba(255,244,226,${1 - Math.abs(run * 2 - 1)})`; c.fillRect(0, 0, 780, H); }
   // the pictures
-  SHOWN.forEach((p, i) => { const k = CALM ? smooth(clamp((t - p.at + .04) / .15)) * smooth(clamp((p.to - t) / .2)) : popAt(p, t); if (k < .02) return; const S = SPOT[p.spot], sm = p.spot.length === 1 ? 92 : 116, a = t - p.at, x = S[0], y = y0 + S[1] + Math.sin(LIFE * 1.5 + i) * 6 * (CALM ? 0 : 1); picture(c, p.id, x, y, sm, k, Math.sin(LIFE * 1.1 + i * 2) * .035 + (1 - k) * .25, LIFE, a);
+  SHOWN.forEach((p, i) => { const k = CALM ? smooth(clamp((t - p.at + .04) / .15)) * smooth(clamp((p.to - t) / .2)) : popAt(p, t); if (k < .02) return; const S = SPOT[p.spot], sm = p.spot.length === 1 ? 92 : 116, a = t - p.at, x = S[0], y = y0 + S[1] + Math.sin(LIFE * 1.5 + i) * 6 * (CALM ? 0 : 1); picture(c, p.id, x, y, sm, k, Math.sin(LIFE * 1.1 + i * 2) * .035 + (1 - k) * .25, LIFE, a); nameTag(c, ...NAME[p.id], x, y, sm, k);
     if (!CALM && a > 0 && a < .55) { const q = a / .55; for (let n = 0; n < 9; n++) { const an = n / 9 * TAU + .3 + i, d = sm * (1.02 + .5 * (1 - (1 - q) * (1 - q))); c.fillStyle = ['#ffd45e', '#ff8a72', '#ffffff', '#7cc0ff'][n % 4]; c.globalAlpha = 1 - q; c.beginPath(); c.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, (n % 2 ? 8 : 5.5) * (1 - q * .6), 0, TAU); c.fill(); } c.globalAlpha = 1; } });
   if (after > 0) endPictures(c);
 }
 // ---- after the tale: its words, floating
-let after = 0, hot = null, hotAt = -9; const WORDS = Object.keys(VOICE.clips), OVER = i => { const hat = top0 - (top0 - y0 + 235 * Z) * .795, in0 = H > 1550 ? 84 : 26, r = clamp((hat - in0 - 62) / 6, 50, 86), gap = (hat - in0 - r * 6) / 3, row = Math.floor(i / 3); return [150 + (i % 3) * 240 + (row % 2 ? 14 : -10), in0 + r + row * (r * 2 + gap) + ((i % 3) === 1 ? -8 : 6), r]; };
-function endPictures(c) { WORDS.forEach((id, i) => { const [x, y, r] = OVER(i), a = after - .12 * i, k = a <= 0 ? 0 : CALM ? smooth(a / .3) : 1 - Math.exp(-a * 7.5) * Math.cos(a * 13), h = hot === id ? Math.max(0, 1 - (LIFE - hotAt) / .5) : 0; picture(c, id, x + Math.sin(LIFE * .7 + i * 1.9) * (CALM ? 0 : 7), y + Math.sin(LIFE * .9 + i * 1.3) * (CALM ? 0 : 9), r, k * (1 + Math.sin(h * Math.PI) * .16), Math.sin(LIFE * .8 + i) * .05, LIFE, hot === id ? LIFE - hotAt : 9); }); }
+let after = 0, hot = null, hotAt = -9; const TAG = () => H > 1550 ? .84 : .70, WORDS = Object.keys(VOICE.clips), OVER = i => { const hat = top0 - (top0 - y0 + 235 * Z) * .795, in0 = H > 1550 ? 70 : 14, one = Math.min(300, (hat - in0 - 4) / 3), r = clamp((one - TAG() * 80 - 14) / 2, 40, 86), row = Math.floor(i / 3); return [150 + (i % 3) * 240 + (row % 2 ? 6 : -4), in0 + r + row * one + ((i % 3) === 1 ? -4 : 4), r]; };
+function endPictures(c) { WORDS.forEach((id, i) => { const [x, y, r] = OVER(i), a = after - .12 * i, k = a <= 0 ? 0 : CALM ? smooth(a / .3) : 1 - Math.exp(-a * 7.5) * Math.cos(a * 13), h = hot === id ? Math.max(0, 1 - (LIFE - hotAt) / .5) : 0; picture(c, id, x + Math.sin(LIFE * .7 + i * 1.9) * (CALM ? 0 : 7), y + Math.sin(LIFE * .9 + i * 1.3) * (CALM ? 0 : 9), r, k * (1 + Math.sin(h * Math.PI) * .16), Math.sin(LIFE * .8 + i) * .05, LIFE, hot === id ? LIFE - hotAt : 9); nameTag(c, ...NAME[id], x, y, r, k, TAG(), 232); }); }
 
 // ---- the sound: one recording, one element, started inside the touch
-const au = new Audio(); au.preload = 'auto'; au.setAttribute('playsinline', ''); { const b = atob(SOUND), n = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) n[i] = b.charCodeAt(i); au.src = URL.createObjectURL(new Blob([n], { type: 'audio/mpeg' })); au.load(); }
+au.preload = 'auto'; au.setAttribute('playsinline', ''); { const b = atob(SOUND), n = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) n[i] = b.charCodeAt(i); au.src = URL.createObjectURL(new Blob([n], { type: 'audio/mpeg' })); au.load(); }
 let mode = 'start', est = 0, clipEnd = 0, lost = 0, shown = '';   // start, play, pause, end
 const ui = () => { stage.dataset.mode = mode; $('#go').setAttribute('aria-label', mode === 'pause' ? 'Continue' : 'Play'); lostText(); };
 const lostText = () => { const l = lost && (mode === 'play' || mode === 'pause') ? VOICE.lines.filter(l => T > l.a - .12).pop() : null, key = lost + (l ? l.id : ''); if (key === shown) return; shown = key; const e = $('#say'); stage.dataset.lost = lost; if (l) { e.firstElementChild.textContent = l.t; e.lastElementChild.textContent = l.en; e.lastElementChild.hidden = lost < 2; } e.classList.toggle('on', !!l); };
-function play() { PLAY.ready(); const p = au.play(); mode = 'play'; ui(); if (p && p.catch) p.catch(e => { if (e && e.name === 'AbortError') return; mode = T > 0 ? 'pause' : 'start'; ui(); }); }
+function play() { PLAY.ready(); SPEED.keep(); const p = au.play(); mode = 'play'; ui(); if (p && p.catch) p.catch(e => { if (e && e.name === 'AbortError') return; mode = T > 0 ? 'pause' : 'start'; ui(); }); }
 function pause() { au.pause(); mode = 'pause'; ui(); }
 function again() { try { au.pause(); au.currentTime = 0; } catch (e) { } T = est = 0; after = 0; hot = null; fresh(); play(); const v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); }
 stage.addEventListener('click', e => {
@@ -129,18 +129,19 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
 
 function size() {
-  const r = stage.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2.25) * QUAL, w = Math.round(r.width * d), h = Math.round(r.height * d), key = w + 'x' + h; if (key === sizeKey || !w || !h) return; sizeKey = key; cv.width = w; cv.height = h; K = w / 780; const nh = Math.round(h / K); if (Math.abs(nh - H) < 2 && TOWNS.kitchen) return; H = nh;
-  y0 = Math.round(clamp(H * .43, 470, 760)); top0 = Math.min(y0 + 604, H - 168); const k = clamp(K, .6, 1.3); TOWNS = { kitchen: winterKitchen(H, k, top0, y0) }; const mine = TOWNS; const rest = () => { if (mine !== TOWNS || mine.park) return; mine.park = winterPark(H, k, top0, y0); mine.facade = facade(H, k * .8); }; TOWNS.rest = rest; if (mode === 'start' && !window.__still) setTimeout(rest, 60); else rest();
+  const r = stage.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2.25) * SHARP.q, w = Math.round(r.width * d), h = Math.round(r.height * d), key = w + 'x' + h; if (key === sizeKey || !w || !h) return; sizeKey = key; cv.width = w; cv.height = h; K = w / 780; const nh = Math.round(h / K); if (Math.abs(nh - H) < 2 && TOWNS.kitchen) return; H = nh;
+  y0 = Math.round(clamp(H * .43, 470, 760)); top0 = Math.min(y0 + 604, H - 168); const k = clamp(K, .6, 1.3); TOWNS = { kitchen: winterKitchen(H, k, top0, y0) }; const mine = TOWNS; const rest = () => { if (mine !== TOWNS || mine.park) return; mine.park = winterPark(H, k, top0, y0); mine.facade = facade(H, k * .8); }; TOWNS.rest = rest; if (mode === 'start' && !TAPPED && !window.__still) setTimeout(rest, 60); else rest();
 }
-let QUAL = 1, last = 0, slow = 0; window.__cost = [];
+let last = 0, cost = 0, turned = false; window.__cost = [];
 function frame(now) {
-  if (window.KW_TALE_OFF) return; requestAnimationFrame(frame); if (window.__still) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-  if (mode === 'play') { const raw = au.currentTime; est += dt; if (Math.abs(raw - est) > .22 || au.paused) est = raw; else est += (raw - est) * .08; T = Math.max(T, est); if (T > OUT0 - .5) TOWNS.rest(); if (T >= END - .02 || au.ended) { T = END; au.pause(); mode = 'end'; ui(); } lostText(); }
+  if (window.KW_TALE_OFF) return; requestAnimationFrame(frame); if (window.__still) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (SHARP.look(dt, cost) || turned) { turned = false; size(); }
+  if (mode === 'play') { const raw = au.currentTime; est += dt * SPEED.rate; if (Math.abs(raw - est) > .22 || au.paused) est = raw; else est += (raw - est) * .08; T = Math.max(T, est); if (T > OUT0 - .5) TOWNS.rest(); if (T >= END - .02 || au.ended) { T = END; au.pause(); mode = 'end'; ui(); } lostText(); }
   if (mode === 'end') { after += dt; if (hot && !au.paused && au.currentTime > clipEnd) au.pause(); }
-  const q0 = performance.now(); for (let r = dt; r > .0001; r -= .017) step(Math.min(r, .017), mode === 'start' ? -.5 : T); draw(mode === 'start' ? -.5 : T); const q = performance.now() - q0; window.__cost.push(q); if (window.__cost.length > 900) window.__cost.shift();
-  if (dt > .024 && dt < .05) { if (++slow > 90 && QUAL > .6) { QUAL *= .85; slow = 0; size(); } } else slow = Math.max(0, slow - .5);
+  const q0 = performance.now(); for (let r = dt; r > .0001; r -= .017) step(Math.min(r, .017), mode === 'start' ? -.5 : T); draw(mode === 'start' ? -.5 : T); const q = cost = performance.now() - q0; window.__cost.push(q); if (window.__cost.length > 900) window.__cost.shift();
 }
-window.addEventListener('resize', size); size(); fresh(); ui(); requestAnimationFrame(frame);
+window.addEventListener('resize', () => { turned = true; }); size(); fresh(); ui(); requestAnimationFrame(frame);
+// chosen in the list: it starts by itself, once all of its places are painted (painted later, they would stop the picture for a moment)
+arrive(() => { TOWNS.rest(); play(); });
 // for looking at any moment: everything is acted from the start up to there
-window.__at = (list, f) => { window.__still = 1; TOWNS.rest(); let t = 0; T = 0; LIFE = 3; fresh(); return list.map(q => { while (t < q) { const d = Math.min(1 / 60, q - t + 1e-6); t += d; step(d, t); } T = t; draw(t); return f ? f(t) : t; }); };
+window.__at = (list, f) => { window.__still = 1; TOWNS.rest(); let t = 0; T = 0; LIFE = 3; after = 0; fresh(); return list.map(q => { while (t < q) { const d = Math.min(1 / 60, q - t + 1e-6); t += d; after = Math.max(0, t - END); step(d, Math.min(t, END)); } T = Math.min(t, END); draw(T); return f ? f(t) : t; }); };
 window.__end = () => { try { au.currentTime = END - .6; } catch (e) { } T = est = END - .6; };

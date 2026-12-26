@@ -22,10 +22,12 @@ const miaLook = keyed([[-9, 'dogM'], [W('m1') - .34, 'tom'], [W('m1', 2), 'youM'
 const miaL = keyed([[-9, 'rest'], [W('m1') - .35, 'wave'], [W('m1', 2) - .1, 'rest'], [W('m1', 3) - .1, 'down'], [WE('m1', 5) + .55, 'rest'], [W('m2', 1) - .1, 'down'], [WE('m2', 2) + .9, 'rest'], [LAUGH0 + .1, 'chest'], [W('p9') - .2, 'rest'], [W('p9', 3) + .1, 'chest'], [W('p10') - .2, 'rest'], [W('m3') - .35, 'wave'], [END - .75, 'rest']]);
 // how near the picture comes to his face: [when, how much, how long it takes]
 const NEAR = [[-9, 1], [W('k3', 3) - .3, 1.13, 1.6], [W('k4') - .3, 1.05, 1], [YAWN0 + 1.6, 1, .8], [HOTAT + .9, 1.14, 1], [W('k8') - .6, 1, 1], [SIGH - .5, 1.32, 2.6], [DOGIN - .1, 1, 1.1], [YAWN2 + 1, 1, .5], [SORRY - .2, 1.10, 1], [GROUP - .2, 1, 1.2]];
-const near = t => { let i = 0; while (i + 1 < NEAR.length && NEAR[i + 1][0] <= t) i++; const a = NEAR[Math.max(0, i - 1)][1], b = NEAR[i]; return a + (b[1] - a) * smooth(clamp((t - b[0]) / (b[2] || 1))); };
+// (a move that comes before the one before it has ended goes on from where the picture is, or it would jump)
+const near = (t, i = NEAR.length - 1) => { while (i > 0 && NEAR[i][0] > t) i--; if (!i) return NEAR[0][1]; const b = NEAR[i], a = near(b[0], i - 1); return a + (b[1] - a) * smooth(clamp((t - b[0]) / (b[2] || 1))); };
 // the pictures: where they stand: beside his head, over the row, between two friends
-const SPOT = { side: [622, -196], over: [142, -372], a: [152, -322], b: [390, -368], c: [628, -322], mid: [390, -318], two: [254, -318], too: [526, -318] };
-const PICAT = { k2: 'side', k3: 'side', k4: 'side', k5: 'side', k6: 'side', k7: 'side', p2: 'over', p3: 'side', p4: 'side', m1: 'two', m2: 'too', p9: 'mid' }, STAY = { k2: 1.5, k3: 2.9, k4: 2.6, k5: 2.3, k6: 2.1, k7: 1.35, p2: 2.5, p3: 3.2, p4: 2.7, m1: 4.6, m2: 2.9, p9: 2.3 };
+const NAME = { morgen: ['der Morgen', 'the morning'], kalt: ['kalt', 'cold'], muede: ['müde', 'tired'], kaffee: ['der Kaffee', 'the coffee'], heiss: ['heiß', 'hot'], gut: ['gut', 'good'], baum: ['der Baum', 'the tree'], hund: ['der Hund', 'the dog'], gluecklich: ['glücklich', 'happy'] };
+const SPOT = { side: [622, -196], over: [142, -372], a: [152, -366], b: [390, -420], c: [628, -366], mid: [390, -318], two: [254, -318], too: [526, -318] };
+const PICAT = { k2: 'side', k3: 'side', k4: 'side', k5: 'side', k6: 'side', k7: 'side', p2: 'over', p3: 'side', p4: 'side', m1: 'two', m2: 'too', p9: 'mid' }, STAY = { k2: 1.5, k3: 2.9, k4: 2.6, k5: 2.3, k6: 2.1, k7: 1.75, p2: 2.5, p3: 3.2, p4: 2.7, m1: 4.6, m2: 2.9, p9: 2.3 };
 let n5 = 0; const SHOWN = VOICE.pics.map(([at, id, l]) => { const p5 = l === 'p5', w = p5 ? 'abc'[n5++] : PICAT[l]; return { at, id, spot: w, to: p5 ? WE('p5', 5) + .95 + n5 * .07 : at + STAY[l] }; });
 // the picture's size at a time after its word: a spring out, a small tidy way back
 const popAt = (p, t) => { const a = t - p.at + .04, z = p.to - t; if (a <= 0 || z <= 0) return 0; const s = 1 - Math.exp(-a * 8.4) * (Math.cos(a * 15.5) + .34 * Math.sin(a * 15.5)); const q = clamp(z / .28); return s * (q < 1 ? q * q * (2.6 - 1.6 * q) : 1); };

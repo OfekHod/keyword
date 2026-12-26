@@ -38,9 +38,26 @@ p { margin: 0 0 20px; color: var(--muted); }
 <script>
 // folder (also its poster: <folder>.webp), title, language, level, length
 const STORIES = [
-  { id: 'tom', title: 'Tom und der Kaffee', flag: 'de', lang: 'de', about: 'German · Beginner · 1 min' }
+  { id: 'tom', title: 'Tom und der Kaffee', flag: 'de', lang: 'de', about: 'German · Beginner · 1 min' },
+  { id: 'pendiente', title: 'El pendiente', flag: 'es', lang: 'es', about: 'Spanish · B1 · 2 min' }
 ];
 document.getElementById('list').innerHTML = STORIES.map(s => `<a class="st" href="${s.id}/"><img src="${s.id}.webp" alt=""><div><h2 lang="${s.lang}">${s.title}</h2><span><i class="flag ${s.flag}"></i>${s.about}</span></div><svg class="go" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.6c0-1.2 1.3-1.9 2.3-1.3l14 9.4c.9.6.9 2 0 2.6l-14 9.4c-1 .6-2.3-.1-2.3-1.3z"/></svg></a>`).join('');
+// (the owner: no second play button) A tap on a picture starts its story at once. A phone lets a page speak only after a tap on it, and a page
+// opened anew has had none: so the story is read beforehand, written in here at its own address, and given the player this very tap has started
+// (tools/listen/player.js takes it, and the poster, which meanwhile grows to the whole screen). Anything amiss: the plain link, with its button.
+const PAGES = {}, page = id => PAGES[id] || (PAGES[id] = fetch(id + '/index.html').then(r => r.ok ? r.text() : '').then(t => /<\/html>\s*$/.test(t) ? t : '').catch(() => '')), HUSH = (() => { const b = new Uint8Array(844), v = new DataView(b.buffer), s = (o, w) => [...w].forEach((c, i) => { b[o + i] = c.charCodeAt(0); }); s(0, 'RIFF'); v.setUint32(4, 836, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, 800, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); })();
+if (/^http/.test(location.protocol)) { const all = STORIES.map(s => s.id), next = () => { const id = all.shift(); if (id) page(id).then(next); }; if (!(navigator.connection && navigator.connection.saveData)) addEventListener('load', () => setTimeout(next, 300)); }
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+let going = false;
+document.getElementById('list').addEventListener('click', e => {
+  const a = e.target.closest('.st'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !/^http/.test(location.protocol)) return; e.preventDefault(); if (going) return; going = true;
+  const id = a.getAttribute('href').replace('/', ''), au = new Audio(HUSH); au.loop = true; au.setAttribute('playsinline', ''); const p = au.play(); if (p && p.catch) p.catch(() => { }); window.KW_TAP_AUDIO = au;
+  const im = a.querySelector('img'), r = a.getBoundingClientRect(), big = im.cloneNode(), S = big.style, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; S.cssText = `position:fixed;z-index:9;object-fit:cover;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:28px;transition:all ${calm ? 0 : .38}s cubic-bezier(.3,.9,.3,1)`; document.body.appendChild(big); void big.offsetWidth; S.left = S.top = 0; S.width = '100vw'; S.height = '100dvh'; S.borderRadius = 0;
+  Promise.all([page(id), new Promise(f => setTimeout(f, calm ? 0 : 400))]).then(([html]) => {
+    if (!html) { location.href = id + '/'; return; }
+    S.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'; window.KW_POSTER = big; history.pushState(null, '', id + '/'); document.open(); document.write(html); document.close();
+  });
+});
 </script>
 </body>
 </html>
