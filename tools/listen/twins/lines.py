@@ -1,6 +1,6 @@
 # The Twins: id, who, the words on the screen, the same words as the voice needs them (pointed where it would read them wrong),
 # English, pause after, then each word's meaning
-VO={'N':('-10%','+0Hz',1.0),'A':('-7%','+10Hz',1.0),'M':('-7%','+16Hz',1.0),'D':('+2%','-24Hz',.86),'S':('-12%','-10Hz',.95),'G':('+4%','-42Hz',.77),'T':('-10%','+34Hz',1.0)}
+VO={'N':('-10%','+0Hz',1.0),'A':('-7%','+10Hz',1.0),'M':('-7%','+16Hz',1.0),'D':('+10%','-24Hz',.86),'S':('-6%','-10Hz',.95),'G':('+20%','-42Hz',.77),'T':('-10%','+34Hz',1.0)}
 L=[
 ('n1','N','יום שישי בערב. דניאל בא להכיר את המשפחה של נועה.','יום שישי בָּעֶרֶב. דניאל בָּא לְהַכִּיר את המשפחה של נועה.','Friday evening. Daniel is here to meet Noa’s family.',.5,['day','Friday','in the evening','Daniel','comes','to meet, to get to know','(the one that …)','the family','of','Noa']),
 ('d1','D','אני קצת לחוץ.','אני קצת לָחוּץ.','I’m a little stressed.',.35,['I (am)','a little','stressed']),

@@ -2,14 +2,15 @@
 import certifi;certifi.where=lambda:'/root/.ccr/ca-bundle.crt'
 import edge_tts,asyncio,json,subprocess,os,sys,hashlib,re,numpy as np
 H=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H+'/..')
-from beat import Beat,moments
+from beat import Beat
 R=24000;ID,LANG=sys.argv[1:3];S=json.loads(subprocess.run(['node','-e',f"process.stdout.write(JSON.stringify(require('{H}/read.js')('{ID}','{LANG}')))"],capture_output=True,text=True,check=True).stdout)
 RAW=os.environ.get('KW_RAW',H+'/raw')+'/';OUT=H+'/../out/'+LANG+'-'+ID+'/';os.makedirs(RAW,exist_ok=True);os.makedirs(OUT,exist_ok=True);rng=np.random.default_rng(7)
 HI='he-IL-HilaNeural';KA='de-DE-KatjaNeural';CO='de-DE-ConradNeural';SE='de-DE-SeraphinaMultilingualNeural';FL='de-DE-FlorianMultilingualNeural';EL='es-ES-ElviraNeural';AL='es-ES-AlvaroNeural';XI='es-ES-XimenaNeural'
-# role: voice, rate (per cent), pitch (Hz), tape (below 1: lower and longer)
-V={'de':{'N':(KA,-16,0,1),'F1':(SE,-14,4,1),'F2':(KA,-12,22,1),'M1':(CO,-14,4,1),'M2':(FL,-14,0,1),'G':(CO,-20,-22,1),'A':(KA,-20,-22,1),'K':(KA,-10,60,1),'M3':(CO,-12,26,1)},
- 'es':{'N':(EL,-13,0,1),'F1':(XI,-12,4,1),'F2':(EL,-9,26,1),'M1':(AL,-12,4,1),'M2':(AL,-10,-18,1),'G':(AL,-18,-30,1),'A':(EL,-17,-30,1),'K':(XI,-8,62,1),'M3':(AL,-10,24,1)},
- 'he':{'N':(HI,-9,0,1),'F1':(HI,-7,14,1),'F2':(HI,-7,26,1),'M1':(HI,2,-24,.86),'M2':(HI,4,-14,.82),'G':(HI,4,-42,.77),'A':(HI,-12,-12,.94),'K':(HI,-6,60,1),'M3':(HI,2,-6,.86)}}[LANG]
+# role: voice, rate (per cent), pitch (Hz), tape (below 1: lower and longer, so its rate makes up for it). (The owner) a little slower than the game's
+# sentence cards (-8), all of them alike, so that it flows; Hebrew a tenth slower than people speak
+V={'de':{'N':(KA,-11,0,1),'F1':(SE,-11,4,1),'F2':(KA,-10,22,1),'M1':(CO,-11,4,1),'M2':(FL,-11,0,1),'G':(CO,-14,-22,1),'A':(KA,-14,-22,1),'K':(KA,-10,60,1),'M3':(CO,-10,26,1)},
+ 'es':{'N':(EL,-10,0,1),'F1':(XI,-10,4,1),'F2':(EL,-9,26,1),'M1':(AL,-10,4,1),'M2':(AL,-10,-18,1),'G':(AL,-13,-30,1),'A':(EL,-13,-30,1),'K':(XI,-8,62,1),'M3':(AL,-9,24,1)},
+ 'he':{'N':(HI,-10,0,1),'F1':(HI,-10,14,1),'F2':(HI,-10,26,1),'M1':(HI,5,-24,.86),'M2':(HI,10,-14,.82),'G':(HI,14,-42,.77),'A':(HI,-6,-12,.94),'K':(HI,-9,60,1),'M3':(HI,6,-6,.86)}}[LANG]
 CW=(V['N'][0],-14,0,1);pc=lambda n:f'{int(n):+d}%';hz=lambda n:f'{int(n):+d}Hz'
 name=lambda v,t,r,p:RAW+hashlib.md5('|'.join([v,t,pc(r),hz(p)]).encode()).hexdigest()[:12]
 async def one(v,t,r,p,s):
@@ -71,9 +72,8 @@ out=[];t=ta=S['lead'];LL=[];BT=Beat(t);G_=[]
 for n,l in enumerate(L):
   v,r,p,k=vo(l);tok=[w['t'] for w in l['w']];y,w=cut(v,tts(l),r,p,.34*k,k,[x['p'] for x in l['w']]);y=y*l.get('gain',1);d=len(y)/R
   c=lambda s:re.sub(r'^[¿¡„“"(]+|[.,!?…:“”")]+$','',s)
-  LL.append(dict(id=l['id'],who=l['who'],to=l['to'],t=' '.join(tok),en=l['en'],a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),c(u['t']),u['g']] for (a,b),u in zip(w,l['w'])]));y2,w2,runs=y,w,[tuple(q) for q in l['hold']]
-  if runs:y2,w2=moments(y,w,runs,R)
-  out.append((ta,y2));ta=BT.line(t,ta,y,w,y2,w2,l['pause'],runs,R);t+=d+l['pause']
+  LL.append(dict(id=l['id'],who=l['who'],to=l['to'],t=' '.join(tok),en=l['en'],a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),c(u['t']),u['g']] for (a,b),u in zip(w,l['w'])]));
+  out.append((ta,y));ta=BT.line(t,ta,d,l['pause']);t+=d+l['pause']
 END=t;clips={};t+=.8
 for w_ in WORDS:
   y,w=cut(CW[0],w_['p'],*CW[1:3],.2);d=len(y)/R;ta=BT.A(t);clips[w_['id']+('~'+w_['say'] if w_['id'] in clips else '')]=[round(ta-.05,3),round(ta+d+.08,3),w_['say'],w_['en'],w_['id']];out.append((ta,y));t+=d+.7

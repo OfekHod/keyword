@@ -2,7 +2,7 @@ import certifi;certifi.where=lambda:'/root/.ccr/ca-bundle.crt'
 import edge_tts,asyncio,json,subprocess,os,hashlib,numpy as np
 from lines import *
 import sys;sys.path.insert(0,'..')
-from beat import Beat,moments,big
+from beat import Beat,big
 R=24000;V={'L':'es-ES-ElviraNeural','D':'es-ES-AlvaroNeural','T':'es-ES-AlvaroNeural','X':'es-ES-XimenaNeural'};os.makedirs('raw',exist_ok=True);rng=np.random.default_rng(7)
 def f(v,t,r,p):return 'raw/'+hashlib.md5('|'.join([V[v],t,r,p]).encode()).hexdigest()[:10]
 async def one(v,t,r,p,s):
@@ -20,7 +20,7 @@ async def one(v,t,r,p,s):
 CHAT=[('D','El otro día fuimos a la playa con los niños y hacía un viento terrible, pero comimos muy bien.','-8%','-20Hz'),('X','Yo creo que la sopa está un poco fría, pero el vino es estupendo, ¿no te parece?','-6%','+0Hz'),('L','Mi hermana se ha comprado un piso nuevo cerca del parque y está encantada.','-6%','-18Hz'),('D','Pues a mí me gusta más el otro sitio, el de la plaza, porque es más tranquilo.','-10%','+10Hz'),('X','Entonces le dije que no, que el sábado no podía, y se enfadó muchísimo.','-4%','+12Hz')]
 CW='-12%'
 async def main():
-  s=asyncio.Semaphore(5);await asyncio.gather(*[one(l[1],l[2],l[5],l[6],s) for l in L],*[one(l[1],SAY[l[0]],l[5],l[6],s) for l in L if l[0] in SAY],*[one('L',w[1],CW,'+0Hz',s) for w in WORDS],*[one(*c,s) for c in CHAT])
+  s=asyncio.Semaphore(5);await asyncio.gather(*[one(l[1],l[2],l[5],l[6],s) for l in L],*[one('L',w[1],CW,'+0Hz',s) for w in WORDS],*[one(*c,s) for c in CHAT])
 asyncio.run(main())
 def load(q):return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',q+'.mp3','-ac','1','-ar',str(R),'-f','s16le','-'],capture_output=True).stdout,np.int16).astype(np.float32)
 def cut(v,t,r,p,gap,gain=1):
@@ -42,14 +42,10 @@ def cut(v,t,r,p,gap,gain=1):
     nw.append([round(s-sh,3),round(e-sh,3),u])
   end=min(len(x)/R,(loud[-1]+1)/100+.10);parts.append(x[int(pos*R):int(end*R)]);y=np.concatenate(parts)
   v_=y[np.abs(y)>300];y=y*min(3.6,4300*gain/np.sqrt(np.mean(v_**2)));y=np.clip(y,-30000,30000);n=int(.03*R);y[-n:]*=np.linspace(1,0,n);n=int(.008*R);y[:n]*=np.linspace(0,1,n);return y,nw
-out=[];t=ta=.7;LL=[];BT=Beat(t);RUNS={}
-for q in HOLD:RUNS.setdefault(q[0],[]).append(tuple(q[1:]))
+out=[];t=ta=.7;LL=[];BT=Beat(t);
 for id,who,txt,en,pause,r,p,g in L:
-  y,w=cut(who,txt,r,p,.62,g);d=len(y)/R;LL.append(dict(id=id,who=who,t=txt.replace('¡Mentiroso! ¡Lo sé todo!','«¡Mentiroso! ¡Lo sé todo!»') if id=='d4' else txt,en='“'+en+'”' if id=='d4' else en,a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),u] for a,b,u in w]));y2,w2,runs=y,w,RUNS.get(id)
-  if runs:
-    if id in SAY:y2,w2=cut(who,SAY[id],r,p,.62,g);assert len(w2)==len(w)
-    y2,w2=moments(y2,[x[:2] for x in w2],runs,R)
-  out.append((ta,y2));ta=BT.line(t,ta,y,w,y2,w2,pause,runs,R);t+=d+pause
+  y,w=cut(who,txt,r,p,.36,g);d=len(y)/R;pause+=len(cut(who,txt,r,p,.62,g)[0])/R-d;LL.append(dict(id=id,who=who,t=txt.replace('¡Mentiroso! ¡Lo sé todo!','«¡Mentiroso! ¡Lo sé todo!»') if id=='d4' else txt,en='“'+en+'”' if id=='d4' else en,a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),u] for a,b,u in w]))
+  out.append((ta,y));ta=BT.line(t,ta,d,pause);t+=d+pause
 END=t;clips={};t+=.8
 for id,txt in WORDS:
   y,w=cut('L',txt,CW,'+0Hz',.2);d=len(y)/R;ta=BT.A(t);clips[id]=[round(ta-.05,3),round(ta+d+.08,3)];out.append((ta,y));t+=d+.7

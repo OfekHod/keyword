@@ -1,10 +1,10 @@
 import certifi;certifi.where=lambda:'/root/.ccr/ca-bundle.crt'
 import edge_tts,asyncio,json,subprocess,os,hashlib,numpy as np
 import sys;sys.path.insert(0,'..')
-from beat import Beat,moments,big
-J=json.load(open('lines.json'));R=24000;V={'T':'de-DE-ConradNeural','M':'de-DE-SeraphinaMultilingualNeural'};RATE={'T':'-24%','M':'-20%'}
+from beat import Beat,big
+J=json.load(open('lines.json'));R=24000;V={'T':'de-DE-ConradNeural','M':'de-DE-SeraphinaMultilingualNeural'};RATE={'T':'-12%','M':'-11%'}
 os.makedirs('raw',exist_ok=True)
-PR={l[2]:(l[5],l[6]) for l in J['lines'] if len(l)>5 and l[1]=='T'}
+PR={l[2]:(f'{round(int(l[5][:-1])/2):+d}%',l[6]) for l in J['lines'] if len(l)>5 and l[1]=='T'}
 def pr(w,t):return PR.get(t,(RATE[w],'+0Hz')) if w=='T' else (RATE[w],'+0Hz')
 def f(w,t):return 'raw/'+hashlib.md5((V[w]+''.join(pr(w,t))+t).encode()).hexdigest()[:10]
 async def one(w,t,s):
@@ -45,12 +45,10 @@ def cut(who,t,gap):   # trimmed; pauses inside kept to `gap`
     nw.append([round(s-sh,3),round(e-sh,3),u])
   end=min(len(x)/R,(loud[-1]+1)/100+.10);parts.append(x[int(pos*R):int(end*R)]);y=np.concatenate(parts)
   v=y[np.abs(y)>300];y=y*min(3.2,4300/np.sqrt(np.mean(v**2)));y=np.clip(y,-30000,30000);n=int(.03*R);y[-n:]*=np.linspace(1,0,n);n=int(.008*R);y[:n]*=np.linspace(0,1,n);return y,nw
-out=[];t=ta=.75;L=[];BT=Beat(t);RUNS={}
-for q in J['hold']:RUNS.setdefault(q[0],[]).append(tuple(q[1:]))
+out=[];t=ta=.75;L=[];BT=Beat(t);
 for id,who,txt,en,pause,*_ in J['lines']:
-  y,w=cut(who,txt,.5);d=len(y)/R;L.append(dict(id=id,who=who,t=txt,en=en,a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),u] for a,b,u in w]));y2,w2,runs=y,w,RUNS.get(id)
-  if runs:y2,w2=moments(y,[x[:2] for x in w],runs,R)
-  out.append((ta,y2));ta=BT.line(t,ta,y,w,y2,w2,pause,runs,R);t+=d+pause
+  y,w=cut(who,txt,.34);d=len(y)/R;L.append(dict(id=id,who=who,t=txt,en=en,a=round(t,3),b=round(t+d,3),w=[[round(t+a,3),round(t+b,3),u] for a,b,u in w]))
+  out.append((ta,y));ta=BT.line(t,ta,d,pause);t+=d+pause
 END=t;clips={};t+=.8
 for id,txt in J['words']:
   y,w=cut('T',txt,.2);d=len(y)/R;ta=BT.A(t);clips[id]=[round(ta-.05,3),round(ta+d+.08,3)];out.append((ta,y));t+=d+.7

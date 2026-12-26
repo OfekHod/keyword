@@ -5,7 +5,7 @@ Object.assign(POSE, {   // more of what hands do; those named in stage.js OVERH 
 Object.assign(FEEL, { tearful: { smile: -.8, worry: 1.5, brow: .5, slant: 1, lid: .1, wet: .9, quiver: .5, pitch: .08, roll: .05, shrug: -.4, blush: .6, tears: .2 }, panic: { smile: -.6, worry: 1.5, brow: 1.1, wide: 1.9, gasp: .5, shrug: 1.5, burn: .3, lean: -.05 }, angry: { smile: -.8, press: .6, frown: 1.6, brow: -.6, slant: -1, burn: .55, shrug: 1.1, pitch: .06, lean: .12 }, happy: FEEL.bright, shy: FEEL.shyjoy, tired: FEEL.worn, worried: FEEL.uneasy, wink: FEEL.cheeky, bored: { smile: -.35, lid: .45, brow: -.1, roll: .08, pitch: .05, shrug: -.5 }, evil: { smile: 1, joy: .2, frown: 1, brow: -.35, slant: -.8, lid: .15, pitch: .1 } });
 const LANG = TALE.lang, VOICE = TALE.voice, END = VOICE.end, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches, stage = document.querySelector('#stage');
 if (TALE.js) eval(TALE.js);   // a story's own people, pictures and effects (stories/<id>.js), in here with everything they need
-const PACE = LANG === 'he' ? .9 : undefined;
+
 const en = (t, a, b, i, o) => clamp((t - a) / (i || .15)) * clamp((b - t) / (o || .25)), ez = (t, a, b, i, o) => smooth(en(t, a, b, i, o));
 const keyed = K => { K.forEach((k, i) => k.n = i); K.sort((a, b) => a[0] - b[0] || a.n - b.n); return t => { let r = K[0]; for (const k of K) { if (k[0] <= t) r = k; else break; } return r; }; };
 const COUNT = { cafe: 1, market: 1, pharmacy: 1, store: 1, clinic: 1, office: 1, office2: 1, rastro: 1, airport: 1, hotel: 1, post: 1, sweets: 1, sale: 1 };

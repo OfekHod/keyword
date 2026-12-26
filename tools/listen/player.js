@@ -9,15 +9,15 @@ const arrive = (start, wait) => {   // wait: what must be there first (its sound
   const go = () => { start(); g.style.visibility = ''; v.style.transition = 'opacity .55s ease-out'; requestAnimationFrame(() => { v.style.opacity = 0; }); setTimeout(() => { v.style.cssText = ''; v.textContent = ''; }, 700); }; Promise.race([wait, new Promise(r => setTimeout(r, wait ? 5000 : 0))]).then(() => setTimeout(go, 40));
 };
 // (the owner) how fast they speak: as recorded, slower, or a little faster. One small button; the choice stays for the next story
-// Two clocks. BEAT.a: the sound's time. T: the tale's (its lines, pictures and acting): it goes slower while a new word has its moment (beat.py: a breath,
-// the word slower, then all of it held for a second), so that lips and faces stay with the voice and nothing in the tale needs to know
+// Two clocks. BEAT.a: the sound's time. T: the tale's (its lines, pictures and acting); K (beat.py) says which moment of one is which of the other. (The owner)
+// the talking flows, no word stretched and nothing held inside a sentence: a new word's moment is its picture's, bigger and longer
 const BEAT = (() => {
   const K = VOICE.beat, on = (v, f, g) => { let i = K.length - 1; if (v >= K[i][f]) return v - K[i][f] + K[i][g]; let lo = 0; while (i - lo > 1) { const m = (lo + i) >> 1; if (K[m][f] <= v) lo = m; else i = m; } return K[lo][g] + (v - K[lo][f]) / (K[i][f] - K[lo][f]) * (K[i][g] - K[lo][g]); };
   const tale = a => { let s = 0; for (let i = -3; i <= 3; i++) s += on(Math.max(0, a + i * .025), 1, 0); return a < .1 ? on(a, 1, 0) : s / 7; }, hear = t => on(t, 0, 1);   // (in and out of it softly)
   const B = { a: 0, tale, hear, end: hear(END), at(a) { B.a = a; return tale(a); } };
-  // the pictures live by the sound's clock: a moment's one stays as long as it is held, and every other one a little longer where nothing else needs its place (a big one makes room for the next)
+  // the pictures live by the sound's clock: a new word's one stays the longest, every other one a little longer, where nothing else needs its place (a big one makes room for the next)
   B.stay = where => { SHOWN.forEach(p => { p.t0 = p.at; p.t1 = p.to; p.big = VOICE.big.includes(p.at) ? 1.3 : (VOICE.mid || []).includes(p.at) ? 1.18 : 0; p.at = hear(p.at); p.to = hear(p.to); });
-    SHOWN.forEach(p => { const [x, y] = where(p); let to = p.to + (p.big > 1.2 ? 0 : .7); SHOWN.forEach(q => { if (q === p || q.at < p.at) return; const [u, v] = where(q); if (p.big > 1.2 && q.at > p.at + 1.5 && Math.hypot(x - u, y - v) < 250) p.to = Math.min(p.to, q.at); if (Math.abs(x - u) < 330 && Math.abs(y - v) < 330) to = Math.min(to, q.at - .3); }); p.to = Math.max(p.to, to); });
+    SHOWN.forEach(p => { const [x, y] = where(p); let to = p.to + (p.big > 1.2 ? 1.1 : .7); SHOWN.forEach(q => { if (q === p || q.at < p.at) return; const [u, v] = where(q); if (p.big > 1.2 && q.at > p.at + 1.5 && Math.hypot(x - u, y - v) < 250) p.to = Math.min(p.to, q.at); if (Math.abs(x - u) < 330 && Math.abs(y - v) < 330) to = Math.min(to, q.at - .3); }); p.to = Math.max(p.to, to); });
     if (VOICE.solo) SHOWN.forEach((p, i) => { const q = SHOWN[i + 1]; if (q) p.to = Math.min(p.to, Math.max(q.at + .08, p.at + 1.6)); }); };   // one picture at a time: it leaves as the next one comes
   B.grow = (p, x, r) => { if (!p.big) return [x, r, 0]; const R = r * p.big; return [clamp(x, R + 12, 768 - R), R, (R - r) * 1.8]; };   // [where across, how big, how much higher]
   // a silence inside a line (a held word): the lips close and open again just before the next sound

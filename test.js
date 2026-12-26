@@ -2861,6 +2861,11 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('listen: the list and the folders are the same', ids, fs.readdirSync(d).filter(function (f) { return !/\./.test(f); }).sort());
   const cj = fs.readFileSync(__dirname + '/course.js', 'utf8'), pj = fs.readFileSync(__dirname + '/tools/listen/play.js', 'utf8');
   check('listen: the button into the game knows where each course keeps its game', ['de', 'he', 'es'].filter(function (c) { const m = new RegExp("    " + c + ": \\{[^\\n]*?store: '([^']*)'").exec(cj); return !m || pj.indexOf("'" + c + "': '" + m[1] + "'") < 0; }), []);
+  check('listen: the talking flows: no stop inside a sentence (over .6 s)', fs.readdirSync(__dirname + '/tools/listen/out').map(function (x) { return 'out/' + x; }).concat(['tom', 'pendiente', 'twins']).filter(function (x) {
+    let v = JSON.parse(fs.readFileSync(__dirname + '/tools/listen/' + x + '/voice.json', 'utf8')); v = v.voice || v;
+    const K = v.beat, h = function (t) { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) return K[i - 1][1] + (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]) * (K[i][1] - K[i - 1][1]); return t - K[K.length - 1][0] + K[K.length - 1][1]; };
+    return v.lines.some(function (l) { let r = 0, m = 0; for (let k = Math.floor(h(l.a) * 50); k < h(l.b) * 50; k++) { if (v.env.charCodeAt(k) - 48 <= 3) r++; else { m = Math.max(m, r); r = 0; } } return m > 30; });
+  }), []);
   check('listen: each with its page and poster', ids.filter(function (x) { return !fs.existsSync(d + x + '/index.html') || !fs.existsSync(d + x + '.webp'); }), []);
 })();
 
