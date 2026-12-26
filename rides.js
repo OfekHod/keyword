@@ -1363,7 +1363,7 @@
   }
 
   // ---- 6a · (the owner) the day's goal. The first day: the tutorial (its last ride over: always celebrated, with the friends
-  // it brought, however many); from the next day: 3 new friends a day (a day starts at 4 a.m., app.js KW_DAY). Its own scene
+  // it brought, however many); from the next day: 6 new friends a day (a day starts at 4 a.m., app.js KW_DAY). Its own scene
   // right after the ride's end (never during a ride), once a day; then the journey goes on by itself.
   function dayNow() { return root.KW_DAY ? root.KW_DAY() : null; }
   function goalOn() { const s = store(), D = dayNow(); return !!D && (s.ob == null || (!!s.tutK && s.tutK !== D.k)); }
@@ -1453,13 +1453,13 @@
     const tEnd = t0 + shown.length * .05 + .4;
     const el = show('<div class="kr-gl">' +
       '<div class="kr-gl-stamp"><span>' + esc(tut ? T('TUTORIAL COMPLETE') : T('TODAY’S GOAL')) + ' ✓</span></div>' +
-      (tut ? '' : '<div class="kr-tw-tp kr-gl-g3"><div class="kr-tp kr-tp-o" aria-hidden="true"><i class="on new"><b>✓</b></i><i class="on new"><b>✓</b></i><i class="on new"><b>✓</b></i></div><div class="kr-tp-n">' + esc(T('{a} of {b} new friends', { a: 3, b: 3 })) + '</div></div>') +
+      (tut ? '' : '<div class="kr-tw-tp kr-gl-g3"><div class="kr-tp kr-tp-o" aria-hidden="true">' + Array.from({ length: D.goal }, (x, i) => '<i class="on new" style="--d:' + (.9 + i * .14).toFixed(2) + 's"><b>✓</b></i>').join('') + '</div><div class="kr-tp-n">' + esc(T('{a} of {b} new friends', { a: D.goal, b: D.goal })) + '</div></div>') +
       '<div class="kr-gl-h kr-r" style="animation-delay:.75s">' + esc(h) + '</div>' +
       (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
       (all.length && (n || !tut) ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div>' : '') + (all.length ? '<div class="kr-gl-cs">' + chips + '</div>' : '') +
       '<div style="height:26px"></div>' +
-      (tut && store().tutMv ? '' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('3 friends a day is about 1,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
-      '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('From tomorrow, your daily goal: 3 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
+      (tut && store().tutMv ? '' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('6 friends a day is about 2,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
+      '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('From tomorrow, your daily goal: 6 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
       '<div class="kr-gl-bt kr-r" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">🚂 ' + esc(T('Keep exploring')) + '</button></div>' +
       '</div>');
     el.dataset.s = 'goal';

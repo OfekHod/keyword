@@ -563,10 +563,10 @@
   const BUILD_AT = 3, BUILD_N = 3;
   function buildDue(S) {
     const r = S.ride;
-    if (!r || r.first || r.own || r.build || (r.kind !== 'friends' && r.kind !== 'stranger')) return false;
+    if (!r || r.first || r.own || r.build || r.half === 1 || (r.kind !== 'friends' && r.kind !== 'stranger')) return false;   // (the owner: once a ride, not once in each half: a joined ride's comes in its second)
     const bond = bondOn(S), n = bondN(S);
     if (bond ? n < BUILD_AT : r.n < meetEnd(r) - 1) return false;
-    r.build = true;   // its turn, once (a joined ride: once in each half): made or not
+    r.build = true;   // its turn, once: made or not
     return !bond || n === BUILD_AT;
   }
   function buildWords(S, course) {
@@ -673,6 +673,7 @@
     return null;
   }
   function bring(S, w, from, step) {
+    if (rankNow && w && rankNow(w.id) > 0 && rankNow(w.id) < 1000) S.oldId = w.id;   // a word of an earlier station came: the next one is another station's (app.js pathOlder)
     S.words[w.id] = { at: S.n, from: from };
     (w.oneWay ? ['d2e'] : DIRS).forEach(function (d, i) {
       S.items[key(w.id, d)] = { id: w.id, dir: d, step: step, due: S.n + S.p.introNext + i, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
@@ -994,6 +995,8 @@
       const fill = ({ struggling: 4, normal: 6, strong: 8 })[S.tier] || 6;   // the pool to keep: by how the player goes (strong: 8)
       // (the owner) every 10 cards with the ride's friends not all made: an easy new word (a look-alike, else one of the
       // first words), its friendship quick: known at sight, a friend at once; else the next time it is answered right
+      const oc = olderCard(S, course);
+      if (oc) return serve(S, oc);
       const every = p.easyEvery || 10;
       if (course.easy && r.friends.length < (r.goal === 0 ? Infinity : r.goal || p.goal || 3) && bondN(S) >= (r.easyNext || every)) {
         r.easyNext = bondN(S) + every;
@@ -1241,6 +1244,8 @@
     if (meetsOn(S)) {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
       S.ride.show = peekNew(S, course, p.show || 5);
+      const old = join && !S.ride.own && course && typeof course.older === 'function' ? course.older(S) : null;   // (the owner) one of its new words is one an earlier station left behind (a ride with a deck: app.js deckRun)
+      if (old && S.ride.show.length > 1 && S.ride.show.indexOf(old.id) < 0) S.ride.show[S.ride.show.length - 1] = old.id;
     }
     wake(S, course);
     S.beat = bondOn(S) ? rideBeat(S) : p.beat;
@@ -1257,6 +1262,34 @@
   // (the owner) a station asks for friends of its own words: those resting after misses (parkMisses) are awake again on a new Bond Lane ride
   function wake(S, course) {
     if (bondOn(S) && course && typeof course.pathAt === 'function') Object.keys(S.park || {}).forEach(function (id) { if (course.pathAt(id) && S.words[id] && S.park[id] < 1e6) delete S.park[id]; });
+  }
+  // (the owner) Bond Lane never leaves an earlier station's words behind. A word that came as a new word, was never asked, and whose
+  // station the train has left: asked now (it waited in line for the one place an earlier station has in the focus set, and was
+  // forgotten), at most every 2nd card, the one waiting longest first (every 3rd: they waited 25 rides). Else, on one stop of this part (two when the whole ride is
+  // this part), in place of a practice card: a word not met yet of an earlier station, the stations in turn (course.older). null: neither
+  const OWED_GAP = 2, OLD_AT = 4, OLD_AT2 = 11;
+  function olderCard(S, course) {
+    const r = S.ride;
+    if (r.own || !rankNow || typeof course.older !== 'function') return null;
+    const n = bondN(S), at = Math.min(OLD_AT, Math.floor((r.len - (r.n0 || 0)) / 2)), k = r.old || 0;
+    if (r.n < r.len - 1 && (k < 1 && n >= at || k < 2 && !r.half && n >= OLD_AT2)) {   // (never the ride's last card)
+      r.old = k + 1;
+      const w = course.older(S);
+      if (w) return introCard(S, w);
+    }
+    if (S.n < (S.owedAt || 0)) return null;
+    const id = owed(S)[0];
+    if (!id) return null;
+    S.owedAt = S.n + OWED_GAP;
+    return wordCard(S, S.items[key(id, 'd2e')] || S.items[key(id, 'e2d')], course);
+  }
+  function owed(S) {
+    const recent = recentSet(S), since = function (id) { return Math.min.apply(null, sidesOf(S, id).map(function (it) { return it.due; })); };
+    return Object.keys(S.words).filter(function (id) {
+      const k = rankNow ? rankNow(id) : 0, its = sidesOf(S, id);
+      return S.words[id].from === 'intro' && k > 0 && k < 1000 && !parked(S, id) && !recent[id] && its.length > 0 && wordStep(S, id) >= 1 && wordStep(S, id) < S.p.learnTop &&
+        its.every(function (it) { return !it.asks; }) && its.some(function (it) { return it.due <= S.n; });
+    }).sort(function (a, b) { return (since(a) - since(b)) || (a < b ? -1 : 1); });
   }
   // The beat of a ride: Friendship Line the tier's beat (chosen afresh each time, as between beats); the others their own
   // beat first, then word cards.
@@ -1290,6 +1323,7 @@
   function deckJoin(S, course, seq, pre) {
     const r = S.ride;
     if (!meetsOn(S)) return [];
+    if (course && typeof course.pathRank === 'function') rankNow = course.pathRank;   // (bring: which station a word is of)
     const N = r.show0 || 4;   // the train's strangers (rides.stranger.show)
     pre = deckPre(S, pre, N);
     seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id] && pre.indexOf(x.id) < 0; });
@@ -1308,9 +1342,10 @@
       if (S.items[key(x.id, 'e2d')]) (r.check || (r.check = [])).push(x.id);
     });
     // (the owner) the words swiped right ("I know it"): each tested first, one card (form 'known': heard, written, its
-    // meaning written); right the first time: a friend at once, else a word to learn as any (answerCard, card.check). The ride is
-    // that much longer.
-    if (r.check && r.check.length) { r.len += r.check.length; if (r.half) r.m += r.check.length; }
+    // meaning written); right the first time: a friend at once, else a word to learn as any (answerCard, card.check). They take
+    // practice cards' places: a joined ride has its 16 stops whatever was swiped (the owner); its first part is longer only by what its
+    // tests and its strangers (each with a card after it) need. (Stranger Express alone: that much longer.)
+    if (r.check && r.check.length) { if (r.half) r.m = Math.min(r.len - 3, Math.max(r.m, r.check.length + 2 * order.length)); else r.len += r.check.length; }
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
     r.show = order.length ? order : r.show;
     r.aboard = pre.concat(seq.map(function (x) { return x.id; }));   // every word swiped (and the level check's strangers): all ride the train (rides.js showcase, its arrival)

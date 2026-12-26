@@ -1224,9 +1224,9 @@
     addEventListener('resize', headTop); addEventListener('orientationchange', headTop); addEventListener('scroll', headTop, { passive: true });
     headTop();
   })();
-  // ---- (the owner) the daily goal: 3 new friends a day. A day starts at 4 a.m. local time. At its start the friends and the
+  // ---- (the owner) the daily goal: 6 new friends a day. A day starts at 4 a.m. local time. At its start the friends and the
   // words in play are noted (data.day); today's are the ones not in those lists. rides.js shows the goal's scene
-  const DAY_GOAL = 3;
+  const DAY_GOAL = 6;
   function dayKey() { const d = new Date(Date.now() - 4 * 3600000); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function dayIds() {
     const S = data.lad, fr = [], inp = [];
@@ -1241,7 +1241,7 @@
     return { k: k, goal: DAY_GOAL, friends: n.fr.filter(function (id) { return !f0[id]; }), met: n.met.filter(function (id) { return !m0[id]; }) };
   }
   window.KW_DAY = dayNow;
-  // (the owner) a new friend today: the goal grows out of the header's dots into a glowing panel (three big gold places), the
+  // (the owner) a new friend today: the goal grows out of the header's dots into a glowing panel (big gold places, three in a row), the
   // new one fills with its check and a burst, then the panel shrinks back into the dots (done: what the dots show now)
   // its sounds, as clips for a phone too (a name with no clip rang the wrong-answer sound there: the owner's "few beeps")
   const GP_UP = [[783.99, 0], [1174.66, 0.06, 0.3]], GP_CHECK = [[1318.5, 0], [1760, 0.07], [2637, 0.14, 0.4]], GP_DONE = [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.6]];
@@ -1360,7 +1360,7 @@
       if (!still && glow.animate) glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
       ft.appendChild(el('i', 'plus1', '+1'));
     }
-    // (the owner) the daily goal: three small dots after "friends", one filled for each new friend today; all three: a gold ✓
+    // (the owner) the daily goal: six small dots after "friends", one filled for each new friend today; all of them: a gold ✓
     let gd = ft.querySelector(':scope > .kw-gd');
     if (hdMin && window.KW_RIDES && window.KW_RIDES.goalOn && window.KW_RIDES.goalOn()) {
       const dn = Math.min(DAY_GOAL, Math.max(0, dayNow().friends.length - held));
@@ -1371,8 +1371,8 @@
         ft.appendChild(gd);
         gd.kwN = dn;
       }
-      // (the owner) a new friend today: the dots open up into three gold-check places, the new one fills with its check, then they
-      // fold back; the third: all three shine, then become one gold check
+      // (the owner) a new friend today: the dots open up into gold-check places, the new one fills with its check, then they
+      // fold back; the last: all shine, then become one gold check
       const dots = Array.from(gd.querySelectorAll('i')), grewN = dn > gd.kwN && gd.kwN != null;
       const fill = function () {
         dots.forEach(function (d, i) {
@@ -1977,6 +1977,19 @@
     const own = ids.filter(pathNewOk);
     return own.concat(held, KW_PATH.newOrder(PATHD, at, back, function (id) { return own.indexOf(id) < 0 && held.indexOf(id) < 0 && pathNewOk(id); }, max)).slice(0, max);
   }
+  // (the owner) a word not met yet that an earlier station left behind: two stops of a Bond Lane ride bring one (deckRun, ladder.js
+  // olderCard). The stations the train has been past, in turn: the one after the station of the last such word (S.oldId). null: none
+  function pathOlder(S) {
+    if (!pathOn()) return null;
+    const p = pathS(), from = Math.min(p.start || 0, p.at), n = p.at - from, li = S.oldId ? PATHD.of[S.oldId] : undefined;
+    const shown = {}; (S.ride && S.ride.show || []).forEach(function (id) { shown[id] = 1; });
+    for (let k = 0; k < n; k++) {
+      const i = from + ((li >= from && li < p.at ? li - from + 1 : 0) + k) % n;
+      const id = PATHD.st[i].ids.filter(function (x) { return !shown[x] && (pathNewOk(x) || pathHeld(x)); })[0];
+      if (id) return byId[id];
+    }
+    return null;
+  }
   function pathHeld(id) { const S = data.lad, w = byId[id]; return !!(S.bank || {})[id] && !!w && !S.words[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
   // the next new word on the path (ladder.js nextNewWord): the station's, then the next stations' (struggling, the tier:
   // the earlier stations' words not met first: a game that started further down the line)
@@ -2083,7 +2096,8 @@
     const add = function (id) { const w = byId[id]; if (!w || seen[id] || data.ignored[id] || !(only[id] || met[id] || aboard[id])) return; seen[id] = true; words.push(w); };
     courseOrderNow().forEach(add);
     // [path] (the owner) the words of the train's station and of the next two, whatever their level: a station is a thing to do, not a level
-    if (pathOn()) for (let i = pathS().at, n = Math.min(PATHD.st.length, i + 3); i < n; i++) PATHD.st[i].ids.forEach(function (id) { aboard[id] = true; });
+    // and of the ones behind it: what they left behind still comes (pathOlder)
+    if (pathOn()) for (let i = Math.min(pathS().start || 0, pathS().at), n = Math.min(PATHD.st.length, pathS().at + 3); i < n; i++) PATHD.st[i].ids.forEach(function (id) { aboard[id] = true; });
     WORDS.forEach(function (w) { if (w.custom) add(w.id); });   // pasted words first of their own kind: at the end, in the order pasted
     WORDS.forEach(function (w) { add(w.id); });
     const flagged = {};
@@ -2146,7 +2160,7 @@
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
     const pathAt = function (id) { return PATHD.of[id] === pathS().at; };   // a word of the very station the train is at
     const pathHere = function (id) { return KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return KW_PATH.rank(PATHD, pathS().at, id); };
-    courseC = { _w: WORDS, build: buildPick, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
+    courseC = { _w: WORDS, build: buildPick, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, older: pathAll ? pathOlder : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
   }
@@ -2182,7 +2196,12 @@
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.half !== 1 || voiceOn()) { done(); return; }
     const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops)   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
-    const pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : pathOn() ? L.deckPre(S, pathOrder(12).filter(swipedNew), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
+    // (the owner) one of its three new words is an earlier station's, never met: in the deck like the others, right after its first word;
+    // swiped left at the start, or no deck at all: one of the words that come by themselves
+    const show0 = S.ride.show; S.ride.show = [];   // (rideStart's own pick is not in the way)
+    const old = !st && pathOn() ? pathOlder(S) : null;
+    S.ride.show = show0;
+    let pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : pathOn() ? L.deckPre(S, pathOrder(12).filter(swipedNew), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
     const join = function (seq) {
       // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
       S.ride.show = pre.concat(seq.map(function (x) { return x.id; }));
@@ -2190,11 +2209,13 @@
       L.deckJoin(S, course(), seq, pre);
       S.deckN++;
     };
+    if (old && pre.indexOf(old.id) < 0) { if (pre.length >= N) pre = pre.slice(0, N - 1).concat(old.id); else if (swipedNew(old.id)) pre.push(old.id); }
     if (pre.length >= N) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check: no deck
     if (tutP) { join(pathOrder(40).filter(function (id) { return pre.indexOf(id) < 0; }).slice(0, N - pre.length).map(function (id) { return { id: id, know: false }; })); save(); renderStats(); done(); return; }
     const asked = {};
     pre.concat(st ? st.knownIds || [] : [], data.start && data.start.newIds || []).forEach(function (id) { asked[id] = 1; });   // (the owner) a word swiped left at the start is never asked again
     const dw = deckWords();
+    if (old && pre.indexOf(old.id) < 0) { const P = dw.words[0][1], i = P.indexOf(old); if (i >= 0) P.splice(i, 1); if (Array.from(E.display(old)).length <= 22 && !old.fn) P.splice(Math.min(1, P.length), 0, old); }
     // (the owner) the first ride never asks for swipes again right after the level check's: the strangers it did not bring
     // are new words of the player's level, the easiest first (the deck's own pick, LOGIC.deckNext), none it asked
     const SL = window.KW_START_LOGIC;

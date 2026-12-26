@@ -1672,8 +1672,8 @@ window.KW_V = '20261226090743';
   .gkb button.kb-bad::before { --fl: #e2504c; background: color-mix(in srgb, #e03131 78%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, #e03131 45%, transparent); animation-duration: .42s; }   /* (the owner: a wrong key clearly red, as it was) */
   /* the first typing card of a new game, 6 s with nothing typed: an arrow floats down onto the first letter's key (app.js tapWatch) */
   /* (the owner) the daily goal in the header's capsule: three dots after "friends" (app.js renderStats), all three: a gold check */
-  .kw-gd { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 7px; padding: 8px 3px; margin-block: -8px; vertical-align: middle; cursor: pointer; transition: gap .35s ease, margin .35s ease; }
-  .kw-gd i { position: relative; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, .55); transition: width .35s cubic-bezier(.3, 1.4, .5, 1), height .35s cubic-bezier(.3, 1.4, .5, 1), background-color .3s ease, box-shadow .3s ease; display: inline-flex; align-items: center; justify-content: center; }
+  .kw-gd { display: inline-grid; align-self: center; grid-template-columns: repeat(3, auto); align-items: center; gap: 3px; margin-inline-start: 7px; padding: 8px 3px; margin-block: -13px; vertical-align: middle; cursor: pointer; transition: gap .35s ease, margin .35s ease; }
+  .kw-gd i { position: relative; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, .55); transition: width .35s cubic-bezier(.3, 1.4, .5, 1), height .35s cubic-bezier(.3, 1.4, .5, 1), background-color .3s ease, box-shadow .3s ease; display: inline-flex; align-items: center; justify-content: center; }
   .kw-gd i::after { content: '✓'; font-style: normal; font-weight: 900; font-size: 0; color: #5a3d00; transition: font-size .3s ease; }
   .kw-gd i.on { background: linear-gradient(180deg, #ffe27a, #ffc533); box-shadow: 0 0 7px rgba(255, 211, 77, .6), inset 0 0 0 1px #fff3c4; }
   #stats .kw-gd.big { gap: 5px; margin-inline-start: 9px; }
@@ -1692,7 +1692,7 @@ window.KW_V = '20261226090743';
   @keyframes kwGpIn { from { opacity: 0; transform: scale(.12); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
   @keyframes kwGpOut { to { opacity: 0; transform: scale(.12); } }
   .kw-gp-t { font-size: 12px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #ffd34d; text-shadow: 0 0 10px rgba(255, 211, 77, .5); }
-  .kw-gp-r { display: flex; gap: 14px; margin: 10px 0 8px; }
+  .kw-gp-r { display: flex; flex-wrap: wrap; justify-content: center; max-width: 170px; gap: 12px 14px; margin: 10px 0 8px; }
   .kw-gp-r i { position: relative; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2.5px rgba(255, 211, 77, .5); }
   .kw-gp-r i b { font-size: 24px; font-weight: 900; color: #5a3d00; opacity: 0; transform: scale(.3); }
   .kw-gp-r i.on { background: linear-gradient(180deg, #ffe27a, #ffc533); box-shadow: 0 0 14px rgba(255, 211, 77, .7), inset 0 0 0 1.5px #fff3c4; }

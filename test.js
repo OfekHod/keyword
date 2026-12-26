@@ -2312,6 +2312,25 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('rides: Bond Lane never ends before its last stop, however many friends', [D.n.length, D.fr > 3 || D.fr], [16, true]);
     check('rides: Bond Lane\'s first half card for card Stranger Express\'s', [play(false, 4).n.slice(0, 8), play(false, 4, true).n.slice(0, 6)], [A.n.slice(0, 8), B.n.slice(0, 6)]);
   })();
+  (function () {   // (the owner) Bond Lane: always 16 stops, Build once, and an earlier station's words not left behind
+    let q = 11; const rng = function () { q = (q * 16807) % 2147483647; return q / 2147483647; };
+    const co = function (S) { return Object.assign({}, course, { _byId: null, build: function (l, n) { return l.slice(0, n); }, pathRank: function (id) { return /^o/.test(id) ? 1 : 0; }, pathHere: function (id) { return !/^o/.test(id); }, pathAt: function (id) { return !/^o/.test(id); },
+      words: words.concat([0, 1, 2, 3, 4, 5].map(function (i) { return { id: 'o' + i }; })), older: function () { const id = ['o0', 'o1', 'o2', 'o3', 'o4', 'o5'].filter(function (x) { return !S.words[x] && S.ride.show.indexOf(x) < 0; })[0]; return id ? { id: id } : null; } }); };
+    const play = function (meet, seq) {
+      const S = L.newState(), C = co(S), o = { n: 0, build: 0, old: 0 }; L.meet(S, words.slice(0, 8), 'test'); Object.keys(S.items).forEach(function (k) { S.items[k].step = 3; S.items[k].right = 1; });
+      const r = L.rideStart(S, 'friends', C, false, undefined, { meet: meet }); if (seq) L.deckJoin(S, C, seq.split('').map(function (c, i) { return { id: 'w' + (20 + i), know: c === 'k' }; }));
+      while (!L.rideDone(S) && o.n < 60) { const c = L.next(S, C, rng); o.n++; if (c.type === 'build') o.build++; if (c.type === 'intro' && /^o/.test(c.id)) o.old++; L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
+      o.half = r.m || 0; o.show = r.show.filter(function (id) { return S.words[id]; }).length; return o;
+    };
+    const a = play(true), b = play(false), c = play(true, 'kkkknnn'), d = play(true, 'kkkkkkknnn');
+    check('rides: Bond Lane is 16 stops, however many words were swiped right, and its strangers all come', [a.n, b.n, c.n, d.n, c.show, d.show, c.half, d.half], [16, 16, 16, 16, 3, 3, 10, 13]);
+    check('rides: Build once a ride, not once in each half', [a.build, b.build, c.build, d.build].every(function (x) { return x <= 1; }) && a.build === 1 && b.build === 1, true);
+    check('rides: a word an earlier station left behind: one in each part of the ride; two when it is all one part', [a.old, b.old], [2, 2]);
+    const S = L.newState(), C = co(S); L.meet(S, words.slice(0, 8), 'test'); L.rideStart(S, 'friends', C, false, undefined, { meet: false }); L.next(S, C, rng);
+    S.words.o5 = { at: 0, from: 'intro', test: 1 }; ['d2e', 'e2d'].forEach(function (x) { S.items['o5|' + x] = { id: 'o5', dir: x, step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; });
+    const x = L.next(S, C, rng); L.answer(S, x, 'right'); const y = L.next(S, C, rng);
+    check('rides: a word of an earlier station met and never asked is asked on the next Bond Lane; asked once, the usual rules', [x.type, x.id, y.id === 'o5'], ['word', 'o5', false]);
+  })();
   const r = L.rideStart(S, 'stranger', course);
   check('rides: Stranger Express: 8 slots, 3 of them new words (the owner)', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [8, 3]);
   check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);
