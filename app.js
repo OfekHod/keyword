@@ -2490,6 +2490,7 @@
   function showAnswerBox(german, placeholder) {
     if (voiceOn()) { $('answerArea').hidden = true; $('answer').value = ''; return; }
     $('answerArea').hidden = false;
+    $('answerArea').style.top = $('answerArea').style.opacity = $('answerArea').style.transition = '';   // ([wask] left on its way out)
     setTimeout(function () { const kb = $('gkb'); if (kb && !kbCovered(kb)) kbUnfold(); }, 120);   // the keys rise back once the box's lines are in
     abGhostsMakeRoom();   // the last answer's green lines: a wave still playing ends first, this box comes in under it
     ab.cur = null;   // a new box (a copy box after a miss too): its lines and letters stand at once, nothing pops or grows in from the last box's
@@ -3160,6 +3161,7 @@
 
   function submit(heard) {
     if (current.boxAfter === 1) { current.boxGo(); return; }   // (its box still to come: now)
+    if (current.wask && !current.wask.out) { waskTyped(); return; }   // [wask] the sentence's word
     if (current.gram) { submitGrammar(); return; }
     if (current.qa) { submitQA(); return; }
     const word = current.word, dir = current.dir, toGerman = dir === 'e2d';
@@ -3460,9 +3462,11 @@
   function showQA(item) {
     const p = qaPair(item.qa);
     if (!p) return;
+    const k = waskPick(p.q, p.qen, p.qids, 'mean');   // [wask] one word of the question first
     if (item.kind === 'tiles') qaTiles(p, item);
     else if (item.kind === 'pick') qaPick(p, item);
-    else qaTyped(p, item);
+    else qaTyped(p, item, !!k);
+    if (k) { waskQuestion(p, item, k); return; }
     const cur = current;
     if (cur.qa && cur.qa.said) return;   // (typed: said already, boxHeard)
     setTimeout(function () { if (current === cur) sayText(p.q, 'de'); }, 250);
@@ -3599,7 +3603,7 @@
   }
   // Type: the template's gap words typed in order (they fill the gaps as they are typed); never the whole answer (the owner).
   // On a phone the template is the answer box: the words typed show only in its gaps (the box itself is kept out of sight).
-  function qaTyped(p, item) {
+  function qaTyped(p, item, hold) {   // hold: its question's word is asked first ([wask]), then qa.open
     mode = 'question';
     setCard('is-sent is-qa qa-typing');
     qaHead(p);
@@ -3611,7 +3615,14 @@
     box.appendChild(line);
     box.hidden = false;
     current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'write' }, qa: { p: p, kind: 'type', again: !!item.again }, word: null, dir: 'e2d', boxAfter: boxWaits() };
-    current.qa.gaps = qaLine(line, p);
+    const gaps = qaLine(line, p);
+    if (hold) {
+      $('card').classList.remove('qa-typing');
+      current.qa.said = true;
+      current.qa.open = function () { current.qa.gaps = gaps; current.noN = 0; current.hint = current.askedHint = false; current.abQuickVal = current.autoAt = undefined; mode = 'question'; $('card').classList.add('qa-typing'); showAnswerBox(true, ''); qaFill(); goLabel('check'); };
+      return;
+    }
+    current.qa.gaps = gaps;
     goLabel('check');
     const cur = current;
     cur.qa.said = true;   // (here, not in showQA)
@@ -4113,6 +4124,228 @@
     if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) { if (!(c.kind === 'order' && ordWhole(c.de))) sayText(c.de, 'de'); }   // an ordering card: its recording, already fetched
   }
 
+  // ---- [wask] one word of the sentence (the owner: "more like a word game", on every sentence and question card), as a story asks its
+  // word: marked, then its box and the keys. A sentence heard and built: its meaning typed, then the whole sentence's English as ever.
+  // One built from its meaning: the word goes blank in the line just built, lights up in the meaning on top, and is written. A question:
+  // heard, one word of it typed in the player's language, and only then its answer's part comes in. A sentence with a word missing: that
+  // is its word already. Which: met, no friend yet first (nearest to a friend first; those only assumed known after them), then the
+  // friend not asked for longest; never a new word (none fits: not asked), a name, or one asked on the last few cards; a little word (I, and, where)
+  // only when there is no other. One whose meaning stands in the sentence's translation before one said another way there.
+  const waskLast = [];
+  function waskPick(text, en, ids, side) {
+    if (!STY || voiceOn()) return null;
+    const S = data.lad, idx = storyIdx(), forms = wordForms(), all = STY.tokens(String(text)), n = {}, out = [];
+    all.forEach(function (x) { if (x.w) n[lo(x.w)] = (n[lo(x.w)] || 0) + 1; });
+    all.forEach(function (x, i) {
+      if (!x.w || n[lo(x.w)] > 1 || /\d/.test(x.w) || STY.art(x.w, FL, lo)) return;
+      if (side === 'gap' && (/['’\-]/.test(x.w) || Array.from(x.w).length < 2)) return;
+      const id = forms[lo(x.w)] || STY.match(x.w, idx, null, lo, FLC), w = id && byId[id];
+      if (!w || w.fn || data.ignored[id] || !met(id) || (ids || []).indexOf(id) < 0) return;
+      const here = STY.wordHere(w, { s: [[text, en]] }, 0, x.w, lo), mean = STY.mainMeaning(here), it = S.items[id + '|' + (side === 'gap' ? 'e2d' : 'd2e')] || {};
+      if (!mean || lo(mean) === lo(x.w) || lo(mean) === lo(w.de.split('~')[0])) return;
+      const fr = isFriend(id), at = waskLast.indexOf(id);
+      out.push({ id: id, w: x.w, ti: i, word: here, mean: mean, side: side, rank: [(LITTLE_TOPICS[w.topic] ? 20 : 0) + (at >= 0 ? 6 : 0) + (fr ? 2 : S.words[id].from === 'known' ? 1 : 0) + (STY.stands(w, en) ? 0 : .5), fr ? it.due || 0 : -(it.step || 0), STY.kindOf(w) === 'other' ? 1 : 0, -x.w.length] });
+    });
+    out.sort(function (a, b) { return (a.rank[0] - b.rank[0]) || (a.rank[1] - b.rank[1]) || (a.rank[2] - b.rank[2]) || (a.rank[3] - b.rank[3]); });
+    return out[0] || null;
+  }
+  window.kwWaskPick = function (t, en, ids, side) { const k = waskPick(t, en, ids, side); return k && { id: k.id, w: k.w, mean: k.mean }; };   // for tests
+  window.kwWask = function () { const k = current && current.wask; return k ? { id: k.id, w: k.w, mean: k.mean, side: k.side, typing: !!k.typing, done: !!k.done, out: !!k.out, result: k.result || '' } : null; };
+  function waskTyping() { return !!current && !!current.wask && !!current.wask.typing; }
+  function waskSub(text, cls) {   // one line, whatever is in it: nothing under it moves
+    const sub = $('sub'), h = Math.max(sub.offsetHeight, parseFloat(sub.style.minHeight) || 0);
+    setSub(text);
+    sub.className = 'sub w-sub ' + (cls || '');
+    if (h) sub.style.minHeight = h + 'px';
+    sub.style.fontSize = '';
+    const W = sub.clientWidth;
+    if (W && sub.scrollWidth > W) sub.style.fontSize = Math.max(11, Math.floor(parseFloat(getComputedStyle(sub).fontSize) * W / sub.scrollWidth * 10) / 10) + 'px';
+  }
+  function waskSubOff() { const sub = $('sub'); sub.classList.remove('w-sub', 'ok', 'bad'); sub.style.fontSize = ''; }
+  // k: the word; k.marks: where it stands; k.host: where its box comes (over the words' room, a question: its answer's); k.keep: the next
+  // box follows at once (the keys stay); k.then: on with the card
+  function waskMark(k) {
+    const cur = current;
+    waskLast.push(k.id); if (waskLast.length > 4) waskLast.shift();
+    $('card').classList.add('w-asking');
+    k.marks.forEach(function (n) { n.classList.add('w-ask'); });
+    if (k.side === 'gap' && k.lit && k.lit.length) $('card').classList.add('w-lit-on');
+    if (k.side === 'gap') { k.marks[0].classList.add('w-blank'); (k.lit || []).forEach(function (n) { n.classList.add('w-ask'); }); }
+    waskSub(k.side === 'gap' ? T('Type the missing word') + ' · ' + k.mean : T('What does it mean?'));
+    setTimeout(function () { if (current === cur && cur.wask === k && !k.done) waskBox(k); }, knewMotion() ? 520 : 0);
+  }
+  function waskBox(k) {
+    mode = 'question';
+    k.typing = true;
+    current.boxAfter = 2;   // (its picture goes on under the keys: sceneOf)
+    current.noN = 0; current.hint = current.askedHint = false; current.abQuickVal = current.autoAt = undefined;
+    document.body.classList.remove('sorting');
+    showAnswerBox(k.side === 'gap', '');
+    goLabel('check');
+    waskPlace(k);
+    sceneCard();   // (the keys at their full height)
+    if (k.side === 'mean') wordAskSay(k);
+  }
+  function wordAskSay(k) { return lo(k.word.de.split('~')[0]) === lo(k.w) ? wordSay(k.word) : sayText(k.w, 'de'); }
+  // its box in the middle of the room it has. The card too short with the keys up (measured as it will be, the keys at their full
+  // height): the words' room, nothing in it now, gives way; a very small phone (w-tight): the line's words smaller too
+  function waskPlace(k) {
+    const card = $('card'), ar = $('answerArea'), host = k.host, kb = $('gkb');
+    const top = function (n) { let y = 0; for (; n && n !== card; n = n.offsetParent) y += n.offsetTop; return y; };
+    const was = kb && kb.style.height, still = host.style.transition;
+    k.h = host.offsetHeight;
+    k.had = host.style.height;
+    if (kb) { kb.classList.add('kb-nomove'); kb.style.height = ''; }
+    host.style.transition = 'none';
+    const box = ar.offsetHeight, least = box + (k.q ? 26 : 6), over = function () { return Math.max(card.scrollHeight - card.clientHeight - 1, k.q ? 0 : waskLow(card) - card.clientHeight); };
+    let h = Math.max(k.h, least);
+    if (k.q) host.style.overflow = 'hidden';
+    host.style.minHeight = '0';
+    host.style.height = h + 'px';
+    if (over() > 0) { h = Math.max(least, h - over()); host.style.height = h + 'px'; }
+    // (still too short: the air under the line goes; then the bulb and I don't know stand in the corner; then the words get smaller)
+    if (!k.q) ['w-near', 'w-corner', 'w-tight'].forEach(function (c) { if (over() > 2) card.classList.add(c); });
+    if (over() < 0) { h = Math.min(Math.max(k.h, least), h - over()); host.style.height = h + 'px'; }
+    const y = Math.round(top(host) + Math.max(0, h - box) / (k.q && h > 130 ? 3 : 2));
+    if (kb) { kb.style.height = was; void kb.offsetWidth; kb.classList.remove('kb-nomove'); }
+    host.style.height = k.h + 'px'; void host.offsetWidth;
+    host.style.transition = still;
+    host.style.height = h + 'px';
+    ar.style.top = y + 'px';
+  }
+  // where the last thing on the card ends (a card with room left reads no taller than itself)
+  function waskLow(card) {
+    const line = current.sort.line, go = $('goRow'), at = function (n) { let y = 0; for (let m = n; m && m !== card; m = m.offsetParent) y += m.offsetTop; return y + n.offsetHeight; };
+    return Math.max(at(line), getComputedStyle(go).position === 'absolute' ? 0 : at(line) + go.offsetHeight) + 2;
+  }
+  // done: its room as it was, and the picture's (measured as it will be)
+  function waskBack(k) {
+    const host = k.host, now = host.offsetHeight, still = host.style.transition;
+    $('card').classList.remove('w-near', 'w-corner', 'w-tight');
+    host.style.transition = 'none';
+    host.style.height = k.had || ''; host.style.overflow = ''; host.style.minHeight = '';
+    if (!k.keep) sceneCard();
+    if (k.q || k.h === undefined) { void host.offsetWidth; host.style.transition = still; return; }
+    host.style.height = now + 'px'; host.style.minHeight = '0'; void host.offsetWidth;
+    host.style.transition = still;
+    host.style.height = k.h + 'px';
+    setTimeout(function () { host.style.height = k.had || ''; host.style.minHeight = ''; }, 380);
+  }
+  // Its answer, by the rules of a story's word (storyAskSide): a letter refused is a mistake, one is still fine
+  function waskTyped() {
+    const cur = current, k = cur.wask, t = typed().trim(), S = data.lad, same = function (x) { return looseTokens(abPlain(x)).join(' '); };
+    if (!k.typing || k.done) return;
+    let g = 'wrong';
+    if (t) g = k.side === 'mean' ? E.grade(byId[k.id], 'd2e', t, WORDS).grade : lo(abPlain(t)) === lo(abPlain(k.w)) ? 'correct' : FL === 'de' ? gradeGerman(k.w, t) : same(t) === same(k.w) ? 'correct' : 'wrong';
+    const ok = g === 'correct' || g === 'almost', slip = ok && (g === 'almost' || cur.hint || (cur.noN || 0) > 0);
+    k.done = true; k.typing = false;
+    k.result = !t ? 'skip' : !ok ? 'wrong' : slip ? 'almost' : 'right';
+    const res = S.ride && S.ride.res, dots = res && res.length;
+    storyBook(k.id, k.side === 'gap' ? 'e2d' : 'd2e', ok ? k.result : 'wrong');
+    if (res) res.length = dots;   // (the ride's dots are its cards)
+    save();
+    k.marks.forEach(function (n) { n.classList.remove('w-blank'); });
+    k.marks.concat(k.lit || []).forEach(function (n) { n.classList.add(ok ? 'w-ok' : 'w-no'); });
+    waskSub('', ok ? 'ok' : 'bad');
+    $('sub').appendChild(el('b', '', T(k.result === 'right' ? '✓ Right' : k.result === 'almost' ? 'Close enough' : k.result === 'skip' ? 'Here it is' : 'Not quite')));
+    const m = el('span', '', k.w + ' = ' + k.mean); m.dir = 'auto';
+    $('sub').appendChild(m);
+    if (ok) { okLine(); if (k.side === 'mean') chimeNow(); } else if (t) { shake($('answer')); buzz(); }
+    cur.boxAfter = 0;
+    if (!k.keep) mode = 'sort';
+    if (k.keep && ok) { cur.kbOn = true; kbFold(t); cur.kbOn = false; } else if (!k.keep) sceneSink(ok);
+    const ar = $('answerArea'), gone = function () {
+      ar.style.opacity = ''; ar.style.transition = ''; ar.style.top = '';
+      if (current !== cur || k.out) return;
+      ar.hidden = true;
+      if (!k.keep) document.body.classList.add('sorting');
+    };
+    if (knewMotion()) { ar.style.transition = 'opacity .18s ease'; ar.style.opacity = '0'; setTimeout(gone, 190); } else gone();
+    goSync();
+    afterLook(cur, ok ? (k.side === 'gap' ? 420 : 950) : 1900, function () { return current === cur; }, function () {
+      gone();
+      k.out = true;
+      $('card').classList.remove('w-asking');
+      waskSubOff();
+      $('card').classList.remove('ok-line');   // (the card goes on: its green line only at its end)
+      if ($('sub').firstChild) $('sub').firstChild.remove();   // (the card's own verdict or its next part comes now: only what the word means stays)
+      k.then(ok);
+      waskBack(k);
+      goSync();
+    });
+  }
+  // A sentence just built: its word asked, then on (then)
+  function waskOrder(then) {
+    const s = current.sort, c = current.sent, k = c.wk;
+    if (!k || current.wask || voiceOn()) return false;
+    const words = [];   // where its words stand on the line, one by one
+    s.placed.forEach(ordParts);
+    s.placed.forEach(function (it) { (it.parts || [it]).forEach(function (x) { words.push(x); }); });
+    const x = words.filter(function (y) { return lo(ordClean(y.text)) === lo(k.w); })[0];
+    if (!x) return false;
+    const cur = current;
+    orderScore();
+    s.line.classList.add('ok');
+    k.marks = [x.node]; k.host = s.room.node; k.then = then;
+    if (k.side === 'gap') k.lit = waskLight(c, k);
+    cur.wask = k;
+    setTimeout(function () { if (current === cur) waskMark(k); }, 420);   // (the line green for a moment first)
+    return true;
+  }
+  // the same word in the meaning on top (align.js, as the talk's; else the word itself)
+  function waskLight(c, k) {
+    const pr = $('prompt'), ws = String(c.en).split(' ');
+    let of = [];
+    try { of = window.KW_LIVE && KW_LIVE.host ? KW_LIVE.host.english(c.en, c.de) : []; } catch (e) { of = []; }
+    let hit = ws.map(function (w, i) { return !!of[i] && !!of[i].of && of[i].of.split(' ').some(function (y) { return lo(ordClean(y)) === lo(k.w); }); });
+    const own = lo(k.mean).replace(/^to /, '').split(' ').filter(Boolean), clean = function (w) { return lo(ordClean(w)); };
+    const plain = ws.map(function (w) { return own.indexOf(clean(w)) >= 0 && !E_LITTLE.test(clean(w)); });
+    if (plain.some(Boolean)) hit = plain;
+    if (!hit.some(Boolean)) return [];
+    pr.textContent = '';
+    return ws.map(function (w, i) { if (i) pr.appendChild(document.createTextNode(' ')); return hit[i] ? pr.appendChild(el('span', 'w-lit', w)) : (pr.appendChild(document.createTextNode(w)), null); }).filter(Boolean);
+  }
+  const E_LITTLE = /^(a|an|the|to|of|in|on|at|for|with)$/;
+  // A question: heard, its word asked, then what to answer and its words come in where their room was from the start
+  function waskQuestion(p, item, k) {
+    const cur = current, box = $('verbSort'), sub = $('sub'), card = $('card'), kind = item.kind, hear = function () { return wait(250).then(function () { return current === cur ? sayText(p.q, 'de') : false; }); };
+    clearTimeout(ordCoachT);
+    cur.wask = k;
+    k.q = true; k.host = box; k.keep = kind === 'type';
+    const n = $('prompt').children[k.ti];
+    k.marks = n ? [n] : [];
+    card.classList.add('w-asking', 'w-q');
+    sub.style.minHeight = sub.offsetHeight + 'px';
+    setSub('');
+    mode = 'question';
+    document.body.classList.remove('sorting');
+    cur.boxAfter = boxWaits();
+    $('answerArea').hidden = true;
+    k.then = function () {
+      const h = sub.style.minHeight;
+      qaSub(p, kind);
+      sub.style.minHeight = h;
+      k.marks.forEach(function (n) { n.classList.remove('w-ask', 'w-ok', 'w-no'); });
+      card.classList.remove('w-q');
+      card.classList.add('w-qin');
+      setTimeout(function () { card.classList.remove('w-qin'); }, 700);
+      if (k.keep) { cur.qa.open(); return; }
+      document.body.classList.add('sorting');
+      goLabel('skip');
+      const st = cur.qa.pick, w0 = st ? st.gaps[0] && st.gaps[0].w.toLowerCase() : '';
+      ordCoachSoon(st ? st.tiles : cur.sort.tiles, st ? (st.items.find(function (x) { return x.text.toLowerCase() === w0; }) || {}).text : cur.sort.words[0]);
+    };
+    goLabel('check');
+    boxHeard(hear(), function () { waskMark(k); });
+  }
+  // the word asked, tapped: its answer, as I don't know shows it; any other word of the question means what it means, as ever
+  document.addEventListener('click', function (e) {
+    const k = current && current.wask;
+    if (!k || k.done || !e.target.closest || !e.target.closest('.w-ask')) return;
+    e.stopPropagation(); e.preventDefault();
+    if (k.typing && !current.abShow) abShowAnswer();
+  }, true);
+
   // ---- an ordering card: the sentence's German words as tiles, put in order on the line
   // (dragged there, or tapped in order; a tile on the line tapped goes back). Checked when the line is full.
   let capSet = null;   // words written with a capital inside a sentence: nouns and names
@@ -4249,14 +4482,16 @@
     const enWords = (item.ear || item.asked) && !item.fresh && !CO.ui && !CO.ml && !/[֐-׿]/.test(t[1]) ? E.enTiles(t[1], enCaps()) : [];
     // (the owner) about half the time its English is built from groups of words, the other half picked from two (a question's
     // answer: built, or not asked, as its meaning is on the card)
+    const wk = item.asked ? null : waskPick(t[0], t[1], t[2], item.ear ? 'mean' : 'gap');   // [wask]
     const enRuns = enWords.length >= 2 ? enGroups(t[1]) : [], build = enRuns.length >= 2 && enTurn(item);
     let opts = null;   // "which is its English?": its two answers, in their places from the start (ordRoom)
-    if (enWords.length >= 2 && !build && item.ear) { const wrong = ordWrongEn({ de: t[0], en: t[1] }); opts = [t[1]].concat(wrong ? [wrong] : []); if (Math.random() < 0.5) opts.reverse(); }
+    if (enWords.length >= 2 && !build && item.ear) { const wrong = ordWrongEn({ de: t[0], en: t[1], asked: wk && wk.mean }); opts = [t[1]].concat(wrong ? [wrong] : []); if (Math.random() < 0.5) opts.reverse(); }
     const room = ordRoom(tiles, opts, item.ear || build ? t[1] : '', build ? enRuns : null);
+    if (wk) room.node.classList.add('w-room');   // (room for its word's box from the start)
     box.appendChild(room.node);
     box.appendChild(line);
     current = { sort: { id: null, kind: 'order', order: true, miss: 0, left: items.length, pick: null, places: [pl], items: items, words: words, room: room, orders: words === single ? orderOrders(t[0], words) : runOrders(orderOrders(t[0], single), words), runs: words !== single, placed: [], tiles: tiles, line: line },
-      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], kind: 'order', asked: item.asked, ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: build || opts ? enWords : null, enRuns: build ? enRuns : null }, word: null, dir: 'e2d' };
+      sent: { i: item.i, de: t[0], en: t[1], ids: t[2], wk: wk, kind: 'order', asked: item.asked, ear: !!item.ear, fresh: !!item.fresh, again: !!item.again, enWords: build || opts ? enWords : null, enRuns: build ? enRuns : null }, word: null, dir: 'e2d' };
     items.forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
@@ -4370,7 +4605,8 @@
   }
   function ordWrongEn(c) {
     if (!enLens || enLens.src !== SENTENCES) enLens = { src: SENTENCES, list: SENTENCES.map(function (t) { return t[1] ? t[1].split(/\s+/).length : 0; }) };
-    if (Math.random() < 0.6) { const sw = enSwap(c.en); if (sw && sw !== c.en && !SENTENCES.some(function (t) { return t[0] === c.de && t[1] === sw; })) return sw; }
+    const asked = {}; String(c.asked || '').toLowerCase().split(/\s+/).forEach(function (w) { if (w && w !== 'to') asked[w] = 1; });   // [wask] the word just asked: never what tells the two apart
+    if (Math.random() < 0.6) { const sw = enSwap(c.en), was = String(c.en).toLowerCase().split(/\s+/), now = String(sw).toLowerCase().split(/\s+/); if (sw && !was.some(function (w, i) { return w !== now[i] && asked[w]; }) && sw !== c.en && !SENTENCES.some(function (t) { return t[0] === c.de && t[1] === sw; })) return sw; }
     const bag = function (t) { const o = {}; String(t).toLowerCase().replace(/[.,!?;:"]/g, '').split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; };
     const mine = bag(c.en), n = c.en.split(/\s+/).length, others = [];
     SENTENCES.forEach(function (t, k) {
@@ -4380,6 +4616,8 @@
       const b = bag(t[1]);
       let same = 0;
       Object.keys(b).forEach(function (w) { if (mine[w]) same++; });
+      if (c.asked && Object.keys(asked).some(function (w) { return b[w]; })) same += 3;
+      else if (c.asked && Object.keys(mine).every(function (w) { return b[w] || asked[w]; })) return;
       others.push([same * 2 - d + Math.random() * 0.8, t[1]]);   // many shared words, about the same length
     });
     others.sort(function (x, y) { return y[0] - x[0]; });
@@ -4417,6 +4655,7 @@
     const line = o.line;
     if (!line.classList.contains('got')) { line.classList.add('got'); setTimeout(function () { line.classList.remove('got'); }, 400); }   // the green flash of a right drop (taps in a row: one flash, no relayout each tap)
     const full = o.placed.length === o.items.length;
+    if (full && !en && waskOrder(function () { if (current.sent.enWords) orderEnglish(); else { s.doneAt = performance.now(); orderCheck(); orderDoneKeys(); } })) { glide(); kfSync(); if (!COARSE) tick(); return; }
     if (full && (en || !current.sent.enWords)) { s.doneAt = performance.now(); orderCheck(); glide(); orderDoneKeys(); return; }
     if (full) orderEnglish();   // the German in order: now its English, under it
     glide();
@@ -4568,7 +4807,7 @@
   }
   function orderCheck() {
     const s = current.sort, c = current.sent, d = data.sent, want = s.words, got = s.placed.map(function (x) { return x.text; });
-    const sc = orderScore(), right = sc.right;
+    const sc = orderScore(), wk = current.wask, miss = !!wk && wk.side === 'gap' && wk.result !== 'right' && wk.result !== 'almost', right = sc.right && !miss;   // (its missing word not known: no green cheer)
     s.checked = true;
     const same = got.join(' ') === want.join(' ');
     mode = 'sorted';
@@ -4579,11 +4818,11 @@
     // the words' room stays above the line, so nothing moves: in it the English of a heard sentence in green, and the verdict
     const slips = s.miss ? T(s.miss > 1 ? ' · {n} slips' : ' · {n} slip', { n: s.miss }) : '';
     const enMiss = s.en ? s.en.miss : 0, note = sc.over ? d.summary : sc.again && !rideKind() ? T('It comes again in this round.') : '';
-    ordSaidFill(s.room.said, c.ear || c.enRuns ? c.en : '', same ? T(s.miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips }),
+    ordSaidFill(s.room.said, c.ear || c.enRuns ? c.en : '', same ? T(s.miss || miss ? '✓ Done' : '✓ Right') + slips : T('✓ Also possible{s}', { s: slips }),
       (enMiss ? [T(enMiss > 1 ? 'English: {n} slips' : 'English: {n} slip', { n: enMiss })] : []).concat(note ? [note] : []));
     ordSwap(s.en ? (s.en.choice ? s.en.tiles : s.room.build.node) : s.tiles, s.room.said);
     // the chime at once, with the last tap (over the words still being said: they are not cut off)
-    chimeNow();
+    if (!miss) chimeNow();
     // then the whole sentence, once every word placed has been said; just said in one go: not again
     // then on by itself once it has been said (no Continue to press)
     saidNext(function () {
@@ -4896,7 +5135,7 @@
   // the start of the answer written in front of the lines, as on a word card. First half of its first word, then a letter
   // more each time; never the whole answer. A right answer then counts as helped.
   function abHintOK() {
-    return !!current && !current.gram && !current.qa && !(current.word && mode !== 'story') && typing() && !$('answerArea').hidden && !voiceOn() && abLined() && abWants().length > 0;
+    return !!current && !current.gram && (!current.qa || waskTyping()) && !(current.word && mode !== 'story') && typing() && !$('answerArea').hidden && !voiceOn() && abLined() && abWants().length > 0;
   }
   function abHint() {
     const a = Array.from(abWants()[0] || ''), input = $('answer');
@@ -5106,6 +5345,7 @@
       const t = q.kind === 'story' ? String(c.st.k) : q.kind === 'gap' ? q.w : '';
       return [abPlain(t)].filter(Boolean);
     }
+    if (waskTyping()) { const k = current.wask; return k.side === 'gap' ? [abPlain(k.w)] : meaningForms(k.word).map(abPlain).filter(Boolean); }   // [wask]
     if (current.gram) return current.gram.gaps && current.gram.gaps.length ? [abPlain(current.gram.gaps.join(' '))] : [];
     if (current.qa && current.qa.gaps) return [current.qa.gaps.map(function (g) { return abPlain(g.w); }).join(' ')];   // the template's gaps, in order (they are the lines: qaMirror)
     if (current.qa && current.qa.p) { const p = current.qa.p; return [abPlain(QAX.gapWords(p).join(' '))].filter(Boolean); }

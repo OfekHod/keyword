@@ -2803,6 +2803,15 @@ check('order card: its words, its two answers and its verdict share one place, t
   const eh = require('./eh-words.js').audio;
   check('english for Hebrew speakers: every word\'s recording is there', Object.keys(eh).filter(function (k) { return !fs.existsSync(eh[k] + '.mp3'); }), []);
 })();
+// ---- [wask] the word asked on a sentence: does its meaning stand in the translation? (story.js stands)
+(function () {
+  const STY = require('./story.js'), w = function (en) { return { en: en }; };
+  check('wask: a meaning found in the translation', [STY.stands(w(['the artist']), 'The artist is looking for work.'), STY.stands(w(['artist']), 'The artist is looking for work.'), STY.stands(w(['to go']), 'We went home.'), STY.stands(w(['to pretty (up)', 'pretty']), 'A pretty song.'),
+    STY.stands(w(['to stand']), 'I get up at seven.'), STY.stands(w(['die Wolke']), 'Die Wolken am Himmel sind dunkel.')].join(), 'true,true,true,true,false,true');
+  const app = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
+  check('wask: on sentences and on questions', String(/waskOrder\(/.test(app) && /waskQuestion\(p, item, k\)/.test(app)), 'true');
+})();
+
 // ---- [fresh] courses that begin again for everyone, once (index.html KW_FRESH): theirs go, the others' stay
 (function () {
   const h = require('fs').readFileSync('index.html', 'utf8'), i = h.indexOf('window.KW_FRESH = '), src = h.slice(i, h.indexOf('})();', i) + 5);

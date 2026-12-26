@@ -303,6 +303,12 @@
     String(s[1]).toLowerCase().replace(/n['’]t\b/g, ' not').replace(/[^\p{L}'’]+/gu, ' ').split(' ').filter(Boolean).forEach(function (t) { tr.push(t); if (Object.prototype.hasOwnProperty.call(IRR, t)) IRR[t].split(' ').forEach(function (x) { tr.push(x); }); });
     return all.filter(function (m) { return m !== 'את' && inText(m, tr); })[0] || all[0];   // (את is the Hebrew object marker, hardly ever "you")
   }
+  // Does one of its meanings stand in the sentence's translation? (app.js [wask]: a word asked means there what the game says it means)
+  function stands(w, text) {
+    const tr = [];
+    String(text).toLowerCase().replace(/n['’]t\b/g, ' not').replace(/[^\p{L}'’]+/gu, ' ').split(' ').filter(Boolean).forEach(function (t) { tr.push(t); if (Object.prototype.hasOwnProperty.call(IRR, t)) IRR[t].split(' ').forEach(function (x) { tr.push(x); }); });
+    return (w.en || []).some(function (m) { return inText(String(m).replace(/\s*\([^)]*\)/g, '').replace(/^(der|die|das) /, '').trim(), tr); });
+  }
   function wordHere(w, story, si, form, lo) {
     const m = w && w.en && w.en.length > 1 ? hereMeaning(w, story, si, form, lo) : '';
     if (!m || m === mainMeaning(w)) return w;
@@ -444,7 +450,7 @@
     best.picked.concat(tiles.length - 1).forEach(function (i) { out.push(tiles.slice(a, i + 1).join(' ')); a = i + 1; });
     return out;
   }
-  const api = { meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, mainMeaning: mainMeaning, kindOf: kindOf };
+  const api = { meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, stands: stands, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);

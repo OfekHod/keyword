@@ -698,6 +698,35 @@ window.KW_V = '20261226082414';
   /* an ordering card's room (app.js ordRoom): the words, the two answers, the verdict, each in its turn in the same place */
   .ord-room { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
   .ord-room > * { grid-area: 1 / 1; min-width: 0; }
+  /* [wask] one word of the sentence asked (app.js): its look is a story's word asked (story.css .st-ask); its box over the words' room */
+  .ord-room.w-room { min-height: 62px; transition: height .34s cubic-bezier(.3, 0, .2, 1); }
+  .card.w-asking > .answer-area, body.phone .card.w-asking.ab-mid > .answer-area { position: absolute; left: 14px; right: 14px; margin: 0; padding: 0; animation: wIn .28s ease-out; z-index: 2; }
+  body:not(.phone) .ord-room.w-room { min-height: 96px; }
+  .card.w-asking .ord-room > * { opacity: 0; transition: opacity .2s; }
+  /* the card too short for the word's box with the keys up: first the air under the line goes, then the words get smaller (a small phone) */
+  .card.w-near .ord-line { height: auto !important; min-height: 0 !important; padding-bottom: 2px !important; border-bottom-color: transparent !important; }
+  .card.w-near > .go-row, body.phone .card.w-near > .go-row { margin-top: 0 !important; padding-top: 0 !important; }
+  body.phone .card.w-near > .go-row .hint-bar { height: 40px; }
+  body.phone .card.w-corner > .go-row { position: absolute; top: 5px; inset-inline-end: 6px; width: auto; margin: 0; padding: 0; z-index: 3; }
+  body.phone .card.w-corner > .go-row .hint-bar { height: 34px; gap: 0; }
+  body.phone .card.w-corner > .go-row .bulb-hint { height: 34px; padding: 0 10px; }
+  body.phone .card.w-corner > .go-row .bulb-hint .b { font-size: 18px; }
+  body.phone .card.w-corner > .go-row .bulb-hint .t { display: none; }
+  body.phone .card.w-corner > .go-row .idk-pill { height: 34px; padding: 0 8px; font-size: 14px; }
+  .card.w-tight .ord-line { height: auto !important; min-height: 0 !important; gap: 4px !important; padding: 2px 0 4px !important; }
+  .card.w-tight .ord-line .vs-tile { font-size: 14px !important; padding: 3px 7px !important; }
+  .card.w-tight.w-lit-on > .sub { display: none; }   /* (its word lit in the meaning on top says the same) */
+  .card.w-q #verbSort { visibility: hidden; opacity: 0; }
+  .card.w-qin #verbSort, .card.w-qin > .sub { animation: wIn .42s cubic-bezier(.22, 1, .36, 1); }
+  .card > .sub.w-sub { white-space: nowrap; display: block; }
+  .sub.w-sub.ok b { color: var(--good); } .sub.w-sub.bad b { color: #e03131; } .sub.w-sub b { margin-inline-end: 10px; }
+  .w-ask { --w: var(--accent); border-radius: 6px; transition: background .3s, color .3s, box-shadow .3s; background: color-mix(in srgb, var(--w) 18%, transparent) !important; color: var(--w) !important; box-shadow: inset 0 -2px 0 var(--w) !important; text-decoration: none !important; animation: wMark .6s cubic-bezier(.3, 0, .2, 1); }
+  .w-ask.w-ok { --w: var(--good); animation: none; } .w-ask.w-no { --w: var(--gold); animation: none; }
+  .w-ask.w-blank { color: transparent !important; }
+  .w-ask.w-blank * { color: transparent !important; }
+  @keyframes wMark { 0% { transform: none; } 40% { transform: scale(1.07); } 100% { transform: none; } }
+  @keyframes wIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .w-ask, .card.w-asking > .answer-area, .card.w-qin #verbSort, .card.w-qin > .sub { animation: none; } .ord-room.w-room { transition: none; } }
   .ord-room > .ord-tiles { align-self: start; }
   .ord-room .en-opt, .ord-room > .ord-said-box > * { transition: opacity .26s ease-out .1s, transform .36s cubic-bezier(.22, 1, .36, 1) .1s; }
   .ord-room .en-opt + .en-opt, .ord-room > .ord-said-box > * + * { transition-delay: .18s; }
