@@ -29,4 +29,4 @@ L=[
 ('m4','M','אני מאיה!','אני מַאיָה!','I’m Maya!',2.2,['I (am)','Maya'])]
 WORDS=[('savta','סבתא','סָבְתָא','grandma'),('saba','סבא','סַבָּא','grandpa'),('doda','דודה','דודה','aunt'),('safam','שפם','שָׂפָם','moustache'),('chacham','חכם','חָכָם','wise'),('retzini','רציני','רְצִינִי','serious'),('teomot','תאומות','תְּאוֹמוֹת','twins'),('lechayech','לחייך','לְחַיֵּךְ','to smile'),('lishkoach','לשכוח','לִשְׁכּוֹחַ','to forget')]
 # line, word number, picture
-PICS=[('a2',1,'savta'),('a2',5,'chacham'),('a3',1,'saba'),('a3',3,'safam'),('a4',1,'retzini'),('a4',6,'lechayechno'),('a5',0,'doda'),('d3',4,'chatul'),('m2',3,'teomot'),('d4',4,'dome'),('n4',2,'lechayech'),('g3',1,'lishkoach')]
+PICS=[('n1', 7, 'mishpacha'),('d1', 2, 'lachutz'),('a2', 1, 'savta'),('a2', 5, 'chacham'),('a3', 1, 'saba'),('a3', 3, 'safam'),('a4', 1, 'retzini'),('a4', 6, 'lechayechno'),('a5', 0, 'doda'),('a5', 3, 'lashir'),('n2', 4, 'mitbach'),('d2', 4, 'mafchid'),('d3', 4, 'chatul'),('m1', 0, 'naim'),('m2', 3, 'teomot'),('n3', 1, 'shamu'),('d4', 4, 'dome'),('n4', 2, 'lechayech'),('g2', 3, 'nishakti'),('g3', 1, 'lishkoach'),('m3', 2, 'mishpacha')]

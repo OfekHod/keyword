@@ -21,7 +21,7 @@ const MUTE = c => new Proxy({}, { get: (_, k) => /^create/.test(k) ? c[k].bind(c
 `;
 rep("hand(c, p, H[0], H[1], ha, kk, h.p, girl ? .9 : 1);","hand(c, p, H[0], H[1], ha, kk, h.p, (girl ? .9 : 1) * (h.big || 1));");
 const own=['cast','face','pics','sets','body'].map(f=>fs.readFileSync(S+f+'.js','utf8')).join('\n');
-let js=pre+P+'\n'+own+'\nconst VOICE = '+fs.readFileSync(S+'voice.json','utf8')+';\n'+fs.readFileSync(S+'tale.js','utf8')+'\nconst SOUND = "'+fs.readFileSync(S+'story.mp3').toString('base64')+'";\n'+fs.readFileSync(S+'../player.js','utf8')+fs.readFileSync(S+'main.js','utf8');
+let js=pre+P+'\n'+own+'\nconst VOICE = '+fs.readFileSync(S+'voice.json','utf8')+';\n'+fs.readFileSync(S+'tale.js','utf8')+'\nconst SOUND = "'+fs.readFileSync(S+'story.mp3').toString('base64')+'";\n'+fs.readFileSync(S+'../more.js','utf8')+fs.readFileSync(S+'../player.js','utf8')+fs.readFileSync(S+'main.js','utf8');
 js='(() => {\n'+fs.readFileSync(S+'../../../plane.js','utf8')+fs.readFileSync(S+'../play.js','utf8')+js+'\n})();';   // (closed in: the game is written into this same page, and must find none of its names taken)
 if(js.includes('</script'))throw Error('script tag inside');
 const out=fs.readFileSync(S+'page.html','utf8')+'<script>\n'+js+'\n</script>\n</body>\n</html>\n';fs.writeFileSync(S+'../../../comprehensible-input/pendiente/index.html',out);console.log((out.length/1e6).toFixed(2)+' MB');

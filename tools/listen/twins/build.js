@@ -25,7 +25,7 @@ rep('-hip * .94, 380, -hip, 1000); c.lineTo(hip, 1000);','-hip * .94, 380, -hip,
 rep('c.quadraticCurveTo(i * 17, 330, i * 18, 1000)','c.quadraticCurveTo(i * 17, 330, i * 18, 1500)');
 rep("hand(c, p, H[0], H[1], ha, kk, h.p, girl ? .9 : 1);","hand(c, p, H[0], H[1], ha, kk, h.p, (girl ? .9 : 1) * (h.big || 1));");
 const own=['cast','face','pics','sets','body'].map(f=>fs.readFileSync(S+f+'.js','utf8')).join('\n');
-let js=pre+P+'\n'+own+'\nconst VOICE = '+fs.readFileSync(S+'voice.json','utf8')+';\n'+fs.readFileSync(S+'tale.js','utf8')+'\nconst SOUND = "'+fs.readFileSync(S+'story.mp3').toString('base64')+'";\n'+fs.readFileSync(S+'../player.js','utf8')+fs.readFileSync(S+'main.js','utf8');
+let js=pre+P+'\n'+own+'\nconst VOICE = '+fs.readFileSync(S+'voice.json','utf8')+';\n'+fs.readFileSync(S+'tale.js','utf8')+'\nconst SOUND = "'+fs.readFileSync(S+'story.mp3').toString('base64')+'";\n'+fs.readFileSync(S+'../more.js','utf8')+fs.readFileSync(S+'../player.js','utf8')+fs.readFileSync(S+'main.js','utf8');
 js='(() => {\n'+fs.readFileSync(KW+'plane.js','utf8')+fs.readFileSync(KW+'tools/listen/play.js','utf8')+js+'\n})();';   // (closed in: the game is written into this same page, and must find none of its names taken)
 if(js.includes('</script'))throw Error('script tag inside');
 const out=fs.readFileSync(S+'page.html','utf8')+'<script>\n'+js+'\n</script>\n</body>\n</html>\n';fs.writeFileSync(OUT,out);console.log((out.length/1e6).toFixed(2)+' MB');
