@@ -180,21 +180,22 @@
       if (!S.live()) return null;   // (sound.js) now or not at all: a stopped clock kept them all for one burst later (an iPhone 'interrupted' while a word plays, too)
       return this.a;
     },
+    cut() { const m = this.m, a = this.a; if (!m || !a) return; m.gain.setTargetAtTime(0, a.currentTime, .05); setTimeout(() => m.disconnect(), 500); this.a = null; },   // what still sounds, or waits to: faded out
     tone(hz, len, vol, type, at) {
-      const a = this.ctx(); if (!a) return;
+      const a = this.ctx(); if (!a) return; if (HUR) at = (at || 0) / HUR.r;
       const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.value = hz;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .06, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + (len || .3));
       o.connect(g); g.connect(this.m); o.start(t); o.stop(t + (len || .3) + .05);
     },
     sweep(h0, h1, len, vol, type, at) {
-      const a = this.ctx(); if (!a) return;
+      const a = this.ctx(); if (!a) return; if (HUR) { if (!HUR.out) return; at = (at || 0) / HUR.r; len /= 1.6; }   // (a hurried scene: its one whoosh, not each rush of air)
       const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine';
       o.frequency.setValueAtTime(h0, t); o.frequency.exponentialRampToValueAtTime(h1, t + len);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len);
       o.connect(g); g.connect(this.m); o.start(t); o.stop(t + len + .05);
     },
     noise(len, vol, ft, f0, f1, at, q) {
-      const a = this.ctx(); if (!a) return; const t = a.currentTime + (at || 0);
+      const a = this.ctx(); if (!a) return; if (HUR) { if (!HUR.out) return; at = (at || 0) / HUR.r; len /= 1.6; } const t = a.currentTime + (at || 0);
       const n = a.createBuffer(1, Math.max(1, Math.ceil(a.sampleRate * len)), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = n; f.type = ft || 'bandpass'; if (q) f.Q.value = q;
       f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len * .85);
@@ -222,8 +223,51 @@
   // ---- timers that die with the screen
   let TM = [];
   const fast = function () { return RM || !!root.KW_RIDES_FAST; };
-  const later = (ms, f) => { const id = setTimeout(f, fast() ? Math.min(ms, Math.max(60, ms * .4)) : ms); TM.push(id); return id; };
-  const clearAll = () => { TM.forEach(clearTimeout); TM = []; };
+  // (HUR: a train scene hurried by a tap: its timers run on the scene's own faster clock, hurry())
+  let HUR = null;
+  const later = (ms, f, out) => {
+    const d = fast() ? Math.min(ms, Math.max(60, ms * .4)) : ms, x = { f: f, out: !!out }; TM.push(x);
+    if (HUR) { x.left = d + HUR.base; return x; }
+    x.due = performance.now() + d;
+    x.id = setTimeout(() => { TM = TM.filter(y => y !== x); f(); }, d);
+    return x;
+  };
+  const clearAll = () => { TM.forEach(x => clearTimeout(x.id)); TM = []; };
+  // (the owner) a tap while a train comes in or leaves: the scene is not cut, it runs on faster, everything in its order (its timers, its
+  // animations and its sounds on one clock), up to its last part (later's out: the train off, the party), which is still seen, at twice
+  // its speed. Under two seconds in all, whatever the scene and wherever it was tapped.
+  function hurry(el) {
+    if (HUR || !TM.length || !el.isConnected || el.classList.contains('kr-out')) return;
+    const now = performance.now(), h = HUR = { r: 1, t: now, base: 0, out: !TM.some(x => x.out) && el.dataset.out === '1' };
+    TM.forEach(x => { clearTimeout(x.id); x.left = Math.max(0, x.due - now); });
+    AU.cut(); AU.whoosh();
+    const step = t => {
+      if (HUR !== h) return;
+      if (!el.isConnected || el.classList.contains('kr-out')) { HUR = null; return; }
+      const dt = Math.max(0, t - h.t), mark = TM.filter(x => x.out)[0]; h.t = t;
+      const goal = h.out ? 2.2 : mark ? Math.max(4, Math.min(20, mark.left / 300)) : 5;
+      h.r += (goal - h.r) * Math.min(1, dt / 80);   // (it gathers speed, and eases again: no jerk)
+      const go = dt * h.r;
+      for (;;) {
+        const x = TM.reduce((a, b) => b.left <= go && (!a || b.left < a.left) ? b : a, null); if (!x) break;
+        TM = TM.filter(y => y !== x); h.base = x.left; if (x.out) { h.out = true; h.r = Math.min(h.r, 4); }
+        x.f();
+        if (HUR !== h) return;   // (the scene is over: the next one has its own clock)
+        if (x.out) break;
+      }
+      TM.forEach(x => { x.left -= x.left > go ? go : x.left; }); h.base = 0;
+      if (!TM.length) { HUR = null; return; }
+      if (el.getAnimations) el.getAnimations({ subtree: true }).forEach(a => { if (a.effect && a.effect.getTiming().iterations !== Infinity && Math.abs(a.playbackRate / h.r - 1) > .12) a.playbackRate = h.r; });
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  // el: a scene that a tap may hurry (not the tap that brought it)
+  function canHurry(el) {
+    if (el.classList.contains('kr-hury')) return;
+    el.classList.add('kr-hury');
+    setTimeout(() => el.addEventListener('click', e => { if (!e.target.closest('button')) hurry(el); }), 250);
+  }
   // (the page is made to lay itself out only when the animation is still on: else putting the class on starts it)
   const restartAnim = (el, cls) => { if (!el) return; if (el.classList.contains(cls)) { el.classList.remove(cls); void el.offsetWidth; } el.classList.add(cls); };
   const sp = (list) => list.map(([c, x, y]) => '<i class="kr-sp" style="background:' + c + ';--x:' + x + 'px;--y:' + y + 'px"></i>').join('');
@@ -395,16 +439,16 @@
   function keys(e) {
     if (!ov || !ov.isConnected) return;
     e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-go', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0]; if (b) b.click(); }
+    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-go', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0], h = $('.kr-scr.kr-hury:not(.kr-out)', ov); if (b) b.click(); else if (h) hurry(h); }
   }
   function closeOv() {
-    clearAll();
+    clearAll(); HUR = null;
     if (ov) { ov.remove(); ov = null; }
     document.body.classList.remove('kr-ov-on');
     if (keysOn) { keysOn = false; removeEventListener('keydown', keys, true); }
   }
   function show(html, full) {
-    clearAll();
+    clearAll(); HUR = null;
     const box = ovEl(full);
     $$('.kr-scr', box).forEach(o => { o.classList.remove('kr-in'); o.classList.add('kr-out'); setTimeout(() => o.remove(), 360); });
     const el = document.createElement('div'); el.className = 'kr-scr kr-in'; el.innerHTML = html;
@@ -772,7 +816,7 @@
       '<span class="kr-np-ok">' + esc(T('CHECKED')) + '</span></div>' +
       '<svg class="kr-np-punch" viewBox="0 0 110 90" aria-hidden="true"><path d="M20 20h60l14 14v8H20z" fill="#c9ced8" stroke="#6e7482" stroke-width="2"/><path d="M20 48h74v8l-14 14H20z" fill="#aeb4c0" stroke="#6e7482" stroke-width="2"/><rect x="0" y="36" width="30" height="18" rx="6" fill="#8b4b2f"/><circle cx="70" cy="45" r="6" fill="#555b6b"/></svg>';
     el.appendChild(xp);
-    el.dataset.s = 'ticket';
+    el.dataset.s = 'ticket'; canHurry(el);
     // the ride out of the window: the rails' beat under it, a little rising run of notes as the train passes its stops
     AU.noise(2.4, .05, 'lowpass', 260);
     for (let i = 0; i < 10; i++) { const t = .25 + i * .22; AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); AU.noise(.05, .15, 'lowpass', 450, 0, t + .09); }
@@ -793,12 +837,12 @@
     const d = document.createElement('div'); d.className = 'kr-np-doors'; d.style.cssText = '--c:' + r.col;
     d.innerHTML = '<i class="kr-np-dl"><b></b></i><i class="kr-np-dr"><b></b></i><div class="kr-np-led"><span>' + esc(T('Mind the gap')) + '</span></div>';
     el.appendChild(d);
-    el.dataset.s = 'board';
+    el.dataset.s = 'board'; canHurry(el);
     // the door's warning: a two-note chime, the doors' slide and their thud together; then the train's pull away, its wheels
     AU.noise(.5, .07, 'bandpass', 900, 300); AU.tone(1318.5, .5, .055, 'sine', .05); AU.tone(1046.5, .7, .055, 'sine', .38);
     AU.noise(.12, .28, 'lowpass', 300, 0, .6); AU.sweep(70, 45, .2, .3, 'sine', .6);
     AU.noise(1.2, .1, 'bandpass', 300, 2000, 1); [1.1, 1.45, 1.7, 1.9].forEach(t => { AU.noise(.05, .2, 'lowpass', 450, 0, t); AU.sweep(78, 60, .07, .14, 'sine', t); });
-    later(quick ? 1250 : 2150, () => d.classList.add('kr-np-away'));   // (the owner) a second longer under the sign, to take it in
+    later(quick ? 1250 : 2150, () => { el.dataset.out = '1'; d.classList.add('kr-np-away'); }, true);   // (the owner) a second longer under the sign, to take it in
     later(quick ? 1800 : 2700, () => go(r.kind, r.arg, r.st));
   }
   function board(el, r, btn) {   // a connection taken: straight to the doors
@@ -961,7 +1005,7 @@
   // The departure (the owner, in place of a word-by-word intro and "Start the ride"): every word swiped pops up on the
   // platform (the strangers, met on the ride, in green); the train shoots in; they board one by one, their windows
   // lighting up; the sign turns to "Next stop", the doors, the horn; it shoots off; the platform pans up, and half a
-  // second after, the ride's first card. Nothing to tap: it plays by itself.
+  // second after, the ride's first card. Nothing to tap: it plays by itself (a tap hurries it).
   function showcase(ids) {
     const r = R('friends'), a = A(), S = a.data().lad;
     const news = ids.filter(id => a.word(id));
@@ -973,7 +1017,7 @@
     let el;
     try {
       el = show(hsScene('🤝 ' + T('Bond Lane').toUpperCase(), n === 1 ? T('1 word aboard') : T('{n} words aboard', { n: n }), all.map(id => ({ t: a.word(id).text, s: news.indexOf(id) >= 0 })), r.col, '', all));
-      el.dataset.s = 'showcase';
+      el.dataset.s = 'showcase'; canHurry(el);
     } catch (e) { closeOv(); a.next(); return; }   // (a scene that cannot be drawn: straight on to the ride)
     sceneGuard('showcase', 30000, () => { closeOv(); if (S.ride && S.ride.kind === 'friends') a.next(); });
     const P = hsParts(el), POP = n > 7 ? 200 : 300, t1 = 700;
@@ -994,15 +1038,15 @@
     later(t4 + 1100, () => { AU.tone(880, .35, .04); AU.tone(1108.7, .35, .025); });   // a short, high horn
     const t5 = t4 + 1500;
     later(t5, () => {
-      P.hs.classList.remove('kr-in'); P.hs.classList.add('kr-go'); hsOut();
+      el.dataset.out = '1'; P.hs.classList.remove('kr-in'); P.hs.classList.add('kr-go'); hsOut();
       later(350, () => { P.gust.classList.add('kr-on'); P.streaks.classList.remove('kr-on-in'); void P.streaks.offsetWidth; P.streaks.classList.add('kr-on-out');
         $$('.kr-np-lamp b', el).forEach((b, q) => setTimeout(() => b.classList.add('kr-dip'), q * 60)); });
-    });
+    }, true);
     const t6 = t5 + 1300;
     later(t6, () => { P.np.classList.add('kr-np-pan'); AU.noise(.6, .04, 'bandpass', 500, 1800); });
     later(t6 + 650, () => {
-      closeOv();
-      setTimeout(() => { if (!ov && S.ride && S.ride.kind === 'friends') a.next(); }, fast() ? 60 : 500);   // (a screen's own timers die with it)
+      const q = !!HUR; closeOv();
+      setTimeout(() => { if (!ov && S.ride && S.ride.kind === 'friends') a.next(); }, fast() ? 60 : q ? 160 : 500);   // (a screen's own timers die with it)
     });
   }
 
@@ -1332,14 +1376,12 @@
       P.np.classList.add('kr-end-win'); if (U.length) $('.kr-end-new', el).classList.add('kr-on');
       el.addEventListener('click', goOn); setTimeout(() => { if (el.isConnected) goOn(); }, 2500); return;
     }
-    const t0 = Date.now();
-    el.addEventListener('click', () => { if (Date.now() - t0 > 700) goOn(); });
+    canHurry(el);
     let shown = -1;
     const count = v => {   // the sign turns over to the count, then each one bumps it
       if (v === shown || v < 1) return;
-      const put = () => { big.innerHTML = sgn(v); fit(); };
-      if (shown < 0) { restartAnim(P.board, 'kr-flip'); setTimeout(put, 330); } else { put(); restartAnim(P.board, 'kr-end-bump'); }
-      shown = v;
+      const put = () => { big.innerHTML = sgn(shown); fit(); };
+      if (shown < 0) { restartAnim(P.board, 'kr-flip'); later(330, put); shown = v; } else { shown = v; put(); restartAnim(P.board, 'kr-end-bump'); }
     };
     later(400, () => { P.hs.classList.add('kr-in'); P.streaks.classList.add('kr-on-in'); hsIn(); });
     later(1300, () => { P.sign.classList.remove('kr-later'); hsChime(); });
@@ -1369,13 +1411,13 @@
     // all together: a jump, confetti, the sign gold, the chord
     const tc = t + 420;
     later(tc, () => {
-      P.np.classList.add('kr-end-win');
+      el.dataset.out = '1'; P.np.classList.add('kr-end-win');
       W.forEach((w, i) => { w.style.setProperty('--i', i); });
       const CC = ['#ffd34d', rr.col, '#ff7fb8', '#748ffc', '#fff', '#ffa94d'], r = (i, m) => ((Math.sin(i * 12.9898 + m * 78.233) * 43758.5453) % 1 + 1) % 1;
       P.np.insertAdjacentHTML('beforeend', Array.from({ length: 36 }, (_, i) => { const L = i % 2, p = 40 + r(i, 1) * 200; return '<i class="kr-end-cf" style="' + (L ? 'left' : 'right') + ':-8px;background:' + CC[i % CC.length] + ';--dx:' + Math.round(L ? p : -p) + 'px;--up:' + Math.round(-120 - r(i, 2) * 240) + 'px;--rt:' + Math.round(360 + r(i, 3) * 720) + 'deg;animation-delay:' + (r(i, 4) * .18).toFixed(2) + 's' + (i % 3 ? '' : ';border-radius:50%') + '"></i>'; }).join(''));
       [130.81, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((h, i) => AU.tone(h, i ? .9 : 1.1, i ? .045 : .07, i ? 'sine' : 'triangle', Math.max(0, i - 1) * .06));
       AU.noise(.35, .035, 'highpass', 3000, 7000);
-    });
+    }, true);
     if (U.length) later(tc + 350, () => { $('.kr-end-new', el).classList.add('kr-on'); AU.tone(1174.66, .5, .04, 'sine', .08); AU.tone(1567.98, .5, .03, 'sine', .18); });
     // and the train is off: the next scene comes in behind it
     const te = tc + (U.length ? 2100 : 1250);

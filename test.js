@@ -2352,6 +2352,8 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     const x = L.next(S, C, rng); L.answer(S, x, 'right'); const y = L.next(S, C, rng);
     check('rides: a word of an earlier station met and never asked is asked on the next Bond Lane; asked once, the usual rules', [x.type, x.id, y.id === 'o5'], ['word', 'o5', false]);
   })();
+  { const RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8');   // (the owner) a tap on a train scene hurries it, never cuts it
+    check('rides: a tap hurries the ticket, the doors, the departure and the arrival; each but the ticket has its last part marked', [(RJ.match(/canHurry\(el\);/g) || []).length, (RJ.match(/\}, true\);/g) || []).length >= 3, (RJ.match(/el\.dataset\.out = '1'/g) || []).length], [4, true, 3]); }
   const r = L.rideStart(S, 'stranger', course);
   check('rides: Stranger Express: 8 slots, 3 of them new words (the owner)', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [8, 3]);
   check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);
