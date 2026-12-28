@@ -316,7 +316,8 @@
   }
   function startLadder(S, kind, st) {
     if (kind === 'mystery' && firstRide(kind)) try { localStorage.removeItem('kw.ordTap.' + CO.id); } catch (e) { /* storage off */ }   // (the owner) the first Small Talk always shows how: "Tap the words in order" (app.js ordCoachSoon), also to one who began again
-    return A().L.rideStart(S, kind, A().course(), tutSize(kind) || firstRide(kind), st, kind === 'friends' ? { meet: meetNow() } : undefined);
+    const again = kind === 'friends' && st ? root.KW_PATHV.only(st) : -1;   // (a station's Bond Lane ridden again, from the map: its words only)
+    return A().L.rideStart(S, kind, A().course(), tutSize(kind) || firstRide(kind), st, kind === 'friends' ? { meet: again < 0 ? meetNow() : again > 0 } : undefined);
   }
   // the tutorial's step now (st.obK); its station done: the tutorial is over
   function obSync(s) {
@@ -394,7 +395,7 @@
   function keys(e) {
     if (!ov || !ov.isConnected) return;
     e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0]; if (b) b.click(); }
+    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-go', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0]; if (b) b.click(); }
   }
   function closeOv() {
     clearAll();
@@ -479,13 +480,12 @@
   function pick() {
     const s = store(), a = A();
     a.blank();
-    // [path] (the owner) a game's first ticket page: first where its level puts it on the path, the train running there
-    // (the owner) not in its tutorial: from the start straight into the train (leg)
-    if (root.KW_PATHV && root.KW_PATHMAP && root.KW_PATHV.introDue()) { root.KW_PATHV.introDone(); obFix(s); if (!(LOGIC.obNext(s) && s.obP) && root.KW_PATHMAP.start(pick)) return; }
+    if (root.KW_PATHV && root.KW_PATHV.introDue()) { root.KW_PATHV.introDone(); obFix(s); }
     LOGIC.day(s, todayStr());
     if (s.tutNote) { goalScene(true, dayNow(), pick); return; }   // (the owner) the tutorial over: its own screen first, with its two buttons (left with the page before one was tapped: again)
     if (s.tutMv) {   // (the owner) then the next station: its last one's big finish and the next stop
       s.tutMv = 0; keep(); const mv = root.KW_PATHMAP && root.KW_PATHV ? root.KW_PATHV.advance() : null;
+      if (mv && !s.mapSeen) { s.mapSeen = { id: root.KW_PATHV.view().st[mv.from].id, n: 9 }; keep(); }   // (the map: the train rides on from there)
       if (mv && root.KW_PATHMAP.next(mv, pick)) return;
     }
     // four tickets (the owner's call): Stranger Express, Bond Lane and Speed Dating always (grayed until they can open), then
@@ -511,17 +511,19 @@
       if (LOGIC.obLocked(s, k)) return k === 'swipe' ? T('Opens after Bond Lane') : T('Opens after Speed Dating');
       return T('Opens after a few more words');
     };
+    const MAP = !!(root.KW_STATIONMAP && !ob && root.KW_PATHV && root.KW_PATHV.view()), side = [];   // [path] (the owner) a course with stations: the main screen is the map, these rides its side trips
     let cards = '', n = 0;
     s.seenT = s.seenT || {}; let seenNow = false;
     picked = [];
     const add = function (k, off, sp, arg) {   // arg: this one of its kind (a Time Traveller's verb)
       if (!off && rec && k !== rec) off = T('Opens after the first rides');   // (the owner) a new game's first rides: only the path's ticket, every other one gray
-      const sk = arg ? k + ':' + arg : k, fresh = !off && !s.seenT[sk]; if (fresh) { s.seenT[sk] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
+      const sk = arg ? k + ':' + arg : k, fresh = !off && !s.seenT[sk]; if (fresh && !MAP) { s.seenT[sk] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, arg || (s.unlocked[k] || {}).arg));
+      const r = off ? R(k) : picked[picked.length - 1]; side.push({ key: sk, kind: k, name: r.name, hint: r.hint, off: typeof off === 'string' ? off : off ? T('Opens after your first ride') : '', isNew: !off && (fresh || (!arg && !s.first && LOGIC.isNew(s, k))), at: off ? -1 : picked.length - 1 });
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!arg && !s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
     };
-    // [path] (the owner) a course with stations, the first rides done: no choosing. The station is one big card (stationCard): its four
-    // steps, a tap rides the next one; under it only the side trips (Speed Dating and the market always, a story, each Time Traveller unlocked, Today's
+    // [path] (the owner) a course with stations, the first rides done: no choosing. The map shows the station and its steps, a tap rides the
+    // next one (mapPick); beside it only the side trips (Speed Dating and the market always, a story, each Time Traveller unlocked, Today's
     // special). Never Small Talk Express: it is a step of every station (the owner)
     if (!TP) REG.forEach(function (k) { if (!has(FEATURE[k]) || (SC && k !== 'swipe')) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
     if (SC) picked.push(SC.r);
@@ -535,14 +537,13 @@
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Speed Dating') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
+    if (MAP) { mapPick(s, SC, side); return; }
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
       '<div class="kr-r"><div class="kr-hi">' + esc(r2 && !TP ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(TP ? T('Your first station') : r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
-      (SC ? SC.html : pathRow()) +
-      (SC && n ? '<div class="kr-side kr-r" style="animation-delay:.2s">' + esc(T('Side trips')) + '</div>' : '') +
-      '<div class="kr-list' + (SC ? ' kr-sides' : n > 4 ? ' kr-five' : '') + '">' + cards + '</div>' +
+      '<div class="kr-list' + (n > 4 ? ' kr-five' : '') + '">' + cards + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
       (TP ? '' : '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>') +
       '</div>');
@@ -562,18 +563,40 @@
     // (the owner) until the ticket to look at has had its moment (its coming alive, else the glow's first swell), only it takes a tap
     const only = unl ? $$('.kr-list .kr-jc.kr-unl', el) : rec ? $$('.kr-list .kr-jc[data-id="' + rec + '"]:not(.kr-off)', el) : [];
     const freeAt = Date.now() + (unl ? UA + (unl - 1) * UNL_GAP + 1350 : glowAt + 900), holdAt = Date.now() + (tutNow ? FOLD_END + NOTE : 0);
-    if (SC) stationShow(el, s, SC);
-    const pr = el.querySelector('.kr-path');   // [path] the station's name: the map (nothing else taps there)
-    if (pr) pr.onclick = () => { if (root.KW_PATHMAP) root.KW_PATHMAP.open(null, pick); };   // (the train moved there: the tickets again, its new station)
-    const sb = el.querySelector('.kr-stn');
-    if (sb) aliveCard($('.kr-stn-pic img', sb));
-    if (sb) later(ASK_MS + (sb.classList.contains('kr-stn-wait') ? 1800 : 0), () => sb.classList.add('kr-ask'));
-    if (sb) sb.onclick = () => { if (sb.classList.contains('kr-stn-wait')) return; openRide(el, SC.r, -1); };
     $$('.kr-jc:not(.kr-off)', el).forEach(b => b.onclick = () => {
       if (only.length && only.indexOf(b) < 0 && Date.now() < freeAt) return;
       if (Date.now() < holdAt) return;   // (the tutorial's note first)
       openRide(el, picked[+b.dataset.i], +b.dataset.i);
     });
+  }
+  // [path] (the owner: "make the stations map the main screen") the map (stationmap.js), as it was left, then what the last ride changed on it: the
+  // station's friends, the step done, the train on to the next stop or station
+  function mapPick(s, SC, side) {
+    const P = root.KW_PATHV, V = P.view(), ST = V.st, a = A(), here = ST[V.at], done = P.steps(V.at).filter(function (x) { return x.done; }).length;
+    const el = show(''); el.dataset.s = 'pick'; fromWb = false;
+    const was = s.mapWas || null, foc = was && was.ride ? ST.findIndex(function (x) { return x.id === was.id; }) : -1;
+    const fresh = side.filter(function (t) { return t.at >= 0 && !(s.shown && s.shown[t.kind + ':' + (picked[t.at].arg || '')]); });
+    if (fresh.length) { const first = !s.shown; s.shown = s.shown || {}; fresh.forEach(function (t) { s.shown[t.kind + ':' + (picked[t.at].arg || '')] = 1; }); if (first && s.ob == null) fresh.length = 0; }
+    // what the ride of a step at station i is: the train's next one as ever, any other one ridden again (its own words, sentences or talk)
+    const ride = function (i, k) {
+      if (i === V.at && SC && SC.r.kind === k && !P.steps(i).filter(function (x) { return x.k === k; })[0].done) return SC.r;
+      const r = R(k, undefined), p = P.prog(i), n = Math.min(3, p.tot - p.met);
+      if (k === 'friends') Object.assign(r, { st: ST[i].id, hint: n ? T('Meet {n} new words, then make friends', { n: n }) : T('Make friends with the words you met'), goal: n ? T('{n} new words', { n: n }) : T('new friends') });
+      return k === 'friends' ? r : stationRide(r, ST[i]);
+    };
+    const note = function (i, on) { const p = P.prog(i); s.mapWas = { id: ST[i].id, f: p.fr, m: p.met - p.fr, ride: on ? 1 : 0 }; keep(); };
+    root.KW_STATIONMAP.show(el, {
+      V: V, P: P, AU: AU, later: function (ms, f) { later(ms, f); }, trips: side, seen: s.mapSeen || null, was: was, focus: foc, land: !!(root.KW_PATHMAP && root.KW_PATHMAP.on()), wait: root.KW_PATHMAP && root.KW_PATHMAP.on() ? 720 : 420,
+      pic: function (i) { const p = root.KW_STATION_PICS && root.KW_STATION_PICS.of(ST[i].id, CO.id); return p && p[0] ? '<img src="' + esc(p[0]) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">' : ''; },
+      info: function (i, k) { const r = ride(i, k); return { name: r.name, hint: r.hint }; },
+      ride: function (i, k) { const r = ride(i, k); if (!s.unlocked[k]) s.unlocked[k] = { at: 0 }; note(i, true); openRide(el, r, -1); },
+      trip: function (j) { note(V.at, false); openRide(el, picked[side[j].at], -1); },
+      go: function (i) { s.mapWas = null; if (P.go(i)) pick(); },
+      sidesSeen: function () { side.forEach(function (t) { if (!t.off) s.seenT[t.key] = 1; }); keep(); },   // (their NEW: until the side trips were opened once)
+      again: function () { pick(); },
+      unlocked: fresh.length ? function () { unlockSound(.6); } : null
+    });
+    s.mapSeen = { id: here.id, n: done }; s.mapWas = null; keep();
   }
   const ASK_MS = 3000;   // (the owner) no tap for 3 s: the button to press breathes with a golden ring (.kr-ask; the start's pages the same, intro.js askArm)
   // (the owner) a new game's first ticket page: a purple note under Bond Lane, its arrow up at it, says what a ticket
@@ -655,7 +678,7 @@
     // come alive they come back, one after another, quickly (a bring back, not a reveal)
     const rest = bs.filter(function (b) { return fresh.indexOf(b) < 0; });
     rest.forEach(function (b) { b.classList.add('kr-dim'); });
-    later(UA - 250, function () { const b = fresh[0]; if (!$('.kr-stn', el) && b.isConnected && b.scrollIntoView) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); } });   // (out of sight: brought into it)
+    later(UA - 250, function () { const b = fresh[0]; if (b.isConnected && b.scrollIntoView) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) b.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); } });   // (out of sight: brought into it)
     later(UA + (fresh.length - 1) * UNL_GAP + 1350 + 1000, function () {
       rest.forEach(function (b, i) {
         later(i * 130, function () {
@@ -1204,7 +1227,7 @@
     const lr = S.ride ? a.L.rideEnd(S) : null;
     const k = r.kind, c = CAT[k];
     const sum = { kind: k, arg: r.arg, at: r.at, end: Date.now() };
-    if (r.st && root.KW_PATHV && root.KW_PATHV.said) root.KW_PATHV.said(r.st, k);   // [path] the station's step ridden to its end
+    if (r.st && k !== 'friends' && root.KW_PATHV && root.KW_PATHV.said) root.KW_PATHV.said(r.st, k);   // [path] the station's step ridden to its end
     if (lr) { sum.met = lr.met; sum.friends = lr.friends; sum.seen = (lr.seen || []).length; sum.n = lr.n; sum.res = lr.res.filter(Boolean).length; sum.extra = 0; sum.len = lr.len; sum.goal = lr.goal; sum.called = !!lr.called; sum.click = lr.click || 0; sum.talk = lr.talk || 0; sum.tf = lr.tf || 0; sum.tl = lr.tl || null; sum.answered = !!r.answered; }
     if (k === 'circle') {   // its words met on this ride (not met before it), and its cards
       sum.homes = a.blendWords(r.arg).slice(0, 5);
@@ -1219,7 +1242,7 @@
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
-    if (k === 'friends' && lr && root.KW_PATHV && root.KW_PATHV.bonded && root.KW_PATHV.here && root.KW_PATHV.here()) root.KW_PATHV.bonded();   // [path] (the owner) one Bond Lane a station
+    if (k === 'friends' && lr && root.KW_PATHV && root.KW_PATHV.bonded && root.KW_PATHV.here && root.KW_PATHV.here()) root.KW_PATHV.bonded(r.st, true);   // [path] (the owner) one Bond Lane a station
     LOGIC.took(s, k, r.arg);
     if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); s.tutDone = (s.tutDone || 0) + 1; if (!sum.tut) s.tutStep = 1; else s.tutN = s.tutDone; }   // (the owner) the tutorial's progress: a step's reward on the tickets (tutStep)   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
@@ -1370,61 +1393,26 @@
   // [path] (the owner) the station on the tickets page: a plain row under the heading (not a ticket), its piece of the line,
   // its line, its name and its friends as 6 small dots; a tap on it opens the map (pathmap.js)
   // the ride of the station's own step: Small Talk with its sentences only, its own story (go: r.st)
-  function stationRide(r) {
-    const P = root.KW_PATHV, h = P && P.here && P.here();
+  function stationRide(r, at) {   // at: another station (ridden again from the map)
+    const P = root.KW_PATHV, h = at || (P && P.here && P.here());
     if (!h || !r) return r;
-    const s = P.steps().filter(function (x) { return x.k === r.kind; })[0];
-    if (!s || (r.kind !== 'mystery' && r.kind !== 'tales')) return r;
+    if ((!at && !P.steps().some(function (x) { return x.k === r.kind; })) || (r.kind !== 'mystery' && r.kind !== 'tales')) return r;
     if (r.kind === 'tales' && talkAt(h.id)) Object.assign(r, R('tales', 'talk'));
     r.st = h.id;
     if (r.kind === 'mystery') { const L = root.KW_LINES && root.KW_LINES[CO.id]; let n = L ? L.S.concat(L.Q).filter(function (x) { return x[x.length - 2] === h.id; }).length : 0; const f = firstRide('mystery') ? size('mystery').len : 0; if (f && f < n) n = f; if (n) { r.len = n; r.call = false; r.stub = [n, T('sentences')]; r.goal = r.short = T('{n} sentences', { n: n }); } }
     return r;
   }
   function talkAt(id) { const P = root.KW_PATHV; return !!(P && P.talk && P.talk(id)); }
-  const STEP = { friends: ['🤝', 'New friends'], mystery: ['💬', 'Say it'], tales: ['📖', 'The story'] };
-  // (the owner) the station card: what the player will be able to do, its four steps, the next ride. null: no path, or its end
+  // the ride of the station's next step (the map's purple stop; the tutorial's rides). null: no path, or its end
   function stationCard(s) {
     const P = root.KW_PATHV, V = P && P.steps && P.view(), st = V && V.st[V.at];
     if (!st) return null;
-    const steps = P.steps(), at = steps.findIndex(function (x) { return !x.done; });
-    if (at < 0) return null;
-    let k = steps[at].k; const u = s.unlocked;
+    const x = P.steps().filter(function (q) { return !q.done; })[0];
+    if (!x) return null;
+    let k = x.k; const u = s.unlocked;
     if (!u[k]) u[k] = { at: 0 };
-    if (k === 'mystery' && !has(FEATURE.mystery)) k = 'friends';   // (what cannot be ridden now: on with the words)
-    const r = stationRide(R(k, k === 'mystery' || k === 'tales' || k === 'friends' ? undefined : u[k].arg)), pic = root.KW_STATION_PICS && root.KW_STATION_PICS.of(st.id, CO.id) || [];
-    const done = steps.filter(function (x) { return x.done; }).length, was = s.stepSeen && s.stepSeen.id === st.id ? s.stepSeen.n : -1;
-    const html = '<div class="kr-stn-w kr-r" style="animation-delay:.05s"><button type="button" class="kr-stn" style="--c:' + r.col + '">' +
-      (pic[1] ? '<span class="kr-stn-pic"><img src="' + esc(pic[1]) + '" alt="" onerror="this.parentNode.remove()"></span>' : '') +
-      '<span class="kr-stn-tx"><small>' + esc(T('Station {n}', { n: V.st.filter(function (x, i) { return x.line === st.line && i <= V.at; }).length }) + ' · ' + st.sub) + '</small><b>' + esc(st.goal) + '</b></span>' +
-      '<span class="kr-stn-line"><i class="kr-stn-run"></i>' + steps.map(function (x, i) {
-        return '<span class="kr-stn-s' + (x.done ? ' on' : i === at ? ' now' : '') + '" data-i="' + i + '"><em>' + (x.done ? '✓' : x.k === 'tales' && talkAt(st.id) ? '🎭' : STEP[x.k][0]) + '</em><small>' + esc(T(x.k === 'tales' && talkAt(st.id) ? 'The talk' : x.k === 'friends' && x.met[0] < x.met[1] ? 'New words' : STEP[x.k][1])) + '</small><u>' + (x.b > 1 && !x.done && (i === at || x.a) ? x.a + '/' + x.b : '&nbsp;') + '</u></span>';
-      }).join('') + '</span>' +
-      '<span class="kr-stn-go"><span><b>' + esc(r.name) + '</b><small>' + esc(r.kind === 'tales' && r.arg !== 'talk' ? T('Read the story of this station') : r.hint) + '</small></span><i aria-hidden="true">›</i></span></button>' +
-      '<button type="button" class="kr-path kr-stn-map" aria-label="' + esc(T('View stations')) + '">' + esc(T('View stations')) + ' ›</button></div>';
-    return { r: r, html: html, id: st.id, steps: steps, at: at, done: done, was: was };
-  }
-  // a step finished since the card was last seen: its stop fills with a ring and a rising chime, the line runs on to the next
-  // (the small reward; the station's end has the big one, pathmap.js finish)
-  function stationShow(el, s, C) {
-    const c = $('.kr-stn', el), run = $('.kr-stn-run', c), n = C.steps.length, w = i => String(Math.max(0, i) / Math.max(1, n - 1));
-    s.stepSeen = { id: C.id, n: C.done }; keep();
-    const fresh = C.was >= 0 && C.done > C.was && !RM;
-    if (!fresh) { run.style.setProperty('--k', w(C.at)); return; }
-    const b = $('.kr-stn-s[data-i="' + (C.at - 1) + '"]', c), nx = $('.kr-stn-s[data-i="' + C.at + '"]', c);
-    if (!b || !nx) { run.style.setProperty('--k', w(C.at)); return; }
-    c.classList.add('kr-stn-wait'); run.style.setProperty('--k', w(C.at - 1)); b.classList.remove('on'); b.classList.add('now'); nx.classList.remove('now');
-    later(650, () => { b.classList.remove('now'); b.classList.add('on', 'pop'); [523.25, 659.25, 783.99, 1046.5].forEach((h, i) => { AU.tone(h, .5, .05, 'sine', i * .08); AU.tone(h * 2, .3, .015, 'triangle', i * .08 + .02); }); });
-    later(1250, () => { run.style.setProperty('--k', w(C.at)); AU.sweep(300, 620, .5, .03, 'sine'); });
-    later(1800, () => { nx.classList.add('now', 'pop'); AU.tone(1318.5, .4, .04); c.classList.remove('kr-stn-wait'); });
-  }
-  function pathRow() {
-    const P = root.KW_PATHV, V = P && P.view();
-    if (!V || !V.st[V.at]) return '';
-    const st = V.st[V.at], p = P.prog(V.at);
-    return '<button type="button" class="kr-path kr-r" style="animation-delay:.05s" aria-label="' + esc(T('Your station') + ': ' + st.name) + '">' +
-      '<svg width="46" height="32" viewBox="0 0 46 32" aria-hidden="true"><path d="M4 16H42" stroke="#2f2c48" stroke-width="5" stroke-linecap="round"/><path d="M4 16H23" stroke="#b197fc" stroke-width="5" stroke-linecap="round"/><circle cx="6" cy="16" r="4.5" fill="#5f4bb6"/><circle cx="23" cy="16" r="8" fill="#748ffc" stroke="#15171a" stroke-width="3"/><circle cx="40" cy="16" r="4.5" fill="#22223a" stroke="#403b62" stroke-width="2"/></svg>' +
-      '<span class="kr-path-t"><small>' + esc(T('Your station') + ' · ' + st.sub) + '</small><b>' + esc(st.name) + '</b></span>' +
-      '<span class="kr-path-d">' + Array.from({ length: p.dots }, (x, q) => '<i' + (q < p.on ? ' class="on"' : '') + '></i>').join('') + '</span></button>';
+    if (k === 'mystery' && !has(FEATURE[k])) k = 'friends';   // (what cannot be ridden now: on with the words)
+    return { r: stationRide(R(k, k === 'mystery' || k === 'tales' || k === 'friends' ? undefined : u[k].arg)) };
   }
   function afterRide(sum, go) {
     const s = store(), D = dayNow();

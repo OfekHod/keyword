@@ -2176,7 +2176,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('own drawings: only to look at, never asked by', /KW_OWN_PICS/.test(fs.readFileSync('pics.js', 'utf8')), false);
   })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
-    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map)
+    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8') + fs.readFileSync('stationmap.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map)
     ctx.self.self = ctx.self;
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { require('vm').runInNewContext(fs.readFileSync(f, 'utf8'), ctx.self); });
     const re = /\bT\('((?:[^'\\]|\\.)*)'/g; let m;

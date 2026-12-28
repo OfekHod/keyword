@@ -1,10 +1,8 @@
 /* pictures that live (alive.js): the station card's canvas over its picture, the train platform's two canvases and its passengers */
-.kr-stn-pic,.kr-hall-w>span{position:relative}
+.kr-hall-w>span{position:relative}
 .kw-alive{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s;pointer-events:none}
 .kw-alive.on{opacity:1}
 /* (the card's picture fades out at its foot: alive.js paints that fade itself, and the two swap at once - two half-clear pictures over each other made the shading jump) */
-.kr-stn-pic .kw-alive{transition:none}
-.kr-stn-pic:has(.kw-alive.on)>img{opacity:0}
 .kw-av{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .45s}
 .kw-av.on{opacity:1}
 .kw-av-front{z-index:2}

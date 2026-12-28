@@ -747,17 +747,6 @@ body.ui-rtl .kr-hall-top b{letter-spacing:0;font-size:14px}
 .kr-gl-bt button:active{transform:scale(.97)}
 .kr-ov .kr-gl-bt .kr-gl-day{background:linear-gradient(180deg,#ffe27a,#ffc533);color:#4a3200;box-shadow:0 0 22px -4px rgba(255,211,77,.6),inset 0 0 0 1px #fff3c4}
 .kr-ov .kr-gl-bt .kr-gl-more{background:rgba(116,143,252,.16);color:#c5d0ff;box-shadow:inset 0 0 0 1.5px rgba(116,143,252,.6)}
-/* [path] (the owner) the station on the tickets page: a plain row, not a ticket (rides.js pathRow); a tap: the map (pathmap.js) */
-.kr-path{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:2px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.kr-path svg{flex:none}
-body.ui-rtl .kr-path svg{transform:scaleX(-1)}
-.kr-path-t{display:flex;flex-direction:column;min-width:0}
-.kr-path-t small{font-size:12px;color:#9aa1ab}
-.kr-path-t b{font-family:var(--kr-serif);font-size:20px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kr-path-d{flex:none;display:inline-flex;gap:4px;align-self:flex-end;margin-bottom:6px}
-.kr-path-d i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,211,77,.6)}
-.kr-path-d i.on{background:linear-gradient(180deg,#ffe27a,#ffc533);box-shadow:none}
-.kr-path:focus-visible{outline:2px solid #e9ecef;outline-offset:3px;border-radius:8px}
 
 @media (prefers-reduced-motion:reduce){.kr-cn-car,.kr-cn-dl,.kr-cn-dd,.kr-cn-spill{animation-duration:.01s;animation-delay:0s}}
 
@@ -799,59 +788,10 @@ body.ui-rtl .kr-path svg{transform:scaleX(-1)}
 .kr-end-new.kr-on span{opacity:1;transform:none;transition:all .45s cubic-bezier(.3,1.6,.5,1)}.kr-end-new.kr-on span+span{transition-delay:.15s}
 @media (prefers-reduced-motion:reduce){.kr-end-cf{display:none}.kr-end-win .kr-end-f,.kr-end-hi.kr-on .kr-end-f::before{animation:none}}
 .kr-cn-n .kr-cn-trk{padding-top:92px}.kr-cn-n .kr-cn-car{height:168px}.kr-cn-n .kr-cn-bd{top:122px}.kr-cn-n .kr-cn-spill{top:160px}   /* (several tickets: more room for them) */
-/* [path] (the owner) the station card on the tickets page: the scene, what you will be able to do, its four steps on a piece of the line, the next ride */
-.kr-stn-w{position:relative;margin-top:14px;flex:none}
-.kr-ov .kr-stn{position:relative;display:flex;flex-direction:column;width:100%;padding:0;border:0;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#25223d,#1c1b2d);box-shadow:inset 0 0 0 1.5px #3f3a66,0 20px 40px -20px #000;color:#f1eefb;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
-.kr-stn:active{transform:scale(.985)}
-.kr-stn:focus-visible{outline:2px solid #e9ecef;outline-offset:3px}
-.kr-stn-pic{display:block;height:150px;overflow:hidden}
-.kr-stn-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;display:block;-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
-.kr-stn-tx{display:block;padding:14px 18px 0}
-.kr-stn-pic img[src*="/t-"]{object-position:50% 12%}/* two people: their heads whole */
-.kr-stn-pic+.kr-stn-tx{padding-top:2px}
-.kr-stn-tx small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:#b197fc}
-.kr-stn-tx b{display:block;margin-top:2px;font-family:var(--kr-serif);font-size:27px;font-weight:600;line-height:1.15;text-wrap:balance}
-.kr-stn-line{position:relative;display:flex;justify-content:space-between;margin:16px 12px 0}
-.kr-stn-line::before,.kr-stn-run{content:"";position:absolute;top:17px;inset-inline-start:36px;height:4px;border-radius:2px}
-.kr-stn-line::before{inset-inline-end:36px;background:#36335a}
-.kr-stn-run{background:linear-gradient(90deg,#7c5cf0,#b197fc)}
-.kr-stn-line .kr-stn-run{width:calc((100% - 72px) * var(--k,0));transition:width .55s cubic-bezier(.3,.8,.3,1)}
-.kr-stn-s{position:relative;z-index:1;flex:none;width:72px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.kr-stn-s em{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;background:#2b2946;box-shadow:0 0 0 4px #211f36;filter:grayscale(1);opacity:.75}
-.kr-stn-s small{margin-top:6px;font-size:11.5px;line-height:1.15;font-weight:600;color:#8f8aa8}
-.kr-stn-s u{text-decoration:none;font-size:12px;font-weight:800;color:#d9ccff;line-height:1.4}
-@media(max-width:350px){.kr-stn-line{margin:16px 7px 0}.kr-stn-s{width:56px}.kr-stn-line::before,.kr-stn-run{inset-inline-start:28px}.kr-stn-line::before{inset-inline-end:28px}.kr-stn-line .kr-stn-run{width:calc((100% - 56px) * var(--k,0))}.kr-stn-s small{font-size:10.5px}}
-.kr-stn-s.on em{filter:none;opacity:1;background:linear-gradient(180deg,#ffe27a,#ffc533);color:#3d2a00;font-size:19px;font-weight:900}
-.kr-stn-s.on small{color:#ffe08a}
-.kr-stn-s.now em{filter:none;opacity:1;background:#4a3f8a;box-shadow:0 0 0 4px #211f36,0 0 0 6.5px #b197fc,0 0 20px rgba(177,151,252,.7);animation:kr-stnNow 1.7s ease-in-out infinite alternate}
-.kr-stn-s.now small{color:#f1eefb}
-.kr-stn-s.pop em{animation:kr-stnPop .7s cubic-bezier(.3,1.7,.5,1)}
-@keyframes kr-stnNow{to{box-shadow:0 0 0 4px #211f36,0 0 0 8px rgba(177,151,252,.75),0 0 30px rgba(177,151,252,.9)}}
-@keyframes kr-stnPop{0%{transform:scale(.4)}50%{transform:scale(1.35)}}
-.kr-stn-go{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 12px 12px;padding:11px 16px;border-radius:14px;background:linear-gradient(180deg,#9775fa,#7048e8);color:#fff;box-shadow:0 8px 20px -10px rgba(112,72,232,.9)}
-.kr-stn-go b{display:block;font-size:17px;font-weight:800;line-height:1.2}
-.kr-stn-go small{display:block;font-size:13px;opacity:.9;line-height:1.25}
-.kr-stn-go i{font-style:normal;font-size:28px;line-height:1}
-body.ui-rtl .kr-stn-go i{transform:scaleX(-1)}
 /* (the owner) not tapped for 3 s: this is the button to press */
-.kr-stn.kr-ask .kr-stn-go{animation:kr-ask 1.3s ease-in-out infinite}
 @keyframes kr-ask{0%,100%{scale:1;box-shadow:0 0 0 2px rgba(255,212,59,.55),0 0 10px rgba(255,212,59,.25)}50%{scale:1.035;box-shadow:0 0 0 4px #ffd43b,0 0 26px 4px rgba(255,212,59,.65)}}
-@media (prefers-reduced-motion:reduce){.kr-stn.kr-ask .kr-stn-go{animation:none;box-shadow:0 0 0 4px #ffd43b}}
-.kr-ov .kr-stn-map{position:absolute;top:10px;inset-inline-end:10px;width:auto;margin:0;padding:8px 13px;border-radius:999px;background:rgba(18,19,32,.78);color:#e9e4ff;font-size:13px;font-weight:700}
-.kr-side{margin-top:18px;font-size:13px;font-weight:700;letter-spacing:.04em;color:#9aa1ab}
-.kr-list.kr-sides{gap:9px;margin-top:8px}
-.kr-ov .kr-list.kr-sides .kr-jc{min-height:66px}
-.kr-list.kr-sides .kr-jc .kr-tx{padding:8px 14px 7px}
-.kr-list.kr-sides .kr-jc .kr-tx b{font-size:18px;margin-top:1px}
-.kr-list.kr-sides .kr-jc .kr-tx>span{font-size:12.5px;margin-top:1px}
-.kr-list.kr-sides .kr-jc .kr-stub b{font-size:21px}
-.kr-list.kr-sides .kr-jc .kr-stub small{margin-top:3px}
-@media (max-height:700px){.kr-stn-pic{height:104px}.kr-stn-tx b{font-size:23px}.kr-stn-line{margin-top:11px}.kr-side{margin-top:12px}}
-@media (min-width:700px){.kr-stn-pic{height:180px}}
-@media (prefers-reduced-motion:reduce){.kr-stn-s.now em,.kr-stn-s.pop em{animation:none}}
 /* [path] the tutorial's note under the station card (in the page, nothing over anything) */
 .kr-tut{display:flex;flex-direction:column;align-items:center;flex:none;margin-top:2px;pointer-events:none}
 .kr-tut .kr-tkc-ar{width:32px;height:35px}
 .kr-tut .kr-tkc-bx{align-self:stretch}
 @media (max-height:700px){.kr-tut .kr-tkc-bx{padding:9px 14px}.kr-tut .kr-tkc-bx b{font-size:16px}.kr-tut .kr-tkc-bx span{font-size:14px}.kr-tut .kr-tp-goal{margin-top:7px;padding-top:6px;font-size:12px}.kr-gl{padding:18px 18px 16px}.kr-gl-h{margin-top:12px;font-size:21px}.kr-gl-lab{margin-top:14px}.kr-gl-bt{margin-top:14px}.kr-gl-bt button{padding:12px 16px}}
-@media (max-height:700px){.kr-pk:has(.kr-tut) .kr-stn-pic{height:80px}}

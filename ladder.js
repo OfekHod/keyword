@@ -247,7 +247,8 @@
     return true;
   }
   function easyRests(S, id) { const z = bondOn(S) && !S.ride.ezAgain && S.ride.ez; return !!z && (z.indexOf(id) >= 0 || (!!S.ride.half && z.length > 0 && !!S.words[id] && S.words[id].from === 'known')); }
-  function parked(S, id) { return (S.park[id] || 0) > S.n || knownWaits(S, id) || easyRests(S, id); }
+  // (the owner) a station's Bond Lane ridden again from the map: its words only (S.only: { st: its id, ids }, app.js pathOnly), the same rules
+  function parked(S, id) { return (!!S.only && !!S.ride && !S.only.ids[id]) || (S.park[id] || 0) > S.n || knownWaits(S, id) || easyRests(S, id); }
   // (the owner) Bond Lane: every friend comes once before one comes again on the same ride (S.ride.frN: how often each came)
   function cameN(S, id) { return (S.ride && S.ride.frN && S.ride.frN[id]) || 0; }
   // A word's step: its weaker side (0: not in play)
@@ -520,7 +521,7 @@
     const g = friendGroup(S);
     let best = null;
     Object.keys(g).forEach(function (id) {
-      if (recent[id] || knownWaits(S, id) || easyRests(S, id)) return;
+      if (recent[id] || knownWaits(S, id) || easyRests(S, id) || (S.only && !S.only.ids[id])) return;   // (S.only: a station ridden again, its words only)
       sidesOf(S, id).forEach(function (it) {
         if (it.step < S.p.learnTop || topDone(it)) return;
         if (!best || seenAt(it) < seenAt(best)) best = it;
@@ -1240,10 +1241,11 @@
     if (kind === 'mystery') S.ride.len = talkLen(S, course, p);   // a short pool: a short ride
     if (kind === 'mystery' && st) { if (first) S.ride.sentFirst = true; S.ride.st = st; S.ride.mid = S.ride.called = true; const a = ofStation(S, course.sentences).length, b = ofStation(S, course.questions).length; S.ride.len = a + b;
       if (first && p.len < a + b) { const q = Math.min(b, p.len >> 1), t = Math.min(a, p.len - q); S.ride.left = { sent: t, qa: q }; S.ride.len = t + q; } }   // (the owner: the tutorial's, any first one, is short: 4 stops) left: how many of each are still to come
+    if (S.only && join) S.ride.show0 = Math.min(S.ride.show0, S.only.fresh || 0);   // (a station ridden again: only as many new words as it still has)
     if (join) { S.ride.goal = 0; if (join.meet !== false) { S.ride.half = 1; S.ride.m = p.meet; } }
     if (meetsOn(S)) {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
-      S.ride.show = peekNew(S, course, p.show || 5);
+      S.ride.show = peekNew(S, course, S.only ? S.ride.show0 : p.show || 5);
       const old = join && !S.ride.own && course && typeof course.older === 'function' ? course.older(S) : null;   // (the owner) one of its new words is one an earlier station left behind (a ride with a deck: app.js deckRun)
       if (old && S.ride.show.length > 1 && S.ride.show.indexOf(old.id) < 0) S.ride.show[S.ride.show.length - 1] = old.id;
     }
@@ -1557,7 +1559,7 @@
   // The ride ends (done, or dropped): what it was. The game starts its next ride with a fresh beat, no break before it.
   function rideEnd(S) {
     const r = S.ride;
-    S.ride = null;
+    S.ride = null; delete S.only;
     if (!r) return null;
     endChain(S);
     S.beat = ''; S.at = 0; S.started = false;

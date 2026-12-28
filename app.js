@@ -1969,13 +1969,16 @@
   // the new words in the path's order, at most max. This station's words waiting in the swipe bank come too, after its other
   // words: only Speed Dating brought them, and a player who never took it stayed at the station for good. One swiped there
   // counts as met: it comes in only while the station's words in play are too few for its friends.
+  // the station new words come from now: the train's, or the one whose Bond Lane is ridden again (S.only)
+  function pathCur() { const o = data.lad.only, i = o ? PATHD.st.findIndex(function (s) { return s.id === o.st; }) : -1; return i >= 0 ? i : pathS().at; }
   function pathOrder(max) {
-    const S = data.lad, at = pathS().at, back = L.tierOf(S) === 'struggling', ids = PATHD.st[at].ids, bank = S.bank || {};
+    const S = data.lad, at = pathCur(), back = L.tierOf(S) === 'struggling', ids = PATHD.st[at].ids, bank = S.bank || {};
     const few = ids.filter(function (id) { return S.words[id] && !data.ignored[id]; }).length < Math.min(KW_PATH.NEED, ids.length);
     const held = ids.filter(function (id) { return pathHeld(id) && (few || !(bank[id].n > 0)); });
     // the tutorial's station, passed with some of its words not met yet: they come right after this station's own
     const lt = pathS().lite, ls = lt && lt !== PATHD.st[at].id ? PATHD.st.filter(function (x) { return x.id === lt; })[0] : null;
     if (ls) ls.ids.forEach(function (id) { if ((pathNewOk(id) || pathHeld(id)) && held.indexOf(id) < 0) held.push(id); });
+    if (S.only) return ids.filter(function (id) { return pathNewOk(id) || pathHeld(id); }).slice(0, max);   // (its own words, no other station's)
     if (!held.length) return KW_PATH.newOrder(PATHD, at, back, pathNewOk, max);
     const own = ids.filter(pathNewOk);
     return own.concat(held, KW_PATH.newOrder(PATHD, at, back, function (id) { return own.indexOf(id) < 0 && held.indexOf(id) < 0 && pathNewOk(id); }, max)).slice(0, max);
@@ -1983,7 +1986,7 @@
   // (the owner) a word not met yet that an earlier station left behind: two stops of a Bond Lane ride bring one (deckRun, ladder.js
   // olderCard). The stations the train has been past, in turn: the one after the station of the last such word (S.oldId). null: none
   function pathOlder(S) {
-    if (!pathOn()) return null;
+    if (!pathOn() || S.only) return null;
     const p = pathS(), from = Math.min(p.start || 0, p.at), n = p.at - from, li = S.oldId ? PATHD.of[S.oldId] : undefined;
     const shown = {}; (S.ride && S.ride.show || []).forEach(function (id) { shown[id] = 1; });
     for (let k = 0; k < n; k++) {
@@ -2023,12 +2026,22 @@
     },
     // a station's words and friends (path.js prog); its small dots: on of dots, its steps done
     prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr), x = KW_PATH.steps(PATHD, i, pathMet, pathFr, pathMore); r.dots = x.length; r.on = x.filter(function (q) { return q.done; }).length; return r; },
-    bonded: function () { const p = pathS(), s = PATHD.st[p.at]; if (s) { (p.bonds || (p.bonds = {}))[s.id] = 1; save(); } },   // (the owner) Bond Lane ridden to its end here: once a station, then its sentences and questions
+    bonded: function (id, ride) { const p = pathS(), k = id || (PATHD.st[p.at] || {}).id, b = p.bonds || (p.bonds = {}); if (k) { b[k] = ride ? (b[k] || 0) + 1 : b[k] || 1; save(); } },   // (the owner) Bond Lane ridden to its end here: once a station, then its sentences and questions
     // (the owner) the tutorial's station (rides.js obSync): each of its steps one short ride (path.js LITE)
     tut: function () { const p = pathS(); if (!p.lite && PATHD.st[p.at]) { p.lite = PATHD.st[p.at].id; save(); } },
     // (the owner) a station's steps, and the one it is at (path.js); said: its sentences were ridden; story: its own story's id
     steps: function (i) { return pathOn() ? KW_PATH.steps(PATHD, i === undefined ? pathS().at : i, pathMet, pathFr, pathMore) : []; },
-    said: function (id, k) { const p = pathS(), w = k === 'tales' ? 'tale' : 'talk'; (p[w] || (p[w] = {}))[id] = 1; save(); },
+    said: function (id, k) { const p = pathS(), w = k === 'tales' ? 'tale' : 'talk'; const l = p[w] || (p[w] = {}); l[id] = (l[id] || 0) + 1; save(); },
+    // how often each step of a station was ridden (the map: ×2, ×3)
+    ridden: function (id, k) { const p = pathS(), l = p[k === 'friends' ? 'bonds' : k === 'tales' ? 'tale' : 'talk']; return (l && l[id]) || 0; },
+    // (the owner: "I can replay it") a station's Bond Lane ridden again: its words only, the ones that are no friends yet first (the ladder's own
+    // way). S.only until the ride is over (ladder.js rideEnd); its words the level assumed known are asked too. The new words it still has
+    only: function (id) {
+      const S = data.lad, i = PATHD.st.findIndex(function (s) { return s.id === id; }); if (i < 0) return 0;
+      pathRelease(i); const ids = {}; PATHD.st[i].ids.forEach(function (x) { if (byId[x]) ids[x] = 1; });
+      S.only = { st: id, ids: ids, fresh: 0 }; S.only.fresh = pathOrder(99).length; courseC = null; save();
+      return S.only.fresh;
+    },
     here: function () { return pathOn() ? PATHD.st[pathS().at] : null; },
     story: function (id) { return talkOf(id) || (LINEST['s-' + id] ? 's-' + id : ''); },
     talk: talkOf,
@@ -2086,7 +2099,7 @@
     return S.order;
   }
   function course() {
-    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : ''].join('|');
+    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : '', data.lad.only ? data.lad.only.st : ''].join('|');
     if (courseC && courseKey === k && courseC._w === WORDS) return courseC;
     const seen = {}, words = [];
     // a word met (of any level: Stranger Express's deck brings words of the levels next to the player's) stays in the
@@ -2098,8 +2111,10 @@
     // [path] (the owner) the words of the train's station and of the next two, whatever their level: a station is a thing to do, not a level
     // and of the ones behind it: what they left behind still comes (pathOlder)
     if (pathOn()) for (let i = Math.min(pathS().start || 0, pathS().at), n = Math.min(PATHD.st.length, pathS().at + 3); i < n; i++) PATHD.st[i].ids.forEach(function (id) { aboard[id] = true; });
+    const ONLY = data.lad.only; if (ONLY) Object.keys(ONLY.ids).forEach(function (id) { aboard[id] = true; });   // [path] a station ridden again
     WORDS.forEach(function (w) { if (w.custom) add(w.id); });   // pasted words first of their own kind: at the end, in the order pasted
     WORDS.forEach(function (w) { add(w.id); });
+    if (ONLY) for (let i = words.length - 1; i >= 0; i--) if (!ONLY.ids[words[i].id]) words.splice(i, 1);   // (its words only)
     const flagged = {};
     (data.sent.flagged || []).forEach(function (x) { flagged[x] = true; });
     const known = function (ids) { return ids.filter(function (id) { return !data.ignored[id]; }); };
@@ -2146,6 +2161,7 @@
     };
     const pathAll = pathOn() ? PATHD.st.reduce(function (a, s) { return a.concat(s.ids); }, []).map(function (id) { return byId[id]; }).filter(Boolean) : null;
     const easy = function (S) {
+      if (S.only) return null;
       const bank = S.bank || {}, at = pathAll ? pathS().at : 0;
       let best = null, bs = Infinity;
       (pathAll || words).forEach(function (w) {
@@ -2158,8 +2174,8 @@
     };
     const easeMemo = {};   // (the owner) Bond Lane's easy half of the focus set: any word's ease (ladder.js, course.ease)
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
-    const pathAt = function (id) { return PATHD.of[id] === pathS().at; };   // a word of the very station the train is at
-    const pathHere = function (id) { return KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return KW_PATH.rank(PATHD, pathS().at, id); };
+    const pathAt = function (id) { return data.lad.only ? !!data.lad.only.ids[id] : PATHD.of[id] === pathS().at; };   // a word of the very station the train is at
+    const pathHere = function (id) { return data.lad.only ? true : KW_PATH.here(PATHD, pathS().at, id); }, pathRank = function (id) { return data.lad.only ? 0 : KW_PATH.rank(PATHD, pathS().at, id); };
     courseC = { _w: WORDS, build: buildPick, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, older: pathAll ? pathOlder : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
