@@ -519,7 +519,7 @@
       if (!off && rec && k !== rec) off = T('Opens after the first rides');   // (the owner) a new game's first rides: only the path's ticket, every other one gray
       const sk = arg ? k + ':' + arg : k, fresh = !off && !s.seenT[sk]; if (fresh && !MAP) { s.seenT[sk] = 1; seenNow = true; }   // (a grayed ticket: no NEW; it gets its NEW once it opens)   // a ticket seen for the first time (even grayed, even on a new game): NEW, once (the owner)
       if (!off) picked.push(R(k, arg || (s.unlocked[k] || {}).arg));
-      const r = off ? R(k) : picked[picked.length - 1]; side.push({ key: sk, kind: k, name: r.name, hint: r.hint, off: typeof off === 'string' ? off : off ? T('Opens after your first ride') : '', isNew: !off && (fresh || (!arg && !s.first && LOGIC.isNew(s, k))), at: off ? -1 : picked.length - 1 });
+      const r = off ? R(k) : picked[picked.length - 1]; side.push({ key: sk, fresh: fresh, kind: k, name: r.name, hint: r.hint, off: typeof off === 'string' ? off : off ? T('Opens after your first ride') : '', isNew: !off && (fresh || (!arg && !s.first && LOGIC.isNew(s, k))), at: off ? -1 : picked.length - 1 });
       cards += ticketHTML(off ? R(k) : picked[picked.length - 1], off ? 9 : picked.length - 1, !off && (fresh || (!arg && !s.first && LOGIC.isNew(s, k))), FOLD_AT + (n++) * FOLD_STEP, off || false, sp);
     };
     // [path] (the owner) a course with stations, the first rides done: no choosing. The map shows the station and its steps, a tap rides the

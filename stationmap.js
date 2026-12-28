@@ -88,7 +88,7 @@
     const V = o.V, ST = V.st, N = ST.length, P = o.P, AU = o.AU, CALM = still(), dir = getComputedStyle(document.body).direction;
     const box = document.createElement('div'); box.className = 'km';
     box.innerHTML = '<div class="km-sc" dir="ltr"><div class="km-world">' + DEFS + '<div class="km-bands"></div><div class="km-lines"></div><div class="km-cars">' + WAGON('#ffc078', '#d9480f') + WAGON('#8ce9cf', '#0c8569') + LOCO + '</div><div class="km-sts"></div></div></div>' +
-      '<button type="button" class="km-where"></button><button type="button" class="km-find" hidden></button>' + (o.trips.length ? '<button type="button" class="km-bag">' + ic('ticket', 28) + '<span>' + esc(T('Side trips')) + '</span>' + (o.trips.some(t => t.isNew) ? '<em>' + esc(T('NEW')) + '</em>' : '') + '</button>' : '');
+      '<button type="button" class="km-where"></button><button type="button" class="km-find" hidden></button>' + (o.trips.length ? '<button type="button" class="km-bag">' + ic('ticket', 28) + '<span>' + esc(T('Side trips')) + '</span>' + (o.trips.some(t => t.fresh) ? '<em>' + esc(T('NEW')) + '</em>' : '') + '</button>' : '');
     host.appendChild(box);
     const $ = s => box.querySelector(s), $$ = (s, r) => Array.from((r || box).querySelectorAll(s));
     const sc = $('.km-sc'), world = $('.km-world'), bands = $('.km-bands'), lines = $('.km-lines'), sts = $('.km-sts'), cars = $$('.km-car'), order = [cars[2], cars[1], cars[0]];   // (the first is the locomotive)
