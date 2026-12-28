@@ -175,8 +175,36 @@
       for (let k = 0; k < n; k++) { const e = document.createElement('i'), a = k / n * 6.283 + Math.random() * .4, d = 46 + Math.random() * 60; e.className = 'km-spk'; e.style.cssText = 'left:' + (r.left + r.width / 2 - b.left) + 'px;top:' + (r.top + r.height / 2 - b.top) + 'px;background:' + C[k % 4]; box.appendChild(e); e.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 26) + 'px) scale(.3)', opacity: 0 }], { duration: 760 + Math.random() * 400, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => e.remove(); }
     }
     const chime = (vol, up) => [523.25, 659.25, 783.99, 1046.5].forEach((h, i) => { AU.tone(h * (up || 1), .5, vol, 'sine', i * .08); AU.tone(h * 2 * (up || 1), .3, vol * .3, 'triangle', i * .08 + .02); });
-    // a station's numbers run up to what they are now
-    function grow(i) { const z = over[i] && over[i].num; if (!z) return Promise.resolve(); const p = P.prog(i), a = z.slice(), b = [p.fr, p.met - p.fr]; hit(on[i] && on[i].disc); if (b[0] > a[0] || b[0] + b[1] > a[0] + a[1]) [880, 1174.66].forEach((h, k) => AU.tone(h, .3, .035, 'sine', k * .1)); return tween(800, e => { over[i].num = [Math.round(a[0] + (b[0] - a[0]) * e), Math.round(a[1] + (b[1] - a[1]) * e)]; draw(i); }).then(() => { delete over[i].num; if (over[i].steps == null && !over[i].st) delete over[i]; draw(i); }); }
+    // a station's numbers run up to what they are now (the owner: later, slower, smoother, so it is seen): the words met first, the friends
+    // after them, each number rolling like a counter's wheel, the ring filling with them; every one that comes in has its note
+    function grow(i) {
+      const z = over[i] && over[i].num, e = on[i]; if (!z) return Promise.resolve();
+      const p = P.prog(i), a = [z[0], z[0] + z[1]], b = [p.fr, p.met], up = [b[0] - a[0], b[1] - a[1]], big = Math.max(1, p.tot);
+      const end = () => { const was = e.lbl.lastChild.textContent; if (over[i]) { delete over[i].num; if (over[i].steps == null && !over[i].st) delete over[i]; } draw(i); const sm = e.lbl.lastChild; if (!CALM && sm.textContent !== was) sm.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); };
+      if (CALM || up[0] < 0 || up[1] < 0 || !up[0] && !up[1]) { end(); return Promise.resolve(); }
+      const dm = up[1] ? clamp(900 + 110 * up[1], 1100, 2100) : 0, df = up[0] ? clamp(1000 + 220 * up[0], 1300, 2300) : 0, t1 = up[1] ? dm * .55 : 0, all = Math.max(dm, t1 + df);
+      const roll = ['.f', '.m'].map((c, k) => {   // its wheel: the numbers from the old one to the new one, one under the other (the place it takes is the new one's from the start: nothing moves)
+        const n = e.lbl.querySelector('.km-ct ' + c); if (!n || !up[k]) return null; n.classList.add('km-roll');
+        n.innerHTML = '<u>' + b[k] + '</u><i>' + Array.from({ length: up[k] + 1 }, (_, q) => '<span>' + (a[k] + q) + '</span>').join('') + '</i>'; return n;
+      }), seen = a.slice(), soft = x => .5 - .5 * Math.cos(Math.PI * clamp(x, 0, 1)), NOTE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; let tone = 0;
+      const step = (k, val) => {
+        const r = roll[k]; if (!r) return; const n0 = Math.floor(val - a[k] + .5), fr = val - a[k] + .5 - n0, at = n0 - 1 + soft(fr / .45);   // (each number rests, to be read, then rolls on to the next)
+        r.lastChild.style.transform = 'translateY(' + (-Math.max(0, at) / (up[k] + 1) * 100).toFixed(2) + '%)';
+        const q = Math.round(val); if (q === seen[k]) return; seen[k] = q; const t = performance.now(); if (t - tone < 60) return; tone = t;
+        const h = (k ? 523.25 : 783.99) * Math.pow(2, NOTE[Math.min(10, q - a[k] - 1)] / 12); AU.tone(h, k ? .22 : .45, k ? .022 : .045, 'sine'); if (!k) AU.tone(h * 2, .3, .014, 'triangle', .02);
+      };
+      return new Promise(res => {
+        const t0 = performance.now(), g = t => {
+          if (!box.isConnected) return; const ms = t - t0, m = a[1] + up[1] * (dm ? soft(ms / dm) : 0), f = a[0] + up[0] * (df ? soft((ms - t1) / df) : 0);
+          if (roll[1]) roll[1].classList.toggle('on', ms < dm); if (roll[0]) roll[0].classList.toggle('on', ms > t1 && ms < t1 + df);
+          step(1, m); step(0, f); e.disc.style.setProperty('--f', (f / big * 360).toFixed(1) + 'deg'); e.disc.style.setProperty('--m', (m / big * 360).toFixed(1) + 'deg');
+          if (over[i]) over[i].num = [Math.round(f), Math.max(0, Math.round(m) - Math.round(f))];
+          if (ms < all + 260) { requestAnimationFrame(g); return; }   // (a moment on the new numbers)
+          end(); e.disc.animate([{ scale: 1 }, { scale: 1.09, offset: .35 }, { scale: 1 }], { duration: 620, easing: 'ease-in-out' }); if (up[0]) { sparks(e.disc, 14); chime(.03); } res();
+        };
+        requestAnimationFrame(g);
+      });
+    }
     // ---- the bar on top, the way back to the train
     const bar = $('.km-where'), find = $('.km-find'); let inView = -1, busy = true;
     function look() {
@@ -254,7 +282,7 @@
     (async () => {
       const to = rest(at, next(at)), a = on[i0] || {};
       if (focus < 0 && !moved && !stepped && i0 >= 0 && !over[w0]) { busy = false; look(); ask(); if (o.unlocked) o.later(500, bagNew); return; }
-      await wait(o.wait || 420);
+      await wait((o.wait || 420) + (w0 >= 0 && over[w0] && over[w0].num ? 500 : 0));   // (the owner: the numbers half a second later, once the map is taken in)
       if (w0 >= 0 && over[w0] && over[w0].num && on[w0]) await grow(w0);
       if (stepped) { const nd = on[at] && on[at].nd[nNow - 1]; delete over[at]; draw(at); hit(nd); sparks(nd, 14); chime(.045); await wait(520); await run(to, 1000); }
       else if (moved) {
@@ -287,6 +315,7 @@
 .km-g .km-disc{position:absolute;top:0;margin:-52px!important;filter:drop-shadow(0 7px 0 #0004)}.km-g.ahead .km-disc img,.km-gr .ahead img{filter:saturate(.35) brightness(.7)}.km-g.gold .km-disc{--rim:#fff3c4}.km-g.cur .km-disc{box-shadow:0 0 0 6px #fff}
 .km-lbl{position:absolute;top:0;transform:translateY(-50%);min-height:44px;text-shadow:0 1px 3px #0b0d24,0 0 12px #0b0d24}.km-lbl>b{display:block;font-size:18px;line-height:1.15;margin-bottom:2px;text-wrap:balance}.km-lbl small{display:block;font-size:13px;color:#e4e5fb}.km-g.ahead .km-lbl>b{color:#d4d6f2}
 .km-ct{display:block;font-size:13px;color:#e4e5fb}.km-ct b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums}.km-ct b.f{color:var(--gold)}.km-ct b.m{color:#cfc0ff}.km-ct b.m,.km-ct b.t{margin-inline-start:4px}
+.km-roll{position:relative;display:inline-block;text-align:center;transition:scale .3s cubic-bezier(.3,1.5,.5,1),filter .3s;-webkit-mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%);mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%)}.km-roll{transform-origin:85% 55%}[dir=rtl] .km-roll{transform-origin:15% 55%}.km-roll.on{scale:1.32;filter:brightness(1.15)}.km-roll u{visibility:hidden;text-decoration:none}.km-roll i{position:absolute;left:-4px;right:-4px;top:0;font-style:normal;will-change:transform}.km-roll i span{display:block}
 .km-nd{position:relative;display:grid!important;place-items:center;border-radius:50%;width:54px;height:54px;color:#7378a8!important;background:#2b2f5c!important;box-shadow:0 5px 0 #1b1e40;--on:#2b2f5c;transition:background-color .3s}
 .km-nd.done{color:#5b3a00!important;background:#ffd43b!important;box-shadow:0 5px 0 #cf9200;--on:#ffd43b}.km-nd.now{color:#fff!important;background:#845ef7!important;box-shadow:0 6px 0 #5a35c8,0 0 0 5px #fff;--on:#845ef7}
 .km-g .km-nd{position:absolute;margin:-27px!important}.km-g .km-nd.now{width:64px;height:64px;margin:-32px!important}.km-g .km-nd::after{content:"";position:absolute;inset:-6px;border-radius:50%}.km-g .km-nd:active{filter:brightness(.9);scale:.95}.km-g.ahead .km-nd.no{background:#262a55!important;color:#8f94c6!important}
