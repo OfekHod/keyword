@@ -2425,8 +2425,23 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /pathOrder\(12\)\.filter\(swipedNew\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ asked\[id\] = 1/.test(A), true); }
       check('stranger: its deck ends with as many new words as its train takes (app.js deckRun)', /need: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
     })();
-    check('deck: fewer than 3 swiped left: topped up with the last swiped right (in the order swiped)', join('kkkknkkknk'), ['d4,d8,d9', 'd0,d1,d2,d3,d5,d6,d7', 8]);
-    check('deck: nothing new: the last 3 cards', join('kkkkkkkkkk')[0], 'd7,d8,d9');
+    check('deck: fewer than 3 swiped left: only those are strangers, every word swiped right is tested', join('kkkknkkknk'), ['d4,d8', 'd0,d1,d2,d3,d5,d6,d7,d9', 8]);
+    check('deck: nothing new: no strangers', join('kkkkkkkkkk')[0], '');
+    (function () {   // (the owner: der Weg, swiped right, came with its translation) a word swiped right is never introduced: its test, once, each of them; none never swiped is introduced in the first half
+      let sd3 = 5; const rng3 = function () { sd3 = (sd3 * 16807) % 2147483647; return sd3 / 2147483647; }, bad = [];
+      ['kkkkkkkkkk', 'kkkknkkknk', 'kkkkkkkkkn', 'nkkkkkkkkk', 'kkkknkkknn', 'kk', 'k', 'kn', 'nk', 'knkn'].forEach(function (seq) { [1, .6].forEach(function (right) {
+        const S = L.newState(); L.meet(S, ws.slice(12, 20), 'test'); L.rideStart(S, 'friends', C, false, undefined, { meet: true }); S.ride.show0 = Math.min(3, seq.length);
+        const q = seq.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }); L.deckJoin(S, C, q);
+        const know = {}, tests = {}; q.forEach(function (x) { know[x.id] = x.know; }); let n = 0, lefts = 0;
+        while (!L.rideDone(S) && n < 60) { const c = L.next(S, C, rng3), h1 = S.ride.half === 1; n++;
+          if (c.type === 'intro') { if (know[c.id]) bad.push(seq + ': introduced ' + c.id); else if (know[c.id] === false) lefts++; else if (h1) bad.push(seq + ': never swiped ' + c.id); }
+          if (c.check && know[c.id]) tests[c.id] = (tests[c.id] || 0) + 1;
+          L.answer(S, c, c.type === 'intro' ? 'met' : rng3() < right ? 'right' : 'wrong'); }
+        q.forEach(function (x) { if (x.know && tests[x.id] !== 1) bad.push(seq + ': tests of ' + x.id + ' ' + tests[x.id]); });
+        if (lefts !== q.filter(function (x) { return !x.know; }).length) bad.push(seq + ': swiped left, introduced ' + lefts); if (n !== 16) bad.push(seq + ': stops ' + n);
+      }); });
+      check('deck: a word swiped right is tested, never introduced; 16 stops whatever was swiped', bad, []);
+    })();
     // the first Stranger Express (the owner): the level check's "new to me" words are its strangers; the deck only completes them
     const joinPre = function (pre, seq, met) {
       const S = L.newState(); L.rideStart(S, 'stranger', C, true);
@@ -2437,7 +2452,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     };
     check('deck pre: 3 from the level check: they are the strangers, no deck (all aboard)', joinPre(['d0', 'd1', 'd2', 'd3'], ''), ['d0,d1,d2', 'd0,d1,d2', 'd0,d1,d2']);
     check('deck pre: 2 from the level check: the deck adds the 3rd (its last left swipe)', joinPre(['d0', 'd1'], 'kn'), ['d0,d1', 'd0,d1,d11', 'd0,d1,d10,d11']);
-    check('deck pre: a word met since, or twice, is not one of them; a deck with no left swipe tops up with its last card', joinPre(['d0', 'd0', 'd1'], 'kk', ['d1']), ['d0', 'd0,d10,d11', 'd0,d10,d11']);
+    check('deck pre: a word met since, or twice, is not one of them; a deck with no left swipe adds none', joinPre(['d0', 'd0', 'd1'], 'kk', ['d1']), ['d0', 'd0', 'd0,d10,d11']);
     check('deck pre: none: the deck as before', joinPre([], 'nknn')[1], 'd10,d12,d13');
     check('deck: with a need, it ends at that many "new to me"', [IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), false).end, IL.deckStep(IL.deckBegin(1, 0, 3, null), false).end, IL.deckBegin(1, 0, 3, null, 0).need], [true, false, IL.LEFT]);
     (function () {   // (the owner) the test of a word said to be known: heard and written, its meaning not known: a new word after all; a slip: neither
@@ -2474,7 +2489,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       const c2 = L.next(S, C, rng); L.answer(S, c2, 'wrong');
       const c3 = L.next(S, C, rng);
       check('stranger: the words swiped right tested first (heard and written, then its meaning): right a friend at once, wrong one to learn; the ride longer by them',
-        [c1.check, c1.dir, c1.form, c1.id, L.isFriend(S, 'd0'), c2.id, L.isFriend(S, 'd1'), c3.type, S.ride.len - len0, S.ride.friends.indexOf('d0') >= 0], [true, 'e2d', 'known', 'd0', true, 'd1', false, 'intro', 2, true]);
+        [c1.check, c1.dir, c1.form, c1.id, L.isFriend(S, 'd0'), c2.id, L.isFriend(S, 'd1'), c3.type, S.ride.len - len0, S.ride.friends.indexOf('d0') >= 0], [true, 'e2d', 'known', 'd0', true, 'd1', false, 'word', 3, true]);
       L.answer(S, c3, 'met'); L.knowIt(S, c3.id);
       let q = null; for (let k = 0; k < 6 && !q; k++) { const c = L.next(S, C, rng); if (c.id === c3.id) q = c; else L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
       const okQ = !!q && q.dir === 'e2d'; if (q) L.answer(S, q, 'right');

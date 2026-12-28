@@ -1317,8 +1317,8 @@
     return out;
   }
   // Stranger Express's swipe deck, played (rides.js, before the ride): seq, its 10 cards in turn ({ id, know }). The train's
-  // strangers: the last 4 swiped left ("new to me"), topped up with the last cards swiped right when fewer were (the owner);
-  // every other word swiped right ("I know it") comes in as a word met, typed on both sides (step 4, as Speed Dating's word
+  // strangers: the last ones swiped left ("new to me"), fewer when fewer were: a word swiped right is never one of them (the owner);
+  // every word swiped right ("I know it") comes in as a word met, typed on both sides (step 4, as Speed Dating's word
   // check: lagoonJoin), one step before a friend. From then on the regular rules only. r.click: the words known (its bag).
   // pre (the first Stranger Express only, app.js deckRun): the words swiped "new to me" in the level check (deckPre), the
   // first strangers; the deck only completes them (its left swipes up to N in all), and with N of them there is no deck.
@@ -1331,7 +1331,6 @@
     seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id] && pre.indexOf(x.id) < 0; });
     const lefts = seq.filter(function (x) { return !x.know; }), want = N - pre.length;
     const show = want > 0 ? lefts.slice(-want).map(function (x) { return x.id; }) : [];
-    for (let i = seq.length - 1; i >= 0 && pre.length + show.length < N; i--) if (show.indexOf(seq[i].id) < 0) show.push(seq[i].id);
     const order = pre.concat(seq.map(function (x) { return x.id; }).filter(function (id) { return show.indexOf(id) >= 0; }));   // the level check's first, then in the order swiped
     const by = {};
     (course.words || []).forEach(function (w) { by[w.id] = w; });
@@ -1347,9 +1346,12 @@
     // meaning written); right the first time: a friend at once, else a word to learn as any (answerCard, card.check). They take
     // practice cards' places: a joined ride has its 16 stops whatever was swiped (the owner); its first part is longer only by what its
     // tests and its strangers (each with a card after it) need. (Stranger Express alone: that much longer.)
-    if (r.check && r.check.length) { if (r.half) r.m = Math.min(r.len - 3, Math.max(r.m, r.check.length + 2 * order.length)); else r.len += r.check.length; }
+    // Fewer strangers than places (the others were swiped right): the first part ends with its tests and the ones there are, so no word
+    // never swiped is introduced in the empty places; the second part brings such a word as a guess, if it needs one (the owner)
+    const tests = (r.check || []).length, own = tests + 2 * order.length;
+    if (tests) { if (r.half) r.m = Math.min(r.len - 3, order.length < N ? own : Math.max(r.m, own)); else r.len += tests; }
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
-    r.show = order.length ? order : r.show;
+    if (seq.length || order.length) r.show = order;
     r.aboard = pre.concat(seq.map(function (x) { return x.id; }));   // every word swiped (and the level check's strangers): all ride the train (rides.js showcase, its arrival)
     r.click = seq.filter(function (x) { return x.know; }).length;
     return r.show;
