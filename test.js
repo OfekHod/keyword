@@ -2175,8 +2175,14 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('first start: its pictures are there', ['0', '1', '2', 'back'].filter(function (n) { return !fs.existsSync('pics/start/' + n + '.webp'); }), []);
     check('own drawings: only to look at, never asked by', /KW_OWN_PICS/.test(fs.readFileSync('pics.js', 'utf8')), false);
   })();
+  (function () {   // every talk's place has its room's colours (live.js ROOM): without them the talk could not start
+    const fs = require('fs'), src = fs.readFileSync('live.js', 'utf8'), i = src.indexOf('const ROOM = {'), rooms = src.slice(i, src.indexOf('};', i)), ctx = {}; ctx.self = ctx.window = ctx;
+    require('vm').runInNewContext(fs.readFileSync('talks.js', 'utf8'), ctx); const out = [];
+    Object.keys(ctx.KW_TALKS).forEach(function (c) { const t = ctx.KW_TALKS[c].talks || ctx.KW_TALKS[c]; (Array.isArray(t) ? t : Object.values(t)).forEach(function (x) { if (x && x.place && !new RegExp('\\b' + x.place.split('-')[0] + ': \\[').test(rooms)) out.push(c + ' ' + x.id); }); });
+    check('talks: every place has its room (missing listed)', out, []);
+  })();
   (function () {   // every text of the rides in German and in Hebrew (ui-de.js, ui-he.js)
-    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8') + fs.readFileSync('stationmap.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map)
+    const fs = require('fs'), src = fs.readFileSync('rides.js', 'utf8') + fs.readFileSync('pathmap.js', 'utf8') + fs.readFileSync('stationmap.js', 'utf8') + fs.readFileSync('passport.js', 'utf8'), ctx = { self: {} }, keys = {};   // (and the path's map, the passport)
     ctx.self.self = ctx.self;
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { require('vm').runInNewContext(fs.readFileSync(f, 'utf8'), ctx.self); });
     const re = /\bT\('((?:[^'\\]|\\.)*)'/g; let m;
@@ -2385,7 +2391,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('rides: All my words, its swipe: 16 stops, five words (weak, friend by turns); the forgotten twice or more, the known once', [g, out, fr, five.slice(0, 2).every(function (id) { return n[id] >= 2; }), five.slice(2).map(function (id) { return n[id]; })], [16, 0, [false, true, false, true, false], true, [1, 1, 1]]);
   })();
   { const RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8');   // (the owner) a tap on a train scene hurries it, never cuts it
-    check('rides: a tap hurries the ticket, the doors, the departure and the arrival; each but the ticket has its last part marked', [(RJ.match(/canHurry\(el\);/g) || []).length, (RJ.match(/\}, true\);/g) || []).length >= 3, (RJ.match(/el\.dataset\.out = '1'/g) || []).length], [4, true, 3]); }
+    check('rides: a tap hurries the plain start, the ticket, the doors, the departure and the arrival; each but the ticket has its last part marked', [(RJ.match(/canHurry\(el\);/g) || []).length, (RJ.match(/\}, true\);/g) || []).length >= 3, (RJ.match(/el\.dataset\.out = '1'/g) || []).length], [5, true, 3]); }
   const r = L.rideStart(S, 'stranger', course);
   check('rides: Stranger Express: 8 slots, 3 of them new words (the owner)', [S.beat.length, S.beat.split('').filter(function (c) { return c === 'N'; }).length], [8, 3]);
   check('rides: Stranger Express shows 3 strangers first, and they are the first met', [r.show.length, r.show.join()], [3, 'w0,w1,w2']);

@@ -1,4 +1,4 @@
-// KeyWord: the main screen, the map (the owner's pick: Fields, and since then: simpler). The train's line runs down through the stations; every
+// KeyWord: the main screen before the passport (passport.js), the map, kept ready (rides.js MAIN; its drawings are used there too): Fields. The train's line runs down through the stations; every
 // station is one picture on a field of its own colour, darker until the train has been there. A tap on it: one card, its steps in plain
 // words ("Learn the words"), each with Start or Again, and how many of its words are friends. Two small buttons on top (the whole journey,
 // the side trips), one at the bottom (All my words). Only the stations near the view are in the page. Drawn by rides.js pick (mapPick);
@@ -303,7 +303,7 @@
     addEventListener('resize', size);
     return live;
   }
-  root.KW_STATIONMAP = { show: show, disc: function (id) { return live && live.host.isConnected ? live.disc(id) : null; } };
+  root.KW_STATIONMAP = { show: show, art: { IC: IC, PLACES: PLACES }, disc: function (id) { return live && live.host.isConnected ? live.disc(id) : null; } };
   const CSS = `
 .km{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;background:#14172f;color:#f5f3ff;font:500 15px/1.35 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;--gold:#ffd43b;--met:#a78bfa;--dim:#b9bbdc}
 .km *{box-sizing:border-box}.km button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.km button:focus-visible{outline:3px solid #fff;outline-offset:2px}.km b{font-weight:800}.km em{font-style:normal}

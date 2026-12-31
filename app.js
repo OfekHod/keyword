@@ -2069,7 +2069,7 @@
     friends: function (i) { const s = PATHD && PATHD.st[i]; return s ? s.ids.filter(function (id) { return byId[id] && pathFr(id); }) : []; },   // a station's friends (its finish: their faces)
     words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
       const s = PATHD && PATHD.st[i];
-      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { t: E.display(byId[id]), s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
+      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, t: E.display(byId[id]), en: String((byId[id].en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (byId[id].en || [])[0] || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
     },
     advance: function () {   // at a ride's end: { from, to } when the train moved on, else null
       if (!pathOn()) return null;

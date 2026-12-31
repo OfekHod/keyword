@@ -1604,7 +1604,7 @@ const ROOM = { park: ['#edf6ea', '#152319'], square: ['#eef4fa', '#17212e'], gar
   store: ['#fdf0e2', '#271a14'], flat: ['#fbf3ea', '#241c17'], clinic: ['#e8f5f6', '#122326'], phone: ['#fbf0e4', '#1f1c2b'], phone2: ['#e8f5f6', '#1b1a2b'], restaurant: ['#f9ece4', '#261418'], restaurant2: ['#eef3f1', '#14211f'],
   office: ['#edf2f9', '#171e2c'], office2: ['#f8ebe6', '#25161d'], rastro: ['#fbf1e4', '#251a16'], rain: ['#ebecf7', '#15172c'], beach: ['#f3ebf6', '#19152e'], home: ['#f8f0e5', '#1f1d1a'],
   meadow: ['#edf6ea', '#152319'], quiz: ['#f1ebf9', '#1c1433'], post: ['#fdf5e0', '#241d10'], birthday: ['#fdefe8', '#1b2329'], seasons: ['#eef6ee', '#17231c'], gym: ['#e9f2fa', '#142030'], bedroom: ['#fbf0e4', '#1c1a30'], evening: ['#f8f0e5', '#1f1d1a'], airport: ['#eaf3fa', '#152130'], hotel: ['#eaf4f0', '#12221d'],
-  album: ['#f8f0e5', '#1f1d1a'], party: ['#f6eef6', '#221a2e'], wedding: ['#fbf0f4', '#261a2c'], sea: ['#fdf5e4', '#132330'], race: ['#eef6e9', '#16241a'], planner: ['#fdf0e9', '#2a1a18'], laundry: ['#e8f5f6', '#122326'], cooking: ['#fdf3e2', '#201d15'], dinner: ['#fbf0e6', '#15211f'], sweets: ['#fdeef0', '#2a161c'], picnic: ['#edf6ea', '#152319'], sale: ['#fdf0e2', '#271a14'] };
+  album: ['#f8f0e5', '#1f1d1a'], party: ['#f6eef6', '#221a2e'], wedding: ['#fbf0f4', '#261a2c'], sea: ['#fdf5e4', '#132330'], race: ['#eef6e9', '#16241a'], planner: ['#fdf0e9', '#2a1a18'], laundry: ['#e8f5f6', '#122326'], cooking: ['#fdf3e2', '#201d15'], dinner: ['#fbf0e6', '#15211f'], sweets: ['#fdeef0', '#2a161c'], picnic: ['#edf6ea', '#152319'], sale: ['#fdf0e2', '#271a14'], stands: ['#eef6e9', '#16241a'], carriage: ['#eaf1fa', '#151f30'] };
 const KT = window.KW_T || (s => s), wait = ms => new Promise(r => setTimeout(r, ms / (window.KW_LIVE_SPEED || 1)));   // KW_LIVE_SPEED: tests
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M17.9 6.4a7.8 7.8 0 0 1 0 11.2"/></svg>';
 let toldTap = false;   // "say it out loud, then tap": the first time only
@@ -1615,7 +1615,7 @@ const FX = { said: () => { [659.3, 987.8].forEach((f, i) => { tone(f, i * .075, 
 function start(host) {
   const D = L.talkOf(host.opts.id), rtl = CO === 'he' ? 'rtl' : 'ltr', spot = D.place.split('-')[0];
   if (!document.getElementById('lvCss')) { const st = document.createElement('style'); st.id = 'lvCss'; st.textContent = CSS; document.head.append(st); }
-  const box = document.createElement('div'), pair = (k, v) => { box.style.setProperty(k + 'l', v[0]); box.style.setProperty(k + 'd', v[1]); }; box.className = 'lv'; pair('--room', ROOM[spot]); pair('--hue', HUE[CO]); pair('--mine', MINE[CO]);
+  const box = document.createElement('div'), pair = (k, v) => { box.style.setProperty(k + 'l', v[0]); box.style.setProperty(k + 'd', v[1]); }; box.className = 'lv'; pair('--room', ROOM[spot] || ROOM.home); pair('--hue', HUE[CO]); pair('--mine', MINE[CO]);
   box.innerHTML = '<div class="lv-in"><div class="lv-dots"></div><div class="lv-talk"></div><canvas class="lv-stage"></canvas></div>'; host.root.append(box); host.root.parentNode.setAttribute('aria-label', KT('The talk'));
   const $ = s => box.querySelector(s), top = $('.lv-talk'), cv = $('.lv-stage'); let run = 1, t = 1, was = 0, live = null, hold = 0, busy = false;
   const pref = { de: false, en: false };   // (the owner) what the buttons were set to holds for every line after it, both people's, to the end of this talk

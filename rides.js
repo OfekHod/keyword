@@ -446,7 +446,7 @@
   function keys(e) {
     if (!ov || !ov.isConnected) return;
     e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-card .main', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0], h = $('.kr-scr.kr-hury:not(.kr-out)', ov); if (b) b.click(); else if (h) hurry(h); }
+    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-card .main, .kr-scr:not(.kr-out) .pp-op:not(.shut) .pp-pa.now', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0], h = $('.kr-scr.kr-hury:not(.kr-out)', ov); if (b) b.click(); else if (h) hurry(h); }
   }
   function closeOv() {
     clearAll(); HUR = null;
@@ -623,6 +623,10 @@
   // [path] (the owner: "make the stations map the main screen") the map (stationmap.js), as it was left, then what the last ride changed on it: the
   // station's friends, the step done, the train on to the next stop or station
   const ALL_FROM = 20;   // (the owner) All my words: from so many words met on
+  // (the owner) the main screen and how a ride begins, each with the one before it kept ready: MAIN 'passport' (passport.js) or 'map'
+  // (stationmap.js); INTRO 'plain' (plainIntro: its name and its stops lighting up) or 'train' (the ticket, the doors, the words boarding)
+  const MAIN = 'passport', INTRO = 'plain';
+  const mainScreen = function () { return MAIN === 'passport' && root.KW_PASSPORT || root.KW_STATIONMAP; };
   function mapPick(s, SC, side) {
     const P = root.KW_PATHV, a = A(), stepsDone = function (i) { return P.steps(i).filter(function (x) { return x.done; }).length; }; let V = P.view(); const ST = V.st, here = ST[V.at], done = stepsDone(V.at);
     const el = show(''); el.dataset.s = 'pick'; fromWb = false;
@@ -637,7 +641,9 @@
       return k === 'friends' ? r : stationRide(r, ST[i]);
     };
     const note = function (i, on) { const p = P.prog(i); s.mapWas = { id: ST[i].id, f: p.fr, m: p.met - p.fr, ride: on ? 1 : 0 }; keep(); };
-    root.KW_STATIONMAP.show(el, {
+    s.stamps = s.stamps || {};   // (the stations opened in the passport: in colour from then on)
+    mainScreen().show(el, {
+      opened: function (i) { return !!s.stamps[ST[i].id]; }, open: function (i) { if (!s.stamps[ST[i].id]) { s.stamps[ST[i].id] = 1; keep(); } }, say: function (id) { a.sayIt(id); }, face: function (id) { return a.face(id); }, lang: { de: 'de', he: 'he', es: 'es' }[CO.id] || '',
       V: V, P: P, AU: AU, later: function (ms, f) { later(ms, f); }, trips: side, seen: s.mapSeen || null, was: was, focus: foc, land: !!(root.KW_PATHMAP && root.KW_PATHMAP.on()), wait: root.KW_PATHMAP && root.KW_PATHMAP.on() ? 720 : 420,
       pic: function (i) { const p = root.KW_STATION_PICS && root.KW_STATION_PICS.of(ST[i].id, CO.id); return p && p[0] ? '<img src="' + esc(p[0]) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">' : ''; },
       info: function (i, k) { const r = ride(i, k); return { name: r.name, hint: r.hint }; },
@@ -808,10 +814,24 @@
   // (the owner) the tutorial's rides one after another: the train scene with no page under it. The first of them straight from the start's own train
   function leg(r) {
     const el = show('<div class="kr-pk"></div>'); fromWb = false; el.dataset.s = 'ticket';
-    if (r.kind === 'friends') { setTimeout(function () { if (el.isConnected) go(r.kind, r.arg, r.st); }, 0); return; }   // (its words get on the train: a train scene of its own, showcase)
+    if (r.kind === 'friends' && INTRO === 'train') { setTimeout(function () { if (el.isConnected) go(r.kind, r.arg, r.st); }, 0); return; }   // (its words get on the train: a train scene of its own, showcase)
     openRide(el, r, -1, true);
   }
+  // (the owner: "for now let's switch to the new intro") a ride's start: a sheet comes up with what it is, plainly, and its stops light up one
+  // after another; then the ride. A tap: at once
+  function plainIntro(el, r) {
+    if ($('.kr-pln', el)) return;
+    clearAll(); tap(); ahead(r);
+    const P = root.KW_PATHV, V = P && P.view && P.view(), st = V && !isMix(r.arg) && (V.st.filter(function (x) { return x.id === r.st; })[0] || (r.kind === 'friends' || r.kind === 'mystery' ? V.st[V.at] : null));
+    const nm = !V ? r.name : isMix(r.arg) ? T('All my words') : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.name;
+    const n = Math.max(3, Math.min(16, r.rt === 'game' ? 5 : r.rt === 'homes' ? r.homes.length || 5 : r.len || 8)), T0 = 340, GAP = Math.round(900 / n), d = document.createElement('div');
+    d.className = 'kr-pln'; d.innerHTML = '<b>' + esc(nm) + '</b><span>' + esc(st ? st.name : isMix(r.arg) ? T('A mix of all the words you’ve met') : r.hint || r.goal || '') + '</span><div style="--n:' + Math.min(8, n) + '">' + '<i></i>'.repeat(n) + '</div>';
+    el.appendChild(d); el.dataset.s = 'board'; canHurry(el); AU.whoosh();
+    $$('i', d).forEach(function (e, k) { later(T0 + k * GAP, function () { e.classList.add('on'); AU.tone(523.25 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36][Math.round(k * 15 / Math.max(1, n - 1))] / 24), .22, .03); }); });
+    later(T0 + 900 + 380, function () { go(r.kind, r.arg, r.st); }, true);
+  }
   function openRide(el, r, idx, quick) {
+    if (INTRO === 'plain') { plainIntro(el, r); return; }
     if ($('.kr-np-ov', el)) return;
     clearAll(); tap(); ahead(r);
     $$('.kr-tkc', el).forEach(c => { c.classList.add('kr-tkc-out'); setTimeout(() => c.remove(), 300); });   // (a note that came while the finger was already down: it goes with the tickets, never over the ride)
@@ -859,8 +879,9 @@
   }
   function board(el, r, btn) {   // a connection taken: straight to the doors
     if (btn.classList.contains('kr-press')) return;
-    btn.classList.add('kr-press'); tap(); ahead(r);
-    depart(el, r);
+    btn.classList.add('kr-press');
+    if (INTRO === 'plain') { plainIntro(el, r); return; }
+    tap(); ahead(r); depart(el, r);
   }
 
   // ================================================================ a ride: its start, its cards, its end
@@ -886,7 +907,7 @@
       if (kind === 'friends') {
         if (root.KW_ROUNDS_CARD) root.KW_ROUNDS_CARD();   // (the circle's card, "Make 3 new friends": taken, not shown: the ride has no goal of friends)
         if (isMix(arg)) { a.mixDeck(() => { closeOv(); a.next(); }); return; }   // (the owner) "Do you still know it?", five words met
-        if (S.ride.half === 1) { a.deck(() => showcase(S.ride.show.slice())); return; }   // its swipe deck first (app.js deck: its new words), then the departure
+        if (S.ride.half === 1) { a.deck(() => { if (INTRO === 'train') showcase(S.ride.show.slice()); else { closeOv(); a.next(); } }); return; }   // its swipe deck first (app.js deck: its new words), then the departure
       }
       closeOv(); a.next(); return;
     }

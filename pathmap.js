@@ -70,7 +70,7 @@ body.ui-rtl .kp-ftag{letter-spacing:0;font-size:15px}
       if (root.KW_FIREWORKS_OFF) root.KW_FIREWORKS_OFF();   // (nothing of it sounds on over the map)
       timers.forEach(clearTimeout); timers = [];
       if (done) done();   // the next page up under it first (the map, else the day's goal), never an empty card
-      const p = fin.querySelector('.kp-fp'), to = root.KW_STATIONMAP && root.KW_STATIONMAP.disc(V.st[gi].id);
+      const p = fin.querySelector('.kp-fp'), to = [root.KW_PASSPORT, root.KW_STATIONMAP].map(function (m) { return m && m.disc(V.st[gi].id); }).filter(Boolean)[0];
       el.classList.add('kp-fly'); fin.classList.add('kp-off');
       if (p && to && p.animate && !still()) {
         const a = p.getBoundingClientRect(), b = to.getBoundingClientRect(), k = b.width / a.width;
