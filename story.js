@@ -36,8 +36,28 @@
       words.forEach(function (w) { const f = one(w) && formsOf(w.id); if (f) flat(f).slice(0, 6).forEach(function (x) { put(x.split(' ')[0], w.id); }); });
       words.forEach(function (w) { const f = one(w) && formsOf(w.id); if (f) flat(f).forEach(function (x) { x.split(' ').forEach(function (y) { put(y, w.id); }); }); });
     }
+    // the words written the same (sie and Sie, este and este, present and to present): twin() picks the one a sentence means
+    const tw = Object.create(null), two = function (f, w) { const x = String(f).split('~')[0].replace(/\s*\([^)]*\)/g, '').trim(), k = lo(x); if (!k || (/\s/.test(k) && !/^to \S+$/.test(k))) return; const l = tw[k] = tw[k] || []; if (!l.some(function (y) { return y.w === w && y.f === x; })) l.push({ w: w, f: x }); };
+    words.forEach(function (w) { two(w.de, w); (w.deAlt || []).forEach(function (a) { two(a, w); }); const f = formsOf && !/\s/.test(String(w.id)) && formsOf(w.id); if (f) flat(f).forEach(function (x) { if (!/\s/.test(x)) two(x, w); }); });
+    Object.defineProperty(map, '_tw', { value: tw });
     return map;
   }
+  // (the owner: "Sie meant you, but it expected she") A word written like another one: the one whose meaning stands in the
+  // sentence's translation (en). German in the middle of a sentence: the one written with the same capital (Sie: you; Essen: the food).
+  function twin(id, w, idx, lo, fl, en, first) {
+    const tw = idx._tw, k = lo(w);
+    if (!tw || !id) return id;
+    let all = tw[k] || [];
+    if (fl === 'en') [EN_FORMS[k] || k, k.replace(/ies$/, 'y'), k.replace(/s$/, ''), k.replace(/es$/, '')].forEach(function (x) { all = all.concat(tw['to ' + x] || [], x !== k ? tw[x] || [] : []); });
+    if (!all.some(function (x) { return x.w.id !== id; })) return id;
+    const same = fl === 'de' && !first ? all.filter(function (x) { return x.f === w; }) : [], pool = same.length ? same : all;
+    const own = pool.some(function (x) { return x.w.id === id; }) || !same.length, me = all.filter(function (x) { return x.w.id === id; })[0];
+    if (own && (!en || (me && stands(me.w, en)))) return id;
+    const fit = en ? pool.filter(function (x) { return stands(x.w, en); }) : [];
+    return fit.length ? fit[0].w.id : own ? id : pool[0].w.id;
+  }
+  // does token i of a line start a sentence (its capital says nothing then)
+  function first(toks, i) { return !i || /[.!?:…]["“”»«']*$/.test(toks[i - 1].t) || /^["“„»«'¿¡(–-]/.test(toks[i].t); }
   // The little words with no card of their own (der, la, το …): their meaning in the course's meaning language, by course
   const ARTS = {
     de: { der: 'the', die: 'the', das: 'the', den: 'the', dem: 'the', des: 'the', ein: 'a', eine: 'a', einen: 'a', einem: 'a', einer: 'a', eines: 'a' },
@@ -67,11 +87,15 @@
     Object.defineProperty(story, '_lo', { value: lo, configurable: true, writable: true });
     return out;
   }
-  function match(w, idx, story, lo, fl) {
+  // en: the sentence's translation, start: the word starts its sentence (twin: which of the words written like it)
+  function match(w, idx, story, lo, fl, en, start) {
     const k = lo(w);
     if (!k) return '';
     const m = named(story, lo);
     if (Object.prototype.hasOwnProperty.call(m, k)) return m[k] || '';
+    return twin(found(w, k, idx, fl), w, idx, lo, fl, en, start === undefined ? true : start);
+  }
+  function found(w, k, idx, fl) {
     if (Object.prototype.hasOwnProperty.call(idx, k)) return idx[k];
     if (fl === 'he') {   // a word with a letter in front: ו and, ה the, ב in, ל to, מ from, ש that, כ as (one or two of them)
       const a = k.replace(/^[והבלמשכ]/, ''), b = a.replace(/^[והבלמשכ]/, '');
@@ -99,11 +123,11 @@
   function words(story, idx, lo, fl, course) {
     const out = [];
     story.s.forEach(function (s, si) {
-      tokens(s[0]).forEach(function (x, ti) {
+      tokens(s[0]).forEach(function (x, ti, all) {
         const at = si + ':' + lo(x.w), nm = named(story, lo);   // (a word that is another one in this sentence only: m '4:אחד')
         if (si && Object.prototype.hasOwnProperty.call(nm, at)) { out.push({ si: si, ti: ti, t: x.t, w: x.w, id: nm[at], art: '' }); return; }
         const a = art(x.w, course || fl, lo), own = Object.prototype.hasOwnProperty.call(nm, lo(x.w));
-        out.push({ si: si, ti: ti, t: x.t, w: x.w, id: a && !own ? '' : match(x.w, idx, story, lo, fl), art: own ? '' : a });
+        out.push({ si: si, ti: ti, t: x.t, w: x.w, id: a && !own ? '' : match(x.w, idx, story, lo, fl, s[1], first(all, ti)), art: own ? '' : a });
       });
     });
     return out;
@@ -281,12 +305,29 @@
     saw: 'see', seen: 'see', sat: 'sit', ran: 'run', ate: 'eat', eaten: 'eat', drank: 'drink', drunk: 'drink', slept: 'sleep', woke: 'wake', found: 'find', had: 'have', has: 'have', made: 'make', did: 'do', does: 'do', gave: 'give',
     brought: 'bring', thought: 'think', began: 'begin', wrote: 'write', written: 'write', stood: 'stand', broke: 'break', broken: 'break', drove: 'drive', rode: 'ride', met: 'meet', knew: 'know', lost: 'lose', paid: 'pay', sang: 'sing',
     felt: 'feel', fell: 'fall', held: 'hold', heard: 'hear', spoke: 'speak', wore: 'wear', kept: 'keep', could: 'can', cannot: 'can not', rang: 'ring', lay: 'lie', lying: 'lie', swam: 'swim', threw: 'throw', understood: 'understand' };
-  function inText(m, tr) {
+  // a translation's words, each contraction with what it stands for (it's: it, is; I'd: I, would), a past with its verb (went: go)
+  const SHORT = { s: 'is', m: 'am', re: 'are', ll: 'will', ve: 'have', d: 'would' }, KIN = { grandma: 'grandmother', grandpa: 'grandfather', grandad: 'grandfather', people: 'person', children: 'child', men: 'man', women: 'woman', feet: 'foot', teeth: 'tooth', wives: 'wife', phone: 'telephone' };
+  function trWords(text) {
+    const tr = [];
+    String(text).toLowerCase().replace(/can['’]t\b/g, 'can not').replace(/won['’]t\b/g, 'will not').replace(/n['’]t\b/g, ' not').replace(/[^\p{L}'’]+/gu, ' ').split(' ').filter(Boolean).forEach(function (t) {
+      const c = /^(.+)['’](s|m|re|ll|ve|d)$/.exec(t);
+      (c ? [t, c[1], SHORT[c[2]]] : [t]).forEach(function (y) {
+        tr.push(y);
+        [IRR, KIN].forEach(function (o) { if (Object.prototype.hasOwnProperty.call(o, y)) o[y].split(' ').forEach(function (x) { tr.push(x); }); });
+        if (/[^aeiou]ing$/.test(y) && y.length > 5) tr.push(y.slice(0, -3), y.slice(0, -3) + 'e', y.slice(0, -3).replace(/(.)\1$/, '$1'));   // (running: run, taking: take)
+      });
+    });
+    return tr;
+  }
+  // a Hebrew word's bare letters, to know a verb in its forms (לראות, רואה: רא)
+  function heRoot(s) { return s.replace(/[ךםןףץ]/g, function (c) { return 'כמנפצ'['ךםןףץ'.indexOf(c)]; }).replace(/^ל(?=..)/, '').replace(/^ה(?=...)/, '').replace(/[וי]/g, '').replace(/(ת|המ|ה|מ|תמ)$/, function (c, x, at) { return at > 1 ? '' : c; }); }
+  // loose: a Hebrew verb in any of its forms counts too
+  function inText(m, tr, loose) {
     const ws = m.toLowerCase().replace(/^to /, '').split(/\s+/).filter(Boolean);
     return ws.length > 0 && ws.every(function (y) {
       const stem = y.replace(/e$/, '').replace(/y$/, 'i');   // (live: living, angry: angrily)
       return tr.some(function (t) {
-        if (/[א-ת]/.test(y)) return t === y || (y.length > 1 && t.length === y.length + 1 && /^[והבלמשכ]/.test(t) && t.slice(1) === y);
+        if (/[א-ת]/.test(y)) return t === y || (y.length > 1 && t.length === y.length + 1 && /^[והבלמשכ]/.test(t) && t.slice(1) === y) || (!!loose && ws.length === 1 && heRoot(y).length > 1 && (heRoot(y) === heRoot(t) || (/^[והבלמשכ]/.test(t) && heRoot(y) === heRoot(t.slice(1)))));
         return t === y || t === y + 's' || t === y + 'es' || (y.length > 3 && (t.indexOf(stem) === 0 || t.indexOf(y) === 0) && t.length - y.length <= 4);
       });
     });
@@ -299,15 +340,13 @@
     }
     const s = story && story.s && story.s[si];
     if (!s || !s[1] || all.length < 2) return all[0] || '';
-    const tr = [];
-    String(s[1]).toLowerCase().replace(/n['’]t\b/g, ' not').replace(/[^\p{L}'’]+/gu, ' ').split(' ').filter(Boolean).forEach(function (t) { tr.push(t); if (Object.prototype.hasOwnProperty.call(IRR, t)) IRR[t].split(' ').forEach(function (x) { tr.push(x); }); });
-    return all.filter(function (m) { return m !== 'את' && inText(m, tr); })[0] || all[0];   // (את is the Hebrew object marker, hardly ever "you")
+    const tr = trWords(s[1]);
+    return all.filter(function (m) { return m !== 'את' && inText(m, tr); })[0] || all.filter(function (m) { return m !== 'את' && inText(m, tr, true); })[0] || all[0];   // (את is the Hebrew object marker, hardly ever "you")
   }
   // Does one of its meanings stand in the sentence's translation? (app.js [wask]: a word asked means there what the game says it means)
   function stands(w, text) {
-    const tr = [];
-    String(text).toLowerCase().replace(/n['’]t\b/g, ' not').replace(/[^\p{L}'’]+/gu, ' ').split(' ').filter(Boolean).forEach(function (t) { tr.push(t); if (Object.prototype.hasOwnProperty.call(IRR, t)) IRR[t].split(' ').forEach(function (x) { tr.push(x); }); });
-    return (w.en || []).some(function (m) { return inText(String(m).replace(/\s*\([^)]*\)/g, '').replace(/^(der|die|das) /, '').trim(), tr); });
+    const tr = trWords(text);
+    return (w.en || []).some(function (m) { return inText(String(m).replace(/\s*\([^)]*\)/g, '').replace(/^(der|die|das) /, '').trim(), tr, true); });
   }
   function wordHere(w, story, si, form, lo) {
     const m = w && w.en && w.en.length > 1 ? hereMeaning(w, story, si, form, lo) : '';
@@ -492,7 +531,7 @@
     if (!O_SURE[w[0]] && (O_SURE[w[n + 1]] || p > n + 1 && O_WHO[w[n + 1]])) return [];   // "Das macht sie jetzt": who does it stands after the verb
     return [w.slice(p, p + k).concat([v], w.slice(0, n), w.slice(n + 1, p), w.slice(p + k))];
   }
-  const api = { orders: orders, meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, stands: stands, mainMeaning: mainMeaning, kindOf: kindOf };
+  const api = { twin: twin, first: first, orders: orders, meanCaps: meanCaps, meanTiles: meanTiles, meanCuts: meanCuts, place: place, tokens: tokens, index: index, match: match, art: art, words: words, idsOf: idsOf, pick: pick, target: target, MIN: MIN, plan: plan, gists: gists, gistLines: gistLines, options: options, wordHere: wordHere, stands: stands, mainMeaning: mainMeaning, kindOf: kindOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_STORY = api;
 })(typeof self !== 'undefined' ? self : this);

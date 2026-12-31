@@ -190,6 +190,7 @@
     ' padding: calc(22px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); font-size: 16px; line-height: 1.4;',
     ' background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent, #748ffc) 10%, var(--bg, #f6f5f1)), var(--bg, #f6f5f1) 70%); }',
     '.kw-intro-full * { box-sizing: border-box; }',
+    '.kw-train .si-lv { position: absolute; top: max(14px, env(safe-area-inset-top)); inset-inline-end: 14px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #2b1d6314; color: inherit; font: 500 17px/44px system-ui, sans-serif; cursor: pointer; z-index: 5; }',
     '.kw-intro-full.kw-train { z-index: 950; }',   // Stranger Express's deck: over the ride's screen (rides.css .kr-ov, 900), its doors closed behind it
     '.kw-intro-full .si-in { flex: 1 1 0; min-height: 0; width: 100%; max-width: 420px; display: flex; flex-direction: column; }',
     '.kw-intro-full .si-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }',
@@ -985,6 +986,11 @@
     const inner = el('div', 'si-in');
     inner.appendChild(el('div', 'si-stage')); inner.appendChild(el('div', 'si-dots')); inner.appendChild(el('div', 'si-foot'));
     wrap.appendChild(inner);
+    if (root.KW_RIDES && root.KW_RIDES.leave && root.KW_RIDES.riding()) {   // (the owner) the way back to the stamps, here too
+      const x = wrap.appendChild(el('button', 'si-lv', '✕'));
+      x.type = 'button'; x.setAttribute('aria-label', T('Leave the ride'));
+      x.addEventListener('click', function () { trainOff(); root.KW_RIDES.leave(); });
+    }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
     keys = function (e) {
       if (!wrap) return;
@@ -997,12 +1003,15 @@
     at = 4;
     drawCheck();
   }
-  function trainDone() {
-    const t = train;
+  function trainOff() {
     train = null;
     if (wrap) { wrap.remove(); wrap = null; }
     deck = null; at = 0;
     root.removeEventListener('keydown', keys, true);
+  }
+  function trainDone() {
+    const t = train;
+    trainOff();
     t.o.done({ seq: t.seq, at: { base: t.s.base, lv: t.s.lv, d: t.s.d } });
   }
   root.KW_DECK = { run: trainRun, on: function () { return !!train; } };

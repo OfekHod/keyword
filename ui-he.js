@@ -475,7 +475,7 @@
     'Hear it all': 'לשמוע הכול',
     'Again': 'שוב',
     'Go on': 'ממשיכים',
-    'Side trips': 'טיולי צד', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
+    'Leave the ride': 'לצאת מהנסיעה', 'Last card': 'הכרטיס הקודם', '{n} cards back': 'לפני {n} כרטיסים', 'Side trips': 'טיולי צד', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
     'Passed': 'עברתם', 'Next stop': 'התחנה הבאה',   // [path] the stations (rides.js, pathmap.js)
     'Stamps': 'חותמות', '{a} of {b} complete': '{a} מתוך {b} הושלמו', 'of {n} met': 'מתוך {n} הכרתם', '{n} words to meet': '{n} מילים להכיר',
     'Back to the train': 'בחזרה לרכבת', 'The whole journey': 'כל המסע', 'Not visited yet': 'עוד לא ביקרתם', 'All my words': 'כל המילים שלי', 'A mix of all the words you’ve met': 'ערבוב של כל המילים שהכרתם', 'ALL MY WORDS': 'כל המילים שלי', 'Learn the words': 'לומדים את המילים', 'Build sentences': 'בונים משפטים', 'Have a talk': 'מנהלים שיחה', 'Follow a story': 'עוקבים אחרי סיפור', 'Start here': 'מתחילים כאן', 'Every word is a friend': 'כל מילה היא חברה', 'Friends': 'חברות', 'Met': 'הכרתם', 'Still to meet': 'עוד לא הכרתם', '{a} of {b} words are friends': '{a} מתוך {b} מילים הן חברות', '{a} stations, {b} words': '{a} תחנות, {b} מילים',   // [path] the map (stationmap.js)
@@ -491,8 +491,7 @@
     'A1': 'A1', 'A2': 'A2', 'I know the basics: a warm-up of five everyday words': 'אני מכיר את הבסיס: חימום של חמש מילים יומיומיות',
     'I can manage simple talks: a warm-up of five words': 'אני מסתדר בשיחות פשוטות: חימום של חמש מילים',
     // previous card, adding words, adventures
-    'Previous card · {a} of {b} back · ': 'כרטיס קודם · {a} מתוך {b} אחורה · ', ' older · ': ' ישן יותר · ', ' back to your card': ' חזרה לכרטיס', ' newer': ' חדש יותר',
-    'Back to your card': 'חזרה לכרטיס', 'Newer': 'חדש יותר', 'In your words': 'במילים שלכם', 'Add to my words · A': 'להוסיף למילים שלי · A',
+        'Back to your card': 'חזרה לכרטיס', 'In your words': 'במילים שלכם', 'Add to my words · A': 'להוסיף למילים שלי · A',
     'Added': 'נוספה', '{w} added to your words': '{w} נוספה למילים שלכם',
     '“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.': '„{w}” לא תופיע מעכשיו · אפשר להחזיר אותה ברשימת המילים (F2), בלשונית "מדולגות".',
     'Adventure · ': 'הרפתקה · ', ' · practice ': ' · תרגול ', 'Add to my words': 'להוסיף למילים שלי', 'Add to my words · F9': 'להוסיף למילים שלי · F9', 'Add to my words anyway': 'להוסיף בכל זאת',

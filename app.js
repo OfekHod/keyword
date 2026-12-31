@@ -2362,6 +2362,7 @@
     abGhostsLeave();   // the green lines of a right answer go with their card (a wave still playing goes on in its copy, sliding away)
     runFresh = false;   // a run is told on the card it was made on only
     if (mode === 'bonus') mode = 'idle';
+    keepCard();   // (as it stands: its tiles and pictures still in it)
     $('prompt').onclick = null;   // a heard sentence's replay goes with its card
     $('artPick').hidden = true;
     $('groupCard').hidden = true;
@@ -2372,7 +2373,6 @@
     endHold();
     if (voiceOn()) { stopVoice(); heardLine(''); }
     vs.skip = false;
-    keepCard();
     closePreview();
     if (ladCard && ladCard.type === 'warm') { if (ladCard.time) timeWarmed(false); else L.rest(data.lad, ladCard.id); ladCard = null; }   // a tense warm-up left: the verb rests a while (Time Traveller's board: its station missed, the ride goes on)
     if (ladCard && ladCard.type !== 'lagoon' && ladCard.type !== 'shop') ladAnswer('skip');   // a card left unanswered (Esc, a skip): "I don't know"
@@ -4208,12 +4208,13 @@
     all.forEach(function (x, i) {
       if (!x.w || n[lo(x.w)] > 1 || /\d/.test(x.w) || STY.art(x.w, FL, lo)) return;
       if (side === 'gap' && (/['’\-]/.test(x.w) || Array.from(x.w).length < 2)) return;
-      const id = forms[lo(x.w)] || STY.match(x.w, idx, null, lo, FLC), w = id && byId[id];
-      if (!w || w.fn || data.ignored[id] || !met(id) || (ids || []).indexOf(id) < 0) return;
+      const as = forms[lo(x.w)] || STY.match(x.w, idx, null, lo, FLC), id = STY.twin(as, x.w, idx, lo, FLC, en, STY.first(all, i)), w = id && byId[id];   // (Sie in "Wie heißen Sie?": you, never she)
+      if (!w || w.fn || data.ignored[id] || !met(id) || ((ids || []).indexOf(id) < 0 && (ids || []).indexOf(as) < 0)) return;
       const here = STY.wordHere(w, { s: [[text, en]] }, 0, x.w, lo), mean = STY.mainMeaning(here), it = S.items[id + '|' + (side === 'gap' ? 'e2d' : 'd2e')] || {};
       if (!mean || lo(mean) === lo(x.w) || lo(mean) === lo(w.de.split('~')[0])) return;
+      if (!STY.stands({ en: [mean] }, en)) return;   // (the owner) only a word that means here what the game says it means: said another way in this sentence, it is not asked
       const fr = isFriend(id), at = waskLast.indexOf(id);
-      out.push({ id: id, w: x.w, ti: i, word: here, mean: mean, side: side, rank: [(LITTLE_TOPICS[w.topic] ? 20 : 0) + (at >= 0 ? 6 : 0) + (fr ? 2 : S.words[id].from === 'known' ? 1 : 0) + (STY.stands(w, en) ? 0 : .5), fr ? it.due || 0 : -(it.step || 0), STY.kindOf(w) === 'other' ? 1 : 0, -x.w.length] });
+      out.push({ id: id, w: x.w, ti: i, word: here, mean: mean, side: side, rank: [(LITTLE_TOPICS[w.topic] ? 20 : 0) + (at >= 0 ? 6 : 0) + (fr ? 2 : S.words[id].from === 'known' ? 1 : 0), fr ? it.due || 0 : -(it.step || 0), STY.kindOf(w) === 'other' ? 1 : 0, -x.w.length] });
     });
     out.sort(function (a, b) { return (a.rank[0] - b.rank[0]) || (a.rank[1] - b.rank[1]) || (a.rank[2] - b.rank[2]) || (a.rank[3] - b.rank[3]); });
     return out[0] || null;
@@ -5762,7 +5763,7 @@
     let judged = null;
     // a computer's keyboard where each letter is checked as it comes (abStrict): a wrong letter is not typed (the next line flashes red)
     if (e.inputType === 'insertText' && e.data && Array.from(e.data).length === 1 && /[\p{L}'’׳\-]/u.test(e.data) && (judged = abHoles() ? abHoleOk(e.data) : kbJudge(e.data)) === false) { e.preventDefault(); abNo(''); return; }
-    if (typeof judged === 'string' && loanFor(e.data, judged)) { e.preventDefault(); kbInsert(judged); return; }   // e typed for é: the é is written
+    if (typeof judged === 'string' && (loanFor(e.data, judged) || heEnd(e.data, judged))) { e.preventDefault(); kbInsert(judged); return; }   // e typed for é: the é is written
     if (e.inputType === 'insertText' && e.data && !e.data.trim() && abLined()) { e.preventDefault(); return; }   // a space on the lines: never typed, they put it in themselves
     if (!abHoles()) return;
     e.preventDefault();
@@ -6143,8 +6144,11 @@
     const want = abHoleNext(), c = lo(k);
     if (!want) return null;
     if (loanFor(k, want)) return want;   // (typed as the answer writes it: das Café)
+    if (heEnd(k, want)) return want;   // (מ where the answer has ם)
     return c === lo(want) || (!!MARK_BASE && MARK_BASE[lo(want)] === c && !abCopyFL());
   }
+  // Hebrew: the other shape of the same letter (מ, ם): right either way, and written as the answer writes it
+  function heEnd(k, want) { return HEKB && !!want && k !== want && /[א-ת]/.test(k) && lo(k) === lo(want); }
   function abHoleNext() {   // the letter the first gap waits for
     const t = abTarget(), v = $('answer').value, i = v.indexOf(HOLE);
     return t && i >= 0 ? Array.from(t)[Array.from(prefix).length + Array.from(v.slice(0, i)).length] || '' : '';
@@ -6747,6 +6751,8 @@
       air(t0 + 1.05, .7, .018, 800, 380, 240, .7, .15, -.05, 'lowpass');   // the keys settling into the tray
     } catch (e) { /* no sound available */ }
   }
+  // small letters as the keys write them: Hebrew's מ and ם stay two keys (lo makes them one), so only the one the word has is lit
+  function keyLo(s) { return HEKB ? String(s).toLowerCase() : lo(s); }
   function kbFade(on) {
     const kb = $('gkb');
     if (!kb) return;
@@ -6755,11 +6761,11 @@
     kbFade.on = !!on;
     if (on && current) {   // only the letters of the answer (its main spelling or meaning, fixed for the card) …
       if (current.fadeText === undefined) {
-        current.fadeText = lo((!suffix && abLineT()) || answerTargets()[0] || '');   // (the owner) the answer the lines spell, never another one's letters
+        current.fadeText = keyLo((!suffix && abLineT()) || answerTargets()[0] || '');   // (the owner) the answer the lines spell, never another one's letters
         // a word written the same as another (זקן: beard, old): the first meaning of each is lit too
-        current.fadeAlso = current.dir === 'd2e' && mode === 'question' && !current.listen && !hintLock() ? twinsOf(current.word).map(function (o) { return lo(String(o.en[0] || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()); }).filter(Boolean) : [];
+        current.fadeAlso = current.dir === 'd2e' && mode === 'question' && !current.listen && !hintLock() ? twinsOf(current.word).map(function (o) { return keyLo(String(o.en[0] || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()); }).filter(Boolean) : [];
       }
-      const had = lo(prefix + $('answer').value), all = [current.fadeText].concat(current.fadeAlso || []);
+      const had = keyLo(prefix + $('answer').value), all = [current.fadeText].concat(current.fadeAlso || []);
       const on2 = all.length > 1 ? all.filter(function (t) { return t.indexOf(had) === 0; }) : [];
       keep = {};
       if (on2.length) on2.forEach(function (t) {   // the answers still open after what is typed: their letters still to come
@@ -6782,7 +6788,7 @@
     clearTimeout(kb.kbWaveT);
     if (wave) kb.kbWaveT = setTimeout(function () { kb.classList.remove('kb-wave'); }, 1200);   // (the owner) the wave over, gone: left on, every key's colour after it (the practice's next key) came late, rolling in
     kb.querySelectorAll('button.ch').forEach(function (b) {
-      const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[lo(k)] && !keep[k];
+      const k = b.dataset.k || '', f = !!keep && k.length === 1 && /\p{L}/u.test(k) && !keep[keyLo(k)] && !keep[k];
       if (f !== b.classList.contains('kb-fade')) b.classList.toggle('kb-fade', f);
     });
   }
@@ -6827,11 +6833,11 @@
   }
   function keyHelpNext() {
     const box = $('answer'), cur = lo(prefix + box.value);
-    if (abHoles()) return lo(abHoleNext());   // gaps left by a miss: the first gap's letter
-    const line = suffix ? '' : lo(abLineT()), ts = answerTargets().map(lo).sort(function (a, b) { return (b === line) - (a === line); });   // (the lines' own answer first)
+    if (abHoles()) return keyLo(abHoleNext());   // gaps left by a miss: the first gap's letter
+    const line = suffix ? '' : keyLo(abLineT()), ts = answerTargets().map(keyLo).sort(function (a, b) { return (b === line) - (a === line); });   // (the lines' own answer first)
     for (let i = 0; i < ts.length; i++) {
       if (HE && box.lang === FLC && /[a-z]/i.test(ts[i])) continue;   // not the Latin spelling of a Hebrew word (an English meaning is typed in Latin letters)
-      if (ts[i].indexOf(cur) === 0) { const s = Array.from(ts[i]), n = Array.from(cur).length, ch = s[abLined() && s[n] === ' ' ? n + 1 : n]; return ch === undefined ? 'go' : ch; }   // (a gap on the lines comes by itself: the letter after it)
+      if (lo(ts[i]).indexOf(cur) === 0) { const s = Array.from(ts[i]), n = Array.from(cur).length, ch = s[abLined() && s[n] === ' ' ? n + 1 : n]; return ch === undefined ? 'go' : ch; }   // (a gap on the lines comes by itself: the letter after it)
     }
     return '';   // (the owner) never the Delete key: a wrong letter is not let in (abStrict)
   }
@@ -8114,7 +8120,6 @@
     b.querySelectorAll('.map-plus').forEach(function (x) { x.remove(); });
     if (n > 0) b.appendChild(el('b', 'map-plus', '+' + n));
   }
-  if ($('mapBtn')) $('mapBtn').addEventListener('click', function () { mapBadge(0); }, true);
   // the map's own colours (map.js fill)
   const MAP_SEA = '#14283d', MAP_GREY = '#2b313b', MAP_GOLD = '#c9a74a', MAP_EDGE = '#11151b', MAP_NOW = '#4a8f5c';
   function mapFill(p) {
@@ -8150,7 +8155,7 @@
     wrap.appendChild(el('p', 'bd-line', T("They're part of your circles now.")));
     const alive = function () { return mode === 'note' && current && current.note === o; };
     let box = null;
-    if (b.topic) {
+    if (b.topic && window.KW_MAP_OPEN) {
       box = el('div', 'bd-map');
       box.setAttribute('aria-hidden', 'true');
       wrap.appendChild(box);
@@ -8161,7 +8166,7 @@
       const notes = [[523.25, 0]].concat(b.words.map(function (x, i) { return [blendHz(587.33, MAJOR[i % MAJOR.length]), 0.35 + i * 0.15]; }));
       notes.push([1046.5, 0.35 + n * 0.15 + 0.25]);
       blendLater(150, function () { blendTones('bdjoin' + n, notes, 'sine', 0.08, 0.4); }, alive);
-      if (b.topic) blendLater(blendStill() ? 600 : 3900, function () { blendTones('bdlit', [[784, 0], [1046.5, 0.05], [1318.5, 0.1]], 'sine', 0.1, 0.5); }, alive);
+      if (box) blendLater(blendStill() ? 600 : 3900, function () { blendTones('bdlit', [[784, 0], [1046.5, 0.05], [1318.5, 0.1]], 'sine', 0.1, 0.5); }, alive);
       setTimeout(function () { mapBadge(n); }, blendStill() ? 0 : 4600);
     }
     if (box) setTimeout(function () { mapData(function (M) { if (M && box.isConnected) blendMap(box, M, b); }); }, 0);
@@ -9385,6 +9390,7 @@ body.phone .card.is-pier .big-go{display:none}
     data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun, mixDeck: mixRun, sentAhead: sentAhead,
     storyMet: function () { return lastStoryMet.slice(); }, talk: talkGo, talkAgain: function (id, back) { return !!talkOf(id) && openGame('talk', { id: id, back: back || function () {} }); },   // [rides] the story's destination: the words it brought in as met
     stats: function () { renderStats(); },
+    quit: function () { cardKeep(null); closePreview(); if (mode === 'history') historyClose(); hush(); this.blank(); },   // [rides] a ride left in the middle of a card
     blank: function () {   // nothing on the card (a ride's screen covers it)
       document.body.classList.add('kw-blank');   // its Continue hidden too: nothing to continue from (a ride's arrival, the screens between)
       ['artPick', 'groupCard', 'verbSort', 'picCard', 'timePick'].forEach(function (k) { $(k).hidden = true; });
@@ -10555,10 +10561,20 @@ body.phone .card.is-pier .big-go{display:none}
   function storyKnown(id) { return !!byId[id] && (storyMetWord(id) || !!data.ignored[id]); }
   // [met] every word of the course on a line shown (a sentence, a question and its answer, a beginner's sentence) is met
   // from then on: one not in play waits in S.wanted (as ladder.js shownMet does with a round's ids)
+  let lineEns = null;
+  function lineEn(text) {   // what a sentence of the course means ('' : none of its own)
+    if (!lineEns) {
+      lineEns = Object.create(null);
+      SENTENCES.forEach(function (t) { lineEns[t[0]] = t[1]; });
+      if (QAX) QAX.PAIRS.forEach(function (p) { lineEns[p.q] = p.qen; lineEns[p.a] = p.aen; });
+    }
+    return lineEns[text] || '';
+  }
   function textIds(text) {
     if (!STY || !text) return [];
     const idx = storyIdx(), forms = wordForms(), out = [], put = function (id) { if (id && byId[id] && out.indexOf(id) < 0) out.push(id); }, all = STY.tokens(String(text)).map(function (x) { return x.w; }).filter(Boolean);
-    all.forEach(function (w) { if (!STY.art(w, FL, lo)) put(forms[lo(w)] || STY.match(w, idx, null, lo, FLC)); });
+    const tk = STY.tokens(String(text)), en = lineEn(text);
+    tk.forEach(function (x, i) { if (x.w && !STY.art(x.w, FL, lo)) put(STY.twin(forms[lo(x.w)] || STY.match(x.w, idx, null, lo, FLC), x.w, idx, lo, FLC, en, STY.first(tk, i))); });
     const line = ' ' + all.map(lo).join(' ') + ' ';   // a word of several (por favor, auf Wiedersehen)
     wordForms.many.forEach(function (x) { if (line.indexOf(' ' + x[0] + ' ') >= 0) put(x[1]); });
     return out;
@@ -11500,7 +11516,7 @@ body.phone .card.is-pier .big-go{display:none}
   // a story's word with the meaning it has in its sentence first (story.js wordHere): x: { id, si, w }
   function wordAt(x) {
     const w = x && byId[x.id], c = current && current.story;
-    return w && c && x.si !== undefined ? STY.wordHere(w, c.st, x.si, x.w, lo) : w;
+    return w && c && x.si !== undefined ? STY.wordHere(w, c.st, x.si, x.w, lo) : w && x.en ? STY.wordHere(w, { s: [['', x.en]] }, 0, x.w, lo) : w;
   }
   function storyMeaning(x) {
     if (x.art) return { en: x.art === '—' ? '' : x.art, base: '' };
@@ -11677,10 +11693,10 @@ body.phone .card.is-pier .big-go{display:none}
     node.textContent = '';
     if (!STY) { node.textContent = text; return; }
     node.classList.add('tap-line');
-    const idx = storyIdx();
-    STY.tokens(text).forEach(function (x, k) {
+    const idx = storyIdx(), en = lineEn(text);
+    STY.tokens(text).forEach(function (x, k, all) {
       if (k) node.appendChild(document.createTextNode(' '));
-      const o = own && x.w ? own(x.w) : '', a = x.w && !o ? STY.art(x.w, FL, lo) : '', y = { w: x.w, t: x.t, id: o || (x.w && !a ? STY.match(x.w, idx, null, lo, FLC) : ''), art: a };
+      const o = own && x.w ? own(x.w) : '', a = x.w && !o ? STY.art(x.w, FL, lo) : '', y = { w: x.w, t: x.t, id: o || (x.w && !a ? STY.match(x.w, idx, null, lo, FLC, en, STY.first(all, k)) : ''), art: a, en: en };
       if (!x.w || (!y.id && !y.art)) { node.appendChild(el('span', 'st-tok tap-plain', x.t)); return; }   // a name, a number: no meaning to show
       const b = el('span', 'st-tok tap-tok', x.t);
       b.addEventListener('click', function (e) {
@@ -12939,7 +12955,7 @@ body.phone .card.is-pier .big-go{display:none}
     english: function (en, text, cue) {
       if (!STY || !window.KW_ALIGN) return [];
       const idx = storyIdx(), W = text.split(' ').map(function (t) { return { t: t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}׳']+$/gu, '') }; }).filter(function (x) { return x.t; });
-      W.forEach(function (x, i) { const a = STY.art(x.t, FL, lo), id = a ? '' : STY.match(x.t, idx, null, lo, FLC), m = meanOf(x.t, id ? [id] : []), of = !a && !id && byId[wordForms()[lo(x.t)]]; x.id = id; const you = FL === 'de' && i && /^(Sie|Ihnen|Ihre?[nmrs]?)$/.test(x.t) ? [/^Ihr/.test(x.t) ? 'your' : 'you'] : []; x.m = you.length ? you : (id && byId[id] ? byId[id].en : []).concat(m ? [m.en] : [], a && a !== '—' ? [a] : []); if (of) x.m = x.m.concat(of.en); x.base = (m && m.base) || (of ? E.display(of) : ''); if (FL === 'he' && x.t.length > 2) { const P = { ו: ['and'], ב: ['in', 'at', 'on'], ל: ['to', 'for'], מ: ['from'], ה: ['the'] }[x.t.charAt(0)], w = id && byId[id]; if (P && !(w && lo(w.de.split('~')[0]).charAt(0) === lo(x.t).charAt(0))) x.m = x.m.concat(P); } });
+      W.forEach(function (x, i) { const a = STY.art(x.t, FL, lo), id = a ? '' : STY.match(x.t, idx, null, lo, FLC, en, !i), m = meanOf(x.t, id ? [id] : []), of = !a && !id && byId[wordForms()[lo(x.t)]]; x.id = id; const you = FL === 'de' && i && /^(Sie|Ihnen|Ihre?[nmrs]?)$/.test(x.t) ? [/^Ihr/.test(x.t) ? 'your' : 'you'] : []; x.m = you.length ? you : (id && byId[id] ? byId[id].en : []).concat(m ? [m.en] : [], a && a !== '—' ? [a] : []); if (of) x.m = x.m.concat(of.en); x.base = (m && m.base) || (of ? E.display(of) : ''); if (FL === 'he' && x.t.length > 2) { const P = { ו: ['and'], ב: ['in', 'at', 'on'], ל: ['to', 'for'], מ: ['from'], ה: ['the'] }[x.t.charAt(0)], w = id && byId[id]; if (P && !(w && lo(w.de.split('~')[0]).charAt(0) === lo(x.t).charAt(0))) x.m = x.m.concat(P); } });
       const A = window.KW_ALIGN, rules = meanOf.r || (meanOf.r = A.rules((window.KW_ALIGN_MORE || {})[CO.id]));
       const mine = !cue ? en : en.split(' ').map(function (e) { const k = { you: 'I', your: 'my', "you'd": "I'd", "you're": "I'm", "you've": "I've", "you'll": "I'll" }[A.clean(e)]; return k || e; }).join(' ');   // (what to say: "Your grandma": my)
       return A.hints(mine, W.map(function (x) { return x.t; }), function (i) { return W[i].m; }, rules, wordFor).map(function (h) {
@@ -13114,55 +13130,60 @@ body.phone .card.is-pier .big-go{display:none}
   function toggleDebug() { data.debug = !data.debug; save(); renderDebug(); }
 
   // ---- the last cards again
-  // Left arrow slides back to the card before, as it looked with its answer
-  // (up to five of them); right arrow comes forward again. Looking only:
-  // nothing in them can be changed.
-  const past = [];
+  // Left arrow (a phone: a swipe to the left, the owner) goes back to the card before, up to ten of them; the right one comes
+  // forward again. Looking only, and drawn anew as one clean card (the owner's phone: a copy of the old card fell apart): what
+  // it was in the foreign language, what it means, its picture; a tap says it. Every card played is there, a skipped one too.
+  const past = [];   // { word, pairs: [[foreign, meaning], …], w }
   let pastAt = -1, pastBack = null;
   function keepCard() {
-    const card = $('card');
-    if (!(mode === 'feedback' || (mode === 'intro' && current && (current.stage === 'reveal' || current.stage === 'meaning')))) return;
-    const copy = card.cloneNode(true);
-    copy.removeAttribute('id');
-    copy.querySelectorAll('#advAdd, #advTake').forEach(function (n) { n.remove(); });   // a card of before gets its own, live one
-    copy.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
-    copy.querySelectorAll('input, button').forEach(function (n) { n.disabled = true; n.tabIndex = -1; });
-    copy.classList.remove('dimmed', 'copying');
-    copy.classList.add('card-past');
-    copy.word = current && current.word && byId[current.word.id] ? current.word : null;   // for the offer of its group
-    past.push(copy);
-    if (past.length > 5) past.shift();
+    const c = current;
+    if (!c || c.adv || c.story || c.bonus || c.note || mode === 'idle' || mode === 'preview' || mode === 'history' || mode === 'note') return;
+    const p = c.qa && c.qa.p, w = c.word;
+    let o = null;
+    if (p) o = { pairs: (p.sent ? [] : [[p.q, p.qen]]).concat([[p.a, p.aen]]) };
+    else if (c.sent && c.sent.de) o = { pairs: [[c.sent.de, c.sent.en]] };
+    else if (w && !(mode === 'intro' && c.stage === 'guess' && !$('answer').value)) o = { word: w, pairs: [[E.display(w), (w.en || []).slice(0, 2).join(', ')]] };
+    if (!o) return;
+    const last = past[past.length - 1];
+    if (last && last.pairs.join('|') === o.pairs.join('|')) past.pop();   // (the same one twice in a row: once)
+    past.push(o);
+    if (past.length > 10) past.shift();
   }
   let swipeFrom = 0;   // phone: a swipe is under way, and the next card comes in from this far (px)
+  function pastCard(o, back) {
+    const card = el('div', 'card card-past'), pic = o.word && lazyPicFor(o.word.id);
+    card.appendChild(el('div', 'pc-top', back === 1 ? T('Last card') : T('{n} cards back', { n: back })));
+    const mid = el('div', 'pc-mid');
+    if (pic && pic.src) { const i = el('img', 'pc-pic'); i.src = pic.src; i.alt = ''; mid.appendChild(i); }
+    o.pairs.forEach(function (x) {
+      const b = el('button', 'pc-say' + (o.word ? ' pc-word' : ''));
+      b.type = 'button';
+      const f = el('b', '', x[0]), m = el('span', '', String(x[1] || '').replace(/\s*\([^)]*\)/g, ''));
+      f.lang = FL; f.dir = 'auto'; m.lang = ML; m.dir = 'auto';
+      b.appendChild(f); b.appendChild(m);
+      b.addEventListener('click', function () { if (o.word) say(o.word); else sayText(x[0], 'de'); });
+      mid.appendChild(b);
+    });
+    card.appendChild(mid);
+    const go = el('button', 'pc-go', T('Back to your card'));
+    go.type = 'button';
+    go.addEventListener('click', function () { historyClose(); });
+    card.appendChild(go);
+    card.addEventListener('click', function (e) { e.stopPropagation(); });
+    return card;
+  }
   function historyShow(at, from) {
-    const box = $('pastBox');
+    const box = $('pastBox'), card = pastCard(past[at], past.length - at);
     pastAt = at;
     box.textContent = '';
-    const note = el('div', 'past-note', T('Previous card · {a} of {b} back · ', { a: past.length - at, b: past.length }));
-    const older = el('kbd', '', '←'), newer = el('kbd', '', '→');
-    older.addEventListener('click', function (e) { e.stopPropagation(); historyBack(); });   // the arrows can be tapped too
-    newer.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); });
-    note.appendChild(older);
-    note.appendChild(document.createTextNode(T(' older · ')));
-    note.appendChild(newer);
-    note.appendChild(document.createTextNode(T(at === past.length - 1 ? ' back to your card' : ' newer')));
-    box.appendChild(note);
-    // the card of before keeps its look, but its big button leads back (on a phone it is the only one in sight)
-    past[at].querySelectorAll('.hint-bar').forEach(function (n) { n.style.display = 'none'; });   // the card of before: no hint
-    past[at].querySelectorAll('.big-go').forEach(function (b, k) {
-      if (k > 0 || b.closest('[hidden]')) { b.style.display = 'none'; return; }
-      b.disabled = false; b.tabIndex = 0;
-      b.classList.remove('kb-breathe');
-      b.textContent = T(at === past.length - 1 ? 'Back to your card' : 'Newer');
-      if (!b.kwBack) { b.kwBack = true; b.addEventListener('click', function (e) { e.stopPropagation(); historyForward(); }); }
-    });
-    box.appendChild(past[at]);
+    box.appendChild(card);
     box.hidden = false;
     $('card').hidden = true;
+    document.body.classList.add('kw-back');
     renderOffer(past[at].word);
-    if (past[at].animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      if (swipeFrom) past[at].animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)' });
-      else past[at].animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+    if (card.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      if (swipeFrom) card.animate([{ transform: 'translate3d(' + swipeFrom + 'px, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 300, easing: 'cubic-bezier(.25, .6, .3, 1)' });
+      else card.animate([{ transform: 'translateX(' + from + 'px) scale(.98)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
         { duration: 300, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     }
   }
@@ -13197,6 +13218,7 @@ body.phone .card.is-pier .big-go{display:none}
   function historyClose() {
     if (mode !== 'history') return;
     $('pastBox').hidden = true;
+    document.body.classList.remove('kw-back');
     $('pastBox').textContent = '';
     const card = $('card');
     card.hidden = false;
@@ -15014,7 +15036,7 @@ body.phone .card.is-pier .big-go{display:none}
         if (low[n] === c) {
           const ch = Array.from(t)[n];
           if (ch && ch !== ch.toLowerCase() && k === k.toLowerCase() && abCopyFL()) return false;   // a copied word's capital: typed with Shift (the small letter is a wrong key)
-          if (ch && ch.toLowerCase() === k.toLowerCase()) as = ch;
+          if (ch && (ch.toLowerCase() === k.toLowerCase() || heEnd(k, ch))) as = ch;
           return true;
         }   // only the capital may differ (never another letter: Hebrew finals, marks)   // the next letter of the answer
         if (loanFor(c, low[n])) { as = Array.from(t)[n]; return true; }   // e for é: the é is written
@@ -15171,7 +15193,7 @@ body.phone .card.is-pier .big-go{display:none}
     const box = kbBox();
     if (!box || kbSpan(box).s !== box.value.length) return false;   // a caret inside the word (put there): as before
     const want = kbWanted(), k = b.dataset.k || '';
-    return !(want[k] || want[lo(k)]);
+    return !(want[k] || want[lo(k)] || Object.keys(want).some(function (c) { return heEnd(k, c); }));
   }
   function kbNo(b) {
     replay(b, 'kb-no');
@@ -15550,9 +15572,10 @@ body.phone .card.is-pier .big-go{display:none}
       else if (mode === 'history') offerGo();
       else if (offer && mode !== 'preview') openPreview();
     }
-    else if (dx > 0) historyBack();                      // to the right: the card before comes in from the left
-    else if (mode === 'history') historyForward();      // to the left: forward again
-    else { slideFromX = dx; const went = skipCard(); slideFromX = 0; return went ? 'skip' : false; }   // to the left on the live card: skip it
+    // (the owner) to the left: the last card again, one more: the one before it (as the keyboard's left arrow)
+    else if (dx < 0) { const at = pastAt, was = mode; historyBack(); return mode !== was || pastAt !== at; }
+    else if (mode === 'history') historyForward();      // to the right: forward again
+    else { slideFromX = dx; const went = skipCard(); slideFromX = 0; return went ? 'skip' : false; }   // to the right on the live card: skip it
     return true;
   }
   window.kwSwipe = swipe;   // for tests

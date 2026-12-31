@@ -479,7 +479,7 @@
     'Hear it all': 'Alles hören',
     'Again': 'Noch mal',
     'Go on': 'Weiter',
-    'Side trips': 'Ausflüge', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
+    'Leave the ride': 'Fahrt verlassen', 'Last card': 'Letzte Karte', '{n} cards back': 'Vor {n} Karten', 'Side trips': 'Ausflüge', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
     'Passed': 'Geschafft', 'Next stop': 'Nächster Halt',   // [path] the stations (rides.js, pathmap.js)
     'Stamps': 'Stempel', '{a} of {b} complete': '{a} von {b} geschafft', 'of {n} met': 'von {n} getroffen', '{n} words to meet': '{n} Wörter zu treffen',
     'Back to the train': 'Zurück zum Zug', 'The whole journey': 'Die ganze Reise', 'Not visited yet': 'Noch nicht besucht', 'All my words': 'Alle meine Wörter', 'A mix of all the words you’ve met': 'Eine Mischung aus allen Wörtern, die du kennst', 'ALL MY WORDS': 'ALLE MEINE WÖRTER', 'Learn the words': 'Wörter lernen', 'Build sentences': 'Sätze bauen', 'Have a talk': 'Ein Gespräch führen', 'Follow a story': 'Einer Geschichte folgen', 'Start here': 'Hier einsteigen', 'Every word is a friend': 'Jedes Wort ist ein Freund', 'Friends': 'Freunde', 'Met': 'Getroffen', 'Still to meet': 'Noch zu treffen', '{a} of {b} words are friends': '{a} von {b} Wörtern sind Freunde', '{a} stations, {b} words': '{a} Stationen, {b} Wörter',   // [path] the map (stationmap.js)
@@ -495,8 +495,7 @@
     'A1': 'A1', 'A2': 'A2', 'I know the basics: a warm-up of five everyday words': 'Grundlagen kann ich: fünf Alltagswörter zum Start',
     'I can manage simple talks: a warm-up of five words': 'Einfache Gespräche gehen: fünf Wörter zum Start',
     // previous card, adding words, adventures
-    'Previous card · {a} of {b} back · ': 'Vorige Karte · {a} von {b} zurück · ', ' older · ': ' älter · ', ' back to your card': ' zurück zu deiner Karte', ' newer': ' neuer',
-    'Back to your card': 'Zurück zu deiner Karte', 'Newer': 'Neuer', 'In your words': 'In deinen Wörtern', 'Add to my words · A': 'Zu meinen Wörtern · A',
+        'Back to your card': 'Zurück zu deiner Karte', 'In your words': 'In deinen Wörtern', 'Add to my words · A': 'Zu meinen Wörtern · A',
     'Added': 'Dazu', '{w} added to your words': '{w} ist jetzt in deinen Wörtern',
     '“{w}” is ignored from now on · take it back in the word list (F2), tab Ignored.': '„{w}“ wird ab jetzt übersprungen · zurückholen in der Wortliste (F2), Tab Ignoriert.',
     'Adventure · ': 'Abenteuer · ', ' · practice ': ' · Übung ', 'Add to my words': 'Zu meinen Wörtern', 'Add to my words · F9': 'Zu meinen Wörtern · F9', 'Add to my words anyway': 'Trotzdem zu meinen Wörtern',

@@ -3010,5 +3010,27 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
   check('listening stories: ten for each first line', ['de', 'es', 'he'].map(function (c) { return ids.filter(function (i) { return i.indexOf(c + '-') === 0; }).map(function (i) { return i.slice(3); }).join() === require('./stations-' + c + '.js').filter(function (l) { return l.id === (c === 'de' ? 'a1.1' : 'a2.1'); })[0].stations.slice(0, 10).map(function (s) { return s.id; }).join(); }), [true, true, true]);
 })();
 
+// (the owner) "Sie meant you but it expected she": of the words written the same, the one the sentence's translation means
+(function () {
+  const STY = require('./story.js'), lo = function (x) { return String(x).toLowerCase(); };
+  const de = [{ id: 'sie', de: 'sie', en: ['she'] }, { id: 'Sie', de: 'Sie', en: ['you (formal)'] }, { id: 'sie pl', de: 'sie', en: ['they'] }], es = [{ id: 'este', de: 'este', en: ['this'] }, { id: 'el este', de: 'este', en: ['east'] }];
+  const D = STY.index(de, null, lo), S = STY.index(es, null, lo), t = function (id, w, I, fl, en, first) { return STY.twin(id, w, I, lo, fl, en, first); };
+  check('same spelling: the word the translation means', [t('sie', 'Sie', D, 'de', 'What is your name? Where do you live?', true), t('Sie', 'Sie', D, 'de', 'She is my sister.', true), t('sie', 'sie', D, 'de', 'They are at home.', false),
+    t('el este', 'este', S, 'es', 'This summer we go to the sea.', false), t('este', 'este', S, 'es', 'The sun rises in the east.', false)], ['Sie', 'sie', 'sie pl', 'este', 'el este']);
+})();
+// (the owner) Hebrew: the other shape of a letter is right (מ for ם), written as the answer writes it, and one key alone is lit
+(function () {
+  const app = require('fs').readFileSync(__dirname + '/app.js', 'utf8'), src = app.match(/function heEnd\(k, want\) \{.*\}/)[0];
+  const f = new Function('HEKB', 'lo', src + '; return heEnd;'), fin = { 'ם': 'מ', 'ן': 'נ', 'ץ': 'צ', 'ף': 'פ', 'ך': 'כ' }, lo = function (x) { return fin[x] || x; }, h = f(true, lo);
+  check('Hebrew finals: either shape taken, another letter not', [h('מ', 'ם'), h('ם', 'מ'), h('פ', 'ף'), h('ם', 'ם'), h('נ', 'ם'), f(false, lo)('מ', 'ם')], [true, true, true, false, false, false]);
+})();
+// (the owner) a ride can be left at any card; a finger to the left brings the last card back; no map
+(function () {
+  const rd = function (f) { return require('fs').readFileSync(__dirname + '/' + f, 'utf8'); }, app = rd('app.js'), R = rd('rides.js'), H = rd('index.html');
+  check('rides: each kind of bar has the title and the way out', [(R.match(/barEl\.innerHTML = wayHTML\(\)/g) || []).length, (R.match(/wayOn\(barEl\)/g) || []).length, /leave: leave, title: rideTitle/.test(R), /KW_RIDES\.title\(\)/.test(rd('live.js')), /root\.KW_RIDES\.leave\(\)/.test(rd('intro.js'))], [3, 3, true, true, true]);
+  check('swipe: to the left the card before, to the right on', [/else if \(dx < 0\) \{[^\n]*historyBack\(\)/.test(app), /slideFromX = dx; const went = skipCard\(\)/.test(app)], [true, true]);
+  check('no map: neither its button nor its script', [/id="mapBtn"/.test(H), /src="map\.js/.test(H)], [false, false]);
+})();
+
 console.log(failed ? failed + ' FAILED' : 'all passed');
 process.exit(failed ? 1 : 0);

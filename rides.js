@@ -551,8 +551,8 @@
     if (!s.unlocked.market && !LOGIC.obNext(s) && A().shopOk()) LOGIC.unlock(s, 'market', undefined, Date.now());   // (always among the side trips: open as soon as it can be played)
     // (the owner: "much less friction to the first word") the tutorial on the path: no page at all, neither before its first ride nor between
     // two: the train scene of its station's next step, and the ride
-    if (LOGIC.obNext(s) && s.obP) { const C = stationCard(s); if (C) { leg(C.r); return; } }
-    const op = open(), REG = ['friends', 'swipe'], ob = LOGIC.obNext(s), TP = !!(ob && s.obP);   // TP: the tutorial on the path (reached only where its station has no card)
+    if (LOGIC.obNext(s) && s.obP && !s.left) { const C = stationCard(s); if (C) { leg(C.r); return; } }
+    const op = open(), REG = ['friends', 'swipe'], ob = s.left ? null : LOGIC.obNext(s), TP = !!(ob && s.obP);   // TP: the tutorial on the path (reached only where its station has no card)
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
     const SC = ob && !TP ? null : stationCard(s);
@@ -819,11 +819,29 @@
   }
   // (the owner: "for now let's switch to the new intro") a ride's start: a sheet comes up with what it is, plainly, and its stops light up one
   // after another; then the ride. A tap: at once
+  function rideName(r) { return !(root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view()) ? r.name : isMix(r.arg) ? T('All my words') : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.name; }
+  // (the owner: "a title above when I play") the ride's name over its stops, its station first
+  function rideTitle() {
+    const q = store().ride; if (!q) return '';
+    const P = root.KW_PATHV, V = P && P.view && P.view(), own = V && !isMix(q.arg) && (q.kind === 'friends' || q.kind === 'mystery' || (q.kind === 'tales' && (q.arg === 'talk' || q.st))), st = own && (V.st.filter(function (x) { return x.id === q.st; })[0] || V.st[V.at]);
+    return (st ? '<b>' + esc(st.name) + '</b><i> · </i>' : '') + '<span>' + esc(rideName(R(q.kind, q.arg))) + '</span>';
+  }
+  const wayHTML = function () { return '<div class="kr-tt">' + rideTitle() + '</div><button type="button" class="kr-lv" aria-label="' + esc(T('Leave the ride')) + '">✕</button>'; };
+  const wayOn = function (el) { $('.kr-lv', el).addEventListener('click', function (e) { e.stopPropagation(); leave(); }); };
+  // (the owner: "a button to go back to the menu") a ride left at any card: back at the stamps, its station open. What its words learned
+  // stays; the step stays to do. In the tutorial too: its next step waits at its station (s.left, until a ride is taken again)
+  function leave() {
+    const s = store(), a = A();
+    if (!s.ride || s.ride.phase !== 'go') return;
+    if (s.obP && LOGIC.obNext(s)) s.left = 1;
+    tap(); calling = false; gameShown = false;
+    a.quit(); drop(false); pick();
+  }
   function plainIntro(el, r) {
     if ($('.kr-pln', el)) return;
     clearAll(); tap(); ahead(r);
     const P = root.KW_PATHV, V = P && P.view && P.view(), st = V && !isMix(r.arg) && (V.st.filter(function (x) { return x.id === r.st; })[0] || (r.kind === 'friends' || r.kind === 'mystery' ? V.st[V.at] : null));
-    const nm = !V ? r.name : isMix(r.arg) ? T('All my words') : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.name;
+    const nm = rideName(r);
     const n = Math.max(3, Math.min(16, r.rt === 'game' ? 5 : r.rt === 'homes' ? r.homes.length || 5 : r.len || 8)), T0 = 340, GAP = Math.round(900 / n), d = document.createElement('div');
     d.className = 'kr-pln'; d.innerHTML = '<b>' + esc(nm) + '</b><span>' + esc(st ? st.name : isMix(r.arg) ? T('A mix of all the words you’ve met') : r.hint || r.goal || '') + '</span><div style="--n:' + Math.min(8, n) + '">' + '<i></i>'.repeat(n) + '</div>';
     el.appendChild(d); el.dataset.s = 'board'; canHurry(el); AU.whoosh();
@@ -897,7 +915,7 @@
     s.ride = { kind: kind, arg: arg, phase: 'go', at: Date.now() };
     if (st) s.ride.st = st;
     s.held = [];
-    s.first = 0;
+    s.first = 0; delete s.left;
     if (LOGIC.isNew(s, kind)) s.unlocked[kind].seen = true;
     keep();
     gameShown = false;
@@ -924,6 +942,7 @@
     gameShown = true;
     r.open = true; keep();
     const ok = k === 'tales' ? a.story(r.st && root.KW_PATHV.story ? root.KW_PATHV.story(r.st) : '') : k === 'market' ? a.shop() : k === 'detective' ? a.suspect(n) : k === 'swipe' ? a.swipe() : false;
+    bar();
     if (!ok) { if (n) { r.open = false; keep(); gameShown = false; arrive(); } else drop(true); }   // (no next case: the ride ends with what it had)
   }
   // app.js: the game ride's round reached its end (the last swipe, the shift over, the case solved, the story read); won: a case solved
@@ -1173,6 +1192,14 @@
     const s = store(), a = A();
     const S = a && a.data().lad, r = S && S.ride;
     if (!off && on() && s.ride && s.ride.phase === 'go' && s.ride.kind === 'circle' && a.data().group && !(ov && ov.isConnected)) { circleBar(); return; }
+    // a ride with no stops of its own (a story, a case, the warm-up): its name and the way out alone
+    if (!off && on() && !r && s.ride && s.ride.phase === 'go' && !(ov && ov.isConnected) && (s.ride.kind === 'detective' || s.ride.kind === 'shuttle' || s.ride.kind === 'time' || (s.ride.kind === 'tales' && s.ride.arg !== 'talk'))) {
+      if (barEl && barEl.dataset.k === '+' + s.ride.kind) return;
+      if (barEl) barEl.remove();
+      barEl = document.createElement('div'); barEl.className = 'kr-jb kr-only'; barEl.dataset.k = '+' + s.ride.kind; barEl.style.cssText = '--c:' + CAT[s.ride.kind].col; barEl.innerHTML = wayHTML(); wayOn(barEl); barSig = '';
+      const main = document.querySelector('main'); if (main) main.insertBefore(barEl, main.firstChild);
+      return;
+    }
     if (off || !on() || !r || !s.ride || s.ride.phase !== 'go' || (ov && ov.isConnected)) {
       if (barEl) { barEl.remove(); barEl = null; barSig = ''; }
       return;
@@ -1186,9 +1213,10 @@
       barEl.dataset.k = kind;
       barEl.style.cssText = '--c:' + c.col + ';--cb:' + c.bg;
       const rr = R(kind, s.ride.arg);
-      barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span>' +   // (the owner: the line alone says it; no counts over it)
+      barEl.innerHTML = wayHTML() + '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span>' +   // (the owner: the line alone says it; no counts over it)
         '<span class="kr-cnt"><b>0</b> <span>' + esc(T('of {n}', { n: T0 })) + '</span></span><span class="kr-kd">· ' + esc(rr.kd) + '</span>' + '<span class="kr-lft"></span></div>' +
-        '<div class="kr-track" style="margin-top:2px">' + line + '</div>';
+        '<div class="kr-track">' + line + '</div>';
+      wayOn(barEl);
       const main = document.querySelector('main');
       if (main) main.insertBefore(barEl, main.firstChild); else document.body.appendChild(barEl);
       rolled = false; lastRes = r.res.length;
@@ -1249,11 +1277,11 @@
       barEl.dataset.k = 'circle';
       barEl.style.cssText = '--c:' + c.col + ';--cb:' + c.bg;
       let dots = ''; for (let i = 0; i < CB; i++) dots += '<div class="kr-d" style="left:calc(8px + (100% - 44px) * ' + (i / (CB - 1)).toFixed(4) + ')"><i></i></div>';
-      barEl.innerHTML = '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span><span class="kr-lft"></span></div>' +
-        '<div class="kr-track" style="margin-top:2px"><div class="kr-base"></div><div class="kr-fill"></div>' + dots + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
+      barEl.innerHTML = wayHTML() + '<div class="kr-jl" hidden><span class="kr-ji">' + c.ic + '</span><span class="kr-lft"></span></div>' +
+        '<div class="kr-track"><div class="kr-base"></div><div class="kr-fill"></div>' + dots + '<div class="kr-mk"></div><div class="kr-flag"><span><em>🏁</em></span></div></div>';
       const main = document.querySelector('main');
       if (main) main.insertBefore(barEl, main.firstChild); else document.body.appendChild(barEl);
-      barSig = ''; cbShown = -1;
+      wayOn(barEl); barSig = ''; cbShown = -1;
     }
     const p = a.groupP ? a.groupP() : 0, st = a.data().group ? Math.min(CB - 1, Math.floor(p * CB + 1e-9)) : CB;
     const sig = 'c' + st;
@@ -1733,7 +1761,7 @@
   root.KW_RIDES = {
     welcomeNow: welcomeNow, firstStart: firstStart,
     firstNow: function () { if (!on() || !store().first || store().ride || (ov && ov.isConnected)) return false; return pre(); },   // intro.js: the start done, the new game's welcome now
-    on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, gameNums: gameNums, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
+    leave: leave, title: rideTitle, on: on, pre: pre, gate: gate, bar: bar, gameOver: gameOver, gameNums: gameNums, ROUNDS: ROUNDS, friendMade: friendMade, unlock: unlock, tensePart: tensePart, PLACE: PLACE, LOGIC: LOGIC,
     seatEl: seatEl, seatTake: seatTake,
     riding: function () { const s = store(); return on() && !!s.ride && s.ride.phase === 'go' ? s.ride.kind : ''; },
     swipes: function () { return swipesNow(); },   // the 10 of the swipe card; (the owner) Speed Dating's first time 8
