@@ -169,7 +169,8 @@
       friends: { goal: 3, len: 8, beat: 'WWFWWRWWFWWR', first: { goal: 2, len: 6 } },   // Bond Lane: words met only (no new word, no tense form, no round), until 3 friends or 8 cards (the first time 2 or 6), whichever comes first (the owner)
       // (the owner) the two as one ride, Bond Lane (rides.js; rideStart's join): its first `meet` cards by Stranger Express's rules, the rest
       // by Bond Lane's, no goal of friends; the station's words met already: all of its cards Bond Lane's
-      bond: { len: 16, meet: 8, show: 3, beat: 'NWWNWWNW', first: { len: 12, meet: 6, beat: 'NWNWNW' } },
+      // (the owner) five words swiped, all five on the ride (deckJoin); meet: without a swipe deck (its five introduced, each asked, and the other stations' cards between)
+      bond: { len: 16, meet: 13, show: 5, beat: 'NWNWNWNWNWWWW', first: { len: 12, meet: 6, show: 3, beat: 'NWNWNW' } },
       mystery: { len: 7, short: 6, full: 6, beat: 'SSSSSSSS', kinds: ['qa', 'sent'], pool: 2, callAt: 3, first: { len: 4, short: 4 } },   // (the owner: 7 cards, the phone rings after the 3rd; the first time 4)
       time: { len: 8, beat: 'WWWWWWWW', deck: ['twhen', 'tpick', 'tense', 'tpick', 'twhen', 'tpick', 'tense'] }
     }
@@ -468,12 +469,26 @@
   // r.mix: whose words its cards were ('s' the station's, 'o' another's); an 'o' among the last 3: the next is the station's
   function own0(id) { return !rankNow || rankNow(id) === 0; }
   function ownNext(S) { const r = S.ride; return !!rankNow && !!r && r.kind === 'friends' && !r.own && /o/.test((r.mix || '').slice(-3)); }
+  // (the owner) the five words swiped before the ride come first: what they still need on it, in cards (new: met, asked by ear, asked from the
+  // player's language; known: the last two). A word never swiped comes in only once the station's cards left are more than that (roomNew)
+  function owes(S) {
+    const r = S.ride; let n = 0;
+    (r.five || []).forEach(function (id) { const w = S.words[id]; if (!w) n += 3; else if (!isFriend(S, id)) n += sidesOf(S, id).some(function (it) { return it.asks > 0; }) ? 1 : 2; });
+    return n;
+  }
+  function roomNew(S) { const r = S.ride; return !r || !r.five || (r.half !== 1 && Math.ceil((r.len - r.n) * .75) >= owes(S) + 2); }
+  function showLeft(S) { const r = S.ride; return !!r && (r.show || []).some(function (id) { return !S.words[id]; }); }
+  // one of the five that was met and is still to be asked, its turn come
+  function fiveCard(S, course) {
+    const r = S.ride, recent = recentSet(S), id = (r.five || []).filter(function (x) { return S.words[x] && !recent[x] && !isFriend(S, x) && !sidesOf(S, x).some(function (it) { return it.asks > 0; }); })[0];
+    return id ? wordCard(S, S.items[key(id, 'd2e')] || S.items[key(id, 'e2d')], course) : null;
+  }
   // that card: a station's word that is no friend yet, else a new one of it (3 a ride at most), else a friend of it that did not come on this ride
   function ownCard(S, course, rng) {
     const recent = recentSet(S), learning = function (it) { return DIRS.indexOf(it.dir) >= 0 && own0(it.id) && !recent[it.id] && wordStep(S, it.id) < S.p.learnTop; };
     const it = dueCard(S, rng, learning, false, course) || dueCard(S, rng, learning, true, course);
     if (it) return wordCard(S, it, course);
-    const w = typeof course.pathNew === 'function' && (S.ride.xn || 0) < 3 ? course.pathNew(S) : null;
+    const w = typeof course.pathNew === 'function' && (S.ride.xn || 0) < 3 ? (showLeft(S) && meetsOn(S) ? nextNewWord(S, course) : roomNew(S) ? course.pathNew(S) : null) : null;
     if (w && own0(w.id)) { S.ride.xn = (S.ride.xn || 0) + 1; return introCard(S, w); }
     const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); };
     const fr = Object.keys(S.words).filter(function (id) { return own0(id) && !recent[id] && !parked(S, id) && S.words[id].from !== 'known' && isFriend(S, id) && !cameN(S, id); }).sort(function (a, b) { return last(a) - last(b); })[0];
@@ -481,10 +496,33 @@
   }
   // (the owner) All my words, card by card in turn: a word that is no friend yet, then a friend, each time the one not come on this ride
   // that was seen longest ago (a word missed on it comes again before its end); its weaker side
+  // (the owner) the five words swiped before it (r.sw: { no, yes }, mixJoin): one forgotten comes most, up to 3 times (right twice: enough),
+  // one known is asked once, to be sure; the rest of the stops as ever
+  function mixJoin(S, seq) {
+    const r = S.ride; if (!r || !mixOn(S)) return;
+    r.sw = { no: [], yes: [], n: {}, ok: {}, t: 0 };
+    (seq || []).forEach(function (x) { if (x && S.words[x.id]) r.sw[x.know ? 'yes' : 'no'].push(x.id); });
+  }
+  function swipedCard(S, course) {
+    const q = S.ride.sw, recent = recentSet(S), t = q.t++; if (S.ride.len - S.ride.n <= 0) return null;
+    const no = q.no.filter(function (id) { return !recent[id] && (q.n[id] || 0) < 3 && (q.ok[id] || 0) < 2; }).sort(function (a, b) { return (q.n[a] || 0) - (q.n[b] || 0); })[0];
+    const yes = q.yes.filter(function (id) { return !recent[id] && !q.n[id]; })[0], id = t % 4 === 2 ? yes || no : no || yes;
+    if (!id) return null;
+    q.n[id] = (q.n[id] || 0) + 1;
+    return wordCard(S, sidesOf(S, id).slice().sort(function (a, b) { return (a.step - b.step) || (seenAt(a) - seenAt(b)); })[0], course);
+  }
+  // the words such a deck asks: a word that is no friend yet, then a friend, by turns, the one seen longest ago first; n at most
+  function mixDeck(S, ids, n) {
+    const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); }, mixed = function (id) { let h = S.n + 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 100003; return h; }, by = [[], []], out = [];
+    ids.filter(function (id) { return S.words[id] && id.indexOf('@') < 0 && wordStep(S, id) >= 1; }).sort(function (a, b) { return (last(a) - last(b)) || (mixed(a) - mixed(b)); }).forEach(function (id) { by[isFriend(S, id) ? 1 : 0].push(id); });
+    while (out.length < n && (by[0].length || by[1].length)) { const l = by[out.length % 2].length ? by[out.length % 2] : by[1 - out.length % 2]; out.push(l.shift()); }
+    return out;
+  }
   function mixCard(S, course) {
-    const recent = recentSet(S), r = S.ride, weak = (r.mixN = (r.mixN || 0) + 1) % 2 === 1;
+    if (S.ride.sw) { const c = swipedCard(S, course); if (c) return c; }
+    const recent = recentSet(S), r = S.ride, sw = r.sw, weak = (r.mixN = (r.mixN || 0) + 1) % 2 === 1;
     const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); };
-    const all = Object.keys(S.words).filter(function (id) { return id.indexOf('@') < 0 && !recent[id] && !parked(S, id) && wordStep(S, id) >= 1; });
+    const all0 = Object.keys(S.words).filter(function (id) { return id.indexOf('@') < 0 && !recent[id] && !parked(S, id) && wordStep(S, id) >= 1; }), all1 = sw ? all0.filter(function (id) { return !sw.n[id] && sw.no.indexOf(id) < 0; }) : all0, all = all1.length ? all1 : all0;
     const pick = function (fr) {
       const l = all.filter(function (id) { return isFriend(S, id) === fr; }), miss = function (id) { return !fr && r.seen.indexOf(id) >= 0 && sidesOf(S, id).some(function (it) { return it.miss > 0 && it.due <= S.n; }) ? 0 : r.seen.indexOf(id) < 0 ? 1 : 2; };
       return l.sort(function (a, b) { return (miss(a) - miss(b)) || (last(a) - last(b)) || (a < b ? -1 : 1); })[0];
@@ -626,7 +664,7 @@
   // how near a word is to friendship: both its sides' steps together (a friend: 5 and 5)
   function closeness(S, it) { return sidesOf(S, it.id).reduce(function (a, x) { return a + Math.min(5, x.step || 0); }, 0); }
   function newWordOk(S, course) {
-    if (S.group || S.holdNew || metOnly(S)) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
+    if (S.group || S.holdNew || metOnly(S) || (meetsOn(S) && !showLeft(S) && !roomNew(S))) return false;   // (a full learning group does not hold a new word back: it takes the place of the group's strongest, makeRoom)
     return !!nextNewWord(S, course);
   }
   // A word coming in (a new word, a lagoon word that joined) goes into the learning group. A full group makes room: its
@@ -1031,6 +1069,10 @@
       if ((S.chainN || 0) >= (S.p.chainMax || 0)) S.chainNext = S.n + (S.p.chainRest || 0);   // a full run: the words met get their turn before another
       endChain(S);
     }
+    if (S.ride && S.ride.five && S.ride.kind === 'friends') {   // (the owner) each of the five swiped is asked on the ride, before any other word
+      const left = S.ride.half === 1 && S.beat[S.at] === 'N' && showLeft(S), c5 = left ? null : fiveCard(S, course);
+      if (c5) { if (S.ride.half === 1) S.at++; return serve(S, c5); }
+    }
     if (bondOn(S) && !mixOn(S)) {   // Bond Lane with too few words that are not friends yet: new words fill the gap, up to 3 in a row (the owner)
       const r = S.ride, p = S.p.rides.friends || {}, pool = Object.keys(S.words).filter(function (id) { return !isFriend(S, id) && !parked(S, id) && !(r.own && assumed(S, id)); }).length;
       const fill = ({ struggling: 4, normal: 6, strong: 8 })[S.tier] || 6;   // the pool to keep: by how the player goes (strong: 8)
@@ -1043,7 +1085,7 @@
         r.easyNext = bondN(S) + every;
         const em = easyMet(S);   // (the owner) the easiest word met first: its weaker side, now, and two steps at a time from then on
         if (em) { (r.easyMet || (r.easyMet = [])).push(em.id); if ((r.easyIn || (r.easyIn = [])).indexOf(em.id) < 0) r.easyIn.push(em.id); return serve(S, wordCard(S, em, course)); }
-        const ew = course.easy(S);   // none: an easy new word
+        const ew = roomNew(S) ? course.easy(S) : null;   // none: an easy new word
         if (ew && !S.words[ew.id] && !(r.own && course.pathAt && !course.pathAt(ew.id))) { (r.easy || (r.easy = [])).push(ew.id); return serve(S, introCard(S, ew)); }
       }
       // (the owner) a new word got right (guessed on its first card, or its test) brings the next new word at once, up to 3 in a
@@ -1051,7 +1093,7 @@
       const last = r.n >= (r.len || p.len || 8) - 1, more = !!r.more && !last;
       const least = !r.own ? fill : last ? 2 : 4;   // (the owner) the tutorial: 4 words to practise (2 let the same ones come round), no new one as its last card for that
       r.more = 0;
-      if ((more || pool < least) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
+      if ((more || pool < least) && roomNew(S) && (r.fillRun || 0) < 3 && S.n >= (r.fillRest || 0)) {
         const w = nextNewWord(S, course);
         if (w) { r.fillRun = (r.fillRun || 0) + 1; if (r.fillRun >= 3) { r.fillRun = 0; r.fillRest = S.n + 4; } return serve(S, introCard(S, w)); }
       } else r.fillRun = 0;
@@ -1293,11 +1335,11 @@
     if (kind === 'mystery') S.ride.len = talkLen(S, course, p);   // a short pool: a short ride
     if (kind === 'mystery' && st) { if (first) S.ride.sentFirst = true; S.ride.st = st; S.ride.mid = S.ride.called = true; const a = ofStation(S, course.sentences).length, b = ofStation(S, course.questions).length; S.ride.len = a + b;
       if (first && p.len < a + b) { const q = Math.min(b, p.len >> 1), t = Math.min(a, p.len - q); S.ride.left = { sent: t, qa: q }; S.ride.len = t + q; } }   // (the owner: the tutorial's, any first one, is short: 4 stops) left: how many of each are still to come
-    if (S.only && join) S.ride.show0 = Math.min(S.ride.show0, S.only.fresh || 0);   // (a station ridden again: only as many new words as it still has)
-    if (join) { S.ride.goal = 0; if (join.meet !== false) { S.ride.half = 1; S.ride.m = p.meet; } }
+    if (join && typeof join.fresh === 'number') S.ride.show0 = Math.min(S.ride.show0, join.fresh);   // (only as many new words as the station still has)
+    if (join) { S.ride.goal = 0; if (join.meet !== false) { S.ride.half = 1; S.ride.m = S.ride.show0 < (p.show || 0) ? Math.min(p.meet, S.ride.show0 * 2 + 2) : p.meet; } }
     if (meetsOn(S)) {
       S.holdNew = false; S.choice = '';   // (an old "strengthen" choice does not keep the strangers away)
-      S.ride.show = peekNew(S, course, S.only ? S.ride.show0 : p.show || 5);
+      S.ride.show = peekNew(S, course, join ? S.ride.show0 : p.show || 5);
       const old = join && !S.ride.own && course && typeof course.older === 'function' ? course.older(S) : null;   // (the owner) one of its new words is one an earlier station left behind (a ride with a deck: app.js deckRun)
       if (old && S.ride.show.length > 1 && S.ride.show.indexOf(old.id) < 0) S.ride.show[S.ride.show.length - 1] = old.id;
     }
@@ -1378,7 +1420,7 @@
     const r = S.ride;
     if (!meetsOn(S)) return [];
     if (course && typeof course.pathRank === 'function') rankNow = course.pathRank;   // (bring: which station a word is of)
-    const N = r.show0 || 4;   // the train's strangers (rides.stranger.show)
+    const N = r.show0 || 4;   // the train's strangers (rides.stranger.show; Bond Lane: the five swiped)
     pre = deckPre(S, pre, N);
     seq = (seq || []).filter(function (x) { return x && x.id && !S.words[x.id] && pre.indexOf(x.id) < 0; });
     const lefts = seq.filter(function (x) { return !x.know; }), want = N - pre.length;
@@ -1401,7 +1443,10 @@
     // Fewer strangers than places (the others were swiped right): the first part ends with its tests and the ones there are, so no word
     // never swiped is introduced in the empty places; the second part brings such a word as a guess, if it needs one (the owner)
     const tests = (r.check || []).length, own = tests + 2 * order.length;
-    if (tests) { if (r.half) r.m = Math.min(r.len - 3, order.length < N ? own : Math.max(r.m, own)); else r.len += tests; }
+    // (the owner) Bond Lane: every word swiped is on the ride, none left for later. Its first part: as long as they need, and one card of
+    // another station's word after every three of the station's
+    if (r.half && !r.first && (seq.length || pre.length)) { r.five = pre.concat(seq.map(function (x) { return x.id; })).filter(function (id) { return S.words[id] || order.indexOf(id) >= 0; }); r.m = Math.min(r.len - 3, own + Math.floor(Math.max(0, own - 1) / 3)); }
+    else if (tests) { if (r.half) r.m = Math.min(r.len - 3, order.length < N ? own : Math.max(r.m, own)); else r.len += tests; }
     if (S.bank) order.concat(seq.map(function (x) { return x.id; })).forEach(function (id) { if (S.words[id]) delete S.bank[id]; });
     if (seq.length || order.length) r.show = order;
     r.aboard = pre.concat(seq.map(function (x) { return x.id; }));   // every word swiped (and the level check's strangers): all ride the train (rides.js showcase, its arrival)
@@ -1423,6 +1468,7 @@
     if (card.tf && (result === 'right' || result === 'almost')) r.tf = (r.tf || 0) + 1;   // Time Traveller: tense forms right (the destination's pouch)
     if (card.type === 'intro' && (result === 'right' || result === 'almost')) r.click = (r.click || 0) + 1;   // a stranger known at first sight (the destination's bag)
     if ((card.type === 'intro' || card.type === 'tintro') && result === 'met') r.res.push(1);   // a word (a tense form: Time Traveller) met on its intro card: its dot, done
+    if (r.sw && card.id && result === 'right') r.sw.ok[card.id] = (r.sw.ok[card.id] || 0) + 1;
     const ids = card.ids || (card.id ? [card.id] : card.key ? [String(card.key).split('|')[0]] : []), fr0 = r.friends.length;
     ids.forEach(function (id) {
       if (id && r.seen.indexOf(id) < 0) r.seen.push(id);
@@ -2009,6 +2055,6 @@
     fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, seeKnown: seeKnown, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
-    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
+    rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, mixJoin: mixJoin, mixDeck: mixDeck, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak
   };
 });

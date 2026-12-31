@@ -2328,10 +2328,10 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       return o;
     };
     const A = play(true, 4), B = play(true, 4, true), C = play(true, 4, false, false), D = play(true, 0, false, false, true);
-    check('rides: Bond Lane, one ride: 16 stops, 3 words met in the first 8; the first time 12, in the first 6; the words met already: 16 with no meeting part',
-      [A, B, C].map(function (o) { return [o.n.length, o.half.filter(function (h) { return h === 1; }).length, o.met >= 3 || o.met]; }).concat([[C.half.join('') === '0'.repeat(16)]]), [[16, 8, true], [12, 6, true], [16, 0, C.met >= 3 || C.met], [true]]);
+    check('rides: Bond Lane, one ride: 16 stops, 5 words met in the first 13 (no swipe deck); the first time 12, in the first 6; the words met already: 16 with no meeting part',
+      [A, B, C].map(function (o) { return [o.n.length, o.half.filter(function (h) { return h === 1; }).length, o.met >= 3 || o.met]; }).concat([[C.half.join('') === '0'.repeat(16)]]), [[16, 13, true], [12, 6, true], [16, 0, C.met >= 3 || C.met], [true]]);
     check('rides: Bond Lane never ends before its last stop, however many friends', [D.n.length, D.fr > 3 || D.fr], [16, true]);
-    check('rides: Bond Lane\'s first half card for card Stranger Express\'s', [play(false, 4).n.slice(0, 8), play(false, 4, true).n.slice(0, 6)], [A.n.slice(0, 8), B.n.slice(0, 6)]);
+    check('rides: the tutorial\'s Bond Lane, its first half card for card Stranger Express\'s', play(false, 4, true).n.slice(0, 6), B.n.slice(0, 6));
   })();
   (function () {   // (the owner) All my words: the words met and no other, of all the stations, no new one; the weak and the friends in turn, no word left waiting
     let q = 5; const rng = function () { q = (q * 16807) % 2147483647; return q / 2147483647; }, S = L.newState(), C = Object.assign({}, course, { _byId: null, pathRank: function () { return 0; }, pathHere: function () { return true; }, pathAt: function () { return true; }, older: function () { return null; } });
@@ -2351,16 +2351,38 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       while (!L.rideDone(S) && o.n < 60) { const c = L.next(S, C, rng); o.n++; if (c.type === 'build') o.build++; if (c.type === 'intro' && /^o/.test(c.id)) o.old++; if (c.id) o.mix += /^o/.test(c.id) ? 'o' : 's'; L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
       o.four = !/o..?o|oo/.test(o.mix); o.half = r.m || 0; o.show = r.show.filter(function (id) { return S.words[id]; }).length; return o;
     };
-    const a = play(true), b = play(false), c = play(true, 'kkkknnn'), d = play(true, 'kkkkkkknnn');
-    check('rides: Bond Lane is 16 stops, however many words were swiped right, and its strangers all come', [a.n, b.n, c.n, d.n, c.show, d.show, c.half, d.half], [16, 16, 16, 16, 3, 3, 10, 13]);
-    check('rides: Build once a ride, not once in each half', [a.build, b.build, c.build, d.build].every(function (x) { return x <= 1; }) && a.build === 1 && b.build === 1, true);
+    const a = play(true), b = play(false), c = play(true, 'kknnn'), d = play(true, 'kkkkk'), e5 = play(true, 'nnnnn');
+    check('rides: Bond Lane is 16 stops, however many words were swiped right, and the ones swiped left all come', [a.n, b.n, c.n, d.n, e5.n, c.show, d.show, e5.show, c.half, d.half, e5.half], [16, 16, 16, 16, 16, 3, 0, 5, 10, 6, 13]);
+    check('rides: Build once a ride, not once in each half', [a.build, b.build, c.build, d.build, e5.build].every(function (x) { return x <= 1; }) && b.build === 1, true);
     check('rides: a word an earlier station left behind comes on each ride', [a.old, b.old].every(function (n) { return n >= 1; }), true);
     // (the owner) of any 4 cards 3 are the station's words, the first time and again
-    check('rides: Bond Lane, 3 of every 4 cards the station\'s own words', [a.four, b.four, c.four, d.four, /o/.test(a.mix), /o/.test(b.mix)], [true, true, true, true, true, true]);
+    check('rides: Bond Lane, 3 of every 4 cards the station\'s own words', [a.four, b.four, c.four, d.four, e5.four, /o/.test(a.mix), /o/.test(b.mix)], [true, true, true, true, true, true, true]);
     const S = L.newState(), C = co(S); L.meet(S, words.slice(0, 8), 'test'); L.rideStart(S, 'friends', C, false, undefined, { meet: false }); L.next(S, C, rng);
     S.words.o5 = { at: 0, from: 'intro', test: 1 }; ['d2e', 'e2d'].forEach(function (x) { S.items['o5|' + x] = { id: 'o5', dir: x, step: 1, due: 0, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 }; });
     const x = L.next(S, C, rng); L.answer(S, x, 'right'); const y = L.next(S, C, rng);
     check('rides: a word of an earlier station met and never asked is asked on the next Bond Lane; asked once, the usual rules', [x.type, x.id, y.id === 'o5'], ['word', 'o5', false]);
+  })();
+  (function () {   // (the owner: "no leftovers by design") Bond Lane's five swiped words: all on the ride, each asked on it, none twice running; a word never swiped only once there is room
+    let q = 3; const rng = function () { q = (q * 16807) % 2147483647; return q / 2147483647; }, bad = [], extra = {}, W = []; for (let i = 0; i < 40; i++) W.push({ id: 'f' + i });
+    ['nnnnn', 'nnnnk', 'nnnkk', 'knnkk', 'kkknk', 'kkkkk', 'nkn', 'kk'].forEach(function (seq) { [1, .8, .4].forEach(function (right) {
+      const S = L.newState(), C = { words: W, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [], _byId: null, pathRank: function () { return 0; }, pathHere: function () { return true; }, pathAt: function () { return true; }, older: function () { return null; }, pathNew: function (S) { return W.slice(5).filter(function (w) { return !S.words[w.id]; })[0] || null; } };
+      L.meet(S, W.slice(30), 'test'); L.rideStart(S, 'friends', C, false, undefined, { meet: true, fresh: seq.length }); L.deckJoin(S, C, seq.split('').map(function (c, i) { return { id: 'f' + i, know: c === 'k' }; }));
+      const asks = {}; let n = 0, last = '', ex = 0;
+      while (!L.rideDone(S) && n < 60) { const c = L.next(S, C, rng), k = +String(c.id || 'f99').slice(1); n++; if (c.id && c.id === last && c.type !== 'intro') bad.push(seq + ': twice ' + c.id); last = c.id || '';
+        if (c.type !== 'intro' && c.id) asks[c.id] = 1; if (c.type === 'intro' && k >= seq.length && k < 30) { ex++; if (S.ride.half === 1) bad.push(seq + ': never swiped, in the first half'); }
+        L.answer(S, c, c.type === 'intro' ? 'met' : rng() < right ? 'right' : 'wrong'); }
+      if (n !== 16) bad.push(seq + ': stops ' + n); seq.split('').forEach(function (c, i) { if (!asks['f' + i]) bad.push(seq + ' ' + right + ': never asked f' + i); }); extra[seq] = Math.max(extra[seq] || 0, ex);
+    }); });
+    check('rides: Bond Lane: the five swiped all on the ride and asked, 16 stops', bad, []);
+    check('rides: Bond Lane: five new words leave no room for one more', extra.nnnnn, 0);
+  })();
+  (function () {   // (the owner) "Do you still know it?" before All my words: five words, weak and friends in turn; the forgotten ones come most, a known one once
+    let q = 9; const rng = function () { q = (q * 16807) % 2147483647; return q / 2147483647; }, S = L.newState(), C = Object.assign({}, course, { _byId: null }), ids = {};
+    L.meet(S, words.slice(0, 26), 'test'); words.slice(0, 26).forEach(function (w, i) { ids[w.id] = 1; ['d2e', 'e2d'].forEach(function (d) { const it = S.items[w.id + '|' + d]; if (it) { it.step = i < 13 ? 6 : 2; it.right = 1; } }); });
+    const five = L.mixDeck(S, Object.keys(ids), 5), fr = five.map(function (id) { return L.isFriend(S, id); }); S.only = { all: 1, ids: ids, fresh: 0 }; L.rideStart(S, 'friends', C, false, undefined, { meet: false });
+    L.mixJoin(S, five.map(function (id, i) { return { id: id, know: i > 1 }; })); const n = {}; let g = 0, out = 0;
+    while (!L.rideDone(S) && g < 60) { const c = L.next(S, C, rng); g++; (c.id ? [c.id] : c.ids || []).forEach(function (id) { n[id] = (n[id] || 0) + 1; if (!ids[id]) out++; }); L.answer(S, c, g % 3 ? 'right' : 'wrong'); }
+    check('rides: All my words, its swipe: 16 stops, five words (weak, friend by turns); the forgotten twice or more, the known once', [g, out, fr, five.slice(0, 2).every(function (id) { return n[id] >= 2; }), five.slice(2).map(function (id) { return n[id]; })], [16, 0, [false, true, false, true, false], true, [1, 1, 1]]);
   })();
   { const RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8');   // (the owner) a tap on a train scene hurries it, never cuts it
     check('rides: a tap hurries the ticket, the doors, the departure and the arrival; each but the ticket has its last part marked', [(RJ.match(/canHurry\(el\);/g) || []).length, (RJ.match(/\}, true\);/g) || []).length >= 3, (RJ.match(/el\.dataset\.out = '1'/g) || []).length], [4, true, 3]); }
@@ -2392,11 +2414,11 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
   check('rides: the end of a ride: what it was, and no ride on', [end.kind, S.ride, S.beat], ['stranger', null, '']);
   (function () {   // Stranger Express's swipe deck (intro.js LOGIC.deckStep, the owner's rule; ladder.js deckJoin)
     const IL = require('./intro.js');
-    const run = function (base, seq, at) { let s = IL.deckBegin(base, 0, 3, at); const o = []; seq.split('').forEach(function (c) { s = IL.deckStep(s, c === 'k'); o.push(s.lv + '' + s.d); }); return o.join(' ') + (s.end ? ' END' : ''); };
+    const run = function (base, seq, at) { let s = IL.deckBegin(base, 0, 3, at, 10); const o = []; seq.split('').forEach(function (c) { s = IL.deckStep(s, c === 'k'); o.push(s.lv + '' + s.d); }); return o.join(' ') + (s.end ? ' END' : ''); };
     check('deck: at the base, 1 known goes up; above it, 1 new comes back (to its hardest); 2 known in a row after a new one go up again', run(1, 'kknkkk'), '21 22 13 13 21 22');
-    check('deck: it ends at the 4th word new to the player, or after 10 cards', [run(1, 'nnnn'), run(1, 'knknknkn'), /END$/.test(run(1, 'kkkkkkkkkk')), run(1, 'nnn').indexOf('END') < 0], ['11 11 03 02 END', '21 13 13 12 13 12 13 12 END', true, true]);
+    check('deck: it ends after its cards, whatever was swiped: five, or the number asked for (the owner)', ['nnnnn', 'kkkkk', 'nnnn'].map(function (q) { let s = IL.deckBegin(1, 0, 3); q.split('').forEach(function (c) { s = IL.deckStep(s, c === 'k'); }); return s.end; }).concat([IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), true).end, IL.DECK]), [true, true, false, true, 5]);
     check('deck: at the base, down only after 3 new in a row; below it, 1 known comes back', run(1, 'nnnk'), '11 11 03 11');
-    check('deck: 1 new in 3: it stays at the base (a visit up once), its words easier and harder; its 4th new word ends it', run(1, 'knnknn'), '21 13 12 13 12 11 END');
+    check('deck: 1 new in 3: it stays at the base (a visit up once), its words easier and harder', run(1, 'knnknn'), '21 13 12 13 12 11');
     check('deck: never more than 1 level above the base, nor below the course\'s first level', [run(1, 'kkkk'), run(0, 'nnk')], ['21 22 23 23', '01 01 02']);
     check('deck: 10 cards at most', [run(1, 'kkkkkkkkk').indexOf('END') < 0, /END$/.test(run(1, 'kkkkkkkkkk'))], [true, true]);
     check('deck: it starts where the last one ended; one level above the base there still cannot go higher', run(1, 'k', { base: 1, lv: 2, d: 2 }), '23');
@@ -2422,7 +2444,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         for (let k = 0; k < 6; k++) {
           const was = Object.assign({}, S.words); L.rideStart(S, 'stranger', C2);
           const free = ws2.filter(function (w) { return !S.words[w.id]; }), seq = []; let s = IL.deckBegin(0, 0, 0, null, S.ride.show0);
-          while (!s.end) { const know = rng2() < 0.6; s = IL.deckStep(s, know); seq.push({ id: free[seq.length].id, know: know }); }
+          while (!s.end && seq.length < 10) { const know = rng2() < 0.6; s = IL.deckStep(s, know); seq.push({ id: free[seq.length].id, know: know }); }
           L.deckJoin(S, C2, seq, []);
           let guard = 0;
           while (!L.rideDone(S) && guard++ < 60) { const c = L.next(S, C2, rng2); if (c.type === 'intro') { L.answer(S, c, 'met'); if (rng2() < 0.4) L.knowIt(S, c.id); } else L.answer(S, c, rng2() < 0.8 ? 'right' : 'wrong'); }
@@ -2434,8 +2456,8 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       }
       check('stranger: 150 rides: its end counts every word met on it; every stranger shown comes; every word aboard is met', [off, gone, left], [0, 0, 0]);
       { const A = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
-        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /pathOrder\(12\)\.filter\(swipedNew\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ asked\[id\] = 1/.test(A), true); }
-      check('stranger: its deck ends with as many new words as its train takes (app.js deckRun)', /need: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
+        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /own\.slice\(0, 12\)\.filter\(swipedNew\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ asked\[id\] = 1/.test(A), true); }
+      check('deck: as many cards as the ride takes words, no more (app.js deckRun)', /n: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
     })();
     check('deck: fewer than 3 swiped left: only those are strangers, every word swiped right is tested', join('kkkknkkknk'), ['d4,d8', 'd0,d1,d2,d3,d5,d6,d7,d9', 8]);
     check('deck: nothing new: no strangers', join('kkkkkkkkkk')[0], '');
@@ -2466,7 +2488,6 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('deck pre: 2 from the level check: the deck adds the 3rd (its last left swipe)', joinPre(['d0', 'd1'], 'kn'), ['d0,d1', 'd0,d1,d11', 'd0,d1,d10,d11']);
     check('deck pre: a word met since, or twice, is not one of them; a deck with no left swipe adds none', joinPre(['d0', 'd0', 'd1'], 'kk', ['d1']), ['d0', 'd0', 'd0,d10,d11']);
     check('deck pre: none: the deck as before', joinPre([], 'nknn')[1], 'd10,d12,d13');
-    check('deck: with a need, it ends at that many "new to me"', [IL.deckStep(IL.deckBegin(1, 0, 3, null, 1), false).end, IL.deckStep(IL.deckBegin(1, 0, 3, null), false).end, IL.deckBegin(1, 0, 3, null, 0).need], [true, false, IL.LEFT]);
     (function () {   // (the owner) the test of a word said to be known: heard and written, its meaning not known: a new word after all; a slip: neither
       const go = function (res, de, en) {
         const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, 'kknnn'.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));

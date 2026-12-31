@@ -102,23 +102,23 @@
       });
       return T;
     },
-    // ---- Stranger Express's swipe deck (the owner): 10 cards before each train, the player's level kept ("sticky"):
+    // ---- Bond Lane's swipe deck (the owner): 5 cards before the ride, always, the player's level kept ("sticky"):
     // at the base level, up one when a word is known and none was new yet in this deck, else after 2 known in a row; down one
     // only after 3 new in a row. A level above the base: one new word, back to the base (never higher). A level below: one
     // known word, back to the base (never lower). Inside a level the words' difficulty (1 easy, close to English … 3 hard):
     // a known word, the next one harder; a new one, easier. Going up: the easiest of the level above; down: its hardest.
-    // It ends at the 4th word new to the player, or after 10 cards. A deck starts where the last one ended (deckBegin: at, within the base's ±1). lo, hi: the course's levels (0 …).
-    // need: the "new to me" words it ends at (the first train: the strangers the level check did not bring, app.js deckRun)
-    DECK: 10, LEFT: 4,
-    deckBegin: function (base, lo, hi, at, need) {
+    // It ends after its 5 cards (n), whatever was swiped. A deck starts where the last one ended (deckBegin: at, within the base's ±1). lo, hi: the course's levels (0 …).
+    // n: how many cards (fewer when some words were asked already, or the station has fewer left: app.js deckRun)
+    DECK: 5,
+    deckBegin: function (base, lo, hi, at, n) {
       const okLv = at && typeof at.lv === 'number' && at.base === base && at.lv >= Math.max(lo, base - 1) && at.lv <= Math.min(hi, base + 1);
       return { base: base, lo: Math.max(lo, base - 1), hi: Math.min(hi, base + 1), lv: okLv ? at.lv : base, d: okLv && at.d >= 1 && at.d <= 3 ? at.d : 1,
-        seen: 0, left: 0, need: need >= 1 ? Math.floor(need) : LOGIC.LEFT, missed: false, rt: 0, nr: 0, end: false };
+        seen: 0, n: n >= 1 ? Math.floor(n) : LOGIC.DECK, missed: false, rt: 0, nr: 0, end: false };
     },
     deckStep: function (s, know) {
       const o = Object.assign({}, s);
-      o.seen = s.seen + 1; o.left = (s.left || 0) + (know ? 0 : 1);
-      o.end = o.seen >= LOGIC.DECK || o.left >= (s.need || LOGIC.LEFT);   // (the owner) its 4th "new to me" (or its need), or 10 cards: whichever comes first
+      o.seen = s.seen + 1;
+      o.end = o.seen >= (s.n || LOGIC.DECK);   // (the owner) always all its cards: every word swiped is on the ride
       const easier = function () { o.d = Math.max(1, o.d - 1); }, harder = function () { o.d = Math.min(3, o.d + 1); };
       if (know) {
         o.rt = s.rt + 1; o.nr = 0;
@@ -387,6 +387,15 @@
     '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-say, .kw-intro-full .si-rays, .kw-intro-full .si-page.cur .si-pic, .kw-intro-full .si-page.cur .si-friend, .kw-intro-full .si-board, .kw-intro-full .si-train.in { animation: none !important; } .kw-intro-full .si-back { transition: none !important; } }',
     '@media (max-height: 600px) { .kw-intro-full h2.si-big { font-size: 26px; } .kw-intro-full .si-check h2.si-big { font-size: 22px; } .kw-intro-full .si-check p.si-sub { margin-bottom: 14px; }',
     ' .kw-intro-full .si-stack { height: 160px; } .kw-intro-full .si-faces, .kw-intro-full .si-emo { margin-bottom: 18px; } .kw-intro-full .si-go { height: 50px; } .kw-intro-full .si-sb { height: 54px; } }',
+    // the deck before a ride (the owner: "I really like the new interface for the swiping"): one calm colour, a big white card, a bar a card
+    '.kw-intro-full.kw-train { background: #ddd2ff; color: #2b1d63; } .kw-intro-full.kw-train.kw-old { background: #f4dca4; color: #46320a; } .kw-intro-full.kw-train .si-in { max-width: 420px; margin: 0 auto; }',
+    '.kw-intro-full.kw-train h2.si-big { color: inherit; text-shadow: none; font-size: 25px; font-weight: 800; margin: 0; } .kw-intro-full.kw-train p.si-sub { color: #54448f; text-shadow: none; font-size: 16px; font-weight: 500; margin: 6px 0 0; } .kw-intro-full.kw-train.kw-old p.si-sub { color: #6a5118; } .kw-intro-full.kw-train p.si-sub:empty { display: none; }',
+    '.kw-intro-full.kw-train .si-dots, .kw-intro-full.kw-train .si-lvl { display: none; } .kw-intro-full.kw-train .si-pg { display: flex; gap: 6px; width: 100%; max-width: 320px; margin: 18px 0 0; } .kw-intro-full.kw-train .si-pg i { flex: 1; height: 9px; border-radius: 5px; background: #0002; transition: background .2s; } .kw-intro-full.kw-train .si-pg .y { background: #2f9e5b; } .kw-intro-full.kw-train .si-pg .n { background: #e0588f; }',
+    '.kw-intro-full.kw-train .si-stack { width: min(270px, 78vw); height: clamp(190px, calc(100vh - 380px), 330px); height: clamp(190px, calc(100dvh - 380px), 330px); margin: clamp(18px, 4vh, 44px) 0 0; }',
+    '.kw-intro-full.kw-train .si-sc { background: #fff; border-radius: 26px; filter: none; box-shadow: 0 8px 0 #0002, 0 16px 34px #3a228040; overflow: hidden; } .kw-intro-full.kw-train.kw-old .si-sc { background: #fffaf0; box-shadow: 0 8px 0 #0002, 0 16px 34px #7a530040; } .kw-intro-full.kw-train .si-sc::before { display: none; }',
+    '.kw-intro-full.kw-train .si-sc b { color: #1f1548; font-size: 31px; font-weight: 800; padding: 4px 16px; } .kw-intro-full.kw-train.kw-old .si-sc b { color: #2b1d05; } .kw-intro-full.kw-train .si-sc .si-tint { display: none; }',
+    '.kw-intro-full.kw-train .si-sc .si-stamp { top: 18px; border: 0; border-radius: 12px; padding: 5px 13px; font-size: 17px; font-weight: 800; letter-spacing: 0; color: #fff; } .kw-intro-full.kw-train .si-sc .si-stamp.k { left: 18px; background: #23854a; } .kw-intro-full.kw-train .si-sc .si-stamp.n { right: 18px; background: #c93a75; }',
+    '.kw-intro-full.kw-train .si-btns { gap: 12px; width: 100%; max-width: 340px; margin: 0 auto; } .kw-intro-full.kw-train .si-sb { height: 60px; border-radius: 18px; } .kw-intro-full.kw-train .si-sb .l2 { font-size: 17px; font-weight: 800; opacity: 1; } .kw-intro-full.kw-train .si-sb.no { background: #c93a75; box-shadow: 0 5px 0 #942552; } .kw-intro-full.kw-train .si-sb.yes { background: #23854a; box-shadow: 0 5px 0 #145c31; } .kw-intro-full.kw-train .si-sb:active { transform: translateY(4px); box-shadow: none; }',
     '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go.si-ask, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
   ].join('\n');
   document.head.appendChild(css);
@@ -748,9 +757,12 @@
     const p = parts(), s = p.s, box = el('div', 'si-check');
     s.appendChild(box);
     s.style.width = '100%';
-    const cap = el('div', 'si-cap si-r', train ? '🤝 ' + T('Bond Lane').toUpperCase() : T('YOUR LEVEL')), h = el('h2', 'si-big si-r', T('Which do you know?'));
-    const sub = el('p', 'si-sub si-r', train ? T('Swipe right if you know it, left if not. The new ones ride with you.') : T('Swipe right if you know it, left if not. The game starts at your level.'));
-    box.appendChild(cap); box.appendChild(h); box.appendChild(sub);
+    const cap = el('div', 'si-cap si-r', T('YOUR LEVEL')), h = el('h2', 'si-big si-r', deckTitle());
+    const sub = el('p', 'si-sub si-r', train ? train.o.sub || '' : T('Swipe right if you know it, left if not. The game starts at your level.'));
+    if (!train) box.appendChild(cap);
+    box.appendChild(h); box.appendChild(sub);
+    const pg = train ? box.appendChild(el('div', 'si-pg')) : null, pips = [];   // (the owner) a train's deck: a bar for each of its cards, green or pink as it is swiped
+    if (pg) for (let i = 0; i < train.n; i++) pips.push(pg.appendChild(el('i', '')));
     const stack = el('div', 'si-stack');
     box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.alignItems = 'center'; box.style.width = '100%';
     box.appendChild(stack);
@@ -762,7 +774,7 @@
     const row = el('div', 'si-btns');
     row.appendChild(swipeButton(false)); row.appendChild(swipeButton(true));
     p.f.appendChild(row);
-    deck = { stack: stack, cards: [], p: 0, thr: 100, rising: false, h: h, bars: bars, count: count };
+    deck = { stack: stack, cards: [], p: 0, thr: 100, rising: false, h: h, bars: bars, count: count, pips: pips };
     const cards = [makeCard(0), makeCard(1), makeCard(2)];
     for (let i = cards.length - 1; i >= 0; i--) stack.appendChild(cards[i].el);
     deck.cards = cards;
@@ -771,29 +783,33 @@
     updateCheck();
     renderAll();
   }
+  function deckTitle() { return T(train && train.o.old ? 'Do you still know it?' : 'Which do you know?'); }
+  function noText() { return T(train && train.o.old ? 'I forgot it' : 'New to me'); }
   // "← Swipe left / New to me" and "Swipe right → / I know it": the arrows at the outer edges (in a right-to-left page too)
   function swipeButton(know) {
     const b = el('button', 'si-sb ' + (know ? 'yes' : 'no')), l1 = el('span', 'l1'), ar = el('span', 'ar', know ? '→' : '←'), tx = el('span', 'tx', T(know ? 'Swipe right' : 'Swipe left'));
-    const l2 = el('span', 'l2', T(know ? 'I know it' : 'New to me'));
+    const l2 = el('span', 'l2', know ? T('I know it') : noText());
     b.type = 'button'; b.dir = 'ltr'; tx.dir = l2.dir = 'auto';
+    if (train) { b.appendChild(l2); b.addEventListener('click', function (e) { e.stopPropagation(); choose(know); }); return b; }   // (its own look: the words alone)
     if (know) { l1.appendChild(tx); l1.appendChild(ar); } else { l1.appendChild(ar); l1.appendChild(tx); }
     b.appendChild(l1); b.appendChild(l2);
     b.addEventListener('click', function (e) { e.stopPropagation(); choose(know); });
     return b;
   }
   function updateCheck() {
-    const t = T(train ? (train.up ? 'Nice. A harder one.' : 'Which do you know?') : st.seen && st.lv > 0 && st.run === 0 && !st.rt ? 'Nice. A harder one.' : 'Which do you know?');
+    const t = train ? deckTitle() : T(st.seen && st.lv > 0 && st.run === 0 && !st.rt ? 'Nice. A harder one.' : 'Which do you know?');
     if (deck.h.textContent !== t) {
       deck.h.textContent = t;
       if (deck.h.animate) deck.h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     }
     deck.bars.forEach(function (x, i) { x.className = i <= st.lv ? 'on' : ''; });
-    deck.count.textContent = train ? '' : T('{n} of 10', { n: st.seen + 1 }); deck.count.hidden = !!train;   // (a train's deck: no counter, it ends when it ends)
+    deck.count.textContent = train ? '' : T('{n} of 10', { n: st.seen + 1 }); deck.count.hidden = !!train;
+    deck.pips.forEach(function (x, i) { const q = train && train.seq[i]; x.className = q ? (q.know ? 'y' : 'n') : ''; });
   }
   function makeCard(depth) {
     const e = el('div', 'si-sc'), c = { el: e, d: { x: depth, v: 0, to: depth }, x: 0, y: 0, rs: 1, top: false, flying: false, held: false };
     c.tk = e.appendChild(el('i', 'si-tint k')); c.tn = e.appendChild(el('i', 'si-tint n'));
-    c.sk = e.appendChild(el('span', 'si-stamp k', T('KNOW'))); c.sn = e.appendChild(el('span', 'si-stamp n', T('NEW')));
+    c.sk = e.appendChild(el('span', 'si-stamp k', train ? T('I know it') : T('KNOW'))); c.sn = e.appendChild(el('span', 'si-stamp n', train ? noText() : T('NEW')));
     c.b = e.appendChild(el('b', '')); c.b.dir = 'auto';
     cardDrag(c);
     return c;
@@ -803,7 +819,7 @@
     c.el.classList.add('top');
     c.b.className = root.KW_START && root.KW_START.cls ? root.KW_START.cls(w) : '';
     c.b.textContent = shown(w);
-    shrink(c.b, 23);
+    shrink(c.b, train ? 31 : 23);
     if (reveal && c.b.animate) c.b.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }
   function renderCard(c) {
@@ -917,7 +933,6 @@
       const ts = Object.assign({}, train.s, { lv: cur.lv, d: cur.d });
       train.s = LOGIC.deckStep(ts, know);
       was = ts.lv * 4 + ts.d; now = train.s.lv * 4 + train.s.d;
-      train.up = know && now > was;
       cur = train.s.end ? null : LOGIC.deckNext(train.words, train.s, train.used);
       was = ts.lv; now = train.s.lv;
     } else {
@@ -934,12 +949,13 @@
     deck.cards.forEach(function (k) { k.d.x -= lift; k.d.to -= 1; });
     if (!cur) {   // the end: the rest of the stack fades away, then the result
       deck.cards.forEach(function (k) { k.d.to = 3; });
+      if (train) updateCheck();
       rise();
       const me = deck;
       setTimeout(function () { if (wrap && deck === me && at === 4) { chord(); if (train) trainDone(); else results(); } }, 380);
       return;
     }
-    if (now > was) { note(1047, 0.05, 0.3); note(1319, 0.12, 0.4); }
+    if (now > was && !train) { note(1047, 0.05, 0.3); note(1319, 0.12, 0.4); }
     crown(deck.cards[0], cur.w, true);
     const n = makeCard(3);   // a new blank card at the back
     n.d.to = 2;
@@ -951,23 +967,24 @@
   }
   root.kwStartPeek = function (dx) { const c = deck && deck.cards[0]; if (!c) return false; c.x = dx; deck.p = Math.min(1, Math.abs(dx) / deck.thr); renderAll(); return true; };   // for tests: a card held mid-swipe
 
-  // ---- Stranger Express's swipe deck (rides.js, before a train): the same cards and swipes as the level check, its own
-  // rule (LOGIC.deckStep). o.words: words[lv][d] (lv the course's levels, d 1 … 3), o.base, o.lo, o.hi: the player's
-  // level and the course's; o.at: where the last deck ended; o.need: the "new to me" words it ends at (LOGIC.LEFT); o.used:
-  // words never shown (asked already); o.done({ seq: [{ id, know }], at }) when its 10 are swiped.
+  // ---- the swipe deck before a ride (rides.js): Bond Lane's new words, and (o.old) the older ones of All my words and of a memory stop: the
+  // same cards and swipes as the level check in a look of its own (the owner: the mock's; .kw-train), its own rule (LOGIC.deckStep). o.words: words[lv][d] (lv the course's levels, d 1 … 3), o.base, o.lo, o.hi: the player's
+  // level and the course's; o.at: where the last deck ended; o.n: how many cards (LOGIC.DECK); o.sub: the line under its title; o.used:
+  // words never shown (asked already); o.done({ seq: [{ id, know }], at }) when all are swiped.
   let train = null;
   function trainRun(o) {
     if (wrap) wrap.remove();
     deck = null; pg = null;
-    const s0 = LOGIC.deckBegin(o.base, o.lo, o.hi, o.at, o.need);
-    train = { o: o, s: s0, words: o.words, used: Object.assign({}, o.used || {}), seq: [], up: false };
+    const s0 = LOGIC.deckBegin(o.base, o.lo, o.hi, o.at, o.n);
+    train = { o: o, s: s0, words: o.words, used: Object.assign({}, o.used || {}), seq: [] };
+    { const u = Object.assign({}, train.used); let k = 0, x; while (k < s0.n && (x = LOGIC.deckNext(o.words, s0, u))) { u[x.w.id] = 1; k++; } train.n = k; }   // (its bars: as many as it has cards)
     cur = LOGIC.deckNext(train.words, train.s, train.used);
     if (!cur) { const t = train; train = null; t.o.done({ seq: [], at: null }); return; }
-    wrap = el('div', 'kw-intro-full kw-level kw-train');
+    wrap = el('div', 'kw-intro-full kw-level kw-train' + (o.old ? ' kw-old' : ''));
     wrap.setAttribute('role', 'dialog');
     const inner = el('div', 'si-in');
     inner.appendChild(el('div', 'si-stage')); inner.appendChild(el('div', 'si-dots')); inner.appendChild(el('div', 'si-foot'));
-    wrap.appendChild(world()); wrap.appendChild(inner);
+    wrap.appendChild(inner);
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.stopPropagation(); }); });
     keys = function (e) {
       if (!wrap) return;

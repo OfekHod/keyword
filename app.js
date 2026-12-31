@@ -1965,7 +1965,13 @@
     });
     if (n) courseC = null;
   }
+  const MEM_FROM = 20;   // (the owner) All my words and the memory stops: from so many words met on
   function mixIds() { const S = data.lad; return Object.keys(S.words).filter(function (id) { return byId[id] && !data.ignored[id] && id.indexOf('@') < 0 && (S.words[id].from !== 'known' || S.words[id].seen); }); }
+  function memIds(mem) {   // (a memory stop: the stations up to it; too few words there yet: all of them)
+    const all = mixIds(), at = mem ? PATHD.st.findIndex(function (s) { return s.id === mem; }) : -1; if (at < 0) return all;
+    const old = all.filter(function (id) { return PATHD.of[id] !== undefined && PATHD.of[id] <= at; });
+    return old.length >= 12 ? old : all;
+  }
   function pathNewOk(id) { const S = data.lad, w = byId[id]; return !!w && !S.words[id] && !(S.bank || {})[id] && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length > 0; }
   // the new words in the path's order, at most max. This station's words waiting in the swipe bank come too, after its other
   // words: only Speed Dating brought them, and a player who never took it stayed at the station for good. One swiped there
@@ -2044,7 +2050,19 @@
     },
     // (the owner) All my words: every word met so far, of all the stations, no new one (ladder.js mixCard). n: how many there are
     metN: function () { return mixIds().length; },
-    all: function () { const S = data.lad, ids = {}; mixIds().forEach(function (id) { ids[id] = 1; }); S.only = { all: 1, ids: ids, fresh: 0 }; courseC = null; save(); },
+    all: function (mem) { const S = data.lad, ids = {}; memIds(mem).forEach(function (id) { ids[id] = 1; }); S.only = { all: 1, ids: ids, fresh: 0 }; if (mem) S.only.mem = mem; courseC = null; save(); },
+    // (the owner) a memory stop, after each station (mem: that station's id): the older words, met up to there. The train stands at it once the
+    // station is finished (path.rest) until it is ridden, or something further on is. weak: its words that are no friends yet
+    mem: {
+      weak: function (id) { return memIds(id).filter(function (x) { return !L.isFriend(data.lad, x); }).length; },
+      done: function (id) { const m = pathS().mem; return (m && m[id]) || 0; },
+      ridden: function (id) { const p = pathS(), m = p.mem || (p.mem = {}); m[id] = (m[id] || 0) + 1; if (p.rest === id) delete p.rest; save(); },
+      rest: function () { return pathOn() ? pathS().rest || '' : ''; },
+      leave: function () { const p = pathS(); if (p.rest) { delete p.rest; save(); } }
+    },
+    // how many new words a station still has (none given: the train's)
+    fresh: function (id) { if (!pathOn()) return -1; const s = id ? PATHD.st.filter(function (x) { return x.id === id; })[0] : PATHD.st[pathS().at]; return s ? s.ids.filter(function (x) { return pathNewOk(x) || pathHeld(x); }).length : 0; },
+    memFrom: MEM_FROM,
     here: function () { return pathOn() ? PATHD.st[pathS().at] : null; },
     story: function (id) { return talkOf(id) || (LINEST['s-' + id] ? 's-' + id : ''); },
     talk: talkOf,
@@ -2058,7 +2076,7 @@
       const p = pathS(), from = p.at, to = KW_PATH.advance(PATHD, from, pathMet, pathFr, pathMore);
       if (to === from) return null;
       for (let i = from; i < to; i++) (p.ok || (p.ok = {}))[PATHD.st[i].id] = 1;   // (passed for good: nothing said or forgotten later opens it again)
-      p.at = to; p.id = PATHD.st[to].id; save();
+      p.at = to; p.id = PATHD.st[to].id; if (!(p.mem && p.mem[PATHD.st[to - 1].id]) && mixIds().length >= MEM_FROM) p.rest = PATHD.st[to - 1].id; save();
       return { from: from, to: to };
     },
     // (the owner) a station tapped on the map, "Ride here": the train goes there (any station not passed yet), new words from
@@ -2067,7 +2085,7 @@
       if (!pathOn() || !PATHD.st[i]) return null;
       const p = pathS(), from = p.at, S = data.lad;
       if (i === from || KW_PATH.passed(PATHD, i, pathMet, pathFr, pathMore)) return null;
-      pathRelease(i); p.at = i; p.id = PATHD.st[i].id; p.rel = i; courseC = null; save();
+      pathRelease(i); p.at = i; p.id = PATHD.st[i].id; p.rel = i; delete p.rest; courseC = null; save();
       return { from: from, to: i };
     },
     passed: function (i) { return !!pathOn() && KW_PATH.passed(PATHD, i, pathMet, pathFr, pathMore); },
@@ -2102,7 +2120,7 @@
     return S.order;
   }
   function course() {
-    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : '', data.lad.only ? data.lad.only.st || 'all' : ''].join('|');
+    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : '', data.lad.only ? data.lad.only.st || 'all' + (data.lad.only.mem || '') : ''].join('|');
     if (courseC && courseKey === k && courseC._w === WORDS) return courseC;
     const seen = {}, words = [];
     // a word met (of any level: Stranger Express's deck brings words of the levels next to the player's) stays in the
@@ -2206,9 +2224,9 @@
       : lists.map(function (list) { const by = [[], [], [], []]; list.forEach(function (w) { if (ok(w)) by[dOf(w)].push(w); }); return by; });
     return { words: words, base: L0 ? L0.at : 0, lo: 0, hi: words.length - 1 };
   }
-  // the deck, over at its 3rd word new to the player (as many as the train takes: none swiped "new to me" and then left
-  // behind), then done(): its 3 strangers on the train (ladder.js deckJoin), its words known in play; where it ended, kept
-  // for the next train's deck (data.lad.deck: it starts there)
+  // the deck (the owner): five words, always, all five on the ride whatever was swiped: a new one is introduced, one known is tested (ladder.js
+  // deckJoin). None is left for a later ride. On the path they are the station's own, one of them an earlier station's never met
+  // (fewer once the station has fewer). Then done(); where it ended, kept for the next deck (data.lad.deck: a course with levels)
   // The first Stranger Express (the owner): the words swiped "new to me" in the level check (data.start.newIds) are its
   // strangers; the rest are new words of the player's level, picked by themselves: no deck on the first ride (the owner).
   function deckRun(done) {
@@ -2217,10 +2235,11 @@
     const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops)   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
     // (the owner) one of its three new words is an earlier station's, never met: in the deck like the others, right after its first word;
     // swiped left at the start, or no deck at all: one of the words that come by themselves
+    const own = pathOn() ? pathOrder(60).filter(function (id) { return PATHD.of[id] === pathCur(); }) : [];   // (the station's words not met yet)
     const show0 = S.ride.show; S.ride.show = [];   // (rideStart's own pick is not in the way)
     const old = !st && pathOn() ? pathOlder(S) : null;
     S.ride.show = show0;
-    let pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : pathOn() ? L.deckPre(S, pathOrder(12).filter(swipedNew), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
+    let pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : pathOn() ? L.deckPre(S, own.slice(0, 12).filter(swipedNew), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
     const join = function (seq) {
       // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
       S.ride.show = pre.concat(seq.map(function (x) { return x.id; }));
@@ -2229,11 +2248,12 @@
       S.deckN++;
     };
     if (old && pre.indexOf(old.id) < 0) { if (pre.length >= N) pre = pre.slice(0, N - 1).concat(old.id); else if (swipedNew(old.id)) pre.push(old.id); }
-    if (pre.length >= N) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check: no deck
+    if (pre.length >= N || (!st && pre.length && pre.length === N - 1)) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check (or all but one: no deck for one card)
     if (tutP) { join(pathOrder(40).filter(function (id) { return pre.indexOf(id) < 0; }).slice(0, N - pre.length).map(function (id) { return { id: id, know: false }; })); save(); renderStats(); done(); return; }
     const asked = {};
     pre.concat(st ? st.knownIds || [] : [], data.start && data.start.newIds || []).forEach(function (id) { asked[id] = 1; });   // (the owner) a word swiped left at the start is never asked again
     const dw = deckWords();
+    if (pathOn() && !st) dw.words[0] = (function () { const P = dw.words[0][1].filter(function (w) { return own.indexOf(w.id) >= 0; }); return [[], P, P, P]; })();   // (the station's own; no later station's)
     if (old && pre.indexOf(old.id) < 0) { const P = dw.words[0][1], i = P.indexOf(old); if (i >= 0) P.splice(i, 1); if (Array.from(E.display(old)).length <= 22 && !old.fn) P.splice(Math.min(1, P.length), 0, old); }
     // (the owner) the first ride never asks for swipes again right after the level check's: the strangers it did not bring
     // are new words of the player's level, the easiest first (the deck's own pick, LOGIC.deckNext), none it asked
@@ -2243,13 +2263,21 @@
       while (pre.length + fill.length < N) { const nx = SL.deckNext(dw.words, s0, used); if (!nx) break; used[nx.w.id] = 1; fill.push({ id: nx.w.id, know: false }); }
       join(fill); save(); renderStats(); done(); return;
     }
-    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, need: N - pre.length, used: asked, done: function (res) {
+    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, n: N - pre.length, used: asked, sub: pathOn() ? T(PATHD.st[pathCur()].name) : '', done: function (res) {
       if (res.at) S.deck = res.at;
       if (res.seq && res.seq.length || pre.length) join(res.seq || []);
       save();
       renderStats();
       done();
     } });
+  }
+  // (the owner: the same swipe) before All my words and a memory stop: five words met, asked "Do you still know it?"; the ones forgotten come
+  // most on the ride, the ones known once (ladder.js mixJoin)
+  function mixRun(done) {
+    const S = data.lad, D = window.KW_DECK, ids = D && S.ride && S.only && S.only.all && !voiceOn() ? L.mixDeck(S, Object.keys(S.only.ids).filter(function (id) { return Array.from(E.display(byId[id])).length <= 22; }), 5) : [];
+    if (ids.length < 3) { done(); return; }
+    const P = ids.map(function (id) { return byId[id]; });
+    D.run({ words: [[[], P, P, P]], base: 0, lo: 0, hi: 0, at: null, n: P.length, used: {}, old: true, sub: S.only.mem ? T('Words from your older stations') : T('Words you’ve met'), done: function (res) { L.mixJoin(S, res.seq || []); save(); done(); } });
   }
   window.kwCourse = course;   // for tests
   // The card on screen as the ladder gave it, answered once (ladAnswer) by what came of it:
@@ -9354,7 +9382,7 @@ body.phone .card.is-pier .big-go{display:none}
   window.kwWarmPick = warmPick;   // for tests
   // [rides] what rides.js asks of the game: its state, its rounds and games, a word's picture and sound, a card cleared
   window.KW_APP = {
-    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun, sentAhead: sentAhead,
+    data: function () { return data; }, L: L, course: function () { return course(); }, save: save, next: next, renderStats: renderStats, deck: deckRun, mixDeck: mixRun, sentAhead: sentAhead,
     storyMet: function () { return lastStoryMet.slice(); }, talk: talkGo, talkAgain: function (id, back) { return !!talkOf(id) && openGame('talk', { id: id, back: back || function () {} }); },   // [rides] the story's destination: the words it brought in as met
     stats: function () { renderStats(); },
     blank: function () {   // nothing on the card (a ride's screen covers it)
