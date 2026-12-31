@@ -1679,7 +1679,7 @@
     let st = '';
     if (cw && !(data.lad.words[cw.id] && data.lad.words[cw.id].from === 'known')) {
       if (isFriend(cw.id)) st = 'fr';
-      else if (current.test) st = 'al';
+      else if (current.test) st = ladCard && ladCard.single ? 'al' : '';   // (the owner) its test makes it almost a friend; the stamp comes with the next one, from the language you know
       else {
         const d = stepOf(cw.id, 'd2e'), e = data.lad.items[cw.id + '|e2d'];
         if (cd === 'e2d' ? (e && e.step === 4 && d >= 5) : (d === 4 && (!e || e.step >= 5))) st = 'al';
@@ -2767,7 +2767,7 @@
     current = { word: word, dir: dir, listen: !!listen, practice: !!practice, since: performance.now() };
     if (known) current.known = 1;
     if (known || test) current.noFade = true;   // no keys narrowed for a word low on its ladder: it is asked, not guided
-    if (test) current.test = true;   // "almost friends" on the card: right, a friend
+    if (test) current.test = true;
     const toGerman = dir === 'e2d';
     flag(toGerman ? 'en' : 'de');
     $('label').textContent = tx(listen ? 'Listening' : toGerman ? 'English → German' : word.fn ? 'Function word · German → English' : 'German → English');
@@ -3246,9 +3246,10 @@
     }
     const secondTry = !!current.second && r.grade === 'correct';
     if (!heard && !voice && r.grade === 'correct') { abRemember(); save(); }   // (the owner) its lines next time
-    if ((current.known || current.test) && !voice && !current.practice && ladCard) {   // both sides on one card: this one's own result (ladder.js answerCard); up to one mistake is still fine (the owner)
+    if ((current.known || current.test || (ladCard && ladCard.back)) && !voice && !current.practice && ladCard) {   // (card.back: a new word from the language you know, after its test: up to one mistake too)
+      // both sides on one card: this one's own result (ladder.js answerCard); up to one mistake is still fine (the owner)
       const helped = (!!current.hint && !current.freeHint) || !!current.keyHelp || !!current.fadeUsed, art = !!(r.articleWrong || r.articleMissing), miss = r.empty || r.grade === 'wrong';
-      const n = (current.second ? 1 : 0) + (helped ? 1 : 0) + (r.grade === 'almost' ? Math.max(art ? 0 : 1, r.cost || 0) : 0) + (art ? 1 : 0) + (current.known ? Math.min(2, current.noN || 0) : 0);
+      const n = (current.second ? (ladCard.back ? 2 : 1) : 0) + (helped ? 1 : 0) + (r.grade === 'almost' ? Math.max(art ? 0 : 1, r.cost || 0) : 0) + (art ? 1 : 0) + (current.known || ladCard.back ? Math.min(2, current.noN || 0) : 0);
       (ladCard.two || (ladCard.two = {}))[dir] = { r: miss ? 'wrong' : n === 0 || (n === 1 && r.grade === 'almost' && !toGerman) ? 'right' : 'almost', ok: !miss && !helped && n <= 1, hint: !miss && helped && n <= 2 };   // (the owner) right with a hint: never a friend by it, the side stays "almost"
       if (current.known === 1) { fastBar(0); knownTurn(word, !miss && r.grade === 'correct' && !art, miss); return; }
     }

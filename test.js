@@ -1048,7 +1048,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
         while (c.type === 'word' && c.dir === 'e2d' && c.step === 4 && guard++ < 400) { qual.push(c.id); L.answer(s, c, 'right'); c = L.next(s, big, rng); }   // a known word's German typed (its qualifying card)
       });
       check('ladder: new words in a run: known brings the next, one miss goes on, 2 misses in a row end it', [seq.join(','), c.type !== 'intro' || !s.chainOn], ['intro,intro,intro,intro,intro,intro', true]);
-      check('ladder: a new word known at sight: its German typed soon after (the friend step), one right and it is a friend', [qual.length, qual.every(function (id) { return L.isFriend(s, id); })], [3, true]);
+      check('ladder: a new word known at sight: its test soon after, then its German from English; both right and it is a friend', [qual.length, new Set(qual).size, qual.every(function (id) { return L.isFriend(s, id); })], [6, 3, true]);
       const t = L.newState({ maxLow: 50 });
       let k = 0, n = 0;
       while (n++ < 400) { const d = L.next(t, big, rng); if (d.type === 'intro') k++; L.answer(t, d, d.type === 'lagoon' ? 'skip' : d.type === 'choice' ? 'strengthen' : 'right'); }
@@ -2463,14 +2463,14 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         const c = L.next(S, C, function () { return 0.5; }); if (de) c.two = { e2d: { r: 'almost', ok: de === 1 }, d2e: { r: 'almost', ok: en === 1 } }; L.answer(S, c, res);
         return [S.items['d0|d2e'].step, S.items['d0|e2d'].step, L.isFriend(S, 'd0')].join();
       };
-      check('the test: right, or one mistake a side: a friend; one side missed: that side one step before almost friends; both: from the start', [go('right', 1, 1), go('almost'), go('wrong', 1, 2), go('wrong', 2, 1), go('wrong', 2, 2), go('skip')], ['5,5,true', '5,5,true', '3,5,false', '5,3,false', '1,1,false', '1,1,false']);
+      check('the test: right, or one mistake a side: almost a friend; one side missed: that side one step before almost friends; both: from the start', [go('right', 1, 1), go('almost'), go('wrong', 1, 2), go('wrong', 2, 1), go('wrong', 2, 2), go('skip')], ['5,4,false', '5,4,false', '3,4,false', '5,3,false', '1,1,false', '1,1,false']);
       const hint = function (de, en) {   // (the owner) right with a hint: almost a friend, never a friend
         const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, 'kknnn'.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));
         const c = L.next(S, C, function () { return 0.5; }), side = { ok: { r: 'right', ok: true }, hint: { r: 'almost', ok: false, hint: true }, no: { r: 'wrong', ok: false } };
         c.two = { e2d: side[de], d2e: side[en] }; L.answer(S, c, 'almost');
         return [S.items['d0|d2e'].step, S.items['d0|e2d'].step, L.isFriend(S, 'd0')].join();
       };
-      check('the test with a hint: that side stays almost friends, no friend made', [hint('hint', 'ok'), hint('ok', 'hint'), hint('hint', 'hint'), hint('hint', 'no'), hint('ok', 'ok')], ['5,4,false', '4,5,false', '4,4,false', '3,4,false', '5,5,true']);
+      check('the test with a hint: that side stays almost friends, no friend made', [hint('hint', 'ok'), hint('ok', 'hint'), hint('hint', 'hint'), hint('hint', 'no'), hint('ok', 'ok')], ['5,4,false', '4,4,false', '4,4,false', '3,4,false', '5,4,false']);
       let made = 0;
       ['stranger', 'friends'].forEach(function (kind) { ['d2e', 'e2d'].forEach(function (dir) { for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) for (const wait of [1, 5, 30]) {
         if (a === 5 && b === 5) continue;
@@ -2480,8 +2480,19 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       } }); });
       check('no answer with a hint ever makes a friend, from any step, however often', made, 0);
       const T = L.newState(), W = [{ id: 'n1' }, { id: 'n2' }], K = { words: W, sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] };
-      let x = L.next(T, K, function () { return .5; }); const id = x.id; L.answer(T, x, 'met'); const y = L.cardOf(T, id, 'd2e', K); L.answer(T, y, 'right'); const z = L.cardOf(T, id, 'd2e', K);
-      check('a new word: the first time it is asked, its test; a friend then: always both sides', [x.type, y.form, y.dir, !!y.check, L.isFriend(T, id), z.form, z.dir, !!z.both, !!z.check], ['intro', 'known', 'e2d', true, true, 'known', 'e2d', true, false]);
+      let x = L.next(T, K, function () { return .5; }); const id = x.id; L.answer(T, x, 'met'); const y = L.cardOf(T, id, 'd2e', K); L.answer(T, y, 'right'); const almost = !L.isFriend(T, id), b = L.cardOf(T, id, 'e2d', K); L.answer(T, Object.assign(b, { back: true }), 'right'); const z = L.cardOf(T, id, 'd2e', K);
+      check('a new word: the first time it is asked, its test, then written from the language you know; a friend then: always both sides', [x.type, y.form, y.dir, !!y.check, almost, b.form, b.dir, L.isFriend(T, id), z.form, z.dir, !!z.both, !!z.check], ['intro', 'known', 'e2d', true, true, 'typed', 'e2d', true, 'known', 'e2d', true, false]);
+      // (the owner) no word becomes a friend by ear alone: 3 cards after its test it is asked from the language you know
+      const back = function (res, two, hinted) {
+        const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, 'knnn'.split('').map(function (c, i) { return { id: 'd' + i, know: c === 'k' }; }));
+        const r5 = function () { return .5; }; let c = L.next(S, C, r5); L.answer(S, c, 'right'); let gap = 0;
+        for (; gap < 9; gap++) { c = L.next(S, C, r5); if (c.back) break; L.answer(S, c, c.type === 'intro' ? 'met' : 'wrong'); }
+        const was = L.isFriend(S, 'd0'); if (two) c.two = { e2d: two }; if (hinted) c.hinted = true; L.answer(S, c, res);
+        return [gap, c.id, c.dir, c.form, was, L.isFriend(S, 'd0')].join();
+      };
+      check('the test right, then 3 other cards, then from the language you know: right, or one mistake: a friend; more, a hint or a miss: not yet',
+        [back('right'), back('almost', { r: 'almost', ok: true }), back('almost', { r: 'almost', ok: false }), back('almost', { r: 'almost', ok: false, hint: true }, true), back('wrong', { r: 'wrong', ok: false })],
+        [true, true, false, false, false].map(function (f) { return '3,d0,e2d,typed,false,' + f; }));
     })();
     (function () {   // (the owner) every word swiped right: checked first (its foreign word written); right the first time, a friend
       const rng = function () { return 0.5; };   // (its own: the shared one's turns stay as they were for the tests after it)
@@ -2490,12 +2501,14 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       const c1 = L.next(S, C, rng); L.answer(S, c1, 'right');
       const c2 = L.next(S, C, rng); L.answer(S, c2, 'wrong');
       const c3 = L.next(S, C, rng);
-      check('stranger: the words swiped right tested first (heard and written, then its meaning): right a friend at once, wrong one to learn; the ride longer by them',
-        [c1.check, c1.dir, c1.form, c1.id, L.isFriend(S, 'd0'), c2.id, L.isFriend(S, 'd1'), c3.type, S.ride.len - len0, S.ride.friends.indexOf('d0') >= 0], [true, 'e2d', 'known', 'd0', true, 'd1', false, 'word', 3, true]);
+      check('stranger: the words swiped right tested first (heard and written, then its meaning): right almost a friend, wrong one to learn; the ride longer by them',
+        [c1.check, c1.dir, c1.form, c1.id, L.isFriend(S, 'd0'), c2.id, L.isFriend(S, 'd1'), c3.type, S.ride.len - len0, S.ride.friends.indexOf('d0') >= 0], [true, 'e2d', 'known', 'd0', false, 'd1', false, 'word', 3, false]);
       L.answer(S, c3, 'met'); L.knowIt(S, c3.id);
       let q = null; for (let k = 0; k < 6 && !q; k++) { const c = L.next(S, C, rng); if (c.id === c3.id) q = c; else L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
-      const okQ = !!q && q.dir === 'e2d'; if (q) L.answer(S, q, 'right');
-      check('stranger: I know it on an intro: no practice, its foreign word written a couple of cards later; right, a friend', [okQ, L.isFriend(S, c3.id)], [true, true]);
+      let okQ = !!q && q.dir === 'e2d' && !!q.check, q2 = null; if (q) L.answer(S, q, 'right');
+      for (let k = 0; k < 8 && !q2; k++) { const c = L.next(S, C, rng); if (c.id === c3.id) q2 = c; else L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
+      okQ = okQ && !!q2 && !!q2.back; if (q2) L.answer(S, q2, 'right');
+      check('stranger: I know it on an intro: no practice, its test a couple of cards later, then from the language you know; right, a friend', [okQ, L.isFriend(S, c3.id)], [true, true]);
     })();
     const S = L.newState(); L.rideStart(S, 'stranger', C); L.deckJoin(S, C, [{ id: 'd0', know: false }]);
     const c = L.next(S, C, rng), r0 = S.ride.res.length;

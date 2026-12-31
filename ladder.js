@@ -43,6 +43,7 @@
     awayDown: 3,
     introNext: 2,         // a new word's first card comes this many cards after its intro (the other side one later)
     knownAtSight: { d2e: 5, e2d: 4 },   // a new word whose meaning was guessed right: its meaning a friend, the German familiar
+    backAfter: 3,         // (the owner) a new word heard, written and understood: from the language you know this many cards later (askBack)
     qualAfter: 3,         // ... and its German typed this many cards later (the friend step: one right, a friend)
     // ---- a miss
     missGap: 4,           // a missed card comes back after this many cards, whatever its step
@@ -426,7 +427,7 @@
   }
   // (the owner) the card that asks both sides (form 'known'; app.js knownTurn): the word heard and written, then its meaning
   // written, on one card. Two words get it: a new word the first time it is asked after its intro card (its test, w.test:
-  // up to one mistake a side, a friend at once), and every friend, always. alt: the side whose turn it was (no sound: only
+  // up to one mistake a side, almost a friend: askBack), and every friend, always. alt: the side whose turn it was (no sound: only
   // that side is asked, as it used to be)
   function twoOn(S, id) { const w = S.words[id]; return !!w && !!S.items[key(id, 'e2d')] && !!S.items[key(id, 'd2e')] && (!!w.test || isFriend(S, id)); }
   function wordCard(S, it, course) {
@@ -976,11 +977,15 @@
     if (bw) return serve(S, { type: 'build', ids: bw });
     // a new word known at sight: its test (the friend step) a couple of cards later, before anything else. (the owner) The
     // test of a word said to be known (form 'known'; swiped right too, below): heard, written, then its meaning written (app.js
-    // knownTurn): all right the first time, a friend at once. No sound: its meaning shown, the word written, as before
+    // knownTurn): all right the first time, almost a friend; then, 3 cards later, from the language you know (askBack)
     const qn = talkOn(S) ? -1 : (S.qual || []).findIndex(function (q) { return S.n >= q.at; });   // (the owner: Small Talk Express is its sentences and questions; these wait for its end)
     if (qn >= 0) {
       const q = S.qual.splice(qn, 1)[0], it = S.items[key(q.id, 'e2d')];
-      if (it && S.words[q.id] && it.step === 4 && !parked(S, q.id)) return serve(S, Object.assign(wordCard(S, it, course), { form: 'known', check: true }));
+      if (it && S.words[q.id] && it.step === 4 && !parked(S, q.id)) {
+        const qc = wordCard(S, it, course);
+        if (!qc.check) qc.back = true;   // its test passed: now from the language you know (askBack)
+        return serve(S, qc);
+      }
     }
     if (S.group) {
       const g = groupCard(S, course, rng);
@@ -1150,6 +1155,17 @@
     if (S.qual) S.qual = S.qual.filter(function (q) { return q.id !== id; });
     if (S.words[id] && S.words[id].fr == null) S.words[id].fr = S.n;
   }
+  // (the owner) Hearing a word and writing it, then its meaning, is not enough for a friend: that makes it almost one. 3 cards
+  // later (backAfter) it is asked from the language you know (card.back, up to one mistake as in the test): right, a friend
+  function askBack(S, id) {
+    const h = S.items[key(id, 'd2e')], e = S.items[key(id, 'e2d')];
+    if (!h || !e) return;
+    h.step = Math.max(h.step, 5); h.due = S.n + S.p.gaps[h.step]; delete h.shown; h.miss = 0; delete h.ear;
+    e.step = Math.max(e.step, 4); e.due = S.n + S.p.gaps[e.step]; delete e.shown; e.miss = 0;
+    S.qual = (S.qual || []).filter(function (q) { return q.id !== id; });
+    if (e.step === 4) S.qual.push({ id: id, at: S.n + (S.p.backAfter || 3) });
+    else if (S.words[id].fr == null) S.words[id].fr = S.n;   // (written from it already)
+  }
   function answerCard(S, card, result) {
     const p = S.p;
     if (!card) return;
@@ -1165,7 +1181,7 @@
         if (!known) it.shown = S.n;   // its answer was shown: no fast way up, no friend soon
       });
       if (easyOn(S, card.id)) {   // Bond Lane's easy word: known at sight, a friend now; else it comes back soon
-        if (known) easyFriend(S, card.id);
+        if (known) askBack(S, card.id);
         else DIRS.forEach(function (d, i) { const it = S.items[key(card.id, d)]; if (it) it.due = S.n + 2 + i; });
         return;
       }
@@ -1194,20 +1210,21 @@
       if (w) delete w.test;
       DIRS.forEach(function (d) { const x = side(d); if (x) { x.asks++; if (of(d).ok) x.right++; else x.wrong++; } });
       const ok = DIRS.filter(function (d) { return of(d).ok; }), some = ok.length || DIRS.some(function (d) { return of(d).hint; });
-      if (ok.length === DIRS.length) { easyFriend(S, id); if (bondOn(S)) S.ride.more = 1; return; }
+      if (ok.length === DIRS.length) { if (card.single) easyFriend(S, id); else askBack(S, id); if (bondOn(S)) S.ride.more = 1; return; }
       // (the owner) one side missed: it is one step before "almost friends", the other one done; both: from the start, a new
       // word as any. No sound (card.single): only its writing was asked, both sides one step before
       DIRS.forEach(function (d, i) {
         const x = side(d); if (!x) return;
         const good = ok.indexOf(d) >= 0;
         x.miss = 0; delete x.ear;
-        if (good) { x.step = 5; x.due = S.n + p.gaps[5]; return; }
+        if (good) { x.step = d === 'e2d' && !card.single ? 4 : 5; x.due = S.n + p.gaps[x.step]; return; }   // (written by ear only: from the language you know still to come)
         if (of(d).hint) { x.step = 4; x.shown = S.n; x.due = S.n + p.gaps[4]; return; }   // (the owner) right with a hint: almost a friend, never one by it
         x.step = some || card.single ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
       });
       return;
     }
-    if (card.type === 'word' && (result === 'right' || result === 'almost') && !card.hinted && S.items[card.key] && easyOn(S, S.items[card.key].id)) { easyFriend(S, S.items[card.key].id); return; }
+    if (card.back && S.items[card.key] && !card.hinted && (card.two && card.two.e2d ? card.two.e2d.ok : result === 'right')) { const x = S.items[card.key]; x.asks++; x.right++; easyFriend(S, x.id); return; }   // (askBack)
+    if (card.type === 'word' && (result === 'right' || result === 'almost') && !card.hinted && S.items[card.key] && easyOn(S, S.items[card.key].id)) { const x = S.items[card.key]; if (x.dir === 'e2d' && card.step >= 4) easyFriend(S, x.id); else askBack(S, x.id); return; }
     if (card.type === 'word' || card.type === 'tense') { const it = S.items[card.key]; if (it) { answerWord(S, it, result, !!card.light); const w = S.words[it.id]; if (w && w.fr == null && it.dir !== 'tense' && isFriend(S, it.id)) w.fr = S.n; } return; }   // w.fr: when it became a friend (Bond Lane's newest)
     if (TIME_KINDS[card.type]) { const it = S.items[card.key]; if (it) answerWord(S, it, result, true); return; }   // a tense card picked (Time Traveller): a lighter form
     if (card.type === 'tintro') { if (card.tp) (S.tIntro || (S.tIntro = {}))[card.tp] = 1; return; }   // a form met on its intro card (Time Traveller): its tense introduced, no step
