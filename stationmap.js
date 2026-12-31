@@ -1,7 +1,7 @@
-// KeyWord: the main screen, the map (the owner's pick: Fields). The train's line runs down through the stations; every station is a field of its
-// own colour, darker until the train has been there; its steps are stops on the line, each to be ridden as often as wanted; beside it how
-// many of its words are friends, met, and how many there are. A tap on a station: its sheet; the bar on top (in the colour of the station in
-// view): the whole journey; one button for the side trips. Only the stations near the view are in the page. Drawn by rides.js pick (mapPick);
+// KeyWord: the main screen, the map (the owner's pick: Fields, and since then: simpler). The train's line runs down through the stations; every
+// station is one picture on a field of its own colour, darker until the train has been there. A tap on it: one card, its steps in plain
+// words ("Learn the words"), each with Start or Again, and how many of its words are friends. Two small buttons on top (the whole journey,
+// the side trips), one at the bottom (All my words). Only the stations near the view are in the page. Drawn by rides.js pick (mapPick);
 // data: app.js KW_PATHV. A station finished: pathmap.js first, its picture flies here.
 (function (root) {
   const T = function (s, v) { return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
@@ -9,10 +9,9 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const mix = (a, b, t) => { const p = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, '0')).join(''); };
   const FIELD = ['#2f7f5f', '#2f6c99', '#7a4f96', '#a4544f', '#86682a', '#2a7c82', '#5157ab'], DARK = '#15183a';
-  const H = 640, B = 98, STOP = [198, 332, 466], GATE = 118, HEAD = 60, TAIL = 250, END = 520;   // px: a station's way to the next, its field above it, its stops, the sign of a level
+  const H = 236, B = 80, REST = 74, GATE = 118, HEAD = 24, TAIL = 330, END = 200, CAM = 192;   // px: a station's way to the next, its field above it, where the train stands under it, the sign of a level; CAM: the train's place in the view
   const WAVE = ['M0 30V16Q49 -8 107 12T214 14T312 8T390 18V30Z', 'M0 30V8Q70 30 137 12T260 6T390 14V30Z', 'M0 30V20Q58 2 127 6T244 20T390 6V30Z'];
   const KIT = [['tree', 'mill', 'blossom', 'farm', 'tree2'], ['house', 'row', 'church', 'autumn', 'fountain'], ['palm', 'lighthouse', 'sunshade', 'palm', 'boat'], ['pine', 'cabin', 'peak', 'snowman', 'pine']];
-  const SMALL = [['tree', 'bush', 'tree2'], ['autumn', 'lamp', 'tree'], ['palm', 'sunshade', 'shell'], ['pine', 'rock', 'pine']];
   const win = (x, y, w, h, on = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="${on ? '#ffdf94' : '#2b3163'}"/>`;
   const sh = (w, x = 0) => `<ellipse cx="${x}" cy="0" rx="${w}" ry="${w * .24}" fill="#0a0c22" opacity=".28"/>`;
   const THINGS = {
@@ -20,7 +19,6 @@
     tree2: sh(16) + `<path d="M-2.5 0 L-2 -16 L2 -16 L2.5 0Z" fill="#6b4632"/><path d="M0 -58 C15 -50 18 -20 0 -12 C-18 -20 -15 -50 0 -58Z" fill="#2c8a66"/><path d="M-2 -54 C-13 -44 -13 -26 -6 -18 C-8 -30 -6 -44 -2 -54Z" fill="#5cc08c" opacity=".7"/>`,
     blossom: sh(17) + `<path d="M-3 0 L-2 -18 L2 -18 L3 0Z" fill="#6b4632"/><circle cx="-9" cy="-24" r="11" fill="#e07aa8"/><circle cx="9" cy="-23" r="11" fill="#cf6598"/><circle cx="0" cy="-34" r="13" fill="#f093bb"/><circle cx="-4" cy="-38" r="6" fill="#ffc4da" opacity=".8"/>`,
     autumn: sh(17) + `<path d="M-3 0 L-2 -18 L2 -18 L3 0Z" fill="#6b4632"/><circle cx="-9" cy="-24" r="11" fill="#d97a35"/><circle cx="9" cy="-23" r="11" fill="#c2612c"/><circle cx="0" cy="-34" r="13" fill="#ee9a45"/><circle cx="-4" cy="-38" r="6" fill="#ffc878" opacity=".8"/>`,
-    bush: sh(12) + `<path d="M-13 0 C-16 -9 -7 -13 -4 -11 C-2 -17 7 -16 7 -10 C14 -10 15 -3 12 0Z" fill="#2f8f62"/><path d="M-9 -5 C-7 -10 -2 -10 -1 -7" stroke="#6ed095" stroke-width="2" fill="none" stroke-linecap="round"/>`,
     farm: sh(30) + `<rect x="-26" y="-26" width="34" height="26" fill="#b64a43"/><path d="M-30 -25 L-9 -44 L12 -25Z" fill="#7c2f35"/><rect x="-15" y="-15" width="12" height="15" rx="1" fill="#f4e3cf"/><path d="M-15 0L-3 -15M-3 0L-15 -15" stroke="#b64a43" stroke-width="1.5"/>${win(-12, -33, 6, 6)}<path d="M13 0V-34a8 8 0 0 1 16 0V0Z" fill="#c9cfe2"/><path d="M13 -34a8 8 0 0 1 16 0Z" fill="#8b93b5"/><path d="M13 -22H29M13 -11H29" stroke="#a4abc8" stroke-width="1.2"/>`,
     house: sh(21) + `<rect x="-17" y="-24" width="34" height="24" fill="var(--c,#f0d9b8)"/><path d="M-21 -23 L0 -42 L21 -23Z" fill="var(--r,#c25a45)"/><path d="M8 -37V-45H13V-32" fill="var(--r,#c25a45)"/><rect x="-4" y="-13" width="8" height="13" rx="1" fill="#6b4632"/>${win(-13, -17, 7, 8)}${win(6, -17, 7, 8)}`,
     mill: sh(17) + `<path d="M-10 0 L-7 -36 L7 -36 L10 0Z" fill="#f3ead8"/><path d="M3 -36 L7 -36 L10 0 L4 0Z" fill="#d6c8b2"/><path d="M-9 -35 Q0 -50 9 -35Z" fill="#a7443f"/><rect x="-3" y="-10" width="6" height="10" fill="#6b4632"/>${win(-2.5, -26, 5, 6)}`,
@@ -31,12 +29,10 @@
     sunshade: sh(14, 4) + `<path d="M0 0V-28" stroke="#f4ead9" stroke-width="2"/><path d="M-19 -20 Q0 -46 19 -20 Q0 -26 -19 -20Z" fill="#ff7b6b"/><path d="M-7 -23.5 Q-5 -34 0 -36 Q5 -34 7 -23.5 Q0 -25.5 -7 -23.5Z" fill="#fff3e2"/><path d="M5 -2 L22 -7" stroke="#6bd0e0" stroke-width="5" stroke-linecap="round"/>`,
     lighthouse: `<path d="M-26 2 Q-20 -9 -6 -8 Q8 -14 22 -5 Q28 0 24 4 Q0 10 -26 2Z" fill="#59627f"/><path d="M-9 -7 L-6 -58 H6 L9 -7Z" fill="#fbf4ea"/><path d="M-8 -22 L-7.2 -34 H7.2 L8 -22Z M-6.6 -46 L-6 -56 H6 L6.6 -46Z" fill="#e25c55"/><rect x="-6" y="-69" width="12" height="11" rx="1" fill="#ffe9a8"/><path d="M-8 -69 Q0 -80 8 -69Z" fill="#b13f45"/><rect x="-9" y="-59" width="18" height="2.5" fill="#303762"/>`,
     boat: `<path d="M-17 -6 H17 L11 3 H-11Z" fill="#f4ead9"/><path d="M-15 -2.5 H15" stroke="#e25c55" stroke-width="2"/><path d="M0 -8V-40" stroke="#dfd3c0" stroke-width="2"/><path d="M2 -39 Q18 -22 15 -10 H2Z" fill="#fff"/><path d="M-2 -34 Q-13 -20 -12 -10 H-2Z" fill="#ffc4a0"/><path d="M-22 6 Q-11 2 0 6 T22 6" stroke="#bfe9f7" stroke-width="1.5" fill="none" opacity=".7"/>`,
-    shell: `<path d="M-6 0 Q0 -11 6 0 Q0 3 -6 0Z" fill="#ffc4b4"/><path d="M0 -7V0M-3 -5 L-1 0M3 -5 L1 0" stroke="#e08f86" stroke-width="1"/>`,
     pine: sh(15) + `<rect x="-2.5" y="-8" width="5" height="8" fill="#5d4033"/><path d="M0 -54 L11 -34 H6 L14 -20 H8 L17 -7 H-17 L-8 -20 H-14 L-6 -34 H-11Z" fill="#2b6b75" stroke="#2b6b75" stroke-width="2" stroke-linejoin="round"/><path d="M0 -55 L8 -40 Q0 -43 -8 -40Z M-12 -20.5 Q0 -27 6 -23 L14 -20 L8 -18Z" fill="#f4f8ff"/>`,
     peak: `<path d="M-60 0 L-18 -62 Q-12 -70 -6 -62 L10 -40 L20 -52 Q26 -58 32 -50 L64 0Z" fill="#5b679f"/><path d="M-12 -68 Q-9 -68 -6 -62 L10 -40 L20 -52 Q26 -58 32 -50 L64 0 H14 Q2 -30 -12 -68Z" fill="#46518a"/><path d="M-30 -44 L-18 -62 Q-12 -70 -6 -62 L4 -48 L-4 -43 L-11 -50 L-18 -42Z M14 -45 L20 -52 Q26 -58 32 -50 L40 -38 L32 -42 L25 -36Z" fill="#f6faff"/>`,
     cabin: sh(21) + `<rect x="-17" y="-20" width="34" height="20" fill="#8f5a3c"/><path d="M-17 -14H17M-17 -8H17" stroke="#734430" stroke-width="1.3"/><path d="M-22 -18 L0 -38 L22 -18Z" fill="#f4f8ff"/><path d="M-22 -18 L0 -38 L22 -18 L18 -17 L0 -32 L-18 -17Z" fill="#c9d6f2"/>${win(-12, -15, 8, 8)}<rect x="3" y="-13" width="8" height="13" rx="1" fill="#4d2f26"/><path d="M10 -31V-41H14V-27" fill="#6d6f8c"/>`,
     snowman: sh(9) + `<circle cx="0" cy="-8" r="8.5" fill="#f6faff"/><circle cx="0" cy="-20" r="6" fill="#fff"/><path d="M0 -20 L7 -18.5 L0 -17.8Z" fill="#ff922b"/><circle cx="-2" cy="-22" r=".9"/><circle cx="2" cy="-22" r=".9"/><path d="M-6 -14.5 Q0 -12 6 -14.5 L7 -9" stroke="#e25c55" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
-    rock: sh(10) + `<path d="M-11 0 L-7 -9 L2 -12 L10 -5 L11 0Z" fill="#7d86b3"/><path d="M-7 -9 L2 -12 L10 -5 L0 -7Z" fill="#a9b2d8"/>`
   };
   // the side trips: a place each (their sheet)
   const PLACES = {
@@ -55,9 +51,11 @@
     tales: '<path d="M11 6.2C9 4.6 6 4 2.5 4.3v13.5c3.5-.3 6.5.3 8.5 1.9zM13 6.2c2-1.6 5-2.2 8.5-1.9v13.5c-3.5-.3-6.5.3-8.5 1.9z" fill="currentColor"/>',
     check: '<path d="M5 12.5l4.6 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
     again: '<path d="M19 12a7 7 0 1 1-2.3-5.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 3v4.8h-4.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    mix: '<path d="M4 7h3.5c4.5 0 5 10 9.5 10H20M4 17h3.5c1.7 0 2.8-1.4 3.7-3.2M13 9.6C13.9 8 15 7 17 7h3M17.5 4L20.5 7l-3 3M17.5 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/>',
     go: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     train: '<rect x="5" y="3" width="14" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M8 21l2-4M16 21l-2-4M5 11h14" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>',
-    map: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    way: '<circle cx="6.5" cy="18" r="2.7" fill="currentColor"/><circle cx="17.5" cy="6" r="2.7" fill="currentColor"/><path d="M10 18h6.3a3.1 3.1 0 0 0 0-6H7.7a3.1 3.1 0 0 1 0-6h6.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     ticket: '<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.6a2.4 2.4 0 0 0 0 4.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.6a2.4 2.4 0 0 0 0-4.8z" fill="currentColor"/><path d="M14.5 8v1.5M14.5 11.3v1.5M14.5 14.5V16" stroke="#ff922b" stroke-width="1.8" stroke-linecap="round"/>'
   };
   const ic = (k, z) => '<svg viewBox="0 0 24 24" width="' + (z || 24) + '" height="' + (z || 24) + '" aria-hidden="true">' + IC[k] + '</svg>';
@@ -86,16 +84,18 @@
   function show(host, o) {
     if (!document.getElementById('kmCss')) { const s = document.createElement('style'); s.id = 'kmCss'; s.textContent = CSS; document.head.appendChild(s); }
     const V = o.V, ST = V.st, N = ST.length, P = o.P, AU = o.AU, CALM = still(), dir = getComputedStyle(document.body).direction;
-    const box = document.createElement('div'); box.className = 'km';
+    const box = document.createElement('div'); box.className = 'km' + (o.all ? ' has' : '');
     box.innerHTML = '<div class="km-sc" dir="ltr"><div class="km-world">' + DEFS + '<div class="km-bands"></div><div class="km-lines"></div><div class="km-cars">' + WAGON('#ffc078', '#d9480f') + WAGON('#8ce9cf', '#0c8569') + LOCO + '</div><div class="km-sts"></div></div></div>' +
-      '<button type="button" class="km-where"></button><button type="button" class="km-find" hidden></button>' + (o.trips.length ? '<button type="button" class="km-bag">' + ic('ticket', 28) + '<span>' + esc(T('Side trips')) + '</span>' + (o.trips.some(t => t.fresh) ? '<em>' + esc(T('NEW')) + '</em>' : '') + '</button>' : '');
+      '<button type="button" class="km-ico km-jn" aria-label="' + esc(T('The whole journey')) + '">' + ic('way', 28) + '</button><button type="button" class="km-find" hidden></button>' +
+      (o.trips.length ? '<button type="button" class="km-ico km-bag" aria-label="' + esc(T('Side trips')) + '">' + ic('ticket', 28) + (o.trips.some(t => t.fresh) ? '<em>' + esc(T('NEW')) + '</em>' : '') + '</button>' : '') +
+      (o.all ? '<button type="button" class="km-aw" dir="' + dir + '">' + ic('mix', 30) + '<span><b>' + esc(T('All my words')) + '</b><small>' + esc(T('A mix of all the words you’ve met')) + '</small></span></button>' : '');
     host.appendChild(box);
     const $ = s => box.querySelector(s), $$ = (s, r) => Array.from((r || box).querySelectorAll(s));
     const sc = $('.km-sc'), world = $('.km-world'), bands = $('.km-bands'), lines = $('.km-lines'), sts = $('.km-sts'), cars = $$('.km-car'), order = [cars[2], cars[1], cars[0]];   // (the first is the locomotive)
     const W = sc.clientWidth || 390, A = Math.min(120, W * .235), side = i => i % 2 ? 1 : -1, first = i => !i || ST[i - 1].line !== ST[i].line;
     // ---- where things stand
     const v = []; let y0 = HEAD + B; for (let i = 0; i < N; i++) { if (first(i)) y0 += GATE; v.push(y0); y0 += H; }
-    const HT = v[N - 1] + END + TAIL, hOf = i => (i < N - 1 ? v[i + 1] - v[i] : H), at = V.at;
+    const HT = v[N - 1] + END + TAIL, hOf = i => (i < N - 1 ? v[i + 1] - v[i] : H); let at = V.at;
     world.style.height = HT + 'px';
     const xAt = (i, d) => W / 2 + side(i) * A * Math.cos(Math.PI * clamp(d / hOf(i), 0, 1));
     const iOf = q => { let a = 0, b = N - 1; while (a < b) { const m = (a + b + 1) >> 1; if (v[m] <= q) a = m; else b = m - 1; } return a; };
@@ -107,10 +107,10 @@
     const steps = i => { const l = P.steps(i), z = over[i]; return l.map((x, k) => ({ k: x.k, done: z && z.steps != null ? k < z.steps : x.done, n: P.ridden(ST[i].id, x.k) })); };
     const next = i => steps(i).findIndex(x => !x.done);
     const state = i => (over[i] && over[i].st) || (i === at ? 'cur' : P.passed(i) ? (num(i).f >= num(i).t ? 'gold' : 'pass') : i < at ? 'skip' : 'ahead');
-    const feel = i => { const c = num(i), q = c.f / Math.max(1, c.t); return q >= 1 ? T('You know every word') : q > .72 ? T('You know it well') : q > .45 ? T('Getting there') : P.passed(i) ? T('Worth another ride') : c.f + c.m || i === at ? T('Just started') : T('Not visited yet'); };
+    const full = i => { const c = num(i); return c.f >= c.t; };
     const ringOf = i => { const c = num(i); return '--f:' + (c.f / Math.max(1, c.t) * 360).toFixed(1) + 'deg;--m:' + ((c.f + c.m) / Math.max(1, c.t) * 360).toFixed(1) + 'deg'; };
     // (the owner) met: every word met, the friends among them too, as in the game's header (c.m: met and not a friend yet)
-    const counts = i => { const c = num(i); return '<span class="km-ct"><b class="f">' + c.f + '</b> ' + esc(T('friends')) + ' <b class="m">' + (c.f + c.m) + '</b> ' + esc(T('met')) + ' <b class="t">' + c.t + '</b> ' + esc(T('words')) + '</span>'; };
+    const counts = i => { const c = num(i); return '<span class="km-ct"><b class="f">' + c.f + '</b> ' + esc(T('friends')) + ' <b class="m">' + (c.f + c.m) + '</b> ' + esc(T('met')) + '</span>'; };
     const lineOf = l => ST.map((s, i) => i).filter(i => ST[i].line === l), no = i => i - ST.findIndex(s => s.line === ST[i].line) + 1;
     const level = l => lineOf(l).reduce((a, i) => { const c = num(i); return [a[0] + c.f, a[1] + c.t]; }, [0, 0]);
     const stepIc = (i, k) => (k === 'tales' && P.talk(ST[i].id) ? 'talk' : k);
@@ -118,32 +118,24 @@
     const on = {};
     const top = i => (i ? v[i] - B - (first(i) ? GATE : 0) : 0), bot = i => (i < N - 1 ? top(i + 1) : HT);
     function add(i) {
-      const l = ST[i].line % 4, s = side(i), x = W / 2 + s * A, nd = steps(i), end = i === N - 1 ? END - 30 : hOf(i), a0 = i ? 0 : -v[0], e = on[i] = {};
+      const l = ST[i].line % 4, s = side(i), x = W / 2 + s * A, end = i === N - 1 ? END - 30 : hOf(i), a0 = i ? 0 : -v[0], e = on[i] = {};
       e.band = document.createElement('div'); e.band.className = 'km-band'; e.band.style.cssText = 'top:' + top(i) + 'px;height:' + (bot(i) - top(i) + 1) + 'px;z-index:' + i;
       e.band.innerHTML = (i ? '<svg class="km-edge" viewBox="0 0 390 30" preserveAspectRatio="none"><path d="' + WAVE[i % 3] + '"/></svg>' : '') + '<i class="km-glow" style="left:' + [-18, 30, 8][i % 3] + '%;top:' + [8, 34, 52][i % 3] + '%"></i><i class="km-glow two" style="left:' + [46, -30, 52][i % 3] + '%;top:' + [58, 66, 6][i % 3] + '%"></i>';
       e.ln = document.createElement('div'); e.ln.className = 'km-ln'; e.ln.style.top = v[i] + 'px';
       e.ln.innerHTML = '<svg width="' + W + '" height="1" aria-hidden="true"><path class="bed" d="' + way(i, 0, a0, end) + '"/><path class="ties" d="' + way(i, 0, a0, end) + '"/><path class="ra" d="' + way(i, 8, a0, end) + '"/><path class="ra" d="' + way(i, -8, a0, end) + '"/><path class="lit" pathLength="100" d="' + way(i, 0, a0, end) + '"/></svg>'; e.lit = e.ln.querySelector('.lit'); e.span = [a0, end];
       e.g = document.createElement('div'); e.g.style.top = v[i] + 'px';
       const pal = [['#f0d9b8', '#c25a45'], ['#f7e6c8', '#8a4e6b'], ['#cfe0e6', '#40558c']][i % 3];
-      e.g.innerHTML = '<i class="km-hero" style="left:' + (W / 2 - s * W * .3) + 'px;top:262px;--c:' + pal[0] + ';--r:' + pal[1] + '">' + th(KIT[l][i % 5], 1.12) + '</i><i class="km-hero" style="left:' + (W / 2 + s * W * .33) + 'px;top:496px">' + th(SMALL[l][i % 3], .95) + '</i>' +
+      e.g.innerHTML = '<i class="km-hero" style="left:' + (W / 2 - s * W * .3) + 'px;top:112px;--c:' + pal[0] + ';--r:' + pal[1] + '">' + th(KIT[l][i % 5], 1.12) + '</i>' +
         (first(i) ? '<div class="km-gate" dir="' + dir + '" style="top:' + (-B - GATE / 2 - 32) + 'px"><b>' + esc(V.lines[ST[i].line]) + '</b><small></small></div>' : '') +
-        '<button type="button" class="km-disc" data-i="' + i + '" style="left:' + x + 'px" aria-label="' + esc(ST[i].name) + '">' + o.pic(i) + '</button><button type="button" class="km-lbl" dir="' + dir + '" data-i="' + i + '" tabindex="-1" style="' + (s < 0 ? 'left:' + (x + 63) + 'px;right:8px;text-align:left' : 'right:' + (W - x + 63) + 'px;left:8px;text-align:right') + '"></button>' +
-        nd.map((q, k) => '<button type="button" data-i="' + i + '" data-k="' + k + '" style="left:' + xAt(i, STOP[k]) + 'px;top:' + STOP[k] + 'px" aria-label="' + esc(ST[i].name + ': ' + o.info(i, q.k).name) + '"></button>').join('');
-      e.disc = e.g.querySelector('.km-disc'); e.lbl = e.g.querySelector('.km-lbl'); e.nd = $$('[data-k]', e.g);
+        '<button type="button" class="km-disc" data-i="' + i + '" style="left:' + x + 'px" aria-label="' + esc(ST[i].name) + '">' + o.pic(i) + '</button><button type="button" class="km-lbl" dir="' + dir + '" data-i="' + i + '" tabindex="-1" style="' + (s < 0 ? 'left:' + (x + 63) + 'px;right:8px;text-align:left' : 'right:' + (W - x + 63) + 'px;left:8px;text-align:right') + '"></button>';
+      e.disc = e.g.querySelector('.km-disc'); e.lbl = e.g.querySelector('.km-lbl');
       bands.appendChild(e.band); lines.appendChild(e.ln); sts.appendChild(e.g); draw(i); lit(i);
     }
     function draw(i) {
-      const e = on[i]; if (!e) return; const st = state(i), nd = steps(i), nx = nd.findIndex(x => !x.done), nm = e.g.querySelector('.km-go');
+      const e = on[i]; if (!e) return; const st = state(i);
       e.g.className = 'km-g ' + st; e.band.classList.toggle('dim', st === 'ahead'); e.band.style.setProperty('--b', st === 'ahead' ? mix(FIELD[i % 7], DARK, .45) : FIELD[i % 7]);
       const r = ringOf(i).split(';'); r.forEach(x => { const q = x.split(':'); e.disc.style.setProperty(q[0], q[1]); });
-      e.lbl.innerHTML = '<b>' + esc(ST[i].name) + '</b>' + (st === 'ahead' && !num(i).f && !num(i).m ? '<small>' + esc(ST[i].goal) + '</small>' : counts(i) + '<small>' + esc(feel(i)) + '</small>');
-      e.nd.forEach((b, k) => { const s = nd[k]; if (!s) return; const now = st === 'cur' && k === nx; b.className = 'km-nd ' + (s.done ? 'done' : now ? 'now' : 'no'); b.innerHTML = ic(stepIc(i, s.k), now ? 31 : 25) + (!s.done ? '' : s.n > 1 ? '<em>×' + s.n + '</em>' : '<em class="c">' + ic('check', 13) + '</em>'); });
-      if (nm) nm.remove();
-      if (st === 'cur' && nx >= 0 && !over[i]) {   // the next ride's name, a part of its button: one tap, as ever
-        const f = o.info(i, nd[nx].k), x = xAt(i, STOP[nx]), left = x < W / 2 + (nx === 1 ? 1 : 0), b = document.createElement('button');
-        b.type = 'button'; b.className = 'km-go'; b.dataset.i = i; b.dataset.k = nx; b.dir = dir; b.style.cssText = 'top:' + STOP[nx] + 'px;' + (left ? 'left:' + (x + 47) + 'px;max-width:' + (W - x - 59) + 'px' : 'right:' + (W - x + 47) + 'px;max-width:' + (x - 59) + 'px'); b.innerHTML = '<b>' + esc(f.name) + '</b><small>' + esc(f.hint) + '</small>';
-        e.g.appendChild(b);
-      }
+      e.lbl.innerHTML = '<b>' + esc(ST[i].name) + '</b>' + (st === 'ahead' && !num(i).f && !num(i).m ? '<small>' + esc(ST[i].goal) + '</small>' : counts(i));
       const g = e.g.querySelector('.km-gate small'); if (g) { const c = level(ST[i].line); g.textContent = c[0] ? T('{a} of {b} words are friends', { a: c[0], b: c[1] }) : T('{a} stations, {b} words', { a: lineOf(ST[i].line).length, b: c[1] }); }
     }
     function lit(i) { const e = on[i]; if (!e) return; const x = clamp((tq - v[i] - e.span[0]) / (e.span[1] - e.span[0]) * 100, 0, 100).toFixed(2); if (e.lx === x) return; e.lx = x; e.lit.setAttribute('stroke-dasharray', x + ' 200'); e.lit.style.opacity = +x ? 1 : 0; }
@@ -154,14 +146,14 @@
     }
     // ---- the train
     const L = [0, 66, 126]; let tq = 0, puffAt = 0;
-    const rest = (i, k) => v[i] + (k < 0 ? END : STOP[k] - 80);
+    const rest = i => v[i] + REST;
     function train(q) {
       tq = q; let c = q;
       order.forEach((e, k) => { if (k) { const d = L[k] - L[k - 1]; c -= d * spot(c - d / 2)[3]; } const p = spot(c); e.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px) rotate(' + (p[2] * 57.2958).toFixed(1) + 'deg)'; });
       Object.keys(on).forEach(i => lit(+i));
     }
     function puff() { const p = spot(tq + 20), e = document.createElement('i'); e.className = 'km-puff'; e.style.left = p[0] + 'px'; e.style.top = p[1] + 'px'; world.appendChild(e); const a = (Math.random() - .5) * 46, z = 1.5 + Math.random(); e.animate([{ transform: 'translate(-50%,-50%) scale(.35)', opacity: .8 }, { transform: 'translate(calc(-50% + ' + a.toFixed(0) + 'px),calc(-50% - 34px)) scale(' + z.toFixed(2) + ')', opacity: 0 }], { duration: 1150, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = () => e.remove(); }
-    const camTop = q => clamp(q - sc.clientHeight * .52, 0, Math.max(0, HT - sc.clientHeight));
+    const camTop = q => clamp(q - CAM, 0, Math.max(0, HT - sc.clientHeight));
     const ease = x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     const tween = (ms, f) => new Promise(res => { if (CALM || !ms) { f(1); return res(); } const t0 = performance.now(), g = t => { if (!box.isConnected) return; const x = clamp((t - t0) / ms, 0, 1); f(ease(x)); if (x < 1) requestAnimationFrame(g); else res(); }; requestAnimationFrame(g); });
     const wait = ms => new Promise(r => o.later(CALM ? Math.min(ms, 60) : ms, r));
@@ -180,7 +172,7 @@
     function grow(i) {
       const z = over[i] && over[i].num, e = on[i]; if (!z) return Promise.resolve();
       const p = P.prog(i), a = [z[0], z[0] + z[1]], b = [p.fr, p.met], up = [b[0] - a[0], b[1] - a[1]], big = Math.max(1, p.tot);
-      const end = () => { const was = e.lbl.lastChild.textContent; if (over[i]) { delete over[i].num; if (over[i].steps == null && !over[i].st) delete over[i]; } draw(i); const sm = e.lbl.lastChild; if (!CALM && sm.textContent !== was) sm.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); };
+      const end = () => { if (over[i]) { delete over[i].num; if (over[i].steps == null && !over[i].st) delete over[i]; } draw(i); };
       if (CALM || up[0] < 0 || up[1] < 0 || !up[0] && !up[1]) { end(); return Promise.resolve(); }
       const dm = up[1] ? clamp(900 + 110 * up[1], 1100, 2100) : 0, df = up[0] ? clamp(1000 + 220 * up[0], 1300, 2300) : 0, t1 = up[1] ? dm * .55 : 0, all = Math.max(dm, t1 + df);
       const roll = ['.f', '.m'].map((c, k) => {   // its wheel: the numbers from the old one to the new one, one under the other (the place it takes is the new one's from the start: nothing moves)
@@ -205,40 +197,57 @@
         requestAnimationFrame(g);
       });
     }
-    // ---- the bar on top, the way back to the train
-    const bar = $('.km-where'), find = $('.km-find'); let inView = -1, busy = true;
+    // ---- the way back to the train
+    const find = $('.km-find'); let busy = true, bub = null;
     function look() {
-      const y = sc.scrollTop + sc.clientHeight * .46; let i = iOf(y); if (i < N - 1 && y >= top(i + 1)) i++;
-      if (i !== inView) { inView = i; bar.style.setProperty('--b', mix(FIELD[i % 7], '#10132c', .22)); bar.innerHTML = '<span><small>' + esc(T('{s}, station {a} of {b}', { s: V.lines[ST[i].line], a: no(i), b: lineOf(ST[i].line).length })) + '</small><b>' + esc(ST[i].goal) + '</b></span>' + ic('map', 24); }
-      const ty = tq - sc.scrollTop, off = ty < 60 ? -1 : ty > sc.clientHeight - 60 ? 1 : 0; find.hidden = !off || busy;
+      const ty = tq - sc.scrollTop, off = ty < 60 ? -1 : ty > sc.clientHeight - 60 ? 1 : 0; find.hidden = !off || busy || !!bub;
       if (off && find.dataset.d !== String(off)) { find.dataset.d = off; find.innerHTML = ic('train', 22) + '<span>' + esc(T('Back to the train')) + '</span><i style="transform:rotate(' + off * 90 + 'deg)">' + ic('go', 16) + '</i>'; }
     }
     let tick = 0; sc.addEventListener('scroll', () => { if (tick) return; tick = requestAnimationFrame(() => { tick = 0; if (box.isConnected) { near(); look(); } }); }, { passive: true });
     find.onclick = () => { pop(); AU.tone(392, .1, .05, 'triangle'); if (Math.abs(tq - sc.scrollTop) > 4000) { sc.animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 420 }); o.later(200, () => { sc.scrollTop = camTop(tq); near(); look(); }); } else camera(tq, 700).then(look); };
-    bar.onclick = () => { if (!busy) journey(); };
+    $('.km-jn').onclick = () => { if (!busy) journey(); }; const aw = $('.km-aw'); if (aw) aw.onclick = () => { if (busy) return; busy = true; pop(); close(); o.all(); };
     const bag = $('.km-bag'); if (bag) bag.onclick = () => { if (!busy) sides(); };
     // ---- taps
-    let bub = null; const pop = () => { if (bub) { bub.remove(); bub = null; } };
+    const pop = () => { const e = bub; if (!e) return; bub = null; box.classList.remove('tight'); e.classList.add('out'); setTimeout(() => e.remove(), 200); look(); };
     const tap = () => AU.tone(392, .1, .05, 'triangle');
-    const sub = (i, x, k) => { const c = num(i); return x.done ? (x.k === 'friends' && c.m ? (c.m === 1 ? T('Only this station’s words. 1 of them is not a friend yet.') : T('Only this station’s words. {n} of them are not friends yet.', { n: c.m })) : x.n > 1 ? T('Ridden {n} times', { n: x.n }) : ST[i].goal) : k === next(i) && state(i) !== 'ahead' ? o.info(i, x.k).hint : state(i) === 'ahead' ? T('Coming up') + ': ' + ST[i].goal : T('Opens after the stop before it'); };
-    const can = (i, x, k) => x.done || (k === next(i) && state(i) !== 'ahead');
-    function bubble(i, k) {
-      const x = steps(i)[k]; if (!x) return; tap(); const px = xAt(i, STOP[k]), w = Math.min(268, W - 24), l = clamp(px - w / 2, 12, W - w - 12), go = can(i, x, k), e = document.createElement('div');
-      pop(); bub = e; e.className = 'km-bub ' + (x.done ? 'done' : go ? 'now' : 'no'); e.dir = dir; e.style.cssText = 'left:' + l + 'px;top:' + (v[i] + STOP[k] + 40) + 'px;width:' + w + 'px;--ar:' + clamp(px - l, 24, w - 24) + 'px';
-      e.innerHTML = '<b>' + esc(o.info(i, x.k).name) + '</b><p>' + esc(sub(i, x, k)) + '</p>' + (go ? '<button type="button">' + esc(x.done ? T('Ride again') : T('Ride')) + '</button>' : ''); world.appendChild(e);
-      if (go) e.querySelector('button').onclick = ev => { ev.stopPropagation(); ride(i, x.k); };
-      const d = e.offsetHeight + v[i] + STOP[k] + 60 - sc.scrollTop - sc.clientHeight; if (d > 0) sc.scrollBy({ top: d, behavior: CALM ? 'auto' : 'smooth' });
-    }
     function ride(i, k) { if (busy) return; busy = true; pop(); close(); o.ride(i, k); }
-    world.addEventListener('click', ev => {
-      if (busy) return; const b = ev.target.closest('[data-i]'); if (!b) { if (!ev.target.closest('.km-bub')) pop(); return; }
-      const i = +b.dataset.i; if (b.dataset.k == null) { sheet(i); return; }
-      const k = +b.dataset.k, x = steps(i)[k]; if (x && !x.done && i === at && k === next(i)) ride(i, x.k); else bubble(i, k);
-    });
+    world.addEventListener('click', ev => { if (busy || ev.target.closest('.km-card')) return; const b = ev.target.closest('[data-i]'), i = b && +b.dataset.i; if (!b || bub && +bub.dataset.c === i) pop(); else card(i); });
+    // (the owner: the circles with their icons said too little) a station's card: its steps, each in plain words, the ride's own name small under
+    // it: ridden (Again), the one to ride now (Start), not open yet. A station the train is not at: "Start here"
+    const does = (i, k) => (k === 'friends' ? T('Learn the words') : k === 'mystery' ? T('Build sentences') : P.talk(ST[i].id) ? T('Have a talk') : T('Follow a story'));
+    function inside(i) {
+      const c = num(i), nd = steps(i), nx = i === at ? next(i) : -1, away = i !== at && !P.passed(i), rows = !away || nd.some(x => x.done), t = Math.max(1, c.t);
+      return '<b>' + esc(ST[i].goal) + '</b>' + (rows ? '<div class="km-st">' + nd.map((x, k) => { const go = k === nx; return '<button type="button" class="' + (x.done ? 'done' : go ? 'now main' : 'no') + '"' + (x.done || go ? ' data-r="' + x.k + '"' : ' disabled') + '><span>' + ic(stepIc(i, x.k), 24) + '</span><span><b>' + esc(does(i, x.k)) + '</b><small>' + esc(o.info(i, x.k).name) + '</small></span><em>' + (x.done ? ic('again', 17) + '<q>' + esc(T('Again')) + '</q>' : go ? esc(T('Start')) : ic('lock', 20)) + '</em></button>'; }).join('') + '</div>' : '<p>' + esc(i > at ? T('Coming up') : T('Not visited yet')) + '</p>') +
+        (away ? '<button type="button" class="km-here main">' + ic('train', 20) + esc(T('Start here')) + '</button>' : '') +
+        (rows ? '<button type="button" class="km-sw"><span class="km-mt"><i style="width:' + (c.f + c.m) / t * 100 + '%"></i><i style="width:' + c.f / t * 100 + '%"></i></span><small>' + esc(full(i) ? T('Every word is a friend') : T('{a} of {b} words are friends', { a: c.f, b: c.t })) + ic('go', 13) + '</small></button>' : '');
+    }
+    function fill(e, i) {
+      e.className = 'km-card' + (i !== at && !P.passed(i) ? ' no' : full(i) ? ' gold' : ''); e.innerHTML = inside(i);
+      $$('[data-r]', e).forEach(b => { b.onclick = () => ride(i, b.dataset.r); }); const h = e.querySelector('.km-here'), w = e.querySelector('.km-sw'); if (h) h.onclick = () => start(i); if (w) w.onclick = () => { if (!busy) words(i); };
+    }
+    function card(i, quiet) {
+      if (!quiet) tap(); pop(); const px = W / 2 + side(i) * A, w = Math.min(330, W - 24), l = clamp(px - w / 2, 12, W - w - 12), e = document.createElement('div');
+      bub = e; e.dataset.c = i; e.dir = dir; e.style.cssText = 'left:' + l + 'px;top:' + (v[i] + 72) + 'px;width:' + w + 'px;--ar:' + clamp(px - l, 24, w - 24) + 'px'; fill(e, i); world.appendChild(e); look();
+      // all of it in view, under its picture; a small phone: the button at the bottom makes room
+      const u = v[i] - 140 - sc.scrollTop, tight = !!o.all && e.offsetHeight + 296 > sc.clientHeight, d = e.offsetHeight + v[i] + 72 - sc.scrollTop - sc.clientHeight + (tight || !o.all ? 22 : 92), by = u < 0 ? u : Math.max(0, Math.min(d, u)); box.classList.toggle('tight', tight);
+      if (by) { const a = sc.scrollTop; tween(420, x => { sc.scrollTop = a + by * x; near(); }).then(look); }
+    }
+    // (the owner: "Start here" jumped) the train comes to a station tapped, on the map as it is: what is in view stays, the train runs in from where it is, or
+    // from just above the view when it is far; the view only settles with it
+    async function start(i) {
+      if (busy) return; const was = at; busy = true; pop(); tap(); if (!o.go(i)) { busy = false; look(); return; }
+      at = i; over[i] = { st: i > was ? 'ahead' : 'skip' }; Object.keys(on).forEach(j => draw(+j)); look();
+      const s0 = sc.scrollTop, to = rest(i), s1 = camTop(to), far = Math.min(s0, v[i] - 60) - 210, carsE = $('.km-cars');
+      if (i < was) { await tween(260, x => { carsE.style.opacity = 1 - x; }); train(far); carsE.style.opacity = ''; } else if (tq < far) train(far);
+      const a = tq, ms = clamp((to - a) * 3.2, 1300, 2200); let met = false; box.classList.add('km-run'); chuff(Math.round(ms / 175));
+      const land = () => { met = true; delete over[i]; draw(i); hit(on[i] && on[i].disc); sparks(on[i] && on[i].disc, 18); chime(.045, 1.06); };
+      await tween(ms, x => { train(a + (to - a) * x); sc.scrollTop = s0 + (s1 - s0) * x; near(); const t = performance.now(); if (!CALM && t - puffAt > 130 && x > .02 && x < .97) { puffAt = t; puff(); } if (!met && x > .86) land(); });
+      box.classList.remove('km-run'); if (!met) land(); settle();
+    }
     // ---- sheets
     function close() { const s = $('.km-sheet:not(.out)'), w = $('.km-veil:not(.out)'); if (!s) return; s.classList.add('out'); w.classList.add('out'); setTimeout(() => { s.remove(); w.remove(); }, 260); }
     function openSheet(cls, name, html) {
-      close(); pop(); tap(); const w = document.createElement('button'), el = document.createElement('div'); w.type = 'button'; w.className = 'km-veil'; w.setAttribute('aria-label', T('Close')); w.onclick = close;
+      close(); tap(); const w = document.createElement('button'), el = document.createElement('div'); w.type = 'button'; w.className = 'km-veil'; w.setAttribute('aria-label', T('Close')); w.onclick = close;
       el.className = 'km-sheet ' + cls; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', name); el.innerHTML = '<i class="km-grab"></i>' + html; box.appendChild(w); box.appendChild(el);
       let y0 = null; const dy = e => e.clientY - y0;
       el.addEventListener('touchstart', e => { y0 = el.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
@@ -246,22 +255,17 @@
       el.addEventListener('touchend', e => { if (y0 === null) return; const d = dy(e.changedTouches[0]); el.style.transform = ''; if (d > 90) close(); });
       return el;
     }
-    function sheet(i) {
-      const c = num(i), st = state(i), nd = steps(i), been = st !== 'ahead' || nd.some(x => x.done), go = i !== at && !P.passed(i);
-      const el = openSheet('', ST[i].name, '<header><span class="km-disc" style="' + ringOf(i) + '">' + o.pic(i) + '</span><div><small>' + esc(T('{s}, station {a} of {b}', { s: V.lines[ST[i].line], a: no(i), b: lineOf(ST[i].line).length })) + '</small><h2>' + esc(ST[i].goal) + '</h2><p>' + esc(feel(i)) + '</p></div></header>' +
-        '<div class="km-big"><span class="f"><b>' + c.f + '</b>' + esc(T('friends')) + '</span><span class="m"><b>' + (c.f + c.m) + '</b>' + esc(T('met')) + '</span><span><b>' + (c.t - c.f - c.m) + '</b>' + esc(T('still to meet')) + '</span><span class="of">' + esc(T('of {n} words', { n: c.t })) + '</span></div>' +
-        (been ? '<div class="km-rows">' + nd.map((x, k) => { const ok = can(i, x, k), f = o.info(i, x.k); return '<button type="button" class="km-rw ' + (x.done ? 'done' : ok ? 'now' : 'no') + '" data-r="' + x.k + '"' + (ok ? '' : ' disabled') + '><span class="km-nd ' + (x.done ? 'done' : ok ? 'now' : 'no') + '">' + ic(stepIc(i, x.k), 22) + '</span><span><b>' + esc(f.name) + '</b><small>' + esc(x.done ? (x.k === 'friends' && c.m ? c.m === 1 ? T('1 word met, not a friend yet') : T('{n} words met, not friends yet', { n: c.m }) : x.n > 1 ? T('Ridden {n} times', { n: x.n }) : x.n ? T('Ridden once') : T('Passed')) : ok ? f.hint : T('Opens after the stop before it')) + '</small></span><em>' + (x.done ? ic('again', 18) + esc(T('Again')) : ok ? esc(T('Ride')) : '') + '</em></button>'; }).join('') + '</div>' : '') +
-        (go ? '<button type="button" class="km-here">' + ic('train', 20) + esc(T('Take the train here')) + '</button>' : '') +
-        '<div class="km-ws">' + P.words(i).sort((a, b) => 'fmn'.indexOf(a.s) - 'fmn'.indexOf(b.s)).map(w => '<span class="' + w.s + '" dir="auto">' + esc(w.t) + '</span>').join('') + '</div>');
-      $$('.km-rw', el).forEach(b => { b.onclick = () => ride(i, b.dataset.r); });
-      const h = el.querySelector('.km-here'); if (h) h.onclick = () => { if (busy) return; busy = true; close(); chuff(4); o.later(240, () => o.go(i)); };
+    function words(i) {
+      const l = P.words(i); openSheet('', ST[i].name, '<h2>' + esc(ST[i].name) + '</h2>' + [['f', T('Friends')], ['m', T('Met')], ['n', T('Still to meet')]].map(g => { const q = l.filter(w => w.s === g[0]); return q.length ? '<h4>' + esc(g[1]) + ' <b>' + q.length + '</b></h4><div class="km-ws">' + q.map(w => '<span class="' + g[0] + '" dir="auto">' + esc(w.t) + '</span>').join('') + '</div>' : ''; }).join(''));
     }
     function journey() {
+      pop();
       const el = openSheet('km-all', T('The whole journey'), '<h2>' + esc(T('The whole journey')) + '</h2>' + V.lines.map((n, l) => { const c = level(l); return '<h3>' + esc(n) + '<small>' + esc(T('{a} of {b} words are friends', { a: c[0], b: c[1] })) + '</small></h3><div class="km-gr">' + lineOf(l).map(i => '<button type="button" class="' + state(i) + '" data-j="' + i + '" aria-label="' + esc(ST[i].name) + '"><span class="km-disc" style="' + ringOf(i) + '">' + o.pic(i) + '</span>' + (i === at ? '<i>' + ic('train', 15) + '</i>' : '') + '</button>').join('') + '</div>'; }).join(''));
       $$('[data-j]', el).forEach(b => { b.onclick = () => { close(); jump(+b.dataset.j); }; }); const c = el.querySelector('.cur'); if (c) el.scrollTop = Math.max(0, c.offsetTop - el.clientHeight * .45);
     }
-    function jump(i) { const q = v[i] + 90; if (Math.abs(camTop(q) - sc.scrollTop) < 2600) { camera(q, 800).then(look); return; } sc.animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 460 }); o.later(210, () => { sc.scrollTop = camTop(q); near(); look(); }); }
+    function jump(i) { const q = rest(i); if (Math.abs(camTop(q) - sc.scrollTop) < 2600) { camera(q, 800).then(() => card(i, 1)); return; } sc.animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 460 }); o.later(210, () => { sc.scrollTop = camTop(q); near(); card(i, 1); }); }
     function sides() {
+      pop();
       const el = openSheet('', T('Side trips'), '<h2>' + esc(T('Side trips')) + '</h2><div class="km-sds">' + o.trips.map((t, j) => '<button type="button" data-t="' + j + '" data-id="' + esc(t.kind) + '"' + (t.off ? ' disabled' : '') + '>' + (t.isNew ? '<em>' + esc(T('NEW')) + '</em>' : '') + '<svg viewBox="0 0 96 96" width="80" height="80" aria-hidden="true">' + (PLACES[t.kind] || PLACES.tales) + '</svg><b>' + esc(t.name) + '</b><small>' + esc(t.off || t.hint) + '</small></button>').join('') + '</div>');
       $$('[data-t]', el).forEach(b => { b.onclick = () => { if (busy) return; busy = true; close(); o.trip(+b.dataset.t); }; }); const n = $('.km-bag em'); if (n) n.remove(); if (o.sidesSeen) o.sidesSeen();
     }
@@ -271,20 +275,22 @@
     if (w0 >= 0) { const p = P.prog(w0); if (p.fr !== o.was.f || p.met - p.fr !== o.was.m) over[w0] = { num: [o.was.f, o.was.m] }; }
     if (stepped) (over[at] || (over[at] = {})).steps = S0.n;
     if (moved && !far) { over[at] = Object.assign(over[at] || {}, { st: i0 < at ? 'ahead' : 'skip' }); }
-    const from = moved && !far ? rest(i0, i0 < at ? -1 : 0) : moved ? rest(at, next(at)) - (i0 < at ? 620 : 300) : i0 < 0 ? rest(at, next(at)) - 300 : rest(at, stepped ? S0.n : next(at));
+    const from = moved && !far ? rest(i0) : moved ? rest(at) - (i0 < at ? 620 : 300) : i0 < 0 ? rest(at) - 300 : rest(at);
     train(Math.max(20, from)); const focus = o.focus >= 0 && o.focus !== at && !moved ? o.focus : -1;
-    sc.scrollTop = camTop(focus >= 0 ? v[focus] + 150 : o.land && moved && !far ? v[i0] + 110 : tq);   // (o.land: a station just finished, its picture comes down on it: that one in view)
+    sc.scrollTop = camTop(focus >= 0 ? rest(focus) : tq);   // (o.land: a station just finished, its picture comes down on it: that one in view)
     near(); look();
     live = { host: host, disc: id => { const i = ST.findIndex(s => s.id === id); return on[i] ? on[i].disc : null; } };
-    const settle = () => { Object.keys(over).forEach(i => { delete over[i]; draw(+i); }); busy = false; look(); ask(); };
-    let askT = 0; const ask = () => { clearTimeout(askT); $$('.km-ask').forEach(e => e.classList.remove('km-ask')); askT = setTimeout(() => { if (box.isConnected && !busy) $$('.km-nd.now,.km-go').forEach(e => { if (e.closest('.km-g')) e.classList.add('km-ask'); }); }, 3000); };
+    const settle = () => { Object.keys(over).forEach(i => { delete over[i]; draw(+i); }); busy = false; look(); ask(); if (!bub) card(focus >= 0 && !settled ? focus : at, 1); settled = true; }; let settled = false;
+    let askT = 0; const ask = () => { clearTimeout(askT); $$('.km-ask').forEach(e => e.classList.remove('km-ask')); askT = setTimeout(() => { if (box.isConnected && !busy) $$('.km-card:not(.out) .main').forEach(e => e.classList.add('km-ask')); }, 3000); };
     box.addEventListener('pointerdown', ask, true);
     (async () => {
-      const to = rest(at, next(at)), a = on[i0] || {};
-      if (focus < 0 && !moved && !stepped && i0 >= 0 && !over[w0]) { busy = false; look(); ask(); if (o.unlocked) o.later(500, bagNew); return; }
+      const to = rest(at), a = on[i0] || {};
+      if (focus < 0 && !moved && !stepped && i0 >= 0 && !over[w0]) { settle(); if (o.unlocked) o.later(500, bagNew); return; }
       await wait((o.wait || 420) + (w0 >= 0 && over[w0] && over[w0].num ? 500 : 0));   // (the owner: the numbers half a second later, once the map is taken in)
       if (w0 >= 0 && over[w0] && over[w0].num && on[w0]) await grow(w0);
-      if (stepped) { const nd = on[at] && on[at].nd[nNow - 1]; delete over[at]; draw(at); hit(nd); sparks(nd, 14); chime(.045); await wait(520); await run(to, 1000); }
+      if (stepped) {   // its card as it was, then the step done
+        card(at, 1); await wait(620); delete over[at]; draw(at); if (bub) { fill(bub, at); bub.classList.add('still'); } const e = bub && bub.querySelectorAll('.km-st span:first-child')[nNow - 1]; hit(e); sparks(e, 14); chime(.045); await wait(260);
+      }
       else if (moved) {
         if (!far && a.disc && i0 < at) { hit(a.disc); sparks(a.disc, 18); }
         o.later(CALM ? 0 : 700, () => { delete over[at]; draw(at); for (let i = Math.min(i0, at); i < at; i++) draw(i); });
@@ -314,33 +320,32 @@
 .km-disc{position:relative;display:block;width:104px;height:104px;border-radius:50%;flex:none;padding:8px!important;background:radial-gradient(closest-side,var(--rim,#1a1d3d) 84%,transparent 85%),conic-gradient(var(--gold) var(--f,0deg),var(--met) 0 var(--m,0deg),#4b5088 0)!important}.km-disc img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
 .km-g .km-disc{position:absolute;top:0;margin:-52px!important;filter:drop-shadow(0 7px 0 #0004)}.km-g.ahead .km-disc img,.km-gr .ahead img{filter:saturate(.35) brightness(.7)}.km-g.gold .km-disc{--rim:#fff3c4}.km-g.cur .km-disc{box-shadow:0 0 0 6px #fff}
 .km-lbl{position:absolute;top:0;transform:translateY(-50%);min-height:44px;text-shadow:0 1px 3px #0b0d24,0 0 12px #0b0d24}.km-lbl>b{display:block;font-size:18px;line-height:1.15;margin-bottom:2px;text-wrap:balance}.km-lbl small{display:block;font-size:13px;color:#e4e5fb}.km-g.ahead .km-lbl>b{color:#d4d6f2}
-.km-ct{display:block;font-size:13px;color:#e4e5fb}.km-ct b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums}.km-ct b.f{color:var(--gold)}.km-ct b.m{color:#cfc0ff}.km-ct b.m,.km-ct b.t{margin-inline-start:4px}
+.km-ct{display:block;font-size:13px;color:#e4e5fb}.km-ct b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums}.km-ct b.f{color:var(--gold)}.km-ct b.m{color:#cfc0ff}.km-ct b.m{margin-inline-start:4px}
 .km-roll{position:relative;display:inline-block;text-align:center;transition:scale .3s cubic-bezier(.3,1.5,.5,1),filter .3s;-webkit-mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%);mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%)}.km-roll{transform-origin:85% 55%}[dir=rtl] .km-roll{transform-origin:15% 55%}.km-roll.on{scale:1.32;filter:brightness(1.15)}.km-roll u{visibility:hidden;text-decoration:none}.km-roll i{position:absolute;left:-4px;right:-4px;top:0;font-style:normal;will-change:transform}.km-roll i span{display:block}
-.km-nd{position:relative;display:grid!important;place-items:center;border-radius:50%;width:54px;height:54px;color:#7378a8!important;background:#2b2f5c!important;box-shadow:0 5px 0 #1b1e40;--on:#2b2f5c;transition:background-color .3s}
-.km-nd.done{color:#5b3a00!important;background:#ffd43b!important;box-shadow:0 5px 0 #cf9200;--on:#ffd43b}.km-nd.now{color:#fff!important;background:#845ef7!important;box-shadow:0 6px 0 #5a35c8,0 0 0 5px #fff;--on:#845ef7}
-.km-g .km-nd{position:absolute;margin:-27px!important}.km-g .km-nd.now{width:64px;height:64px;margin:-32px!important}.km-g .km-nd::after{content:"";position:absolute;inset:-6px;border-radius:50%}.km-g .km-nd:active{filter:brightness(.9);scale:.95}.km-g.ahead .km-nd.no{background:#262a55!important;color:#8f94c6!important}
-.km-nd em{position:absolute;right:-7px;top:-6px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;display:grid;place-items:center;background:#fff;color:#7a4e00;font-size:12px;line-height:1;font-weight:800}.km-nd em.c{color:#2b8a3e}
-.km-go{position:absolute;transform:translateY(-50%);width:max-content;padding:8px 15px 9px!important;border-radius:17px;background:#fff!important;color:#2b1d63!important;text-align:start;box-shadow:0 5px 0 #0004;animation:kmGo .45s cubic-bezier(.2,1.5,.4,1)}.km-go b{display:block;font-size:17px;line-height:1.15}.km-go small{display:block;font-size:13px;line-height:1.2;color:#574b88;margin-top:1px}.km-go:active{filter:brightness(.92)}@keyframes kmGo{from{opacity:0;scale:.6}}
 .km-ask{animation:kmAsk 1.3s ease-in-out infinite}@keyframes kmAsk{50%{scale:1.07;filter:brightness(1.12)}}
 .km-hit{animation:kmHit .55s cubic-bezier(.2,1.6,.4,1)}@keyframes kmHit{30%{scale:1.22}}
 .km-gate{position:absolute;left:50%;margin-left:-130px;width:260px;text-align:center;padding:7px 14px 9px;border-radius:16px;background:#fff;color:#1b1e40;box-shadow:0 6px 0 #0004}.km-gate b{display:block;font-size:22px;line-height:1.2}.km-gate small{display:block;font-size:13px;color:#555a86}
-.km .km-where{position:absolute;z-index:20;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;padding:7px 14px 8px;border-radius:15px;background:var(--b);box-shadow:0 4px 0 #0005,inset 0 0 0 1.5px #ffffff26,0 8px 22px #0006;transition:background-color .35s;color:#fff}.km-where:active{transform:translateY(2px)}
-.km-where small{display:block;font-size:13px;line-height:1.2;color:#ffffffd9}.km-where b{font-size:17px;line-height:1.2;display:block}.km-where svg{flex:none}
+.km .km-ico{position:absolute;z-index:14;top:10px;width:52px;height:52px;border-radius:17px;display:grid;place-items:center}.km .km-ico:active,.km .km-aw:active{transform:translateY(4px);box-shadow:none}
+.km .km-jn{left:12px;background:#343972;color:#fff;box-shadow:0 5px 0 #1b1e40,0 10px 20px #0005}.km .km-bag{right:12px;background:#ff922b;color:#2c1600;box-shadow:0 5px 0 #c4620a,0 10px 20px #0005}
+.km .km-aw{position:absolute;z-index:14;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);height:60px;padding:0 18px;border-radius:20px;display:flex;align-items:center;gap:12px;text-align:start;background:#1b1e40;color:#fff;box-shadow:0 5px 0 #0b0d22,inset 0 0 0 2px #ffffff24;transition:translate .3s,opacity .3s}.km-aw svg{color:var(--gold);flex:none}.km-aw b{display:block;font-size:17px;line-height:1.15}.km-aw small{display:block;font-size:13.5px;line-height:1.2;color:#c9cbee}.km.tight .km-aw{translate:0 110px;opacity:0;pointer-events:none}.km.has .km-find{bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
 .km .km-find{position:absolute;z-index:15;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:50px;padding:0 16px;border-radius:25px;display:flex;gap:9px;align-items:center;background:#fff;color:#1b1e40;font-weight:800;box-shadow:0 6px 18px #0008;white-space:nowrap}.km .km-find[hidden]{display:none}.km-find i{display:grid}
-.km .km-bag{position:absolute;z-index:14;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);min-width:76px;height:66px;padding:0 8px;border-radius:20px;background:#ff922b;color:#2c1600;box-shadow:0 5px 0 #c4620a,0 10px 20px #0005;display:grid;place-items:center;align-content:center;font-weight:800;font-size:12.5px;line-height:1.1}.km .km-bag:active{transform:translateY(4px);box-shadow:0 1px 0 #c4620a}
 .km-bag em,.km-sds em{position:absolute;top:-8px;right:-4px;padding:3px 8px;border-radius:10px;background:#fff;color:#c2410c;font-size:11.5px;font-weight:800;line-height:1.2}
-.km-bub{position:absolute;z-index:12;padding:14px 16px 16px;border-radius:18px;background:#4a4d78;box-shadow:0 8px 0 #0004;animation:kmBub .28s cubic-bezier(.2,1.5,.4,1);transform-origin:var(--ar) 0}@keyframes kmBub{from{opacity:0;scale:.6}}
-.km-bub::before{content:"";position:absolute;left:var(--ar);top:-9px;margin-left:-11px;width:22px;height:22px;rotate:45deg;border-radius:5px;background:inherit}.km-bub.done{background:#e0a800;color:#2c1d00}.km-bub.now{background:#7950f2}
-.km-bub b{position:relative;font-size:19px}.km-bub p{position:relative;margin:2px 0 0;font-size:15px}.km .km-bub button{display:block;width:100%;height:48px;margin-top:12px;border-radius:14px;background:#fff;color:#1b1e40;font-weight:800;font-size:17px;box-shadow:0 4px 0 #0003}.km .km-bub button:active{transform:translateY(3px);box-shadow:none}
+.km-card{position:absolute;z-index:12;padding:14px 16px 16px;border-radius:20px;background:#5f3dc4;box-shadow:0 8px 0 #0004;animation:kmBub .32s cubic-bezier(.2,1.35,.4,1);transform-origin:var(--ar) 0}@keyframes kmBub{from{opacity:0;scale:.7}}.km-card.still{animation:none}.km-card.out{opacity:0;scale:.92;pointer-events:none;transition:opacity .18s,scale .18s;animation:none}
+.km-card::before{content:"";position:absolute;left:var(--ar);top:-9px;margin-left:-11px;width:22px;height:22px;rotate:45deg;border-radius:5px;background:inherit}.km-card.no{background:#4a4d78}.km-card.gold{background:#8a5f00}.km-card>b{position:relative;display:block;font-size:19px;line-height:1.2;text-wrap:balance}.km-card p{margin:2px 0 0;font-size:15px}.km .km-card button:not([disabled]):active{transform:translateY(3px);box-shadow:none}
+.km-st{display:grid;gap:9px;margin-top:12px;grid-template-columns:minmax(0,1fr)}.km .km-st button{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:8px 12px 8px 9px;border-radius:17px;text-align:start}.km-st span:first-child{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}.km-st span:nth-child(2){flex:1;min-width:0}.km-st b{display:block;font-size:17px;line-height:1.2}.km-st small{display:block;font-size:13.5px;line-height:1.25;opacity:.8}.km-st em{display:flex;gap:5px;align-items:center;font-size:15px;font-weight:800}.km-st q{quotes:none}
+.km .km-st .done{background:#4b2fa6;color:#fff}.km-st .done span:first-child{background:var(--gold);color:#5b3a00;--on:#ffd43b}.km-st .done em{color:var(--gold)}.km .no .km-st .done{background:#353865}.km .gold .km-st .done{background:#6d4a00}
+.km .km-st .now{background:#fff;color:#2b1d63;box-shadow:0 5px 0 #0004;min-height:72px}.km-st .now span:first-child{background:#845ef7;color:#fff;--on:#845ef7}.km-st .now em{background:#845ef7;color:#fff;padding:9px 15px;border-radius:13px;font-size:16px}
+.km .km-st .no{background:#4b2fa680;color:#cfc2ff;cursor:default}.km-st .no span:first-child{background:#0003;--on:#4b2fa6}.km .no .km-st .no{background:#35386580;color:#c3c6e8}
+.km .km-here{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;height:52px;margin-top:12px;border-radius:16px;background:#fff;color:#1b1e40;font-weight:800;font-size:17px;box-shadow:0 5px 0 #0004}
+.km .km-sw{display:block;width:100%;margin-top:12px;text-align:start;font-weight:500}.km-sw small{display:flex;align-items:center;gap:3px;font-size:14px}[dir=rtl] .km-sw svg{transform:scaleX(-1)}.km-mt{position:relative;display:block;height:12px;border-radius:6px;background:#0003;margin-bottom:5px;overflow:hidden}.km-mt i{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:6px;background:#c4b1ff}.km-mt i+i{background:var(--gold)}
+@media(max-height:700px){.km .km-st button{min-height:52px;padding:5px 10px 5px 7px}.km .km-st .now{min-height:58px}.km-st span:first-child{width:38px;height:38px}.km-st{gap:7px;margin-top:9px}.km .km-sw{margin-top:9px}.km .km-aw{height:52px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}}
+@media(max-width:360px){.km-st q{display:none}.km-st b{font-size:16px}}
+.km-g.cur .km-disc{animation:kmAsk 1.6s ease-in-out infinite}.km-g .km-disc::after{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;font-weight:900;background:#fff;color:#2b8a3e}.km-g.pass .km-disc::after{content:"✓"}.km-g.gold .km-disc::after{content:"★";color:#b07800}
 .km .km-veil{position:absolute;inset:0;z-index:40;width:100%;background:#080a1ca8;animation:kmFd .2s}.km-veil.out{opacity:0;transition:.25s}@keyframes kmFd{from{opacity:0}}
 .km-sheet{position:absolute;z-index:41;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 20px);border-radius:26px 26px 0 0;background:#1c2045;animation:kmUp .34s cubic-bezier(.2,.9,.3,1)}.km-sheet.out{translate:0 100%;transition:.26s}@keyframes kmUp{from{translate:0 100%}}
-.km-grab{display:block;width:42px;height:5px;border-radius:3px;margin:0 auto 12px;background:#5a5f98}.km-sheet header{all:unset;display:flex;gap:14px;align-items:center}.km-sheet .km-disc{width:84px;height:84px;--rim:#1c2045}.km-sheet header small{color:var(--dim);font-size:13px}.km-sheet h2{margin:0;font-size:21px;line-height:1.15;font-weight:800;text-wrap:balance;color:#fff}.km-sheet header p{color:#d8c9ff;margin:2px 0 0}
-.km-big{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:flex-end;margin:16px 0 14px;font-size:14px;color:var(--dim)}.km-big b{display:block;font-size:30px;line-height:1;color:#fff}.km-big .f b{color:var(--gold)}.km-big .m b{color:#c4b1ff}.km-big .of{margin-inline-start:auto}
-.km-rows{border-top:1px solid #343972}.km .km-rw{display:flex;width:100%;align-items:center;gap:13px;text-align:start;padding:9px 0 12px;border-bottom:1px solid #343972}.km-rw .km-nd{width:44px;height:44px;flex:none}.km-rw>span:nth-child(2){flex:1}.km-rw b{display:block;font-size:16px}.km-rw small{color:var(--dim);font-size:13.5px}
-.km-rw em{font-weight:800;display:flex;gap:5px;align-items:center;color:var(--gold)}.km-rw.now em{color:#fff;background:#845ef7;padding:8px 16px;border-radius:14px}.km .km-rw.no{color:#8f93c2}
-.km .km-here{display:flex;gap:9px;align-items:center;justify-content:center;width:100%;height:52px;margin:14px 0 6px;border-radius:16px;background:#845ef7;color:#fff;font-weight:800;font-size:17px;box-shadow:0 5px 0 #5a35c8}.km .km-here:active{transform:translateY(4px);box-shadow:none}
-.km-ws{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.km-ws span{padding:5px 10px;border-radius:10px;font-weight:650;font-size:14px;background:#2b2f5c;color:#a9acd4}.km-ws .f{background:#ffd43b;color:#3d2900}.km-ws .m{background:#7352e0;color:#fff}
-.km-all h3{font-size:18px;margin:16px 0 8px;color:#fff}.km-all h3 small{font-size:13px;font-weight:600;color:var(--dim);margin-inline-start:8px}.km-gr{display:grid;grid-template-columns:repeat(6,1fr);gap:9px 6px}.km .km-gr button{position:relative;display:grid;place-items:center}.km-sheet .km-gr .km-disc{width:50px;height:50px;padding:4px!important}.km-gr .cur .km-disc{box-shadow:0 0 0 3px #fff}.km-gr i{position:absolute;right:-2px;top:-5px;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:var(--gold);color:#3d2900}
+.km-grab{display:block;width:42px;height:5px;border-radius:3px;margin:0 auto 12px;background:#5a5f98}.km-sheet .km-disc{width:84px;height:84px;--rim:#1c2045}.km-sheet h2{margin:0;font-size:21px;line-height:1.15;font-weight:800;text-wrap:balance;color:#fff}.km-sheet h4{margin:18px 0 8px;font-size:15px;font-weight:700;color:#d6d8f5}
+.km-ws{display:flex;flex-wrap:wrap;gap:7px}.km-ws span{padding:5px 10px;border-radius:10px;font-weight:650;font-size:14px;background:#2b2f5c;color:#a9acd4}.km-ws .f{background:#ffd43b;color:#3d2900}.km-ws .m{background:#7352e0;color:#fff}
+.km-all h3{font-size:18px;margin:16px 0 8px;color:#fff}.km-all h3 small{font-size:13px;font-weight:600;color:var(--dim);margin-inline-start:8px}.km-gr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 6px}.km .km-gr button{position:relative;display:grid;place-items:center}.km-sheet .km-gr .km-disc{width:min(50px,100%);height:auto;aspect-ratio:1;padding:4px!important}.km-gr .cur .km-disc{box-shadow:0 0 0 3px #fff}.km-gr i{position:absolute;right:-2px;top:-5px;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:var(--gold);color:#3d2900}
 .km-sds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.km .km-sds button{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;padding:12px 10px 14px;border-radius:20px;background:#2b2f5c}.km-sds button:active{transform:scale(.97)}.km-sds button[disabled]{opacity:.62;cursor:default}.km-sds button[disabled] svg{filter:saturate(.25)}.km-sds b{font-size:16px;line-height:1.2;margin-top:4px}.km-sds small{font-size:13.5px;color:#c3c6e8;line-height:1.25;margin-top:2px}.km-sds em{top:8px;right:8px;background:#ff922b;color:#2c1600}
 .km-spk{position:absolute;z-index:30;width:10px;height:10px;border-radius:50%;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.km *{animation:none!important;transition:none!important}}

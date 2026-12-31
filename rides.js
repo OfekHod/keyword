@@ -301,10 +301,11 @@
      
         long: T('Short and optional. A few words you know, to get the fingers going.'), blurb: T('Its name follows the clock: Morning, Afternoon or Evening Shuttle.'), first: T('A QUICK WARM-UP'), kd: T('a few of your words') });
     } else if (kind === 'friends') {   // Bond Lane: its first cards meet new words, the others make friends of the words met
-      const z = size('friends'), n = live ? live.show0 && live.m ? live.show0 : 0 : meetNow() ? z.show : 0, len = (live && live.len) || z.len;
+      const z = size('friends'), mixed = arg === 'all', n = mixed ? 0 : live ? live.show0 && live.m ? live.show0 : 0 : meetNow() ? z.show : 0, len = (live && live.len) || z.len;
       Object.assign(o, { len: len, name: T('Bond Lane'), hint: n ? T('Meet {n} new words, then make friends', { n: n }) : T('Make friends with the words you met'), goal: n ? T('{n} new words', { n: n }) : T('new friends'),
         stub: n ? [n, T('new words')] : [len, T('stops')],   // (the owner) no goal of friends: the words
         long: T('Meet new words. The ones you know well become friends.'), blurb: T('First you meet {n} new words, then you practice the words you have met.', { n: n || 3 }), first: T('NEW WORDS, NEW FRIENDS'), kd: T('words you have met') });
+      if (mixed) Object.assign(o, { name: T('All my words'), hint: T('A mix of all the words you’ve met'), first: T('ALL MY WORDS'), long: T('A mix of all the words you’ve met'), blurb: T('A mix of all the words you’ve met') });
     } else if (kind === 'circle') {
       const g = arg ? T(A().groupName(arg)) : '', n = arg ? Math.min(5, A().blendWords(arg).length) : 5;
       const gs = g.split(' · ')[0];   // (the topic's own name: "Pronouns · I, you, he …" → "Pronouns")
@@ -358,9 +359,10 @@
     const P = root.KW_PATHV, x = P && P.steps ? P.steps().filter(function (q) { return q.k === 'friends'; })[0] : null;
     return !x || x.done || x.met[0] < x.met[1];
   }
-  function startLadder(S, kind, st) {
+  function startLadder(S, kind, st, arg) {
+    if (arg === 'all') { root.KW_PATHV.all(); return A().L.rideStart(S, kind, A().course(), false, undefined, { meet: false }); }   // (All my words)
     if (kind === 'mystery' && firstRide(kind)) try { localStorage.removeItem('kw.ordTap.' + CO.id); } catch (e) { /* storage off */ }   // (the owner) the first Small Talk always shows how: "Tap the words in order" (app.js ordCoachSoon), also to one who began again
-    const again = kind === 'friends' && st ? root.KW_PATHV.only(st) : -1;   // (a station's Bond Lane ridden again, from the map: its words only)
+    const again = kind === 'friends' && st ? root.KW_PATHV.only(st) : -1;   // (a station's Bond Lane ridden again, from the map)
     return A().L.rideStart(S, kind, A().course(), tutSize(kind) || firstRide(kind), st, kind === 'friends' ? { meet: again < 0 ? meetNow() : again > 0 } : undefined);
   }
   // the tutorial's step now (st.obK); its station done: the tutorial is over
@@ -439,7 +441,7 @@
   function keys(e) {
     if (!ov || !ov.isConnected) return;
     e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-go', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0], h = $('.kr-scr.kr-hury:not(.kr-out)', ov); if (b) b.click(); else if (h) hurry(h); }
+    if (e.key === 'Enter') { e.preventDefault(); const b = $$('.kr-scr:not(.kr-out) #kr-go, .kr-scr:not(.kr-out) .kr-btn, .kr-scr:not(.kr-out) .km-card .main', ov).filter(function (x) { return x.offsetParent && getComputedStyle(x).opacity > .3; })[0], h = $('.kr-scr.kr-hury:not(.kr-out)', ov); if (b) b.click(); else if (h) hurry(h); }
   }
   function closeOv() {
     clearAll(); HUR = null;
@@ -615,8 +617,9 @@
   }
   // [path] (the owner: "make the stations map the main screen") the map (stationmap.js), as it was left, then what the last ride changed on it: the
   // station's friends, the step done, the train on to the next stop or station
+  const ALL_FROM = 20;   // (the owner) All my words: from so many words met on
   function mapPick(s, SC, side) {
-    const P = root.KW_PATHV, V = P.view(), ST = V.st, a = A(), here = ST[V.at], done = P.steps(V.at).filter(function (x) { return x.done; }).length;
+    const P = root.KW_PATHV, a = A(), stepsDone = function (i) { return P.steps(i).filter(function (x) { return x.done; }).length; }; let V = P.view(); const ST = V.st, here = ST[V.at], done = stepsDone(V.at);
     const el = show(''); el.dataset.s = 'pick'; fromWb = false;
     const was = s.mapWas || null, foc = was && was.ride ? ST.findIndex(function (x) { return x.id === was.id; }) : -1;
     const fresh = side.filter(function (t) { return t.at >= 0 && !(s.shown && s.shown[t.kind + ':' + (picked[t.at].arg || '')]); });
@@ -635,7 +638,11 @@
       info: function (i, k) { const r = ride(i, k); return { name: r.name, hint: r.hint }; },
       ride: function (i, k) { const r = ride(i, k); if (!s.unlocked[k]) s.unlocked[k] = { at: 0 }; note(i, true); openRide(el, r, -1); },
       trip: function (j) { note(V.at, false); openRide(el, picked[side[j].at], -1); },
-      go: function (i) { s.mapWas = null; if (P.go(i)) pick(); },
+      go: function (i) {   // "Start here": the station is the one it is at from now on; the map itself brings the train there, no page drawn anew (the owner: it jumped)
+        if (!P.go(i)) return false;
+        V = P.view(); SC = stationCard(s); s.mapWas = null; s.mapSeen = { id: ST[i].id, n: stepsDone(i) }; keep(); return true;
+      },
+      all: P.metN() >= ALL_FROM ? function () { note(V.at, false); openRide(el, R('friends', 'all'), -1); } : null,
       sidesSeen: function () { side.forEach(function (t) { if (!t.off) s.seenT[t.key] = 1; }); keep(); },   // (their NEW: until the side trips were opened once)
       again: function () { pick(); },
       unlocked: fresh.length ? function () { unlockSound(.6); } : null
@@ -869,7 +876,7 @@
     keep();
     gameShown = false;
     if (LADDER.indexOf(kind) >= 0) {
-      startLadder(S, kind, st);
+      startLadder(S, kind, st, arg);
       a.save();
       if (kind === 'friends') {
         if (root.KW_ROUNDS_CARD) root.KW_ROUNDS_CARD();   // (the circle's card, "Make 3 new friends": taken, not shown: the ride has no goal of friends)
@@ -938,7 +945,7 @@
   // Four skies: dawn (5 to 8), day, dusk (17 to 20), night.
   const skyOf = function () { const h = hour(); return h < 5 ? 2 : h < 8 ? 0 : h < 17 ? 1 : h < 20 ? 3 : 2; };
   function hall(ids) {
-    const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), st = V && V.st[V.at], P = root.KW_STATION_PICS;
+    const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), rd = store().ride || {}, st = V && rd.arg !== 'all' && (V.st.filter(function (x) { return x.id === rd.st; })[0] || V.st[V.at]), P = root.KW_STATION_PICS;   // (a station ridden again: its own hall; All my words: none's)
     let pics = st && P ? P.hall(st.id, CO.id) : [];
     if (!pics.length) {
       const a = A(), S = a.data().lad, pool = (ids || []).concat(Object.keys(S && S.words || {}).reverse());
@@ -1286,7 +1293,7 @@
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
-    if (k === 'friends' && lr && root.KW_PATHV && root.KW_PATHV.bonded && root.KW_PATHV.here && root.KW_PATHV.here()) root.KW_PATHV.bonded(r.st, true);   // [path] (the owner) one Bond Lane a station
+    if (k === 'friends' && lr && r.arg !== 'all' && root.KW_PATHV && root.KW_PATHV.bonded && root.KW_PATHV.here && root.KW_PATHV.here()) root.KW_PATHV.bonded(r.st, true);   // [path] (the owner) one Bond Lane a station
     LOGIC.took(s, k, r.arg);
     if (sum.ob) { obFix(s); sum.tut = !LOGIC.obNext(s); s.tutDone = (s.tutDone || 0) + 1; if (!sum.tut) s.tutStep = 1; else s.tutN = s.tutDone; }   // (the owner) the tutorial's progress: a step's reward on the tickets (tutStep)   // (the owner) the tutorial's last ride: its celebration after it (afterRide)
     s.rot = (s.rot || 0) + 1;   // Today's special: the next in turn
@@ -1619,7 +1626,7 @@
     }
     if (LADDER.indexOf(r.kind) >= 0) {
       if (S.ride && S.ride.kind === 'stranger') { Object.assign(S.ride, { kind: 'friends', half: 1, m: S.ride.len, len: S.ride.len + 8, goal: 0 }); a.save(); }   // (a ride of before, under way: it goes on as the joined one)
-      if (!S.ride) { startLadder(S, r.kind, r.st); a.save(); }   // (a game saved before its ride: its cards again)
+      if (!S.ride) { startLadder(S, r.kind, r.st, r.arg); a.save(); }   // (a game saved before its ride: its cards again)
       if (calling) { a.blank(); return true; }   // Small Talk Express: its call on, the ride goes on after it
       if (callOk() && a.L.rideCall(S)) {   // (the owner) Small Talk Express: after its 3rd card the phone rings, then the ride goes on (or its destination)
         a.save(); bar(true); a.blank(); calling = true;
