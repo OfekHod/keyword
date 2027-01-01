@@ -322,7 +322,7 @@
       Object.assign(o, { ic: '🎭', name: T('Real Talk'), hint: T('Talk to someone, out loud'), goal: T('1 talk'), stub: [1, T('talk')],
         long: T('One short talk.'), blurb: T('Two people talk, and you are one of them. Say your lines out loud.'), first: T('A TALK · YOU ARE IN IT'), kd: T('a talk') });
     } else if (kind === 'tales') {
-      const s = A().storyTitle() || '';
+      const s = (arg && /^b:/.test(arg) && A().bookTitle(arg.slice(2))) || A().storyTitle() || '';
       Object.assign(o, { name: T('Night Train Tales'), hint: T('Read a short story with your words'), goal: T('1 story'), stub: [1, T('story')],
         long: T('One short story.'), blurb: T('New words pop up right inside the story, the moment you need them.'), first: s ? T('A STORY · {s}', { s: s.toUpperCase() }) : T('A STORY'), kd: T('a story') });
     } else if (kind === 'swipe') {
@@ -585,7 +585,7 @@
     else if ((ob === 'mystery' || ob === 'tales') && op.indexOf(ob) >= 0) { add(ob); stationRide(picked[picked.length - 1]); }   // (the owner) a new game's 4th ride, and its 5th: a story
     else if (SC) {
       if (op.indexOf('market') >= 0) add('market'); else add('market', T('Opens after a few more words'));   // (the owner) the market always, under Speed Dating
-      if (op.indexOf('tales') >= 0 && a.storyOk() && (SC.r.kind !== 'tales' || SC.r.arg === 'talk') && a.storyTitle()) add('tales');   // (the station's next step a story: no second one)
+      if (!(MAP && MAIN === 'passport' && a.books) && op.indexOf('tales') >= 0 && a.storyOk() && (SC.r.kind !== 'tales' || SC.r.arg === 'talk') && a.storyTitle()) add('tales');   // (the station's next step a story: no second one)
       if (has(FEATURE.time) && !(MAP && MAIN === 'passport')) LOGIC.times(op.indexOf('time') >= 0 ? s.unlocked.time.arg : '', A().tenseParts()).forEach(function (p) { add('time', false, false, p); });
     }
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Speed Dating') : T('Opens after a few more words'));
@@ -660,6 +660,9 @@
       gameGo: function (i) { const g = P.game(i), id = ST[i].id; if (s.gmNew) delete s.gmNew[id]; const p = P.prog(i); s.mapWas = { id: id, f: p.fr, m: p.met - p.fr, ride: open1(i) ? 1 : 0, g: 1 }; if (!s.unlocked[g.k]) s.unlocked[g.k] = { at: 0 }; keep(); openRide(el, R(g.k, 'st:' + id), -1); },
       // (the owner) the Verbs tab: a verb's tense, any of them at any time, is a Time Traveller ride; back from it, the verb open and its tense lit
       verbs: P.verbs && P.verbsOn() ? function () { return P.verbs(); } : null, forms: function (id) { return P.verbForms(id); }, verbSay: function (id, p) { P.verbSay(id, p); },
+      // (the owner) the Library tab: every story of the course, any of them at any time
+      books: a.booksOn && a.booksOn() ? function () { return a.books(); } : null, cover: function (id) { const u = root.KW_STORY_PICS ? root.KW_STORY_PICS.of(CO.id, id, 0) : ''; return u ? '<img src="' + esc(u) + '" alt="" draggable="false">' : ''; },
+      book: function (b) { s.mapWas = { b: b.id, r: b.read ? 1 : 0 }; if (!s.unlocked.tales) s.unlocked.tales = { at: 0 }; keep(); openRide(el, R('tales', 'b:' + b.id), -1); },
       verb: function (v, p) { s.mapWas = { v: v.id, d: v.d.slice(), p: p }; keep(); openRide(el, R('time', v.id + '#' + p), -1); },
       fresh: P.fresh ? P.fresh() : 0, explore: function (done) { P.explore(done); }, just: function () { return P.just ? P.just() : []; },   // (Explore, in the Words tab)
       go: function (i) {   // "Start here": the station is the one it is at from now on; the map itself brings the train there, no page drawn anew (the owner: it jumped)
@@ -833,7 +836,7 @@
   // (the owner: "for now let's switch to the new intro") a ride's start: a sheet comes up with what it is, plainly, and its stops light up one
   // after another; then the ride. A tap: at once
   const TENSE = ['Now', 'Past', 'Future'], tenseOf = function (arg) { return T(TENSE[+String(arg).split('#')[1] || 0]); };   // (the passport's names of a verb's three tenses)
-  function rideName(r) { return !(root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view()) ? r.name : isMix(r.arg) ? T('All my words') : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.kind === 'time' && r.arg ? tenseOf(r.arg) : r.name; }
+  function rideName(r) { return !(root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view()) ? r.name : isMix(r.arg) ? T('All my words') : /^b:/.test(r.arg || '') ? A().bookTitle(r.arg.slice(2)) : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.kind === 'time' && r.arg ? tenseOf(r.arg) : r.name; }
   // (the owner: "a title above when I play") the ride's name over its stops, its station first
   function rideTitle() {
     const q = store().ride; if (!q) return '';
@@ -960,7 +963,7 @@
     gameShown = true;
     r.open = true; keep();
     const gs = gameOf(r.arg), gt = gs && k === 'tales' && root.KW_PATHV.game(stAt(gs));   // (a stamp's own game: its words)
-    const ok = gt ? a.story(gt.arg) : gs ? (k === 'market' ? a.shop(gs) : k === 'detective' ? a.suspect(n, gs) : a.swipe(gs)) : k === 'tales' ? a.story(r.st && root.KW_PATHV.story ? root.KW_PATHV.story(r.st) : '') : k === 'market' ? a.shop() : k === 'detective' ? a.suspect(n) : k === 'swipe' ? a.swipe() : false;
+    const ok = gt ? a.story(gt.arg) : gs ? (k === 'market' ? a.shop(gs) : k === 'detective' ? a.suspect(n, gs) : a.swipe(gs)) : k === 'tales' && /^b:/.test(r.arg || '') ? a.story(r.arg.slice(2)) : k === 'tales' ? a.story(r.st && root.KW_PATHV.story ? root.KW_PATHV.story(r.st) : '') : k === 'market' ? a.shop() : k === 'detective' ? a.suspect(n) : k === 'swipe' ? a.swipe() : false;
     bar();
     if (!ok) { if (n) { r.open = false; keep(); gameShown = false; arrive(); } else drop(true); }   // (no next case: the ride ends with what it had)
   }

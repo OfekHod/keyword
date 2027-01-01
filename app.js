@@ -9522,6 +9522,9 @@ body.phone .card.is-pier .big-go{display:none}
     partRest: function (part) { return L.parked(data.lad, vsplit(part).v); },   // its warm-up left (Esc): the verb rests, the ride goes on with its cards
     tenseCand: function () { return tenseDue(); },
     tenseParts: function () { const S = data.lad; return Object.keys(S.words).filter(function (v) { return VERBS[v] && S.words[v].from !== 'known' && L.isFriend(S, v) && !L.parked(S, v); }).map(tenseUpPart).filter(Boolean); },   // every tense part a verb made a friend has open to ride (rides.js: the side trips)
+    // (the owner) the library: every story of the course in its order; read: how often, next: the one the game would tell next
+    booksOn: function () { return storyOk() && !data.group; }, books: function () { const d = storyData(), n = storyCan() && storyNext ? storyNext.id : ''; return storyList().map(function (x) { return { id: x.id, lvl: x.lvl || 0, t: x.t[0], en: x.t[1], read: d.read[x.id] || 0, next: x.id === n && !d.read[x.id] }; }); },
+    bookTitle: function (id) { const x = storyList().find(function (y) { return y.id === id; }); return x ? x.t[0] : ''; },
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
     story: function (id) { if (/^t-/.test(id || '')) return talkGo(id.slice(2)); const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
