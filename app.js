@@ -4499,7 +4499,7 @@
     k.done = true; k.typing = false;
     k.result = !t ? 'skip' : !ok ? 'wrong' : slip ? 'almost' : 'right';
     const res = S.ride && S.ride.res, dots = res && res.length;
-    storyBook(k.id, k.side === 'gap' ? 'e2d' : 'd2e', ok ? k.result : 'wrong');
+    storyBook(k.id, k.side === 'gap' ? 'e2d' : 'd2e', ok ? k.result : 'wrong', ok && !!cur.hint);
     if (res) res.length = dots;   // (the ride's dots are its cards)
     save();
     k.marks.forEach(function (n) { n.classList.remove('w-blank'); });
@@ -9510,6 +9510,7 @@ body.phone .card.is-pier .big-go{display:none}
     },
     word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
     sayIt: function (id) { if (byId[id]) { if (sayWait) { clearInterval(sayWait); sayWait = null; } sayNow(byId[id]); } }, mine: mineAll, nearFriend: nearFriend, refocus: function () { focusAnswer(); },   // (mywords.js)
+    tile: function (id) { const w = byId[id]; return w ? { id: id, t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '' } : null; },   // (its circle's two texts, as on the words' page)
     face: faceHTML,   // (a word's round face: rides.js, everywhere)
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
@@ -11366,15 +11367,15 @@ body.phone .card.is-pier .big-go{display:none}
   function storyAskBook(a) {
     const S = data.lad, id = a.id, two = a.two, w = S.words[id];
     if (data.ignored[id] || !byId[id]) return;
-    if (a.single) { storyBook(id, 'e2d', two.e2d.r); return; }
+    if (a.single) { storyBook(id, 'e2d', two.e2d.r, two.e2d.hint); return; }
     if (!w) { if (two.e2d.ok && two.d2e.ok) L.meet(S, [byId[id]], 'story'); else L.lookedUp(S, id); }   // (not on the ladder yet: known both ways, it joins as a friend; else its turn comes)
     if (S.words[id] && S.items[id + '|e2d'] && !isFriend(id) && ((two.e2d.ok && two.d2e.ok) || S.words[id].test)) {
       L.answer(S, { type: 'word', key: id + '|e2d', id: id, dir: 'e2d', check: true, two: two }, 'right');
       S.t = Date.now();
       return;
     }
-    storyBook(id, 'e2d', two.e2d.r);
-    storyBook(id, 'd2e', two.d2e.r);
+    storyBook(id, 'e2d', two.e2d.r, two.e2d.hint);
+    storyBook(id, 'd2e', two.d2e.r, two.d2e.hint);
   }
   function storyAskTyped() {
     const c = current.story, a = c.ask, t = typed().trim();
@@ -11822,12 +11823,12 @@ body.phone .card.is-pier .big-go{display:none}
     });
   }
   // A word answer of the story on the ladder; the tier's answers stay as they were (only typed word cards make it)
-  function storyBook(id, dir, result) {
+  function storyBook(id, dir, result, clue) {   // clue: answered with one (ladder.js clueNoFriend)
     const S = data.lad, k = id + '|' + dir, it = S.items[k];
     if (!byId[id] || data.ignored[id]) return;
     if (!it) { if (result === 'wrong') L.lookedUp(S, id); return; }
     const h = S.hist.slice(), fr = isFriend(id);
-    L.answer(S, { type: 'word', key: k, id: id, dir: dir, step: it.step }, result);
+    L.answer(S, { type: 'word', key: k, id: id, dir: dir, step: it.step, hinted: !!clue }, result);
     if (!fr && isFriend(id)) it.step = 4;   // (the owner) one side alone never makes a friend in a story: one step before, a word card asks it
     S.hist = h;
     S.t = Date.now();
@@ -11963,8 +11964,8 @@ body.phone .card.is-pier .big-go{display:none}
     storyGlideFrom();   // (the page as it was: what moves now glides, storyFit)
     subKeep();
     q.result = result;
-    if (q.kind === 'mean') storyBook(q.id, 'd2e', result);
-    else if (q.kind === 'gap') storyBook(q.id, 'e2d', result);
+    if (q.kind === 'mean') storyBook(q.id, 'd2e', result, !!(current && current.hint));
+    else if (q.kind === 'gap') storyBook(q.id, 'e2d', result, !!(current && current.hint));
     if (q.id) c.res.push({ id: q.id, result: result });
     if (c.qi >= c.qs.length - 1 && window.KW_RIDES && window.KW_RIDES.gameOver) window.KW_RIDES.gameOver();   // [rides] the story's last question: its round over
     const right = result === 'right' || result === 'almost';

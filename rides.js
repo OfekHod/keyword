@@ -1557,20 +1557,19 @@
     const hr = root.KW_PATHV && root.KW_PATHV.here ? root.KW_PATHV.here() : null;
     const a = A(), fr = D ? D.friends.filter(function (id) { return a.word(id); }) : [], n = fr.length;
     const met = D ? D.met.filter(function (id) { return a.word(id) && fr.indexOf(id) < 0; }) : [];
-    const all = fr.concat(met), MAXC = tut ? 8 : 20, shown = all.slice(0, MAXC);
+    const all = fr.concat(met), MAXC = tut ? 8 : 12, more = all.length > MAXC ? all.length - MAXC + 1 : 0, shown = more ? all.slice(0, MAXC - 1) : all;
     const h = tut && !n && met.length ? (met.length === 1 ? T('1 word met today') : T('{n} words met today', { n: met.length })) : tut ? (n === 1 ? T('Your first day: 1 new friend') : T('Your first day: {n} new friends', { n: n })) : (n === 1 ? T('1 new friend today') : T('{n} new friends today', { n: n }));
-    const faces = fr.slice(0, 8).map(function (id, i) { return '<span class="kr-gl-f" style="--d:' + (1.1 + i * .14).toFixed(2) + 's">' + face(id) + '</span>'; }).join('');
-    const t0 = 1.5 + Math.min(8, n) * .14;
-    const chips = shown.map(function (id, i) { return '<span class="kr-gl-c' + (i < fr.length ? ' kr-gl-cf' : '') + '" style="--d:' + (t0 + i * .05).toFixed(2) + 's">' + esc(a.word(id).text) + '</span>'; }).join('') +
-      (all.length > MAXC ? '<span class="kr-gl-c kr-gl-more" style="--d:' + (t0 + MAXC * .05).toFixed(2) + 's">' + esc(T('+{n} more', { n: all.length - MAXC })) + '</span>' : '');
-    const tEnd = t0 + shown.length * .05 + .4;
+    // (the owner) the day's words as on the words' page: each in its circle, both languages under it, friends gold and first, met purple; a tap says it
+    const t0 = 1.3, lang = { de: 'de', he: 'he', es: 'es' }[CO.id] || '', circle = function (id, i, d) { return root.KW_PASSPORT.wordBtn(Object.assign(a.tile(id), { s: fr.indexOf(id) >= 0 ? 'f' : 'm' }), lang, ' gl', face(id)).replace('<button ', '<button style="--d:' + d.toFixed(2) + 's" '); };
+    const grid = shown.map(function (id, i) { return circle(id, i, t0 + i * .09); }).join('') +
+      (more ? '<button type="button" class="pp-wd gl kr-gl-all" style="--d:' + (t0 + shown.length * .09).toFixed(2) + 's"><i>+' + more + '</i><b>' + esc(T('more')) + '</b></button>' : '');
+    const tEnd = t0 + Math.min(12, all.length) * .09 + .3;
     const el = show('<div class="kr-gl">' +
       '<div class="kr-gl-stamp"><span>' + esc(tut ? T('TUTORIAL COMPLETE') : T('TODAY’S GOAL')) + ' ✓</span></div>' +
       (tut ? '' : '<div class="kr-tw-tp kr-gl-g3"><div class="kr-tp kr-tp-o" aria-hidden="true">' + Array.from({ length: D.goal }, (x, i) => '<i class="on new" style="--d:' + (.9 + i * .14).toFixed(2) + 's"><b>✓</b></i>').join('') + '</div><div class="kr-tp-n">' + esc(T('{a} of {b} new friends', { a: D.goal, b: D.goal })) + '</div></div>') +
       '<div class="kr-gl-h kr-r" style="animation-delay:.75s">' + esc(h) + '</div>' +
-      (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
-      (all.length && (n || !tut) ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div>' : '') + (all.length ? '<div class="kr-gl-cs">' + chips + '</div>' : '') +
-      '<div style="height:26px"></div>' +
+      (all.length && (n || !tut) ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div>' : '') + (all.length ? '<div class="pp-wg kr-gl-wg' + (all.length < 4 ? ' few' : '') + '" style="--n:' + Math.min(4, all.length) + '">' + grid + '</div>' : '') +
+      '<div class="kr-gl-sp"></div>' +
       (tut && store().tutMv ? '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">🎁 ' + esc(T('A reward is waiting in your passport.')) + '</div>' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('6 friends a day is about 2,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
       '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('From tomorrow, your daily goal: 6 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
       '<div class="kr-gl-bt kr-r' + (tut && store().tutMv ? ' kr-gl-gift' : '') + '" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">' + (tut && store().tutMv ? '🎁 ' + esc(T('Get my reward')) : '🚂 ' + esc(T('Keep exploring'))) + '</button></div>' +
@@ -1578,14 +1577,20 @@
     el.dataset.s = 'goal';
     later(250, function () { AU.noise(.2, .03, 'bandpass', 3200, 900); });
     later(520, function () { AU.tone(110, .22, .12, 'triangle'); AU.noise(.09, .08, 'lowpass', 700, 180); [783.99, 987.77, 1174.66, 1567.98].forEach(function (hz, i) { AU.tone(hz, .7, .04, 'sine', .05 + i * .08); }); });
-    fr.slice(0, 8).forEach(function (id, i) { later(1100 + i * 140, function () { AU.tone(i % 2 ? 1174.66 : 987.77, .4, .045); }); });
+    fr.slice(0, 8).forEach(function (id, i) { later(t0 * 1000 + 60 + i * 90, function () { AU.tone(i % 2 ? 1174.66 : 987.77, .4, .045); }); });
+    const wg = el.querySelector('.kr-gl-wg');
+    if (wg) wg.onclick = function (e) {
+      const b = e.target.closest('.pp-wd'); if (!b) return;
+      if (b.classList.contains('kr-gl-all')) { b.remove(); wg.insertAdjacentHTML('beforeend', all.slice(shown.length).map(function (id, i) { return circle(id, i, Math.min(1.2, i * .05)); }).join('')); AU.tone(587.33, .2, .04, 'sine'); return; }
+      const c = b.firstChild; c.classList.remove('pp-hit'); void c.offsetWidth; c.classList.add('pp-hit'); a.sayIt(b.dataset.id);
+    };
     let gone = false;
     const seen = function () { if (tut) { const s = store(); s.tutNote = 0; keep(); } };
     const on = function () { if (gone || !el.isConnected) return; gone = true; seen(); AU.noise(.4, .04, 'bandpass', 400, 2400); go(); };
     root.kwGoalGo = on;   // for tests
     // (the owner) the day's goal: the player's choice, two buttons (an exception to "no buttons"): call it a day (gold: the
     // night scene, see you tomorrow) or keep exploring (purple: the tickets)
-    el.querySelector('button.kr-gl-more').onclick = on;   // (the button: the "+3 more" chip has the class too)
+    el.querySelector('button.kr-gl-more').onclick = on;
     el.querySelector('.kr-gl-day').onclick = function () { if (gone) return; gone = true; seen(); AU.tone(659.25, .5, .04, 'sine'); AU.tone(523.25, .7, .035, 'sine', .15); night(); };
   }
   root.kwGoalScene = function (tut) { goalScene(!!tut, dayNow(), pickNext); };   // for tests

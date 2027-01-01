@@ -1024,7 +1024,51 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     })();
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
-    check('ladder: a friend of the group comes back within the session (median under 100 cards, both its sides each time)', fBack.length > 5 && fBack[fBack.length >> 1] < 100, true);
+    check('ladder: a friend got right on a word card does not come again that day', [Object.keys(lastF).length > 5, fBack.length], [true, 0]);
+    check('the day\'s goal: its words in the words\' page\'s circles', [/KW_PASSPORT\.wordBtn\(Object\.assign\(a\.tile\(id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8')), /wordHTML = \(w, c\) => wordBtn\(/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8'))], [true, true]);
+    (function () {   // (the owner: "I asked a clue for a word and it became my friend") a clue makes no friend, whatever the card, the steps or where the word is from
+      let n = 0, bad = [];
+      ['known', 'test', 'intro'].forEach(function (from) { [1, 3, 4, 5, 6].forEach(function (d) { [1, 3, 4, 5, 6].forEach(function (e) { ['d2e', 'e2d'].forEach(function (dir) { ['almost', 'right'].forEach(function (res) { ['plain', 'back', 'check', 'both', 'read', 'single'].forEach(function (mode) { [0, 1].forEach(function (two) { [0, 1].forEach(function (ride) {
+        const S = L.newState(); L.meet(S, [{ id: 'x' }], from); S.n = 100; S.items['x|d2e'].step = d; S.items['x|e2d'].step = e;
+        if (L.isFriend(S, 'x') && from !== 'known') return;
+        if (ride) L.rideStart(S, 'friends', { words: [] }, false, undefined, { meet: false });
+        const c = { type: 'word', id: 'x', key: 'x|' + (/plain|back/.test(mode) ? dir : 'e2d'), dir: dir, form: 'typed', step: dir === 'd2e' ? d : e };
+        if (mode === 'back') c.back = true; if (/check|read|single/.test(mode)) c.check = true; if (mode === 'both') c.both = true; if (mode === 'read') c.read = true; if (mode === 'single') c.single = true;
+        if (two) { c.two = {}; c.two[dir] = { r: 'almost', ok: false, hint: true }; if (!/plain|back/.test(mode)) c.two[dir === 'd2e' ? 'e2d' : 'd2e'] = { r: 'right', ok: true }; } else c.hinted = true;
+        L.answer(S, c, res); n++;
+        if (L.isFriend(S, 'x') || (S.ride && S.ride.friends.length)) bad.push([from, d, e, dir, res, mode, two, ride].join(' '));
+      }); }); }); }); }); }); }); });
+      check('a clue: never a friend by it, nor told as one (' + n + ' ways a word is answered)', bad.slice(0, 5), []);
+      const S = L.newState(); L.meet(S, [{ id: 'x' }], 'test'); S.dayT = 100; S.n = 100; S.items['x|d2e'].step = S.items['x|e2d'].step = 5; S.words.x.rest = { n: 4, until: 100 };
+      L.answer(S, { type: 'word', id: 'x', key: 'x|e2d', dir: 'e2d', form: 'known', both: true, hinted: true }, 'almost');
+      check('a clue on a friend: still one, back the next day', [L.isFriend(S, 'x'), S.words.x.rest.until - S.dayT], [true, 1]);
+    })();
+    (function () {   // (the owner) friends rest, longer each time: 1, 3, 7, 16, 60 days; word cards only
+      const mk = function (n, learn) { const S = L.newState(), ws = []; S.dayT = 100; for (let i = 0; i < n + learn; i++) ws.push({ id: 'r' + i }); L.meet(S, ws, 'test'); ws.forEach(function (w, i) { ['d2e', 'e2d'].forEach(function (d) { S.items[w.id + '|' + d].step = i < n ? 5 : 2; }); }); S.n = 100; return S; };
+      const card = function (id, o) { return Object.assign({ type: 'word', id: id, key: id + '|e2d', dir: 'e2d', form: 'known', both: true }, o); }, left = function (S) { const r = S.words.r0.rest; return r ? r.until - S.dayT : 0; };
+      const S = mk(1, 0), got = [];
+      for (let i = 0; i < 6; i++) { L.answer(S, card('r0'), 'right'); got.push(left(S)); S.dayT += left(S); }
+      check('rest: right again and again: 1, 3, 7, 16, 60, 60 days', got, [1, 3, 7, 16, 60, 60]);
+      L.answer(S, card('r0'), 'almost'); check('rest: with a slip: as long as the last time', left(S), 60);
+      L.answer(S, card('r0'), 'right'); check('rest: right again while it rests: its day stays', [left(S), L.resting(S, 'r0')], [60, true]);
+      S.dayT += 40; L.away(S, 40); check('rest: 40 days away: still a friend, still resting', [L.isFriend(S, 'r0'), L.resting(S, 'r0')], [true, true]);
+      L.answer(S, { type: 'word', id: 'r0', key: 'r0|d2e', dir: 'd2e', step: 5 }, 'wrong'); check('rest: missed in a story: awake at once, from the start', [left(S), !!S.words.r0.rest], [0, false]);
+      const T = mk(1, 0); L.answer(T, { type: 'word', id: 'r0', key: 'r0|d2e', dir: 'd2e', step: 5 }, 'right'); check('rest: right in a story or a game: no rest from it', !!T.words.r0.rest, false);
+      const ride = function (S, all, rank) {
+        const C = { words: [], sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] }, out = []; if (rank) C.pathRank = rank;
+        if (all) { const ids = {}; Object.keys(S.words).forEach(function (id) { ids[id] = 1; }); S.only = { all: 1, ids: ids, fresh: 0 }; }
+        L.rideStart(S, 'friends', C, false, undefined, { meet: false });
+        for (let g = 0; g < 40 && !L.rideDone(S); g++) { const was = {}; Object.keys(S.words).forEach(function (id) { was[id] = L.resting(S, id); }); const c = L.next(S, C, rng); if (c.type === 'none') break; if (c.type === 'word') out.push([c.id, was[c.id]]); L.answer(S, c, 'right'); }
+        return out;
+      };
+      const A = mk(40, 20), a1 = ride(A, true), a2 = ride(A, true), ids1 = a1.map(function (x) { return x[0]; });
+      check('rest: All my words, twice a day: no resting friend, none of the first ride\'s friends on the second', [a1.concat(a2).some(function (x) { return x[1]; }), a2.some(function (x) { return +x[0].slice(1) < 40 && ids1.indexOf(x[0]) >= 0; })], [false, false]);
+      const B = mk(12, 0); ride(B, true); const b2 = ride(B, true); check('rest: all of them resting: All my words goes on all the same', b2.length > 8, true);
+      const D = mk(30, 20); for (let i = 0; i < 30; i++) D.words['r' + i].rest = { n: 2, until: i === 7 || i === 8 ? 99 : 110 };
+      const d1 = ride(D, false, function (id) { return +id.slice(1) >= 35 ? 0 : 1; }).map(function (x) { return x[0]; });
+      check('rest: a station\'s ride: the friends whose day has come come back on it, no resting one', [d1.indexOf('r7') >= 0, d1.indexOf('r8') >= 0, d1.some(function (x) { const n = +x.slice(1); return n < 30 && n !== 7 && n !== 8; })], [true, true, false]);
+      L.next(mk(1, 1), { words: [], sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [], pathRank: null }, rng);
+    })();
     check('ladder: the friend group holds at most its size', (S.fg || []).length <= S.p.friendGroup[S.tier], true);
     // a side right at the top step rests; both did: the word leaves the friend group
     S = L.newState();
