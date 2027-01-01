@@ -498,7 +498,7 @@
     'Every stamp has one. It opens once you have met all of its words.': 'Jeder Stempel hat eins. Es öffnet sich, sobald du alle seine Wörter getroffen hast.',
     'A reward is waiting in your passport.': 'In deinem Pass wartet eine Belohnung.',
     'Get my reward': 'Belohnung holen',
-    'Library': 'Bücherei', '{a} of {b} read': '{a} von {b} gelesen', 'You are here': 'Du bist hier', 'Up next': 'Als Nächstes', 'Back to me': 'Zurück zu mir', '{l} complete': '{l} geschafft',
+    'Library': 'Bücherei', '{a} of {b} read': '{a} von {b} gelesen', 'You are here': 'Du bist hier', 'Back to me': 'Zurück zu mir', '{l} complete': '{l} geschafft',
     'End of {l}: {n} stations to go': 'Ende von {l}: noch {n} Stationen', 'End of {l}: 1 station to go': 'Ende von {l}: noch 1 Station',
     'Stamps': 'Stempel', '{a} of {b} complete': '{a} von {b} geschafft', 'of {n} met': 'von {n} getroffen', '{n} words to meet': '{n} Wörter zu treffen',
     'Back to the train': 'Zurück zum Zug', 'The whole journey': 'Die ganze Reise', 'Not visited yet': 'Noch nicht besucht', 'All my words': 'Alle meine Wörter', 'A mix of all the words you’ve met': 'Eine Mischung aus allen Wörtern, die du kennst', 'ALL MY WORDS': 'ALLE MEINE WÖRTER', 'Learn the words': 'Wörter lernen', 'Build sentences': 'Sätze bauen', 'Have a talk': 'Ein Gespräch führen', 'Follow a story': 'Einer Geschichte folgen', 'Start here': 'Hier einsteigen', 'Every word is a friend': 'Jedes Wort ist ein Freund', 'Friends': 'Freunde', 'Met': 'Getroffen', 'Still to meet': 'Noch zu treffen', '{a} of {b} words are friends': '{a} von {b} Wörtern sind Freunde', '{a} stations, {b} words': '{a} Stationen, {b} Wörter',   // [path] the map (stationmap.js)

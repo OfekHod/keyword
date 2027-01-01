@@ -494,7 +494,7 @@
     'Every stamp has one. It opens once you have met all of its words.': 'לכל חותמת יש משחק. הוא נפתח אחרי שהכרתם את כל המילים שלה.',
     'A reward is waiting in your passport.': 'פרס מחכה לכם בדרכון.',
     'Get my reward': 'לקבל את הפרס',
-    'Library': 'ספרייה', '{a} of {b} read': '{a} מתוך {b} נקראו', 'You are here': 'אתם כאן', 'Up next': 'הבאה בתור', 'Back to me': 'חזרה אליי', '{l} complete': '{l} הושלם',
+    'Library': 'ספרייה', '{a} of {b} read': '{a} מתוך {b} נקראו', 'You are here': 'אתם כאן', 'Back to me': 'חזרה אליי', '{l} complete': '{l} הושלם',
     'End of {l}: {n} stations to go': 'סוף {l}: עוד {n} תחנות', 'End of {l}: 1 station to go': 'סוף {l}: עוד תחנה אחת',
     'Stamps': 'חותמות', '{a} of {b} complete': '{a} מתוך {b} הושלמו', 'of {n} met': 'מתוך {n} הכרתם', '{n} words to meet': '{n} מילים להכיר',
     'Back to the train': 'בחזרה לרכבת', 'The whole journey': 'כל המסע', 'Not visited yet': 'עוד לא ביקרתם', 'All my words': 'כל המילים שלי', 'A mix of all the words you’ve met': 'ערבוב של כל המילים שהכרתם', 'ALL MY WORDS': 'כל המילים שלי', 'Learn the words': 'לומדים את המילים', 'Build sentences': 'בונים משפטים', 'Have a talk': 'מנהלים שיחה', 'Follow a story': 'עוקבים אחרי סיפור', 'Start here': 'מתחילים כאן', 'Every word is a friend': 'כל מילה היא חברה', 'Friends': 'חברות', 'Met': 'הכרתם', 'Still to meet': 'עוד לא הכרתם', '{a} of {b} words are friends': '{a} מתוך {b} מילים הן חברות', '{a} stations, {b} words': '{a} תחנות, {b} מילים',   // [path] the map (stationmap.js)
