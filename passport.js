@@ -54,7 +54,7 @@
     const gold = (l, end) => { const a = lineOf(l), q = a[end ? a.length - 1 : 0]; return tr >= q + (end ? 1 : 0) && from() < q + (end ? 1 : 0) ? ' gd' : ''; };
     const endText = l => { const n = leftOf(l), z = { l: V.lines[l], n: n }; return !n ? T('{l} complete', z) : n === 1 ? T('End of {l}: 1 station to go', z) : T('End of {l}: {n} stations to go', z); };
     // ---- the page
-    const VB = o.verbs ? o.verbs() : null, BK = o.books ? o.books() : null, TABS = ['Stamps'].concat(VB ? ['Verbs'] : [], BK ? ['Library'] : [], ['Words']), WP = TABS.length - 1; box.style.setProperty('--n', TABS.length); box.style.setProperty('--on', 0);
+    const VB = o.verbs ? o.verbs() : null, BK = o.books ? o.books() : null, TABS = ['Stations'].concat(VB ? ['Verbs'] : [], BK ? ['Library'] : [], ['Words']), WP = TABS.length - 1; box.style.setProperty('--n', TABS.length); box.style.setProperty('--on', 0);
     // words: what each number is, said with it (a stamp open)
     const nums = (i, words) => { const c = num(i), q = (k, n) => '<q class="' + k + '">' + n + '</q>'; return words ? '<i class="f">' + q('f', c.f) + '&nbsp;' + esc(T('friends')) + '</i><i class="m">' + q('m', c.m) + '&nbsp;' + esc(T('met')) + '</i><i class="t">' + c.t + '&nbsp;' + esc(T('total')) + '</i>' : (c.m ? '<i class="f">' + q('f', c.f) + '</i>' : '') + '<i class="m">' + q('m', c.m) + '</i><span>' + esc(T('of {n}', { n: c.t })) + '</span>'; };
     const bar = i => { const c = num(i); return '<div class="pp-br' + (game(i) ? '' : ' solo') + '" style="' + share(c.f, c.m, c.t) + '"><i class="m"></i><i class="f"></i><u></u></div>'; };
@@ -143,7 +143,7 @@
     // (the owner) the tutorial's reward: its stamp's game opens, a present; the box says how the others open
     async function gift(i) {
       const e = el(i); if (!game(i) || !$('.pp-gq.lock', e)) { o.gifted(); return; }
-      o.gifted(); await unlock(i, e); await note(e, T('Your reward: your first game!'), T('Every stamp has one. It opens once you have met all of its words.')); await wait(900);
+      o.gifted(); await unlock(i, e); await note(e, T('Your reward: your first game!'), T('Every station has one. It opens once you have met all of its words.')); await wait(900);
     }
     // a game tapped: open, it plays; gray, it says what it waits for
     function play(i, q, e) {
@@ -296,7 +296,7 @@
         await drive(); sparks(disc(at), 20); chime(.05, 1.06);   // (the owner) the next one opens by itself: its colours, breathing
       } else { o.open(at); if (stepped) redo(at); if (over[w0]) { await wait(500); await grow(w0, el(w0)); } else if (w0 >= 0 && o.was.g) { await wait(o.wait + 200); await shine(el(w0)); } if (o.gift >= 0) { await see(o.gift, 300); await gift(o.gift); } }
       Object.keys(over).forEach(i => { delete over[i]; redo(+i); }); busy = false; if (o.unlocked && bag) { hit(bag); sparks(bag, 12); o.unlocked(); }
-      if (o.tut && !nNow) { await wait(900); while (box.isConnected && o.under()) await wait(250); if (open < 0) note(el(at), T('Your passport'), T('Every stamp is a place with words of its own. Tap this one to start.')); }
+      if (o.tut && !nNow) { await wait(900); while (box.isConnected && o.under()) await wait(250); if (open < 0) note(el(at), T('Your passport'), T('Every station is a place with words of its own. Tap this one to start.')); }
     })();
     return live;
   }
@@ -360,7 +360,7 @@
 .pp .pp-veil{position:absolute;inset:0;z-index:40;width:100%;background:#1c184080;animation:ppFo .2s reverse}.pp-veil.out{opacity:0;transition:.25s}.pp-sheet{position:absolute;z-index:41;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 20px);border-radius:26px 26px 0 0;background:#fbf9ff;animation:ppUp .34s cubic-bezier(.2,.9,.3,1)}.pp-sheet.out{translate:0 100%;transition:.26s}@keyframes ppUp{from{translate:0 100%}}.pp-sheet>u{display:block;width:42px;height:5px;border-radius:3px;margin:0 auto 12px;background:#cfc9e6}.pp-sheet h2{margin:0}
 .pp-sds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pp .pp-sds button{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;padding:12px 10px 14px;border-radius:20px;background:#ece7fb}.pp-sds button:active{transform:scale(.97)}.pp-sds button[disabled]{opacity:.6;cursor:default}.pp-sds button[disabled] svg{filter:saturate(.25)}.pp-sds b{font-size:17px;line-height:1.2;margin-top:4px}.pp-sds small{font-size:15px;color:var(--dm);line-height:1.25;margin-top:2px}.pp-sds em{top:8px;right:8px}
 .pp-spk{position:absolute;z-index:30;width:10px;height:10px;border-radius:50%;pointer-events:none}
-@media(max-width:350px){.pp-sts .pp-rw{grid-template-columns:minmax(0,1fr) 70px!important}.pp-sts .pp-rw .pp-di{--sz:50px!important}.pp-sts .pp-rm .pp-no{gap:6px;font-size:14px}.pp .pp-at{inset-inline-start:70px}.pp-rw{grid-template-columns:minmax(0,1fr) 78px;padding:10px}.pp-nm>b{font-size:16.5px}.pp-rw .pp-di{--sz:58px}.pp .pp-rm{gap:10px;padding-inline-end:6px}.pp-no{gap:8px;font-size:15px}.pp-no>span{margin-inline-start:-3px}.pp .pp-no.lab{gap:12px;font-size:15.5px}.pp .pp-vb{--sz:88px}.pp .pp-wd{--sz:62px}.pp .pp-pa{font-size:17px}.pp-op h1{font-size:25px}}
+@media(max-width:350px){.pp-sts .pp-rw{grid-template-columns:minmax(0,1fr) 70px!important}.pp-sts .pp-rw .pp-di{--sz:50px!important}.pp-sts .pp-rm{gap:8px}.pp-sts .pp-rm .pp-no{gap:5px;font-size:12.5px}.pp .pp-at{inset-inline-start:70px}.pp-rw{grid-template-columns:minmax(0,1fr) 78px;padding:10px}.pp-nm>b{font-size:16.5px}.pp-rw .pp-di{--sz:58px}.pp .pp-rm{gap:10px;padding-inline-end:6px}.pp-no{gap:8px;font-size:15px}.pp-no>span{margin-inline-start:-3px}.pp .pp-no.lab{gap:12px;font-size:15.5px}.pp .pp-vb{--sz:88px}.pp .pp-wd{--sz:62px}.pp .pp-pa{font-size:17px}.pp-op h1{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.pp *{animation:none!important;transition:none!important}}
 `;
 })(typeof self !== 'undefined' ? self : this);

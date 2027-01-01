@@ -1025,7 +1025,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
     check('ladder: a friend got right on a word card does not come again that day', [Object.keys(lastF).length > 5, fBack.length], [true, 0]);
-    check('the library: between Verbs and Words, a ride of its own story', [/\['Stamps'\]\.concat\(VB \? \['Verbs'\] : \[\], BK \? \['Library'\] : \[\], \['Words'\]\)/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8')), /R\('tales', 'b:' \+ b\.id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8'))], [true, true]);
+    check('the library: between Verbs and Words, a ride of its own story', [/\['Stations'\]\.concat\(VB \? \['Verbs'\] : \[\], BK \? \['Library'\] : \[\], \['Words'\]\)/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8')), /R\('tales', 'b:' \+ b\.id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8'))], [true, true]);
     check('the day\'s goal: its words in the words\' page\'s circles', [/KW_PASSPORT\.wordBtn\(Object\.assign\(a\.tile\(id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8')), /wordHTML = \(w, c\) => wordBtn\(/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8'))], [true, true]);
     (function () {   // (the owner: "I asked a clue for a word and it became my friend") a clue makes no friend, whatever the card, the steps or where the word is from
       let n = 0, bad = [];
