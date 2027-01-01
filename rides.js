@@ -486,6 +486,7 @@
     const s = store(), t3 = tod(), nm = name();
     backPick = true;
     if (avail('shuttle') || (A().warmPick() || []).length >= 3) { if (LOGIC.unlock(s, 'shuttle', undefined, Date.now())) keep(); }
+    if (!SCENES) { pick(); return; }
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][t3]) + (nm ? ', ' + nm : '');
     const k = streak();
     // (the owner) the high-speed train of the rides (hsScene): it shoots in and stops at the platform, its windows lighting
@@ -538,7 +539,7 @@
       s.tutMv = 0; keep(); const mv = root.KW_PATHMAP && root.KW_PATHV ? root.KW_PATHV.advance() : null;
       if (mv && !s.mapSeen) { s.mapSeen = { id: root.KW_PATHV.view().st[mv.from].id, n: 9 }; keep(); }   // (the map: the train rides on from there)
       const g0 = root.KW_PATHV && root.KW_PATHV.view(); if (g0 && g0.st.length) { s.giftAt = g0.st[mv ? mv.from : g0.at].id; keep(); }   // (the owner: "also a reward at the end") its stamp's game, a present (mapPick gift)
-      if (mv && root.KW_PATHMAP.next(mv, pick)) return;
+      if (mv && SCENES && root.KW_PATHMAP.next(mv, pick)) return;
     }
     // four tickets (the owner's call): Stranger Express, Bond Lane and Speed Dating always (grayed until they can open), then
     // one "Today's special" that takes turns through all the other rides: a ride just opened first (NEW), the warm-up on the
@@ -628,7 +629,9 @@
   const ALL_FROM = 20;   // (the owner) All my words: from so many words met on
   // (the owner) the main screen and how a ride begins, each with the one before it kept ready: MAIN 'passport' (passport.js) or 'map'
   // (stationmap.js); INTRO 'plain' (plainIntro: its name and its stops lighting up) or 'train' (the ticket, the doors, the words boarding)
-  const MAIN = 'passport', INTRO = 'plain';
+  // SCENES (the owner: "skip for now the station transitions, keep only the first new one", which is plainIntro): the train's scenes between
+  // things (a ride's arrival, a station complete, welcome back), each kept ready: true brings them back
+  const MAIN = 'passport', INTRO = 'plain', SCENES = false;
   const mainScreen = function () { return MAIN === 'passport' && root.KW_PASSPORT || root.KW_STATIONMAP; };
   function mapPick(s, SC, side) {
     const P = root.KW_PATHV, a = A(), stepsDone = function (i) { return P.steps(i).filter(function (x) { return x.done; }).length; }; let V = P.view(); const ST = V.st, here = ST[V.at], done = stepsDone(V.at);
@@ -1441,6 +1444,7 @@
       s.ride = null; keep(); a.renderStats(); afterRide(sum, function () { if (cn.length) connect(cn, obc); else pickNext(); });
     };
     root.kwDestGo = goOn;   // for tests: on at once
+    if (!SCENES) { goOn(); return; }   // (the passport counts it all up itself)
     const L0 = endLine(sum), hi = L0.hi.slice(0, HS_SEATS), rest = (L0.met || sum.words || []).filter(w => a.word(w) && hi.indexOf(w) < 0).slice(0, hi.length > 5 ? 0 : hi.length ? 5 : HS_SEATS);   // (two rows at most: the others behind, the ones it was about in front, bigger)
     const who = rest.concat(hi), n = who.length;
     // a ticket that opened and has no connection screen of its own to say so: one gold line on the platform
@@ -1551,7 +1555,7 @@
       go(); return;
     }
     // [path] (the owner) the station passed: its own scene (the map: the next stop), then the day's goal, its own scene too
-    if (!(sum && sum.ob) && root.KW_PATHV && root.KW_PATHMAP) { const mv = root.KW_PATHV.advance(); if (mv && root.KW_PATHMAP.next(mv, () => goalStep(D, go))) return; }
+    if (!(sum && sum.ob) && root.KW_PATHV && root.KW_PATHMAP) { const mv = root.KW_PATHV.advance(); if (mv && SCENES && root.KW_PATHMAP.next(mv, () => goalStep(D, go))) return; }
     goalStep(D, go);
   }
   function goalStep(D, go) {
