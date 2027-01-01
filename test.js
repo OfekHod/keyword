@@ -2162,6 +2162,10 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
   (function () {   // (the owner) the word games without a keyboard (matchlab.js): a word's parts put together are the word, and every text in both languages
     const fs = require('fs'), M = require('./matchlab.js'), join = function (p) { return p.map(function (x) { return (x.g ? ' ' : '') + x.s; }).join(''); };
     check('word games: the parts of a word make the word again', ['בית ספר', 'להתחיל', 'קצר', 'Frühling', 'buenas noches', "צ'יפס", 'אב'].filter(function (w) { return [0, 2, 3].some(function (n) { return join(M.split(w, n)) !== w; }); }), []);
+    (function () { const W = [['viel', ['vi', 'el']], ['wieder', ['wie', 'der']], ['Winter', ['Win', 'ter']], ['hier', ['hi', 'er']], ['wir', ['w', 'ir']], ['vielleicht', ['viel', 'leicht']], ['Wetter', ['Wet', 'ter']], ['leben', ['le', 'ben']], ['lesen', ['le', 'sen']]], real = {}, bad = [];
+      W.forEach(function (o) { o[1].concat(M.split(o[0], 3).map(function (y) { return y.s; })).forEach(function (y) { real[y] = 1; }); });
+      for (let i = 0; i < 300; i++) [2, 3].forEach(function (k) { const p = M.split('wie viel', k); M.near({}, p, 2, i % 2, W).forEach(function (y) { if (!real[y] || p.some(function (q) { return q.s.indexOf(y) === 0 || y.indexOf(q.s) === 0; })) bad.push(y); }); });
+      check('word games: the extra parts are real ones, none the start of a right one (wie viel: no "vie")', bad.slice(0, 5), []); })();
     check('word games: a look-alike part is another one', ['קצ', 'Früh', 'che'].filter(function (x) { const y = M.alike(x, [x]); return !y || y === x; }), []);
     const src = fs.readFileSync('matchlab.js', 'utf8'), T = {}; M.KINDS.forEach(function (k) { T[k.name] = T[k.hint] = 1; });
     (src.match(/sub\('[^']+'|(?:end\([^,;]+, '[^']+')|, [01], '[A-Z][^']+'\]/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });

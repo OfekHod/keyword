@@ -24,6 +24,17 @@
     for (const i of at) { const c = u[i], l = c.toLowerCase(), r = LIKE[l]; if (!r) continue; const x = u.slice(); x[i] = c === l ? r : r.toUpperCase(); const y = x.join(''); if (not.indexOf(y) < 0) return y; }
     return '';
   }
+  // n parts that do not belong, for the word x in parts p (the owner saw "vie" beside "wie", "viel"): only real parts of other words (W: [[word, its two
+  // parts]]), never a made-up spelling; none that begins a right one or is begun by it ("vie", "viel"). like: those nearest to the right ones. Single letters: one that looks alike
+  function near(x, p, n, like, W) {
+    const P = p.map(y => y.s), out = [], lo = y => y.toLowerCase(), cap = y => y !== lo(y), len = y => units(y).length, set = {};
+    const fine = y => y && !/\s/.test(y) && P.concat(out).every(q => { const a = lo(y), b = lo(q); return a.indexOf(b) && b.indexOf(a); });
+    if (P.every(y => len(y) < 2)) { for (let i = 0; i < 12 && out.length < n; i++) { const y = alike(P[i % P.length], P.concat(out)); if (fine(y)) out.push(y); } return out; }
+    W.forEach(o => { o[1].concat(len(o[0]) > 5 && P.length > 2 ? split(o[0], 3).map(y => y.s) : []).forEach(y => { if (len(y) > 1) set[y] = 1; }); });
+    const A = mix(Object.keys(set)), same = (a, b) => { const u = Array.from(lo(a)), v = Array.from(lo(b)); let k = 0; u.forEach((c, i) => { if (v[i] === c) k += 1; else if (v.indexOf(c) >= 0) k += .5; }); if (u[u.length - 1] === v[v.length - 1]) k += .5; return k / Math.max(u.length, v.length) - (cap(a) !== cap(b) ? .6 : 0); };
+    for (let i = 0; i < 12 && out.length < n; i++) { const q = P[i % P.length], c = A.filter(y => fine(y) && Math.abs(len(y) - len(q)) < 2); if (!c.length) continue; out.push(like ? c.map(y => [same(y, q), y]).sort((a, b) => b[0] - a[0])[Math.random() * Math.min(3, c.length) | 0][1] : (c.filter(y => cap(y) === cap(q))[0] || c[0])); }
+    return out;
+  }
   // ---- their pictures in the side trips' sheet
   const sh = '<rect x="5" y="5" width="86" height="86" rx="24" fill="#241f3d"/>', bx = (x, y, w, h, f) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + f + '"/>', VI = '#8f74f6', DK = '#4b3f86', GO_ = '#f3c14b', WH = '#f4f1ff';
   const ART = {
@@ -117,7 +128,7 @@
         if (k === p.length) { st.tap = null; later(() => { const r = $('.ml-ro', w), q = $('.ml-sp', r); r.classList.add('ok'); if (q) q.outerHTML = '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>'; L.say(x.id); note(5); after(); }, 330); }
       };
     }
-    const extras = (x, p, n, like) => { const out = []; for (let i = 0; i < 12 && out.length < n; i++) { const o = mix(L.words())[0], a = like || i > 7 ? alike(p[i % p.length].s, S(p).concat(out)) : o && o.id !== x.id ? mix(parts2(o))[0].s : ''; if (a && S(p).concat(out).indexOf(a) < 0) out.push(a); } return out; };
+    const extras = (x, p, n, like) => near(x, p, n, like, L.words().filter(o => o.id !== x.id).map(o => [o.t, parts2(o).map(y => y.s)]));
 
     const GO = {
       one: function () {   // six words: two parts and one of another word; by ear; look-alikes; three parts; by ear; letter by letter
@@ -264,6 +275,6 @@
       '@media(prefers-reduced-motion:reduce){.ml,.ml *{animation:none!important;transition:none!important}}';
     document.head.appendChild(e);
   }
-  const api = { KINDS: KINDS, ART: ART, ready: ready, open: open, on: () => !!box, split: split, alike: alike };
+  const api = { KINDS: KINDS, ART: ART, ready: ready, open: open, on: () => !!box, split: split, alike: alike, near: near };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KW_LAB = api;
 })(typeof self !== 'undefined' ? self : this);
