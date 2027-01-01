@@ -206,6 +206,15 @@
     dropEasy(S);
     return S;
   }
+  // (the owner) words that are no part of the vocabulary any more (easy.js): out of the game, whatever it knew of them; what was there, to be kept aside
+  function take(S, is) {
+    const was = {}, own = function (o, f) { Object.keys(o || {}).forEach(function (k) { const id = k.split('|')[0].split('@')[0].split('#')[0]; if (is[id]) { (was[f] = was[f] || {})[k] = o[k]; delete o[k]; } }); };
+    ['words', 'items', 'bank', 'park', 'lag', 'seenPic', 'ever'].forEach(function (f) { own(S[f], f); });
+    if (S.wanted) S.wanted = S.wanted.filter(function (id) { return !is[id]; });
+    if (S.order) S.order = S.order.filter(function (id) { return !is[id]; });
+    if (S.queue) S.queue = S.queue.filter(function (c) { return !c || !(is[c.id] || (c.ids || []).some(function (x) { return is[x]; })); });
+    return was;
+  }
   // (the owner) a level's few easy words (a man, a woman, tall, short), assumed known and asked from the first ride on, are no more: in a
   // game that has them, never answered, they are new words again, taught at their stations (one seen in a line: waiting for its card, still
   // met). A game at A2, its A1 words resting for good: they rest too. The words answered stay the player's
@@ -2139,7 +2148,7 @@
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, resting: resting, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
     rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe, lagoonBank: lagoonBank, lagoonCheckNow: lagoonCheckNow, lagoonReady: lagoonReady, inBank: inBank,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, cardOf: cardOf, courseOrder: courseOrder,
+    fix: fix, take: take, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, seeKnown: seeKnown, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
     rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, mixJoin: mixJoin, mixDeck: mixDeck, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak

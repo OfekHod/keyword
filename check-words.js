@@ -4,8 +4,8 @@
 (function (root) {
   const W = {
     de: [
-      'ich nein danke Wasser Brot Haus gut klein groß essen trinken schlafen heute Mann Frau Kind Hund Katze Tag Nacht ja bitte Mutter Vater rot kalt heiß Milch gehen kommen Auto Buch Tür Tisch zwei drei hallo Freund Name Kaffee',
-      'Frühstück einkaufen Schuh Hemd Küche Schlafzimmer teuer billig müde krank Zug Bahnhof Fahrkarte Schlüssel Regen Schnee schwimmen kochen arbeiten lernen fragen schreiben lesen Woche Monat Montag Morgen Abend immer oft Bruder Schwester Tochter Sohn Hose Stuhl Fenster Kartoffel Apfel Käse links rechts langsam schnell helfen brauchen verstehen Geld bezahlen Arzt Kopf Hand glücklich traurig Straße Stadt fahren suchen finden Sommer Winter Geburtstag Geschenk',
+      'ich nein danke Wasser Brot Haus gut klein groß essen trinken schlafen heute Frau Kind Hund Katze Tag Nacht ja bitte Mutter Vater rot kalt heiß Milch gehen kommen Auto Buch Tür Tisch zwei drei hallo Freund Kaffee',
+      'Frühstück einkaufen Schuh Hemd Küche Schlafzimmer teuer billig müde krank Zug Bahnhof Fahrkarte Schlüssel Regen Schnee schwimmen kochen arbeiten lernen fragen schreiben lesen Woche Monat Montag Morgen Abend immer oft Bruder Schwester Tochter Sohn Hose Stuhl Fenster Kartoffel Apfel Käse links rechts langsam schnell helfen brauchen verstehen Geld bezahlen Arzt Kopf glücklich traurig Straße Stadt fahren suchen finden Sommer Geburtstag Geschenk',
       'vergessen erklären wichtig vielleicht plötzlich verlieren gewinnen Erfahrung Gesundheit Meinung deshalb trotzdem obwohl versuchen Wohnung umziehen Unfall Krankheit Prüfung Vertrag Nachricht schicken bekommen vorsichtig gefährlich ruhig laut Wald Brücke Traum träumen Angst glauben hoffen empfehlen sparen Miete Werkstatt Gespräch lügen aufhören Vorschlag Verspätung zufrieden böse erreichen bestehen'
     ],
     he: [
@@ -16,8 +16,8 @@
     es: [
       'yo no sí gracias agua pan casa bueno grande pequeño comer beber dormir hoy hombre mujer niño perro gato día noche hola madre padre rojo frío leche ir venir coche libro puerta mesa dos tres amigo nombre café mañana adiós',
       'desayuno comprar camisa cocina dormitorio caro barato cansado enfermo tren billete llave lluvia nieve nadar cocinar trabajar aprender preguntar escribir leer semana mes lunes siempre hermano hermana hija hijo silla ventana manzana queso izquierda derecha despacio rápido ayudar necesitar dinero pagar cabeza mano feliz triste calle ciudad buscar encontrar verano invierno regalo cumpleaños',
-      'olvidar explicar quizás perder ganar salud consejo intentar decidir piso mudarse enfermedad mensaje enviar recibir peligroso tranquilo ruido bosque puente sueño miedo creer esperar recomendar ahorrar alquiler mentir éxito retraso basura cuchara sucio limpio prestar romper elegir vecino cita viaje aburrido enfadado',
-      'desarrollar conseguir ambiente empresa sueldo entrevista vergüenza confianza enamorarse discutir quejarse mejorar aumentar evitar compartir apoyar medio riesgo esfuerzo contaminación reciclar juventud despedir costumbre amenaza ley gobierno pobreza herir convencer',
+      'olvidar explicar quizás perder ganar salud consejo intentar decidir piso mudarse enfermedad mensaje enviar recibir peligroso tranquilo ruido bosque puente sueño miedo creer esperar ahorrar alquiler mentir éxito retraso basura cuchara sucio limpio prestar romper elegir vecino cita viaje aburrido enfadado',
+      'desarrollar conseguir ambiente empresa sueldo entrevista vergüenza confianza enamorarse discutir quejarse mejorar aumentar evitar compartir apoyar medio riesgo esfuerzo contaminación juventud despedir costumbre amenaza ley gobierno pobreza herir convencer',
       'delito juicio alivio soportar atreverse realizar elogiar susto comprensivo desacuerdo fundar trampa agarrar rasgo enfoque rechazar fracaso exigir destacar lograr'
     ]
   };

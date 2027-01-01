@@ -1,0 +1,22 @@
+# (the owner) the super easy words left the stations (easy.js): in A1 these basic words, from A2's stations, take their places. station: words
+hello: freundlich, natürlich, wunderbar
+slow: laut, zeigen, einfach
+cafe: Salz, Löffel, bekommen, draußen
+numbers-1: leicht, hell
+bill: Gabel, ganz, mitbringen
+toilet: Ausgang, geschlossen, Kunde
+name: Brief, Person
+from: leben, Ort, Welt
+bus: U-Bahn, dauern
+sos: Unfall
+family: Oma, Opa, Geschwister
+phone: schicken, Nachricht
+understand: Beispiel, erzählen
+numbers-3: Zahl, Insel, hoch, pünktlich
+address: wichtig
+months: Datum, Feiertag, Ausflug, Hochzeit, Wunsch, Eintritt, früher, Fest, bis, besichtigen
+seasons: Mantel, Wald, Mütze, windig
+often: spazieren gehen, vergessen
+evening: Nachmittag, Fernseher, aufräumen
+fruit: Zitrone, Birne, günstig, Stück, Fluss
+hobbies: Gitarre, Pflanze, Schwimmbad, Zeitung

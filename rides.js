@@ -646,6 +646,9 @@
     const note = function (i, on) { const p = P.prog(i); s.mapWas = { id: ST[i].id, f: p.fr, m: p.met - p.fr, ride: on ? 1 : 0 }; keep(); };
     const open1 = function () { return !!el.querySelector('.pp-op'); };   // (a stamp open on the page)
     const tut = !!(s.obP && LOGIC.obNext(s));   // (the tutorial: only its stamp's steps, each with its box)
+    if (!s.easyOut) {   // (the owner: easy words out, basic words in their places) once: a game opened before those came in stays open
+      s.easyOut = 1; ST.forEach(function (x, i) { const w = x.add ? P.words(i) : []; if (w.some(function (y) { return y.s === 'n'; }) && w.every(function (y) { return y.s !== 'n' || x.add.indexOf(y.id) >= 0; })) { s.gifts = s.gifts || {}; s.gifts[x.id] = 1; } }); keep();
+    }
     s.stamps = s.stamps || {};   // (the stations opened in the passport: in colour from then on)
     mainScreen().show(el, {
       opened: function (i) { return !!s.stamps[ST[i].id]; }, open: function (i) { if (!s.stamps[ST[i].id]) { s.stamps[ST[i].id] = 1; keep(); } }, say: function (id) { a.sayIt(id); }, face: function (id) { return a.face(id); }, lang: { de: 'de', he: 'he', es: 'es' }[CO.id] || '',

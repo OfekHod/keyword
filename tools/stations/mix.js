@@ -53,7 +53,20 @@ function ride(c, L) {
     const oth = L => { const h = new Set(L.flatMap(l => l.ids)); return s.ids.filter(w => h.has(w) && !s.goal.includes(w)).length; }; for (let n = oth(own), go = 1; n < OTHERS && go;) { go = 0; let best = n, x, y; own.forEach(a => { if (a.own || a.must) return; const rest = own.filter(l => l !== a); may.forEach(b => { if (a.q && !b.q && own.filter(l => l.q).length < 4) return; const m = oth(rest.concat(b)); if (m > best) { best = m; x = a; y = b; } }); }); if (x) { own[own.indexOf(x)] = y; may[may.indexOf(y)] = x; out.set(x, ''); out.set(y, s.id); n = best; go = 1; } } });
   return out;
 }
-module.exports = { FIRST, stations, fresh, voices, ride, found };
+// (the owner) what a station teaches in the end: without the super easy words (easy.js), in A1 basic words of later stations in their places (moves-<c>.txt).
+// The lines of a ride are still picked from mix-<c>.txt's words (ride): they do not change. Never two alike in a row; the first word stays first
+function final(c) {
+  const fs = require('fs'), G = require('./groups.js'), E = require('../../easy.js').of(c), mv = {}, gone = {}, f = require('path').join(__dirname, 'moves-' + c + '.txt'), L = stations(c);
+  if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(x => x && x[0] !== '#').forEach(x => { const [id, w] = x.split(': '); mv[id] = w.split(',').map(y => y.trim()); mv[id].forEach(y => { if (gone[y] || !L.some(s => s.ids.includes(y)) || E[y]) throw Error('moves-' + c + '.txt: ' + y); gone[y] = 1; }); });
+  return L.map(s => {
+    const T = w => s.goal.includes(w) || G.onTopic(c, s.id, w), alike = (a, b) => { const k = G.group(c, a); return k && k === G.group(c, b) || T(a) && T(b); };
+    const own = s.ids.filter(w => !E[w] && !gone[w]); if (own[0] !== s.ids[0]) { const g = own.find(w => s.goal.includes(w)); if (g) own.unshift(...own.splice(own.indexOf(g), 1)); }   // (its first word easy: another of its goal first)
+    const add = mv[s.id] || [], all = own.slice(); add.forEach((w, i) => all.splice(Math.round((i + 1) * all.length / (add.length + 1)), 0, w));
+    let best = null, tries = 0; const go = (out, left) => { if (best || tries++ > 20000) return; if (!left.length) { best = out; return; } left.forEach((w, i) => { if (!best && !(out.length && alike(out[out.length - 1], w))) go(out.concat(w), left.filter((x, j) => j !== i)); }); };
+    go([all[0]], all.slice(1)); return Object.assign({}, s, { ids: best || all, add, mixed: !!best });
+  });
+}
+module.exports = { FIRST, stations, final, fresh, voices, ride, found };
 if (require.main === module) {
   const [c, ...q] = process.argv.slice(2);
   if (q[0] === '-w') fresh(c).forEach(s => s.cards.forEach(x => { const d = x.ws.filter(w => w.id && C.LO[c](w.id) !== C.LO[c](w.w)).map(w => w.w + '→' + w.id).join(' '); if (d || x.no.length) console.log(s.id, '|', x.t, x.a || '', '|', d, x.no.length ? '   ??? ' + x.no.join(', ') : ''); }));

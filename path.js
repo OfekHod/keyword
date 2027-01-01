@@ -11,7 +11,7 @@
     const st = [], of = {};
     (lines || []).forEach(function (L, li) {
       L.stations.forEach(function (s) {
-        const x = { i: st.length, id: s.id, name: s.name, goal: s.goal || s.name, sub: L.name, lvl: L.lvl, line: li, ids: s.ids.slice() };
+        const x = { i: st.length, id: s.id, name: s.name, goal: s.goal || s.name, sub: L.name, lvl: L.lvl, line: li, ids: s.ids.slice() }; if (s.game) x.game = s.game; if (s.add) x.add = s.add;
         st.push(x);
         x.ids.forEach(function (id) { if (!(id in of)) of[id] = x.i; });
       });

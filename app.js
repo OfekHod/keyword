@@ -76,6 +76,8 @@
   function freshLad(level) { const S = L.newState(); S.level = EL || PL ? 0 : level || 0; S.order = null; S.t = Date.now(); return S; }
   const STORE = CO.store;
   const RESET_V = window.KW_RESET || 1;
+  // (the owner) the super easy words (easy.js): data.ignored answers yes for them too, never saved with it, so every place that leaves an ignored word out leaves them out
+  const EASY = window.KW_EASY ? window.KW_EASY.of(CO.id || 'de') : {}, unasked = function (o) { return Object.setPrototypeOf(o || {}, EASY); };
   // Texts of the game name the language that is learned; the German-only remarks go.
   function tx(s, spoken) {   // spoken: said by an English voice, never translated
     if (typeof s === 'string' && !spoken) s = T(s);
@@ -146,7 +148,7 @@
     const out = { pv: 15, lad: freshLad(1), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, custom: [], classIds: {},
       sent: { queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { queue: [], total: 0, right: 0, summary: '' },
-      groupIds: {}, groupDone: {}, vsort: {}, group: null, ignored: {}, debug: false, resetV: RESET_V, lazy: LZ ? LZ.clean() : {} };
+      groupIds: {}, groupDone: {}, vsort: {}, group: null, ignored: unasked(), debug: false, resetV: RESET_V, lazy: LZ ? LZ.clean() : {} };
     const old = saved && !saved.lad && saved.state && saved.state.cards ? saved.state : null;   // a game saved before the ladder
     if (saved && (saved.lad || old)) {
       out.custom = cleanCustom(saved.custom);
@@ -186,7 +188,8 @@
       if (saved.me && typeof saved.me === 'object') out.me = { name: typeof saved.me.name === 'string' ? saved.me.name.slice(0, 30) : '' };
       if (saved.starter && typeof saved.starter === 'object') out.starter = { done: !!saved.starter.done, lv: +saved.starter.lv || 0, eased: obj(saved.starter.eased), endAt: +saved.starter.endAt || 0 };
       if (saved.start && typeof saved.start === 'object') out.start = startClean(saved.start);   // the level check's words (intro.js): new first, known kept out of warm-ups and the lagoon
-      out.ignored = obj(saved.ignored);
+      out.ignored = unasked(obj(saved.ignored));
+      { const w = L.take(out.lad, EASY); out.easyWas = obj(saved.easyWas); Object.keys(w).forEach(function (f) { out.easyWas[f] = Object.assign(w[f], out.easyWas[f]); }); }   // (kept aside, used by nothing)
       if (saved.sus) out.sus = susClean(saved.sus);   // [suspect] the lineup cards' count and last results
       if (saved.story) out.story = storyClean(saved.story);   // [story] the stories read
       if (saved.intros && typeof saved.intros === 'object') out.intros = { swipe: +saved.intros.swipe || 0, sus: +saved.intros.sus || 0, match: +saved.intros.match || 0 };   // how often the Swipe card, a case's cover and the matching board's intro were shown (full, then short)
@@ -1994,6 +1997,7 @@
   function V0() { return PATHD.st.map(function (s, i) { return i; }).filter(function (i) { return !i || PATHD.st[i].line !== PATHD.st[i - 1].line; }); }
   function stationGames() {
     if (gamesC && gamesW === WORDS) return gamesC;
+    if (PATHD.st.every(function (s) { return s.game; })) { gamesC = PATHD.st.map(function (s) { const g = s.game.split('='); return g[1] ? { k: g[0], arg: g[1] } : { k: g[0] }; }); gamesW = WORDS; return gamesC; }   // (kept for good: tools/stations/games.txt)
     const n = PATHD.st.length, out = new Array(n).fill(null), near = function (i, k) { return [i - 2, i - 1, i + 1, i + 2].some(function (j) { return out[j] && out[j].k === k; }); }, has1 = function (s) { const o = {}; s.ids.forEach(function (x) { o[x] = 1; }); return o; }, own = PATHD.st.map(has1);
     if (STY) {
       const fit = [];
@@ -2081,7 +2085,7 @@
     view: function () {
       if (!pathOn()) return null;
       const p = pathS();
-      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length }; }) };
+      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length, add: s.add }; }) };
     },
     // a station's words and friends (path.js prog); its small dots: on of dots, its steps done
     prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr), x = KW_PATH.steps(PATHD, i, pathMet, pathFr, pathMore); r.dots = x.length; r.on = x.filter(function (q) { return q.done; }).length; return r; },
@@ -16412,7 +16416,7 @@ body.phone .card.is-pier .big-go{display:none}
       weak: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).weak; }),
       class: WORDS.filter(function (w) { return w.priority; }), // the notes plus pasted words
       play: WORDS.filter(function (w) { return !data.ignored[w.id] && wordStatus(w).started; }),
-      ignored: WORDS.filter(function (w) { return data.ignored[w.id]; })
+      ignored: WORDS.filter(function (w) { return data.ignored[w.id] && !EASY[w.id]; })
     };
     const names = { mastered: 'Close friends', weak: 'Drifting apart', class: 'Class words', play: 'In play', ignored: 'Ignored' };
     Array.prototype.forEach.call($('tabs').children, function (b) {
@@ -16582,7 +16586,7 @@ body.phone .card.is-pier .big-go{display:none}
     ladCard = null;
     data.sent = { queue: [], total: 0, right: 0, recent: data.sent.recent, flagged: data.sent.flagged, summary: '' };
     data.gram = { queue: [], total: 0, right: 0, summary: '' };
-    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.intros = null; data.matchHint = false; data.group = null; data.ignored = {}; data.start = null;
+    data.groupIds = {}; data.groupDone = {}; data.vsort = {}; data.ss = {}; data.starter = null; data.me = null; data.resetV = RESET_V; data.needStart = false; data.intros = null; data.matchHint = false; data.group = null; data.ignored = unasked(); data.start = null;
     if (LZ) data.lazy = LZ.clean();
     startWarm();   // (the warm-ups as written, until a new level check)
     rebuildWords();

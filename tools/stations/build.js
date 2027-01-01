@@ -6,6 +6,7 @@ const miss = C.SPINE.filter(s => !S[s.id] || !fs.existsSync(path.join(root, 'pic
 // (the owner) the first stations are made of a talk (talks.txt): its sentences and questions are theirs; the sentences written for them
 // before stay in the game, at no station
 const MIX = 2, wasOf = c => [C.SPINE.filter(s => s[c].length).map(s => s.id).join(' ')].concat(fs.readFileSync(path.join(__dirname, 'was.txt'), 'utf8').split(/\r?\n/).filter(l => l.slice(2, 5) === c + ':').map(l => l.slice(5).trim()));   // (what mix-<c>.txt is now, and the orders of before: was.txt)
+const GM = {}; fs.readFileSync(path.join(__dirname, 'games.txt'), 'utf8').split(/\r?\n/).filter(x => x && x[0] !== '#').forEach(x => { const p = x.split(' '), m = GM[p.shift()] = {}; p.forEach(y => { const k = y.indexOf(':'); m[y.slice(0, k)] = y.slice(k + 1); }); });
 const have = new Set(C.files()), J = JSON.stringify, pic = {}, solo = {}, own2 = {}, TALK = (id, c) => K.of(c).some(s => s.id === id);   // (a talk of A1 and A2, talks-2.txt, is not in every course)
 for (const c of ['de', 'he', 'es']) {
   const L = {}, name = { de: 'German', he: 'Hebrew', es: 'Spanish' }[c], out = { S: [], Q: [], T: [] }, NM = {}, TK = K.cards(c, (c, t, names) => { const m = {}; Object.values(names).forEach(n => { m[n] = ''; }); return C.tag(c, t, m); });
@@ -13,7 +14,7 @@ for (const c of ['de', 'he', 'es']) {
   const MX = M.stations(c), at = {};
   if (MX) {   // (the owner) the mixed stations: mix-<c>.txt, every sentence and question a living scene (scenes.js), at the station that asks it or at none; a story at the station it was written for, or at none
     const gap = a => a.replace(/\[([^\]]+)\]/g, (m, w) => w.split(' ').map(y => '[' + y + ']').join(' ')), seen = {}, w2 = own2[c] = {};
-    MX.forEach(s => { at[s.id] = 1; (L[s.line] = L[s.line] || []).push('      ' + J({ id: s.id, name: S[s.id].short, goal: C.LINE[s.id].name, ids: s.ids })); });
+    M.final(c).forEach(s => { at[s.id] = 1; (L[s.line] = L[s.line] || []).push('      ' + J({ id: s.id, name: S[s.id].short, goal: C.LINE[s.id].name, game: GM[c][s.id], add: s.add.length ? s.add : undefined, ids: s.ids })); });
     const ls = Y.lines(c), no = k => k ? MX.findIndex(s => s.id === k) : 999; ls.forEach((l, i) => { l.n = i; }); ls.sort((a, b) => no(a.at) - no(b.at) || a.n - b.n).forEach(l => { if (l.q) out.Q.push([l.lvl, l.t, l.en, l.qids, gap(l.a), l.aen, l.aids, l.at, l.pic]); else out.S.push([l.t, l.en, l.ids, l.at, l.pic]); });
     const two = id => K.st.filter(s => s.id === id).length > 1 || !TALK(id, c);   // (this course's own talk there: its own cards)
     MX.filter(s => two(s.id)).forEach(s => { const p0 = ls.filter(l => l.at === s.id).map(l => l.pic), p1 = p0.filter(x => x.startsWith('t-' + c + '-' + s.id + '-')), p = p1.length > 2 ? p1 : p0; if (TALK(s.id, c)) { const q = K.of(c).find(x => x.id === s.id).cards.map((x, i) => x.k === 'T' ? -1 : i).filter(i => i >= 0).map(i => 't-' + c + '-' + s.id + '-' + i); p.length = 0; p.push(...q); } w2[s.id] = [p[0], p[p.length - 1], p[p.length >> 1]]; });   // (no talk: its card and its hall show scenes of its ride)
