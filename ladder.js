@@ -1295,7 +1295,7 @@
       return;
     }
     if (card.type === 'word' && (card.check || card.both) && S.items[card.key]) {   // both sides asked. card.two (app.js): each side's own { r: result, ok: at most one mistake and no hint, hint: right, but with a hint }; none: the card's result for both
-      const id = card.id, two = card.two || {}, w = S.words[id], all = { r: result, ok: result === 'right' || result === 'almost' };
+      const id = card.id, two = card.two || {}, w = S.words[id], got = result === 'right' || result === 'almost', all = { r: result, ok: got && !(card.read && card.hinted), hint: got && !!card.read && !!card.hinted };   // (card.read: the word was written there instead of heard, its meaning asked)
       const of = function (d) { return two[d] || all; }, side = function (d) { return S.items[key(id, d)]; };
       if (card.both) {   // a friend: each side goes its own way, as ever
         DIRS.forEach(function (d) { if (side(d)) answerWord(S, side(d), of(d).r, !!card.light); });
@@ -1314,7 +1314,7 @@
         x.miss = 0; delete x.ear;
         if (good) { x.step = d === 'e2d' && !card.single ? 4 : 5; x.due = S.n + p.gaps[x.step]; return; }   // (written by ear only: from the language you know still to come)
         if (of(d).hint) { x.step = 4; x.shown = S.n; x.due = S.n + p.gaps[4]; return; }   // (the owner) right with a hint: almost a friend, never one by it
-        x.step = some || card.single ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
+        x.step = some || card.single || card.read ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
       });
       return;
     }

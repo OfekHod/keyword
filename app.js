@@ -2524,6 +2524,7 @@
     b.addEventListener('click', function (e) { e.stopPropagation(); earOff(); });
     $('prompt').appendChild(b);
   }
+  function asksBoth(c) { return !!(c.both || c.check) && !!data.lad.items[c.id + '|d2e']; }   // a card that asks both sides of a word
   function earOff() {
     const c = ladCard; if (!c || !current || (mode !== 'question' && mode !== 'sort')) return;
     data.noEar = Date.now() + NOEAR_MS; hush();
@@ -2548,10 +2549,14 @@
       fresh();
       if (f === 'tiles' && !voice && tilesOk(word)) { showLetters(word); return true; }
       const canHear = canHearW(word);
+      if (c.read && canHear) { delete c.read; c.dir = 'e2d'; }   // (a kept card, the 10 minutes over: by ear again)
+      // (the owner) "Can't listen": the word that would be heard stands there written, never the one in the language you know, and its
+      // meaning is asked. A friend: its meaning's side alone is booked; a test (c.read): as if heard, its writing still to come (askBack)
+      if (noEar() && !voice && asksBoth(c)) { c.dir = 'd2e'; if (c.both) { c.key = c.id + '|d2e'; c.form = 'typed'; c.step = stepOf(c.id, 'd2e'); delete c.both; } else c.read = true; }
       const half = !voice && /^(halfStart|halfEnd|picture|tiles)$/.test(f) ? (f === 'halfEnd' ? 'end' : 'start') : '';
       const two = !!(c.check || c.both) && canHear && !voice;
       if (c.both && !two && c.alt) { c.dir = c.alt; c.key = c.id + '|' + c.alt; c.form = 'typed'; c.step = stepOf(c.id, c.alt); delete c.both; }   // no sound: only the side whose turn it was, in writing
-      else if (c.check && !two) c.single = true;
+      else if (c.check && !two && !c.read) c.single = true;
       showQuestion(word, c.dir, (f === 'listen' || f === 'known') && canHear && !voice, false, half, two, !!c.check);
       return true;
     }
