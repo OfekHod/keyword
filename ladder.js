@@ -471,13 +471,17 @@
   }
   // (the owner) the card that asks both sides (form 'known'; app.js knownTurn): the word heard and written, then its meaning
   // written, on one card. Two words get it: a new word the first time it is asked after its intro card (its test, w.test:
-  // up to one mistake a side, almost a friend: askBack), and every friend, always. alt: the side whose turn it was (no sound: only
-  // that side is asked, as it used to be)
+  // up to one mistake a side, almost a friend: askBack), and a friend, every second time (turnEn). alt: what is asked where nothing can be heard: its meaning
   function twoOn(S, id) { const w = S.words[id]; return !!w && !!S.items[key(id, 'e2d')] && !!S.items[key(id, 'd2e')] && (!!w.test || isFriend(S, id)); }
+  // (the owner: "I'm almost never asked English and write the German") a friend takes turns: by ear, then from the language you know, its word
+  // written (w.en: that one is next), whatever the ride. A word of a game from before this: half of them each way
+  function turnEn(S, id) { const e = S.words[id].en; if (e !== undefined) return !!e; let h = 0; for (let i = 0; i < id.length; i++) h += id.charCodeAt(i); return h % 2 === 1; }
+  function turned(S, card) { const w = card && card.type === 'word' && card.form && S.words[card.id]; if (w) w.en = card.check || card.both || card.dir === 'd2e' ? 1 : 0; }   // (no form: a story's or a game's answer)
   function wordCard(S, it, course) {
     if (it.dir !== 'tense' && S.words[it.id] && S.words[it.id].xp) return { type: 'intro', id: it.id, step: 0, form: 'intro', key: it.id, xp: 1 };   // (the owner) met in Explore as new: its meaning first, before anything is asked
+    if (it.dir !== 'tense' && twoOn(S, it.id) && !S.words[it.id].test && turnEn(S, it.id)) { const e = S.items[key(it.id, 'e2d')]; return { type: 'word', key: key(it.id, 'e2d'), id: it.id, dir: 'e2d', step: e.step, form: 'typed' }; }
     if (it.dir !== 'tense' && twoOn(S, it.id)) {
-      const e = S.items[key(it.id, 'e2d')], c = { type: 'word', key: key(it.id, 'e2d'), id: it.id, dir: 'e2d', step: e.step, form: 'known', alt: it.dir };
+      const e = S.items[key(it.id, 'e2d')], c = { type: 'word', key: key(it.id, 'e2d'), id: it.id, dir: 'e2d', step: e.step, form: 'known', alt: 'd2e' };
       c[S.words[it.id].test ? 'check' : 'both'] = true;
       return c;
     }
@@ -582,7 +586,7 @@
     const z = !id || (r.seen.indexOf(id) >= 0 && miss(id, isFriend(S, id))) ? pick(true, true) : null;   // (nothing awake that did not come on this ride yet: a resting one, before the same word again)
     if (z && (!id || r.seen.indexOf(z) < 0)) id = z;
     if (!id) return null;
-    const it = sidesOf(S, id).slice().sort(function (a, b) { return (a.step - b.step) || (seenAt(a) - seenAt(b)); })[0];
+    const it = sidesOf(S, id).slice().sort(function (a, b) { return (a.step - b.step) || (a.dir === 'e2d' ? -1 : 1); })[0];   // (the owner: "start from English, it's harder") its weaker side; both alike: from the language you know
     return wordCard(S, it, course);
   }
   function mixOn(S) { return bondOn(S) && !!S.only && !!S.only.all; }
@@ -1275,7 +1279,7 @@
     own.forEach(function (id) { if (id && S.words[id] && S.words[id].from === 'known') S.words[id].from = 'level'; });
     answerCard(S, card, result);
     clueNoFriend(S, card, was);
-    rested(S, card, result);
+    rested(S, card, result); turned(S, card);
     if (S.ride && card) rideTrack(S, card, result);
   }
   // Bond Lane's easy word met: the easiest word met that is no friend (not parked, not one just shown, not picked

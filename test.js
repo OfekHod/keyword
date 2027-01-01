@@ -1044,6 +1044,17 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
       L.answer(S, { type: 'word', id: 'x', key: 'x|e2d', dir: 'e2d', form: 'known', both: true, hinted: true }, 'almost');
       check('a clue on a friend: still one, back the next day', [L.isFriend(S, 'x'), S.words.x.rest.until - S.dayT], [true, 1]);
     })();
+    (function () {   // (the owner: "I'm almost never asked English and write the German") a friend takes turns; All my words: both sides alike, from the language you know first
+      const K = { words: [{ id: 'f' }, { id: 'w' }], sentences: [], questions: [], singles: {}, lagoon: {}, scenes: [] }, S = L.newState(), got = []; L.meet(S, K.words, 'test'); S.n = 100;
+      ['f|d2e', 'f|e2d'].forEach(function (k) { S.items[k].step = 5; }); ['w|d2e', 'w|e2d'].forEach(function (k) { S.items[k].step = 3; }); S.words.f.en = 0;
+      const ask = function (res) { const c = L.cardOf(S, 'f', 'd2e', K); got.push(c.both ? 'ear' : c.dir); L.answer(S, c, res || 'right'); };
+      ask(); ask(); ask(); L.answer(S, { type: 'word', id: 'f', key: 'f|d2e', dir: 'd2e', step: 5 }, 'right'); ask();
+      check('a friend: by ear, then from the language you know, in turn (a story or a game takes no turn)', got, ['ear', 'e2d', 'ear', 'e2d']);
+      L.answer(S, { type: 'word', id: 'f', key: 'f|d2e', dir: 'd2e', step: 5, form: 'typed' }, 'right'); ask();
+      check('a friend: its meaning asked in writing (nothing to be heard): from the language you know next', got[4], 'e2d');
+      S.only = { all: 1, ids: { w: 1 }, fresh: 0 }; L.rideStart(S, 'friends', K, false, undefined, { meet: false }); const c = L.next(S, K, function () { return .5; });
+      check('All my words: a word no friend yet, both sides alike: from the language you know', [c.id, c.dir], ['w', 'e2d']);
+    })();
     (function () {   // (the owner) friends rest, longer each time: 1, 3, 7, 16, 60 days; word cards only
       const mk = function (n, learn) { const S = L.newState(), ws = []; S.dayT = 100; for (let i = 0; i < n + learn; i++) ws.push({ id: 'r' + i }); L.meet(S, ws, 'test'); ws.forEach(function (w, i) { ['d2e', 'e2d'].forEach(function (d) { S.items[w.id + '|' + d].step = i < n ? 5 : 2; }); }); S.n = 100; return S; };
       const card = function (id, o) { return Object.assign({ type: 'word', id: id, key: id + '|e2d', dir: 'e2d', form: 'known', both: true }, o); }, left = function (S) { const r = S.words.r0.rest; return r ? r.until - S.dayT : 0; };

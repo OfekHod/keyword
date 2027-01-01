@@ -2744,7 +2744,7 @@
     setCard('is-new kw-meet kw-meet-in');
     meetRoom(word);
     flag('de');
-    $('label').textContent = word.fn ? T('New function word') : T('New word · ') + stationTag(word);
+    $('label').textContent = ladCard && ladCard.xp ? T('Intro word · ') + stationTag(word) : word.fn ? T('New function word') : T('New word · ') + stationTag(word);   // (the owner) swiped left in Explore: met there, so no new word here
     promptWord(word);
     translit(word);
     setSub('');
