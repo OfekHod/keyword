@@ -41,6 +41,8 @@ module.exports = function read(id, lang) {
   });
   // (written: the breath before a line; the sound counts the one after it)
   S.lead = Math.max(.75, S.lines[0].pause); S.lines.forEach((l, i, A) => { l.pause = i < A.length - 1 ? A[i + 1].pause : S.tail || 2.4; });
+  // Hebrew said to the right person, by hand (say-he.json {story: {line: with marks}}; how to write it: ../../he_say.py): the voice's text only
+  const say = lang === 'he' && JSON.parse(fs.readFileSync(path.join(__dirname, 'say-he.json'), 'utf8'))[id]; if (say) Object.keys(say).forEach(k => { const l = S.lines.find(x => x.id === k), w = say[k].split(' '); if (!l || w.length !== l.w.length) throw Error(id + ': say-he.json ' + k); w.forEach((x, i) => { l.w[i].p = x; }); });
   S.lines.forEach(l => { if (!l.w) throw Error(id + ': no ' + lang + ' for ' + l.id + ' ' + l.en); }); return S;
 };
 if (require.main === module) { const [, , id, lang] = process.argv, S = module.exports(id, lang); console.log(JSON.stringify(S, null, 1).slice(0, 4000)); }
