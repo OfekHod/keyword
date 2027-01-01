@@ -9548,10 +9548,26 @@ body.phone .card.is-pier .big-go{display:none}
     const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), cut: c } : null; };
     const apart = function (a) { const k = {}; return a.filter(function (x) { if (!x || k['e' + low(x.e)] || k['t' + low(x.t)]) return false; k['e' + low(x.e)] = k['t' + low(x.t)] = 1; return true; }); };
     const words = function () { return apart(shuf(mixIds()).map(one)); };   // the words met, no two of one meaning or one spelling
+    // (the owner: "I don't always hear it immediately") the words of a round are fetched and decoded as it opens and rung from memory by the one
+    // sound engine, from where the voice begins (a recording has about .1 s of silence before it); not there yet, or the engine asleep: as everywhere
+    const BUF = {}; let src = null; const quiet = function () { if (src) { try { src.stop(); } catch (e) { /* over */ } src = null; } hush(); };
+    const load = function (ids) {
+      const a = window.KW_SND && KW_SND.ctx(); if (!a || data.muted) return;
+      ids.forEach(function (id) {
+        if (BUF[id] || !AUDIO[id]) return; BUF[id] = {};
+        fetch(AUDIO_DIR + AUDIO[id] + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { const q = a.decodeAudioData(b, ok, no); if (q && q.then) q.then(ok, no); }); }).then(function (b) {
+          const x = b.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < .012) i++; BUF[id] = { b: b, at: i < x.length ? Math.max(0, i / b.sampleRate - .02) : 0 };
+        }).catch(function () { delete BUF[id]; });
+      });
+    };
+    const sayFast = function (id) {
+      const q = BUF[id], a = q && q.b && window.KW_SND.live(); if (!a) return false;
+      try { const n = a.createBufferSource(); n.buffer = q.b; n.connect(KW_SND.out(a)); n.start(0, q.at); src = n; return true; } catch (e) { return false; }
+    };
     return {
-      get rtl() { return FL === 'he'; },
+      get rtl() { return FL === 'he'; }, load: load, fast: function () { return Object.keys(BUF).filter(function (k) { return BUF[k].b; }).length; },
       ear: function () { return !data.muted && !(window.KW_NOEAR && window.KW_NOEAR()); },
-      words: words, hush: function () { hush(); }, say: function (id) { if (byId[id] && !data.muted) { hush(); sayNow(byId[id]); } }, saySent: function (t) { hush(); return storySay(t); },
+      words: words, hush: quiet, say: function (id) { if (!byId[id] || data.muted) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
       // n other words met that look like this one
       alike: function (id, n) { const me = one(id), t = low(me.t); return words().filter(function (x) { return x.id !== id && low(x.e) !== low(me.e) && low(x.d) !== low(me.d); }).map(function (x) { const u = low(x.t); return [LZ.edits(t, u) / Math.max(t.length, u.length) - (t[0] === u[0] ? .15 : 0), x.d]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; }); },
       // a part that stands in three or four words of the course, at least one of them met: the ones met first

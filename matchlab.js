@@ -104,7 +104,7 @@
     w.addEventListener('click', e => { const b = e.target.closest('[data-say]'), r = e.target.closest('[data-r]'); if (b) L.say(b.dataset.say); else if (r && st.row) st.row(+r.dataset.r); });
     me._need = () => st.tap && st.need ? st.need() : null;   // (for the tests)
     // words: the ones that are no friends yet first
-    const words = n => { const a = mix(L.words()); return mix(a.filter(x => !x.f).concat(a.filter(x => x.f)).slice(0, n)); };
+    const words = n => { const a = mix(L.words()), o = mix(a.filter(x => !x.f).concat(a.filter(x => x.f)).slice(0, n)); if (n < 20) L.load(o.map(x => x.id)); return o; };   // (their recordings fetched now: a tap is heard at once)
     const parts2 = x => two(x.cut), S = p => p.map(x => x.s);
 
     // one word on a big card: its parts tapped in order. ear: heard, not shown
@@ -123,7 +123,7 @@
       one: function () {   // six words: two parts and one of another word; by ear; look-alikes; three parts; by ear; letter by letter
         const a = words(40), q = [], take = f => { const i = a.findIndex(f); return i >= 0 ? a.splice(i, 1)[0] : a.shift(); }, n = x => units(x.t).length;
         [[x => n(x) <= 6, 2, 1, 0, 0, 'Two parts, one extra'], [x => n(x) <= 6, 2, 1, 0, 1, 'Now by ear'], [x => n(x) >= 4, 2, 2, 1, 0, 'Extras that look alike'], [x => n(x) >= 6, 3, 2, 1, 0, 'Three parts'], [x => n(x) >= 6, 3, 2, 1, 1, 'Three parts, by ear'], [x => n(x) >= 3 && n(x) <= 6 && !/\s/.test(x.t), 0, 2, 1, 0, 'Letter by letter']].forEach(d => { const x = take(d[0]); if (x) q.push([x].concat(d.slice(1))); });
-        let i = 0; const next = () => scene(() => { const d = q[i], x = d[0], p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { head(++i, q.length); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
+        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0], p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { head(++i, q.length); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
         next();
       },
       five: function () {   // five rows, any order: a part goes to the lit row, or finds its own
@@ -157,7 +157,7 @@
         };
       },
       hub: function () {   // a part that stands in many words (בית: café, school; -zeit): what goes with it
-        const F = L.family(), X = F.words, N = X.length, D = []; let d = 0, a = 0; head(0, N);
+        const F = L.family(), X = F.words; L.load(X.map(x => x.id)); const N = X.length, D = []; let d = 0, a = 0; head(0, N);
         w.innerHTML = '<div class="ml-hu" dir="' + DIR + '">' + esc(F.hub) + '</div>' + X.map((x, i) => { const h = '<i class="fx">' + esc(F.hub) + '</i>', g = F.gap ? '<u></u>' : ''; return '<button type="button" class="ml-ro" data-r="' + i + '"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b><span class="ml-sl" dir="' + DIR + '">' + (F.first ? h + g + '<i class="wd"></i>' : '<i class="wd"></i>' + g + h) + '</span></button>'; }).join('');
         const R = $$('.ml-ro', w), act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a); $('.wd', r).classList.toggle('nx', j === a && !D[j]); }); }; act(0); Array.from(w.children).forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 55 })); tiles(mix(X.map(x => x.rest))); st.row = i => { if (!D[i]) act(i); }; st.need = () => D[a] ? '' : X[a].rest;
         st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); head(++d, N); if (d === N) { st.tap = null; end(N, 'words with the same part'); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
