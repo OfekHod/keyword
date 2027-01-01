@@ -642,15 +642,28 @@
     r.build = true;   // its turn, once: made or not
     return !bond || n === BUILD_AT;
   }
-  function buildWords(S, course) {
+  // (the owner: "exactly the same as the last time") Which three: a word never on this card first, then the one on it longest
+  // ago, in no set order (S.built: the words of its last times, the newest last). Words of the last time only when nothing
+  // else is left: before them a friend (of this station; on All my words any), for which nothing changes.
+  const BUILT_KEEP = 90;
+  function buildWords(S, course, rng) {
     if (!course || typeof course.build !== 'function') return null;
     const last = S.recent[S.recent.length - 1], bond = bondOn(S);
     const ok = function (id) { return !!S.words[id] && !isFriend(S, id) && !assumed(S, id) && !parked(S, id); };
     const got = function (id) { return sidesOf(S, id).some(function (it) { return it.step >= 2 || it.right > 0; }); };
     const list = bond ? learnUnits(S).filter(function (u) { return !u.verb && (!ownNext(S) || own0(u.k)) && ok(u.k) && u.k !== last && got(u.k); }).map(function (u) { return u.k; })
       : S.ride.met.filter(ok).concat(S.ride.met.filter(function (id) { return isFriend(S, id) && !!S.words[id]; }));   // (one that became a friend on the ride: built too, after the others; nothing changes for it)
-    const out = list.length >= BUILD_N ? course.build(list, BUILD_N) : null;
-    return out && out.length === BUILD_N ? out : null;
+    if (list.length < BUILD_N) return null;
+    const was = S.built || [], late = was.slice(-BUILD_N), dice = {}, isLate = function (id) { return late.indexOf(id) >= 0; };
+    const turn = function (ids) { ids.forEach(function (id) { dice[id] = rng(); }); return ids.sort(function (a, b) { return (was.indexOf(a) - was.indexOf(b)) || (dice[a] - dice[b]); }); };
+    const all = !!(S.only && S.only.all), more = !bond ? [] : Object.keys(S.words).filter(function (id) {
+      return list.indexOf(id) < 0 && id !== last && !isLate(id) && isFriend(S, id) && !assumed(S, id) && !parked(S, id) && (all || !hereNow || hereNow(id)) && (!S.only || !S.only.ids || S.only.ids[id]);
+    });
+    const fresh = list.filter(function (id) { return !isLate(id); });
+    const out = course.build(turn(fresh).concat(turn(more), turn(list.filter(isLate))), BUILD_N);
+    if (!out || out.length !== BUILD_N) return null;
+    S.built = was.filter(function (id) { return out.indexOf(id) < 0; }).concat(out).slice(-BUILT_KEEP);
+    return out;
   }
   // A word built with no wrong piece: its weaker side one step up, never to the friend step; its writing comes soon
   function buildUp(S, id) {
@@ -1046,7 +1059,7 @@
       const k = S.group ? S.queue.findIndex(function (c) { return !isBreak(c); }) : 0;   // (in a group round: the first that is no break)
       if (k >= 0) return serve(S, S.queue.splice(k, 1)[0]);
     }
-    const bw = buildDue(S) ? buildWords(S, course) : null;   // (the owner) Build: three words put together from their pieces, once a ride
+    const bw = buildDue(S) ? buildWords(S, course, rng) : null;   // (the owner) Build: three words put together from their pieces, once a ride
     if (bw) return serve(S, { type: 'build', ids: bw });
     // a new word known at sight: its test (the friend step) a couple of cards later, before anything else. (the owner) The
     // test of a word said to be known (form 'known'; swiped right too, below): heard, written, then its meaning written (app.js

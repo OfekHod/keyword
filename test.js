@@ -2653,6 +2653,15 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     ride('friends', false, 'wrong', 4);
     check('build: a word one step from a friend stays there', [ride.up, ride.fr], [[0, 0, 0], false]);
     check('build: Bond Lane: words never got right: no build card', ride('friends', false, 'wrong', 1), '');
+    {   // (the owner: "exactly the same as the last time") ride after ride on the same words
+      const B = L.newState(), sets = [], ws = words.slice(0, 14), put = function () { ws.forEach(function (w, i) { ['d2e', 'e2d'].forEach(function (d) { B.items[w.id + '|' + d].step = i < 10 ? 2 + i % 3 : 5; }); }); };
+      L.meet(B, ws, 'test');
+      for (let k = 0; k < 6; k++) {
+        put(); L.rideStart(B, 'friends', cc, false); let g = 0;
+        while (!L.rideDone(B) && g++ < 30) { const c = L.next(B, cc, rng); if (c.type === 'build') { sets.push(c.ids.slice()); c.clean = []; L.answer(B, c, 'almost'); } else L.answer(B, c, 'wrong'); }
+      }
+      check('build: never a word of the last time, and every word before one comes again', [sets.length, sets.some(function (s, i) { return i && s.some(function (id) { return sets[i - 1].indexOf(id) >= 0; }); }), new Set([].concat.apply([], sets.slice(0, 3))).size], [6, false, 9]);
+    }
     check('build: Stranger Express: its last card, of the words met on it; not on the first time', [ride('stranger', false, 'wrong'), ride.b.ids.every(function (id) { return ride.b.met.indexOf(id) >= 0; }), ride('stranger', true, 'wrong')], ['8', true, '']);
     check('build: Stranger Express: words that became friends on it too (a good player)', ride('stranger', false, 'right'), '8');
     check('build: any word in two pieces', [['Wohnung', 'de'], ['Hund', 'de'], ['Tee', 'de'], ['ins Bett gehen', 'de'], ['\u05db\u05dc\u05d1', 'he']].map(function (x) { const p = Z.twoParts(x[0], x[1]); return p.a + (p.gap ? '_' : '|') + p.b; }).join(' ') + Z.twoParts('a', 'en'), 'Woh|nung Hu|nd Te|e ins Bett_gehen \u05db\u05dc|\u05d1null');
@@ -3029,6 +3038,7 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
   const rd = function (f) { return require('fs').readFileSync(__dirname + '/' + f, 'utf8'); }, app = rd('app.js'), R = rd('rides.js'), H = rd('index.html');
   check('rides: each kind of bar has the title and the way out', [(R.match(/barEl\.innerHTML = wayHTML\(\)/g) || []).length, (R.match(/wayOn\(barEl\)/g) || []).length, /leave: leave, title: rideTitle/.test(R), /KW_RIDES\.title\(\)/.test(rd('live.js')), /root\.KW_RIDES\.leave\(\)/.test(rd('intro.js'))], [3, 3, true, true, true]);
   check('swipe: to the left the card before, to the right on', [/else if \(dx < 0\) \{[^\n]*historyBack\(\)/.test(app), /slideFromX = dx; const went = skipCard\(\)/.test(app)], [true, true]);
+  check('swipe back: the cards of several words are among the last ones', [/pc\.build \? pc\.ids\.map/.test(app), /c\.sort\.match \? c\.sort\.items/.test(app)], [true, true]);
   check('no map: neither its button nor its script', [/id="mapBtn"/.test(H), /src="map\.js/.test(H)], [false, false]);
 })();
 

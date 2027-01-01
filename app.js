@@ -13138,11 +13138,20 @@ body.phone .card.is-pier .big-go{display:none}
   function keepCard() {
     const c = current;
     if (!c || c.adv || c.story || c.bonus || c.note || mode === 'idle' || mode === 'preview' || mode === 'history' || mode === 'note') return;
-    const p = c.qa && c.qa.p, w = c.word;
+    const p = c.qa && c.qa.p, w = c.word, pc = c.pic, tt = c.tt;
+    // the cards of several words (the owner: words built from their pieces were not among them): all of them, each with its picture
+    const many = pc && !pc.hear ? (pc.build ? pc.ids.map(function (id) { return byId[id]; }) : pc.chips.filter(function (x) { return x.ok; }).map(function (x) { return x.w; })).filter(Boolean)
+      : c.sort && c.sort.match ? c.sort.items.map(function (x) { return x.w; }).filter(Boolean) : [];
+    const one = function (x) { return [E.display(x), (x.en || []).slice(0, 2).join(', ')]; };
     let o = null;
-    if (p) o = { pairs: (p.sent ? [] : [[p.q, p.qen]]).concat([[p.a, p.aen]]) };
+    if (many.length) o = many.length === 1 ? { word: many[0], pairs: [one(many[0])] } : { words: many, pairs: many.map(one) };
+    else if (pc && pc.hear) o = { pairs: [[pc.hear.de, pc.hear.en]] };
+    else if (tt && tt.sent) o = { pairs: [[tt.sent.de, tt.sent.en]] };
+    else if (tt && byId[tt.v]) o = { word: byId[tt.v], pairs: [one(byId[tt.v])] };
+    else if (c.ss) { const i = c.ss.i, j = typeof i === 'number' ? i : groupById[c.ss.gid].qa[+String(i).slice(1)][1], t = ssText(c.ss.gid, j); if (t) o = { pairs: [[t[0], t[1]]] }; }
+    else if (p) o = { pairs: (p.sent ? [] : [[p.q, p.qen]]).concat([[p.a, p.aen]]) };
     else if (c.sent && c.sent.de) o = { pairs: [[c.sent.de, c.sent.en]] };
-    else if (w && !(mode === 'intro' && c.stage === 'guess' && !$('answer').value)) o = { word: w, pairs: [[E.display(w), (w.en || []).slice(0, 2).join(', ')]] };
+    else if (w && !(mode === 'intro' && c.stage === 'guess' && !$('answer').value)) o = { word: w, pairs: [one(w)] };
     if (!o) return;
     const last = past[past.length - 1];
     if (last && last.pairs.join('|') === o.pairs.join('|')) past.pop();   // (the same one twice in a row: once)
@@ -13155,13 +13164,15 @@ body.phone .card.is-pier .big-go{display:none}
     card.appendChild(el('div', 'pc-top', back === 1 ? T('Last card') : T('{n} cards back', { n: back })));
     const mid = el('div', 'pc-mid');
     if (pic && pic.src) { const i = el('img', 'pc-pic'); i.src = pic.src; i.alt = ''; mid.appendChild(i); }
-    o.pairs.forEach(function (x) {
-      const b = el('button', 'pc-say' + (o.word ? ' pc-word' : ''));
+    if (o.words) mid.classList.add('pc-many');
+    o.pairs.forEach(function (x, i) {
+      const b = el('button', 'pc-say' + (o.word ? ' pc-word' : '')), w = o.word || (o.words && o.words[i]), q = o.words && lazyPicFor(w.id);
       b.type = 'button';
+      if (o.words) { const im = b.appendChild(el(q && q.src ? 'img' : 'i', 'pc-mini')); if (q && q.src) { im.src = q.src; im.alt = ''; } }
       const f = el('b', '', x[0]), m = el('span', '', String(x[1] || '').replace(/\s*\([^)]*\)/g, ''));
       f.lang = FL; f.dir = 'auto'; m.lang = ML; m.dir = 'auto';
       b.appendChild(f); b.appendChild(m);
-      b.addEventListener('click', function () { if (o.word) say(o.word); else sayText(x[0], 'de'); });
+      b.addEventListener('click', function () { if (w) say(w); else sayText(x[0], 'de'); });
       mid.appendChild(b);
     });
     card.appendChild(mid);
