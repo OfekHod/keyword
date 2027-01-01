@@ -369,6 +369,7 @@
     'New function word': 'מילת קישור חדשה', 'New word · ': 'מילה חדשה · ', 'General': 'כללי', '✓ New friend': '✓ חבר חדש',
     'Type your guess': 'הקלידו ניחוש', 'Now type it in GERMAN · or Enter to skip': 'עכשיו הקלידו ב{L} · או Enter לדלג',
     'Now type it in GERMAN': 'עכשיו הקלידו ב{L}',
+    'Can’t listen': 'אי אפשר לשמוע', 'In writing for the next 10 minutes': 'בכתב ל־10 הדקות הקרובות',
     'Listening': 'האזנה', 'Write what you hear': 'כתבו מה ששמעתם', 'Tap 🔊 to hear it again': 'הקישו על 🔊 כדי לשמוע שוב', 'English → German': '{N} ← {L}', 'Function word · German → English': 'מילת קישור · {L} ← {N}', 'German → English': '{L} ← {N}',
     'Group · ': 'קבוצה · ', 'Play it again': 'להשמיע שוב',
     'Listen and type the English meaning · Space plays it again': 'הקשיבו והקלידו את הפירוש ב{N} · רווח משמיע שוב',

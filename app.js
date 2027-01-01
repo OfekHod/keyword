@@ -159,6 +159,7 @@
       if (typeof out.lad.level !== 'number') out.lad.level = 1;
       out.voiceURI = saved.voiceURI || '';
       out.muted = !!saved.muted;
+      out.noEar = +saved.noEar || 0;   // ("Can't listen": until when)
       out.sound = saved.sound !== false;
       out.points = saved.points === true;   // Hebrew: show vowel points (nikud) on the words
       if (typeof saved.voiceMode === 'boolean') out.voiceMode = saved.voiceMode;
@@ -1815,6 +1816,7 @@
   function slideCard() {
     cardAt = performance.now();
     const card = $('card');
+    if (inPlace) return;
     delete card.dataset.slide;
     if (mode === 'idle' || !card.animate || anyDialogOpen()) return;
     document.querySelectorAll('.card-ghost').forEach(function (g) { g.remove(); });
@@ -2508,7 +2510,30 @@
   // [rides] the ride going now ('' none): what it may show is its own business
   function rideKind() { return window.KW_RIDES && window.KW_RIDES.on() && window.KW_RIDES.riding ? window.KW_RIDES.riding() : ''; }
   const GAME_CARD = { lagoon: 1, swipe: 1, shop: 1, pier: 1, suspect: 1, story: 1, scene: 1 };
-  function canHearW(word) { return !data.muted && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false); }
+  // (the owner) "Can't listen", beside the speaker of a card asked by ear: that card at once, and every one for the next 10 minutes, is
+  // asked in writing (the way a muted game asks it); then by ear again. The ladder is not told: the same cards, the same steps. The
+  // voice and the sounds are left as they are.
+  const NOEAR_MS = 600000;
+  function noEar() { return (data.noEar || 0) > Date.now() && data.noEar <= Date.now() + NOEAR_MS; }
+  window.KW_NOEAR = noEar;   // (live.js: the talk's text is open meanwhile)
+  let inPlace = false;   // the same card shown again another way: no slide
+  function earPill() {
+    if (!ladCard || voiceOn()) return;
+    const b = el('button', 'idk-pill ear-pill', T('Can’t listen')); b.type = 'button'; b.tabIndex = -1; b.id = 'earOff';
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); });   // (the keyboard stays)
+    b.addEventListener('click', function (e) { e.stopPropagation(); earOff(); });
+    $('prompt').appendChild(b);
+  }
+  function earOff() {
+    const c = ladCard; if (!c || !current || (mode !== 'question' && mode !== 'sort')) return;
+    data.noEar = Date.now() + NOEAR_MS; hush();
+    const s = c.type === 'sentence' || c.type === 'question' ? data.sent : null; if (s && s.at) s.at--;   // (not one more card of its round)
+    inPlace = true; try { ladShow(c); } finally { inPlace = false; }
+    cardKeep(c); save();
+    if ($('prompt').animate) $('prompt').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+    if (!$('sub').textContent || mode === 'question') setSub('In writing for the next 10 minutes');
+  }
+  function canHearW(word) { return !data.muted && !noEar() && (!!AUDIO[word.id] || !!currentVoice() || navigator.onLine !== false); }
   function ladShow(c, was) {
     if (c && GAME_CARD[c.type] && rideKind()) { ladCard = null; return false; }   // [rides] by design: no game, swipe or story card inside a ride (its own ride opens it)
     const fresh = function () { slideCard(); setCard(''); $('feedback').hidden = true; };
@@ -2891,7 +2916,7 @@
     if (listen || toGerman) $('prompt').textContent = listen ? '🔊' : meanings(word);
     else promptWord(word);
     if (toGerman && !listen) promptClamp();
-    if (listen) $('prompt').classList.add('listening');
+    if (listen) { $('prompt').classList.add('listening'); earPill(); }
     $('prompt').title = listen ? T('Play it again') : '';
     setSub(!listen ? '' : COARSE ? 'Tap 🔊 to hear it again' : known ? 'Write what you hear' : 'Listen and type the English meaning · Space plays it again');   // what to type is in the box
     showAnswerBox(toGerman, toGerman ? (word.art ? T('German, with {a}', { a: ARTS.slice(0, EL ? 3 : ARTS.length).join(' / ') }) : 'In German') : 'In English');
@@ -3540,7 +3565,7 @@
   const KIND_NAME = { gap: 'write', order: 'order' };
 
   const ORDER_MAX = 8;   // a sentence of 9 words or more is put in order in pieces of a few words, never word by word (showOrder)
-  function sentHear() { return !data.muted && !!currentVoice(); }
+  function sentHear() { return !data.muted && !noEar() && !!currentVoice(); }
   function sentLong(t) { return orderTiles(t[0]).length > ORDER_MAX; }
   let sentIdx = null;
   function sentByDe(de) {
@@ -4349,7 +4374,7 @@
     const from = k.from.map(function (x) { return { t: lo(ordClean(x.text)), r: textRect(x.node), c: getComputedStyle(x.node).color, s: size(x.node) }; });
     const boxes = s.placed.map(function (x) { return x.node.getBoundingClientRect(); }), en = [], C = card.getBoundingClientRect();
     if (k.side === 'gap' && pr.firstChild && pr.firstChild.nodeType === 3) { const t = pr.firstChild, re = /\S+/g, cs = getComputedStyle(pr).color, z = size(pr); let m; while ((m = re.exec(t.data))) en.push({ t: m[0], r: textRect(t, m.index, m.index + m[0].length), c: cs, s: z }); }
-    const spk = c.ear ? { r: textRect(pr), s: size(pr) } : null, top0 = box.offsetTop, high = line.offsetTop + line.offsetHeight - room.offsetTop;
+    const spk = c.ear ? { r: textRect(pr.firstChild || pr), s: size(pr) } : null, top0 = box.offsetTop, high = line.offsetTop + line.offsetHeight - room.offsetTop;
     // its text: the sentence as written; put in another right order: as it was put
     let text = c.de;
     const got = k.from.map(function (x) { return x.text; });
@@ -4696,7 +4721,7 @@
     flag(item.ear ? 'de' : 'en');
     sentTab(t[0]);
     $('prompt').textContent = item.ear ? '🔊' : t[1];
-    $('prompt').classList.add(item.ear ? 'listening' : 'sentence');
+    $('prompt').classList.add(item.ear ? 'listening' : 'sentence'); if (item.ear) earPill();
     $('prompt').title = item.ear ? T('Play it again') : '';
     setSub(item.ear ? 'Put the words in the order you hear them' : 'Put the German words in order');
     $('sub').className = 'sub';
@@ -9754,7 +9779,7 @@ body.phone .card.is-pier .big-go{display:none}
     return Math.min(p, 4) + (t ? 8 * n / t : 0) - Math.abs(a.length - b.length) * 0.3;
   }
   function hearFor(c, ids) {
-    if (data.muted) return null;
+    if (data.muted || noEar()) return null;
     const t = HEAR_SENT.filter(function (x) { return x[0] === c.key; })[0];
     if (!t) return null;
     const inSent = {}, shown = {}, text = HE ? HEB.fold(t[0]) : t[0].toLowerCase();
@@ -10251,8 +10276,9 @@ body.phone .card.is-pier .big-go{display:none}
   }
   // the prompt as a speaker: tapped, the sentence is heard again
   function ssEar(text) {
+    if (noEar()) { $('prompt').textContent = text; $('prompt').classList.add('sentence'); setTimeout(function () { ssSay(text); }, 250); return; }
     $('prompt').textContent = '🔊';
-    $('prompt').classList.add('listening');
+    $('prompt').classList.add('listening'); earPill();
     $('prompt').title = T('Play it again');
     $('prompt').onclick = function (e) { e.stopPropagation(); ssSay(text); };
     setTimeout(function () { ssSay(text); }, 250);
@@ -10373,7 +10399,7 @@ body.phone .card.is-pier .big-go{display:none}
       ssCard(gid, 'is-sent', later ? 'heard again' : 'listen');
       flag('de');
       ssEar(t[0]);
-      setSub('Type what you hear, in English');
+      setSub(noEar() ? 'What does it mean?' : 'Type what you hear, in English');
       goLabel('check');
       showAnswerBox(false, '');
       return;
@@ -10561,7 +10587,7 @@ body.phone .card.is-pier .big-go{display:none}
       say: function (text) { return current === cur ? ssSay(text) : Promise.resolve('stop'); },   // its recording (audio-sent/), else a voice
       hush: hush,
       alive: function () { return current === cur; },
-      quiet: function () { return !!data.muted; },
+      quiet: function () { return !!data.muted || noEar(); },
       reduced: function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
       sfx: function (name) {
         fx.keep = true;
@@ -11280,7 +11306,7 @@ body.phone .card.is-pier .big-go{display:none}
     c.ask = null;
     if (!x) return false;
     c.asked[x.id] = true;
-    c.ask = { kind: 'gap', stage: 'de', single: !canHearNow(), two: {}, id: x.id, w: x.w, ti: x.ti, si: c.at, done: false, on: false, timer: 0 };
+    c.ask = { kind: 'gap', stage: 'de', single: !canHearNow() || noEar(), two: {}, id: x.id, w: x.w, ti: x.ti, si: c.at, done: false, on: false, timer: 0 };
     storyOrdOff(true);
     const tok = line.querySelectorAll('.st-tok')[c.ws.filter(function (y) { return y.si === c.at; }).indexOf(x)];
     storyGlideFrom();   // (the page as it was: what moves now glides, storyFit)
@@ -12601,7 +12627,7 @@ body.phone .card.is-pier .big-go{display:none}
     else if (g.kind === 'pl') {
       g.isMany = Math.random() < 0.5;
       g.text = g.isMany ? g.many : g.one;
-      g.listen = Math.random() < (typeof window.lazyListen === 'number' ? window.lazyListen : 1 / 3);   // a listening card: only heard
+      g.listen = !noEar() && Math.random() < (typeof window.lazyListen === 'number' ? window.lazyListen : 1 / 3);   // a listening card: only heard
       item.text = g.text;
     } else item.text = g.form;
     if ((g.kind === 'art' || g.kind === 'pl') && !item.pic) return null;

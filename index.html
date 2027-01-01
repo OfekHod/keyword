@@ -472,6 +472,9 @@ window.KW_V = '20270101092008';
   .prompt.listening { font-size: 56px; line-height: 1; user-select: none; cursor: pointer; width: fit-content; transition: transform .12s ease; }
   .prompt.listening:hover { transform: scale(1.08); }
   .prompt.listening:active { transform: scale(.94); }
+  .prompt.listening:has(.ear-pill) { display: flex; align-items: center; gap: 10px; }
+  .prompt .ear-pill { height: 44px; padding: 0 8px; font-weight: 400; line-height: 1; letter-spacing: normal; }   /* beside the speaker, as the hint and I don't know */
+  .prompt.listening:has(.ear-pill:active) { transform: none; }
   /* der, die, das: one colour each, wherever a German noun stands */
   :root { --g-der: #2563c9; --g-die: #d02f7a; --g-das: #0c8f83; }
   @media (prefers-color-scheme: dark) { :root { --g-der: #7fa8ff; --g-die: #ff7fb8; --g-das: #3cc8b6; } }   /* lighter on the dark card */

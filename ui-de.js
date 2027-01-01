@@ -373,6 +373,7 @@
     'New function word': 'Neues kleines Wort', 'New word · ': 'Neues Wort · ', 'General': 'Allgemein', '✓ New friend': '✓ Neuer Freund',
     'Type your guess': 'Rate mal', 'Now type it in GERMAN · or Enter to skip': 'Jetzt auf {LU} tippen · oder Enter zum Überspringen',
     'Now type it in GERMAN': 'Jetzt auf {LU} tippen',
+    'Can’t listen': 'Kann nicht hören', 'In writing for the next 10 minutes': 'Die nächsten 10 Minuten schriftlich',
     'Listening': 'Hören', 'Write what you hear': 'Schreib, was du hörst', 'Tap 🔊 to hear it again': 'Tippe auf 🔊, um es nochmal zu hören', 'English → German': '{N} → {L}', 'Function word · German → English': 'Kleines Wort · {L} → {N}', 'German → English': '{L} → {N}',
     'Group · ': 'Gruppe · ', 'Play it again': 'Nochmal abspielen',
     'Listen and type the English meaning · Space plays it again': 'Hör zu und tippe die Bedeutung auf {N} · Leertaste spielt es nochmal',

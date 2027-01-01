@@ -1663,7 +1663,7 @@ function start(host) {
   }
   // one line: only heard at first; its buttons show the words and what they mean
   function lineEl(i, mine, open) {
-    const l = D.lines[i], el = document.createElement('div'), de0 = open || pref.de, en0 = pref.en; el.className = 'lv-line' + (mine ? ' mine' : '') + (de0 ? ' de1' : '') + (en0 ? ' en1' : '');
+    const l = D.lines[i], el = document.createElement('div'), de0 = open || pref.de || !!(window.KW_NOEAR && window.KW_NOEAR()), en0 = pref.en; el.className = 'lv-line' + (mine ? ' mine' : '') + (de0 ? ' de1' : '') + (en0 ? ' en1' : '');
     el.innerHTML = `<canvas class="lv-wave"></canvas><div class="lv-fold t1"><div><p class="lv-de" lang="${CO}" dir="${rtl}"></p></div></div><div class="lv-fold t2"><div><p class="lv-en"></p></div></div><div class="lv-keys"><button type="button" class="again" aria-label="${KT('Hear it again')}">${SPK}</button><button type="button" class="k1" aria-pressed="${!!de0}">${KT('Text')}</button><button type="button" class="k2" aria-pressed="${en0}">${KT('English')}</button></div>`;
     wordsIn(el.querySelector('.lv-de'), l.t); wordsIn(el.querySelector('.lv-en'), l.en, false, l.t); el.querySelector('.lv-keys').prepend(faceOf(l.w));
     const show = (de, en) => { tipOff(); keep(LOOK); pref.de = de; pref.en = en; el.classList.toggle('de1', de); el.classList.toggle('en1', en); el.querySelector('.k1').setAttribute('aria-pressed', de); el.querySelector('.k2').setAttribute('aria-pressed', en); };
