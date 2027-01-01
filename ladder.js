@@ -502,14 +502,17 @@
   function mixJoin(S, seq) {
     const r = S.ride; if (!r || !mixOn(S)) return;
     r.sw = { no: [], yes: [], n: {}, ok: {}, t: 0 };
-    (seq || []).forEach(function (x) { if (x && S.words[x.id]) r.sw[x.know ? 'yes' : 'no'].push(x.id); });
+    (seq || []).forEach(function (x) {
+      if (!x || !S.words[x.id]) return; r.sw[x.know ? 'yes' : 'no'].push(x.id); if (x.know) return;
+      sidesOf(S, x.id).forEach(function (it) { it.step = Math.min(it.step, 1); it.due = S.n; it.miss = 0; it.almost = 0; delete it.ear; delete it.shown; });   // (the owner) not known any more: back to its word parts, a friend too; then up again as ever
+    });
   }
   function swipedCard(S, course) {
     const q = S.ride.sw, recent = recentSet(S), t = q.t++; if (S.ride.len - S.ride.n <= 0) return null;
     const no = q.no.filter(function (id) { return !recent[id] && (q.n[id] || 0) < 3 && (q.ok[id] || 0) < 2; }).sort(function (a, b) { return (q.n[a] || 0) - (q.n[b] || 0); })[0];
     const yes = q.yes.filter(function (id) { return !recent[id] && !q.n[id]; })[0], id = t % 4 === 2 ? yes || no : no || yes;
     if (!id) return null;
-    q.n[id] = (q.n[id] || 0) + 1;
+    q.n[id] = (q.n[id] || 0) + 1; const w0 = S.items[key(id, 'e2d')]; if (q.n[id] === 1 && q.no.indexOf(id) >= 0 && w0) return wordCard(S, w0, course);   // (one forgotten: its word parts first)
     return wordCard(S, sidesOf(S, id).slice().sort(function (a, b) { return (a.step - b.step) || (seenAt(a) - seenAt(b)); })[0], course);
   }
   // the words such a deck asks: a word that is no friend yet, then a friend, by turns, the one seen longest ago first; n at most
@@ -654,6 +657,7 @@
     const got = function (id) { return sidesOf(S, id).some(function (it) { return it.step >= 2 || it.right > 0; }); };
     const list = bond ? learnUnits(S).filter(function (u) { return !u.verb && (!ownNext(S) || own0(u.k)) && ok(u.k) && u.k !== last && got(u.k); }).map(function (u) { return u.k; })
       : S.ride.met.filter(ok).concat(S.ride.met.filter(function (id) { return isFriend(S, id) && !!S.words[id]; }));   // (one that became a friend on the ride: built too, after the others; nothing changes for it)
+    const lost = S.ride.sw ? S.ride.sw.no.filter(function (id) { return ok(id) && id !== last; }) : []; lost.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); });   // (All my words: the ones just swiped as forgotten go on it first)
     if (list.length < BUILD_N) return null;
     const was = S.built || [], late = was.slice(-BUILD_N), dice = {}, isLate = function (id) { return late.indexOf(id) >= 0; };
     const turn = function (ids) { ids.forEach(function (id) { dice[id] = rng(); }); return ids.sort(function (a, b) { return (was.indexOf(a) - was.indexOf(b)) || (dice[a] - dice[b]); }); };
@@ -661,7 +665,7 @@
       return list.indexOf(id) < 0 && id !== last && !isLate(id) && isFriend(S, id) && !assumed(S, id) && !parked(S, id) && (all || !hereNow || hereNow(id)) && (!S.only || !S.only.ids || S.only.ids[id]);
     });
     const fresh = list.filter(function (id) { return !isLate(id); });
-    const out = course.build(turn(fresh).concat(turn(more), turn(list.filter(isLate))), BUILD_N);
+    const out = course.build(lost.concat(turn(fresh.filter(function (id) { return lost.indexOf(id) < 0; })), turn(more), turn(list.filter(function (id) { return isLate(id) && lost.indexOf(id) < 0; }))), BUILD_N);
     if (!out || out.length !== BUILD_N) return null;
     S.built = was.filter(function (id) { return out.indexOf(id) < 0; }).concat(out).slice(-BUILT_KEEP);
     return out;

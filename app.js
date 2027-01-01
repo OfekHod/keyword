@@ -1231,11 +1231,13 @@
   function dayIds() {
     const S = data.lad, fr = [], inp = [];
     Object.keys(S.words).forEach(function (id) { if (!byId[id] || (S.words[id].from === 'known' && !S.words[id].seen)) return; inp.push(id); if (S.words[id].from !== 'known' && isFriend(id)) fr.push(id); });
-    return { fr: fr, met: inp };
+    const more = Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).filter(function (id, i, l) { return byId[id] && !S.words[id] && l.indexOf(id) === i; });   // (met on a line only, a sentence or the talk: the header counts them, so does the day)
+    return { fr: fr, met: inp.concat(more), more: more };
   }
   function dayNow() {
     const k = dayKey(), n = dayIds();
-    if (!data.day || data.day.k !== k) { data.day = { k: k, fr0: n.fr, met0: n.met }; save(); }
+    if (!data.day || data.day.k !== k) { data.day = { k: k, fr0: n.fr, met0: n.met, ln: 1 }; save(); }
+    if (!data.day.ln) { data.day.met0 = data.day.met0.concat(n.more); data.day.ln = 1; save(); }   // (a day begun before the words of lines counted: those met so far are not today's)
     const f0 = {}, m0 = {};
     data.day.fr0.forEach(function (x) { f0[x] = 1; }); data.day.met0.forEach(function (x) { m0[x] = 1; });
     return { k: k, goal: DAY_GOAL, friends: n.fr.filter(function (id) { return !f0[id]; }), met: n.met.filter(function (id) { return !m0[id]; }) };
@@ -2356,7 +2358,7 @@
     const S = data.lad, D = window.KW_DECK, ids = D && S.ride && S.only && S.only.all && !voiceOn() ? L.mixDeck(S, Object.keys(S.only.ids).filter(function (id) { return Array.from(E.display(byId[id])).length <= 22; }), 5) : [];
     if (ids.length < 3) { done(); return; }
     const P = ids.map(function (id) { return byId[id]; });
-    D.run({ words: [[[], P, P, P]], base: 0, lo: 0, hi: 0, at: null, n: P.length, used: {}, old: true, sub: S.only.mem ? T('Words from your older stations') : T('Words you’ve met'), done: function (res) { L.mixJoin(S, res.seq || []); save(); done(); } });
+    D.run({ words: [[[], P, P, P]], base: 0, lo: 0, hi: 0, at: null, n: P.length, used: {}, old: true, sub: S.only.mem ? T('Words from your older stations') : T('Words you’ve met'), done: function (res) { L.mixJoin(S, res.seq || []); save(); renderStats(); done(); } });
   }
   window.kwCourse = course;   // for tests
   // The card on screen as the ladder gave it, answered once (ladAnswer) by what came of it:

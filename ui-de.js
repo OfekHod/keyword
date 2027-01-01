@@ -486,7 +486,7 @@
     '1 more word to meet': 'Noch 1 Wort zu treffen',
     '{n} more words to meet': 'Noch {n} Wörter zu treffen',
     'Step {a} of {b}': 'Schritt {a} von {b}',
-    'Swipe right on words you know, left on new ones. Then practise them until they become friends.': 'Wisch bekannte Wörter nach rechts, neue nach links. Dann übst du sie, bis sie Freunde werden.',
+    'Meet a few new words, then type them until they become friends.': 'Lern ein paar neue Wörter kennen und tippe sie, bis sie Freunde werden.',
     'Your new words in real sentences. Listen first, then build them yourself.': 'Deine neuen Wörter in echten Sätzen. Hör zuerst zu, dann baust du sie selbst.',
     'Two people talk. Listen first, then it’s your turn to speak out loud.': 'Zwei Menschen unterhalten sich. Hör zuerst zu, dann sprichst du selbst laut mit.',
     'A short story with your new words. Listen, and help it along.': 'Eine kurze Geschichte mit deinen neuen Wörtern. Hör zu und hilf ihr weiter.',

@@ -1573,7 +1573,7 @@
       '<div style="height:26px"></div>' +
       (tut && store().tutMv ? '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">🎁 ' + esc(T('A reward is waiting in your passport.')) + '</div>' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('6 friends a day is about 2,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
       '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('From tomorrow, your daily goal: 6 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
-      '<div class="kr-gl-bt kr-r" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">' + (tut && store().tutMv ? '🎁 ' + esc(T('Get my reward')) : '🚂 ' + esc(T('Keep exploring'))) + '</button></div>' +
+      '<div class="kr-gl-bt kr-r' + (tut && store().tutMv ? ' kr-gl-gift' : '') + '" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">' + (tut && store().tutMv ? '🎁 ' + esc(T('Get my reward')) : '🚂 ' + esc(T('Keep exploring'))) + '</button></div>' +
       '</div>');
     el.dataset.s = 'goal';
     later(250, function () { AU.noise(.2, .03, 'bandpass', 3200, 900); });
@@ -1585,7 +1585,7 @@
     root.kwGoalGo = on;   // for tests
     // (the owner) the day's goal: the player's choice, two buttons (an exception to "no buttons"): call it a day (gold: the
     // night scene, see you tomorrow) or keep exploring (purple: the tickets)
-    el.querySelector('.kr-gl-more').onclick = on;
+    el.querySelector('button.kr-gl-more').onclick = on;   // (the button: the "+3 more" chip has the class too)
     el.querySelector('.kr-gl-day').onclick = function () { if (gone) return; gone = true; seen(); AU.tone(659.25, .5, .04, 'sine'); AU.tone(523.25, .7, .035, 'sine', .15); night(); };
   }
   root.kwGoalScene = function (tut) { goalScene(!!tut, dayNow(), pickNext); };   // for tests

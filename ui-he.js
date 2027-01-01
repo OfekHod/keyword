@@ -482,7 +482,7 @@
     '1 more word to meet': 'עוד מילה אחת להכיר',
     '{n} more words to meet': 'עוד {n} מילים להכיר',
     'Step {a} of {b}': 'שלב {a} מתוך {b}',
-    'Swipe right on words you know, left on new ones. Then practise them until they become friends.': 'החליקו ימינה מילים שאתם מכירים, שמאלה מילים חדשות. אחר כך תתרגלו אותן עד שיהפכו לחברות.',
+    'Meet a few new words, then type them until they become friends.': 'תכירו כמה מילים חדשות, ואז תקלידו אותן עד שיהפכו לחברות.',
     'Your new words in real sentences. Listen first, then build them yourself.': 'המילים החדשות שלכם במשפטים אמיתיים. קודם מקשיבים, ואז בונים אותם לבד.',
     'Two people talk. Listen first, then it’s your turn to speak out loud.': 'שני אנשים מדברים. קודם מקשיבים, ואז תורכם לדבר בקול.',
     'A short story with your new words. Listen, and help it along.': 'סיפור קצר עם המילים החדשות שלכם. הקשיבו ועזרו לו להתקדם.',
