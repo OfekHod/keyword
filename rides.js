@@ -592,6 +592,8 @@
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Speed Dating') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
+    // (the owner: "add them as POCs") the word games without a keyboard (matchlab.js): no rides, they open over the passport and count nothing
+    if (MAP && root.KW_LAB) { const ok = root.KW_LAB.ready(); root.KW_LAB.KINDS.forEach(function (x) { side.push({ key: 'lab-' + x.k, lab: x.k, kind: 'lab-' + x.k, fresh: false, name: T(x.name), hint: T(x.hint), off: ok[x.k] ? '' : T('Opens after a few more words'), isNew: false, at: -1 }); }); }
     if (MAP) { mapPick(s, SC, side); return; }
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
@@ -659,7 +661,7 @@
       pic: function (i) { const p = root.KW_STATION_PICS && root.KW_STATION_PICS.of(ST[i].id, CO.id); return p && p[0] ? '<img src="' + esc(p[0]) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">' : ''; },
       info: function (i, k) { const r = ride(i, k); return { name: r.name, hint: r.hint }; },
       ride: function (i, k) { const r = ride(i, k); if (!s.unlocked[k]) s.unlocked[k] = { at: 0 }; note(i, true); openRide(el, r, -1); },
-      trip: function (j) { note(V.at, false); openRide(el, picked[side[j].at], -1); },
+      trip: function (j) { if (side[j].lab) { root.KW_LAB.open(side[j].lab); return; } note(V.at, false); openRide(el, picked[side[j].at], -1); },
       // (the owner) a stamp's game: gray until all its words are met; opened in front of the player it breathes until it is played
       game: P.game ? function (i) { const g = P.game(i), id = ST[i].id; return g && { k: g.k, name: R(g.k).name, fresh: !!(s.gmNew && s.gmNew[id]), gift: !!(s.gifts && s.gifts[id]) }; } : null,
       gameOpened: function (i) { (s.gmNew = s.gmNew || {})[ST[i].id] = 1; keep(); },

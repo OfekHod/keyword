@@ -8,6 +8,7 @@ REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(REPO, 'audio-sent')
 VOICE = {'de': 'de-DE-KatjaNeural', 'he': 'he-IL-HilaNeural', 'es': 'es-ES-ElviraNeural', 'el': 'el-GR-AthinaNeural', 'ru': 'ru-RU-SvetlanaNeural',
          'pl': 'pl-PL-ZofiaNeural', 'en': 'en-US-AriaNeural'}
+import he_say   # Hebrew said to the right person
 NODE = r"""
 const S = require('./stories.js'), out = [];
 const key = function (t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
@@ -25,7 +26,7 @@ async def one(x, sem):
     async with sem:
         for attempt in range(4):
             try:
-                await edge_tts.Communicate(x['text'], VOICE[x['lang']]).save(path + '.part')
+                await edge_tts.Communicate(he_say.say(x['text']) if x['lang'] == 'he' else x['text'], VOICE[x['lang']]).save(path + '.part')
                 os.replace(path + '.part', path)
                 return 1
             except Exception as e:

@@ -6,7 +6,7 @@
 # {"d": length ms, "w": [[start ms, end ms, "word"], ...]}; a cut between two words goes to the quietest moment nearby.
 # A sentence with both files is kept; one without its .json is made again. Work files stay in the temp folder, the mp3 and
 # then the json are moved in when whole, so a stopped run starts again safely.
-import asyncio, json, os, subprocess, sys, tempfile
+import asyncio, json, os, re, subprocess, sys, tempfile
 import numpy as np
 import edge_tts
 
@@ -17,6 +17,8 @@ if '--voice' in args: i = args.index('--voice'); VOICE = args[i + 1]; del args[i
 PREFIX = 'en-'   # (--prefix '': German, 'he-': Hebrew; tools/stations/record.sh)
 if '--prefix' in args: i = args.index('--prefix'); PREFIX = args[i + 1]; del args[i:i + 2]
 OUT = os.path.join(REPO, 'audio-sent')
+if '--out' in args: i = args.index('--out'); OUT = args[i + 1]; del args[i:i + 2]
+if PREFIX == 'he-': import he_say   # Hebrew said to the right person (he_say.py, he-say.json)
 TMP = tempfile.mkdtemp(prefix='sent_rec_')
 RATE, HOP = 24000, 240             # 10 ms frames
 THR, PRE, POST = 10 ** (-45 / 20), 0.04, 0.12   # -45 dB; the silence kept before and after (s)
@@ -76,11 +78,12 @@ async def one(sem, text, k, stats):
         for attempt in range(4):
             tmp = os.path.join(TMP, k + '.mp3')
             try:
-                com = edge_tts.Communicate(text, VOICE, boundary='WordBoundary')
+                com = edge_tts.Communicate(he_say.say(text) if PREFIX == 'he-' else text, VOICE, boundary='WordBoundary')
                 audio, words = bytearray(), []
                 async for ch in com.stream():
                     if ch['type'] == 'audio': audio += ch['data']
                     elif ch['type'] == 'WordBoundary': words.append((ch['offset'], ch['duration'], ch['text']))
+                if PREFIX == 'he-': words = [(x[0], x[1], t) for x, t in zip(words, he_say.own([x[2] for x in words], text))]
                 if len(audio) < 800 or not words: raise RuntimeError('empty')
                 d, w = await asyncio.to_thread(make, bytes(audio), words, tmp)
                 if os.path.getsize(tmp) < 800: raise RuntimeError('small')

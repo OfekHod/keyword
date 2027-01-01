@@ -9536,8 +9536,49 @@ body.phone .card.is-pier .big-go{display:none}
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
     suspect: function (n, st) { susNext = null; const cs = suspectRideCase(n || 0, st ? stationWords(st) : null); return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
     swipeOk: lagoonOk, swipe: function (st) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; swipeStraight(st); return true; },   // (the owner) straight into the swipes
-    partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.kw-party'); }
+    partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.kw-party'); },
+    lab: labOf()
   };
+  // (the owner) the word games without a keyboard among the side trips (matchlab.js): what they ask of the game. They write nothing: no step, no friend
+  function labOf() {
+    const HUBS = { he: ['יום +', 'בית +', 'בן +', 'כל +', 'שם +', '+ עשרה', '+ עשר', '+ טוב'], de: ['-zimmer', '-zeit', '-nummer', '-zehn', '-steigen', '-machen', '-kommen', '-sehen', 'Haus-', 'unter-', 'über-', 'sich +', '+ sein', 'wie +'],
+      es: ['tener +', 'por +', '+ de', 'de +', 'en +', '-mente', '-ería', '-ista'], en: ['-teen', 'take +', 'get +', 'how +', 'be +', '+ machine', '+ up', '+ off', 'grand-'], eh: ['get +', 'be +', 'good +', 'two +', '-room', '-teen', '-ness', '+ up'] };
+    const NOT = { mushroom: 1, business: 1 };   // (no room, no -ness in them)
+    const txt = function (w) { return lettersText(w); }, low = function (x) { return String(x).toLowerCase(); }, shuf = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
+    const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), cut: c } : null; };
+    const apart = function (a) { const k = {}; return a.filter(function (x) { if (!x || k['e' + low(x.e)] || k['t' + low(x.t)]) return false; k['e' + low(x.e)] = k['t' + low(x.t)] = 1; return true; }); };
+    const words = function () { return apart(shuf(mixIds()).map(one)); };   // the words met, no two of one meaning or one spelling
+    return {
+      get rtl() { return FL === 'he'; },
+      ear: function () { return !data.muted && !(window.KW_NOEAR && window.KW_NOEAR()); },
+      words: words, hush: function () { hush(); }, say: function (id) { if (byId[id] && !data.muted) { hush(); sayNow(byId[id]); } }, saySent: function (t) { hush(); return storySay(t); },
+      // n other words met that look like this one
+      alike: function (id, n) { const me = one(id), t = low(me.t); return words().filter(function (x) { return x.id !== id && low(x.e) !== low(me.e) && low(x.d) !== low(me.d); }).map(function (x) { const u = low(x.t); return [LZ.edits(t, u) / Math.max(t.length, u.length) - (t[0] === u[0] ? .15 : 0), x.d]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; }); },
+      // a part that stands in three or four words of the course, at least one of them met: the ones met first
+      family: function () {
+        const met = {}; mixIds().forEach(function (id) { met[id] = 1; });
+        const all = WORDS.map(function (w) { return [w, low(txt(w))]; }), F = (HUBS[CO.id] || []).map(function (h) {
+          const first = /[+-]$/.test(h), gap = h.indexOf('+') >= 0, hub = h.replace(/[+ -]/g, ''), k = low(hub), q = first ? k + (gap ? ' ' : '') : (gap ? ' ' : '') + k;
+          const a = apart(all.filter(function (x) { const t = x[1]; return t.length > q.length + 1 && !NOT[t] && (gap || t.indexOf(' ') < 0) && (first ? t.slice(0, q.length) === q : t.slice(-q.length) === q); }).map(function (x) { const o = one(x[0].id); if (o) o.rest = first ? o.t.slice(q.length) : o.t.slice(0, -q.length); return o; }));
+          const m = shuf(a.filter(function (x) { return met[x.id]; })); return { hub: hub, first: first, gap: gap, m: m.length, words: m.concat(shuf(a.filter(function (x) { return !met[x.id]; }))).slice(0, 4) };
+        }).filter(function (x) { return x.m > 0 && x.words.length > 2; });
+        const top = F.filter(function (x) { return x.m > 2; }); return F.length ? shuf(top.length ? top : F.sort(function (a, b) { return b.m - a.m; }).slice(0, 3))[0] : null;
+      },
+      // n short sentences, every word of them met: { t, e, w: [{ p: its parts, at: where its meaning stands in the sentence's }] }
+      sents: function (n) {
+        const met = {}; mixIds().forEach(function (id) { met[id] = 1; });
+        const bare = function (x) { return x.replace(/^["'„“”¿¡(…–-]+|[.,!?;:)"“”…–-]+$/g, ''); }, toks = function (t) { return String(t).split(/\s+/).map(bare).filter(Boolean); }, seen = {};
+        return shuf(SENTENCES.concat(LINESC ? LINESC.S : [])).filter(function (x) { if (seen[x[0]] || !x[2] || !x[2].length || !x[2].every(function (id) { return met[id]; })) return false; seen[x[0]] = 1; const k = toks(x[0]).length; return k > 2 && k < 7; }).slice(0, n).sort(function (a, b) { return a[0].length - b[0].length; }).map(function (x) {
+          const used = [], e = x[1];
+          return { t: x[0], e: e, w: toks(x[0]).map(function (q) {
+            const c = Array.from(q).length > 4 ? LZ.twoParts(q, FL) : null, m = meanOf(q, x[2]); let at = null;
+            String(m && m.en || '').split(/[,\/]/).some(function (v) { v = v.trim().replace(/^(to|a|an|the) /i, ''); if (v.length < 2 && !/^[ia]$/i.test(v)) return false; const r = new RegExp('(^|[^\\p{L}])(' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|ed|ing)?)(?![\\p{L}])', 'iu').exec(e); if (!r) return false; const i = r.index + r[1].length; if (used.indexOf(i) >= 0) return false; used.push(i); at = [i, i + r[2].length]; return true; });
+            return { p: c ? [c.a, c.b] : [q], at: at };
+          }) };
+        });
+      }
+    };
+  }
   function groupOpenCards(info) {
     const fresh = groupInfo(info.kind, info.id);
     return fresh ? fresh.cards.filter(function (c) { return c.v < 1; }) : [];

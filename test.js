@@ -2159,6 +2159,15 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       [RL.connection(['tales', 'time', 'circle']), RL.connection(['time']), RL.connection(['tales']), before, after, RL.special(c, ex, false)],
       ['circle', 'time', null, 'circle', ['time', 'time', 'gehen'], 'time']);
   })();
+  (function () {   // (the owner) the word games without a keyboard (matchlab.js): a word's parts put together are the word, and every text in both languages
+    const fs = require('fs'), M = require('./matchlab.js'), join = function (p) { return p.map(function (x) { return (x.g ? ' ' : '') + x.s; }).join(''); };
+    check('word games: the parts of a word make the word again', ['בית ספר', 'להתחיל', 'קצר', 'Frühling', 'buenas noches', "צ'יפס", 'אב'].filter(function (w) { return [0, 2, 3].some(function (n) { return join(M.split(w, n)) !== w; }); }), []);
+    check('word games: a look-alike part is another one', ['קצ', 'Früh', 'che'].filter(function (x) { const y = M.alike(x, [x]); return !y || y === x; }), []);
+    const src = fs.readFileSync('matchlab.js', 'utf8'), T = {}; M.KINDS.forEach(function (k) { T[k.name] = T[k.hint] = 1; });
+    (src.match(/sub\('[^']+'|(?:end\([^,;]+, '[^']+')|, [01], '[A-Z][^']+'\]/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });
+    ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('word games: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
+    check('word games: they write nothing of the player', /\.save\(|lad\.words\s*\[|data\(\)\.\w+\s*=[^=]/.test(src), false);
+  })();
   check('rides: side trips: every Time Traveller unlocked, the open one first and once, 3 at most',
     [RL.times('b#0', ['a#0', 'b#0', 'c#1', 'd#0']), RL.times('', ['a#0']), RL.times('', [])], [['b#0', 'a#0', 'c#1'], ['a#0'], []]);
   (function () {   // (the owner) a new game's first rides: Stranger Express, then Speed Dating, then Bond Lane; then the usual

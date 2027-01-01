@@ -8,6 +8,7 @@ const CSS = `
 .lv-in{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding-top:max(10px,env(safe-area-inset-top));box-sizing:border-box}
 .lv button{font:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .lv button:focus-visible{outline:3px solid var(--hue);outline-offset:3px}
+.lv-ttl{flex:none;display:flex;justify-content:center;align-items:baseline;height:26px;padding:6px 64px 0;font-size:14px;line-height:20px;color:var(--muted);white-space:nowrap}.lv-ttl:empty{display:none}.lv-ttl b{color:var(--ink,inherit);font-weight:700}.lv-ttl i{font-style:normal;white-space:pre;opacity:.6}.lv-ttl span{overflow:hidden;text-overflow:ellipsis}
 .lv-dots{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 60px}.lv-dots i{width:7px;height:7px;border-radius:9px;background:var(--hue);opacity:.22;transition:width .45s cubic-bezier(.3,1.5,.5,1),opacity .4s}.lv-dots .m{background:var(--mine)}.lv-dots .d{opacity:.85}.lv-dots .n{width:22px;opacity:1}
 .lv-talk{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.8vh,18px);padding:0 22px 8px}
 .lv-stage{display:block;width:100%;height:min(51%,calc(100% - 436px - env(safe-area-inset-top)));min-height:240px;border-radius:32px 32px 0 0;flex:none;transform:translateY(60px);opacity:0}
