@@ -396,8 +396,9 @@
     '.kw-intro-full.kw-train .si-sc { background: #fff; border-radius: 26px; filter: none; box-shadow: 0 8px 0 #0002, 0 16px 34px #3a228040; overflow: hidden; } .kw-intro-full.kw-train.kw-old .si-sc { background: #fffaf0; box-shadow: 0 8px 0 #0002, 0 16px 34px #7a530040; } .kw-intro-full.kw-train .si-sc::before { display: none; }',
     '.kw-intro-full.kw-train .si-sc b { color: #1f1548; font-size: 31px; font-weight: 800; padding: 4px 16px; } .kw-intro-full.kw-train.kw-old .si-sc b { color: #2b1d05; } .kw-intro-full.kw-train .si-sc .si-tint { display: none; }',
     '.kw-intro-full.kw-train .si-sc .si-stamp { top: 18px; border: 0; border-radius: 12px; padding: 5px 13px; font-size: 17px; font-weight: 800; letter-spacing: 0; color: #fff; } .kw-intro-full.kw-train .si-sc .si-stamp.k { left: 18px; background: #23854a; } .kw-intro-full.kw-train .si-sc .si-stamp.n { right: 18px; background: #c93a75; }',
+    '.kw-intro-full.kw-ex { background: #b9ebe2; color: #0c3b35; animation: kwExIn .42s cubic-bezier(.22,1,.36,1); } .kw-intro-full.kw-ex.kw-out { transform: translateY(100%); transition: transform .45s cubic-bezier(.6,0,.8,.3); pointer-events: none; } @keyframes kwExIn { from { transform: translateY(100%); } } .kw-intro-full.kw-ex p.si-sub { color: #2f6a61; } .kw-intro-full.kw-ex .si-pg { gap: 4px; max-width: 330px; } .kw-intro-full.kw-ex .si-sc b { color: #0c2f2a; } .kw-intro-full.kw-ex .si-sc { box-shadow: 0 8px 0 #0002, 0 16px 34px #0c3b3538; } .kw-intro-full.kw-ex .si-lv { background: #0c3b3518; color: #0c3b35; }',
     '.kw-intro-full.kw-train .si-btns { gap: 12px; width: 100%; max-width: 340px; margin: 0 auto; } .kw-intro-full.kw-train .si-sb { height: 60px; border-radius: 18px; } .kw-intro-full.kw-train .si-sb .l2 { font-size: 17px; font-weight: 800; opacity: 1; } .kw-intro-full.kw-train .si-sb.no { background: #c93a75; box-shadow: 0 5px 0 #942552; } .kw-intro-full.kw-train .si-sb.yes { background: #23854a; box-shadow: 0 5px 0 #145c31; } .kw-intro-full.kw-train .si-sb:active { transform: translateY(4px); box-shadow: none; }',
-    '@media (prefers-reduced-motion: reduce) { .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go.si-ask, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
+    '@media (prefers-reduced-motion: reduce) { .kw-intro-full.kw-ex { animation: none; } .kw-intro-full .si-lvbig, .kw-intro-full .si-r, .kw-intro-full .si-p, .kw-intro-full .si-go, .kw-intro-full .si-go.si-ask, .kw-intro-full .si-go::after, .kw-intro-full .si-wcard.fr, .kw-intro-full .si-face { animation: none; } }'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -981,12 +982,15 @@
     { const u = Object.assign({}, train.used); let k = 0, x; while (k < s0.n && (x = LOGIC.deckNext(o.words, s0, u))) { u[x.w.id] = 1; k++; } train.n = k; }   // (its bars: as many as it has cards)
     cur = LOGIC.deckNext(train.words, train.s, train.used);
     if (!cur) { const t = train; train = null; t.o.done({ seq: [], at: null }); return; }
-    wrap = el('div', 'kw-intro-full kw-level kw-train' + (o.old ? ' kw-old' : ''));
+    wrap = el('div', 'kw-intro-full kw-level kw-train' + (o.old ? ' kw-old' : '') + (o.ex ? ' kw-ex' : ''));
     wrap.setAttribute('role', 'dialog');
     const inner = el('div', 'si-in');
     inner.appendChild(el('div', 'si-stage')); inner.appendChild(el('div', 'si-dots')); inner.appendChild(el('div', 'si-foot'));
     wrap.appendChild(inner);
-    if (root.KW_RIDES && root.KW_RIDES.leave && root.KW_RIDES.riding()) {   // (the owner) the way back to the stamps, here too
+    if (o.ex) {   // Explore: no ride. Closed: the words swiped so far are met
+      const x = wrap.appendChild(el('button', 'si-lv', '✕'));
+      x.type = 'button'; x.setAttribute('aria-label', T('Close')); x.addEventListener('click', trainDone);
+    } else if (root.KW_RIDES && root.KW_RIDES.leave && root.KW_RIDES.riding()) {   // (the owner) the way back to the stamps, here too
       const x = wrap.appendChild(el('button', 'si-lv', '✕'));
       x.type = 'button'; x.setAttribute('aria-label', T('Leave the ride'));
       x.addEventListener('click', function () { trainOff(); root.KW_RIDES.leave(); });
@@ -1004,13 +1008,14 @@
     drawCheck();
   }
   function trainOff() {
-    train = null;
+    const ex = train && train.o.ex; train = null;
+    if (wrap && ex) { const w = wrap; wrap = null; w.classList.add('kw-out'); setTimeout(function () { w.remove(); }, 470); }   // (it slides away over the words)
     if (wrap) { wrap.remove(); wrap = null; }
     deck = null; at = 0;
     root.removeEventListener('keydown', keys, true);
   }
   function trainDone() {
-    const t = train;
+    const t = train; if (!t) return;
     trainOff();
     t.o.done({ seq: t.seq, at: { base: t.s.base, lv: t.s.lv, d: t.s.d } });
   }

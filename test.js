@@ -2390,6 +2390,19 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     while (!L.rideDone(S) && g < 60) { const c = L.next(S, C, rng); g++; (c.id ? [c.id] : c.ids || []).forEach(function (id) { n[id] = (n[id] || 0) + 1; if (!ids[id]) out++; }); L.answer(S, c, g % 3 ? 'right' : 'wrong'); }
     check('rides: All my words, its swipe: 16 stops, five words (weak, friend by turns); the forgotten twice or more, the known once', [g, out, fr, five.slice(0, 2).every(function (id) { return n[id] >= 2; }), five.slice(2).map(function (id) { return n[id]; })], [16, 0, [false, true, false, true, false], true, [1, 1, 1]]);
   })();
+  (function () {   // (the owner) Explore: words of the level swiped with no ride: all met; a new one's meaning comes before anything is asked, a known one is tested, neither is in the "Do you still know it?" swipe before that
+    const S = L.newState(), C = Object.assign({}, course, { _byId: null }), ids = words.slice(0, 6).map(function (w) { return w.id; });
+    L.meet(S, words.slice(0, 1), 'test'); const took = L.explore(S, ids.map(function (id, i) { return { id: id, know: i % 2 === 1 }; }));
+    check('explore: only the words not met are taken in, all met from then on', [took, ids.every(function (id) { return !!S.words[id]; })], [ids.slice(1), true]);
+    check('explore: new: its meaning first; known: its test', ids.slice(1).map(function (id) { return S.words[id].xp ? 'new' : S.words[id].test ? 'test' : ''; }), ['test', 'new', 'test', 'new', 'test']);
+    check('explore: none of them in the swipe of the words met', L.mixDeck(S, ids, 5).filter(function (id) { return id !== ids[0]; }), []);
+    let g = 0; const first = {}, rng = Math.random; while (g++ < 80) { const c = L.next(S, C, rng); if (c.id && !first[c.id]) first[c.id] = c.type; L.answer(S, c, c.type === 'intro' ? 'met' : 'right'); }
+    check('explore: a new one comes first with its meaning, never asked before it', [first[ids[2]], first[ids[4]], !!S.words[ids[2]].xp], ['intro', 'intro', false]);
+    check('explore: a known one comes first asked', first[ids[1]], 'word');
+  })();
+  { const PJ = require('fs').readFileSync(__dirname + '/passport.js', 'utf8'), RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8'), AJ = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
+    check('passport: the tutorial is ridden from it: a box for every step, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), ['friends', 'mystery', 'talk', 'tales'].every(function (k) { return new RegExp('NOTE = \\{[^}]*' + k + ": '").test(PJ); }), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
+    check('passport: a stamp\'s game: open once all its words are met (or given), its words only', [/c\.m >= c\.t \|\| !!\(g && g\.gift\)/.test(PJ), /function stationItems\(st, n, things\) \{/.test(AJ)], [true, true]); }
   { const RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8');   // (the owner) a tap on a train scene hurries it, never cuts it
     check('rides: a tap hurries the plain start, the ticket, the doors, the departure and the arrival; each but the ticket has its last part marked', [(RJ.match(/canHurry\(el\);/g) || []).length, (RJ.match(/\}, true\);/g) || []).length >= 3, (RJ.match(/el\.dataset\.out = '1'/g) || []).length], [5, true, 3]); }
   const r = L.rideStart(S, 'stranger', course);

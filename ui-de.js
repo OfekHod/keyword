@@ -481,6 +481,21 @@
     'Go on': 'Weiter',
     'Leave the ride': 'Fahrt verlassen', 'Last card': 'Letzte Karte', '{n} cards back': 'Vor {n} Karten', 'Side trips': 'Ausflüge', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
     'Passed': 'Geschafft', 'Next stop': 'Nächster Halt',   // [path] the stations (rides.js, pathmap.js)
+    'New words from {l}': 'Neue Wörter aus {l}',
+    'total': 'insgesamt',
+    '1 more word to meet': 'Noch 1 Wort zu treffen',
+    '{n} more words to meet': 'Noch {n} Wörter zu treffen',
+    'Step {a} of {b}': 'Schritt {a} von {b}',
+    'Swipe right on words you know, left on new ones. Then practise them until they become friends.': 'Wisch bekannte Wörter nach rechts, neue nach links. Dann übst du sie, bis sie Freunde werden.',
+    'Your new words in real sentences. Listen first, then build them yourself.': 'Deine neuen Wörter in echten Sätzen. Hör zuerst zu, dann baust du sie selbst.',
+    'Two people talk. Listen first, then it’s your turn to speak out loud.': 'Zwei Menschen unterhalten sich. Hör zuerst zu, dann sprichst du selbst laut mit.',
+    'A short story with your new words. Listen, and help it along.': 'Eine kurze Geschichte mit deinen neuen Wörtern. Hör zu und hilf ihr weiter.',
+    'Your passport': 'Dein Pass',
+    'Every stamp is a place with words of its own. Tap this one to start.': 'Jeder Stempel ist ein Ort mit eigenen Wörtern. Tippe auf diesen, um zu starten.',
+    'Your reward: your first game!': 'Deine Belohnung: dein erstes Spiel!',
+    'Every stamp has one. It opens once you have met all of its words.': 'Jeder Stempel hat eins. Es öffnet sich, sobald du alle seine Wörter getroffen hast.',
+    'A reward is waiting in your passport.': 'In deinem Pass wartet eine Belohnung.',
+    'Get my reward': 'Belohnung holen',
     'Stamps': 'Stempel', '{a} of {b} complete': '{a} von {b} geschafft', 'of {n} met': 'von {n} getroffen', '{n} words to meet': '{n} Wörter zu treffen',
     'Back to the train': 'Zurück zum Zug', 'The whole journey': 'Die ganze Reise', 'Not visited yet': 'Noch nicht besucht', 'All my words': 'Alle meine Wörter', 'A mix of all the words you’ve met': 'Eine Mischung aus allen Wörtern, die du kennst', 'ALL MY WORDS': 'ALLE MEINE WÖRTER', 'Learn the words': 'Wörter lernen', 'Build sentences': 'Sätze bauen', 'Have a talk': 'Ein Gespräch führen', 'Follow a story': 'Einer Geschichte folgen', 'Start here': 'Hier einsteigen', 'Every word is a friend': 'Jedes Wort ist ein Freund', 'Friends': 'Freunde', 'Met': 'Getroffen', 'Still to meet': 'Noch zu treffen', '{a} of {b} words are friends': '{a} von {b} Wörtern sind Freunde', '{a} stations, {b} words': '{a} Stationen, {b} Wörter',   // [path] the map (stationmap.js)
     'Build the words': 'Baue die Wörter', 'Tap the pieces in order': 'Tippe die Teile der Reihe nach an', '1 word closer to being a friend': '1 Wort ist einer Freundschaft näher', '{n} words closer to being friends': '{n} Wörter sind einer Freundschaft näher',

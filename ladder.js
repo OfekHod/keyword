@@ -434,6 +434,7 @@
   // that side is asked, as it used to be)
   function twoOn(S, id) { const w = S.words[id]; return !!w && !!S.items[key(id, 'e2d')] && !!S.items[key(id, 'd2e')] && (!!w.test || isFriend(S, id)); }
   function wordCard(S, it, course) {
+    if (it.dir !== 'tense' && S.words[it.id] && S.words[it.id].xp) return { type: 'intro', id: it.id, step: 0, form: 'intro', key: it.id, xp: 1 };   // (the owner) met in Explore as new: its meaning first, before anything is asked
     if (it.dir !== 'tense' && twoOn(S, it.id)) {
       const e = S.items[key(it.id, 'e2d')], c = { type: 'word', key: key(it.id, 'e2d'), id: it.id, dir: 'e2d', step: e.step, form: 'known', alt: it.dir };
       c[S.words[it.id].test ? 'check' : 'both'] = true;
@@ -514,7 +515,7 @@
   // the words such a deck asks: a word that is no friend yet, then a friend, by turns, the one seen longest ago first; n at most
   function mixDeck(S, ids, n) {
     const last = function (id) { return Math.max.apply(null, sidesOf(S, id).map(seenAt)); }, mixed = function (id) { let h = S.n + 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 100003; return h; }, by = [[], []], out = [];
-    ids.filter(function (id) { return S.words[id] && id.indexOf('@') < 0 && wordStep(S, id) >= 1; }).sort(function (a, b) { return (last(a) - last(b)) || (mixed(a) - mixed(b)); }).forEach(function (id) { by[isFriend(S, id) ? 1 : 0].push(id); });
+    ids.filter(function (id) { return S.words[id] && !S.words[id].xp && !S.words[id].test && id.indexOf('@') < 0 && wordStep(S, id) >= 1; }).sort(function (a, b) { return (last(a) - last(b)) || (mixed(a) - mixed(b)); }).forEach(function (id) { by[isFriend(S, id) ? 1 : 0].push(id); });
     while (out.length < n && (by[0].length || by[1].length)) { const l = by[out.length % 2].length ? by[out.length % 2] : by[1 - out.length % 2]; out.push(l.shift()); }
     return out;
   }
@@ -1262,7 +1263,7 @@
     if (card.type === 'intro') {
       const known = result === 'right' || result === 'almost';
       if (known && bondOn(S)) S.ride.more = 1;
-      if (S.words[card.id]) S.words[card.id].test = 1;   // (the owner) the first time it is asked: its test (twoOn)
+      if (S.words[card.id]) { S.words[card.id].test = 1; delete S.words[card.id].xp; }   // (the owner) the first time it is asked: its test (twoOn)
       DIRS.forEach(function (d, i) {
         const it = S.items[key(card.id, d)];
         if (!it) return;
@@ -1952,6 +1953,22 @@
 
   // ---------------------------------------------------------------- words met outside the beat
   // Words met all at once (a group's matching board, a starter step): in play, each side at step 1, due soon.
+  // (the owner) Explore: words of the level swiped with no ride, met from now on. New: its meaning comes first, the first time it is on a card
+  // (xp, wordCard); known: tested the first time (test, twoOn), as a word swiped right before a ride. Returns the ids taken in
+  function explore(S, seq) {
+    const old = S.oldId, out = [];
+    (seq || []).forEach(function (x, i) {
+      if (!x || !x.id || S.words[x.id]) return;
+      bring(S, { id: x.id }, 'explore', x.know ? 4 : 1);
+      if (x.know) DIRS.forEach(function (d) { const it = S.items[key(x.id, d)]; if (it) it.step = S.p.lagoonJoin[d] || 4; });
+      DIRS.forEach(function (d, k) { const it = S.items[key(x.id, d)]; if (it) it.due = S.n + S.p.introNext + i + k; });
+      S.words[x.id][x.know ? 'test' : 'xp'] = 1;
+      if (S.bank) delete S.bank[x.id];
+      out.push(x.id);
+    });
+    if (old === undefined) delete S.oldId; else S.oldId = old;   // (no stop of a ride: whose turn it is among the earlier stations stays)
+    return out;
+  }
   function meet(S, ws, from) {
     ws.forEach(function (w) {
       if (S.words[w.id]) return;
@@ -2065,7 +2082,7 @@
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
     rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe, lagoonBank: lagoonBank, lagoonCheckNow: lagoonCheckNow, lagoonReady: lagoonReady, inBank: inBank,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, cardOf: cardOf, courseOrder: courseOrder,
+    fix: fix, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, seeKnown: seeKnown, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
     rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, mixJoin: mixJoin, mixDeck: mixDeck, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak

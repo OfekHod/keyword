@@ -477,6 +477,21 @@
     'Go on': 'ממשיכים',
     'Leave the ride': 'לצאת מהנסיעה', 'Last card': 'הכרטיס הקודם', '{n} cards back': 'לפני {n} כרטיסים', 'Side trips': 'טיולי צד', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
     'Passed': 'עברתם', 'Next stop': 'התחנה הבאה',   // [path] the stations (rides.js, pathmap.js)
+    'New words from {l}': 'מילים חדשות מרמת {l}',
+    'total': 'סך הכול',
+    '1 more word to meet': 'עוד מילה אחת להכיר',
+    '{n} more words to meet': 'עוד {n} מילים להכיר',
+    'Step {a} of {b}': 'שלב {a} מתוך {b}',
+    'Swipe right on words you know, left on new ones. Then practise them until they become friends.': 'החליקו ימינה מילים שאתם מכירים, שמאלה מילים חדשות. אחר כך תתרגלו אותן עד שיהפכו לחברות.',
+    'Your new words in real sentences. Listen first, then build them yourself.': 'המילים החדשות שלכם במשפטים אמיתיים. קודם מקשיבים, ואז בונים אותם לבד.',
+    'Two people talk. Listen first, then it’s your turn to speak out loud.': 'שני אנשים מדברים. קודם מקשיבים, ואז תורכם לדבר בקול.',
+    'A short story with your new words. Listen, and help it along.': 'סיפור קצר עם המילים החדשות שלכם. הקשיבו ועזרו לו להתקדם.',
+    'Your passport': 'הדרכון שלכם',
+    'Every stamp is a place with words of its own. Tap this one to start.': 'כל חותמת היא מקום עם מילים משלו. לחצו על זאת כדי להתחיל.',
+    'Your reward: your first game!': 'הפרס שלכם: המשחק הראשון!',
+    'Every stamp has one. It opens once you have met all of its words.': 'לכל חותמת יש משחק. הוא נפתח אחרי שהכרתם את כל המילים שלה.',
+    'A reward is waiting in your passport.': 'פרס מחכה לכם בדרכון.',
+    'Get my reward': 'לקבל את הפרס',
     'Stamps': 'חותמות', '{a} of {b} complete': '{a} מתוך {b} הושלמו', 'of {n} met': 'מתוך {n} הכרתם', '{n} words to meet': '{n} מילים להכיר',
     'Back to the train': 'בחזרה לרכבת', 'The whole journey': 'כל המסע', 'Not visited yet': 'עוד לא ביקרתם', 'All my words': 'כל המילים שלי', 'A mix of all the words you’ve met': 'ערבוב של כל המילים שהכרתם', 'ALL MY WORDS': 'כל המילים שלי', 'Learn the words': 'לומדים את המילים', 'Build sentences': 'בונים משפטים', 'Have a talk': 'מנהלים שיחה', 'Follow a story': 'עוקבים אחרי סיפור', 'Start here': 'מתחילים כאן', 'Every word is a friend': 'כל מילה היא חברה', 'Friends': 'חברות', 'Met': 'הכרתם', 'Still to meet': 'עוד לא הכרתם', '{a} of {b} words are friends': '{a} מתוך {b} מילים הן חברות', '{a} stations, {b} words': '{a} תחנות, {b} מילים',   // [path] the map (stationmap.js)
     'Build the words': 'בונים את המילים', 'Tap the pieces in order': 'בחרו את החלקים לפי הסדר', '1 word closer to being a friend': 'מילה אחת קרובה יותר להיות חברה', '{n} words closer to being friends': '{n} מילים קרובות יותר להיות חברות',

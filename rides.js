@@ -420,7 +420,7 @@
     if (a.shopOk()) add('market');
     if (a.susOk()) add('detective');
     if (talkOk() || LOGIC.obNext(s) === 'mystery') add('mystery');
-    const part = has('tenses') ? a.tenseCand() : null;
+    const part = has('tenses') && !(MAIN === 'passport' && root.KW_PATHV && root.KW_PATHV.view()) ? a.tenseCand() : null;   // (a course with the passport: its Verbs tab, nothing to open)
     if (part) add('time', part);
     keep();
     return out;
@@ -537,6 +537,7 @@
     if (s.tutMv) {   // (the owner) then the next station: its last one's big finish and the next stop
       s.tutMv = 0; keep(); const mv = root.KW_PATHMAP && root.KW_PATHV ? root.KW_PATHV.advance() : null;
       if (mv && !s.mapSeen) { s.mapSeen = { id: root.KW_PATHV.view().st[mv.from].id, n: 9 }; keep(); }   // (the map: the train rides on from there)
+      const g0 = root.KW_PATHV && root.KW_PATHV.view(); if (g0 && g0.st.length) { s.giftAt = g0.st[mv ? mv.from : g0.at].id; keep(); }   // (the owner: "also a reward at the end") its stamp's game, a present (mapPick gift)
       if (mv && root.KW_PATHMAP.next(mv, pick)) return;
     }
     // four tickets (the owner's call): Stranger Express, Bond Lane and Speed Dating always (grayed until they can open), then
@@ -551,7 +552,9 @@
     if (!s.unlocked.market && !LOGIC.obNext(s) && A().shopOk()) LOGIC.unlock(s, 'market', undefined, Date.now());   // (always among the side trips: open as soon as it can be played)
     // (the owner: "much less friction to the first word") the tutorial on the path: no page at all, neither before its first ride nor between
     // two: the train scene of its station's next step, and the ride
-    if (LOGIC.obNext(s) && s.obP && !s.left) { const C = stationCard(s); if (C) { leg(C.r); return; } }
+    // (the owner, since the passport: "make me click from the menu each step") with the passport the tutorial is ridden from there: its first stamp,
+    // the next step shining with a box under it that says what comes (mapPick tut)
+    if (LOGIC.obNext(s) && s.obP && !s.left) { if (MAIN === 'passport' && root.KW_PASSPORT && root.KW_PATHV.view()) { s.left = 1; keep(); } else { const C = stationCard(s); if (C) { leg(C.r); return; } } }
     const op = open(), REG = ['friends', 'swipe'], ob = s.left ? null : LOGIC.obNext(s), TP = !!(ob && s.obP);   // TP: the tutorial on the path (reached only where its station has no card)
     const ex = op.filter(function (k) { return REG.indexOf(k) < 0 && TALK.indexOf(k) < 0 && k !== 'shuttle'; });
     const talk = LOGIC.talk(s, op);
@@ -583,7 +586,7 @@
     else if (SC) {
       if (op.indexOf('market') >= 0) add('market'); else add('market', T('Opens after a few more words'));   // (the owner) the market always, under Speed Dating
       if (op.indexOf('tales') >= 0 && a.storyOk() && (SC.r.kind !== 'tales' || SC.r.arg === 'talk') && a.storyTitle()) add('tales');   // (the station's next step a story: no second one)
-      if (has(FEATURE.time)) LOGIC.times(op.indexOf('time') >= 0 ? s.unlocked.time.arg : '', A().tenseParts()).forEach(function (p) { add('time', false, false, p); });
+      if (has(FEATURE.time) && !(MAP && MAIN === 'passport')) LOGIC.times(op.indexOf('time') >= 0 ? s.unlocked.time.arg : '', A().tenseParts()).forEach(function (p) { add('time', false, false, p); });
     }
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Speed Dating') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
@@ -641,14 +644,24 @@
       return k === 'friends' ? r : stationRide(r, ST[i]);
     };
     const note = function (i, on) { const p = P.prog(i); s.mapWas = { id: ST[i].id, f: p.fr, m: p.met - p.fr, ride: on ? 1 : 0 }; keep(); };
+    const open1 = function () { return !!el.querySelector('.pp-op'); };   // (a stamp open on the page)
+    const tut = !!(s.obP && LOGIC.obNext(s));   // (the tutorial: only its stamp's steps, each with its box)
     s.stamps = s.stamps || {};   // (the stations opened in the passport: in colour from then on)
     mainScreen().show(el, {
       opened: function (i) { return !!s.stamps[ST[i].id]; }, open: function (i) { if (!s.stamps[ST[i].id]) { s.stamps[ST[i].id] = 1; keep(); } }, say: function (id) { a.sayIt(id); }, face: function (id) { return a.face(id); }, lang: { de: 'de', he: 'he', es: 'es' }[CO.id] || '',
-      V: V, P: P, AU: AU, later: function (ms, f) { later(ms, f); }, trips: side, seen: s.mapSeen || null, was: was, focus: foc, land: !!(root.KW_PATHMAP && root.KW_PATHMAP.on()), wait: root.KW_PATHMAP && root.KW_PATHMAP.on() ? 720 : 420,
+      V: V, P: P, AU: AU, later: function (ms, f) { later(ms, f); }, trips: tut ? [] : side, tut: tut, under: function () { return document.documentElement.classList.contains('kw-dawn') || !!document.querySelector('.kw-intro-full, .kw-level, .course-pick, #land-bg:not(.off)'); }, gift: s.giftAt ? ST.findIndex(function (x) { return x.id === s.giftAt; }) : -1, gifted: function () { (s.gifts = s.gifts || {})[s.giftAt] = 1; delete s.giftAt; keep(); }, seen: s.mapSeen || null, was: was, focus: foc, land: !!(root.KW_PATHMAP && root.KW_PATHMAP.on()), wait: root.KW_PATHMAP && root.KW_PATHMAP.on() ? 720 : 420,
       pic: function (i) { const p = root.KW_STATION_PICS && root.KW_STATION_PICS.of(ST[i].id, CO.id); return p && p[0] ? '<img src="' + esc(p[0]) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">' : ''; },
       info: function (i, k) { const r = ride(i, k); return { name: r.name, hint: r.hint }; },
       ride: function (i, k) { const r = ride(i, k); if (!s.unlocked[k]) s.unlocked[k] = { at: 0 }; note(i, true); openRide(el, r, -1); },
       trip: function (j) { note(V.at, false); openRide(el, picked[side[j].at], -1); },
+      // (the owner) a stamp's game: gray until all its words are met; opened in front of the player it breathes until it is played
+      game: P.game ? function (i) { const g = P.game(i), id = ST[i].id; return g && { k: g.k, name: R(g.k).name, fresh: !!(s.gmNew && s.gmNew[id]), gift: !!(s.gifts && s.gifts[id]) }; } : null,
+      gameOpened: function (i) { (s.gmNew = s.gmNew || {})[ST[i].id] = 1; keep(); },
+      gameGo: function (i) { const g = P.game(i), id = ST[i].id; if (s.gmNew) delete s.gmNew[id]; const p = P.prog(i); s.mapWas = { id: id, f: p.fr, m: p.met - p.fr, ride: open1(i) ? 1 : 0, g: 1 }; if (!s.unlocked[g.k]) s.unlocked[g.k] = { at: 0 }; keep(); openRide(el, R(g.k, 'st:' + id), -1); },
+      // (the owner) the Verbs tab: a verb's tense, any of them at any time, is a Time Traveller ride; back from it, the verb open and its tense lit
+      verbs: P.verbs && P.verbsOn() ? function () { return P.verbs(); } : null, forms: function (id) { return P.verbForms(id); }, verbSay: function (id, p) { P.verbSay(id, p); },
+      verb: function (v, p) { s.mapWas = { v: v.id, d: v.d.slice(), p: p }; keep(); openRide(el, R('time', v.id + '#' + p), -1); },
+      fresh: P.fresh ? P.fresh() : 0, explore: function (done) { P.explore(done); }, just: function () { return P.just ? P.just() : []; },   // (Explore, in the Words tab)
       go: function (i) {   // "Start here": the station is the one it is at from now on; the map itself brings the train there, no page drawn anew (the owner: it jumped)
         if (!P.go(i)) return false;
         V = P.view(); SC = stationCard(s); s.mapWas = null; s.mapSeen = { id: ST[i].id, n: stepsDone(i) }; keep(); return true;
@@ -819,11 +832,13 @@
   }
   // (the owner: "for now let's switch to the new intro") a ride's start: a sheet comes up with what it is, plainly, and its stops light up one
   // after another; then the ride. A tap: at once
-  function rideName(r) { return !(root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view()) ? r.name : isMix(r.arg) ? T('All my words') : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.name; }
+  const TENSE = ['Now', 'Past', 'Future'], tenseOf = function (arg) { return T(TENSE[+String(arg).split('#')[1] || 0]); };   // (the passport's names of a verb's three tenses)
+  function rideName(r) { return !(root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view()) ? r.name : isMix(r.arg) ? T('All my words') : r.kind === 'friends' ? T('Learn the words') : r.kind === 'mystery' ? T('Build sentences') : r.kind === 'tales' && r.arg === 'talk' ? T('Have a talk') : r.kind === 'time' && r.arg ? tenseOf(r.arg) : r.name; }
   // (the owner: "a title above when I play") the ride's name over its stops, its station first
   function rideTitle() {
     const q = store().ride; if (!q) return '';
-    const P = root.KW_PATHV, V = P && P.view && P.view(), own = V && !isMix(q.arg) && (q.kind === 'friends' || q.kind === 'mystery' || (q.kind === 'tales' && (q.arg === 'talk' || q.st))), st = own && (V.st.filter(function (x) { return x.id === q.st; })[0] || V.st[V.at]);
+    const P = root.KW_PATHV, V = P && P.view && P.view(), own = V && !isMix(q.arg) && (q.kind === 'friends' || q.kind === 'mystery' || (q.kind === 'tales' && (q.arg === 'talk' || q.st)) || gameOf(q.arg)), st = own && (V.st.filter(function (x) { return x.id === (q.st || gameOf(q.arg)); })[0] || V.st[V.at]);
+    if (V && q.kind === 'time' && q.arg) return '<b dir="auto">' + esc(A().partName(q.arg)) + '</b><i> · </i><span>' + esc(tenseOf(q.arg)) + '</span>';
     return (st ? '<b>' + esc(st.name) + '</b><i> · </i>' : '') + '<span>' + esc(rideName(R(q.kind, q.arg))) + '</span>';
   }
   const wayHTML = function () { return '<div class="kr-tt">' + rideTitle() + '</div><button type="button" class="kr-lv" aria-label="' + esc(T('Leave the ride')) + '">✕</button>'; };
@@ -840,10 +855,10 @@
   function plainIntro(el, r) {
     if ($('.kr-pln', el)) return;
     clearAll(); tap(); ahead(r);
-    const P = root.KW_PATHV, V = P && P.view && P.view(), st = V && !isMix(r.arg) && (V.st.filter(function (x) { return x.id === r.st; })[0] || (r.kind === 'friends' || r.kind === 'mystery' ? V.st[V.at] : null));
-    const nm = rideName(r);
+    const P = root.KW_PATHV, V = P && P.view && P.view(), st = V && !isMix(r.arg) && (V.st.filter(function (x) { return x.id === (r.st || gameOf(r.arg)); })[0] || (r.kind === 'friends' || r.kind === 'mystery' ? V.st[V.at] : null));
+    const vb = V && r.kind === 'time' && r.arg, nm = vb ? A().partName(r.arg) : rideName(r);
     const n = Math.max(3, Math.min(16, r.rt === 'game' ? 5 : r.rt === 'homes' ? r.homes.length || 5 : r.len || 8)), T0 = 340, GAP = Math.round(900 / n), d = document.createElement('div');
-    d.className = 'kr-pln'; d.innerHTML = '<b>' + esc(nm) + '</b><span>' + esc(st ? st.name : isMix(r.arg) ? T('A mix of all the words you’ve met') : r.hint || r.goal || '') + '</span><div style="--n:' + Math.min(8, n) + '">' + '<i></i>'.repeat(n) + '</div>';
+    d.className = 'kr-pln'; d.innerHTML = '<b>' + esc(nm) + '</b><span>' + esc(st ? st.name : vb ? tenseOf(r.arg) : isMix(r.arg) ? T('A mix of all the words you’ve met') : r.hint || r.goal || '') + '</span><div style="--n:' + Math.min(8, n) + '">' + '<i></i>'.repeat(n) + '</div>';
     el.appendChild(d); el.dataset.s = 'board'; canHurry(el); AU.whoosh();
     $$('i', d).forEach(function (e, k) { later(T0 + k * GAP, function () { e.classList.add('on'); AU.tone(523.25 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36][Math.round(k * 15 / Math.max(1, n - 1))] / 24), .22, .03); }); });
     later(T0 + 900 + 380, function () { go(r.kind, r.arg, r.st); }, true);
@@ -937,11 +952,15 @@
     }
     game();
   }
+  // (the owner) the game at the end of a stamp's row: its ride's arg is 'st:<station>'
+  function gameOf(arg) { return /^st:/.test(arg || '') ? arg.slice(3) : ''; }
+  function stAt(id) { const V = root.KW_PATHV && root.KW_PATHV.view(); return V ? V.st.findIndex(function (x) { return x.id === id; }) : -1; }
   function game() {
     const s = store(), a = A(), r = s.ride, k = r.kind, n = r.played || 0;
     gameShown = true;
     r.open = true; keep();
-    const ok = k === 'tales' ? a.story(r.st && root.KW_PATHV.story ? root.KW_PATHV.story(r.st) : '') : k === 'market' ? a.shop() : k === 'detective' ? a.suspect(n) : k === 'swipe' ? a.swipe() : false;
+    const gs = gameOf(r.arg), gt = gs && k === 'tales' && root.KW_PATHV.game(stAt(gs));   // (a stamp's own game: its words)
+    const ok = gt ? a.story(gt.arg) : gs ? (k === 'market' ? a.shop(gs) : k === 'detective' ? a.suspect(n, gs) : a.swipe(gs)) : k === 'tales' ? a.story(r.st && root.KW_PATHV.story ? root.KW_PATHV.story(r.st) : '') : k === 'market' ? a.shop() : k === 'detective' ? a.suspect(n) : k === 'swipe' ? a.swipe() : false;
     bar();
     if (!ok) { if (n) { r.open = false; keep(); gameShown = false; arrive(); } else drop(true); }   // (no next case: the ride ends with what it had)
   }
@@ -991,7 +1010,7 @@
   // Four skies: dawn (5 to 8), day, dusk (17 to 20), night.
   const skyOf = function () { const h = hour(); return h < 5 ? 2 : h < 8 ? 0 : h < 17 ? 1 : h < 20 ? 3 : 2; };
   function hall(ids) {
-    const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), rd = store().ride || {}, st = V && !isMix(rd.arg) && (V.st.filter(function (x) { return x.id === rd.st; })[0] || V.st[V.at]), P = root.KW_STATION_PICS;   // (a station ridden again: its own hall; All my words: none's)
+    const V = root.KW_PATHV && root.KW_PATHV.view && root.KW_PATHV.view(), rd = store().ride || {}, st = V && !isMix(rd.arg) && (V.st.filter(function (x) { return x.id === (rd.st || gameOf(rd.arg)); })[0] || V.st[V.at]), P = root.KW_STATION_PICS;   // (a station ridden again: its own hall; All my words: none's)
     let pics = st && P ? P.hall(st.id, CO.id) : [];
     if (!pics.length) {
       const a = A(), S = a.data().lad, pool = (ids || []).concat(Object.keys(S && S.words || {}).reverse());
@@ -1348,6 +1367,7 @@
     sum.circ = root.KW_CIRCLE ? root.KW_CIRCLE() : null;
     sum.ob = LOGIC.obNext(s) === k;   // one of a new game's first (shorter) rides
     sum.obi = sum.ob ? LOGIC.ONBOARD.indexOf(k) : -1;
+    if (k === 'time' && r.arg && root.KW_PATHV && root.KW_PATHV.rode) root.KW_PATHV.rode(r.arg);   // (the Verbs tab: this tense of the verb lit)
     if (k === 'friends' && lr && isMem(r.arg) && root.KW_PATHV) root.KW_PATHV.mem.ridden(r.arg.slice(4));
     if (k === 'friends' && lr && !isMix(r.arg) && root.KW_PATHV && root.KW_PATHV.bonded && root.KW_PATHV.here && root.KW_PATHV.here()) root.KW_PATHV.bonded(r.st, true);   // [path] (the owner) one Bond Lane a station
     LOGIC.took(s, k, r.arg);
@@ -1551,9 +1571,9 @@
       (faces ? '<div class="kr-gl-fs">' + faces + '</div>' : '') +
       (all.length && (n || !tut) ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div>' : '') + (all.length ? '<div class="kr-gl-cs">' + chips + '</div>' : '') +
       '<div style="height:26px"></div>' +
-      (tut && store().tutMv ? '' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('6 friends a day is about 2,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
+      (tut && store().tutMv ? '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">🎁 ' + esc(T('A reward is waiting in your passport.')) + '</div>' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T('6 friends a day is about 2,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
       '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T('From tomorrow, your daily goal: 6 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
-      '<div class="kr-gl-bt kr-r" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">🚂 ' + esc(T('Keep exploring')) + '</button></div>' +
+      '<div class="kr-gl-bt kr-r" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">' + (tut && store().tutMv ? '🎁 ' + esc(T('Get my reward')) : '🚂 ' + esc(T('Keep exploring'))) + '</button></div>' +
       '</div>');
     el.dataset.s = 'goal';
     later(250, function () { AU.noise(.2, .03, 'bandpass', 3200, 900); });
@@ -1753,7 +1773,7 @@
   function firstStart() {
     if (!on()) return;
     const s = store();
-    s.ride = null; s.held = []; s.first = 1; s.ob = 0; s.obT = 1; keep();
+    s.ride = null; s.held = []; s.first = 1; s.ob = 0; s.obT = 1; ['mapSeen', 'mapWas', 'stamps', 'left', 'giftAt', 'gifts', 'gmNew'].forEach(function (k) { delete s[k]; }); keep();   // (the passport drawn under the start, at the level it guessed: never seen)
     closeOv();
     try { localStorage.removeItem('keyword.welcome.' + CO.id); localStorage.setItem('keyword.active.' + CO.id, String(Date.now())); } catch (e) { /* storage off */ }   // (no "welcome back" from an old visit)
     if (root.KW_ROUNDS_TAKE) root.KW_ROUNDS_TAKE('welcome');

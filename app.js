@@ -1967,6 +1967,54 @@
   }
   const MEM_FROM = 20;   // (the owner) All my words and the memory stops: from so many words met on
   function mixIds() { const S = data.lad; return Object.keys(S.words).filter(function (id) { return byId[id] && !data.ignored[id] && id.indexOf('@') < 0 && (S.words[id].from !== 'known' || S.words[id].seen); }); }
+  // ---- (the owner) a stamp's own game, at the end of its row, open once all its words are met: Station Market (its things), Speed Dating,
+  // Platform Detective (only where the station has words its clues can use) or Night Train Tales (the story with most of its words), its words
+  // only and picked by chance. Which game a station has never changes with what was played
+  let gamesC = null, gamesW = null;
+  function stationIdx(id) { return PATHD ? PATHD.st.findIndex(function (s) { return s.id === id; }) : -1; }
+  function stationWords(id) { const s = PATHD && PATHD.st[stationIdx(id)]; return s ? s.ids.filter(function (x) { return byId[x] && !data.ignored[x]; }) : []; }
+  function stationItem(id) { const x = gameItem(id, true), p = x && lookPic(byId[id]); if (!p) return x; x.pic = p.face || p.src; x.kind = 'single'; x.shows = x.means || []; return x; }
+  function mixed(a) { const o = a.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; } return o; }
+  function isThing(w) { return !!w && !isVerb(w) && (WORDS.some(function (x) { return x.art; }) ? !!w.art : !!w.topic && !/verb|adject|question|^time|number|little|pronoun|phrase|character|feeling|colour/i.test(w.topic)); }   // (a course with articles: its nouns; Hebrew: by its topic)
+  function stationItems(st, n, things) {   // things: what a market sells: its nouns first
+    const ok = stationWords(st).filter(function (id) { return !byId[id].fn && lookPic(byId[id]); }), noun = function (id) { return isThing(byId[id]); }, out = [], had = {};
+    const first = function (l) { const a = mixed(l); return a.filter(met).concat(a.filter(function (id) { return !met(id); })); }, mine = ok.filter(met);   // (a game given before all the words were met, the tutorial's reward: the words met first)
+    (things ? first(ok.filter(noun)).concat(first(ok.filter(function (id) { return !noun(id); }))) : mine.length >= 6 ? mixed(mine) : first(ok)).forEach(function (id) { if (out.length >= n) return; const x = stationItem(id), t = x.text, e = x.en; if (had[t] || had[x.pic] || had['=' + e]) return; had[t] = had[x.pic] = had['=' + e] = 1; out.push(x); });
+    return out;
+  }
+  function stationSwipes(st, n) {   // each word once, a few again when there are fewer than its swipes; never the same twice running
+    const ids = stationItems(st, 40).map(function (x) { return x.id; }), out = [];
+    while (ids.length > 1 && out.length < n) mixed(ids).forEach(function (id) { if (out.length < n && (!out.length || out[out.length - 1].id !== id)) out.push({ type: 'swipe', id: id, heard: false, bank: false, st: 1 }); });
+    return out;
+  }
+  function V0() { return PATHD.st.map(function (s, i) { return i; }).filter(function (i) { return !i || PATHD.st[i].line !== PATHD.st[i - 1].line; }); }
+  function stationGames() {
+    if (gamesC && gamesW === WORDS) return gamesC;
+    const n = PATHD.st.length, out = new Array(n).fill(null), near = function (i, k) { return [i - 2, i - 1, i + 1, i + 2].some(function (j) { return out[j] && out[j].k === k; }); }, has1 = function (s) { const o = {}; s.ids.forEach(function (x) { o[x] = 1; }); return o; }, own = PATHD.st.map(has1);
+    if (STY) {
+      const fit = [];
+      storyList().filter(function (x) { return !x.st; }).forEach(function (x) { const ids = STY.idsOf(x, storyIdx(), lo, FLC, FL); own.forEach(function (o, i) { const c = ids.filter(function (id) { return o[id]; }).length; if (c >= 4) fit.push([c, i, x.id]); }); });
+      const used = {}; let left = Math.ceil(n / 4);
+      fit.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (f) { if (left > 0 && !out[f[1]] && !used[f[2]] && !near(f[1], 'tales')) { out[f[1]] = { k: 'tales', arg: f[2] }; used[f[2]] = 1; left--; } });
+    }
+    if (SUS && has('suspect') && SUS.IDS[FL]) { const clue = {}; Object.keys(SUS.IDS[FL]).forEach(function (k) { clue[SUS.IDS[FL][k]] = 1; }); PATHD.st.forEach(function (s, i) { if (!out[i] && s.ids.filter(function (id) { return clue[id]; }).length >= 2 && !near(i, 'detective')) out[i] = { k: 'detective' }; }); }
+    V0().forEach(function (i) { if (out[i]) out[i] = null; });   // (a level's first station: a game for a beginner, no story and no case)
+    let turn = 0;
+    PATHD.st.forEach(function (s, i) { if (out[i]) return; const things = s.ids.filter(function (id) { return byId[id] && !byId[id].fn && isThing(byId[id]); }).length >= 6, prev = i && out[i - 1].k; const k = has('lagoon') && (!things || prev === 'market' || (prev !== 'swipe' && turn % 2)) ? 'swipe' : 'market'; turn++; out[i] = { k: k }; });
+    gamesC = out; gamesW = WORDS; return out;
+  }
+  const EXPLORE_N = 15;
+  function exploreIds() {   // the words Explore can deal: the level's (A2: A2.1 and A2.2), and the next levels' while there are fewer than a deck
+    const lv = PATHD.st[pathS().at].lvl, lvs = PATHD.st.map(function (s) { return s.lvl; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); let out = [];
+    for (let k = lvs.indexOf(lv); k < lvs.length && out.length < EXPLORE_N; k++) PATHD.st.forEach(function (s, i) { if (s.lvl === lvs[k]) out = out.concat(s.ids.filter(function (id) { return PATHD.of[id] === i && pathNewOk(id) && !byId[id].fn && Array.from(E.display(byId[id])).length <= 22; })); });
+    return out;
+  }
+  function tabTenses() { return has('tenses') || FL === 'es'; }   // (Spanish: its verb table is ready, its tense cards come only from the Verbs tab)
+  function pathVerbs() {   // { 'essen#1': times ridden }; a game from before it: every part its forms were opened of
+    const p = pathS(); if (p.verbs) return p.verbs;
+    p.verbs = {}; Object.keys(VERBS).forEach(function (v) { if (byId[v] && verbForms(v)) [0, 1, 2].forEach(function (k) { if (partOpened(v, k)) p.verbs[v + '#' + k] = 1; }); });
+    return p.verbs;
+  }
   function memIds(mem) {   // (a memory stop: the stations up to it; too few words there yet: all of them)
     const all = mixIds(), at = mem ? PATHD.st.findIndex(function (s) { return s.id === mem; }) : -1; if (at < 0) return all;
     const old = all.filter(function (id) { return PATHD.of[id] !== undefined && PATHD.of[id] <= at; });
@@ -2048,6 +2096,37 @@
       pathRelease(i); S.only = { st: id, fresh: 0 }; S.only.fresh = pathOrder(99).length; courseC = null; save();
       return S.only.fresh;
     },
+    game: function (i) { return pathOn() ? stationGames()[i] : null; },   // (the owner) a stamp's own game: { k: the ride, arg: its story }
+    // (the owner) the Verbs tab: every verb of the stations with its three tenses, in their order. s as words(); d: a tense ridden (path.verbs) or
+    // all its forms known. rode(part): its ride came to its end, the verb is met
+    verbsOn: function () { return pathOn() && tabTenses(); },   // (a course with a verb table; its tense cards outside the tab, and the tab's rides: has('tenses') or Spanish, only from the tab)
+    verbs: function () {
+      if (!pathOn()) return [];
+      const V = pathVerbs(), out = [];
+      PATHD.st.forEach(function (s, i) { s.ids.forEach(function (id) {
+        const w = byId[id]; if (!w || !VERBS[id] || data.ignored[id] || PATHD.of[id] !== i || !verbForms(id)) return;
+        out.push({ id: id, i: i, line: s.line, t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n',
+          d: [0, 1, 2].map(function (p) { return V[id + '#' + p] || vslots(p).length && vslots(p).every(function (k) { return tenseV(id, k) >= 1; }) ? 1 : 0; }) });
+      }); });
+      return out;
+    },
+    verbForms: function (id) { return tenseUpForms(id).map(function (x) { return x.show; }); },
+    verbSay: function (id, p) { const x = tenseUpForms(id)[p]; if (x && !data.muted) { hush(); formSay(x.it); } },
+    rode: function (part) { if (!pathOn()) return; const V = pathVerbs(), v = vsplit(part).v; V[part] = (V[part] || 0) + 1; if (byId[v] && !data.lad.words[v]) L.explore(data.lad, [{ id: v }]); save(); },
+    // (the owner) Explore: 15 words of the player's level never met, by chance (the next levels' once there are too few), swiped as before a ride;
+    // met from then on (ladder.js explore). done({ id, know } of each). just(): the last ones, shown over the words until the next day
+    fresh: function () { return pathOn() ? exploreIds().length : 0; },
+    explore: function (done) {
+      const D = window.KW_DECK, ids = D ? exploreIds() : [], lv = PATHD.st[pathS().at].lvl; if (!ids.length) { done([]); return; }
+      for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
+      const P = ids.slice(0, EXPLORE_N).map(function (id) { return byId[id]; });
+      D.run({ words: [[[], P, P, P]], base: 0, lo: 0, hi: 0, at: null, n: P.length, used: {}, ex: true, sub: T('New words from {l}', { l: lv }), done: function (res) {
+        const q = (res.seq || []).filter(function (x) { return L.explore(data.lad, [x]).length; });
+        if (q.length) data.just = { day: new Date().toDateString(), ids: q.map(function (x) { return [x.id, x.know ? 1 : 0]; }) };
+        courseC = null; save(); renderStats(); done(q);
+      } });
+    },
+    just: function () { const j = data.just; return j && j.day === new Date().toDateString() && Array.isArray(j.ids) ? j.ids.filter(function (x) { return byId[x[0]] && met(x[0]); }).map(function (x) { const w = byId[x[0]]; return { id: x[0], k: x[1], t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', s: pathFr(x[0]) ? 'f' : 'm' }; }) : []; },
     // (the owner) All my words: every word met so far, of all the stations, no new one (ladder.js mixCard). n: how many there are
     metN: function () { return mixIds().length; },
     all: function (mem) { const S = data.lad, ids = {}; memIds(mem).forEach(function (id) { ids[id] = 1; }); S.only = { all: 1, ids: ids, fresh: 0 }; if (mem) S.only.mem = mem; courseC = null; save(); },
@@ -2621,7 +2700,7 @@
   // (the owner) a word swiped left at the start (the level check's data.start.newIds) is introduced with its meaning the first time it
   // comes, whenever and wherever that is: never a guess. The words that come as a guess are the ones never asked in a swipe.
   function swipedNew(id) { return !!data.start && (data.start.newIds || []).indexOf(id) >= 0; }
-  function meetOn() { const r = data.lad.ride; return !!ladCard && ladCard.type === 'intro' && !voiceOn() && (!!r && r.half === 1 || swipedNew(ladCard.id)); }
+  function meetOn() { const r = data.lad.ride; return !!ladCard && ladCard.type === 'intro' && !voiceOn() && (!!r && r.half === 1 || swipedNew(ladCard.id) || !!ladCard.xp); }
   const MEET_LOOK = 1950;   // ms: the word alone on the card before its meaning (its arrival, then a look)
   function meetIntro(word) {
     mode = 'intro';
@@ -7883,7 +7962,7 @@
   // While the card is waiting or shown, tenseDue does not open that part unannounced (tuHold).
   let tuHold = null;   // the part offered on the card
   function tenseUpPart(v) {
-    if (!has('tenses') || voiceOn() || !VERBS[v] || !byId[v] || !verbForms(v) || data.ignored[v]) return null;
+    if (!tabTenses() || voiceOn() || !VERBS[v] || !byId[v] || !verbForms(v) || data.ignored[v]) return null;
     const off = data.tenseUp || {}, P = [0, 1, 2];
     const p = L.tenseUnlock(P.map(function (q) { return { open: partOpened(v, q), done: vslots(q).every(function (i) { return tenseV(v, i) >= 1; }) }; }),
       P.map(function (q) { return !!off[v + '#' + q]; }));
@@ -8270,13 +8349,13 @@
       wait: function (done) { ladAnswer('played'); save(); if (!openGame('shop', { bonus: true })) done(); } });
   }
   window.kwShopCard = function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; showShopCard(); return true; };   // for tests
-  function swipeStraight() {
+  function swipeStraight(st) {   // st: a station: its own words (the game at the end of its stamp's row)
     mode = 'bonus';
     current = { bonus: true };
     introData().swipe++;
     ladAnswer('played');
     save();
-    openGame('lazy', { bonus: true, swipes: swipeN() });
+    openGame('lazy', { bonus: true, swipes: swipeN(), st: st || '' });
   }
   function bonusGo() {
     if (current && current.pier) { pierGo(); return; }   // the Market Pier card (showPierCard) is a bonus card too
@@ -9413,10 +9492,10 @@ body.phone .card.is-pier .big-go{display:none}
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
     story: function (id) { if (/^t-/.test(id || '')) return talkGo(id.slice(2)); const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
     shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
-    shop: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
+    shop: function (st) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', st ? { bonus: true, stock: { topic: null, words: stationItems(st, 8, true) } } : { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
-    suspect: function (n) { susNext = null; const cs = suspectRideCase(n || 0); return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
-    swipeOk: lagoonOk, swipe: function () { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; swipeStraight(); return true; },   // (the owner) straight into the swipes
+    suspect: function (n, st) { susNext = null; const cs = suspectRideCase(n || 0, st ? stationWords(st) : null); return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
+    swipeOk: lagoonOk, swipe: function (st) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; swipeStraight(st); return true; },   // (the owner) straight into the swipes
     partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.kw-party'); }
   };
   function groupOpenCards(info) {
@@ -10372,11 +10451,11 @@ body.phone .card.is-pier .big-go{display:none}
   // [rides] Platform Detective's case n (0, 1, 2): any word of the course a suspect can show (the player's own asked most),
   // never the clues of the ride's earlier cases (data.sus.ride), a kind of look not asked yet first (suspect.js rideCase).
   // cs.ride: a game, not a lesson: its words are never booked on the ladder (no step climbs, no friend made; suspectResults)
-  function suspectRideCase(n) {
+  function suspectRideCase(n, own) {
     if (!SUS || voiceOn()) return null;
     const d = susData();
     if (!n || !Array.isArray(d.ride)) d.ride = [];
-    const cs = SUS.rideCase(FL, { usable: susUsable, exists: function (id) { return !!byId[id]; }, weight: susWeight(), tier: suspectTier() }, d.ride);
+    const cs = SUS.rideCase(FL, { usable: susUsable, exists: function (id) { return !!byId[id]; }, weight: susWeight(own), tier: suspectTier() }, d.ride);
     if (!cs) return null;
     cs.ride = true;
     d.ride.push(cs.clues.map(function (o) { return { a: o.a, v: o.v, neg: o.neg }; }));
@@ -12749,6 +12828,7 @@ body.phone .card.is-pier .big-go{display:none}
           gramLast = false;
           const S = data.lad;
           // (a bank word that joined meanwhile keeps its other card of the round: a swipe of a word in play now, the spacing kept)
+          if (!round.q.length && host.opts && host.opts.st) { round.q = stationSwipes(host.opts.st, swipeN()); round.flow = { n: 0, last: false, checks: 0, done: {} }; round.gramN = 0; }
           if (!round.q.length) { round.q = L.lagoonRound(S, course(), Math.random); round.flow = { n: 0, last: false, checks: 0, done: {} }; round.gramN = 0; }
           if (!round.q.length) return null;
           // a two-word or 4-way card: a word in play with another real word to pair, when the round has one
@@ -12758,7 +12838,7 @@ body.phone .card.is-pier .big-go{display:none}
           round.cards[id] = c;
           round.seq.push(id);
           S.lagRecent = round.seq.slice(-3);   // the words really served (the next round's "no word again within 3"; the cards left over are not)
-          const item = gameItem(id, true);
+          const item = c.st ? stationItem(id) : gameItem(id, true);
           // its word check (ladder.js lagoonCheckNow, lagoonSwipe): a bank word with its right swipes in a row; its picture, four meanings
           L.lagoonCheckNow(S, c, round.flow);
           if (item && c.check) item.check = checkPair(id);
@@ -12768,6 +12848,7 @@ body.phone .card.is-pier .big-go{display:none}
           return item;
         },
         pool: function () {   // the pictures a wrong one is taken from: the whole swipe bank and the words in play, a few more when short
+          if (host.opts && host.opts.st) { const own = stationItems(host.opts.st, 40); if (own.length >= 6) return own; }
           const out = lagoonPoolIds().map(function (id) { return gameItem(id, true, true); }).filter(function (x) { return x && x.pic; });
           if (out.length < 6) gameWords(8, { pic: true }).forEach(function (x) { if (!out.some(function (y) { return y.id === x.id || y.pic === x.pic; })) out.push(gameItem(x.id, true) || x); });
           return out;
