@@ -36,6 +36,7 @@ Q r point puzzled no cheeky | Can he answer? | הוא יכול לענות? | No,
 S r chest happy | My bag is pretty. | התיק שלי יפה.
 S r fist happy | The egg is very tasty. | הביצה טעימה מאוד.
 S l think worried | He's looking for a bag. | הוא מחפש תיק.
+S l stop calm | Speak quietly, please. | לדבר בשקט, בבקשה.
 @ cafe
 S! l offer warm | A table for two, please! | שולחן לשתיים, בבקשה!
 S! r pointR calm | The waiter brings a bottle of water. | המלצר מביא בקבוק מים.
@@ -55,13 +56,14 @@ S r waveup happy | The sun is red. | השמש אדומה.
 S l point calm | He wants to buy a chair. | הוא רוצה לקנות כיסא.
 S r point calm | This is the waiter's coffee. | זה הקפה של המלצר.
 @ numbers-1
+S! r money happy | What's the price? I want to buy! | מה המחיר? אני רוצה לקנות!
 S! l money shy | I have one coin. | יש לי מטבע אחד.
 Q! l point ask no warm | Is the girl six? | הילדה בת שש? | No, she's seven. | לא, היא בת [שבע].
 S! r pointR proud | My son is nine. | הבן שלי בן תשע.
 S! l count happy | Eleven and one more: twelve! | אחת עשרה ועוד אחת: שתים עשרה!
 S! r palm cheeky | I have zero time! | יש לי אפס זמן!
 S! l stop calm | I'm coming in a quarter of an hour. | אני באה בעוד רבע שעה.
-S r count happy | Nine fish! | תשע דגים!
+S r count happy | Nine minutes! | תשע דקות!
 S l count calm | One shekel, please! | שקל אחד, בבקשה!
 S r pointR warm | The boy wants a red fish. | הילד רוצה דג אדום.
 S l palm shocked | The meat is very expensive! | הבשר יקר מאוד!
@@ -276,6 +278,9 @@ Q r point ask pointR calm | Where is the page with the address? | איפה הד�
 S l stop annoyed | No stopping here! | אסור לעצור כאן!
 S r pointR calm | The driver is already in the supermarket. | הנהג כבר בסופרמרקט.
 @ months
+S! l both happy | Yesterday there was a party! | אתמול הייתה מסיבה!
+S! l both happy | The concert is at the end of April. | הקונצרט בסוף אפריל.
+S! r chest cheeky | I eat ice cream in December too! | אני אוכלת גלידה גם בדצמבר!
 S! l both laugh | Congratulations! There is a party! | מזל טוב! יש מסיבה!
 S! r fist happy | We celebrate in January. | אנחנו חוגגות בינואר.
 S! l palm sad | July and August are very hot. | יולי ואוגוסט מאוד חמים. {חמים>חם}
@@ -294,7 +299,10 @@ Q r point worried palm calm | Who can fix this? | מי יכול לתקן את ז
 S l pointR laugh | The boss is eating pizza in the office. | הבוס אוכל פיצה במשרד.
 S l point calm | Lemonade from the grocery shop. | לימונדה מהמכולת.
 S r stop annoyed | No smoking in the office! | אסור לעשן במשרד!
+S r waveup happy | I love this song! | אני אוהבת את השיר הזה!
+S l pointR warm | A candle on the cake. | נר על העוגה.
 @ seasons
+S! l shrug puzzled | I'm cold, where's the blanket? | קר לי, איפה השמיכה?
 S! l palm calm | The weather is cool and there is wind. | מזג האוויר קריר ויש רוח. {למזוג>מזג אוויר} {אוויר>}
 S! r palm shocked | My hair is wet from the rain! | השיער שלי רטוב מהגשם!
 S! l chest shy | So cold! I need hot tea. | איזה קור! אני צריכה תה חם.
@@ -309,6 +317,7 @@ S r waveup happy | The mountain is very high! | ההר גבוה מאוד!
 S l palm worried | The last flight is full. | הטיסה האחרונה מלאה.
 S r think puzzled | Something in the sentence isn't right. | משהו במשפט לא נכון.
 @ often
+S! l chest calm | I rest a little after work. | אני נחה מעט אחרי העבודה.
 S! l paper calm | I usually read a newspaper. | בדרך כלל אני קוראת עיתון.
 S! r pointR cheeky | She is always busy and in a hurry. | היא תמיד עסוקה וממהרת.
 S! l pointR calm | The train is often faster. | לעיתים קרובות הרכבת מהירה יותר.
@@ -358,6 +367,8 @@ Q l offer ask few happy | What are you cooking tonight? | מה את מבשלת �
 Q r point ask pointR calm | Where is room two? | איפה חדר שתיים? | On the stairs, then left. | ב[מדרגות], ואז שמאלה.
 S l point calm | The bakery is near the road. | המאפייה קרובה לכביש.
 @ fruit
+S! r both happy | On Thursday I go to the market. | ביום חמישי אני הולכת לשוק.
+S! r both shocked | The pizza at the pizzeria is spicy! | הפיצה בפיצרייה חריפה!
 S! l offer warm | A roll with butter, please! | לחמנייה עם חמאה, בבקשה!
 S! r count calm | An orange is a fruit, a cucumber is a vegetable. | תפוז הוא פרי, מלפפון הוא ירק. {ירוק>ירק}
 S! l both happy | Hummus with olives is tasty! | חומוס עם זיתים זה טעים!
@@ -391,16 +402,6 @@ S l stop annoyed | There's no break in the middle of the game. | אין הפסק
 S r both happy | We're out walking all day. | אנחנו מטיילים כל היום.
 S l chest proud | My bicycle is red. | האופניים שלי אדומים.
 S r offer happy | Pasta and a beer, please! | פסטה ובירה, בבקשה!
-@ party | party | B | C
-S l point puzzled | Where are my glasses? | איפה המשקפיים שלי?
-S r chest happy | I have a new job! | יש לי עבודה חדשה!
-S l both happy | Congratulations on the new job! | מזל טוב על העבודה החדשה!
-S r waveup happy | I love this song! | אני אוהבת את השיר הזה!
-S l pointR warm | A candle on the cake. | נר על העוגה.
-S r paper worried | My passport is in the suitcase. | הדרכון שלי במזוודה.
-S l stop calm | Speak quietly, please. | לדבר בשקט, בבקשה.
-Q l offer ask waveup happy | What are we celebrating? | מה אנחנו חוגגות? | My new job! | ה[עבודה] החדשה שלי!
-Q r point ask pointR calm | Who is the man with the glasses? | מי האיש עם המשקפיים? | He's a policeman. | הוא [שוטר].
 @ relatives
 S r both laugh | The twins are quarrelling again! | התאומים שוב רבים!
 S l pointR warm | My cousin lives in a village. | בן הדוד שלי גר בכפר. {דוד>בן דוד}{בן>}
@@ -446,6 +447,7 @@ S r palm sad | Studies at high school are hard. | הלימודים בתיכון 
 S r pointR warm | Mum is polite. | האם מנומסת.
 S l shrug calm | It's hard to describe the radio. | קשה לתאר את הרדיו.
 @ sweet
+S! r pointR cheeky | I am looking in the mirror. | אני מסתכלת במראה.
 S l both cheeky | It's hard to refuse chocolate! | קשה לסרב לשוקולד!
 S r palm worried | What trouble! The cream is sour! | איזו צרה! השמנת חמוצה!
 S l waveup warm | This cake is a dream! | העוגה הזאת היא חלום!
@@ -578,6 +580,10 @@ S l pointR proud | The designer plays the guitar. | המעצב מנגן בגיט
 Q l offer ask waveup happy | Where did you go the day before yesterday? | לאן נסעת שלשום? | To the river, in the valley. | ל[נהר], ב[עמק].
 Q r point ask paper cheeky | What does the note say? | מה כתוב בפתק? | "I'm on the grass!" | "אני על ה[דשא]!"
 @ travel | platform | C/rail | B
+S! r pointR calm | The institute is close to the station. | המכון קרוב לתחנה.
+S! r both warm | After the operation he is healthy again. | אחרי הניתוח הוא שוב בריא.
+S! l chest worried | Health is very important. | הבריאות חשובה מאוד.
+S! r both calm | I sleep during the trip. | במשך הנסיעה אני ישנה.
 S l both warm | I'm going home today. | אני חוזרת הביתה היום.
 S r pointR calm | He travelled with his wife. | הוא נסע עם רעייתו.
 S l wave happy | The train returns at six. | הרכבת חוזרת בשש.
@@ -872,11 +878,12 @@ S r offer ask | Maybe we'll drink something later? | אולי נשתה משהו 
 S! l chest happy | My shirt is blue. | החולצה שלי כחולה. {חולה>כחול}
 S! r point laugh | The trousers are very short! | המכנסיים מאוד קצרים!
 S! l pointR warm | She is wearing a white dress. | היא לובשת שמלה לבנה. {לבנות>לבן}
-Q! r shrug puzzled pointR cheeky | Where is my shoe? | איפה הנעל שלי? | Under the bed! | מתחת ל[מיטה]!
+Q! r shrug puzzled pointR cheeky | Where is my hat? | איפה הכובע שלי? | Under the bed! | מתחת ל[מיטה]!
 S! l pointR calm | He is thin and blond. | הוא רזה ובלונדיני.
 Q! l offer ask both happy | What are you buying? | מה את קונה? {קונה>לקנות} | Shoes and glasses. | [נעליים] ו[משקפיים].
 S! r both proud | I have lots of clothes! | יש לי הרבה בגדים!
 S! l palm cheeky | My hair is long and beautiful! | השיער שלי ארוך ויפה!
+S l point puzzled | Where are my glasses? | איפה המשקפיים שלי?
 @ airport
 S! l fist happy | We're flying abroad on holiday! | אנחנו טסות לחופשה בחוץ לארץ!
 S! r count calm | The flight is at night. | הטיסה בלילה.
@@ -884,14 +891,21 @@ S! l point warm | The blue suitcase is mine. | המזוודה הכחולה של�
 S! r waveup happy | The balcony is opposite the sea! | המרפסת מול הים!
 S! l pointR cheeky | The tourist has a big camera. | לתייר יש מצלמה גדולה.
 Q! r offer ask count cheeky | May I take a towel? | מותר לקחת מגבת? | Yes, but only one! | כן, אבל רק [אחת]!
+S r paper worried | My passport is in the suitcase. | הדרכון שלי במזוודה.
 @ job
+S! l count calm | I work on Monday and on Thursday. | אני עובדת ביום שני וביום חמישי. {חמישי>יום חמישי}{יום>}
 Q! l offer ask both proud | What is his profession? | מה המקצוע שלו? | He is a chef in a restaurant. | הוא [שף] ב[מסעדה].
 S! l pointR calm | The manager is sitting in the office. | המנהל יושב במשרד.
 S! r both happy | In the break we eat lunch. | בהפסקה אנחנו אוכלות ארוחת צהריים.
 S! r count happy | I finish work at five. | אני גומרת את העבודה בחמש.
 S! l both proud | My brother is a soldier and Dad is a policeman. | האח שלי חייל ואבא שוטר.
 S! r palm annoyed | The new worker does nothing! | העובד החדש לא עושה שום דבר!
+S r chest happy | I have a new job! | יש לי עבודה חדשה!
+S l both happy | Congratulations on the new job! | מזל טוב על העבודה החדשה!
+Q l offer ask waveup happy | What are we celebrating? | מה אנחנו חוגגות? | My new job! | ה[עבודה] החדשה שלי!
+Q r point ask pointR calm | Who is the man with the glasses? | מי האיש עם המשקפיים? | He's a policeman. | הוא [שוטר].
 @ animals
+S! r pointR happy | The horse runs fast! | הסוס רץ מהר!
 S! l palm shocked | The cow is in my garden! | הפרה בגינה שלי!
 S! r pointR laugh | The monkey eats like a child. | הקוף אוכל כמו ילד. {אוכל>לאכול}
 S! l pointR happy | The elephant and the lion are at the zoo. | הפיל והאריה בגן החיות. {גן>גן חיות} {לחיות>}

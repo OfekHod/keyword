@@ -90,30 +90,6 @@ A B paper warm | {STREET}, number twenty. | {STREET}, [Nummer] [zwanzig]. | {STR
 Q C point cheeky | And what's inside? | Und was ist drin? | ומה יש בפנים? | ¿Y qué hay dentro?
 A B few laugh | Chocolate, for grandma! | [Schokolade], [für] die Oma! | [שוקולד], [בשביל] סבתא! | ¡[Chocolate], [para] la abuela! | Chocolate, for grandma!
 S C chest laugh item2 | Then the parcel is very important! | Dann ist das Paket sehr wichtig! | אז החבילה חשובה מאוד! | ¡Entonces el paquete es muy importante!
-@ countries | airport | D/desk | C | Have a good flight
-Q D offer ask | Where are you flying today? | - | - | ¿Adónde vuela hoy?
-A C ticket happy | To Mexico, with my friend. | - | - | A [México], con mi [amiga]. | To Mexico, with your friend.
-Q D think ask | Which country are you from? | - | - | ¿De qué país es usted?
-A C chest warm | I'm from Spain, from Madrid. | - | - | [Soy] de [España], de Madrid. | You're from Spain, from Madrid.
-S D chest calm | My wife is from Argentina. | - | - | Mi mujer es de Argentina.
-Q C offer ask | And where does she live now? | - | - | ¿Y dónde vive ahora? | Ask where she lives now.
-A D both warm | In France, very far from here. | - | - | En [Francia], muy [lejos] de aquí.
-S C chest sad | How far! I'm so sorry. | - | - | ¡Qué lejos! Lo siento mucho. | So far! You're very sorry.
-S D waveup laugh | But tomorrow I'm flying to France! | - | - | ¡Pero mañana vuelo a Francia!
-S C both laugh | How nice! Have a good trip! | - | - | ¡Qué bien! ¡Buen viaje! | How nice! Wish him a good trip.
-T D paper happy | And you too, to Mexico! | - | - | ¡Y usted también, a México!
-@ peoples-es | hotel | F/desk | B | Sleep well
-T F wave happy | Good evening! Welcome! | - | - | ¡Buenas noches! ¡Bienvenido!
-Q F offer ask | Are you French? | - | - | ¿Es usted francés?
-A B no laugh | No, I'm Spanish. | - | - | [No], soy [español]. | No, you're Spanish.
-Q F think ask | And is your wife Italian? | - | - | ¿Y su mujer es italiana?
-A B chest warm | No, my wife is German. | - | - | No, mi [mujer] es [alemana]. | No, your wife is German.
-Q B offer ask | Are there many foreigners in the hotel? | - | - | ¿Hay muchos extranjeros en el hotel? | Ask if there are many foreigners in the hotel.
-A F both proud | Yes, this is an international hotel! | - | - | ¡Sí, es un [hotel] [internacional]!
-S F palm cheeky | Today we have a Portuguese group. | - | - | Hoy tenemos un grupo portugués.
-S F both laugh | They sing all night! | - | - | ¡Cantan toda la noche!
-S B stop shocked | I need a quiet room! | - | - | ¡Necesito una habitación tranquila! | You need a quiet room!
-T F keys laugh | The last one! Here you are. | - | - | ¡La última! Aquí tiene.
 @ months | birthday | B | C | Happy birthday!
 Q C offer ask | When is your birthday? | Wann hast du Geburtstag? | מתי יום ההולדת שלך? | ¿Cuándo es tu cumpleaños? | Ask when {HIS} birthday is.
 A B think warm | My birthday is in May. | Mein [Geburtstag] ist im [Mai]. | [יום ההולדת] שלי ב[מאי]. | Mi [cumpleaños] es siempre en [mayo]. ^ My birthday is always in May.
@@ -160,27 +136,27 @@ S A think cheeky | Coffee, bread and an egg. | Kaffee, Brot und ein Ei. | קפה
 S D stop shocked | One moment, today is {FREE}! | Moment, heute ist Sonntag! | רגע, היום שבת! | ¡Un momento, hoy es domingo! | One moment, today is {FREE}!
 T A both laugh | Oh! Then good night! | Oh! Dann gute Nacht! | אוי! אז לילה טוב! | ¡Oh! ¡Entonces buenas noches!
 @ evening | evening | C | A | A nice evening
-S C both happy | At last, it's evening! | Endlich Feierabend! ^ At last, work is over! | סוף סוף ערב! | -
-Q C offer ask | What are you doing this evening? | Was machst du heute Abend? | מה את עושה הערב? | -
-A A chest calm | I'm cooking and listening to music. | Ich [koche] und höre [Musik]. | אני [מבשלת] ושומעת [מוזיקה]. | - | You're cooking and listening to music.
-Q C think ask | And do you watch television? | Und siehst du fern? | ואת רואה טלוויזיה? | -
-A A no warm | No, I'm reading a good book. | Nein, ich [lese] ein gutes [Buch]. | לא, אני [קוראת] [ספר] טוב. | - | No, you're reading a good book.
-Q A offer ask | Would you like dinner with me? | Möchtest du mit mir Abendessen? ^ Would you like to have dinner with me? | רוצה לאכול איתי ארוחת ערב? ^ Do you want to have dinner with me? | - | Ask if she wants to have dinner with you.
-A C fist laugh | Gladly! What is there to eat? | [Gern]! Was gibt es zu [essen]? | [בשמחה]! מה יש [לאכול]? | -
-S A count cheeky item | Pizza and a good film! | Pizza und ein guter Film! | פיצה וסרט טוב! | - | Pizza and a good film!
-S C both laugh | So, television after all! | Also doch fernsehen! | אז כן טלוויזיה! | -
-T A shrug laugh | The book is for tomorrow. | Das Buch ist für morgen. | הספר למחר. | - | The book is for tomorrow.
+S C both happy | At last, it's evening! | Endlich Feierabend! ^ At last, work is over! | סוף סוף ערב! | ¡Por fin es de noche! ^ At last, it's night!
+Q C offer ask | What are you doing this evening? | Was machst du heute Abend? | מה את עושה הערב? | ¿Qué haces esta noche?
+A A chest calm | I'm cooking and listening to music. | Ich [koche] und höre [Musik]. | אני [מבשלת] ושומעת [מוזיקה]. | [Cocino] y escucho [música]. | You're cooking and listening to music.
+Q C think ask | And do you watch television? | Und siehst du fern? | ואת רואה טלוויזיה? | ¿Y ves la televisión?
+A A no warm | No, I'm reading a good book. | Nein, ich [lese] ein gutes [Buch]. | לא, אני [קוראת] [ספר] טוב. | No, leo un buen [libro]. | No, you're reading a good book.
+Q A offer ask | Would you like dinner with me? | Möchtest du mit mir Abendessen? ^ Would you like to have dinner with me? | רוצה לאכול איתי ארוחת ערב? ^ Do you want to have dinner with me? | ¿Quieres cenar conmigo? | Ask if she wants to have dinner with you.
+A C fist laugh | Gladly! What is there to eat? | [Gern]! Was gibt es zu [essen]? | [בשמחה]! מה יש [לאכול]? | ¡[Claro]! ¿Qué hay para [cenar]?
+S A count cheeky item | Pizza and a good film! | Pizza und ein guter Film! | פיצה וסרט טוב! | ¡Pizza y una buena película! | Pizza and a good film!
+S C both laugh | So, television after all! | Also doch fernsehen! | אז כן טלוויזיה! | ¡Así que sí hay televisión!
+T A shrug laugh | The book is for tomorrow. | Das Buch ist für morgen. | הספר למחר. | El libro es para mañana. | The book is for tomorrow.
 @ fruit | market | D/stall | C | Fresh from the market
-T D wave happy | Hello! Fresh fruit, fresh vegetables! | Hallo! Frisches Obst, frisches Gemüse! | שלום! פירות טריים, ירקות טריים! | -
-S C offer warm | A kilo of tomatoes, please. | Ein Kilo Tomaten, bitte. | קילו עגבניות, בבקשה. | - | You'd like a kilo of tomatoes.
-Q D offer ask | Would you like apples too? | Möchten Sie auch Äpfel? | גם תפוחים? ^ Apples too? | -
-A C five happy | Yes, five apples, please. | Ja, [fünf] [Äpfel], bitte. | כן, [חמישה] [תפוחים], בבקשה. | - | Yes, five apples.
-Q C point ask | Are the bananas good? | Sind die Bananen gut? | הבננות טובות? | - | Ask if the bananas are good.
-A D chest proud | Very good, and from here! | [Sehr] [gut], und von hier! | [מאוד] [טובות], ומפה! | -
-Q D count ask item | And a cucumber? It's a present! | Und eine Gurke? Sie ist ein Geschenk! | ומלפפון? זאת מתנה! | -
-A C both laugh | Oh, thank you! I love the market! | Oh, [danke]! Ich liebe den [Markt]! | אוי, [תודה]! אני אוהבת את ה[שוק]! | - | Say thank you. You love the market!
-S D point warm | That's nine euros. | Das macht neun Euro. | זה עולה שלושים שקלים. ^ That costs thirty shekels. | -
-T C money happy | Here you are, and see you tomorrow! | Hier, und bis morgen! | בבקשה, ונתראה מחר! | - | Pay, and say see you tomorrow.
+T D wave happy | Hello! Fresh fruit, fresh vegetables! | Hallo! Frisches Obst, frisches Gemüse! | שלום! פירות טריים, ירקות טריים! | ¡Hola! ¡Fruta fresca, verdura fresca!
+S C offer warm | A kilo of tomatoes, please. | Ein Kilo Tomaten, bitte. | קילו עגבניות, בבקשה. | Un kilo de tomates, por favor. | You'd like a kilo of tomatoes.
+Q D offer ask | Would you like apples too? | Möchten Sie auch Äpfel? | גם תפוחים? ^ Apples too? | ¿Quiere también manzanas?
+A C five happy | Yes, five apples, please. | Ja, [fünf] [Äpfel], bitte. | כן, [חמישה] [תפוחים], בבקשה. | Sí, [cinco] [manzanas], por favor. | Yes, five apples.
+Q C point ask | Are the bananas good? | Sind die Bananen gut? | הבננות טובות? | ¿Son buenos los plátanos? | Ask if the bananas are good.
+A D chest proud | Very good, and from here! | [Sehr] [gut], und von hier! | [מאוד] [טובות], ומפה! | ¡[Muy] [buenos], y de aquí!
+Q D count ask item | And a cucumber? It's a present! | Und eine Gurke? Sie ist ein Geschenk! | ומלפפון? זאת מתנה! | ¿Y un pepino? ¡Es un regalo!
+A C both laugh | Oh, thank you! I love the market! | Oh, [danke]! Ich liebe den [Markt]! | אוי, [תודה]! אני אוהבת את ה[שוק]! | ¡Ay, [gracias]! ¡Me encanta el [mercado]! | Say thank you. You love the market!
+S D point warm | That's nine euros. | Das macht neun Euro. | זה עולה שלושים שקלים. ^ That costs thirty shekels. | Son nueve euros.
+T C money happy | Here you are, and see you tomorrow! | Hier, und bis morgen! | בבקשה, ונתראה מחר! | Aquí tiene, ¡y hasta mañana! | Pay, and say see you tomorrow.
 @ relatives | album | B | A | What a family!
 S A both happy item | Look, this is my family! | Schau, das ist meine Familie! | תראי, זאת המשפחה שלי! | ¡Mira, esta es mi familia! | Show {HIM} your family.
 Q B point ask | Who is the woman with the glasses? | Wer ist die Frau mit der Brille? | מי האישה עם המשקפיים? | ¿Quién es la mujer con gafas?
@@ -390,7 +366,7 @@ A C both warm | Yes, I work in the office. | Ja, ich [arbeite] im [Büro]. | כ�
 Q B think ask | Is your boss nice? | Ist dein Chef nett? | הבוס שלך נחמד? | ¿Es simpático tu jefe? | Ask if her boss is nice.
 A C shrug cheeky | Yes, but he talks a lot! | Ja, aber er [spricht] [viel]! | כן, אבל הוא [מדבר] [הרבה]! | ¡Sí, pero [habla] [mucho]!
 Q C offer ask | When do you start today? | Wann fängst du heute an? | מתי את מתחילה היום? | ¿Cuándo empiezas hoy?
-A B count calm | At ten o'clock. | Um [zehn] Uhr. | ב[שעה] [עשר]. | A las [diez]. ^ At ten. | At ten o'clock.
+A B count calm | At ten o'clock. | Um [zehn] Uhr. | ב[שעה] [עשר]. | A las [diez] en punto. | At ten o'clock.
 S C stop shocked | But it's eleven already! | Aber es ist schon elf! | אבל כבר אחת עשרה! | ¡Pero ya son las once!
 S B palm shocked | Oh no, my boss is waiting! | Oh nein, mein Chef wartet! | אוי לא, הבוס שלי מחכה! | ¡Ay no, mi jefe me espera! ^ Oh no, my boss is waiting for me! | Oh no, your boss is waiting!
 @ animals | farm | A | D | A day outside
