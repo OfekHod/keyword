@@ -2145,14 +2145,15 @@
     cls: function () {
       if (!pathOn() || !window.KW_CLASSBOOK || !window.KW_LAB) return null; const D = (window.KW_CLASSDATA || {})[CO.id], G = window.KW_APP.lab; if (!D || ENV || !D.W.length) return 'soon';
       const M = window.KW_CLASSBOOK.make(D), id = window.KW_CLASSBOOK.idOf, c = data.cls || (data.cls = { packs: {} }), one = {}, ok = function (k) { if (one[k] === undefined) one[k] = G.one(k) || 0; return !!one[k]; }, les = {};
+      const basic = function (i) { return PATHD.of[i] !== undefined && PATHD.of[i] < 10; };   // (the owner: "yes", "no", "hello" are not matched for class: they have their own row, Basics)
       const now = pathS().at, known = function (i) { return pathFr(i) || PATHD.of[i] !== undefined && PATHD.of[i] < now; };   // (a friend, or a word of a station already passed: not one to learn for class)
-      const pack = function (p) { const o = c.packs[p = M.near(p)], x = M.pack(p, ok, known), q = o && o.ids.filter(ok); return q && q.length ? { ids: q, from: o.a, to: o.b, pages: M.pages.filter(function (y) { return y >= o.a && y <= o.b; }) } : x; };
+      const pack = function (p) { const o = c.packs[p = M.near(p)], x0 = M.pack(p, ok, function (i) { return basic(i) || known(i); }), x = x0.ids.length < 16 ? M.pack(p, ok, known) : x0, q = o && o.v === 2 && o.ids.filter(ok); return q && q.length ? { ids: q, from: o.a, to: o.b, pages: M.pages.filter(function (y) { return y >= o.a && y <= o.b; }) } : x; };
       return {
-        name: M.name, full: M.full, pages: M.pages, lessons: M.lessons, pack: pack, lesson: function (i) { return les[i] || (les[i] = M.lesson(i, ok, function (x) { return PATHD.of[x] !== undefined && PATHD.of[x] < 10; })); },
+        name: M.name, full: M.full, pages: M.pages, lessons: M.lessons, pack: pack, lesson: function (i) { return les[i] || (les[i] = M.lesson(i, ok, basic)); },
         page: function () { return M.near(c.page || M.pages[0]); }, setPage: function (p) { c.page = p; save(); },
         word: function (k) { const i = id(k); return ok(k) ? { id: k, t: one[k].d, en: one[k].e, f: one[k].fm, s: pathFr(i) ? 'f' : pathMet(i) ? 'm' : 'n' } : { id: k, t: '', en: '', f: '', s: 'n' }; },
         say: function (k) { G.sayOne(k); },
-        before: function (ids, p, done) { if (p && !c.packs[p]) { const x = pack(p); c.packs[p] = { ids: x.ids, a: x.from, b: x.to }; save(); } G.cls({ ids: ids }); if (!window.KW_LAB.open('match', done)) G.cls(null); },
+        before: function (ids, p, done) { if (p && !c.packs[p]) { const x = pack(p); c.packs[p] = { v: 2, ids: x.ids, a: x.from, b: x.to }; save(); } G.cls({ ids: ids }); if (!window.KW_LAB.open('match', done)) G.cls(null); },
         after: function (p, done) {
           G.cls({ forms: function (n, age) { return M.forms(n, p, age).map(function (s) { if (!s.e) { const x = SENTENCES.concat(LINESC ? LINESC.S : []).find(function (y) { return y[0] === s.t; }); s.e = x ? x[1] : ''; } return s; }).filter(function (s) { return s.e; }); } }); if (!window.KW_LAB.open('form', done)) G.cls(null);
         }

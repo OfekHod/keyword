@@ -17,10 +17,11 @@
       });
       return { ids: g, from: Math.min.apply(null, u.concat(u.length ? [] : [p])), to: Math.max.apply(null, u.concat(u.length ? [] : [p])), pages: u };
     }
-    // a lesson in parts of about 30, in the order of its pages; basic(id): a word of the very first stations: in the last parts (the owner: the parts add up to the lesson's words)
+    // a lesson in parts of about 30, in the order of its pages. basic(id): a word of the very first stations: in no lesson (the owner), all of the book's
+    // together are its Basics (i: 'b'), to be played or not
     function lesson(i, ok, basic) {
-      const l = D.L[i], has = {}, all = [], parts = [], q = [], z0 = []; if (!l) return null;
-      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; all.push(k); (basic && basic(idOf(k)) ? z0 : q).push(k); } })); q.push.apply(q, z0);
+      const l = i === 'b' ? ['', pages[0], pages[pages.length - 1]] : D.L[i], has = {}, all = [], parts = []; if (!l) return null;
+      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; if (!!(basic && basic(idOf(k))) === (i === 'b')) all.push(k); } })); const q = all;
       for (let j = 0; j < q.length; j += PACK) parts.push(q.slice(j, j + PACK)); if (parts.length > 1 && parts[parts.length - 1].length < 16) { const z = parts.pop(); parts[parts.length - 1] = parts[parts.length - 1].concat(z); }   // (16: what Match the words takes)
       return { n: l[0], from: l[1], to: l[2], all: all, parts: parts };
     }
@@ -57,8 +58,8 @@
       if (!tab) {
         const k = B.pack(pg); h += '<div class="cl-pk"><p>' + esc(T('The class is on page')) + '</p><div class="cl-pn" dir="ltr"><button type="button" data-p="-1" aria-label="' + esc(T('A page back')) + '"' + (pg <= P0 ? ' disabled' : '') + '>−</button><b>' + pg + '</b><button type="button" data-p="1" aria-label="' + esc(T('A page on')) + '"' + (pg >= P1 ? ' disabled' : '') + '>+</button></div>' +
           '<div class="cl-br" dir="ltr" aria-hidden="true">' + bars(pg, k) + '</div><p class="cl-nt">' + esc(src(k)) + '</p><div class="cl-sl" dir="ltr" role="slider" tabindex="0" aria-label="' + esc(T('Page')) + '" aria-valuemin="' + P0 + '" aria-valuemax="' + P1 + '" aria-valuenow="' + pg + '"><i></i><i class="th" style="left:' + X(pg) + '%"></i></div><div class="cl-ls" dir="ltr"><span>' + P0 + '</span><span>' + P1 + '</span></div></div>' + body();
-      } else if (les < 0) { const cur = B.lessons.filter(i => B.lesson(i).from <= pg).pop(); h += '<h2>' + esc(B.name) + '</h2>' + B.lessons.map((i, j) => { const l = B.lesson(i); return line(l.all, T('Lesson {n}', { n: l.n }), T('{n} words', { n: l.all.length }), 'data-l="' + i + '"', cur === undefined ? !j : i === cur); }).join('') + (B.full ? '' : '<p class="cl-mr">' + esc(T('Pages {a} to {b} are in so far.', { a: P0, b: P1 })) + '</p>'); }
-      else { const l = B.lesson(les), q = l.parts.findIndex(p => sum(p).f < p.length); h += '<button type="button" class="cl-bk" data-t="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('Lessons')) + '</button><h2>' + esc(T('Lesson {n}', { n: l.n })) + '</h2>' + l.parts.map((p, j) => line(p, T('Part {n}', { n: j + 1 }), friends(p), 'data-pt="' + j + '"', j === q)).join('') + '<h2>' + esc(T('All its words')) + '</h2>' + grid(l.all); }
+      } else if (les < 0) { const cur = B.lessons.filter(i => B.lesson(i).from <= pg).pop(); const z = B.lesson('b').all; h += '<h2>' + esc(B.name) + '</h2>' + (z.length ? line(z, T('Basics'), T('{n} words', { n: z.length }), 'data-l="b"') : '') + B.lessons.map((i, j) => { const l = B.lesson(i); return line(l.all, T('Lesson {n}', { n: l.n }), T('{n} words', { n: l.all.length }), 'data-l="' + i + '"', cur === undefined ? !j : i === cur); }).join('') + (B.full ? '' : '<p class="cl-mr">' + esc(T('Pages {a} to {b} are in so far.', { a: P0, b: P1 })) + '</p>'); }
+      else { const l = B.lesson(les), q = l.parts.findIndex(p => sum(p).f < p.length); h += '<button type="button" class="cl-bk" data-t="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('Lessons')) + '</button><h2>' + esc(les === 'b' ? T('Basics') : T('Lesson {n}', { n: l.n })) + '</h2>' + l.parts.map((p, j) => line(p, T('Part {n}', { n: j + 1 }), friends(p), 'data-pt="' + j + '"', j === q)).join('') + '<h2>' + esc(T('All its words')) + '</h2>' + grid(l.all); }
       const y = c.scrollTop; c.innerHTML = h; c.scrollTop = top ? 0 : y; slide();
       if (top && tab && les < 0) { const e = $('.pp-rw.next'); if (e) c.scrollTop = Math.max(0, e.offsetTop - c.clientHeight * .3); }   // (a whole book: the list opens at the class's own lesson)
     }
@@ -80,13 +81,13 @@
       const t0 = performance.now(), D = Math.max(900, L * 150); if (!o.still) (function f() { const q = o.clamp((performance.now() - t0) / D, 0, 1); head.forEach((x, i) => { if (now[i]) now[i].e.textContent = Math.round(x.n + (now[i].n - x.n) * q); }); if (q < 1 && c.isConnected) requestAnimationFrame(f); })(); else now.forEach(x => { x.e.textContent = x.n; });
       const N = [0, 2, 4, 7, 9, 12, 14, 16]; for (let j = 0; j < L; j++) { const b = nw[j][0]; b.classList.remove('n', 'm'); b.classList.add('f'); o.hit(b.firstChild); o.tone(523.25 * Math.pow(2, N[j % 8] / 12), .35, .035, 'sine'); await o.wait(150); }
       if (L) o.chime(.03); now.forEach(x => { x.e.textContent = x.n; }); busy = false;
-      function rings() { const l = tab ? les >= 0 ? B.lesson(les).parts : B.lessons.map(i => B.lesson(i).all) : [B.pack(pg).ids]; $$('.pp-rw').forEach((e, i) => { const g = $('.pp-br', e); if (!g || !l[i]) return; const s = sum(l[i]); g.style.setProperty('--f', s.f / s.t * 100); g.style.setProperty('--m', s.m / s.t * 100); if (!tab || les >= 0) $('.pp-no', e).textContent = friends(l[i]); }); }
+      function rings() { const l = tab ? les === 'b' || les >= 0 ? B.lesson(les).parts : [B.lesson('b').all].filter(x => x.length).concat(B.lessons.map(i => B.lesson(i).all)) : [B.pack(pg).ids]; $$('.pp-rw').forEach((e, i) => { const g = $('.pp-br', e); if (!g || !l[i]) return; const s = sum(l[i]); g.style.setProperty('--f', s.f / s.t * 100); g.style.setProperty('--m', s.m / s.t * 100); if (!tab || les === 'b' || les >= 0) $('.pp-no', e).textContent = friends(l[i]); }); }
     }
     function play(l, own) { const was = {}, head = o.count().map(x => ({ n: x.n })); $$('.pp-wd').forEach(b => { was[b.dataset.id] = B.word(b.dataset.id).s; }); B.before(l, own ? pg : 0, () => { if (c.isConnected) { o.changed(); won(was, head); } }); }
     c.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled || busy) return; const d = b.dataset;
       if (d.t !== undefined) { tab = +d.t; les = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.p) turn(pg + +d.p); else if (b.classList.contains('pp-wd')) { o.hit(b.firstChild); B.say(d.id); }
-      else if (d.go === 'b') play(B.pack(pg).ids, true); else if (d.go === 'a') B.after(pg, () => {}); else if (d.l !== undefined) { les = +d.l; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.pt !== undefined) play(B.lesson(les).parts[+d.pt]);
+      else if (d.go === 'b') play(B.pack(pg).ids, true); else if (d.go === 'a') B.after(pg, () => {}); else if (d.l !== undefined) { les = d.l === 'b' ? 'b' : +d.l; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.pt !== undefined) play(B.lesson(les).parts[+d.pt]);
     });
     draw(true); return { draw: draw };
   }
